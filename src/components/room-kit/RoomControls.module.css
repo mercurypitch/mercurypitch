@@ -76,6 +76,43 @@
   pointer-events: none;
 }
 
+/* How much of the note is in: from the top, clockwise, at the voice ring's
+   rest, so the voice's ring grows out of it. White, not the lit colour: it
+   sits against a disc of that colour. */
+.fill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  overflow: visible;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.track,
+.filled {
+  fill: none;
+  stroke-width: 5;
+}
+
+.track {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.filled {
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 120ms linear;
+}
+
+/* A round cap draws a dot on a dash with no length. */
+.empty {
+  opacity: 0;
+}
+
 .mic[data-state='ready'] .halo {
   animation: mic-breathe 3.2s ease-in-out infinite;
 }
@@ -211,7 +248,8 @@
     margin: -52px 0 0 -52px;
   }
 
-  .ring {
+  .ring,
+  .fill {
     width: 76px;
     height: 76px;
     margin: -38px 0 0 -38px;
@@ -232,7 +270,8 @@
     animation: none;
   }
 
-  .disc {
+  .disc,
+  .filled {
     transition: none;
   }
 }
@@ -245,7 +284,8 @@
   opacity: 0.6;
 }
 
-.mic.still .disc {
+.mic.still .disc,
+.mic.still .filled {
   animation: none;
   transition: none;
 }

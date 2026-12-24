@@ -26,12 +26,12 @@
 // notes missed (lineFacts): sung flat, sung sharp, a mix, or not sung, and
 // whether by a hair (within a semitone).
 
+import { heardFrame } from '@/lib/heard-voice'
 import { createPitchCompareEngine } from '@/lib/pitch-compare-engine'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { midiFloatToFreq } from '@/lib/pitch-pipeline/log-pitch'
-import { heardFrame } from './range-take'
-import type { TimedNote } from './sung-line'
-import { highNote } from './sung-line'
+import type { TimedNote, Tune } from './sung-line'
+import { highNote, LINE } from './sung-line'
 
 /** The line is walked this often, s. */
 export const STEP_SEC = 0.01
@@ -58,7 +58,7 @@ export interface NoteVerdict {
 export interface LineScore {
   /** Notes hit, as the engine counts them. */
   readonly hit: number
-  /** Notes the engine judged the line by: all ten. */
+  /** Notes the engine judged the tune by: all of them. */
   readonly total: number
   readonly notes: readonly NoteVerdict[]
   /** The lag the voice was read at, s. */
@@ -191,33 +191,35 @@ export interface LineFacts {
   readonly highFlat: boolean
 }
 
-/** The facts of a score, for Merc's word on it. */
-export function lineFacts(score: LineScore): LineFacts {
+/** The facts of a score of `sung`, for Merc's word on it. */
+export function lineFacts(score: LineScore, sung: Tune = LINE): LineFacts {
   const missed = score.notes
     .map((verdict, index) => ({ ...verdict, index }))
     .filter((verdict) => !verdict.hit)
-  const sung = missed.filter((verdict) => verdict.cents !== null)
-  const flat = sung.filter((verdict) => (verdict.cents ?? 0) < 0)
+  const voiced = missed.filter((verdict) => verdict.cents !== null)
+  const flat = voiced.filter((verdict) => (verdict.cents ?? 0) < 0)
   let trend: MissTrend | null = null
   if (missed.length > 0) {
-    if (sung.length === 0) trend = 'unsung'
-    else if (sung.length < missed.length) trend = 'mixed'
-    else if (flat.length === sung.length) trend = 'flat'
+    if (voiced.length === 0) trend = 'unsung'
+    else if (voiced.length < missed.length) trend = 'mixed'
+    else if (flat.length === voiced.length) trend = 'flat'
     else if (flat.length === 0) trend = 'sharp'
     else trend = 'mixed'
   }
-  const highs = score.notes
+  const highs = sung.notes
     .map((_, index) => index)
-    .filter((index) => highNote(index))
+    .filter((index) => highNote(index, sung))
   return {
     hit: score.hit,
     total: score.total,
     trend,
     slight:
-      sung.length > 0 &&
-      sung.every((verdict) => Math.abs(verdict.cents ?? 0) <= HAIR_CENTS),
+      voiced.length > 0 &&
+      voiced.every((verdict) => Math.abs(verdict.cents ?? 0) <= HAIR_CENTS),
+    // A tune with no high notes has none to lift.
     highFlat:
       trend === 'flat' &&
+      highs.length > 0 &&
       highs.every((index) => missed.some((verdict) => verdict.index === index)),
   }
 }

@@ -16,7 +16,12 @@
 // the mic looked at again as the app comes back. The room says when each
 // shows, and gives each its test id.
 //
-// The ring is the one part that moves every frame, so it is written
+// A take that waits for so much of a voice (the onboarding's first note)
+// hands the button how much is in, and a second ring, at the first one's
+// rest, fills with it: the singer sees the note going in, and that the mic
+// will close by itself.
+//
+// The voice's ring is the one part that moves every frame, so it is written
 // straight to its own transform and opacity from a frame loop that runs
 // only in sing: no signal, no layout, and no write at all while the level
 // holds still. Held still, the ring is drawn once and the loop never
@@ -42,6 +47,11 @@ export interface MicButtonProps {
    * once a frame while the state is sing; not reactive.
    */
   level: () => number
+  /**
+   * How much of what it listens for is in, 0..1, on the singer's turn: the
+   * second ring fills with it. Left out, there is no second ring.
+   */
+  progress?: number
   /** One nudge, after the demo's Try it. */
   pulse: boolean
   /**
@@ -58,6 +68,30 @@ export interface MicButtonProps {
 /** The ring's look is written again only when it moves this much. */
 const SCALE_STEP = 0.002
 const OPACITY_STEP = 0.01
+
+/** The second ring: a track, and as much of it lit as is in. */
+function FillRing(props: { progress: number }): JSX.Element {
+  const filled = (): number => Math.min(1, Math.max(0, props.progress))
+  return (
+    <svg
+      class={styles.fill}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      data-filled={filled().toFixed(2)}
+    >
+      <circle class={styles.track} cx="50" cy="50" r="48" />
+      <circle
+        class={styles.filled}
+        classList={{ [styles.empty]: filled() === 0 }}
+        cx="50"
+        cy="50"
+        r="48"
+        pathLength="1"
+        style={{ 'stroke-dashoffset': (1 - filled()).toFixed(3) }}
+      />
+    </svg>
+  )
+}
 
 export function MicButton(props: MicButtonProps): JSX.Element {
   let ring: HTMLSpanElement | undefined
@@ -122,6 +156,9 @@ export function MicButton(props: MicButtonProps): JSX.Element {
     >
       <span class={styles.halo} aria-hidden="true" />
       <span ref={ring} class={styles.ring} aria-hidden="true" />
+      <Show when={props.state === 'sing' && props.progress !== undefined}>
+        <FillRing progress={props.progress ?? 0} />
+      </Show>
       <span class={styles.disc} aria-hidden="true">
         <Show when={props.state === 'sing'} fallback={<Mic />}>
           <MicFilled />

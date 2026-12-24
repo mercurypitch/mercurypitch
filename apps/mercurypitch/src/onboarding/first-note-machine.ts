@@ -10,10 +10,11 @@
 //             is numbered, so the answer to an old one is dropped
 //             (room-kit room-mic.ts)
 //   listen    the mic is open and the take is read once a frame
-//             (first-note.ts). A take with no settled note listens again
-//             by itself, up to MAX_AUTO_TAKES (REQ-NFL-035)
+//             (first-note.ts), for as long as the singer needs: a voice that
+//             is in is never cut off to be asked for again
 //   heard     the note is named
-//   missed    no settled note twice: the mic is shut, a tap tries again
+//   missed    a long quiet, no voice at all: the mic is shut, a tap tries
+//             again
 //   blocked   the mic would not open: Merc says why, and the way back. A
 //             retry that changes nothing (`blocks` past one) has him say it
 //             is still off, and where to turn it on
@@ -24,7 +25,7 @@
 
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import type { SettledNote } from '@/features/onboarding/settled-note'
-import type { TakeReading } from './first-note'
+import type { TakeHint, TakeReading } from './first-note'
 
 export type NotePhase =
   | 'hello'
@@ -42,8 +43,6 @@ export interface NoteState {
   readonly block: CaptureFailure | null
   /** The note, once heard. */
   readonly note: SettledNote | null
-  /** Takes since the last tap that ended with no settled note. */
-  readonly misses: number
   /** Opens refused or failed in a row since the mic last opened. */
   readonly blocks: number
 }
@@ -60,15 +59,11 @@ export type NoteEvent =
   | { readonly type: 'missed' }
   | { readonly type: 'stop' }
 
-/** Takes a tap is good for before the singer is asked to tap again. */
-export const MAX_AUTO_TAKES = 2
-
 export const FIRST_NOTE_START: NoteState = {
   phase: 'hello',
   run: 0,
   block: null,
   note: null,
-  misses: 0,
   blocks: 0,
 }
 
@@ -90,7 +85,6 @@ export function firstNoteReducer(
         phase: 'starting',
         run: state.run + 1,
         block: null,
-        misses: 0,
       }
     case 'mic-ready':
       if (state.phase !== 'starting' || event.run !== state.run) return state
@@ -106,16 +100,12 @@ export function firstNoteReducer(
     case 'heard':
       if (state.phase !== 'listen') return state
       return { ...state, phase: 'heard', note: event.note }
-    case 'missed': {
+    case 'missed':
       if (state.phase !== 'listen') return state
-      const misses = state.misses + 1
-      return misses < MAX_AUTO_TAKES
-        ? { ...state, misses }
-        : { ...state, phase: 'missed', misses }
-    }
+      return { ...state, phase: 'missed' }
     case 'stop':
       if (state.phase !== 'starting' && state.phase !== 'listen') return state
-      return { ...state, phase: 'hello', misses: 0 }
+      return { ...state, phase: 'hello' }
   }
 }
 
@@ -124,8 +114,8 @@ export type NoteLine =
   | 'hello'
   | 'ask'
   | 'hold'
-  | 'nudge'
-  | 'wandered'
+  /** No voice he can use, and what would help (first-note.ts). */
+  | TakeHint
   | 'missed'
   | 'heard'
   /** The mic would not open: why, in his words (micBlockedLine). */
@@ -150,8 +140,7 @@ export function firstNoteLine(
       return 'ask'
     case 'listen':
       if (reading?.kind === 'taking') return 'hold'
-      if (reading?.kind === 'waiting' && reading.nudge) return 'nudge'
-      return state.misses > 0 ? 'wandered' : 'ask'
+      return (reading?.kind === 'waiting' ? reading.hint : null) ?? 'ask'
     case 'heard':
       return 'heard'
     case 'missed':

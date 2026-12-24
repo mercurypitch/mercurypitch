@@ -46,11 +46,12 @@ import { installLeagueRefresh } from './leagues/league-store'
 import { installLegendCard } from './legend/legend-card-wiring'
 import { installLegendRefresh } from './legend/legend-store'
 import { MoreSheet } from './MoreSheet'
+import { pickTab } from './pick-tab'
 import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
 import { Rail } from './Rail'
 import { RoomHeader } from './RoomHeader'
-import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, openMore, parked, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
+import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, parked, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
 import { installServerWords } from './server-words'
 import { SessionPill } from './SessionPill'
 import { resumeAfterDeletion } from './settings/account-deletion'
@@ -62,7 +63,7 @@ import { SignInSheet } from './settings/SignInSheet'
 import { VoiceprintAskSheet } from './settings/VoiceprintAsk'
 import { mirrorShellChrome } from './shell-attributes'
 import type { StageRoom } from './shell-navigation'
-import { goToTab, performBack, railItems, returnToRun, selectedRailItem, shellBackHost, stageFor, } from './shell-navigation'
+import { performBack, railItems, returnToRun, selectedRailItem, shellBackHost, stageFor, } from './shell-navigation'
 import { ShellCloudOffer } from './ShellCloudOffer'
 import { ShellRoot } from './ShellRoot'
 import type { ShellScreensProps } from './ShellScreens'
@@ -563,10 +564,7 @@ export const NativeShell: Component = () => {
                 selected={selected}
                 stage={stage}
                 minimised={() => minimised() && railVisible()}
-                onPick={(item) => {
-                  if (item.tab === null) openMore()
-                  else goToTab(item.tab)
-                }}
+                onPick={pickTab}
               />
             }
             transport={
@@ -593,10 +591,7 @@ export const NativeShell: Component = () => {
             items={items}
             onToggle={toggleColumn}
             onTouch={touchColumn}
-            onPick={(item) => {
-              if (item.tab === null) openMore()
-              else goToTab(item.tab)
-            }}
+            onPick={pickTab}
           />
 
           <span class="mp-sr-only" aria-live="polite">

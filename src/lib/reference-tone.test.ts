@@ -137,6 +137,60 @@ describe('startReferenceTone', () => {
     expect(ended).toHaveBeenCalledOnce()
   })
 
+  describe('put down ahead of time', () => {
+    // The onboarding's count-in puts three beats on the clock at once.
+    afterEach(() => vi.useRealTimers())
+
+    const at = (startAt?: number) => {
+      const { ctx, gains, oscillators } = fakeContext()
+      const tone = startReferenceTone(
+        ctx as unknown as AudioContext,
+        57,
+        1,
+        undefined,
+        startAt === undefined ? {} : { startAt },
+      )
+      return { ctx, gain: gains[0]!.gain, note: oscillators[0]!, tone }
+    }
+
+    it('starts and ends at the time it is given, on the clock', () => {
+      const { gain, note } = at(12)
+
+      expect(note.start).toHaveBeenCalledWith(12)
+      expect(note.stop).toHaveBeenCalledWith(13)
+      expect(gain.setValueAtTime).toHaveBeenCalledWith(0.0001, 12)
+    })
+
+    it('starts now for a time already past, or none', () => {
+      expect(at(4).note.start).toHaveBeenCalledWith(10)
+      expect(at().note.start).toHaveBeenCalledWith(10)
+    })
+
+    it('never plays when it is stopped before its time', () => {
+      const { ctx, gain, note, tone } = at(12)
+      ctx.currentTime = 11
+
+      tone.stop()
+
+      // Stopped before its own start, and nothing anchored on a level the
+      // clock never rendered.
+      expect(note.stop.mock.calls.at(-1)?.[0]).toBeLessThanOrEqual(12)
+      expect(gain.setTargetAtTime).not.toHaveBeenCalled()
+      expect(gain.setValueAtTime.mock.calls.at(-1)?.[0]).toBe(0)
+    })
+
+    it('is still to come when a note put down now would be over', async () => {
+      vi.useFakeTimers()
+      const { note } = at(12)
+
+      // The wall-clock fallback counts from the note's own start.
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(note.stop).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1600)
+      expect(note.stop).toHaveBeenCalledTimes(2)
+    })
+  })
+
   describe('on a clock that never moves', () => {
     // An iOS context left 'interrupted' or 'suspended' freezes currentTime.
     // A note scheduled on it has not sounded yet; it will when the clock

@@ -1,43 +1,70 @@
 // ============================================================
-// The sung line: ten notes, its words, and the key it is sung in
+// The sung line, its three-note start, and the key they are sung in
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
 import { HIGHEST_MIDI, LOWEST_MIDI, SAMPLE_SUSTAIN_END, SAMPLE_SUSTAIN_START, } from '@/features/echo/merc-voice-set'
-import { highNote, LINE, LINE_SPAN, LINE_TEXT, LINE_WORDS, lineNotes, linePhrase, lineTonic, MIDDLE_TONIC, } from './sung-line'
+import { highNote, LINE, LINE_TEXT, lineNotes, linePhrase, lineTonic, MIDDLE_TONIC, THREE, THREE_TEXT, TUNES, } from './sung-line'
 
-describe('the line', () => {
-  it('is ten notes, one a syllable, spelling its words in order', () => {
-    expect(LINE).toHaveLength(10)
-    const words = LINE_WORDS.map((_, word) =>
-      LINE.filter((note) => note.word === word)
+describe.each([
+  { tune: LINE, text: LINE_TEXT, notes: 10 },
+  { tune: THREE, text: THREE_TEXT, notes: 3 },
+])('"$text"', ({ tune, text, notes }) => {
+  it('is one note a syllable, spelling its words in order', () => {
+    expect(tune.notes).toHaveLength(notes)
+    const words = tune.words.map((_, word) =>
+      tune.notes
+        .filter((note) => note.word === word)
         .map((note) => note.syllable)
         .join(''),
     )
     expect(words.join(' ').toLowerCase()).toBe(
-      LINE_TEXT.replace(',', '').toLowerCase(),
+      text.replace(',', '').toLowerCase(),
     )
   })
 
   it('moves at every note, so each is a note of its own to sing', () => {
-    for (let i = 1; i < LINE.length; i++) {
-      expect(LINE[i].degree).not.toBe(LINE[i - 1].degree)
-      expect(LINE[i].at).toBeGreaterThanOrEqual(
-        LINE[i - 1].at + LINE[i - 1].seconds,
-      )
+    for (let i = 1; i < tune.notes.length; i++) {
+      const [before, note] = [tune.notes[i - 1], tune.notes[i]]
+      expect(note.degree).not.toBe(before.degree)
+      expect(note.at).toBeGreaterThanOrEqual(before.at + before.seconds)
     }
   })
 
   it("holds no note longer than Merc's recorded voice does", () => {
     const held = SAMPLE_SUSTAIN_END - SAMPLE_SUSTAIN_START
-    for (const note of LINE) expect(note.seconds).toBeLessThanOrEqual(held)
+    for (const note of tune.notes) {
+      expect(note.seconds).toBeLessThanOrEqual(held)
+    }
   })
 
-  it('spans a fifth, its two high notes on "win-dow"', () => {
-    expect(LINE_SPAN).toBe(7)
+  it('comes home: its last note is the tonic', () => {
+    expect(tune.notes.at(-1)?.degree).toBe(0)
+    expect(TUNES[tune.id]).toBe(tune)
+  })
+})
+
+describe('the two of them', () => {
+  it('have the line span a fifth, its two high notes on "win-dow"', () => {
+    expect(LINE.span).toBe(7)
     expect(
-      LINE.filter((_, index) => highNote(index)).map((note) => note.syllable),
+      LINE.notes
+        .filter((_, index) => highNote(index))
+        .map((note) => note.syllable),
     ).toEqual(['win', 'dow'])
+  })
+
+  it('have the three be the notes the line ends on, and none of them high', () => {
+    expect(THREE.notes.map((note) => note.degree)).toEqual(
+      LINE.notes.slice(-3).map((note) => note.degree),
+    )
+    expect(THREE.notes.some((_, index) => highNote(index, THREE))).toBe(false)
+  })
+
+  it('give a new singer as long as a second on each of the three', () => {
+    for (const note of THREE.notes) {
+      expect(note.seconds).toBeGreaterThanOrEqual(1)
+    }
   })
 })
 
@@ -54,8 +81,8 @@ describe('lineTonic', () => {
     const tonic = lineTonic({ lowMidi: 40, highMidi: 67 })
     expect(tonic).toBe(50)
     expect(tonic).toBeGreaterThanOrEqual(42)
-    expect(tonic + LINE_SPAN).toBeLessThanOrEqual(66)
-    expect(tonic + LINE_SPAN / 2).toBeLessThan((42 + 66) / 2)
+    expect(tonic + LINE.span).toBeLessThanOrEqual(66)
+    expect(tonic + LINE.span / 2).toBeLessThan((42 + 66) / 2)
   })
 
   it('is not pulled under the voice by a slide that dipped into a growl', () => {
@@ -71,7 +98,7 @@ describe('lineTonic', () => {
   it('centres the line on a range narrower than it', () => {
     // A4 to C#5, four semitones: the line overhangs both ends alike.
     const tonic = lineTonic({ lowMidi: 69, highMidi: 73 })
-    expect(tonic).toBe(Math.round(71 - LINE_SPAN / 2))
+    expect(tonic).toBe(Math.round(71 - LINE.span / 2))
   })
 
   it("keeps every note within Merc's reach, whatever the range", () => {
@@ -83,21 +110,26 @@ describe('lineTonic', () => {
     ]) {
       const tonic = lineTonic(range)
       expect(tonic).toBeGreaterThanOrEqual(LOWEST_MIDI)
-      expect(tonic + LINE_SPAN).toBeLessThanOrEqual(HIGHEST_MIDI)
+      expect(tonic + LINE.span).toBeLessThanOrEqual(HIGHEST_MIDI)
     }
   })
 })
 
-describe('the line on a clock', () => {
+describe('a tune on a clock', () => {
   it("is Merc's call from the tonic", () => {
     expect(linePhrase(60).map((note) => note.midi)).toEqual([
       60, 62, 64, 67, 65, 64, 62, 64, 62, 60,
     ])
+    expect(linePhrase(60, THREE).map((note) => note.midi)).toEqual([64, 62, 60])
   })
 
   it('starts where it is told, in order', () => {
     const notes = lineNotes(55, 3)
     expect(notes[0]).toMatchObject({ midi: 55, from: 3, index: 0 })
     expect(notes[9].to).toBeCloseTo(3 + 7.7, 5)
+    expect(LINE.seconds).toBeCloseTo(7.7, 5)
+    const three = lineNotes(55, 3, THREE)
+    expect(three.map((note) => note.from)).toEqual([3, 4, 5])
+    expect(three[2].to).toBeCloseTo(3 + THREE.seconds, 5)
   })
 })

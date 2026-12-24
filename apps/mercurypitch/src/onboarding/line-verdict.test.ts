@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LineFacts } from './line-score'
-import { lineScoreText, lineVerdict, lineWarmingUp } from './onboarding-copy'
+import { lineLead, lineScoreText, lineVerdict } from './onboarding-copy'
 
 const facts = (over: Partial<LineFacts>): LineFacts => ({
   hit: 10,
@@ -30,9 +30,34 @@ describe('lineVerdict', () => {
     expect(lineVerdict(facts({ hit: 5, trend: 'flat', highFlat: true }))).toBe(
       'Good start. The high notes want a little more lift.',
     )
-    // The lowest band ends on a statement: the big button says Once more.
+    // The lowest band ends on a statement, and points at the big button:
+    // three notes after the whole line, Once more after the three.
     expect(lineVerdict(facts({ hit: 2, trend: 'mixed' }))).toBe(
-      'Your voice is still warming up. Try it once more.',
+      'Your voice is still warming up. Try three notes first.',
+    )
+    expect(
+      lineVerdict(facts({ hit: 1, total: 3, trend: 'mixed' }), 'three'),
+    ).toBe('Your voice is still warming up. Try it once more.')
+  })
+
+  it('says a note missed of the three as one', () => {
+    const two = (over: Partial<LineFacts>): string =>
+      lineVerdict(facts({ hit: 2, total: 3, ...over }), 'three')
+    expect([
+      two({ trend: 'flat', slight: true }),
+      two({ trend: 'flat' }),
+      two({ trend: 'sharp', slight: true }),
+      two({ trend: 'sharp' }),
+      two({ trend: 'unsung' }),
+    ]).toEqual([
+      'Good start. One note sat flat. Sing it a little higher.',
+      'Good start. One note sat flat. Sing it higher.',
+      'Good start. One note sat sharp. Sing it a little lower.',
+      'Good start. One note sat sharp. Sing it lower.',
+      'Good start. One note went by unsung. Sing every one.',
+    ])
+    expect(lineVerdict(facts({ hit: 3, total: 3 }), 'three')).toBe(
+      'All three. Clean.',
     )
   })
 
@@ -71,7 +96,7 @@ describe('lineVerdict', () => {
       'Good start. Some notes went by unsung. Sing every one.',
     )
     expect(lineVerdict(facts({ hit: 4, trend: 'mixed' }))).toBe(
-      'Good start. Listen once more, then match Merc note for note.',
+      'Good start. Listen once more, then match me note for note.',
     )
   })
 
@@ -100,12 +125,18 @@ describe('lineVerdict', () => {
   })
 })
 
-describe('lineWarmingUp', () => {
-  it('is the band under four in ten, where Once more leads', () => {
-    expect(lineWarmingUp(3, 10)).toBe(true)
-    expect(lineWarmingUp(0, 10)).toBe(true)
-    expect(lineWarmingUp(4, 10)).toBe(false)
-    expect(lineWarmingUp(10, 10)).toBe(false)
-    expect(lineWarmingUp(0, 0)).toBe(false)
+describe('lineLead', () => {
+  it('goes on from four in ten up, whichever was sung', () => {
+    expect(lineLead(4, 10, 'line')).toBe('continue')
+    expect(lineLead(10, 10, 'line')).toBe('continue')
+    expect(lineLead(2, 3, 'three')).toBe('continue')
+    expect(lineLead(3, 3, 'three')).toBe('continue')
+  })
+
+  it('offers something easier under that: three notes, then once more', () => {
+    expect(lineLead(3, 10, 'line')).toBe('three')
+    expect(lineLead(0, 10, 'line')).toBe('three')
+    expect(lineLead(1, 3, 'three')).toBe('again')
+    expect(lineLead(0, 3, 'three')).toBe('again')
   })
 })

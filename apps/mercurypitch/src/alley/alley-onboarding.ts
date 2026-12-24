@@ -25,10 +25,14 @@ export function onboardingForDoor(tab: ActiveTab): void {
   }
 }
 
-/** A door entered without a pick first (the keyboard's way in): as a pick. */
+/**
+ * A door entered, inside the tap: as a pick, for the keyboard's way in, which
+ * has none; and Merc's first words in the onboarding are said on the clock
+ * this tap starts.
+ */
 export function onboardingForEntry(tab: ActiveTab): void {
   if (NATIVE_ONBOARDING) {
-    if (tab === TAB_SINGING) expectOnboarding()
+    if (tab === TAB_SINGING) expectOnboarding({ entering: true })
   }
 }
 

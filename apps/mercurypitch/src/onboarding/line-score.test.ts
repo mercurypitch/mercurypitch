@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { HAIR_CENTS, heardInLine, lineFacts, MAX_LAG_SEC, scoreLine, } from './line-score'
 import type { TimedNote } from './sung-line'
-import { lineNotes } from './sung-line'
+import { lineNotes, THREE } from './sung-line'
 
 /** The line from C4, its first note 2 s into the window. */
 const NOTES = lineNotes(60, 2)
@@ -177,6 +177,17 @@ describe('lineFacts', () => {
     })
     expect(facts({ off: { 3: -120, 7: -120 } }).highFlat).toBe(false)
     expect(facts({ off: { 3: 120, 4: 120 } }).highFlat).toBe(false)
+  })
+
+  it('claims no high notes of a tune with none', () => {
+    const three = lineNotes(60, 5, THREE)
+    const score = scoreLine(sing(three, { off: { 1: -120 } }), three)
+    expect(lineFacts(score, THREE)).toMatchObject({
+      hit: 2,
+      total: 3,
+      trend: 'flat',
+      highFlat: false,
+    })
   })
 
   it('keeps "a hair" to a semitone', () => {

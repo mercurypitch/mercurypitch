@@ -10,20 +10,25 @@
 //             is dropped (room-kit room-mic.ts)
 //   demo      the mic is open and Merc slides one "ooo" down first, on the
 //             clock the tap unlocked (merc-demos.ts). Nothing is read: the
-//             slide down's window opens once his voice has left the speaker.
-//             With no clock running there is no demo, and the slide down is
-//             read at once
+//             slide down's window opens once his voice has left the speaker,
+//             or once he has stopped for a singer who tapped to go now. With
+//             no clock running there is no demo, and the slide down is read
+//             at once
 //   down      the first slide is read (range-take.ts)
+//   demo-up   Merc slides up, likewise
 //   up        the second slide, in a window of its own
-//   done      the range is measured: the two pins lock
+//   done      the range is measured: the two pins lock. A start from here is
+//             the reveal's Find my range again: the slides over from the
+//             first, and the old range the layer's to keep until there is a
+//             new one
 //   missed    no range in the two slides (`unheard`), or one note held
 //             (`narrow`): the mic is shut, a tap slides again
 //   blocked   the mic would not open: Merc says why, and the way back;
 //             still off after a retry, he says so (`blocks`)
 //
-// A stop (the mic tapped while it listens, the page or the app going, the
-// mic dying, a minute of quiet) goes back to ready, and the slides start
-// again from the first (REQ-NFL-046).
+// A stop (the mic tapped before there is a slide to finish, the page or the
+// app going, the mic dying, half a minute of quiet) goes back to ready, and
+// the slides start again from the first (REQ-NFL-046).
 
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import type { RangeResult } from '@/lib/mirror/metrics'
@@ -34,6 +39,7 @@ export type RangePhase =
   | 'starting'
   | 'demo'
   | 'down'
+  | 'demo-up'
   | 'up'
   | 'done'
   | 'missed'
@@ -47,6 +53,8 @@ export interface RangeState {
   readonly run: number
   /** Why the mic did not open, in `blocked`. */
   readonly block: CaptureFailure | null
+  /** The first slide went deep (range-take.ts goesDeep). */
+  readonly deep: boolean
   /** The range, once measured. */
   readonly range: RangeResult | null
   /** Why the last two slides gave no range, in `missed`. */
@@ -70,8 +78,12 @@ export type RangeEvent =
       readonly run: number
       readonly block: CaptureFailure
     }
-  /** The first slide is over. */
-  | { readonly type: 'slid' }
+  /** The first slide is over; `deep`: how low it went; `demo`: Merc's next. */
+  | {
+      readonly type: 'slid'
+      readonly deep?: boolean
+      readonly demo?: boolean
+    }
   /** The second is over, and this is what the two measured. */
   | { readonly type: 'measured'; readonly outcome: RangeOutcome }
   | { readonly type: 'stop' }
@@ -80,28 +92,33 @@ export const RANGE_START: RangeState = {
   phase: 'ready',
   run: 0,
   block: null,
+  deep: false,
   range: null,
   miss: null,
   blocks: 0,
 }
 
-const listening = (phase: RangePhase): boolean =>
-  phase === 'starting' || phase === 'demo' || phase === 'down' || phase === 'up'
+/** Merc is showing a slide. */
+export const showing = (phase: RangePhase): boolean =>
+  phase === 'demo' || phase === 'demo-up'
+
+/** The singer's slide is being read. */
+export const reading = (phase: RangePhase): boolean =>
+  phase === 'down' || phase === 'up'
+
+/** The mic is open, or opening. */
+export const listening = (phase: RangePhase): boolean =>
+  phase === 'starting' || showing(phase) || reading(phase)
 
 export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
   switch (event.type) {
     case 'start':
-      if (
-        state.phase !== 'ready' &&
-        state.phase !== 'missed' &&
-        state.phase !== 'blocked'
-      ) {
-        return state
-      }
+      if (listening(state.phase)) return state
       return {
         phase: 'starting',
         run: state.run + 1,
         block: null,
+        deep: false,
         range: null,
         miss: null,
         blocks: state.blocks,
@@ -114,8 +131,8 @@ export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
         blocks: 0,
       }
     case 'demo-done':
-      if (state.phase !== 'demo') return state
-      return { ...state, phase: 'down' }
+      if (!showing(state.phase)) return state
+      return { ...state, phase: state.phase === 'demo' ? 'down' : 'up' }
     case 'mic-failed':
       if (state.phase !== 'starting' || event.run !== state.run) return state
       return {
@@ -126,7 +143,11 @@ export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
       }
     case 'slid':
       if (state.phase !== 'down') return state
-      return { ...state, phase: 'up' }
+      return {
+        ...state,
+        phase: event.demo === true ? 'demo-up' : 'up',
+        deep: event.deep === true,
+      }
     case 'measured':
       if (state.phase !== 'up') return state
       return event.outcome.kind === 'range'
@@ -142,6 +163,8 @@ export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
 export type RangeLine =
   | 'slide-down'
   | 'slide-up'
+  /** Up, for a voice that goes deep: stop before it turns thin. */
+  | 'slide-up-deep'
   | 'slide-down-nudge'
   | 'slide-up-nudge'
   | 'range'
@@ -156,9 +179,10 @@ export type RangeLine =
  */
 export function rangeLine(
   state: RangeState,
-  reading: SlideReading | null,
+  slide: SlideReading | null,
 ): RangeLine | null {
-  const nudge = reading?.kind === 'waiting' && reading.nudge
+  const nudge = slide?.kind === 'waiting' && slide.nudge
+  const up = state.deep ? 'slide-up-deep' : 'slide-up'
   switch (state.phase) {
     case 'ready':
     case 'starting':
@@ -166,8 +190,10 @@ export function rangeLine(
       return 'slide-down'
     case 'down':
       return nudge ? 'slide-down-nudge' : 'slide-down'
+    case 'demo-up':
+      return up
     case 'up':
-      return nudge ? 'slide-up-nudge' : 'slide-up'
+      return nudge ? 'slide-up-nudge' : up
     case 'done':
       return 'range'
     case 'missed':

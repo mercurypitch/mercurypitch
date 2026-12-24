@@ -591,6 +591,13 @@ must import the inventory in a child Node process as well as through Vitest.
 **Rule:** count `contextTime + (now - performanceTime) / 1000` whichever way it goes, never past `currentTime`: the same reads then moved within 0.3 ms of page time from tick to tick (p5 to p95). Judge a clock estimate by fitting a run of its readings against `performance.now()`.
 **See:** `src/lib/studio/playback/heard-clock.ts`, `src/lib/studio/playback/transport.heard.test.ts`, `src/e2e/studio-playhead-steady.spec.ts`
 
+### Start a take on what the screen draws, never on a bar learned from the room
+
+**Symptom:** on a phone the onboarding's first note drew the singer's line and caught no note, however long they sang. Stopped, and started again after a breath, it caught the note in three seconds (TestFlight 0.8.61, reproduced at 0.02 RMS for 14 s).
+**Cause:** the take began once the level passed 3.5 times the loudest sound of the mic's first 0.6 s, up to a cap of 0.03. Somebody already singing as the mic opened set that bar with their own voice, and a phone at arm's length never reaches the cap. The line was drawn by another rule, anything over 0.006, so the screen said it heard them. The web's First Light still has that bar, with a button to start by hand under it. The first rule in its place went the other way: a note counted from its first frame to its last, gaps and all, so the flat end of a spoken phrase passed for one in 38 of 73 clips of a man reading aloud. Counting only the time spent on the note, 2 of them do, and a held note is as quick.
+**Rule:** one function says whether a frame is a voice, and whatever draws it, begins a take on it or scores it asks that function. Learn nothing from a sound that may already be the singer: measure a room before the screen asks for a note, and let a note held for a second in whatever it measured. Test with a soft voice that is sounding before the mic opens, and with talk in the room.
+**See:** `src/lib/heard-voice.ts`, `apps/mercurypitch/src/onboarding/first-note.ts`
+
 ## Framework
 
 ### Format CSS before verifying a standalone production build
@@ -2738,6 +2745,13 @@ before it is saved.
 **Cause:** fake timers stand in for time, and the module behind `lazy(() => import(...))` is read from the disk in real time. On a busy machine the fake clock had run through the whole test first.
 **Rule:** after whatever starts the import, `await vi.dynamicImportSettled()`. Count what the test found, too: the sweep inside the loop passes when there is nothing to sweep.
 **See:** `src/features/ear-quiz/EarQuizApp.test.tsx`
+
+### Check an element the code moves by hand in a production-mode server or the build
+
+**Symptom:** on the dev server the onboarding's Merc did not travel between the steps and was missing from the Cloud offer. In the built app he did both.
+**Cause:** `vite-plugin-solid` wraps every component for hot reload when it serves, so a component called in JSX gives back a function in place of its element, and `merc instanceof HTMLElement` is false. It leaves the wrapper out of a build, and of a server in production mode.
+**Rule:** where code keeps a component's element and moves or measures it, look at it with `vite --mode production` or in the built app before calling it broken, or fixed.
+**See:** `apps/mercurypitch/src/onboarding/NativeOnboarding.tsx` (`merc`), `apps/mercurypitch/src/onboarding/beat-swap.ts`
 
 ## Process
 

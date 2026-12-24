@@ -38,6 +38,10 @@ const ROOM_PICTURES =
 const ROOM_VOICES =
   /\/src\/features\/(?:long-note|echo|ng-slides|lip-roll|warm-up|home-note|first-note|leap|harmony)\/(?:[^/]+\/)*[^/]+\.mp3$/u
 
+/** Merc's spoken lines in the first run (src/onboarding/voice/). */
+const ONBOARDING_VOICES =
+  /\/apps\/mercurypitch\/src\/onboarding\/voice\/[^/]+\.mp3$/u
+
 /** The Cloud offer's art (src/features/karaoke-room/assets/). */
 const OFFER_ART = /\/src\/features\/karaoke-room\/assets\/[^/]+\.webp$/u
 
@@ -61,6 +65,7 @@ const MERC_SERIF = /^@fontsource-variable\/crimson-pro\//u
 const FAMILIES: readonly { readonly rides: string; readonly path: RegExp }[] = [
   { rides: 'PREMIUM_EXERCISES', path: ROOM_PICTURES },
   { rides: 'PREMIUM_EXERCISES', path: ROOM_VOICES },
+  { rides: 'NATIVE_ONBOARDING', path: ONBOARDING_VOICES },
   { rides: 'KARAOKE_IMPORT', path: OFFER_ART },
   { rides: 'EAR_LAB_WITH_MERC', path: MERC_PICTURES },
   { rides: 'NATIVE_LEAGUES', path: LEGEND_STILLS },

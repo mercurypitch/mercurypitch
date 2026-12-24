@@ -10,11 +10,12 @@
 //   - the Sing room under it waits (holdRoomArrival): no mic, no header, no
 //     words (holdRoomWords), until the onboarding goes. Then it arrives as
 //     it would have, live if the singer granted the mic here. Its words are
-//     held from the alley's Sing door already (`expectOnboarding`), which
-//     also loads the layer's code: the door's clone covers the screen as
-//     the room mounts, and the room's resting screen showed in full for the
-//     frames before a lazy layer had loaded and faded in over it. The layer
-//     is opaque from its first frame, and only its content fades in;
+//     held from the alley's Sing door or the rail's tap already
+//     (`expectOnboarding`), which also loads the layer's code: the door's
+//     clone covers the screen as the room mounts, and the room's resting
+//     screen showed in full for the frames before a lazy layer had loaded
+//     and faded in over it. The layer is opaque from its first frame, and
+//     only its content fades in;
 //   - the rail steps aside (run-shell-store.ts `onboardingShown`), and a
 //     phone stays upright (portrait-lock.ts);
 //   - Back is Not now (shell-navigation.ts `registerOnboardingBack`): the
@@ -26,15 +27,15 @@
 // as it is said (`markNotNow`), though the layer stays up under the Cloud
 // offer it may open (owner, 20 Oct 2026), and once said it is how the
 // layer leaves. The shell is back as it starts to fade (LEAVE_MS); the
-// layer unmounts when the fade is over. Its own end lands on the Warm-up's
-// path, and Not now on the alley (onboarding-landing.ts). So does Continue
-// without the mic (`without-mic`), counted as an end: the path's one button
-// is Start warm-up, which needs the mic the singer just went on without,
-// and the alley asks for nothing. Under the path
-// the Sing room waits on: arriving there it would open its mic on a
-// remembered grant, under a screen that wants the mic to itself. Back from
-// the path lets it in. On the way to the alley it waits until the tab has
-// changed, a task after the address does, and then there is no Sing room.
+// layer unmounts when the fade is over. Its own end lands where the singer
+// asked to go on its last beat: the Warm-up's path, the Ear Lab, the Karaoke
+// room, or the alley (onboarding-landing.ts). Not now lands in the alley, and
+// so does Continue without the mic (`without-mic`): the alley asks for
+// nothing. Under the path the Sing room waits on: arriving there it would
+// open its mic on a remembered grant, under a screen that wants the mic to
+// itself. Back from the path lets it in. On the way to another tab it waits
+// until the tab has changed, a task after the address does, and then there
+// is no Sing room.
 //
 // Keep's "Find your range first" (S7b §3.2), which the shell registers with
 // Keep for as long as the shell lives (account-offer.ts
@@ -55,11 +56,13 @@ import { TAB_SINGING } from '@/features/tabs/constants'
 import { holdRoomArrival } from '@/stores/native-shell-store'
 import { holdRoomWords } from '@/stores/room-words-store'
 import { welcomeSeen } from '../alley/alley-welcome'
+import { startRoomClock } from '../shell/room-clock'
 import { currentTab, onboardingShown, pushed, setOnboardingShown, } from '../shell/run-shell-store'
 import { openKeep, openKeepFromReveal, registerRangeFinder, } from '../shell/settings/account-offer'
 import { registerOnboardingBack } from '../shell/shell-navigation'
 import { markOnboardingDone, onboardingDue, settleOnboarding, } from './onboarding-flag'
-import { landInAlley, landOnWarmUp } from './onboarding-landing'
+import type { OnboardingLanding } from './onboarding-landing'
+import { land } from './onboarding-landing'
 
 /** The layer's fade out, ms (the shell's --mp-in). */
 export const LEAVE_MS = 280
@@ -96,14 +99,14 @@ let lastExit: OnboardingExit | null = null
 let afterRange: ((exit: OnboardingExit) => void) | null = null
 /** The onboarding's own range, while its layer is up to run it. */
 let layerRange: (() => void) | null = null
-/** Lets the Sing room in, waiting under the path or for the alley, at once. */
+/** Lets the Sing room in, waiting under the path or for a tab, at once. */
 let letInNow: (() => void) | null = null
 /** The onboarding's own Not now, while its layer is up. */
 let layerNotNow: (() => void) | null = null
 /** Not now has been said on this layer: it leaves as Not now. */
 let notNowSaid = false
-/** The finish counted for this layer (countFinished). */
-let finishCounted = false
+/** This layer's end has been counted: done, or with no line sung (markUnsung). */
+let endCounted = false
 
 function leaveMs(): number {
   return prefersReducedMotion() ? LEAVE_REDUCED_MS : LEAVE_MS
@@ -124,15 +127,20 @@ function holdRoom(): () => void {
 }
 
 /**
- * A Sing door picked in the alley while the onboarding is due, so it opens
- * over the room that door leads to: the layer's code loads now, ready by
- * the time the door has opened, and the room's words are held from now, so
- * nothing of its resting screen shows as the door opens into it.
+ * A Sing door picked in the alley while the onboarding is due, or the rail's
+ * Sing, so it opens over the room that leads to: the layer's code loads now,
+ * ready by the time the door has opened, and the room's words are held from
+ * now, so nothing of its resting screen shows as the door opens into it.
+ * `entering`: this is the tap that goes in, so the clock starts in it, and
+ * Merc can say his first line aloud (merc-words.ts).
  */
-export function expectOnboarding(): void {
+export function expectOnboarding(
+  { entering }: { readonly entering: boolean } = { entering: false },
+): void {
   if (!untrack(onboardingDue) || untrack(onboardingShown)) return
   preloadLayer?.()
   releaseWords ??= holdRoomWords()
+  if (entering) startRoomClock()
 }
 
 /** That door went back, or another was picked: the room's words go free. */
@@ -152,7 +160,7 @@ function show(next: OnboardingEntry): void {
   }
   setEntry(next)
   notNowSaid = false
-  finishCounted = false
+  endCounted = false
   releaseArrival ??= holdRoom()
   setMounted(true)
   setOnboardingShown(true)
@@ -233,14 +241,28 @@ export function markFinished(): void {
 }
 
 /**
+ * Over for good at once with no line sung: the line skipped, whose last beat
+ * still comes, or Continue without the mic. A singer who never sang has not
+ * finished (owner, 22 Dec 2026), so it is counted as a Not now, never as done.
+ */
+export function markUnsung(): void {
+  if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
+  markOnboardingDone()
+  if (endCounted) return
+  endCounted = true
+  trackNativeOnboarding('native_onboarding_not_now')
+}
+
+/**
  * A finished onboarding counted, once a layer: as the Cloud offer opens over
- * the line (an app closed on the offer never comes back to count it), else
- * as the layer leaves. Not now is counted on its own (markNotNow).
+ * the line, or the last beat shows (an app closed on either never comes back
+ * to count it), else as the layer leaves. Not now, and an end with no line
+ * sung, are counted on their own (markNotNow, markUnsung).
  */
 export function countFinished(): void {
   if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
-  if (finishCounted) return
-  finishCounted = true
+  if (endCounted) return
+  endCounted = true
   trackNativeOnboarding('native_onboarding_done')
 }
 
@@ -263,9 +285,9 @@ function findRangeFromKeep(): void {
 }
 
 /**
- * The Sing room's arrival, let go once `free` holds: under the landing's
+ * The Sing room's arrival, let go once `free` holds: under the Warm-up's
  * path, once nothing is pushed over it any more (Back from the path, from
- * any stop it went on to); on the way to the alley, once the tab has left
+ * any stop it went on to); on the way to another tab, once the tab has left
  * it, which unmounts it.
  */
 function letInOnce(free: () => boolean, release: () => void): void {
@@ -290,38 +312,42 @@ function letInOnce(free: () => boolean, release: () => void): void {
 
 /**
  * The layer leaves: the onboarding done for good (the range on its own
- * leaves the flag be), the onboarding's landing (the Warm-up's path on its
- * own end, the alley on Not now and without the mic), the Sing room let in
- * once nothing covers it or it has gone, the rail back, and the layer gone
- * once it has faded. Not now, once said, is how it leaves, whatever
- * `asked` says. True when it was up.
+ * leaves the flag be), the onboarding's landing (`to`, the door picked on its
+ * last beat, when it is finished; the alley on Not now and without the mic),
+ * the Sing room let in once nothing covers it or it has gone, the rail back,
+ * and the layer gone once it has faded. Not now, once said, is how it
+ * leaves, whatever `asked` says. True when it was up.
  */
-export function leaveOnboarding(asked: OnboardingExit): boolean {
+export function leaveOnboarding(
+  asked: OnboardingExit,
+  to: OnboardingLanding = 'alley',
+): boolean {
   if (!untrack(onboardingShown)) return false
   const exit: OnboardingExit = notNowSaid ? 'not-now' : asked
   lastExit = exit
   const onboarding = untrack(entry) === 'onboarding'
-  const landing = onboarding && exit === 'finished'
-  const toAlley = onboarding && exit !== 'finished'
+  /** Where it lands: nowhere for the range on its own, which brings Keep. */
+  const landing: OnboardingLanding | null = !onboarding
+    ? null
+    : exit === 'finished'
+      ? to
+      : 'alley'
   if (onboarding && exit === 'not-now') markNotNow()
+  else if (onboarding && exit === 'without-mic') markUnsung()
   else if (onboarding) {
     markOnboardingDone()
     countFinished()
   }
-  // Pushed while the layer is still up: it fades off the path.
-  if (landing) landOnWarmUp()
-  // The address now; the tab a task later, as the layer starts to fade.
-  if (toAlley) landInAlley()
+  // The path is pushed while the layer is still up, which fades off it. A
+  // tab's address changes now, and the tab a task later, as the fade starts.
+  if (landing !== null) land(landing)
+  const toTab = landing !== null && landing !== 'warm-up'
   setOnboardingShown(false)
   const release = releaseArrival
   releaseArrival = null
-  if (release !== null && landing && untrack(pushed) !== null) {
+  if (release !== null && landing === 'warm-up' && untrack(pushed) !== null) {
     letInOnce(() => pushed() === null, release)
-  } else if (
-    release !== null &&
-    toAlley &&
-    untrack(currentTab) === TAB_SINGING
-  ) {
+  } else if (release !== null && toTab && untrack(currentTab) === TAB_SINGING) {
     letInOnce(() => currentTab() !== TAB_SINGING, release)
   } else {
     release?.()
@@ -331,7 +357,7 @@ export function leaveOnboarding(asked: OnboardingExit): boolean {
     setMounted(false)
     // A tab that has not changed by the fade's end never will: the Sing
     // room arrives, as it did before the alley.
-    if (toAlley) letInNow?.()
+    if (toTab) letInNow?.()
   }, leaveMs())
   const then = afterRange
   afterRange = null

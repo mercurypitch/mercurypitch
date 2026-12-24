@@ -7,9 +7,10 @@
 // that imports it, which is before tree-shaking drops the room. The native
 // config resolves them to an empty module in such a build
 // (premium-asset-fold.ts), each family on the switch that shows it: the
-// rooms' pictures and voices on PREMIUM_EXERCISES, the Cloud offer's art on
-// KARAOKE_IMPORT, Merc's stills and serif on EAR_LAB_WITH_MERC, and the
-// Legend room's copies of his stills on NATIVE_LEAGUES.
+// rooms' pictures and voices on PREMIUM_EXERCISES, Merc's lines in the first
+// run on NATIVE_ONBOARDING, the Cloud offer's art on KARAOKE_IMPORT, Merc's
+// stills and serif on EAR_LAB_WITH_MERC, and the Legend room's copies of his
+// stills on NATIVE_LEAGUES.
 // `scripts/assert-bundle.mjs` STAGE 2 checks a built bundle. Every row is on
 // in the store build today, so the folds are read here with one switch off
 // at a time, and the real config is asked that neither build folds any.
@@ -58,6 +59,8 @@ const PICTURES = ROOMS.flatMap((room) => {
 
 const OFFER = join(FEATURES, 'karaoke-room')
 const OFFER_ART = picturesIn(join(OFFER, 'assets'))
+const ONBOARDING = fileURLToPath(new URL('./onboarding/', import.meta.url))
+const ONBOARDING_VOICES = picturesIn(join(ONBOARDING, 'voice'))
 const LEGEND = fileURLToPath(new URL('./shell/legend/', import.meta.url))
 const LEGEND_STILLS = picturesIn(join(LEGEND, 'stills'))
 const MERC = join(FEATURES, 'ear-lab', 'merc')
@@ -74,6 +77,13 @@ const EVERY_ASSET: readonly { family: string; asks: [string, string] }[] = [
   ...PICTURES.map(({ name, importer }) => ({
     family: 'PREMIUM_EXERCISES',
     asks: [`./${name}`, importer] as [string, string],
+  })),
+  ...ONBOARDING_VOICES.map((name) => ({
+    family: 'NATIVE_ONBOARDING',
+    asks: [`./voice/${name}`, join(ONBOARDING, 'merc-spoken.ts')] as [
+      string,
+      string,
+    ],
   })),
   ...OFFER_ART.map((name) => ({
     family: 'KARAOKE_IMPORT',
@@ -202,6 +212,15 @@ describe('the premium assets there are to fold', () => {
     }
   })
 
+  it('has his lines in the first run to fold, each named for the bundle check', () => {
+    // assert-bundle.mjs finds them in a built bundle by this name.
+    const lines = ONBOARDING_VOICES.filter((name) =>
+      /^merc-onboarding-[a-z-]+\.mp3$/u.test(name),
+    )
+    expect(lines).toEqual(ONBOARDING_VOICES)
+    expect(lines.length).toBe(36)
+  })
+
   it("has First note's demo band to fold", () => {
     // The clip of Josephine's lead-in its demo plays (demo-band.ts).
     const band = PICTURES.filter(
@@ -263,6 +282,7 @@ describe('the premium assets in a native build', () => {
   it('each resolve to nothing in a build without their switch, and only there', () => {
     for (const off of [
       'PREMIUM_EXERCISES',
+      'NATIVE_ONBOARDING',
       'KARAOKE_IMPORT',
       'EAR_LAB_WITH_MERC',
       'NATIVE_LEAGUES',

@@ -6,8 +6,10 @@
 // it: the app behind the layer is inert (inert-behind.ts) until the layer
 // starts to go, and the focus is on the step's main button. As the layer
 // opens and as each beat comes in, the focus moves there: the mic before a
-// take, the beat's primary button once it has one (Find my range, See my
-// voice, Continue), the mic's way back when it would not open. And when
+// take, the beat's primary button once it has one (See my voice, Keep my
+// voiceprint, Continue), the mic's way back when it would not open. But a
+// focus on Skip, which is over every beat, stays there: a beat can come in by
+// itself, and a key already on its way to Skip would press its mic. And when
 // the button holding the focus goes (the mic once the note is named) or
 // goes out of reach, the focus moves to the main button the beat has now,
 // or to the dialog itself when it has none, never to the page behind.
@@ -71,6 +73,14 @@ export function holdLayerFocus(options: LayerFocusOptions): void {
     ;(mainButton(root) ?? root).focus({ preventScroll: true })
   }
 
+  /** The focus is on the layer's own row, which no beat takes with it. */
+  const onRow = (root: HTMLElement): boolean => {
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || active === root) return false
+    if (!root.contains(active) || !reachable(active, root)) return false
+    return options.beat()?.contains(active) !== true
+  }
+
   /** The focus went with its button, or out of reach inside the layer. */
   const lost = (root: HTMLElement): boolean => {
     const active = document.activeElement
@@ -110,7 +120,10 @@ export function holdLayerFocus(options: LayerFocusOptions): void {
     on(
       options.step,
       () => {
-        queueMicrotask(focusMain)
+        queueMicrotask(() => {
+          const root = options.root()
+          if (root === undefined || !onRow(root)) focusMain()
+        })
       },
       { defer: true },
     ),

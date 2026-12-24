@@ -4,11 +4,15 @@
 //
 // TRANSLATOR NOTE. The onboarding is a new singer's first minute: Merc says
 // hello, asks for one note, names it, finds the singer's range, shows their
-// voice, and sings one line with them. Merc's lines are plain and specific,
-// one sentence at a time, and never say "wrong", "failed" or "bad".
+// voice, sings one line with them, and shows them where to go next. Merc's
+// lines are plain and specific, one sentence at a time, and never say
+// "wrong", "failed" or "bad". What the last step says of a singer's own
+// songs is in onboarding.cloud.messages.ts.
 //
 // Merc speaks English only. His bubble shows his line in the app's
-// language, like a subtitle.
+// language, like a subtitle. He says some of these lines aloud, from English
+// recordings (merc-spoken.ts): an English line reworded here needs a new
+// recording, and aloud.test.ts says which.
 //
 // Words that would translate badly here:
 //
@@ -28,8 +32,10 @@ import { defineCopy, plural, select } from '@/lib/i18n/copy'
 const EN = {
   // The onboarding layer's name, to a screen reader.
   title: 'Your first note',
-  // The one way out, top right, on every step.
-  notNow: 'Not now',
+  // Top right on every step, small: past this step, to the next.
+  skip: 'Skip',
+  // The bars at the top, to a screen reader: how far along the singer is.
+  stepOf: 'Step {step} of {steps}',
 
   // ── The first note ──
   // Merc's first line, as he lands.
@@ -49,22 +55,28 @@ const EN = {
   listens: 'Merc listens while you sing and draws your pitch on screen.',
   // The mic's name while it opens.
   opening: 'Opening the microphone',
-  // The mic's name while it listens.
+  // The mic's name to a screen reader while it listens: what a tap does.
+  // Not on screen, where it read as something the singer had to do.
   listening: 'Listening. Tap to stop',
-  // A voice is in, and the take runs.
+  // Under the mic while it listens, and the line under that.
+  micListening: 'Listening',
+  stopsItself: 'It stops by itself. No need to tap.',
+  // A voice is in, and the ring round the mic fills.
   hold: 'Hold it there.',
-  // Nine seconds and no voice yet.
-  nudge: 'Any note at all. Hold it for a few seconds.',
-  // A take with no steady note; Merc listens again by himself.
-  wandered: "That one wandered. Hold one steady 'ahh'.",
-  // Two of those: the mic is shut, and a tap tries again.
-  missed: "I didn't catch that. Tap the mic and hold one 'ahh'.",
-  // The two ways on from a named note.
+  // The note was let go of too soon; Merc is still listening.
+  holdLonger: 'Hold it a little longer.',
+  // Five seconds of sound with no note in it: too far away, or a noisy room.
+  comeCloser: "I can't quite hear a note. Come a little closer.",
+  // Five seconds of silence.
+  anyNote: "Any note at all. Just say 'ahh' and hold it.",
+  // Half a minute of it: the mic is shut, and a tap tries again.
+  missed: "I didn't hear a note. Tap the mic to try again.",
+  // Under a check mark, where the mic was: the note, or the range, is in.
+  gotIt: 'Got it',
+  // The mic's name on the range, before a tap starts it.
   findRange: 'Find my range',
-  // Under Find my range: what follows, and how long.
-  findRangeHow: 'Down low, then up high. About 20 seconds.',
-  skip: 'Skip for now',
-  // With a range already kept on this device.
+  // With a range already kept on this device, and on the reveal, small: the
+  // two glides once more.
   findRangeAgain: 'Find my range again',
   // Merc, as a skipped range lets the singer go on to the sung line.
   skipped: "No problem. Let's sing a line instead.",
@@ -100,18 +112,31 @@ const EN = {
   // ── The range ──
   // The layer's name on the range.
   rangeTitle: 'Your range',
-  // The first glide, and the ask before a tap starts it.
-  slideDown: "Sing 'ooo' and glide down until it gets hard.",
-  // The second glide.
-  slideUp: "Now glide up on 'ooo' until it gets hard.",
-  // Nine seconds and no voice, on each glide.
-  slideDownNudge: "Any note on 'ooo', then glide down.",
-  slideUpNudge: "Start low on 'ooo', then glide up.",
+  // Over the range: what it is for. A voiceprint is the picture of a voice
+  // the next step shows.
+  rangeOffer: 'Find your range and get your voiceprint',
+  // The first glide, and the ask before a tap starts it. It starts about
+  // where the singer talks, and goes only as far as feels easy. Merc says it
+  // and then shows it, on 'ooo', and the singer waits for both: keep these
+  // three short.
+  slideDown: "Start near your speaking voice. Glide down while it's easy.",
+  // The second glide. He shows it from the note the first one started on.
+  slideUp: "Now glide up while it's easy.",
+  // The same, for a deep voice: it stops before head voice (the light, thin
+  // sound at the top, falsetto), or before the voice cracks.
+  slideUpDeep: 'Now glide up, and stop before it turns thin or cracks.',
+  // Five seconds and no voice, on each glide.
+  slideDownNudge: "Any easy note on 'ooo', then glide down.",
+  slideUpNudge: "The same note on 'ooo', then glide up.",
+  // Under the mic while Merc shows a glide, before the singer's.
+  listenFirst: 'Listen first, then you try.',
+  // The mic's name to a screen reader while he does: what a tap does.
+  mercsTurnSing: "Merc's turn. Tap to sing now",
   // No range in what was heard: the mic is shut, a tap tries again.
   unheard: "I couldn't follow that one. Tap the mic and glide on 'ooo'.",
   // A range of one note, more or less.
   narrow: 'That stayed close to one note. Tap the mic and glide further.',
-  // From the range to the reveal.
+  // With a range already kept on this device: to the reveal of it.
   seeVoice: 'See my voice',
   // The range just found, lowest note to highest. Ranges move, hence
   // "today".
@@ -175,6 +200,11 @@ const EN = {
   // singer here. The no-break space keeps "a range" on one line.
   twinMeaning: 'A legend with a\u00a0range like yours.',
   voiceprint: "That's your voiceprint. It changes as you practice.",
+  // The reveal's button with no account yet: to the step that keeps it.
+  keepVoiceprint: 'Keep my voiceprint',
+  // And with one: on to the sung line.
+  singWithMerc: 'Sing a line with Merc',
+  // From the sung line to what follows it.
   continue: 'Continue',
   share: 'Share',
   // The share sheet's title.
@@ -193,29 +223,55 @@ const EN = {
   lineTitle: 'Sing one line',
   // Merc's ask: he sings first, then the singer.
   lineAsk: 'Listen first, then sing it back.',
+  // The same, for a singer who has heard it and asked for it again.
+  lineAskAgain: 'Here it is again. Listen, then sing it back.',
+  // He has sung it, and the singer can start whenever they like. For
+  // somebody who has never sung a melody back: how to go about it. "Three
+  // notes" is the button under the mic.
+  lineGo: 'New to singing? Hear it a few times, or start with three notes.',
+  // The same, with the three notes picked: each is lower than the one
+  // before it.
+  threeGo: 'Three notes, each a step lower. Hear them as often as you like.',
   // Under the mic before the first tap: what the tap starts.
   lineHow: "Merc sings it first, then it's your turn.",
-  // The mic's name: what a tap does.
+  // The mic's name before Merc has sung it: what a tap does.
   singLine: 'Sing the line',
+  // And once he has: the singer sings it back to him.
+  singBack: 'Sing it back',
+  // Small, under the mic: Merc sings it once more, as often as it is tapped.
+  hearAgain: 'Hear it again',
+  // Beside it: the short tune in place of the line, and the line in place of
+  // the short tune.
+  threeNotes: 'Three notes',
+  wholeLine: 'The whole line',
   // Under the mic while Merc sings: whose turn it is.
   mercsTurn: "Merc's turn",
-  // The mic's name for a screen reader while Merc sings.
-  mercsTurnStop: "Merc's turn. Tap to stop",
-  // Merc is done: the singer's turn, counted in.
-  yourTurn: 'Your turn.',
+  // Under that, while he sings it for them to learn: humming along helps, and
+  // nothing they hum is scored.
+  humAlong: "Hum along if you like. This part isn't scored.",
+  // Under that, with the mic open: nothing more to tap.
+  turnNext: 'Your turn comes right after.',
+  // Merc is done: the singer's turn, and three beats are counted first.
+  yourTurn: 'Your turn. Sing after the count.',
+  // Under the mic while the beats are counted.
+  getReady: 'Get ready',
+  // Its name to a screen reader then: what a tap does.
+  getReadyStop: 'Get ready. Tap to stop',
   // No voice at all in the turn: the mic is shut, a tap tries again.
   lineUnheard: "I couldn't hear that one. Tap the mic and sing it back.",
   // Sing it again, from Merc's part.
   again: 'Once more',
-  // The line's score: notes sung on pitch, of the line's notes. `{n}` is
-  // the line's notes, ten.
+  // Under four in ten on the line, the big button: the short tune first.
+  tryThree: 'Try three notes',
+  // The score: notes sung on pitch, of the notes there are. `{n}` is ten on
+  // the line and three on the short tune.
   lineScore: plural({ other: '{hit} of {n} notes on pitch' }),
 
   // Merc's word on the sung line, by how much of it was on pitch. Every
-  // note on pitch: the count of the line's notes, as English writes it.
-  // The line has ten notes, so "All ten. Clean." is the one a singer sees;
-  // the other cases keep the English the app has for a line of another
-  // length.
+  // note on pitch: the count of the notes, as English writes it. The line
+  // has ten notes and the short tune three, so "All ten. Clean." and "All
+  // three. Clean." are the ones a singer sees; the other cases keep the
+  // English the app has for a tune of another length.
   allClean: select({
     '0': 'All none. Clean.',
     '1': 'All one. Clean.',
@@ -239,18 +295,59 @@ const EN = {
   nearlySharp: 'Nearly all. The rest sat sharp. Sing them lower.',
   nearlyUnsung: 'Nearly all. The rest went by unsung.',
   nearlyMixed: 'Nearly all. Listen once more for the rest.',
-  // Four in ten or more: the same, and the high notes sung under.
+  // Four in ten or more: the same, and the high notes sung under. The count
+  // is of the notes that were not on pitch: one, only on the short tune.
   startHighFlat: 'Good start. The high notes want a little more lift.',
-  startFlatLittle:
-    'Good start. Some notes sat flat. Sing them a little higher.',
-  startFlat: 'Good start. Some notes sat flat. Sing them higher.',
-  startSharpLittle:
-    'Good start. Some notes sat sharp. Sing them a little lower.',
-  startSharp: 'Good start. Some notes sat sharp. Sing them lower.',
-  startUnsung: 'Good start. Some notes went by unsung. Sing every one.',
-  startMixed: 'Good start. Listen once more, then match Merc note for note.',
-  // Under four in ten.
+  startFlatLittle: plural({
+    one: 'Good start. One note sat flat. Sing it a little higher.',
+    other: 'Good start. Some notes sat flat. Sing them a little higher.',
+  }),
+  startFlat: plural({
+    one: 'Good start. One note sat flat. Sing it higher.',
+    other: 'Good start. Some notes sat flat. Sing them higher.',
+  }),
+  startSharpLittle: plural({
+    one: 'Good start. One note sat sharp. Sing it a little lower.',
+    other: 'Good start. Some notes sat sharp. Sing them a little lower.',
+  }),
+  startSharp: plural({
+    one: 'Good start. One note sat sharp. Sing it lower.',
+    other: 'Good start. Some notes sat sharp. Sing them lower.',
+  }),
+  startUnsung: plural({
+    one: 'Good start. One note went by unsung. Sing every one.',
+    other: 'Good start. Some notes went by unsung. Sing every one.',
+  }),
+  startMixed: 'Good start. Listen once more, then match me note for note.',
+  // Under four in ten, on the short tune.
   warmingUp: 'Your voice is still warming up. Try it once more.',
+  // The same on the whole line: the big button under it is Try three notes.
+  warmingUpLine: 'Your voice is still warming up. Try three notes first.',
+
+  // ── What to do next ──
+  // The last step, its headline and its name: everything until now was about
+  // pitch, and good singing is more than that.
+  nextTitle: 'Pitch is one part of singing',
+  // Merc, under it: what else a voice is, and that all of it can be trained.
+  // "Tone" is the color of a voice, bright or warm, not a note.
+  nextSays:
+    'Breath, tone, timing and feeling shape how you sound too. Exercises and songs build them all.',
+  // Three ways on, each a button: its name, and under it what is behind it.
+  // The Warm-up's exercises, and about how long all of them take. The space
+  // before "min" is one that no line breaks at.
+  doorWarmUp: 'Warm up',
+  doorWarmUpLine: plural({
+    other: 'Breath, tone and a steady note, in about {n}\u00a0min.',
+  }),
+  // The Ear Lab: listening drills.
+  doorEar: 'Train your ear',
+  doorEarLine: 'Hear pitch and timing better, and sing them better.',
+  // The Karaoke room, by what one does there; the line under it, with the
+  // songs that come with the app.
+  doorSong: 'Sing karaoke',
+  doorSongLine: 'Follow the words, and see your pitch as you sing.',
+  // Under the three, plain: to the screen with every room's door.
+  allRooms: 'See all the rooms',
 } as const
 
 export type OnboardingMessages = typeof EN

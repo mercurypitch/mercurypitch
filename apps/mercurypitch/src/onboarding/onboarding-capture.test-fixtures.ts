@@ -11,7 +11,8 @@ import type { RoundVoice } from '@/components/room-kit/round-voice'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
-import { TAKE_MAX_SEC, TAKE_SEC } from './first-note'
+import { HOLD_SEC, QUIET_SEC } from './first-note'
+import { SKIP_SETTLE_MS } from './moment'
 
 export interface Stand {
   capture: ExerciseCapture
@@ -24,22 +25,37 @@ export interface Stand {
   clock: AudioContext | null
 }
 
-/** A stand-in capture: a new window empties its frames. */
+/**
+ * A stand-in capture: a new window empties its frames, and it is held from
+ * the acquire that opened it to the next release, as the room kit's is.
+ */
 export function stand(): Stand {
+  let held = false
+  let generation = 0
   const s: Stand = {
     calls: { acquire: 0, release: 0, startWindow: 0 },
     frames: [],
     answer: async () => Promise.resolve(),
     clock: null,
     capture: {
-      acquire: async () => {
+      acquire: () => {
         s.calls.acquire += 1
-        return s.answer()
+        const mine = generation
+        const opening = s.answer()
+        opening.then(
+          () => {
+            if (mine === generation) held = true
+          },
+          () => undefined,
+        )
+        return opening
       },
       release: () => {
         s.calls.release += 1
+        generation += 1
+        held = false
       },
-      held: () => false,
+      held: () => held,
       startWindow: () => {
         s.calls.startWindow += 1
         s.frames = []
@@ -122,23 +138,38 @@ export async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve()
 }
 
+/** Skip, tapped by somebody who has seen the step it is on. */
+export function tapSkip(): void {
+  vi.advanceTimersByTime(SKIP_SETTLE_MS)
+  document
+    .querySelector<HTMLElement>('[data-testid="onboarding-skip"]')
+    ?.click()
+}
+
 const RATE = 100
 
-/**
- * A first-note take: a second of room, then `hz` to its end. An unvoiced
- * noise (0) runs to the longest take there is: too little voice keeps it
- * open.
- */
+/** Frames from `from` to `to` s: `hz` at `rms`, or 0 for a room with no pitch. */
+export function frameSpan(
+  from: number,
+  to: number,
+  hz: number,
+  rms: number,
+): PitchFrame[] {
+  return Array.from({ length: Math.round((to - from) * RATE) }, (_, i) => ({
+    t: from + i / RATE,
+    f0: hz,
+    conf: hz > 0 ? 0.95 : 0,
+    rms,
+  }))
+}
+
+/** A first-note take: a second of room, then `hz` held until it is named. */
 export function noteTake(hz: number): PitchFrame[] {
-  const frames: PitchFrame[] = []
-  const end = 1 + (hz > 0 ? TAKE_SEC : TAKE_MAX_SEC) + 0.05
-  for (let i = 0; i < end * RATE; i++) {
-    const t = i / RATE
-    frames.push(
-      t < 1
-        ? { t, f0: 0, conf: 0, rms: 0.002 }
-        : { t, f0: hz, conf: hz > 0 ? 0.95 : 0, rms: 0.12 },
-    )
-  }
-  return frames
+  const named = 1 + HOLD_SEC + 0.05
+  return [...frameSpan(0, 1, 0, 0.002), ...frameSpan(1, named, hz, 0.12)]
+}
+
+/** Nobody sang, for as long as the mic waits. */
+export function quietTake(): PitchFrame[] {
+  return frameSpan(0, QUIET_SEC + 0.05, 0, 0.002)
 }

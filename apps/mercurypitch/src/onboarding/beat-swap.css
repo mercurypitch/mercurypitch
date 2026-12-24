@@ -7,10 +7,86 @@
    puts .mp-beat-swap on <html> (SWAP_CLASS) and takes it off as the
    transition finishes. Transform and opacity only (S7b §3.3). */
 
+/* The stage under the beats, the steps and Skip over them: as they are.
+   Both pictures of the page drawn over each other would brighten it, so the
+   old one is not drawn. */
+html.mp-beat-swap::view-transition-old(root) {
+  display: none;
+}
+
+html.mp-beat-swap::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The beats: the old one slides out, and the new one in behind it, the other
+   way for a beat already seen (--mp-beat-dir -1). SWAP_MS and SLIDE_PX. The
+   old one has faded before the new one shows, so two sets of words are never
+   read over each other. */
+html.mp-beat-swap .mp-onboarding-beats {
+  view-transition-name: onboarding-beat;
+}
+
+html.mp-beat-swap::view-transition-old(onboarding-beat) {
+  animation:
+    110ms linear both mp-beat-fade-out,
+    320ms cubic-bezier(0.4, 0, 1, 1) both mp-beat-slide-out;
+}
+
+html.mp-beat-swap::view-transition-new(onboarding-beat) {
+  animation:
+    210ms linear 110ms both mp-beat-fade-in,
+    320ms cubic-bezier(0, 0, 0.2, 1) both mp-beat-slide-in;
+}
+
+@keyframes mp-beat-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mp-beat-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mp-beat-slide-out {
+  to {
+    transform: translateX(calc(var(--mp-beat-dir, 1) * -28px));
+  }
+}
+
+@keyframes mp-beat-slide-in {
+  from {
+    transform: translateX(calc(var(--mp-beat-dir, 1) * 28px));
+  }
+}
+
+/* The mic is one thing from beat to beat, and stands where it stood: only
+   what is on it changes. Where the next beat has none it goes with the old
+   one, and it comes with the new one where the last had none. */
+html.mp-beat-swap .mp-onboarding-mic {
+  view-transition-name: onboarding-mic;
+}
+
+html.mp-beat-swap::view-transition-group(onboarding-mic) {
+  animation-duration: 320ms;
+}
+
+html.mp-beat-swap::view-transition-old(onboarding-mic):only-child {
+  animation: 110ms linear both mp-beat-fade-out;
+}
+
+html.mp-beat-swap::view-transition-new(onboarding-mic):only-child {
+  animation: 210ms linear 110ms both mp-beat-fade-in;
+}
+
 /* Merc moves by his own transform (the FLIP in beat-swap.ts), so he is named
    on his own: his group follows him as he is drawn, with no morph of its
-   own, and his old picture is not drawn, so there is one Merc, not two. */
-html.mp-beat-swap .mp-onboarding-merc {
+   own, and his old picture is not drawn, so there is one Merc, not two. Into
+   the reveal and out of it he stays with his beat, and has no name. */
+html.mp-beat-swap:not([data-beat-merc='stays']) .mp-onboarding-merc {
   view-transition-name: onboarding-merc;
 }
 
@@ -26,8 +102,27 @@ html.mp-beat-swap::view-transition-new(onboarding-merc) {
   animation: none;
 }
 
-/* The rest of the screen: one cross-fade, SWAP_MS long. */
-html.mp-beat-swap::view-transition-old(root),
-html.mp-beat-swap::view-transition-new(root) {
-  animation-duration: 280ms;
+/* What two beats share travels (beat-swap.ts `morph`): the note sung from its
+   big name to its rung, and the ladder into the card. MOVE_MS, as Merc. */
+html.mp-beat-swap[data-beat-morph='note'] .mp-onboarding-note {
+  view-transition-name: onboarding-note;
+}
+
+html.mp-beat-swap[data-beat-morph='range'] .mp-onboarding-range {
+  view-transition-name: onboarding-range;
+}
+
+html.mp-beat-swap::view-transition-group(onboarding-note),
+html.mp-beat-swap::view-transition-group(onboarding-range) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The ladder and the card are not the same shape: each picture fills the box
+   between them rather than spilling out of it. */
+html.mp-beat-swap::view-transition-old(onboarding-range),
+html.mp-beat-swap::view-transition-new(onboarding-range) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 320ms;
 }

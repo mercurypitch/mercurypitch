@@ -10,6 +10,7 @@
 
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type * as Funnel from '@/features/onboarding/funnel'
@@ -25,9 +26,10 @@ import { forgetAccountOffer } from '../shell/settings/account-offer'
 import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
+import { MOMENT_MS, RANGE_MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { installNativeOnboarding, LEAVE_MS, openOnboarding, } from './onboarding-layer'
@@ -81,6 +83,15 @@ vi.mock('@/lib/mic-sentinel', async (importOriginal) => ({
   ...(await importOriginal<typeof MicSentinel>()),
   registerMicIndicator: () => () => undefined,
 }))
+
+// Nothing of his sounds here.
+vi.mock('@/components/room-kit/merc-speech', async (importOriginal) => {
+  const { heardSpeech } = await import('./merc-spoken.test-fixtures')
+  return {
+    ...(await importOriginal<typeof Speech>()),
+    createMercSpeech: () => heardSpeech().speech,
+  }
+})
 
 const bench = vi.hoisted(() => ({ capture: null as ExerciseCapture | null }))
 
@@ -178,10 +189,10 @@ describe('the onboarding where Merc cannot be drawn', () => {
     await settle()
     s.frames = noteTake(220)
     flushFrame()
-    expect(q('onboarding-find-range')).not.toBeNull()
+    expect(q('onboarding-note')).not.toBeNull()
     stillWithLine(q('onboarding-said')?.textContent ?? '')
 
-    q('onboarding-find-range')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     await settle()
     expect(beat()).toBe('range')
     stillWithLine(ONBOARDING_COPY.slideDown)
@@ -190,20 +201,22 @@ describe('the onboarding where Merc cannot be drawn', () => {
     flushFrame()
     s.frames = slideWindow(45, 67)
     flushFrame()
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     await settle()
     expect(beat()).toBe('reveal')
     stillWithLine(ONBOARDING_COPY.voiceprint)
   })
 
-  it('shows his still with his line on the sung line', async () => {
+  it('shows his still with his line on the sung line and the last beat', async () => {
     const s = mount()
     await vi.dynamicImportSettled()
     q('onboarding-mic')?.click()
     await settle()
     s.frames = noteTake(220)
     flushFrame()
-    q('onboarding-skip')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+    tapSkip()
     vi.advanceTimersByTime(SKIP_BEAT_MS)
     await settle()
 
@@ -211,5 +224,10 @@ describe('the onboarding where Merc cannot be drawn', () => {
     const line = q('onboarding-line')?.textContent ?? ''
     expect(line).not.toBe('')
     stillWithLine(line)
+
+    tapSkip()
+    await settle()
+    expect(beat()).toBe('next')
+    stillWithLine(ONBOARDING_COPY.nextSays)
   })
 })

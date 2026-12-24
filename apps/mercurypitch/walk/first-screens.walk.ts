@@ -75,7 +75,21 @@ const namesANote = (page: Page) =>
     { timeout: 40_000 },
   )
 
-test('a new phone: the rooms, the first note, Not now, and into the Sing room', async ({
+/** The step of the onboarding on screen. */
+const step = (page: Page, beat: string) =>
+  expect(byId(page, 'native-onboarding')).toHaveAttribute('data-beat', beat)
+
+/**
+ * Skip, tapped by somebody who has seen the step it is on: just after a step
+ * comes up a tap is passed over, as meant for the step before
+ * (src/onboarding/moment.ts, SKIP_SETTLE_MS).
+ */
+async function skip(page: Page): Promise<void> {
+  await page.waitForTimeout(650)
+  await byId(page, 'onboarding-skip').tap()
+}
+
+test('a new phone: the rooms, the first note, Skip to the end, and into the Sing room', async ({
   page,
   errors: _errors,
 }) => {
@@ -106,18 +120,29 @@ test('a new phone: the rooms, the first note, Not now, and into the Sing room', 
   await drawn(page, 'the onboarding')
 
   // App Review rejects a way past the screen before the system's mic alert,
-  // so Not now comes once the mic has been answered.
-  await expect(byId(page, 'onboarding-not-now')).toBeHidden()
+  // so Skip comes once the mic has been answered.
+  await expect(byId(page, 'onboarding-skip')).toBeHidden()
   await byId(page, 'onboarding-mic').tap()
   await expect(byId(page, 'onboarding-note')).toHaveText(/^[A-G]/u, {
     timeout: 40_000,
   })
   await drawn(page, 'the first note')
 
-  await byId(page, 'onboarding-not-now').tap()
-  await byId(page, 'confirm-delete').tap()
+  // The range comes by itself, with no button for it. Skip leaves it for
+  // later, then the melody, and the last screen has the way to every room.
+  await step(page, 'range')
+  await drawn(page, 'the range')
+  await skip(page)
+  await step(page, 'line')
+  await drawn(page, 'the melody')
+  await skip(page)
+  await step(page, 'next')
+  for (const door of ['warm-up', 'ear-lab', 'karaoke']) {
+    await expect(byId(page, `onboarding-door-${door}`)).toBeVisible()
+  }
+  await drawn(page, 'the last screen')
+  await byId(page, 'onboarding-all-rooms').tap()
   await expect(byId(page, 'native-onboarding')).toHaveCount(0)
-  // Not now lands on Rooms, and the Sing room opens from there.
   await expect(byId(page, 'rooms-alley')).toBeVisible()
   await tab(page, 'stage')
   await expect(byId(page, 'sing-room')).toBeVisible()

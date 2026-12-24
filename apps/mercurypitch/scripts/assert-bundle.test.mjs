@@ -184,7 +184,7 @@ describe('the switch checks on a bundle', () => {
       "dist: the store build carries Play's review access (2 pieces, KARAOKE_IMPORT=on for no named platform)",
     )
     expect(passed('')).toContain(
-      'dist: the store build carries the native onboarding with the Karaoke import and Mercury Pitch Cloud (2 pieces, NATIVE_ONBOARDING=on and KARAOKE_IMPORT=on)',
+      'dist: the store build carries the native onboarding with the Karaoke import and Mercury Pitch Cloud (3 pieces, NATIVE_ONBOARDING=on and KARAOKE_IMPORT=on)',
     )
   })
 
@@ -508,6 +508,9 @@ describe("the scan for Cloud's words", () => {
       // in a build without Cloud the Desk takes one of the examples.
       'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
       'Two songs of yours are ready.',
+      // The onboarding's last door as a build with Cloud says it: without
+      // Cloud the room has its examples (onboarding.messages.ts).
+      'Songs you own, the voice taken out, with the words and your pitch on screen.',
       // The Guide's first two steps as the web and a build with Cloud say
       // them, and its Mercury Sing step: a build without Cloud has no way
       // to add a song and no server to separate one, so it names the
@@ -718,6 +721,7 @@ describe("the scan for Cloud's words", () => {
       'Toca una canción que has separado en su voz y su banda',
       'Aún no tienes canciones propias',
       'Cantar tus propias canciones',
+      'Tus canciones sin la voz original, con la letra y tu tono en pantalla.',
       'Elige una canción de Archivos',
       'Nuestro servidor separa la voz',
       'Nuestros servidores separan la voz',

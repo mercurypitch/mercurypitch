@@ -1,0 +1,103 @@
+// ============================================================
+// MicFoot: the mic, what it is doing, and the line under that
+// ============================================================
+//
+// The same foot under every beat that listens: the first note, the range
+// and the sung line. The mic opens on a tap and closes by itself, and while
+// it is the singer's turn the screen says exactly that: "Listening", over
+// "It stops by itself. No need to tap." It said "Listening. Tap to stop",
+// which reads as an instruction: singers tapped to finish, and threw the
+// take away (the owner's walk, December 2026). What a tap does is still the
+// button's name to a screen reader, where a button has to say it.
+//
+// Once what it listened for is in, the mic's place is a check and "Got it",
+// with what was found under it. Nothing there to tap: the next beat comes by
+// itself (moment.ts).
+//
+// Kept a slot high under the caption whatever it holds, so the mic stays
+// put as the words under it change.
+
+import type { JSX } from 'solid-js'
+import { Show } from 'solid-js'
+import type { MicState } from '@/components/room-kit/mic-state'
+import { MicButton } from '@/components/room-kit/RoomControls'
+import { CheckIcon } from '../shell/icons'
+import { MIC_CLASS } from './beat-swap'
+import styles from './NativeOnboarding.module.css'
+import { ONBOARDING_COPY } from './onboarding-copy'
+
+export interface MicFootProps {
+  state: MicState
+  /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
+  level: () => number
+  /** How much of the take is in, 0..1, for a beat that fills the ring. */
+  progress?: number
+  /** Nothing moves. */
+  still: boolean
+  /** Off the singer's turn: the button's name, what a tap does. */
+  label: string
+  /** Off the singer's turn: the words under the mic. The label, left out. */
+  caption?: string
+  onTap: () => void
+  /** Under the caption, off the singer's turn. */
+  children?: JSX.Element
+}
+
+export function MicFoot(props: MicFootProps): JSX.Element {
+  const singing = (): boolean => props.state === 'sing'
+  const caption = (): string => {
+    switch (props.state) {
+      case 'sing':
+        return ONBOARDING_COPY.micListening
+      case 'done':
+        return ONBOARDING_COPY.gotIt
+      default:
+        return props.caption ?? props.label
+    }
+  }
+  return (
+    <>
+      <div class={`${styles.micWell} ${MIC_CLASS}`}>
+        <Show
+          when={props.state !== 'done'}
+          fallback={
+            <span
+              class={styles.gotIt}
+              classList={{ [styles.still]: props.still }}
+              aria-hidden="true"
+              data-testid="onboarding-got-it"
+            >
+              <CheckIcon size={36} />
+            </span>
+          }
+        >
+          <MicButton
+            state={props.state}
+            level={props.level}
+            progress={props.progress}
+            pulse={false}
+            still={props.still}
+            disabled={false}
+            label={singing() ? ONBOARDING_COPY.listening : props.label}
+            onClick={() => props.onTap()}
+            testId="onboarding-mic"
+          />
+        </Show>
+      </div>
+      <p
+        class={styles.caption}
+        aria-hidden="true"
+        data-testid="onboarding-mic-caption"
+      >
+        {caption()}
+      </p>
+      <div class={styles.slot}>
+        <Show when={singing()} fallback={props.children}>
+          <p class={styles.fine} data-testid="onboarding-stops-itself">
+            {ONBOARDING_COPY.stopsItself}
+          </p>
+        </Show>
+      </div>
+    </>
+  )
+}

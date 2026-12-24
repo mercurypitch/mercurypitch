@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SwapDone } from './beat-swap'
-import { createBeatSwap, GHOST_ATTR, MERC_CLASS, MOVE_MS, SWAP_CLASS, SWAP_MS, SWAP_REDUCED_MS, } from './beat-swap'
+import { createBeatSwap, GHOST_ATTR, MERC_CLASS, MOVE_MS, SLIDE_PX, SWAP_CLASS, SWAP_MS, SWAP_REDUCED_MS, } from './beat-swap'
 
 interface Played {
   target: Element
@@ -144,6 +144,7 @@ afterEach(() => {
   Element.prototype.animate = ANIMATE
   Reflect.deleteProperty(document, 'startViewTransition')
   document.documentElement.classList.remove(SWAP_CLASS)
+  document.documentElement.removeAttribute('style')
   document.body.replaceChildren()
 })
 
@@ -193,8 +194,15 @@ describe('a beat giving way to the next', () => {
     const fadeOut = played.find((p) => p.target === ghost)
     const fadeIn = played.find((p) => p.target === page.beat())
     expect(fadeOut?.options.duration).toBe(SWAP_MS)
-    expect(fadeOut?.keyframes.map((k) => k.opacity)).toEqual([1, 0])
+    // It slides out and has faded before it is far, so its words are never
+    // read under the next beat's, which slides in behind it.
+    expect(fadeOut?.keyframes.map((k) => k.opacity)).toEqual([1, 0, 0])
+    expect(fadeOut?.keyframes[1].offset).toBeLessThan(0.5)
+    expect(fadeOut?.keyframes.at(-1)?.transform).toBe(
+      `translateX(${-SLIDE_PX}px)`,
+    )
     expect(fadeIn?.keyframes.map((k) => k.opacity)).toEqual([0, 1])
+    expect(fadeIn?.keyframes[0].transform).toBe(`translateX(${SLIDE_PX}px)`)
 
     // Merc, drawn from his old box (100, 200, 240 wide) to his new one.
     const move = played.find((p) => p.target === page.merc)
@@ -244,6 +252,55 @@ describe('a beat giving way to the next', () => {
     expect(document.documentElement.classList.contains(SWAP_CLASS)).toBe(false)
   })
 
+  it('slides the other way to a beat already seen, by either means', () => {
+    standInAnimate()
+    const page = layerWith('reveal')
+    const swap = createBeatSwap({
+      layer: () => page.layer,
+      beat: page.beat,
+      merc: () => page.merc,
+      reduced: () => false,
+    })
+
+    swap.swap(() => page.show('range', new DOMRect(20, 300, 96, 96)), 'view', {
+      back: true,
+    })
+    const fadeIn = played.find((p) => p.target === page.beat())
+    standInViewTransition()
+    swap.swap(() => page.show('reveal', new DOMRect(16, 600, 76, 76)), 'view', {
+      back: true,
+    })
+
+    expect(fadeIn?.keyframes[0].transform).toBe(`translateX(${-SLIDE_PX}px)`)
+    expect(
+      document.documentElement.style.getPropertyValue('--mp-beat-dir'),
+    ).toBe('-1')
+  })
+
+  it('names what two beats share for the one View Transition that carries it', async () => {
+    standInAnimate()
+    standInViewTransition()
+    const page = layerWith('first-note')
+    const swap = createBeatSwap({
+      layer: () => page.layer,
+      beat: page.beat,
+      merc: () => page.merc,
+      reduced: () => false,
+    })
+    const html = document.documentElement
+
+    swap.swap(() => page.show('range', new DOMRect(20, 300, 96, 96)), 'view', {
+      morph: 'note',
+    })
+
+    expect(html.dataset.beatMorph).toBe('note')
+    transitions[0].finish()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(html.dataset.beatMorph).toBeUndefined()
+    expect(html.style.getPropertyValue('--mp-beat-dir')).toBe('')
+  })
+
   it('keeps Merc named until the last of two View Transitions has finished', async () => {
     standInAnimate()
     standInViewTransition()
@@ -287,7 +344,12 @@ describe('a beat giving way to the next', () => {
     expect(transitions).toHaveLength(0)
     expect(done).toEqual(['fade'])
     expect(page.beat()?.dataset.testid).toBe('onboarding-keep')
-    expect(page.layer.querySelector(`[${GHOST_ATTR}]`)).not.toBeNull()
+    const ghost = page.layer.querySelector(`[${GHOST_ATTR}]`)
+    expect(ghost).not.toBeNull()
+    // Nothing slides under a sheet on its way up.
+    expect(
+      played.find((p) => p.target === ghost)?.keyframes.at(-1)?.transform,
+    ).toBe('none')
   })
 
   it('under reduced motion: one 150 ms cross-fade, no View Transition, and Merc does not move', () => {
@@ -313,32 +375,40 @@ describe('a beat giving way to the next', () => {
     expect(played.some((p) => p.target === page.merc)).toBe(false)
   })
 
-  it('never flies Merc over the reveal: a cross-fade, and he comes with the beat', () => {
+  it('never flies Merc over the reveal: he goes and comes with the beat, by either means', async () => {
     standInAnimate()
     standInViewTransition()
     const page = layerWith('range')
-    const done: SwapDone[] = []
+    const html = document.documentElement
     const swap = createBeatSwap({
       layer: () => page.layer,
       beat: page.beat,
       merc: () => page.merc,
       reduced: () => false,
-      done: (how) => done.push(how),
     })
 
-    swap.swap(
-      () => page.show('reveal', new DOMRect(16, 600, 76, 76)),
-      'view',
-      false,
-    )
+    swap.swap(() => page.show('reveal', new DOMRect(16, 600, 76, 76)), 'view', {
+      flies: false,
+    })
 
-    // No View Transition to name him in, and no move across the card.
-    expect(transitions).toHaveLength(0)
-    expect(done).toEqual(['fade'])
+    // He has no name of his own in this one (beat-swap.css), and no move
+    // across the card.
+    expect(html.dataset.beatMerc).toBe('stays')
+    transitions[0].run()
     expect(page.beat()?.dataset.testid).toBe('onboarding-reveal')
     expect(played.some((p) => p.target === page.merc)).toBe(false)
-    // The new beat, Merc in it, fades in; the old one's picture, without
-    // him, fades out.
+    transitions[0].finish()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(html.dataset.beatMerc).toBeUndefined()
+
+    // Where there is none: the new beat, Merc in it, fades in; the old one's
+    // picture, without him, fades out.
+    Reflect.deleteProperty(document, 'startViewTransition')
+    swap.swap(() => page.show('range', new DOMRect(20, 300, 96, 96)), 'view', {
+      flies: false,
+    })
+    expect(played.some((p) => p.target === page.merc)).toBe(false)
     const fadeIn = played.find((p) => p.target === page.beat())
     expect(fadeIn?.keyframes.map((k) => k.opacity)).toEqual([0, 1])
     expect(page.beat()?.contains(page.merc)).toBe(true)

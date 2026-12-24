@@ -16,7 +16,8 @@ import type { OnboardingMessages } from './onboarding.messages'
 
 export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   title: 'Tu primera nota',
-  notNow: 'Ahora no',
+  skip: 'Omitir',
+  stepOf: 'Paso {step} de {steps}',
 
   // ── The first note ──
   hello: 'Hola, soy Merc.',
@@ -28,13 +29,18 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   listens: 'Merc escucha mientras cantas y dibuja tu tono en pantalla.',
   opening: 'Abriendo el micrófono',
   listening: 'Escuchando. Toca para parar',
+  micListening: 'Escuchando',
+  // The mic is what closes: «se para» also means "stands up" in Latin America.
+  stopsItself: 'Se cierra solo. No hace falta tocar nada.',
   hold: 'Mantenla ahí.',
-  nudge: 'Cualquier nota vale. Mantenla unos segundos.',
-  wandered: 'Esa se ha movido. Mantén un «aaa» estable.',
-  missed: 'No he captado la nota. Toca el micrófono y mantén un «aaa».',
+  holdLonger: 'Mantenla un poco más.',
+  comeCloser: 'No llego a oír ninguna nota. Acércate un poco.',
+  anyNote: 'Cualquier nota vale. Di «aaa» y mantenla.',
+  missed:
+    'No he oído ninguna nota. Toca el micrófono para intentarlo otra vez.',
+  // Of a note and of a range, so it agrees with neither.
+  gotIt: 'Ya está',
   findRange: 'Encontrar mi rango',
-  findRangeHow: 'Primero a lo grave, luego a lo agudo. Unos 20 segundos.',
-  skip: 'Omitir por ahora',
   findRangeAgain: 'Encontrar mi rango otra vez',
   skipped: 'No pasa nada. Mejor cantamos una frase.',
   skippedToKeep: 'Aquí lo tienes para cuando quieras.',
@@ -56,12 +62,17 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
 
   // ── The range ──
   rangeTitle: 'Tu rango',
-  slideDown: 'Canta «uuu» y desliza la voz hacia abajo hasta que te cueste.',
-  slideUp: 'Ahora desliza la voz hacia arriba con «uuu» hasta que te cueste.',
+  rangeOffer: 'Encuentra tu rango y consigue tu huella vocal',
+  slideDown:
+    'Empieza cerca de tu voz hablada. Desliza la voz hacia abajo mientras sea cómodo.',
+  slideUp: 'Ahora desliza la voz hacia arriba mientras sea cómodo.',
+  slideUpDeep:
+    'Ahora desliza la voz hacia arriba sin que suene fina ni se quiebre.',
   slideDownNudge:
-    'Cualquier nota con «uuu» y luego desliza la voz hacia abajo.',
-  slideUpNudge:
-    'Empieza en lo grave con «uuu» y luego desliza la voz hacia arriba.',
+    'Cualquier nota cómoda con «uuu» y luego desliza la voz hacia abajo.',
+  slideUpNudge: 'La misma nota con «uuu» y luego desliza la voz hacia arriba.',
+  listenFirst: 'Primero escucha y luego prueba tú.',
+  mercsTurnSing: 'Turno de Merc. Toca para cantar ya',
   unheard:
     'No he podido seguir tu voz. Toca el micrófono y deslízala con «uuu».',
   narrow:
@@ -69,7 +80,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   seeVoice: 'Ver mi voz',
   rangeLine: 'De {low} a {high}. Ese es tu rango hoy.',
   rangeMeaning: 'De tu nota más grave a la más aguda: {span}.',
-
   spanUnder: 'menos de una octava',
   spanWhole: select({
     '1': 'alrededor de una octava',
@@ -123,6 +133,8 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   // The no-break space keeps "el tuyo" on one line.
   twinMeaning: 'Una gran voz con un rango como el\u00a0tuyo.',
   voiceprint: 'Esa es tu huella vocal. Cambia a medida que practicas.',
+  keepVoiceprint: 'Guardar mi huella vocal',
+  singWithMerc: 'Cantar una frase con Merc',
   continue: 'Continuar',
   share: 'Compartir',
   shareTitle: 'Mi huella vocal',
@@ -134,13 +146,25 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   // ── The sung line ──
   lineTitle: 'Canta una frase',
   lineAsk: 'Primero escucha y luego cántala tú.',
+  lineAskAgain: 'Aquí va otra vez. Escucha y luego cántala tú.',
+  lineGo:
+    '¿Llevas poco cantando? Escúchala varias veces o prueba con tres notas.',
+  threeGo: 'Tres notas, cada una más grave. Escúchalas las veces que quieras.',
   lineHow: 'Merc la canta primero y luego es tu turno.',
   singLine: 'Cantar la frase',
+  singBack: 'Cantarla yo',
+  hearAgain: 'Escuchar otra vez',
+  threeNotes: 'Tres notas',
+  wholeLine: 'La frase entera',
   mercsTurn: 'Turno de Merc',
-  mercsTurnStop: 'Turno de Merc. Toca para parar',
-  yourTurn: 'Tu turno.',
+  humAlong: 'Tararea con Merc si quieres. Esta parte no puntúa.',
+  turnNext: 'Justo después es tu turno.',
+  yourTurn: 'Tu turno. Canta al acabar la cuenta.',
+  getReady: 'Prepárate',
+  getReadyStop: 'Prepárate. Toca para parar',
   lineUnheard: 'No te he oído. Toca el micrófono y canta la frase.',
   again: 'Otra vez',
+  tryThree: 'Probar con tres notas',
   lineScore: plural({
     one: '{hit} de {n} nota afinada',
     many: '{hit} de {n} de notas afinadas',
@@ -173,17 +197,54 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   nearlyUnsung: 'Casi todas. El resto se ha quedado sin cantar.',
   nearlyMixed: 'Casi todas. Para el resto, escucha otra vez.',
   startHighFlat: 'Buen comienzo. Las notas agudas piden subir un poco más.',
-  startFlatLittle:
-    'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
-  startFlat:
-    'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
-  startSharpLittle:
-    'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
-  startSharp:
-    'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
-  startUnsung:
-    'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+  startFlatLittle: plural({
+    one: 'Buen comienzo. Una nota ha quedado por debajo. Cántala un poco más aguda.',
+    many: 'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
+  }),
+  startFlat: plural({
+    one: 'Buen comienzo. Una nota ha quedado por debajo. Cántala más aguda.',
+    many: 'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
+  }),
+  startSharpLittle: plural({
+    one: 'Buen comienzo. Una nota ha quedado por encima. Cántala un poco más grave.',
+    many: 'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
+  }),
+  startSharp: plural({
+    one: 'Buen comienzo. Una nota ha quedado por encima. Cántala más grave.',
+    many: 'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
+  }),
+  startUnsung: plural({
+    one: 'Buen comienzo. Una nota se ha quedado sin cantar. Cántalas todas.',
+    many: 'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+    other:
+      'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+  }),
   startMixed:
     'Buen comienzo. Escucha otra vez y luego repite la frase nota a nota.',
   warmingUp: 'Tu voz aún está calentando. Inténtalo otra vez.',
+  warmingUpLine: 'Tu voz aún está calentando. Prueba primero con tres notas.',
+
+  // ── What to do next ──
+  nextTitle: 'El tono es una parte del canto',
+  nextSays:
+    'La respiración, el timbre, el ritmo y la emoción también marcan cómo suenas. Con ejercicios y canciones se trabaja todo.',
+  doorWarmUp: 'Calentar la voz',
+  doorWarmUpLine: plural({
+    one: 'Respiración, timbre y una nota estable, en {n}\u00a0min más o menos.',
+    many: 'Respiración, timbre y una nota estable, en unos {n}\u00a0min.',
+    other: 'Respiración, timbre y una nota estable, en unos {n}\u00a0min.',
+  }),
+  doorEar: 'Entrenar el oído',
+  doorEarLine: 'Oye mejor el tono y el ritmo, y cántalos mejor.',
+  doorSong: 'Cantar karaoke',
+  doorSongLine: 'Sigue la letra y mira tu tono mientras cantas.',
+  allRooms: 'Ver todas las salas',
 } satisfies Translation<OnboardingMessages>)

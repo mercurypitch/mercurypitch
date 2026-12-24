@@ -28,10 +28,10 @@
 //   the day's first    the path draws in from the bottom stop up, each stop
 //   open               fading in as it reaches it (DRAW_IN_MS, §5.2, §10);
 //                      every later open that day arrives settled
-//   the onboarding's   the native onboarding ends here (S7b beat 10,
-//   landing            path-landing.ts): the path draws in, and as it is in
-//                      Merc hops from the floor beside the first stop
-//                      (LAND_AT_MS after the open when nothing draws in)
+//   the onboarding's   opened from the native onboarding's Warm up door
+//   landing            (S7b beat 10, path-landing.ts): the path draws in, and
+//                      as it is in Merc hops from the floor beside the first
+//                      stop (LAND_AT_MS after the open when nothing draws in)
 //
 // Packed from the start, the end had Merc beside Echo on "Long note 12.6 s"
 // until he hopped: the rest places keep a full stop's gap on his side.

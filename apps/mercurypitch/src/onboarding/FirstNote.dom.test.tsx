@@ -11,17 +11,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MercView } from '@/components/room-kit/MercView'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
 import type * as MicSentinel from '@/lib/mic-sentinel'
+import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
+import type { FirstNoteViewProps } from './FirstNoteView'
 import { FirstNoteView, noteSays } from './FirstNoteView'
 import { HUM_QUIET_MS, HUM_STOPPED_QUIET_MS } from './merc-demos'
+import { heardWords } from './merc-spoken.test-fixtures'
 import styles from './NativeOnboarding.module.css'
 import { DEMO_MIDI } from './note-lane'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, heardVoice, noteTake, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, frameSpan, heardVoice, noteTake, quietTake, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY, voicePromise } from './onboarding-copy'
 import type { FirstNoteController, FirstNoteOptions } from './useFirstNote'
-import { GREET_MS, useFirstNote } from './useFirstNote'
+import { GREET_MS, KEPT_MS, useFirstNote } from './useFirstNote'
 
 vi.mock('@/lib/merc/stage', () => ({
   mountMercStage: () => ({
@@ -46,17 +49,15 @@ const GRANT = 'pitchperfect_sing_mic_granted'
 let view: RenderedShell | null = null
 let controller: FirstNoteController | null = null
 
-interface Ways {
-  onRange: () => void
-  onSkip: () => void
-  onWithoutMic?: () => void
-}
+type Ways = Pick<FirstNoteViewProps, 'saved' | 'onWithoutMic'>
 
 function show(
   s: Stand,
-  ways: Ways = { onRange: () => undefined, onSkip: () => undefined },
+  ways: Ways = {},
   greeted = false,
   voice: FirstNoteOptions['voice'] = undefined,
+  goesOn = false,
+  words: FirstNoteOptions['words'] = undefined,
 ): void {
   const Harness = (): JSX.Element => {
     const note = useFirstNote({
@@ -64,6 +65,8 @@ function show(
       still: () => false,
       greeted,
       voice,
+      goesOn,
+      words,
       preload: async () => Promise.resolve(null),
     })
     controller = note
@@ -71,10 +74,8 @@ function show(
       <FirstNoteView
         controller={note}
         line={noteSays(note)}
-        onRange={() => ways.onRange()}
-        onSkip={() => ways.onSkip()}
+        saved={ways.saved}
         onWithoutMic={ways.onWithoutMic}
-        skipped={false}
         merc={
           <MercView
             state={note.mercState}
@@ -94,6 +95,13 @@ const q = (id: string): HTMLElement | null =>
 const line = (): string | null => q('onboarding-line')?.textContent ?? null
 const micState = (): string | null =>
   q('onboarding-mic')?.getAttribute('data-state') ?? null
+/** How much of the ring round the mic is lit, 0..1. */
+const filled = (): number =>
+  Number(
+    q('onboarding-mic')
+      ?.querySelector('[data-filled]')
+      ?.getAttribute('data-filled') ?? Number.NaN,
+  )
 
 async function listen(): Promise<void> {
   q('onboarding-mic')?.click()
@@ -204,6 +212,58 @@ describe('the first note', () => {
     expect(controller?.state().phase).toBe('heard')
   })
 
+  it('hears his hello out before it asks, when the sound was slow to start', () => {
+    const s = stand()
+    const merc = heardWords()
+    merc.speaking = 1.2
+    show(s, {}, false, undefined, false, merc.words)
+
+    vi.advanceTimersByTime(GREET_MS)
+    expect(line()).toBe(ONBOARDING_COPY.hello)
+    vi.advanceTimersByTime(1200)
+
+    expect(line()).toBe(ONBOARDING_COPY.ask)
+  })
+
+  it('is quiet for its own hum: a tap of the Example over his hello hushes him, and asks at once', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    show(s, {}, false, merc.voice, false, words.words)
+    expect(line()).toBe(ONBOARDING_COPY.hello)
+
+    q('onboarding-example')?.click()
+
+    expect(words.hushed).toBeGreaterThan(0)
+    expect(line()).toBe(ONBOARDING_COPY.ask)
+    await settle()
+    // The hum's own start, and nothing said before it.
+    expect(merc.calls).toHaveLength(1)
+    expect(words.before).toEqual([])
+  })
+
+  it('opens the window only once his last word has left the speaker', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.speaking = 0.1
+    show(s, {}, true, undefined, false, words.words)
+
+    q('onboarding-mic')?.click()
+    expect(words.hushed).toBeGreaterThan(0)
+    await settle()
+
+    // Open, and listening on the screen: what it hears of him is not read.
+    expect(controller?.state().phase).toBe('listen')
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime((0.1 + RESPONSE_GATE_SECONDS) * 1000)
+
+    expect(s.calls.startWindow).toBe(1)
+    s.frames = noteTake(220)
+    flushFrame()
+    expect(controller?.state().phase).toBe('heard')
+  })
+
   it("says the mic's promise once, by the first ask, and not under a refusal", async () => {
     const s = stand()
     s.answer = async () => Promise.reject(new CaptureError('denied'))
@@ -236,55 +296,198 @@ describe('the first note', () => {
     expect(q('onboarding-example')).toBeNull()
   })
 
-  it('names the note it heard settle, and offers Find my range or Skip for now', async () => {
+  it('names the note it heard settle: a check where the mic was, what the name means, and nothing to tap', async () => {
     const s = stand()
-    const ways = { onRange: vi.fn(), onSkip: vi.fn() }
-    show(s, ways)
+    show(s)
     await listen()
+
     s.frames = noteTake(220)
     flushFrame()
+
     expect(controller?.state().phase).toBe('heard')
     expect(q('onboarding-note')?.textContent).toBe('A3')
     expect(line()).toBe("That's an A3.")
-    expect(s.calls.release).toBeGreaterThan(0)
+    expect(q('onboarding-got-it')).not.toBeNull()
     expect(q('onboarding-mic')).toBeNull()
-    expect(q('onboarding-find-range')?.textContent).toBe(
-      ONBOARDING_COPY.findRange,
-    )
-    expect(q('onboarding-skip')?.textContent).toBe(ONBOARDING_COPY.skip)
-    // What the name means, and what Find my range is, before either is asked.
+    expect(q('onboarding-mic-caption')?.textContent).toBe(ONBOARDING_COPY.gotIt)
     expect(q('onboarding-note-meaning')?.textContent).toBe(
       'A3 is the name of the note you sang. Higher notes get higher numbers.',
     )
-    expect(q('onboarding-range-how')?.textContent).toBe(
-      ONBOARDING_COPY.findRangeHow,
-    )
-    expect(q('onboarding-find-range')?.getAttribute('aria-describedby')).toBe(
-      q('onboarding-range-how')?.id,
-    )
-    q('onboarding-find-range')?.click()
-    q('onboarding-skip')?.click()
-    expect(ways.onRange).toHaveBeenCalledTimes(1)
-    expect(ways.onSkip).toHaveBeenCalledTimes(1)
+    // The range comes by itself: a button here would ask for what is coming.
+    expect(view?.container.querySelectorAll('button')).toHaveLength(0)
+    // On its own, the beat shuts its mic with the note.
+    expect(s.calls.release).toBeGreaterThan(0)
+    expect(controller?.handOn()).toBe(false)
   })
 
-  it('listens again by itself once, then asks for a tap', async () => {
+  it('has two ways on from the named note on a phone that keeps a range', async () => {
+    const s = stand()
+    const saved = { onSee: vi.fn(), onFindAgain: vi.fn() }
+    show(s, { saved })
+    await listen()
+    s.frames = noteTake(220)
+    flushFrame()
+
+    expect(q('onboarding-see-saved')?.textContent).toBe(
+      ONBOARDING_COPY.seeVoice,
+    )
+    expect(q('onboarding-find-range')?.textContent).toBe(
+      ONBOARDING_COPY.findRangeAgain,
+    )
+    expect(q('onboarding-note-meaning')).not.toBeNull()
+    q('onboarding-see-saved')?.click()
+    q('onboarding-find-range')?.click()
+
+    expect(saved.onSee).toHaveBeenCalledTimes(1)
+    expect(saved.onFindAgain).toHaveBeenCalledTimes(1)
+  })
+
+  describe('with the range to follow by itself', () => {
+    const nameIt = async (s: Stand): Promise<void> => {
+      show(s, {}, false, undefined, true)
+      await listen()
+      s.frames = noteTake(220)
+      flushFrame()
+      expect(controller?.state().phase).toBe('heard')
+    }
+
+    it('keeps the mic open past the named note, and hands it on once', async () => {
+      const s = stand()
+
+      await nameIt(s)
+
+      expect(s.calls.release).toBe(0)
+      expect(s.capture.held()).toBe(true)
+      expect(controller?.handOn()).toBe(true)
+      // The range's to close from here.
+      expect(controller?.handOn()).toBe(false)
+      expect(s.capture.held()).toBe(true)
+    })
+
+    it('shuts the kept mic when the page hides, the note still named, and has none to hand on', async () => {
+      const s = stand()
+      await nameIt(s)
+
+      const visibility = vi
+        .spyOn(document, 'visibilityState', 'get')
+        .mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      visibility.mockRestore()
+
+      expect(s.capture.held()).toBe(false)
+      expect(controller?.state().phase).toBe('heard')
+      expect(q('onboarding-note')?.textContent).toBe('A3')
+      expect(controller?.handOn()).toBe(false)
+    })
+
+    it('gives the kept mic back when nothing takes it over', async () => {
+      const s = stand()
+      await nameIt(s)
+
+      vi.advanceTimersByTime(KEPT_MS - 1)
+      expect(s.capture.held()).toBe(true)
+      vi.advanceTimersByTime(1)
+
+      expect(s.capture.held()).toBe(false)
+      expect(controller?.state().phase).toBe('heard')
+      expect(controller?.handOn()).toBe(false)
+    })
+
+    it('leaves a mic handed on to the beat that has it', async () => {
+      const s = stand()
+      await nameIt(s)
+      controller?.handOn()
+
+      vi.advanceTimersByTime(KEPT_MS)
+
+      expect(s.capture.held()).toBe(true)
+    })
+
+    it('shuts the kept mic when the onboarding leaves', async () => {
+      const s = stand()
+      await nameIt(s)
+
+      controller?.leave()
+
+      expect(s.capture.held()).toBe(false)
+    })
+  })
+
+  it('hears somebody already singing softly as the mic opens', async () => {
+    // As it went on a phone: the line drew for as long as they sang, the
+    // take never began, and only a stop and a fresh start caught the note.
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = frameSpan(0, 0.6, 220, 0.02)
+    flushFrame()
+    expect(line()).toBe(ONBOARDING_COPY.hold)
+    expect(filled()).toBeGreaterThan(0.5)
+    s.frames = frameSpan(0, 1.1, 220, 0.02)
+    flushFrame()
+
+    expect(controller?.state().phase).toBe('heard')
+    expect(q('onboarding-note')?.textContent).toBe('A3')
+  })
+
+  it('says it is listening and stops by itself, never that it needs a tap', async () => {
+    const s = stand()
+    show(s)
+
+    await listen()
+
+    expect(q('onboarding-mic-caption')?.textContent).toBe(
+      ONBOARDING_COPY.micListening,
+    )
+    expect(q('onboarding-stops-itself')?.textContent).toBe(
+      ONBOARDING_COPY.stopsItself,
+    )
+    // What a tap does is still the button's name to a screen reader.
+    expect(q('onboarding-mic')?.getAttribute('aria-label')).toBe(
+      ONBOARDING_COPY.listening,
+    )
+    expect(filled()).toBe(0)
+  })
+
+  it('finishes the note on a tap, when there is enough of it to name', async () => {
+    const s = stand()
+    show(s)
+    await listen()
+    s.frames = frameSpan(0, 0.8, 220, 0.05)
+    flushFrame()
+    expect(controller?.state().phase).toBe('listen')
+
+    q('onboarding-mic')?.click()
+
+    expect(controller?.state().phase).toBe('heard')
+    expect(q('onboarding-note')?.textContent).toBe('A3')
+    expect(s.calls.release).toBeGreaterThan(0)
+  })
+
+  it('asks for a longer note after a short one, still listening, in the same window', async () => {
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = [...frameSpan(0, 0.3, 220, 0.05), ...frameSpan(0.3, 1, 0, 0.002)]
+    flushFrame()
+
+    expect(line()).toBe(ONBOARDING_COPY.holdLonger)
+    expect(controller?.state().phase).toBe('listen')
+    expect(micState()).toBe('sing')
+    expect(s.calls.startWindow).toBe(1)
+  })
+
+  it('gives the mic back after a long quiet, with a way on that needs none', async () => {
     const s = stand()
     const withoutMic = vi.fn()
-    show(s, {
-      onRange: () => undefined,
-      onSkip: () => undefined,
-      onWithoutMic: withoutMic,
-    })
+    show(s, { onWithoutMic: withoutMic })
     await listen()
-    s.frames = noteTake(0)
+
+    s.frames = quietTake()
     flushFrame()
-    // A new window, and Merc says the take wandered.
-    expect(controller?.state()).toMatchObject({ phase: 'listen', misses: 1 })
-    expect(s.calls.startWindow).toBe(2)
-    expect(line()).toBe(ONBOARDING_COPY.wandered)
-    s.frames = noteTake(0)
-    flushFrame()
+
     expect(controller?.state().phase).toBe('missed')
     expect(line()).toBe(ONBOARDING_COPY.missed)
     expect(micState()).toBe('ready')
@@ -326,7 +529,7 @@ describe('the first note', () => {
     expect(controller?.state().phase).toBe('listen')
   })
 
-  it('stops on a second tap, and goes back to hello', async () => {
+  it('stops on a second tap with nothing sung, and goes back to hello', async () => {
     const s = stand()
     show(s)
     await listen()

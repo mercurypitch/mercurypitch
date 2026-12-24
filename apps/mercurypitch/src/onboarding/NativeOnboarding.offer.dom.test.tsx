@@ -1,5 +1,5 @@
 // ============================================================
-// The layer's last two beats: the sung line (8), then the Cloud offer (9)
+// The layer's last beats: the sung line (8), the Cloud offer (9), the doors
 // ============================================================
 //
 // The layer as the shell mounts it, on a stand-in capture and a clock that
@@ -7,11 +7,14 @@
 // Cloud offer is its store (cloud-offer-store.ts): the shell draws the
 // sheet, and the layer only answers to whether it is up. The server and
 // the singer's identity are stood in for, so the asks before the offer
-// can be counted.
+// can be counted. Every way past the line comes to the last beat, whose
+// three doors are where the onboarding lands (NextView.dom.test.tsx has
+// what each door says).
 
 import type { JSX } from 'solid-js'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
@@ -36,17 +39,21 @@ import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn, signInOpen } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
+import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
+import type { HeardSpeech } from './merc-spoken.test-fixtures'
+import { RECORDED } from './merc-spoken.test-fixtures'
+import { MOMENT_MS, RANGE_MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
 import { lineScoreText, ONBOARDING_COPY } from './onboarding-copy'
 import { ONBOARDING_KEY, resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { installNativeOnboarding, LEAVE_MS, onboardingExit, openOnboarding, } from './onboarding-layer'
 import { OFFER_GROUP_KEY, OFFER_SHOWN_KEY, resetOnboardingOfferForTests, } from './onboarding-offer'
 import { slideWindow } from './range-frames.test-fixtures'
 import type { TimedNote } from './sung-line'
-import { LINE_SEC, lineNotes } from './sung-line'
-import { COUNT_IN_SEC, TURN_TAIL_SEC } from './useLine'
+import { LINE, lineNotes } from './sung-line'
+import { TURN_TAIL_SEC } from './useLine'
 
 vi.mock('@/lib/merc/stage', () => ({
   mountMercStage: () => ({
@@ -88,6 +95,21 @@ vi.mock('@/lib/mic-sentinel', async (importOriginal) => ({
   registerMicIndicator: () => () => undefined,
 }))
 
+/** What he was asked to say aloud, and what he is saying: nothing sounds. */
+const aloud = vi.hoisted(() => ({ heard: null as HeardSpeech | null }))
+
+vi.mock('@/components/room-kit/merc-speech', async (importOriginal) => {
+  const { heardSpeech } = await import('./merc-spoken.test-fixtures')
+  return {
+    ...(await importOriginal<typeof Speech>()),
+    createMercSpeech: () => {
+      const heard = heardSpeech()
+      aloud.heard = heard
+      return heard.speech
+    },
+  }
+})
+
 const bench = vi.hoisted(() => ({ capture: null as ExerciseCapture | null }))
 
 vi.mock('@/components/room-kit/useExerciseCapture', async (importOriginal) => {
@@ -124,6 +146,8 @@ const build = vi.hoisted(() => ({ cloud: true }))
 
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // The Warm-up's door, on the last beat.
+  PREMIUM_EXERCISES: true,
   get KARAOKE_IMPORT() {
     return build.cloud
   },
@@ -178,7 +202,9 @@ const ALLEY = '#/home'
 /** Merc's call starts this far in: Echo's lead. */
 const LEAD = 0.35
 /** Merc's call is over, and the gate after it. */
-const TURN_AT = LEAD + LINE_SEC + RESPONSE_GATE_SECONDS
+const TURN_AT = LEAD + LINE.seconds + RESPONSE_GATE_SECONDS
+/** And the singer counted in. */
+const FIRST_NOTE = TURN_AT + COUNT_LEAD_SEC + COUNT_IN_SEC
 
 let view: RenderedShell | null = null
 let shell: (() => void) | null = null
@@ -342,43 +368,65 @@ function token(provider: string): string {
   return `header.${body}.signature`
 }
 
+/** Back, as the phone's own button and swipe send it. */
+const back = (): string =>
+  performBack({
+    canGoBack: false,
+    back: () => undefined,
+    minimize: () => undefined,
+  })
+
 /**
- * Not now, then Yes, skip: the question it asks first while the voiceprint
- * is still to come, answered.
+ * Back, then Yes, skip: the onboarding's Not now from any beat, and the
+ * question it asks first while the voiceprint is still to come, answered.
  */
 function notNowAndSkip(): void {
-  q('onboarding-not-now')?.click()
+  back()
   expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
   k('confirm-delete')?.click()
 }
 
-/** One note sung and named: the first beat's two ways on are up. */
+/** One note sung and named, its moment still to pass. */
 async function nameNote(s: Stand): Promise<void> {
   q('onboarding-mic')?.click()
   await settle()
   s.frames = noteTake(220)
   flushFrame()
-  expect(q('onboarding-find-range')).not.toBeNull()
+  expect(q('onboarding-note')).not.toBeNull()
 }
 
-/** One note, then Skip for now, and Merc's word: the line. */
-async function skipRange(s: Stand): Promise<void> {
+/** One note, and its moment: the range, listening. */
+async function toRange(s: Stand): Promise<void> {
   await nameNote(s)
-  q('onboarding-skip')?.click()
-  vi.advanceTimersByTime(SKIP_BEAT_MS)
+  vi.advanceTimersByTime(MOMENT_MS)
   await settle()
+  expect(beat()).toBe('range')
 }
 
-/** One note, the range (E2 to G4), the reveal, and its Continue. */
-async function measureRange(s: Stand): Promise<void> {
-  await nameNote(s)
-  q('onboarding-find-range')?.click()
+/** Both slides: a range is measured, E2 to G4, and its moment: the reveal. */
+async function slideBoth(s: Stand): Promise<void> {
   await settle()
   s.frames = slideWindow(52, 40)
   flushFrame()
   s.frames = slideWindow(45, 67)
   flushFrame()
-  q('onboarding-see-voice')?.click()
+  vi.advanceTimersByTime(RANGE_MOMENT_MS)
+  await settle()
+  expect(beat()).toBe('reveal')
+}
+
+/** One note, the range skipped, and Merc's word: the line. */
+async function skipRange(s: Stand): Promise<void> {
+  await toRange(s)
+  tapSkip()
+  vi.advanceTimersByTime(SKIP_BEAT_MS)
+  await settle()
+}
+
+/** One note, the range (E2 to G4), the reveal, and its button. */
+async function measureRange(s: Stand): Promise<void> {
+  await toRange(s)
+  await slideBoth(s)
   q('onboarding-continue')?.click()
   await settle()
 }
@@ -419,7 +467,7 @@ async function singLine(
   // The mic's answer, then the clock's.
   await settle()
   await settle()
-  const turn = lineNotes(tonic, TURN_AT + COUNT_IN_SEC)
+  const turn = lineNotes(tonic, FIRST_NOTE)
   const end = turn[turn.length - 1].to + TURN_TAIL_SEC
   const frames = take(end, turn)
   s.frames = frames.filter((frame) => frame.t <= TURN_AT)
@@ -431,7 +479,7 @@ async function singLine(
 
 /** The rest of the singer's turn, to its end, after singLine stopped short. */
 async function finishLine(s: Stand, tonic = 60): Promise<void> {
-  const turn = lineNotes(tonic, TURN_AT + COUNT_IN_SEC)
+  const turn = lineNotes(tonic, FIRST_NOTE)
   s.frames = take(turn[turn.length - 1].to + TURN_TAIL_SEC, turn)
   flushFrame()
   await settle()
@@ -441,6 +489,35 @@ async function finishLine(s: Stand, tonic = 60): Promise<void> {
 async function continueLine(): Promise<void> {
   q('onboarding-continue')?.click()
   await settleAll()
+}
+
+/** How often the onboarding was counted done. */
+const doneCount = (): number =>
+  funnel.sent.filter((event) => event === 'native_onboarding_done').length
+
+/** And how often as a Not now. */
+const notNowCount = (): number =>
+  funnel.sent.filter((event) => event === 'native_onboarding_not_now').length
+
+/** The end counted once: done with the line sung, a Not now with it skipped. */
+function expectCounted(line: 'sung' | 'unsung'): void {
+  expect({ done: doneCount(), notNow: notNowCount() }).toEqual(
+    line === 'sung' ? { done: 1, notNow: 0 } : { done: 0, notNow: 1 },
+  )
+}
+
+/**
+ * The last beat is up: the onboarding over for good and counted once, by
+ * whether the line was sung, the layer still here, and nothing over it.
+ */
+function expectNext(line: 'sung' | 'unsung' = 'sung'): void {
+  expect(beat()).toBe('next')
+  expect(onboardingShown()).toBe(true)
+  expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done')
+  expectCounted(line)
+  expect(offerOpen()).toBe(false)
+  expect(cloudOfferOpen()).toBe(false)
+  expect(pushed()).toBeNull()
 }
 
 describe('beat 8, the sung line', () => {
@@ -479,7 +556,7 @@ describe('beat 8, the sung line', () => {
     await skipRange(s)
 
     // Merc's call, and the singer half way through the line.
-    await singLine(s, 60, TURN_AT + COUNT_IN_SEC + 3)
+    await singLine(s, 60, FIRST_NOTE + 3)
     const duringTheLine = identity.made
     await finishLine(s)
     await settleAll()
@@ -489,22 +566,204 @@ describe('beat 8, the sung line', () => {
     expect(identity.made).toBe(1)
   })
 
-  it('shuts its mic in the tap when Not now is tapped mid-line, then the offer comes', async () => {
-    setAuthToken(token('google'))
+  it("shuts its mic in the tap when Skip is tapped mid-line, then the end's offer comes, and no Keep", async () => {
     const s = mount()
     await skipRange(s)
-    await singLine(s, 60, TURN_AT + COUNT_IN_SEC + 2)
+    await singLine(s, 60, FIRST_NOTE + 2)
     const singing = q('onboarding-mic')?.getAttribute('data-state')
     const released = s.calls.release
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     const shut = s.calls.release
     await settleAll()
 
-    // Shut in the tap; the offer comes once the asks have answered.
+    // Shut in the tap; the offer comes once the asks have answered. A line
+    // left unsung is past, not a way out: nothing asks for an account on it.
     expect(singing).toBe('sing')
     expect(shut).toBeGreaterThan(released)
-    expect(cloudOffer()?.source).toBe('onboarding-exit')
+    expect(offerOpen()).toBe(false)
+    expect(cloudOffer()?.source).toBe('onboarding')
+    // Counted in the tap: an app closed on the offer never comes back to it.
+    expectCounted('unsung')
+    closeCloudOffer('not-now')
+    await settle()
+    expectNext('unsung')
+  })
+
+  it('counts a line sung once as finished, though Skip cuts the next go short', async () => {
+    localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
+    setAuthToken(token('google'))
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    q('onboarding-sung-again')?.click()
+    await settle()
+    await settle()
+    expect(q('onboarding-sung-score')).toBeNull()
+
+    tapSkip()
+    await settleAll()
+
+    expectNext('sung')
+  })
+
+  it('goes straight on to the last beat from Skip where there is no offer to make', async () => {
+    localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
+    const s = mount()
+    await skipRange(s)
+
+    tapSkip()
+
+    // In the tap: no word of "are you sure", no wait on a server.
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expectNext('unsung')
+    await settleAll()
+    expectNext('unsung')
+    expect(identity.made).toBe(0)
+  })
+
+  it('goes on as Continue does from Skip on a line that has been sung: Keep first', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+
+    tapSkip()
+    await settleAll()
+
+    expect(beat()).toBe('keep')
+    expect(k('account-offer')?.dataset.variant).toBe('progress')
+  })
+
+  it('goes on the same way from Skip in another go at it: its mic shut, Keep, then the offer', async () => {
+    const s = mount()
+    let answer = (): void => undefined
+    identity.hold = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await skipRange(s)
+    await singLine(s)
+    q('onboarding-sung-again')?.click()
+    await settle()
+    await settle()
+    const released = s.calls.release
+
+    tapSkip()
+    const shut = s.calls.release
+    await settleAll()
+
+    expect(shut).toBeGreaterThan(released)
+    expect(beat()).toBe('keep')
+    expect(k('account-offer')?.dataset.variant).toBe('progress')
+    k('keep-not-now')?.click()
+    await settleAll()
+    // Left in that go, the line has a mic to tap and no Continue to show
+    // working: out of reach while the asks are out, and nothing read.
+    expect(beat()).toBe('line')
+    expect(outOfReach(q('onboarding-mic'))).toBe(true)
+    expect(said()).toBe('')
+    answer()
+    await settleAll()
+    expect(cloudOffer()?.source).toBe('onboarding')
+    closeCloudOffer('not-now')
+    await settle()
+    expectNext('sung')
+  })
+
+  it('still asks for the account after a go at it the mic was refused for, and makes no offer', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-sung-again')?.click()
+    await settle()
+    expect(q('onboarding-retry')).not.toBeNull()
+
+    tapSkip()
+    await settleAll()
+    expect(beat()).toBe('keep')
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    expectNext('sung')
+  })
+
+  it('is finished from Continue without the mic too, once the line has been sung', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-sung-again')?.click()
+    await settle()
+
+    q('onboarding-without-mic')?.click()
+    await settle()
+
+    expect(onboardingExit()).toBe('without-mic')
+    expect(window.location.hash).toBe(ALLEY)
+    expectCounted('sung')
+  })
+
+  it.each([
+    ['its offer once the mic has opened on the line', true],
+    ['none while it has not', false],
+  ])(
+    'makes %s, after a second range the mic was refused for',
+    async (_, opens) => {
+      const s = mount()
+      await toRange(s)
+      await slideBoth(s)
+      s.answer = async () => Promise.reject(new CaptureError('unavailable'))
+      q('onboarding-find-range')?.click()
+      await settle()
+      expect(q('onboarding-retry')).not.toBeNull()
+      // Back to the range they had, and on to the line.
+      tapSkip()
+      expect(beat()).toBe('reveal')
+      tapSkip()
+      await settle()
+      expect(beat()).toBe('line')
+      if (opens) {
+        s.answer = async () => Promise.resolve()
+        await singLine(s, 60, FIRST_NOTE + 2)
+      }
+
+      tapSkip()
+      await settleAll()
+
+      expect(cloudOffer()?.source ?? null).toBe(opens ? 'onboarding' : null)
+      expectCounted('unsung')
+    },
+  )
+
+  it('is a finish on Back from its score too, never a Not now', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+
+    back()
+    await settleAll()
+
+    // The way out asks for no account: the end's offer, then the last beat.
+    expect(cloudOffer()?.source).toBe('onboarding')
+    closeCloudOffer('not-now')
+    await settle()
+    expectNext('sung')
+  })
+
+  it('makes no offer from Skip after the mic was refused on the line (S7b E5)', async () => {
+    const s = mount()
+    await skipRange(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-mic')?.click()
+    await settle()
+    expect(q('onboarding-retry')).not.toBeNull()
+
+    tapSkip()
+    await settleAll()
+
+    expect(cloudOfferOpen()).toBe(false)
+    expect(identity.made).toBe(0)
+    expectNext('unsung')
   })
 })
 
@@ -537,7 +796,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     expect(localStorage.getItem(OFFER_SHOWN_KEY)).toBe('shown')
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done')
     // The sheet's Not now is the way out now, and the sheet says it all.
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
     expect(said()).toBe('')
     expect(layer()?.getAttribute('aria-label')).toBe(ONBOARDING_COPY.title)
     expect((cloudOfferGuest() as HTMLElement | null)?.dataset.testid).toBe(
@@ -565,19 +824,14 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
   it("takes Back as Not now, its question answered, then Back as the offer's Not now, onto the alley", async () => {
     const s = mount()
     await nameNote(s)
-    const host = {
-      canGoBack: false,
-      back: () => undefined,
-      minimize: () => undefined,
-    }
 
-    const first = performBack(host)
+    const first = back()
     await settle()
     const askedFirst = document.querySelector('[role="alertdialog"]') !== null
     k('confirm-delete')?.click()
     await settleAll()
     const offered = cloudOffer()?.source
-    const second = performBack(host)
+    const second = back()
     await settle()
 
     expect(first).toBe('onboarding')
@@ -680,7 +934,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await refuse(s, 'denied')
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settleAll()
 
     expect(cloudOfferOpen()).toBe(false)
@@ -693,7 +947,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await refuse(s, 'unavailable')
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settleAll()
 
     expect(cloudOfferOpen()).toBe(false)
@@ -709,7 +963,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     await settle()
     s.frames = noteTake(220)
     flushFrame()
-    expect(q('onboarding-find-range')).not.toBeNull()
+    expect(q('onboarding-note')).not.toBeNull()
 
     notNowAndSkip()
     await settleAll()
@@ -727,18 +981,22 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
 
     notNowAndSkip()
     await settle()
-    const busy = q('onboarding-not-now')?.getAttribute('aria-busy')
-    const findRange = q('onboarding-find-range')
+    const busy = q('onboarding-skip')?.getAttribute('aria-busy')
+    const beats = q('onboarding-beats')
     const stillUp = onboardingShown()
-    // Nothing read out over the way out while its asks are out.
+    // Nothing read out over the way out while its asks are out, and the
+    // range does not come over it by itself.
     const quiet = said()
-    q('onboarding-not-now')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    const stayed = beat()
+    tapSkip()
     answer()
     await settleAll()
 
     expect(busy).toBe('true')
     expect(quiet).toBe('')
-    expect(outOfReach(findRange)).toBe(true)
+    expect(stayed).toBe('first-note')
+    expect(outOfReach(beats)).toBe(true)
     expect(stillUp).toBe(true)
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('not-now')
@@ -748,10 +1006,10 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
 
   it("brings no Keep after Merc's word on a skip", async () => {
     const s = mount()
-    await nameNote(s)
-    q('onboarding-skip')?.click()
+    await toRange(s)
+    tapSkip()
 
-    q('onboarding-not-now')?.click()
+    back()
     await settleAll()
     vi.advanceTimersByTime(SKIP_BEAT_MS)
     await settle()
@@ -783,9 +1041,9 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     expect(pushed()).toBeNull()
   })
 
-  it("finishes with the end's offer when Not now comes while Continue waits on the asks", async () => {
-    // The line's Continue has finished the onboarding: its Not now no
-    // longer ends it as a Not now, nor in the alley.
+  it("finishes with the end's offer when Skip comes while Continue waits on the asks", async () => {
+    // The line's Continue has finished the onboarding: Skip on it changes
+    // nothing about how it ends.
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
@@ -796,9 +1054,9 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     await singLine(s)
     await continueLine()
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settle()
-    const busy = q('onboarding-not-now')?.getAttribute('aria-busy')
+    const busy = q('onboarding-skip')?.getAttribute('aria-busy')
     answer()
     await settleAll()
 
@@ -807,10 +1065,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     expect(funnel.app).toEqual(['cloud_view_onboarding'])
     closeCloudOffer('not-now')
     await settle()
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
-    expect(funnel.sent).toContain('native_onboarding_done')
-    expect(funnel.sent).not.toContain('native_onboarding_not_now')
+    expectNext()
   })
 
   it('waits three seconds in all on a store slow to price the plan, not three for the price and three more', async () => {
@@ -909,11 +1164,11 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
     k('keep-not-now')?.click()
     await settleAll()
 
-    // The line as it was left, not the empty stage under Keep, its Not now
+    // The line as it was left, not the empty stage under Keep, its Skip
     // out of reach and nothing read, for as long as the asks were out.
     expect(beat()).toBe('line')
     expect(q('onboarding-continue')?.getAttribute('aria-busy')).toBe('true')
-    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+    expect(outOfReach(q('onboarding-skip'))).toBe(false)
     expect(said()).not.toBe('')
     answer()
     await settleAll()
@@ -921,7 +1176,7 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
     expect(cloudOffer()?.source).toBe('onboarding')
   })
 
-  it("finishes on Not now from the range Keep's Find your range first runs: counted done, the end's offer, the Warm-up's path", async () => {
+  it("finishes on Back from the range Keep's Find your range first runs: counted done, the end's offer, the last beat", async () => {
     const s = mount()
     await sungThenKeep(s)
     k('keep-find-range')?.click()
@@ -929,7 +1184,7 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
     expect(beat()).toBe('range')
     const released = s.calls.release
 
-    q('onboarding-not-now')?.click()
+    back()
     const shut = s.calls.release
     await settleAll()
 
@@ -937,11 +1192,7 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
     expect(cloudOffer()?.source).toBe('onboarding')
     closeCloudOffer('not-now')
     await settle()
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
-    expect(funnel.sent).toContain('native_onboarding_done')
-    expect(funnel.sent).not.toContain('native_onboarding_not_now')
+    expectNext()
   })
 
   it.each(['range', 'reveal'] as const)(
@@ -951,85 +1202,188 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
       await sungThenKeep(s)
       k('keep-find-range')?.click()
       await settle()
-      if (where === 'reveal') {
-        s.frames = slideWindow(52, 40)
-        flushFrame()
-        s.frames = slideWindow(45, 67)
-        flushFrame()
-        q('onboarding-see-voice')?.click()
-        await settle()
-      }
+      if (where === 'reveal') await slideBoth(s)
       expect(beat()).toBe(where)
 
-      performBack({
-        canGoBack: false,
-        back: () => undefined,
-        minimize: () => undefined,
-      })
+      back()
       await settleAll()
 
       expect(cloudOffer()?.source).toBe('onboarding')
       closeCloudOffer('not-now')
       await settle()
-      expect(onboardingExit()).toBe('finished')
-      expect(pushed()).toBe('warm-up')
-      expect(funnel.sent).not.toContain('native_onboarding_not_now')
+      expectNext()
     },
   )
 
-  it('goes on at once, finished, on a second Not now while the asks are out', async () => {
+  it('goes on at once, finished, on Skip while the asks are out', async () => {
     const s = mount()
     identity.hold = new Promise<void>(() => undefined)
     await sungThenKeep(s)
     k('keep-find-range')?.click()
     await settle()
 
-    q('onboarding-not-now')?.click()
+    back()
     await settle()
     const stillUp = onboardingShown()
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settleAll()
 
     expect(stillUp).toBe(true)
+    expectNext()
+    // The asks have been given up on: whatever they answer, no offer comes
+    // over the doors, which are within reach.
+    expect(outOfReach(q('onboarding-door-warm-up'))).toBe(false)
+  })
+})
+
+describe('the last beat: past pitch, and where to go next', () => {
+  /** Skip on the range, then on the line or its Continue: the doors, no offer. */
+  async function toNext(
+    s: Stand,
+    line: 'sung' | 'unsung' = 'unsung',
+  ): Promise<void> {
+    localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
+    await skipRange(s)
+    if (line === 'sung') {
+      setAuthToken(token('google'))
+      await singLine(s)
+      await continueLine()
+    } else {
+      tapSkip()
+      await settle()
+    }
+    expectNext(line)
+  }
+
+  it('is named, says that pitch is one part, and has no Skip: there is nothing after it', async () => {
+    const s = mount()
+    await toNext(s)
+
+    expect(layer()?.getAttribute('aria-label')).toBe(ONBOARDING_COPY.nextTitle)
+    expect(q('onboarding-title')?.textContent).toBe(ONBOARDING_COPY.nextTitle)
+    expect(said()).toBe(ONBOARDING_COPY.nextSays)
+    expect(q('onboarding-line')?.textContent).toBe(ONBOARDING_COPY.nextSays)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
+    // The four steps are behind it, and he points the way with no mic open.
+    expect(q('onboarding-steps')?.dataset.step).toBe('4')
+    expect(q('onboarding-merc')?.dataset.mercState).toBe('point')
+    expect(s.capture.held()).toBe(false)
+  })
+
+  it('goes where the door says: the Warm-up over the Sing room', async () => {
+    const s = mount()
+    await toNext(s, 'sung')
+
+    q('onboarding-door-warm-up')?.click()
+
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('finished')
-    expect(cloudOfferOpen()).toBe(false)
     expect(pushed()).toBe('warm-up')
+    expectCounted('sung')
+    expect(funnel.sent.slice(-2)).toEqual([
+      'native_onboarding_done',
+      'native_onboarding_path_view',
+    ])
+  })
+
+  it('goes there after a skipped line too, which was never a finish', async () => {
+    const s = mount()
+    await toNext(s, 'unsung')
+
+    q('onboarding-door-warm-up')?.click()
+
+    expect(onboardingShown()).toBe(false)
+    expect(pushed()).toBe('warm-up')
+    expectCounted('unsung')
+  })
+
+  it.each([
+    ['onboarding-door-ear-lab', '#/ear-lab'],
+    ['onboarding-door-karaoke', '#/karaoke'],
+    ['onboarding-all-rooms', ALLEY],
+  ])('goes where the door says: %s to %s', async (door, address) => {
+    const s = mount()
+    await toNext(s)
+
+    q(door)?.click()
+
+    expect(onboardingShown()).toBe(false)
+    expect(onboardingExit()).toBe('finished')
+    expect(window.location.hash).toBe(address)
+    expect(pushed()).toBeNull()
+    expectCounted('unsung')
+  })
+
+  it('takes Back to the alley, finished: no question, and never a Not now', async () => {
+    const s = mount()
+    await toNext(s, 'sung')
+
+    expect(back()).toBe('onboarding')
+    await settle()
+
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(onboardingShown()).toBe(false)
+    expect(onboardingExit()).toBe('finished')
+    expect(window.location.hash).toBe(ALLEY)
+    expect(funnel.sent).not.toContain('native_onboarding_not_now')
+  })
+
+  it('takes the first door tapped, and no second', async () => {
+    const s = mount()
+    await toNext(s)
+
+    q('onboarding-door-karaoke')?.click()
+    q('onboarding-door-warm-up')?.click()
+
+    expect(window.location.hash).toBe('#/karaoke')
+    expect(pushed()).toBeNull()
   })
 })
 
 describe('Merc between the beats (beat-swap.ts)', () => {
-  it('moves by a View Transition from beat to beat, but fades into the reveal and out of it', async () => {
-    // A phone with an account: the reveal's Continue goes straight on to
-    // the line, by a View Transition were Merc to fly.
+  it('goes by a View Transition from beat to beat, and by a fade under a sheet', async () => {
+    // A phone with an account: the reveal goes straight on to the line.
     setAuthToken(token('google'))
     const draw = standInViewTransitions()
     const s = mount()
     const swap = (): string | null => layer()?.getAttribute('data-swap') ?? null
     await nameNote(s)
 
-    q('onboarding-find-range')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     draw()
     await settle()
-    const toRange = swap()
+    const toTheRange = [beat(), swap()]
     s.frames = slideWindow(52, 40)
     flushFrame()
     s.frames = slideWindow(45, 67)
     flushFrame()
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     draw()
     await settle()
-    const toReveal = swap()
-    const revealed = beat()
+    const toTheReveal = [beat(), swap()]
+    // The ladder has become the card: it does not come in a second time.
+    const morphed = q('onboarding-card')?.dataset.morphed
     q('onboarding-continue')?.click()
     draw()
     await settle()
+    const toTheLine = [beat(), swap()]
+    await singLine(s)
+    await continueLine()
 
-    expect(toRange).toBe('view')
-    expect(revealed).toBe('reveal')
-    expect(toReveal).toBe('fade')
-    expect(beat()).toBe('line')
-    expect(swap()).toBe('fade')
+    expect(toTheRange).toEqual(['range', 'view'])
+    expect(toTheReveal).toEqual(['reveal', 'view'])
+    expect(morphed).toBe('on')
+    expect(toTheLine).toEqual(['line', 'view'])
+    expect([beat(), swap()]).toEqual(['offer', 'fade'])
+    // From under the offer's sheet, by a fade again: Merc was with it.
+    closeCloudOffer('not-now')
+    await settle()
+    draw()
+    await settle()
+    expect([beat(), swap()]).toEqual(['next', 'fade'])
+    expect(
+      q('onboarding-next')?.querySelector('[data-testid="onboarding-merc"]'),
+    ).not.toBeNull()
   })
 })
 
@@ -1067,12 +1421,7 @@ describe('Keep after the line, once a range was skipped (beat 7)', () => {
     expect(beat()).toBe('range')
     expect(s.calls.acquire).toBe(acquired + 1)
     expect(said()).toBe(ONBOARDING_COPY.slideDown)
-    await settle()
-    s.frames = slideWindow(52, 40)
-    flushFrame()
-    s.frames = slideWindow(45, 67)
-    flushFrame()
-    q('onboarding-see-voice')?.click()
+    await slideBoth(s)
     q('onboarding-continue')?.click()
     await settle()
     expect(beat()).toBe('keep')
@@ -1107,15 +1456,13 @@ describe('Keep after the line, once a range was skipped (beat 7)', () => {
     expect(said()).toBe(ONBOARDING_COPY.slideDown)
   })
 
-  it("brings Keep back from the range's own Skip for now, when Keep ran it", async () => {
+  it("brings Keep back from the range's Skip, when Keep ran it", async () => {
     const s = mount()
     await keepAfterLine(s)
     k('keep-find-range')?.click()
     await settle()
-    // Stopped mid-slide: the mic is down, and Skip for now is back.
-    q('onboarding-mic')?.click()
 
-    q('onboarding-skip')?.click()
+    tapSkip()
     // Keep, with its Find your range first, is what comes back.
     expect(said()).toBe(ONBOARDING_COPY.skippedToKeep)
     vi.advanceTimersByTime(SKIP_BEAT_MS)
@@ -1169,7 +1516,7 @@ describe('beat 9, the Cloud offer', () => {
     expect(cloudOffer()?.source).toBe('onboarding')
     expect(localStorage.getItem(OFFER_SHOWN_KEY)).toBe('shown')
     // The sheet's Not now is the way out, and the sheet says it all.
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
     expect(q('onboarding-offer')).not.toBeNull()
     expect(said()).toBe('')
     expect(onboardingShown()).toBe(true)
@@ -1183,7 +1530,7 @@ describe('beat 9, the Cloud offer', () => {
     ).toBeNull()
   })
 
-  it("lands on the Warm-up's path once the offer's Not now closes it, the onboarding done", async () => {
+  it("goes on to the last beat once the offer's Not now closes it, the onboarding done and Merc back", async () => {
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
@@ -1193,43 +1540,33 @@ describe('beat 9, the Cloud offer', () => {
     // Done already, and counted: an app closed on the offer never opens the
     // onboarding again, nor comes back to count it.
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done')
-    const doneCount = (): number =>
-      funnel.sent.filter((event) => event === 'native_onboarding_done').length
     expect(doneCount()).toBe(1)
 
     closeCloudOffer('not-now')
     await settle()
-    expect(doneCount()).toBe(1)
 
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
-    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done')
+    expectNext()
     expect(cloudOfferGuest()).toBeNull()
+    expect(
+      q('onboarding-next')?.querySelector('[data-testid="onboarding-merc"]'),
+    ).not.toBeNull()
   })
 
-  it("takes Back as the offer's Not now, then lands on the Warm-up's path", async () => {
+  it("takes Back as the offer's Not now, then goes on to the last beat", async () => {
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
     await singLine(s)
     await continueLine()
 
-    const outcome = performBack({
-      canGoBack: false,
-      back: () => undefined,
-      minimize: () => undefined,
-    })
+    const outcome = back()
     await settle()
 
     expect(outcome).toBe('sheet')
-    expect(cloudOfferOpen()).toBe(false)
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
+    expectNext()
   })
 
-  it("stays up while its free account hands over to Keep, then lands on the Warm-up's path", async () => {
+  it('stays up while its free account hands over to Keep, then goes on to the last beat', async () => {
     const s = mount()
     await skipRange(s)
     await singLine(s)
@@ -1247,14 +1584,11 @@ describe('beat 9, the Cloud offer', () => {
     await settle()
 
     expect(stayed).toBe('offer')
-    expect(beat()).toBe('offer')
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
+    expectNext()
     expect(voice.sung).toHaveLength(1)
   })
 
-  it("runs the range from that Keep's Find your range first, then lands on the Warm-up's path, not on a second line", async () => {
+  it("runs the range from that Keep's Find your range first, then goes on to the last beat, not to a second line", async () => {
     const s = mount()
     await skipRange(s)
     await singLine(s)
@@ -1267,21 +1601,14 @@ describe('beat 9, the Cloud offer', () => {
 
     k('keep-find-range')?.click()
     expect(beat()).toBe('range')
-    await settle()
-    s.frames = slideWindow(52, 40)
-    flushFrame()
-    s.frames = slideWindow(45, 67)
-    flushFrame()
-    q('onboarding-see-voice')?.click()
+    await slideBoth(s)
     q('onboarding-continue')?.click()
     await settle()
     expect(beat()).toBe('keep')
     k('keep-not-now')?.click()
     await settle()
 
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
+    expectNext()
     expect(voice.sung).toHaveLength(1)
   })
 
@@ -1306,23 +1633,23 @@ describe('beat 9, the Cloud offer', () => {
     expect(beat()).toBe('offer')
   })
 
-  it("is not opened for the install held out: on to the Warm-up's path, nothing asked", async () => {
+  it('is not opened for the install held out: on to the last beat, nothing asked', async () => {
     localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
     await singLine(s)
 
-    await continueLine()
+    q('onboarding-continue')?.click()
 
-    expect(cloudOfferOpen()).toBe(false)
+    // In the tap: with nothing to ask, no button that shows it working.
+    expectNext()
+    await settleAll()
+    expectNext()
     expect(identity.made).toBe(0)
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
   })
 
-  it("is not opened for a subscriber: on to the Warm-up's path", async () => {
+  it('is not opened for a subscriber, once the server has said so: on to the last beat', async () => {
     server.next = { ...free, subscribed: true, left: 20 }
     setAuthToken(token('google'))
     const s = mount()
@@ -1331,29 +1658,27 @@ describe('beat 9, the Cloud offer', () => {
 
     await continueLine()
 
-    expect(cloudOfferOpen()).toBe(false)
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
+    expectNext()
+    expect(identity.made).toBe(1)
   })
 
-  it("is not opened where nothing can be bought: on to the Warm-up's path, nothing asked", async () => {
+  it('is not opened where nothing can be bought: on to the last beat, nothing asked', async () => {
     withStore(null)
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
     await singLine(s)
 
-    await continueLine()
+    q('onboarding-continue')?.click()
 
-    expect(cloudOfferOpen()).toBe(false)
+    // In the tap: with nothing to ask, no button that shows it working.
+    expectNext()
+    await settleAll()
+    expectNext()
     expect(identity.made).toBe(0)
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
   })
 
-  it("is not opened when the store has no price for the plan: on to the Warm-up's path", async () => {
+  it('is not opened when the store has no price for the plan: on to the last beat', async () => {
     withStore(store({ offer: async () => Promise.resolve(null) }))
     setAuthToken(token('google'))
     const s = mount()
@@ -1362,13 +1687,11 @@ describe('beat 9, the Cloud offer', () => {
 
     await continueLine()
 
-    expect(cloudOfferOpen()).toBe(false)
+    expectNext()
     expect(identity.made).toBe(0)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
   })
 
-  it('is not opened twice on one install', async () => {
+  it('is not opened twice on one install: on to the last beat, nothing asked', async () => {
     localStorage.setItem(OFFER_SHOWN_KEY, 'shown')
     setAuthToken(token('google'))
     const s = mount()
@@ -1377,10 +1700,8 @@ describe('beat 9, the Cloud offer', () => {
 
     await continueLine()
 
-    expect(cloudOfferOpen()).toBe(false)
-    expect(onboardingShown()).toBe(false)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
+    expectNext()
+    expect(identity.made).toBe(0)
   })
 
   it('draws the install its group as the onboarding opens', () => {
@@ -1391,6 +1712,67 @@ describe('beat 9, the Cloud offer', () => {
     expect(['offer', 'holdout']).toContain(
       localStorage.getItem(OFFER_GROUP_KEY),
     )
+  })
+})
+
+describe('what he says aloud from the line on', () => {
+  /** The line he is saying, in the words of its recording, or null. */
+  const saying = (): string | null => {
+    const now = aloud.heard?.now ?? null
+    return now === null ? null : RECORDED[now as keyof typeof RECORDED]
+  }
+
+  it('is how it went, then nothing under Keep, then the last step', async () => {
+    build.cloud = false
+    const s = mount()
+    await skipRange(s)
+    expect(beat()).toBe('line')
+    expect(saying()).toBeNull()
+
+    // The singer's turn is theirs: he is silent from the tap to its score.
+    await singLine(s, 60, FIRST_NOTE + 3)
+    expect(saying()).toBeNull()
+    await finishLine(s)
+    expect(said()).toBe('All ten. Clean.')
+    expect(saying()).toBe(said())
+
+    await continueLine()
+    expect(beat()).toBe('keep')
+    expect(saying()).toBeNull()
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    // The headline is his first sentence there, and the bubble the rest.
+    expectNext()
+    expect(saying()).toBe(
+      `${ONBOARDING_COPY.nextTitle}. ${ONBOARDING_COPY.nextSays}`,
+    )
+    expect(saying()).toContain(said() ?? 'nothing')
+  })
+
+  it('is said on a line reached past a skipped range, whose own word he keeps to his bubble', async () => {
+    const s = mount()
+    await toRange(s)
+    tapSkip()
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(saying()).toBeNull()
+    vi.advanceTimersByTime(SKIP_BEAT_MS)
+    await settle()
+
+    // Nobody sang in the turn: he says so.
+    q('onboarding-mic')?.click()
+    await settle()
+    await settle()
+    const silent = lineNotes(60, FIRST_NOTE)
+    const end = silent[silent.length - 1].to + TURN_TAIL_SEC
+    s.frames = take(TURN_AT, [])
+    flushFrame()
+    s.frames = take(end, [])
+    flushFrame()
+    await settle()
+
+    expect(said()).toBe(ONBOARDING_COPY.lineUnheard)
+    expect(saying()).toBe(said())
   })
 })
 
@@ -1421,7 +1803,7 @@ describe('beat 9 in a build without Cloud', () => {
     expect(offer).not.toHaveBeenCalled()
   })
 
-  it("goes from the line's Continue to the Warm-up's path, nothing offered or asked", async () => {
+  it("goes from the line's Continue to the last beat, nothing offered or asked", async () => {
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
@@ -1429,10 +1811,8 @@ describe('beat 9 in a build without Cloud', () => {
 
     await continueLine()
 
-    expect(cloudOfferOpen()).toBe(false)
+    expectNext()
     expect(identity.made).toBe(0)
-    expect(onboardingExit()).toBe('finished')
-    expect(pushed()).toBe('warm-up')
     expect(funnel.app).toEqual([])
     expect(localStorage.getItem(OFFER_SHOWN_KEY)).toBeNull()
   })
@@ -1477,10 +1857,7 @@ describe('beats 8 and 9, counted (S7b §7)', () => {
       'native_onboarding_line_sung_all',
     ])
     expect(funnel.app).toEqual(['cloud_view_onboarding'])
-    expect(funnel.sent.slice(-2)).toEqual([
-      'native_onboarding_done',
-      'native_onboarding_path_view',
-    ])
+    expect(funnel.sent.at(-1)).toBe('native_onboarding_done')
   })
 
   it('counts a line half sung in its band', async () => {
@@ -1490,7 +1867,7 @@ describe('beats 8 and 9, counted (S7b §7)', () => {
     await settle()
     await settle()
     // The first five notes on pitch, then nothing to the turn's end.
-    const turn = lineNotes(60, TURN_AT + COUNT_IN_SEC)
+    const turn = lineNotes(60, FIRST_NOTE)
     const frames = take(
       turn[turn.length - 1].to + TURN_TAIL_SEC,
       turn.slice(0, 5),

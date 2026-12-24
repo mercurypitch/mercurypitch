@@ -347,14 +347,15 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   /** The onboarding's first ask for the microphone, and its answer. */
   'native_onboarding_mic_granted',
   'native_onboarding_mic_denied',
-  /** Continue without the mic, after a refused mic or one that would not
-   *  open: straight to the landing (REQ-NFL-043). */
+  /** Continue without the mic, after a refused mic, one that would not open
+   *  or one that heard nothing: straight to the alley (REQ-NFL-043). */
   'native_onboarding_without_mic',
-  /** Beat 4: the range up, a range measured, or Skip for now. */
+  /** Beat 4: the range up, a range measured, or Skip on it. */
   'native_onboarding_range_view',
   'native_onboarding_range_complete',
   'native_onboarding_range_skipped',
-  /** Beat 5: the reveal up, and its Continue. */
+  /** Beat 5: the reveal up, and its button (Keep my voiceprint, or Continue
+   *  with an account). Skip on it counts nothing. */
   'native_onboarding_reveal_view',
   'native_onboarding_reveal_complete',
   /** Beat 7: Keep shown with the voiceprint on it, or as Save your
@@ -374,16 +375,22 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   'native_onboarding_line_sung_7_9',
   'native_onboarding_line_sung_4_6',
   'native_onboarding_line_sung_0_3',
-  /** Beat 10: landed on the Warm-up's path. */
+  /** Warm up picked on the last beat: landed on the Warm-up's path. The two
+   *  other doors there are not counted yet. */
   'native_onboarding_path_view',
-  /** Not now (or Back) before the range was measured asked "Skip your
-   *  voiceprint?" first. */
+  /** Back before the range was measured, or Skip before a note was named,
+   *  asked "Skip your voiceprint?" first. */
   'native_onboarding_skip_asked_voiceprint',
   /** Its answer was Keep going (or Escape, or Back over it). Yes, skip goes
    *  on as Not now. */
   'native_onboarding_skip_kept_voiceprint',
-  /** Left by Not now (or Back) at any beat, or by its own last beat. */
+  /** Left by Back before the line had been sung, or by Skip while the range
+   *  had no mic, or no note had been named (a phone that keeps a range goes on
+   *  to the line instead). Or over with no line sung: skipped, on to the last
+   *  beat, or without the mic. A singer who never sang has not finished. */
   'native_onboarding_not_now',
+  /** Through to its end with the line sung: the Cloud offer opened after it,
+   *  or the last beat shown. */
   'native_onboarding_done',
 ] as const
 

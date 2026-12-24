@@ -18,12 +18,14 @@ import { singerForRange } from '@/lib/mirror/singer-match'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
-import { SLIDE_QUIET_MS, slideNotes } from './merc-demos'
+import { HINT_SEC, QUIET_SEC } from './first-note'
+import { DEMO_LEAD_SEC, HUM_STOPPED_QUIET_MS, SLIDE_QUIET_MS, slideNotes, } from './merc-demos'
+import { heardWords } from './merc-spoken.test-fixtures'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, heardVoice, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { glide, heldWindow, noiseWindow, room, slideWindow, } from './range-frames.test-fixtures'
-import { SLIDE_MAX_SEC } from './range-take'
+import { SLIDE_MAX_SEC, SLIDE_MIN_SEC } from './range-take'
 import { rangeSays, RangeView } from './RangeView'
 import type { RangeController, RangeOptions } from './useRange'
 import { useRange } from './useRange'
@@ -55,10 +57,10 @@ interface Show {
   /** The note the first beat held, MIDI, as it stands when read. */
   anchor?: () => number | null
   onMeasured?: RangeOptions['onMeasured']
-  onSkip?: () => void
-  onSee?: () => void
   /** Merc's voice: a stand-in that keeps what he was asked to sing. */
   voice?: RangeOptions['voice']
+  /** What he says aloud: likewise. */
+  words?: RangeOptions['words']
 }
 
 function show(s: Stand, opts: Show = {}): void {
@@ -69,14 +71,13 @@ function show(s: Stand, opts: Show = {}): void {
       anchor: opts.anchor,
       onMeasured: opts.onMeasured,
       voice: opts.voice,
+      words: opts.words,
     })
     controller = range
     return (
       <RangeView
         controller={range}
         line={rangeSays(range)}
-        onSee={() => opts.onSee?.()}
-        onSkip={opts.onSkip}
         skipped={false}
         merc={
           <MercView
@@ -150,7 +151,8 @@ describe('the range', () => {
       ONBOARDING_COPY.findRange,
     )
     expect(q('onboarding-priming')?.textContent).toBe(ONBOARDING_COPY.listens)
-    expect(q('onboarding-skip')).toBeNull()
+    // What it is for, over it.
+    expect(q('onboarding-title')?.textContent).toBe(ONBOARDING_COPY.rangeOffer)
     expect(s.calls.acquire).toBe(0)
     expect(localStorage.getItem(GRANT)).toBeNull()
   })
@@ -160,7 +162,8 @@ describe('the range', () => {
     show(s)
 
     controller?.start()
-    // Inside the call itself, as Find my range's tap makes it (REQ-NFL-028).
+    // Inside the call itself, as Find my range again's tap makes it
+    // (REQ-NFL-028).
     expect(s.calls.acquire).toBe(1)
     expect(micState()).toBe('wait')
     await settle()
@@ -183,12 +186,18 @@ describe('the range', () => {
     expect(controller?.state().phase).toBe('demo')
     expect(merc.calls).toHaveLength(1)
     const sung = merc.calls[0].notes.map((note) => note.midi)
-    expect(sung).toEqual(slideNotes(57).map((note) => note.midi))
+    expect(sung).toEqual(slideNotes(57, 'down').map((note) => note.midi))
     expect(sung[0]).toBe(57)
     expect(sung[sung.length - 1]).toBeLessThan(57)
     expect(micState()).toBe('wait')
     expect(q('onboarding-mic')?.getAttribute('aria-label')).toBe(
-      ONBOARDING_COPY.mercsTurnStop,
+      ONBOARDING_COPY.mercsTurnSing,
+    )
+    expect(q('onboarding-mic-caption')?.textContent).toBe(
+      ONBOARDING_COPY.mercsTurn,
+    )
+    expect(q('onboarding-priming')?.textContent).toBe(
+      ONBOARDING_COPY.listenFirst,
     )
     expect(line()).toBe(ONBOARDING_COPY.slideDown)
     expect(s.calls.startWindow).toBe(0)
@@ -208,7 +217,93 @@ describe('the range', () => {
     expect(merc.calls[0].stopped).toBe(false)
   })
 
-  it("stops Merc's slide on a tap during it: back to ready, the mic shut, no window", async () => {
+  it('has him say what to do before each slide, then do it, then it is the singer', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { anchor: () => 57, voice: merc.voice, words: words.words })
+
+    q('onboarding-mic')?.click()
+    await settle()
+
+    // The mic is open, the line is on screen, and he says it first.
+    expect(words.before).toEqual(['slide-down'])
+    expect(line()).toBe(ONBOARDING_COPY.slideDown)
+    expect(controller?.state().phase).toBe('demo')
+    expect(controller?.mercState()).toBe('idle')
+    expect(merc.calls[0].startAt).toBeCloseTo(4 + DEMO_LEAD_SEC)
+    // Not one frame of it is read as the singer's.
+    vi.advanceTimersByTime(4000 + SLIDE_QUIET_MS - 1)
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime(1)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+
+    words.takes = 2
+    s.frames = slideWindow(67, 53)
+    flushFrame()
+
+    expect(words.before).toEqual(['slide-down', 'slide-up'])
+    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    vi.advanceTimersByTime(2000 + SLIDE_QUIET_MS)
+    expect(controller?.state().phase).toBe('up')
+    expect(s.calls.startWindow).toBe(2)
+  })
+
+  it('has him tell a deep voice, and only a deep one, where to stop', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const words = heardWords()
+    show(s, { voice: heardVoice().voice, words: words.words })
+    q('onboarding-mic')?.click()
+    await settle()
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+
+    s.frames = slideWindow(57, 45)
+    flushFrame()
+
+    expect(words.before).toEqual(['slide-down', 'slide-up-deep'])
+  })
+
+  it("takes a tap over his words as the singer's turn, with neither words nor slide to come", async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { voice: merc.voice, words: words.words })
+    q('onboarding-mic')?.click()
+    await settle()
+    vi.advanceTimersByTime(1000)
+    const hushed = words.hushed
+
+    q('onboarding-mic')?.click()
+
+    expect(words.hushed).toBe(hushed + 1)
+    expect(merc.calls[0].stopped).toBe(true)
+    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+    vi.advanceTimersByTime(4000 + SLIDE_QUIET_MS)
+    expect(s.calls.startWindow).toBe(1)
+    expect(merc.calls).toHaveLength(1)
+  })
+
+  it('says nothing where no clock runs: the words are on screen, and it is the singer at once', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { words: words.words })
+
+    await listen()
+
+    expect(words.before).toEqual([])
+    expect(line()).toBe(ONBOARDING_COPY.slideDown)
+  })
+
+  it("takes a tap while Merc slides as the singer's turn: he stops, and it listens", async () => {
     const s = stand()
     s.clock = stillClock()
     const merc = heardVoice()
@@ -218,12 +313,88 @@ describe('the range', () => {
     expect(controller?.state().phase).toBe('demo')
 
     q('onboarding-mic')?.click()
+
+    expect(merc.calls[0].stopped).toBe(true)
+    // Not before the last of his voice has left the speaker.
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+    expect(s.calls.release).toBe(0)
+    // Once: his whole slide's own timer opens no second window.
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+    expect(s.calls.startWindow).toBe(1)
+  })
+
+  it('has Merc show the slide up as well, from the same note, and reads it once he is quiet', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    show(s, { anchor: () => 57, voice: merc.voice })
+    q('onboarding-mic')?.click()
+    await settle()
     vi.advanceTimersByTime(SLIDE_QUIET_MS)
 
-    expect(controller?.state().phase).toBe('ready')
-    expect(merc.calls[0].stopped).toBe(true)
-    expect(s.calls.release).toBeGreaterThan(0)
-    expect(s.calls.startWindow).toBe(0)
+    s.frames = slideWindow(57, 45)
+    flushFrame()
+
+    expect(controller?.state().phase).toBe('demo-up')
+    expect(merc.calls).toHaveLength(2)
+    expect(merc.calls[1].notes).toEqual(slideNotes(57, 'up'))
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
+    expect(micState()).toBe('wait')
+    // What the first slide found stays up; the high pin is still to come.
+    expect(q('onboarding-pin-low')?.textContent).toBe('A2')
+    expect(q('onboarding-pin-high')).toBeNull()
+    // His own slide up is never read as the singer's.
+    s.frames = slideWindow(57, 70)
+    flushFrame()
+    expect(controller?.state().phase).toBe('demo-up')
+    expect(s.calls.startWindow).toBe(1)
+
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+
+    expect(controller?.state().phase).toBe('up')
+    expect(s.calls.startWindow).toBe(2)
+    expect(micState()).toBe('sing')
+  })
+
+  it('has Merc ride the ladder as he slides, then wait at the note to start on', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    show(s, { anchor: () => 57, voice: heardVoice().voice })
+    const height = (): number =>
+      Number(
+        q('onboarding-merc')?.parentElement?.style.getPropertyValue('--at'),
+      )
+    // Two octaves round the note sung: it is half way up.
+    expect(height()).toBeCloseTo(0.5, 3)
+    q('onboarding-mic')?.click()
+    await settle()
+
+    // To the end of his last note, and no further.
+    vi.advanceTimersByTime(SLIDE_QUIET_MS - 420)
+    expect(height()).toBeCloseTo((57 - 9 - 45) / 24, 3)
+    expect(controller?.mercVoice().cents).toBeLessThan(-200)
+    vi.advanceTimersByTime(420)
+
+    expect(controller?.state().phase).toBe('down')
+    expect(height()).toBeCloseTo(0.5, 3)
+  })
+
+  it.each([
+    ['a deep voice to stop before it turns thin', 57, 45, 'slideUpDeep'],
+    ['a higher one only to keep it easy', 67, 53, 'slideUp'],
+  ] as const)('tells %s, on the way up', async (_who, from, low, said) => {
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = slideWindow(from, low)
+    flushFrame()
+
+    expect(controller?.state().phase).toBe('up')
+    expect(line()).toBe(ONBOARDING_COPY[said])
   })
 
   it('has Merc climb with the voice: his reach, high on the ladder for a high note, low for a low one', async () => {
@@ -246,10 +417,9 @@ describe('the range', () => {
     expect(low?.cents ?? 0).toBeLessThan(-200)
   })
 
-  it('measures the two slides: E2 to G4, the pins locked and See my voice', async () => {
+  it('measures the two slides: E2 to G4, the pins locked, and nothing to tap', async () => {
     const s = stand()
-    const onSee = vi.fn()
-    show(s, { onMeasured: () => undefined, onSee })
+    show(s, { onMeasured: () => undefined })
     await listen()
 
     s.frames = slideWindow(52, 40)
@@ -257,7 +427,7 @@ describe('the range', () => {
     // The second slide in a window of its own, the low pin already down.
     expect(controller?.state().phase).toBe('up')
     expect(s.calls.startWindow).toBe(2)
-    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
     expect(q('onboarding-pin-low')?.textContent).toBe('E2')
     s.frames = slideWindow(45, 67)
     flushFrame()
@@ -270,13 +440,58 @@ describe('the range', () => {
     // Every rung from the low pin's to the high pin's, and no other.
     expect(lit()).toEqual(rungs().filter((midi) => midi >= 39 && midi <= 67))
     expect(q('onboarding-mic')).toBeNull()
+    expect(q('onboarding-got-it')).not.toBeNull()
     expect(s.calls.release).toBeGreaterThan(0)
-    // What the two pins mean, over the way on.
+    // What the two pins mean, where the mic's own line was. The reveal comes
+    // by itself.
     expect(q('onboarding-range-meaning')?.textContent).toBe(
       'Your lowest note to your highest: about two octaves.',
     )
-    q('onboarding-see-voice')?.click()
-    expect(onSee).toHaveBeenCalledTimes(1)
+    expect(view?.container.querySelectorAll('button')).toHaveLength(0)
+    controller?.tapMic()
+    expect(controller?.state().phase).toBe('done')
+  })
+
+  it('measures over again from a measured range: a clean ladder, and the mic opened in that call', async () => {
+    const s = stand()
+    show(s, { onMeasured: () => undefined })
+    await listen()
+    slideBoth(s)
+    expect(controller?.state().phase).toBe('done')
+
+    controller?.start()
+
+    expect(s.calls.acquire).toBe(2)
+    expect(controller?.state()).toMatchObject({
+      phase: 'starting',
+      range: null,
+    })
+    expect(q('onboarding-ladder')?.getAttribute('data-locked')).toBe('off')
+    expect(q('onboarding-pin-low')).toBeNull()
+    expect(lit()).toEqual([])
+    await settle()
+    s.frames = slideWindow(52, 38)
+    flushFrame()
+    s.frames = slideWindow(45, 69)
+    flushFrame()
+    expect(controller?.state().range).toMatchObject({
+      lowMidi: 38,
+      highMidi: 69,
+    })
+  })
+
+  it('has the note sung on the first beat on its rung, to start from', () => {
+    const s = stand()
+    const [held, setHeld] = createSignal<number | null>(null)
+    show(s, { anchor: held })
+    expect(q('onboarding-pin-sung')).toBeNull()
+
+    setHeld(54)
+    controller?.arrive()
+
+    expect(q('onboarding-pin-sung')?.textContent).toBe('F\u266f3')
+    expect(rungs()[0]).toBe(42)
+    expect(rungs().at(-1)).toBe(66)
   })
 
   it('keeps a measured range as the voiceprint Keep shows, twin and all', async () => {
@@ -317,14 +532,17 @@ describe('the range', () => {
     expect(s.calls.acquire).toBe(2)
   })
 
-  it('finds no range in sound with no pitch in it, and says it could not follow', async () => {
+  it('finds no range in two sounds the voice never dwelt in, and says it could not follow', async () => {
     const s = stand()
     show(s)
     await listen()
 
-    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    // A siren: too quick through every note to have dwelt on one.
+    const siren = [...room(0, 0.5), ...glide(0.5, 40, 76, 1.6), ...room(2.1, 1)]
+    s.frames = siren
     flushFrame()
-    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    expect(controller?.state().phase).toBe('up')
+    s.frames = siren
     flushFrame()
 
     expect(controller?.state()).toMatchObject({
@@ -334,12 +552,27 @@ describe('the range', () => {
     expect(line()).toBe(ONBOARDING_COPY.unheard)
   })
 
-  it('nudges a slide that has waited nine seconds for a voice', async () => {
+  it('waits through noise with no pitch in it, and gives the mic back after a long quiet', async () => {
     const s = stand()
     show(s)
     await listen()
 
-    s.frames = room(0, 9.2)
+    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    flushFrame()
+    expect(controller?.state().phase).toBe('down')
+
+    s.frames = room(0, QUIET_SEC + 0.1)
+    flushFrame()
+    expect(controller?.state().phase).toBe('ready')
+    expect(s.calls.release).toBeGreaterThan(0)
+  })
+
+  it('nudges a slide that has waited a while for a voice', async () => {
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = room(0, HINT_SEC + 0.2)
     flushFrame()
 
     expect(line()).toBe(ONBOARDING_COPY.slideDownNudge)
@@ -357,11 +590,32 @@ describe('the range', () => {
     expect(rungs().at(-1)).toBe(52)
   })
 
-  it('stops on a second tap: back to ready, the mic shut, nothing lit', async () => {
+  it('finishes a slide on a tap, once there is enough of it to read', async () => {
+    // Tapped as they got there, as somebody does who takes the mic for a
+    // button to finish with: it used to throw the slide away.
+    const s = stand()
+    show(s, { onMeasured: () => undefined })
+    await listen()
+    s.frames = [...room(0, 1), ...glide(1, 52, 40, SLIDE_MIN_SEC + 0.6)]
+    flushFrame()
+    expect(controller?.state().phase).toBe('down')
+
+    q('onboarding-mic')?.click()
+
+    expect(controller?.state().phase).toBe('up')
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
+    expect(s.calls.startWindow).toBe(2)
+    s.frames = [...room(0, 1), ...glide(1, 45, 67, SLIDE_MIN_SEC + 0.6)]
+    flushFrame()
+    q('onboarding-mic')?.click()
+    expect(controller?.state().phase).toBe('done')
+  })
+
+  it('stops on a tap before that: back to ready, the mic shut, nothing lit', async () => {
     const s = stand()
     show(s)
     await listen()
-    s.frames = [...room(0, 1), ...glide(1, 52, 44, 1.5)]
+    s.frames = [...room(0, 1), ...glide(1, 52, 47, SLIDE_MIN_SEC - 0.4)]
     flushFrame()
     // On the way down, only the low pin: the high one waits for the slide up.
     expect(q('onboarding-pin-low')).not.toBeNull()
@@ -411,18 +665,6 @@ describe('the range', () => {
     s.answer = async () => Promise.resolve()
     q('onboarding-retry')?.click()
     expect(s.calls.acquire).toBe(2)
-  })
-
-  it('offers Skip for now while the mic is down, and not while it listens', async () => {
-    const s = stand()
-    const onSkip = vi.fn()
-    show(s, { onSkip })
-
-    q('onboarding-skip')?.click()
-    await listen()
-
-    expect(onSkip).toHaveBeenCalledTimes(1)
-    expect(q('onboarding-skip')).toBeNull()
   })
 
   it('shuts the mic at once when the onboarding leaves', async () => {

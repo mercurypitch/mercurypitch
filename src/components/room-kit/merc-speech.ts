@@ -37,7 +37,7 @@
 //     something else has running (useExerciseCapture's `runningAudio()`),
 //     waiting a moment for it (CLOCK_WAIT_MS): a room opens a frame or more
 //     after the tap that opened it, and the shell starts the clock on that
-//     tap (premium-exercise-wiring.ts, startRoomClock). A run leaves it
+//     tap (apps/mercurypitch/src/shell/room-clock.ts). A run leaves it
 //     running for the result. Where it is not running in time he says
 //     nothing, and the bubble still shows the line.
 //   - A recording is read and decoded the first time he says it, and kept
@@ -48,12 +48,20 @@
 //   - In a build without the premium exercises every recording is an empty
 //     URL (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES), and he
 //     says nothing.
+//
+// The native onboarding has him say what to do and then show it, on a mic
+// that is open already (apps/mercurypitch/src/onboarding/merc-words.ts). For
+// that `sayAhead` says a line at once and tells how long it takes him, so his
+// singing is put down after it on the same clock, and `clearIn` tells how
+// long that mic has to wait for the speaker to be clear of him. The rooms
+// need neither: they are at rest while he speaks, with the mic shut.
 
 import { fetchAssetRead } from '@irchiinnuss/mobile-runtime/asset-fetch'
 import type { AudioReport } from '@/lib/audio-diagnostics'
 import { audioReporter } from '@/lib/audio-diagnostics'
 import type { LineFieldsOf, RoomLines } from './room-lines'
 import { roomOutput } from './room-output'
+import { outputLatency } from './round-voice'
 
 /**
  * His spoken lines' level. The recordings are -18 LUFS, as his sung set
@@ -103,6 +111,25 @@ export interface MercSpeech {
   dispose(): void
 }
 
+/** His speech ahead of a sound of his own, on a mic that must not hear it. */
+export interface MercTelling extends MercSpeech {
+  /** Read and decode these lines now, for `sayAhead`. */
+  prepare(ids: readonly string[]): void
+  /**
+   * Say the line with this id on `ctx`, which is running, for what he sings
+   * right after it: how long from now until he has said it, s. Where he has
+   * no recording of it, or it is not decoded yet, 0 and nothing said: what
+   * comes after it never waits for a file.
+   */
+  sayAhead(id: string, ctx: AudioContext): number
+  /**
+   * How long until the speaker has been clear of him for `gate` s, s: the
+   * rest of what he is saying, or of a hush, and the speaker's own lag. 0
+   * once it has been, or where he has said nothing.
+   */
+  clearIn(gate: number): number
+}
+
 interface Sounding {
   readonly ctx: AudioContext
   readonly source: AudioBufferSourceNode
@@ -126,15 +153,22 @@ function ownDecoder(): BaseAudioContext | null {
 export function createMercSpeech(
   lines: SpokenLines,
   deps: MercSpeechDeps,
-): MercSpeech {
+): MercTelling {
   const read = deps.read ?? fetchAssetRead
   const decoder = deps.decoder ?? ownDecoder
   const report = deps.report ?? audioReporter('merc-speech')
   const decoded = new Map<string, Promise<AudioBuffer | null>>()
+  /** The recordings that are in, by their URL: `sayAhead` cannot wait. */
+  const ready = new Map<string, AudioBuffer>()
   /** Counts says and hushes, so a line that loads late is not said. */
   let turn = 0
   let disposed = false
   let sounding: Sounding | null = null
+  /** The clock he last spoke on, and its time as he is off it, s. */
+  let ends: { readonly ctx: AudioContext; readonly at: number } | null = null
+
+  const urlOf = (id: string): string =>
+    Object.hasOwn(lines, id) ? lines[id] : ''
 
   const decode = (id: string, url: string): Promise<AudioBuffer | null> => {
     const known = decoded.get(url)
@@ -144,6 +178,10 @@ export function createMercSpeech(
         const ctx = decoder()
         if (ctx === null) throw new Error('No context to decode with')
         return ctx.decodeAudioData(file.bytes)
+      })
+      .then((buffer) => {
+        if (!disposed) ready.set(url, buffer)
+        return buffer
       })
       .catch((error: unknown) => {
         // Tried again the next time he says it.
@@ -169,6 +207,7 @@ export function createMercSpeech(
       line.gain.gain.setValueAtTime(line.gain.gain.value, t)
       line.gain.gain.setTargetAtTime(0, t, HUSH_SECONDS / 4)
       line.source.stop(t + HUSH_SECONDS)
+      ends = { ctx: line.ctx, at: t + HUSH_SECONDS }
     } catch {
       // The context closed, or the line had ended: nothing sounds.
     }
@@ -185,12 +224,13 @@ export function createMercSpeech(
     readonly readyMs: number
   }
 
+  /** The line on its way: when he has said it, on the clock, s. */
   const speak = (
     ctx: AudioContext,
     id: string,
     buffer: AudioBuffer,
     waited: Waited,
-  ): void => {
+  ): number => {
     const source = ctx.createBufferSource()
     source.buffer = buffer
     const gain = ctx.createGain()
@@ -204,18 +244,21 @@ export function createMercSpeech(
       gain.disconnect()
       if (sounding === line) sounding = null
     }
-    source.start(ctx.currentTime + SPEECH_LEAD_SECONDS)
+    const from = ctx.currentTime + SPEECH_LEAD_SECONDS
+    source.start(from)
     sounding = line
+    ends = { ctx, at: from + buffer.duration }
     report('said', {
       id,
       seconds: Math.round(buffer.duration * 100) / 100,
       ...waited,
     })
+    return ends.at
   }
 
   const say = (id: string): void => {
     hush()
-    const url = Object.hasOwn(lines, id) ? lines[id] : ''
+    const url = urlOf(id)
     if (disposed || url === '') return
     const mine = turn
     const asked = performance.now()
@@ -255,6 +298,25 @@ export function createMercSpeech(
       disposed = true
       hush()
       decoded.clear()
+      ready.clear()
+    },
+    prepare: (ids) => {
+      for (const id of ids) {
+        const url = urlOf(id)
+        if (!disposed && url !== '') void decode(id, url)
+      }
+    },
+    sayAhead: (id, ctx) => {
+      hush()
+      const buffer = ready.get(urlOf(id))
+      if (disposed || buffer === undefined) return 0
+      const at = speak(ctx, id, buffer, { clockMs: 0, readyMs: 0 })
+      return at - ctx.currentTime
+    },
+    clearIn: (gate) => {
+      if (ends === null) return 0
+      const { ctx, at } = ends
+      return Math.max(0, at + outputLatency(ctx) + gate - ctx.currentTime)
     },
   }
 }

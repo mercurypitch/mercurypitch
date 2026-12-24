@@ -6,12 +6,12 @@
 // voice draws on, and the foot: the mic with what a tap does and, by this
 // first ask for the mic and nowhere else, its promise ("Your voice stays
 // on this phone."), the mic's ways back when it would not open, or, once
-// the note is
-// named, what its name means ("A3 is the name of the note you sang") and
-// its two ways on: Find my range, with what follows and how long under it,
-// and Skip for now (S7b §6.1). On a phone that already keeps a range
-// (saved-range.ts), they are See my voice, which reveals it, and Find my
-// range again. The controller (useFirstNote.ts) decides; this draws.
+// the note is named, a check in the mic's place and what its name means
+// ("A3 is the name of the note you sang"). There is nothing to tap then: the
+// range comes by itself (NativeOnboarding.tsx). On a phone that already
+// keeps a range (saved-range.ts) there is something to choose, so there the
+// named note has two buttons: See my voice, which reveals that range, and
+// Find my range again. The controller (useFirstNote.ts) decides; this draws.
 //
 // Merc's line is read out by the layer's one live region (noteSays); the
 // bubble itself is hidden from a screen reader so it is not read twice.
@@ -20,11 +20,13 @@
 import type { JSX } from 'solid-js'
 import { createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js'
 import { GlideRibbon } from '@/components/room-kit/GlideRibbon'
-import { MicBlocked, MicButton } from '@/components/room-kit/RoomControls'
+import { MicBlocked } from '@/components/room-kit/RoomControls'
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import { noteOnScreen } from '@/lib/note-utils'
 import { LockIcon, SpeakerIcon } from '../shell/icons'
+import { NOTE_CLASS } from './beat-swap'
 import type { NoteLine } from './first-note-machine'
+import { MicFoot } from './MicFoot'
 import styles from './NativeOnboarding.module.css'
 import type { LaneBox } from './note-lane'
 import { laneFor } from './note-lane'
@@ -39,18 +41,12 @@ export interface FirstNoteViewProps {
   onWithoutMic?: () => void
   /** Merc's line in the bubble (noteSays), or null for none. */
   line: string | null
-  /** Find my range: on to the range, the mic opened inside this tap. */
-  onRange: () => void
-  /** Skip for now: the range is left for later. */
-  onSkip: () => void
   /**
-   * See my voice, on a phone that already keeps a range: its reveal. While
-   * it is given, the second way on is Find my range again (`onRange`), and
-   * there is no Skip for now.
+   * On a phone that already keeps a range, the named note's two ways on: See
+   * my voice, its reveal, and Find my range again, the mic opened inside
+   * this tap. Left out, the range follows by itself.
    */
-  onSeeSaved?: () => void
-  /** The range was skipped: its two buttons go while Merc has his word. */
-  skipped: boolean
+  saved?: { readonly onSee: () => void; readonly onFindAgain: () => void }
   /** Merc: the layer's own view of him. */
   merc: JSX.Element
 }
@@ -70,10 +66,12 @@ function lineText(
       return ONBOARDING_COPY.ask
     case 'hold':
       return ONBOARDING_COPY.hold
-    case 'nudge':
-      return ONBOARDING_COPY.nudge
-    case 'wandered':
-      return ONBOARDING_COPY.wandered
+    case 'longer':
+      return ONBOARDING_COPY.holdLonger
+    case 'closer':
+      return ONBOARDING_COPY.comeCloser
+    case 'easier':
+      return ONBOARDING_COPY.anyNote
     case 'missed':
       return ONBOARDING_COPY.missed
     case 'heard':
@@ -96,16 +94,22 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
   const said = () => props.line
   const before = () => phase() === 'hello' || phase() === 'missed'
 
-  const micLabel = (): string => {
-    switch (phase()) {
-      case 'starting':
-        return ONBOARDING_COPY.opening
-      case 'listen':
-        return ONBOARDING_COPY.listening
-      default:
-        return ONBOARDING_COPY.sing
-    }
-  }
+  const micLabel = (): string =>
+    phase() === 'starting' ? ONBOARDING_COPY.opening : ONBOARDING_COPY.sing
+
+  /** The note's name, for somebody who has never read one. */
+  const meaning = (): JSX.Element => (
+    <Show when={note()}>
+      {(name) => (
+        <p
+          class={`${styles.fine} ${styles.meaning}`}
+          data-testid="onboarding-note-meaning"
+        >
+          {noteMeaning(name())}
+        </p>
+      )}
+    </Show>
+  )
 
   // The lane's box, measured: the ribbon's canvases are sized to it.
   let laneEl: HTMLDivElement | undefined
@@ -193,11 +197,14 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
               {ONBOARDING_COPY.example}
             </button>
           </Show>
-          {/* Gone at once on Skip for now: the note was not what is next. */}
-          <Show when={phase() === 'heard' && !props.skipped ? note() : null}>
+          {/* Its name is a box of its own, for the swap to carry to the
+              ladder (beat-swap.ts). */}
+          <Show when={phase() === 'heard' ? note() : null}>
             {(name) => (
               <p class={styles.note} data-testid="onboarding-note">
-                {noteOnScreen(name())}
+                <span class={`${styles.noteName} ${NOTE_CLASS}`}>
+                  {noteOnScreen(name())}
+                </span>
               </p>
             )}
           </Show>
@@ -206,79 +213,28 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
 
       <div class={`${styles.foot} ${styles.footFirst}`}>
         <Switch>
-          <Match when={phase() === 'heard'}>
-            {/* Kept in the flow once skipped, so the stage stays put while
-                Merc says it is there for later. */}
-            <div
-              class={styles.ways}
-              classList={{ [styles.away]: props.skipped }}
-              inert={props.skipped}
-            >
-              {/* The note's name, for somebody who has never read one. */}
-              <Show when={note()}>
-                {(name) => (
-                  <p
-                    class={`${styles.fine} ${styles.meaning}`}
-                    data-testid="onboarding-note-meaning"
-                  >
-                    {noteMeaning(name())}
-                  </p>
-                )}
-              </Show>
-              <Show
-                when={props.onSeeSaved}
-                fallback={
-                  <>
-                    <button
-                      type="button"
-                      class={styles.primary}
-                      onClick={() => props.onRange()}
-                      aria-describedby="onboarding-range-how"
-                      data-testid="onboarding-find-range"
-                    >
-                      {ONBOARDING_COPY.findRange}
-                    </button>
-                    {/* What follows, and how long, before it is asked. */}
-                    <p
-                      id="onboarding-range-how"
-                      class={styles.fine}
-                      data-testid="onboarding-range-how"
-                    >
-                      {ONBOARDING_COPY.findRangeHow}
-                    </p>
-                    <button
-                      type="button"
-                      class={styles.secondary}
-                      onClick={() => props.onSkip()}
-                      data-testid="onboarding-skip"
-                    >
-                      {ONBOARDING_COPY.skip}
-                    </button>
-                  </>
-                }
-              >
-                {(see) => (
-                  <>
-                    <button
-                      type="button"
-                      class={styles.primary}
-                      onClick={() => see()()}
-                      data-testid="onboarding-see-saved"
-                    >
-                      {ONBOARDING_COPY.seeVoice}
-                    </button>
-                    <button
-                      type="button"
-                      class={styles.secondary}
-                      onClick={() => props.onRange()}
-                      data-testid="onboarding-find-range"
-                    >
-                      {ONBOARDING_COPY.findRangeAgain}
-                    </button>
-                  </>
-                )}
-              </Show>
-            </div>
+          <Match when={phase() === 'heard' ? props.saved : undefined}>
+            {(ways) => (
+              <div class={styles.ways}>
+                {meaning()}
+                <button
+                  type="button"
+                  class={styles.primary}
+                  onClick={() => ways().onSee()}
+                  data-testid="onboarding-see-saved"
+                >
+                  {ONBOARDING_COPY.seeVoice}
+                </button>
+                <button
+                  type="button"
+                  class={styles.secondary}
+                  onClick={() => ways().onFindAgain()}
+                  data-testid="onboarding-find-range"
+                >
+                  {ONBOARDING_COPY.findRangeAgain}
+                </button>
+              </div>
+            )}
           </Match>
           <Match when={phase() === 'blocked'}>
             <MicBlocked
@@ -290,30 +246,20 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
             <WithoutMic onWithoutMic={props.onWithoutMic} />
           </Match>
           <Match when={true}>
-            <div class={styles.micWell}>
-              <MicButton
-                state={props.controller.micState()}
-                level={props.controller.level}
-                pulse={false}
-                still={props.controller.still()}
-                disabled={false}
-                label={micLabel()}
-                onClick={() => props.controller.tapMic()}
-                testId="onboarding-mic"
-              />
-            </div>
-            <p class={styles.caption} aria-hidden="true">
-              {micLabel()}
-            </p>
-            {/* One slot under the caption, a button high whatever it holds,
-                so the mic stays put: what the mic is for before the first
-                take; once two takes have missed, Continue without the mic,
-                as a refused mic has, so a mic that opens and cannot hear
-                the singer is never a dead end. Shown only while the mic is
-                down: a tap on the mic takes it away. */}
-            <div class={styles.slot}>
-              <Show
-                when={phase() === 'missed' && props.onWithoutMic !== undefined}
+            {/* Under the caption while the mic is down: what it is for
+                before the first take; after a long quiet, Continue without
+                the mic, as a refused mic has, so a mic that opens and
+                cannot hear the singer is never a dead end. A tap on the mic
+                takes it away. */}
+            <MicFoot
+              state={props.controller.micState()}
+              level={props.controller.level}
+              progress={props.controller.progress()}
+              still={props.controller.still()}
+              label={micLabel()}
+              onTap={() => props.controller.tapMic()}
+            >
+              <Switch
                 fallback={
                   <p
                     class={styles.fine}
@@ -324,9 +270,16 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
                   </p>
                 }
               >
-                <WithoutMic onWithoutMic={props.onWithoutMic} />
-              </Show>
-            </div>
+                <Match when={phase() === 'heard'}>{meaning()}</Match>
+                <Match
+                  when={
+                    phase() === 'missed' && props.onWithoutMic !== undefined
+                  }
+                >
+                  <WithoutMic onWithoutMic={props.onWithoutMic} />
+                </Match>
+              </Switch>
+            </MicFoot>
             {/* The mic's promise, once, by the first ask for it; kept in
                 the flow while the mic listens, so the mic stays put. */}
             <p

@@ -371,6 +371,10 @@ describe("Cloud's messages", () => {
         id: 'i18n:alley-cloud',
       },
       {
+        file: 'apps/mercurypitch/src/onboarding/onboarding.cloud.messages.ts',
+        id: 'i18n:onboarding-cloud',
+      },
+      {
         file: 'apps/mercurypitch/src/shell/settings/cloud-group.cloud.messages.ts',
         id: 'i18n:cloud-group',
       },
@@ -394,7 +398,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (16 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (17 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })
