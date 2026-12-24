@@ -72,7 +72,8 @@ them early, the busiest first, and lends none until there is room again.
 - **No count, no relay.** How long somebody has an access says nothing about
   what they send with it, so the desk lends only by Cloudflare's count. Without
   the token in section 3 it lends none. An amount that is used up stays so until
-  a new count says otherwise.
+  a new count says otherwise, and for the rest of the day (UTC) in any case:
+  within a day the sums only grow.
 - **Resting is no error.** Rooms and parties go on over the direct way. The
   answer says so (`isRelayOut`), and whoever asks then and doesn't get through
   reads that the relay isn't available right now.
@@ -121,7 +122,8 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
    `RELAY_USAGE_TOKEN`; the next deploy hands it to the Worker, on dev and in
    production. Until then there is no relay. Whether the key and the question
    work, the workflow **Relay count** says (`scripts/check-relay-count.mjs`): it
-   runs when the question changes, and by hand. The log says at every look:
+   runs once a day, when the question changes, and by hand. The log says at every
+   look:
    `[relay] 2 lent, 0.31 GB today, 4.12 GB in 31 days, 0.2 GB by one of them`.
 6. Dash → **Notifications** → billing alert on the account.
 7. After deploy, Dash → **Realtime** → the key shows usage. Check it after the

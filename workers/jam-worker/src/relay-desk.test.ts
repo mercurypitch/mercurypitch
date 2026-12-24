@@ -90,10 +90,14 @@ describe('lending', () => {
     expect(cloudflare.lent).toEqual([])
   })
 
-  it('and again as soon as there is some', async () => {
+  it('and again on the next day, as soon as there is some', async () => {
     cloudflare.sent = { month: 0, today: DAY_BYTES, busiest: [] }
     await lend()
-    cloudflare.sent = { month: DAY_BYTES, today: 0, busiest: [] }
+    // A count that has lost something makes no room.
+    cloudflare.sent = { month: 0, today: 0, busiest: [] }
+    await pass(4 * HOUR - MINUTE)
+    expect(await lend()).toBe(null)
+    // Four minutes later it is another day, and that count isn't old yet.
     await pass(4 * MINUTE)
     expect(await lend()).toBe(null)
     await pass(MINUTE)
@@ -264,7 +268,7 @@ describe('without a count', () => {
     expect(await lend()).toBe(null)
     expect(cloudflare.lent).toEqual([])
     cloudflare.sent = { month: 0, today: 0, busiest: [] }
-    await pass(MINUTE)
+    await pass(20_000)
     expect(await lend()).not.toBe(null)
   })
 
@@ -282,11 +286,13 @@ describe('without a count', () => {
     expect(cloudflare.revoked).toEqual(['user-1'])
   })
 
-  it('asks again every minute, not for everybody who comes', async () => {
+  it('asks again every 20 seconds, not for everybody who comes', async () => {
     cloudflare.sent = null
     for (let n = 0; n < 5; n++) await lend(n)
+    await pass(19_999)
+    await lend(98)
     expect(cloudflare.asked).toBe(1)
-    await pass(MINUTE)
+    await pass(1)
     await lend(99)
     expect(cloudflare.asked).toBe(2)
   })
@@ -397,7 +403,9 @@ describe('a month of heavy use', () => {
     const days: number[] = []
     const sent = new Map<string, number>()
     const alive = new Map<string, number>()
-    const counts: FakeCloudflare['sent'][] = []
+    const total = (some: number[]): number =>
+      some.reduce((sum, each) => sum + each, 0)
+    const counts: { days: number[]; busiest: [string, number][] }[] = []
     const midnight = Math.floor(START / DAY) * DAY
     while (Date.now() < START + 40 * DAY) {
       const day = Math.floor((Date.now() - midnight) / DAY)
@@ -413,12 +421,17 @@ describe('a month of heavy use', () => {
         sent.set(name, (sent.get(name) ?? 0) + perMinute / alive.size)
       if (alive.size > 0) days[day] += perMinute
       counts.push({
-        month: days.slice(-31).reduce((sum, each) => sum + each, 0),
-        today: days[day],
+        days: [...days],
         busiest: [...sent].sort((a, b) => b[1] - a[1]).slice(0, 50),
       })
       if (counts.length > LAG + 1) counts.shift()
-      cloudflare.sent = counts[0]
+      // Asked for today and the 30 days before it, it knows those from then.
+      const [known] = counts
+      cloudflare.sent = {
+        month: total(known.days.slice(Math.max(0, day - 30), day + 1)),
+        today: known.days[day] ?? 0,
+        busiest: known.days.length > day ? known.busiest : [],
+      }
       const before = cloudflare.revoked.length
       await pass(alive.size > 0 ? MINUTE : 10 * MINUTE)
       for (const name of cloudflare.revoked.slice(before)) alive.delete(name)
@@ -426,9 +439,7 @@ describe('a month of heavy use', () => {
         if (until <= Date.now()) alive.delete(name)
     }
     return Math.max(
-      ...days.map((_, first) =>
-        days.slice(first, first + 31).reduce((sum, each) => sum + each, 0),
-      ),
+      ...days.map((_, first) => total(days.slice(first, first + 31))),
     )
   }
 
