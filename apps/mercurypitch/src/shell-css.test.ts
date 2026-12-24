@@ -290,6 +290,15 @@ describe("the line under a row's name in More", () => {
       'normal',
     )
   })
+
+  // On its side the sheet has two columns. In the 640 px that sheets keep,
+  // they left the line 155 px. "Microphone, storage, appearance" takes 211.
+  it('has the room for it on a phone held sideways, and a second line there', () => {
+    const sideways = media('orientation: landscape) and (min-width: 640px')
+    const sheet = "[role='dialog'].mp-more"
+    expect(declaration(sheet, 'max-width', sideways)).toBe('960px')
+    expect(declaration(LINE, 'white-space', sideways)).toBe('normal')
+  })
 })
 
 // A notice's words share their line with its action only while they keep
