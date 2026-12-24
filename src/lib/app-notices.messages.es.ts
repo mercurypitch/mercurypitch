@@ -29,7 +29,7 @@ export const MESSAGES = registerCatalog('i18n:app-notices.es', {
   melodiesNotSaved:
     'No se han podido guardar los cambios de tus melodías en este dispositivo.',
   songNotSaved:
-    'No queda espacio: la canción MIDI importada no se ha podido guardar. Solo la tendrás hasta que cierres la app.',
+    'No queda espacio para guardar esta canción. Puedes tocarla ahora, pero ya no estará la próxima vez que abras Mercury Pitch.',
   takeSaving:
     'Espera a que esta toma termine de guardarse en este dispositivo.',
 

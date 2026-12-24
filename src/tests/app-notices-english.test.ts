@@ -44,7 +44,7 @@ const SAID: Record<Happened, string[]> = {
     'Could not save melody changes to browser storage.',
   ],
   'an imported song over a full storage': [
-    'Browser storage is full: imported MIDI song could not be saved across reloads.',
+    'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',
   ],
 }
 

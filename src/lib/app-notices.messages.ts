@@ -37,10 +37,9 @@ const EN = {
   melodiesFull:
     'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.',
   melodiesNotSaved: 'Could not save melody changes to browser storage.',
-  // A song the singer brought in from a file, for the Piano or the Guitar. It
-  // is there to play, and gone once the app has been closed.
+  // A song the singer brought in from a file, for the Piano or the Guitar.
   songNotSaved:
-    'Browser storage is full: imported MIDI song could not be saved across reloads.',
+    'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',
   // The singer went to leave the page while a take was being written.
   takeSaving: 'Please wait while this take finishes saving on this device.',
 
