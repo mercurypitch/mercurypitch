@@ -14,19 +14,19 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 1. The Spanish, read in a test build. How: the next section.
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
-3. Five decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
+3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
 4. Later: the German, read in a test build. A run of "Mercury Pitch Mobile" with contents `all` offers it under Settings,
    Language. Tell me when you want one and I start it.
 
 ## Reading the Spanish
 
 A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
-singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
-Developer screen.
+singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
+pages, the text for support and the Developer screen.
 
-- **On an iPhone**, with your tag, once the audio fix (#1713) is on main. It was still open on the evening of 24 December. When it
-  is merged I put the release branch on top of it, so one tag on that branch gives you both. TestFlight takes builds from tags
-  only, and a tag on main has no Spanish. Look at the newest tag before you name one: 0.8.63 was the last on 24 December.
+- **On an iPhone**, with your tag. The audio fix (#1713) was merged on the evening of 24 December and the release branch stands on
+  top of it, so one tag on that branch gives you both. TestFlight takes builds from tags only, and a tag on main has no
+  Spanish. Look at the newest tag before you name one: 0.8.63 was the last on 24 December.
 
   ```
   git fetch origin feat/spanish-release
@@ -37,8 +37,9 @@ Developer screen.
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
-  recordings. It was built in the afternoon, so it does not have the corrected line after a purchase, nor the last four entries
-  of the list of faults below.
+  recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
+  the corrected line after a purchase or the last five entries of the list of faults below. Tell me when you want a newer one
+  and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
 reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
@@ -51,7 +52,8 @@ reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FIND
   stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
   `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
   there says something else, send it to me and I change the Spanish.
-- The Spanish listing and screenshots, in both stores. The 46 screenshots are taken and in two files:
+- The Spanish listing and screenshots, in both stores. The 46 screenshots were taken again on the evening of 24 December, with the
+  microphone's new look and without Piano and Guitar. They replace the ones of that morning, in the same two files:
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
   a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
@@ -62,23 +64,17 @@ reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FIND
 
 ## Decisions still open
 
-1. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. Another
-   session has a draft that leaves both rooms out of the store build for now (#1716). If that is what you want, this is
-   settled: the listing stays as it is, and I take the first Spanish store picture again, which names all five rooms. If both
-   rooms stay in, I recommend naming them. The texts are ready in English and Spanish:
-   `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
-
-2. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
+1. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
    Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
 
-3. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
-   recommend one in the Piano room's list of songs, where imported songs are already shown. If the Piano room stays out of the
-   store build for now, this can wait with it.
+2. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
+   recommend one in the Piano room's list of songs, where imported songs are already shown. The Piano room is out of the store
+   build for now, so this can wait with it.
 
-4. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
+3. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
    readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
 
-5. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
+4. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
    after texts move into message files. For several moves it said "not the same" although the English is the same: the old code
    put those words together while it ran, or read them from data, and the script cannot follow that. Tests hold the English
    there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
@@ -94,7 +90,9 @@ You wrote "use recommended for all Spanish/german". This is how I read it:
   links) stay.
 - **The line after a purchase without an account** now says, in all three languages, that an account keeps the subscription and
   the songs that are left (#1699).
-- "Keep in Hear Yourself" on the phone was settled by another session: the app no longer offers it.
+- Two more points were settled by other sessions. The app no longer offers "Keep in Hear Yourself". And the store build leaves
+  Piano and Guitar out until they have a design of their own on the phone (#1716), so the listing stays without them. The texts
+  for the day they come back: `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
 
 ## Worth a try on a real device
 
@@ -164,6 +162,8 @@ These were in the English app too.
   board now" before a first take, and Karaoke's stage blamed "a page reload" in an app that has no page.
 - **A song deleted while it was being separated** (#1715): "Delete all songs" says everything you imported leaves the phone, but
   that song's voice and music were still downloaded and saved afterwards, listed nowhere. Now nothing of it is kept.
+- **The Sing room on a short phone** (#1720): the row with the key and the microphone was squeezed and lost its lower edge. Where the
+  microphone was refused the cut went into the words, in German by 14 of 32 px.
 
 ## Left as they are, small
 
