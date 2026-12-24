@@ -8,11 +8,11 @@
 //
 // - The consent bar first, for the tour nobody tapped for. An ad's landing
 //   starts the tour once the bar is answered: the visitor answers it before
-//   going on (spec 7), and the showcase waits for it the same way. One who
-//   put a song on stage under the bar instead, or while the coach loaded, has
-//   no tour over it. A tap on the chip is the visitor asking, so that tour
-//   starts at once, under the bar, which stays on top (the coach's layer is
-//   z-index 900).
+//   going on (spec 7), and the showcase waits for it the same way. A tap on
+//   the chip is the visitor asking, so that tour starts at once, under the
+//   bar, which stays on top (the coach's layer is z-index 900).
+// - No tour over a song put on stage in the meantime, under the bar or while
+//   the coach loaded.
 // - A tour that has started spends the first-visit offer, so the chip never
 //   offers a tour that was just shown. One whose coach did not load spends
 //   nothing, and the failure goes back to the caller (KaraokeNightApp), which

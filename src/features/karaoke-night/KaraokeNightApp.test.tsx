@@ -12,6 +12,7 @@ import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
 import { KARAOKE_TOUR_OFFER_KEY } from './karaoke-tour-offer'
 import { KaraokeNightApp } from './KaraokeNightApp'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { forgetVerses, keepVerse } from './verse-best'
 
 interface StageGiven {
@@ -91,7 +92,9 @@ vi.mock('./KaraokeStageHost', () => ({
 }))
 
 // Merc's tour itself (the coach, the steps) is start-karaoke-tour.ts's.
-const tour = vi.hoisted(() => ({ start: vi.fn(async () => undefined) }))
+const tour = vi.hoisted(() => ({
+  start: vi.fn(async (_ask: KaraokeTourAsk) => undefined),
+}))
 vi.mock('./start-karaoke-tour', () => ({ startKaraokeTour: tour.start }))
 
 const funnel = vi.hoisted(() => ({ trackTour: vi.fn() }))
@@ -287,6 +290,26 @@ describe("KaraokeNightApp and Merc's tour", () => {
       expect.objectContaining({ afterConsent: false }),
     )
     expect(screen.queryByTestId('tour-chip')).toBeNull()
+  })
+
+  it("asks the chip's tour whether a song went on stage while it loaded", async () => {
+    demo.songs = [DEMO]
+    window.history.replaceState({}, '', '/karaoke-night')
+    const { container } = render(() => <KaraokeNightApp />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Sing the demo with Merc' }),
+    )
+    await waitFor(() => expect(tour.start).toHaveBeenCalledTimes(1))
+    const { stillWanted } = tour.start.mock.lastCall![0]
+    expect(stillWanted?.()).toBe(true)
+
+    const hero = container.querySelector<HTMLElement>('.kn-hero')!
+    fireEvent.click(
+      within(hero).getByRole('button', { name: 'Sing this song' }),
+    )
+    await waitFor(() => expect(stage.given).not.toBeNull())
+
+    expect(stillWanted?.()).toBe(false)
   })
 
   it('offers the chip again when the tour does not load, with nothing unhandled', async () => {
@@ -659,7 +682,8 @@ describe('KaraokeNightApp and an example tapped on the page', () => {
       stems: { vocal: 'v', instrumental: 'i' },
     })
 
-    expect(stage.given?.song.sessionId).toBe('own-song')
+    // The stage is a lazy part, and may take a moment to mount again.
+    await waitFor(() => expect(stage.given?.song.sessionId).toBe('own-song'))
     expect(stage.given?.song.askMic).toBeUndefined()
     expect(stage.given?.song.zenFirst).toBe(true)
   })

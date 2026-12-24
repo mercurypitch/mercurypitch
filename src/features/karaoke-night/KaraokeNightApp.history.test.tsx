@@ -88,7 +88,16 @@ vi.mock('./funnel', () => ({
   sentThisSession: () => false,
 }))
 vi.mock('./KaraokeAccount', () => ({ KaraokeAccount: () => null }))
-vi.mock('./KaraokeNightRuntime', () => ({ KaraokeNightRuntime: () => null }))
+const playlist = vi.hoisted(() => ({
+  sing: null as ((song: KaraokeSong) => void) | null,
+}))
+vi.mock('./KaraokeNightRuntime', () => ({
+  KaraokeNightRuntime: (props: { onSong: (song: KaraokeSong) => void }) => {
+    // eslint-disable-next-line solid/reactivity
+    playlist.sing = (song) => props.onSong(song)
+    return null
+  },
+}))
 const rail = vi.hoisted(() => ({
   pick: null as ((song: KaraokeSong) => void) | null,
 }))
@@ -195,6 +204,7 @@ afterEach(() => {
   waits.held.clear()
   waits.reached.clear()
   rail.pick = null
+  playlist.sing = null
   stage.up = null
 })
 
@@ -381,6 +391,20 @@ describe('the view a song comes back in', () => {
     await browserBack()
     await staged('demo:opener')
     expect(karaokeZen()).toBe(true)
+  })
+
+  it("is the mixer for a playlist's song too, and still no choice of theirs", async () => {
+    hold('list')
+    open('/karaoke-night?session=demo%3Aopener&zen=1')
+    await reached('list')
+    await waitFor(() => expect(playlist.sing).not.toBeNull())
+
+    playlist.sing!(MINE)
+    await staged('mine')
+
+    expect(karaokeZen()).toBe(false)
+    expect(chosenView()).toBe('zen')
+    expect(window.location.search).toBe('?session=mine')
   })
 
   it('is left alone on a phone, which has the one', async () => {

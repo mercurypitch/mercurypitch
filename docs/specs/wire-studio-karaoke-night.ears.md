@@ -120,8 +120,9 @@ on and shall be removed when the visitor leaves zen. It combines with
 with the stage, as when the page opens an example itself: Back leads to the
 songs and not to the mixer, that is no choice of the mixer for the next
 example, and the browser's own Back finds the song in zen again. **IF** the
-visitor picks a song of their own while the named one still loads, **THEN**
-theirs shall open in the mixer. Verified by `KaraokeNightApp.test.tsx`,
+visitor picks a song of their own, or starts a playlist, while the named one
+still loads, **THEN** theirs shall open in the mixer. Verified by
+`KaraokeNightApp.test.tsx`,
 `KaraokeNightApp.history.test.tsx`, `karaoke-night-link.test.ts` and
 `karaoke-example-links.spec.ts`.
 
