@@ -317,8 +317,10 @@ export function GuitarPage(props: GuitarPageProps) {
     fromMelodyItems: melodyToGuitarItems,
     fromScoreNotes: (notes) => notes,
     fromBackingNotes: (notes, trackId) => notes.map((n) => ({ ...n, trackId })),
-    onSongLoaded: (items, name, bpm, backing, muted, song) =>
-      guitar.loadSong(items, name, bpm, backing, muted, song),
+    onSongLoaded: (items, name, bpm, backing, muted, song) => {
+      sayGp(() => '')
+      guitar.loadSong(items, name, bpm, backing, muted, song)
+    },
     onScoreTrackChange: (items, name, bpm, backing, muted, song) =>
       guitar.changeScoreTrack(items, name, bpm, backing, muted, song),
     // The page remounts on every tab visit; the controller (and its loaded
@@ -347,10 +349,9 @@ export function GuitarPage(props: GuitarPageProps) {
       picker.loadSavedSong(saved)
       const pitchedCount = song.tracks.filter(isPitchedMidiSongTrack).length
       const drumCount = song.tracks.length - pitchedCount
+      // Of a tab of drums alone the picker's own line has said it all.
       sayGp(() =>
-        score === null
-          ? GUITAR_ROOM.drumsOnly(drumCount, { song: name })
-          : tabLoadedLine(name, pitchedCount, drumCount),
+        score === null ? '' : tabLoadedLine(name, pitchedCount, drumCount),
       )
     } catch (err) {
       sayGp(() => tabRefusedLine(err))

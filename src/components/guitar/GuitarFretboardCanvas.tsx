@@ -11,6 +11,7 @@ import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { formatPlain } from '@/lib/i18n/format'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
 import { GUITAR_ROOM } from './guitar-room.messages'
+import { drawNoteWords } from './note-block-words'
 
 export interface GuitarFretboardCanvasProps {
   fallingNotes: () => GuitarNote[]
@@ -534,30 +535,17 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
         ctx.restore()
       }
 
-      // Note label
-      if (showLabels && drawW > 30 && !isMiss && note.isBacking !== true) {
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 11px monospace'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.shadowColor = 'rgba(0,0,0,0.7)'
-        ctx.shadowBlur = 3
-        ctx.fillText(note.noteName, drawX + drawW / 2, laneMidY)
-        ctx.shadowBlur = 0
-      }
-
-      // Fret number badge on the left
-      if (!isMiss && drawW > 18 && note.isBacking !== true) {
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 10px monospace'
-        ctx.textAlign = 'left'
-        ctx.textBaseline = 'middle'
-        ctx.shadowColor = 'rgba(0,0,0,0.8)'
-        ctx.shadowBlur = 2
-        const text =
-          note.fret !== undefined ? `${note.fret}` : `${stringIdx + 1}`
-        ctx.fillText(text, drawX + 6, laneMidY)
-        ctx.shadowBlur = 0
+      // The fret, and the note's name where there is room for it
+      if (!isMiss && note.isBacking !== true) {
+        drawNoteWords(ctx, {
+          x: drawX,
+          midY: laneMidY,
+          height: noteH,
+          noteW,
+          drawW,
+          fret: String(note.fret),
+          name: showLabels ? note.noteName : null,
+        })
       }
     }
 

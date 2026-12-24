@@ -213,11 +213,11 @@ export type GuitarToolsMessages = typeof EN
  *                 end. `enableInput` 400 at 12 (5.93) leaves half its row to
  *                 the sentence before it
  *   The three stops
- *                 62 px each: a name 700 at 8.5 px in capitals, 0.68 px
+ *                 92 px each: a name 700 at 8.5 px in capitals, 0.68 px
  *                 between letters (6.5, for it is one word and has no space),
  *                 and under it what the stop has now, 650 at 13 px (6.62),
- *                 cut off at its end. The English's "1x combo" is cut there
- *                 already, so `combo` has its length, no more
+ *                 cut off at its end. A phone narrower than 360 px has 76 px
+ *                 of it at 12 px (6.11): twelve drawn
  *
  * `{n}` counts three as written and draws two digits, in `points` three, and
  * `{string}` counts eight and draws one letter.
@@ -256,7 +256,7 @@ const BUDGETS = {
   detected: 9,
   scoring: 9,
   sourceName: 8,
-  combo: 10,
+  combo: 13,
   ready: 8,
 } as const
 

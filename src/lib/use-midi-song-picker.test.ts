@@ -5,6 +5,7 @@
 import { createRoot } from 'solid-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MidiSongNote } from '@/lib/midi-song'
+import { seedDefaultSession } from '@/stores/melody-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import type { MelodyItem } from '@/types'
 import { useMidiSongPicker } from './use-midi-song-picker'
@@ -151,6 +152,17 @@ describe('useMidiSongPicker canonical import seam', () => {
     expect(picker.importStatus()).toBe(
       'Imported: Drum Study. Drum parts are preserved, but this pitch view cannot play them',
     )
+    dispose()
+  })
+
+  it('says nothing more of an imported song once one of the library is opened', async () => {
+    seedDefaultSession()
+    const { dispose, picker } = createPicker(async () => percussionSong())
+    await picker.importMidiFile(new File([], 'drums.mid'))
+
+    picker.loadMelody('scale-major-c4')
+
+    expect(picker.importStatus()).toBe('')
     dispose()
   })
 

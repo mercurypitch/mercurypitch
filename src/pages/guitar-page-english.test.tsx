@@ -257,27 +257,8 @@ describe('the line for a Guitar Pro file in English', () => {
     [1, 2, 'Loaded Canon in D (1 pitched part; 2 drum parts preserved)'],
     [3, 1, 'Loaded Canon in D (3 pitched parts; 1 drum part preserved)'],
     [3, 2, 'Loaded Canon in D (3 pitched parts; 2 drum parts preserved)'],
-    [
-      0,
-      1,
-      'Imported Canon in D: 1 drum part preserved; this pitch view cannot play it',
-    ],
-    [
-      0,
-      2,
-      'Imported Canon in D: 2 drum parts preserved; this pitch view cannot play them',
-    ],
   ])('counts %i pitched and %i drum parts', async (pitched, drums, line) => {
     expect(await lineAfter(() => tabOf(pitched, drums))).toBe(line)
-  })
-
-  it('counts no drum part in a tab whose pitched parts hold no note', async () => {
-    const tab = tabOf(1, 0)
-    const silent = tab.tracks.map((part) => ({ ...part, notes: [] }))
-
-    expect(await lineAfter(() => ({ ...tab, tracks: silent }))).toBe(
-      'Imported Canon in D: 0 drum parts preserved; this pitch view cannot play them',
-    )
   })
 
   it('says that a file did not load, and why in the words of what stopped it', async () => {
