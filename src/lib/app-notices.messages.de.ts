@@ -25,6 +25,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.de', {
     'Der Speicher ist voll: Deine letzten Änderungen an Melodien sind nicht gespeichert. Mach Platz, um sie zu behalten.',
   melodiesNotSaved:
     'Die Änderungen an deinen Melodien konnten nicht gespeichert werden.',
+  songNotSaved:
+    'Zum Speichern fehlt der Platz. Du kannst den Song jetzt spielen, aber beim nächsten Öffnen von Mercury Pitch ist er weg.',
   takeSaving:
     'Warte kurz: Die Aufnahme wird noch auf diesem Gerät gespeichert.',
 

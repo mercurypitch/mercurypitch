@@ -2,8 +2,9 @@
 // The Devices screen, in German (de-DE): where this account is signed in
 // ============================================================
 //
-// The words and the rules are the glossary's (docs/i18n/glossary-de.md). The
-// server names a device ("Chrome on Mac"), so its name stands bare.
+// The words and the rules are the glossary's (docs/i18n/glossary-de.md). A
+// device's system stands in brackets after its browser: `Chrome (Mac)` needs
+// neither an article nor a preposition, whatever the system is called.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog, select } from '@/lib/i18n/copy'
@@ -16,6 +17,8 @@ export const MESSAGES = registerCatalog('i18n:devices.de', {
     iPad: 'Dieses iPad',
     tablet: 'Dieses Tablet',
   }),
+  deviceName: '{browser} ({system})',
+  unknownDevice: 'Unbekanntes Gerät',
   inUseNow: '{device}, gerade in Benutzung',
   lastUsed: 'Zuletzt {when}',
   today: 'heute',

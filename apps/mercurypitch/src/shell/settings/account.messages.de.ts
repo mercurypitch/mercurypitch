@@ -38,11 +38,7 @@ export const MESSAGES = registerCatalog(
         'Den Verlauf deines Kontos siehst du wieder, wenn du dich anmeldest. Alles, was du übst, wird auf diesem Tablet gespeichert.',
     }),
     addsTitle: 'Das bringt dir ein Konto',
-    promiseHistory: select({
-      phone: 'Dein ganzer Verlauf, nicht nur der auf diesem Handy',
-      iPad: 'Dein ganzer Verlauf, nicht nur der auf diesem iPad',
-      tablet: 'Dein ganzer Verlauf, nicht nur der auf diesem Tablet',
-    }),
+    promiseHistory: 'Dein Verlauf, online gespeichert',
     promiseNext: select({
       phone: 'Auf deinem nächsten Handy und im Web',
       iPad: 'Auf deinem nächsten iPad und im Web',
