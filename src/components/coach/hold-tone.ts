@@ -61,7 +61,7 @@ export function createHoldTone(): HoldTone {
   const play = (): void => {
     stop()
     try {
-      audio ??= new AudioContext()
+      if (audio === null || audio.state === 'closed') audio = new AudioContext()
       void audio.resume().catch(() => undefined)
       tone = playHoldTone(audio, HOLD_TONE_HZ, HOLD_TONE_SEC)
     } catch {

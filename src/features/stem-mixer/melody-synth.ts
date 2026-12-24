@@ -23,8 +23,9 @@ export function createMelodySynth(level = 0.12): MelodySynth {
   let current: number | null = null
 
   const ensure = (): void => {
-    if (ctx !== null) return
+    if (ctx !== null && ctx.state !== 'closed') return
     ctx = new AudioContext()
+    current = null
     osc = ctx.createOscillator()
     gain = ctx.createGain()
     gain.gain.value = 0

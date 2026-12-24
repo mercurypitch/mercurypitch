@@ -152,7 +152,8 @@ export class DrumMachine {
 
   /** Must be called after user gesture to initialize AudioContext */
   async init(): Promise<void> {
-    if (!this.ctx) {
+    // One the iOS app closed for a new output is made again (output-keeper.ts).
+    if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioContext({ latencyHint: 'interactive' })
     }
     // Initiate resume inside the originating gesture. Deferring this to
@@ -234,6 +235,7 @@ export class DrumMachine {
   }
 
   async start(): Promise<void> {
+    if (this.ctx?.state === 'closed' && !this._playing) await this.init()
     const ctx = this.ctx
     if (!ctx || this._playing) return
 

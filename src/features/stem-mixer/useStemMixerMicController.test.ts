@@ -51,6 +51,7 @@ const fakeAudioContext = () => ({
     ...fakeAudioNode(),
     fftSize: 1024,
     smoothingTimeConstant: 0.3,
+    getFloatTimeDomainData: vi.fn(),
   })),
 })
 
@@ -163,5 +164,57 @@ describe('useStemMixerMicController', () => {
     expect(root.controller.micActive()).toBe(false)
     expect(root.controller.micError()).toBe('')
     root.dispose()
+  })
+
+  // The iOS app closes the song's clock when nothing else brings the phone's
+  // output back (src/lib/output-keeper.ts), and Play again is on a new one.
+  it('is heard on the song’s new clock once the old one was closed under it', async () => {
+    let frame: (() => void) | undefined
+    vi.stubGlobal('requestAnimationFrame', (next: () => void) => {
+      frame = next
+      return 1
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    const stream = {} as MediaStream
+    micManager.acquire.mockResolvedValue(stream)
+    micManager.getStream.mockReturnValue(stream)
+    const first = fakeAudioContext()
+    const second = { ...fakeAudioContext(), sampleRate: 44_100 }
+    let song: ReturnType<typeof fakeAudioContext> | null = first
+    const root = createRoot((dispose) => ({
+      controller: useStemMixerMicController({
+        getAudioCtx: () => song as unknown as AudioContext | null,
+        ensureAudioCtx: () => first as unknown as AudioContext,
+      }),
+      dispose,
+    }))
+    await root.controller.toggleMic()
+    frame?.()
+    const old = root.controller.getMicAnalyserNode()
+    const detector = root.controller.getMicPitchDetector()
+
+    // Closed: there is none until the next press of play.
+    song = null
+    frame?.()
+    expect(root.controller.getMicAnalyserNode()).toBe(old)
+
+    song = second
+    frame?.()
+
+    expect(second.createMediaStreamSource).toHaveBeenCalledExactlyOnceWith(
+      stream,
+    )
+    expect(root.controller.getMicAnalyserNode()).toBe(
+      second.createAnalyser.mock.results[0].value,
+    )
+    expect(root.controller.getMicPitchDetector()).not.toBe(detector)
+    expect(old?.disconnect).toHaveBeenCalled()
+    expect(root.controller.micActive()).toBe(true)
+
+    // Once, and not again with every frame.
+    frame?.()
+    expect(second.createMediaStreamSource).toHaveBeenCalledOnce()
+    root.dispose()
+    vi.unstubAllGlobals()
   })
 })

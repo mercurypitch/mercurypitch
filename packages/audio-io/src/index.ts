@@ -17,8 +17,10 @@ export {
   acquireSharedAudioContext,
   cancelSharedAudioContextSuspension,
   holdSharedAudioContextInBackground,
+  keepSharedAudioContextParkedOnReturn,
   resetSharedAudioContext,
   resumeSharedAudioContext,
+  sharedAudioContextHeldInBackground,
   sharedAudioContextOwners,
   suspendSharedAudioContext,
 } from './shared-audio-context'

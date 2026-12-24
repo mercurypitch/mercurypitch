@@ -275,6 +275,13 @@ export class UvrProcessor {
     return fadeNode
   }
 
+  /** Let go of the context's nodes, and keep the settings: the next
+   *  initAudio() builds on another context. */
+  forgetAudio(): void {
+    this.isInitialized = false
+    this.analyserNode = null
+  }
+
   reset(): void {
     this.mode = 'separate'
     this.vocalIntensity = 0.7

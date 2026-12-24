@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach as beforeEachFn, describe, expect, it, vi, } from 'vitest'
 import { AudioEngine } from '@/lib/audio-engine'
+import { micManager } from '@/lib/mic-manager'
 import type { MelodyItem } from '@/types'
 
 interface MockAutomationEvent {
@@ -632,6 +633,80 @@ describe('AudioEngine', () => {
       await engine.resume()
 
       expect(context!.resume).toHaveBeenCalledOnce()
+    })
+  })
+
+  // The iOS app closes every context when no restart brings its output back
+  // to life (src/lib/output-keeper.ts), and their owners build again.
+  describe('a context closed under it', () => {
+    const close = (): AudioContext => {
+      const context = engine.getAudioContext()
+      expect(context).not.toBeNull()
+      Object.defineProperty(context, 'state', {
+        configurable: true,
+        value: 'closed',
+      })
+      return context!
+    }
+
+    it('is replaced, with the graph on the new one', async () => {
+      engine.setVolume(0.35)
+      engine.setMetronomeVolume(0.4)
+      const old = close()
+
+      await engine.resume()
+
+      const context = engine.getAudioContext()
+      expect(context).not.toBe(old)
+      expect(context!.createAnalyser).toHaveBeenCalled()
+      expect(engine.getVolume()).toBe(0.35)
+      const levels = vi
+        .mocked(context!.createGain)
+        .mock.results.map((made) => (made.value as GainNode).gain.value)
+      expect(levels).toContain(0.35)
+      expect(levels).toContain(0.4)
+      expect(old.close).not.toHaveBeenCalled()
+    })
+
+    it('plays the note that was asked for, on the new one', async () => {
+      const old = close()
+
+      const note = await engine.playNote(440, 1000)
+
+      expect(note).toBeDefined()
+      expect(engine.getActiveVoices()).toContain(note)
+      expect(engine.getAudioContext()).not.toBe(old)
+      expect(engine.getAudioContext()!.createOscillator).toHaveBeenCalled()
+    })
+
+    it('holds no voice of the old one', async () => {
+      const before = await engine.playNote(440, 1000)
+      close()
+
+      await engine.resume()
+
+      expect(engine.getActiveVoices()).not.toContain(before)
+    })
+
+    it('hears a mic that stayed open on the new one', async () => {
+      const stream = {
+        getTracks: () => [],
+        getAudioTracks: () => [],
+      } as unknown as MediaStream
+      vi.spyOn(micManager, 'acquire').mockResolvedValue(stream)
+      vi.spyOn(micManager, 'getStream').mockReturnValue(stream)
+      vi.spyOn(micManager, 'release').mockImplementation(() => undefined)
+      expect(await engine.startMic()).toBe(true)
+      const old = close()
+
+      await engine.resume()
+
+      const context = engine.getAudioContext()
+      expect(context).not.toBe(old)
+      expect(context!.createMediaStreamSource).toHaveBeenCalledWith(stream)
+      expect(engine.isMicActive()).toBe(true)
+      expect(micManager.acquire).toHaveBeenCalledOnce()
+      engine.stopMic()
     })
   })
 

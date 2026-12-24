@@ -161,7 +161,7 @@ function periodicWave(context: AudioContext, amps: number[]): PeriodicWave {
 }
 
 function ensure(): AudioContext | null {
-  if (ctx === null) {
+  if (ctx === null || ctx.state === 'closed') {
     const Ctor: AudioContextClass | undefined =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: AudioContextClass })
