@@ -144,6 +144,10 @@
    not. */
 .hud {
   display: flex;
+  /* Whole on a short phone too: with the clip below it could shrink to
+     nothing, and it lost its chips' lower edge there. The canvas under it
+     has the height to give. */
+  flex: 0 0 auto;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
@@ -523,9 +527,12 @@
   height: 100%;
 }
 
+/* In the stage's corner, or, where a short phone leaves the stage less than
+   the label's own 32 px, on its lower edge: over the words under the stage
+   it covered the tops of their letters. */
 .traceWrap .demoChip {
   position: absolute;
-  top: 8px;
+  top: min(8px, 100% - 32px);
   right: 8px;
 }
 

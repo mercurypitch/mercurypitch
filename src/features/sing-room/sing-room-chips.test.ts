@@ -88,6 +88,22 @@ describe("the Sing room's key and microphone chips", () => {
     )
   })
 
+  it('keep their row whole on a short phone, where the canvas gives way', () => {
+    // A row that clips has no least height of its own in the column.
+    expect(value('.hud', 'overflow')).toBe('hidden')
+    expect(value('.hud', 'flex')).toBe('0 0 auto')
+    expect(value('.canvasWrap', 'flex')).toBe('1 1 auto')
+    expect(value('.canvasWrap', 'min-height')).toBe('0')
+  })
+
+  it("leave the demo's label off the words under a stage lower than itself", () => {
+    const height = px(value('.demoChip', 'height'))
+    expect(height).toBe(32)
+    expect(value('.traceWrap .demoChip', 'top')).toBe(
+      `min(8px, 100% - ${height}px)`,
+    )
+  })
+
   it("draws the microphone's on state with an edge of 3:1 against the room and its glass", () => {
     const edge = /#[\da-f]{6}/iu.exec(
       value(".chip[aria-pressed='true']", 'border-color') ?? '',
