@@ -35,18 +35,17 @@ export interface Audience {
 }
 
 export function createAudience(): Audience {
-  /** The last song that ended, null for none; undefined until the first
-   * state, as one from before the page was opened is no news. */
-  let last: string | null | undefined
+  let known: PublicState | null = null
   let until = 0
   return {
     follow(party, now) {
       const [ended] = party.history
-      if (last !== undefined && ended !== undefined && ended.id !== last)
-        until = ended.ended === 'sung' && !isMine(ended) ? now + AFTER_MS : 0
-      last = ended === undefined ? null : ended.id
+      // Only the room knows how long ago that was: a phone may have been away.
+      if (party !== known)
+        until = now + AFTER_MS - (party.sinceSong ?? AFTER_MS)
+      known = party
       if (!party.tvOnline || !party.tvReady || party.tvBehind) return null
-      const isOver = ended !== undefined && now < until
+      const isOver = ended?.ended === 'sung' && !isMine(ended) && now < until
       const song = isOver ? ended : party.current
       if (song === null || isMine(song)) return null
       return {

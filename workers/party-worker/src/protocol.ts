@@ -123,6 +123,8 @@ export interface PublicState {
   played: number
   /** Songs that left the stage, newest first. */
   history: PublicPlayed[]
+  /** So many milliseconds ago one was last sung to its end. */
+  sinceSong?: number
   notice: PublicNotice | null
 }
 
