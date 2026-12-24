@@ -59,7 +59,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: #f4ecff;
   cursor: pointer;
 }
@@ -79,7 +78,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: #f4ecff;
   cursor: pointer;
 }
@@ -121,7 +119,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: rgba(244, 236, 255, 0.7);
   cursor: pointer;
   transition:
@@ -564,7 +561,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: rgba(244, 236, 255, 0.7);
   cursor: pointer;
   transition:
@@ -689,7 +685,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: rgba(244, 236, 255, 0.7);
   cursor: pointer;
   transition:
@@ -757,7 +752,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: rgba(244, 236, 255, 0.7);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -878,7 +872,6 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: #ffffff;
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -1140,7 +1133,6 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(24, 12, 40, 0.55);
     backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
     color: #f4ecff;
   }

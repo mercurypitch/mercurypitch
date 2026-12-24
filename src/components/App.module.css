@@ -545,7 +545,6 @@
   max-width: 220px;
   overflow: hidden;
   backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .melodyIndicatorPill:hover {

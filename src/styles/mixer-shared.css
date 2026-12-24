@@ -71,7 +71,6 @@ input[type='range'] {
   background: var(--bg-card, #161b22);
   background: color-mix(in srgb, var(--bg-card, #161b22) 78%, transparent);
   backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid var(--border, #30363d);
   border: 1px solid color-mix(in srgb, var(--border, #30363d) 65%, transparent);
   box-shadow:

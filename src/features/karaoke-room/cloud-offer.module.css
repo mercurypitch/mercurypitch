@@ -31,7 +31,6 @@
      costs a blur layer under every frame of the rise, so it goes. */
   isolation: isolate;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   color: var(--cloud-text);
   color-scheme: dark;
 }

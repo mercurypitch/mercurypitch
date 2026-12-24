@@ -1077,6 +1077,13 @@ import handler, issue #813.
 **Rule:** reproduce contact behavior with the real level first. Observe both headings on one browser frame; anchor quiet-window evidence to trusted keyup and the preceding held-frame interval, preserving the angle and grace limits. Report missing in-window frames as scheduling starvation.
 **See:** `packages/glass-game/src/render/camera-input-follow.test.ts`, `apps/beside-cue/e2e/helpers/glass-adventure-camera-observation.ts`.
 
+### Write `backdrop-filter` alone; the build adds Safari's twin
+
+**Symptom:** glass with no blur in Chrome, Edge and Firefox, on the dev server too, while Safari and the phone apps drew it. At the Performance setting the tab bar and 179 other rules went on blurring in the same browsers, and in a television's, for which that setting was written. A line in this file called it a headless artifact.
+**Cause:** 32 rules in 17 stylesheets wrote `backdrop-filter`, then `-webkit-backdrop-filter`. Lightning CSS (`css.transformer`, since May 2026) then keeps the prefixed one and drops the standard one, whatever the targets, `none !important` and `var()` included. The phone apps build with esbuild, which keeps both.
+**Rule:** write the standard property alone: both builds add the twin. A twin before it is harmless, one after it is not. Before you bring blur to a surface, measure it with something moving behind it: over the whole screen it took software graphics from 17 to 83 ms a frame.
+**See:** `src/tests/backdrop-filter-css.test.ts` (with the seven rules left out on purpose), `src/e2e/low-tier-overlays.spec.ts`, `src/styles/performance-mode.css`
+
 ### Write `-webkit-user-select` yourself in every stylesheet the native app loads
 
 **Symptom:** on an iPhone (TestFlight, 17 Oct 2026) a tap on the Ng bridge's picture and on the Lantern's note label selected them, though `Lantern.module.css` said `user-select: none`.
@@ -1899,7 +1906,8 @@ two-viewport walk runs only in `/prod-upd`.
   `apps/beside-cue/e2e/glass-adventure-authoring.e2e.ts`.
 - The dev server is HTTPS-only; `VITE_NO_SSL=1` plus the `app-http` launch
   config gets plain HTTP. Revert before committing.
-- `backdrop-filter: none` in headless output is an artifact, not a regression.
+- `backdrop-filter: none` in headless output is what the page really has: look
+  for a `-webkit-` twin written after it.
 - The piano falling-notes game is audio-gated and will not start headless.
 
 ### Grep before reading a large file
