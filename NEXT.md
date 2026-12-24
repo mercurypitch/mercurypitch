@@ -9388,3 +9388,10 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Part 5 (ff28a2cc6): text complete, i18n, appcat, validate, tsc, app 0; the build of every content runs (`$S/i18n-de-5/final`). Not pushed.
 - German walk at 320 px: part1, rooms, runs, part3, ear1, ear2, leagues, function looked at beside the Spanish. The finds are mended in `/home/user/wt/german-fits` (branch `feat/german-fits`, local, one commit on a local staging commit 8aa68898f: after all parts are merged `git rebase --onto origin/main 8aa68898f`). List: `$S/german-walk/FOUND.md`.
 - Next: merge what is green, parts 4 and 5, a build of german-fits, walk the mended places and 390 px, its own pull request.
+
+## 24 Dec, 18:02 UTC
+- **Merged: #1706 (part 3, 435a8d336) and #1704 (part 1, b7b58e575).** Worktrees and local branches removed (the remote branches stay: 403).
+- #1705 (part 2) and #1703 (note B): checks still running, no failure. Waiter byb1aq6b3 for #1703; for #1705 look at its check runs.
+- Part 5: all gates 0 on ff28a2cc6 (i18n, appcat, validate, tsc, app, a build of every content).
+- german-fits (local): eleven corrections so far; the newest: a number stays with its unit in Merc's bubble (merc/hold-units.ts), Drift's pads, three short lines on the station sheets. The Ear Lab's 1,349 tests pass.
+- The walk at 320 px: function, progress, constellation, wild, color, time, marks, left looked at.
