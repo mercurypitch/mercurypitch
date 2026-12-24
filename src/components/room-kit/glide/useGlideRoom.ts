@@ -196,7 +196,7 @@ export function useGlideRoom<R extends GlideRoomTypes>(
   let live: Live<R> | null = null
   let windowStartedAt = 0
   let processed = 0
-  /** How loud the newest frame is, 0..1, for the mic's ring. */
+  /** How loud the newest frame is, 0..1, for the mic's circles. */
   let loudness = 0
   let settling = false
   /** The level a run is sung at, pinned at its start. */

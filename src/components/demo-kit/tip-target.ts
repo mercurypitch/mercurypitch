@@ -11,7 +11,7 @@
 // What every room's targets share is here: the room measured from the
 // layer (`roomRects`, and `roomInside` for a room drawn full-bleed), the
 // gaps a tooltip keeps, what no tooltip covers in any room (the demo's
-// controls and the mic's ring, `controlsClear`), the mic's target, a
+// controls and the ring round the mic, `controlsClear`), the mic's target, a
 // stretch of a room's world lit by the voice (`stretchOf`,
 // `stretchTarget`), Merc's body in his canvas, and the aim a room hands
 // the layer (`aimIn`). What a room's tooltips point at, and what else they
@@ -51,7 +51,7 @@ export interface RoomRects {
 
 /** The arrow keeps this far off what it points at, px. */
 export const ARROW_GAP = 4
-/** The mic's pulse ring reaches this far past the disc, px. */
+/** The ring round the mic's disc that a tooltip keeps clear, px. */
 export const MIC_RING = 14
 /** A tooltip keeps this far from the demo's own controls, px. */
 export const CONTROL_GAP = 8
@@ -143,7 +143,8 @@ export function around(
 
 /**
  * What no tooltip covers in any room: the demo's own controls and the
- * room's (with a gap), and the mic's ring. A room adds its own after them.
+ * room's (with a gap), and the ring round the mic. A room adds its own
+ * after them.
  */
 export function controlsClear(
   controls: readonly Rect[],

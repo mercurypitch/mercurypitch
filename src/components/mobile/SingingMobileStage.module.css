@@ -184,18 +184,29 @@
   touch-action: manipulation;
 }
 
-.roundBtn:active {
+.roundBtn:active,
+.micBtn:active {
   transform: scale(0.93);
 }
 
+/* The mic's box; its look is the one every mic shares (mic/MicFace.tsx). */
 .micBtn {
-  color: var(--text-secondary);
-}
-
-.micOn {
-  color: var(--red);
-  border-color: color-mix(in srgb, var(--red) 55%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--red) 35%, transparent);
+  --mic-size: var(--touch-target);
+  --mic-icon: 22px;
+  --mic-ground: var(--bg-secondary);
+  --mic-ink: var(--text-primary);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--mic-size);
+  height: var(--mic-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .playBtn {

@@ -297,7 +297,8 @@ export interface GlideRoomController<R extends GlideRoomTypes> {
   singing: Accessor<boolean>
   /**
    * How loud the singer is, 0..1, from the newest frame the run has read:
-   * the mic's ring follows it. Read every frame; deliberately not reactive.
+   * the mic's circles follow it. Read every frame; deliberately not
+   * reactive.
    */
   micLevel: () => number
   summary: Accessor<R['summary'] | null>

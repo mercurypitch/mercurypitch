@@ -96,7 +96,7 @@ export interface FirstNoteController {
   /** Merc's line, or null (the mic's notice speaks in `blocked`). */
   readonly line: Accessor<NoteLine | null>
   readonly micState: Accessor<MicState>
-  /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
+  /** The singer's loudness, 0..1: read once a frame by the mic. */
   readonly level: () => number
   /** How much of the note is in, 0..1: the ring round the mic. */
   readonly progress: Accessor<number>

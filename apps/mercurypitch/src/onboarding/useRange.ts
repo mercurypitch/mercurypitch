@@ -92,7 +92,7 @@ export interface RangeController {
   /** Merc's line, or null (the mic's notice speaks in `blocked`). */
   readonly line: Accessor<RangeLine | null>
   readonly micState: Accessor<MicState>
-  /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
+  /** The singer's loudness, 0..1: read once a frame by the mic. */
   readonly level: () => number
   readonly ladder: Accessor<LadderView>
   readonly mercState: Accessor<MercState>

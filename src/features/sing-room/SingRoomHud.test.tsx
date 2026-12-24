@@ -16,6 +16,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PitchResult } from '@/types'
+import type { MicChipState } from './hud-signals'
 import { noteChipSignal } from './hud-signals'
 import styles from './sing-room.module.css'
 import { SingRoomHud } from './SingRoomHud'
@@ -200,6 +201,56 @@ describe('the state chip', () => {
     expect(chip.getAttribute('aria-pressed')).toBeNull()
     fireEvent.click(chip)
     expect(handlers.onToggleMic).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("the state chip's mic", () => {
+  /** The mic as every place draws it, by its state; null with none. */
+  const mic = (): string | null =>
+    screen
+      .getByTestId('sing-state-chip')
+      .querySelector('[data-state]')
+      ?.getAttribute('data-state') ?? null
+
+  it('is lit while the room listens, hollow while it does not, and gives way to a pause', () => {
+    const seen = (['listening', 'muted', 'off', 'paused'] as const).map(
+      (state) => {
+        mount({ micState: () => state })
+        const drawn = mic()
+        cleanup()
+        return drawn
+      },
+    )
+    expect(seen).toEqual(['sing', 'ready', 'ready', null])
+  })
+
+  it('is hollow where the chip is no button either', () => {
+    mount({ micState: () => 'off', micAction: () => null })
+    expect(mic()).toBe('ready')
+  })
+
+  it("follows the singer's level while it listens, and reads none while muted", () => {
+    let queued: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      queued.push(callback)
+      return queued.length
+    })
+    const micLevel = vi.fn(() => 0.1)
+    const reads = (state: MicChipState): number => {
+      micLevel.mockClear()
+      queued = []
+      mount({ micState: () => state, micLevel })
+      for (let i = 0; i < 3; i++) {
+        const due = queued
+        queued = []
+        for (const callback of due) callback(performance.now())
+      }
+      cleanup()
+      return micLevel.mock.calls.length
+    }
+
+    expect([reads('listening'), reads('muted')]).toEqual([3, 0])
+    vi.unstubAllGlobals()
   })
 })
 

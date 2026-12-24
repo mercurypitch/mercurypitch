@@ -114,6 +114,8 @@ export interface SingRoomStageProps {
   renderCanvas: (options: SingRoomCanvasOptions) => JSX.Element
 
   micActive: () => boolean
+  /** How loud the mic hears the singer: RMS, 0..1. Read a frame at a time. */
+  micLevel?: () => number
   /** Resolves false on a refusal; `micManager` says why. Must be awaited
    *  inside the gesture that asked, so the audio context resumes with it. */
   startMic: () => Promise<boolean>
@@ -943,6 +945,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
           note={() => noteChipSignal(props.currentPitch())}
           keyLabel={() => keyChipLabel(keyName(), scaleType())}
           micState={() => micChipState(ctx(), props.micActive())}
+          micLevel={props.micLevel}
           micAction={() => micChipAction(ctx())}
           songName={songName}
           onOpenKey={() => {

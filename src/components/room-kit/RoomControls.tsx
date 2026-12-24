@@ -5,36 +5,26 @@
 //
 // The big round mic button under a premium room's stage starts a take and
 // stops it. It shows one of four states (mic-state.ts), which the room
-// names from its own phases: ready breathes and waits for the tap, wait is
-// dimmed and still while the mic is open but it is not the singer's turn,
-// sing lights up in the room's colour (--mic-lit) with a ring that follows
-// the voice, and done is an outline. It nudges once after the demo's
-// Try it. A room held still (the fixtures) shows the state with nothing
-// moving. A result swaps it for Again and Done. A microphone that will not
-// open swaps it for a notice and Try again, or, when the phone refused it
-// and the shell can open the app's settings, for one wide Open Settings,
-// the mic looked at again as the app comes back. The room says when each
-// shows, and gives each its test id.
+// names from its own phases, in the look every mic shares (mic/MicFace.tsx):
+// hollow and still when off, circles going out in the room's colour
+// (--mic-lit) while it listens. It nudges once after the demo's Try it. A
+// room held still (the fixtures) shows the state with nothing moving. A
+// result swaps it for Again and Done. A microphone that will not open swaps
+// it for a notice and Try again, or, when the phone refused it and the shell
+// can open the app's settings, for one wide Open Settings, the mic looked at
+// again as the app comes back. The room says when each shows, and gives each
+// its test id.
 //
 // A take that waits for so much of a voice (the onboarding's first note)
-// hands the button how much is in, and a second ring, at the first one's
-// rest, fills with it: the singer sees the note going in, and that the mic
-// will close by itself.
-//
-// The voice's ring is the one part that moves every frame, so it is written
-// straight to its own transform and opacity from a frame loop that runs
-// only in sing: no signal, no layout, and no write at all while the level
-// holds still. Held still, the ring is drawn once and the loop never
-// starts.
+// hands the button how much is in, and a ring round the disc fills with it:
+// the singer sees the note going in, and that the mic will close by itself.
 
 import type { JSX } from 'solid-js'
-import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js'
-import { Mic, MicFilled } from '@/components/icons'
+import { createSignal, onCleanup, Show } from 'solid-js'
+import { MicFace } from '@/components/mic/MicFace'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { onAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
-import { ringLevel, ringLook, smoothLevel } from './mic-state'
-import { prefersReducedMotion } from './reduced-motion'
 import { ROOM_KIT } from './room-kit.messages'
 import styles from './RoomControls.module.css'
 import type { CaptureFailure } from './useExerciseCapture'
@@ -48,15 +38,15 @@ export interface MicButtonProps {
    */
   level: () => number
   /**
-   * How much of what it listens for is in, 0..1, on the singer's turn: the
-   * second ring fills with it. Left out, there is no second ring.
+   * How much of what it listens for is in, 0..1, on the singer's turn: a
+   * ring round the disc fills with it. Left out, there is no ring.
    */
   progress?: number
   /** One nudge, after the demo's Try it. */
   pulse: boolean
   /**
-   * Nothing moves (a room's `still`, its fixtures): no glow breathing, no
-   * pop, and the ring drawn once at the level it is given.
+   * Nothing moves (a room's `still`, its fixtures): no nudge and no pop, and
+   * the circles are drawn once at the level it is given.
    */
   still?: boolean
   disabled: boolean
@@ -65,105 +55,24 @@ export interface MicButtonProps {
   testId: string
 }
 
-/** The ring's look is written again only when it moves this much. */
-const SCALE_STEP = 0.002
-const OPACITY_STEP = 0.01
-
-/** The second ring: a track, and as much of it lit as is in. */
-function FillRing(props: { progress: number }): JSX.Element {
-  const filled = (): number => Math.min(1, Math.max(0, props.progress))
-  return (
-    <svg
-      class={styles.fill}
-      viewBox="0 0 100 100"
-      aria-hidden="true"
-      data-filled={filled().toFixed(2)}
-    >
-      <circle class={styles.track} cx="50" cy="50" r="48" />
-      <circle
-        class={styles.filled}
-        classList={{ [styles.empty]: filled() === 0 }}
-        cx="50"
-        cy="50"
-        r="48"
-        pathLength="1"
-        style={{ 'stroke-dashoffset': (1 - filled()).toFixed(3) }}
-      />
-    </svg>
-  )
-}
-
 export function MicButton(props: MicButtonProps): JSX.Element {
-  let ring: HTMLSpanElement | undefined
-  const reduced = prefersReducedMotion()
-
-  // The ring follows the voice for as long as it is the singer's turn.
-  createEffect(() => {
-    if (props.state !== 'sing') return
-    const level = props.level
-    const still = props.still === true
-    const el = ring
-    if (el === undefined) return
-    let shown = still ? ringLevel(untrack(level)) : 0
-    let last = performance.now()
-    let scale = -1
-    let opacity = -1
-    const draw = (): void => {
-      const look = ringLook(shown, reduced)
-      if (
-        Math.abs(look.scale - scale) < SCALE_STEP &&
-        Math.abs(look.opacity - opacity) < OPACITY_STEP
-      ) {
-        return
-      }
-      scale = look.scale
-      opacity = look.opacity
-      if (!reduced) el.style.transform = `scale(${scale.toFixed(3)})`
-      el.style.opacity = opacity.toFixed(2)
-    }
-    let frame = 0
-    let following = true
-    const follow = (now: number): void => {
-      if (!following) return
-      shown = smoothLevel(shown, ringLevel(level()), now - last)
-      last = now
-      draw()
-      frame = requestAnimationFrame(follow)
-    }
-    draw()
-    if (!still) frame = requestAnimationFrame(follow)
-    onCleanup(() => {
-      following = false
-      if (frame !== 0) cancelAnimationFrame(frame)
-      el.style.removeProperty('transform')
-      el.style.removeProperty('opacity')
-    })
-  })
-
   return (
     <button
       type="button"
       class={styles.mic}
-      classList={{
-        [styles.micPulse]: props.pulse,
-        [styles.still]: props.still === true,
-      }}
       disabled={props.disabled}
       aria-label={props.label}
       onClick={() => props.onClick()}
       data-state={props.state}
       data-testid={props.testId}
     >
-      <span class={styles.halo} aria-hidden="true" />
-      <span ref={ring} class={styles.ring} aria-hidden="true" />
-      <Show when={props.state === 'sing' && props.progress !== undefined}>
-        <FillRing progress={props.progress ?? 0} />
-      </Show>
-      <span class={styles.disc} aria-hidden="true">
-        <Show when={props.state === 'sing'} fallback={<Mic />}>
-          <MicFilled />
-        </Show>
-      </span>
+      <MicFace
+        state={props.state}
+        level={() => props.level()}
+        progress={props.progress}
+        pulse={props.pulse}
+        still={props.still}
+      />
     </button>
   )
 }

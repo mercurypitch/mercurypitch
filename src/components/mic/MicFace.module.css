@@ -1,0 +1,199 @@
+/* The mic as drawn (MicFace.tsx), at whatever size its host asks for:
+
+     --mic-size    the disc across (84 px)
+     --mic-icon    the mic in it (32 px)
+     --mic-lit     the room's lit colour
+     --mic-ground  what shows through a hollow disc
+     --mic-ink     the mic on it, off
+
+   Every part is sized, not stretched: WebKit shrink-wraps an absolute child
+   of a grid (MISTAKES.md, painted control bounds). The circles and the glow
+   reach past the disc and take no room and no tap, so a host leaves them
+   the space it wants them to have. */
+.face {
+  --size: var(--mic-size, 84px);
+  --lit: var(--mic-lit, #2dd4bf);
+  --ground: var(--mic-ground, #11161f);
+  --ink: var(--mic-ink, #fff);
+  --rim: 2px;
+  --glow: calc(var(--size) * 2.26);
+  --wave: calc(var(--size) * var(--wave-box));
+  --wave-line: calc(var(--size) * 0.034);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+/* Beside other controls: finer lines would be lost at this size, and a wide
+   glow would lie on the neighbours. */
+.small {
+  --rim: 1.5px;
+  --glow: calc(var(--size) * 1.8);
+  --wave-line: 1.6px;
+}
+
+.disc {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.disc svg {
+  width: var(--mic-icon, 32px);
+  height: var(--mic-icon, 32px);
+}
+
+/* The light under the disc, and the circles that leave it. Unseen until the
+   frame loop writes them. */
+.glow,
+.wave,
+.fill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.glow {
+  width: var(--glow);
+  height: var(--glow);
+  margin: calc(var(--glow) / -2) 0 0 calc(var(--glow) / -2);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--lit) 50%, transparent) 40%,
+    color-mix(in srgb, var(--lit) 20%, transparent) 68%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+
+/* A little toward the page's ink, so a circle holds on a light page too. */
+.wave {
+  box-sizing: border-box;
+  width: var(--wave);
+  height: var(--wave);
+  margin: calc(var(--wave) / -2) 0 0 calc(var(--wave) / -2);
+  border: var(--wave-line) solid
+    color-mix(in srgb, var(--lit) 82%, var(--text-primary, #fff));
+  opacity: 0;
+}
+
+/* Held on their own layers for exactly as long as they move. */
+.face[data-live] .glow,
+.face[data-live] .wave,
+.face[data-live] .disc {
+  will-change: transform, opacity;
+}
+
+/* Off: hollow, a rim in the app's colours, completely still. */
+.face[data-state='ready'] .disc {
+  border: var(--rim) solid transparent;
+  background:
+    linear-gradient(var(--ground), var(--ground)) padding-box,
+    linear-gradient(135deg, #49f0e0, #2a86e8 45%, #7b4cf5) border-box;
+  color: var(--ink);
+}
+
+/* Open, not the singer's turn. */
+.face[data-state='wait'] .disc {
+  border: var(--rim) solid color-mix(in srgb, var(--lit) 45%, transparent);
+  background: var(--ground);
+  color: color-mix(in srgb, var(--lit) 62%, transparent);
+}
+
+/* The singer's turn: lit, and the mic in it filled. */
+.face[data-state='sing'] .disc {
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--lit) 30%, #fff) 0%,
+    var(--lit) 55%,
+    color-mix(in srgb, var(--lit) 62%, #2a3aa8) 100%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--lit) 55%, #fff),
+    0 0 calc(var(--size) * 0.36) color-mix(in srgb, var(--lit) 55%, transparent);
+  color: #0a1238;
+}
+
+/* Closed at a result. */
+.face[data-state='done'] .disc {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* How much of the note is in: from the top, clockwise, where the circles
+   start. White, not the lit colour: it sits against a disc of that colour. */
+.fill {
+  --ring: calc(var(--size) * 1.19);
+  width: var(--ring);
+  height: var(--ring);
+  margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.track,
+.filled {
+  fill: none;
+  stroke-width: 5;
+}
+
+.track {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.filled {
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 120ms linear;
+}
+
+/* A round cap draws a dot on a dash with no length. */
+.empty {
+  opacity: 0;
+}
+
+/* After Try it: one nudge to say "this one". */
+.nudge .disc {
+  animation: mic-nudge 900ms ease-out 1;
+}
+
+@keyframes mic-nudge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge .disc {
+    animation: none;
+  }
+
+  .filled {
+    transition: none;
+  }
+}
+
+/* A mic held still (the fixtures). */
+.still .disc {
+  animation: none;
+}
+
+.still .filled {
+  transition: none;
+}

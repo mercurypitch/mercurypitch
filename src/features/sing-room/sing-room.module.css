@@ -340,10 +340,24 @@
   max-width: max-content;
 }
 
-.chip svg {
+.chip > svg {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
+}
+
+/* The state chip's mic, one centre with the chip's round end: the circles it
+   sends out as it listens go as far as the chip's edge. Lit in the stage's
+   accent, as that edge is while the mic is on. */
+.chipMic {
+  --mic-size: 20px;
+  --mic-icon: 13px;
+  --mic-lit: var(--accent-primary, #58a6ff);
+  --mic-ground: var(--bg-secondary, #161b22);
+  --mic-ink: var(--text-primary, #e6edf3);
+  display: grid;
+  flex: 0 0 auto;
+  margin: 0 2px 0 -7px;
 }
 
 /* The key and mic chips keep their 32px look and take a 44px tap: a box of

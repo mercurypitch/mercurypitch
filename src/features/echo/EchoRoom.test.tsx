@@ -10,9 +10,10 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { glowLook } from '@/components/mic/mic-waves'
+import mic from '@/components/mic/MicFace.module.css'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import { recordingContext, ribbonColours, } from '@/components/room-kit/ribbon-test-context'
-import mic from '@/components/room-kit/RoomControls.module.css'
 import type { RoutineStop, StopResult, } from '@/components/room-kit/routine-stop'
 import { ROUTINE_RESULT_HOLD_MS } from '@/components/room-kit/routine-stop'
 import { EXERCISE_ECHO_STARS } from '@/lib/domain/exercise-contracts'
@@ -785,14 +786,12 @@ describe('with no root yet', () => {
 describe('the mic through a phrase', () => {
   const micState = (): string | undefined =>
     screen.getByTestId('echo-mic').dataset.state
-  /** The ring's scale as drawn now; NaN with none written. */
-  const ringScale = (): number => {
-    const ring = screen.getByTestId('echo-mic').querySelector(`.${mic.ring}`)
-    const scale = /scale\(([\d.]+)\)/u.exec(
-      (ring as HTMLElement | null)?.style.transform ?? '',
+  /** How bright the light under the mic is now, 0..1; NaN with none drawn. */
+  const glow = (): number =>
+    Number.parseFloat(
+      screen.getByTestId('echo-mic').querySelector<HTMLElement>(`.${mic.glow}`)
+        ?.style.opacity ?? '',
     )
-    return scale === null ? Number.NaN : Number(scale[1])
-  }
   /** Screen frames 16 ms apart, the clock moving with them. */
   const frames = (count: number): void => {
     for (let i = 0; i < count; i++) {
@@ -819,22 +818,23 @@ describe('the mic through a phrase', () => {
     ])
   })
 
-  it("moves the ring with the reply, not with Merc's call from the speaker", async () => {
+  it("lights the mic with the reply, not with Merc's call from the speaker", async () => {
     await startRun()
     const { notes, startAt } = currentCall()
     // The call, heard back from the speaker while Merc sings it.
     fake.frames.push(...tone(notes[0].midi, 0.6, { startT: startAt + 0.05 }))
     toTurn()
-    frames(6)
-    const overTheCall = ringScale()
+    // Long enough for the look of listening to have faded in.
+    frames(24)
+    const overTheCall = glow()
 
     fake.frames.push(
       ...tone(notes[0].midi, 0.5, { startT: responseStart() + 0.05 }),
     )
     frames(6)
 
-    expect(overTheCall).toBe(1)
-    expect(ringScale()).toBeGreaterThan(1.2)
+    expect(overTheCall).toBeCloseTo(glowLook(0).opacity, 2)
+    expect(glow()).toBeGreaterThan(overTheCall * 2)
   })
 })
 

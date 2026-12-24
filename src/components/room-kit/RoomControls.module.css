@@ -1,193 +1,43 @@
 /* The room's controls: the mic button, Again and Done, the mic's notice. */
 
-/* The mic: a disc, with a breathing glow under it (ready) and a ring the
-   voice moves (sing). Its four looks are its data-state (mic-state.ts).
-   The room sets its lit colour, --mic-lit, on its root. */
+/* The mic: its box is the disc, and its look is MicFace's, in the lit colour
+   (--mic-lit) the room sets on its root. */
 .mic {
-  --lit: var(--mic-lit, #04ecd8);
+  --mic-size: 84px;
+  --mic-icon: 32px;
   position: relative;
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
+  width: var(--mic-size);
+  height: var(--mic-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
-  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
 }
 
-/* Every part is sized, not stretched: WebKit shrink-wraps an absolute
-   child of a grid (MISTAKES.md, painted control bounds). */
-.disc {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #49f0e0 0%,
-    #2a86e8 45%,
-    #7b4cf5 100%
-  );
-  box-shadow: 0 8px 28px rgba(123, 76, 245, 0.45);
-  transition: opacity 160ms ease;
+/* It gives under the finger: the mic itself lights only once it is open. */
+.mic:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
-.disc svg {
-  width: 32px;
-  height: 32px;
+.mic:disabled {
+  cursor: default;
 }
 
-/* Ready's invitation: a soft light behind the disc, breathing slowly. */
-.halo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 132px;
-  height: 132px;
-  margin: -66px 0 0 -66px;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgba(150, 125, 255, 0.55) 0%,
-    rgba(150, 125, 255, 0.22) 64%,
-    rgba(150, 125, 255, 0) 100%
-  );
-  opacity: 0;
-  pointer-events: none;
+/* Under a room's world (RoomShell.tsx, ShellDock). The circles the mic sends
+   out as it listens reach past its box, so it is drawn under all that stands
+   with it there: they go out behind "Hear Merc again", never over its
+   words. */
+.dock {
+  isolation: isolate;
 }
 
-/* The voice's ring, in the room's lit colour: shown in sing only, and
-   moved there by the button's frame loop (transform and opacity). */
-.ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  box-sizing: border-box;
-  width: 100px;
-  height: 100px;
-  margin: -50px 0 0 -50px;
-  border: 2.5px solid var(--lit);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* How much of the note is in: from the top, clockwise, at the voice ring's
-   rest, so the voice's ring grows out of it. White, not the lit colour: it
-   sits against a disc of that colour. */
-.fill {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100px;
-  height: 100px;
-  margin: -50px 0 0 -50px;
-  overflow: visible;
-  transform: rotate(-90deg);
-  pointer-events: none;
-}
-
-.track,
-.filled {
-  fill: none;
-  stroke-width: 5;
-}
-
-.track {
-  stroke: rgba(255, 255, 255, 0.2);
-}
-
-.filled {
-  stroke: #fff;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  transition: stroke-dashoffset 120ms linear;
-}
-
-/* A round cap draws a dot on a dash with no length. */
-.empty {
-  opacity: 0;
-}
-
-.mic[data-state='ready'] .halo {
-  animation: mic-breathe 3.2s ease-in-out infinite;
-}
-
-/* Open, not the singer's turn: dimmed and still. */
-.mic[data-state='wait'] .disc {
-  opacity: 0.38;
-  box-shadow: none;
-}
-
-/* The singer's turn: the disc lights in the room's colour, the mic fills,
-   and the ring wakes. One short pop says the turn has come. */
-.mic[data-state='sing'] .disc {
-  background: radial-gradient(
-    circle at 35% 30%,
-    color-mix(in srgb, var(--lit) 30%, #fff) 0%,
-    var(--lit) 55%,
-    color-mix(in srgb, var(--lit) 62%, #2a3aa8) 100%
-  );
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--lit) 55%, #fff),
-    0 0 30px color-mix(in srgb, var(--lit) 55%, transparent);
-  color: #0a1238;
-  animation: mic-turn 200ms ease-out;
-}
-
-.mic[data-state='sing'] .ring {
-  opacity: 0.45;
-  will-change: transform, opacity;
-}
-
-/* Closed at a result: an outline. */
-.mic[data-state='done'] .disc {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42);
-  color: rgba(255, 255, 255, 0.78);
-}
-
-/* After Try it: one nudge to say "this one". */
-.micPulse .disc {
-  animation: mic-nudge 900ms ease-out 1;
-}
-
-@keyframes mic-breathe {
-  0%,
-  100% {
-    transform: scale(0.9);
-    opacity: 0.35;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 0.9;
-  }
-}
-
-@keyframes mic-turn {
-  0% {
-    transform: scale(0.9);
-  }
-  55% {
-    transform: scale(1.07);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes mic-nudge {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.1);
-  }
+.dock > .mic {
+  z-index: -1;
 }
 
 .actions {
@@ -226,66 +76,20 @@
   text-align: center;
 }
 
-/* A short phone (360 x 640, 375 x 667): a smaller mic. Its ring's travel
-   is (64 + 2 x 6) x 1.3 / 2 - 32 = 17.4 px past the disc, and the glow's
-   at its widest 104 x 1.06 / 2 - 32 = 23.1 px, inside the room's gap and
-   bottom padding there. */
+/* A short phone (360 x 640, 375 x 667): a smaller mic, circles and all. */
 @media (max-height: 700px) {
-  .mic,
-  .disc {
-    width: 64px;
-    height: 64px;
-  }
-
-  .disc svg {
-    width: 26px;
-    height: 26px;
-  }
-
-  .halo {
-    width: 104px;
-    height: 104px;
-    margin: -52px 0 0 -52px;
-  }
-
-  .ring,
-  .fill {
-    width: 76px;
-    height: 76px;
-    margin: -38px 0 0 -38px;
+  .mic {
+    --mic-size: 64px;
+    --mic-icon: 26px;
   }
 }
 
-/* Reduced motion: no breathing, no pop and no nudge. The glow stays,
-   still, and the ring keeps its size and brightens in steps
-   (mic-state.ts, ringLook): it still says the mic hears the singer. */
 @media (prefers-reduced-motion: reduce) {
-  .mic[data-state='ready'] .halo {
-    animation: none;
-    opacity: 0.6;
-  }
-
-  .mic[data-state='sing'] .disc,
-  .micPulse .disc {
-    animation: none;
-  }
-
-  .disc,
-  .filled {
+  .mic {
     transition: none;
   }
-}
 
-/* A room held still (its `still`, the fixtures): the state's look and
-   nothing moving. The glow holds where reduced motion holds it, and the
-   ring is drawn once, at the level the room gives it (RoomControls.tsx). */
-.mic.still[data-state='ready'] .halo {
-  animation: none;
-  opacity: 0.6;
-}
-
-.mic.still .disc,
-.mic.still .filled {
-  animation: none;
-  transition: none;
+  .mic:active:not(:disabled) {
+    transform: none;
+  }
 }

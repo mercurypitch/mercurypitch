@@ -1,79 +1,70 @@
 /* ============================================================
-   MicButton — Microphone toggle button styles
+   MicButton — the small mic toggle's box; its look is MicFace's
    ============================================================ */
 
-.ctrlBtn {
+/* The theme's own surface shows through while it is off: the bars it stands
+   in follow the light theme, and an exercise's stage is always dark. */
+.toggle {
+  --mic-size: 30px;
+  --mic-icon: 17px;
+  --mic-ground: var(--bg-tertiary);
+  --mic-ink: var(--text-primary);
   position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  font-size: 0.78rem;
+  display: inline-grid;
+  place-items: center;
+  /* A fixed control: a tight bar must never squeeze it. */
+  flex-shrink: 0;
+  width: var(--mic-size);
+  height: var(--mic-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   cursor: pointer;
-  transition:
-    background-color 0.12s ease,
-    border-color 0.12s ease,
-    color 0.12s ease,
-    transform 0.12s ease;
-  white-space: nowrap;
-  line-height: 1;
-  /* The mic button is a fixed icon control — never let a tight control bar
-     shrink it (which collapsed the icon to 0 width on the Compose bar). */
-  flex-shrink: 0;
+  transition: transform 0.12s ease;
 }
 
-.micWave {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.35);
-  height: calc(var(--mic-level, 0) * 100%);
-  transition: height 0.05s linear;
-  pointer-events: none;
-  z-index: 0;
+/* Under a finger it takes a press 5 px past its disc on every side, from an
+   invisible circle of a fixed size: 44 px across on a phone, 40 in a bar,
+   whose next control stands 5 px off. */
+@media (pointer: coarse) {
+  .toggle::before {
+    --press: calc(var(--mic-size) + 10px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--press);
+    height: var(--press);
+    margin: calc(var(--press) / -2) 0 0 calc(var(--press) / -2);
+    border-radius: 50%;
+    content: '';
+  }
 }
 
-.ctrlBtn :global(svg) {
-  position: relative;
-  z-index: 1;
-  /* Keep the glyph at its intrinsic size so it can't be flexed to 0 width. */
-  flex-shrink: 0;
-}
-
-.ctrlBtn:hover:not(:disabled) {
-  background: var(--bg-hover);
-  border-color: var(--accent);
-}
-
-.ctrlBtn:active:not(:disabled) {
+.toggle:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-.ctrlBtn:disabled {
+.toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.ctrlBtn.recording {
-  background: var(--red);
-  border-color: var(--red);
-  color: white;
-}
-
-.ctrlBtn.recording:hover {
-  background: #d04a42;
-  border-color: #d04a42;
+/* A solid lift, not the theme's see-through one: the rim's colours lie under
+   the whole disc and would show through it (MicFace.module.css). */
+@media (hover: hover) {
+  .toggle:hover:not(:disabled) {
+    --mic-ground: color-mix(
+      in srgb,
+      var(--text-primary) 10%,
+      var(--bg-tertiary)
+    );
+  }
 }
 
 @media (max-width: 480px) {
-  .ctrlBtn {
-    padding: 6px;
+  .toggle {
+    --mic-size: 34px;
+    --mic-icon: 19px;
   }
 }

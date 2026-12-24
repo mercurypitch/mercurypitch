@@ -3870,6 +3870,7 @@ const AppShell: Component<AppProps> = (props) => {
                       subscribeFrames={practice.subscribeFrames}
                       renderCanvas={renderSingingRoomCanvas}
                       micActive={micActive}
+                      micLevel={() => practiceEngine.getInputLevel()}
                       startMic={() => practiceEngine.startMic()}
                       stopMic={() => practiceEngine.stopMic()}
                       primeAudio={() => {
@@ -3943,6 +3944,7 @@ const AppShell: Component<AppProps> = (props) => {
                           liveScore={liveScore}
                           targetNoteName={targetNoteName}
                           micActive={micActive}
+                          micLevel={() => practiceEngine.getInputLevel()}
                           onMicToggle={() => {
                             void handleMicToggle()
                           }}

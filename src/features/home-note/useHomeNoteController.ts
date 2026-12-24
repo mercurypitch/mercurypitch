@@ -393,7 +393,7 @@ export function useHomeNoteController(
     if (!listening) return
     if (phase() === 'sing') {
       const last = frames.length === 0 ? null : frames[frames.length - 1]
-      // The demo's voice is not the singer's: the mic's ring stays still.
+      // The demo's voice is not the singer's: the mic does not answer it.
       loudness =
         scripted !== null || last === null || last.t < engine.responseStart
           ? 0

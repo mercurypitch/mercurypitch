@@ -107,7 +107,7 @@ export interface LineController {
   /** Which of Merc's lines, or null (the mic's notice speaks in `blocked`). */
   readonly says: Accessor<LineSays | null>
   readonly micState: Accessor<MicState>
-  /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
+  /** The singer's loudness, 0..1: read once a frame by the mic. */
   readonly level: () => number
   /** What is sung: the whole line, or three notes. */
   readonly tune: Accessor<Tune>

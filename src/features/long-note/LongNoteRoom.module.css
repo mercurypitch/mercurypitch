@@ -156,8 +156,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Room for the mic's pulse ring at full travel (25.5 px past the disc),
-     above it and below it, inside the room's clip. */
+  /* The light close round a listening mic stays off the picker. The circles
+     it sends out go further, behind the picker (RoomControls.module.css,
+     .dock), fading as they go. */
   gap: 28px;
   /* The picker, the gap and the mic with this padding. The result's buttons
      are shorter; held at this height, the stage's floor and the lantern's

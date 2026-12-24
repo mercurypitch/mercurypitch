@@ -40,6 +40,7 @@ const midiConnect = vi.fn()
 /** A controller at rest: one song loaded, nothing playing, no keyboard. */
 const fallingNotes = {
   isMicActive: () => false,
+  getInputLevel: () => 0,
   startMic: async () => Promise.resolve(true),
   stopMic: () => undefined,
   zoomPercent: () => 100,
