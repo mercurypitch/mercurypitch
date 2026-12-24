@@ -17,6 +17,7 @@
 // aborted.
 
 import type { BrowserContext, Request, Route } from '@playwright/test'
+import type { SignIn } from './fixtures'
 import { me, SINGER } from './fixtures'
 
 const DEV_API = 'api-dev.mercurypitch.com'
@@ -52,6 +53,8 @@ export interface StandInLog {
 interface StandInOptions {
   /** Whether the fictional account exists on this device. */
   readonly signedIn: boolean
+  /** What it signed in with. */
+  readonly signIn: SignIn
 }
 
 function json(route: Route, status: number, body: unknown): Promise<void> {
@@ -98,7 +101,7 @@ async function answerApi(
   }
 
   if (url.pathname === '/api/auth/me' && method === 'GET') {
-    if (options.signedIn) await json(route, 200, me())
+    if (options.signedIn) await json(route, 200, me(options.signIn))
     else await json(route, 401, { error: 'unauthorized' })
     return true
   }
