@@ -9226,3 +9226,18 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - After the push: PATCH #1688's text from `$S/store-shots/PR-BODY.md` (replace SPANISHCOUNT first), new waiter, merge on green, clean up.
 - German part 4 has its first commit (a05977ed9, Karaoke's stage, room, guide and score).
 - The simulator job's last step ("Open the simulator app on an iPad") took 8 to 11.5 minutes on earlier runs and gives up after 12; a slow Mac there says nothing about the branch.
+
+## 24 December, 08:30 UTC
+
+- **main is 51450e46d** (#1688 merged: the store screenshot tool takes a language and waits for the whole Ear Lab bench). Before it d0b445624 (#1686, another session's jam relay; touches nothing of mine).
+- **The trial build is green in every job** (run 51537117773, attempt 2, bf52fc309): Android, iOS simulator, signed iPhone archive, app opened on an iPad simulator (picture looked at: `$S/spanish-release/trial/ipad/ipad.png`).
+  The web part of its APK was unpacked and opened in a browser set to es-ES: starts in Spanish, Settings, Language "Español". #1680's first box is ticked. The APK (`mercurypitch-debug-apk`) stays until 23 Jan;
+  it installs over any earlier debug build, not over a Play build (other key).
+- **The Spanish store pictures are taken and sent to the owner**: 46 in `$S/store-shots/pack/{spanish-phones,spanish-tablets}.zip` with `overview.png` (es-final, and the Settings pictures of es-settings). `pack.py` makes them.
+- **#1689** `feat/store-shots-android-account` (1cf2eaf6a, worktree `/home/user/wt/store-shots`): the made-up singer signs in with Google on the Android pictures (the Android app has no Sign in with Apple). Waiter bukjagvqe;
+  merge on green, then remove the worktree. Then the store pictures of any language can be taken from main, with `LOCALES` offering it.
+- **Corrected**: the app never opens a RevenueCat paywall (only Beside Cue does). The offer is the app's own `CloudOffer.tsx`, translated. RevenueCat's Customer Center (`karaoke-subscription.ts` `manage`) is what
+  "Manage subscription" opens: default texts in 32 languages per RevenueCat's docs, custom ones in its Localization tab. New on the list: the subscription's name and description in Spanish in App Store Connect and the Play Console.
+- The Google Play phone pictures (780 x 1560) are made to stand 1:1 in a 1080 x 1920 frame with one line above; that frame and its lines are not in this repository.
+- `shots-es` is removed. Worktree `/home/user/wt/i18n-de-5` (branch `feat/native-v1-i18n-de-5` on d7c339104) is ready for part 5.
+- German part 4 has two commits (60d1384aa). Agent (builder) goes on.

@@ -40,14 +40,14 @@ Everything here can wait until you have time for it. Each decision comes with wh
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
-- Read the Spanish in a test build. Two steps:
+- Read the Spanish in a test build. The trial build of the release branch passed on both platforms, the signed iPhone archive
+  included, so nothing stands in the way of either:
 
-  1. **A trial build of the release branch**: "Mercury Pitch Mobile", started by hand on `feat/spanish-release`. The branch adds
-     the Spanish file to the iPhone project, and no check on a pull request runs Xcode, so this shows first whether the iPhone
-     app builds. It uploads nothing, and it leaves an Android APK (`mercurypitch-debug-apk`) with the Spanish in it. I can
-     start it if you say so.
+  1. **On an Android phone, now.** Open https://github.com/mercurypitch/mercurypitch/actions/runs/51537117773 , scroll to
+     Artifacts and take `mercurypitch-debug-apk` (kept until 23 January). It installs over an earlier test APK and keeps what
+     that one holds. Over the app from Google Play it does not install, and removing that one deletes its recordings.
 
-  2. **One tag on the branch** puts the same app on TestFlight, which takes builds from tags only:
+  2. **On an iPhone, with one tag on the branch.** It puts the same app on TestFlight, which takes builds from tags only:
 
      ```
      git fetch origin feat/spanish-release
@@ -59,12 +59,17 @@ It is not merged before you have read the Spanish. What is left, most of it your
   singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
   Developer screen.
 
-  The other way is a tag on main and then "Mercury Pitch Mobile" on that tag with `contents` set to `all`. That build still says
-  "Translation in progress" beside Español, always starts in English, and has Community, which is not translated.
 - Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
   reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
-- The paywall's own texts need Spanish in RevenueCat.
-- The Spanish listing and new screenshots, in both stores.
+- In RevenueCat, look at the Customer Center in Spanish: it is what "Manage subscription" in Settings opens. RevenueCat says its
+  default texts come in 32 languages, so only what you changed there by hand may need Spanish, in its Localization tab. I told
+  you before that the paywall's texts need Spanish there. That was wrong: the offer is the app's own screen and is translated.
+- Give the subscription its name and description in Spanish in App Store Connect and in the Play Console. The stores' own
+  payment sheets show them. Send me the English ones and I write the Spanish.
+- The Spanish listing and screenshots, in both stores. The 46 screenshots are taken and in two files:
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
+  a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
 - Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
   knows why.
 - One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
