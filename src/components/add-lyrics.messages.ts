@@ -116,6 +116,9 @@ const BUDGETS = {
 export const ADD_LYRICS = /* @__PURE__ */ defineCopy(
   'i18n:add-lyrics',
   EN,
-  { es: () => import('./add-lyrics.messages.es') },
+  {
+    es: () => import('./add-lyrics.messages.es'),
+    de: () => import('./add-lyrics.messages.de'),
+  },
   { budgets: BUDGETS },
 )

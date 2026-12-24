@@ -50,7 +50,7 @@ export type LyricsPickMessages = typeof EN
  *   empty, instrumental, unreadable
  *                 three lines, with a song of 30
  *   http          the English takes a fourth with such a song, so it has its
- *                 own length, no more
+ *                 own length, no more. German's 133 take four lines too
  *   timeout, offline
  *                 two lines
  */
@@ -58,7 +58,7 @@ const BUDGETS = {
   empty: 102,
   instrumental: 102,
   unreadable: 102,
-  http: 109,
+  http: 133,
   timeout: 84,
   offline: 84,
 } as const
@@ -66,6 +66,9 @@ const BUDGETS = {
 export const LYRICS_PICK = /* @__PURE__ */ defineCopy(
   'i18n:lyrics-pick',
   EN,
-  { es: () => import('./lrclib-record.messages.es') },
+  {
+    es: () => import('./lrclib-record.messages.es'),
+    de: () => import('./lrclib-record.messages.de'),
+  },
   { budgets: BUDGETS },
 )
