@@ -1,0 +1,53 @@
+// The store shots are taken in one language a run (shots/language.ts). Asking
+// for one is asking for a picture of the store build in it, so only what that
+// build offers can be had, and what it offers has to be ready to be taken.
+
+import { describe, expect, it } from 'vitest'
+import { SHOT_LANGUAGES, shotLanguage, SHOTS_LANGUAGE_ENV, } from '../shots/language'
+// @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
+// config and with scripts/assert-bundle.mjs.
+import { completeLocales } from '../store-contents.mjs'
+
+describe('the language of a run of store shots', () => {
+  it('is English on an English phone when nothing asks for another', () => {
+    expect(shotLanguage('', ['en', 'es'])).toMatchObject({
+      code: 'en',
+      device: 'en-US',
+    })
+  })
+
+  it('is the one asked for, on a phone set to it', () => {
+    expect(shotLanguage('es', ['en', 'es'])).toMatchObject({
+      code: 'es',
+      device: 'es-ES',
+    })
+  })
+
+  it('refuses a language the store build does not offer, and says where that is decided', () => {
+    expect(() => shotLanguage('es', ['en'])).toThrow(
+      `${SHOTS_LANGUAGE_ENV} is "es", and the store build offers en (LOCALES in apps/mercurypitch/store-contents.mjs).`,
+    )
+  })
+
+  it('refuses a language nobody has written a row for', () => {
+    expect(() => shotLanguage('hr', ['en', 'hr'])).toThrow(
+      'SHOT_LANGUAGES in shots/language.ts has no row for it',
+    )
+  })
+
+  it('can take every language the store build offers today', () => {
+    for (const code of completeLocales() as string[]) {
+      expect(shotLanguage(code).code).toBe(code)
+    }
+  })
+
+  it('keeps out of a Spanish frame what an English one must not say, and an error in Spanish', () => {
+    const refused = (text: string): boolean =>
+      SHOT_LANGUAGES.es?.notInFrame.some((rule) => rule.test(text)) === true
+
+    expect(refused('The song could not be loaded.')).toBe(true)
+    expect(refused('No se ha podido cargar la canción.')).toBe(true)
+    expect(refused('Estás sin conexión, pero puedes cantar.')).toBe(true)
+    expect(refused('Elige una sala. Hazla sonar.')).toBe(false)
+  })
+})
