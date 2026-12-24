@@ -12,7 +12,8 @@ export const MESSAGES = registerCatalog('i18n:demo-words.de', {
   watch: 'Sieh mir zuerst zu.',
   off: 'So nicht',
   on: 'So geht es',
-  skip: 'Auslassen',
+  // A demo that is playing; a stop of the Warm-up is `Auslassen`.
+  skip: 'Überspringen',
   ask: 'So funktioniert es',
 
   // ── The card a first visit opens on ──

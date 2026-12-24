@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:long-note-demo.de', {
   twelve: '12 Sekunden auf der Linie füllen die Laterne halb.',
   steady: 'Je stabiler du dann singst, desto voller wird die Laterne.',
   // Short: a longer line is squeezed between the lantern's handle and
-  // `Auslassen`, which is wider than "Skip".
+  // `Überspringen`, which is wider than "Skip".
   score: 'Stabilere Töne zählen mehr.',
 
   // ── The room's own words beside the demo kit's ──
