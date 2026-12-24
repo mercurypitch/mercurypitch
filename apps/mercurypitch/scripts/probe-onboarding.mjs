@@ -2630,9 +2630,13 @@ async function walkRefusedSkip(browser, args, frame, kit) {
  * mic, the one way on to the landing, with no offer (REQ-NFL-043, S7b E5).
  */
 async function walkRefused(browser, args, frame, kit) {
-  const { context, page, errors } = await boot(browser, args, frame, kit, {
-    refuse: true,
-  })
+  const { context, page, errors, events } = await boot(
+    browser,
+    args,
+    frame,
+    kit,
+    { refuse: true },
+  )
   try {
     await page.locator('[data-rail-item="stage"]').click()
     await expectUp(page, kit, 'refused')
@@ -2670,9 +2674,14 @@ async function walkRefused(browser, args, frame, kit) {
       [OFFER, KEEP],
     )
     if (offered) throw new Error('Continue without the mic: an offer came up')
+    // Nothing was sung: over for good, and not counted as finished.
+    const counts = exitCounts(events)
+    if (counts.done !== 0 || counts.notNow !== 1) {
+      throw new Error(`Continue without the mic: ${JSON.stringify(counts)}`)
+    }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     return [
-      `a refused mic: Merc says why, one Open Settings, and Continue without the mic; that: ${alley}, no offer, flag done`,
+      `a refused mic: Merc says why, one Open Settings, and Continue without the mic; that: ${alley}, no offer, flag done, counted as not finished`,
     ]
   } finally {
     await context.close()

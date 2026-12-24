@@ -457,6 +457,18 @@ describe('counted (S7b §7)', () => {
     ])
   })
 
+  it('counts going on without the mic as no finish: over for good, and nothing sung', () => {
+    install()
+    setActiveTab(TAB_SINGING)
+    leaveOnboarding('without-mic')
+
+    expect(onboardingDue()).toBe(false)
+    expect(funnel.sent).toEqual([
+      'native_onboarding_install',
+      'native_onboarding_not_now',
+    ])
+  })
+
   it('counts no install for one that has opened a door already', () => {
     markWelcomeSeen()
     install()

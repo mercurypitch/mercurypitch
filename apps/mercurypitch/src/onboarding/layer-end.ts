@@ -26,8 +26,9 @@
 // WHAT COUNTS AS FINISHED is a line sung: counted done as the last beat, or
 // the offer before it, comes up. A line skipped with none of it sung is not
 // (owner, 22 Dec 2026): it is counted as a Not now, in the tap, though it goes
-// on to the same last beat. Skip in another go at a line already sung is its
-// Continue, Keep and all: that singer sang.
+// on to the same last beat. Nor is Continue without the mic, which goes to the
+// alley. Skip in another go at a line already sung is its Continue, Keep and
+// all: that singer sang.
 //
 // Once the line has been sung, the way out finishes the onboarding too, from
 // its score or from wherever Keep's "Find your range first" has taken the
@@ -39,7 +40,7 @@ import type { Accessor } from 'solid-js'
 import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js'
 import { offerBeat } from './offer-beat'
 import type { OnboardingEntry } from './onboarding-layer'
-import { countFinished, leaveOnboarding, markFinished, markLineSkipped, markNotNow, } from './onboarding-layer'
+import { countFinished, leaveOnboarding, markFinished, markNotNow, markUnsung, } from './onboarding-layer'
 import type { OfferSkip } from './onboarding-offer'
 import type { OnboardingBeat } from './onboarding-words'
 
@@ -87,6 +88,8 @@ export interface LayerEnd {
   readonly continueLine: () => void
   /** Skip on the line: past it, unsung, or on as Continue goes once sung. */
   readonly skipLine: () => void
+  /** Continue without the mic: the alley, and a finish only with a line sung. */
+  readonly withoutMic: () => void
   /**
    * Past the line, with Keep behind it: the offer when it is due, else the
    * last beat, at once where nothing has to be asked first (`continuing` is
@@ -213,8 +216,13 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
       return
     }
     lineDone = true
-    if (!sung) markLineSkipped()
+    if (!sung) markUnsung()
     finishOnNotNow()
+  }
+
+  const withoutMic = (): void => {
+    if (sung) countFinished()
+    leaveOnboarding('without-mic')
   }
 
   const notNow = (): void => {
@@ -260,6 +268,7 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     notNow,
     continueLine,
     skipLine,
+    withoutMic,
     finishLine,
     showNext,
   }

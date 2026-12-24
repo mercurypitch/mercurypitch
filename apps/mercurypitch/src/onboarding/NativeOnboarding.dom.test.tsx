@@ -882,7 +882,7 @@ describe('a refused mic (REQ-NFL-043, S7b E5)', () => {
     expect(said()).toBe(ONBOARDING_COPY.micStillOff)
   })
 
-  it('goes on in one tap: Continue without the mic lands on the alley, done, with no offer', async () => {
+  it('goes on in one tap: Continue without the mic lands on the alley, over for good, with no offer', async () => {
     const s = mount('onboarding')
     await refuse(s, 'denied')
     expect(q('onboarding-retry')).not.toBeNull()
@@ -904,7 +904,8 @@ describe('a refused mic (REQ-NFL-043, S7b E5)', () => {
       'native_onboarding_first_note_view',
       'native_onboarding_mic_denied',
       'native_onboarding_without_mic',
-      'native_onboarding_done',
+      // Nothing was sung: over, and not finished (owner, 22 Dec).
+      'native_onboarding_not_now',
     ])
   })
 

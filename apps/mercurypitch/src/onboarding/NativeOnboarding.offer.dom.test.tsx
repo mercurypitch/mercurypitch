@@ -687,6 +687,22 @@ describe('beat 8, the sung line', () => {
     expectNext('sung')
   })
 
+  it('is finished from Continue without the mic too, once the line has been sung', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-sung-again')?.click()
+    await settle()
+
+    q('onboarding-without-mic')?.click()
+    await settle()
+
+    expect(onboardingExit()).toBe('without-mic')
+    expect(window.location.hash).toBe(ALLEY)
+    expectCounted('sung')
+  })
+
   it.each([
     ['its offer once the mic has opened on the line', true],
     ['none while it has not', false],

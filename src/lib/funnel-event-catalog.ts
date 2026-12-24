@@ -386,8 +386,8 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   'native_onboarding_skip_kept_voiceprint',
   /** Left by Back before the line had been sung, or by Skip while the range
    *  had no mic, or no note had been named (a phone that keeps a range goes on
-   *  to the line instead). Or gone on from the line with none of it sung, to
-   *  the last beat: a singer who never sang has not finished. */
+   *  to the line instead). Or over with no line sung: skipped, on to the last
+   *  beat, or without the mic. A singer who never sang has not finished. */
   'native_onboarding_not_now',
   /** Through to its end with the line sung: the Cloud offer opened after it,
    *  or the last beat shown. */

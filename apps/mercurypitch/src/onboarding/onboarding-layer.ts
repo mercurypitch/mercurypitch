@@ -30,12 +30,12 @@
 // layer unmounts when the fade is over. Its own end lands where the singer
 // asked to go on its last beat: the Warm-up's path, the Ear Lab, the Karaoke
 // room, or the alley (onboarding-landing.ts). Not now lands in the alley, and
-// so does Continue without the mic (`without-mic`), counted as an end: the
-// alley asks for nothing. Under the path the Sing room waits on: arriving
-// there it would open its mic on a remembered grant, under a screen that
-// wants the mic to itself. Back from the path lets it in. On the way to
-// another tab it waits until the tab has changed, a task after the address
-// does, and then there is no Sing room.
+// so does Continue without the mic (`without-mic`): the alley asks for
+// nothing. Under the path the Sing room waits on: arriving there it would
+// open its mic on a remembered grant, under a screen that wants the mic to
+// itself. Back from the path lets it in. On the way to another tab it waits
+// until the tab has changed, a task after the address does, and then there
+// is no Sing room.
 //
 // Keep's "Find your range first" (S7b §3.2), which the shell registers with
 // Keep for as long as the shell lives (account-offer.ts
@@ -105,7 +105,7 @@ let letInNow: (() => void) | null = null
 let layerNotNow: (() => void) | null = null
 /** Not now has been said on this layer: it leaves as Not now. */
 let notNowSaid = false
-/** This layer's end has been counted: done, or skipped (markLineSkipped). */
+/** This layer's end has been counted: done, or with no line sung (markUnsung). */
 let endCounted = false
 
 function leaveMs(): number {
@@ -241,11 +241,11 @@ export function markFinished(): void {
 }
 
 /**
- * The line skipped with none of it sung: over for good at once, and what
- * comes after the line still does. A singer who never sang has not finished
- * (owner, 22 Dec 2026), so it is counted as a Not now, never as done.
+ * Over for good at once with no line sung: the line skipped, whose last beat
+ * still comes, or Continue without the mic. A singer who never sang has not
+ * finished (owner, 22 Dec 2026), so it is counted as a Not now, never as done.
  */
-export function markLineSkipped(): void {
+export function markUnsung(): void {
   if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
   markOnboardingDone()
   if (endCounted) return
@@ -256,8 +256,8 @@ export function markLineSkipped(): void {
 /**
  * A finished onboarding counted, once a layer: as the Cloud offer opens over
  * the line, or the last beat shows (an app closed on either never comes back
- * to count it), else as the layer leaves. Not now and a skipped line are
- * counted on their own (markNotNow, markLineSkipped).
+ * to count it), else as the layer leaves. Not now, and an end with no line
+ * sung, are counted on their own (markNotNow, markUnsung).
  */
 export function countFinished(): void {
   if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
@@ -333,6 +333,7 @@ export function leaveOnboarding(
       ? to
       : 'alley'
   if (onboarding && exit === 'not-now') markNotNow()
+  else if (onboarding && exit === 'without-mic') markUnsung()
   else if (onboarding) {
     markOnboardingDone()
     countFinished()

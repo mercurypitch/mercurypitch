@@ -425,7 +425,7 @@ export function NativeOnboarding(): JSX.Element {
     entry === 'onboarding'
       ? (): void => {
           count('native_onboarding_without_mic')
-          leaveOnboarding('without-mic')
+          end.withoutMic()
         }
       : undefined
 
