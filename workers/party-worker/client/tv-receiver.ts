@@ -16,6 +16,9 @@ const MAX_KEPT_BYTES = 96 * 1024 * 1024
 const MAX_STAGE_BYTES = 4 * 1024 * 1024
 /** From asking a phone to its first byte. */
 const CONNECT_MS = 15000
+/** A try hangs that hasn't got a step further for this long. Either side may
+ * look for its addresses for 2.5 seconds (song-link.ts). */
+const HANGS_MS = 4000
 /** Without a byte for this long, the phone is gone. */
 const STALL_MS = 8000
 /** So many tries come quickly, one after the other. */
@@ -63,6 +66,8 @@ interface Incoming {
   readonly itemId: string
   readonly guestId: string
   readonly songId: string
+  /** When it last got a step further. */
+  steppedAt: number
   link: RTCPeerConnection | null
   header: SongHeader | null
   parts: ArrayBuffer[]
@@ -136,6 +141,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       itemId: item.id,
       guestId: item.guestId,
       songId: item.media.id,
+      steppedAt: Date.now(),
       link: null,
       header: null,
       parts: [],
@@ -164,6 +170,21 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   function letGo(of: Incoming): void {
     window.clearTimeout(of.timer)
     if (incoming === of) incoming = null
+  }
+
+  /** Somebody asks again, so there may be a way now that this try doesn't
+   * know: it makes room for a new one as soon as it hangs. */
+  function startOver(from: Incoming): void {
+    if (incoming !== from || from.header !== null) return
+    window.clearTimeout(from.timer)
+    const left = from.steppedAt + HANGS_MS - Date.now()
+    if (left > 0) {
+      from.timer = window.setTimeout(() => startOver(from), left)
+      return
+    }
+    letGo(from)
+    if (from.link !== null) from.link.close()
+    askNext()
   }
 
   function fail(from: Incoming, why: string): void {
@@ -287,6 +308,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       const link = openLink()
       from.link = link
       from.trouble = 'unreached'
+      from.steppedAt = Date.now()
       link.ondatachannel = (event) => {
         const { channel } = event
         channel.binaryType = 'arraybuffer'
@@ -298,6 +320,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
           if (from.trouble === 'unreached')
             from.trouble = troubleBetween(mine, sdp)
           from.ways = `phone ${waysOf(sdp)}, TV ${waysOf(mine)}`
+          from.steppedAt = Date.now()
           events.send({ t: 'signal', itemId, sdp: mine })
         })
         .catch((error: unknown) => fail(from, String(error)))
@@ -306,13 +329,18 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       forget(itemId)
       waiting
         .filter((item) => item.id === itemId)
-        .forEach((item) => forget(item.guestId))
+        .forEach(({ guestId }) => {
+          forget(guestId)
+          if (incoming !== null && incoming.guestId === guestId)
+            startOver(incoming)
+        })
       askNext()
       events.onChange()
     },
     askAgain() {
       tries = {}
       troubles = {}
+      if (incoming !== null) startOver(incoming)
       askNext()
       events.onChange()
     },

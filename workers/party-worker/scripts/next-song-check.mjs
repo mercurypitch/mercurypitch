@@ -19,6 +19,13 @@ const VIDEO = 'https://youtu.be/dQw4w9WgXcQ'
  * set, it finds no way to the TV, as behind a VPN. */
 function blockableLinks() {
   const Native = window.RTCPeerConnection
+  const NativeSocket = window.WebSocket
+  window.WebSocket = class extends NativeSocket {
+    constructor(url) {
+      super(url)
+      window.socket = this
+    }
+  }
   window.linksBlocked = false
   window.RTCPeerConnection = class extends Native {
     constructor(config) {
@@ -304,7 +311,7 @@ async function asleep(browser) {
 
 /** A song that won't come can be skipped from the TV. */
 async function skipped(browser) {
-  const { tv, ana, says, start, skip } = await evening(browser, 'Ivo', {
+  const { tv, ana, plays, says, start, skip } = await evening(browser, 'Ivo', {
     videoFirst: false,
     blocked: true,
   })
@@ -334,6 +341,49 @@ async function skipped(browser) {
   await isUp('Lantern')
   await says('This TV can’t reach Ivo’s phone', 20000)
   check('OK on the empty stage brings it back', true)
+
+  // The VPN goes off while a try hangs that knows only the old way.
+  const unblock = () => ana.evaluate(() => (window.linksBlocked = false))
+  await tv.waitForTimeout(5000)
+  await unblock()
+  await tv.keyboard.press('Enter')
+  const soon = await tv
+    .waitForFunction(
+      () => document.body.className.includes('screen-intro'),
+      null,
+      { timeout: 7000 },
+    )
+    .then(
+      () => true,
+      () => text(tv, 'waiting'),
+    )
+  check('and OK brings the song as soon as there is a way', soon === true, soon)
+
+  // Off with the VPN goes the phone's connection to the party, too.
+  await ana.evaluate(() => (window.linksBlocked = true))
+  await ana.click('[aria-label="Sing Harbour again"]')
+  await ana.waitForFunction(() =>
+    /Sending|Waiting/.test(document.getElementById('queue').textContent),
+  )
+  await tv.waitForTimeout(5000)
+  await unblock()
+  await ana.evaluate(() => window.socket.close())
+  const row = await ana
+    .waitForFunction(
+      () =>
+        /^\s*1\s+Harbour\s+You\s*$/.test(
+          document.getElementById('queue').innerText,
+        ),
+      null,
+      { timeout: 7000 },
+    )
+    .then(
+      () => true,
+      () => text(ana, 'queue'),
+    )
+  check('and a phone that comes back sends it unasked', row === true, row)
+  const isOn = await plays('Lantern')
+  check('while the other one is sung', isOn === true, { isOn })
 }
 
 /** The TV's page once more, in another tab of the same browser. */
