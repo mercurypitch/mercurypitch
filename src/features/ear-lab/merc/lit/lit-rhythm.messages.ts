@@ -19,8 +19,8 @@ const EN = {
   row: select({ call: 'Call', chart: 'Chart' }),
   // Over the second: the singer's own taps.
   rowYours: 'Yours',
-  // At the lane's top right, what is going on: the clicks count the bar in,
-  // the call sounds, and then the bar is the singer's.
+  // At the lane's top right, over the lamps, what is going on: the clicks
+  // count the bar in, the call sounds, and then the bar is the singer's.
   now: select({
     count: 'Count-in',
     call: 'The call',
@@ -65,17 +65,13 @@ export type LitRhythmMessages = typeof EN
  *                 character), as far as the 3 over a triplet on the first
  *                 beat. The first 36 px, 6 characters, are free. A longer word
  *                 is drawn over the bar's first line, which is faint
- *   now           at the top right, after the fourth lamp: 67 px of Inter 500
- *                 at 12 px (5.98). A rhythm of two bars has eight lamps, and
- *                 whatever is longer than the English "Yours", 33 px, is
- *                 drawn over the last of them there
- *   told          on the same row, drawn over the lamps as the English is:
- *                 328 px
+ *   now, told     at the top right, over the lamps: 328 px of Inter 500 at
+ *                 12 px (5.98)
  */
 const BUDGETS = {
   row: 10,
   rowYours: 10,
-  now: 11,
+  now: 54,
   told: 54,
 } as const
 

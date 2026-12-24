@@ -4,10 +4,19 @@
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LitPendulum } from './LitPendulum'
 
-afterEach(cleanup)
+// Under reduced motion a reveal is drawn whole at once.
+const motion = vi.hoisted(() => ({ reduced: false }))
+vi.mock('@/components/room-kit/reduced-motion', () => ({
+  prefersReducedMotion: () => motion.reduced,
+}))
+
+afterEach(() => {
+  cleanup()
+  motion.reduced = false
+})
 
 const beads = (flag: string): string[] =>
   [...document.querySelectorAll(`[data-bead][${flag}]`)].map(
@@ -51,6 +60,49 @@ describe("Drift's pendulum", () => {
       'A pendulum over eleven beads: the tempo gained 4 percent',
     )
   })
+
+  // The line ends 32 px over or under where it began, and the word used to
+  // stand beside that end: "Baja un 20 %" lay on the line coming down.
+  it.each(['steady', 'faster', 'slower'] as const)(
+    'writes what the tempo did clear of its line: %s',
+    (way) => {
+      motion.reduced = true
+      render(() => (
+        <LitPendulum
+          count={11}
+          lit={0}
+          steady={5}
+          reveal={{ way, percent: '20' }}
+        />
+      ))
+      const word = document.querySelector('[data-part="tempo-word"]')
+      const drawn = [...document.querySelectorAll('path')]
+        .map((path) => path.getAttribute('d') ?? '')
+        .find((d) => /^M24 [\d.]+L/u.test(d))
+      const numbers = (drawn ?? '').match(/-?\d+(?:\.\d+)?/gu)?.map(Number)
+      const [, start, x0, y0, x1, y1, x2, y2, x3, y3] = numbers ?? []
+      expect(start).toBe(y0)
+      // 180 px of the line's end, as wide as the word may get.
+      const heights = Array.from({ length: 101 }, (_, i) => i / 100)
+        .map((t) => {
+          const at = (a: number, b: number, c: number, d: number): number =>
+            (1 - t) ** 3 * a +
+            3 * (1 - t) ** 2 * t * b +
+            3 * (1 - t) * t ** 2 * c +
+            t ** 3 * d
+          return { x: at(x0, x1, x2, x3), y: at(y0, y1, y2, y3) }
+        })
+        .filter(({ x }) => x > 366 - 180)
+        .map(({ y }) => y)
+      const baseline = Number(word?.getAttribute('y'))
+      // Inter at 13 px: 10 px over its baseline, 3 under it.
+      if (way === 'faster') {
+        expect(baseline - 10).toBeGreaterThan(Math.max(...heights) + 5)
+      } else {
+        expect(baseline + 3).toBeLessThan(Math.min(...heights) - 5)
+      }
+    },
+  )
 
   it('says a steady train held', () => {
     render(() => (

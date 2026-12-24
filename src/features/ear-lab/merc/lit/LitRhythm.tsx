@@ -32,7 +32,10 @@ const TOP = 12
 const BOTTOM = HEIGHT - 14
 const LEFT_X = 70
 const RIGHT_X = 350
-const LAMP_Y = TOP + 32
+/** What is going on, in words, over the lamps: "Your bar against the chart"
+ *  is as long as two of them. */
+const WORD_Y = TOP + 20
+const LAMP_Y = TOP + 36
 const CALL_Y = TOP + 128
 const YOUR_Y = BOTTOM - 74
 /** How long a beat lamp flashes. */
@@ -161,7 +164,7 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
       </For>
       <text
         x="358"
-        y={TOP + 37}
+        y={WORD_Y}
         class={styles.caption}
         text-anchor="end"
         data-part="lane-word"

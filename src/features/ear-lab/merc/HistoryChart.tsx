@@ -45,6 +45,9 @@ const H = LINES_H + 26
 const TOP = 18
 const BOTTOM = LINES_H - 8
 const PAD_X = 6
+/** The room the lower of the axis's two values takes, over its line. */
+const VALUE_W = 48
+const VALUE_H = 20
 /** Before the card is measured, a phone's card. */
 const FALLBACK_W = 326
 
@@ -95,6 +98,17 @@ export function HistoryChart(props: HistoryChartProps): JSX.Element {
   const ends = (): [number, number] => {
     const [lo, hi] = domain()
     return props.invert === true ? [lo, hi] : [hi, lo]
+  }
+  /** The end of the lines they are printed at: the right, unless readings
+   *  lie low there and none do at the left. So it is in a singer's first
+   *  weeks, when all there is stands at the right. */
+  const valuesAt = (): 'start' | 'end' => {
+    const low = sorted()
+      .filter((p) => y(p.value) > BOTTOM - VALUE_H)
+      .map((p) => x(p.at))
+    const right = low.some((px) => px > width() - VALUE_W)
+    const left = low.some((px) => px < VALUE_W)
+    return right && !left ? 'start' : 'end'
   }
   const dates = (): { at: number; anchor: 'start' | 'middle' | 'end' }[] => [
     { at: props.from, anchor: 'start' },
@@ -171,9 +185,9 @@ export function HistoryChart(props: HistoryChartProps): JSX.Element {
           {(value, i) => (
             <text
               class={styles.axisText}
-              x={width()}
+              x={valuesAt() === 'end' ? width() : 0}
               y={(i() === 0 ? TOP : BOTTOM) - 5}
-              text-anchor="end"
+              text-anchor={valuesAt()}
               data-axis="y"
             >
               {(props.tick ?? props.format)(value)}
