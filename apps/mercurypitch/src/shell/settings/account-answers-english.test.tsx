@@ -339,13 +339,16 @@ describe('a server that does not answer', () => {
     ['the account deleted'],
     ['another device signed out'],
     ['product updates turned on'],
-  ])("says the browser's own words for no network: %s", async (place) => {
-    holdAnAccount()
+  ])(
+    "says it for no network, and not the browser's words: %s",
+    async (place) => {
+      holdAnAccount()
 
-    await expect(
-      reads(place, () => Promise.reject(new TypeError('Failed to fetch'))),
-    ).resolves.toBe('Failed to fetch')
-  })
+      await expect(
+        reads(place, () => Promise.reject(new TypeError('Load failed'))),
+      ).resolves.toBe(NO_ANSWER)
+    },
+  )
 })
 
 describe('a session that went meanwhile', () => {

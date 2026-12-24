@@ -33,6 +33,16 @@ export function isNoAnswer(error: unknown): boolean {
 }
 
 /**
+ * Whether a failed call reached no server of ours: one of the two above, or
+ * what fetch() throws where there is no network. That is a TypeError in the
+ * browser's own words, "Failed to fetch" in Chrome and "Load failed" on an
+ * iPhone, which tell a person nothing.
+ */
+export function reachedNobody(error: unknown): boolean {
+  return isNoAnswer(error) || error instanceof TypeError
+}
+
+/**
  * What a failure says in the app's language, or null where the English below
  * says it. `fallback` is the line of the screen that asks, for a failure
  * these words know nothing of.
@@ -68,18 +78,21 @@ export function failureText(error: unknown, fallback: string): string {
 }
 
 /**
- * The line a screen draws for a failure. In English it is `failureText`; in
+ * The line a screen draws for a call to our servers that failed. In English
+ * it is `failureText`, and `NO_ANSWER_TEXT` where the call reached nobody; in
  * another language it is the app's words for it, and never the English of a
- * server or a browser. `fallback` is the screen's own line, in the app's
- * language, for a failure nothing else is known of.
+ * server. The browser's own words are drawn in no language. `fallback` is the
+ * screen's own line, in the app's language, for a failure nothing else is
+ * known of.
  *
  * Read it where the line is drawn, from the error the screen kept, so the
  * line follows a change of language.
  */
 export function failureLine(error: unknown, fallback?: string): string {
-  return (
-    words?.(error, fallback) ?? failureText(error, fallback ?? String(error))
-  )
+  const said = words?.(error, fallback) ?? null
+  if (said !== null) return said
+  if (reachedNobody(error)) return NO_ANSWER_TEXT
+  return failureText(error, fallback ?? String(error))
 }
 
 /**

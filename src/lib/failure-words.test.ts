@@ -156,11 +156,23 @@ describe('a refusal in English', () => {
     )
   })
 
+  it.each([
+    ['a call given up on', DEADLINE],
+    ['Chrome with no network', new TypeError('Failed to fetch')],
+    ['an iPhone with no network', new TypeError('Load failed')],
+    [
+      'Firefox with no network',
+      new TypeError('NetworkError when attempting to fetch resource.'),
+    ],
+  ])(
+    'is that the servers were out of reach, and not the browser’s words: %s',
+    (_, error) => {
+      expect(failureLine(error, SCREENS_OWN)).toBe(NO_ANSWER_TEXT)
+      expect(failureLine(error)).toBe(NO_ANSWER_TEXT)
+    },
+  )
+
   it('leaves any other error its own words', () => {
-    expect(failureLine(DEADLINE, SCREENS_OWN)).toBe(NO_ANSWER_TEXT)
-    expect(failureLine(new TypeError('Failed to fetch'), SCREENS_OWN)).toBe(
-      'Failed to fetch',
-    )
     expect(failureLine(new Error('Card declined.'))).toBe('Card declined.')
     expect(failureLine('no error at all')).toBe('no error at all')
     expect(failureLine(new Error(''), SCREENS_OWN)).toBe(SCREENS_OWN)

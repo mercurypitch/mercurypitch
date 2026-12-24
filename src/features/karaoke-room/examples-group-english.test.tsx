@@ -65,7 +65,7 @@ const SAID: Record<Place, string[]> = {
   'a playlist, with the group picked for new songs': [
     'GROUPExamples (2)',
     'tip: Examples (2)',
-    'Examples2',
+    'Examples',
     'Adding to: Examples',
     'tip: Unknown',
     'Unknown',

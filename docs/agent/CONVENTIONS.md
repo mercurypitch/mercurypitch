@@ -791,8 +791,11 @@ another surface's word in a placeholder.**
   makes each call and holds the two together, so reword both.
 - A screen keeps the error and asks `failureLine(error, fallback)`
   (`src/lib/no-answer-copy.ts`) where it draws the line. In English that is
-  the error's own text. In another language it is the words the native shell
-  hands in (`installServerWords` in `apps/mercurypitch/src/shell/server-words.ts`):
+  the error's own text, or that the servers could not be reached where the
+  call reached nobody: what `fetch()` throws without a network is the
+  browser's own line ("Load failed" on an iPhone), which no screen draws. In
+  another language it is the words the native shell hands in
+  (`installServerWords` in `apps/mercurypitch/src/shell/server-words.ts`):
   the server's reason, else the call's line, else the screen's `fallback`,
   and never the server's English. What decides by an error's text reads its
   `message`, which stays English (`RESET_LINK_DEAD` in
