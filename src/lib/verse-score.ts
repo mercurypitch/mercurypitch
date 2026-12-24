@@ -57,8 +57,8 @@ function bestLineOf(
 }
 
 /**
- * What was sung between two moments of the song, from the run's verdicts and
- * what its microphone heard in the rests (HeardRun.restsHeard).
+ * What was sung between two moments of the song, from the run's verdicts, what
+ * its microphone heard in the rests and how loud the artist was (HeardRun).
  */
 export function scoreVerse(
   points: readonly ComparisonPoint[],
@@ -66,9 +66,10 @@ export function scoreVerse(
   from: number,
   to: number,
   restsHeard: number,
+  artistLevel: number,
 ): VerseScore {
   const own = points.filter((point) => point.time >= from && point.time <= to)
-  const heard = whoSang(own, restsHeard)
+  const heard = whoSang(own, restsHeard, artistLevel)
   if (heard !== 'singer') return { heard }
   const { accuracyPct } = computeScore(own)
   const best = bestLineOf(own, lines)

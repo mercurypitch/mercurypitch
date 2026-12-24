@@ -42,6 +42,8 @@ export interface StemMixerMicDeps {
   /** Extra delay on the way to the speakers — the key shifter's latency. The
    *  singer answers what they hear, so the judge looks that much further back. */
   outputDelaySec?: () => number
+  /** How loud the artist sings, 0 to 1: the judge asks (whose-voice.ts). */
+  artistLevel?: () => number
 }
 
 export interface StemMixerMicController {
@@ -95,6 +97,8 @@ export interface StemMixerMicController {
   settleDelay: (fromSec: number, toSec: number) => void
   /** The share of the song's rests in which the microphone hears a note. */
   restsHeard: () => number
+  /** How loud the artist was over the run, 0 to 1. */
+  artistLevel: () => number
   /** The score as the run stands, for whoever is heard. */
   computeScore: () => MicScore
   /**
@@ -168,6 +172,7 @@ export const useStemMixerMicController = (
         time: timeSec,
         ref: refFreq,
         mic: micFreq,
+        artist: deps.artistLevel?.(),
       },
       judgeDelaySec(),
     )
@@ -365,7 +370,7 @@ export const useStemMixerMicController = (
   }
 
   const whoseVoice = (points: readonly ComparisonPoint[]): Heard =>
-    whoSang(points, heardRun.restsHeard())
+    whoSang(points, heardRun.restsHeard(), heardRun.artistLevel())
 
   const judgeRun = (): MicScore | null => {
     settleDelay(-Infinity, Infinity)
@@ -583,6 +588,7 @@ export const useStemMixerMicController = (
     clearComparisonData,
     settleDelay,
     restsHeard: heardRun.restsHeard,
+    artistLevel: heardRun.artistLevel,
     computeScore,
     judgeRun,
     startPart: heardRun.startPart,

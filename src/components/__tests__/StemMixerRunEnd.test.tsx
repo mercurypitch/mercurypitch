@@ -259,6 +259,49 @@ describe('a song sung to its end', () => {
   })
 })
 
+// One note in four is right, with a note in every rest: somebody far off, or
+// the band alone.
+describe("the artist's volume", () => {
+  const FAR_OFF = SUNG.map((frame, i) => ({
+    ...frame,
+    mic: frame.mic === 0 ? 110 : frame.mic * (i % 128 < 96 ? 1.12 : 1),
+  }))
+
+  it('leaves whoever sings far off beside the artist their score', async () => {
+    const page = await singing(FAR_OFF)
+    stop()
+    expect(page.onScoreCreated).toHaveBeenCalledOnce()
+  })
+
+  it.each<[string, () => boolean]>([
+    [
+      'muted',
+      () => fireEvent.click(screen.getByRole('button', { name: 'Mute Vocal' })),
+    ],
+    [
+      'turned down',
+      () =>
+        fireEvent.input(screen.getByRole('slider', { name: 'Vocal volume' }), {
+          target: { value: '30' },
+        }),
+    ],
+    [
+      'left out by a solo',
+      () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Solo Instrumental' }),
+        ),
+    ],
+  ])('tells the band alone from a singer once it is %s', async (_, turn) => {
+    const page = await singing([])
+    turn()
+    hear(FAR_OFF)
+    stop()
+    expect(card().textContent).toContain('No score this time')
+    expect(page.onScoreCreated).not.toHaveBeenCalled()
+  })
+})
+
 describe('a run whose first recording was kept', () => {
   /** The score of what was put on the shelf, in the order it was. */
   const kept = (): { accuracyPct: number }[] =>

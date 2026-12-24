@@ -33,6 +33,8 @@ export interface HeardFrame {
   time: number
   ref: number
   mic: number
+  /** Where the artist's volume stands, 0 to 1; full where nobody says. */
+  artist?: number
 }
 
 export interface HeardRun {
@@ -47,6 +49,8 @@ export interface HeardRun {
    * with headphones on, and the band's where the song plays from speakers.
    */
   restsHeard: () => number
+  /** The artist's volume over the run, 0 to 1, while they had a note to sing. */
+  artistLevel: () => number
   noteStats: () => NoteStats
   /** What follows is a part of its own: a recording of the run ended here. */
   startPart: () => void
@@ -197,6 +201,12 @@ export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
       })
       close(Infinity)
       return rests < ENOUGH_REST ? 0 : heard / rests
+    },
+
+    artistLevel() {
+      const sung = frames.filter(({ ref }) => ref > 0)
+      if (sung.length === 0) return 1
+      return sung.reduce((sum, { artist = 1 }) => sum + artist, 0) / sung.length
     },
 
     noteStats: () => wholeRun.noteStats(),

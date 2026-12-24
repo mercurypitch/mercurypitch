@@ -22,6 +22,9 @@ const sung = (count: number, cents: readonly number[]): ComparisonPoint[] =>
 /** The share of the song's rests a microphone hears a note in. */
 const HEADPHONES = 0
 const SPEAKERS = 0.5
+/** Where the artist's volume stands: untouched, or off. */
+const LOUD = 0.8
+const OFF = 0
 
 /** Clean from the speakers: most of it dead on, hardly any of it missed. */
 const SONG = [3, -4, 1, 14, -6, 2, 8, -18, 5, 220]
@@ -39,30 +42,38 @@ const BAND_ALONE = [180, -140, 26, -90, 4, 150, -210, 75, 330, -160]
 
 describe('whoSang', () => {
   it('cannot say from very little singing', () => {
-    expect(whoSang(sung(ENOUGH_TO_SAY - 1, VERY_GOOD), HEADPHONES)).toBe(
+    expect(whoSang(sung(ENOUGH_TO_SAY - 1, VERY_GOOD), HEADPHONES, LOUD)).toBe(
       'little',
     )
-    expect(whoSang([], SPEAKERS)).toBe('little')
-    expect(whoSang(sung(ENOUGH_TO_SAY, VERY_GOOD), HEADPHONES)).toBe('singer')
+    expect(whoSang([], SPEAKERS, LOUD)).toBe('little')
+    expect(whoSang(sung(ENOUGH_TO_SAY, VERY_GOOD), HEADPHONES, LOUD)).toBe(
+      'singer',
+    )
   })
 
   it('knows the song by how exact it is', () => {
-    expect(whoSang(sung(100, SONG), SPEAKERS)).toBe('song')
+    expect(whoSang(sung(100, SONG), SPEAKERS, LOUD)).toBe('song')
     // Played softly, the band is lost and only the voice comes in.
-    expect(whoSang(sung(100, SONG), HEADPHONES)).toBe('song')
+    expect(whoSang(sung(100, SONG), HEADPHONES, LOUD)).toBe('song')
   })
 
   it('knows it with the band in its way, by how exact it is for all it misses', () => {
-    expect(whoSang(sung(100, SONG_AND_BAND), SPEAKERS)).toBe('song')
+    expect(whoSang(sung(100, SONG_AND_BAND), SPEAKERS, LOUD)).toBe('song')
   })
 
   it('knows the band alone, with the artist turned off, by how little is right', () => {
-    expect(whoSang(sung(100, BAND_ALONE), SPEAKERS)).toBe('song')
+    expect(whoSang(sung(100, BAND_ALONE), SPEAKERS, OFF)).toBe('song')
+  })
+
+  // Beside the artist nobody singing comes to three quarters and more: as
+  // little as this is somebody, far off.
+  it('takes nobody for the band who sings that far off beside the artist', () => {
+    expect(whoSang(sung(100, BAND_ALONE), SPEAKERS, LOUD)).toBe('singer')
   })
 
   it('takes nobody for the song on either who sings in headphones', () => {
-    expect(whoSang(sung(100, SONG_AND_BAND), HEADPHONES)).toBe('singer')
-    expect(whoSang(sung(100, BAND_ALONE), HEADPHONES)).toBe('singer')
+    expect(whoSang(sung(100, SONG_AND_BAND), HEADPHONES, LOUD)).toBe('singer')
+    expect(whoSang(sung(100, BAND_ALONE), HEADPHONES, OFF)).toBe('singer')
   })
 
   it.each([
@@ -72,7 +83,8 @@ describe('whoSang', () => {
   ])(
     'leaves a singer their score who sings %s over the speakers',
     (_, cents) => {
-      expect(whoSang(sung(300, cents), SPEAKERS)).toBe('singer')
+      expect(whoSang(sung(300, cents), SPEAKERS, LOUD)).toBe('singer')
+      expect(whoSang(sung(300, cents), SPEAKERS, OFF)).toBe('singer')
     },
   )
 })
