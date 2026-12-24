@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:ear-leap-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Intervall',
   description:
-    'Zwei Töne, ein Abstand. Nenne das Intervall. Das ist die Vokabelübung dazu: „Zuhause“ übt das Hören, das du in echte Musik mitnimmst, und „Sprung“ gibt den Abständen darin ihre Namen.',
+    'Zwei Töne, ein Abstand. Nenne das Intervall. Das ist die Vokabelübung dazu: „Zuhause“ schult das Hören, das du in echte Musik mitnimmst, und „Sprung“ gibt den Abständen darin ihre Namen.',
 
   // ── Before a run ──
   prompt: 'Zwei Töne. Nenne den Abstand zwischen ihnen.',

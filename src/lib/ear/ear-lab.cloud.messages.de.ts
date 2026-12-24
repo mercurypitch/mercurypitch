@@ -13,7 +13,7 @@ import type { EarLabCloudMessages } from './ear-lab.cloud.messages'
 export const MESSAGES = registerCatalog('i18n:ear-lab-cloud.de', {
   // ── Merc's line on a station's sheet ──
   colorLine:
-    'Bei „Akkorde“ klingt einer, bei „Kadenz“ ein paar nacheinander. Das Mischpult will einen Song von dir.',
+    'Bei „Akkorde“ hörst du einen, bei „Kadenz“ ein paar nacheinander. Das Mischpult will einen Song von dir.',
   wildLine:
     'Deine eigenen Songs, analysiert nach den Tönen, auf denen deine Stimme landet.',
 

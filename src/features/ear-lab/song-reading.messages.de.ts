@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog(
       bass: 'Bass wird geöffnet',
       stems: 'Spuren werden geöffnet',
       notes: 'Gesang wird angehört',
-      chords: 'Akkorde werden gelesen',
+      chords: 'Akkorde werden erkannt',
     }),
 
     // ── What it found, counted ──

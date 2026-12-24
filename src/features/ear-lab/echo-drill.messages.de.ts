@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-echo-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Diktat',
   description:
-    'Eine Kadenz legt die Tonart fest, dann klingt eine kurze Phrase: drei bis sechs Töne. Tippe sie auf der Tonleiter nach, Ton für Ton, in der richtigen Reihenfolge: 1 ist das Zuhause, 1′ das Zuhause eine Oktave höher. Mit der Rücktaste nimmst du einen Ton zurück, solange der letzte noch fehlt; geprüft wird die ganze Phrase auf einmal. Liegst du daneben, klingt sie noch mal, langsamer. Je höher deine Wertung, desto mehr werden aus Schritten Sprünge.',
+    'Eine Kadenz legt die Tonart fest, dann erklingt eine kurze Phrase: drei bis sechs Töne. Tippe sie auf der Tonleiter nach, Ton für Ton, in der richtigen Reihenfolge: 1 ist das Zuhause, 1′ das Zuhause eine Oktave höher. Mit der Rücktaste nimmst du einen Ton zurück, solange der letzte noch fehlt; geprüft wird die ganze Phrase auf einmal. Liegst du daneben, erklingt sie noch mal, langsamer. Je höher deine Wertung, desto mehr werden aus Schritten Sprünge.',
 
   // ── Before a run ──
   prompt:

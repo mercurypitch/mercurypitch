@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
 
   // ── Color: which band was boosted? ──
   colorDescription:
-    'Ein Ausschnitt aus dem Mix, in dem ein Frequenzband angehoben ist, eine Oktave breit (sechs Bänder, von 125\u00a0Hz bis 4\u00a0kHz). Nenne das Band. Die Anhebung wird kleiner, solange du richtigliegst, und größer, wenn du danebenliegst; der Messwert ist die kleinste Anhebung, die du noch zuordnest. Nur zum Üben: Das Mischpult führt eigene Messwerte, und die Marke im Glas bewegt sich dafür nie.',
+    'Ein Ausschnitt aus dem Mix, in dem ein Frequenzband angehoben ist, eine Oktave breit (sechs Bänder, von 125\u00a0Hz bis 4\u00a0kHz). Nenne das Band. Die Anhebung wird kleiner, solange du richtigliegst, und größer, wenn du danebenliegst; der Messwert ist die kleinste Anhebung, die du noch richtig zuordnest. Nur zum Üben: Das Mischpult führt eigene Messwerte, und die Marke im Glas bewegt sich dafür nie.',
   colorPrompt: 'Ein Frequenzband ist angehoben. Welches?',
   colorQuestion: 'Welches Frequenzband war angehoben?',
   colorPadsName: 'Welches Frequenzband?',
@@ -59,7 +59,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
 
   // ── Critique: what is wrong with the mix? ──
   critiqueDescription:
-    'Ein Ausschnitt aus dem Mix, an dem etwas nicht stimmt: mulmig um 250\u00a0Hz, topfig um 500, harsch bei 3\u00a0kHz, zischend ab 8\u00a0kHz, ein pumpender Kompressor oder ein schmales Stereobild. Nenne den Klangfehler. Liegst du daneben, klingt der Ausschnitt noch mal. Das Mischpult führt dafür eine eigene Wertung, und die Marke im Glas bewegt sich dafür nie.',
+    'Ein Ausschnitt aus dem Mix, an dem etwas nicht stimmt: mulmig um 250\u00a0Hz, topfig um 500, harsch bei 3\u00a0kHz, zischend ab 8\u00a0kHz, ein pumpender Kompressor oder ein schmales Stereobild. Nenne den Klangfehler. Liegst du daneben, erklingt der Ausschnitt noch mal. Das Mischpult führt dafür eine eigene Wertung, und die Marke im Glas bewegt sich dafür nie.',
   critiquePrompt: 'An diesem Mix stimmt etwas nicht. Was?',
   critiqueQuestion: 'Nenne den Klangfehler.',
 } satisfies Translation<DeskDrillsMessages>)

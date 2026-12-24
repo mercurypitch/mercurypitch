@@ -14,11 +14,11 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.de', {
   // ── Home, on its "?" sheet ──
   measures: '{faculty} · Stufe',
   description:
-    'Eine kurze Kadenz sagt deinem Gehör, wo das Zuhause ist. Dann klingt ein Ton. Nenne seine Stufe in der Tonleiter. Dieses Hören nimmst du in echte Musik mit: nicht „eine große Sexte“, sondern „dieser Ton ist La, und er will hinunter zu Sol“.',
+    'Eine kurze Kadenz sagt deinem Gehör, wo das Zuhause ist. Dann erklingt ein Ton. Nenne seine Stufe in der Tonleiter. Dieses Hören nimmst du in echte Musik mit: nicht „eine große Sexte“, sondern „dieser Ton ist La, und er will hinunter zu Sol“.',
 
   // ── Before a run ──
   prompt:
-    'Eine Kadenz legt die Tonart fest, dann klingt ein Ton. Nenne seine Stufe.',
+    'Eine Kadenz legt die Tonart fest, dann erklingt ein Ton. Nenne seine Stufe.',
   singNote:
     'Mit dem Mikrofon antwortest du allein nach Gehör (keine Felder für Glückstreffer), und die App misst, wie sauber jeder Ton ist. Die Oktave ist egal: Sing oder spiel die Stufe dort, wo es für dich bequem ist.',
   micWaiting: 'Warten auf das Mikrofon\u00a0…',
@@ -28,11 +28,11 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.de', {
   question: 'Welche Stufe war das?',
   sing: 'Sing oder spiel die Stufe, die du gehört hast\u00a0…',
   unclear: 'Das war nicht deutlich zu hören. Noch mal, lauter und stabiler.',
-  listening: 'Wartet auf deinen Ton',
+  listening: 'Die App wartet auf deinen Ton',
   mic: select({
     key: 'Die Tonart',
     note: 'Der Ton',
-    answer: 'Hört zu',
+    answer: 'Das Mikrofon hört zu',
     verdict: 'Weiter',
   }),
 

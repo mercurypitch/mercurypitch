@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:ear-stations.de', {
 
   // ── Beside the number ──
   sealed: 'versiegelt',
-  practice: 'Übung',
+  practice: 'beim Üben',
   settling: 'vorläufig',
   fromDrill: 'aus „{drill}“',
   fromDrills: plural({

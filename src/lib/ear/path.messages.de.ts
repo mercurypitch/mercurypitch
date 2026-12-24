@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:ear-path.de', {
 
   // ── The milestones: a name, and what lights the orb ──
   firstReading: 'Erster Messwert',
-  firstReadingNote: 'Mit jedem Instrument und in jeder Runde möglich.',
+  firstReadingNote: 'Dafür zählt jede Übung und jede Runde.',
   firstSeal: 'Erstes Siegel',
   firstSealNote: 'Eine Kalibrierung setzt eine Marke ins Glas.',
   sealed: select({

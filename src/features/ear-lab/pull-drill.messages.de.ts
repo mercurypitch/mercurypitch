@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-pull-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · wohin ein Ton strebt',
   description:
-    'Eine Kadenz legt die Tonart fest, dann klingen zwei Stufen, eine nach der anderen. Welche will weiter? Der Leitton strebt am stärksten, hinauf nach Hause; die 4 strebt zur 3 hin; die 6 und die 2 streben schwächer; die 1, die 3 und die 5 sind stabil. Liegst du daneben, klingt der strebende Ton noch mal und löst sich auf, damit du hörst, wohin es ihn zieht.',
+    'Eine Kadenz legt die Tonart fest, dann erklingen zwei Stufen, eine nach der anderen. Welche will weiter? Der Leitton strebt am stärksten, hinauf nach Hause; die 4 strebt zur 3 hin; die 6 und die 2 streben schwächer; die 1, die 3 und die 5 sind stabil. Liegst du daneben, erklingt der strebende Ton noch mal und löst sich auf, damit du hörst, wohin es ihn zieht.',
 
   // ── Before a run ──
   prompt: 'Zwei Stufen einer Tonart. Welche strebt stärker?',

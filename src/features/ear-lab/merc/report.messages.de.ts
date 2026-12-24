@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
 
   // ── Merc's line ──
   start:
-    'Noch nichts versiegelt. Eine Kalibrierung, und diese Seite beginnt zu zeichnen.',
+    'Noch nichts versiegelt. Eine Kalibrierung, und diese Seite beginnt sich zu füllen.',
   nothingSealed: 'Noch nichts versiegelt.',
   sealedAt: 'Bei {index} versiegelt.',
   indexMoved: select({
@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
   // ── The Mercury Index's card ──
   noSeal: 'Noch kein Siegel',
   noSealLine:
-    'Das Quecksilber bewegt sich nur, wenn eine Kalibrierung es sagt: etwa vier Minuten, drei Instrumente.',
+    'Das Quecksilber bewegt sich nur, wenn eine Kalibrierung es sagt: etwa vier Minuten, drei Messungen.',
   indexWas: 'Am {date} hat er bei {index} gestanden.',
   indexTrace: 'Der Mercury Index',
   sealsFourWeeks: select({
@@ -105,7 +105,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
 
   // ── What moved ──
   moved: 'Was sich bewegt hat',
-  movedLine: 'Die Schwelle jedes Instruments in diesem Zeitraum.',
+  movedLine: 'Die Schwelle jeder Übung in diesem Zeitraum.',
   best: 'Bestwert {reading}',
   emptyRange: 'Nichts in diesem Zeitraum.',
   finerClimbs:
@@ -117,7 +117,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
 
   // ── What your ear mixes up ──
   mixUps: 'Was dein Gehör verwechselt',
-  mixUpsLine: 'Links steht, was klang, oben, was du geantwortet hast.',
+  mixUpsLine: 'Links steht, was erklang, oben, was du geantwortet hast.',
   noMixUpsAtAll:
     'Noch keine Verwechslungen. Übe „Zuhause“, „Sprung“, „Akkorde“ oder „Kontur“, und die Tabellen füllen sich.',
   noMixUps: select({
@@ -132,8 +132,8 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
   youAnswer: '{expected} klang für dich wie {answered}',
 
   // ── A map, to a screen reader ──
-  map: '{drill}: links, was klang, oben, was du geantwortet hast',
-  whatPlayed: 'Was klang',
+  map: '{drill}: links, was erklang, oben, was du geantwortet hast',
+  whatPlayed: 'Was erklang',
   cellRight: '„{expected}“: die richtige Antwort',
   cellNever: '„{expected}“ klang wie „{answered}“: nie',
   cell: '„{expected}“ klang wie „{answered}“: {times}',

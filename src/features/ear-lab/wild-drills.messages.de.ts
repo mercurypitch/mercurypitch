@@ -18,13 +18,13 @@ export const MESSAGES = registerCatalog('i18n:ear-wild-drills.de', {
 
   // ── Home in the Wild ──
   homeDescription:
-    'Die Tonart des Songs, aus seinem Gesang gelesen. Ein Akkord legt sie fest, dann läuft der Song bis zu einem Ton, den der Gesang hält: Nenne die Stufe, auf der er landet, von eins bis sieben. Liegst du daneben, klingt das Ende des Ausschnitts noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
+    'Die Tonart des Songs, aus seinem Gesang bestimmt. Ein Akkord legt sie fest, dann läuft der Song bis zu einem Ton, den der Gesang hält: Nenne die Stufe, auf der er landet, von eins bis sieben. Liegst du daneben, erklingt das Ende des Ausschnitts noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
   homePrompt: 'Auf welcher Stufe landet der Gesang?',
   homeAnswer: 'Welche Stufe der Tonart des Songs war das?',
 
   // ── Echo in the Wild ──
   echoDescription:
-    'Ein Akkord legt die Tonart des Songs fest, dann klingt eine Phrase aus dem Gesang: drei bis sechs Töne, die bei der Analyse gefunden wurden. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge; 1′ zählt als 1, denn die Stufen des Songs werden innerhalb einer Oktave benannt. Liegst du daneben, klingt die Phrase noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
+    'Ein Akkord legt die Tonart des Songs fest, dann erklingt eine Phrase aus dem Gesang: drei bis sechs Töne, die bei der Analyse gefunden wurden. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge; 1′ zählt als 1, denn die Stufen des Songs werden innerhalb einer Oktave benannt. Liegst du daneben, erklingt die Phrase noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
   echoPrompt:
     'Eine Phrase aus dem Gesang. Gib sie in der richtigen Reihenfolge wieder.',
   echoSingNote:
@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog('i18n:ear-wild-drills.de', {
 
   // ── Bassline in the Wild ──
   basslineDescription:
-    'Ein Akkord legt die Tonart des Songs fest, dann klingen zwei seiner Akkorde (auf der Bassspur, wenn der Song eine hat). Der erste Grundton wird genannt; antworte mit der Stufe, zu der er gegangen ist. Liegst du daneben, klingen die beiden noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
+    'Ein Akkord legt die Tonart des Songs fest, dann erklingen zwei seiner Akkorde (auf der Bassspur, wenn der Song eine hat). Der erste Grundton wird genannt; antworte mit der Stufe, zu der er gegangen ist. Liegst du daneben, erklingen die beiden noch mal. Diese Übung hat eine eigene Wertung im Feldbuch und bewegt die Marke im Glas nie.',
   basslinePrompt: 'Der Grundton bewegt sich. Zu welcher Stufe?',
   basslineAnswer: 'Der Grundton kam von {numeral}. Zu welcher Stufe ging er?',
 } satisfies Translation<WildDrillsMessages>)

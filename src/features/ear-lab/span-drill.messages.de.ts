@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Merkspanne',
   description:
-    'Eine Kadenz legt die Tonart fest, dann klingt eine Phrase mit so vielen Tönen, wie die Treppe gerade vorgibt. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge; die Rücktaste nimmt einen Ton zurück. Sitzt die ganze Phrase, wird sie um einen Ton länger; weicht sie ab, wird sie kürzer. Der Messwert zählt behaltene Töne: die längste Phrase, die dein Gehör ganz behält.',
+    'Eine Kadenz legt die Tonart fest, dann erklingt eine Phrase mit so vielen Tönen, wie die Treppe gerade vorgibt. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge; die Rücktaste nimmt einen Ton zurück. Sitzt die ganze Phrase, wird sie um einen Ton länger; weicht sie ab, wird sie kürzer. Der Messwert zählt behaltene Töne: die längste Phrase, die dein Gehör ganz behält.',
 
   // ── Before the first question ──
   prompt: plural({

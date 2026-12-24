@@ -19,8 +19,8 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     shape: 'Abstand und Richtung zwischen den Tönen.',
     colour:
       'Wie Akkorde klingen, allein und nacheinander, und was ein Mix bewirkt.',
-    time: 'Wo ein Schlag landet und wie gleichmäßig.',
-    wild: 'Dasselbe Hören, in den Songs, die du singst.',
+    time: 'Wo die Schläge liegen und wie gleichmäßig sie kommen.',
+    wild: 'Dieselben Übungen, nur mit den Songs, die du singst.',
   }),
 
   // ── Merc's line ──
@@ -30,7 +30,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     function: '„Zuhause“ hilft dir in echten Songs. Fang dort an.',
     shape: '„Sprung“ benennt den Abstand. „Kontur“ fragt nur, wohin es geht.',
     colour:
-      'Bei „Akkorde“ klingt einer, bei „Kadenz“ ein paar nacheinander. Das Mischpult nimmt einen der Beispielsongs.',
+      'Bei „Akkorde“ hörst du einen, bei „Kadenz“ ein paar nacheinander. Das Mischpult nimmt einen der Beispielsongs.',
     time: '„Raster“ ist reines Zuhören. Bei den anderen tippst du selbst.',
     wild: 'Die Beispielsongs, analysiert nach den Tönen, auf denen deine Stimme landet.',
   }),
@@ -47,24 +47,24 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
   }),
 
   // ── The rows ──
-  instruments: 'Instrumente',
+  instruments: 'Übungen',
   task: select({
-    hairline: 'Welcher Ton ist höher',
-    'beat-hunt': 'Welches Paar hat Schwebungen',
+    hairline: 'Welcher Ton höher ist',
+    'beat-hunt': 'Welches Paar Schwebungen hat',
     home: 'Nenne die Stufe',
     gravity: 'Einer von allen zwölf Tönen über einer Tonart',
-    'the-pull': 'Welcher Ton strebt stärker',
+    'the-pull': 'Welcher Ton stärker strebt',
     cadence: 'Nenne die Akkordfolge',
     bassline: 'Tippe die Grundtöne in der richtigen Reihenfolge nach',
-    'the-grid': 'Welcher Klick lag daneben',
-    drift: 'Bleibt das Tempo stabil, eilt es oder schleppt es',
+    'the-grid': 'Welcher Klick danebenlag',
+    drift: 'Ob das Tempo stabil bleibt, eilt oder schleppt',
     pulse: 'Tippe den Rhythmus nach',
     chart: 'Tippe einen notierten Takt vom Blatt',
     subdivide: 'Nenne die Taktart',
     leap: 'Nenne das Intervall',
     contour: 'Höher, tiefer oder gleich hoch',
     echo: 'Tippe die Phrase nach',
-    span: 'Wie viele Töne behältst du',
+    span: 'Wie viele Töne du behältst',
     stack: 'Nenne den Akkordtyp',
     'desk-colour': 'Das Mischpult, mit deinen Songs',
   }),

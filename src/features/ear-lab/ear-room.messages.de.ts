@@ -38,7 +38,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.de', {
   pace: 'Zwischen den Fragen',
   holdName: 'Pause nach der Lösung',
   holdTitle:
-    'Wie lange die Lösung stehen bleibt, bevor die nächste Frage klingt',
+    'Wie lange die Lösung stehen bleibt, bevor die nächste Frage kommt',
   paceNote:
     'Eingeschaltet folgt die nächste Frage nach der Pause von selbst; ausgeschaltet bleibt jede Übung bei der Lösung stehen, bis du auf „Weiter“ tippst. Es ist derselbe Schalter wie in der Leiste jeder Übung.',
 
@@ -46,16 +46,16 @@ export const MESSAGES = registerCatalog('i18n:ear-room.de', {
   gridClick: 'Der Klick im Raster',
   click: select({ wood: 'Holz', tick: 'Tick', soft: 'Weich' }),
   clickNote: select({
-    wood: 'ein runder Holzblock, angenehm im Kopfhörer',
+    wood: 'ein Holzblock mit rundem Klang, angenehm im Kopfhörer',
     tick: 'hell und spitz',
     soft: 'tief und sanft',
   }),
   clicksNote:
-    'Alle Töne der Werkbank und die Klicks im Raster folgen der Lautstärke der Übungen, zusätzlich zur Lautstärke der App. Wählst du einen Klick, klingt er einmal.',
+    'Alle Töne der Werkbank und die Klicks im Raster folgen der Lautstärke der Übungen, zusätzlich zur Lautstärke der App. Wählst du einen Klick, hörst du ihn einmal.',
 
   // ── Why there is no percent here ──
   rulersScore:
-    'Übungen, die sich anpassen, halten alle dauerhaft bei etwa 75\u00a0% richtigen Antworten, also kann ein solches Ergebnis nie zeigen, dass du besser wirst. Das Ear Lab zeigt dir Schwellen in echten Einheiten (Cent, Millisekunden, Töne), die immer weiter sinken, und Wertungen, die an Fragen mit fester Schwierigkeit immer weiter steigen.',
+    'Übungen, die sich anpassen, halten dich dauerhaft bei etwa 75\u00a0% richtigen Antworten, also kann ein solches Ergebnis nie zeigen, dass du besser wirst. Das Ear Lab zeigt dir Schwellen in echten Einheiten (Cent, Millisekunden, Töne), die immer weiter sinken, und Wertungen, die an Fragen mit fester Schwierigkeit immer weiter steigen.',
   rulersSeal:
     'Die Kalibrierung misst dein Gehör neu, nach einem versiegelten Ablauf. Die Marken im Glas sind erarbeitet, nicht geschätzt; das Üben zeichnet immer nur die schwächere Linie darüber.',
 } satisfies Translation<EarRoomMessages>)

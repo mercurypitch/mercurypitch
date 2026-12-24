@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog(
     moves: 'Was sich heute bewegt hat',
     firstReading: '· erster Messwert',
     moveKind: select({
-      practice: 'Übung',
+      practice: 'beim Üben',
       provisional: 'vorläufig',
       rating: 'Wertung',
       // `Wertung, vorläufig` takes its room from the numbers.
@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog(
     // ── The morning reminder, on a phone ──
     remind: 'Morgen um 8:30 Uhr erinnern',
     reminderTitle: 'Merc',
-    reminder: 'Die drei von heute warten im Ear Lab.',
+    reminder: 'Deine drei Hörübungen für heute warten im Ear Lab.',
     refused:
       'Mitteilungen sind für Mercury Pitch in den Einstellungen ausgeschaltet.',
     unavailable:

@@ -57,7 +57,11 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.de', {
   yourRoots: 'Deine Grundtöne',
 
   // ── Under the mic, where an answer is sung ──
-  mic: select({ wait: 'Hör erst zu', ready: 'Bereit', done: 'Geschlossen' }),
+  mic: select({
+    wait: 'Hör erst zu',
+    ready: 'Bereit',
+    done: 'Mikrofon geschlossen',
+  }),
 
   // ── The row under the pads ──
   again: 'Noch mal',
@@ -75,12 +79,12 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.de', {
   whatNext: 'Wie es weitergeht',
 
   // ── The "?" sheet: a heading over each part of it ──
-  instrument: 'Das Instrument',
+  instrument: 'Die Übung',
   sound: 'Ton',
   click: 'Der Klick',
   roundTrip: 'Hin und zurück',
   roundTripUnknown: 'Noch nicht gemessen: Deine Schläge zählen ohne Abzug.',
-  whyNoPercent: 'Warum keine Prozente',
+  whyNoPercent: 'Warum es keine Prozente gibt',
 
   // ── The sheet over a run whose sound was taken away ──
   resume: 'Fortsetzen',

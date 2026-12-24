@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-subdivide-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Taktart',
   description:
-    'Das Schlagzeug spielt zwei Takte mit der Kick auf der Eins: drei, vier, fünf, sechs oder sieben Zählzeiten im Takt. Nenne die Taktart auf einem von vier Feldern; die anderen drei werden für jede Frage neu gezogen. Zähle ab der Kick und spüre, wo sie wieder landet: 6/8 schwingt in zwei Dreiergruppen, 7/8 hinkt, 5/4 neigt sich. Liegst du daneben, klingen die Takte noch mal, langsamer.',
+    'Das Schlagzeug spielt zwei Takte mit der Kick auf der Eins: drei, vier, fünf, sechs oder sieben Zählzeiten im Takt. Nenne die Taktart auf einem von vier Feldern; die anderen drei werden für jede Frage neu gezogen. Zähle ab der Kick und spüre, wo sie wieder landet: 6/8 schwingt in zwei Dreiergruppen, 7/8 hinkt, 5/4 neigt sich. Liegst du daneben, erklingen die Takte noch mal, langsamer.',
 
   // ── Before the first question ──
   prompt: 'Zwei Takte am Schlagzeug. Welche Taktart ist das?',

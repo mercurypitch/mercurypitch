@@ -18,7 +18,7 @@ import type { MercLinesMessages } from './merc-lines.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
   // ── Merc over the bench ──
-  newHere: 'Neu hier? Fang mit den drei von heute an.',
+  newHere: 'Neu hier? Starte mit den drei Übungen von heute.',
   // What is left is told in digits: `noch eine` is one more. The name follows
   // a colon, as `„Schwebungen“?` is 123.9 px of the bubble's 115.9.
   drillsLeft: select({
@@ -30,7 +30,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
 
   // ── The bench's headline before anything is measured ──
   noReadings: 'Noch keine Messwerte.',
-  firstThree: 'Die drei von heute bringen die ersten.',
+  firstThree: 'Die drei Übungen von heute bringen die ersten.',
 
   // ── Under the glass ──
   glassEmpty:
@@ -170,12 +170,12 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
     headphones: 'Kopfhörer nicht mehr verbunden',
     route: 'Der Ton läuft jetzt über einen anderen Ausgang',
     away: 'Mercury Pitch wechselte in den Hintergrund',
-    interrupted: 'Ein anderer Ton kam dazwischen',
+    interrupted: 'Etwas anderes hat den Ton übernommen',
   }),
   runPaused: 'die Runde ist pausiert',
   waiting: select({
-    pair: 'Ich warte. Dieses Paar klingt noch mal von vorn.',
-    one: 'Ich warte. Diese Frage klingt noch mal von vorn.',
+    pair: 'Ich warte. Dieses Paar beginnt noch mal von vorn.',
+    one: 'Ich warte. Diese Frage beginnt noch mal von vorn.',
     kept: 'Ich warte. Es ging nichts verloren.',
   }),
   answersKept: 'Deine Antworten bis hierher bleiben erhalten.',
@@ -186,9 +186,9 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
   calibrationSub:
     'Versiegelt. Der einzige Messwert, der eine Marke ins Glas setzt.',
   quietSpot: select({
-    pair: 'Such dir einen Ort, an dem es leise ist. Jedes Paar klingt einmal.',
+    pair: 'Such dir einen Ort, an dem es leise ist. Jedes Paar hörst du einmal.',
     question:
-      'Such dir einen Ort, an dem es leise ist. Jede Frage klingt einmal.',
+      'Such dir einen Ort, an dem es leise ist. Jede Frage hörst du einmal.',
   }),
   staircasesHead: 'Drei Treppen, durcheinandergemischt',
   staircasesLine: 'Etwa 50 Fragen, etwa drei Minuten',
@@ -330,7 +330,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
   nothingKeptYet: 'Nichts gespeichert. Fang wieder an, wann du willst.',
   rated: select({
     up: '{rating}, {by} mehr.',
-    down: '{rating}, {by} weniger. Wertungen atmen.',
+    down: '{rating}, {by} weniger. Wertungen schwanken.',
     same: '{rating}, unverändert.',
   }),
   glassMarked: 'Bei {index} steht jetzt die Marke im Glas.',

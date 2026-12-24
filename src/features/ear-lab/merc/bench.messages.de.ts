@@ -33,8 +33,8 @@ export const MESSAGES = registerCatalog(
     // ── The stations ──
     stations: 'Stationen',
     instruments: plural({
-      one: '{n} Instrument',
-      other: '{n} Instrumente',
+      one: '{n} Übung',
+      other: '{n} Übungen',
     }),
     station: '{title}: {drills}. {reading}, {source}. {direction}.',
     stationUnmeasured: '{title}: {drills}. Nicht gemessen.',
