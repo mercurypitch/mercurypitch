@@ -120,7 +120,7 @@ const SCREENS: Record<string, { open: () => void; says: string[] }> = {
           }),
         }),
       ]),
-    says: ['40\u00a0%', '5,3 MB en 4,8 s, 2,3 MB/s', '1,5 MB', '9,2 MB'],
+    says: ['40\u00a0%', '5,3 MB en 4,8 s (2,3 MB/s)', '1,5 MB', '9,2 MB'],
   },
   'the chip': {
     open: () => {
