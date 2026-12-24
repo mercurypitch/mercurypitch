@@ -405,16 +405,15 @@ export const useStemMixerMicController = (
   }
 
   // ── Mic Toggle ──────────────────────────────────────────────
-  // Set when the owning component is disposed; the async acquire path
-  // checks it so a playlist-advance remount mid-acquire can't leak a
-  // permanent hold on the device.
+  // Set when the owning component is disposed: the next song's mixer may have
+  // the microphone by then, under the same name.
   let disposed = false
   // A toggle in flight; further taps are ignored instead of building a
   // second, orphaned node graph over the same stream.
   let toggling = false
 
   const toggleMic = async () => {
-    if (toggling) return
+    if (toggling || disposed) return
     toggling = true
     try {
       await doToggleMic()
@@ -444,13 +443,10 @@ export const useStemMixerMicController = (
       try {
         const ctx = deps.getAudioCtx() ?? deps.ensureAudioCtx()
         const stream = await micManager.acquire('stem-mixer')
-        if (disposed) {
-          // The component died while the permission prompt / acquire was in
-          // flight (playlist advance remounts the mixer per song). Without
-          // this release the hold leaked forever: device hot, every icon off.
-          micManager.release('stem-mixer')
-          return
-        }
+        // Gone while the browser asked. Its cleanup gave the microphone back
+        // already, queued behind this very acquire (mic-manager.ts): once more
+        // from here took it from the next song's mixer.
+        if (disposed) return
         hearOn(ctx, stream)
 
         micPitchHistory = []

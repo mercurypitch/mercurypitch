@@ -39,7 +39,8 @@ export interface StageOpening {
   openMic: () => Promise<boolean>
   /**
    * Starts the song's clock inside a tap, for a song that plays without a mic.
-   * One still on its way (the browser asks in its own time) goes off again.
+   * One still on its way (the browser asks in its own time) goes off again,
+   * unless the visitor has pressed a microphone button since.
    */
   wake: () => void
 }

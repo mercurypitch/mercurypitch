@@ -2773,11 +2773,20 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     }
   })
 
+  // The visitor has gone on without the microphone since the page asked for it.
+  let withoutMic = false
+  /** A press on a microphone button of the stage's own, or the mixer's: they
+      want it after all, should the browser still be asking. */
+  const pressMic = async (): Promise<void> => {
+    withoutMic = false
+    await mic.toggleMic()
+  }
+
   // Zen mic toggle: same engine the playlist scoring uses; surface a
   // denied/unavailable mic as a notification since the zen stage has no
   // inline error slot.
   const toggleZenMic = () => {
-    void mic.toggleMic().then(() => {
+    void pressMic().then(() => {
       const err = mic.micError()
       if (err !== '') showNotification(err, 'error')
     })
@@ -2807,8 +2816,6 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   }
 
   // ── The page's opening ───────────────────────────────────────
-  // The visitor has gone on without the microphone since it was asked for.
-  let withoutMic = false
   const stageOpening: StageOpening = {
     ready: () =>
       !audio.loading() && !audio.midiGenerating() && audio.loadError() === '',
@@ -3251,7 +3258,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             view={layout.viewControls}
             micActive={mic.micActive}
             micError={mic.micError}
-            onToggleMic={() => void mic.toggleMic()}
+            onToggleMic={() => void pressMic()}
             micMonitorEnabled={mic.micMonitorEnabled}
             onToggleMicMonitor={() =>
               mic.setMicMonitor(!mic.micMonitorEnabled())
