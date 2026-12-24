@@ -300,6 +300,16 @@ describe("the artist's volume", () => {
     expect(pushAll(sung(0.2)).run.artistLevel()).toBe(1)
     expect(pushAll([]).run.artistLevel()).toBe(1)
   })
+
+  it('has a value of its own for the part under way', () => {
+    const { run } = pushAll(at(0, sung(0.2)))
+    expect(run.partArtistLevel()).toBe(0)
+    run.startPart()
+    for (const frame of at(0.8, sung(0.2))) run.push(frame, 0)
+
+    expect(run.partArtistLevel()).toBeCloseTo(0.8, 9)
+    expect(run.artistLevel()).toBeCloseTo(0.4, 9)
+  })
 })
 
 describe('starting over', () => {
