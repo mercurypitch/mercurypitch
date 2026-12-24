@@ -489,7 +489,7 @@ describe('the status line, after the store', () => {
     wait.answer(undefined)
     // The server never heard: what follows the restore opens in its place.
     await saidOnce(
-      'Your songs arrive within a few minutes. Keep them with an account, so your subscription and your songs follow you to a new phone.',
+      'Your songs arrive within a few minutes. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
   })
 
@@ -533,7 +533,7 @@ describe('what follows a yes', () => {
 
     expect(await saidOnce("You're subscribed")).toEqual([
       ...HEAD,
-      `20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new ${device}.`,
+      `20 songs a month are yours. With an account you keep your subscription on a new ${device}, and the songs you have left.`,
       'Sign in',
       'Later',
     ])
@@ -577,12 +577,12 @@ describe('what follows a yes', () => {
         .textContent
 
     expect(text()).toBe(
-      'Your songs are on their way. They arrive in a moment. Keep them with an account, so your subscription and your songs follow you to a new phone.',
+      'Your songs are on their way. They arrive in a moment. With an account you keep your subscription on a new phone, and the songs you have left.',
     )
     wait.answer(undefined)
     await waitFor(() =>
       expect(text()).toBe(
-        'Your songs arrive within a few minutes. Keep them with an account, so your subscription and your songs follow you to a new phone.',
+        'Your songs arrive within a few minutes. With an account you keep your subscription on a new phone, and the songs you have left.',
       ),
     )
   })

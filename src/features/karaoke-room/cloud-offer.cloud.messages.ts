@@ -190,15 +190,17 @@ const EN = {
   songsComing: 'Your songs are on their way. They arrive in a moment.',
   // Or it has still not heard after half a minute.
   songsLate: 'Your songs arrive within a few minutes.',
-  // After any of the three, in the same paragraph, on a device without an
-  // account. "Them" is the songs. With an account, the subscription and the
-  // songs are there on the next device too.
+  // MONEY. After any of the three, in the same paragraph, on a device without
+  // an account. What an account takes to the next device is the subscription
+  // and the songs still left to use, not the songs already made: their sound
+  // stays on the device that made them, so never say that "your songs" come
+  // along.
   keepWithAccount: select({
     phone:
-      'Keep them with an account, so your subscription and your songs follow you to a new phone.',
-    iPad: 'Keep them with an account, so your subscription and your songs follow you to a new iPad.',
+      'With an account you keep your subscription on a new phone, and the songs you have left.',
+    iPad: 'With an account you keep your subscription on a new iPad, and the songs you have left.',
     tablet:
-      'Keep them with an account, so your subscription and your songs follow you to a new tablet.',
+      'With an account you keep your subscription on a new tablet, and the songs you have left.',
   }),
   // The button for that, and the text button under it that leaves it.
   signIn: 'Sign in',

@@ -368,7 +368,7 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
   ],
   [
     'with the songs on their way, without an account',
-    'Your songs are on their way. They arrive in a moment. Keep them with an account, so your subscription and your songs follow you to a new phone.',
+    'Your songs are on their way. They arrive in a moment. With an account you keep your subscription on a new phone, and the songs you have left.',
     6,
     bought,
   ],
@@ -383,7 +383,7 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
   ],
   [
     'with the songs here, on an iPad',
-    '20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new iPad.',
+    '20 songs a month are yours. With an account you keep your subscription on a new iPad, and the songs you have left.',
     6,
     async () => {
       putBack.push(actAsIpad())
@@ -393,7 +393,7 @@ const STATES: readonly [string, string, number, () => Promise<void>][] = [
   ],
   [
     'with the songs here, on a tablet',
-    '20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new tablet.',
+    '20 songs a month are yours. With an account you keep your subscription on a new tablet, and the songs you have left.',
     6,
     async () => {
       putBack.push(actAsAndroidTablet())

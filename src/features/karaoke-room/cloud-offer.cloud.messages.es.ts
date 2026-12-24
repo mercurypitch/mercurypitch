@@ -112,10 +112,10 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
   songsLate: 'Tus canciones llegan en unos minutos.',
   keepWithAccount: select({
     phone:
-      'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de teléfono.',
-    iPad: 'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de iPad.',
+      'Con una cuenta conservas la suscripción en un teléfono nuevo, y las canciones que te queden.',
+    iPad: 'Con una cuenta conservas la suscripción en un iPad nuevo, y las canciones que te queden.',
     tablet:
-      'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de tableta.',
+      'Con una cuenta conservas la suscripción en una tableta nueva, y las canciones que te queden.',
   }),
   signIn: 'Iniciar sesión',
   later: 'Más tarde',
