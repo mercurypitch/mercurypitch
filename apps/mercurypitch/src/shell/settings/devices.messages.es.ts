@@ -15,6 +15,8 @@ export const MESSAGES = registerCatalog('i18n:devices.es', {
     iPad: 'Este iPad',
     tablet: 'Esta tableta',
   }),
+  deviceName: '{browser} en {system}',
+  unknownDevice: 'Dispositivo desconocido',
   inUseNow: '{device}, en uso ahora',
   lastUsed: 'Último uso: {when}',
   today: 'hoy',
@@ -33,7 +35,8 @@ export const MESSAGES = registerCatalog('i18n:devices.es', {
   recently: 'hace poco',
   signOut: 'Cerrar sesión',
   signingOut: 'Cerrando…',
-  signedOut: 'Se ha cerrado la sesión en {device}.',
+  // "de", because the name has an "en" of its own.
+  signedOut: 'Se ha cerrado la sesión de {device}.',
   failedLead: 'No se han podido cargar tus dispositivos.',
   failedRest: 'Comprueba la conexión y vuelve a intentarlo.',
   tryAgain: 'Reintentar',
