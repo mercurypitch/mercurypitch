@@ -20,6 +20,7 @@ import { hasJudgedComparisons } from '@/lib/mic-scoring'
 import type { MidiNoteEvent } from '@/lib/midi-generator'
 import { buildMidiFile, DEFAULT_BPM, detectNotes, MIDI_NOTE_RANGE, PITCH_DETECTOR_DEFAULTS, synthesizeMidiBuffer, } from '@/lib/midi-generator'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { outputKept, outputStarting, restartOutput } from '@/lib/output-keeper'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { freqToMidiFloat } from '@/lib/pitch-pipeline/log-pitch'
@@ -896,6 +897,9 @@ export const useStemMixerAudioController = (
 
   // ── Audio Context ────────────────────────────────────────────
   const ensureAudioCtx = () => {
+    // Closed under the song: the iOS app builds a new output that way, when
+    // no restart brings the old one back (output-keeper.ts).
+    if (audioCtx?.state === 'closed') detachGraph()
     if (!audioCtx) {
       audioCtx = deps.audioLease?.ensure() ?? new AudioContext()
       watchClock(audioCtx)
@@ -1875,11 +1879,16 @@ export const useStemMixerAudioController = (
   })
   const restartClock = (): Promise<void> => {
     const ctx = audioCtx
-    if (ctx === null || String(ctx.state) === 'interrupted') {
+    // One closed for a new output has the song stop where it was: the next
+    // press of play starts it there on the new one.
+    if (ctx === null || ['interrupted', 'closed'].includes(String(ctx.state))) {
       return Promise.resolve()
     }
     const turn = (restartTurn += 1)
     reportPlayback('clock-restart', { state: String(ctx.state) })
+    // On an iPhone every clock shares one output: this one alone, stopped and
+    // started beside another, joins the same dead one again.
+    if (outputKept()) return restartOutput('song')
     if (ctx.state !== 'running') {
       ensureAudioCtx()
       return Promise.resolve()
@@ -1933,6 +1942,7 @@ export const useStemMixerAudioController = (
         // A quick answer: the check looks again without waiting on it.
         recover: () => void restartClock(),
         giveUp: () => stopForStalledClock('start-check'),
+        starting: outputStarting,
         checkAfterMs: START_CHECK_MS,
         facts: () => ({
           state: audioCtx === null ? 'none' : String(audioCtx.state),
@@ -2496,6 +2506,7 @@ export const useStemMixerAudioController = (
         report: reportPlayback,
         recover: () => void restartClock(),
         giveUp: () => stopForStalledClock('return-check'),
+        starting: outputStarting,
       }),
     )
   }
@@ -2650,7 +2661,8 @@ export const useStemMixerAudioController = (
     startPerformanceDebug,
     stopPerformanceDebug,
     getPerformanceSnapshot,
-    getAudioCtx: () => audioCtx,
+    // A closed one is as good as none: the next is made as the song starts.
+    getAudioCtx: () => (audioCtx?.state === 'closed' ? null : audioCtx),
     getRafId: () => rafId,
     detachGraph,
   }

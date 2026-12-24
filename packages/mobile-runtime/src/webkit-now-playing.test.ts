@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ONCE_MORE_MS } from './carrier-in-front'
 import { claimPageAudioSession, resetPageAudioSessionForTests, } from './page-audio-session'
 import type { Carrier, WebKitAction, WebKitSong } from './webkit-now-playing'
-import { claimCarrier, listenOnWebKit, onCarrierHolding, resetWebKitNowPlaying, showOnWebKit, takeTheSound, webKitNowPlayingAvailable, } from './webkit-now-playing'
+import { carrierSounds, claimCarrier, listenOnWebKit, onCarrierHolding, resetWebKitNowPlaying, showOnWebKit, takeTheSound, webKitNowPlayingAvailable, } from './webkit-now-playing'
 import { FakeCarrier, FakeMetadata, FakePage, fakeSession, } from './webkit-now-playing.fixture'
 
 const ACTIONS: readonly WebKitAction[] = ['play', 'pause', 'stop', 'seekto']
@@ -752,6 +752,44 @@ describe('a press of play', () => {
     claimCarrier()
 
     expect(carrier.play).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('whether the carrier is heard', () => {
+  it('is, once it plays, with a song that plays', async () => {
+    showOnWebKit(song())
+    const heard = carrierSounds()
+    carrier.settle()
+
+    await expect(heard).resolves.toBe(true)
+  })
+
+  it('is after a press of play took the sound, before the song’s report', async () => {
+    showOnWebKit(song())
+    carrier.settle()
+    showOnWebKit(song({ playing: false }))
+    carrier.settle()
+
+    claimCarrier()
+    const heard = carrierSounds()
+    carrier.settle()
+
+    await expect(heard).resolves.toBe(true)
+  })
+
+  it('is not with a song at rest, whose carrier stays at rest', async () => {
+    showOnWebKit(song())
+    carrier.settle()
+    showOnWebKit(song({ playing: false }))
+    carrier.settle()
+    const plays = carrier.play.mock.calls.length
+
+    await expect(carrierSounds()).resolves.toBe(false)
+    expect(carrier.play).toHaveBeenCalledTimes(plays)
+  })
+
+  it('is not with no song', async () => {
+    await expect(carrierSounds()).resolves.toBe(false)
   })
 })
 

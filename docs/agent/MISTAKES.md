@@ -395,6 +395,13 @@ must import the inventory in a child Node process as well as through Vitest.
 **Rule:** leave an interruption to the system and to the next press of play. On play, take the session first (unlock clip or Now Playing carrier), then resume the clock; check the clock moves, restart it once, then stop and say so. The trip to the background is the one exception (next entry).
 **See:** `packages/audio-io/src/shared-audio-context.ts`, `src/lib/audio-unlock.ts`, `docs/plans/mobile-native/ios-audio-handoff.md`.
 
+### Start an iPhone's sound with something heard first, and every clock together
+
+**Symptom:** after half a minute in another app, the iPhone app had no sound until it was closed: exercises silent, the microphone on and hearing nothing, Karaoke's "Play again" without effect. Every AudioContext said `'running'`, and no `currentTime` moved.
+**Cause:** all AudioContexts of a page at one rate play through one output, started for real as the first comes in. iOS lets it start only while the page may make sound: until about ten seconds after the last sound. Started later with nothing heard, it reports success and stands, and every context joins it. WebKit makes that start by itself for each new context, a moment after it is made. Restarting one context does nothing while another keeps the dead output in, which is why the earlier repairs of single contexts did not cover it. A browser and the simulator both play on, so neither shows it.
+**Rule:** in the iOS app nothing resumes a context on the way back, and nothing repairs a context alone. `src/lib/output-keeper.ts` starts the output: all contexts out, an element heard, all in, and a clock that moves. Whatever keeps an AudioContext for longer than one sound looks at its `state` before the next, and makes a new one where it is `'closed'`. Test such code on `usePhone()` (`src/lib/ios-sound.fixture.ts`), which goes silent as the phone did.
+**See:** `src/lib/output-keeper.ts`, `docs/plans/mobile-native/ios-audio-handoff.md` (No sound at all after another app).
+
 ### Judge whether an audio clock moves over more than two of its buffers
 
 **Symptom:** the Ear Quiz looked every 200 ms whether its audio clock had moved. A healthy clock with a long buffer would have been taken for one that stands: each question started over, and then waited for a press. Caught in review, on a stand-in clock.

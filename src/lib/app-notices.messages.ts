@@ -23,6 +23,10 @@ const EN = {
   // singer touches the page. Any touch does.
   audioBlocked: 'Audio playback blocked. Tap or click anywhere to enable sound',
   audioInterrupted: 'Audio interrupted. Tap or click anywhere to resume',
+  // The iPhone app's own: after two tries the phone still plays nothing, and
+  // only closing the app and opening it again brings the sound back.
+  soundStuck:
+    'The sound is not coming back. Close Mercury Pitch and open it again.',
   // The mic was open, and went: a headset pulled out, a call, another app.
   micLost:
     'Microphone disconnected. It may have been unplugged or taken by another app.',
@@ -67,6 +71,7 @@ export type AppNoticesMessages = typeof EN
 const BUDGETS = {
   audioBlocked: 84,
   audioInterrupted: 84,
+  soundStuck: 84,
   micLost: 84,
   runNotSaved: 126,
   melodiesFull: 126,

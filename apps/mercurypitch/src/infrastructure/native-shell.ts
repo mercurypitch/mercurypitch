@@ -87,15 +87,18 @@ export function installNativeShell(
   // so the room holds the clock until the singer answers.
   //
   // COMING BACK IS NOT WIRED HERE, and it is not always the next tap either.
-  // `packages/audio-io` follows the page as well: a WebView the OS takes away
-  // usually fires `visibilitychange` too, and where that handler is the one
-  // that parked the clock it resumes quietly on the way back in, for as long
-  // as a room still holds a lease. Where it did not, because nobody holds a
-  // lease or this line got there first, the next gesture's `unlock()` returns
-  // the sound. That is the only resume iOS accepts anyway, so there is
-  // nothing to add on this side. A clock iOS moved to 'interrupted' is never
-  // resumed on the way in: another app has the sound, and only a press of
-  // play takes it back (docs/plans/mobile-native/ios-audio-handoff.md).
+  // On Android `packages/audio-io` follows the page as well: a WebView the OS
+  // takes away usually fires `visibilitychange` too, and where that handler
+  // is the one that parked the clock it resumes quietly on the way back in,
+  // for as long as a room still holds a lease. Where it did not, because
+  // nobody holds a lease or this line got there first, the next gesture's
+  // `unlock()` returns the sound.
+  //
+  // On iOS the way back starts no clock at all: started there, with nothing
+  // heard, the page's output died under every clock (keep-output.ts). The
+  // next tap starts them, or a run's next note, or a press of play. A clock
+  // iOS moved to 'interrupted' waits for a press: another app has the sound
+  // (docs/plans/mobile-native/ios-audio-handoff.md).
   //
   // What the way back does say is that the singer is here: a premium room's
   // first-visit demo that the app's leaving held back starts again from

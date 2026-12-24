@@ -41,6 +41,11 @@
 //   installNativeShell()           The OS taking the whole app away, and the
 //                                  Android hardware back button. Both in
 //                                  infrastructure/native-shell.ts.
+//   keepTheOutput()                One start for the iPhone's one sound
+//                                  output, whichever room asks: started on
+//                                  the way back from another app it died
+//                                  under every clock. Before anything makes
+//                                  a clock. infrastructure/keep-output.ts.
 //   installNativeHaptics()         The rooms' haptics (src/lib/haptics) on
 //                                  the device: navigator.vibrate is not in
 //                                  iOS WebKit. infrastructure/native-haptics.ts.
@@ -140,6 +145,7 @@ import { nativeDeviceApi, nativeShellApi, registerNativeDevice, } from '@/stores
 import { followOutputChecks } from '@/stores/output-check'
 import { initTheme } from '@/stores/theme-store'
 import { readAppIdentity } from './infrastructure/app-identity'
+import { keepTheOutput } from './infrastructure/keep-output'
 import { createNativeDevice, standAsideOnAirPlay, standUnlockClipAsideForNowPlaying, } from './infrastructure/native-device'
 import { installNativeHaptics } from './infrastructure/native-haptics'
 import { openTabFromReminders } from './infrastructure/native-reminders'
@@ -188,6 +194,8 @@ initGlobalErrorHandlers()
 initDeviceTier()
 initTheme()
 
+// Before anything makes an AudioContext: it keeps those made after it.
+keepTheOutput()
 // Before the first render, so a back press during boot is answered by this
 // app rather than by Capacitor's default, which is to exit.
 installNativeShell()

@@ -64,6 +64,7 @@ import type { AsideHost } from './carrier-aside'
 import { keepAside } from './carrier-aside'
 import type { InFrontHost } from './carrier-in-front'
 import { keepInFront } from './carrier-in-front'
+import { playCarrier } from './carrier-play'
 import type { SilenceKind } from './carrier-silence'
 import { silenceBlob } from './carrier-silence'
 import { claimPageAudioSession } from './page-audio-session'
@@ -301,7 +302,7 @@ const airPlayHost: AsideHost<Carrier> = {
   },
   play: (element) => {
     if (!element.hasAttribute('src')) element.src = silenceFor(element)
-    playCarrier(element)
+    void playCarrier(element)
   },
 }
 let airPlay = keepAside(airPlayHost)
@@ -369,7 +370,7 @@ function onCarrierError(): void {
   longRefused = true
   carrierKind = 'short'
   element.src = silence('short')
-  if (wanted === 'playing' && !airPlay.now()) playCarrier(element)
+  if (wanted === 'playing' && !airPlay.now()) void playCarrier(element)
 }
 
 function theCarrier(): Carrier {
@@ -393,20 +394,6 @@ function theCarrier(): Carrier {
   carrier = made
   watchThePage()
   return made
-}
-
-/**
- * Refused (a call in progress) or cut short by a pause, the carrier stays
- * paused and the song plays on. The next report tries again, and so does a
- * press of play (see `listenOnWebKit`).
- */
-function playCarrier(element: Carrier): void {
-  void element.play().catch((error: unknown) => {
-    console.info(
-      '[now playing] the carrier would not play:',
-      error instanceof Error ? error.name : String(error),
-    )
-  })
 }
 
 function silence(kind: SilenceKind): string {
@@ -555,7 +542,7 @@ export function showOnWebKit(song: WebKitSong | null): void {
   if (!element.hasAttribute('src')) element.src = silenceFor(element)
   // Playing already, the carrier may stand behind a clock that started
   // since: WebKit would refuse the bar (carrier-in-front.ts).
-  if (element.paused) playCarrier(element)
+  if (element.paused) void playCarrier(element)
   else front.now()
 }
 
@@ -576,7 +563,18 @@ export function claimCarrier(): void {
   systemPaused = false
   if (airPlay.now() || !element.paused) return
   console.info('[now playing] play pressed: the carrier takes the sound first')
-  playCarrier(element)
+  void playCarrier(element)
+}
+
+/**
+ * Whether the carrier is heard, once it is: with a song that plays, or that a
+ * press of play is about to start (`claimCarrier`). A song at rest keeps its
+ * carrier at rest too, and gets a no. Playing one that plays only waits for
+ * it, and puts it back in front (carrier-in-front.ts).
+ */
+export async function carrierSounds(): Promise<boolean> {
+  const element = frontHost.playingCarrier()
+  return element !== null && playCarrier(element)
 }
 
 /** WebKit's audio session for the page (Safari 16.4), where there is one. */

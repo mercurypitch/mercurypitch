@@ -35,8 +35,13 @@
 // the TV nor the phone (mp-v0.8.57). Only a yes plays either; the clock
 // starts alone otherwise. The web sets none and plays the clip as it always
 // has.
+//
+// In the iOS app one owner starts the page's sound (output-keeper.ts), which
+// asks here for the element it needs heard before each start of the output
+// (`soundAnElement`), and the way back into the app starts nothing.
 
 import { keepMediaLocal } from './local-media'
+import { outputKept, pressedPlay, wakeOutput } from './output-keeper'
 
 let silentEl: HTMLAudioElement | null = null
 let sessionPrimed = false
@@ -45,6 +50,8 @@ let standingAside = false
 let quietForAirPlay = false
 /** What takes the session for a press of play while the clip stands aside. */
 let sessionTaker: (() => void) | null = null
+/** Whether that one is heard, once it is: it is not while its song rests. */
+let takerSounds: (() => Promise<boolean>) | null = null
 
 /** A start, as the app's check before it hears it. */
 export type UnlockStart = 'play' | 'tap'
@@ -71,10 +78,16 @@ export interface AudioUnlockInstallOptions {
   onBackgroundReturn?: () => void
 }
 
-/** Object URL for ~0.1s of silence as a 8kHz mono 16-bit WAV — built in
+/** The clip's length: a moment, and where the iOS app starts its output
+ *  beside it, long enough to be heard throughout. iOS puts nothing under a
+ *  second on the lock screen. */
+const CLIP_SECONDS = 0.1
+const CLIP_SECONDS_KEPT = 0.9
+
+/** Object URL for `seconds` of silence as a 8kHz mono 16-bit WAV — built in
  *  code so there's no risk of a corrupt hand-typed data URI. */
-function silentWavUrl(): string {
-  const dataBytes = 1600 // 0.1s * 8000Hz * 2 bytes
+function silentWavUrl(seconds: number): string {
+  const dataBytes = seconds * 16_000 // 8000Hz * 2 bytes
   const buf = new ArrayBuffer(44 + dataBytes)
   const v = new DataView(buf)
   const writeStr = (offset: number, s: string): void => {
@@ -103,24 +116,35 @@ function isInterrupted(ctx: AudioContext): boolean {
   return String(ctx.state) === 'interrupted'
 }
 
-function playClip(): void {
+/** Plays the clip, and says whether it is heard once it is or is refused. */
+async function playClip(): Promise<boolean> {
   try {
     if (silentEl === null) {
       // Kept local: a tool for this page's audio session, never a TV's to
       // play (local-media.ts).
-      silentEl = keepMediaLocal(new Audio(silentWavUrl()))
+      silentEl = keepMediaLocal(
+        new Audio(
+          silentWavUrl(outputKept() ? CLIP_SECONDS_KEPT : CLIP_SECONDS),
+        ),
+      )
       silentEl.setAttribute('playsinline', '')
       silentEl.preload = 'auto'
     }
     silentEl.muted = false
-    const p = silentEl.play()
+    const p = silentEl.play() as Promise<void> | undefined
     sessionPrimed = true
-    void p?.catch(() => {
-      // Autoplay-blocked outside a gesture — the next real gesture retries.
-      sessionPrimed = false
-    })
+    if (p === undefined) return true
+    return p.then(
+      () => true,
+      () => {
+        // Autoplay-blocked outside a gesture — the next real gesture retries.
+        sessionPrimed = false
+        return false
+      },
+    )
   } catch {
     /* media element unavailable — nothing to promote */
+    return false
   }
 }
 
@@ -143,7 +167,7 @@ export function unlockAudio(ctx?: AudioContext | null): void {
     // cannot tell (checkBeforeEachStart).
     sessionPrimed = true
   } else {
-    playClip()
+    void playClip()
   }
   resumeClock(ctx)
 }
@@ -164,6 +188,8 @@ export function unlockAudio(ctx?: AudioContext | null): void {
 export function unlockForPlayback(
   ensure: () => AudioContext | null,
 ): AudioContext | null {
+  // The lock screen's and a headset's reach the page as no touch does.
+  pressedPlay()
   if (!mayPlayBeside('play')) {
     // The app's check says AirPlay, or could not tell: the clock alone,
     // neither the clip nor the carrier beside it (checkBeforeEachStart).
@@ -175,7 +201,7 @@ export function unlockForPlayback(
     // The clock alone: on AirPlay a clip beside it keeps it off the TV.
     sessionPrimed = true
   } else {
-    playClip()
+    void playClip()
   }
   const ctx = ensure()
   resumeClock(ctx)
@@ -199,11 +225,17 @@ export function unlockForPlayback(
  *
  * `take` is what a press of play does instead while the clip stands aside
  * (`unlockForPlayback`): the carrier playing at once, ahead of the clock.
- * A tap anywhere else never calls it.
+ * A tap anywhere else never calls it. `sounds` says whether the carrier is
+ * heard, once it is (`soundAnElement`).
  */
-export function standUnlockClipAside(aside: boolean, take?: () => void): void {
+export function standUnlockClipAside(
+  aside: boolean,
+  take?: () => void,
+  sounds?: () => Promise<boolean>,
+): void {
   standingAside = aside
   sessionTaker = aside ? (take ?? null) : null
+  takerSounds = aside ? (sounds ?? null) : null
   if (aside) {
     if (silentEl !== null) silentEl.muted = true
     return
@@ -259,6 +291,51 @@ export function checkBeforeEachStart(
   startCheck = check
 }
 
+/** Whether the lock screen's carrier holds the session, for a song that plays
+ *  or rests. Then a press of play starts the sound, and no mere touch. */
+export const unlockClipStandsAside = (): boolean => standingAside
+
+/** How long a clip that may not play beside the clocks is heard. */
+const HEARD_ALONE_MS = 150
+
+/** Silences the clip again, unless a tap has it back meanwhile. */
+function quietClip(): void {
+  if (silentEl === null || !(standingAside || quietForAirPlay)) return
+  silentEl.pause()
+  silentEl.muted = true
+}
+
+const heardAlone = async (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, HEARD_ALONE_MS)
+  })
+
+/**
+ * The element iOS has to hear before the output starts (output-keeper.ts):
+ * true once one is heard. The lock screen's carrier where the song has it
+ * playing, or a press of play just did, and else the clip, which goes quiet
+ * again a moment later while the carrier holds the session for a song at
+ * rest.
+ *
+ * On AirPlay alone nothing may play beside the clocks: they start alone, as
+ * every start there does. `again`, after a start that left them standing,
+ * has the clip heard first and silenced before they come in.
+ */
+export async function soundAnElement(again: boolean): Promise<boolean> {
+  if (quietForAirPlay || !mayPlayBeside('tap')) {
+    if (!again || !(await playClip())) return false
+    await heardAlone()
+    silentEl?.pause()
+    if (silentEl !== null) silentEl.muted = true
+    return true
+  }
+  if (!standingAside) return playClip()
+  if ((await takerSounds?.()) === true) return true
+  const heard = await playClip()
+  if (heard) void heardAlone().then(quietClip)
+  return heard
+}
+
 /**
  * Initialize WebAudio and promote it to iOS's audible playback session while
  * the caller is still inside the user's Play/Resume gesture. AudioEngine.init
@@ -302,6 +379,12 @@ async function recoverAfterBackground(ctx: AudioContext): Promise<void> {
  * from anywhere else it stops the other app, and leaves this one's clock
  * reporting 'running' with no output (docs/plans/mobile-native/
  * ios-audio-handoff.md).
+ *
+ * In the iOS app the way back starts no context at all, which with nothing
+ * heard left the output dead under a clock that said 'running'. The first tap
+ * after it does, and everything that ran before comes back with it
+ * (output-keeper.ts). While the lock screen's carrier holds the session, only
+ * a press of play does.
  */
 export function installAudioUnlock(
   getCtx: () => AudioContext | null,
@@ -312,8 +395,10 @@ export function installAudioUnlock(
   const onGesture = (): void => {
     const ctx = getCtx()
     if (ctx !== null && isInterrupted(ctx)) return
+    if (outputKept() && standingAside) return
     if (sessionPrimed && (ctx === null || ctx.state === 'running')) return
     unlockAudio(ctx)
+    void wakeOutput()
   }
   const onVisible = (): void => {
     if (document.visibilityState !== 'visible') {
@@ -334,6 +419,7 @@ export function installAudioUnlock(
       }
     }
 
+    if (outputKept()) return
     const ctx = getCtx()
     if (!ctx || isInterrupted(ctx)) return
 

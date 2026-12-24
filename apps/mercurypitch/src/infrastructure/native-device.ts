@@ -13,7 +13,7 @@
 
 import type { SharedAudioLease } from '@irchiinnuss/audio-io'
 import { acquireSharedAudioContext, holdSharedAudioContextInBackground, } from '@irchiinnuss/audio-io'
-import { claimNowPlaying, keepAwake, micStopsOtherApps, onAudioOutput, onAudioRoute, onMediaAction, onNowPlayingHoldsAudio, onPictureInPicture, onTvLyrics, pictureInPictureNeedsLyrics, readAudioOutput, readTvLyrics, setNowPlaying, setPictureInPictureAutoEnter, setPictureInPictureLyrics, standNowPlayingAside, tellTheWindowTheClock, } from '@irchiinnuss/mobile-runtime/platform'
+import { claimNowPlaying, keepAwake, micStopsOtherApps, nowPlayingSounds, onAudioOutput, onAudioRoute, onMediaAction, onNowPlayingHoldsAudio, onPictureInPicture, onTvLyrics, pictureInPictureNeedsLyrics, readAudioOutput, readTvLyrics, setNowPlaying, setPictureInPictureAutoEnter, setPictureInPictureLyrics, standNowPlayingAside, tellTheWindowTheClock, } from '@irchiinnuss/mobile-runtime/platform'
 import { createEffect, createRoot, on, onCleanup } from 'solid-js'
 import { checkBeforeEachStart, keepUnlockClipQuiet, standUnlockClipAside, } from '@/lib/audio-unlock'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
@@ -161,7 +161,7 @@ export function createNativeDevice(): NativeDeviceApi {
 export function standUnlockClipAsideForNowPlaying(): () => void {
   return onNowPlayingHoldsAudio((holds) => {
     // Aside, a press of play has the carrier take the session instead.
-    standUnlockClipAside(holds, claimNowPlaying)
+    standUnlockClipAside(holds, claimNowPlaying, nowPlayingSounds)
   })
 }
 

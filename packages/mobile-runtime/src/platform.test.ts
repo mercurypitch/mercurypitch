@@ -214,6 +214,7 @@ describe('on the web', () => {
     ['setTvLyricsEnabled', (p: Platform) => p.setTvLyricsEnabled(true)],
     ['readTvLyrics', (p: Platform) => p.readTvLyrics()],
     ['claimNowPlaying', (p: Platform) => p.claimNowPlaying()],
+    ['nowPlayingSounds', (p: Platform) => p.nowPlayingSounds()],
     ['standNowPlayingAside', (p: Platform) => p.standNowPlayingAside(true)],
     ['reminderPermission', (p: Platform) => p.reminderPermission()],
     ['askForReminders', (p: Platform) => p.askForReminders()],

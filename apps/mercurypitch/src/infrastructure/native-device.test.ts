@@ -28,6 +28,7 @@ const platform = vi.hoisted(() => ({
     vi.fn(),
   ),
   claimNowPlaying: vi.fn(),
+  nowPlayingSounds: vi.fn(async () => true),
   standNowPlayingAside: vi.fn((_aside: boolean) => undefined),
   micStopsOtherApps: vi.fn(() => false),
   readAudioOutput: vi.fn(async () => Promise.resolve(null as unknown)),
@@ -424,10 +425,11 @@ describe('the device a room reaches through the bridge', () => {
     heard?.(false)
     release()
 
-    // Aside, a press of play has the carrier take the sound back first.
+    // Aside, a press of play has the carrier take the sound back first, and
+    // a start of the output asks whether the carrier is heard.
     expect(unlock.standUnlockClipAside.mock.calls).toEqual([
-      [true, platform.claimNowPlaying],
-      [false, platform.claimNowPlaying],
+      [true, platform.claimNowPlaying, platform.nowPlayingSounds],
+      [false, platform.claimNowPlaying, platform.nowPlayingSounds],
     ])
     expect(stop).toHaveBeenCalledTimes(1)
   })

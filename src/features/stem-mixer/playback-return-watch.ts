@@ -43,6 +43,8 @@ export interface ClockWatchOptions {
   readonly recover: () => void
   /** Still not moving after `recover`: stop the run. */
   readonly giveUp: () => void
+  /** The sound is being started, which takes its time (output-keeper.ts). */
+  readonly starting?: () => boolean
   readonly checkAfterMs: number
   /** What the record says beside a stuck clock. */
   readonly facts: () => Record<string, unknown>
@@ -59,6 +61,8 @@ export interface PlaybackReturnWatchOptions {
   readonly recover: () => void
   /** Still not moving after `recover`: stop the run. */
   readonly giveUp: () => void
+  /** The sound is being started, which takes its time (output-keeper.ts). */
+  readonly starting?: () => boolean
   readonly checkAfterMs?: number
 }
 
@@ -123,7 +127,8 @@ export function watchPlaybackReturn(
 /**
  * Whether the clock has moved `checkAfterMs` after `from`, a time on it: if
  * not, `recover` once and look again, and still not, `giveUp`. Nothing while
- * the song is not playing or the page is hidden, where no check is fair.
+ * the song is not playing or the page is hidden, where no check is fair. A
+ * start of the output still under way gets the whole time again.
  * Returns a stop.
  */
 export function watchClockMoves(
@@ -143,6 +148,10 @@ export function watchClockMoves(
         return
       const moved = clock.currentTime - since
       if (moved >= STUCK_BELOW_SECONDS) return
+      if (options.starting?.() === true) {
+        check(clock.currentTime, attempt)
+        return
+      }
       options.report(
         'clock-stuck',
         { ...options.facts(), moved: round(moved), attempt },

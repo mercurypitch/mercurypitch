@@ -267,6 +267,21 @@ the server, and Settings says Not subscribed until something asks again. A
 store build carries none of it (`assert-no-portable-console.mjs
 --store-binary`).
 
+## No sound after another app (iPhone)
+
+Leave the app for half a minute, come back, start an exercise and then a
+Karaoke song, and copy the audio report (Developer, Audio, Copy). Its
+`keeper` lines tell what the app's one output did: `parked` as the app went,
+then `start` at the first tap or press, with `end=sounds` when a clock moved.
+`end=stands` means that iOS took the start and nothing ran; the next line is
+the second attempt, and `built-new` after it means that every AudioContext
+was closed for a new output. `end=refused` means that no context ran in time:
+a call or another app has the sound, which the next press of play takes, or a
+Bluetooth speaker was slow to wake, whose clock then starts by itself. A
+clock whose time does not change from line to line makes no sound, whatever
+its `state` says
+([ios-audio-handoff.md](../plans/mobile-native/ios-audio-handoff.md)).
+
 ## A song that sticks with its sound on a TV (AirPlay)
 
 The owner's case (1 to 3 Nov 2026, an iPhone 13 Pro and an LG C2): AirPlay

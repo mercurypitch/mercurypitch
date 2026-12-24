@@ -15,6 +15,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.de', {
     'Der Ton ist blockiert. Tippe irgendwohin, um ihn einzuschalten',
   audioInterrupted:
     'Der Ton wurde unterbrochen. Tippe irgendwohin, dann geht es weiter',
+  soundStuck:
+    'Der Ton kommt nicht zurück. Schließ die App und öffne sie noch mal.',
   micLost:
     'Das Mikrofon ist weg. Ist es ausgesteckt, oder benutzt es eine andere App?',
 

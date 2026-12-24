@@ -337,15 +337,87 @@ is in front.
 What changed: the close and CallKit are gone. The window stays up, and a
 play in it while another app's sound plays is still refused at once.
 
+## No sound at all after another app (mp-v0.8.63, 24 Dec 2026)
+
+What the phone showed (iPhone 13 Pro, iOS 27.3): after a trip to the file
+picker for a song, the exercises and Merc's voice were silent, the
+microphone was on and heard nothing, and Karaoke said that the sound had
+stopped, with a "Play again" that did not help. Closing the app and opening
+it again did.
+
+What the audio record said: every clock was `'running'` and stood exactly
+still. All AudioContexts of a page at one rate share one output in WebKit's
+GPU process. It starts for real as the first of them comes in and stops as
+the last goes out. The record holds ten such starts. Four came within ten
+seconds of something heard, and ran. Six came with nothing heard for longer,
+or with an element asked to play a few milliseconds before, and stood. A
+clock that joined a dead output stood as well, whatever was done to it alone.
+
+Why (read from WebKit's source, safari-7626.1.17, and fitting all ten; a
+simulator does not enforce it, so it is not proven): iOS lets a page make
+sound only while it has WebKit's media permission. The page gets it by
+playing something heard, or by capturing, and loses it ten seconds after, or
+behind another app. An output started without it reports success. Nothing is
+heard then, so the permission never comes either.
+
+Why the earlier fixes did not cover it: each restarted the one clock it
+owned, while the practice engine's clock kept the dead output in. And the
+suspend and resume on the way back, there since July, was itself a start with
+nothing heard.
+
+What changed: one owner starts the app's output (`src/lib/output-keeper.ts`),
+in the iOS app only.
+
+- Leaving the app parks every clock, with `suspend()`, so that WebKit does not
+  start them on the way back. The way back starts nothing.
+- The next start is a whole one: every clock stops, an element is heard (the
+  unlock clip, or the lock screen's carrier), and then all that the app wants
+  start together. So are the first start after the app opens, and the start of
+  an output that rested for more than five seconds.
+- An AudioContext made before that start, or during it, is suspended at once
+  and comes in with it. WebKit starts each new one by itself a moment after it
+  is made, which here is a start with nothing heard. One whose owner never
+  calls `resume()` comes in with the next touch of the screen, or, while the
+  lock screen has a song of ours, with the next press of play.
+- Each start is checked: a clock has to move. If it stands, the whole start is
+  made again. If it stands again, every AudioContext is closed, as only that
+  has WebKit build another output, and their owners make new ones at the next
+  press. If the new one stands too, a notice asks for the app to be closed and
+  opened again.
+- Every touch of the screen looks at the clocks that run. They are stopped
+  only if they stand, so a song kept playing behind the other app isn't cut by
+  the first tap on the way back.
+- A clock may stand for three seconds after the sound moved to headphones, a
+  speaker or a TV, or back from one. The app hears that from the phone's
+  route, or, for AirPlay, which that route may never say, from the rate the
+  page's newest context runs at (`airplay-suspicion.ts`). The phone's own
+  Receiver and Speaker don't count: a microphone moves the sound from the one
+  to the other (six times in the record, each a `category change`).
+
+So whatever keeps an AudioContext for longer than one sound has to look at its
+`state` before the next, and make another where it is `'closed'`. The app's
+rooms do, but for Guitar's players and the calibration panels: a new output
+there means leaving the screen and opening it again. Voice control, Jam, the
+Mirror, the Lab and the web's first visit don't look either. The app opens none
+of those.
+
+Rules 1 and 2 hold: a clock that another app interrupted comes back with the
+press that is for it, not with a tap elsewhere, and the element comes before
+the clocks. On AirPlay alone the clocks start by themselves, and only a second
+try has the clip heard, with every clock stopped.
+
 ## Where it lives
 
 | File                                                                  | What it does                                                                                                                                             |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/audio-io/src/shared-audio-context.ts`                       | No resume on `statechange`, or for an interrupted context; parks 120 ms after the last lease                                                             |
-| `src/lib/audio-unlock.ts`                                             | `unlockForPlayback`: the session first, then the clock                                                                                                   |
+| `src/lib/output-keeper.ts`                                            | The iOS app's output: parked on leaving, started whole, looked at, closed for a new one                                                                  |
+| `src/lib/ios-sound.fixture.ts`                                        | A phone for tests that goes silent as the record's did                                                                                                   |
+| `src/lib/audio-unlock.ts`                                             | `unlockForPlayback`: the session first, then the clock; `soundAnElement`, what is heard before a start                                                   |
 | `packages/mobile-runtime/src/webkit-now-playing.ts`                   | `claimCarrier`, a pause the system made, `takeTheSound`, which silence the carrier plays                                                                 |
 | `packages/mobile-runtime/src/same-place-twice.ts`                     | A report that repeats the bar's last place goes a hair on, so the lock screen's counter starts again                                                     |
 | `packages/mobile-runtime/src/carrier-silence.ts`                      | The silence: an hour of FLAC, four seconds of WAV                                                                                                        |
+| `packages/mobile-runtime/src/carrier-play.ts`                         | `playCarrier`: starts the carrier, and says whether iOS let it play                                                                                      |
 | `packages/mobile-runtime/src/waited-presses.ts`                       | Presses that waited while the app slept                                                                                                                  |
 | `packages/mobile-runtime/src/carrier-in-front.ts`                     | The carrier played again at moments of ours while it plays, never on a timer, so WebKit lets the bar and skips move the song                             |
 | `packages/mobile-runtime/src/picture-in-picture.ts`                   | The window's presses: their stamp and `otherAudio`, stale ones dropped                                                                                   |
@@ -364,6 +436,11 @@ The portable console in a TestFlight build has all of it:
 - `[audio]` lines from the mixer: `play` (with `clockWas`), `statechange`
   (with `hidden`), `background-resume` (with `hiddenForMs`), `suspend-fade`,
   `clock-stuck` (with `attempt`), `clock-restart`.
+- `keeper` lines in the audio record (Developer, Audio, Copy): `parked` as the
+  app goes, `start` (with `attempt`, whether an `element` was heard, how many
+  `clocks` came in, and its `end`: `sounds`, `stands`, `refused` when none ran
+  in time, or `left`), `stands` for a dead clock found on the way, and
+  `built-new`.
 - `[now playing]` lines from the carrier, including "play pressed: the
   carrier takes the sound first", where the bar was put on each report, a
   press dropped because it waited while the app slept, and whether a play
@@ -398,6 +475,15 @@ Each with YouTube's picture-in-picture open and the song loaded:
   stops.
 - A call with the window open: the window stays, and the song comes back
   after the call.
+
+After half a minute in another app, and once by way of Import a song:
+
+- An exercise plays, Merc is heard and the microphone hears the singer.
+- A Karaoke song plays at the first press.
+- With a song from another app playing meanwhile, that one goes on until the
+  first tap in ours.
+- Bluetooth headphones put on in the middle of a song: it goes on there, and
+  no notice says that the sound stopped. The same with a TV over AirPlay.
 
 Without YouTube:
 

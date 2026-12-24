@@ -42,10 +42,12 @@ describe('what is said under a room, in the pseudo-language', () => {
     },
   )
 
-  it('says every notice but the three that are raised elsewhere', async () => {
+  it('says every notice but the four that are raised elsewhere', async () => {
     forgetAsked()
     for (const happen of Object.values(HAPPENED)) await happen()
     expect(neverAsked('i18n:app-notices')).toEqual([
+      // By the iPhone app: apps/mercurypitch/src/shell/keep-output.test.ts.
+      'soundStuck',
       // By the session service: session-save-failure.test.ts.
       'runNotSaved',
       // By App.tsx, below.
