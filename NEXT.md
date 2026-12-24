@@ -9162,3 +9162,14 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   Left: base, glossary-de, spanish-release, i18n-de-1, i18n-de-2, i18n-de-3.
 - **Next**: #1680's checks to green, the closing message to the owner, then the hourly check-in off (`enabled: false`). Nothing else is in flight; no agent
   and no server runs. The German page was still empty at 06:59.
+
+## 24 Dec, 07:12 UTC
+
+- **The way to a Spanish TestFlight build, corrected**: one `mp-v` tag on the head of `feat/spanish-release` (the owner pushes it; the commands stand in
+  `drafts/open-points.md`). Tried on both builds with `spanish-release/tools/choose-spanish.mjs <base> <outDir> es-ES`: the branch's store build starts in
+  Spanish on a phone set to Spanish and offers English and Español; main's `contents: all` build starts in English, says "Translation in progress" beside
+  Español and carries Community in English. So do not send the owner to `contents: all`.
+- **Not proven**: the branch's iOS project in Xcode. `spanish-release/tools/pbx-check.mjs <worktree>` reads it with the `xcode` package: 64 objects, no
+  reference to nothing. A dispatch of "Mercury Pitch Mobile" on the branch would prove it (no upload); only on the owner's word. It is a box in #1680's list.
+- **Keep the branch's head still** once the owner has tagged it; rebase again only for the merge.
+- `$S/base/06f67c9d2/all` is main's newest shared build. No server runs.

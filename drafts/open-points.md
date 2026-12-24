@@ -40,20 +40,24 @@ Everything here can wait until you have time for it. Each decision comes with wh
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
-- Read the Spanish in a test build. TestFlight takes builds from tags only, so for your iPhone it needs two steps:
-  1. Push a new tag. `mp-v0.8.62` has the Spanish, but not the 12 fixes since:
+- Read the Spanish in a test build. TestFlight takes builds from tags only, and the shortest way is one tag on the release
+  branch. That build has what a Spanish singer would get, on the dev server:
 
-     ```
-     git fetch origin main
-     git tag -a mp-v0.8.63 06f67c9d2 -m "TestFlight 0.8.63: main at 06f67c9d2 (24 Dec 2026), 12 pull requests after 0.8.62 (#1672 to #1685, except #1679 and #1680)."
-     git push origin mp-v0.8.63
-     ```
+  ```
+  git fetch origin feat/spanish-release
+  git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680) on main at 06f67c9d2"
+  git push origin mp-v0.8.63
+  ```
 
-  2. On GitHub, under Actions, run "Mercury Pitch Mobile" on that tag with `contents` set to `all`. Its build has the higher
-     build number of the two in TestFlight. The build from the tag alone does not offer Spanish. The same run leaves an Android
-     APK among its artifacts.
+  A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The same run leaves an
+  Android APK among its artifacts.
 
-  Then choose Español under Settings, Language. A phone set to Spanish still starts in English there, so choose it by hand.
+  One caution: the branch adds the Spanish file to the iOS project by hand, and no check on a pull request runs Xcode. A run of
+  "Mercury Pitch Mobile" on the branch without a tag would show first whether it builds. It uploads nothing. I can start it if
+  you say so.
+
+  The other way is a tag on main and then "Mercury Pitch Mobile" on that tag with `contents` set to `all`. That build still says
+  "Translation in progress" beside Español, always starts in English, and has Community, which is not translated.
 - Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
   reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
 - The paywall's own texts need Spanish in RevenueCat.
