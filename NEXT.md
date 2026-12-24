@@ -9439,3 +9439,10 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The Spanish release prepared: `local/spanish-next` = **0dad43e0f** on 90dc1ae21, tree ecf57fa75 the same as be6a86b17's; i18n, appcat, validate, build (store), tsc and app all exit 0. The store build counts 226 surfaces and 6,103 texts (the PR's text says 225 and about 6,100).
 - The mended places looked at in de, es, en at 320 px (all whole); de at 390 px still to look at.
 - 390 px looked at besides: function, piano. Cloud and import pulled forward (`some.sh`, log `$S/german-walk/logs/390-late.txt`).
+
+## 24 Dec, 19:27 UTC
+
+- **german-fits is 231cc7aed** (one commit with its final message, still local): the related tests passed on 90dc1ae21 (16,464 in 1,302 files); new since: Cloud's offer in German at 320 x 568 (shorter steps, 10 px beside the numbers up to 340 px wide, a test in `cloud-offer.css.test.ts`) and seven shorter lines of Merc's. On it: i18n, appcat, validate, a build with every content exit 0 (bundle `$S/german-walk/final/bundles/german-90dc1ae21`, port 4395, pid 19888); tsc and app running, then `$S/bin/app-suite.sh`.
+- Measured again: the offer's terms in view in the three languages; no German line of Merc's longer than the longest English or Spanish one.
+- 390 px looked at besides: stage, cloud, time, import, guitar, share, bench. Still running: studio, marks, shape, room-*, tools-*, color-*, sync, account, left, failed, notices (log `$S/german-walk/logs/390.txt`; I stopped its second "cloud" by pid, done before by `some.sh`).
+- Then: finish `$S/german-walk/PR-BODY.md`, push `feat/german-fits`, open the pull request, subscribe, merge on green; then the Spanish branch.
