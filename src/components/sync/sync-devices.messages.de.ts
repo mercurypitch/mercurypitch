@@ -66,7 +66,7 @@ export const MESSAGES = registerCatalog(
     // ── A song's row ──
     sendSong: '{song} senden',
     thisSong: 'Diesen Song',
-    untitled: 'Song ohne Titel',
+    untitled: 'Ohne Titel',
     tooBig: ', etwa {size}, zu groß für das andere Gerät',
     alreadyThere: ', schon auf dem anderen Gerät',
     gettingReady: ', wird zum Senden vorbereitet\u00a0…',

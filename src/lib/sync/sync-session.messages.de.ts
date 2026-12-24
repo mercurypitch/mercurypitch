@@ -16,5 +16,5 @@ export const MESSAGES = registerCatalog('i18n:sync-session.de', {
   received: '„{title}“ ist da. Der Song liegt in deiner Bibliothek.',
   notSent: '„{title}“ ist nicht angekommen: {why}',
   notReceived: '„{title}“ ist nicht richtig angekommen: {why}',
-  untitled: 'Song ohne Titel',
+  untitled: 'Ohne Titel',
 } satisfies Translation<SyncSessionMessages>)
