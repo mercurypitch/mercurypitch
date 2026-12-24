@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:ear-lit-rhythm.de', {
   now: select({
     count: 'Einzähler',
     call: 'Vorgabe',
-    response: 'Du',
+    response: 'Du bist dran',
   }),
   told: select({
     call: 'Die Vorgabe in Noten, darunter deine Schläge',

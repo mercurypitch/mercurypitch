@@ -22,7 +22,6 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.de', {
   singNote:
     'Mit dem Mikrofon antwortest du allein nach Gehör (keine Felder für Glückstreffer), und die App misst, wie sauber jeder Ton ist. Die Oktave ist egal: Sing oder spiel die Stufe dort, wo es für dich bequem ist.',
   micWaiting: 'Warten auf das Mikrofon\u00a0…',
-  useTap: 'Stattdessen mit Tippen antworten',
 
   // ── The answer is due, said over the stage ──
   question: 'Welche Stufe war das?',

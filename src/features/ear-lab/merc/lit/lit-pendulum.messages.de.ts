@@ -16,8 +16,8 @@ export const MESSAGES = registerCatalog('i18n:ear-lit-pendulum.de', {
   tempo: 'Tempo',
   went: select({
     steady: 'Blieb stabil',
-    faster: '+{percent}',
-    slower: '−{percent}',
+    faster: '{percent} schneller',
+    slower: '{percent} langsamer',
   }),
 
   // ── The instrument's name, to a screen reader ──
