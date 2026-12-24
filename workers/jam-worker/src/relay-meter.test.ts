@@ -7,7 +7,7 @@ import { FakeCloudflare, METER_KEYS } from '../test-support/relay'
 import { hasMeter, meterQuery, readMeter } from './relay-meter'
 
 // A few minutes after midnight in UTC, on the day the clocks change.
-const NOW = Date.UTC(2027, 2, 28, 0, 5)
+const NOW = Date.UTC(2027, 2, 28, 0, 5, 7, 890)
 const answering = (body: unknown, status = 200): typeof fetch =>
   vi.fn(async () => Response.json(body, { status }))
 const read = (fetchImpl: typeof fetch) => readMeter(METER_KEYS, NOW, fetchImpl)
@@ -33,11 +33,13 @@ describe('meterQuery', () => {
 
   it('asks for our account, 31 days with today, and today', () => {
     expect(query).toContain(`accountTag: "${METER_KEYS.RELAY_ACCOUNT_ID}"`)
-    const days = [...query.matchAll(/date_geq: "(.+?)", date_leq: "(.+?)"/g)]
-    expect(days.map(([, from, to]) => [from, to])).toEqual([
-      ['2027-02-26', '2027-03-28'],
-      ['2027-03-28', '2027-03-28'],
-      ['2027-03-28', '2027-03-28'],
+    const spans = [
+      ...query.matchAll(/datetime_geq: "(.+?)", datetime_leq: "(.+?)"/g),
+    ]
+    expect(spans.map(([, from, to]) => [from, to])).toEqual([
+      ['2027-02-26T00:00:00Z', '2027-03-28T00:05:07Z'],
+      ['2027-03-28T00:00:00Z', '2027-03-28T00:05:07Z'],
+      ['2027-03-28T00:00:00Z', '2027-03-28T00:05:07Z'],
     ])
   })
 
@@ -68,6 +70,14 @@ describe('readMeter', () => {
     expect(url).toBe('https://api.cloudflare.com/client/v4/graphql')
     expect(init?.headers).toMatchObject({ Authorization: 'Bearer may-read' })
     expect(String(init?.body)).not.toContain('may-read')
+  })
+
+  it('gets no answer from before', async () => {
+    const cloudflare = new FakeCloudflare()
+    await read(cloudflare.fetch)
+    cloudflare.sent = { month: 5, today: 5, busiest: [['a', 5]] }
+    const later = await readMeter(METER_KEYS, NOW + 1000, cloudflare.fetch)
+    expect(later).toMatchObject({ month: 5, today: 5, busiest: [['a', 5]] })
   })
 
   it('takes an empty list for nothing sent', async () => {

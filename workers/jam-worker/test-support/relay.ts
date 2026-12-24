@@ -30,13 +30,15 @@ export class FakeCloudflare {
   readonly revoked: string[] = []
   /** How often the analytics were asked. */
   asked = 0
+  /** A question it had before gets the answer from then, as with the real one. */
+  private readonly answers = new Map<string, Sent>()
 
   readonly fetch = async (
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
     const url = String(input)
-    if (url.endsWith('/graphql')) return this.count()
+    if (url.endsWith('/graphql')) return this.count(String(init?.body))
     if (url.endsWith('/generate-ice-servers'))
       return this.lend(JSON.parse(String(init?.body)))
     const username = /\/credentials\/([^/]+)\/revoke$/.exec(url)?.[1]
@@ -44,10 +46,12 @@ export class FakeCloudflare {
     return this.revoke(decodeURIComponent(username))
   }
 
-  private count(): Response {
+  private count(question: string): Response {
     this.asked++
     if (this.sent === null) return new Response('no', { status: 503 })
-    const { month, today, busiest } = this.sent
+    const answer = this.answers.get(question) ?? this.sent
+    this.answers.set(question, answer)
+    const { month, today, busiest } = answer
     const all = (bytes: number): unknown[] =>
       bytes === 0 ? [] : [{ sum: { egressBytes: bytes } }]
     const account = {
