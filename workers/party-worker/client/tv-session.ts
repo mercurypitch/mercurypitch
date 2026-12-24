@@ -59,9 +59,11 @@ export async function resumeOrCreate(): Promise<TvSession | null> {
   }
 }
 
-/** The next load starts a new party. */
-export function forgetSession(): void {
-  store.remove(SESSION_KEY)
+/** The next load starts a new party, unless another tab has begun one. */
+export function forgetSession(over: TvSession | null): void {
+  const saved = readSession()
+  if (saved === null || over === null || saved.code === over.code)
+    store.remove(SESSION_KEY)
 }
 
 function qrSvg(text: string): string {

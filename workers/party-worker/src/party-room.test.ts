@@ -176,6 +176,19 @@ describe('the TV’s page, open twice', () => {
     expect(first.state().current?.id).toBe(itemId)
     expect(ana.state().tvOnline).toBe(true)
   })
+
+  it('names the page that took it, so a page knows its own late hello', async () => {
+    const party = await openRoom()
+    const slow = await party.tv()
+    const living = await party.tv()
+    await party.say(slow, {
+      t: 'hello',
+      role: 'tv',
+      tvToken: TV_TOKEN,
+      page: 'ab12',
+    })
+    expect(living.got('moved')).toEqual([{ t: 'moved', page: 'ab12' }])
+  })
 })
 
 describe('the singer’s phone as the microphone', () => {

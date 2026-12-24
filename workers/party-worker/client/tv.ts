@@ -11,7 +11,7 @@
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import type { PartyConnection } from './common'
-import { byId, connectParty } from './common'
+import { byId, connectParty, randomHex } from './common'
 import { scoreMs } from './score-show'
 import type { Trouble } from './song-link'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
@@ -63,8 +63,12 @@ let started = false
 let gone = false
 let failedToStart = false
 
+/** Tells this page from another one of the same browser. */
+const PAGE = randomHex(8)
 /** Another page of this browser has the party now. */
 let hasMoved = false
+/** Somebody wants it back here, and the room has yet to answer. */
+let comesBack = false
 /** This page is behind another one, as far as the browser said. */
 let isBehind = false
 
@@ -224,12 +228,13 @@ function againItem(): PublicPlayed | null {
 // ── Room ─────────────────────────────────────────────────────
 
 function onOpen(): void {
-  if (session === null || hasMoved) return
+  if (session === null || (hasMoved && !comesBack)) return
   const { tvToken } = session
   connection?.send({
     t: 'hello',
     role: 'tv',
     tvToken,
+    page: PAGE,
     ready: started,
     receives: receiver.receives,
     songIds: receiver.songIds(),
@@ -249,8 +254,14 @@ function onMessage(message: ServerMessage): void {
   if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
   if (message.t === 'voice') voice.onOffer(message.itemId, message.sdp)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
-  if (message.t === 'moved') stepAside()
+  if (message.t === 'moved') {
+    // To this very page: the hello of a connection it gave up came in late.
+    if (message.page === PAGE) onOpen()
+    else stepAside()
+  }
   if (message.t !== 'state') return
+  hasMoved = false
+  comesBack = false
   party = message.s
   receiver.follow(party)
   voice.follow(currentItem())
@@ -262,6 +273,7 @@ function onMessage(message: ServerMessage): void {
 /** Two pages with one party would take the songs off each other's stage. */
 function stepAside(): void {
   hasMoved = true
+  comesBack = false
   party = null
   clearScore()
   receiver.follow(null)
@@ -271,10 +283,9 @@ function stepAside(): void {
 }
 
 function comeBack(): void {
-  hasMoved = false
+  comesBack = true
   seenFirstState = false
   onOpen()
-  render()
 }
 
 function onStatus(isOnline: boolean): void {
@@ -285,7 +296,7 @@ function onStatus(isOnline: boolean): void {
 
 function onGone(): void {
   gone = true
-  forgetSession()
+  forgetSession(session)
   unload()
   render()
 }
@@ -395,7 +406,7 @@ function tickIntro(): void {
 function introLine(): string {
   const current = currentItem()
   if (current === null) return ''
-  if (isPaused()) return 'Paused by the host. Press OK to start'
+  if (isPaused()) return 'Paused. Press OK to start'
   const left = Math.ceil((introEndsAt - Date.now()) / 1000)
   if (left > 0) return String(left)
   return !isSong() && youtube.isMissing()
@@ -504,7 +515,7 @@ function askPaused(paused: boolean): boolean {
 }
 
 function newParty(): void {
-  forgetSession()
+  forgetSession(session)
   window.location.reload()
 }
 
@@ -518,6 +529,8 @@ function onOk(): void {
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
     if (isPaused()) askPaused(false)
+    // Whoever presses OK sees this page.
+    isBehind = false
     introEndsAt = 0
     tickIntro()
   } else if (stuck) {
