@@ -30,7 +30,10 @@ over a voiceprint.
 | --- | --- |
 | The catalog tests of the app and of the shared code | pass |
 | Both type checks, and the app's `pnpm check` | pass |
+| `pnpm run pr:validate` on the changed files | pass |
+| A build that carries everything, with its asserts | pass |
 
 ## Left for later
 
-The rooms are walked in German next, on small and normal phones.
+The app is being walked in German on small and normal phones, screen by screen beside the Spanish. What does not fit comes in a pull
+request of its own.

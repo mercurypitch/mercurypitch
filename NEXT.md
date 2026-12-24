@@ -9404,3 +9404,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - german-fits (local, never pushed): commit 470aed4a7 on 8aa68898f plus uncommitted: .confirmActions by need (the exit question's "Weitermachen" at 2 px), Guitar "Welcher Ton?", bench "Alle drei fertig. Tag ansehen". New since 9ec5060c4: the Settings rows (label keeps its longest word, value's words take a second line; settings.css, settings-row-css.test.ts), soft hyphens (Erscheinungsbild, Stimmabdrücke; NO_ROOM counts U+00AD out; CONVENTIONS, glossary), "Zu LRCLIB", "Text verwenden". Gates on 470aed4a7: build, tsc, app exit 0; i18n 187 of 187; settings and css tests 871 of 871.
 - Tool: node $S/german-walk/tools/settings-rows.mjs <base> <outDir> <langs,> <widths,> [css]: every Settings row with a value, measured.
 - "5 notes" in the day's plate is the walk's own sample text, not the app's.
+
+## 24 Dec, 18:46 UTC
+
+- **#1708 (German part 4) is merged**: main is b963fc47f. Worktree i18n-de-4, its branch, local/stage-2b and local/stage-4 are gone.
+- **Part 5**: rebased onto b963fc47f, head 910e7dd1f (same tree as 2551490ae), pushed 18:45; i18n, appcat, validate, tsc, app exit 0; a build of every content runs; then open it with $S/i18n-de-5/PR-BODY.md (brought up to date), subscribe, merge on green.
+- **german-fits is 60140f70a** (local, on 8aa68898f): new since 250f07ede: the Karaoke guide's sheet keeps the phone's width and its title may take a second line (UvrGuide.module.css); the riff tracker's three buttons wrap; the two buttons of a drill's question are true halves (calc(50% - 6px), padding 10 px) with a pin in room-look.test.ts; the demo's end card's two buttons likewise, "Noch mal sehen" on one line from 375 px (pins in DemoLayer.test.tsx); the report's pill stays on one line; no-break spaces in "nur einmal", "dann noch mal". Built up to af2f53f9f (without the end card, pill and note).
+- **Walk at 320 px**: everything looked at but the rest of shape (running on 4393). **Walk at 390 px** runs from 4394 (250f07ede), log $S/german-walk/logs/390.txt, "all done HH:MM"; part1 and rooms looked at. `run-at.sh <url> <width> <jobs> [steps]` is the walk from any port.
+- Servers: 4391 af2f53f9f, 4393 470aed4a7, 4394 250f07ede.
+- Tools: `confirm.cjs`, `endcard.cjs` (the two pairs of buttons measured in three languages), `mended.sh` (its Guitar steps are up-count-in, up-ear).
