@@ -65,6 +65,11 @@ These were in the English app too.
 - **The Guitar's Sing mode** never heard a note, and one tap counted as two notes (#1594).
 - **Sending a song to a full TV** said that the phone was the one without space (#1631).
 - **A failed song in Manage songs**: Retry could use another song of the month without saying so (#1629).
+- **The Karaoke score card on small phones** (#1673): on an iPhone SE its x could hardly be pressed, and on any phone held
+  sideways "Keep in Hear Yourself" and "Not now" lay under the tab bar. Android's Back left the room instead of closing the
+  card, and with the voice picker of Find my key open it closed the options underneath.
+- **The Guitar's song bar** (#1674): with the drum machine open its time line lay over "Key" and "Scale", on the website too.
+- **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
 
 ## Left as they are, small
 

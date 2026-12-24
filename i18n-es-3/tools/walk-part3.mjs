@@ -43,8 +43,9 @@ async function api(ctx, state = {}) {
     if (url.pathname === '/api/auth/sessions') {
       if (state.sessions === 'fail') return send({ error: 'no' }, 500)
       const one = (id, label, days, current = false) => ({ id, provider: 'google', label, ip: null, createdAt: ago(90), lastSeenAt: ago(days), current })
-      return send({ sessions: [one('s1', 'Safari on iPhone', 0, true), one('s2', 'Chrome on Mac', 1), one('s3', 'Firefox on Windows', 6), one('s4', 'Safari on iPad', 33), one('s5', 'Chrome on Android', 95)] })
+      return send({ sessions: [one('s1', 'Safari on iPhone', 0, true), one('s2', 'Chrome on Mac', 1), one('s3', 'Firefox on Windows', 6), one('s4', 'Safari on iPad', 33), one('s5', 'Chrome on Android', 95), one('s6', 'Unknown device', 2), one('s7', 'Samsung Internet on Android', 4), one('s8', 'Linux', 40)].filter((s) => !(state.ended ?? []).includes(s.id)) })
     }
+    if (url.pathname.startsWith('/api/auth/sessions/')) { state.ended = [...(state.ended ?? []), url.pathname.split('/').pop()]; return send({ ok: true }) }
     if (url.pathname === '/api/blocks') {
       if (state.blocks === 'fail') return send({ error: 'no' }, 500)
       const row = (id, displayName, days) => ({ userId: id, displayName, createdAt: ago(days) })
@@ -337,6 +338,13 @@ const jobs = [
       if (await row(page, id).count() === 0) { kit.log.push(`no row ${id}`); continue }
       await push(page, id, 1800)
       await whole(page, `acc-${id}`)
+      if (id === 'devices') {
+        for (const gone of ['s2', 's6']) {
+          await top(page).locator(`[data-device="${gone}"] button`).click({ force: true }).catch(() => kit.log.push(`no sign out for ${gone}`))
+          await kit.see(page, `acc-devices-signed-out-${gone}`, 900)
+          await page.waitForTimeout(5200)
+        }
+      }
       if (id === 'blocked-singers') {
         state.unblock = 'fail'
         await top(page).locator('[data-unblock]').first().click({ force: true }).catch(() => kit.log.push('no unblock button'))

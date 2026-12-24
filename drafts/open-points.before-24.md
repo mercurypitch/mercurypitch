@@ -1,0 +1,74 @@
+# Open points, 24 December
+
+Everything here can wait until you have time for it. Each decision comes with what I recommend.
+
+## Decisions
+
+1. **German: eight word choices.** They are on a page that shows each one the way the app would:
+   https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6 (the recommended choice is first). German ships only after Spanish,
+   and after you have read it.
+
+2. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. I
+   recommend yes, if both rooms stay open in the build that goes to the stores. The texts are ready in English and Spanish:
+   `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
+
+3. **Two lines I added to the Spanish listing.** "Habla en inglés, con subtítulos en español." after the sentence that
+   introduces Merc, and "(en inglés)" on the two legal links. I recommend keeping both: they save a Spanish singer a surprise.
+   The listing: `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-es.md`
+
+4. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
+   Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
+
+5. **"Keep in Hear Yourself" on the phone.** The Karaoke score card offers it, but nothing in the phone app opens Hear
+   Yourself, so a kept take cannot be played again there. I recommend taking the button off the phone's card until the app has
+   that screen.
+
+6. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
+   recommend one in the Piano room's list of songs, where imported songs are already shown.
+
+7. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
+   readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
+
+## Before Spanish can go to the stores
+
+- Read the Spanish in a test build: run the mobile workflow with its `contents` input set to `all`, then choose Español under
+  Settings, Language. A phone set to Spanish still starts in English there, so choose it by hand.
+- Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
+  reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+- The paywall's own texts need Spanish in RevenueCat.
+- The Spanish listing and new screenshots, in both stores.
+- Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
+  knows why.
+- One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
+  should feed "Match this phone".
+
+## Worth a try on a real device
+
+- **A real guitar into a phone**, in the riff tracker and the tuner. Both were rebuilt in #1611 and have only heard simulated
+  strings so far.
+- **A TV beside a phone in Spanish, and beside an iPad.** The TV now says "your iPad" where it said "your phone".
+
+## Security
+
+GitHub lists 51 dependency alerts on the default branch: 2 critical, 25 high, 19 moderate, 5 low. This session is not
+allowed to read them. They are under Security, Dependabot.
+
+## Faults found while translating, all mended
+
+These were in the English app too.
+
+- **The crash screen** (#1633): with its log open there was no way out of it on small phones and on any phone held sideways.
+  "Reset App Data" deleted a singer's melodies, best results and practice history with one tap and no question.
+- **On the website, "Clear Settings & Practice History"** said melodies are kept, and deleted them (#1633).
+- **Karaoke's "Remove from this phone"** deleted a song without asking (#1628).
+- **A MIDI song imported in the Piano room** played once and was then in no list (#1608).
+- **The Guitar's Sing mode** never heard a note, and one tap counted as two notes (#1594).
+- **Sending a song to a full TV** said that the phone was the one without space (#1631).
+- **A failed song in Manage songs**: Retry could use another song of the month without saying so (#1629).
+
+## Left as they are, small
+
+- At 320 px, a long name beside a five-digit score in a league's row is cut to its first letter.
+- In the sync dialog, the note beside a long song name is cut on a phone.
+- "The shelf thins" and "thickens" are said in the Ear Lab although the level moves only after two right answers in a row.
+- Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.

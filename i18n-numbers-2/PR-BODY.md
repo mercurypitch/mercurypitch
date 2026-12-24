@@ -38,7 +38,7 @@ A phone that speaks English in any region keeps its own way to write the day.
 - **The same by construction.** In English the helpers return what `toFixed` and `String` wrote (the first part's grid compares them over 200,000 values).
 - **The pins** of the English sentences are untouched. The tests that changed are walks in the pseudo-language and their fixtures.
 - `i18n-english-diff` finds the same static English on both sides.
-- **The pictures.** @@PICTURES@@
+- **The pictures.** 534 pictures of this build beside main's, at 390 px: 522 are the same to the pixel. The other twelve show what was measured while the walk ran (how far the notes of a song had been read, what the walk's microphone scored, the sync's speed and the address in its QR code), the build's own commit, and 22 pixels of one edge that differ by one step of 255.
 - **It can fail.** 56 of the changed places put back to the old way, one at a time, per kind and per area: each turns a test red.
 
 ## Proof
@@ -49,17 +49,20 @@ A phone that speaks English in any region keeps its own way to write the day.
 | All 178 test files that walk a screen in the pseudo-language or in Spanish, root and app | 2,438 tests pass |
 | The Piano, the Guitar, the pickers and the import | 775 tests in 85 files pass |
 | Karaoke, the mixer, the sync, the TV and the Cast page | 3,441 tests in 268 files pass |
-| The Sing room, Progress, the Ear Lab's rooms | 1,815 tests in 130 files pass |
+| The Sing room, Progress, the Ear Lab's rooms | 1,815 tests in 130 files pass; one more fails on some days of the calendar, and main has mended it since |
+| The same areas again on this branch as rebased onto #1672, with the walks and both typechecks | 14,753 tests in 1,059 files pass, and the one that ran out of time beside them passes alone; the walks and the typechecks pass |
+| `pr:validate` on this head | passes |
 | The app's Settings, Progress, TV and shell | 1,036 tests in 105 files pass |
 | `src/lib/i18n`, the walks' helpers, the app's catalogs | pass |
 | `i18n-english-diff` | the static English is the same on both sides |
-| ESLint and prettier on the changed files | clean |
+| ESLint and prettier on the changed files | no error; ESLint's one warning is on main as well |
 | Layering and import cycles | nothing new |
-| Builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
+| The metrics gate, the part that runs without the whole lint | nothing over its limit; the other four numbers are left to CI |
+| Builds and their asserts | the store's contents and all contents pass. The website's build stopped at Glassworks, whose Git LFS files were not on the machine, as main's does there; its seven asserts pass |
 
-**Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. @@SPANISH@@
+**Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. The built app was walked in Spanish at 390 and at 320 px, 834 pictures. Of the 18,720 texts read on the way, 5,027 hold a digit: no number has an English mark, and none is cut, but where a row scrolls sideways, as it does in English.
 
-**Sizes.** The store build grows by 707 bytes (183 gzipped), the TV's page by 31, the Cast page by 43 and Guitar Night's by 46, all far under their ceilings. Drum Night, Piano Night, Karaoke Night, the mirror and the lessons load no line of this change.
+**Sizes.** The store build grows by 707 bytes (183 gzipped), the TV's page by 31, the Cast page by 43 and Guitar Night's by 46. The last two are far under their ceilings. Drum Night, Piano Night, Karaoke Night, the mirror and the lessons load no line of this change.
 
 ## Tests changed
 
@@ -71,8 +74,7 @@ A phone that speaks English in any region keeps its own way to write the day.
 
 ## Noticed, and left as it is
 
-- A song that came from another device says "Compact copy" in English on its card, and the toast "Song deleted" is English too: words that no message has yet.
-- Progress draws an exercise's run by the English name it was saved under ("Exercise: Long Note").
+- A song that came from another device says "Compact copy" in English on its card, the toast "Song deleted" is English too, and Progress draws an exercise's run by the English name it was saved under ("Exercise: Long Note"). The next small change gives all three their messages.
 - A negative number keeps the hyphen the code writes ("-12 cents"). The Spanish glossary asks for a minus sign.
 
 ## Left for later

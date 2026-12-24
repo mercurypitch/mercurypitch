@@ -2,17 +2,18 @@
 
 Branch `feat/native-v1-i18n-numbers-2`, worktree `/home/user/wt/i18n-numbers-2`, on `097829997`, which has the very tree of
 `4ff67f2eb` (#1635) on main. Head **`092933d5f`**, 14 commits, all mine, aetheris007 author and committer of each, no trailers,
-nothing pushed, nothing rebased, tree clean.
+tree clean. I pushed and rebased nothing: `origin/feat/native-v1-i18n-numbers-2` (`4df4296ca`) is your own rebase of these commits.
 
 Every path below that is not in the repository is under `/tmp/claude-0/s/005646870485/scratchpad/i18n-numbers-2/`.
 
 **What to look at first**
 
-1. **The rebase**: on the `origin/main` that is in the object store (`6bcc2217e`, not fetched by me) one file conflicts,
-   `apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx`. It wants both sides:
-   `expect(plainEnglish(container, { names: ['0.6.0 (380)'] })).toEqual(['Test build, no server'])`, main's comment kept over the
-   line. The rest merges by itself. **Generate `docs/agent/INDEX.md` again afterwards** (`node scripts/gen-agent-index.mjs`): git merges
-   it without a conflict, and its lengths may then be wrong. I tried that merge in a folder of its own: "On today's main" below.
+1. **The rebase, which you have made already** (`4df4296ca` on `8f29bbc93`, #1672). `git range-diff` finds 12 of the 14 commits the
+   same. The other two are Settings', where one file conflicts (`settings-pseudo.test.tsx`; you settled it as I had, both sides and
+   main's comment), and the module index. **The tree I tested on today's main is that commit's, file for file**: "On today's main"
+   below. **Main has moved once more since**, to `477a5e103` (#1673, the score card), which touches `KaraokeRoomStage.tsx`, its test and
+   `StemMixerScoreModal.tsx` as this branch does. It merges with no conflict, the module index is right as merged, and the Karaoke
+   room's and the mixer's tests pass on that tree.
 2. **English that changes on a device in another region**, two places, below under that title: an import's limit, and the day and
    time on a song's card in the Karaoke studio.
 3. **The one defect** (`6c0c51388`): a difference between two scores is rounded to a tenth. Nobody sees the old line today.
@@ -164,15 +165,17 @@ These are the only two places where English can look different, and only on a ph
 
 ## Noticed, and left as it is
 
-- **The Guitar room's song bar lies over the key and the scale**, on main and in English as well: with the drum machine open (Jam,
-  Adaptive Jam) at 390 px, and in most modes at 320 px, its clock and its rail stand on the labels under it
-  (`shots/sheet-overlap.png`, main's two first). Not a matter of numbers or of language. I did not touch it.
-- **"0,1 MB en 0,2 s, 0,7 MB/s"** in the sync's dialog: three figures with a decimal comma, and a comma between them. The sentence is the
-  Spanish catalog's; a semicolon or "a 0,7 MB/s" would read better.
+- **The Guitar room's song bar lies over the fields under it, on main.** In English at 390 px in Jam and Adaptive Jam with the drum
+  machine open, its clock and its rail stand on "Key" and "Scale" (`shots/sheet-overlap.png`, the first two). In Spanish at 320 px I saw
+  it in the riff tracker, the tuner and the transcriber, where the scale's longer name takes a second row. That is no work of this
+  branch: main draws the same (`shots/sheet-bar-320.png`, the second is main's, the third mine; in that state the two differ in the
+  mark of "2,9 s" and in nothing else). `feat/guitar-song-bar` (`9720a2651`) mends it by now. Its message does not name the Spanish at
+  320 px, so one look there is worth it.
+- **"0,1 MB en 0,2 s, 0,7 MB/s"** in the sync's dialog: three figures with a decimal comma, and a comma between them.
+  `feat/native-v1-run-names` puts the speed in brackets (`d285c0a57`).
 - **A song that came from another device** draws "Compact copy" and its tip in English literals on its card, in the app too. The toast
-  "Song deleted" as well.
-- **An exercise's run is saved as "Exercise: Long Note · ..."** (`exercise-history-store.ts:105`), and Progress draws that English in
-  every language. It has a `sourceRef`, by which its name could be found.
+  "Song deleted" as well. **An exercise's run is saved as "Exercise: Long Note · ..."** (`exercise-history-store.ts:105`), and Progress
+  draws that English in every language. The same branch takes these up (`d67f9e4b4`, `58568d608`).
 - **"1 cents"** in English (`formatCentsValue(1)`), kept to the letter.
 - **"-12 cents"** on the Sing room's pill has the code's hyphen in Spanish, where the glossary asks for the minus sign (U+2212). So
   has every negative number that `format.ts` writes: `toFixed` writes the hyphen.
@@ -244,6 +247,8 @@ each exit code in its `rc.txt`.
 | `metrics-cheap.mjs --check` * | **1** | expected: it names the four numbers it never measures (cognitive complexity, cycles) and no other |
 | `scripts/playwright-list.test.mjs` | 0 | |
 
+I did not run `pr:validate`. Its row in PR-BODY.md is yours, and so is its log, `logs/rebased/prv.log`: exit 0 for `4df4296ca`.
+
 **The test that fails here**: `src/features/ear-lab/merc/room-english.test.tsx`, "at the end: the plate, what Merc says of it, and what
 next". The third drill of the day goes by the date, and on 24 December it is Leap, which the test opens. Main has mended it since, by
 setting the clock (#1672), so it is gone after the rebase: with main's file it passes (`logs/merged/nine.log`).
@@ -253,10 +258,25 @@ more (1,582), which the metrics gate accepts.
 
 ## On today's main
 
-I merged my head with the `origin/main` of the object store (`6bcc2217e`) in a scratch folder (`tmp/merged`, not a worktree), settled
-the one conflict as said above, and ran there:
+I merged my head with the `origin/main` of the object store (`8f29bbc93`, 152 commits after my base) in a scratch folder (`tmp/merged`,
+not a worktree, no commit), settled the one conflict and ran there. **The folder holds the tree of your `4df4296ca`**: 14,327 files
+compared by their git hash, none different. Only the 2,053 files of `art/glass-adventure` are not in it.
 
-@@MERGED@@
+| On the merged tree | Exit | What it says |
+| --- | ---: | --- |
+| Root `pnpm typecheck`, app `tsc --noEmit` | 0, 0 | |
+| All walks and Spanish tests, root | 0 | 135 files. 126 at the first go. Nine could not load a picture, because my copy had left out every folder named `art`; with those folders back they pass (`nine.log`, with the date's test) |
+| All walks and Spanish tests, app | 0 | 44 files, 477 tests, main's new `update-languages.test.tsx` among them |
+| All of `src/tests`, `src/components/__tests__`, the pages, the Guitar, the Piano, Karaoke, the mixer, the sync, the TV, the Sing room, Progress, `src/lib/i18n` | 1, then 0 | 1,059 files, 14,753 tests pass. One ran into its five seconds on the busy machine, `tour-selectors-exist.test.ts`, which reads the whole source; alone it passes (`tour.log`) |
+| App: Settings, Progress, the TV, the update screen | 0 | 111 files, 1,102 tests |
+| `gen-agent-index.mjs --check` | 0 | the index came out right by the merge itself |
+| `metrics-cheap.mjs --check` | 1 | the four numbers it never measures, and no other |
+
+So the guard finds no number written by hand in what main brought.
+
+**With #1673 as well** (`477a5e103`, merged with your `4df4296ca`: tree `d1c043c28`, no conflict): the Karaoke room, the mixer in it, the
+score card and their walks, 64 files, 1,047 tests, exit 0 (`logs/merged/score-card.log`); `gen-agent-index.mjs --check` exit 0. The
+typecheck and the rest I did not run again on that tree.
 
 ## Builds and sizes
 
@@ -305,7 +325,24 @@ host refused. Pictures in `shots/{main,head}/<language>-<width>/<walk>/`, logs i
 | The TV's page, from a phone in English (`stage-none`) | 6 | 0 | |
 | Two devices that sync (`devices`) | 11 | 5 | the QR code holds the server's address, another port on each side; the speed that was measured |
 
-@@SPANISHPICS@@
+**Spanish: 834 pictures**, 511 at 390 px of all the walks above, and 323 at 320 px of all but the import (whose walk has a few states of
+its own at that width) and the TV's page. `tools/spanish-all.py` reads each text of each state
+(`logs/spanish-all.txt`): 18,720 texts in 814 states, 5,027 of them with a digit. The walks that keep a log and no sweep (the import, the
+sync) were read by `tools/es-words.py` (`logs/es-words.txt`).
+
+- **No number has an English mark.** What the search finds is a license's or a library's version ("CC BY 4.0"), the 3D view's bar and
+  beat ("1.1"), the system's own name in this browser ("x86.64") and the sync's lines for the console.
+- **No number is cut or out of its box**, at 390 or at 320 px. What it lists stands at the edge of something that scrolls (the 3D
+  view's bar, the studio's page), or is a scale's name or a long sentence that ends in an ellipsis. The tight ones hold at 320 px:
+  "80 BPM · 100 %" in its pill, "Analizando la voz para encontrar las notas: 43 %" on one line, "100 %" beside "Restablecer", "13,4 MB" in
+  Storage's rows, "17/12/2026 09:00" on a song's card, "-28,0¢" and "+9,0¢" over the strings.
+- **The TV**: fed as a Spanish phone feeds it, the page draws "84 %  B" and "100 %  S" with the no-break space. Main's page, fed the same,
+  draws "84%  B", so an older TV is not harmed (`shots/sheet-tv.png`, `walk/shots-stage-percent.mjs`).
+- At 320 px the Piano's and the Guitar room's walks stop where the phone is turned on its side, the Piano's on main as well (I did not
+  walk main's Guitar room at that width). The import's walk ends with exit 1: three of its states look for the English "Manage songs".
+  The studio's own walk has those screens.
+
+Two sheets to look at: `shots/spanish-390.png` and `shots/spanish-320.png`.
 
 ## Left out, as costing more than it is worth
 
@@ -314,7 +351,9 @@ host refused. Pictures in `shots/{main,head}/<language>-<width>/<walk>/`, logs i
 - **A build of the tree merged with today's main.** I ran its typechecks and tests alone.
 - **The minus sign in Spanish** ("−12 cents" for "-12 cents"): it is a change of part 1's rule for every negative number, in the pill and
   the tuner alone today. The English would keep its hyphen.
-- **The English of the playlists' scoreboard, of "Compact copy" and of an exercise's saved name**: words first, then their numbers.
+- **The English of the playlists' scoreboard**: words first, then its numbers.
 - **The TV on a real television**: I fed the page of the bundle in a browser at 1920 x 1080.
 
-No permission was denied.
+No permission was denied. One slip: to bring my scratch copy (`tmp/merged`) up to #1673 I removed its nine changed files by a path from a
+variable (`rm -f`, file by file, inside that folder) before writing them anew, where your rule asks for literal paths. I compared the
+copy with the merged tree afterwards: nothing else was touched.
