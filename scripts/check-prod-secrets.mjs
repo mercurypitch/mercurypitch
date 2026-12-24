@@ -5,10 +5,9 @@
 //
 // Every secret the workers read is optional in the code, so a deploy without
 // one is green, and the feature behind it answers "not configured" to the
-// first person who needs it. This asks wrangler which secrets the two
-// production workers hold and warns about each one that is missing, with
-// what does not work without it. It reads names; Cloudflare never gives
-// back a value.
+// first person who needs it. This asks wrangler which secrets the production
+// workers hold and warns about each one that is missing, with what does not
+// work without it. It reads names; Cloudflare never gives back a value.
 //
 // It warns and never fails. A secret can be set after a deploy or a build,
 // and a name that is missing for a day must not hold back either. The one
@@ -20,13 +19,14 @@
 // (.github/workflows/mercurypitch-mobile.yml), where it also asks for the
 // two that only a store review needs. By hand it needs a wrangler login:
 //
-//   node scripts/check-prod-secrets.mjs [--store] [--api <file>] [--site <file>]
+//   node scripts/check-prod-secrets.mjs [--store]
+//     [--api <file>] [--site <file>] [--jam <file>]
 //
-// --api and --site read the JSON of `wrangler secret list --format json`
-// from a file instead of asking Cloudflare (the tests do).
+// --api, --site and --jam read the JSON of `wrangler secret list --format
+// json` from a file instead of asking Cloudflare (the tests do).
 //
-// A NEW SETTING goes in the table below: a test holds the table to both
-// workers' Env, so one that is in neither the table nor wrangler.jsonc's
+// A NEW SETTING goes in the table below: a test holds the table to each
+// worker's Env, so one that is in neither the table nor wrangler.jsonc's
 // production vars fails it.
 
 import { readFileSync } from 'node:fs'
@@ -147,6 +147,22 @@ export const WORKERS = {
       'RUNPOD_ENDPOINT_ID_CPU',
       'RUNPOD_BASE_URL',
     ],
+    never: [],
+    gated: [],
+    passed: [],
+  },
+  jam: {
+    label: 'Jam worker',
+    config: 'workers/jam-worker/wrangler.jsonc',
+    env: 'workers/jam-worker/src/env.ts',
+    needed: {
+      TURN_KEY_ID: 'Nobody behind a strict firewall can join a Jam.',
+      TURN_KEY_API_TOKEN: 'Nobody behind a strict firewall can join a Jam.',
+      RELAY_USAGE_TOKEN: 'Nobody behind a strict firewall can join a Jam.',
+      RELAY_ACCOUNT_ID: 'Nobody behind a strict firewall can join a Jam.',
+    },
+    review: {},
+    optional: ['ALLOWED_ORIGINS', 'TURN_ENABLED'],
     never: [],
     gated: [],
     passed: [],

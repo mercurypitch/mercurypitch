@@ -97,12 +97,24 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # RELAY_USAGE_TOKEN may read the account's analytics and nothing else:
+      # the relay's desk reads there how much the relay has sent. Without one
+      # it lends none, and rooms and parties keep to the direct way, so no
+      # deploy stops for it. Both are secrets because a deploy by hand would
+      # drop a var it doesn't know.
       - name: Deploy worker
         if: steps.dev-freshness.outputs.deploy != 'false'
         uses: cloudflare/wrangler-action@v4
+        env:
+          RELAY_USAGE_TOKEN: ${{ secrets.RELAY_USAGE_TOKEN }}
+          RELAY_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/jam-worker
+          environment: ${{ env.DEPLOY_ENV }}
           command: deploy --env ${{ env.DEPLOY_ENV }}
+          secrets: |
+            ${{ secrets.RELAY_USAGE_TOKEN != '' && 'RELAY_USAGE_TOKEN' || '' }}
+            ${{ secrets.RELAY_USAGE_TOKEN != '' && 'RELAY_ACCOUNT_ID' || '' }}
           packageManager: 'pnpm'
