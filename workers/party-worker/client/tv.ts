@@ -276,10 +276,12 @@ function onMessage(message: ServerMessage): void {
     else stepAside()
   }
   if (message.t !== 'state') return
+  const isBack = comesBack
   hasMoved = false
   comesBack = false
   party = message.s
   pause.follow(party)
+  if (isBack) goOn()
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()
@@ -516,9 +518,16 @@ window.addEventListener('unhandledrejection', (event) => {
 
 // ── Actions ──────────────────────────────────────────────────
 
+/** Whoever presses OK here wants the party to go on here. A page that nobody
+ * saw any more may have paused it: another tab, or this one before a reload. */
+function goOn(): void {
+  if (pause.isPaused()) pause.ask(false)
+}
+
 function start(): void {
   if (started || session === null) return
   started = true
+  goOn()
   if (fullScreenWanted) fillScreen()
   if (keepAwakeWanted) holdScreen()
   connection?.send({ t: 'ready' })
@@ -540,7 +549,7 @@ function onOk(): void {
   else if (now === 'waiting') tryNow()
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
-    if (pause.isPaused()) pause.ask(false)
+    goOn()
     introEndsAt = 0
     tickIntro()
   } else if (stuck) {

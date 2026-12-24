@@ -484,6 +484,8 @@ async function openTwice(browser) {
     blocked: false,
   })
   await first.start()
+  // A tab that opens lies in front of the older one, which pauses the party.
+  await turnPage(first.tv, 'hidden')
   const page = await first.context.newPage()
   page.on('pageerror', (error) => fails.push(`tab error: ${error.message}`))
   await page.goto(`${BASE}/tv`)
@@ -496,16 +498,34 @@ async function openTwice(browser) {
   )
   if (OUT) await first.tv.screenshot({ path: `${OUT}/next-song-4-moved.png` })
   const second = remoteOf(page)
-  await second.start()
+  await waitScreen(page, 'welcome')
+  await page.keyboard.press('Enter')
+  const goesOn = await second.plays('')
+  check('one OK, and the song goes on in the newer one', goesOn === true, {
+    goesOn,
+  })
   await second.skip()
   const isOn = await second.plays('Harbour')
   check('the songs come to the newer one', isOn === true, { isOn })
 
+  await turnPage(page, 'hidden')
+  await turnPage(first.tv, 'visible')
   await first.tv.keyboard.press('Enter')
   await waitScreen(page, 'moved')
   const isBack = await first.plays('Harbour')
-  check('and OK on the older one brings the party back', isBack === true, {
+  check('and one OK on the older one brings the party back', isBack === true, {
     isBack,
+  })
+
+  // The browser tells a page that goes that nobody sees it any more.
+  await turnPage(first.tv, 'hidden')
+  await first.tv.waitForTimeout(500)
+  await first.tv.reload()
+  await waitScreen(first.tv, 'welcome')
+  await first.tv.keyboard.press('Enter')
+  const isOnAgain = await first.plays('Harbour')
+  check('after a reload one OK is enough too', isOnAgain === true, {
+    isOnAgain,
   })
 }
 
