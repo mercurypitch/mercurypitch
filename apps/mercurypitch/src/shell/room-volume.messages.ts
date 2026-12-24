@@ -35,6 +35,9 @@ const BUDGETS = { silent: 38, low: 38 } as const
 export const ROOM_VOLUME = /* @__PURE__ */ defineCopy(
   'i18n:room-volume',
   EN,
-  { es: () => import('./room-volume.messages.es') },
+  {
+    es: () => import('./room-volume.messages.es'),
+    de: () => import('./room-volume.messages.de'),
+  },
   { budgets: BUDGETS },
 )

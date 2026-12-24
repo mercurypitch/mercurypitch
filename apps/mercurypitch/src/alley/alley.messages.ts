@@ -100,6 +100,9 @@ const BUDGETS = {
 export const ALLEY = /* @__PURE__ */ defineCopy(
   'i18n:alley',
   EN,
-  { es: () => import('./alley.messages.es') },
+  {
+    es: () => import('./alley.messages.es'),
+    de: () => import('./alley.messages.de'),
+  },
   { budgets: BUDGETS },
 )

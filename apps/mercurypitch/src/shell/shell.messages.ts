@@ -91,7 +91,9 @@ export type ShellMessages = typeof EN
  * store-contents build: a slot's width over the wider of an English and a
  * Spanish sample's average advance in its font.
  *
- *   a tab label   71 px of Inter 500 at 13 px (6.48 px a character)
+ *   a tab label   71 px of Inter 500 at 13 px (6.48 px a character).
+ *                 German's "Fortschritt" is 64.1 px, its eleven letters
+ *                 narrower than the average
  *   More          spoken on the rail, which shows a circle; written in the
  *                 tab column during a run, 286 px of Inter 500 at 14 px
  *                 (6.97), worked out from the column's CSS
@@ -107,7 +109,7 @@ const BUDGETS = {
   piano: 10,
   guitar: 10,
   earLab: 10,
-  progress: 10,
+  progress: 11,
   more: 41,
   pillState: 18,
   discard: 16,
@@ -117,6 +119,9 @@ const BUDGETS = {
 export const SHELL = /* @__PURE__ */ defineCopy(
   'i18n:shell',
   EN,
-  { es: () => import('./shell.messages.es') },
+  {
+    es: () => import('./shell.messages.es'),
+    de: () => import('./shell.messages.de'),
+  },
   { budgets: BUDGETS },
 )

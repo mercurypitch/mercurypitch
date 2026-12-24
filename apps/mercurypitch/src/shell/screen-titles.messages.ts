@@ -125,6 +125,9 @@ const BUDGETS = {
 export const SCREEN_TITLES = /* @__PURE__ */ defineCopy(
   'i18n:screen-titles',
   EN,
-  { es: () => import('./screen-titles.messages.es') },
+  {
+    es: () => import('./screen-titles.messages.es'),
+    de: () => import('./screen-titles.messages.de'),
+  },
   { budgets: BUDGETS },
 )
