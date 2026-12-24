@@ -249,7 +249,9 @@ describe("KaraokeNightApp and Merc's tour", () => {
 
     await waitFor(() => expect(tour.start).toHaveBeenCalledTimes(1))
     // An ad's landing waits for the consent bar (start-karaoke-tour.ts).
-    expect(tour.start).toHaveBeenCalledWith({ afterConsent: true })
+    expect(tour.start).toHaveBeenCalledWith(
+      expect.objectContaining({ afterConsent: true }),
+    )
     expect(window.location.search).toBe('?zen=1')
     await settle()
     expect(screen.queryByTestId('tour-chip')).toBeNull()
@@ -281,7 +283,9 @@ describe("KaraokeNightApp and Merc's tour", () => {
 
     await waitFor(() => expect(tour.start).toHaveBeenCalledTimes(1))
     // The visitor asked: no wait for the consent bar.
-    expect(tour.start).toHaveBeenCalledWith({ afterConsent: false })
+    expect(tour.start).toHaveBeenCalledWith(
+      expect.objectContaining({ afterConsent: false }),
+    )
     expect(screen.queryByTestId('tour-chip')).toBeNull()
   })
 
@@ -510,12 +514,39 @@ describe("KaraokeNightApp and Merc's tour", () => {
 
   it("names the folded rail's Add a song for the tour's last stop", () => {
     localStorage.setItem('pitchperfect_kn_rail_collapsed', 'true')
-    render(() => <KaraokeNightApp />)
+    const { container } = render(() => <KaraokeNightApp />)
 
     expect(screen.getByTitle('Add a song')).toHaveAttribute(
       'data-tour',
       'karaoke.own-song',
     )
+    // Stacked over the stage (a phone, a tablet held upright), the folded
+    // rail is this one button, and the way to Add a song.
+    expect(container.querySelector('.kn-rail-burger')).toHaveAttribute(
+      'data-tour',
+      'karaoke.own-song',
+    )
+  })
+
+  it("starts no ad's tour over a song that went on stage before the bar was answered", async () => {
+    demo.songs = [DEMO]
+    window.history.replaceState({}, '', '/karaoke?tour=first')
+    const { container } = render(() => <KaraokeNightApp />)
+    await waitFor(() => expect(tour.start).toHaveBeenCalledTimes(1))
+    const [{ stillWanted }] = tour.start.mock.calls[0] as unknown as [
+      { stillWanted: () => boolean },
+    ]
+    expect(stillWanted()).toBe(true)
+
+    fireEvent.click(
+      within(container.querySelector('.kn-hero') as HTMLElement).getByRole(
+        'button',
+        { name: 'Sing this song' },
+      ),
+    )
+    await waitFor(() => expect(stage.given).not.toBeNull())
+
+    expect(stillWanted()).toBe(false)
   })
 })
 

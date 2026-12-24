@@ -76,6 +76,24 @@ describe('startKaraokeTour', () => {
     })
   })
 
+  it('starts no tour that is not wanted by the time the bar is answered, and spends nothing', async () => {
+    bar.setOpen(true)
+    let wanted = true
+
+    const started = startKaraokeTour({
+      afterConsent: true,
+      stillWanted: () => wanted,
+    })
+    await settle()
+    // The visitor taps a song under the bar.
+    wanted = false
+    bar.setOpen(false)
+    await started
+
+    expect(coach.start).not.toHaveBeenCalled()
+    expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
+  })
+
   it("starts an ad's tour at once where no bar is open", async () => {
     await startKaraokeTour({ afterConsent: true })
 
