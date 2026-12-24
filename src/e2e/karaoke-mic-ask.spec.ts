@@ -297,6 +297,31 @@ test('a computer opens the song in zen, the mixer a button away, and the next so
   expect(errors).toEqual([])
 })
 
+// A refresh forgot that the page had opened zen itself: Back led to a mixer
+// the visitor had never seen, and the browser's Back found the song in it.
+test('a refresh keeps zen, whose Back is the songs, and the browser goes back to the song in it, at 1440x900', async ({
+  page,
+}) => {
+  const { errors } = await open(page, DESKTOP)
+  await sing(page)
+  await expect(zenStage(page)).toBeVisible()
+
+  await page.reload()
+  await expect(zenStage(page)).toBeVisible({ timeout: 20_000 })
+  await zenStage(page)
+    .getByRole('button', { name: 'Back', exact: true })
+    .click()
+  await expect(zenStage(page)).toHaveCount(0)
+  await expect(mixer(page)).toHaveCount(0)
+  expect(search(page)).toBe('')
+
+  await page.goBack()
+  await expect(zenStage(page)).toBeVisible({ timeout: 20_000 })
+  await expect(mixer(page)).toHaveCount(0)
+  expect(search(page)).toBe('?session=karaoke-night-demo&zen=1')
+  expect(errors).toEqual([])
+})
+
 // The mic was on in zen and nothing was drawn: the singer had to turn it off
 // and on again to see their voice.
 test('a yes said over the mixer draws the voice on the notes once zen is up, at 1440x900', async ({

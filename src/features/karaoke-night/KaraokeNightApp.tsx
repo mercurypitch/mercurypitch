@@ -146,6 +146,9 @@ export function KaraokeNightApp() {
   // hero's single call to action offers, since that copy promises "our
   // example song" rather than a choice.
   const [demos, setDemos] = createSignal<DemoSongManifest[]>([])
+  const [demosLoaded, setDemosLoaded] = createSignal(false)
+  // True while a link's own song is on its way to the stage.
+  const [linkComing, setLinkComing] = createSignal(false)
   const manifest = () => demos()[0] ?? null
   const [activeSong, setActiveSong] = createSignal<KaraokeSong | null>(null)
   const [musicGuard, setMusicGuard] =
@@ -306,12 +309,28 @@ export function KaraokeNightApp() {
   // staging clears it, so a slow seed never yanks a song the visitor picked
   // while it ran.
   let songLinkPending = false
+  // The same for an example whose lyrics are being written: it goes on stage
+  // unless something else has been asked for since.
+  let lastAsked = 0
+  const askedForStage = (): number => {
+    songLinkPending = false
+    lastAsked += 1
+    return lastAsked
+  }
 
   const setSongWithUrl = (song: KaraokeSong | null, push = true) => {
-    songLinkPending = false
-    setActiveSong(song)
+    askedForStage()
+    // The address first. A song that leaves takes its view with it (the zen
+    // effect below edits the address), and the entry it leaves behind keeps
+    // that view for the browser's Back.
     updateSessionUrl(song?.sessionId ?? null, push)
+    setActiveSong(song)
   }
+
+  /** An example on a wide screen's zen stage is there by the page's doing, or
+   *  its address's: there is no mixer behind it to go back to. */
+  const onZenStage = (): boolean =>
+    untrack(karaokeZen) && !untrack(isPhoneStage)
 
   /**
    * Restore whatever `?session=` names.
@@ -352,6 +371,7 @@ export function KaraokeNightApp() {
         stems: demoSong.stems,
         autoPlay: launch?.autoplay === true,
         initialSeekSec: launch?.startAtSec ?? undefined,
+        zenFirst: onZenStage(),
       })
       return
     }
@@ -421,7 +441,7 @@ export function KaraokeNightApp() {
       if (!songLinkPending) return
       songLinkPending = false
       trackKaraoke('karaoke_example_staged')
-      setActiveSong(song)
+      setActiveSong({ ...song, zenFirst: onZenStage() })
     } catch {
       // A chunk that failed to load leaves the page as it would be with no
       // link; the rail still offers the song.
@@ -494,7 +514,13 @@ export function KaraokeNightApp() {
     // there it changes nothing. The param stays in the URL while zen is on
     // (a refresh, or a copy of the address, keeps it) and goes when the
     // visitor leaves zen (the `karaokeZen` effect above).
-    if (launch.zen && !isNarrow()) setKaraokeZen(true)
+    // For an example it goes with the stage, as when the page opens it.
+    const exampleLink =
+      songLink !== null || (hasSession && isDemoSessionId(initialSession))
+    if (launch.zen && !isNarrow()) {
+      if (exampleLink) switchZenOn()
+      else setKaraokeZen(true)
+    }
 
     // `tour=first` is an ad's landing: Merc's tour starts (once the consent
     // bar is answered). Tours are web only, and the vocal remover's landing,
@@ -532,30 +558,39 @@ export function KaraokeNightApp() {
       })
     }
 
-    void loadDemoSongs().then((list) => {
-      setDemos(list)
-      if (initialSession !== null && isDemoSessionId(initialSession)) {
-        void restoreFromUrl(initialSession, list, launch)
-      } else if (songLink !== null) {
-        void stageSongLink(songLink, list, launch)
-      } else if (launch.sing && untrack(activeSong) === null) {
-        // From the plan's "Sing your first verse", as a tap on "Sing this
-        // song" is, unless the visitor picked a song before the list came.
-        const opener = list.at(0)
-        if (opener !== undefined) singDemo(opener)
+    setLinkComing(hasSession || songLink !== null || launch.sing)
+    const linkArrived = (): boolean => setLinkComing(false)
+
+    void loadDemoSongs().then(async (list) => {
+      batch(() => {
+        setDemos(list)
+        setDemosLoaded(true)
+      })
+      if (hasSession && !exampleLink) return
+      try {
+        if (hasSession) {
+          await restoreFromUrl(initialSession, list, launch)
+        } else if (songLink !== null) {
+          await stageSongLink(songLink, list, launch)
+        } else if (launch.sing && lastAsked === 0) {
+          // From the plan's "Sing your first verse", as a tap on "Sing this
+          // song" is, unless the visitor picked a song before the list came.
+          const opener = list.at(0)
+          if (opener !== undefined) await singDemo(opener)
+        }
+      } finally {
+        linkArrived()
       }
     })
 
-    if (
-      initialSession !== null &&
-      initialSession !== '' &&
-      !isDemoSessionId(initialSession)
-    ) {
-      void restoreFromUrl(initialSession, undefined, launch)
+    if (hasSession && !exampleLink) {
+      void restoreFromUrl(initialSession, undefined, launch).finally(
+        linkArrived,
+      )
     }
 
     const handlePopState = () => {
-      songLinkPending = false
+      askedForStage()
       const params = new URLSearchParams(window.location.search)
       const sessionInUrl = params.get('session') ?? songParamSessionId(params)
       if (sessionInUrl !== (activeSong()?.sessionId ?? null)) {
@@ -570,43 +605,43 @@ export function KaraokeNightApp() {
     onCleanup(() => window.removeEventListener('popstate', handlePopState))
   })
 
-  const singDemo = (md: DemoSongManifest) => {
+  const singDemo = async (md: DemoSongManifest): Promise<void> => {
     if (!demoIsPlayable(md)) return
+    const asked = askedForStage()
+    // The stage's lyrics controller reads the db on mount and starts an
+    // online search when it finds nothing — so the seed must land first.
+    await seedDemoLyrics(md)
+    if (asked !== lastAsked) return
     trackKaraoke('karaoke_demo_start')
-    void (async () => {
-      // The stage's lyrics controller reads the db on mount and starts an
-      // online search when it finds nothing — so the seed must land first.
-      await seedDemoLyrics(md)
-      batch(() => {
-        const zenFirst = openChosenView()
-        setSongWithUrl(
-          {
-            sessionId: demoSessionId(md.slug),
-            title: `${md.title} · ${md.artist}`,
-            stems: md.stems,
-            autoPlay: true,
-            askMic: !IS_NATIVE_BUILD,
-            zenFirst,
-          },
-          true,
-        )
-        // As a link's zen=1: a refresh keeps the view.
-        if (zenFirst) replaceSearch((params) => params.set('zen', '1'))
-      })
-    })()
+    batch(() => {
+      const zenFirst = openChosenView()
+      setSongWithUrl(
+        {
+          sessionId: demoSessionId(md.slug),
+          title: `${md.title} · ${md.artist}`,
+          stems: md.stems,
+          autoPlay: true,
+          askMic: !IS_NATIVE_BUILD,
+          zenFirst,
+        },
+        true,
+      )
+      // As a link's zen=1: a refresh keeps the view.
+      if (zenFirst) replaceSearch((params) => params.set('zen', '1'))
+    })
   }
 
   /**
    * The verse a returning singer comes back to, while its song is still
    * offered. The songs arrive after the page does, and the score is there
-   * before them.
+   * before them. Songs that never arrive leave nothing to beat it with.
    */
   const verseBack = (): VerseBack | null => {
     // Read again each time the stage empties: a verse may have been sung.
     if (activeSong() !== null) return null
     const verse = verseToBeat()
     if (verse === null) return null
-    if (demos().length === 0) return { percent: verse.percent, song: null }
+    if (!demosLoaded()) return { percent: verse.percent, song: null }
     const md = demos().find((d) => demoSessionId(d.slug) === verse.sessionId)
     if (md === undefined) return null
     return {
@@ -622,17 +657,17 @@ export function KaraokeNightApp() {
     const verse = verseToBeat()
     const md = demos().find((d) => demoSessionId(d.slug) === verse?.sessionId)
     if (md === undefined) return
-    if (cameBack) trackKaraokeSessionOnce('karaoke_back_sing')
-    singDemo(md)
+    if (cameBack()) trackKaraokeSessionOnce('karaoke_back_sing')
+    void singDemo(md)
   }
   // Counted for a score from another visit, not for one of a minute ago that
-  // the singer sees on their way back to the page.
-  const cameBack =
-    entryIntent !== 'vocal-remover' &&
-    verseToBeat() !== null &&
-    !sentThisSession('karaoke_verse_scored')
+  // the singer sees on their way back to the page. Nor under a link's song,
+  // which takes the stage before anybody has read it.
+  const sangBefore = entryIntent !== 'vocal-remover' && verseToBeat() !== null
+  const cameBack = (): boolean =>
+    sangBefore && !sentThisSession('karaoke_verse_scored')
   createEffect(() => {
-    if (cameBack && verseBack()?.song != null) {
+    if (!linkComing() && verseBack()?.song != null && cameBack()) {
       trackKaraokeSessionOnce('karaoke_back_view')
     }
   })
@@ -946,7 +981,7 @@ export function KaraokeNightApp() {
                 >
                   <button
                     class="kn-btn kn-btn--primary"
-                    onClick={() => singDemo(manifest()!)}
+                    onClick={() => void singDemo(manifest()!)}
                     disabled={onStage(manifest()!)}
                   >
                     {onStage(manifest()!) ? 'On stage now' : 'Sing this song'}
@@ -977,7 +1012,7 @@ export function KaraokeNightApp() {
                                   ? 'Sing this song'
                                   : 'Not ready to sing yet'
                             }
-                            onClick={() => singDemo(demo)}
+                            onClick={() => void singDemo(demo)}
                           >
                             <Show when={onStage(demo)}>
                               <span class="kn-eq" aria-hidden="true">
@@ -1038,7 +1073,7 @@ export function KaraokeNightApp() {
               <KaraokeHero
                 intent={entryIntent}
                 demoPlayable={demoIsPlayable(manifest())}
-                onSingDemo={() => singDemo(manifest()!)}
+                onSingDemo={() => void singDemo(manifest()!)}
                 back={verseBack()}
                 onSingAgain={singVerseAgain}
                 onAddSong={musicImport.open}
