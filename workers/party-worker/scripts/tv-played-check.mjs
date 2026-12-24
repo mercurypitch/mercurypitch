@@ -386,7 +386,7 @@ try {
     )
   const good = {
     title: await tv.textContent('#ended-title'),
-    line: await tv.textContent('#ended-count'),
+    line: (await tv.textContent('#ended-count')).replace(/\s/g, ' '),
     tv: await rowsOf(tv),
     phone: await rowsOf(host),
   }

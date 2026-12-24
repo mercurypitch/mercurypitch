@@ -5,13 +5,14 @@
 // The song stage (stage/stage.ts) draws the lane and the lyrics with the
 // app's own code, which uses newer built-ins than the party's pages may. So
 // it is a script of its own, loaded when the first song of ours comes up, and
-// these types are all the two sides share.
+// this is all the two sides share.
 
 import type { VoicePrint } from './voice-print'
 
 export interface PartyStage {
-  /** Takes a song's notes and lyrics. False if they can't be read. */
-  song(message: unknown, singer: string): boolean
+  /** Takes a song's notes and lyrics, and its singer's name with the colour
+   * that is written in. False if they can't be read. */
+  song(message: unknown, singer: string, ink: string): boolean
   /** Where the song is now, in seconds, and whether it runs. */
   frame(position: number, playing: boolean): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
@@ -29,9 +30,24 @@ export interface PartyStage {
   describe(): string
 }
 
+/** How much of the lyrics' width the line that comes next may take: the lights
+ * of the cheers have the corners beside it (airOnStage in tv-cheers.ts). */
+export const NEXT_LINE_SHARE = 0.78
+
+/** Adds to a picture of the stage, behind its words, while that has the screen
+ * to itself. The next line, in the middle at the bottom, is so wide. */
+export type PaintBehind = (
+  ctx: CanvasRenderingContext2D,
+  size: { width: number; height: number },
+  nextWidth: number,
+) => void
+
 export interface PartyStageModule {
   /** Draws from here on. Resolves once the page's typeface is there to use. */
-  start(canvas: HTMLCanvasElement): Promise<PartyStage>
+  start(
+    canvas: HTMLCanvasElement,
+    paintBehind: PaintBehind,
+  ): Promise<PartyStage>
 }
 
 declare global {

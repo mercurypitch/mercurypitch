@@ -255,14 +255,15 @@ button.link {
   color: var(--error);
 }
 
-/* On stage: Karaoke Night's pink, with its small equalizer while it plays. */
+/* On stage, in the colour of whoever sings, with a small equalizer while it
+   plays. */
 .now-kicker {
   display: flex;
   align-items: center;
   margin-bottom: 0.35rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--stage);
+  color: var(--singer, var(--ink-2));
 }
 .now-title {
   font-size: 1.25rem;
@@ -273,7 +274,8 @@ button.link {
 }
 .now-who {
   margin-top: 0.2rem;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--singer);
 }
 .now-hint {
   margin-top: 0.5rem;
@@ -553,9 +555,8 @@ button.row:active {
   background: rgba(255, 217, 160, 0.16);
   color: var(--warm);
 }
-.item.is-mine .who {
+.item .name {
   font-weight: 600;
-  color: var(--warm);
 }
 .item .more {
   flex: none;
@@ -616,7 +617,6 @@ button.row:active {
 }
 .me strong {
   font-weight: 600;
-  color: var(--ink-2);
 }
 
 .end {
@@ -684,13 +684,14 @@ button.row:active {
 }
 .people li button {
   flex: none;
+  margin-left: 0.5rem;
   font-size: 0.875rem;
 }
 .tag {
   flex: none;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--stage);
+  color: var(--ink-2);
 }
 .tvlog-lines {
   max-height: 55vh;
@@ -783,6 +784,191 @@ button.row:active {
   margin-bottom: 0.25rem;
 }
 
+/* ── Cheering ─────────────────────────────────────────────────── */
+
+/* While somebody else sings: under the thumb, wherever the page is scrolled to.
+   --light is this guest's own colour (client/guest-light.ts). It is the one
+   thing to press then, so the button that adds a song steps back. */
+.can-cheer main {
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+}
+.cheer-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 2.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(18, 8, 31, 0), var(--ground) 2.5rem);
+  pointer-events: none;
+  visibility: hidden;
+}
+.can-cheer .cheer-bar {
+  visibility: visible;
+}
+.is-typing .cheer-bar {
+  visibility: hidden;
+}
+.cheer {
+  display: flex;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 3.75rem;
+  margin: 0 auto;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--light));
+  font-size: 1.125rem;
+  color: var(--signal-ink);
+  pointer-events: auto;
+  /* Fast taps must not zoom the page. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cheer:active {
+  background: rgba(var(--light), 0.8);
+}
+.cheer svg {
+  flex: none;
+  margin-right: 0.6rem;
+}
+/* How often this phone has cheered for them. What is left of the button's width
+   goes to both sides of the words, so they stand in the middle while there is
+   room for that. The count has its place from the start: the words don't move
+   under a finger. */
+.cheer::before,
+.cheer-count {
+  content: '';
+  flex: 1 0 0%;
+}
+.cheer-count {
+  min-width: 3.4rem;
+  text-align: right;
+}
+.cheer-count b {
+  display: inline-block;
+  min-width: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: rgba(13, 17, 23, 0.16);
+  font-size: 1rem;
+  line-height: 1.75rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cheer-count b:empty {
+  display: none;
+}
+/* There is something else to press, so the button that adds a song steps
+   back. */
+.can-cheer .add .primary:not(:disabled) {
+  border-color: var(--line);
+  background: rgba(205, 189, 230, 0.08);
+  color: var(--ink);
+}
+.cheer-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Behind the button: a light comes out at its top edge. */
+.cheer-sky {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* One tap's light, on its way out at the top, as it goes up on the TV
+   (client/cheer-light.ts): a round spark with a glint, and a few more behind
+   it. */
+.cheer-sky i {
+  position: absolute;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  width: 3rem;
+  height: 9rem;
+  margin-left: -1.5rem;
+  background:
+    radial-gradient(
+      circle at 50% 1.5rem,
+      #fff 0.12rem,
+      rgba(255, 255, 255, 0.4) 0.22rem,
+      rgba(255, 255, 255, 0) 0.4rem
+    ),
+    radial-gradient(
+      circle at 50% 1.5rem,
+      rgb(var(--light)),
+      rgba(var(--light), 0.7) 0.12rem,
+      rgba(var(--light), 0.4) 0.24rem,
+      rgba(var(--light), 0.21) 0.36rem,
+      rgba(var(--light), 0.1) 0.5rem,
+      rgba(var(--light), 0.03) 0.72rem,
+      rgba(var(--light), 0) 1rem
+    ),
+    radial-gradient(
+      circle at calc(50% + var(--sway) * 0.45rem) 3.6rem,
+      rgba(var(--light), 0.95) 0.1rem,
+      rgba(var(--light), 0) 0.26rem
+    ),
+    radial-gradient(
+      circle at calc(50% - var(--sway) * 0.3rem) 4.9rem,
+      rgba(var(--light), 0.75) 0.08rem,
+      rgba(var(--light), 0) 0.22rem
+    ),
+    radial-gradient(
+      circle at calc(50% + var(--sway) * 0.7rem) 6.4rem,
+      rgba(var(--light), 0.5) 0.06rem,
+      rgba(var(--light), 0) 0.18rem
+    ),
+    radial-gradient(
+      circle at calc(50% - var(--sway) * 0.55rem) 8rem,
+      rgba(var(--light), 0.35) 0.05rem,
+      rgba(var(--light), 0) 0.15rem
+    );
+  animation: cheer-up 0.8s cubic-bezier(0.5, 0.02, 0.8, 0.5) forwards;
+}
+.cheer-sky i::before,
+.cheer-sky i::after {
+  content: '';
+  position: absolute;
+  top: calc(1.5rem - 0.5px);
+  left: 0.2rem;
+  width: 2.6rem;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--light), 0),
+    rgb(var(--light)) 35%,
+    #fff 50%,
+    rgb(var(--light)) 65%,
+    rgba(var(--light), 0)
+  );
+}
+.cheer-sky i::after {
+  transform: rotate(90deg);
+}
+@keyframes cheer-up {
+  to {
+    transform: translateY(-115vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cheer-sky i {
+    bottom: calc(3rem + env(safe-area-inset-bottom));
+    animation: cheer-glow 0.5s ease-out forwards;
+  }
+}
+@keyframes cheer-glow {
+  to {
+    opacity: 0;
+  }
+}
+
 /* ── After the party ──────────────────────────────────────────── */
 
 /* This phone's own song just ended: its score, for a while. Both orbs have
@@ -814,6 +1000,23 @@ main {
 .scored-orb .orb-unit,
 .my-best-orb .orb-unit {
   font-size: 0.1em;
+}
+.scored-cheers {
+  margin-top: 0.35rem;
+  color: var(--ink-2);
+}
+.scored-cheers b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.scored-cheers:empty,
+.scored.is-cheered .scored-orb {
+  display: none;
+}
+.scored.is-cheered .scored-cheers b {
+  display: block;
+  font-size: 2.25rem;
+  line-height: 1.2;
 }
 .scored .now-kicker,
 .my-best .now-kicker {

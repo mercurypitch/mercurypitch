@@ -164,7 +164,7 @@ export function spotsFor(
     // Behind the orb, and in the corner that the songs leave free: a small
     // portrait, and the shells to the right of it.
     const air = { x: wide - 0.2, y: 0.19, size: 0.19 }
-    const corner = { x: wide - 0.51, hair: 0.155, size: 0.48, light: 0.9, air }
+    const corner = { x: wide - 0.51, hair: 0.155, size: 0.45, light: 0.9, air }
     const free = { x: 0.32, y: 0.24, size: 0.27 }
     const left =
       orb === null

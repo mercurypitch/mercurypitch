@@ -2,10 +2,10 @@
 // Party stage paint — what a party adds to the app's TV stage
 // ============================================================
 //
-// Drawn over each frame of the stage: who is singing, at the top right in the
-// colour the intro card called them up in, with the share of notes they hit
-// while their phone listens, and a count-in, three dots over a line that
-// waits, one going out with each second before it starts.
+// Drawn over each frame of the stage: who is singing, at the top right in their
+// own colour, with the share of notes they hit while their phone listens, and a
+// count-in, three dots over a line that waits, one going out with each second
+// before it starts.
 
 import type { TvStageLayout, TvStageSize } from '@/lib/tv-stage/layout'
 import { fitText, stageFont, tvStageLayout } from '@/lib/tv-stage/layout'
@@ -15,8 +15,6 @@ import type { TvStageSong } from '@/lib/tv-stage/protocol'
 import { lyricSpots, segmentAt, TV_STAGE_COLORS } from '@/lib/tv-stage/renderer'
 import { roundedPath } from '@/lib/tv-stage/sprites'
 
-/** --stage in public/brand.css. */
-const SINGER_COLOR = '#ff9ad5'
 const DOTS = 3
 const DOT_GONE = 'rgba(237, 245, 255, 0.2)'
 
@@ -61,6 +59,8 @@ function drawDots(
 export interface PartySinger {
   /** '' where the page beside the stage already names them. */
   readonly singer: string
+  /** The colour their name has everywhere. */
+  readonly ink: string
   /** Their phone is the microphone. */
   readonly listening: boolean
   /** The notes hit so far, 0 to 100, or null before there are enough. */
@@ -93,7 +93,7 @@ function drawMic(
 function drawSinger(
   ctx: CanvasRenderingContext2D,
   { header, unit }: TvStageLayout,
-  { singer, listening, score }: PartySinger,
+  { singer, ink, listening, score }: PartySinger,
 ): void {
   const middle = header.y + header.h / 2
   let right = header.x + header.w
@@ -109,7 +109,7 @@ function drawSinger(
     right = left - 28 * unit
   }
   if (singer === '') return
-  ctx.fillStyle = SINGER_COLOR
+  ctx.fillStyle = ink
   ctx.font = stageFont(700, 44 * unit)
   ctx.fillText(fitText(ctx, singer, header.w * 0.3), right, middle)
 }

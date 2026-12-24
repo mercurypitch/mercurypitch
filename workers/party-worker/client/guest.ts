@@ -11,6 +11,8 @@ import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
+import { bindCheer, renderCheer } from './guest-cheer'
+import { setName } from './guest-light'
 import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
 import { bindSongs, bringBack, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
@@ -227,8 +229,10 @@ function renderHeader(): void {
 function render(): void {
   renderHeader()
   followMic()
-  setText('me-name', myName() === '' ? 'Guest' : myName())
+  const guestName = myName() === '' ? 'Guest' : myName()
+  setName('me-name', { guestId: phone.guestId ?? '', guestName })
   renderParty()
+  renderCheer()
   renderAdd()
   bringBack()
 }
@@ -245,6 +249,7 @@ function bind(): void {
   bindAdd()
   bindSongs(render)
   bindMic(render)
+  bindCheer()
   byId('party').addEventListener('click', onPartyClick)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()

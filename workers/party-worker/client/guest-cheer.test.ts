@@ -1,0 +1,165 @@
+// ============================================================
+// Party phone cheering — for whom, and what goes to the room
+// ============================================================
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAX_AT_ONCE } from '../src/cheers'
+import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
+import { AFTER_MS, createAudience, createTaps } from './guest-cheer'
+import { phone } from './guest-state'
+
+const item = (id: string, guestId: string): PublicItem => ({
+  id,
+  media: { kind: 'youtube', id },
+  title: 'A song',
+  by: '',
+  guestId,
+  guestName: guestId.toUpperCase(),
+  arrival: 'here',
+})
+const sung = (
+  id: string,
+  guestId: string,
+  ended: PublicPlayed['ended'] = 'sung',
+): PublicPlayed => ({ ...item(id, guestId), ended, score: null })
+
+const party = (
+  current: PublicItem | null,
+  history: PublicPlayed[] = [],
+  tv: Partial<PublicState> = {},
+): PublicState => ({
+  code: 'ABCD2345',
+  status: 'open',
+  tvOnline: true,
+  tvReady: true,
+  tvBehind: false,
+  tvReceives: true,
+  guests: [],
+  current,
+  paused: false,
+  queue: [],
+  played: history.length,
+  history,
+  notice: null,
+  ...tv,
+})
+
+beforeEach(() => {
+  phone.guestId = 'mia'
+})
+
+describe('whom this phone cheers for', () => {
+  it('is whoever is on stage, and never itself', () => {
+    const audience = createAudience()
+    expect(audience.follow(party(item('i1', 'ana')), 0)).toEqual({
+      itemId: 'i1',
+      guestName: 'ANA',
+      mine: 0,
+      until: null,
+    })
+    expect(audience.follow(party(item('i2', 'mia')), 0)).toBe(null)
+    expect(audience.follow(party(null), 0)).toBe(null)
+  })
+
+  it('stays the last singer for a while when the song is over', () => {
+    const audience = createAudience()
+    audience.follow(party(item('i1', 'ana')), 0)
+    const next = party(item('i2', 'ben'), [sung('i1', 'ana')])
+    const until = 1000 + AFTER_MS
+    const over = { itemId: 'i1', guestName: 'ANA', mine: 0, until }
+    expect(audience.follow(next, 1000)).toEqual(over)
+    expect(audience.follow(next, 1000 + AFTER_MS - 1)).toEqual(over)
+    expect(audience.follow(next, 1000 + AFTER_MS)?.guestName).toBe('BEN')
+  })
+
+  it('goes on to the next one at once when a song was skipped', () => {
+    const audience = createAudience()
+    audience.follow(party(item('i1', 'ana')), 0)
+    const next = party(item('i2', 'ben'), [sung('i1', 'ana', 'skipped')])
+    expect(audience.follow(next, 1000)?.guestName).toBe('BEN')
+  })
+
+  it('is the next one when the song that ended was mine', () => {
+    const audience = createAudience()
+    audience.follow(party(item('i1', 'mia')), 0)
+    const next = party(item('i2', 'ben'), [sung('i1', 'mia')])
+    expect(audience.follow(next, 1000)?.guestName).toBe('BEN')
+  })
+
+  it('is no song that ended before this page was opened', () => {
+    const audience = createAudience()
+    const now = party(item('i2', 'ben'), [sung('i1', 'ana')])
+    expect(audience.follow(now, 1000)?.guestName).toBe('BEN')
+  })
+
+  it('knows how often it did before the page was opened', () => {
+    const cheers = { mia: 4, ben: 9 }
+    const song = { ...item('i1', 'ana'), cheers }
+    expect(createAudience().follow(party(song), 0)?.mine).toBe(4)
+  })
+
+  it('is nobody while nothing plays on the TV', () => {
+    const song = item('i1', 'ana')
+    for (const tv of [
+      { tvOnline: false },
+      { tvReady: false },
+      { tvBehind: true },
+    ])
+      expect(createAudience().follow(party(song, [], tv), 0)).toBe(null)
+    // In a pause the singer can do with some.
+    const paused = party(song, [], { paused: true })
+    expect(createAudience().follow(paused, 0)?.guestName).toBe('ANA')
+  })
+})
+
+describe('taps', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('go out at once, and then twice a second', () => {
+    const send = vi.fn()
+    const taps = createTaps(send)
+    taps.tap('i1')
+    expect(send.mock.calls).toEqual([['i1', 1]])
+    taps.tap('i1')
+    taps.tap('i1')
+    expect(send).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(500)
+    expect(send.mock.lastCall).toEqual(['i1', 2])
+    vi.advanceTimersByTime(5000)
+    expect(send).toHaveBeenCalledTimes(2)
+    taps.tap('i1')
+    expect(send.mock.lastCall).toEqual(['i1', 1])
+  })
+
+  it('are no more than the room counts, so that both say the same', () => {
+    const send = vi.fn()
+    const taps = createTaps(send)
+    taps.tap('i1')
+    const counted = Array.from({ length: 9 }, () => taps.tap('i1'))
+    expect(counted.filter(Boolean)).toHaveLength(MAX_AT_ONCE)
+    vi.advanceTimersByTime(500)
+    expect(send.mock.lastCall).toEqual(['i1', MAX_AT_ONCE])
+    expect(taps.tap('i1')).toBe(true)
+  })
+
+  it('belong to the singer they were for', () => {
+    const send = vi.fn()
+    const taps = createTaps(send)
+    taps.tap('i1')
+    taps.tap('i1')
+    taps.tap('i2')
+    vi.advanceTimersByTime(500)
+    expect(send.mock.calls).toEqual([
+      ['i1', 1],
+      ['i1', 1],
+      ['i2', 1],
+    ])
+  })
+})

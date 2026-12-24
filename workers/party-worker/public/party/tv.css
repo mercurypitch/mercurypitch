@@ -241,7 +241,7 @@ p {
 /* The voice goes round it, and needs the room (client/voice-corona.ts). */
 #score {
   position: relative;
-  top: 2.2vw;
+  top: 1.95vw;
 }
 .score-orb {
   margin-bottom: 8.6vw;
@@ -257,9 +257,149 @@ p {
   }
 }
 
-/* Good night: the best score of the night, and who sang what. */
-.ended-count {
+/* What the others cheered: the count in place of the orb when nobody listened,
+   and who it was. */
+.score-count {
+  margin-bottom: 2.4vw;
+  font-size: 2.8vw;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.score-count:empty {
+  display: none;
+}
+.score-count .count {
+  display: block;
+  font-size: 16vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: cheer-count 0.28s ease-out;
+}
+@keyframes cheer-count {
+  from {
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-count .count {
+    animation: none;
+  }
+}
+#score.is-cheered {
+  top: 0;
+}
+.is-cheered .score-orb {
+  display: none;
+}
+/* The lights of the cheers have the sides (airAtCount in client/tv-cheers.ts).
+   */
+.is-cheered .intro-title {
+  max-width: 48vw;
+  padding: 0 0.6vw;
+}
+.score-fans {
+  height: 2.6vw;
+  margin-top: 1vw;
+  font-size: 2vw;
+  font-weight: 600;
+  line-height: 2.6vw;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.fan {
+  display: inline-block;
+  margin: 0 1vw;
+}
+.fan span {
+  display: inline-block;
+  max-width: 14vw;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+}
+.fan b {
+  margin-left: 0.4em;
+  color: var(--ink);
+}
+/* A score has been laid out with its sky by the time the first cheer comes: that
+   finds its place below, and nothing moves. */
+.score:not(.is-cheered) .score-fans {
+  position: absolute;
+  bottom: -1.85vw;
+  max-width: 52.8vw;
+  height: 2.2vw;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.7vw;
+  line-height: 2.2vw;
+  text-overflow: ellipsis;
+}
+/* In one line. A line clamp would set one that is cut aside of the middle. */
+.score:not(.is-cheered) .intro-title {
+  display: block;
+  max-width: 52.8vw;
+  margin-top: 0.3vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Cheers go up as lights (client/tv-cheers.ts) behind the words of the page:
+   beside a video, and over the whole screen after a song. Our own stage draws
+   them itself when it has the screen. YouTube's terms allow nothing over a
+   video, so there they have no place. */
+.lights {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 33vw;
+  height: 40vh;
+  pointer-events: none;
+}
+.screen-playing .lights,
+.screen-score .lights,
+.screen-ended .lights {
+  display: block;
+}
+.screen-playing.is-wide .lights {
+  display: none;
+}
+.screen-score .lights,
+.screen-ended .lights {
+  width: 100%;
+  height: 100%;
+}
+
+/* Good night: the best score of the night, and who sang what. It takes the row
+   of buttons too, or it would reach up beside the wordmark. */
+.screen-ended .hint:not(.is-alert) {
+  display: none;
+}
+.message .ended-count {
   margin-bottom: 0;
+}
+/* All of it is as large as a TV is wide. A browser's window is less high. */
+@media (min-aspect-ratio: 9/5) {
+  #ended {
+    transform: scale(0.93);
+  }
+}
+@media (min-aspect-ratio: 19/10) {
+  #ended {
+    transform: scale(0.86);
+  }
+}
+@media (min-aspect-ratio: 41/20) {
+  #ended {
+    transform: scale(0.75);
+  }
+}
+@media (min-aspect-ratio: 12/5) {
+  #ended {
+    transform: scale(0.6);
+  }
 }
 .ended-count:empty {
   display: none;
@@ -267,7 +407,7 @@ p {
 .night {
   display: flex;
   align-items: center;
-  margin: 1.6vw 0 2.2vw;
+  margin: 1.6vw 0;
 }
 .best {
   flex: none;
@@ -280,12 +420,33 @@ p {
 }
 #best-orb {
   /* The voice goes round it, five of these in every direction. */
-  margin: 5.2vw 0 5.9vw;
+  margin: 5.2vw 0 5.4vw;
   font-size: 15vw;
 }
 /* As large as on the screen after a song, where the orb is larger. */
 #best-orb .orb-unit {
   font-size: 0.098em;
+}
+/* Nobody was heard, but somebody was cheered for. */
+.best.is-cheered #best-orb,
+.best-cheers {
+  display: none;
+}
+.best.is-cheered .best-cheers {
+  display: block;
+  margin-bottom: 1.6vw;
+  font-size: 2vw;
+  font-weight: 600;
+}
+.best-cheers .count {
+  display: block;
+  font-size: 9.5vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.best.is-cheered .best-label {
+  color: var(--ink-2);
 }
 .best-label {
   margin-bottom: 0.2vw;
@@ -301,7 +462,6 @@ p {
   line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--stage);
 }
 .best-title {
   overflow: hidden;
@@ -325,15 +485,24 @@ p {
 .best + .set-list {
   position: relative;
   top: 4.2vw;
-  width: 50vw;
+  /* As far as a TV shows for sure, and the orb stays where it is. */
+  width: 55.5vw;
+  margin-right: -5.5vw;
+}
+.best + .set-list.is-few {
+  top: 0;
 }
 .best.is-hidden + .set-list {
   top: 0;
   width: 64vw;
   margin-top: 3vw;
+  margin-right: 0;
 }
 .best + .set-list.is-long {
-  width: 78vw;
+  top: 0;
+  width: 90vw;
+  /* Below the portrait, however many there are. */
+  margin-top: 8.3vw;
   column-count: 2;
   column-gap: 4vw;
 }
@@ -343,9 +512,30 @@ p {
   padding: 0.35vw 0;
   break-inside: avoid;
 }
+.set-list.is-long li {
+  padding: 0.235vw 0;
+}
+/* The night's best, where there is no room for its orb. */
+.set-list.is-long .is-best {
+  margin: 0 -0.8vw;
+  padding-right: 0.8vw;
+  padding-left: 0.8vw;
+  border-radius: 0.6vw;
+  background: rgba(255, 217, 160, 0.14);
+  box-shadow: inset 0 0 0 0.12vw rgba(255, 217, 160, 0.6);
+}
+.set-list .badge {
+  flex: none;
+  margin-left: 1.4vw;
+  font-size: 1.3vw;
+  font-weight: 700;
+  color: var(--warm);
+}
+/* As wide as the longest name (client/tv-view.ts). */
 .set-list .who {
   flex: none;
-  width: 22%;
+  width: calc(var(--longest) * 0.62em + 0.6em);
+  max-width: none;
   margin-right: 1vw;
   overflow: hidden;
   font-size: 1.5vw;
@@ -372,22 +562,26 @@ p {
   font-size: 2vw;
 }
 .set-list.is-short .what,
+.set-list.is-short .cheers,
 .set-list.is-short .hit {
   font-size: 1.8vw;
 }
+.set-list .cheers,
 .set-list .hit {
   flex: none;
-  margin-left: 1vw;
+  margin-left: 1.4vw;
   font-size: 1.4vw;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--warm);
-}
-.set-list .hit:empty {
-  display: none;
-}
-.set-list .is-unscored {
+  text-align: right;
+  white-space: nowrap;
   color: var(--ink-2);
+}
+/* All as wide, so that the counts beside them stand below each other. */
+.set-list .hit {
+  width: 3.1em;
+  font-weight: 700;
+  color: var(--warm);
 }
 
 .player-box {
@@ -541,6 +735,12 @@ p {
   font-size: 1.8vw;
   font-weight: 700;
 }
+/* After the names of the night, not before them. */
+#ended .start {
+  border: 0.1vw solid rgba(205, 189, 230, 0.4);
+  background: rgba(244, 236, 255, 0.06);
+  color: var(--ink);
+}
 .start:focus {
   outline: 0.3vw solid #fff;
   outline-offset: 0.3vw;
@@ -549,7 +749,7 @@ p {
   margin-top: 2vw;
   font-size: 1.6vw;
   font-weight: 600;
-  color: var(--stage);
+  color: var(--ink-2);
 }
 .join-people:empty {
   display: none;
@@ -577,7 +777,6 @@ p {
   letter-spacing: -0.02em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--stage);
 }
 .intro-title {
   display: -webkit-box;
@@ -734,7 +933,6 @@ p {
   line-height: 1.15;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--stage);
 }
 .song {
   margin-top: 0.2vw;
