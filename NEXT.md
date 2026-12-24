@@ -9215,3 +9215,14 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Store pictures (task 56): #1688 `feat/store-shots-language` (c37a57032, worktree /home/user/wt/store-shots) gives `pnpm shots` a language; waits for its checks (waiter b9ncjxj65), merge on green.
   Spanish pictures are taken in `/home/user/wt/shots-es` (detached at bf52fc309 with the tool's patch, never pushed): `$S/store-shots/out/{es-iphone,es-play,es-tablets}`; runner `$S/store-shots/run.sh`, log `logs/exits.txt`.
 - Part 5's message has its section of today; part 4 is being written ((builder)).
+
+## 24 December, 08:15 UTC
+
+- **#1688's second commit** (local ff9491dcd, message `$S/store-shots/commit-2.txt`): the Ear Lab bench picture failed on three of four tablets. Two causes, both on main in English too: the row of
+  ear rooms (`ear-rooms-row`, a lazy chunk `ear-entry`) loads by itself and the walk did not wait for it (seen in the trace of main's own run, `store-shots/trace-main/`); and on tall tablets the walk aimed
+  past the end of the bench. Runs: `main-bench` (main's tool, English: 7-inch fails), `en-bench-3` and `es-bench-3` (6 of 6 each), `late-row-waits` / `late-row-no-wait` (row held back 1.5 s, with and
+  without the wait). English pictures: four of six are pixel for pixel main's, the two upright tablets change.
+- The whole Spanish set is taken once more in one run (`es-final`, all six devices) for the owner; then pack it (phones first) with an overview, remove `/home/user/wt/shots-es`.
+- After the push: PATCH #1688's text from `$S/store-shots/PR-BODY.md` (replace SPANISHCOUNT first), new waiter, merge on green, clean up.
+- German part 4 has its first commit (a05977ed9, Karaoke's stage, room, guide and score).
+- The simulator job's last step ("Open the simulator app on an iPad") took 8 to 11.5 minutes on earlier runs and gives up after 12; a slow Mac there says nothing about the branch.
