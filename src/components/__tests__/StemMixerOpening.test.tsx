@@ -182,6 +182,9 @@ const pastAutoplay = async (): Promise<void> =>
 const playing = (): boolean => screen.queryByLabelText(/^Pause/u) !== null
 const zenStage = (): HTMLElement | null =>
   screen.queryByTestId('karaoke-mobile-stage')
+/** The stage's own, or the mixer's. */
+const ownMicButton = (): HTMLElement =>
+  screen.getAllByRole('button', { name: /microphone/iu })[0]
 
 describe('the song under the opening', () => {
   it('loads and waits, then starts from where the opening said', async () => {
@@ -333,6 +336,71 @@ describe('the microphone, turned on from the opening', () => {
 
     // A yes of theirs after that is one.
     expect(await stage().openMic()).toBe(true)
+  })
+
+  it.each([
+    ['in zen', true],
+    ['in the mixer', false],
+  ])(
+    'comes on for one who then pressed the microphone %s, its question still up',
+    async (_where, phone) => {
+      viewport.phone = phone
+      let allow!: () => void
+      const acquire = micManager.acquire.bind(micManager)
+      const answer = new Promise<void>((resolve) => {
+        allow = resolve
+      })
+      vi.spyOn(micManager, 'acquire').mockImplementationOnce(async (owner) => {
+        await answer
+        return acquire(owner)
+      })
+      const { stage, setOpen } = mountWithOpening()
+      await loaded(stage)
+      const opened = stage().openMic()
+      stage().wake()
+      setOpen(false)
+
+      fireEvent.click(ownMicButton())
+      allow()
+
+      expect(await opened).toBe(true)
+      expect(stage().micOn()).toBe(true)
+    },
+  )
+
+  // The browser's question outlives the song it was asked for: whoever goes on
+  // to another and says yes there too has one microphone, asked for twice.
+  it('stays on for the next song, whose yes the browser heard with the first', async () => {
+    // The device an earlier test had open lingers, and is lent with no asking.
+    await micManager.forceReleaseAll()
+    let allow!: () => void
+    const heard = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    )
+    const answer = new Promise<void>((resolve) => {
+      allow = resolve
+    })
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(
+      async (what) => {
+        await answer
+        return heard(what)
+      },
+    )
+    const first = mountWithOpening()
+    await loaded(first.stage)
+    const left = first.stage().openMic()
+    cleanup()
+    const next = mountWithOpening()
+    await loaded(next.stage)
+    const opened = next.stage().openMic()
+
+    allow()
+
+    expect(await opened).toBe(true)
+    await left
+    await pastAutoplay()
+    expect(micManager.getConsumers()).toEqual(['stem-mixer'])
+    expect(next.stage().micOn()).toBe(true)
   })
 
   it('looks for no notes for a visitor who only listens', async () => {
