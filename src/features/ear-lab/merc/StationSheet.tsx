@@ -223,7 +223,10 @@ export function StationSheet(props: {
                             size={22}
                           />
                         </span>
-                        <span class={styles.rowText} aria-hidden="true">
+                        <span
+                          class={`${styles.rowText} ${styles.rowDrill}`}
+                          aria-hidden="true"
+                        >
                           <span class={styles.rowName}>
                             {instrumentName(instrument)}
                           </span>

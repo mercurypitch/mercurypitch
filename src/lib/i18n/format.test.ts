@@ -25,6 +25,18 @@ describe('formatNumber', () => {
     expect(withLocale('de', () => formatNumber(1234567.5))).toBe('1.234.567,5')
   })
 
+  it('keeps four digits together in German, as in Spanish', () => {
+    for (const locale of ['de', 'es'] as const) {
+      const shown = withLocale(locale, () => [
+        formatNumber(1240),
+        formatPlain(1240),
+        formatFixed(1240.5, 1),
+        formatNumber(12400),
+      ])
+      expect(shown).toEqual(['1240', '1240', '1240,5', '12.400'])
+    }
+  })
+
   it('takes the options Intl takes', () => {
     expect(formatNumber(0.5, { minimumFractionDigits: 2 })).toBe('0.50')
   })
@@ -42,7 +54,7 @@ describe('formatNumber', () => {
 
     setAppLocale('de')
 
-    expect(root.shown()).toBe('1.234,5')
+    expect(root.shown()).toBe('1234,5')
     root.dispose()
   })
 })
@@ -300,6 +312,15 @@ describe('formatUnit', () => {
     expect(
       withLocale('de', () => formatUnit(3, 'hour', { unitDisplay: 'long' })),
     ).toBe('3 Stunden')
+  })
+
+  it("writes German's signs, which end in no full stop", () => {
+    const shown = withLocale('de', () => [
+      formatUnit(12, 'second'),
+      formatUnit(3, 'minute', { useGrouping: false }),
+      formatUnit(1.5, 'hour'),
+    ])
+    expect(shown).toEqual(['12\u00a0s', '3\u00a0min', '1,5\u00a0h'])
   })
 
   it('abbreviates by default, as Intl does', () => {
