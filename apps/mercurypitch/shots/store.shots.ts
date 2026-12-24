@@ -12,9 +12,19 @@ import { expect, test as base } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { KARAOKE_STAGE } from '../../../src/components/karaoke-stage.messages'
+import { EAR_REPORT } from '../../../src/features/ear-lab/merc/report.messages'
+import { SING_ROOM } from '../../../src/features/sing-room/sing-room.messages'
+import { EAR_DRILLS } from '../../../src/lib/ear/drills.messages'
+import { loadLocale } from '../../../src/lib/i18n/copy'
+import { setAppLocale } from '../../../src/lib/i18n/locale'
 import type { ShotOptions } from '../playwright.shots.config'
+import { ALLEY } from '../src/alley/alley.messages'
+import { SETTINGS } from '../src/shell/settings/settings.messages'
+import { SHELL } from '../src/shell/shell.messages'
 import { readPngFacts } from './contact-sheet'
 import { marasPhone, SHOT_NOW, singTakes } from './fixtures'
+import { shotLanguage } from './language'
 import type { CaptureLayout } from './layout'
 import { wordsAndControls } from './layout'
 import type { StandInLog } from './stand-in-api'
@@ -27,6 +37,9 @@ const FONT_FACES = [
   '600 1em "Outfit Variable"',
   '700 1em "Plus Jakarta Sans Variable"',
 ]
+
+/** The language of this run, and what a frame in it must not say. */
+const LANGUAGE = shotLanguage()
 
 type Singer = 'mara' | 'first-run' | 'first-note-later'
 
@@ -100,6 +113,12 @@ const test = base.extend<ShotOptions & ShotFixtures>({
       `    ${info.project.name} ${info.title}: stand-in answered ${standIn.answered.length}, refused ${refused.length === 0 ? 'none' : refused.join(', ')}${errors.length === 0 ? '' : `; page errors: ${errors.join(' | ')}`}`,
     )
   },
+})
+
+// The walks know a screen by the app's own words, in the run's language.
+test.beforeAll(async () => {
+  setAppLocale(LANGUAGE.code)
+  await loadLocale(LANGUAGE.code)
 })
 
 /** Fonts loaded and every on-screen image decoded. */
@@ -186,11 +205,7 @@ async function expectCleanFrame(page: Page): Promise<void> {
     /\b(?:dev|ci) · \d+\.\d+\.\d+/u,
     /TestFlight|localhost|127\.0\.0\.1/iu,
     /\d\s?%/u,
-    /Nothing uploaded/iu,
-    /practis/iu,
-    /\bAI\b/u,
-    // The Cloud offer's own promise, "Plays offline.", is no error.
-    /could not|couldn't|went wrong|failed|(?<!Plays )offline|unreachable/iu,
+    ...LANGUAGE.notInFrame,
   ]) {
     expect(text, `visible text must not match ${forbidden}`).not.toMatch(
       forbidden,
@@ -334,6 +349,10 @@ async function openApp(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="rooms-alley"]')).toBeVisible({
     timeout: 30_000,
   })
+  await expect(
+    page.locator('html'),
+    "the app is in the run's language",
+  ).toHaveAttribute('lang', LANGUAGE.code)
 }
 
 /** A rail tab, tapped. */
@@ -375,7 +394,7 @@ async function enterSingRoom(page: Page): Promise<void> {
   await tapRail(page, 'stage')
   await expect(page.locator('[data-testid="sing-room"]')).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /^Listening\. Tap to mute/u }),
+    page.getByRole('button', { name: SING_ROOM.micListening }),
   ).toBeVisible({ timeout: 30_000 })
 }
 
@@ -413,10 +432,13 @@ function onTheTopNote(page: Page): Moment {
 
 /**
  * The Ear Lab bench scrolled so the six faculty dials lead its stage, read
- * in cents and milliseconds, instead of the index above them. Then the
- * nearest scroll position, within 160 px, where the dials show whole and no
- * line of words is sliced by the stage's top or bottom edge: a store frame
- * must not show half a "268" under the action row.
+ * in cents and milliseconds, instead of the index above them. A tablet can
+ * be too tall for that: the bench ends before the dials reach the top. The
+ * frame is the end of the bench then, or starts with the part of it that
+ * the stage's top edge would cut there. Then the nearest scroll position,
+ * within 160 px, where the dials show whole and no line of words is sliced
+ * by the stage's top or bottom edge: a store frame must not show half a
+ * "268" under the action row.
  */
 async function benchAtFaculties(page: Page): Promise<void> {
   const left = await page.evaluate(() => {
@@ -470,12 +492,24 @@ async function benchAtFaculties(page: Page): Promise<void> {
         .map((l) => l.text.slice(0, 40))
       return whole ? sliced : ['the faculty dials themselves', ...sliced]
     }
-    const target =
-      scroller.scrollTop +
-      faculties.getBoundingClientRect().top -
-      scroller.getBoundingClientRect().top -
-      12
     const max = scroller.scrollHeight - scroller.clientHeight
+    // Where a part of the bench begins and ends, in scrolled pixels.
+    const spanOf = (part: Element) => {
+      const box = part.getBoundingClientRect()
+      const top =
+        scroller.scrollTop + box.top - scroller.getBoundingClientRect().top
+      return { top, bottom: top + box.height }
+    }
+    const furthest = Math.min(spanOf(faculties).top - 12, max)
+    const cut = [
+      ...scroller.querySelectorAll('section, [data-tour="ear.index"]'),
+    ]
+      .map(spanOf)
+      .filter(({ top, bottom }) => top < furthest && furthest < bottom)
+    const target =
+      cut.length === 0
+        ? furthest
+        : Math.max(0, ...cut.map(({ top }) => top - 12))
     for (let step = 0; step <= 320; step += 1) {
       const delta = step % 2 === 0 ? step / 2 : -(step + 1) / 2
       scroller.scrollTop = Math.round(
@@ -499,7 +533,7 @@ test.describe('a fresh install', () => {
 
   test('01-rooms-welcome', async ({ page, shotDir }, info) => {
     await openApp(page)
-    const headline = page.getByText('Pick a room. Make a sound.')
+    const headline = page.getByText(ALLEY.headline)
     await expect(headline).toBeVisible()
     await capture(page, info, shotDir, '01-rooms-welcome', headline)
   })
@@ -509,7 +543,7 @@ test('02-rooms-sing-door', async ({ page, shotDir }, info) => {
   await openApp(page)
   await tapDoor(page, 'sing')
   const name = page.locator('[data-testid="alley-name"]')
-  await expect(name).toHaveText(/^Sing · /u)
+  await expect(name).toHaveText(new RegExp(`^${ALLEY.sing} · `, 'u'))
   await expect(page.locator('[data-testid="alley-enter"]')).toBeVisible()
   await capture(page, info, shotDir, '02-rooms-sing-door', name)
 })
@@ -527,7 +561,7 @@ test.describe('a fresh install, asked for the microphone', () => {
     await page.locator('[data-testid="sing-capsule"]').tap()
     const priming = page.locator('[data-testid="sing-priming"]')
     await expect(priming).toBeVisible()
-    await expect(priming).toContainText('Only you can hear you.')
+    await expect(priming).toContainText(SING_ROOM.primingBody)
     await capture(page, info, shotDir, '03-sing-priming', priming)
   })
 })
@@ -553,7 +587,7 @@ test('05-sing-take', async ({ page, shotDir }, info) => {
   await heard(page, 'C5', 10_000)
   await page.waitForTimeout(800)
   await page
-    .locator('[data-testid="shell-transport"] [aria-label="Stop"]')
+    .locator(`[data-testid="shell-transport"] [aria-label="${SHELL.stop}"]`)
     .tap()
   const sheet = page.locator('[data-testid="sing-take-sheet"]')
   await expect(sheet).toBeVisible()
@@ -561,7 +595,7 @@ test('05-sing-take', async ({ page, shotDir }, info) => {
   const previous = singTakes().at(-1)
   expect(previous).toBeDefined()
   await expect(page.locator('[data-testid="sing-take-history"]')).toContainText(
-    `${previous?.lowNote} to ${previous?.highNote}`,
+    new RegExp(`${previous?.lowNote} .+ ${previous?.highNote}`, 'u'),
   )
   await capture(page, info, shotDir, '05-sing-take', sheet)
 })
@@ -570,6 +604,8 @@ test('06-ear-lab', async ({ page, shotDir }, info) => {
   await openApp(page)
   await tapRail(page, 'ear')
   await expect(page.locator('[data-testid="ear-bench-title"]')).toBeVisible()
+  // The row of rooms above the dials loads by itself and moves them down.
+  await expect(page.locator('[data-testid="ear-rooms-row"]')).toBeVisible()
   const faculties = page.locator('[data-tour="ear.faculties"]')
   await benchAtFaculties(page)
   // The units the store caption promises, on the dials that lead.
@@ -586,10 +622,10 @@ test('09-ear-report', async ({ page, shotDir }, info) => {
   const report = page.locator('[data-testid="merc-report-screen"]')
   await expect(report).toBeVisible()
   // Mara's two threshold drills, each traced in its own unit.
-  await expect(report).toContainText('What moved')
-  await expect(report).toContainText('Hairline')
+  await expect(report).toContainText(EAR_REPORT.moved)
+  await expect(report).toContainText(EAR_DRILLS.hairline)
   await expect(report).toContainText('¢')
-  await expect(report).toContainText('The Grid')
+  await expect(report).toContainText(EAR_DRILLS.theGrid)
   await expect(report).toContainText('ms')
   await capture(page, info, shotDir, '09-ear-report', report)
 })
@@ -599,8 +635,10 @@ test('07-karaoke', async ({ page, shotDir }, info) => {
   await tapMore(page, 'karaoke')
   const stage = page.locator('[data-testid="karaoke-mobile-stage"]')
   await expect(stage).toBeVisible({ timeout: 30_000 })
-  await stage.locator('button[aria-label="Play"]').tap()
-  await expect(stage.locator('button[aria-label="Pause"]')).toBeVisible()
+  await stage.locator(`button[aria-label="${KARAOKE_STAGE.play}"]`).tap()
+  await expect(
+    stage.locator(`button[aria-label="${KARAOKE_STAGE.pause}"]`),
+  ).toBeVisible()
   // A line in the song's middle, tapped: the song jumps there, the way a
   // singer skips to the part they want to practice.
   const line = stage.locator('p', { hasText: /\w/u }).nth(6)
@@ -620,16 +658,16 @@ test('08-settings', async ({ page, shotDir }, info) => {
   await tapMore(page, 'settings')
   const screen = page.locator('[data-testid="shell-pushed"]')
   await expect(screen).toBeVisible()
-  await expect(page.getByText('Only you can hear you.')).toBeVisible()
+  await expect(page.getByText(SETTINGS.privacyLine)).toBeVisible()
   await capture(page, info, shotDir, '08-settings', screen)
 })
 
 // Not for the store page: App Store Connect asks for it with the
-// subscription, and shows it to App Review alone.
+// subscription, once for every language, and shows it to App Review alone.
 test('10-cloud-offer', async ({ page, shotDir }, info) => {
   test.skip(
-    info.project.name !== 'iphone-6.9',
-    'only App Store Connect asks for a picture of the offer',
+    info.project.name !== 'iphone-6.9' || LANGUAGE.code !== 'en',
+    'only App Store Connect asks for a picture of the offer, and in English',
   )
   await installStandInStore(page)
   await openApp(page)

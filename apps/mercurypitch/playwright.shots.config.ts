@@ -7,6 +7,7 @@
 //   pnpm shots                              # every device, every screen
 //   pnpm shots --project iphone-6.9         # one device
 //   pnpm shots -g sing                      # matching screens only
+//   MERCURYPITCH_SHOTS_LANGUAGE=es pnpm shots   # the app in Spanish
 //
 // Each screen is written as a PNG flattened to 8-bit RGB (store uploads
 // reject alpha) to ~/agent-out/mercurypitch/<YYYY-MM-DD>/shots/<run>/<project>/,
@@ -25,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { shotLanguage } from './shots/language'
 
 const APP_ROOT = fileURLToPath(new URL('.', import.meta.url))
 
@@ -116,7 +118,8 @@ const DEVICE: Partial<PlaywrightTestOptions> = {
   isMobile: true,
   hasTouch: true,
   colorScheme: 'dark',
-  locale: 'en-US',
+  // The app follows the device's language (shots/language.ts).
+  locale: shotLanguage().device,
   timezoneId: 'UTC',
   permissions: ['microphone'],
   // Every request goes through the page, where the stand-in answers it.

@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ShotOptions } from '../playwright.shots.config'
 import { SHOT_NOW, SINGER } from './fixtures'
+import { shotLanguage } from './language'
 import { runtimeCaption } from './runtime-caption'
 
 interface PngFacts {
@@ -128,6 +129,12 @@ function cell(shotDir: string, device: Device, screen: string): string {
   ].join('')
 }
 
+/** The run's language as the sheet says it: "English", "Spanish". */
+function languageName(): string {
+  const { code } = shotLanguage()
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code
+}
+
 function sheet(shotDir: string, devices: readonly Device[]): string {
   const rows = SCREENS.map((screen) =>
     [
@@ -173,7 +180,7 @@ figcaption, .caption { margin: 8px 0 0; font: 0.8rem/1.4 ui-monospace, monospace
 </head>
 <body>
 <header>
-<h1>Mercury Pitch store shots</h1>
+<h1>Mercury Pitch store shots, ${escapeHtml(languageName())}</h1>
 <p>${SCREENS.length} screens from <code>pnpm shots</code> in apps/mercurypitch, written ${escapeHtml(new Date().toLocaleString('en-GB'))}. Raw app screens, flattened to 8-bit RGB. Browser captures of the native bundle at the device's safe-area insets; system bars and permission sheets are not drawn. See <a href="manifest.json">capture provenance</a>. Open an image for full size.</p>
 </header>
 <div class="scroll">
@@ -234,6 +241,7 @@ export default function writeContactSheet(config: FullConfig): void {
       encoding: 'utf8',
     }).trim(),
     workingTreeDirty: git('status', '--porcelain') !== '',
+    language: shotLanguage().code,
     fixtureClock: SHOT_NOW,
     fixture: {
       fictional: true,
@@ -251,6 +259,7 @@ export default function writeContactSheet(config: FullConfig): void {
         'playwright.shots.config.ts',
         'shots/vite.config.ts',
         'shots/store.shots.ts',
+        'shots/language.ts',
         'shots/layout.ts',
         'shots/fixtures.ts',
         'shots/stand-in-api.ts',

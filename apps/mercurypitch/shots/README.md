@@ -22,6 +22,7 @@ pnpm shots                                 # every device, every screen
 pnpm shots --project iphone-6.9            # one device
 pnpm shots --project iphone-6.9 -g karaoke # one screen on one device
 pnpm shots --project play-tablet-10-landscape
+MERCURYPITCH_SHOTS_LANGUAGE=es pnpm shots  # the app in Spanish
 ```
 
 A run goes to `~/agent-out/mercurypitch/<date>/shots/<timestamp>/`, one
@@ -35,6 +36,22 @@ An occupied port fails the run instead of reusing another build.
 Playwright builds the bundle into the OS temporary directory, serves it with
 `vite preview`, and stops the server when the run ends. Traces of failed
 captures go to `$TMPDIR/mercurypitch-shots-<port>/`.
+
+## In another language
+
+`MERCURYPITCH_SHOTS_LANGUAGE` names the language of a run, and with nothing
+set a run is in English. The device is set to that language and the app
+follows it, as it follows a singer's phone; each test checks that it did. The
+walks find their screens by the app's own messages, so a new language needs
+no walk of its own, only a row in `shots/language.ts`: what the device is set
+to, and what an error reads like in that language.
+
+A run takes only a language the store build offers (the store column of
+`LOCALES` in `store-contents.mjs`) and refuses any other before it builds. So
+the pictures for a language that is about to ship are taken on the branch
+that adds it to that column. Files and folders have the same names in every
+language, the contact sheet and `manifest.json` say which one it was, and
+screen 10 is taken in English alone.
 
 ## What the bundle is
 
@@ -89,15 +106,18 @@ the day the picture is taken.
 5. The end card of that take, against the newest take the phone kept.
 6. The Ear Lab bench, scrolled so its faculty dials lead: each threshold in
    its own unit, cents or milliseconds. The scroll stops where no dial and no
-   line of text is cut by the top of the bench or by its action row.
+   line of text is cut by the top of the bench or by its action row. On a
+   tablet the bench can end before the dials reach the top, so more of it
+   stands above them there.
 7. Karaoke playing, moved to a line in the middle by tapping it.
 8. Settings for a signed-in phone.
 9. The Ear Report, opened from the bench: what moved over the weeks, each
    threshold traced in its own unit. It lays out for the width, so the
    tablets use it where the phone-only screens are dropped.
 10. The Mercury Pitch Cloud offer with its price and renewal terms, on the
-    iPhone alone. It is no store screenshot: App Store Connect wants it with
-    the subscription and shows it to App Review only.
+    iPhone alone and in English alone. It is no store screenshot: App Store
+    Connect wants it with the subscription, one for every language, and shows
+    it to App Review only.
 
 **Progress is not captured.** It reads the account's history, which today
 only the web app writes (Sing takes and Ear Lab stay on the phone), and it
@@ -109,7 +129,8 @@ Each test walks to its screen with taps, waits for a landmark, fonts and
 every on-screen image, then refuses the frame if its visible text carries a
 build channel, a developer surface, a desktop user agent, an error, a
 percentage, "Nothing uploaded", "practise", "AI" or a sentence with an em
-dash (a credit line such as "Artist — Title" is allowed). Screens run at reduced
+dash (a credit line such as "Artist — Title" is allowed), and besides those
+what `shots/language.ts` lists for the run's language. Screens run at reduced
 motion; the screenshot API finishes CSS animations and hides the caret. The
 PNG is flattened to 8-bit RGB with no alpha, which is the only change made to
 it: no resizing, no overlay, no removed UI. Its size is checked against the
