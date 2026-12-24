@@ -42,11 +42,15 @@ export function results(label) {
 }
 
 /** Opens the TV page and waits until it has a party. */
-export async function openTv(browser, { width, height, query = '', fails }) {
+export async function openTv(
+  browser,
+  { width, height, query = '', fails, prepare },
+) {
   const context = await browser.newContext({
     viewport: { width, height },
     ...CERTIFICATE,
   })
+  if (prepare !== undefined) await context.addInitScript(prepare)
   await context.route('**/iframe_api', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
   )
@@ -65,6 +69,17 @@ export async function openTv(browser, { width, height, query = '', fails }) {
   )
   return { context, page, session }
 }
+
+/** Puts a page behind another one ('hidden') or in front again ('visible'), as
+ * far as the page can tell. */
+export const turnPage = (page, state) =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'visibilityState', {
+      value,
+      configurable: true,
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, state)
 
 /** A phone of its own that joins the party under a name. `prepare` runs in the
  * page before its own scripts. */

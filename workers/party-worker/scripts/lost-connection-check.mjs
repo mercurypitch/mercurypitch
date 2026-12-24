@@ -1,16 +1,17 @@
 // Party lost-connection check: a phone's connection dies without a word while
 // it adds a song. The phone notices, says so, and the song goes in on the next
 // tap. Then a key held on the remote: it asks once whether to skip, and never
-// skips by itself.
+// skips by itself. Then the TV's connection dies while its page is in the
+// background: in front again, the party goes on, and stays on.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/lost-connection-check.mjs
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, openTv, results, waitScreen } from './check-kit.mjs'
+import { joinPhone, launch, openTv, results, turnPage, waitScreen, } from './check-kit.mjs'
 
-/** In a phone's page, before its own scripts: window.killConnection() leaves
- * the open connection open and lets nothing through it any more. */
+/** In a page, before its own scripts: window.killConnection() leaves the open
+ * connection open and lets nothing through it any more. */
 function mortalSockets() {
   const Native = window.WebSocket
   const all = []
@@ -49,6 +50,7 @@ try {
     width: 1280,
     height: 720,
     fails,
+    prepare: mortalSockets,
   })
   const { page: ana } = await joinPhone(browser, session.code, 'Ana', {
     fails,
@@ -112,6 +114,38 @@ try {
   await ana.waitForTimeout(32000)
   const after = await ana.evaluate(() => window.connections())
   check('a connection that lives is left alone', before === after, after)
+
+  const phoneSays = (words, timeout) =>
+    ana
+      .waitForFunction(
+        (what) => document.getElementById('now').textContent.includes(what),
+        words,
+        { timeout },
+      )
+      .then(
+        () => true,
+        () => ana.evaluate(() => document.getElementById('now').textContent),
+      )
+  await waitScreen(tv, 'playing')
+  await turnPage(tv, 'hidden')
+  await phoneSays('The TV page is in the background', 5000)
+  const known = await tv.evaluate(() => {
+    window.killConnection()
+    return window.connections()
+  })
+  await turnPage(tv, 'visible')
+  await tv.waitForFunction((n) => window.connections() > n, known, {
+    timeout: 15000,
+  })
+  const goesOn = await phoneSays('You’re on', 5000)
+  // Nor does an older word of the room pause it a moment later.
+  await tv.waitForTimeout(1500)
+  const staysOn = await phoneSays('You’re on', 1000)
+  check(
+    'the party goes on after the TV lost its connection in the background',
+    goesOn === true && staysOn === true,
+    { goesOn, staysOn },
+  )
 } catch (error) {
   fails.push(String(error).split('\n')[0])
 } finally {
