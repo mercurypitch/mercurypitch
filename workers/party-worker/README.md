@@ -84,6 +84,14 @@ and the voiceprint the app keeps in that browser.
   voiceprint portraits (`sky-faces.ts`), which the sparks pass behind.
   `score-show.ts` says what goes up for which score, and where: clear of
   everybody's hair and hands. A TV that can't keep up gets fewer sparks.
+- Everybody but the singer can cheer (`client/guest-cheer.ts`). The room counts
+  (`src/cheers.ts`) and passes each tap on to the TV, where it goes up as a light
+  in that guest's colour (`client/guest-light.ts`). `client/cheer-light.ts` draws
+  one; `client/tv-cheers.ts` says whose is next and where it opens. Each screen
+  has its own places for them, clear of the words: whoever moves words there
+  moves the places too, and the boxes in `tv-cheers.test.ts`.
+- `client/tv-after.ts` decides when a song gets a card for its score or its
+  cheers, and how long that stands.
 - `stage/legend-faces.ts` picks the portraits: the singer's own first, if this
   phone's browser holds a voiceprint made in the app (`own-voiceprint.ts`).
   `scripts/melt-faces.mjs` gets them ready in every build, with two small files
@@ -109,6 +117,7 @@ node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
 node workers/party-worker/scripts/singer-check.mjs [out-dir]
 node workers/party-worker/scripts/refused-check.mjs [out-dir]
+node workers/party-worker/scripts/cheer-check.mjs [out-dir]
 node workers/party-worker/scripts/one-phone-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
