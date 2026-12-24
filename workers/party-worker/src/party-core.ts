@@ -74,6 +74,8 @@ export interface PartyState {
   relayed?: number
   /** Songs that left the stage, newest first, each once per singer. */
   history: PlayedItem[]
+  /** When one was last sung to its end. */
+  sungAt?: number
   currentRound: number
   paused: boolean
   played: number
@@ -554,6 +556,7 @@ export function songEnded(
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
   state.played += 1
+  state.sungAt = Date.now()
   advance(state, 'sung', score)
   return OK
 }
@@ -644,6 +647,8 @@ export function toPublicState(
       ended: item.ended,
       score: item.score,
     })),
+    sinceSong:
+      state.sungAt === undefined ? undefined : Date.now() - state.sungAt,
     notice: state.notice,
   }
 }

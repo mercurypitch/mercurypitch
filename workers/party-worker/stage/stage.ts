@@ -48,7 +48,8 @@ async function loadTypeface(): Promise<void> {
 
 async function start(
   canvas: HTMLCanvasElement,
-  paintBehind: PaintBehind,
+  // A TV page that was open before this script was deployed has none.
+  paintBehind: PaintBehind = () => undefined,
 ): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)

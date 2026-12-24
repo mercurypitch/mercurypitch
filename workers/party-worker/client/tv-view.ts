@@ -446,19 +446,22 @@ function renderEnd(view: TvView): void {
   const songs = view.screen === 'ended' ? setList(view.party) : []
   // Two columns of songs need the room the orb would take.
   const isLong = songs.length > ONE_COLUMN
-  const best = isLong ? null : bestOf(songs)
+  const top = bestOf(
+    songs.filter(({ score }) => score !== null && score >= WORTH_SHOWING),
+  )
+  const best = isLong ? null : top
   renderBest(best, isLong ? null : favouriteOf(songs))
   setText(
     'ended-title',
     songs.length === 0 ? 'This party is over' : 'Good night',
   )
   setText('ended-count', setListLine(songs))
-  renderSetList(songs, isLong ? (bestOf(songs) ?? favouriteOf(songs)) : null)
+  renderSetList(songs, isLong ? (top ?? favouriteOf(songs)) : null)
   if (view.screen !== 'ended') return
   // Last, when the page stands: the sky finds its way by the words on it.
   if (songs.length === 0) skyOf().clear()
   else playNight(view, best)
-  if (bestOf(songs) === null && view.party !== null)
+  if (top === null && view.party !== null)
     view.encore(fansOf(songs, view.party.guests))
 }
 

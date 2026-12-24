@@ -64,7 +64,7 @@ describe('whom this phone cheers for', () => {
   it('stays the last singer for a while when the song is over', () => {
     const audience = createAudience()
     audience.follow(party(item('i1', 'ana')), 0)
-    const next = party(item('i2', 'ben'), [sung('i1', 'ana')])
+    const next = party(item('i2', 'ben'), [sung('i1', 'ana')], { sinceSong: 0 })
     const until = 1000 + AFTER_MS
     const over = { itemId: 'i1', guestName: 'ANA', mine: 0, until }
     expect(audience.follow(next, 1000)).toEqual(over)
@@ -88,8 +88,25 @@ describe('whom this phone cheers for', () => {
 
   it('is no song that ended before this page was opened', () => {
     const audience = createAudience()
-    const now = party(item('i2', 'ben'), [sung('i1', 'ana')])
+    const now = party(item('i2', 'ben'), [sung('i1', 'ana')], {
+      sinceSong: AFTER_MS,
+    })
     expect(audience.follow(now, 1000)?.guestName).toBe('BEN')
+  })
+
+  it('is whoever sings now when this phone was away for some songs', () => {
+    const audience = createAudience()
+    audience.follow(party(item('i1', 'ana')), 0)
+    const songs = [sung('i2', 'ben'), sung('i1', 'ana')]
+    const later = party(item('i3', 'cy'), songs, { sinceSong: 60_000 })
+    expect(audience.follow(later, 200_000)?.guestName).toBe('CY')
+    // Back in the middle of the clapping, it has the rest of it.
+    const soon = party(item('i3', 'cy'), songs, { sinceSong: 5000 })
+    const until = 200_000 + AFTER_MS - 5000
+    expect(audience.follow(soon, 200_000)).toMatchObject({
+      guestName: 'BEN',
+      until,
+    })
   })
 
   it('knows how often it did before the page was opened', () => {

@@ -60,6 +60,8 @@ export function onAddResult(message: Result): void {
   isWaiting = false
   if (message.ok) {
     field().value = ''
+    // Android puts its keyboard away and leaves the field in use.
+    field().blur()
     setAddStatus(`Added “${message.title}”.`, false)
     clearing = window.setTimeout(() => setAddStatus('', false), ADDED_MS)
   } else {
