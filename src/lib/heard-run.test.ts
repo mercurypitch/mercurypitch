@@ -125,14 +125,20 @@ describe('a song taken back or forward', () => {
       ...frames.slice(at(15), at(18)),
     ]
     const { points } = pushAll(jumped, 0.2)
+    const stretches = points.reduce<number[][]>((all, { time }) => {
+      const last = all.at(-1)?.at(-1)
+      if (last === undefined || time < last || time > last + 5) all.push([])
+      all.at(-1)?.push(time)
+      return all
+    }, [])
+    expect(stretches).toHaveLength(3)
     // A frame of the new place needs the song from before it: the first 0.2 s
-    // after each jump have none.
-    const back = points.filter((p, i) => i > 0 && p.time < points[i - 1].time)
-    expect(back.every((p) => p.time >= 4)).toBe(true)
-    expect(points.some((p) => p.time > 6.1 && p.time < 7 && p.time < 4)).toBe(
-      false,
-    )
-    expect(points.filter((p) => p.time > 14.7 && p.time < 15)).toEqual([])
+    // after each jump have none, and neither end reaches into the other part.
+    const [, back, forward] = stretches
+    expect(back[0]).toBeGreaterThanOrEqual(4)
+    expect(back[back.length - 1]).toBeLessThan(5.9)
+    expect(forward[0]).toBeGreaterThanOrEqual(15)
+    expect(forward[forward.length - 1]).toBeLessThan(17.9)
     expect(computeScore(points).accuracyPct).toBeGreaterThan(97)
   })
 })

@@ -190,8 +190,8 @@ export interface StemMixerAudioDeps {
   requestedStems?: { midi?: boolean }
   songTitle: string
 
-  /** Karaoke mode: keep the vocal stem silent to the speakers but still tap it
-   *  (pre-gain) as the pitch reference for scoring. */
+  /** Karaoke mode: the vocal starts silent, and its pitch is on the screen all
+   *  the same, the microphone on or off. */
   karaokeReferenceVocal?: Accessor<boolean>
   /** Fired only when playback reaches the end of the track naturally (not on a
    *  manual stop). Used by the karaoke playlist to advance to the next song. */
@@ -429,6 +429,14 @@ export interface StemMixerAudioController {
 
 const FFT_SIZE = 256
 const PITCH_FFT_SIZE = 1024
+
+/** Somewhere to read a stem's sound for its pitch. */
+function createPitchTap(ctx: AudioContext): AnalyserNode {
+  const tap = ctx.createAnalyser()
+  tap.fftSize = PITCH_FFT_SIZE
+  tap.smoothingTimeConstant = 0.3
+  return tap
+}
 const FADE_OUT_MS = 50
 /**
  * iOS parks Web Audio as the app goes behind another and the page hides,
@@ -596,7 +604,10 @@ export const useStemMixerAudioController = (
   let audioCtx: AudioContext | null = null
   let mainGain: GainNode | null = null
   let softClipNode: WaveShaperNode | null = null
+  /** The vocal after its volume control, as one hears it... */
   let vocalAnalyser: AnalyserNode | null = null
+  /** ...and before it: the song a singer is scored against. */
+  let songAnalyser: AnalyserNode | null = null
   let pitchDetector: PitchDetector | null = null
   let rafId = 0
   let wallPlayStart = 0
@@ -613,6 +624,7 @@ export const useStemMixerAudioController = (
   const frameScheduler = createStemMixerFrameScheduler(
     Math.min(MAX_ANALYSIS_FRAMES_PER_SECOND, analysisFps()),
     presentationFps(),
+    () => deps.micActive(),
   )
   const performanceDiagnostics = createStemMixerPerformanceDiagnostics()
   let performanceLogTimer: ReturnType<typeof setInterval> | null = null
@@ -920,9 +932,8 @@ export const useStemMixerAudioController = (
       softClip.connect(audioCtx.destination)
       softClipNode = softClip
       keyControl.attach(audioCtx, mainGain)
-      vocalAnalyser = audioCtx.createAnalyser()
-      vocalAnalyser.fftSize = PITCH_FFT_SIZE
-      vocalAnalyser.smoothingTimeConstant = 0.3
+      vocalAnalyser = createPitchTap(audioCtx)
+      songAnalyser = createPitchTap(audioCtx)
       pitchDetector = new PitchDetector({
         sampleRate: audioCtx.sampleRate,
         ...PITCH_DETECTOR_DEFAULTS,
@@ -946,7 +957,7 @@ export const useStemMixerAudioController = (
     // The key graph goes too: attach() skips a context it already holds, so a
     // lent context handed back again would keep it wired to the old master.
     keyControl.dispose()
-    for (const node of [mainGain, softClipNode, vocalAnalyser]) {
+    for (const node of [mainGain, softClipNode, vocalAnalyser, songAnalyser]) {
       try {
         node?.disconnect()
       } catch (_) {
@@ -956,6 +967,7 @@ export const useStemMixerAudioController = (
     mainGain = null
     softClipNode = null
     vocalAnalyser = null
+    songAnalyser = null
     pitchDetector = null
     audioCtx = null
     unwatchClock()
@@ -1603,11 +1615,10 @@ export const useStemMixerAudioController = (
 
       const isAudible = stemTrackIsAudible(track, deps.anySoloed())
 
-      // Karaoke: the vocal is the scoring reference but is silenced via the
-      // track's `muted` flag (so the mute button + waveform reflect it). We tap
-      // it pre-gain below so muting/lowering it doesn't kill the reference.
+      // The vocal is what a singer is scored against, and turning the artist
+      // off or down is how karaoke is sung. So it is tapped twice below:
+      // before its gain, for the score, and after it, for what one hears.
       const isVocal = track.label === 'Vocal'
-      const karaokeRef = isVocal && deps.karaokeReferenceVocal?.() === true
 
       const gain = ctx.createGain()
       const targetGain = isAudible ? sliderToGain(track.volume) : 0
@@ -1680,20 +1691,18 @@ export const useStemMixerAudioController = (
             })
           },
         })
-        if (isVocal && vocalAnalyser) {
-          if (karaokeRef) voice.envelope.connect(vocalAnalyser)
-          else gain.connect(vocalAnalyser)
+        if (isVocal && vocalAnalyser && songAnalyser) {
+          voice.envelope.connect(songAnalyser)
+          gain.connect(vocalAnalyser)
         }
       } else {
         src = ctx.createBufferSource()
         src.buffer = track.buffer
         src.connect(gain)
 
-        if (isVocal && vocalAnalyser) {
-          // Pre-gain tap in karaoke mode so a silenced/lowered vocal still
-          // drives the pitch reference; post-gain otherwise.
-          if (karaokeRef) src.connect(vocalAnalyser)
-          else gain.connect(vocalAnalyser)
+        if (isVocal && vocalAnalyser && songAnalyser) {
+          src.connect(songAnalyser)
+          gain.connect(vocalAnalyser)
         }
 
         src.start(now, offset)
@@ -2248,6 +2257,80 @@ export const useStemMixerAudioController = (
     return Math.min(audibleTime, duration())
   }
 
+  // ── What is read of a moment: the song's pitch and the singer's ──
+  /** The song's pitch (median + octave-corrected), 0 where it has none. */
+  const readSong = (elapsedTime: number): number => {
+    // A singer is scored against the song itself, however far they turned the
+    // artist down, and a playlist shows it as well. Otherwise the pitch on the
+    // screen is that of what one hears.
+    const itself = deps.micActive() || deps.karaokeReferenceVocal?.() === true
+    const tap = itself ? songAnalyser : vocalAnalyser
+    if (!tap || !pitchDetector || !deps.vocal().buffer) return 0
+    tap.getFloatTimeDomainData(vocalTimeData)
+    const raw = pitchDetector.detect(vocalTimeData)
+    const smoothed = smoothPitch(stemSmoother, raw, elapsedTime)
+    // Tapped before the shifter: the reference is what is heard.
+    const pitch =
+      smoothed && shiftDetectedPitch(smoothed, keyControl.shiftSemitones())
+    setCurrentPitch(pitch)
+    if (!pitch) return 0
+    const midi = freqToMidi(pitch.frequency)
+    if (midi < MIDI_NOTE_RANGE.min || midi > MIDI_NOTE_RANGE.max) return 0
+    pitchHistory.push({
+      time: elapsedTime,
+      noteName: pitch.noteName,
+      frequency: pitch.frequency,
+      octave: pitch.octave,
+    })
+    return pitch.frequency
+  }
+
+  /** The microphone's pitch (same smoothing), judged by the compare engine:
+      octave-agnostic, transition-graced, note-aggregated. */
+  const readSinger = (elapsedTime: number, songFreq: number): void => {
+    const micAnalyser = deps.getMicAnalyserNode()
+    if (!micAnalyser) return
+    // Buffer size follows the global setting (mic analyser fftSize), so read
+    // its current size rather than a fixed constant.
+    if (micTimeData?.length !== micAnalyser.fftSize) {
+      micTimeData = new Float32Array(micAnalyser.fftSize)
+    }
+    micAnalyser.getFloatTimeDomainData(micTimeData)
+    const rawMic = deps.getMicPitchDetector()!.detect(micTimeData)
+    const mp = smoothPitch(micSmoother, rawMic, elapsedTime)
+    deps.setMicPitch(mp)
+    let micFreq = 0
+    if (isSupportedLiveMicPitch(mp)) {
+      micFreq = mp.frequency
+      if (!validMicPitchReported) {
+        validMicPitchReported = true
+        deps.onValidMicPitch?.()
+      }
+      deps.getMicPitchHistory().push({
+        time: elapsedTime,
+        noteName: mp.noteName,
+        frequency: mp.frequency,
+        octave: mp.octave,
+      })
+    }
+    deps.onMicFrame?.({
+      f0: micFreq,
+      conf: mp?.clarity ?? 0,
+      rms: rmsOfTimeData(micTimeData),
+    })
+    deps.pushComparison(elapsedTime, songFreq, micFreq)
+  }
+
+  const readMoment = (elapsedTime: number): void => {
+    // Suspended while mapping lyrics: FFTs, pitch tracking, mic comparison and
+    // history allocation compete with pointer input.
+    if (deps.lyricsMappingActive?.() === true) return
+    performanceDiagnostics.measure('analysis', () => {
+      const songFreq = readSong(elapsedTime)
+      if (deps.micActive()) readSinger(elapsedTime, songFreq)
+    })
+  }
+
   // ── RAF Loop ─────────────────────────────────────────────────
   const startRafLoop = () => {
     const tick = (rafTimestampMs: number) => {
@@ -2267,7 +2350,9 @@ export const useStemMixerAudioController = (
       if (frame.present) {
         setElapsed(Math.min(elapsedTime, duration()))
         setAudibleElapsed(audibleSongTime(audioCtx, now))
-
+      }
+      if (frame.analyze) readMoment(elapsedTime)
+      if (frame.present) {
         const mappingActive = deps.lyricsMappingActive?.() === true
         if (mappingActive && !mappingWasActive) {
           // Mapping only needs the vocal waveform. Stop the pitch/scoring history
@@ -2288,79 +2373,6 @@ export const useStemMixerAudioController = (
           setWindowStart(resume.windowStart)
         }
         mappingWasActive = mappingActive
-
-        if (frame.analyze) {
-          performanceDiagnostics.measure('analysis', () => {
-            // Pitch detection from vocal analyser (median + octave-corrected).
-            // This is intentionally suspended while mapping lyrics: FFTs,
-            // pitch tracking, mic comparison, and history allocation compete
-            // with pointer input.
-            let stemFreq = 0
-            if (!mappingActive && vocalAnalyser && deps.vocal().buffer) {
-              vocalAnalyser.getFloatTimeDomainData(vocalTimeData)
-              const raw = pitchDetector!.detect(vocalTimeData)
-              const smoothed = smoothPitch(stemSmoother, raw, elapsedTime)
-              // Tapped before the shifter: the reference is what is heard.
-              const pitch =
-                smoothed &&
-                shiftDetectedPitch(smoothed, keyControl.shiftSemitones())
-              setCurrentPitch(pitch)
-
-              if (pitch) {
-                const midi = freqToMidi(pitch.frequency)
-                if (
-                  midi >= MIDI_NOTE_RANGE.min &&
-                  midi <= MIDI_NOTE_RANGE.max
-                ) {
-                  stemFreq = pitch.frequency
-                  pitchHistory.push({
-                    time: elapsedTime,
-                    noteName: pitch.noteName,
-                    frequency: pitch.frequency,
-                    octave: pitch.octave,
-                  })
-                }
-              }
-            }
-
-            // Mic pitch detection (same smoothing), judged by the compare
-            // engine — octave-agnostic, transition-graced, note-aggregated.
-            if (!mappingActive && deps.micActive()) {
-              const micAnalyser = deps.getMicAnalyserNode()
-              if (micAnalyser) {
-                // Buffer size follows the global setting (mic analyser fftSize),
-                // so read its current size rather than a fixed constant.
-                if (micTimeData?.length !== micAnalyser.fftSize) {
-                  micTimeData = new Float32Array(micAnalyser.fftSize)
-                }
-                micAnalyser.getFloatTimeDomainData(micTimeData)
-                const rawMic = deps.getMicPitchDetector()!.detect(micTimeData)
-                const mp = smoothPitch(micSmoother, rawMic, elapsedTime)
-                deps.setMicPitch(mp)
-                let micFreq = 0
-                if (isSupportedLiveMicPitch(mp)) {
-                  micFreq = mp.frequency
-                  if (!validMicPitchReported) {
-                    validMicPitchReported = true
-                    deps.onValidMicPitch?.()
-                  }
-                  deps.getMicPitchHistory().push({
-                    time: elapsedTime,
-                    noteName: mp.noteName,
-                    frequency: mp.frequency,
-                    octave: mp.octave,
-                  })
-                }
-                deps.onMicFrame?.({
-                  f0: micFreq,
-                  conf: mp?.clarity ?? 0,
-                  rms: rmsOfTimeData(micTimeData),
-                })
-                deps.pushComparison(elapsedTime, stemFreq, micFreq)
-              }
-            }
-          })
-        }
 
         // The pitch and MIDI windows are not drawn during mapping, so avoid
         // their per-frame reactive scroll updates as well. The overview

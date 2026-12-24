@@ -1,9 +1,10 @@
 import { createFrameRateLimiter } from '@/lib/frame-rate-limiter'
+import { MOMENTS_PER_SECOND } from '@/lib/heard-run'
 
 export interface StemMixerFrameDecision {
   /** Presentation follows every browser animation frame for smooth motion. */
   present: boolean
-  /** Pitch detection and scoring run at a bounded cadence. */
+  /** Pitch detection and scoring run at a cadence of their own. */
   analyze: boolean
 }
 
@@ -25,12 +26,18 @@ export interface StemMixerFrameScheduler {
  * noticeable than a playhead moving in 33 ms steps. So presentation takes a cap
  * too when one is supplied — `Infinity` (the default) keeps the old behaviour
  * exactly, with no limiter in the path.
+ *
+ * WHILE A SINGER IS SCORED, analysis keeps to the pace their judge is made for
+ * (heard-run.ts), on every device and between two pictures if need be: the two
+ * caps of a phone with four cores left it 15 moments a second out of 30.
  */
 export function createStemMixerFrameScheduler(
   maxAnalysisFramesPerSecond: number,
   maxPresentationFramesPerSecond: number = Number.POSITIVE_INFINITY,
+  scoring: () => boolean = () => false,
 ): StemMixerFrameScheduler {
   const analysisLimiter = createFrameRateLimiter(maxAnalysisFramesPerSecond)
+  const scoringLimiter = createFrameRateLimiter(MOMENTS_PER_SECOND)
   const presentationLimiter = Number.isFinite(maxPresentationFramesPerSecond)
     ? createFrameRateLimiter(maxPresentationFramesPerSecond)
     : null
@@ -43,13 +50,16 @@ export function createStemMixerFrameScheduler(
       const present = presentationLimiter?.shouldRun(nowSeconds) ?? true
       return {
         present,
-        // A frame that is not presented has nothing to score against, and
-        // running the FFT anyway is the cost this cap exists to avoid.
-        analyze: present && analysisLimiter.shouldRun(nowSeconds),
+        // With nobody to score, a frame that is not presented needs no
+        // reading, and that is the cost this cap exists to avoid.
+        analyze: scoring()
+          ? scoringLimiter.shouldRun(nowSeconds)
+          : present && analysisLimiter.shouldRun(nowSeconds),
       }
     },
     reset(): void {
       analysisLimiter.reset()
+      scoringLimiter.reset()
       presentationLimiter?.reset()
     },
   }

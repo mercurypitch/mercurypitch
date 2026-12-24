@@ -32,7 +32,10 @@ const SONG_AND_BAND = [3, -4, 12, -22, 1, 31, -8, 17, 240, -180]
 const VERY_GOOD = [5, -14, 28, 9, -33, 19, -7, 24, -41, 130]
 /** Nobody misses less, and half of it is dead on. */
 const NEVER_OFF = [3, -14, 8, 21, -9, -28, 2, 17, -6, 33]
-const MOSTLY_OFF = [180, -140, 26, -90, 4, 150, -210, 75, -38, -160]
+/** More off the note than on it. */
+const MOSTLY_OFF = [180, -140, 26, -90, 4, 150, -210, 17, -38, -160]
+/** The band with the artist turned off: now and then it plays the song's note. */
+const BAND_ALONE = [180, -140, 26, -90, 4, 150, -210, 75, 330, -160]
 
 describe('whoSang', () => {
   it('cannot say from very little singing', () => {
@@ -53,8 +56,13 @@ describe('whoSang', () => {
     expect(whoSang(sung(100, SONG_AND_BAND), SPEAKERS)).toBe('song')
   })
 
-  it('takes nobody for the song on that who sings in headphones', () => {
+  it('knows the band alone, with the artist turned off, by how little is right', () => {
+    expect(whoSang(sung(100, BAND_ALONE), SPEAKERS)).toBe('song')
+  })
+
+  it('takes nobody for the song on either who sings in headphones', () => {
     expect(whoSang(sung(100, SONG_AND_BAND), HEADPHONES)).toBe('singer')
+    expect(whoSang(sung(100, BAND_ALONE), HEADPHONES)).toBe('singer')
   })
 
   it.each([
