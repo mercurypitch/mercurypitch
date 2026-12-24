@@ -57,10 +57,10 @@ export const MESSAGES = registerCatalog(
     sheet: 'Latenz des Mikrofons',
     latencyIntro: select({
       phone:
-        'Dein Handy braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
-      iPad: 'Dein iPad braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
+        'Dein Handy braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn zu hören. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
+      iPad: 'Dein iPad braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn zu hören. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
       tablet:
-        'Dein Tablet braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
+        'Dein Tablet braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn zu hören. Um diese Verzögerung kommt ein Ton, den du singst, später an als die Melodie. Hier spielt die App ein paar Klicks über den Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
     }),
 
     // ── The room ──

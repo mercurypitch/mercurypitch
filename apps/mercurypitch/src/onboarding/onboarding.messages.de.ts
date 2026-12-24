@@ -26,9 +26,9 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   hearExample: 'Beispiel anhören',
   sing: 'Einen Ton singen',
   listens:
-    'Merc hört zu, während du singst, und zeichnet deine Tonhöhe auf den Bildschirm.',
+    'Merc hört dir beim Singen zu und zeichnet deine Tonhöhe auf den Bildschirm.',
   opening: 'Mikrofon wird geöffnet',
-  listening: 'Das Mikrofon hört zu. Zum Stoppen tippen',
+  listening: 'Mikrofon an. Zum Stoppen tippen',
   hold: 'Halte ihn genau da.',
   nudge: 'Egal welcher Ton. Halte ihn ein paar Sekunden.',
   wandered: 'Der Ton ist gewandert. Halte ein stabiles „aaa“.',
@@ -41,8 +41,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   skipped: 'Kein Problem. Dann singen wir eine Phrase.',
   skippedToKeep: 'Das kannst du hier jederzeit nachholen.',
   withoutMic: 'Weiter ohne Mikrofon',
-  micOff:
-    'Ich höre dich nicht. Das Mikrofon ist in den Einstellungen ausgeschaltet.',
+  micOff: 'Ich höre dich nicht. Das Mikrofon ist in den Einstellungen aus.',
   micStillOff: 'Immer noch aus. Schalte das Mikrofon in den Einstellungen ein.',
   micFailed:
     'Das Mikrofon konnte nicht geöffnet werden. Vielleicht benutzt es gerade eine andere App.',
@@ -59,8 +58,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
 
   // ── The range ──
   rangeTitle: 'Dein Stimmumfang',
-  slideDown:
-    'Sing „uuu“ und gleite mit der Stimme nach unten, bis es schwer wird.',
+  slideDown: 'Sing „uuu“ und gleite nach unten, bis es schwer wird.',
   slideUp: 'Jetzt gleite auf „uuu“ nach oben, bis es schwer wird.',
   slideDownNudge: 'Sing irgendeinen Ton auf „uuu“, dann gleite nach unten.',
   slideUpNudge: 'Fang tief auf „uuu“ an, dann gleite nach oben.',
@@ -118,7 +116,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
     'Mezzo-soprano': 'Deine Stimme ist ein Mezzosopran',
     Soprano: 'Deine Stimme ist ein Sopran',
   }),
-  rangeSubline: 'Von {low} bis {high} · {span}',
+  rangeSubline: '{low} bis {high} · {span}',
   twinLabel: 'Dein Stimmzwilling',
   // The no-break space keeps the last word from a line of its own.
   twinMeaning: 'Eine berühmte Stimme mit ähnlichem\u00a0Umfang.',
@@ -140,7 +138,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   mercsTurnStop: 'Merc ist dran. Zum Stoppen tippen',
   yourTurn: 'Du bist dran.',
   lineUnheard:
-    'Das konnte ich nicht hören. Tippe auf das Mikrofon und sing die Phrase nach.',
+    'Ich habe nichts gehört. Tippe auf das Mikrofon und sing die Phrase nach.',
   again: 'Noch mal',
   lineScore: plural({
     one: '{hit} von {n} Ton sauber',

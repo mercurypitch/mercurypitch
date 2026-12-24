@@ -13,7 +13,7 @@ import type { SyncDevicesMessages } from './sync-devices.messages'
 export const MESSAGES = registerCatalog(
   'i18n:sync-devices.de',
   {
-    title: 'Mit einem anderen Gerät synchronisieren',
+    title: 'Geräte synchronisieren',
     disconnect: 'Verbindung trennen',
     close: 'Schließen',
     previewBuild:
