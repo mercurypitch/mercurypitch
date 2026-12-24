@@ -10,9 +10,9 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { SkipAskMessages } from './skip-ask.messages'
 
 export const MESSAGES = registerCatalog('i18n:onboarding-skip-ask.de', {
-  title: 'Stimmabdruck auslassen?',
+  title: 'Stimmabdruck überspringen?',
   body: 'Sing etwa 20 Sekunden, und du hast deinen Stimmumfang, deinen Stimmabdruck und deinen Stimmzwilling.',
   // With its "Nein": alone, the word can also mean "go ahead".
   keep: 'Nein, weitermachen',
-  skip: 'Ja, auslassen',
+  skip: 'Ja, überspringen',
 } satisfies Translation<SkipAskMessages>)

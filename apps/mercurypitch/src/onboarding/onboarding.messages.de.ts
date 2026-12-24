@@ -16,11 +16,13 @@ import type { OnboardingMessages } from './onboarding.messages'
 
 export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   title: 'Dein erster Ton',
-  notNow: 'Nicht jetzt',
+  skip: 'Überspringen',
+  stepOf: 'Schritt {step} von {steps}',
 
   // ── The first note ──
   hello: 'Hi, ich bin Merc.',
-  startHere: 'Fang im Sing-Raum an.',
+  // The colon, so that a narrow bubble breaks after it and not in the room's name.
+  startHere: 'Fang hier an: im Sing-Raum.',
   ask: 'Sing mir einen Ton, egal welchen.',
   example: 'Beispiel',
   hearExample: 'Beispiel anhören',
@@ -29,22 +31,26 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
     'Merc hört dir beim Singen zu und zeichnet deine Tonhöhe auf den Bildschirm.',
   opening: 'Mikrofon wird geöffnet',
   listening: 'Mikrofon an. Zum Stoppen tippen',
+  micListening: 'Merc hört zu',
+  // The mic is what goes off: Merc, just above, stays.
+  stopsItself: 'Das Mikrofon geht von selbst aus. Du musst nicht tippen.',
   hold: 'Halte ihn genau da.',
-  nudge: 'Egal welcher Ton. Halte ihn ein paar Sekunden.',
-  wandered: 'Der Ton ist gewandert. Halte ein stabiles „aaa“.',
-  missed:
-    'Das habe ich nicht mitbekommen. Tippe auf das Mikrofon und halte ein „aaa“.',
+  holdLonger: 'Halte ihn noch etwas länger.',
+  comeCloser: 'Ich höre keinen klaren Ton. Komm etwas näher.',
+  anyNote: 'Egal welcher Ton: Sag einfach „aaa“ und halte ihn.',
+  missed: 'Ich habe keinen Ton gehört. Tippe noch mal auf das Mikrofon.',
+  // Of a note and of a range.
+  gotIt: 'Geschafft',
   findRange: 'Meinen Stimmumfang finden',
-  findRangeHow: 'Erst tief, dann hoch. Etwa 20 Sekunden.',
-  skip: 'Vorerst auslassen',
-  findRangeAgain: 'Stimmumfang noch mal finden',
+  // Beside `share` in one row, so without `Stimm`: the range stands over it.
+  findRangeAgain: 'Umfang neu messen',
   skipped: 'Kein Problem. Dann singen wir eine Phrase.',
   skippedToKeep: 'Das kannst du hier jederzeit nachholen.',
   withoutMic: 'Weiter ohne Mikrofon',
   micOff: 'Ich höre dich nicht. Das Mikrofon ist in den Einstellungen aus.',
   micStillOff: 'Immer noch aus. Schalte das Mikrofon in den Einstellungen ein.',
   micFailed:
-    'Das Mikrofon konnte nicht geöffnet werden. Vielleicht benutzt es gerade eine andere App.',
+    'Das Mikrofon hat sich nicht geöffnet. Vielleicht nutzt es gerade eine andere App.',
   micStillFailed:
     'Immer noch nicht offen. Schließ die andere App und versuch es noch mal.',
   voicePromise: select({
@@ -58,10 +64,16 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
 
   // ── The range ──
   rangeTitle: 'Dein Stimmumfang',
-  slideDown: 'Sing „uuu“ und gleite nach unten, bis es schwer wird.',
-  slideUp: 'Jetzt gleite auf „uuu“ nach oben, bis es schwer wird.',
-  slideDownNudge: 'Sing irgendeinen Ton auf „uuu“, dann gleite nach unten.',
-  slideUpNudge: 'Fang tief auf „uuu“ an, dann gleite nach oben.',
+  rangeOffer: 'Finde deinen Stimmumfang und hol dir deinen Stimmabdruck',
+  slideDown:
+    'Beginne nah an deiner Sprechstimme. Gleite nach unten, solange es leicht geht.',
+  slideUp: 'Jetzt gleite nach oben, solange es leicht geht.',
+  slideUpDeep:
+    'Jetzt gleite nach oben und hör auf, bevor die Stimme dünn wird oder kippt.',
+  slideDownNudge: 'Sing einen bequemen Ton auf „uuu“, dann gleite nach unten.',
+  slideUpNudge: 'Sing denselben Ton auf „uuu“, dann gleite nach oben.',
+  listenFirst: 'Hör erst zu, dann bist du dran.',
+  mercsTurnSing: 'Merc ist dran. Tippen, um sofort zu singen',
   unheard: 'Da kam ich nicht mit. Tippe auf das Mikrofon und gleite auf „uuu“.',
   narrow:
     'Das blieb nah an einem Ton. Tippe auf das Mikrofon und gleite noch ein Stück weiter.',
@@ -121,6 +133,8 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   // The no-break space keeps the last word from a line of its own.
   twinMeaning: 'Eine berühmte Stimme mit ähnlichem\u00a0Umfang.',
   voiceprint: 'Das ist dein Stimmabdruck. Er verändert sich, wenn du übst.',
+  keepVoiceprint: 'Stimmabdruck behalten',
+  singWithMerc: 'Eine Phrase mit Merc singen',
   continue: 'Weiter',
   share: 'Teilen',
   shareTitle: 'Mein Stimmabdruck',
@@ -131,15 +145,28 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
 
   // ── The sung line ──
   lineTitle: 'Sing eine Phrase',
-  lineAsk: 'Hör erst zu, dann sing die Phrase nach.',
+  // Of the whole phrase and of the three notes, so without a noun.
+  lineAsk: 'Hör erst zu, dann sing nach.',
+  lineAskAgain: 'Noch mal von vorn. Hör zu, dann sing nach.',
+  // `Drei Töne` is the button's name, and the sentence bends it.
+  lineGo: 'Neu beim Singen? Hör mehrmals zu oder probier drei Töne.',
+  threeGo: 'Drei Töne, jeder eine Stufe tiefer. Hör zu, so oft du willst.',
   lineHow: 'Merc singt sie zuerst vor, dann bist du dran.',
   singLine: 'Die Phrase singen',
+  singBack: 'Nachsingen',
+  // `hören`, not `anhören`, and no article: the two share a row at 360 px.
+  hearAgain: 'Noch mal hören',
+  threeNotes: 'Drei Töne',
+  wholeLine: 'Ganze Phrase',
   mercsTurn: 'Merc ist dran',
-  mercsTurnStop: 'Merc ist dran. Zum Stoppen tippen',
-  yourTurn: 'Du bist dran.',
-  lineUnheard:
-    'Ich habe nichts gehört. Tippe auf das Mikrofon und sing die Phrase nach.',
+  humAlong: 'Summ gern mit. Dieser Teil wird nicht gewertet.',
+  turnNext: 'Direkt danach bist du dran.',
+  yourTurn: 'Du bist dran. Sing nach dem Einzähler.',
+  getReady: 'Mach dich bereit',
+  getReadyStop: 'Mach dich bereit. Zum Stoppen tippen',
+  lineUnheard: 'Nichts gehört. Tippe auf das Mikrofon und sing nach.',
   again: 'Noch mal',
+  tryThree: 'Drei Töne probieren',
   lineScore: plural({
     one: '{hit} von {n} Ton sauber',
     other: '{hit} von {n} Tönen sauber',
@@ -171,15 +198,43 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   nearlyUnsung: 'Fast alle. Der Rest blieb ungesungen.',
   nearlyMixed: 'Fast alle. Hör für den Rest noch mal zu.',
   startHighFlat: 'Guter Anfang. Die hohen Töne dürfen noch etwas höher.',
-  startFlatLittle:
-    'Guter Anfang. Einige Töne lagen zu tief. Sing sie etwas höher.',
-  startFlat: 'Guter Anfang. Einige Töne lagen zu tief. Sing sie höher.',
-  startSharpLittle:
-    'Guter Anfang. Einige Töne lagen zu hoch. Sing sie etwas tiefer.',
-  startSharp: 'Guter Anfang. Einige Töne lagen zu hoch. Sing sie tiefer.',
-  startUnsung:
-    'Guter Anfang. Einige Töne blieben ungesungen. Sing jeden einzelnen.',
-  startMixed:
-    'Guter Anfang. Hör noch mal zu und sing die Phrase dann Ton für Ton nach.',
+  startFlatLittle: plural({
+    one: 'Guter Anfang. Ein Ton lag zu tief. Sing ihn etwas höher.',
+    other: 'Guter Anfang. Einige Töne lagen zu tief. Sing sie etwas höher.',
+  }),
+  startFlat: plural({
+    one: 'Guter Anfang. Ein Ton lag zu tief. Sing ihn höher.',
+    other: 'Guter Anfang. Einige Töne lagen zu tief. Sing sie höher.',
+  }),
+  startSharpLittle: plural({
+    one: 'Guter Anfang. Ein Ton lag zu hoch. Sing ihn etwas tiefer.',
+    other: 'Guter Anfang. Einige Töne lagen zu hoch. Sing sie etwas tiefer.',
+  }),
+  startSharp: plural({
+    one: 'Guter Anfang. Ein Ton lag zu hoch. Sing ihn tiefer.',
+    other: 'Guter Anfang. Einige Töne lagen zu hoch. Sing sie tiefer.',
+  }),
+  startUnsung: plural({
+    one: 'Guter Anfang. Ein Ton fehlte. Sing jeden Ton.',
+    other: 'Guter Anfang. Einige Töne fehlten. Sing jeden Ton.',
+  }),
+  startMixed: 'Guter Anfang. Hör noch mal zu und sing Ton für Ton nach.',
   warmingUp: 'Deine Stimme singt sich noch ein. Versuch es noch mal.',
+  warmingUpLine: 'Deine Stimme singt sich noch ein. Probier zuerst drei Töne.',
+
+  // ── What to do next ──
+  nextTitle: 'Singen ist mehr als Tonhöhe',
+  nextSays:
+    'Auch Atem, Klangfarbe, Timing und Gefühl prägen, wie du klingst. Mit Übungen und Songs trainierst du alles.',
+  doorWarmUp: 'Einsingen',
+  // `in etwa 8 Minuten` would be a time from now.
+  doorWarmUpLine: plural({
+    one: 'Atem, Klangfarbe und ein stabiler Ton: etwa {n}\u00a0Minute.',
+    other: 'Atem, Klangfarbe und ein stabiler Ton: etwa {n}\u00a0Minuten.',
+  }),
+  doorEar: 'Gehör trainieren',
+  doorEarLine: 'Tonhöhe und Timing besser hören und besser treffen.',
+  doorSong: 'Karaoke singen',
+  doorSongLine: 'Folge dem Text und sieh beim Singen deine Tonhöhe.',
+  allRooms: 'Alle Räume ansehen',
 } satisfies Translation<OnboardingMessages>)
