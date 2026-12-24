@@ -9423,3 +9423,19 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The 320 px walk is looked at to its end, nothing new. At 390 px looked at: part1, all rooms, all runs, part3, ear1, ear2, wild; only the end card's button (mended).
 - Servers 4391 and 4393 stopped, 4394 (german-250f07ede) serves the 390 px walk, three lanes now.
 - #1709 (microphone look) and #1707 (cheers) of other sessions bring no message files and do not conflict with german-fits.
+
+## 24 Dec, 19:00 UTC
+
+- german-fits f789c7233: build with every content exit 0 (bundle `$S/german-walk/final/bundles/german-f789c7233`, served on **4391**, pid 27781); the app's whole suite 4,115 pass, the three known failures of this container. A last look at every mended place runs (`$S/german-walk/tools/final-look.sh`, pictures `$S/german-walk/final/look/<lang>-<width>/`, `steps.txt` ends "all done"). `$S/german-walk/PR-BODY.md` is written; one cell says LOOK until the pictures are looked at.
+- The local Spanish rebase be6a86b17: i18n, appcat, validate, build (store) exit 0; tsc and app not run.
+- The page "German word choices" now says that the eight recommended words are taken (version 1798138750-5ca6; nobody had chosen anything in it; local copy `$S/gloss-page-de/index.html`).
+- 390 px looked at besides: progress, constellation, leagues: nothing new.
+- #1710: two checks still running at 19:00.
+
+## 24 Dec, 19:11 UTC
+
+- **#1710 merged 19:06 as 9829943fb: all five German parts are on main.** Its worktree, local branch and builds are gone; the remote deleted the branch by itself (so do merged branches now; only `feat/english-copy-4` is left of the old ones).
+- german-fits rebased onto it: **90dc1ae21**, tree 017b8e762 the same as f789c7233's, so its gates (i18n, appcat, validate, tsc, app, build, the app's suite) count. Running: `branch-gates.sh related` (log `$S/german-walk/final/logs/related.log`). Then reword the commit, finish `$S/german-walk/PR-BODY.md`, push, open.
+- The Spanish release prepared: `local/spanish-next` = **0dad43e0f** on 90dc1ae21, tree ecf57fa75 the same as be6a86b17's; i18n, appcat, validate, build (store), tsc and app all exit 0. The store build counts 226 surfaces and 6,103 texts (the PR's text says 225 and about 6,100).
+- The mended places looked at in de, es, en at 320 px (all whole); de at 390 px still to look at.
+- 390 px looked at besides: function, piano. Cloud and import pulled forward (`some.sh`, log `$S/german-walk/logs/390-late.txt`).
