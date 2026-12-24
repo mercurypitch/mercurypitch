@@ -106,6 +106,8 @@ export function useQuizRun(options: QuizRunOptions): QuizRun {
   /** "Hear it again" has been used, in this beat of this question. */
   const [replayed, setReplayed] = createSignal(false)
 
+  /** The round's questions so far, for the next one to look back at. */
+  let asked: QuizQuestion[] = []
   let stopSound = (): void => undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   /** The page went out of sight in a round. */
@@ -151,8 +153,11 @@ export function useQuizRun(options: QuizRunOptions): QuizRun {
   }
 
   const ask = (lead: number): void => {
+    const size = nextSize(quiz(), round())
+    const next = makeQuestion(round(), size, Math.random, asked)
+    asked.push(next)
     batch(() => {
-      setQuestion(makeQuestion(round(), nextSize(quiz(), round())))
+      setQuestion(next)
       setPicked(null)
       setReplayed(false)
       setBeat('listen')
@@ -163,6 +168,7 @@ export function useQuizRun(options: QuizRunOptions): QuizRun {
   /** One change to the page, so that its title takes the focus once. */
   const open = (next: RoundId): void =>
     batch(() => {
+      asked = []
       setRound(next)
       setScreen('round')
       ask(FIRST_LEAD_MS)

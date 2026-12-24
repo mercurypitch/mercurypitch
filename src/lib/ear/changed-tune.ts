@@ -25,11 +25,13 @@ const MOVES = [-3, -2, 2, 3] as const
 export function changedTune(
   length: number,
   random: () => number = Math.random,
+  /** A note that stays where it was: its 0-based index. */
+  keep: number | null = null,
 ): ChangedTune {
   const pick = <T>(list: readonly T[]): T =>
     list[Math.min(list.length - 1, Math.floor(random() * list.length))]
   const first = randomPhrase(length, random)
-  const changed = pick(first.map((_, i) => i))
+  const changed = pick(first.map((_, i) => i).filter((i) => i !== keep))
 
   const places = MOVES.map((move) => first[changed] + move).filter((degree) =>
     PHRASE_DEGREES.includes(degree),
