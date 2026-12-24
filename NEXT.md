@@ -9413,3 +9413,13 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Walk at 320 px**: everything looked at but the rest of shape (running on 4393). **Walk at 390 px** runs from 4394 (250f07ede), log $S/german-walk/logs/390.txt, "all done HH:MM"; part1 and rooms looked at. `run-at.sh <url> <width> <jobs> [steps]` is the walk from any port.
 - Servers: 4391 af2f53f9f, 4393 470aed4a7, 4394 250f07ede.
 - Tools: `confirm.cjs`, `endcard.cjs` (the two pairs of buttons measured in three languages), `mended.sh` (its Guitar steps are up-count-in, up-ear).
+- 18:47 UTC: **part 5 is open as #1710** (head 910e7dd1f83468ff4ae9d73877c104999f5904cb; a build of every content exit 0 too), subscribed, waiter bc08l20u2. Merge on green, then german-fits (`git rebase --onto origin/main 8aa68898f`).
+- Settings rows at 390 px: 60 rows in de, es, en, none meets, none cut (rows/after-390.txt). Runs at 390 px looked at: all fit.
+
+## 24 Dec, 18:57 UTC
+
+- **german-fits** rebased onto #1710's head (910e7dd1f): **f789c7233**, one commit, local. i18n, appcat, validate, tsc, app all exit 0; index up to date; no key of the ratchet grew. Still to run: a build (started 18:56, bundle in `$S/german-walk/final/bundles`), the app's whole suite, `vitest related`. `$S/german-walk/PR-BODY.md` is written but for its last part ("How it was checked").
+- **The Spanish release branch, rebased locally** over part 5 and german-fits: `local/spanish-next` in the worktree `spanish-release`, be6a86b17 (878f22f40 + be6a86b17). Five files settled (store `['en','es']`, all `['en','es','de']`; both loaders of the pseudo row; German is the language being translated in the tests). Tests 62 of 62; gates running, logs `$S/spanish-release/next/logs/exits.txt`. **`feat/spanish-release` itself is still f8f87c014** (local and remote). Once #1710 and german-fits are on main: `git rebase --onto origin/main f789c7233 local/spanish-next`, gates, then move the branch and push with the lease.
+- The 320 px walk is looked at to its end, nothing new. At 390 px looked at: part1, all rooms, all runs, part3, ear1, ear2, wild; only the end card's button (mended).
+- Servers 4391 and 4393 stopped, 4394 (german-250f07ede) serves the 390 px walk, three lanes now.
+- #1709 (microphone look) and #1707 (cheers) of other sessions bring no message files and do not conflict with german-fits.
