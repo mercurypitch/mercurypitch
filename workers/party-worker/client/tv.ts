@@ -98,6 +98,8 @@ let skipArmed = { itemId: '', until: 0 }
 let skipTimer = 0
 let hostCode = false
 let hostCodeTimer = 0
+/** The last song somebody pressed "Try again" for. */
+let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
@@ -563,6 +565,7 @@ function onOk(): void {
 function tryNow(): void {
   const card = waiting()
   if (card === null) return
+  tried = card.item.id
   if (card.item.arrival === 'refused') videos.tryAgain()
   else receiver.askAgain(card.item.id)
 }
@@ -754,6 +757,7 @@ function render(): void {
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
     waiting: now === 'waiting' ? waiting() : null,
+    isTrying: waiting()?.item.id === tried,
     isStuck: (item) => troubleOf(item) !== null,
   })
   // Not beside a page of this browser that plays now.

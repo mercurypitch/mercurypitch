@@ -32,8 +32,8 @@ interface OnTheWay {
 
 const OPEN_PAGE = 'Open the party page on it.'
 // The last words stay on one line.
-const SAME_NETWORK =
-  'The song comes over once both are on the same network, without\u00a0a\u00a0VPN.'
+const sameWifi = (singer: string): string =>
+  `Put ${singer}’s phone on this TV’s Wi-Fi and turn off any\u00a0VPN.`
 
 /** What is wrong, and what helps. */
 function wordsFor(trouble: Trouble, singer: string): [string, string] {
@@ -41,9 +41,9 @@ function wordsFor(trouble: Trouble, singer: string): [string, string] {
     case 'quiet':
       return [`${singer}’s phone isn’t answering`, OPEN_PAGE]
     case 'apart':
-      return [`${singer}’s phone is on another network`, SAME_NETWORK]
+      return [`${singer}’s phone is on another network`, sameWifi(singer)]
     case 'unreached':
-      return [`This TV can’t reach ${singer}’s phone`, SAME_NETWORK]
+      return [`This TV can’t reach ${singer}’s phone`, sameWifi(singer)]
     case 'fenced':
       return [
         `This TV can’t reach ${singer}’s phone`,
@@ -64,10 +64,7 @@ function wordsForVideos(noYouTube: boolean): [string, string] {
         'YouTube didn’t load',
         'This network may block it. MercuryPitch songs still play.',
       ]
-    : [
-        'YouTube won’t play here right now',
-        'It refuses every video we try. MercuryPitch songs still play.',
-      ]
+    : ['YouTube won’t play here right now', 'MercuryPitch songs still play.']
 }
 
 /** The lower, the sooner it can play. */

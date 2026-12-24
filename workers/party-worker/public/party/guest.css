@@ -105,8 +105,14 @@ p {
   letter-spacing: 0.06em;
   color: var(--ink);
 }
-.conn-code:empty {
+.conn-code:empty,
+.conn-text:empty {
   display: none;
+}
+.conn-text:empty + .conn-code {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
 }
 
 /* Join, name and party-over: one task each, centred. */
@@ -266,11 +272,17 @@ button.link {
   color: var(--singer, var(--ink-2));
 }
 .now-title {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
+  /* Korean breaks between its words, like the rest. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .now-who {
   margin-top: 0.2rem;
@@ -488,6 +500,14 @@ button.link {
   margin: 0;
   font-size: 1.125rem;
 }
+.my-next.is-trouble {
+  border-color: rgba(255, 154, 154, 0.4);
+  background: rgba(255, 154, 154, 0.08);
+}
+.my-next.is-trouble .my-turn,
+.trip.is-trouble .trip-line {
+  color: var(--error);
+}
 
 .section-title {
   margin: 1.75rem 0 0.25rem;
@@ -542,6 +562,7 @@ button.row:active {
   display: -webkit-box;
   overflow: hidden;
   font-weight: 500;
+  word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -787,8 +808,7 @@ button.row:active {
 /* ── Cheering ─────────────────────────────────────────────────── */
 
 /* While somebody else sings: under the thumb, wherever the page is scrolled to.
-   --light is this guest's own colour (client/guest-light.ts). It is the one
-   thing to press then, so the button that adds a song steps back. */
+   --light is this guest's own colour (client/guest-light.ts). */
 .can-cheer main {
   padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
 }
@@ -863,7 +883,8 @@ button.row:active {
 }
 /* There is something else to press, so the button that adds a song steps
    back. */
-.can-cheer .add .primary:not(:disabled) {
+.can-cheer .add .primary:not(:disabled),
+.has-trouble .add .primary:not(:disabled) {
   border-color: var(--line);
   background: rgba(205, 189, 230, 0.08);
   color: var(--ink);

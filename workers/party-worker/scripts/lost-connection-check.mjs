@@ -128,7 +128,7 @@ try {
       )
   await waitScreen(tv, 'playing')
   await turnPage(tv, 'hidden')
-  await phoneSays('Nothing plays until the TV page is on screen', 5000)
+  await phoneSays('The TV is showing something else', 5000)
   const known = await tv.evaluate(() => {
     window.killConnection()
     return window.connections()

@@ -198,11 +198,12 @@ async function behind(browser) {
   const shot = async (name) => {
     if (OUT) await ana.screenshot({ path: `${OUT}/next-song-${name}.png` })
   }
+  // Whoever wants the video to go on would press the only button there is.
   const stopped =
-    /^Paused .* You Nothing plays until the TV page is on screen Skip$/
+    /^Paused .* You The TV is showing something else\. Go back to the party there\.$/
   const paused = await phoneSays(stopped)
   check(
-    'the phone says why the video stopped, and offers no Resume',
+    'the phone says why the video stopped, and offers no button',
     paused === true,
     paused,
   )
@@ -219,9 +220,7 @@ async function behind(browser) {
   /** A browser that calls the page hidden while somebody uses the remote. */
   const pressed = async () => {
     await turn('hidden')
-    await phoneSays(
-      /^Paused .* You Nothing plays until the TV page is on screen/,
-    )
+    await phoneSays(/^Paused .* You The TV is showing something else/)
     await tv.keyboard.press('Enter')
     await tv.waitForTimeout(1500)
     return phoneSays(/^You’re on .* You .*Pause Skip$/)
@@ -241,13 +240,16 @@ async function behind(browser) {
     { byHand, andOn },
   )
 
+  const itemId = await ana.getAttribute('#now [data-act="pause"]', 'data-id')
   await turn('hidden')
-  // From the phone: whoever has the remote in hand sees the page.
-  await ana.click('#now [data-act="skip"]')
-  await ana.click('#now [data-act="skip"]')
+  // From an older page of a phone: whoever has the remote in hand sees the TV.
+  await ana.evaluate(
+    (skip) => window.socket.send(skip),
+    JSON.stringify({ t: 'skip', itemId }),
+  )
   await waitScreen(tv, 'intro')
   const upNow = await phoneSays(
-    /^You’re up Harbour You Nothing plays until the TV page is on screen .*Skip$/,
+    /^You’re up Harbour You The TV is showing something else/,
   )
   check('the phone says that its song waits, and why', upNow === true, upNow)
   await shot('6-phone-waits')
@@ -292,9 +294,9 @@ async function withoutAWay(browser) {
     'then the TV calls up the next singer and says why there is no song',
     card.singer === 'Mia' &&
       card.title === 'Harbour' &&
-      /same network, without a VPN/.test(card.help) &&
+      /^Put Mia’s phone on this TV’s Wi-Fi/.test(card.help) &&
       /^Then Mia Lantern/i.test(card.next) &&
-      /Try now/.test(card.controls) &&
+      /Try again/.test(card.controls) &&
       /Skip/.test(card.controls),
     card,
   )
@@ -319,10 +321,10 @@ async function withoutAWay(browser) {
     layout,
   )
   await shot(tv, '1-cant-reach')
-  // Beside "You're next", which even the smallest phone shows at once.
+  // At the top, which even the smallest phone shows at once.
   await ana.setViewportSize({ width: 320, height: 568 })
   const words =
-    /^You’re next The TV can’t reach this phone\. Put both on the same network.* Try again$/
+    /^The TV can’t reach this phone Put both on the same network.* Try again$/
   const row = await ana
     .waitForFunction(
       (source) =>

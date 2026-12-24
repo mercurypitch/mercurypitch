@@ -22,6 +22,9 @@ export interface StageSongSource {
   readonly fine?: readonly JamSongNote[]
 }
 
+/** "I'll" as a title on the TV has it: "I’ll". */
+const curly = (words: string): string => words.replace(/(\S)'/g, '$1’')
+
 /** With this long until the next line, the sung one makes room for it. */
 const REST_SEC = 5
 /** How long a last word with no marked end is held. */
@@ -54,7 +57,7 @@ function numbered(lines: readonly LyricsLineTiming[]): {
       end !== null && next !== undefined && next.startSec - end >= REST_SEC
     const endTime = rests ? end : (line.endSec ?? next?.startSec)
     words.set(index, {
-      words: line.words ?? line.text.split(' '),
+      words: (line.words ?? line.text.split(' ')).map(curly),
       time: line.startSec,
       ...(endTime === undefined ? {} : { endTime }),
       wordTimes: line.wordStartsSec,

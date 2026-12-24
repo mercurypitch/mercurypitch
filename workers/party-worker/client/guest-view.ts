@@ -12,7 +12,8 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
-import { hasSong, isStranded, retry, tripText } from './guest-songs'
+import type { SongNews } from './guest-songs'
+import { hasSong, retry, tripNews } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
 import { myTurn } from './guest-turn'
 import type { ScoreOrb } from './score-orb'
@@ -111,8 +112,10 @@ export function onPartyClick(event: Event): void {
 /** Pause shows once the TV plays: before its OK press, or while its page is in
  * the background, there is nothing to pause. */
 function playbackButtons(state: PublicState, current: PublicItem): string {
+  // Whoever wants the song to go on would press what there is.
+  if (state.tvOnline && state.tvBehind) return ''
   let pause = ''
-  if (!state.tvOnline || (state.tvReady && !state.tvBehind)) {
+  if (!state.tvOnline || state.tvReady) {
     const [act, label] = state.paused
       ? ['resume', 'Resume']
       : ['pause', 'Pause']
@@ -138,7 +141,9 @@ function nowHint(state: PublicState): string {
   // Until someone presses OK on the TV, the first song only waits there.
   if (!state.tvReady && state.current !== null)
     return 'Waiting for OK on the TV'
-  return state.tvBehind ? 'Nothing plays until the TV page is on screen' : ''
+  return state.tvBehind
+    ? 'The TV is showing something else. Go back to the party there.'
+    : ''
 }
 
 function renderNow(state: PublicState): void {
@@ -228,10 +233,20 @@ function renderScored(state: PublicState): void {
 
 function renderMyTurn(state: PublicState): void {
   const { line, next, top } = myTurn(state.current, state.queue)
-  setText('my-turn', line)
-  const isCard = top !== null || hidesTvPage()
-  byId('my-next').className = isCard ? 'my-next is-next' : 'my-next'
-  setHtml('my-trip', topRow(top))
+  const news = topNews(top)
+  const isTrouble = news !== null && news.isTrouble
+  // What is wrong comes first. Then whose turn it is can wait.
+  setText('my-turn', isTrouble ? news.line : line)
+  byId('my-next').className =
+    `my-next${top !== null || news !== null ? ' is-next' : ''}${isTrouble ? ' is-trouble' : ''}`
+  setHtml('my-trip', isTrouble ? newsHtml(news, '') : newsHtml(news))
+  // Not the time to add one more: something else is to be done first, or it
+  // couldn't play either.
+  document.body.classList.toggle(
+    'has-trouble',
+    (news !== null && news.button !== null) ||
+      state.queue.some(({ arrival }) => arrival === 'refused'),
+  )
   const isOn = state.current !== null && isMine(state.current)
   if (next !== null && !isOn && buzzedFor !== next.id) {
     buzzedFor = next.id
@@ -239,11 +254,37 @@ function renderMyTurn(state: PublicState): void {
   }
 }
 
+interface News extends SongNews {
+  /** What this phone can do about it. */
+  button: { act: string; label: string; id: string } | null
+}
+
 /** At the top of the page: what keeps my song. */
-function topRow(mine: PublicItem | null): string {
+function topNews(mine: PublicItem | null): News | null {
   if (hidesTvPage())
-    return `<div class="trip"><span>The TV page was opened in this browser, and a hidden tab can’t play. Open <strong>${escapeHtml(window.location.host)}/tv</strong> on a TV or a computer.</span></div>`
-  return mine === null ? '' : tripRow(mine) + videosRow(mine)
+    return {
+      line: 'This phone is the TV right now',
+      help: `Open <strong>${escapeHtml(window.location.host)}/tv</strong> on a TV or a computer.`,
+      isTrouble: true,
+      button: null,
+    }
+  return mine === null ? null : (myNews(mine) ?? videosNews(mine))
+}
+
+/** Beside a song, or with its first line up in the card. */
+function newsHtml(news: News | null, line = news?.line ?? ''): string {
+  if (news === null) return ''
+  const { help, button, isTrouble } = news
+  const isTop = line === ''
+  const parts = [
+    line === '' ? '' : `<span class="trip-line">${line}</span>`,
+    help === '' ? '' : `<span>${help}</span>`,
+    button === null
+      ? ''
+      : `<button type="button"${isTop ? ' class="primary"' : ''} data-act="${button.act}" data-id="${escapeHtml(button.id)}">${button.label}</button>`,
+  ].join('')
+  if (parts === '') return ''
+  return `<div class="trip${isTrouble ? ' is-trouble' : ''}">${parts}</div>`
 }
 
 function moveButton(direction: 'up' | 'down', itemId: string): string {
@@ -273,16 +314,19 @@ function songText(item: PublicItem, note: string): string {
 
 /** YouTube plays nothing on the TV. Whoever waits for it, or a host, can have
  * the TV try again. */
-function videosRow(item: PublicItem): string {
+function videosNews(item: PublicItem): News | null {
   const { party } = phone
-  if (!mayTryVideos(item) || party === null) return ''
-  const others =
-    party.tvOnline && !party.tvBehind ? ' MercuryPitch songs still play.' : ''
-  // A TV that is away would know nothing of it when it comes back.
-  const button = party.tvOnline
-    ? '<button type="button" data-act="videos">Try again</button>'
-    : ''
-  return `<div class="trip"><span>YouTube won’t play on the TV right now.${others}</span>${button}</div>`
+  if (!mayTryVideos(item) || party === null) return null
+  const othersPlay = party.tvOnline && !party.tvBehind
+  return {
+    line: 'YouTube won’t play on the TV right now',
+    help: othersPlay ? 'MercuryPitch songs still play.' : '',
+    isTrouble: true,
+    // A TV that is away would know nothing of it when it comes back.
+    button: party.tvOnline
+      ? { act: 'videos', label: 'Try again', id: item.id }
+      : null,
+  }
 }
 
 const mayTryVideos = (item: PublicItem): boolean =>
@@ -290,22 +334,21 @@ const mayTryVideos = (item: PublicItem): boolean =>
 
 /** A song that can't play yet: what the others see beside the name. */
 function arrivalNote(item: PublicItem): string {
-  if (item.arrival === 'refused') return ' · Waits for YouTube'
+  if (item.arrival === 'refused') return ' · Waiting for YouTube'
   if (item.arrival === 'here' || isMine(item)) return ''
   return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
 }
 
 /** What only its singer sees: how far it is, or what to do about it. */
-function tripRow(item: PublicItem): string {
-  if (!isMine(item) || item.arrival === 'here' || item.arrival === 'refused')
-    return ''
-  const id = escapeHtml(item.id)
-  let button = ''
+function myNews(item: PublicItem): News | null {
+  const news = isMine(item) ? tripNews(item) : null
+  if (news === null) return null
+  const { id } = item
+  let button: News['button'] = null
   if (item.arrival === 'missing' && !hasSong(item.media.id))
-    button = `<button type="button" data-act="pick" data-id="${id}">Pick it again</button>`
-  else if (isStranded(item))
-    button = `<button type="button" data-act="retry" data-id="${id}">Try again</button>`
-  return `<div class="trip"><span>${tripText(item)}</span>${button}</div>`
+    button = { act: 'pick', label: 'Pick it again', id }
+  else if (news.isTrouble) button = { act: 'retry', label: 'Try again', id }
+  return { ...news, button }
 }
 
 function queueRow(
@@ -316,7 +359,9 @@ function queueRow(
   const mine = isMine(item)
   const isOnTop = myTurn(null, queue).top === item
   const isFirst = queue.filter(mayTryVideos)[0] === item
-  const trip = isOnTop ? '' : tripRow(item) + (isFirst ? videosRow(item) : '')
+  const trip = isOnTop
+    ? ''
+    : newsHtml(myNews(item) ?? (isFirst ? videosNews(item) : null))
   const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
   const mayChange = mine || isHost()
   const isOpen = mayChange && openRow === item.id
@@ -344,7 +389,6 @@ function renderQueue(state: PublicState): void {
 /** The host may bring back any song that played; a guest their own. A song
  * already on stage or waiting has nothing to bring back. */
 function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
-  if (item.ended === 'failed') return false
   if (!isHost() && !isMine(item)) return false
   const live = state.current === null ? [] : [state.current]
   return !live
@@ -366,8 +410,12 @@ function playedNote(item: PublicPlayed): string {
 function renderPlayed(state: PublicState): void {
   const rows = state.history.slice(0, PLAYED_ROWS).map((item) => {
     const title = escapeHtml(displayTitle(item.title))
+    const [label, what] =
+      item.ended === 'failed'
+        ? ['Try again', `Try ${title} again`]
+        : ['Again', `Sing ${title} again`]
     const again = canSingAgain(state, item)
-      ? `<button type="button" class="again" data-act="again" data-id="${escapeHtml(item.id)}" aria-label="Sing ${title} again">${ICON_AGAIN}Again</button>`
+      ? `<button type="button" class="again" data-act="again" data-id="${escapeHtml(item.id)}" aria-label="${what}">${ICON_AGAIN}${label}</button>`
       : ''
     return (
       `<li class="item${isMine(item) ? ' is-mine' : ''}">` +

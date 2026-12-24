@@ -37,5 +37,5 @@ function words(place: number, isOnStage: boolean): string {
     const others = place === 1 ? 'One song' : `${place} songs`
     return `${others} before ${isOnStage ? 'your next one' : 'yours'}`
   }
-  return isOnStage ? 'Your next song comes right after this one' : 'You’re next'
+  return isOnStage ? 'You sing the next one too' : 'You’re next'
 }

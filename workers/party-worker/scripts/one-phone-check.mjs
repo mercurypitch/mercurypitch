@@ -146,7 +146,7 @@ try {
   const all = (page) => text(page, 'party')
   check(
     'nothing is wrong while it is in front',
-    !/TV page/.test(await all(mia)),
+    !/is the TV right now|something else/.test(await all(mia)),
   )
   await turnPage(tv, 'hidden')
   const says = (page, words) =>
@@ -162,14 +162,14 @@ try {
       )
   check(
     'behind the phone page, that page says why nothing plays',
-    (await says(mia, 'The TV page was opened in this browser')) &&
+    (await says(mia, 'This phone is the TV right now')) &&
       (await all(mia)).includes(`${HOST}/tv`),
     await all(mia),
   )
   check(
     'another phone hears that it is in the background',
-    (await says(ben, 'Nothing plays until the TV page is on screen')) &&
-      !/this browser/.test(await all(ben)),
+    (await says(ben, 'The TV is showing something else')) &&
+      !/This phone is/.test(await all(ben)),
     await all(ben),
   )
   // Until the phone has given up on the way to the TV.
@@ -180,7 +180,10 @@ try {
   await shoot(ben, '3-another-phone')
   await turnPage(tv, 'visible')
   await mia.waitForFunction(
-    () => !/TV page/.test(document.getElementById('party').innerText),
+    () =>
+      !/is the TV right now|something else/.test(
+        document.getElementById('party').innerText,
+      ),
     null,
     { timeout: 5000 },
   )
@@ -197,8 +200,8 @@ try {
   await turnPage(small.page, 'hidden')
   check(
     'and a computer is not told to use another device',
-    (await says(beside, 'Nothing plays until the TV page is on screen')) &&
-      !/this browser/.test(await all(beside)),
+    (await says(beside, 'The TV is showing something else')) &&
+      !/This phone is/.test(await all(beside)),
     await all(beside),
   )
 } catch (error) {

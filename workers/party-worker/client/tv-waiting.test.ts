@@ -84,13 +84,15 @@ describe('the card for a song that is still on a phone', () => {
     expect(said('quiet')).toBe(
       'Ana’s phone isn’t answering. Open the party page on it.',
     )
-    expect(said('apart')).toMatch(/on another network\. .*without.a.VPN/)
+    expect(said('apart')).toMatch(
+      /on another network\. Put Ana’s phone on .* any.VPN/,
+    )
     expect(said('unreached')).toMatch(
-      /can’t reach Ana’s phone\. .*without.a.VPN/,
+      /can’t reach Ana’s phone\. Put Ana’s phone on .* any.VPN/,
     )
     // They share a network already: no word of joining it.
     expect(said('fenced')).toMatch(/can’t reach Ana’s phone\. .*guest Wi-Fi/i)
-    expect(said('fenced')).not.toMatch(/same|VPN/)
+    expect(said('fenced')).not.toMatch(/Put|VPN/)
     expect(said('broken')).toMatch(/broke off\. Keep the party page open/)
     expect(card('quiet')?.isStuck).toBe(true)
   })

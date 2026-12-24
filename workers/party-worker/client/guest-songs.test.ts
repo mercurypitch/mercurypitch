@@ -1,9 +1,11 @@
 // ============================================================
-// Party phone songs — which of the TV's tries a phone answers
+// Party phone songs — which of the TV's tries a phone answers, and what it
+// says of a song on its way
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onAnswer, onWant, openSong } from './guest-songs'
+import type { PublicItem, PublicState } from '../src/protocol'
+import { isCutOff, onAnswer, onWant, openSong, tripNews } from './guest-songs'
 import { phone } from './guest-state'
 import type { PhoneSongsModule, SendingEvents } from './phone-songs-api'
 
@@ -19,6 +21,7 @@ const send = vi.fn(
 )
 const module = {
   open: async () => ({ ok: false, problem: 'not_a_song' }),
+  songIds: () => ['song-a', 'song-t'],
   send,
 } as unknown as PhoneSongsModule
 const toRoom = vi.fn(() => true)
@@ -58,5 +61,70 @@ describe('a phone the TV asks for a song', () => {
     onWant('a', 'song-a', relay, 2)
     expect(link.stop).toHaveBeenCalledTimes(1)
     expect(send.mock.lastCall?.[2]).toBe(relay)
+  })
+})
+
+describe('what a phone says of its song', () => {
+  const mine = {
+    id: 't',
+    guestId: 'mia',
+    arrival: 'coming',
+    media: { kind: 'phone', id: 'song-t' },
+  } as PublicItem
+  const party = (more: Partial<PublicState> = {}): void => {
+    const state = { tvOnline: true, tvBehind: false, guests: [], queue: [mine] }
+    phone.party = { ...state, ...more } as unknown as PublicState
+  }
+  const asked = (): SendingEvents => {
+    onWant('t', 'song-t')
+    return send.mock.lastCall?.[1] as SendingEvents
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('window', {
+      PartyPhoneSongs: module,
+      screen: { width: 1920, height: 1080 },
+    })
+    phone.guestId = 'mia'
+    party()
+  })
+
+  it('says how far it is, and no more', () => {
+    asked().onProgress(0.49)
+    const line = 'Sending to the TV, 49%'
+    expect(tripNews(mine)).toEqual({ line, help: '', isTrouble: false })
+    expect(isCutOff()).toBe(false)
+  })
+
+  it('says what is wrong first, and then what helps', () => {
+    asked().onFailed('unreached')
+    expect(tripNews(mine)).toEqual({
+      line: 'The TV can’t reach this phone',
+      help: 'Put both on the same network, without a VPN.',
+      isTrouble: true,
+    })
+  })
+
+  it('isn’t connected in any way that helps then', () => {
+    asked().onFailed('unreached')
+    expect(isCutOff()).toBe(true)
+    // Somebody else's trouble.
+    phone.guestId = 'ben'
+    expect(isCutOff()).toBe(false)
+    // The TV shows something else: that is everybody's.
+    party({ tvBehind: true })
+    expect(isCutOff()).toBe(true)
+  })
+
+  it('has nothing to say of one that is there, or that YouTube refuses', () => {
+    expect(tripNews({ ...mine, arrival: 'here' })).toBeNull()
+    expect(tripNews({ ...mine, arrival: 'refused' })).toBeNull()
+  })
+
+  it('blames nobody while the TV is away', () => {
+    asked().onFailed('unreached')
+    party({ tvOnline: false })
+    expect(tripNews(mine)?.line).toBe('Waiting for the TV')
+    expect(isCutOff()).toBe(false)
   })
 })
