@@ -15,7 +15,7 @@
 import type { Fan } from '../src/set-list'
 import { sharesOf } from '../src/set-list'
 import type { CheerLight } from './cheer-light'
-import { OPEN, paintCheer, paintStill, RISE } from './cheer-light'
+import { HIGHEST, OPEN, paintCheer, paintStill, RISE } from './cheer-light'
 import { byId, movesLess } from './common'
 import { lightOf, placeOf } from './guest-light'
 import type { PaintBehind } from './stage-api'
@@ -242,7 +242,8 @@ export function createFlight(): Flight {
     lastSpot = spot
     makeRoom((light) => light.spot === spot, now)
     const size = 0.84 + 0.16 * Math.random()
-    const give = (): number => (1 - size) * (2 * Math.random() - 1)
+    // The ring of a small one stays inside that of the largest.
+    const give = (): number => HIGHEST * (1 - size) * (2 * Math.random() - 1)
     flying.push({
       guestId,
       since: now,
