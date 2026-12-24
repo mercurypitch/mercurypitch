@@ -160,7 +160,8 @@
 }
 
 /* Row 2: the pitch pill, alone and centred, because it is the one thing on
-   this screen a singer actually watches. */
+   this screen a singer actually watches. A phone on its side has one row for
+   both (after .foot, below). */
 .pillRow {
   display: flex;
   justify-content: center;
@@ -187,11 +188,105 @@
   padding-right: 56px;
 }
 
-.foot {
+.foot,
+.footWords,
+.footActions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.foot {
   flex: 0 0 auto;
+}
+
+/* On its side a phone is 320 to 430px high. One under the other, the room's
+   rows want more than that before the stage gets a line: the chips were
+   squeezed away, and the buttons went under the tabs. So the key and the
+   microphone stand to the left of the pill, the words to the left of their
+   buttons, and the stage gets what that saves.
+
+   The pill keeps the middle by its left edge, 75px before it: half of what it
+   is wide with a note in it. The chips end 12px before that edge, wherever
+   the other one is. A column that gave way to the pill would wrap the chips,
+   and move the stage, between one note and the next. Where half the screen is
+   less, the chips keep 196px, room for "C major" beside "Mic off", and the
+   pill stands that much to the right. The stage spans the last column, a share
+   of what is left, so its canvas never widens the others.
+
+   Narrower than any phone on its side is a window of Android's split screen,
+   and it keeps the rows. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 480px) {
+  .ui {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: max(196px, calc(50% - 87px)) auto minmax(0, 1fr);
+  }
+
+  .hud {
+    align-self: center;
+  }
+
+  .canvasWrap,
+  .foot {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .foot {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .footWords {
+    flex: 1 0 240px;
+    gap: 2px;
+  }
+
+  .footWords > .display {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  /* The refused microphone's headline says what its chip and the label on the
+     demo line say as well, and here the line has the better use of the room. */
+  .footWords > .head {
+    display: none;
+  }
+
+  /* Side by side while the words keep their 240px, else one under the other. */
+  .footActions {
+    flex: 1 1 auto;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footWords + .footActions {
+    flex-grow: 0;
+    min-width: 40%;
+  }
+
+  .footActions > .capsule,
+  .footActions > .center {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
+/* An iPhone set to larger text is 320px high on its side. Only the words and
+   the first button fit there: the demo line goes, and so does the way to the
+   rooms, which is the first of the tabs right under it. */
+@media (orientation: landscape) and (max-height: 340px) and (min-width: 480px) {
+  .ui {
+    row-gap: 8px;
+  }
+
+  .traceWrap,
+  .footActions > .center {
+    display: none;
+  }
 }
 
 .onCover {
@@ -589,14 +684,19 @@
   box-shadow: -1px -1px 0 rgb(230 237 243 / 16%);
 }
 
-/* On its side the stage under the pill is about 117px tall, and the mark
-   would sit on the line itself. Beside the pill instead, in the row's empty
-   right half (the chips above it keep to the left), its arrow pointing left
-   at the pill. */
-@media (orientation: landscape) and (max-height: 520px) {
+/* On its side the stage under the pill is 95 to 200px tall, and the mark would
+   sit on the line itself. Beside the pill instead, in the row's empty right
+   half (the chips keep to the left), its arrow pointing left at the pill. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 480px) {
   .coach {
     top: 50%;
     left: calc(100% + 12px);
+    /* No wider than the room beside the pill, which starts 75px before the
+       middle and is 100% wide here; the arrow has 12px. */
+    max-width: min(
+      230px,
+      calc(50vw + 63px - 100% - max(8px, var(--safe-right, 0px)))
+    );
     transform: translateY(-50%);
   }
 

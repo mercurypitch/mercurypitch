@@ -6,8 +6,8 @@
 //
 //   pnpm walk
 //
-// It serves `dist` as it is and opens it at a phone's size, six short walks
-// (walk/first-screens.walk.ts). PR Gate runs it over the store contents on
+// It serves `dist` as it is and opens it at a phone's size, for the short walks
+// in walk/first-screens.walk.ts. PR Gate runs it over the store contents on
 // every pull request that can change the app (pr-gate.yml, "Mercury Pitch
 // browser"). MERCURYPITCH_WALK_DIST names another build to walk, and
 // MERCURYPITCH_WALK_RESULTS where a failed walk leaves its picture and trace.
