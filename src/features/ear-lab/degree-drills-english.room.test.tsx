@@ -545,7 +545,7 @@ describe("Home's words about a microphone it did not get", () => {
 
     await vi.advanceTimersByTimeAsync(0)
     expect(under().slice(1)).toEqual([
-      'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and press Begin again, or answer by tapping.',
+      'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.',
       'Open Settings',
       'Use Tap instead',
     ])

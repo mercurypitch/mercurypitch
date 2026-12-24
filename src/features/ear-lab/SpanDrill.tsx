@@ -36,14 +36,16 @@ import type { AnswerMode } from './answer-mode'
 import { answerToggle } from './answer-mode'
 import { BeadChain } from './BeadChain'
 import { IconMic } from './ear-icons'
-import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
+import { ConsoleNote, ConsoleStack, MicPad, ModeToggle } from './EarStage'
 import { soundRung } from './ladder-voice'
+import { MicRefused } from './MicRefused'
 import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
 import { SPAN_DRILL } from './span-drill.messages'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import { useSingCapture } from './use-sing-capture'
 import { useSungAnswer } from './use-sung-answer'
+import { useSungStart } from './use-sung-start'
 import type { StimulusApi, ThresholdRunMode } from './use-threshold-run'
 import { useThresholdRun } from './use-threshold-run'
 
@@ -72,7 +74,6 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('span', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-span-drill')
   let rootMidi = 48
 
@@ -176,39 +177,17 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
     },
   })
 
-  /** Calibration always taps; a sung practice run needs the mic first
-   *  and falls back to tapping when there is none. */
-  /** One Begin at a time: a second press during the permission prompt
-   *  started a second run that ate the sprint's armed length and left
-   *  the first prompt sounding. */
-  let starting = false
-
-  async function handleStart(mode: ThresholdRunMode): Promise<void> {
-    if (starting) return
-    starting = true
-    try {
-      await startRun(mode)
-    } finally {
-      starting = false
-    }
-  }
-
-  async function startRun(mode: ThresholdRunMode): Promise<void> {
-    setMicRefused(false)
-    let sung = mode === 'practice' && answerMode() === 'mic'
-    if (sung) {
-      try {
-        await capture.acquire()
-      } catch {
-        capture.release()
-        setAnswerMode('tap')
-        setMicRefused(true)
-        sung = false
-      }
-    } else {
-      capture.release()
-    }
-    run.start(mode, sung ? { drillId: SPAN_SING_ID } : undefined)
+  const begin = useSungStart(capture)
+  /** Calibration always taps; a sung practice run needs the mic first. */
+  const handleStart = (mode: ThresholdRunMode): void =>
+    void begin.start(
+      () => mode === 'practice' && answerMode() === 'mic',
+      (sung) => run.start(mode, sung ? { drillId: SPAN_SING_ID } : undefined),
+    )
+  /** From the refused microphone's line: this run and the next by tapping. */
+  const tapInstead = (): void => {
+    setAnswerMode('tap')
+    handleStart('practice')
   }
 
   const length = () => `${Math.round(run.level())} ${EAR_DRILLS.shortNotes}`
@@ -279,8 +258,8 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{SPAN_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={micRefused()}>
-            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
+          <Show when={begin.refused()}>
+            <MicRefused onUseTap={tapInstead} />
           </Show>
         </ConsoleStack>
       }
@@ -293,7 +272,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
       unitShort={` ${EAR_DRILLS.shortNotes}`}
       latestValue={() => latestThresholdReading('span')?.value ?? null}
       run={run}
-      onStart={(mode) => void handleStart(mode)}
+      onStart={handleStart}
       practiceOnly={() => answerMode() === 'mic'}
       instrument={() => (
         <BeadChain

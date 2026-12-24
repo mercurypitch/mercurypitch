@@ -3,7 +3,7 @@
 // pitch pipeline, rated on the voice track, the items untouched.
 // ============================================================
 
-import { fireEvent, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EngineContext } from '@/contexts/EngineContext'
@@ -17,7 +17,7 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { midiToFreq } from '@/lib/scale-data'
-import { earItemStates, earPlayerRating, resetEarLabStore, } from '@/stores/ear-lab-store'
+import { earAnswerMode, earItemStates, earPlayerRating, resetEarLabStore, } from '@/stores/ear-lab-store'
 import { EchoDrill, echoPhraseMs } from './EchoDrill'
 import { SpanDrill } from './SpanDrill'
 import { SUNG_ANSWER, sungAnswerCeilingMs } from './use-sung-answer'
@@ -247,7 +247,7 @@ describe('sing mode', () => {
     expect(earPlayerRating('echo-sing').attempts).toBe(1)
   })
 
-  it('Echo falls back to the ladder when the mic cannot be opened', async () => {
+  it('Echo starts nothing when the mic cannot be opened, until the singer taps instead', async () => {
     mic.acquire.mockRejectedValue(new Error('NotAllowedError'))
     mount(() => <EchoDrill onBack={() => undefined} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Sing or play' }))
@@ -255,6 +255,19 @@ describe('sing mode', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(mic.release).toHaveBeenCalledWith('ear-echo-drill')
 
+    // Still at Begin, still in the way the singer chose, and told why. It
+    // used to start a tapped run here and say nothing.
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(screen.getByRole('button', { name: /Begin/ })).toBeTruthy()
+    expect(earAnswerMode('echo')).toBe('mic')
+    expect(
+      screen.getByText(
+        'The microphone is not available, so nothing started. Allow microphone access in the browser and start again, or answer by tapping.',
+      ),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tap instead' }))
+    expect(earAnswerMode('echo')).toBe('tap')
     await reach('Tap it back on the ladder')
     expect(screen.getByTestId('ear-phrase-strip')).toBeTruthy()
     for (const word of ['Do', 'Re', 'Mi']) {
@@ -289,6 +302,32 @@ describe('sing mode', () => {
     mic.frames = sungFrames([60, 67])
     await vi.advanceTimersByTimeAsync(SUNG_ANSWER.pollMs)
     expect(status()).toContain('Slipped at note 3 of 3')
+  })
+
+  it('Span starts nothing when the mic cannot be opened, and practices on the ladder instead', async () => {
+    mic.acquire.mockRejectedValue(new Error('NotAllowedError'))
+    mount(() => <SpanDrill onBack={() => undefined} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Sing or play' }))
+    fireEvent.click(screen.getByRole('button', { name: /Practice run/ }))
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(screen.getByRole('button', { name: /Practice run/ })).toBeTruthy()
+    expect(earAnswerMode('span')).toBe('mic')
+    expect(screen.getByText(/so nothing started/)).toBeTruthy()
+
+    // The microphone is allowed after all: the same pad asks for it again.
+    mic.acquire.mockResolvedValue({} as MediaStream)
+    fireEvent.click(screen.getByRole('button', { name: /Practice run/ }))
+    await reach('Sing or play it back')
+    cleanup()
+
+    mic.acquire.mockRejectedValue(new Error('NotAllowedError'))
+    mount(() => <SpanDrill onBack={() => undefined} />)
+    fireEvent.click(screen.getByRole('button', { name: /Practice run/ }))
+    await vi.advanceTimersByTimeAsync(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tap instead' }))
+    await reach('Tap it back on the ladder')
+    expect(earAnswerMode('span')).toBe('tap')
   })
 
   it('a threshold run reads under the given track for practice only', () => {

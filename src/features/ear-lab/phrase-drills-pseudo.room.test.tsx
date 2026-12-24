@@ -25,6 +25,7 @@
 // plate, the line it says while its phrase sounds, the note a slip was at)
 // stays in English and is not walked.
 
+import { fireEvent, within } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Banks from '@/lib/ear/banks'
@@ -40,7 +41,7 @@ import { neverAsked } from '@/tests/helpers/messages-asked'
 import type { EarStageProps } from './EarStage'
 import { EchoDrill } from './EchoDrill'
 import type { Scene } from './merc/time-drills.fixture'
-import { ask, asked, askNext, open, plateNow, press, room, setUp, StandInStage, tearDown, until, walksThrough, withWords, } from './merc/time-drills.fixture'
+import { ask, asked, askNext, consoleNode, open, plateNow, press, room, setUp, StandInStage, tearDown, until, walksThrough, withWords, } from './merc/time-drills.fixture'
 import { SpanDrill } from './SpanDrill'
 import { sungNotes } from './sung-notes.fixture'
 
@@ -127,6 +128,13 @@ const span = (): JSX.Element => <SpanDrill onBack={() => undefined} />
 
 type Look = () => void
 
+/** "Use Tap instead", the last thing on the console under a refused
+ *  microphone's line, in whatever language it is. */
+function tapInstead(): void {
+  const pads = within(consoleNode()).getAllByRole('button')
+  fireEvent.click(pads[pads.length - 1])
+}
+
 /** Tap a phrase back on the ladder, by its rungs. The line for where Span goes
  *  next is made as the last is tapped and kept with it, so the answer is given
  *  in the language it is looked for in. */
@@ -192,6 +200,9 @@ const SCENES: Readonly<Record<string, Scene>> = {
     mic.refused = true
     open(echo)
     room().again?.()
+    await vi.advanceTimersByTimeAsync(0)
+    look()
+    tapInstead()
     await until('answer', look)
   },
   'Span, held and slipped, tapped back': async (look) => {
@@ -206,6 +217,16 @@ const SCENES: Readonly<Record<string, Scene>> = {
       ],
       look,
     )
+  },
+  'Span where the microphone is refused': async (look) => {
+    setEarAnswerMode('span', 'mic')
+    mic.refused = true
+    open(span)
+    room().again?.()
+    await vi.advanceTimersByTimeAsync(0)
+    look()
+    tapInstead()
+    await until('answer', look)
   },
   'Span, held and slipped, sung back': async (look) => {
     setEarAnswerMode('span', 'mic')

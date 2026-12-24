@@ -39,16 +39,18 @@ import type { AnswerMode } from './answer-mode'
 import { answerToggle } from './answer-mode'
 import { BeadChain } from './BeadChain'
 import { IconMic } from './ear-icons'
-import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
+import { ConsoleNote, ConsoleStack, MicPad, ModeToggle } from './EarStage'
 import { ECHO_DRILL } from './echo-drill.messages'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { soundRung } from './ladder-voice'
+import { MicRefused } from './MicRefused'
 import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 import { useSingCapture } from './use-sing-capture'
 import { useSungAnswer } from './use-sung-answer'
+import { useSungStart } from './use-sung-start'
 
 /** The phrase's own length; the sung window's ceiling is twice it
  *  plus three seconds (use-sung-answer). */
@@ -72,7 +74,6 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('echo', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-echo-drill')
   /** Bumped by every silencing. A sound notes it as it starts and stops
    *  at the first await that finds it moved: a Stop, a closed room or the
@@ -211,35 +212,14 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
     },
   })
 
-  /** One Begin at a time: a second press during the permission prompt
-   *  started a second run that ate the sprint's armed length and left
-   *  the first prompt sounding. */
-  let starting = false
-
-  async function handleStart(): Promise<void> {
-    if (starting) return
-    starting = true
-    try {
-      await startRun()
-    } finally {
-      starting = false
-    }
-  }
-
-  async function startRun(): Promise<void> {
-    setMicRefused(false)
-    if (answerMode() === 'mic') {
-      try {
-        await capture.acquire()
-      } catch {
-        capture.release()
-        setAnswerMode('tap')
-        setMicRefused(true)
-      }
-    } else {
-      capture.release()
-    }
-    controller.start()
+  const begin = useSungStart(capture)
+  const sings = (): boolean => answerMode() === 'mic'
+  const handleStart = (): void =>
+    void begin.start(sings, () => controller.start())
+  /** From the refused microphone's line: this run and the next by tapping. */
+  const tapInstead = (): void => {
+    setAnswerMode('tap')
+    handleStart()
   }
 
   /** A phrase of the bank by its id, or a wrong answer by what the record
@@ -310,7 +290,7 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
           ? `first slip at note ${result.firstMiss + 1}`
           : undefined
       }}
-      onStart={() => void handleStart()}
+      onStart={handleStart}
       runMode={() => (sungRun() ? 'sung answers' : 'rating run')}
       idleAside={
         <ConsoleStack>
@@ -318,8 +298,8 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{ECHO_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={micRefused()}>
-            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
+          <Show when={begin.refused()}>
+            <MicRefused onUseTap={tapInstead} />
           </Show>
         </ConsoleStack>
       }

@@ -17,7 +17,7 @@
 // Echo saves a wrong answer in the player's record in words. Those words are
 // what a later screen counts and reads back, so they are pinned here too.
 
-import { screen } from '@solidjs/testing-library'
+import { fireEvent, screen } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Banks from '@/lib/ear/banks'
@@ -130,6 +130,11 @@ const LADDER = [
   '7, Ti',
   '1′, Do′',
 ]
+
+/** What stands under the pad where the singer chose to sing and the phone gave
+ *  no microphone. It names no pad: Echo's says Begin and Span's Practice run. */
+const REFUSED =
+  'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.'
 
 /** What the mic says of itself as a question goes by. */
 const MIC_STEPS = [
@@ -294,11 +299,17 @@ describe("Echo's words", () => {
     })
   })
 
-  it('takes tapped answers where the microphone is refused', async () => {
+  it('says the microphone is off, and takes tapped answers once asked to', async () => {
     setEarAnswerMode('echo', 'mic')
     mic.refused = true
     open(echo)
     room().again?.()
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(room().beat()).toBe('idle')
+    expect(leads()).toEqual(['Begin12 rounds'])
+    expect(under().slice(1)).toEqual([REFUSED])
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tap instead' }))
     await until('answer')
 
     expect(stage().status).toBe('Tap it back on the ladder, note by note.')
@@ -413,6 +424,23 @@ describe("Span's words", () => {
     expect(stage().status).toBe(
       'Slipped at note 1 of 2. It was Do Sol. The phrase shortens.',
     )
+  })
+
+  it('says the microphone is off, and takes tapped answers once asked to', async () => {
+    setEarAnswerMode('span', 'mic')
+    mic.refused = true
+    open(span)
+    room().again?.()
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(room().beat()).toBe('idle')
+    expect(leads()).toEqual(['Practice runabout a minute'])
+    expect(under().slice(1)).toEqual([REFUSED])
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tap instead' }))
+    await until('answer')
+
+    expect(stage().status).toBe('Tap it back on the ladder, note by note.')
+    expect(pads()).toEqual(LADDER)
   })
 
   it("writes the plate's reading in notes held", async () => {

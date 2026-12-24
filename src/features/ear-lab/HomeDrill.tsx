@@ -27,8 +27,7 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
-import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { createEffect, For, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
 import { degreeInFull, degreeWord, numberAndSyllable, numberInFull, syllableUnder, } from '@/lib/ear/degree-words'
@@ -42,16 +41,15 @@ import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import { earPlayerRating, homeAnswerMode, setHomeAnswerMode, } from '@/stores/ear-lab-store'
-import { nativeShellApi } from '@/stores/native-shell-store'
 import { answerToggle } from './answer-mode'
 import { useArmingCue } from './arming-cue'
 import { IconMic, IconPlay } from './ear-icons'
 import { EAR_STAGE } from './ear-stage.messages'
 import type { PadState, StageKey } from './EarStage'
-import { ConsoleLink, ConsoleNote, ConsoleStack, ConsoleWarning, EndPlate, MicPad, ModeToggle, OutcomeDots, Pads, PlateBadge, PlateDelta, PlateLine, PlayPad, StagePad, } from './EarStage'
+import { ConsoleNote, ConsoleStack, EndPlate, MicPad, ModeToggle, OutcomeDots, Pads, PlateBadge, PlateDelta, PlateLine, PlayPad, StagePad, } from './EarStage'
 import { HOME_DRILL } from './home-drill.messages'
 import { IDENTIFICATION_DRILL } from './identification-drill.messages'
-import { EAR_MIC_REFUSED } from './mic-refused.messages'
+import { MicRefused } from './MicRefused'
 import { sungMicState } from './PhraseConsole'
 import { useLastCall } from './reveal-pacing'
 import { runSlips } from './slips'
@@ -61,6 +59,7 @@ import { EarStage } from './stage-switch'
 import { TuningFork } from './TuningFork'
 import type { HomeAnswerMode, HomeRoundOutcome, SingCapture, } from './use-home-controller'
 import { useHomeController } from './use-home-controller'
+import { useSungStart } from './use-sung-start'
 
 /** The words and shape a degree drill puts on the stage: Home's by
  *  default, Gravity's over the chromatic twelve. A word is a getter over
@@ -121,15 +120,6 @@ const BEAT: Record<string, RoomBeat> = {
   done: 'done',
 }
 
-/** A refused microphone, said for where the singer is: the phone's
- *  Settings in the native room, the browser's everywhere else. Read where
- *  it is drawn: the room's line is a module that leaves a build without the
- *  room, with this branch. */
-const micRefusedLine = (): string =>
-  EAR_LAB_WITH_MERC
-    ? EAR_MIC_REFUSED.refused
-    : 'The microphone is not available, so nothing started. Allow microphone access in the browser and press Begin again, or answer by tapping.'
-
 export function HomeDrill(props: HomeDrillProps): JSX.Element {
   const { audioEngine } = useEngines()
   // The set and the copy are fixed for the drill's life: a stage is
@@ -148,8 +138,6 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
     homeAnswerMode,
     setHomeAnswerMode,
   )
-  const [micRefused, setMicRefused] = createSignal(false)
-  const [micPending, setMicPending] = createSignal(false)
 
   let f0: F0Stream | null = null
   const capture: SingCapture = {
@@ -174,76 +162,45 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
   // The controller registers its own cleanup; this one owns the mic.
   onCleanup(releaseMic)
 
-  /** True while Begin is waiting on the microphone prompt. A second
-   *  Begin then (the pad, Space, the sprint's Start) used to open a
-   *  second stream and start a second run over the first. */
-  let starting = false
+  async function openMic(): Promise<void> {
+    await audioEngine.init()
+    await audioEngine.resume()
+    const ctx = audioEngine.getAudioContext()
+    if (!ctx) throw new Error('Audio engine has no context')
+    f0 = createF0Stream(ctx, await micManager.acquire(copy.micConsumer))
+  }
+
+  const begin = useSungStart({
+    acquire: openMic,
+    release: releaseMic,
+    held: () => f0 !== null,
+  })
+  /** The pair practice a refused microphone stopped: "Use Tap instead"
+   *  starts that practice, not a rated run. */
+  let refusedPair: readonly [number, number] | undefined
 
   /** Begin a rated run, or a pair practice on two degrees: either way
    *  through the microphone's question when the answers are sung. */
   async function handleStart(pair?: readonly [number, number]): Promise<void> {
-    if (starting) return
-    starting = true
-    try {
-      await startRun(pair)
-    } finally {
-      starting = false
-    }
+    await begin.start(
+      () => homeAnswerMode() === 'mic',
+      (sung) => {
+        const mode: HomeAnswerMode = sung ? 'mic' : 'tap'
+        if (pair === undefined) controller.start(mode)
+        else controller.practise(mode, pair)
+      },
+    )
+    if (!begin.refused()) return
+    refusedPair = pair
+    // A start from the plate (Practise, Run again) leaves it for the
+    // bench, where the refusal and the way to tap are: no console is
+    // drawn under a plate, so the refusal would say nothing at all.
+    if (controller.phase() === 'done') controller.reset()
   }
 
-  /** The pair practice a refused microphone stopped: "Use Tap instead"
-   *  starts that practice, not a rated run. Any other start drops it. */
-  let refusedPair: readonly [number, number] | undefined
-
-  async function useTapInstead(): Promise<void> {
+  function useTapInstead(): void {
     setHomeAnswerMode('tap')
-    setMicRefused(false)
-    await handleStart(refusedPair)
-  }
-
-  async function startRun(pair?: readonly [number, number]): Promise<void> {
-    setMicRefused(false)
-    refusedPair = undefined
-    if (homeAnswerMode() === 'mic' && f0 === null) {
-      // The permission prompt can take a while, and a denial used to start
-      // the run in tap mode with "Sing or play" still selected and nothing
-      // said. Now the wait is visible, and a denial stops here with the way
-      // to tap one press away; the mode only changes when the player says.
-      setMicPending(true)
-      try {
-        await audioEngine.init()
-        await audioEngine.resume()
-        const ctx = audioEngine.getAudioContext()
-        if (!ctx) throw new Error('Audio engine has no context')
-        const stream = await micManager.acquire(copy.micConsumer)
-        try {
-          f0 = createF0Stream(ctx, stream)
-        } catch (error) {
-          micManager.release(copy.micConsumer)
-          throw error
-        }
-      } catch {
-        refusedPair = pair
-        // A start from the plate (Practise, Run again) leaves it for the
-        // bench, where the refusal and the way to tap are: no console is
-        // drawn under a plate, so the refusal would say nothing at all.
-        if (controller.phase() === 'done') controller.reset()
-        setMicRefused(true)
-        return
-      } finally {
-        setMicPending(false)
-      }
-    }
-    // Read the mode after the wait: the player may have switched to tapping
-    // while the prompt was open, and a run listens or it does not.
-    const mode: HomeAnswerMode = homeAnswerMode()
-    if (mode === 'tap' && f0 !== null) {
-      // Switched back to tapping: hand the device back rather than
-      // holding an open mic for a run that will never listen.
-      releaseMic()
-    }
-    if (pair === undefined) controller.start(mode)
-    else controller.practise(mode, pair)
+    void handleStart(refusedPair)
   }
 
   const phase = () => controller.phase()
@@ -666,23 +623,11 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
                 <Show when={homeAnswerMode() === 'mic'}>
                   <ConsoleNote>{HOME_DRILL.singNote}</ConsoleNote>
                 </Show>
-                <Show when={micPending()}>
+                <Show when={begin.waiting()}>
                   <ConsoleNote>{HOME_DRILL.micWaiting}</ConsoleNote>
                 </Show>
-                <Show when={micRefused()}>
-                  <ConsoleWarning>{micRefusedLine()}</ConsoleWarning>
-                  {EAR_LAB_WITH_MERC ? (
-                    <Show when={nativeShellApi()?.openAppSettings}>
-                      {(openSettings) => (
-                        <ConsoleLink onClick={() => void openSettings()()}>
-                          {ROOM_KIT.openSettings}
-                        </ConsoleLink>
-                      )}
-                    </Show>
-                  ) : null}
-                  <ConsoleLink onClick={() => void useTapInstead()}>
-                    {HOME_DRILL.useTap}
-                  </ConsoleLink>
+                <Show when={begin.refused()}>
+                  <MicRefused onUseTap={useTapInstead} />
                 </Show>
               </ConsoleStack>
             </>

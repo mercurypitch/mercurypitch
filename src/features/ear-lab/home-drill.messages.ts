@@ -43,8 +43,6 @@ const EN = {
     'Mic mode answers by ear alone (no buttons to luck into) and reads your intonation on every note. Octave does not matter; sing or play the degree anywhere comfortable.',
   // While the phone asks for the microphone.
   micWaiting: 'Waiting for the microphone…',
-  // The link under a refused microphone: answer by tapping, and begin.
-  useTap: 'Use Tap instead',
 
   // ── The answer is due, said over the stage ──
   // On the pads; also the pads' name to a screen reader.
@@ -118,8 +116,6 @@ export type HomeDrillMessages = typeof EN
  *                 " · " has 3
  *   listening     one line of the row under the microphone, beside "Hear it
  *                 again": 214.5 px of the same
- *   useTap        a row of its own under the refused microphone's line: 348
- *                 px of Inter 400 at 15 px (7.37)
  *
  * The rest are Merc's bubble, the "?" sheet, a note and the plate's lines,
  * which wrap, or names a screen reader says.
@@ -127,7 +123,6 @@ export type HomeDrillMessages = typeof EN
 const BUDGETS = {
   answersBy: 14,
   listening: 33,
-  useTap: 47,
 } as const
 
 export const HOME_DRILL = /* @__PURE__ */ defineCopy(
