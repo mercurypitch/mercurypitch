@@ -342,7 +342,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.4k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 12.9k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 14.5k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 1.5k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->
