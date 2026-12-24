@@ -215,8 +215,14 @@ export function retry(itemId: string): void {
   onChange()
 }
 
-/** Back in the party after a while away, in which the TV may have given up on
- * this phone's songs. */
+/** Whether some of it has reached the TV already. */
+function isMoving(item: PublicItem): boolean {
+  const trip = trips[item.id]
+  return trip !== undefined && trip.state === 'sending' && trip.ratio > 0
+}
+
+/** Back in the party after a while away. The TV may have given up on this
+ * phone's songs, or still look for it on a network it has left. */
 export function sendAgain(): void {
   const queue = phone.party === null ? [] : phone.party.queue
   const waiting = queue.filter(
@@ -224,7 +230,7 @@ export function sendAgain(): void {
       isMine(item) &&
       item.arrival === 'coming' &&
       hasSong(item.media.id) &&
-      trips[item.id]?.state !== 'sending',
+      !isMoving(item),
   )
   waiting.forEach((item) => retry(item.id))
 }

@@ -44,7 +44,7 @@ function wordsFor(trouble: Trouble, singer: string): [string, string] {
     case 'fenced':
       return [
         `This TV can’t reach ${singer}’s phone`,
-        'Their network keeps devices apart, as guest Wi-Fi often does. Try another\u00a0one.',
+        'This network keeps devices apart, as guest Wi-Fi often does. Try another\u00a0one.',
       ]
     case 'broken':
       return [

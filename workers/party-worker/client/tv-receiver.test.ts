@@ -182,6 +182,51 @@ describe('the TV’s receiver', () => {
     expect(other.wanted()).toHaveLength(4)
   })
 
+  it('starts anew for someone who asks while a try hangs', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a'), item('b', ben)))
+    receiver.onSignal('a', offerFrom('192.0.2.7'))
+    await vi.advanceTimersByTimeAsync(5000)
+    // Ben's phone has nothing to do with it.
+    receiver.onRetry('b')
+    expect(wanted()).toEqual(['a'])
+    receiver.askAgain()
+    expect(wanted()).toEqual(['a', 'a'])
+    await vi.advanceTimersByTimeAsync(5000)
+    receiver.onRetry('a')
+    expect(wanted()).toEqual(['a', 'a', 'a'])
+    // Nothing failed, so nothing is wrong yet.
+    expect(receiver.trouble(item('a'))).toBeNull()
+  })
+
+  it('lets a try go on that has just got further, however often someone asks', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a')))
+    const askEverySecond = async (): Promise<void> => {
+      for (let n = 0; n < 3; n += 1) {
+        await vi.advanceTimersByTimeAsync(1000)
+        receiver.askAgain()
+      }
+    }
+    // Both sides look for their addresses, one after the other.
+    await askEverySecond()
+    receiver.onSignal('a', offerFrom('192.0.2.7'))
+    await askEverySecond()
+    expect(wanted()).toHaveLength(1)
+    // It came to nothing, and nobody has to ask once more.
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(wanted()).toHaveLength(2)
+
+    // A song that is coming in is left alone.
+    const { rest } = await sendSong(receiver, 'a')
+    await vi.advanceTimersByTimeAsync(5000)
+    receiver.askAgain()
+    receiver.onRetry('a')
+    await rest()
+    expect(receiver.progress(item('a'))).toBe(1)
+    expect(wanted()).toHaveLength(2)
+  })
+
   it('knows that a phone it can’t reach has no way for its other songs either', async () => {
     const { receiver, wanted } = setUp()
     const [a, b, c] = [item('a'), item('b'), item('c', ben)]
