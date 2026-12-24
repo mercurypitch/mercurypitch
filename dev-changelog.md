@@ -9,6 +9,471 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.38] - 2026-12-25
+
+429 commits since `v0.9.37` (abef70b3e) before these notes, up to c5a79e70e.
+139 of them belong to a worker of its own that deploys to the dev site only.
+Its own code doesn't ship with this tag, so it is not described here. The
+shared code those commits changed does ship: the offline worker, the TV stage
+(`src/lib/tv-stage`) and the Drive client. One database migration,
+`0074_app_launch_gift.sql`, which the tag applies before it deploys the
+worker. The website still offers English alone.
+
+### At the tag
+
+- **The sender's four secrets (#1636).** Every mail closes with the sender's
+  legal name and postal address, in the HTML and in the plain text. The values
+  are the repository secrets `PUBLIC_COMPANY_NAME`, `_STREET`, `_CITY` and
+  `_COUNTRY`; `deploy-db.yml` hands them to the DB worker as vars. While one
+  is missing nothing deploys, on a release the website included. A deploy from
+  a laptop drops them.
+- **The relay's key (#1721).** Jam lends Cloudflare's relay by Cloudflare's
+  own count of what it has sent, and the Jam worker reads that count with the
+  repository secret `RELAY_USAGE_TOKEN`. Without the key it lends no relay,
+  and a room has only the direct way. The deploy hands it over and creates the
+  worker's new Durable Object, `RelayDesk`. The check for production secrets
+  runs before that, so on this first tag it warns once about
+  `RELAY_USAGE_TOKEN` and `RELAY_ACCOUNT_ID`. Below somebody who doesn't
+  connect, a Jam room says when the relay isn't available.
+- **Migration 0074 (#1638)** adds one closed row to `promoCodes`,
+  `app-gift-2027`: the phone app's launch gift, with days and a cap of its
+  own. No table changes. `APP_GIFT_SONGS` is set for production too now, and
+  the gift stays off until the row is opened. The redeem route takes only rows
+  that grant credits, so nobody can type its name.
+- **Missing production secrets are said out loud (#1637).**
+  `scripts/check-prod-secrets.mjs` runs in the production deploy and warns
+  about each secret a worker lacks, with what does not work without it. It
+  never stops a deploy. Names that guard something are counted, not named.
+- **The privacy notice goes first.** The landing's `mp-v0.1.38` names the Ear
+  Quiz, what each counter sends and leaves in the browser, how long it is
+  kept, and how a visitor removes it.
+- **Two new addresses and the offline worker.** `src/lib/sw-runtime.ts`
+  answers a navigation it does not know with the cached studio. It knows
+  `/ear-quiz` and `/learn/voice-care` from this release on, and leaves the
+  addresses of other workers on this host to the network. The new worker takes
+  over once a visitor presses Reload on the app's "new version" notice, or has
+  closed every tab of it. Until then a returning visitor gets the studio at
+  both, so the running app doesn't link to the quiz yet; that comes one
+  release later. The static pages, the sitemap and `llms.txt` name it for
+  search engines. The lessons and their films do link to `/learn/voice-care`
+  already, so for that first visit their link has this gap.
+- **Search engines.** The production sitemap lists 27 pages. `/ear-quiz` and
+  `/learn/voice-care` are new in it, and the lessons that are drafts are not.
+  IndexNow names all 27 with the tag, since each has a new date.
+
+### The Ear Quiz (#1568)
+
+- `/ear-quiz` is a page of its own for people who have never heard of the app:
+  26 questions in three rounds (two tones, six clicks, a tune played twice),
+  no microphone, no account. It ends in an ear's name, three readings, two of
+  them with the band they are sure of, a card, a link that lets a friend play
+  against that ear, and a door to the Ear Lab drill for the hardest round. The
+  link holds three rounded numbers and nothing about who sent it.
+- **A threshold from a dozen questions.** The lab's staircase needs reversals:
+  over twelve questions it gave no reading in 40% of simulated runs of a 3
+  cent ear. `quick-read.ts` places each question with a Bayesian estimate
+  (QUEST) instead. Simulated the same way it reads 3 and 12 cent ears at 4.2
+  and 12 cents, and its band holds the truth in 87% and 86% of runs.
+- **Drawn for strangers.** `LitPair` and `LitTune` draw two tones as a pair of
+  strings and a tune's two playings as two rows, with the room's glass and
+  light. `QuizStage` is the one door through which a page outside the room
+  gets them and the Grid's rods.
+- A question whose sound was cut off, or whose audio clock says it runs and
+  stands still, starts over. Nothing unheard is scored. Back from the drill,
+  or a reload, finds the result again: the tab keeps the 26 answers.
+- **Addresses for three drills.** `/exercises/which-tone-is-higher`,
+  `which-click-is-off` and `tap-the-tune-back` open Hairline, the Grid and
+  Span ready to run, with First Light, the plan and What's New kept off them.
+- The tune round never has the same answer three times running (#1701). An
+  even pick does that in 8 to 11% of rounds, and it reads as a fault. The
+  other two rounds keep their even picks, which their readings count on.
+- Eleven funnel events. `ear_quiz_result` alone carries numbers (`cents`,
+  `ms`, `notes`), which the worker keeps as it keeps the Voice Mirror's.
+- The Mirror's share, copy and link helpers are `lib/card-share.ts` and
+  `lib/share-origin.ts` now. The Mirror's first paint budget goes from 444 to
+  445 KB.
+- The plan, with the Ear Lab audit, the research and the simulations, is in
+  `docs/plans/ear-quiz.md`.
+
+### The first visit (#1668)
+
+It holds #1658, #1659, #1661, #1662, #1665, #1666, #1667 and #1670.
+
+- **Merc asks for the microphone before an example song (#1658).** Karaoke
+  Night never asked. A yes shows the singer they are heard, counts them in and
+  starts the song just before its first line. A no plays the song. A visit
+  asks once, whichever way the singer goes, and again only when their
+  microphone went off since. A song that autoplay starts asks nothing. A
+  computer opens an example song in zen, and the next one in the view the
+  visitor went to. Space plays and pauses there now: the stage is a dialog
+  that holds the focus, so the mixer took it for a layer above and left the
+  key alone.
+- **A score after the first verse (#1661).** An example song sung with the
+  microphone on stops once its first verse is over and shows the share in
+  tune, the line that went best, and three ways on: sing it again, keep going,
+  keep the recording. Nobody else is stopped: not a listener, not a singer who
+  was hardly heard, nobody a second time after Keep going, and no song in a
+  playlist or in the full mixer. Where the microphone heard the song more than
+  the singer, the song plays on and one line says so.
+- **Judged at the delay that fits the microphone (#1661, #1670).** A
+  microphone hears a singer 0.1 s late, a Bluetooth headset 0.3 s and more.
+  The run keeps what it heard and is judged again at each delay up to half a
+  second. A simulated singer who strays 35 cents and is heard 0.3 s late gets
+  89% instead of 28. Another song's tune still gets 27% at most. The card at
+  the end of a song goes by the same rule, in songs of up to a quarter of an
+  hour. A delay measured in the settings is left alone.
+- **The song told from its singer (#1661, #1670, #1668).** Without headphones
+  the microphone can hear the artist from the speakers. How close it is to the
+  artist, what it misses and what it hears in the rests tell the two apart,
+  and with the artist off it is that next to nothing is right. As loud as the
+  songs open, nobody singing was told from a singer in every whole song and in
+  61 of 63 simulated first verses. The price: over speakers a singer has to be
+  the louder of the two at the microphone. Beside a laptop, somebody 35 cents
+  off and no louder than the band had a score in 5 of 36 first verses, at 8 dB
+  over it in 22 and at 16 in all. At 15 cents off it was 2, 12 and 34. The
+  card at the end then says "No score this time" and why, and nothing counts
+  as a score: not the account's record, a playlist, the voice history or
+  analytics. `src/lib/whose-voice.ts` has the numbers for every volume.
+- **The same on every device, with the artist on or off (#1668).** The
+  microphone is read 30 times a second wherever a singer is scored. A device
+  with four cores read it 15 times, and the song passed for a singer in 18 of
+  60 simulated first verses. The song is read before its volume control, so a
+  singer who turns the artist off has a score too. A recording is scored by
+  what is on it, and one that was asked for is kept though the singer leaves
+  the song.
+- **A score to beat (#1666).** The best first verse of each example song is
+  kept in this browser (`pitchperfect_kn_verse_best`), and Karaoke Night opens
+  on the one sung last: "You sang 62%. Beat it?"
+- **Start here opens the drill it names (#1662)**, where it opened the list of
+  exercises. For a singer who said "A song I love", the first card is Sing
+  your first verse, and what would have been first comes next (#1667). Karaoke
+  Night takes `?sing=1` for it, and the parameter leaves the address.
+- **First Light hears a first note that starts as the microphone opens
+  (#1665).** The take waited for a voice well over the loudest sound of the
+  first 0.6 s, which somebody quick had made themselves. The room is measured
+  while the microphone wakes now. The rule is `heard-voice.ts`, from the phone
+  app's onboarding (#1582).
+- **Merc's tours scroll to a target that isn't all in the window (#1668).** On
+  a tablet held upright, Karaoke Night's first stop rang a button half under
+  its edge, and with the songs folded away the last stop rang nothing. The
+  button that brings the songs back stands in for Add a song there.
+- Zen draws the voice however the microphone came on (#1668), and the way back
+  holds through a refresh and a slow list of songs.
+- Hide panel is an icon in the first card's corner, so the stage gets its row
+  back: at 1280x720 the mixer goes from 510 px to 554 (#1659).
+- The three karaoke pages say what they do in a sentence or two, and name the
+  terms under Choose a song (#1670).
+- **Left as it is.** With the artist turned down to about half and nobody
+  singing, a run can still get a score, in 12 of 42 simulated first verses. A
+  take that can't be saved once the singer has left the song is lost without a
+  word.
+
+### Karaoke
+
+- **The lyrics wait for the song (#1697).** The loading card is see-through
+  and stands where the lyrics are, and only Safari and the phone apps blur
+  what lies under it. The stage's lyrics are hidden while the song loads, and
+  under an error when none of it came (`duration() === 0`). Part of a song can
+  play under an error, and then they stay.
+- **Karaoke Night's look (#1744).** The top bar's buttons are one set of
+  pills, 34 px tall. In the mixer's two columns the waveforms are as tall as
+  their stems need and stand level, so the lyrics and the pitch chart start
+  and end together: 531 px each at 1440x900, where they had 428 and 434. A
+  height the singer dragged stays. With the songs folded away the page fits a
+  tablet held sideways. On a touch screen that is no phone a singer's own song
+  opens in zen too, until they go to the mixer (`karaoke-view.ts`), and once
+  the mixer was on screen the lyrics' Back leads there. On a computer and a
+  tablet the mixer's tour shows the two columns without saving them as the
+  singer's choice.
+- **Songs from Karaoke Night's own upload have a fingerprint (#1555).** They
+  were saved without a `fileHash`, which the send list, the Drive backup and
+  the song manifests key on, so the song played and never appeared in Send to
+  another device. The upload goes through `prepareUvrSong` now, with the app's
+  limits: 100 MB on the device, where Karaoke Night had none, and 50 MB in
+  studio quality, where the server took 95. Older songs are repaired when a
+  send starts, on connect and before the Drive scan: the original's SHA-256,
+  else a hash of the stems. An identity, once set, never changes.
+- **The studio (#1600).** A deleted song's notes go with it, and a playlist
+  counts and starts only the songs that are still there. The guide fills a
+  phone held on its side, and stays as wide as the screen on a phone 320 px
+  wide (#1711).
+- **A song deleted while it is separated keeps nothing (#1715).** The app
+  looks whether the song is still there before it downloads the server's
+  result, and takes back what it had saved. The notice "Finalizing hit a
+  storage issue" no longer follows such a delete. The website's second
+  separation, into drums, bass and the other parts, still saves its parts.
+- **Mercury Sing's matches fit the screen (#1604).** The list was as wide as
+  its longest match, up to 500 px. The bar under each match had no color, so
+  it always looked empty.
+- A playlist's two buttons say what they do in each build (#1533), and a song
+  card that has not started says "Waiting to start", not "idle" (#1541).
+- An example's match in Mercury Sing reads Example, a separated song's Your
+  song (#1532). When a song's sound does not load, the notice no longer blames
+  a reload of the page (#1714). On a phone, the lyrics finder's paste box
+  opens at its buttons, which stood half behind the sing button (#1712).
+
+### The Guitar and the Piano
+
+- **The practice modes do what they say (#1594).** Sing read a note its
+  detector never gives. The neck marked every chord on the key's own note. One
+  tap on a touch screen counted twice. Stop in Progressions started it over.
+  The note quiz asked for another note every second after its first 30, and
+  never gave its bonus. Transcribe did nothing until the app had made a sound.
+  `src/lib/guitar/key-chords.ts` builds the chord on each degree, and
+  `neck-places.ts` counts a note's places on the neck.
+- **The Riff Tracker writes down what is played (#1611).** It took a note at
+  the first sign of a pick, while the loop still heard the string before. Of
+  184 simulated notes 72 were lost and 42 written too many; now 14 and 5. A
+  note is written once its pitch stands (`played-notes.ts`), and after a rest
+  the detector forgets the one before.
+- **Panels over the 3D tab have a place of their own (#1610).** The bar, the
+  loop's panel, the score card, the input monitor and the dial stand in one
+  grid. Before, the loop's panel covered Play and its own Loop button at the
+  bar's default place.
+- The song bar keeps the height of its rows, so the time line no longer lies
+  over the key and the scale with the drum machine open (#1674). A scale's
+  whole name shows in its list on a phone, and a damaged Guitar Pro file is
+  said not to have loaded (#1682). The drum machine's sliders stay on a small
+  phone's screen (#1684). In the Practice view a note's fret and name no
+  longer overlap, and an import's line is shown whole (#1685). On a touch
+  screen the strings' circles carry their number alone: the letters beside it
+  were a computer's keys, and read like wrong notes (#1712).
+- **Piano lists the songs imported there (#1608).** They are Piano projects,
+  in a store of their own, which the room's list never read. `hostSongs` in
+  `src/lib/use-midi-song-picker.ts` lets a room hand its own songs to the
+  shared picker.
+- On a phone held on its side the lower half of the Piano's staff ran under
+  the tab bar (#1596), and its frame cut what it says while the notation loads
+  (#1712). An import that fails says why without the error's class name
+  (#1586).
+
+### Blur, televisions and the small glass
+
+- **The Performance setting turns the blur off outside Safari (#1693).** A
+  rule that writes `-webkit-backdrop-filter` after `backdrop-filter` loses the
+  standard property in Lightning CSS. The rule for slow devices was one of 32
+  such, so Chrome, Edge, Firefox and television browsers went on drawing the
+  app's blurs, 180 rules of them. On a slowed stand-in for a phone, scrolling
+  Home at that setting goes from 9% late frames to 2%, and Singing with a
+  melody playing from 46% to 14%.
+- The small glass (the stage's buttons, the mixer's rail and focus bar) is
+  back in Chrome and Firefox. Only the focus bar shows it: the lyric under it
+  blurs. Seven full-screen or costly rules stay without blur on purpose,
+  listed in `src/tests/backdrop-filter-css.test.ts`, which also keeps the
+  mistake from returning.
+- **Sheets and faders on television browsers (#1556).** Chromium before 141
+  leaves custom properties out of `getComputedStyle()`'s list, so the portal's
+  sheets had no background on an LG C2. The bridge reads the tokens from the
+  stylesheets now. Where vertical range inputs are missing (Chromium
+  before 124) the stem faders lie flat and centered.
+
+### The Ear Lab
+
+- A chord's numeral keeps its case: Cadence said "Yes. Ii-V-I.", and Bassline
+  in the Wild drew a major key's numerals in a minor song (#1578). Home in the
+  Wild draws a minor song's own scale (#1622).
+- Echo, Span and Echo on a song say that the microphone was refused, as Home
+  and Gravity do, and the choice between singing and tapping changes only when
+  the singer makes it. One start serves the five drills, `use-sung-start.ts`
+  (#1678).
+- A microphone that did not open is told from one that was refused (#1740),
+  and the website's Ear Lab and singing rooms name the browser's settings, not
+  the phone's (#1739).
+- The level moves once two in a row are right, so a right answer's verdict no
+  longer says that it moved: the line under it says where it goes (#1691).
+  After a miss six drills still say that the gap widens, also when it is at
+  its widest.
+- The label that names the first slip on a ladder stays inside the picture
+  (#1712): at the last note it ran past the edge of a phone.
+- On small phones the row after a miss stays one row, and The Grid's words
+  stay on their pads (#1588); the answer keys and the stations fit (#1572);
+  Critique's answer stays on the screen (#1617); an instrument keeps clear of
+  the home indicator on a phone's side (#1664).
+- On a phone held on its side a refused microphone's two ways on are in sight,
+  and the lab's own sheets take the whole height (#1738).
+- A song whose files did not come is answered in the app's words (#1618). A
+  drill's console is a container only where the shell is compact, so the notes
+  under a drill's pads show on a desk (#1584).
+
+### Data, the account and the crash screen
+
+- **The reset's question names voiceprints and lesson progress too (#1718).**
+  Lesson progress never leaves the browser, so nothing brings it back. Custom
+  scales and the plan go as well, and the question doesn't name them. The
+  crash screen's line names none of the four yet.
+- The field for a new password gives its first rule alone, since three did not
+  fit. The other two stand as ticks under it (#1741).
+- **Settings' reset keeps the melodies (#1633).** "Clear Settings & Practice
+  History" promised to keep them and cleared the storage they live in, the
+  songs imported from MIDI files with them.
+- **The crash screen (#1633)** scrolls, so its buttons can be reached on every
+  phone, asks before Reset App Data, and keeps the device's identity and
+  sign-in. Copy works where the browser has no clipboard.
+- **Said in the app's words.** Without a network every account screen drew the
+  browser's own "Failed to fetch" or "Load failed"; it says that the servers
+  could not be reached now (#1683).
+- **A closed AudioContext is replaced (#1713).** Whatever keeps one for longer
+  than one sound makes a new one at its next sound: the practice engine, the
+  rooms' shared clock, the exercises' capture, Karaoke's microphone, the Ear
+  Quiz and the lessons. The phone app needs it, since it closes them all to
+  get a new output (Native, below). A metronome volume set before the sound
+  starts now counts.
+- **Refusals carry a reason (#1625).** What refuses a call about the account,
+  its blocks and its reports now has a `code` beside its `error`
+  (`workers/db-worker/src/answer-codes.ts`), and `retryAfter` where it asks
+  for a wait. Sentences, statuses and headers are what they were.
+- **Which device has no room (#1631).** Of two devices that share a song's
+  transfer, the one without space is named, and both say their free room again
+  while they are connected.
+- The Jam worker waits five seconds for Cloudflare's relay access, then goes
+  on without it (b24b40cf9), and can lend that access to another worker of
+  ours through an entrypoint of its own, on no public route (#1686).
+- The mails' copyright line writes the name as one word (#1524).
+
+### Practice, Progress and the lessons
+
+- The first Escape after a run leaves focus mode. It used to close a result
+  that no screen showed (#1584).
+- Progress names an exercise as its room is named, not by the name its run is
+  saved under (#1677), and mends the plurals and verbs that code had put
+  together (#1586, #1595).
+- **One drawing of the mic (#1709).** `src/components/mic/MicFace.tsx` draws
+  it: circles while it listens and more with a voice, hollow and dim while it
+  opens or somebody else has the turn, still when it is off. The mic in an
+  exercise's header no longer lights before it is open. One frame loop runs
+  while it listens and stops with it. Karaoke, Jam, Guitar Night, the song
+  search and the recorders keep icons of their own.
+- **Look after your voice (#1656).** `/learn/voice-care` plays a film of 2:09
+  that every lesson's film would otherwise repeat. One line under every film's
+  player leads to it.
+- Lessons 8 and 9 have their films (#1552, #1620, #1648), each on its lesson's
+  page and at `/learn/08/watch` and `/learn/09/watch`. Both lessons stay
+  drafts: the site answers their addresses with the 404 page until the console
+  publishes them.
+- In five lessons a note could light after its sound had ended and stay lit
+  (#1592). A demo's tooltip no longer wraps for a quarter of a pixel (#1566).
+- The song picker's Close has a name and a press of 44 px on touch screens
+  (#1660).
+
+### The app's words
+
+- **Copy.** The em and en dashes are gone from what a phone shows, tours and
+  voice control included (#1538). One of anything is counted as one (#1586,
+  #1595, #1619). "Meter" and "practice" follow US English in the app (#1595);
+  the lessons' buttons still say Practise. Lines that said phone whatever the
+  app runs on do without the word (#1605). The logo button is named by the
+  wordmark it shows (#1539). A mystery league's name stands under its trophy
+  (#1540).
+- **The language layer (#1536).** English moved out of the code into
+  `<surface>.messages.ts` files, read through `defineCopy` (`src/lib/i18n`),
+  with plurals and placeholders. On the website the words are what they were.
+  The gates hold every catalog to its English, its length budgets and the copy
+  rules (#1543), a build boots in a chosen language where it offers one
+  (#1545), and dates, lists and numbers follow the app's language (#1579,
+  #1634, #1675).
+- What moved: the onboarding and First note (#1544); the shell (#1546);
+  Settings (#1547); the account and the server's answers (#1548, #1625); the
+  devices and the sync (#1549, #1623); the room kit and the exercises (#1550,
+  #1553, #1554, #1557, #1558); the Sing room (#1551); the Ear Lab (#1559,
+  #1562, #1574, #1576, #1585, #1591, #1603, #1615); Progress, Leagues, Legend
+  and the badges (#1564, #1565, #1575, #1589, #1599, #1677); the Piano and the
+  Guitar (#1580, #1590, #1609); Karaoke, its studio, its room and the import
+  (#1583, #1597, #1598, #1606, #1612, #1613); the notices and the crash screen
+  (#1632).
+- A build leaves out the loaders of languages it does not offer (#1626), 150
+  of them on the website, and the messages' length limits (#1607).
+
+### Tests and CI
+
+- PR Gate runs the Mercury Pitch job when the console check changes (#1525)
+  and walks the built app's first screens in a browser (#1647).
+- The lint of a pull request's changed files has 8 GB, as the full lint has.
+  On a change over the web app and the phone app it ran out.
+- The Jam and the database Worker reach dev though `main` has moved on without
+  touching their files (#1729). Jam's deploy had been skipped because another
+  pull request landed seconds after its own.
+- Three tests that would have failed on a day to come (#1676), and two lazy
+  imports that need longer on a loaded machine (#1570).
+
+### Native
+
+What only the phone app has. It versions on its own `mp-v*` tags.
+
+- **What a store build carries.** A row of `store-contents.mjs` can be turned
+  off for one build, and a build without Cloud holds none of its words (#1523,
+  #1527, #1528). The singers' portraits can be left out (#1650), and so can
+  the Piano and Guitar rooms (#1645): the store build has neither room until
+  they have a design of their own on the phone (#1716). A build with
+  `MERCURYPITCH_CONTENTS=all` has both. No door says Coming soon (#1537),
+  nothing a phone cannot use is in it (#1540, #1541), and its links stay
+  inside the app (#1533, #1534, #1535, #1573, #1577).
+- **Privacy and the account.** A switch in Settings turns the anonymous counts
+  off, and survives a cleared web view (#1530, #1641). A name that is not
+  allowed says to try another (#1628). A guest can delete the account too
+  (#1529), and the screen says to cancel Cloud first (#1531). It promises the
+  practice history an account keeps, not all of it (#1639). The privacy
+  manifest names the collected data types (#1657).
+- **Mercury Pitch Cloud.** The offer says what stays free (#1526), and after a
+  purchase the app says what an account takes to a new phone: the subscription
+  and the songs left, not the songs already imported (#1699). A paid
+  subscription gets its songs when RevenueCat's webhook never came: the server
+  asks RevenueCat itself, once per store period
+  (`workers/db-worker/src/revenuecat-check.ts`), and its key needs
+  `customer_information:subscriptions:read` for that (#1643).
+- **Too old for the servers (#1651).** The app sends its version, checks the
+  version floor at start, on return and after a 426, and shows an update
+  screen that opens the App Store at the app's page (#1655).
+- **Karaoke.** The singer's score shows before the next song starts (#1696),
+  over the room's bars, and Back closes it (#1673). No take is offered to
+  keep, since the app has no page to play it (#1695). A song is sent again
+  through the room's queue (#1560), a failed one says why in the app's words
+  (#1629), and removing one asks first (#1628). In the studio the notices
+  stand clear of the tab bar, a group can be renamed and deleted by touch, and
+  Delete all keeps the example songs with their words (#1600). The guide
+  describes the app, not the website (#1532). A song that was separated and
+  found no room says that the server keeps it for about a day, and that trying
+  again uses none (#1714).
+- **Sound after another app (#1713).** After half a minute in another app the
+  iPhone had no sound until the app was closed: every clock said it was
+  running and stood still. All AudioContexts of a page share one output, and
+  iOS starts it only until about ten seconds after the last sound. One owner
+  starts it now, in the iOS app alone (`src/lib/output-keeper.ts`): something
+  is heard first, then every clock starts together, and one has to move.
+- **The onboarding hears the first note (#1582).** It draws a voice and counts
+  it by one rule, so somebody already singing is heard in 1.4 s instead of 14.
+  The range and the voiceprint follow by themselves, Merc says his lines in 36
+  recordings, and the end has three doors: Warm up, Train your ear, Sing
+  karaoke. The website's own first run is another one, and #1665 is its share.
+- **Small phones and an iPad.** Names, marks and buttons keep clear of one
+  another (#1561, #1572, #1672, #1681, #1684), a notice with a button keeps
+  off Back (#1660), More's lines are whole on a phone held on its side
+  (#1716), the Sing room's chips keep their height on a short one (#1720),
+  icons keep their size beside long words (#1722), a room's name stays whole
+  in its bar (#1724), the studio's songs no longer slide sideways (#1664), and
+  on an iPad Back keeps clear of the window's own buttons (#1649). Words that
+  belong on one line stay there: a number with its unit, the last two words of
+  a heading (#1733), a size with its MB (#1735). On a phone held on its side a
+  Legend take's melody has 229 px instead of 72, the Ear Lab's Next stays in
+  sight, Manage songs scrolls as one page and a sheet may take the whole
+  height (#1736). What sits in a shared file reaches the website on a phone
+  too.
+- **Starting.** A slow start says it is still starting (#1652), the Progress
+  model is out of the first file (#1601), and About says when a build is a
+  test build, and on which server (#1642).
+- **Spanish and German** are written for the whole app. Test builds offer
+  them; no store build does yet, and neither does the website. Spanish: the
+  glossary (#1542), the words (#1563, #1567, #1569, #1571, #1581, #1587,
+  #1593, #1602, #1614, #1616, #1627, #1635) and second reads (#1618, #1621,
+  #1624, #1692, #1719). German: the glossary (#1630), its longer words and its
+  numbers (#1702), the words (#1704, #1705, #1706, #1708, #1710), one line
+  that says what the app's B is, since Germans call it H (#1703), and room for
+  long words on small phones (#1711, #1725).
+- **Release and store.** The finished Android bundle is read back before Play
+  gets it (#1640), a dev server build cannot be sent to the App Store (#1654),
+  the store screenshots come from the app as it is, in any language it offers
+  (#1646, #1688, #1689), and the long walk before a release runs again and
+  covers a song up to its score (#1644, #1663, #1698).
+
 ## [0.9.37] - 2026-12-13
 
 37 commits since `v0.9.36` (6b77e59b8) before these notes. On 8 Dec, after

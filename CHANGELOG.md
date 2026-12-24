@@ -5,6 +5,85 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.38] - 2026-12-25
+
+The Ear Quiz tells you how sharp your ear is, Merc listens to your first verse
+and scores it, and the Guitar's practice modes do what they say.
+
+### Added
+
+- **The Ear Quiz.** 26 short sounds, about 3 minutes, no account and no
+  microphone. It ends in your ear's name and a card, and a friend can play
+  against it. It's at mercurypitch.com/ear-quiz.
+- **Merc asks for your mic before an example song.** In Karaoke Night he says
+  when he hears you, counts you in, and starts just before the first line. On
+  a computer the song opens in zen.
+- **A score after the first verse.** Sing an example song and it stops there
+  to show how much was in tune. Sing it again, keep going, or keep the take.
+  It works best with headphones.
+- **A score to beat.** Come back to Karaoke Night and it still knows your best
+  first verse. It's kept in this browser and nowhere else.
+- **Look after your voice.** A two-minute film on how loud to sing, when to
+  stop and when to see a doctor. Every lesson's film links to it.
+
+### Changed
+
+- **The score at the end is yours.** A microphone that hears late no longer
+  costs you points, and you get a score with the vocals muted too. If the mic
+  heard the song more than you, the card says so and gives no score.
+- **Your plan's first card takes you there.** Start here opens the exercise it
+  names. If you came to sing a song you love, it puts you on a verse of one.
+- **You can see that the mic is on.** In Singing, Piano, Guitar, Compose, the
+  exercises and the Ear Lab, circles leave it while it listens, more of them
+  when you sing. When it's off, it's hollow and still.
+- **Karaoke Night looks tidier.** The buttons at the top share one style, the
+  mixer's two columns line up, and on a tablet your songs open in the big
+  lyrics.
+- **Karaoke Night has a size limit now.** 100 MB on your device, 50 MB in
+  studio quality. A bigger song is turned down right away.
+- **Every mail says who sent it.** Our name and postal address are at its
+  foot.
+
+### Fixed
+
+- **The Guitar's practice modes do what they say.** The neck marks the chord
+  that's playing, one tap counts once, the note quiz keeps its time, Sing
+  hears you, and Transcribe opens a recording right away.
+- **The Riff Tracker hears riffs better.** Some notes showed up twice and
+  others went missing, often the last one.
+- **Songs you import in Piano stay in its list.** They played once and were
+  gone. The ones you imported before are back too.
+- **Songs split in Karaoke Night can be sent and backed up.** They were
+  missing when you sent songs to another device, and from the Google Drive
+  backup.
+- **The lyrics wait for the song.** While it loads, they no longer show
+  through the words of the loading screen.
+- **Quality set to Performance turns the blur off.** In Chrome, Edge, Firefox
+  and TV browsers it didn't, so the slow devices it's there for had far more
+  to draw.
+- **Clear Settings keeps your melodies.** It promised to, and deleted them.
+  Its question now says that voiceprints and lesson progress are cleared too.
+  The crash screen's Reset App Data still clears melodies, but it asks first,
+  and you stay signed in.
+- **The Ear Lab's answers read right.** Minor chords keep their small
+  numerals, a song in minor shows its own scale, and Echo and Span say when
+  your microphone is blocked.
+- **Better on a TV.** The playlist and zen menus are solid, and the mixer's
+  faders lie flat and centered.
+- **Better on a phone.** The Ear Lab's Gravity keys are wide enough to hit,
+  Mercury Sing's matches fit the screen, the Guitar's scales show their full
+  names, and with the phone on its side Piano shows the whole staff and
+  Karaoke's guide fills the screen.
+- **Karaoke's zen and Focus mode.** In zen, Space plays and pauses, and your
+  voice is drawn whichever way you turned the mic on. In Focus mode, the bar
+  blurs the lyrics behind it in Chrome and Firefox too.
+- **Smaller things.** A first note counts even if you're already singing. In
+  Singing, the first Escape after a run leaves focus mode. Panels over the
+  Guitar's 3D tab no longer cover each other. Merc's tours no longer point at
+  a button that's half off the screen. A song you delete while its vocals are
+  being split off leaves nothing behind. A transfer names the device that's
+  out of room. Sign-in says when our servers are out of reach.
+
 ## [0.9.37] - 2026-12-13
 
 Karaoke's mixer shows the vocal melody as notes, Guitar Night saves a
