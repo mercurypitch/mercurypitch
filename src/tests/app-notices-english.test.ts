@@ -38,10 +38,10 @@ const SAID: Record<Happened, string[]> = {
     'Microphone disconnected. It may have been unplugged or taken by another app.',
   ],
   'melodies over a full storage': [
-    'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.',
+    'There is no room left: recent melody changes could not be saved. Free up space to keep your edits.',
   ],
   'melodies over a storage that fails': [
-    'Could not save melody changes to browser storage.',
+    'Could not save melody changes on this device.',
   ],
   'an imported song over a full storage': [
     'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',

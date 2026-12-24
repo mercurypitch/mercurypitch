@@ -38,9 +38,9 @@ export const MESSAGES = registerCatalog('i18n:voice-rest.es', {
   }),
   endTip: 'Terminar el descanso y volver a cantar',
   startName: plural({
-    one: 'Empezar ya el descanso de {n} minuto. {state}.',
-    many: 'Empezar ya el descanso de {n} de minutos. {state}.',
-    other: 'Empezar ya el descanso de {n} minutos. {state}.',
+    one: 'Descansar: empezar ya el descanso de {n} minuto. {state}.',
+    many: 'Descansar: empezar ya el descanso de {n} de minutos. {state}.',
+    other: 'Descansar: empezar ya el descanso de {n} minutos. {state}.',
   }),
-  endName: 'Terminar el descanso y volver a cantar. {state}.',
+  endName: 'Reanudar: terminar el descanso y volver a cantar. {state}.',
 } satisfies Translation<VoiceRestMessages>)

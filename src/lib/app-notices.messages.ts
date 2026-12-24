@@ -31,12 +31,11 @@ const EN = {
   // The score stands on the screen. The account does not have it.
   runNotSaved:
     'Your run was scored, but it could not be saved to your account. Check your connection and try another run.',
-  // The singer changed a melody, and the change is lost at the next start.
-  // "Browser storage" is the room the app has on this device. On a phone no
-  // browser is in sight, so leave the word out where your language can.
+  // The singer changed a melody, and the change is lost at the next start:
+  // the room the app has on this device is full, or would not take it.
   melodiesFull:
-    'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.',
-  melodiesNotSaved: 'Could not save melody changes to browser storage.',
+    'There is no room left: recent melody changes could not be saved. Free up space to keep your edits.',
+  melodiesNotSaved: 'Could not save melody changes on this device.',
   // A song the singer brought in from a file, for the Piano or the Guitar.
   songNotSaved:
     'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',
@@ -46,7 +45,10 @@ const EN = {
   // ── A song is in ──
   // A file of notes the singer picked is ready to sing. `{name}` is the name
   // the file gave it, and `{n}` counts its notes.
-  songLoaded: plural({ other: 'Loaded "{name}" ({n} notes)' }),
+  songLoaded: plural({
+    one: 'Loaded "{name}" ({n} note)',
+    other: 'Loaded "{name}" ({n} notes)',
+  }),
 } as const
 
 export type AppNoticesMessages = typeof EN

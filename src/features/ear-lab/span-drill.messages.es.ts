@@ -32,26 +32,25 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.es', {
 
   // ── The verdict, said over the stage ──
   held: plural({
-    one: 'Entera. {n} nota: {phrase}. La frase crece.',
-    many: 'Entera. {n} de notas: {phrase}. La frase crece.',
-    other: 'Entera. Las {n} notas: {phrase}. La frase crece.',
+    one: 'Entera. {n} nota: {phrase}.',
+    many: 'Entera. {n} de notas: {phrase}.',
+    other: 'Entera. Las {n} notas: {phrase}.',
   }),
   slippedTapped: plural({
-    one: 'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}. La frase se acorta.',
-    many: 'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}. La frase se acorta.',
+    one: 'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}.',
+    many: 'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}.',
     other:
-      'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}. La frase se acorta.',
+      'Se desvía en la nota {note} de {n}. Era {phrase} y has tocado {answer}.',
   }),
   slippedSang: plural({
-    one: 'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}. La frase se acorta.',
-    many: 'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}. La frase se acorta.',
+    one: 'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}.',
+    many: 'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}.',
     other:
-      'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}. La frase se acorta.',
+      'Se desvía en la nota {note} de {n}. Era {phrase} y has cantado {answer}.',
   }),
   slippedSilent: plural({
-    one: 'Se desvía en la nota {note} de {n}. Era {phrase}. La frase se acorta.',
-    many: 'Se desvía en la nota {note} de {n}. Era {phrase}. La frase se acorta.',
-    other:
-      'Se desvía en la nota {note} de {n}. Era {phrase}. La frase se acorta.',
+    one: 'Se desvía en la nota {note} de {n}. Era {phrase}.',
+    many: 'Se desvía en la nota {note} de {n}. Era {phrase}.',
+    other: 'Se desvía en la nota {note} de {n}. Era {phrase}.',
   }),
 } satisfies Translation<SpanDrillMessages>)

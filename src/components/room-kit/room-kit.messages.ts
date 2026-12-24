@@ -65,7 +65,9 @@ const EN = {
   levelPill: 'Level: {level}',
   // The sheet's heading, and its name.
   level: 'Level',
-  // Under the heading. Accuracy Tier is the setting's name in Settings.
+  // Under the heading. In the app, whose Settings has no such setting:
+  levelLineApp: 'Your other exercises use this level too.',
+  // And on the web, where Accuracy Tier is the setting's name in Settings.
   levelLine:
     'This is the Accuracy Tier from Settings, so your other exercises use it too.',
   // The sheet's close button, by its name.

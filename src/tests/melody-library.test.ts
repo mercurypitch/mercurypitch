@@ -1190,7 +1190,7 @@ describe('Melody Library System', () => {
       melodyStore.flushLibrarySave()
 
       expect(showNotificationMock).toHaveBeenCalledWith(
-        expect.stringMatching(/storage is full/i),
+        expect.stringMatching(/no room left/i),
         'warning',
         expect.objectContaining({ channel: 'melody-storage-quota' }),
       )

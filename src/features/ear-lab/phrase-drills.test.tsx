@@ -273,7 +273,7 @@ describe('SpanDrill', () => {
     fireEvent.click(ladder()[0])
     fireEvent.click(ladder()[4])
     fireEvent.click(ladder()[0])
-    expect(status()).toBe('Held. All 3 notes, Do Sol Do. The phrase grows.')
+    expect(status()).toBe('Held. All 3 notes, Do Sol Do.')
     expect(parts('right')).toBe(3)
   })
 
@@ -283,7 +283,7 @@ describe('SpanDrill', () => {
     fireEvent.click(ladder()[1])
     fireEvent.click(ladder()[0])
     expect(status()).toBe(
-      'Slipped at note 2 of 3. It was Do Sol Do, you tapped Do Re Do. The phrase shortens.',
+      'Slipped at note 2 of 3. It was Do Sol Do, you tapped Do Re Do.',
     )
     expect(parts('wrong')).toBe(1)
     await vi.advanceTimersByTimeAsync(REVEAL_HOLD.defaultMs + 5)

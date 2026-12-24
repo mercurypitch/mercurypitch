@@ -186,7 +186,7 @@ describe("the kit's settings words", () => {
     expect(
       [...container.querySelectorAll('p')].map((p) => p.textContent),
     ).toEqual([
-      'Adaptive drills hold everyone near 75% correct forever, so a score can never show growth. The Ear Lab reports thresholds in real units (cents, milliseconds, notes) that keep falling, and ratings against items of frozen difficulty that keep rising.',
+      'Adaptive drills hold everyone near 75% correct forever, so a score can never show growth. The Ear Lab reports thresholds in real units (cents, milliseconds) that keep falling, and ratings against items of frozen difficulty that keep rising.',
       'Calibration re-measures you on a sealed protocol. The marks on the glass are earned, not estimated; practice only ever draws the fainter line above them.',
     ])
   })

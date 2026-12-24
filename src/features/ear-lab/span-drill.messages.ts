@@ -4,9 +4,9 @@
 //
 // TRANSLATOR NOTE. Span is a drill of the Ear Lab about memory. A cadence
 // plants a key, a phrase sounds, and the singer taps it back in order, or
-// sings or plays it back into the microphone. The phrase grows by a note each
-// time it comes back whole and shortens when it does not, and where it settles
-// is the reading: the longest phrase the singer holds, in notes.
+// sings or plays it back into the microphone. The phrase grows by a note once
+// two in a row came back whole and shortens when one does not, and where it
+// settles is the reading: the longest phrase the singer holds, in notes.
 //
 // The answer is tapped on the ladder, a row of pads that carry the degrees of
 // the scale from the lowest to the highest. The lines Span shares with Echo
@@ -49,26 +49,26 @@ const EN = {
   caption: 'Length',
 
   // ── The verdict, said over the stage ──
+  // Nothing of the next phrase: it grows after two in a row and never gets
+  // shorter than two notes, and the line under this says what it does
+  // (`levelHolds`, `levelMoves` in threshold-drill.messages.ts).
+  //
   // The phrase came back whole. `{n}` is how many notes it had, two or more.
-  held: plural({
-    other: 'Held. All {n} notes, {phrase}. The phrase grows.',
-  }),
+  held: plural({ other: 'Held. All {n} notes, {phrase}.' }),
   // It did not: `{note}` is the place of the first note that was wrong or
   // missing, of the phrase's `{n}`. What the phrase was, and what came back,
   // by how it was given: tapped on the ladder, or sung into the microphone (or
   // played).
   slippedTapped: plural({
     other:
-      'Slipped at note {note} of {n}. It was {phrase}, you tapped {answer}. The phrase shortens.',
+      'Slipped at note {note} of {n}. It was {phrase}, you tapped {answer}.',
   }),
   slippedSang: plural({
-    other:
-      'Slipped at note {note} of {n}. It was {phrase}, you sang {answer}. The phrase shortens.',
+    other: 'Slipped at note {note} of {n}. It was {phrase}, you sang {answer}.',
   }),
   // The same where the microphone heard no note at all.
   slippedSilent: plural({
-    other:
-      'Slipped at note {note} of {n}. It was {phrase}. The phrase shortens.',
+    other: 'Slipped at note {note} of {n}. It was {phrase}.',
   }),
 } as const
 

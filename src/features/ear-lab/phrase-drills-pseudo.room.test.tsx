@@ -313,8 +313,8 @@ describe('Echo and Span in another language', () => {
     )
     expect([...spanned.spanish]).toEqual(
       expect.arrayContaining([
-        `Held. All 3 notes, ${row('1 5 1')}. The phrase grows.`,
-        `Slipped at note 2 of 4. It was ${row('1 5 1 3')}, you tapped ${row('1 4 8 3')}. The phrase shortens.`,
+        `Held. All 3 notes, ${row('1 5 1')}.`,
+        `Slipped at note 2 of 4. It was ${row('1 5 1 3')}, you tapped ${row('1 4 8 3')}.`,
       ]),
     )
   })

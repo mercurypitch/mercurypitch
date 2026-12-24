@@ -79,7 +79,9 @@ interface ThresholdDrillViewProps {
   pads: () => JSX.Element
   /** Keys that answer while the pads are armed. */
   keys: () => StageKey[]
-  /** The reveal sentence: what was true, and which way the level moves. */
+  /** The reveal sentence: what was true. After a right answer it says
+   *  nothing of the level, which moves only once two in a row are right:
+   *  the line under it says where the level goes. */
   revealLine: () => string
   /** A reveal sentence the console keeps room for from the first
    *  question: the drill's longer form, at the level a run starts on.

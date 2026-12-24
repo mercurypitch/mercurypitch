@@ -77,7 +77,7 @@ const EN = {
   // Why the Ear Lab reports no score. "Thresholds in real units" are the
   // readings of its threshold drills; "ratings" are its naming drills'.
   rulersScore:
-    'Adaptive drills hold everyone near 75% correct forever, so a score can never show growth. The Ear Lab reports thresholds in real units (cents, milliseconds, notes) that keep falling, and ratings against items of frozen difficulty that keep rising.',
+    'Adaptive drills hold everyone near 75% correct forever, so a score can never show growth. The Ear Lab reports thresholds in real units (cents, milliseconds) that keep falling, and ratings against items of frozen difficulty that keep rising.',
   rulersSeal:
     'Calibration re-measures you on a sealed protocol. The marks on the glass are earned, not estimated; practice only ever draws the fainter line above them.',
 } as const

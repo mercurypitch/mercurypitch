@@ -52,8 +52,8 @@ describe('the dots of a rest', () => {
     ])
   })
 
-  it('say "seconds" of one, and a part of a second as it is', () => {
-    expect(dots(1, () => undefined)).toContain('name: Seek to 1 seconds')
+  it('say "second" of one, and a part of a second as it is', () => {
+    expect(dots(1, () => undefined)).toContain('name: Seek to 1 second')
     expect(dots(12.34, () => undefined)).toContain(
       'name: Seek to 12.34 seconds',
     )

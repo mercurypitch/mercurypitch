@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
   colorQuestion: '¿Qué banda estaba realzada?',
   colorPadsName: '¿Qué banda?',
   colorCaption: 'Realce',
-  colorRight: 'Sí. La banda de {band}, {level} más. El realce se reduce.',
+  colorRight: 'Sí. La banda de {band}, {level} más.',
   colorWrong: 'Era la de {band}, {level} más. El realce aumenta.',
   colorTold: '{band} ({word})',
   colorLift: '+{level} · {word}',
@@ -40,10 +40,8 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
   weightStrip: select({ first: 'Primera', second: 'Segunda' }),
   weightCaption: 'Realce',
   weightRight: select({
-    first:
-      'Sí. La primera pesaba más: +{level} por debajo de 120\u00a0Hz. El realce se reduce.',
-    second:
-      'Sí. La segunda pesaba más: +{level} por debajo de 120\u00a0Hz. El realce se reduce.',
+    first: 'Sí. La primera pesaba más: +{level} por debajo de 120\u00a0Hz.',
+    second: 'Sí. La segunda pesaba más: +{level} por debajo de 120\u00a0Hz.',
   }),
   weightWrong: select({
     first:

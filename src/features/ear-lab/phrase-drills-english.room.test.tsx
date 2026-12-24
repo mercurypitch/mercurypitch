@@ -365,9 +365,7 @@ describe("Span's words", () => {
     tapped(1, 5)
     expect(strip()).toEqual(['Do', 'Sol', '2 of 3'])
     tapped(1)
-    expect(stage().status).toBe(
-      'Held. All 3 notes, Do Sol Do. The phrase grows.',
-    )
+    expect(stage().status).toBe('Held. All 3 notes, Do Sol Do.')
     expect(stage().lastCall?.()?.consequence).toBe('Length holds at 3 notes')
 
     await askNext()
@@ -376,9 +374,7 @@ describe("Span's words", () => {
     await askNext()
     expect(padsAsk()).toBe('Tap the 4 notes back')
     tapped(1, 5, 1, 3)
-    expect(stage().status).toBe(
-      'Held. All 4 notes, Do Sol Do Mi. The phrase grows.',
-    )
+    expect(stage().status).toBe('Held. All 4 notes, Do Sol Do Mi.')
   })
 
   it('says where a phrase slipped, what it was and what was tapped', async () => {
@@ -386,7 +382,7 @@ describe("Span's words", () => {
     await ask()
     tapped(1, 4, 8)
     expect(stage().status).toBe(
-      'Slipped at note 2 of 3. It was Do Sol Do, you tapped Do Fa Do′. The phrase shortens.',
+      'Slipped at note 2 of 3. It was Do Sol Do, you tapped Do Fa Do′.',
     )
     expect(stage().lastCall?.()?.consequence).toBe('Length 3 notes → 2 notes')
 
@@ -394,7 +390,7 @@ describe("Span's words", () => {
     expect(padsAsk()).toBe('Tap the 2 notes back')
     tapped(5, 5)
     expect(stage().status).toBe(
-      'Slipped at note 1 of 2. It was Do Sol, you tapped Sol Sol. The phrase shortens.',
+      'Slipped at note 1 of 2. It was Do Sol, you tapped Sol Sol.',
     )
   })
 
@@ -406,24 +402,20 @@ describe("Span's words", () => {
       'Sing or play it back at your own pace, then take a breath.',
     )
     expect(names).toEqual(MIC_STEPS)
-    expect(stage().status).toBe(
-      'Held. All 3 notes, Do Sol Do. The phrase grows.',
-    )
+    expect(stage().status).toBe('Held. All 3 notes, Do Sol Do.')
 
     // Do and Fa, and the third note never came.
     mic.frames = sungNotes([60, 65])
     await askNext()
     await until('reveal')
     expect(stage().status).toBe(
-      'Slipped at note 2 of 3. It was Do Sol Do, you sang Do Fa. The phrase shortens.',
+      'Slipped at note 2 of 3. It was Do Sol Do, you sang Do Fa.',
     )
 
     mic.frames = []
     await askNext()
     await until('reveal')
-    expect(stage().status).toBe(
-      'Slipped at note 1 of 2. It was Do Sol. The phrase shortens.',
-    )
+    expect(stage().status).toBe('Slipped at note 1 of 2. It was Do Sol.')
   })
 
   it('says the microphone is off, and takes tapped answers once asked to', async () => {

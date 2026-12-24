@@ -72,6 +72,6 @@ describe('what App.tsx says', () => {
     const loaded = (notes: number): string =>
       APP_NOTICES.songLoaded(notes, { name: 'My song' })
     expect(loaded(1204)).toBe('Loaded "My song" (1204 notes)')
-    expect(loaded(1)).toBe('Loaded "My song" (1 notes)')
+    expect(loaded(1)).toBe('Loaded "My song" (1 note)')
   })
 })

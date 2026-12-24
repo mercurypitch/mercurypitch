@@ -14,8 +14,9 @@
 //   {n}, {sung}, {rest}   minutes, whole numbers from 1 up
 //   {time}                minutes and seconds, "4:59"
 //
-// The minutes come from the singer's settings. English says "minutes" at
-// every number, so each of these has one form. Give yours the forms it needs.
+// The minutes come from the singer's settings: at least five of singing, and
+// at least one of rest. A sentence with one English form reads the same at
+// every number. Give yours the forms it needs.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 
@@ -29,6 +30,7 @@ const EN = {
   }),
   // The rest is over.
   over: plural({
+    one: 'Break over: your voice has had {n} minute off. Ready when you are.',
     other:
       'Break over: your voice has had {n} minutes off. Ready when you are.',
   }),
@@ -43,10 +45,14 @@ const EN = {
   // What the button does, as a tip on a computer.
   startTip: plural({ other: 'Start the {n}-minute break now' }),
   endTip: 'End the break and go back to singing',
-  // The button's name to a screen reader: what it does, then how the clock
-  // stands. `{state}` is `singing` in the first and `resting` in the second.
-  startName: plural({ other: 'Start the {n}-minute break now. {state}.' }),
-  endName: 'End the break and go back to singing. {state}.',
+  // The button's name to a screen reader: the word on it (`rest`, `resume`),
+  // by which somebody who controls the phone by voice asks for it, then what
+  // it does, then how the clock stands. `{state}` is `singing` in the first
+  // and `resting` in the second.
+  startName: plural({
+    other: 'Rest: start the {n}-minute break now. {state}.',
+  }),
+  endName: 'Resume: end the break and go back to singing. {state}.',
 } as const
 
 export type VoiceRestMessages = typeof EN
