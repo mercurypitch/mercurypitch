@@ -446,12 +446,12 @@ function onPlaying(): void {
   if (!isSong()) videos.onPlaying()
   stuck = false
   window.clearTimeout(stallTimer)
-  pause.onPlayer()
+  pause.onPlayer(false)
   render()
 }
 
 function onPaused(): void {
-  pause.onPlayer()
+  pause.onPlayer(true)
   render()
 }
 
