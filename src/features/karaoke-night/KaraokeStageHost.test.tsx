@@ -27,7 +27,7 @@ const { stemMixerSpy, askSpy, verseSpy, toastSpy, page } = vi.hoisted(() => ({
   askSpy: vi.fn(),
   verseSpy: vi.fn(),
   toastSpy: vi.fn(),
-  page: { playlist: false, phone: false },
+  page: { playlist: false, phone: false, app: false },
 }))
 
 // The card is MicAsk.test.tsx's: here it only says it was put up, and with
@@ -54,16 +54,29 @@ vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   isPhoneStage: () => page.phone,
 }))
 
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return page.app
+  },
+}))
 vi.mock('@/components/LyricsUploader', () => ({ LyricsUploaderStyles: '' }))
 vi.mock('@/components/StemMixer', () => ({
   StemMixer: (props: Record<string, unknown>) => {
     stemMixerSpy(props)
+    const opening = (): JSX.Element => (
+      <Show
+        when={props.opening as ((s: StageOpening) => JSX.Element) | undefined}
+      >
+        {(card) => card()(stage)}
+      </Show>
+    )
     return (
       <div data-testid="stage-mixer">
-        <Show
-          when={props.opening as ((s: StageOpening) => JSX.Element) | undefined}
-        >
-          {(card) => card()(stage)}
+        {/* Each of its two views draws the opening, so a change of view with
+            one up draws another. */}
+        <Show when={karaokeZen()} fallback={opening()}>
+          {opening()}
         </Show>
         {(props.run as StageRunCard | undefined)?.card(run)}
       </div>
@@ -74,6 +87,19 @@ vi.mock('@/components/StemMixer', () => ({
 vi.mock('@/stores/karaoke-playlist-store', () => ({
   isPlaylistActive: () => page.playlist,
   stopPlaylist: vi.fn(),
+}))
+// The stage's own list of songs, which has any that is asked for.
+vi.mock('@/stores/uvr-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getUvrSession: (sessionId: string) => ({
+    sessionId,
+    provider: 'local',
+    originalFile: { name: 'A song' },
+    outputs: { vocal: 'vocal.wav', instrumental: 'backing.wav' },
+  }),
+}))
+vi.mock('@/features/stem-mixer/karaoke-playlist-runner', () => ({
+  ensureSessionHydrated: async (session: unknown) => Promise.resolve(session),
 }))
 
 const [micOn, setMicOn] = createSignal(false)
@@ -104,6 +130,7 @@ beforeEach(() => {
   setKaraokeZen(false)
   page.playlist = false
   page.phone = false
+  page.app = false
 })
 
 afterEach(() => {
@@ -250,19 +277,22 @@ describe('whom the stage asks for the microphone', () => {
     stemMixerSpy.mockClear()
     askSpy.mockClear()
     const onExit = vi.fn()
+    const onSong = vi.fn()
     render(() => (
       <KaraokeStageHost
         song={{ ...EXAMPLE, ...song }}
         onExit={onExit}
-        onSong={vi.fn()}
+        onSong={onSong}
       />
     ))
     return {
       onExit,
+      onSong,
       mixer: stemMixerSpy.mock.calls[0]?.[0] as {
         opening?: unknown
         initialSeekSec?: number
         zenFirst?: boolean
+        onPickSession: (sessionId: string) => void
       },
       card: askSpy.mock.calls[0]?.[0] as MicAskCardProps | undefined,
     }
@@ -273,7 +303,7 @@ describe('whom the stage asks for the microphone', () => {
     expect(put().card?.straightIn).toBe(false)
     expect(asked()).toBe(true)
 
-    // A link, a song of their own, a pick from the song sheet.
+    // A link, or a song of their own.
     put({ askMic: undefined })
     expect(asked()).toBe(false)
 
@@ -312,6 +342,35 @@ describe('whom the stage asks for the microphone', () => {
     expect(put({ sessionId: 'song-2' }).card?.straightIn).toBe(false)
   })
 
+  it('asks nothing of a singer whose microphone went off and came back', () => {
+    const { card } = put()
+    setMicOn(true)
+    card?.onSing(11)
+    setMicOn(false)
+    setMicOn(true)
+
+    expect(put({ sessionId: 'song-2' }).card?.straightIn).toBe(true)
+  })
+
+  it('asks for an example picked on the stage as for one tapped on the page', async () => {
+    const picked = async (sessionId: string): Promise<KaraokeSong> => {
+      const { mixer, onSong } = put()
+      mixer.onPickSession(sessionId)
+      await vi.waitFor(() => expect(onSong).toHaveBeenCalled())
+      return onSong.mock.calls[0][0] as KaraokeSong
+    }
+
+    expect(await picked(demoSessionId('josephine'))).toMatchObject({
+      askMic: true,
+      autoPlay: true,
+    })
+    expect((await picked('my-song')).askMic).not.toBe(true)
+
+    // The app has a question of its own.
+    page.app = true
+    expect((await picked(demoSessionId('josephine'))).askMic).not.toBe(true)
+  })
+
   it('plays from the top for a listener, and asks them no more on this visit', () => {
     const { mixer, card } = put()
 
@@ -324,10 +383,13 @@ describe('whom the stage asks for the microphone', () => {
   })
 
   it('opens the mixer instead on a wide screen, and has none to offer on a phone', () => {
+    // A singer already: a second card would open their microphone by itself.
+    setMicAnswer('sing')
     setKaraokeZen(true)
     put().card?.onMixer?.()
     expect(karaokeZen()).toBe(false)
     expect(asked()).toBe(false)
+    expect(askSpy).toHaveBeenCalledTimes(1)
 
     setMicAnswer(null)
     page.phone = true
@@ -445,6 +507,14 @@ describe('which songs stop after their first verse', () => {
       'info',
     )
     expect(sentEvents()).toEqual([])
+  })
+
+  it('says why, when the rest of the song goes on without its microphone', () => {
+    put().card?.onWithoutMic?.('held-elsewhere')
+    expect(toastSpy).toHaveBeenCalledWith(
+      'Another MercuryPitch tab has your mic',
+      'error',
+    )
   })
 
   it('goes back to the songs as Back does', () => {

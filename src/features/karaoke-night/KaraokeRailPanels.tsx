@@ -43,7 +43,7 @@ export interface KaraokeSong {
    *  (Mercury Sing / Shazam open the song where the singer already is). */
   initialSeekSec?: number
   /** Merc asks for the microphone before it plays (MicAsk.tsx): an example
-   *  song tapped on this page. */
+   *  song tapped on this page, or picked from the stage's own list. */
   askMic?: boolean
   /** The page opened it on a wide screen's zen stage itself, so Back leads to
    *  the page rather than to a mixer the visitor has not seen. */
