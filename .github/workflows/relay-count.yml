@@ -3,9 +3,13 @@ name: Relay count
 # Asks Cloudflare how much the relay has sent, as the Jam Worker does. Without
 # an answer there is no relay, and the unit tests can only know what Cloudflare
 # said when they were written. So every change of the question asks for real,
-# on its own branch, and a new RELAY_USAGE_TOKEN can be tried by hand.
+# on its own branch, and a new RELAY_USAGE_TOKEN can be tried by hand. Once a
+# day it asks by itself: a key that has run out fails here, and not only where
+# somebody needs the relay.
 
 on:
+  schedule:
+    - cron: '23 8 * * *'
   push:
     paths:
       - 'workers/jam-worker/src/relay-meter.ts'
