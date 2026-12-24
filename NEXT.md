@@ -9241,3 +9241,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The Google Play phone pictures (780 x 1560) are made to stand 1:1 in a 1080 x 1920 frame with one line above; that frame and its lines are not in this repository.
 - `shots-es` is removed. Worktree `/home/user/wt/i18n-de-5` (branch `feat/native-v1-i18n-de-5` on d7c339104) is ready for part 5.
 - German part 4 has two commits (60d1384aa). Agent (builder) goes on.
+
+## 24 December, 08:36 UTC
+
+- **main is 488e28d63** (#1689 merged: the singer signs in with Google on the Android store shots). `/home/user/wt/base` stands there. Task 56 done; the worktree `store-shots` is removed.
+- The owner got the closing message of 08:27 with the APK's link, the tag commands, the 46 pictures, the correction about RevenueCat, and three asks: read the Spanish, the eight German words, the subscription's
+  English name and description from both stores (then I write the Spanish ones).
+- Spanish pictures again later: on a branch from main whose `LOCALES.store` offers `es` (the release branch after its next rebase): `MERCURYPITCH_SHOTS_LANGUAGE=es pnpm shots` in `apps/mercurypitch`.
+- In flight: German part 4 only (agent (builder), head ae8a756eb at 08:34). Then part 5 (worktree ready, message `$S/briefs/prompts/sent-de-5.txt`).
