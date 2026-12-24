@@ -536,6 +536,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     ensureAudioCtx: () => audioCtxForMic.ensureAudioCtx(),
     // The key shifter delays what the singer hears; judge them against it.
     outputDelaySec: () => audio.keyShiftLatencySec(),
+    artistLevel: () => stemTrackOutputLevel(vocal(), anySoloed()),
   })
   const scoreModalOpen = (): boolean =>
     mic.showScore() && (mic.score() !== null || mic.noScore() !== null)

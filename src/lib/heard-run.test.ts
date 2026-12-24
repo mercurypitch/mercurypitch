@@ -279,6 +279,29 @@ describe('the rests of the song', () => {
   })
 })
 
+describe("the artist's volume", () => {
+  const at = (artist: number, frames: HeardFrame[]): HeardFrame[] =>
+    frames.map((frame) => ({ ...frame, artist }))
+
+  it('is where it stood while the artist had something to sing', () => {
+    expect(pushAll(at(0.8, sung(0.2))).run.artistLevel()).toBeCloseTo(0.8, 9)
+    // Off for the rests alone: nobody would hear a difference.
+    const rests = sung(0.2).map((f) => ({ ...f, artist: f.ref > 0 ? 0.8 : 0 }))
+    expect(pushAll(rests).run.artistLevel()).toBeCloseTo(0.8, 9)
+  })
+
+  it('is between the two when it was turned off on the way', () => {
+    const verse = sung(0.2)
+    const run = [...at(0.8, verse), ...at(0, verse)]
+    expect(pushAll(run).run.artistLevel()).toBeCloseTo(0.4, 9)
+  })
+
+  it('is taken for full where nobody said, or nothing was sung yet', () => {
+    expect(pushAll(sung(0.2)).run.artistLevel()).toBe(1)
+    expect(pushAll([]).run.artistLevel()).toBe(1)
+  })
+})
+
 describe('starting over', () => {
   it('forgets the run', () => {
     const { run } = pushAll(sung(0.2))

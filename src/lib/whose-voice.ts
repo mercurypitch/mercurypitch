@@ -20,18 +20,30 @@
 //   headphones on hears nothing there, so they are never taken for the song
 //   on the first two alone.
 //
-// With the artist turned down or off there is only the band to hear, and the
-// song is known by the opposite: next to nothing is right. Nobody singing came
-// to 31% of a first verse at most and to 26% of a whole song (24 Dec 2026, the
-// same songs). A singer 60 cents off from note to note, no louder than the
-// band, came to 31 to 73%.
+// With the artist off, or nearly, there is only the band to hear, and the song
+// is known by the opposite: next to nothing is right. Nobody singing came to 30%
+// of a first verse at most and to 24% of a whole song (24 Dec 2026, the same
+// songs). A singer 60 cents off from note to note came to 29 to 80%.
 //
-// Every one of those songs was told from a singer this way, whole and at the
-// end of its first verse. No singer with headphones on was taken for one, and
-// over a laptop's speakers nobody who sang a whole song: of 54 first verses, 1
-// by the very good singer and 3 by a near copy of the artist. Somebody who
-// sings only half of a song over speakers can be, and so can one who is off
-// more often than right.
+// That is asked up to half of the artist's volume and no further. Above it
+// nobody singing comes to more, 36% at the least and 77 where the songs open, so
+// whoever has as little right as this is a person, far off. Asked there as well,
+// it took the score from 77 of 399 simulated first verses, somebody singing in
+// every one.
+//
+// Where the songs open, nobody singing was told from a singer in every whole
+// song this way and in 61 of 63 first verses. No singer with headphones on was
+// taken for the song, and over a laptop's speakers nobody who sang a whole one:
+// of 54 first verses, 1 by the very good singer and 3 by a near copy of the
+// artist.
+//
+// What it leaves:
+// - With the artist at 30 to 60% and nobody singing, half of the artist comes
+//   through, too little to know them by: 35 of 159 first verses got a score,
+//   and 20 of 84 whole songs.
+// - Over speakers, somebody can be taken for the song who sings only half of
+//   it, who is quieter than the artist, or, with the artist down, who is off
+//   more often than right.
 
 import type { ComparisonPoint } from './mic-scoring'
 
@@ -57,18 +69,29 @@ const SONG_AND_BAND = 0.44
 const MISSES = 0.08
 /** ...and the microphone hears the speakers in this share of the rests. */
 const SPEAKERS_IN_RESTS = 0.1
-/** Where it does, no more than this on the note is what the band alone gets. */
+/** Where it does, no more than this on the note is what the band alone gets... */
 const BAND_ALONE = 1 / 3
+/** ...with the artist's volume no higher than this. */
+const ARTIST_DOWN = 0.5
 
-/** Whose voice these verdicts are of (restsHeard: heard-run.ts). */
+/**
+ * Whose voice these verdicts are of. The share of the song's rests with a note
+ * in the microphone, and how loud the artist was, are of the run they are from
+ * (heard-run.ts).
+ */
 export function whoSang(
   points: readonly ComparisonPoint[],
   restsHeard: number,
+  artistLevel: number,
 ): Heard {
   if (points.length < ENOUGH_TO_SAY) return 'little'
   const onNote = points.filter((point) => point.inTolerance)
   const overSpeakers = restsHeard >= SPEAKERS_IN_RESTS
-  if (overSpeakers && onNote.length <= points.length * BAND_ALONE) return 'song'
+  const bandAlone =
+    overSpeakers &&
+    artistLevel <= ARTIST_DOWN &&
+    onNote.length <= points.length * BAND_ALONE
+  if (bandAlone) return 'song'
   if (onNote.length < ENOUGH_TO_SAY / 2) return 'singer'
 
   const deadOn =

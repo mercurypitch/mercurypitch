@@ -72,6 +72,8 @@ export interface StageRunDeps {
     comparisonData: Accessor<ComparisonPoint[]>
     /** The share of the song's rests in which the microphone hears a note. */
     restsHeard: () => number
+    /** How loud the artist was over the run, 0 to 1. */
+    artistLevel: () => number
     clearComparisonData: () => void
     computeScore: () => MicScore
     /** The score of the recording under way, from the run's. */
@@ -129,6 +131,7 @@ export function createStageRun(deps: StageRunDeps): MixerStageRun {
         fromSec,
         toSec,
         deps.mic.restsHeard(),
+        deps.mic.artistLevel(),
       )
     },
     hold: () => asPlaybackCause('verse', deps.audio.handleFadeOut),

@@ -145,11 +145,12 @@ describe('useStemMixerMicController', () => {
   })
 
   describe('a run at its end', () => {
-    const after = (run: readonly HeardFrame[]) => {
+    const after = (run: readonly HeardFrame[], artist = 0.8) => {
       const root = createRoot((dispose) => ({
         controller: useStemMixerMicController({
           getAudioCtx: () => ({}) as AudioContext,
           ensureAudioCtx: () => ({}) as AudioContext,
+          artistLevel: () => artist,
         }),
         dispose,
       }))
@@ -182,6 +183,27 @@ describe('useStemMixerMicController', () => {
       expect(controller.judgeRun()).toBeNull()
       expect(controller.noScore()).toBe('little')
       dispose()
+    })
+
+    // The band alone hits the song's note now and then, and so does somebody
+    // who is far off: with the artist singing it can only be the second.
+    it('has a score for whoever is far off, unless the artist was turned off', () => {
+      const FAR_OFF = SUNG.map((frame, i) => ({
+        ...frame,
+        mic: frame.mic === 0 ? 110 : frame.mic * (i % 128 < 96 ? 1.12 : 1),
+      }))
+      const judged = (artist: number) => {
+        const root = after(FAR_OFF, artist)
+        const score = root.controller.judgeRun()
+        const why = root.controller.noScore()
+        root.dispose()
+        return { score, why }
+      }
+      expect(judged(0)).toEqual({ score: null, why: 'song' })
+      const { score, why } = judged(0.8)
+      expect(why).toBeNull()
+      expect(score?.accuracyPct).toBeGreaterThan(15)
+      expect(score?.accuracyPct).toBeLessThan(33)
     })
 
     // A singer keeps the recording of a verse and goes on: the next recording
