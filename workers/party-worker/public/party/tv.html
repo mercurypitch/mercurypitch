@@ -18,6 +18,69 @@
     <link rel="stylesheet" href="/party/tv.css" />
   </head>
   <body class="screen-loading">
+    <section id="phone-card" class="phone-card" hidden>
+      <div class="phone-card-brand">
+        <svg
+          class="mark"
+          viewBox="0 0 24 24"
+          width="28"
+          height="28"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <clipPath id="phone-card-orb">
+              <circle cx="12" cy="12" r="11.625" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#phone-card-orb)">
+            <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+            <path
+              class="mark-liquid"
+              d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+            />
+            <path
+              class="mark-wave"
+              d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+            />
+            <ellipse
+              class="mark-shine"
+              cx="8.25"
+              cy="5.8"
+              rx="2.625"
+              ry="1.4"
+              transform="rotate(-20 8.25 5.8)"
+            />
+          </g>
+          <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+        </svg>
+        MercuryPitch<span>Karaoke party</span>
+      </div>
+      <div class="phone-card-what">
+        <svg
+          class="phone-card-tv"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8" />
+          <path class="phone-card-wave" d="M5 10.5c2.3-3 4.7-3 7 0s4.7 3 7 0" />
+        </svg>
+        <h1>Open this on your TV</h1>
+        <p id="phone-card-address" class="phone-card-address"></p>
+        <p class="phone-card-or">A computer works too</p>
+        <a class="phone-card-join" href="/party">Join with this phone</a>
+        <button id="phone-card-go" class="phone-card-go" type="button">
+          Use this phone as the TV
+        </button>
+      </div>
+    </section>
     <div id="sky" class="sky" aria-hidden="true"></div>
     <div id="app">
       <header id="top" class="top is-waiting">

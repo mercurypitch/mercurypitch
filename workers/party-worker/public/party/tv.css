@@ -1020,6 +1020,137 @@ p {
   border-color: rgba(255, 154, 154, 0.45);
   color: var(--error);
 }
+/* On a phone (tv-on-phone.ts), so sized for a hand and not for a sofa: the
+   phone page's header and buttons (guest.css). */
+.phone-card {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.25rem 1rem;
+  overflow-y: auto;
+  background: var(--ground)
+    linear-gradient(180deg, var(--ground-lift) 0, var(--ground) 18rem) no-repeat;
+  font-size: 1rem;
+  text-align: center;
+}
+.phone-card[hidden] {
+  display: none;
+}
+.phone-card-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+.phone-card-brand .mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.55rem;
+}
+.phone-card-brand span {
+  margin-left: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--line);
+  font-weight: 450;
+  color: var(--ink-2);
+}
+.phone-card-tv {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  color: var(--ink-2);
+}
+.phone-card-wave {
+  stroke: var(--signal);
+}
+.phone-card-what {
+  width: 100%;
+  max-width: 28rem;
+  margin: auto 0;
+  padding: 1rem 0;
+}
+.phone-card h1 {
+  margin-top: 0.5rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.phone-card-address {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.phone-card-or {
+  margin-top: 0.25rem;
+  color: var(--ink-2);
+}
+.phone-card-join,
+.phone-card-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.phone-card-join {
+  margin-top: 1.75rem;
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.phone-card-go {
+  border-color: var(--line);
+  background: rgba(205, 189, 230, 0.08);
+  color: var(--ink);
+}
+/* Turned: the browser's bars leave little of the height. */
+@media (max-height: 420px) {
+  .phone-card {
+    padding: 0.5rem 1rem;
+  }
+  .phone-card-tv {
+    display: none;
+  }
+  .phone-card-what {
+    padding: 0.5rem 0;
+  }
+  .phone-card h1 {
+    margin-top: 0;
+  }
+  .phone-card-address {
+    margin-top: 0.5rem;
+  }
+  .phone-card-join {
+    margin-top: 1.25rem;
+  }
+}
+@media (max-height: 319px) {
+  .phone-card-address,
+  .phone-card-or {
+    margin-top: 0.25rem;
+  }
+  .phone-card-join {
+    margin-top: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pill,
   .pill-icon {

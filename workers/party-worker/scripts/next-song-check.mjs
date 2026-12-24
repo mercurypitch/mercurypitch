@@ -198,7 +198,8 @@ async function behind(browser) {
   const shot = async (name) => {
     if (OUT) await ana.screenshot({ path: `${OUT}/next-song-${name}.png` })
   }
-  const stopped = /^Paused .* You The TV page is in the background Skip$/
+  const stopped =
+    /^Paused .* You Nothing plays until the TV page is on screen Skip$/
   const paused = await phoneSays(stopped)
   check(
     'the phone says why the video stopped, and offers no Resume',
@@ -218,7 +219,9 @@ async function behind(browser) {
   /** A browser that calls the page hidden while somebody uses the remote. */
   const pressed = async () => {
     await turn('hidden')
-    await phoneSays(/^Paused .* You The TV page is in the background/)
+    await phoneSays(
+      /^Paused .* You Nothing plays until the TV page is on screen/,
+    )
     await tv.keyboard.press('Enter')
     await tv.waitForTimeout(1500)
     return phoneSays(/^You’re on .* You .*Pause Skip$/)
@@ -244,7 +247,7 @@ async function behind(browser) {
   await ana.click('#now [data-act="skip"]')
   await waitScreen(tv, 'intro')
   const upNow = await phoneSays(
-    /^You’re up Harbour You The TV page is in the background .*Skip$/,
+    /^You’re up Harbour You Nothing plays until the TV page is on screen .*Skip$/,
   )
   check('the phone says that its song waits, and why', upNow === true, upNow)
   await shot('6-phone-waits')

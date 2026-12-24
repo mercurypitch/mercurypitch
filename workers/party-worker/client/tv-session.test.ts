@@ -7,6 +7,7 @@ const partyOf = (code: string) => ({
   hostToken: `host-${code}`,
 })
 const [first, second] = [partyOf('ABCD2345'), partyOf('EFGH6789')]
+const atOnce = async () => {}
 
 /** What the browser keeps, for all its tabs. */
 let kept: Map<string, string>
@@ -31,18 +32,31 @@ describe('the party a TV runs', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('is the same after a reload, and a new one once it is over', async () => {
-    expect(await resumeOrCreate()).toEqual(first)
-    expect(await resumeOrCreate()).toEqual(first)
+    expect(await resumeOrCreate(atOnce)).toEqual(first)
+    expect(await resumeOrCreate(atOnce)).toEqual(first)
     forgetSession(first)
-    expect(await resumeOrCreate()).toEqual(second)
+    expect(await resumeOrCreate(atOnce)).toEqual(second)
+  })
+
+  it('starts only once it is wanted, and is there again without asking', async () => {
+    let want = () => {}
+    const asked = vi.fn(() => new Promise<void>((resolve) => (want = resolve)))
+    const starting = resumeOrCreate(asked)
+    await Promise.resolve()
+    expect(asked).toHaveBeenCalledOnce()
+    expect(kept.size).toBe(0)
+    want()
+    expect(await starting).toEqual(first)
+    expect(await resumeOrCreate(asked)).toEqual(first)
+    expect(asked).toHaveBeenCalledOnce()
   })
 
   it('stays when an older tab hears that its own is over', async () => {
-    await resumeOrCreate()
+    await resumeOrCreate(atOnce)
     forgetSession(first)
-    await resumeOrCreate()
+    await resumeOrCreate(atOnce)
     // The older tab still ran the first one.
     forgetSession(first)
-    expect(await resumeOrCreate()).toEqual(second)
+    expect(await resumeOrCreate(atOnce)).toEqual(second)
   })
 })
