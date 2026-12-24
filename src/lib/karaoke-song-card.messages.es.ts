@@ -18,6 +18,9 @@ export const MESSAGES = registerCatalog(
     // ── Where the song is from ──
     example: 'Ejemplo',
     yourSong: 'Tu canción',
+    compactCopy: 'Copia compacta',
+    compactCopyTip:
+      'Recibida de otro dispositivo en calidad estándar. El original, en calidad completa, sigue en el dispositivo donde se separó.',
 
     // ── How far the app has got with it ──
     waiting: 'Pendiente de envío',
@@ -109,6 +112,7 @@ export const MESSAGES = registerCatalog(
     }),
     cancel: 'Cancelar',
     delete: 'Eliminar',
+    deleted: 'Se ha eliminado la canción',
     notFullyDeleted:
       'Esta canción no se ha eliminado del todo: puede volver a aparecer al abrir la app de nuevo. Elimínala otra vez.',
   } satisfies Translation<KaraokeSongCardMessages>,

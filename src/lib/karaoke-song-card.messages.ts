@@ -33,6 +33,11 @@ const EN = {
   // came with the app, or one of the singer's own.
   example: 'Example',
   yourSong: 'Your song',
+  // And one on a song that another of the singer's devices sent here, with
+  // its tip: a smaller file, made to be sent. "Travel quality" is that.
+  compactCopy: 'Compact copy',
+  compactCopyTip:
+    'Received from another device at travel quality. The full-quality original stays on the device that separated it.',
 
   // ── How far the app has got with it ──
   // The card's one line under the name. In order: the song waits, it is taken
@@ -156,7 +161,8 @@ const EN = {
   }),
   cancel: 'Cancel',
   delete: 'Delete',
-  // A notice: some of it is still there.
+  // Two notices: it is gone, and some of it is still there.
+  deleted: 'Song deleted',
   notFullyDeleted:
     'This song did not fully delete: it can come back after a reload. Delete it again.',
 } as const
@@ -176,6 +182,11 @@ export type KaraokeSongCardMessages = typeof EN
  *                 at the most ("100%") and counts 9 as written, so
  *                 `processing` and `finishing` get 5 back. After `completed`
  *                 stand the seconds it took ("184s"), so it has 5 fewer
+ *   compactCopy   a second mark in that bar, behind `completed` and
+ *                 `yourSong`: 222 px for the three words, so 92 px beside
+ *                 "Completada" and "Tu canción", of Inter 600 at 11 px (6.21
+ *                 px a character of the longer word). At 320 px both marks
+ *                 stand in two lines, in English too
  *   notFinished   the box's heading on one line: 275 px of Inter 700 at
  *                 11.52 px (5.83)
  *   created, onDevice
@@ -215,6 +226,7 @@ export type KaraokeSongCardMessages = typeof EN
 const BUDGETS = {
   example: 10,
   yourSong: 10,
+  compactCopy: 14,
   waiting: 33,
   processing: 38,
   finishing: 38,

@@ -84,7 +84,7 @@ import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
 import { holdsPlain, plainIn } from '@/tests/helpers/plain-letters'
 import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
-import { chooseStem, openGroups, openMore, part, SONG_FILE, SONG_ID, songCard, } from './song-card.fixture'
+import { chooseStem, deletedSong, openGroups, openMore, part, SONG_FILE, SONG_ID, songCard, } from './song-card.fixture'
 
 interface State {
   song?: Partial<UvrSession>
@@ -105,6 +105,7 @@ const NO_STEMS: Partial<UvrSession> = { outputs: {}, stemMeta: {} }
 const STATES: Readonly<Record<string, State>> = {
   'a song ready to sing': {},
   'an example song': { song: { sessionId: 'karaoke-night-demo:josephine' } },
+  'a song another device sent': { song: { audioQuality: 'portable-192' } },
   'a song with stems to mix, and its groups open': {
     song: { groupId: 'duets' },
     press: (card) => {
@@ -270,6 +271,11 @@ describe('a song on its card, in the pseudo-language', () => {
     expect(said.filter((line) => holdsPlain(line))).toEqual([])
   })
 
+  it('says that a song is gone', () => {
+    setAppLocale('en-XA')
+    expect(plain(deletedSong())).toEqual([])
+  })
+
   it('has come to every message, on each device', async () => {
     forgetAsked()
     const phone = (): (() => void) => () => undefined
@@ -282,6 +288,7 @@ describe('a song on its card, in the pseudo-language', () => {
       restore()
     }
     await everyNotice()
+    deletedSong()
     expect(neverAsked('i18n:karaoke-song-card')).toEqual([])
     expect(neverAsked('i18n:karaoke-studio-cloud')).toEqual([])
   })

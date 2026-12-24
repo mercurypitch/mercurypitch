@@ -28,6 +28,8 @@ export const MESSAGES = registerCatalog('i18n:app-notices.es', {
     'No queda espacio: los últimos cambios de tus melodías no se han podido guardar. Libera algo de espacio para conservarlos.',
   melodiesNotSaved:
     'No se han podido guardar los cambios de tus melodías en este dispositivo.',
+  songNotSaved:
+    'No queda espacio: la canción MIDI importada no se ha podido guardar. Solo la tendrás hasta que cierres la app.',
   takeSaving:
     'Espera a que esta toma termine de guardarse en este dispositivo.',
 

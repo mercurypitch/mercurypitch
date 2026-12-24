@@ -264,7 +264,9 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     void deleteUvrSessionWithWarning(props.sessionId)
     setShowDeleteConfirm(false)
     if (props.onClose) props.onClose()
-    setToastMessage(IS_NATIVE_BUILD ? 'Song deleted' : 'Session deleted')
+    setToastMessage(
+      IS_NATIVE_BUILD ? KARAOKE_SONG_CARD.deleted : 'Session deleted',
+    )
     setTimeout(() => setToastMessage(''), 2500)
   }
 
@@ -592,14 +594,11 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             bundle's re-encode, not the original — said on the card, so
             "why does this one sound different" has a visible answer. */}
         <Show when={session()?.audioQuality?.startsWith('portable')}>
-          <div
-            class="status-provider"
-            title="Received from another device at travel quality. The full-quality original stays on the device that separated it."
-          >
+          <div class="status-provider" title={KARAOKE_SONG_CARD.compactCopyTip}>
             <span class="provider-icon">
               <DeviceSync />
             </span>
-            Compact copy
+            {KARAOKE_SONG_CARD.compactCopy}
           </div>
         </Show>
         <Show when={!session()}>

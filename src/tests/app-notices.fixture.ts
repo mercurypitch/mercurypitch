@@ -5,8 +5,8 @@
 // The engines and the stores under the rooms say a few things of their own,
 // over whatever screen is open: the sound that would not start, the sound
 // that stopped under an open microphone, the microphone that went away, and
-// the melodies the storage would not take. Each is made to happen here, by
-// its own code. The tests of the English and of the words in the
+// the melodies and the imported song the storage would not take. Each is made
+// to happen here, by its own code. The tests of the English and of the words in the
 // pseudo-language both read what is said from here. The run that did not
 // reach the account is held in session-save-failure.test.ts.
 
@@ -15,6 +15,7 @@ import { AudioEngine } from '@/lib/audio-engine'
 import { PracticeEngine } from '@/lib/practice-engine'
 import { flushLibrarySave, melodyStore } from '@/stores/melody-store'
 import { notifications, resetNotifications } from '@/stores/notifications-store'
+import { deleteMidiSong, saveMidiSong } from '@/stores/saved-midi-songs-store'
 
 /** Every notice up, in words, then none. */
 function said(): string[] {
@@ -73,15 +74,21 @@ async function listening(
   return practice
 }
 
-/** The melodies saved over a storage that throws `fault`. */
-function saveOver(fault: Error): string[] {
+const NO_ROOM = new DOMException('no room left', 'QuotaExceededError')
+
+/** What is said as `save` meets a storage that throws `fault`. */
+function saidOver(fault: Error, save: () => void): string[] {
   const refuse = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
     throw fault
   })
-  melodyStore.saveLibrary()
-  flushLibrarySave()
+  save()
   refuse.mockRestore()
   return said()
+}
+
+const saveMelodies = (): void => {
+  melodyStore.saveLibrary()
+  flushLibrarySave()
 }
 
 /** What is said, by what happened. */
@@ -132,11 +139,20 @@ export const HAPPENED = {
     return errors
   },
   'melodies over a full storage': async () =>
-    Promise.resolve(
-      saveOver(new DOMException('no room left', 'QuotaExceededError')),
-    ),
+    Promise.resolve(saidOver(NO_ROOM, saveMelodies)),
   'melodies over a storage that fails': async () =>
-    Promise.resolve(saveOver(new Error('the disk is gone'))),
+    Promise.resolve(saidOver(new Error('the disk is gone'), saveMelodies)),
+  'an imported song over a full storage': async () => {
+    let id = ''
+    const words = saidOver(NO_ROOM, () => {
+      const song = { bpm: 100, tracks: [] }
+      id = saveMidiSong('Goodbye to Spring', song, null, []).id
+    })
+    // It stays in the list for as long as the app is open: not in the next
+    // test's.
+    deleteMidiSong(id)
+    return Promise.resolve(words)
+  },
 } satisfies Record<string, () => Promise<string[]>>
 
 export type Happened = keyof typeof HAPPENED
