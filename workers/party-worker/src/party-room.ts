@@ -15,7 +15,7 @@ import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
-import type { Actor, Outcome, PartyState, Presence, SongMeta, } from './party-core'
+import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
 import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
 import { PARTY_LIMITS } from './protocol'
@@ -308,29 +308,52 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       ws.serializeAttachment({ ...page, songIds } satisfies Attachment)
   }
 
-  /** One page that can send this song: a guest with two open would answer
-   * twice. */
-  private phoneWith(songId: string): WebSocket | undefined {
-    return this.ctx
+  /** One page that can send this song, its singer's if there is one: a guest
+   * with two open would answer twice. */
+  private phoneWith({ media, guestId }: QueueItem): WebSocket | undefined {
+    const able = this.ctx
       .getWebSockets()
-      .find((socket) => canSend(readAttachment(socket), songId))
+      .filter((socket) => canSend(readAttachment(socket), media.id))
+    const isSingers = (socket: WebSocket): boolean => {
+      const page = readAttachment(socket)
+      return page.role === 'guest' && page.guestId === guestId
+    }
+    return able.find(isSingers) ?? able[0]
+  }
+
+  /** The page a song can come from, as long as this TV waits for it. */
+  private phoneFor(
+    tv: WebSocket,
+    party: PartyState,
+    song: QueueItem,
+  ): WebSocket | undefined {
+    const isItsTv =
+      readAttachment(tv).role === 'tv' && this.ctx.getWebSockets().includes(tv)
+    const isWanted =
+      [party.current, ...party.queue].includes(song) &&
+      !party.held.includes(song.media.id)
+    return isItsTv && isWanted ? this.phoneWith(song) : undefined
   }
 
   /** Lends both ends of a song the relay, or tells the TV that there is none. */
   private async lendRelay(
     tv: WebSocket,
     party: PartyState,
-    itemId: string,
-    songId: string,
+    song: QueueItem,
     n: number | undefined,
   ): Promise<void> {
-    const lent = await borrowRelay(this.env, party)
-    const phone = this.phoneWith(songId)
+    const hasPhone = this.phoneFor(tv, party, song) !== undefined
+    const lent = hasPhone ? await borrowRelay(this.env, party, song) : null
+    // The song may be here by now, or gone, and so may the TV's page.
+    const phone = this.phoneFor(tv, party, song)
     const servers = phone === undefined ? null : lent
+    const itemId = song.id
     this.send(tv, { t: 'relay', itemId, n, servers })
-    if (phone === undefined || servers === null) return
-    this.send(phone, { t: 'want', itemId, n, songId, servers })
-    await this.commit()
+    if (phone !== undefined && servers !== null) {
+      const songId = song.media.id
+      this.send(phone, { t: 'want', itemId, n, songId, servers })
+    }
+    if (lent !== null) await this.commit()
   }
 
   /** Passes a word between the TV and the phone that has a song, so the two
@@ -341,20 +364,21 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     msg: Handoff,
   ): Promise<void> {
     const itemId = text(msg.itemId)
-    const media = [party.current, ...party.queue].find(
+    const song = [party.current, ...party.queue].find(
       (item) => item?.id === itemId,
-    )?.media
-    if (media?.kind !== 'phone') return
-    const word = handoffWord(msg, itemId, media.id)
+    )
+    if (song?.media.kind !== 'phone') return
+    const songId = song.media.id
+    const word = handoffWord(msg, itemId, songId)
     const from = readAttachment(ws)
     if (from.role === 'tv' && msg.t !== 'retry') {
       if (msg.t === 'want' && msg.relay === true) {
-        await this.lendRelay(ws, party, itemId, media.id, tryOf(msg))
+        await this.lendRelay(ws, party, song, tryOf(msg))
         return
       }
-      const phone = this.phoneWith(media.id)
+      const phone = this.phoneWith(song)
       if (phone !== undefined) this.send(phone, word)
-    } else if (canSend(from, media.id) && msg.t !== 'want') {
+    } else if (canSend(from, songId) && msg.t !== 'want') {
       for (const socket of this.ctx.getWebSockets())
         if (readAttachment(socket).role === 'tv') this.send(socket, word)
     }

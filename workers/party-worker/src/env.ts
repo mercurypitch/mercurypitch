@@ -18,7 +18,7 @@ export interface PartyEnv {
   PARTY_CREATE_LIMIT: RateLimit
   /** Code lookups and sockets from one address. */
   PARTY_JOIN_LIMIT: RateLimit
-  /** Songs that go over the relay, from all parties together. */
+  /** Tries over the relay, from all parties in one of Cloudflare's locations. */
   PARTY_RELAY_LIMIT: RateLimit
   /** For songs that find no direct way. Absent on a home network. */
   RELAY?: RelayLender
