@@ -300,21 +300,94 @@ describe('a song whose phone and TV find no direct way', () => {
     expect(tv.got('relay').pop()).toMatchObject({ itemId, servers })
   })
 
-  it('may take it only so often in one party, also after the room slept', async () => {
+  it('may take it ten times, and all songs of a party 200 times, also after the room slept', async () => {
     const lend = vi.fn(async () => servers)
-    const { party, tv, ask } = await stuck({
+    const { party, tv, ana } = await stuck({
       RELAY: { lend },
       PARTY_RELAY_LIMIT: open(),
     })
-    for (let song = 0; song < 210; song += 1) {
-      vi.advanceTimersByTime(60_000)
-      await ask()
+    for (let songs = 1; songs <= 21; songs += 1) {
+      const itemId = tv.state().queue[0]?.id ?? ''
+      for (let n = 0; n < 11; n += 1) {
+        vi.advanceTimersByTime(60_000)
+        await party.say(tv, { t: 'want', itemId, n, relay: true })
+      }
+      expect(lend).toHaveBeenCalledTimes(Math.min(songs * 10, 200))
+      expect(tv.got('relay').pop()).toMatchObject({ itemId, servers: null })
+      await party.say(ana, { t: 'remove', itemId })
+      await party.say(ana, { t: 'addPhone', song, req: 1 })
     }
-    expect(lend).toHaveBeenCalledTimes(200)
-    expect(tv.got('relay').filter((word) => word.servers === null).length).toBe(
-      10,
-    )
     expect(party.saved()).toMatchObject({ relayed: 200 })
+  })
+
+  it('is lent it no more often when the TV asks many times at once', async () => {
+    const lend = vi.fn(async () => servers)
+    const { ask } = await stuck({ RELAY: { lend }, PARTY_RELAY_LIMIT: open() })
+    await Promise.all(Array.from({ length: 15 }, () => ask()))
+    expect(lend).toHaveBeenCalledTimes(10)
+  })
+
+  it('gets none when it arrives or goes while the room asks for the relay', async () => {
+    type Party = Awaited<ReturnType<typeof stuck>>
+    const events: ((all: Party) => unknown)[] = [
+      ({ party, tv }) => party.say(tv, { t: 'have', songIds: [song.id] }),
+      ({ party, ana, itemId }) => party.say(ana, { t: 'remove', itemId }),
+      ({ party, ana }) => party.say(ana, { t: 'end' }),
+      // The TV's page is loaded anew, or another one has the party.
+      ({ tv }) => tv.close(1001),
+      ({ party }) => party.tv(),
+    ]
+    for (const happen of events) {
+      let answer = (_lent: typeof servers): void => undefined
+      const lent = new Promise<typeof servers>((resolve) => {
+        answer = resolve
+      })
+      const lend = vi.fn(() => lent)
+      const all = await stuck({ RELAY: { lend }, PARTY_RELAY_LIMIT: open() })
+      // One is on stage meanwhile, so this one stays in the queue.
+      const other = { t: 'addExample', songId: 'josephine', req: 2 } as const
+      await all.party.say(all.ben, other)
+      const asked = all.ask()
+      await happen(all)
+      expect(lend).toHaveBeenCalledOnce()
+      answer(servers)
+      await asked
+      expect(all.tv.got('relay').some((word) => word.servers !== null)).toBe(
+        false,
+      )
+      expect(all.ana.got('want')).toEqual([])
+    }
+  })
+
+  it('needs its phone there, and no relay for one the TV has', async () => {
+    const lend = vi.fn(async () => servers)
+    const env = { RELAY: { lend }, PARTY_RELAY_LIMIT: open() }
+    const alone = await stuck(env)
+    alone.ana.close(1001)
+    await alone.ask()
+    const here = await stuck(env)
+    await here.party.say(here.tv, { t: 'have', songIds: [song.id] })
+    await here.ask()
+    expect(lend).not.toHaveBeenCalled()
+    expect(alone.tv.got('relay')).toMatchObject([{ servers: null }])
+  })
+
+  it('comes from its singer’s phone, whoever else says they have it', async () => {
+    const { party, ana, ben, ask } = await stuck({
+      RELAY: { lend: async () => servers },
+      PARTY_RELAY_LIMIT: open(),
+    })
+    await party.say(ben, { t: 'have', songIds: [song.id] })
+    // Ana's page is loaded anew, so Ben's was there first.
+    ana.close(1001)
+    const again = await party.guest('Ana')
+    await party.say(again, { t: 'have', songIds: [song.id] })
+    await ask()
+    expect(ben.got('want')).toEqual([])
+    expect(again.got('want')).toHaveLength(1)
+    again.close(1001)
+    await ask()
+    expect(ben.got('want')).toHaveLength(1)
   })
 })
 

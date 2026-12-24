@@ -39,7 +39,8 @@
       "namespace_id": "4202",
       "simple": { "limit": 120, "period": 60 },
     },
-    // One count for all parties: the relay is paid by the gigabyte.
+    // One count for all parties in each of Cloudflare's locations: the relay
+    // is paid by the gigabyte.
     {
       "name": "PARTY_RELAY_LIMIT",
       "namespace_id": "4205",
