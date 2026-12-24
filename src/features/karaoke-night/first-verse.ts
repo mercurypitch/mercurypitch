@@ -16,10 +16,14 @@
 //   the song from the speakers louder than the singer: that is said instead,
 //   once, for its score would be the artist's (verse-score.ts).
 // - "Keep going" is remembered for the visit: nobody is stopped again after it.
+// - A held song does not keep the microphone: a page left for a while lets it
+//   go, and another app or tab may take it. Both ways on are sung with it, so
+//   both open it again. A verse is not sung without it; the song goes on.
 
 import type { Accessor } from 'solid-js'
-import { createEffect, createSignal, on } from 'solid-js'
+import { createEffect, createSignal, on, onCleanup } from 'solid-js'
 import { demoSessionId } from '@/lib/example-session'
+import type { MicErrorKind } from '@/lib/mic-errors'
 import type { StageRun } from '@/lib/stage-run'
 import type { VerseScore } from '@/lib/verse-score'
 import { startBefore } from './mic-ask'
@@ -80,6 +84,10 @@ export interface FirstVerseDeps {
   onScored?: (verse: SungVerse) => void
   /** The microphone heard the song and not the singer; it plays on. */
   onSongHeard?: () => void
+  /** Why the last try at the microphone failed. */
+  why: () => MicErrorKind
+  /** The song goes on without its microphone, which did not open again. */
+  onWithoutMic?: (why: MicErrorKind) => void
 }
 
 export interface FirstVerse {
@@ -87,10 +95,14 @@ export interface FirstVerse {
   score: Accessor<SungVerse | null>
   /** The best before this one, for a verse sung before. */
   before: Accessor<number | null>
+  /** The microphone is being opened again, for the answer just given. */
+  opening: Accessor<boolean>
+  /** Why the verse was not started again: its microphone did not open. */
+  trouble: Accessor<MicErrorKind | null>
   /** The verse from the top. Call it from the tap. */
   again: () => Promise<void>
   /** The rest of the song. Call it from the tap. */
-  keepGoing: () => void
+  keepGoing: () => Promise<void>
 }
 
 /** Runs inside a component: its watch on the song ends with it. */
@@ -98,7 +110,13 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
   const { run, verse } = deps
   const [score, setScore] = createSignal<SungVerse | null>(null)
   const [before, setBefore] = createSignal<number | null>(null)
+  const [opening, setOpening] = createSignal(false)
+  const [trouble, setTrouble] = createSignal<MicErrorKind | null>(null)
   let saidSongHeard = false
+  let gone = false
+  onCleanup(() => {
+    gone = true
+  })
 
   /** Its times were taken from this recording, with these lyrics. */
   const sameSong = (): boolean => {
@@ -121,26 +139,45 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
       if (verdict.heard !== 'singer') return
       run.hold()
       setBefore(deps.best?.() ?? null)
+      setTrouble(null)
       setScore(verdict)
       deps.onScored?.(verdict)
     }),
   )
 
+  /** True once it is on again. The browser may ask, and take its time. */
+  const micBack = async (): Promise<boolean> => {
+    setTrouble(null)
+    setOpening(true)
+    const on = await run.openMic()
+    setOpening(false)
+    return on
+  }
+
   return {
     score,
     before,
+    opening,
+    trouble,
 
     again: async () => {
-      if (score() === null) return
-      // The microphone may have gone off under the card.
-      if (!run.micOn()) await run.openMic()
+      if (score() === null || opening()) return
+      const on = run.micOn() || (await micBack())
+      if (gone) return
+      if (!on) {
+        setTrouble(deps.why())
+        return
+      }
       run.startOver()
       setScore(null)
       run.playFrom(startBefore(run.firstLine()))
     },
 
-    keepGoing: () => {
-      if (score() === null) return
+    keepGoing: async () => {
+      if (score() === null || opening()) return
+      const on = run.micOn() || (await micBack())
+      if (gone) return
+      if (!on) deps.onWithoutMic?.(deps.why())
       setKeepsGoing(true)
       setScore(null)
       run.playFrom(verse.resume)

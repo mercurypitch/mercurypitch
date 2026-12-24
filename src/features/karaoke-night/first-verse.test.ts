@@ -30,6 +30,8 @@ function song(
     firstLineAt?: number | null
     /** The best of it from another visit. */
     best?: number
+    /** What the browser answers when the microphone is opened again. */
+    mic?: () => Promise<boolean>
   } = {},
 ) {
   const [elapsed, setElapsed] = createSignal(5)
@@ -47,8 +49,9 @@ function song(
     micOn,
     openMic: async () => {
       did.push('mic')
-      setMicOn(true)
-      return true
+      const on = await (given.mic?.() ?? true)
+      setMicOn(on)
+      return on
     },
     score: (from, to) => {
       did.push(`score ${from}-${to}`)
@@ -74,6 +77,7 @@ function song(
     best = Math.max(best ?? 0, accuracyPct)
   })
   const onSongHeard = vi.fn()
+  const onWithoutMic = vi.fn()
   let verse!: FirstVerse
   createRoot((end) => {
     dispose = end
@@ -83,6 +87,8 @@ function song(
       best: () => best,
       onScored,
       onSongHeard,
+      why: () => 'device-busy',
+      onWithoutMic,
     })
   })
   return {
@@ -90,6 +96,7 @@ function song(
     did,
     onScored,
     onSongHeard,
+    onWithoutMic,
     setPlaying,
     setMicOn,
     seek: setElapsed,
@@ -221,12 +228,95 @@ describe('the ways on', () => {
     expect(did).toEqual(['mic', 'over', 'play 5'])
   })
 
+  describe('with the microphone gone off under the card', () => {
+    /** The verse sung, its microphone off, and the browser not yet asked. */
+    function micGone(mic?: () => Promise<boolean>) {
+      const onStage = song({ mic })
+      onStage.playTo(40)
+      onStage.setMicOn(false)
+      onStage.did.length = 0
+      return onStage
+    }
+
+    /** A browser that is still asking, answered by the test. */
+    function asking() {
+      let answer!: (on: boolean) => void
+      const asked = new Promise<boolean>((resolve) => {
+        answer = resolve
+      })
+      return { mic: async () => asked, answer }
+    }
+
+    it('keeps the card, and says why, for a verse that has none to be sung with', async () => {
+      const { verse, did } = micGone(async () => false)
+
+      await verse.again()
+
+      expect(did).toEqual(['mic'])
+      expect(verse.score()).toEqual(SUNG)
+      expect(verse.trouble()).toBe('device-busy')
+      expect(verse.opening()).toBe(false)
+    })
+
+    it('opens it for the rest of the song too', async () => {
+      const { verse, did, onWithoutMic } = micGone()
+
+      await verse.keepGoing()
+
+      expect(did).toEqual(['mic', 'play 28.5'])
+      expect(onWithoutMic).not.toHaveBeenCalled()
+    })
+
+    it('goes on without one that does not open, and says so', async () => {
+      const { verse, did, onWithoutMic } = micGone(async () => false)
+
+      await verse.keepGoing()
+
+      expect(did).toEqual(['mic', 'play 28.5'])
+      expect(verse.score()).toBeNull()
+      expect(onWithoutMic.mock.calls).toEqual([['device-busy']])
+    })
+
+    it('takes one answer at a time', async () => {
+      const { mic, answer } = asking()
+      const { verse, did } = micGone(mic)
+
+      const again = verse.again()
+      expect(verse.opening()).toBe(true)
+      await verse.keepGoing()
+      await verse.again()
+      expect(did).toEqual(['mic'])
+
+      answer(true)
+      await again
+      expect(did).toEqual(['mic', 'over', 'play 5'])
+      expect(verse.opening()).toBe(false)
+    })
+
+    it.each(['again', 'keepGoing'] as const)(
+      'starts nothing for a singer who has left meanwhile (%s)',
+      async (way) => {
+        const { mic, answer } = asking()
+        const { verse, did, onWithoutMic } = micGone(mic)
+
+        const going = verse[way]()
+        dispose()
+        answer(way === 'again')
+        await going
+
+        expect(did).toEqual(['mic'])
+        expect(onWithoutMic).not.toHaveBeenCalled()
+      },
+    )
+  })
+
   it('goes on with the song, and stops nobody again on this visit', () => {
     const first = song()
     first.playTo(40)
     first.did.length = 0
 
-    first.verse.keepGoing()
+    // In the tap itself: a phone lets a page make sound only from there.
+    void first.verse.keepGoing()
 
     expect(first.did).toEqual(['play 28.5'])
     expect(first.verse.score()).toBeNull()
@@ -242,7 +332,7 @@ describe('the ways on', () => {
 
   it('does nothing without a card to answer', async () => {
     const { verse, did } = song()
-    verse.keepGoing()
+    await verse.keepGoing()
     await verse.again()
     expect(did).toEqual([])
     expect(keepsGoing()).toBe(false)

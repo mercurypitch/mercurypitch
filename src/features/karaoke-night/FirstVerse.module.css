@@ -5,7 +5,11 @@
    The layer, the inks and the buttons are the microphone question's
    (MicAsk.module.css). What is here is the card itself: tall on a phone, the
    number in its middle and the ways on at its foot; narrow in the middle of a
-   wide screen; the ring beside the rest on a phone turned on its side. */
+   wide screen; the ring beside the rest on a phone turned on its side.
+
+   The ways on are in reach in every window, over the cookie bar's room too
+   (--ask-foot), which a first visit has often not answered. What gives way
+   for them is the ring, then the best line. */
 
 /* The song is on hold, so nothing behind the card has to stay readable. The
    tag, because the shared layer's own rule may come after this one. */
@@ -13,10 +17,14 @@ div.layer {
   background: rgb(6 3 14 / 0.78);
 }
 
-/* Under the stage's header, with the song's title in it. */
+/* Under the stage's header, with the song's title in it, where that leaves
+   the 560px that all of it takes. */
 .card {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  top: calc(
+    env(safe-area-inset-top, 0px) +
+      clamp(8px, 100dvh - var(--ask-foot) - 560px, 68px)
+  );
   right: 12px;
   bottom: var(--ask-foot);
   left: 12px;
@@ -25,6 +33,7 @@ div.layer {
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
+  container: verse / size;
   padding: 14px 18px 12px;
   border: 1px solid var(--ask-rule);
   border-radius: 22px;
@@ -79,18 +88,30 @@ div.layer {
 
 .score {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
   align-items: center;
   justify-content: center;
+  min-height: 0;
 }
 
-/* As large as the room between the title and the answers lets it be. */
+/* The ring is as large as the room between the title and the answers lets it
+   be, and the number as large as the ring does. */
+.room {
+  display: grid;
+  flex: 0 1 200px;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
 .ring {
   position: relative;
-  width: clamp(112px, 24dvh, 200px);
+  width: 100cqh;
   aspect-ratio: 1;
+  container-type: inline-size;
 }
 
 .percent {
@@ -105,7 +126,7 @@ div.layer {
 }
 
 .percent b {
-  font-size: clamp(1.9rem, 6.4dvh, 3.4rem);
+  font-size: 27cqi;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -124,20 +145,23 @@ div.layer {
   font-variant-numeric: tabular-nums;
 }
 
-.best {
+.best,
+.trouble {
   padding: 12px 16px;
   border-radius: 14px;
   background: #161b22;
   text-align: left;
 }
 
-.best span {
+.best span,
+.trouble span {
   font-size: 0.875rem;
   color: var(--ask-ink-2);
   font-variant-numeric: tabular-nums;
 }
 
-.best p {
+.best p,
+.trouble p {
   margin: 4px 0 0;
   font-size: 1.05rem;
   font-weight: 700;
@@ -145,10 +169,16 @@ div.layer {
   text-wrap: balance;
 }
 
+/* What happened comes first here, and what to do about it under it. */
+.trouble p {
+  margin: 0 0 4px;
+}
+
 .answers {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-top: auto;
 }
 
 .answers button:disabled {
@@ -167,12 +197,26 @@ div.layer {
   color: var(--ask-ink-2);
 }
 
-/* ── A small phone, which needs the header's room too ────── */
+/* ── A phone with little room, inside the card's padding ─── */
 
-@media (max-height: 640px) {
-  .card {
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    gap: 12px;
+@container verse (max-height: 480px) {
+  .best {
+    display: none;
+  }
+
+  .trouble {
+    padding-block: 8px;
+  }
+
+  .answers {
+    gap: 6px;
+  }
+}
+
+/* The score has been read by the time a microphone is asked for again. */
+@container verse (max-height: 450px) {
+  .score:has(+ .trouble) {
+    display: none;
   }
 }
 
@@ -180,12 +224,13 @@ div.layer {
 
 @media (min-width: 769px) and (min-height: 501px) {
   .card {
-    top: 50%;
+    top: calc((100dvh - var(--ask-foot) + 8px) / 2);
     right: auto;
     bottom: auto;
     left: 50%;
     width: 440px;
-    max-height: calc(100dvh - 48px);
+    max-height: calc(100dvh - var(--ask-foot) - 40px);
+    container-type: normal;
     padding: 18px 26px 16px;
     transform: translate(-50%, -50%);
   }
@@ -205,6 +250,7 @@ div.layer {
     row-gap: 8px;
     max-width: 720px;
     margin-inline: auto;
+    container-type: normal;
     padding: 8px 18px;
   }
 
@@ -216,17 +262,15 @@ div.layer {
     grid-row: 2 / 4;
   }
 
-  .ring {
-    width: min(180px, 48dvh);
+  .room {
+    flex-basis: 180px;
   }
 
-  .percent b {
-    font-size: 2.6rem;
-  }
-
-  .best {
+  .best,
+  .trouble {
     align-self: center;
     grid-column: 2;
+    padding-block: 10px;
   }
 
   .answers {

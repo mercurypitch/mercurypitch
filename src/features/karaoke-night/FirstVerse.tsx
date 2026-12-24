@@ -12,6 +12,9 @@
 //   the same visitor said yes to a minute ago (MicAsk.module.css).
 // - Escape keeps going: the song is the way on. Back to the songs has its own
 //   button, where the stage has it.
+// - A microphone that went off under the card opens again with either answer.
+//   One that does not says why where the best line was, in the words of the
+//   card that asked for it.
 
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
@@ -19,6 +22,8 @@ import { Portal } from 'solid-js/web'
 import { ChevronLeft } from '@/components/icons'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { isolateKeys } from '@/lib/keyboard-isolation'
+import type { MicErrorKind } from '@/lib/mic-errors'
+import { micManager } from '@/lib/mic-manager'
 import type { StageRun } from '@/lib/stage-run'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import type { SungVerse, Verse } from './first-verse'
@@ -26,6 +31,7 @@ import { createFirstVerse } from './first-verse'
 import { FIRST_VERSE } from './first-verse-words'
 import styles from './FirstVerse.module.css'
 import { trackKaraokeSessionOnce } from './funnel'
+import { MIC_TROUBLE } from './mic-ask-words'
 import ask from './MicAsk.module.css'
 import { ScoreArc } from './ScoreArc'
 
@@ -42,6 +48,8 @@ export interface FirstVerseCardProps {
   onScored?: (percent: number) => void
   /** The microphone heard the speakers, not a singer. */
   onSongHeard?: () => void
+  /** The rest of the song plays without a microphone, which did not open. */
+  onWithoutMic?: (why: MicErrorKind) => void
   /** Back to the page. */
   onLeave: () => void
 }
@@ -67,12 +75,14 @@ function ScoreRing(props: { percent: number }): JSX.Element {
   // eslint-disable-next-line solid/reactivity
   const shown = countUp(props.percent)
   return (
-    <div class={styles.ring} aria-hidden="true">
-      <ScoreArc percent={shown()} />
-      <p class={styles.percent}>
-        <b>{shown()}%</b>
-        <span>{FIRST_VERSE.inTune}</span>
-      </p>
+    <div class={styles.room} aria-hidden="true">
+      <div class={styles.ring}>
+        <ScoreArc percent={shown()} />
+        <p class={styles.percent}>
+          <b>{shown()}%</b>
+          <span>{FIRST_VERSE.inTune}</span>
+        </p>
+      </div>
     </div>
   )
 }
@@ -108,6 +118,8 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
       trackKaraokeSessionOnce('karaoke_verse_song_heard')
       props.onSongHeard?.()
     },
+    why: () => micManager.getError()?.kind ?? 'unknown',
+    onWithoutMic: (why) => props.onWithoutMic?.(why),
   })
   const isOpen = (): boolean => first.score() !== null
 
@@ -122,8 +134,9 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
   })
 
   // The recording is being written: its take would be lost under a new one.
-  const busy = (): boolean =>
+  const writing = (): boolean =>
     props.run.recording() === 'processing' || props.run.recording() === 'saving'
+  const busy = (): boolean => writing() || first.opening()
   const keepable = (): boolean =>
     ['recording', 'paused', 'ready'].includes(props.run.recording())
 
@@ -135,7 +148,7 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
   const keepGoing = (): void => {
     if (busy()) return
     trackKaraokeSessionOnce('karaoke_verse_on')
-    first.keepGoing()
+    void first.keepGoing()
   }
   const keep = (): void => {
     trackKaraokeSessionOnce('karaoke_verse_kept')
@@ -192,11 +205,23 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
                 </Show>
               </div>
 
-              <Show when={score.bestLine}>
-                {(best) => (
-                  <div class={styles.best} aria-hidden="true">
-                    <span>{FIRST_VERSE.bestLine(best().accuracyPct)}</span>
-                    <p>{best().text}</p>
+              <Show
+                when={first.trouble()}
+                fallback={
+                  <Show when={score.bestLine}>
+                    {(best) => (
+                      <div class={styles.best} aria-hidden="true">
+                        <span>{FIRST_VERSE.bestLine(best().accuracyPct)}</span>
+                        <p>{best().text}</p>
+                      </div>
+                    )}
+                  </Show>
+                }
+              >
+                {(why) => (
+                  <div class={styles.trouble} role="alert">
+                    <p>{MIC_TROUBLE[why()].title}</p>
+                    <span>{MIC_TROUBLE[why()].help}</span>
                   </div>
                 )}
               </Show>
@@ -223,7 +248,7 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
                   when={keepable()}
                   fallback={
                     <p class={styles.kept} aria-live="polite">
-                      {busy()
+                      {writing()
                         ? FIRST_VERSE.keeping
                         : props.run.recording() === 'saved'
                           ? FIRST_VERSE.kept
