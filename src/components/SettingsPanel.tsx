@@ -114,7 +114,7 @@ const DANGER_ACTIONS: Record<
   },
   settings: {
     title: 'Clear Settings & Practice?',
-    text: 'This resets every setting and clears practice history and progress on this device. Separated songs, melodies, piano projects, and your sign-in are kept. This cannot be undone.',
+    text: 'This resets every setting and clears your practice history, scores, voiceprints, and lesson progress on this device. Separated songs, melodies, piano projects, and your sign-in are kept. This cannot be undone.',
     confirmLabel: 'Clear Settings',
     boxTestId: 'danger-clear-settings-box',
     cancelTestId: 'danger-clear-settings-cancel-btn',
@@ -2086,9 +2086,9 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                     Clear Settings &amp; Practice History
                   </label>
                   <small class={styles.dangerDesc}>
-                    Reset every setting and clear practice history and progress
-                    on this device. Separated songs, melodies, piano projects,
-                    and your sign-in are kept.
+                    Reset every setting and clear practice history, scores,
+                    voiceprints, and lesson progress on this device. Separated
+                    songs, melodies, piano projects, and your sign-in are kept.
                   </small>
                 </div>
                 <button

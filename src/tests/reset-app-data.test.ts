@@ -16,6 +16,7 @@ import 'fake-indexeddb/auto'
 import { MERCURY_PITCH_DB_NAME } from '@/db/adapters/dexie-adapter'
 import { LEGACY_MIDI_STORAGE_KEY } from '@/features/piano-project/legacy-midi-migration'
 import { SINGERS_OWN_KEYS } from '@/lib/clear-settings'
+import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import { MODEL_CACHE_DB_NAME } from '@/lib/model-cache'
 import type { ResetEnv } from '@/lib/reset-app-data'
 import { PRESERVED_KEY_PREFIX, RESET_STEPS, resetAppData, } from '@/lib/reset-app-data'
@@ -118,6 +119,19 @@ describe('resetAppData — scopes', () => {
       [STORAGE_KEY_SEEDED]: 'true',
       [LEGACY_MIDI_STORAGE_KEY]: '[{"id":"canon"}]',
     })
+  })
+
+  // REQ-SET-031: the question before this reset names both.
+  it('settings: takes the voiceprints and the lessons with it', async () => {
+    const local = fakeLocalStorage({
+      'mp:userId': 'u1',
+      'mercurypitch.voiceprints.v1': '[{"id":"take"}]',
+      [LESSON_DONE_KEY]: '[1]',
+    })
+    const { env } = fakeEnv({ localStorage: local })
+    await resetAppData('settings', {}, env)
+
+    expect([...local.store.keys()]).toEqual(['mp:userId'])
   })
 
   it("names the stores' own keys, for it may import none of them", () => {

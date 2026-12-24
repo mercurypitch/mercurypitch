@@ -144,6 +144,16 @@ imported from MIDI files, which are in localStorage beside the settings.
 _Tests:_ `src/tests/reset-app-data.test.ts`, "settings: keeps the melodies
 and the songs imported from MIDI".
 
+### REQ-SET-031: The question names what a reset takes
+
+**WHEN** the app asks before that reset, the question **shall** name the
+voiceprints and the lesson progress beside the practice history and the
+scores, and **shall** say that it cannot be undone.
+
+_Tests:_ `src/components/SettingsPanel.test.tsx`, "says that voiceprints and
+lesson progress go with the settings"; `src/tests/reset-app-data.test.ts`,
+"settings: takes the voiceprints and the lessons with it".
+
 ## Theme auto-switch — `REQ-SET-024..029`
 
 ### REQ-SET-024 — Three sources
