@@ -16,8 +16,7 @@
 //   nothing, and the failure goes back to the caller (KaraokeNightApp), which
 //   leaves the page as it was.
 // - The phone's steps and layout wherever the page draws the phone stage
-//   (narrow, or a phone on its side): that is where the tour's mic and score
-//   are drawn.
+//   (narrow, or a phone on its side): the last stop shows over it.
 
 import { createEffect, createRoot } from 'solid-js'
 import { startCoachTour } from '@/components/coach/start'
