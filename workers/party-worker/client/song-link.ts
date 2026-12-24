@@ -5,7 +5,8 @@
 // A direct connection between the two (a WebRTC data channel): the room only
 // carries the phone's offer and the TV's answer. For a song, first the header
 // as text, then the stage's JSON and the sound back to back, then the TV's
-// GOT_IT. For a singer's voice, a stream of [time, pitch] (tv-voice.ts).
+// GOT_IT, or FULL. For a singer's voice, a stream of [time, pitch]
+// (tv-voice.ts).
 
 /** Tells each side its own address. No relay on purpose: a song never passes
  * through a server, so two devices that can't reach each other can't send. */
@@ -22,6 +23,8 @@ export interface SongHeader {
 }
 
 export const GOT_IT = 'got'
+/** The TV has no room for a song before another one was sung. */
+export const FULL = 'full'
 
 /** Why a song doesn't get from a phone to the TV. */
 export type Trouble =

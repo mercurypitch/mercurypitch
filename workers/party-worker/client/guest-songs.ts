@@ -22,6 +22,7 @@ const PROBLEM_TEXT = {
 type Trip =
   | { state: 'sending'; ratio: number }
   | { state: 'failed'; trouble: Trouble }
+  | { state: 'full' }
 
 const TROUBLE_TEXT: Record<Trouble, string> = {
   quiet: 'The TV didn’t answer.',
@@ -195,6 +196,8 @@ export function tripText(item: PublicItem): string {
   if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
   if (item.arrival === 'missing') return 'No longer open on this phone'
   if (trip === undefined || !isTvOn()) return 'Waiting for the TV'
+  if (trip.state === 'full')
+    return 'The TV is full. It takes this song once there’s room.'
   return trip.state === 'sending'
     ? `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
     : TROUBLE_TEXT[trip.trouble]
@@ -256,6 +259,10 @@ export function onWant(itemId: string, songId: string): void {
     },
     onFailed: (trouble) => {
       trips[itemId] = { state: 'failed', trouble }
+      over()
+    },
+    onFull: () => {
+      trips[itemId] = { state: 'full' }
       over()
     },
   })

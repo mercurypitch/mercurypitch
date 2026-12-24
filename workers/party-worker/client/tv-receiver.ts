@@ -9,7 +9,7 @@
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
 import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader, Trouble } from './song-link'
-import { answerTo, GOT_IT, openLink, troubleBetween, waysOf } from './song-link'
+import { answerTo, FULL, GOT_IT, openLink, troubleBetween, waysOf, } from './song-link'
 import { createTurns } from './tv-turns'
 
 /** Sound kept for songs that wait or played: about 16 of four minutes. */
@@ -103,6 +103,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   /** Why the last try failed: by song, or by guest when the phone couldn't be
    * reached, which goes for all its songs. */
   let troubles: Record<string, Trouble | undefined> = {}
+  /** The bytes of songs there was no room for, by fingerprint. */
+  const tooBig: Record<string, number> = {}
   /** The phones that had left when the room last said. */
   let away: string[] = []
   let incoming: Incoming | null = null
@@ -116,7 +118,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     window.clearTimeout(retryTimer)
     const have = songIds()
     const songs = waiting.filter(
-      (item) => item.arrival === 'coming' && have.indexOf(item.media.id) === -1,
+      ({ arrival, media }) =>
+        arrival === 'coming' &&
+        have.indexOf(media.id) === -1 &&
+        hasRoom(tooBig[media.id] ?? 0),
     )
     if (songs.length === 0) return
     const item = turns.take(songs)
@@ -194,16 +199,35 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     retryTimer = window.setTimeout(askNext, RETRY_MS)
   }
 
+  const isWanted = (entry: { id: string }): boolean =>
+    waiting.some((item) => item.media.id === entry.id)
+  const bytesOf = (songs: typeof kept): number =>
+    songs.reduce((sum, entry) => sum + entry.song.audio.size, 0)
+
+  /** Whether so much fits beside the songs that have yet to be sung. */
+  function hasRoom(bytes: number): boolean {
+    return bytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES
+  }
+
   /** Drops played songs, oldest first, until the new one has room. */
-  function makeRoom(bytes: number): boolean {
-    let total = kept.reduce((sum, entry) => sum + entry.song.audio.size, bytes)
+  function makeRoom(bytes: number): void {
+    let total = bytesOf(kept) + bytes
     kept = kept.filter((entry) => {
-      const wanted = waiting.some((item) => item.media.id === entry.id)
-      if (total <= MAX_KEPT_BYTES || wanted) return true
+      if (total <= MAX_KEPT_BYTES || isWanted(entry)) return true
       total -= entry.song.audio.size
       return false
     })
-    return total <= MAX_KEPT_BYTES
+  }
+
+  /** The last word to a phone, which hangs up when it has read it. */
+  function goodbye(
+    from: Incoming,
+    channel: RTCDataChannel,
+    word: string,
+  ): void {
+    channel.send(word)
+    window.setTimeout(() => from.link?.close(), RETRY_MS)
+    letGo(from)
   }
 
   function onData(
@@ -217,9 +241,22 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       turns.reached(from.guestId)
       delete troubles[from.guestId]
       from.header = readHeader(data, from.songId)
-      if (from.header === null) fail(from, 'not a song')
-      else if (!makeRoom(from.header.audioBytes)) fail(from, 'no room')
-      else expect(from, STALL_MS)
+      if (from.header === null) {
+        fail(from, 'not a song')
+        return
+      }
+      const { audioBytes } = from.header
+      if (hasRoom(audioBytes)) {
+        makeRoom(audioBytes)
+        expect(from, STALL_MS)
+        return
+      }
+      // Nothing is wrong with it: it comes once another was sung.
+      tooBig[from.songId] = audioBytes
+      goodbye(from, channel, FULL)
+      events.onNote(`no room yet for a phone song: ${audioBytes} bytes`)
+      events.onChange()
+      askNext()
       return
     }
     if (!(data instanceof ArrayBuffer)) return
@@ -241,10 +278,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         if (incoming !== from) return
         const audio = whole.slice(stageBytes, whole.size, mime)
         kept.push({ id: from.songId, song: { stage, audio } })
-        channel.send(GOT_IT)
-        // The phone hangs up when it has read that.
-        window.setTimeout(() => from.link?.close(), RETRY_MS)
-        letGo(from)
+        goodbye(from, channel, GOT_IT)
         delete troubles[from.itemId]
         events.onNote(`phone song here: ${whole.size} bytes`)
         events.send({ t: 'have', songIds: songIds() })
