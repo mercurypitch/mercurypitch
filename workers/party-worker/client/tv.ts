@@ -63,6 +63,11 @@ let started = false
 let gone = false
 let failedToStart = false
 
+/** Another page of this browser has the party now. */
+let hasMoved = false
+/** This page is behind another one, as far as the browser said. */
+let isBehind = false
+
 /** The song a player has, once its intro is over. */
 let loadedId: string | null = null
 let player: StagePlayer | null = null
@@ -178,6 +183,7 @@ function isPaused(): boolean {
 function screen(): Screen {
   if (failedToStart) return 'error'
   if (gone || (party !== null && party.status === 'ended')) return 'ended'
+  if (hasMoved) return 'moved'
   if (session === null) return 'loading'
   if (!started) return 'welcome'
   if (scoreCard !== null) return 'score'
@@ -218,7 +224,7 @@ function againItem(): PublicPlayed | null {
 // ── Room ─────────────────────────────────────────────────────
 
 function onOpen(): void {
-  if (session === null) return
+  if (session === null || hasMoved) return
   const { tvToken } = session
   connection?.send({
     t: 'hello',
@@ -243,12 +249,31 @@ function onMessage(message: ServerMessage): void {
   if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
   if (message.t === 'voice') voice.onOffer(message.itemId, message.sdp)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
+  if (message.t === 'moved') stepAside()
   if (message.t !== 'state') return
   party = message.s
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()
   follow()
+  render()
+}
+
+/** Two pages with one party would take the songs off each other's stage. */
+function stepAside(): void {
+  hasMoved = true
+  party = null
+  clearScore()
+  receiver.follow(null)
+  voice.follow(null)
+  follow()
+  render()
+}
+
+function comeBack(): void {
+  hasMoved = false
+  seenFirstState = false
+  onOpen()
   render()
 }
 
@@ -332,6 +357,12 @@ function stopIntro(): void {
   window.clearInterval(introTimer)
 }
 
+/** The one called up gets the whole count once people can see it. */
+function countAnew(): void {
+  if (introId !== null && scoreCard === null)
+    introEndsAt = Date.now() + INTRO_MS
+}
+
 function tickIntro(): void {
   const current = currentItem()
   if (current === null || current.id !== introId) {
@@ -340,8 +371,8 @@ function tickIntro(): void {
   }
   render()
   if (Date.now() < introEndsAt || !started) return
-  // The host paused before the song began: hold the card.
-  if (isPaused()) return
+  // The host paused before the song began, or nobody sees it: hold the card.
+  if (isPaused() || isBehind) return
   const next = playerFor(current)
   if (!next.isReady(current)) return
   stopIntro()
@@ -422,7 +453,7 @@ function clearScore(): void {
   if (scoreCard === null) return
   window.clearTimeout(scoreTimer)
   scoreCard = null
-  if (introId !== null) introEndsAt = Date.now() + INTRO_MS
+  countAnew()
   render()
 }
 
@@ -481,6 +512,7 @@ function onOk(): void {
   const now = screen()
   if (now === 'welcome') start()
   else if (now === 'ended') newParty()
+  else if (now === 'moved') comeBack()
   else if (now === 'idle') sendAgain()
   else if (now === 'waiting') receiver.askAgain()
   else if (now === 'score') clearScore()
@@ -626,12 +658,16 @@ function onPopState(): void {
 }
 
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
- * party, and the host resumes it. */
+ * party, and the host resumes it. A song called up meanwhile waits. */
 function onVisibility(): void {
   probe(`page ${document.visibilityState}`)
-  if (document.visibilityState === 'hidden') {
+  isBehind = document.visibilityState === 'hidden'
+  if (isBehind) {
     if (!isPaused()) askPaused(true)
-  } else if (started && keepAwakeWanted) holdScreen()
+    return
+  }
+  countAnew()
+  if (started && keepAwakeWanted) holdScreen()
 }
 
 // ── Page ─────────────────────────────────────────────────────
@@ -672,7 +708,9 @@ function render(): void {
     waiting: now === 'waiting' ? waiting() : null,
     isStuck: (item) => troubleOf(item) !== null,
   })
-  if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing' || clipHelps())
+  // Not beside a page of this browser that plays now.
+  if (keepAwakeWanted)
+    setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
   syncWideEntry()
 }
 

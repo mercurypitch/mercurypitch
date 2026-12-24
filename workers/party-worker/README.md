@@ -60,7 +60,8 @@ and the voiceprint the app keeps in that browser.
 - A phone's song goes straight to the TV over a WebRTC data channel
   (`client/song-link.ts`, `tv-receiver.ts`). The room only passes one offer and
   one answer. There is no relay on purpose, so song audio never touches a
-  server.
+  server. One TV page has the party, the one that said hello last: each keeps
+  songs of its own.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`
@@ -102,6 +103,10 @@ node workers/party-worker/scripts/singer-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 ```
+
+Run no more than a few at once: one address may start 10 parties a minute, and
+`next-song-check` takes 7. Leave the code alone meanwhile, because the dev server
+restarts on every change.
 
 They use a stand-in for YouTube's player, because YouTube refuses to play in an
 automated browser, and a tone for our songs. What plays on a real TV has to be
