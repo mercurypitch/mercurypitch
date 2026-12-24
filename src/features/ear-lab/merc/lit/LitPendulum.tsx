@@ -7,7 +7,9 @@
 // sees the train the ear hears and nothing it does not. At the reveal the
 // drifted beads slide the way the tempo went (drawn to show the way, not
 // to scale: the words say how far), the tempo line bends up for a train
-// that gained and down for one that lost, and the arm leans with it.
+// that gained and down for one that lost, and the arm leans with it. What
+// the tempo did stands on the side the line bends away from, clear of it
+// however long a language makes it.
 // ============================================================
 
 import type { JSX } from 'solid-js'
@@ -262,7 +264,7 @@ export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
       <Show when={props.reveal}>
         <text
           x="366"
-          y={tenth(TEMPO_Y + bend() + (bend() < 0 ? 24 : -14))}
+          y={way() === 1 ? TEMPO_Y + 20 : TEMPO_Y - 12}
           class={`${styles.name} ${styles.teal} ${styles.edged}`}
           text-anchor="end"
           opacity={hundredth(revealed())}

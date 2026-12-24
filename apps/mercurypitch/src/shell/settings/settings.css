@@ -141,6 +141,25 @@
   color: var(--text-muted);
 }
 
+/* A name with its button right beside it: a device's Sign out, a singer's
+   Unblock, a TV's Forget. Where the name would keep less than 6em, the
+   button goes below it, at the same edge. At 320 px "Cerrar sesión" left
+   "Dispositivo desconocido" 76 px, and the end of its longer word ran under
+   the button. A name of one long word breaks instead: up to 40 letters, it
+   ran under Unblock on every phone. */
+.mp-set-row:has(> .mp-set-row__label + .mp-set-button--small) {
+  flex-wrap: wrap;
+}
+
+.mp-set-row__label:has(+ .mp-set-button--small) {
+  flex-basis: 6em;
+  overflow-wrap: anywhere;
+}
+
+.mp-set-row__label + .mp-set-button--small {
+  margin-left: auto;
+}
+
 /* A value keeps its own width, up to half the row, and the label wraps
    first. Shrinking in step with the label, a short value was cut before
    the label had wrapped at all: on a 320 px phone the Account card's "Sign

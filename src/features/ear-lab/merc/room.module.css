@@ -327,10 +327,14 @@
   display: block;
 }
 
+/* Twelve dots at most, 3 px apart. Beside a long count on a phone 320 px
+   wide they stand closer, on their one line: the last two went to a second. */
 .dots {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(6px, 9px);
+  min-width: 0;
+  margin-right: -3px;
   align-items: center;
 }
 
@@ -1475,12 +1479,34 @@
     grid-column: auto;
   }
 
+  /* Its keys are 52 px high there, and the naturals keep their larger name,
+     which reached up into the mark over it. */
+  .pads[data-shape='octave'] .padMark {
+    top: 4px;
+  }
+
+  .pads[data-shape='octave'] .padMark :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
   .pads[data-shape='grid34'] {
     gap: 6px 4px;
   }
 
   .pads[data-shape='grid34'] .pad {
     padding-inline: 1px;
+  }
+
+  /* A pad is 69 px there, and "2M" ended under the mark beside it. */
+  .pads[data-shape='grid34'] .padMark {
+    top: 5px;
+    right: 3px;
+  }
+
+  .pads[data-shape='grid34'] .padMark :global(svg) {
+    width: 14px;
+    height: 14px;
   }
 
   /* The Grid's four: "Fourth" at 20 px is wider than its pad, and so is

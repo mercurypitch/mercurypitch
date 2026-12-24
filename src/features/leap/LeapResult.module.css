@@ -73,6 +73,7 @@
 }
 
 .cardTitle {
+  flex: none;
   margin: 0;
   font: 600 13px/16px var(--font-body, sans-serif);
   letter-spacing: 0.08em;
@@ -83,6 +84,8 @@
 .cardHint {
   font: 500 13px/16px var(--font-body, sans-serif);
   color: #aab3c5;
+  text-align: right;
+  text-wrap: balance;
 }
 
 .rows {

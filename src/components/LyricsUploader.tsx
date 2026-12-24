@@ -6,7 +6,7 @@
 // heading when the surrounding context already says "no synced lyrics".
 
 import type { Component } from 'solid-js'
-import { createSignal, Show } from 'solid-js'
+import { createSignal, onMount, Show } from 'solid-js'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { ADD_LYRICS } from './add-lyrics.messages'
 import { FileText, FileUpload, MagnifyingGlass } from './icons'
@@ -52,6 +52,24 @@ function errorLine(error: UploadError): string {
   if (!IS_NATIVE_BUILD && error === 'noClipboard')
     return 'Your browser blocked clipboard access. Paste with Ctrl+V.'
   return ADD_LYRICS[error]
+}
+
+/**
+ * The red line under the ways in. It comes into view by itself: on a small
+ * phone the Karaoke finder is taller than the room it scrolls in, and the
+ * line stood under the edge.
+ */
+const UploadErrorLine: Component<{ why: UploadError }> = (props) => {
+  let line!: HTMLSpanElement
+  onMount(() => {
+    // Optional call: jsdom has no scrollIntoView.
+    line.scrollIntoView?.({ block: 'nearest' })
+  })
+  return (
+    <span ref={line} class="lu-error" role="alert">
+      {errorLine(props.why)}
+    </span>
+  )
 }
 
 export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
@@ -132,6 +150,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
   }
 
   const handlePasteFromClipboard = async (): Promise<void> => {
+    setError(null)
     try {
       setPastedText(await navigator.clipboard.readText())
     } catch {
@@ -267,9 +286,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
         </div>
       </Show>
 
-      <Show when={error()}>
-        {(why) => <span class="lu-error">{errorLine(why())}</span>}
-      </Show>
+      <Show when={error()}>{(why) => <UploadErrorLine why={why()} />}</Show>
 
       <Show when={props.onDismiss}>
         <button class="lu-skip" onClick={() => props.onDismiss?.()}>

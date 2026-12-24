@@ -264,6 +264,77 @@ describe('a width asked by a container query', () => {
       .at(-1)
   }
 
+  it.each([320, 360, 375, 390])(
+    "a judged pad's mark keeps clear of the interval's name on a phone of %i px",
+    (width) => {
+      const pads = ".pads[data-shape='grid34']"
+      const of = (selectors: readonly string[], property: string): number =>
+        parseInt(given(width, selectors, property)?.split(' ').at(-1) ?? '', 10)
+      // Four pads a row, and a judged one's edge is 2 px.
+      const pad = (width - 32 - 3 * of(['.pads', pads], 'gap')) / 4
+      // The name stands in the middle, "M6" the widest: 29.3 px of Inter 600
+      // at 19 px. The mark is drawn in the middle 11 px of 16.
+      const nameEnds = pad / 2 + 29.3 / 2
+      const markBegins =
+        pad -
+        2 -
+        of(['.padMark', `${pads} .padMark`], 'right') -
+        of([`${pads} .padMark :global(svg)`], 'width') * (13.5 / 16)
+      expect(markBegins - nameEnds).toBeGreaterThan(1)
+    },
+  )
+
+  it.each([320, 360, 375, 390])(
+    "a judged key's mark keeps clear of the degree under it on a phone of %i px",
+    (width) => {
+      const octave = ".pads[data-shape='octave']"
+      const between = `${octave} > :is( :nth-child(2), :nth-child(4), :nth-child(7), :nth-child(9), :nth-child(11) )`
+      const either = ":is([data-shape='ladder'], [data-shape='octave'])"
+      const mark = `${octave} .padMark`
+      const of = (selectors: readonly string[], property: string): number =>
+        parseFloat(given(width, selectors, property) ?? '')
+      const [, size, line] =
+        /600 (\d+)px\/([\d.]+)/u.exec(
+          given(width, ['.padLabel'], 'font') ?? '',
+        ) ?? []
+      // The tick, the taller of the two marks, is drawn down to 18 of its 24.
+      const drawn = given(width, [`${mark} :global(svg)`], 'height') ?? '20px'
+      const markEnds =
+        of([`.pads${either} .padMark`, mark], 'top') + parseFloat(drawn) * 0.75
+      // A judged key's edge is 2 px; a digit is 0.727 em of Inter, in the
+      // middle of its line, and the line ends 9 px over the key's own end.
+      const nameBegins = (key: number, em: number): number =>
+        key - 2 - 2 - 9 - (em * Number(line) + em * 0.727) / 2
+
+      const level = `${octave} > :nth-child(n)`
+      const natural = nameBegins(of([octave, level], '--pad-h'), Number(size))
+      const flat = nameBegins(
+        of([between, level], '--pad-h'),
+        of([`${between} .padLabel`], 'font-size'),
+      )
+      expect(natural - markEnds).toBeGreaterThan(1)
+      expect(flat - markEnds).toBeGreaterThan(1)
+    },
+  )
+
+  // Inter at 13 px: 600 for the count, 500 for the tempo beside it.
+  it.each([
+    ['Partitura 12 de 12, 100 BPM', [107, 54.4]],
+    ['Chart 12 of 12, 100 BPM', [85, 54.4]],
+    ['Pregunta 12 de 12', [109.9]],
+  ])('a run of twelve keeps its dots on one line: %s', (_, words) => {
+    const least = /minmax\((\d+)px, (\d+)px\)/u.exec(
+      given(320, ['.dots'], 'grid-auto-columns') ?? '',
+    )
+    expect(given(320, ['.dots'], 'grid-auto-flow')).toBe('column')
+    const pill = 320 - 32 - 2 - 2 * 13
+    const room = pill - 8 * words.length - words.reduce((a, b) => a + b, 0)
+    expect(12 * Number(least?.[1])).toBeLessThanOrEqual(room)
+    // And 3 px apart wherever there is room for it.
+    const dot = parseFloat(given(390, ['.dot'], 'width') ?? '')
+    expect(Number(least?.[2]) - dot).toBe(3)
+  })
+
   // Next went to a second row on a phone 375 px wide, and the instrument lost
   // 52 px to it. The words' own widths, in Inter 600: at 14 px in the two
   // outlined buttons, at 15 px in Next. The Spanish are as long as they get.

@@ -23,6 +23,28 @@ describe("Pulse's and The Chart's lane", () => {
     expect(parts('beat-lamp')).toHaveLength(4)
   })
 
+  // "Your bar against the chart" is 148 px long, and lay over two lamps.
+  it.each([4, 8])(
+    'writes its word clear of the lamps in a rhythm of %i beats',
+    (beats) => {
+      render(() => (
+        <LitRhythm bar="response" beat={0} beats={beats} reveal={null} />
+      ))
+      const baseline = Number(parts('lane-word')[0]?.getAttribute('y'))
+      const tops = parts('beat-lamp').map((lamp) =>
+        ['cy', 'r'].map((name) => Number(lamp.getAttribute(name))),
+      )
+      expect(tops).toHaveLength(beats)
+      // Inter at 12 px reaches 3 px under its baseline, and a lamp sounding
+      // is 1 px larger.
+      for (const [cy, r] of tops) {
+        expect(baseline + 3).toBeLessThan(cy - r - 1)
+      }
+      // Under the glass's own edge, at 12 px.
+      expect(baseline - 9).toBeGreaterThan(12)
+    },
+  )
+
   it("writes The Chart's bar from the start, the count-in counting", () => {
     render(() => (
       <LitRhythm

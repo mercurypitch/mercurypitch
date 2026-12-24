@@ -77,6 +77,10 @@ describe('the Devices screen', () => {
     expect(first?.textContent).toContain('This phone')
     expect(first?.querySelector('button')).toBeNull()
     expect(second?.textContent).toContain('Chrome on Mac')
+    // Right after the name: settings.css puts it below one without room.
+    expect(
+      second?.querySelector('button')?.previousElementSibling?.className,
+    ).toBe('mp-set-row__label')
   })
 
   it('draws a computer for a session on a computer, and a phone for a phone', async () => {

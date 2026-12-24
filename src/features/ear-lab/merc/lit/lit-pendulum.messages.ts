@@ -19,8 +19,9 @@ const EN = {
   thenSix: 'then six more',
   // Over the line's left end.
   tempo: 'tempo',
-  // At its right end, at the verdict: what the tempo did. `{percent}` is by
-  // how much, with its sign, written by code: "10%".
+  // Over its right end, or under it for a tempo that gained, at the verdict:
+  // what the tempo did. `{percent}` is by how much, with its sign, written by
+  // code: "10%".
   went: select({
     steady: 'Held steady',
     faster: 'Gained {percent}',
@@ -51,18 +52,17 @@ export type LitPendulumMessages = typeof EN
  *   fiveSteady    under the first bracket: 147 px of Inter 500 at 12 px (5.98
  *                 px a character)
  *   thenSix       under the second: 180 px
- *   went          at the tempo line's right end: 90 px of Inter 600 at 13 px
- *                 (6.53), 13 drawn. For `slower` the line comes down through
- *                 the left 27 of them, so only 9 drawn are clear of it. A
- *                 longer word is drawn over the line, on a dark edge
+ *   went          at the tempo line's right end, on the side the line bends
+ *                 away from: 180 px of Inter 600 at 13 px (6.53), as wide as
+ *                 the bracket over it, 27 drawn
  *
  * `{percent}` is 4 characters as drawn ("2.4%"), and the budget gets back what
- * it counts over that as written: went 18.
+ * it counts over that as written: went 32.
  */
 const BUDGETS = {
   fiveSteady: 24,
   thenSix: 30,
-  went: 18,
+  went: 32,
 } as const
 
 export const LIT_PENDULUM = /* @__PURE__ */ defineCopy(

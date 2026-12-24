@@ -108,6 +108,10 @@ describe('the Blocked singers screen', () => {
     expect(q('[data-unblock="ben"]')?.getAttribute('aria-label')).toBe(
       'Unblock Ben',
     )
+    // Right after the name: settings.css puts it below one without room.
+    expect(q('[data-unblock="ben"]')?.previousElementSibling?.className).toBe(
+      'mp-set-row__label',
+    )
   })
 
   it('unblocks a singer, takes the row away, and gives the focus to the row in its place', async () => {
