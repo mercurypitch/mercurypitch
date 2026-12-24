@@ -1248,8 +1248,15 @@
 }
 
 /* On its side the groups stand in two columns, so the whole list fits under
-   the status bar of a phone held sideways, as Settings does. */
+   the status bar of a phone held sideways, as Settings does. The sheet takes
+   that phone's whole width for them, and stops at 960 px on a tablet. In the
+   640 px that sheets keep (Sheet.module.css) the line under a name had 155,
+   and the one of Settings takes 211. */
 @media (orientation: landscape) and (min-width: 640px) {
+  [role='dialog'].mp-more {
+    max-width: 960px;
+  }
+
   .mp-more-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1405,8 +1412,15 @@
 }
 
 /* A 320 px phone leaves this line 190 px, which the English fits and a
-   translation may not: there it takes a second line, never a cut. */
+   translation may not: there it takes a second line, never a cut. So it does
+   in the two columns of a phone held sideways. */
 @media (max-width: 359px) {
+  .mp-more-row__state {
+    white-space: normal;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 640px) {
   .mp-more-row__state {
     white-space: normal;
   }

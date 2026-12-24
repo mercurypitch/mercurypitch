@@ -1060,7 +1060,7 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     // ── More, and everything it pushes ──
     at = 'on the way to More'
     await more(null)
-    await measure('more', '[role="dialog"][aria-label="More"]')
+    await measure('more', '[role="dialog"][aria-label="More"]', { end: true })
     await page.keyboard.press('Escape')
     await hidden('[data-more-item="settings"]')
 
