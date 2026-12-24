@@ -230,7 +230,7 @@ function whoHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
   const name = `${escapeHtml(item.guestName)}${whereabouts(item, isStuck)}`
   if (item.arrival !== 'refused') return `<span class="who">${name}</span>`
   return isFirst
-    ? `<span class="who">${name} <span class="waits">Waits for YouTube</span></span>`
+    ? `<span class="who is-waiting"><span class="name">${name}</span> <span class="waits">Waits for YouTube</span></span>`
     : `<span class="who">${name}</span><span class="waits">waits</span>`
 }
 

@@ -114,13 +114,25 @@ async function refused(browser) {
   const why = await shows(tv, '#hint-text', /YouTube won’t play right now/)
   check('the TV says why', why === true, why)
   await shot(tv, '1-tv-goes-on')
+  const label = await tv.evaluate(() => {
+    const row = document.querySelector('#next .is-first')
+    const name = row.querySelector('.name')
+    const before = name.textContent
+    name.textContent = 'Maximiliane-Alexandra 24'
+    const [edge, end] = [row, row.querySelector('.waits')].map(
+      (each) => each.getBoundingClientRect().right,
+    )
+    name.textContent = before
+    return { edge: Math.round(edge), end: Math.round(end) }
+  })
+  check('also beside a long name', label.end <= label.edge, label)
 
   const row = await shows(
     ben,
     '#my-next',
-    /You’re next YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/,
+    /^YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/,
   )
-  check('so does the phone of the next singer', row === true, row)
+  check('so does the phone of the first one in line', row === true, row)
   const host = await shows(
     mia,
     '#queue li',
@@ -143,8 +155,8 @@ async function refused(browser) {
   await waitScreen(tv, 'waiting')
   const card = await words(tv, '#waiting')
   check(
-    'without a song of ours the TV calls up the next singer, and says why',
-    /Ben .*YouTube won’t play here right now/.test(card[0]),
+    'without a song of ours the TV calls up the one it tries next, and says why',
+    /Mia PSY.*YouTube won’t play here right now/.test(card[0]),
     card,
   )
   // The buttons come back once the notice is gone.
@@ -155,12 +167,27 @@ async function refused(browser) {
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
   await waitScreen(tv, 'waiting')
-  const after = await words(tv, '#waiting')
-  check(
-    'refused again, the song still waits',
-    /^\S* ?.*Ben/.test(after[0]),
-    after,
-  )
+  const bothWait = async (what) => {
+    const both = [...(await words(tv, '#waiting')), ...(await lineUp(tv))]
+    check(
+      what,
+      /Ben Me at the zoo/.test(both[0]) &&
+        both[1]?.startsWith('Mia Waits for YouTube PSY') &&
+        both.length === 2,
+      both,
+    )
+  }
+  await bothWait('refused again, both still wait, and the other is next')
+
+  await tv.reload()
+  await waitScreen(tv, 'welcome')
+  await tv.keyboard.press('Enter')
+  await waitScreen(tv, 'intro')
+  await waitScreen(tv, 'waiting')
+  await tv.keyboard.press('Enter')
+  await waitScreen(tv, 'intro')
+  await waitScreen(tv, 'waiting')
+  await bothWait('a TV page that is loaded anew takes no song for it')
 
   await tv.evaluate(() => (window.__refuse = 0))
   await ben.click('[data-act="videos"]')

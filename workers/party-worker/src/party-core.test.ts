@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
 
@@ -506,6 +506,17 @@ describe('songs from phones', () => {
     expect(titles(party)).toEqual({ on: 'Song a', waiting: [] })
   })
 
+  it('come first again when the TV has lost the one on stage', () => {
+    const party = newParty()
+    fromPhone(party, HANA, 'a')
+    fromPhone(party, HANA, 'b')
+    setHeld(party, ['b'])
+    expect(titles(party)).toEqual({ on: 'Song b', waiting: ['Song a'] })
+    // Its page was loaded anew, in the middle of that song.
+    setHeld(party, [])
+    expect(titles(party)).toEqual({ on: null, waiting: ['Song b', 'Song a'] })
+  })
+
   it('go on stage by themselves when they arrive at an empty one', () => {
     const party = newParty()
     fromPhone(party, HANA, 'a')
@@ -603,6 +614,95 @@ describe('when YouTube plays nothing on the TV', () => {
     setVideos(party, TV, false)
     // The TV has a card for that.
     expect(lineUp(party)).toEqual(['-', 'one', 'two'])
+    expect(party.notice).toBeNull()
+  })
+
+  /** The TV tries the next video, and YouTube refuses that one too. */
+  function tryNext(party: PartyState): string {
+    setVideos(party, HANA, true)
+    const tried = party.current
+    setVideos(party, TV, false, tried?.id)
+    return tried?.media.id ?? '-'
+  }
+
+  /** Three videos wait, and the first was just refused. */
+  function outage(): { party: PartyState; ana: Phone } {
+    const { party, ana } = evening()
+    add(party, ana, 'three')
+    removeItem(party, TV, party.queue[1]?.id ?? '')
+    expect(lineUp(party)).toEqual(['one', 'two', 'three'])
+    setVideos(party, TV, false, party.current?.id)
+    return { party, ana }
+  }
+
+  it('tries another video each time, and none loses its place', () => {
+    const { party } = outage()
+    const tried = [1, 2, 3, 4].map(() => {
+      const id = tryNext(party)
+      expect(lineUp(party)).toEqual(['-', 'one', 'two', 'three'])
+      return id
+    })
+    // The first two may be refused by themselves; the third still has its turn.
+    expect(tried).toEqual(['two', 'three', 'one', 'two'])
+    expect(party.history).toEqual([])
+    const { queue } = toPublicState(party, PRESENCE)
+    expect(queue.map((item) => item.refused)).toEqual([2, 2, 1])
+  })
+
+  it('goes back to the order of the queue once one has played', () => {
+    const { party } = outage()
+    setVideos(party, HANA, true)
+    expect(lineUp(party)).toEqual(['two', 'one', 'three'])
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(lineUp(party)).toEqual(['one', 'three'])
+  })
+
+  it('has a video that was refused wait behind the songs it went past', () => {
+    const { party, ana } = outage()
+    setVideos(party, HANA, true)
+    playNext(party, HANA, party.queue[1]?.id ?? '')
+    add(party, ana, 'four')
+    expect(lineUp(party)).toEqual(['two', 'three', 'one', 'four'])
+    setVideos(party, TV, false, party.current?.id)
+    expect(lineUp(party)).toEqual(['-', 'three', 'two', 'one', 'four'])
+    // And there it stays when another song comes in.
+    add(party, HANA, 'five')
+    expect(lineUp(party).slice(0, 4)).toEqual(['-', 'three', 'two', 'one'])
+  })
+
+  it('takes no song of ours for a sign that they play again', () => {
+    const { party } = outage()
+    tryNext(party)
+    const media = { kind: 'example', id: 'ours' } as const
+    addItem(party, HANA.guestId, { media, title: 'Ours', by: '' }, 0)
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(lineUp(party)).toEqual(['-', 'one', 'two', 'three'])
+    expect(tryNext(party)).toBe('three')
+  })
+
+  it('has room for a song that can play, however many videos wait', () => {
+    const { party, ana } = evening()
+    add(party, ana, 'three')
+    add(party, ana, 'four')
+    const media = { kind: 'example', id: 'another' } as const
+    expect(checkCanAdd(party, ana.guestId, media).ok).toBe(false)
+    setVideos(party, TV, false)
+    expect(checkCanAdd(party, ana.guestId, media).ok).toBe(true)
+    const video = { kind: 'youtube', id: 'five' } as const
+    expect(checkCanAdd(party, ana.guestId, video).ok).toBe(false)
+  })
+
+  it('says nothing where no video waits', () => {
+    const { party } = evening()
+    for (const id of ['one', 'two'])
+      removeItem(
+        party,
+        TV,
+        [party.current, ...party.queue].find((s) => s?.media.id === id)?.id ??
+          '',
+      )
+    expect(lineUp(party)).toEqual(['ours'])
+    setVideos(party, TV, false)
     expect(party.notice).toBeNull()
   })
 

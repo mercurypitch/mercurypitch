@@ -92,9 +92,6 @@ const prints: Record<string, VoicePrint | undefined> = {}
 let mic = false
 let scoreTimer = 0
 let stuck = false
-const videos = createVideos()
-/** What the room was last told of them. */
-let toldVideos = true
 let probeTimer = 0
 
 /** The first press on skip: which song it was for, and how long it counts. */
@@ -123,7 +120,7 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
   }
   return {
     onReady: () => {
-      tellVideos()
+      videos.tell()
       tickIntro()
       render()
     },
@@ -137,6 +134,11 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
 }
 
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
+const videos = createVideos({
+  send: (message) => connection?.send(message),
+  isMissing: youtube.isMissing,
+  fetch: youtube.prepare,
+})
 const receiver = createReceiver({
   send: (message) => connection?.send(message),
   onChange: render,
@@ -230,21 +232,9 @@ function againItem(): PublicPlayed | null {
 
 // ── Room ─────────────────────────────────────────────────────
 
-function videosPlay(): boolean {
-  return !youtube.isMissing() && !videos.areRefused()
-}
-
-/** Without them, the room calls up our own songs. */
-function tellVideos(): void {
-  const play = videosPlay()
-  if (play !== toldVideos) connection?.send({ t: 'videos', play })
-  toldVideos = play
-}
-
 function onOpen(): void {
   if (session === null || (hasMoved && !comesBack)) return
   const { tvToken } = session
-  toldVideos = videosPlay()
   connection?.send({
     t: 'hello',
     role: 'tv',
@@ -254,7 +244,7 @@ function onOpen(): void {
     behind: pause.isBehind(),
     receives: receiver.receives,
     songIds: receiver.songIds(),
-    videos: toldVideos,
+    videos: videos.play(),
   })
 }
 
@@ -263,6 +253,7 @@ function onMessage(message: ServerMessage): void {
     probe(
       `connected | ${navigator.userAgent} | ${window.innerWidth}x${window.innerHeight}`,
     )
+    if (message.noVideos === true) videos.wereRefused()
     // It may have been over while the connection was down.
     if (outcome !== null) connection?.send(outcome)
     receiver.onWelcome()
@@ -281,8 +272,10 @@ function onMessage(message: ServerMessage): void {
   hasMoved = false
   comesBack = false
   party = message.s
+  videos.follow(party)
   pause.follow(party)
-  if (isBack) goOn()
+  // OK was pressed before the room's first word was here.
+  if (isBack || (started && !seenFirstState)) goOn()
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()
@@ -306,6 +299,8 @@ function stepAside(): void {
 function comeBack(): void {
   comesBack = true
   seenFirstState = false
+  // They may have played in the other tab since.
+  videos.reset()
   onOpen()
 }
 
@@ -370,11 +365,6 @@ function unload(): void {
 
 function startIntro(item: PublicItem): void {
   introId = item.id
-  if (item.media.kind === 'youtube') {
-    // The room calls none up while they wait, so somebody wants to try again.
-    videos.tryAgain()
-    toldVideos = true
-  }
   playerFor(item).prepare(item)
   introEndsAt =
     Date.now() + (scoreCard === null ? 0 : scoreMs(scoreCard.score)) + INTRO_MS
@@ -487,8 +477,7 @@ function clearScore(): void {
 /** The room skips the song and says why; the notice line shows it. */
 function onFailed(code: number): void {
   if (loadedId === null || outcome !== null) return
-  if (!isSong() && videos.onFailed(code)) {
-    tellVideos()
+  if (!isSong() && videos.onFailed(code, loadedId)) {
     // It starts afresh, should the room call the same one up again.
     unload()
     return
@@ -565,8 +554,7 @@ function onOk(): void {
 function tryNow(): void {
   const card = waiting()
   if (card === null) return
-  if (card.item.arrival === 'refused')
-    connection?.send({ t: 'videos', play: true })
+  if (card.item.arrival === 'refused') videos.tryAgain()
   else receiver.askAgain(card.item.id)
 }
 
@@ -603,8 +591,7 @@ function onSkip(): void {
     skipArmed.until = 0
     connection?.send({ t: 'skip', itemId: item.id })
     // The next video may be another matter.
-    if (item.arrival === 'refused')
-      connection?.send({ t: 'videos', play: true })
+    if (item.arrival === 'refused') videos.tryAgain()
   } else {
     skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
     skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
@@ -722,7 +709,7 @@ function onVisibility(): void {
 function notice(now: Screen): string {
   if (noticeText !== '') return noticeText
   return now === 'welcome' && youtube.isMissing()
-    ? 'YouTube didn’t load. Check the TV’s internet connection.'
+    ? 'YouTube didn’t load. This network may block it.'
     : ''
 }
 

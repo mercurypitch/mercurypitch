@@ -10,9 +10,13 @@ function tvIs(tvOnline: boolean, tvBehind: boolean): void {
 }
 
 describe('a phone page that hides the TV page', () => {
+  const screen = { width: 390, height: 844 }
+
   beforeEach(() => {
     const kept = new Map<string, string>()
+    Object.assign(screen, { width: 390, height: 844 })
     vi.stubGlobal('window', {
+      screen,
       localStorage: {
         getItem: (key: string) => kept.get(key) ?? null,
         setItem: (key: string, value: string) => kept.set(key, value),
@@ -34,6 +38,14 @@ describe('a phone page that hides the TV page', () => {
     expect(hidesTvPage()).toBe(true)
     tvIs(false, false)
     expect(hidesTvPage()).toBe(true)
+  })
+
+  it('is on a phone: a computer has room for both', () => {
+    saveSession({ code: CODE, tvToken: 'tv', hostToken: 'host' })
+    tvIs(true, true)
+    expect(hidesTvPage()).toBe(true)
+    Object.assign(screen, { width: 1920, height: 1080 })
+    expect(hidesTvPage()).toBe(false)
   })
 
   it('is no phone of its own, and not one that ran another party', () => {

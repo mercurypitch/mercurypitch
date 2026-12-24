@@ -72,7 +72,8 @@ function wordsForVideos(noYouTube: boolean): [string, string] {
 
 /** The lower, the sooner it can play. */
 function rankOf(item: PublicItem, songs: OnTheWay): number {
-  if (item.arrival === 'refused') return 2
+  // The next try takes the video that YouTube refused least often.
+  if (item.arrival === 'refused') return 3 - 1 / (1 + (item.refused ?? 0))
   if ((songs.progress(item) ?? 0) > 0) return 0
   if (item.arrival === 'missing') return 3
   return songs.trouble(item) === null ? 1 : 2
