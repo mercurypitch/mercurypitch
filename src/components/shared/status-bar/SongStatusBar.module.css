@@ -17,6 +17,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 10px;
+  /* As tall as its rows, always. It stands in a column, and a smallest height
+     of its own lets a full column squeeze it down to that: with the Guitar's
+     drum machine open its time line hung out over the key and the scale. */
+  flex: none;
   min-height: 38px;
   padding: 4px 10px;
   border-radius: 12px;
