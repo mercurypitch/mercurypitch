@@ -263,6 +263,16 @@ describe('without a count', () => {
     expect(cloudflare.revoked).toEqual(['user-1', 'user-2'])
   })
 
+  it('takes one that has lost half of a large sum for none', async () => {
+    cloudflare.sent = { month: 5 * DAY_BYTES, today: 0, busiest: [] }
+    await lend(0)
+    cloudflare.sent = { month: 0, today: 0, busiest: [] }
+    await pass(14 * MINUTE)
+    expect(await lend(1)).not.toBe(null)
+    await pass(MINUTE)
+    expect(await lend(2)).toBe(null)
+  })
+
   it('lends none before it has seen one', async () => {
     cloudflare.sent = null
     expect(await lend()).toBe(null)

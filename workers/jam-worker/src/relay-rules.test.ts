@@ -57,9 +57,21 @@ describe('follow', () => {
     expect(follow(last, half)).toEqual({ ...half, month: 500 })
   })
 
+  it('and by none that has lost half of a large one', () => {
+    const large = { ...NOTHING, month: DAY_BYTES }
+    const half = { ...NOTHING, at: NOW + 1, month: DAY_BYTES / 2 }
+    expect(follow(large, half).month).toBe(DAY_BYTES)
+    const less = { ...half, month: DAY_BYTES / 2 - 1 }
+    expect(() => follow(large, less)).toThrow('lost half')
+    const small = { ...NOTHING, month: DAY_BYTES - 1 }
+    expect(follow(small, NOTHING).month).toBe(DAY_BYTES - 1)
+  })
+
   it('and starts over on the next day', () => {
-    const next = { at: NOW + 4 * HOUR * 1000, month: 5, today: 0, busiest: [] }
+    const at = NOW + 4 * HOUR * 1000
+    const next = { at, month: 5, today: 0, busiest: [] }
     expect(follow(last, next)).toEqual(next)
+    expect(follow({ ...last, month: DAY_BYTES }, next)).toEqual(next)
   })
 })
 

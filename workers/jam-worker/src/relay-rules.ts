@@ -72,9 +72,12 @@ export function turnPage(book: Book, now: number): void {
 }
 
 /** The new count, as one to go by after the last. Within a day its sums only
- * grow, so one that has lost something makes no room again. */
+ * grow, so one that has lost something makes no room again. An estimate can be
+ * a bit too high, but when half of a large sum is gone, it is no count. */
 export function follow(last: Reading | null, next: Reading): Reading {
   if (last === null || dayOf(last.at) !== dayOf(next.at)) return next
+  if (last.month >= DAY_BYTES && next.month < last.month / 2)
+    throw new Error('it has lost half of what was sent')
   const month = Math.max(last.month, next.month)
   const today = Math.max(last.today, next.today)
   return { ...next, month, today }
