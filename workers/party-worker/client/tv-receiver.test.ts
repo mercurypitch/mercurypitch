@@ -626,13 +626,28 @@ describe('a phone the TV finds no direct way to', () => {
     expect(wanted()).toEqual(['a'])
   })
 
+  it('is known by its number when it answers the direct try late', async () => {
+    const { receiver, tries } = await stuck()
+    const direct = FakeLink.last
+    const [first] = tries
+    const second = tries[tries.length - 1]
+    receiver.onRelay('a', RELAY, second)
+    expect(direct?.closed).toBe(true)
+    receiver.onSignal('a', offerFrom('198.51.100.9'), first)
+    expect(FakeLink.last).toBe(direct)
+    receiver.onSignal('a', offerFrom('198.51.100.9'), second)
+    expect(FakeLink.last).not.toBe(direct)
+  })
+
   it('is asked the plain way once the relay is gone', async () => {
-    const { receiver, sent } = await stuck()
+    const { receiver, sent, tries } = await stuck()
     receiver.onRelay('a', RELAY)
     await (await sendSong(receiver, 'a')).rest()
     await vi.advanceTimersByTimeAsync(0)
+    const overRelay = tries[tries.length - 1] ?? 0
     receiver.onRelay('b', null)
     expect(sent[sent.length - 1]).toEqual({ t: 'want', itemId: 'b' })
+    expect(tries[tries.length - 1]).toBeGreaterThan(overRelay)
     FakeLink.isDirect = true
     await (await sendSong(receiver, 'b')).rest()
     expect(receiver.progress(item('b'))).toBe(1)
