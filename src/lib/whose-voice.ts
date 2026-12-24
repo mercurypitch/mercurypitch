@@ -33,17 +33,27 @@
 //
 // Where the songs open, nobody singing was told from a singer in every whole
 // song this way and in 61 of 63 first verses. No singer with headphones on was
-// taken for the song, and over a laptop's speakers nobody who sang a whole one:
-// of 54 first verses, 1 by the very good singer and 3 by a near copy of the
-// artist.
+// taken for the song.
 //
 // What it leaves:
-// - With the artist at 30 to 60% and nobody singing, half of the artist comes
-//   through, too little to know them by: 35 of 159 first verses got a score,
-//   and 20 of 84 whole songs.
+// - With the artist turned down and nobody singing, some of the artist comes
+//   through, too little to know them by. First verses with a score, of 42 at
+//   each volume: 2 at 20%, 7 at 30, 13 at 40, 12 at 50, 3 at 60 and none at 70.
+//   Whole songs, of 21: 7 at 40%, 12 at 50, 1 at 60 and none at 70. An artist
+//   who is turned off on the way leaves the same gap.
+// - Beside the artist on speakers, a singer has to be the louder of the two at
+//   the microphone: it hears the artist otherwise, and that is said. First
+//   verses with a score, of 36 each, by how far the singer was over the band
+//   (the artist was 3 to 5 dB over it from the laptop):
+//
+//                                    0 dB   4 dB   8 dB   12 dB   16 dB
+//     loudspeaker, 35 cents off       28     34     36
+//     loudspeaker, 15 cents off       20     30     36
+//     laptop, 35 cents off             5     18     22      29      36
+//     laptop, 15 cents off             2      8     12      28      34
+//
 // - Over speakers, somebody can be taken for the song who sings only half of
-//   it, who is quieter than the artist, or, with the artist down, who is off
-//   more often than right.
+//   it, or, with the artist down, who is off more often than right.
 
 import type { ComparisonPoint } from './mic-scoring'
 

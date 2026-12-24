@@ -170,8 +170,10 @@ score's place, with no grade and no number, and nothing shall count as a
 score: not the account's record, the playlist's, the voice history's or
 analytics. How sure that is, `whose-voice.ts` says with its numbers: it holds
 with the artist as loud as a song opens, and with the artist off; turned down
-to between 30 and 60%, a run nobody sang can still get a score. A singer who is
-far off, with the artist singing beside them, shall have their score. A run
+to between 20 and 60%, a run nobody sang can still get a score. With the artist
+at more than half of their volume, a singer shall not be taken for the band
+alone, however far off they are. Beside the artist on speakers, a singer who is
+no louder than them at the microphone can be told that it heard the song. A run
 with no judged moment at all shall end with no card, and the
 next song shall start by itself. The first verse's score (`FirstVerse.tsx`)
 shall be held to the same judge. A singer whose microphone hears nothing in
