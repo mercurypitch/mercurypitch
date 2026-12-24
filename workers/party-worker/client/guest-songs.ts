@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { IceServer, PhoneSongInfo, PublicItem } from '../src/protocol'
+import { inOwnKey } from '../src/song-key'
 import { loadScript, store } from './common'
 import { hidesTvPage, isMine, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
@@ -14,6 +15,8 @@ const PROBLEM_TEXT = {
   not_here: 'That song is no longer on this phone.',
   not_packed: 'This phone couldn’t get that song ready.',
   no_drive: 'Google Drive didn’t answer. Try again.',
+  not_fetched: 'Couldn’t fetch that song. Try again.',
+  not_moved: 'This phone couldn’t change the key.',
   not_loaded: 'Can’t read songs right now. Try again in a second.',
 } as const
 
@@ -135,6 +138,14 @@ export function takeSong(songId: string): Promise<PhoneSongInfo | string> {
   })
 }
 
+/** Works out a song in another key. */
+export function moveSong(
+  songId: string,
+  tell: (ratio: number) => void,
+): Promise<PhoneSongInfo | string> {
+  return songOrProblem((module) => module.take(songId, tell))
+}
+
 /** Looks for them, at the cost of a script only where the app has a database. */
 function findSongs(): void {
   const storage = window.indexedDB as IDBFactory | undefined
@@ -157,17 +168,20 @@ function findSongs(): void {
  * themselves, for as long as they wait in the queue. */
 export function bringBack(): void {
   if (taking !== null || phone.party === null) return
-  const item = phone.party.queue.find(
-    (each) =>
-      each.guestId === phone.guestId &&
-      each.arrival === 'missing' &&
-      each.media.kind === 'phone' &&
-      !hasSong(each.media.id) &&
-      lost.indexOf(each.media.id) === -1,
-  )
-  if (item === undefined) return
-  const songId = item.media.id
-  if (!mySongs().some((song) => song.id === songId)) {
+  const { current, queue } = phone.party
+  const songId = (current === null ? queue : [current, ...queue])
+    .filter(isMine)
+    .map(asWanted)
+    .filter(({ arrival }) => arrival === 'missing')
+    .map(({ media }) => media.id)
+    .find((id) => !hasSong(id) && lost.indexOf(id) === -1)
+  if (songId === undefined) return
+  const own = inOwnKey({ kind: 'phone', id: songId })
+  const isAtHand =
+    own.kind === 'example' ||
+    hasSong(own.id) ||
+    mySongs().some((song) => song.id === own.id)
+  if (!isAtHand) {
     // Not on this phone: it may have come from Drive.
     if (driveIs === 'unasked') askDrive()
     return
@@ -186,6 +200,14 @@ export function mySongIds(): string[] {
 
 export function hasSong(songId: string): boolean {
   return mySongIds().indexOf(songId) !== -1
+}
+
+/** A song as its singer wants it: one that changes its key is on its way to the
+ * TV, though the TV has the old version. */
+export function asWanted(item: PublicItem): PublicItem {
+  if (item.next === undefined) return item
+  const { id, arrival } = item.next
+  return { ...item, media: { kind: 'phone', id }, arrival }
 }
 
 /** Where a song of mine is, in words, or '' once the TV has it. */
@@ -229,15 +251,19 @@ function isMoving(item: PublicItem): boolean {
 /** Back in the party after a while away. The TV may have given up on this
  * phone's songs, or still look for it on a network it has left. */
 export function sendAgain(): void {
-  const queue = phone.party === null ? [] : phone.party.queue
-  const waiting = queue.filter(
-    (item) =>
-      isMine(item) &&
-      item.arrival === 'coming' &&
-      hasSong(item.media.id) &&
-      !isMoving(item),
-  )
-  waiting.forEach((item) => retry(item.id))
+  onTheirWay()
+    .filter((item) => hasSong(item.media.id) && !isMoving(item))
+    .forEach((item) => retry(item.id))
+}
+
+/** The songs this phone has to send, the one on stage first. */
+function onTheirWay(): PublicItem[] {
+  if (phone.party === null) return []
+  const { current, queue } = phone.party
+  return (current === null ? queue : [current, ...queue])
+    .filter(isMine)
+    .map(asWanted)
+    .filter(({ arrival }) => arrival === 'coming')
 }
 
 /** The TV is ready for this song. With a relay, the direct way came to
@@ -298,7 +324,8 @@ export function bindSongs(changed: () => void): void {
   // A page in the background can't send. Back in front, it tries once more.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
-    const queue = phone.party === null ? [] : phone.party.queue
-    queue.filter(isStranded).forEach((item) => retry(item.id))
+    onTheirWay()
+      .filter(isStranded)
+      .forEach((item) => retry(item.id))
   })
 }

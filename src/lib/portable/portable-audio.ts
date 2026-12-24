@@ -218,6 +218,12 @@ export interface EncodeStemOptions {
   signal?: EncodeAbort
 }
 
+export interface EncodeDecodedOptions extends EncodeStemOptions {
+  /** The part to pack, as the frame it starts at and the one it ends before,
+   * for sound with an effect's delay at the start. All of it by default. */
+  frames?: readonly [number, number]
+}
+
 export async function encodeStemToAac(
   wav: ArrayBuffer,
   opts: EncodeStemOptions = {},
@@ -248,6 +254,27 @@ export async function encodeStemToAac(
     stopCreep()
   }
   onProgress?.({ ratio: DECODE_SHARE })
+  return encodeDecoded(decoded, {
+    tier,
+    signal,
+    onProgress: ({ ratio }) =>
+      onProgress?.({ ratio: DECODE_SHARE + (1 - DECODE_SHARE) * ratio }),
+  })
+}
+
+/** The second half of `encodeStemToAac`, for sound that is decoded already. */
+export async function encodeDecoded(
+  decoded: AudioBuffer,
+  opts: EncodeDecodedOptions = {},
+): Promise<Uint8Array> {
+  const {
+    tier = DEFAULT_PORTABLE_TIER,
+    onProgress,
+    signal,
+    frames: [first, end] = [0, decoded.length],
+  } = opts
+  if (!(await ensureAacEncoder())) throw new StemEncodeUnsupportedError()
+  const stopped = (): boolean => signal?.aborted === true
   // The first place a Stop pressed during the decode can be honoured --
   // before an encoder is even started, so nothing needs tearing down.
   if (stopped()) throw new StemEncodeAbortedError()
@@ -271,8 +298,7 @@ export async function encodeStemToAac(
   // something happened. Successive buffers are concatenated by mediabunny
   // -- each one starts where the last ended -- so the output is identical.
   const step = Math.max(1, Math.floor(ENCODE_SLICE_SEC * decoded.sampleRate))
-  const frames = decoded.length
-  for (let from = 0; from < frames; from += step) {
+  for (let from = first; from < end; from += step) {
     if (stopped()) {
       // Hand the encoder back rather than leaving it running behind a
       // thrown error: an abandoned Output holds a hardware encoder open,
@@ -281,11 +307,9 @@ export async function encodeStemToAac(
       await output.cancel()
       throw new StemEncodeAbortedError()
     }
-    const to = Math.min(frames, from + step)
+    const to = Math.min(end, from + step)
     await source.add(sliceBuffer(decoded, from, to))
-    onProgress?.({
-      ratio: DECODE_SHARE + (1 - DECODE_SHARE) * (to / frames),
-    })
+    onProgress?.({ ratio: (to - first) / (end - first) })
   }
   onProgress?.({ ratio: 1 })
   await output.finalize()

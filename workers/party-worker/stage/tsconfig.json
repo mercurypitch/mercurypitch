@@ -3,5 +3,9 @@
   // the app's settings. The party's pages keep their older ones (../client).
   "extends": "../../../tsconfig.json",
   "compilerOptions": { "noEmit": true },
-  "include": ["./**/*.ts", "../../../src/vite-env.d.ts"]
+  "include": [
+    "./**/*.ts",
+    "../../../src/vite-env.d.ts",
+    "../../../src/types/signalsmith-stretch.d.ts"
+  ]
 }

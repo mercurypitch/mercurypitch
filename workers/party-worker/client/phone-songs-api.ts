@@ -13,6 +13,9 @@ export type SongFileProblem = 'not_a_song' | 'no_backing'
 /** Why a song kept here can't: it is gone, this browser couldn't pack it, or
  * Google Drive didn't answer. */
 export type LibraryProblem = 'not_here' | 'not_packed' | 'no_drive'
+/** Why a song can't be had in another key: one of ours couldn't be fetched, or
+ * this browser couldn't move it. */
+export type KeyProblem = 'not_fetched' | 'not_moved'
 
 /** A song MercuryPitch separated: in this browser, or in the owner's Drive. */
 export interface LibrarySong {
@@ -27,7 +30,7 @@ export interface LibrarySong {
 
 export type OpenedSong =
   | { ok: true; song: PhoneSongInfo }
-  | { ok: false; problem: SongFileProblem | LibraryProblem }
+  | { ok: false; problem: SongFileProblem | LibraryProblem | KeyProblem }
 
 export interface SendingEvents {
   onSignal(sdp: string): void
@@ -56,7 +59,9 @@ export interface PhoneSongsModule {
    * is signed in to the app or no Drive is connected. `api` is the app's
    * server. Rejects when it can't be reached. */
   drive(api: string): Promise<LibrarySong[] | null>
-  /** Gets one of either ready to send. */
+  /** Gets one of either ready to send. A song in another key (song-key.ts) is
+   * worked out from the one it was, which may also be an example or a file
+   * that was opened here. */
   take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */

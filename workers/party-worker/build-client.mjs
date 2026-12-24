@@ -12,7 +12,7 @@
 
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync, } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { meltFaces } from './scripts/melt-faces.mjs'
 
@@ -27,6 +27,22 @@ const esbuild = createRequire(require.resolve('vite'))('esbuild')
 const appCode = {
   alias: { '@': join(repo, 'src') },
   define: { 'import.meta.env': '{"DEV":false,"PROD":true,"MODE":"party"}' },
+}
+
+/** Vite's way to ask for a worklet's address: here, the script that is built
+ * for it below. */
+const workletAddress = {
+  name: 'worklet-address',
+  setup(build) {
+    const namespace = 'worklet-address'
+    build.onResolve({ filter: /\?worker&url$/ }, ({ path }) => ({
+      path: basename(path, '.worklet.ts?worker&url'),
+      namespace,
+    }))
+    build.onLoad({ filter: /./, namespace }, ({ path }) => ({
+      contents: `export default '/party/build/${path}.js'`,
+    }))
+  },
 }
 
 const pages = {
@@ -61,11 +77,22 @@ await Promise.all([
     minifySyntax: true,
     minifyWhitespace: true,
   }),
+  // Moves a song to another key, on its singer's phone.
+  esbuild.build({
+    ...pages,
+    ...appCode,
+    entryPoints: {
+      'pitch-shift': join(repo, 'src/workers/pitch-shift.worklet.ts'),
+    },
+    target: ['chrome87', 'safari14'],
+    minify: true,
+  }),
   // Reads a song on a phone and sends it, and hears its singer. Phones are
   // newer than TVs.
   esbuild.build({
     ...pages,
     ...appCode,
+    plugins: [workletAddress],
     entryPoints: {
       'phone-songs': 'stage/phone-songs.ts',
       'phone-mic': 'stage/phone-mic.ts',

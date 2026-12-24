@@ -7,7 +7,10 @@ import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
 import { FULL, GOT_IT, offerOf, openLink, troubleBetween, } from '../client/song-link'
-import type { IceServer } from '../src/protocol'
+import { exampleAudioUrl } from '../src/example-songs'
+import type { IceServer, Media } from '../src/protocol'
+import { inOwnKey, isSameSong, keyOf } from '../src/song-key'
+import type { PartyStageSong } from './fine-pitches'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
@@ -18,6 +21,8 @@ const CONNECT_MS = 15_000
 const MEASURE_MS = 8_000
 /** Songs kept to send; the room remembers as many for one page. */
 const MAX_SONGS = 12
+/** The share of the wait it takes to get a song that is then moved. */
+const FETCHED = 0.3
 
 interface KeptSong {
   readonly header: SongHeader
@@ -115,6 +120,83 @@ function sendSong(
   }
 }
 
+type Problem = Extract<OpenedSong, { ok: false }>['problem']
+type Tell = (ratio: number) => void
+
+/** From the app's songs in this browser, or from the owner's Drive. */
+async function readSong(
+  songId: string,
+  onProgress: Tell,
+): Promise<SongFile | Problem> {
+  const options = { measure, onProgress }
+  const read = await readLibrarySong(songId, options)
+  return read === 'not_here' && isInDrive(songId)
+    ? readDriveSong(songId, options)
+    : read
+}
+
+/** A song this page has kept, as it was read. */
+async function readKept(songId: string): Promise<SongFile | null> {
+  const kept = songs.get(songId)
+  if (kept === undefined) return null
+  const { stageBytes, mime } = kept.header
+  const stage = (await new Response(
+    kept.payload.slice(0, stageBytes),
+  ).json()) as PartyStageSong
+  const audio = await kept.payload.slice(stageBytes).arrayBuffer()
+  return { id: songId, title: stage.title, stage, audio, mime }
+}
+
+/** One of our example songs, from where the TV gets it too. */
+async function readExample(id: string): Promise<SongFile | Problem> {
+  try {
+    const answers = await Promise.all(
+      [`/party/build/songs/${id}.json`, exampleAudioUrl(id)].map((url) =>
+        fetch(url),
+      ),
+    )
+    if (answers.some((answer) => !answer.ok)) return 'not_fetched'
+    const stage = (await answers[0].json()) as PartyStageSong
+    const audio = await answers[1].arrayBuffer()
+    return { id, title: stage.title, stage, audio, mime: 'audio/mp4' }
+  } catch {
+    return 'not_fetched'
+  }
+}
+
+/** The song `media` was made from, in its own key. */
+async function readOriginal(
+  media: Media,
+  onProgress: Tell,
+): Promise<SongFile | Problem> {
+  const { kind, id } = inOwnKey(media)
+  if (kind === 'example') return readExample(id)
+  return (await readKept(id)) ?? readSong(id, onProgress)
+}
+
+/** Works out a song in another key. Of all the keys a song was moved to, only
+ * the last one is kept. */
+async function moveSong(media: Media, tell: Tell): Promise<OpenedSong> {
+  const own = await readOriginal(media, (ratio) => tell(ratio * FETCHED))
+  if (typeof own === 'string') return { ok: false, problem: own }
+  try {
+    const { notesInKey, soundInKey } = await import('./song-in-key')
+    const key = keyOf(media)
+    const audio = await soundInKey(own.audio, key, (ratio) =>
+      tell(FETCHED + ratio * (1 - FETCHED)),
+    )
+    for (const id of songs.keys()) {
+      const other: Media = { kind: 'phone', id }
+      if (keyOf(other) !== 0 && isSameSong(other, media)) songs.delete(id)
+    }
+    const stage = notesInKey(own.stage, key)
+    return keep({ ...own, id: media.id, stage, audio, mime: 'audio/mp4' })
+  } catch (error) {
+    console.error('no other key', error)
+    return { ok: false, problem: 'not_moved' }
+  }
+}
+
 function keep({ id, title, audio, mime, stage: song }: SongFile): OpenedSong {
   const stage = new TextEncoder().encode(JSON.stringify(song))
   const header: SongHeader = {
@@ -140,13 +222,9 @@ const module: PhoneSongsModule = {
   library: listLibrary,
   drive: listDrive,
   async take(songId, onProgress) {
-    const options = { measure, onProgress }
-    let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
-      songId,
-      options,
-    )
-    if (read === 'not_here' && isInDrive(songId))
-      read = await readDriveSong(songId, options)
+    const media: Media = { kind: 'phone', id: songId }
+    if (keyOf(media) !== 0) return moveSong(media, onProgress)
+    const read = await readSong(songId, onProgress)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   songIds: () => [...songs.keys()],

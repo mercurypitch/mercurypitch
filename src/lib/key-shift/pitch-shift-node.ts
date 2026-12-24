@@ -16,13 +16,20 @@
 import type { StretchChange, StretchConfig, StretchNode, } from 'signalsmith-stretch'
 import workletUrl from '@/workers/pitch-shift.worklet.ts?worker&url'
 
-export type PitchShiftPreset = 'default' | 'cheaper'
+/**
+ * 'ahead' is for a song worked out before it plays, where a longer delay costs
+ * nothing: its bass stays within 6 cents of the pitch it should have, where the
+ * library's own presets are up to 30 off, and beats stay as sharp.
+ */
+export type PitchShiftPreset = 'default' | 'cheaper' | 'ahead'
 
 export interface PitchShifterOptions {
   formantCompensation: boolean
   /** Rough fundamental for the formant analysis; 0 lets the engine track it. */
   formantBaseHz?: number
   preset?: PitchShiftPreset
+  /** Where it begins, for a song that is rendered in one go; 0 if absent. */
+  semitones?: number
 }
 
 export interface PitchShifter {
@@ -51,14 +58,16 @@ export const PITCH_SHIFT_NODE_OPTIONS: AudioWorkletNodeOptions = {
 const ENGINE_START_TIMEOUT_MS = 10_000
 
 export function presetConfig(preset: PitchShiftPreset): StretchConfig {
-  return { blockMs: null, preset }
+  return preset === 'ahead'
+    ? { blockMs: 160, intervalMs: 30 }
+    : { blockMs: null, preset }
 }
 
 // Live input needs an active segment: an inactive engine outputs silence.
 export function startChange(options: PitchShifterOptions): StretchChange {
   return {
     active: true,
-    semitones: 0,
+    semitones: options.semitones ?? 0,
     formantCompensation: options.formantCompensation,
     formantBaseHz: options.formantBaseHz ?? 0,
   }
