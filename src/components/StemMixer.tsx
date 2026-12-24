@@ -197,8 +197,9 @@ interface StemMixerProps {
   onStoppedUnscored?: () => void
   onBack?: () => void
   /** Zen mobile stage: stage another library session from the in-stage song
-   *  sheet. Undefined hides the sheet (the studio has its own pickers). */
-  onPickSession?: (sessionId: string) => void
+   *  sheet. Undefined hides the sheet (the studio has its own pickers).
+   *  `byItself` for the next one with autoplay on, which nobody tapped for. */
+  onPickSession?: (sessionId: string, byItself?: boolean) => void
   /** Launch a library song with one performer role muted. */
   onPlayAlong?: (sessionId: string, preset: PlayAlongPreset) => void
   /**
@@ -1221,7 +1222,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       orderedLibraryIds(),
       props.sessionId,
     )
-    if (target !== null) goOnAfterScore(() => props.onPickSession?.(target))
+    if (target !== null)
+      goOnAfterScore(() => props.onPickSession?.(target, true))
   }
 
   // Start playback once the countdown flips the phase to 'playing'. Wait for a

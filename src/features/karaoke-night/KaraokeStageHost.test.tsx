@@ -292,7 +292,7 @@ describe('whom the stage asks for the microphone', () => {
         opening?: unknown
         initialSeekSec?: number
         zenFirst?: boolean
-        onPickSession: (sessionId: string) => void
+        onPickSession: (sessionId: string, byItself?: boolean) => void
       },
       card: askSpy.mock.calls[0]?.[0] as MicAskCardProps | undefined,
     }
@@ -369,6 +369,21 @@ describe('whom the stage asks for the microphone', () => {
     // The app has a question of its own.
     page.app = true
     expect((await picked(demoSessionId('josephine'))).askMic).not.toBe(true)
+  })
+
+  it('asks nobody about a song that comes by itself, and a singer sings on', async () => {
+    const next = async (): Promise<KaraokeSong> => {
+      const { mixer, onSong } = put()
+      mixer.onPickSession(demoSessionId('josephine'), true)
+      await vi.waitFor(() => expect(onSong).toHaveBeenCalled())
+      return onSong.mock.calls[0][0] as KaraokeSong
+    }
+
+    // A question nobody tapped for would hold the queue on it.
+    expect(await next()).toMatchObject({ askMic: false, autoPlay: true })
+
+    setMicAnswer('sing')
+    expect(await next()).toMatchObject({ askMic: true, autoPlay: true })
   })
 
   it('plays from the top for a listener, and asks them no more on this visit', () => {
