@@ -8,15 +8,33 @@
     "bindings": [
       {
         "name": "JAM_ROOM",
-        "class_name": "JamRoom"
-      }
-    ]
+        "class_name": "JamRoom",
+      },
+      {
+        "name": "RELAY_DESK",
+        "class_name": "RelayDesk",
+      },
+    ],
   },
   "migrations": [
     {
       "tag": "v1",
-      "new_classes": ["JamRoom"]
-    }
+      "new_classes": ["JamRoom"],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["RelayDesk"],
+    },
+  ],
+  // Counted by Cloudflare per address and location, approximately. Leaves room
+  // for a full room behind one address. Each environment needs a namespace id
+  // of its own; the db worker holds 4101 to 4104, the party 4201 to 4206.
+  "ratelimits": [
+    {
+      "name": "JAM_ICE_LIMIT",
+      "namespace_id": "4301",
+      "simple": { "limit": 30, "period": 60 },
+    },
   ],
   "observability": {
     "enabled": false,
@@ -24,38 +42,62 @@
       "enabled": true,
       "head_sampling_rate": 1,
       "persist": true,
-      "invocation_logs": true
-    }
+      "invocation_logs": true,
+    },
   },
   "env": {
     "dev": {
       // Deployed as a separate Worker that handles /api/jam/* on the dev domain
       "name": "mercury-pitch-jam-dev",
       "routes": [
-        { "pattern": "dev.mercurypitch.com/api/jam*", "zone_name": "mercurypitch.com" }
+        {
+          "pattern": "dev.mercurypitch.com/api/jam*",
+          "zone_name": "mercurypitch.com",
+        },
       ],
       "durable_objects": {
         "bindings": [
-          { "name": "JAM_ROOM", "class_name": "JamRoom" }
-        ]
+          { "name": "JAM_ROOM", "class_name": "JamRoom" },
+          { "name": "RELAY_DESK", "class_name": "RelayDesk" },
+        ],
       },
       "migrations": [
-        { "tag": "v1", "new_classes": ["JamRoom"] }
-      ]
+        { "tag": "v1", "new_classes": ["JamRoom"] },
+        { "tag": "v2", "new_sqlite_classes": ["RelayDesk"] },
+      ],
+      "ratelimits": [
+        {
+          "name": "JAM_ICE_LIMIT",
+          "namespace_id": "4302",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
     },
     "prod": {
       "name": "mercury-pitch-jam",
       "routes": [
-        { "pattern": "mercurypitch.com/api/jam*", "zone_name": "mercurypitch.com" }
+        {
+          "pattern": "mercurypitch.com/api/jam*",
+          "zone_name": "mercurypitch.com",
+        },
       ],
       "durable_objects": {
         "bindings": [
-          { "name": "JAM_ROOM", "class_name": "JamRoom" }
-        ]
+          { "name": "JAM_ROOM", "class_name": "JamRoom" },
+          { "name": "RELAY_DESK", "class_name": "RelayDesk" },
+        ],
       },
       "migrations": [
-        { "tag": "v1", "new_classes": ["JamRoom"] }
-      ]
-    }
-  }
+        { "tag": "v1", "new_classes": ["JamRoom"] },
+        { "tag": "v2", "new_sqlite_classes": ["RelayDesk"] },
+      ],
+      "ratelimits": [
+        {
+          "name": "JAM_ICE_LIMIT",
+          "namespace_id": "4303",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
+    },
+  },
 }

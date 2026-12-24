@@ -43,6 +43,12 @@ export interface TurnEnv {
   TURN_ENABLED?: string
 }
 
+/** Whether there is a relay at all: a key to it, and nobody switched it off. */
+export const isTurnOn = (env: TurnEnv): boolean =>
+  env.TURN_ENABLED !== '0' &&
+  Boolean(env.TURN_KEY_ID) &&
+  Boolean(env.TURN_KEY_API_TOKEN)
+
 /** What Cloudflare is asked for. */
 export interface TurnRequest {
   /** How long the access lasts, in seconds. */
@@ -64,19 +70,15 @@ export async function mintIceServers(
   fetchImpl: typeof fetch = fetch,
   request: TurnRequest = { ttl: TURN_TTL_SECONDS },
 ): Promise<{ iceServers: RTCIceServerLike[]; source: 'turn' | 'stun' }> {
-  if (env.TURN_ENABLED === '0') return { iceServers: STUN_ONLY, source: 'stun' }
-
-  const keyId = env.TURN_KEY_ID
-  const token = env.TURN_KEY_API_TOKEN
-  if (!keyId || !token) return { iceServers: STUN_ONLY, source: 'stun' }
+  if (!isTurnOn(env)) return { iceServers: STUN_ONLY, source: 'stun' }
 
   try {
     const res = await fetchImpl(
-      `${MINT_URL}/${keyId}/credentials/generate-ice-servers`,
+      `${MINT_URL}/${env.TURN_KEY_ID}/credentials/generate-ice-servers`,
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(request),
@@ -104,5 +106,28 @@ export async function mintIceServers(
   } catch (err) {
     console.warn('[jam:turn] mint threw', err)
     return { iceServers: STUN_ONLY, source: 'stun' }
+  }
+}
+
+/** Ends an access before its time. True when it is gone. */
+export async function revokeLogin(
+  env: TurnEnv,
+  username: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const { ok, status } = await fetchImpl(
+      `${MINT_URL}/${env.TURN_KEY_ID}/credentials/${encodeURIComponent(username)}/revoke`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}` },
+        signal: AbortSignal.timeout(MINT_TIMEOUT_MS),
+      },
+    )
+    if (!ok) console.warn('[relay] not taken back', status)
+    return ok || status === 404
+  } catch (err) {
+    console.warn('[relay] not taken back', err)
+    return false
   }
 }

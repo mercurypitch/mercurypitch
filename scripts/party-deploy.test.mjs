@@ -43,6 +43,25 @@ test('the dev party has every binding the worker reads', () => {
   assert.deepEqual(dev.migrations, party.migrations)
 })
 
+test('Jam’s worker has the same on every address', () => {
+  const { env, ...home } = wranglerConfig('jam-worker')
+  const bindings = ({ durable_objects, migrations, ratelimits }) => ({
+    durable_objects,
+    migrations,
+    limits: ratelimits.map(({ name, simple }) => ({ name, simple })),
+  })
+  for (const config of [env.dev, env.prod])
+    assert.deepEqual(bindings(config), bindings(home))
+  const classes = home.migrations.flatMap((each) => [
+    ...(each.new_classes ?? []),
+    ...(each.new_sqlite_classes ?? []),
+  ])
+  assert.deepEqual(
+    classes,
+    home.durable_objects.bindings.map((each) => each.class_name),
+  )
+})
+
 test('the relay is lent by Jam’s dev worker, which exports it', () => {
   const jam = wranglerConfig('jam-worker')
   const [relay, ...others] = dev.services
@@ -62,7 +81,8 @@ test('no two rate limits share a counter', () => {
     [config, ...Object.values(config.env ?? {})].flatMap(
       (each) => each.ratelimits ?? [],
     )
-  const ids = [party, wranglerConfig('db-worker')]
+  const ids = ['party-worker', 'db-worker', 'jam-worker']
+    .map(wranglerConfig)
     .flatMap(limitsOf)
     .map((each) => each.namespace_id)
   assert.deepEqual([...new Set(ids)], ids)

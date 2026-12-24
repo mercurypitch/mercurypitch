@@ -7,24 +7,17 @@
 //   POST /api/jam/rooms             — REST: create room (non-WS)
 //   GET  /api/jam/rooms/:id         — REST: room info
 
-import type { JamRoom } from './jam-room'
-import type { TurnEnv } from './turn'
-import { mintIceServers, STUN_ONLY } from './turn'
+import { addressKey } from '../../party-worker/src/limits'
+import type { Env } from './env'
+import { borrowRelay } from './relay-desk'
 import { roomHasActivePeers } from './room-activity-core'
 import { isJamRoomId, normalizeJamRoomId, withJamConnectionContext, } from './signaling-intent'
+import { STUN_ONLY, TURN_TTL_SECONDS } from './turn'
+
 export { JamHostVerifier } from './host-verification'
 export { JamRoom } from './jam-room'
 export { RelayAccess } from './relay-access'
-
-interface Env extends TurnEnv {
-  JAM_ROOM: DurableObjectNamespace<JamRoom>
-  /**
-   * Optional comma-separated list of EXTRA origins allowed to connect, beyond
-   * the worker's own first-party origin. Only needed if the app is ever served
-   * from a different host than the jam worker; normally left unset.
-   */
-  ALLOWED_ORIGINS?: string
-}
+export { RelayDesk } from './relay-desk'
 
 function isLocalHost(host: string): boolean {
   return (
@@ -150,19 +143,25 @@ export default {
 
     // ── REST: ICE servers ─────────────────────────────────────────
     // POST on purpose: the Origin gate above covers POST, so first-party-only
-    // is already enforced. On top of that, TURN credentials are minted ONLY
-    // for a room that actually has a peer in it (the `?room=` id, checked
-    // against its Durable Object) — otherwise relay spend, billed to our
-    // Cloudflare key, could be run up by anyone who can POST. No/unknown/empty
-    // room degrades to STUN rather than erroring, so a direct-only room still
-    // works and this endpoint can never stop people jamming.
+    // is already enforced. On top of that, the relay is lent ONLY to a room
+    // that actually has a peer in it (the `?room=` id, checked against its
+    // Durable Object), and by the desk, which knows how much there is
+    // (relay-desk.ts). No/unknown/empty room degrades to STUN rather than
+    // erroring, so a direct-only room still works and this endpoint can never
+    // stop people jamming.
     if (url.pathname === '/api/jam/ice' && request.method === 'POST') {
       const roomId = normalizeJamRoomId(url.searchParams.get('room') ?? '')
       if (!(await roomHasActivePeers(env, roomId))) {
         return respond({ iceServers: STUN_ONLY, source: 'stun' })
       }
-      const { iceServers, source } = await mintIceServers(env)
-      return respond({ iceServers, source })
+      const home = addressKey(request.headers.get('CF-Connecting-IP'))
+      const { success } = await env.JAM_ICE_LIMIT.limit({ key: home })
+      const wish = { seconds: TURN_TTL_SECONDS, room: roomId, home }
+      const iceServers = success ? await borrowRelay(env, 'jam', wish) : null
+      if (iceServers !== null) return respond({ iceServers, source: 'turn' })
+      // With the last one the page can tell whoever doesn't get through why.
+      const servers = { iceServers: STUN_ONLY, source: 'stun' }
+      return respond({ ...servers, isRelayOut: true })
     }
 
     // ── REST: Create room ─────────────────────────────────────────
