@@ -336,7 +336,9 @@ describe('the mic, which asks for the notes on its own account', () => {
 
     fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
-    expect(pipeline.analyze).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(pipeline.analyze).toHaveBeenCalledTimes(1)
+    })
     await waitFor(() => {
       expect(toasts.shown.join('\n')).toMatch(/noise cancelling/)
     })

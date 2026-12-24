@@ -20,6 +20,8 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, } from 'vitest'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import { activeVoiceCommands } from '@/features/voice-control/voice-command-registry'
+import { classifyError } from '@/lib/mic-errors'
+import { micManager } from '@/lib/mic-manager'
 import type { StageOpening } from '@/lib/stage-opening'
 
 window.matchMedia = ((query: string) => ({
@@ -310,6 +312,24 @@ describe('the microphone, turned on from the opening', () => {
     await loaded(stage)
     setOpen(false)
     await waitFor(() => expect(playing()).toBe(true))
+    expect(pipeline.analyze).not.toHaveBeenCalled()
+  })
+
+  it('looks for no notes when the microphone was refused', async () => {
+    const asked = vi
+      .spyOn(micManager, 'acquire')
+      .mockRejectedValue(
+        classifyError(new DOMException('Permission denied', 'NotAllowedError')),
+      )
+    mountWithOpening({ opening: false })
+    await waitFor(() => expect(playing()).toBe(true))
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /toggle your microphone/iu }),
+    )
+    await pastAutoplay()
+
+    expect(asked).toHaveBeenCalledTimes(1)
     expect(pipeline.analyze).not.toHaveBeenCalled()
   })
 
