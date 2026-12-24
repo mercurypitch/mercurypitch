@@ -36,6 +36,7 @@ export const MESSAGES = registerCatalog('i18n:room-kit.es', {
   // ── The level: a pill in the bar, and the sheet it opens ──
   levelPill: 'Nivel: {level}',
   level: 'Nivel',
+  levelLineApp: 'Tus otros ejercicios también usan este nivel.',
   levelLine:
     'Es el nivel de precisión de Ajustes, así que tus otros ejercicios también lo usan.',
   close: 'Cerrar',

@@ -13,10 +13,10 @@ const EN = {
   // Between two lines the singer waits. A row of dots fills up until the
   // next line comes: the row's name, then each dot's. A press on a dot jumps
   // to that moment of the song. `{n}` is the moment in seconds from the
-  // song's start, and may have a fraction ("12.34"). English says "seconds"
-  // at every number. Give your language the forms it needs.
+  // song's start, and may have a fraction ("12.34"). Give your language the
+  // forms it needs.
   rest: 'Rest countdown',
-  seek: plural({ other: 'Seek to {n} seconds' }),
+  seek: plural({ one: 'Seek to {n} second', other: 'Seek to {n} seconds' }),
 
   // ── The count-in's switch ──
   // Four clicks before a melody starts. The tip, then the button's name with

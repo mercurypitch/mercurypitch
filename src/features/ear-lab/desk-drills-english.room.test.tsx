@@ -367,9 +367,7 @@ describe("Color's words", () => {
       openDrill('1')
       await ask()
       press(String(i + 1))
-      expect(stage().status).toBe(
-        `Right. The ${label} band, up 12.0 dB. The boost shrinks.`,
-      )
+      expect(stage().status).toBe(`Right. The ${label} band, up 12.0 dB.`)
       expect(goesTo()).toBe('Boost holds at 12.0 dB')
       expect(instrumentName()).toBe(
         `The desk's 6 strips: ${label} (${word}), +12.0 dB · ${word}`,
@@ -458,7 +456,7 @@ describe("Weight's words", () => {
       await ask()
       press(right)
       expect(stage().status).toBe(
-        `Right. The ${which} had the weight, a 6.0 dB shelf under 120 Hz. The shelf thins.`,
+        `Right. The ${which} had the weight, a 6.0 dB shelf under 120 Hz.`,
       )
       expect(goesTo()).toBe('Shelf holds at 6.0 dB')
       expect(instrumentName()).toBe(

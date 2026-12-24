@@ -115,7 +115,7 @@ describe('Practice Timer Store', () => {
       expect(notif?.type).toBe('success')
       expect(notif?.message).toContain('Break over')
       expect(notif?.message).toBe(
-        `Break over: your voice has had ${BREAK_MIN_RANGE.min} minutes off. Ready when you are.`,
+        'Break over: your voice has had 1 minute off. Ready when you are.',
       )
     })
 

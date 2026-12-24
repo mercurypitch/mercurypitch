@@ -48,8 +48,11 @@ const EN = {
   // What its staircase moves, as a heading names a quantity (`{caption}` in
   // threshold-drill.messages.ts): "Boost 12.0 dB".
   colorCaption: 'Boost',
-  // The verdict, said over the stage. After a right answer:
-  colorRight: 'Right. The {band} band, up {level}. The boost shrinks.',
+  // The verdict, said over the stage. After a right answer, with nothing of
+  // the next one: the boost shrinks after two in a row, and the line under
+  // this says where it goes (`levelHolds`, `levelMoves` in
+  // threshold-drill.messages.ts).
+  colorRight: 'Right. The {band} band, up {level}.',
   // And after a miss, when the next one is made easier to hear:
   colorWrong: 'It was {band}, up {level}. The boost widens.',
   // On the desk at the verdict: the band, to a screen reader, and written over
@@ -70,10 +73,8 @@ const EN = {
   weightStrip: select({ first: 'The first', second: 'The second' }),
   weightCaption: 'Shelf',
   weightRight: select({
-    first:
-      'Right. The first had the weight, a {level} shelf under 120 Hz. The shelf thins.',
-    second:
-      'Right. The second had the weight, a {level} shelf under 120 Hz. The shelf thins.',
+    first: 'Right. The first had the weight, a {level} shelf under 120 Hz.',
+    second: 'Right. The second had the weight, a {level} shelf under 120 Hz.',
   }),
   weightWrong: select({
     first:

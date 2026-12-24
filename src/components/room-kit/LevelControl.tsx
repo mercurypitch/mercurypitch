@@ -16,6 +16,7 @@ import type { JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { CheckSmall, ChevronDown, X } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { EXERCISE_LEVELS, exerciseLevel, exerciseLevelName, exerciseLevelShortName, setExerciseLevel, } from '@/stores/exercise-level'
 import styles from './LevelControl.module.css'
@@ -69,7 +70,9 @@ export function LevelControl(props: LevelControlProps): JSX.Element {
         <div class={styles.head}>
           <div>
             <h2 class={styles.title}>{ROOM_KIT.level}</h2>
-            <p class={styles.sub}>{ROOM_KIT.levelLine}</p>
+            <p class={styles.sub}>
+              {IS_NATIVE_BUILD ? ROOM_KIT.levelLineApp : ROOM_KIT.levelLine}
+            </p>
           </div>
           <button
             type="button"

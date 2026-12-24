@@ -292,9 +292,7 @@ describe('sing mode', () => {
     await reach('Sing or play it back')
     mic.frames = sungFrames([60, 67, 60])
     await vi.advanceTimersByTimeAsync(SUNG_ANSWER.pollMs)
-    expect(status()).toContain(
-      'Held. All 3 notes, Do Sol Do. The phrase grows.',
-    )
+    expect(status()).toContain('Held. All 3 notes, Do Sol Do.')
 
     // Next trial: two notes, then silence — slipped at note 3.
     await vi.advanceTimersByTimeAsync(REVEAL_HOLD.defaultMs)

@@ -4,8 +4,8 @@
 //
 // The pill while the voice works and while it rests, with the names and the
 // tips of its one button, and the two notices as a phase ends: at the
-// lengths the timer starts with, and at a break of one minute, whose notice
-// says "1 minutes".
+// lengths the timer starts with, and at a break of one minute, which the
+// notice counts as one.
 //
 // Written before the English moved into messages, and left as it was by the
 // move.
@@ -26,7 +26,7 @@ describe('the pill', () => {
     expect(pill().said()).toEqual([
       'tip: Singing, 18:55 until a break is due',
       '18:55',
-      'name: Start the 5-minute break now. Singing, 18:55 until a break is due.',
+      'name: Rest: start the 5-minute break now. Singing, 18:55 until a break is due.',
       'tip: Start the 5-minute break now',
       'Rest',
     ])
@@ -39,7 +39,7 @@ describe('the pill', () => {
     expect(pill().said()).toEqual([
       'tip: Resting your voice, 0:40 left',
       '0:40',
-      'name: End the break and go back to singing. Resting your voice, 0:40 left.',
+      'name: Resume: end the break and go back to singing. Resting your voice, 0:40 left.',
       'tip: End the break and go back to singing',
       'Resume',
     ])
@@ -67,7 +67,7 @@ describe('the notices', () => {
     ])
     pass(60, 'resting')
     expect(noticed()).toEqual([
-      'success: Break over: your voice has had 1 minutes off. Ready when you are.',
+      'success: Break over: your voice has had 1 minute off. Ready when you are.',
     ])
   })
 })

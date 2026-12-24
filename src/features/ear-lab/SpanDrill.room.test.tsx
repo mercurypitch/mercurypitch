@@ -194,9 +194,7 @@ describe("Span's Hear it again, sung", () => {
     // Sol and Do, sung: with the Do before the replay, the phrase whole.
     mic.frames = notes([67, 60], 0.3, 1.4)
     await vi.advanceTimersByTimeAsync(SUNG_ANSWER.pollMs)
-    expect(stage().status).toBe(
-      'Held. All 3 notes, Do Sol Do. The phrase grows.',
-    )
+    expect(stage().status).toBe('Held. All 3 notes, Do Sol Do.')
     // Answered, it replays freely.
     expect(room().replay?.allowed()).toBe(true)
   })
