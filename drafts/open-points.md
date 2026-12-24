@@ -84,12 +84,24 @@ These were in the English app too.
 - **Words and buttons over one another on phones** (#1681): a blocked singer's long name under "Unblock", the caption of Pulse
   and The Chart over two lamps, "Lost 20%" on its own line in Drift, the guide "What counts where" in a narrow column beside
   its x.
+- **The Guitar's lists over the neck** (#1682): on every phone "Pentatonic Major" and "Pentatonic Minor" both read "Pentatonic M".
+  And a damaged Guitar Pro file was answered with "Unexpected end of data within reader" alone. Now it says first that the
+  tab did not load.
+- **Without a network the account answered in the browser's words** (#1683), in the app and on the website: "Load failed" on an
+  iPhone, "Failed to fetch" on Android, for signing in, a new password, signing a device out or deleting the account. Now it
+  says "Couldn't reach Mercury Pitch's servers. Check your connection and try again."
+- **A long song name in a playlist's editor** stopped in the middle of a letter (#1683). It ends in "…" now.
+- **Karaoke's option "Beside the gear"** cut two of its four choices on every phone (#1684): "The next song by it".
+- **The Guitar's drum machine on the smallest phones** (#1684): the volume sliders ran past the screen's edge with their loud
+  end. And the name of a chosen picture was cut there: "Broadway T…".
 - **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
 
 ## Left as they are, small
 
 - At 320 px, a long name beside a five-digit score in a league's row is cut to its first letter.
 - In the sync dialog, the note beside a long song name is cut on a phone.
+- On a phone the Ear Lab's page ends in a straight edge above the tab bar, and the room's wood shows behind the bar. Progress
+  runs on underneath it.
 - "The shelf thins" and "thickens" are said in the Ear Lab although the level moves only after two right answers in a row.
 - Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
 

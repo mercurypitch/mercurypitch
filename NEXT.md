@@ -9116,3 +9116,33 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The sweep's pictures at 320 px**: looked at up to marks and the first 37 of shape. Next: the rest of shape, room, tools, color, sync,
   account, left, failed, notices.
 - The German page's answers: still empty.
+
+## 24 Dec, 06:10 UTC
+
+- **#1682 merged** (b8edcdfe3, now origin/main) and cleaned. **#1683** (`feat/last-look`, new head 147bbb6b2: a pin corrected after one failed
+  unit test, rebased) waits for its checks; merge on green, then clean (worktree and branch `last-look`, `$S/last-look/{bundles,web}`, server 5485
+  pid 21638, HANDBACK.md), task #51.
+- **#1680** (the Spanish release, draft): 8b82e6ea2 is green (14 success, 5 skipped). Rebase once more after #1683 and the next one; only the
+  sweep's row is missing in its text.
+- **`feat/small-phones-5`** (task #52; worktree `/home/user/wt/small-phones-5`, head b82e92cae, the same tree as 8c6a30e6e, on which build, validate,
+  i18n, tsc, app and `guitar.spec.ts` 12 of 12 ran): the drum machine's sliders, the list beside the gear, the chosen picture's name. The new browser
+  test fails without the rule (seen). Pictures after: `$S/small-phones-5/shots/after/{en,es}-{320,360,390}`, looked at. Text `PR-BODY.md` there.
+  Server for its bundle: port 5486 (pid 29897).
+- **New tool for lists**: `$S/neighbours/tools/lists.sh <url> <es|en> <width> [jobs] [steps]` measures every choice of every closed list a phone shows
+  (`lists.cjs` in front of the walks), read with `lists-finds.mjs $S/neighbours/out/lists-<lang>-<width>.jsonl`. On the new branch nothing is cut at 320 px.
+- **The last sweep**: at 320 px everything has been looked at but `color-cadence` and `color-help` (running). At 390 px: cloud and import looked at;
+  running: `color-*` (lane b), `room-*` (first lane).
+
+## 24 Dec, 06:40 UTC
+
+- **#1683 and #1684 merged** (dd700637e, now origin/main) and cleaned. The sweep is finished at both sizes: 113 walks (54 and 59), 3,501 pictures
+  (1,699 and 1,802), every step exit 0; reports in `$S/spanish-release/logs/final/`. Its server (6088) is stopped.
+- **`feat/guitar-phone-words`** (task #53; worktree `/home/user/wt/guitar-phone-words`, head 476122186 on dd700637e, three commits): the fret beside or
+  over the note's name in the Practice view; the line about an imported song wraps, is said once and leaves with its song, and stands with the open
+  tracks under the song on a phone; "128× combo" whole among the devices at 320 px. Gates (`logs/exits.txt`) and `guitar.spec.ts` (`logs/spec`) run
+  since 06:38. Next: pictures (`tools/after.sh <url> <outDir>`, main's in `shots/before` from server 5486, pid 29897), PR-BODY.md, push, PR, merge
+  on green, clean (`small-phones-5/bundles` and 5486 as well).
+- **#1680** (the Spanish release, draft): green at 8b82e6ea2. Write the sweep's row (`PR-BODY.md`, `@@SWEEP@@`), rebase after #53's merge, gates, push.
+- **German page's answers**: empty at 06:12. The owner has not had the link yet: https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6
+- **Pace**: the week has turned (24 Dec, 01:00). Finish what is in flight, then one message to the owner with the page's link, the news and the question
+  of pace. No new large part before their word.
