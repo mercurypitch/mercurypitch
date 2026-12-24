@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // absent from the test shim for cloudflare:workers — so it is stubbed here.
 vi.mock('./host-verification', () => ({ JamHostVerifier: class {} }))
 
+import { countedBy, deskBinding, METER_KEYS, RELAY_KEYS, } from '../test-support/relay'
 import worker from './index'
 
 const MINT_URL =
@@ -21,6 +22,8 @@ const MINTED = [
   { urls: ['stun:x'] },
   { urls: ['turn:y'], username: 'u', credential: 'c' },
 ]
+
+const KEYS = { ...RELAY_KEYS, ...METER_KEYS }
 
 class FakeRoomStub {
   body: unknown = { active: true, peers: 2 }
@@ -43,29 +46,37 @@ class FakeRoomNamespace {
 
 let namespace: FakeRoomNamespace
 let mint: ReturnType<typeof vi.fn>
+/** Whether an address may still ask, by address. */
+let limit: ReturnType<typeof vi.fn>
 
-function ice(query: string, origin = 'https://jam.test'): Promise<Response> {
+function ice(
+  query: string,
+  origin = 'https://jam.test',
+  address = '192.0.2.7',
+): Promise<Response> {
   return worker.fetch(
     new Request(`https://jam.test/api/jam/ice${query}`, {
       method: 'POST',
-      headers: { Origin: origin },
+      headers: { Origin: origin, 'CF-Connecting-IP': address },
     }),
     {
       JAM_ROOM: namespace,
-      TURN_KEY_ID: 'k',
-      TURN_KEY_API_TOKEN: 't',
+      JAM_ICE_LIMIT: { limit },
+      RELAY_DESK: deskBinding(KEYS),
+      ...KEYS,
     } as never,
   )
 }
 
 async function body(
   response: Response,
-): Promise<{ iceServers: unknown[]; source: string }> {
-  return (await response.json()) as { iceServers: unknown[]; source: string }
+): Promise<{ iceServers: unknown[]; source: string; isRelayOut?: true }> {
+  return (await response.json()) as Awaited<ReturnType<typeof body>>
 }
 
 beforeEach(() => {
   namespace = new FakeRoomNamespace()
+  limit = vi.fn(async () => ({ success: true }))
   mint = vi.fn(
     async () =>
       new Response(JSON.stringify({ iceServers: MINTED }), {
@@ -73,7 +84,7 @@ beforeEach(() => {
         headers: { 'Content-Type': 'application/json' },
       }),
   )
-  vi.stubGlobal('fetch', mint)
+  vi.stubGlobal('fetch', countedBy(mint as typeof fetch))
 })
 
 afterEach(() => {
@@ -85,8 +96,7 @@ describe('POST /api/jam/ice', () => {
     const response = await ice('?room=ABCDEFGH')
     expect(response.status).toBe(200)
     const answer = await body(response)
-    expect(answer.source).toBe('turn')
-    expect(answer.iceServers).toEqual(MINTED)
+    expect(answer).toEqual({ source: 'turn', iceServers: MINTED })
     expect(namespace.ids).toEqual(['ABCDEFGH'])
     expect(mint).toHaveBeenCalledTimes(1)
     expect(String(mint.mock.calls[0]?.[0])).toBe(MINT_URL)
@@ -98,6 +108,7 @@ describe('POST /api/jam/ice', () => {
     expect(response.status).toBe(200)
     const answer = await body(response)
     expect(answer.source).toBe('stun')
+    expect(answer.isRelayOut).toBe(undefined)
     expect(
       answer.iceServers.some((s) => JSON.stringify(s).includes('turn:')),
     ).toBe(false)
@@ -119,6 +130,41 @@ describe('POST /api/jam/ice', () => {
     expect((await body(response)).source).toBe('stun')
     expect(namespace.ids).toEqual([])
     expect(mint).not.toHaveBeenCalled()
+  })
+
+  it('asks for the room’s own share, for as long as a jam', async () => {
+    await ice('?room=ABCDEFGH')
+    const { body: asked } = mint.mock.calls[0]?.[1] as RequestInit
+    expect(JSON.parse(String(asked))).toEqual({
+      ttl: 4 * 60 * 60,
+      customIdentifier: 'jam',
+    })
+  })
+
+  it('lets one address ask so often, and says why it gets no relay', async () => {
+    limit.mockResolvedValue({ success: false })
+    const answer = await body(await ice('?room=ABCDEFGH'))
+    expect(limit).toHaveBeenCalledWith({ key: '192.0.2.7' })
+    expect(answer).toMatchObject({ source: 'stun', isRelayOut: true })
+    expect(mint).not.toHaveBeenCalled()
+  })
+
+  it('counts all addresses of one home as one', async () => {
+    for (const address of ['2001:db8:1:2::1', '2001:db8:1:2:ffff::2'])
+      await ice('?room=ABCDEFGH', undefined, address)
+    const key = '2001:db8:1:2::/64'
+    expect(limit.mock.calls).toEqual([[{ key }], [{ key }]])
+  })
+
+  it('says so when there is no relay to be had', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mint.mockResolvedValue(new Response('no', { status: 500 }))
+    const response = await ice('?room=ABCDEFGH')
+    expect(response.status).toBe(200)
+    const answer = await body(response)
+    expect(answer).toMatchObject({ source: 'stun', isRelayOut: true })
+    expect(JSON.stringify(answer.iceServers)).not.toContain('turn:')
+    vi.mocked(console.warn).mockRestore()
   })
 
   it('refuses a caller from another origin before looking at anything', async () => {

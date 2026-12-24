@@ -3,20 +3,25 @@
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { countedBy, deskBinding, METER_KEYS, RELAY_KEYS, } from '../test-support/relay'
+import type { Env } from './env'
 import { RelayAccess } from './relay-access'
 import type { TurnEnv } from './turn'
 import { TURN_TTL_SECONDS } from './turn'
 
+const KEYS = { ...RELAY_KEYS, ...METER_KEYS }
 const MINTED = [
   { urls: ['stun:x'] },
   { urls: ['turn:y'], username: 'u', credential: 'c' },
 ]
-const KEYS: TurnEnv = { TURN_KEY_ID: 'k', TURN_KEY_API_TOKEN: 't' }
 
 let mint: ReturnType<typeof vi.fn>
 
 const access = (env: TurnEnv): RelayAccess =>
-  new RelayAccess({} as ExecutionContext, env)
+  new RelayAccess(
+    {} as ExecutionContext,
+    { ...env, RELAY_DESK: deskBinding(env) } as Env,
+  )
 
 /** What Cloudflare was asked for. */
 const asked = (): unknown =>
@@ -27,7 +32,7 @@ beforeEach(() => {
     async () =>
       new Response(JSON.stringify({ iceServers: MINTED }), { status: 201 }),
   )
-  vi.stubGlobal('fetch', mint)
+  vi.stubGlobal('fetch', countedBy(mint as typeof fetch))
 })
 
 afterEach(() => {
@@ -63,6 +68,7 @@ describe('RelayAccess', () => {
         }),
     )
     const lent = access(KEYS).lend('party', 600)
+    await vi.waitFor(() => expect(mint).toHaveBeenCalled())
     patience.abort()
     expect(await lent).toBe(null)
     expect(timeout).toHaveBeenCalledWith(5000)
