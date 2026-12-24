@@ -475,6 +475,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         ready: msg.ready === true,
         receives: msg.receives === true,
       }
+      this.takeOver(ws)
       setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
     } else if (msg.role === 'guest') {
       const secret = text(msg.secret, 64)
@@ -518,6 +519,16 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
     touch(party, Date.now())
     await this.commit()
+  }
+
+  /** One TV page has the party, the one that came last: each holds songs of its
+   * own, and two would take them off each other's stage. */
+  private takeOver(ws: WebSocket): void {
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === ws || readAttachment(socket).role !== 'tv') continue
+      socket.serializeAttachment({ role: 'pending' } satisfies Attachment)
+      this.send(socket, { t: 'moved' })
+    }
   }
 
   /** Adds a song and answers the phone that asked. */

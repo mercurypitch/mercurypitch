@@ -1,13 +1,15 @@
 // Party next-song check: two songs from a phone and a YouTube video. When the
 // video is skipped, or has played to its end, the next song comes on by itself.
 // When the phone can't reach the TV, or sleeps, the TV calls the next singer up
-// all the same, says why the song isn't there, and starts it once it is.
+// all the same, says why the song isn't there, and starts it once it is. With
+// the TV's page open twice, the party is in one of them, and behind another
+// page nothing starts.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, openTv, results, songFile, waitScreen, } from './check-kit.mjs'
+import { BASE, joinPhone, launch, openTv, results, songFile, waitScreen, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('next song')
@@ -159,6 +161,36 @@ async function throughTheQueue(browser, name, how) {
   })
 }
 
+/** The TV's page is behind another one when a song is called up. */
+async function behind(browser) {
+  const { tv, plays, start, skip } = await evening(browser, 'Eva', {
+    videoFirst: true,
+    blocked: false,
+  })
+  const turn = (state) =>
+    tv.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', {
+        value,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, state)
+  await start()
+  await turn('hidden')
+  await skip()
+  await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(7500)
+  const screen = await tv.evaluate(() => document.body.className)
+  check(
+    'a song called up where nobody sees it waits',
+    /screen-intro/.test(screen),
+    screen,
+  )
+  await turn('visible')
+  const isOn = await plays('Harbour')
+  check('and starts once the page is in front', isOn === true, { isOn })
+}
+
 /** The phone can't reach the TV. */
 async function withoutAWay(browser) {
   const { tv, ana, plays, says, start, skip } = await evening(browser, 'Mia', {
@@ -304,13 +336,47 @@ async function skipped(browser) {
   check('OK on the empty stage brings it back', true)
 }
 
+/** The TV's page once more, in another tab of the same browser. */
+async function openTwice(browser) {
+  const first = await evening(browser, 'Noa', {
+    videoFirst: true,
+    blocked: false,
+  })
+  await first.start()
+  const page = await first.context.newPage()
+  page.on('pageerror', (error) => fails.push(`tab error: ${error.message}`))
+  await page.goto(`${BASE}/tv`)
+  await waitScreen(first.tv, 'moved')
+  const says = await text(first.tv, 'moved')
+  check(
+    'with the TV’s page open twice, the older one says where the party is',
+    says === 'The party moved to another tab Bring it back here',
+    says,
+  )
+  if (OUT) await first.tv.screenshot({ path: `${OUT}/next-song-4-moved.png` })
+  const second = remoteOf(page)
+  await second.start()
+  await second.skip()
+  const isOn = await second.plays('Harbour')
+  check('the songs come to the newer one', isOn === true, { isOn })
+
+  await first.tv.keyboard.press('Enter')
+  await waitScreen(page, 'moved')
+  const isBack = await first.plays('Harbour')
+  check('and OK on the older one brings the party back', isBack === true, {
+    isBack,
+  })
+}
+
 const browser = await launch()
 const parts = [
   () => throughTheQueue(browser, 'Ana', 'skipped'),
   () => throughTheQueue(browser, 'Ben', 'played to its end'),
+  () => behind(browser),
   () => withoutAWay(browser),
   () => asleep(browser),
   () => skipped(browser),
+  () => openTwice(browser),
 ]
 for (const outcome of await Promise.allSettled(parts.map((part) => part())))
   if (outcome.status === 'rejected')

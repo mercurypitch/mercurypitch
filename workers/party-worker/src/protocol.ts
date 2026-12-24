@@ -198,6 +198,8 @@ export type ServerMessage =
   | { t: 'signal'; itemId: string; sdp: string }
   | { t: 'voice'; itemId: string; sdp: string }
   | { t: 'retry'; itemId: string }
+  /** To a TV page: the party is in another one of the same browser now. */
+  | { t: 'moved' }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 

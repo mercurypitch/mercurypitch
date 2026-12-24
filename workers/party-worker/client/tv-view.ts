@@ -27,6 +27,7 @@ export type Screen =
   | 'playing'
   | 'score'
   | 'ended'
+  | 'moved'
   | 'error'
 
 export interface ScoreCard {

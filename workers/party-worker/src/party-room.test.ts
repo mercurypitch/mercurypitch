@@ -146,6 +146,38 @@ describe('a song from a phone', () => {
   })
 })
 
+describe('the TV’s page, open twice', () => {
+  const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
+
+  it('has the party in the newer one, and the other can take it back', async () => {
+    const party = await openRoom()
+    const first = await party.tv()
+    const ana = await party.guest('Ana')
+    await party.say(ana, { t: 'addPhone', song, req: 1 })
+    const second = await party.tv()
+    expect(first.got('moved')).toHaveLength(1)
+
+    // The older one hears nothing more, and has no say in what is here.
+    const itemId = second.state().queue[0]?.id ?? ''
+    await party.say(ana, { t: 'signal', itemId, sdp: 'offer' })
+    expect(second.got('signal')).toHaveLength(1)
+    expect(first.got('signal')).toEqual([])
+    await party.say(first, { t: 'have', songIds: [song.id] })
+    expect(second.state().current).toBeNull()
+
+    await party.say(first, {
+      t: 'hello',
+      role: 'tv',
+      tvToken: TV_TOKEN,
+      receives: true,
+      songIds: [song.id],
+    })
+    expect(second.got('moved')).toHaveLength(1)
+    expect(first.state().current?.id).toBe(itemId)
+    expect(ana.state().tvOnline).toBe(true)
+  })
+})
+
 describe('the singer’s phone as the microphone', () => {
   const offer = { t: 'voice', itemId: 'i1', sdp: 'offer' } as const
 

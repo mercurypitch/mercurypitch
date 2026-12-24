@@ -209,12 +209,14 @@ p {
 #waiting,
 #score,
 #ended,
+#moved,
 #fatal {
   display: none;
 }
 .screen-loading #loading,
 .screen-error #fatal,
 .screen-ended #ended,
+.screen-moved #moved,
 .screen-welcome #join,
 .screen-idle #join,
 .screen-intro #intro,
