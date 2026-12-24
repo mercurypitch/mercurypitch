@@ -166,6 +166,70 @@ test('Sing hears a voice and names its note', async ({
   await drawn(page, 'Sing, listening')
 })
 
+// A phone on its side has little height, and the Sing room does not scroll.
+// What finds no room there goes under the tabs, or is squeezed until nobody
+// can read it, and nothing says so. The two sizes are the smallest iPhone on
+// its side, as it comes and set to larger text.
+for (const [phone, mic] of [
+  ['667 x 375', 'not asked for yet'],
+  ['667 x 375', 'refused'],
+  ['568 x 320', 'not asked for yet'],
+  ['568 x 320', 'refused'],
+] as const) {
+  test(`Sing on its side, ${phone}, keeps its chips and buttons whole, the mic ${mic}`, async ({
+    page,
+    errors: _errors,
+  }) => {
+    if (mic === 'refused') {
+      await page.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = () =>
+          Promise.reject(new DOMException('refused', 'NotAllowedError'))
+      })
+    }
+    const [width, height] = phone.split(' x ').map(Number)
+    await page.setViewportSize({ width, height })
+    await open(page, 'back')
+    await tab(page, 'stage')
+    await expect(byId(page, 'sing-room')).toBeVisible()
+    if (mic === 'refused') {
+      await byId(page, 'sing-capsule').tap()
+      await byId(page, 'sing-priming-continue').tap()
+      await expect(byId(page, 'sing-denied')).toBeVisible()
+    }
+
+    const box = async (id: string) => {
+      const found = await byId(page, id).boundingBox()
+      if (found === null) throw new Error(`${id} has no box.`)
+      return { ...found, bottom: found.y + found.height }
+    }
+    const row = await box('sing-hud')
+    for (const id of ['sing-key-chip', 'sing-state-chip']) {
+      const chip = await box(id)
+      expect(chip.y, `${id}: its upper edge`).toBeGreaterThanOrEqual(row.y)
+      expect(chip.bottom, `${id}: its lower edge`).toBeLessThanOrEqual(
+        row.bottom,
+      )
+    }
+    const next = mic === 'refused' ? 'sing-open-settings' : 'sing-capsule'
+    await expect(byId(page, next)).toBeVisible()
+    const tabs = await page.locator('.mp-rail').boundingBox()
+    if (tabs === null) throw new Error('The tabs have no box.')
+    const buttons = byId(page, 'sing-column').locator('button, p')
+    for (const button of await buttons.all()) {
+      const at = await button.boundingBox()
+      expect(
+        (at?.y ?? 0) + (at?.height ?? 0),
+        `${await button.innerText()}: clear of the tabs`,
+      ).toBeLessThanOrEqual(tabs.y)
+    }
+    // The line is what the room is for. Only a demo of it may give way.
+    if (mic !== 'refused') {
+      expect((await box('sing-stage')).height).toBeGreaterThan(24)
+    }
+    await drawn(page, 'Sing, on its side')
+  })
+}
+
 test("the Ear Lab sets out today's three and opens the first", async ({
   page,
   errors: _errors,

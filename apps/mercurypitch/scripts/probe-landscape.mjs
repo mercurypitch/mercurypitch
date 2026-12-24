@@ -365,13 +365,17 @@ export const audit = ({ scope, exempt, rules = null, controls = false }) => {
     if (d.box.r - d.box.l < 4 || d.box.b - d.box.t < 4) continue
     if (getComputedStyle(ink.el).pointerEvents === 'none') continue
     if (cy < vh / 2 ? above : below) continue
-    const hit = document.elementFromPoint(cx, cy)
-    if (hit !== null && !ink.el.contains(hit) && !hit.contains(ink.el)) {
-      flag(
-        ink,
-        'covered',
-        `is under ${name(hit)} at ${round(cx)}, ${round(cy)}`,
-      )
+    // A control at the middle of its upper and lower edge as well: a button
+    // with its last pixels under the tabs shows its whole label. The test
+    // build's console handle may touch an edge: a store build has none.
+    const handle = '[data-testid="portable-console-handle"]'
+    const heights = ink.control === true ? [cy, d.box.t + 2, d.box.b - 2] : [cy]
+    for (const y of heights) {
+      const hit = document.elementFromPoint(cx, y)
+      if (hit === null || ink.el.contains(hit) || hit.contains(ink.el)) continue
+      if (y !== cy && hit.closest(handle) !== null) continue
+      flag(ink, 'covered', `is under ${name(hit)} at ${round(cx)}, ${round(y)}`)
+      break
     }
   }
   const page = document.scrollingElement
@@ -642,7 +646,11 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await visible('[data-testid="rooms-alley"]')
     await settle(600)
 
-    const measure = async (name, scope, { end = false } = {}) => {
+    const measure = async (
+      name,
+      scope,
+      { end = false, controls = false } = {},
+    ) => {
       at = `measuring ${name}`
       // With no signal the app says once that the servers are out of reach
       // (src/db/api-fetch.ts), for nine seconds. The pill and what it lies
@@ -651,7 +659,11 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
       await page
         .locator('[data-testid="notice-pill"]')
         .waitFor({ state: 'hidden', timeout: 15_000 })
-      const first = await page.evaluate(audit, { scope, exempt: EXEMPT })
+      const first = await page.evaluate(audit, {
+        scope,
+        exempt: EXEMPT,
+        controls,
+      })
       if (
         first.inset.left !== frame.side ||
         first.inset.bottom !== frame.bottom
@@ -665,7 +677,11 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
       let inks = first.inks
       if (end && (await page.evaluate(toEnd, scope)) > 0) {
         await settle(300)
-        const last = await page.evaluate(audit, { scope, exempt: EXEMPT })
+        const last = await page.evaluate(audit, {
+          scope,
+          exempt: EXEMPT,
+          controls,
+        })
         problems.push(...last.problems.map((p) => `${name}, at its end: ${p}`))
         inks += last.inks
         await shoot(page, ctx, `landscape-${name}-end`)
@@ -831,7 +847,10 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     at = 'on the way to the Sing room'
     await rail('stage')
     await visible('[data-testid="sing-room"]')
-    await measure('sing-room', null)
+    // The room does not scroll, so its controls are measured whole as well: a
+    // chip squeezed flat, or a button with its lower edge under the tabs, can
+    // still draw every one of its words.
+    await measure('sing-room', null, { controls: true })
     await page.locator('[data-testid="sing-capsule"]').click()
     await visible('[data-testid="sing-priming"]')
     await settle(300)
@@ -848,7 +867,7 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     )
     // Past the three seconds of voice a take needs to earn its card.
     await settle(4000)
-    await measure('sing-live', null)
+    await measure('sing-live', null, { controls: true })
     // The first live run shows the coach mark. Under the pill it would sit on
     // the line, so on its side it goes beside the pill, arrow pointing left.
     at = 'reading the coach mark'

@@ -1048,24 +1048,30 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
         <Show when={state() === 'resting'}>
           <div class={styles.foot}>
             <Show when={ctx().permission === 'unknown'}>
-              <p classList={{ [styles.display]: true, [styles.onCover]: true }}>
-                {SING_ROOM.restTitle}
-              </p>
-              <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
-                {SING_ROOM.restBody}
-              </p>
+              <div class={styles.footWords}>
+                <p
+                  classList={{ [styles.display]: true, [styles.onCover]: true }}
+                >
+                  {SING_ROOM.restTitle}
+                </p>
+                <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
+                  {SING_ROOM.restBody}
+                </p>
+              </div>
             </Show>
-            <button
-              type="button"
-              class={styles.capsule}
-              onClick={onCapsule}
-              aria-disabled={ctx().active ? undefined : 'true'}
-              data-testid="sing-capsule"
-            >
-              {ctx().melodyLoaded
-                ? SING_ROOM.continueMelody
-                : SING_ROOM.singNote}
-            </button>
+            <div class={styles.footActions}>
+              <button
+                type="button"
+                class={styles.capsule}
+                onClick={onCapsule}
+                aria-disabled={ctx().active ? undefined : 'true'}
+                data-testid="sing-capsule"
+              >
+                {ctx().melodyLoaded
+                  ? SING_ROOM.continueMelody
+                  : SING_ROOM.singNote}
+              </button>
+            </div>
           </div>
         </Show>
 
@@ -1073,33 +1079,37 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
             away, and the rooms still open. */}
         <Show when={state() === 'denied'}>
           <div class={styles.foot} data-testid="sing-denied">
-            <p classList={{ [styles.head]: true, [styles.onCover]: true }}>
-              {SING_ROOM.deniedTitle}
-            </p>
-            <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
-              {SING_ROOM.deniedBody}
-            </p>
-            <button
-              type="button"
-              class={styles.capsule}
-              onClick={() => {
-                void nativeShellApi()?.openAppSettings?.()
-              }}
-              data-testid="sing-open-settings"
-            >
-              {SING_ROOM.openSettings}
-            </button>
-            <div class={styles.center}>
+            <div class={styles.footWords}>
+              <p classList={{ [styles.head]: true, [styles.onCover]: true }}>
+                {SING_ROOM.deniedTitle}
+              </p>
+              <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
+                {SING_ROOM.deniedBody}
+              </p>
+            </div>
+            <div class={styles.footActions}>
               <button
                 type="button"
-                class={styles.linkQuiet}
+                class={styles.capsule}
                 onClick={() => {
-                  dispatchSingRoom({ type: 'explore' })
-                  setActiveTab(TAB_HOME)
+                  void nativeShellApi()?.openAppSettings?.()
                 }}
+                data-testid="sing-open-settings"
               >
-                {SING_ROOM.exploreRooms}
+                {SING_ROOM.openSettings}
               </button>
+              <div class={styles.center}>
+                <button
+                  type="button"
+                  class={styles.linkQuiet}
+                  onClick={() => {
+                    dispatchSingRoom({ type: 'explore' })
+                    setActiveTab(TAB_HOME)
+                  }}
+                >
+                  {SING_ROOM.exploreRooms}
+                </button>
+              </div>
             </div>
           </div>
         </Show>
