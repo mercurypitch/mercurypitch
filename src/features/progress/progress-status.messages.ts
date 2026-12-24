@@ -27,5 +27,8 @@ export type ProgressStatusMessages = typeof EN
 export const PROGRESS_STATUS = /* @__PURE__ */ defineCopy(
   'i18n:progress-status',
   EN,
-  { es: () => import('./progress-status.messages.es') },
+  {
+    es: () => import('./progress-status.messages.es'),
+    de: () => import('./progress-status.messages.de'),
+  },
 )

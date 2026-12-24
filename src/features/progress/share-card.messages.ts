@@ -64,6 +64,9 @@ const BUDGETS = { kicker: 42 } as const
 export const SHARE_CARD = /* @__PURE__ */ defineCopy(
   'i18n:progress-card',
   EN,
-  { es: () => import('./share-card.messages.es') },
+  {
+    es: () => import('./share-card.messages.es'),
+    de: () => import('./share-card.messages.de'),
+  },
   { budgets: BUDGETS },
 )

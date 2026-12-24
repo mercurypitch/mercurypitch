@@ -54,5 +54,8 @@ export type ProgressCoverageMessages = typeof EN
 export const PROGRESS_COVERAGE = /* @__PURE__ */ defineCopy(
   'i18n:progress-coverage',
   EN,
-  { es: () => import('./progress-coverage.messages.es') },
+  {
+    es: () => import('./progress-coverage.messages.es'),
+    de: () => import('./progress-coverage.messages.de'),
+  },
 )

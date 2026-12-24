@@ -524,6 +524,9 @@ const BUDGETS = {
 export const PROGRESS_RECORD = /* @__PURE__ */ defineCopy(
   'i18n:progress-record',
   EN,
-  { es: () => import('./progress-record.messages.es') },
+  {
+    es: () => import('./progress-record.messages.es'),
+    de: () => import('./progress-record.messages.de'),
+  },
   { budgets: BUDGETS },
 )
