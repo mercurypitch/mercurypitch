@@ -28,4 +28,8 @@ export const MESSAGES = registerCatalog('i18n:saved-names.es', {
   examples: 'Ejemplos',
   unknown: 'Sin título',
   unknownArtist: 'Artista desconocido',
+
+  // ── On Progress ──
+  exerciseRun: 'Ejercicio: {name}',
+  challengeRun: 'Reto: {name}',
 } satisfies Translation<SavedNamesMessages>)

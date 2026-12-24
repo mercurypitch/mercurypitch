@@ -13,9 +13,9 @@ import { activityByDay, localDayKey, } from '@/features/practice-intelligence/pr
 import { formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
-import { shownMelodyName } from '@/lib/saved-names'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
+import { shownRunName } from './run-name'
 import { PROGRESS_SESSION_LIMIT } from './session-limit'
 
 export const PROGRESS_HISTORY_WEEKS = 13
@@ -911,7 +911,7 @@ function buildMomentCandidates(input: {
       priority: 2,
       stableKey: newestPersonalBest.recordId,
       get headline() {
-        const name = shownMelodyName(newestPersonalBest.melodyName)
+        const name = shownRunName(newestPersonalBest.melodyName)
         return PROGRESS_MOMENT.best({ name })
       },
       get detail() {
@@ -983,7 +983,7 @@ function buildMomentCandidates(input: {
       priority: 5,
       stableKey: challengeRecord.id,
       get headline() {
-        const name = shownMelodyName(challengeRecord.melodyName)
+        const name = shownRunName(challengeRecord.melodyName)
         return challengeScore === null
           ? name
           : PROGRESS_MOMENT.scored({
@@ -1054,7 +1054,7 @@ function buildMomentCandidates(input: {
             })
       },
       get detail() {
-        return shownMelodyName(latest.melodyName)
+        return shownRunName(latest.melodyName)
       },
       occurredAt: occurredAt(latest),
       recordId: latest.id,

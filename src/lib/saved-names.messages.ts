@@ -7,7 +7,8 @@
 // example songs. The app names them, and a song that came with no name of its
 // own is called Unknown. They stand in lists beside the names singers give,
 // and in the bar that says which song is open, so write each as a name: no
-// full stop, short, as a songbook would print it.
+// full stop, short, as a songbook would print it. The last two are what the
+// app calls a run at an exercise or a challenge.
 //
 // `{tonic}` is the note a scale starts from and `{note}` that note with its
 // octave ("C", "C4"). Both are letters in every language: do not write Do for
@@ -42,6 +43,14 @@ const EN = {
   // An artist nobody named, in a list of lyrics to choose from: it stands
   // before the song's title, in bold.
   unknownArtist: 'Unknown',
+
+  // ── On Progress ──
+  // What a singer practiced, in a list, over a chart and inside a sentence
+  // ("You completed Exercise: Vibrato."): one of the website's exercises, or a
+  // challenge, a task set with a goal. `{name}` is its own name, as it was
+  // saved. Merc's exercises never say this: they go by their room's name.
+  exerciseRun: 'Exercise: {name}',
+  challengeRun: 'Challenge: {name}',
 } as const
 
 export type SavedNamesMessages = typeof EN

@@ -5,12 +5,12 @@
 // An exercise opens as a room the shell pushes, and the room's name is
 // that screen's title (screen-titles.messages.ts, in the app). Everything
 // under src/ that names a room reads the name here: the picker's cards,
-// the Sing screen's pill, the Ear Lab's cards and the Warm-up's chip. On
-// the phone it is the shell's title, read through the shell's API
-// (`exerciseName`, which premium-exercise-wiring.ts registers with the
-// rooms' way in), so a room is named as its bar names it, in the app's
-// language. That file lives in the app package, which nothing here can
-// import, so the name crosses at the seam as the Legend card's words do.
+// the Sing screen's pill, the Ear Lab's cards, the Warm-up's chip and the
+// runs on Progress. On the phone it is the shell's title, read through the
+// shell's API (`exerciseName`, which premium-exercise-wiring.ts registers
+// with the rooms' way in), so a room is named as its bar names it, in the
+// app's language. That file lives in the app package, which nothing here
+// can import, so the name crosses at the seam as the Legend card's words do.
 //
 // The web has no shell: its pages name a room in the English below, as
 // they did, until the web's own pages move to the language layer.
@@ -31,6 +31,10 @@ const WEB_NAMES: Readonly<Record<PremiumExerciseId, string>> = {
   [EXERCISE_LEAP_CLIFFS]: 'Leap',
   [EXERCISE_HARMONY_LAKE]: 'Harmony',
 }
+
+/** Whether an exercise's id is one of the nine. The web runs others too. */
+export const isRoomExercise = (id: string): id is PremiumExerciseId =>
+  Object.hasOwn(WEB_NAMES, id)
 
 /**
  * An exercise's name, as its room's bar says it: the shell's title on the
