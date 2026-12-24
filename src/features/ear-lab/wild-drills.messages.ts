@@ -72,5 +72,8 @@ export type WildDrillsMessages = typeof EN
 export const IN_THE_WILD = /* @__PURE__ */ defineCopy(
   'i18n:ear-wild-drills',
   EN,
-  { es: () => import('./wild-drills.messages.es') },
+  {
+    es: () => import('./wild-drills.messages.es'),
+    de: () => import('./wild-drills.messages.de'),
+  },
 )

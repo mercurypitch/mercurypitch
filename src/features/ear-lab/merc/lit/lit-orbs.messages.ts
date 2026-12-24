@@ -32,4 +32,5 @@ export type LitOrbsMessages = typeof EN
 
 export const LIT_ORBS = /* @__PURE__ */ defineCopy('i18n:ear-lit-orbs', EN, {
   es: () => import('./lit-orbs.messages.es'),
+  de: () => import('./lit-orbs.messages.de'),
 })

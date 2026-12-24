@@ -83,13 +83,17 @@ export type EarInstrumentsMessages = typeof EN
  *                 140.6 px
  *   voice         after a name of 9 characters and the widest two ratings,
  *                 "2000" twice: 60.3 px, of which the English draws 55.0.
- *                 Its own length
+ *                 Its own length, and one more for German, whose names of
+ *                 the drills one can sing are short: "Zuhause" (67.3 px) and
+ *                 "1840 · Stimme 1840" (152.2) are 219.5 of the 220. With
+ *                 "2000" twice they are 226.3, and 6 of the 12 px between
+ *                 the two are left
  *   cleared, clearedValue
  *                 after a name of 10 characters and "2000 · ": 84.8 px
  */
 const BUDGETS = {
   deskOnRow: 17,
-  voice: 16,
+  voice: 17,
   cleared: 9,
   clearedValue: 12,
 } as const
@@ -97,6 +101,9 @@ const BUDGETS = {
 export const EAR_INSTRUMENTS = /* @__PURE__ */ defineCopy(
   'i18n:ear-instruments',
   EN,
-  { es: () => import('./instruments.messages.es') },
+  {
+    es: () => import('./instruments.messages.es'),
+    de: () => import('./instruments.messages.de'),
+  },
   { budgets: BUDGETS },
 )

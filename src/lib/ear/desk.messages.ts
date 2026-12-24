@@ -135,6 +135,9 @@ const BUDGETS = {
 export const EAR_DESK = /* @__PURE__ */ defineCopy(
   'i18n:ear-desk',
   EN,
-  { es: () => import('./desk.messages.es') },
+  {
+    es: () => import('./desk.messages.es'),
+    de: () => import('./desk.messages.de'),
+  },
   { budgets: BUDGETS },
 )

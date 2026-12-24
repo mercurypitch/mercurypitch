@@ -62,6 +62,9 @@ const BUDGETS = {
 export const PULSE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-pulse-drill',
   EN,
-  { es: () => import('./pulse-drill.messages.es') },
+  {
+    es: () => import('./pulse-drill.messages.es'),
+    de: () => import('./pulse-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

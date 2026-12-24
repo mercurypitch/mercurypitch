@@ -125,5 +125,8 @@ export type LeapDrillMessages = typeof EN
 export const LEAP_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-leap-drill',
   EN,
-  { es: () => import('./leap-drill.messages.es') },
+  {
+    es: () => import('./leap-drill.messages.es'),
+    de: () => import('./leap-drill.messages.de'),
+  },
 )

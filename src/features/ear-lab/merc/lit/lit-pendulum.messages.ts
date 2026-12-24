@@ -68,6 +68,9 @@ const BUDGETS = {
 export const LIT_PENDULUM = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-pendulum',
   EN,
-  { es: () => import('./lit-pendulum.messages.es') },
+  {
+    es: () => import('./lit-pendulum.messages.es'),
+    de: () => import('./lit-pendulum.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -128,6 +128,9 @@ const BUDGETS = {
 export const HOME_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-home-drill',
   EN,
-  { es: () => import('./home-drill.messages.es') },
+  {
+    es: () => import('./home-drill.messages.es'),
+    de: () => import('./home-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

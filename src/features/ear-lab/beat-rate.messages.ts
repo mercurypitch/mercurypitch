@@ -48,6 +48,9 @@ const BUDGETS = {
 export const BEAT_RATE = /* @__PURE__ */ defineCopy(
   'i18n:ear-beat-rate',
   EN,
-  { es: () => import('./beat-rate.messages.es') },
+  {
+    es: () => import('./beat-rate.messages.es'),
+    de: () => import('./beat-rate.messages.de'),
+  },
   { budgets: BUDGETS },
 )

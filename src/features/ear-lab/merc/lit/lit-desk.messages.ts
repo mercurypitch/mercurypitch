@@ -59,6 +59,9 @@ const BUDGETS = {
 export const LIT_DESK = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-desk',
   EN,
-  { es: () => import('./lit-desk.messages.es') },
+  {
+    es: () => import('./lit-desk.messages.es'),
+    de: () => import('./lit-desk.messages.de'),
+  },
   { budgets: BUDGETS },
 )

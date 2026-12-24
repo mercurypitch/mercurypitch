@@ -91,7 +91,8 @@ export type EarStationsMessages = typeof EN
  *                 500 at 13 px (6.48), 15 drawn
  *   sealed, practice, settling
  *                 beside the widest reading, "200.0 ¢": 62.9 px of Inter
- *                 500 at 13 px
+ *                 500 at 13 px. German's "versiegelt", of 10 characters, is
+ *                 61.4 px
  *   fromDrill, fromDrills, fromFieldBook
  *                 beside a rating, or on a line of its own under it when it
  *                 is too long to stand there: 144 px of the same, 22 drawn
@@ -114,7 +115,7 @@ const BUDGETS = {
   wild: 13,
   cast: 12,
   fieldBook: 15,
-  sealed: 9,
+  sealed: 10,
   practice: 9,
   settling: 9,
   fromDrill: 15,
@@ -131,6 +132,9 @@ const BUDGETS = {
 export const EAR_STATIONS = /* @__PURE__ */ defineCopy(
   'i18n:ear-stations',
   EN,
-  { es: () => import('./stations.messages.es') },
+  {
+    es: () => import('./stations.messages.es'),
+    de: () => import('./stations.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -78,6 +78,9 @@ const BUDGETS = {
 export const MERCURY_INDEX = /* @__PURE__ */ defineCopy(
   'i18n:ear-mercury-index',
   EN,
-  { es: () => import('./mercury-index.messages.es') },
+  {
+    es: () => import('./mercury-index.messages.es'),
+    de: () => import('./mercury-index.messages.de'),
+  },
   { budgets: BUDGETS },
 )

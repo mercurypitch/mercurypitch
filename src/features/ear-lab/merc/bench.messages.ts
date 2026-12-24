@@ -114,6 +114,9 @@ const BUDGETS = {
 export const EAR_BENCH = /* @__PURE__ */ defineCopy(
   'i18n:ear-bench',
   EN,
-  { es: () => import('./bench.messages.es') },
+  {
+    es: () => import('./bench.messages.es'),
+    de: () => import('./bench.messages.de'),
+  },
   { budgets: BUDGETS },
 )

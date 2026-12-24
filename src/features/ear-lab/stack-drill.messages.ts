@@ -103,6 +103,9 @@ const BUDGETS = {
 export const STACK_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-stack-drill',
   EN,
-  { es: () => import('./stack-drill.messages.es') },
+  {
+    es: () => import('./stack-drill.messages.es'),
+    de: () => import('./stack-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -42,5 +42,8 @@ export type EchoDrillMessages = typeof EN
 export const ECHO_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-echo-drill',
   EN,
-  { es: () => import('./echo-drill.messages.es') },
+  {
+    es: () => import('./echo-drill.messages.es'),
+    de: () => import('./echo-drill.messages.de'),
+  },
 )

@@ -73,6 +73,9 @@ const BUDGETS = {
 export const CONTOUR_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-contour-drill',
   EN,
-  { es: () => import('./contour-drill.messages.es') },
+  {
+    es: () => import('./contour-drill.messages.es'),
+    de: () => import('./contour-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

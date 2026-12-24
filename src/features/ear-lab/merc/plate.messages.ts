@@ -182,6 +182,9 @@ const BUDGETS = {
 export const EAR_PLATE = /* @__PURE__ */ defineCopy(
   'i18n:ear-plate',
   EN,
-  { es: () => import('./plate.messages.es') },
+  {
+    es: () => import('./plate.messages.es'),
+    de: () => import('./plate.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -89,6 +89,9 @@ const BUDGETS = {
 export const SPAN_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-span-drill',
   EN,
-  { es: () => import('./span-drill.messages.es') },
+  {
+    es: () => import('./span-drill.messages.es'),
+    de: () => import('./span-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -99,6 +99,9 @@ const BUDGETS = {
 export const EAR_PATH = /* @__PURE__ */ defineCopy(
   'i18n:ear-path',
   EN,
-  { es: () => import('./path.messages.es') },
+  {
+    es: () => import('./path.messages.es'),
+    de: () => import('./path.messages.de'),
+  },
   { budgets: BUDGETS },
 )
