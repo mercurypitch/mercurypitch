@@ -54,6 +54,9 @@ const BUDGETS = { endsIn: 26, closing: 37 } as const
 export const LEGEND_CARD = /* @__PURE__ */ defineCopy(
   'i18n:legend-card',
   EN,
-  { es: () => import('./legend-card.messages.es') },
+  {
+    es: () => import('./legend-card.messages.es'),
+    de: () => import('./legend-card.messages.de'),
+  },
   { budgets: BUDGETS },
 )

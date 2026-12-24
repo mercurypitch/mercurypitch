@@ -45,5 +45,8 @@ export type ChallengeResultMessages = typeof EN
 export const CHALLENGE_RESULT = /* @__PURE__ */ defineCopy(
   'i18n:legend-result',
   EN,
-  { es: () => import('./challenge-result.messages.es') },
+  {
+    es: () => import('./challenge-result.messages.es'),
+    de: () => import('./challenge-result.messages.de'),
+  },
 )

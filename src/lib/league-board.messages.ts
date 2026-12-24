@@ -32,5 +32,8 @@ export const LEAGUE_BOARD_ENGLISH: LeagueBoardMessages = EN
 export const LEAGUE_BOARD = /* @__PURE__ */ defineCopy(
   'i18n:league-board',
   EN,
-  { es: () => import('./league-board.messages.es') },
+  {
+    es: () => import('./league-board.messages.es'),
+    de: () => import('./league-board.messages.de'),
+  },
 )

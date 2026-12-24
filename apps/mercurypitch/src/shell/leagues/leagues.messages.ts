@@ -136,6 +136,9 @@ const BUDGETS = {
 export const LEAGUES = /* @__PURE__ */ defineCopy(
   'i18n:leagues',
   EN,
-  { es: () => import('./leagues.messages.es') },
+  {
+    es: () => import('./leagues.messages.es'),
+    de: () => import('./leagues.messages.de'),
+  },
   { budgets: BUDGETS },
 )
