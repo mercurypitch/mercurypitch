@@ -402,8 +402,10 @@
   cursor: default;
 }
 
+/* As wide as its longest choice, which 150 px cut short on every phone
+   ("The next song by it"). The words beside it wrap. */
 .optionSelect {
-  max-width: 150px;
+  max-width: 190px;
 }
 
 .segments {
