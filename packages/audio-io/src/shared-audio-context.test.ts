@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { acquireSharedAudioContext, cancelSharedAudioContextSuspension, holdSharedAudioContextInBackground, RELEASE_GRACE_MS, resetSharedAudioContext, resumeSharedAudioContext, sharedAudioContextOwners, suspendSharedAudioContext, } from './shared-audio-context'
+import { acquireSharedAudioContext, cancelSharedAudioContextSuspension, holdSharedAudioContextInBackground, keepSharedAudioContextParkedOnReturn, RELEASE_GRACE_MS, resetSharedAudioContext, resumeSharedAudioContext, sharedAudioContextHeldInBackground, sharedAudioContextOwners, suspendSharedAudioContext, } from './shared-audio-context'
 
 class FakeAudioContext {
   state = 'suspended'
@@ -20,6 +20,7 @@ class FakeAudioContext {
   private readonly listeners = new Set<() => void>()
 
   async resume(): Promise<void> {
+    if (this.state === 'closed') throw new Error('InvalidStateError')
     this.resumeCount += 1
     this.state = 'running'
     this.emit()
@@ -201,6 +202,55 @@ describe('the shared audio context', () => {
     await settle()
     expect(built[0].state).toBe('running')
     expect(built[0].resumeCount).toBe(2)
+  })
+
+  it('stays parked as the page comes back where the app asks for that, until the next unlock', async () => {
+    const { built } = useFakeContexts()
+    keepSharedAudioContextParkedOnReturn(true)
+    const lease = acquireSharedAudioContext('ear-lab')
+    await lease.unlock()
+
+    setPageHidden(true)
+    await settle()
+    setPageHidden(false)
+    await settle()
+    expect(built[0].state).toBe('suspended')
+
+    await lease.unlock()
+    expect(built[0].state).toBe('running')
+  })
+
+  it('is built again, for every lease, once the one there was has been closed', async () => {
+    const { built } = useFakeContexts()
+    const lease = acquireSharedAudioContext('ear-lab')
+    const other = acquireSharedAudioContext('karaoke-room')
+    await lease.unlock()
+    await built[0].close()
+
+    expect(lease.peek()).toBeNull()
+    await expect(lease.unlock()).resolves.toBe(true)
+
+    expect(built).toHaveLength(2)
+    expect(built[1].state).toBe('running')
+    expect(other.ensure()).toBe(lease.peek())
+  })
+
+  it('has a clock built after a closed one follow the page as the first did', async () => {
+    const { built } = useFakeContexts()
+    const lease = acquireSharedAudioContext('ear-lab')
+    await lease.unlock()
+    setPageHidden(true)
+    await settle()
+    await built[0].close()
+    setPageHidden(false)
+    await lease.unlock()
+
+    setPageHidden(true)
+    await settle()
+    expect(built[1].state).toBe('suspended')
+    setPageHidden(false)
+    await settle()
+    expect(built[1].state).toBe('running')
   })
 
   it('lets an opted-in output release before parking, without extending duplicate requests', async () => {
@@ -533,6 +583,15 @@ describe('the shared audio context', () => {
 })
 
 describe('a background hold', () => {
+  it('is said while one is taken, and not after', () => {
+    useFakeContexts()
+    expect(sharedAudioContextHeldInBackground()).toBe(false)
+    const release = holdSharedAudioContextInBackground('karaoke-room')
+    expect(sharedAudioContextHeldInBackground()).toBe(true)
+    release()
+    expect(sharedAudioContextHeldInBackground()).toBe(false)
+  })
+
   it('keeps a song playing behind a hidden page and a backgrounded app', async () => {
     const { built } = useFakeContexts()
     await acquireSharedAudioContext('karaoke-room').unlock()

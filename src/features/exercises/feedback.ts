@@ -76,7 +76,7 @@ function ctx(): AudioContext | null {
       (globalThis as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext
     if (Ctor === undefined) return null
-    sfxCtx ??= new Ctor()
+    if (sfxCtx === null || sfxCtx.state === 'closed') sfxCtx = new Ctor()
     if (sfxCtx.state === 'suspended') void sfxCtx.resume()
     return sfxCtx
   } catch {

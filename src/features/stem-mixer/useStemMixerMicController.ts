@@ -201,6 +201,8 @@ export const useStemMixerMicController = (
 
   // Mic refs (not signals — no reactivity needed in RAF loop). The capture
   // stream itself is owned by the shared MicManager, not held here.
+  /** The song's context the nodes below are on. */
+  let heardOn: AudioContext | null = null
   let micGainNode: GainNode | null = null
   let micAnalyserNode: AnalyserNode | null = null
   let monitorGainNode: GainNode | null = null
@@ -232,6 +234,7 @@ export const useStemMixerMicController = (
     }
     let raf = 0
     const loop = (): void => {
+      followSong()
       const rms = rmsOfAnalyser(micAnalyserNode)
       // The mixer runs its own analyser rather than the shared one in
       // AudioEngine, so it has to publish the level itself for the meter and
@@ -267,6 +270,48 @@ export const useStemMixerMicController = (
       }
       monitorGainNode = null
     }
+  }
+
+  /** Hear `stream` on `ctx`, the song's: its gain, analyser and detector. */
+  const hearOn = (ctx: AudioContext, stream: MediaStream): void => {
+    heardOn = ctx
+    const source = ctx.createMediaStreamSource(stream)
+    micGainNode = ctx.createGain()
+    micGainNode.gain.value = 1.0
+    micAnalyserNode = ctx.createAnalyser()
+    micAnalyserNode.fftSize = pitchBufferSize()
+    micAnalyserNode.smoothingTimeConstant = 0.3
+    source.connect(micGainNode)
+    micGainNode.connect(micAnalyserNode)
+
+    // Route mic to speakers if monitoring is enabled (hear yourself).
+    applyMonitorRouting()
+
+    micPitchDetector = new PitchDetector({
+      sampleRate: ctx.sampleRate,
+      bufferSize: pitchBufferSize(),
+      algorithm: pitchAlgorithm(),
+    })
+    // Apply sensitivity/confidence/amplitude via the setters (which carry
+    // the correct 1–10 → RMS scaling), matching the Singing pipeline.
+    applyDetectorSettings()
+  }
+
+  /**
+   * The song can get another context while the mic is on: the iOS app closes
+   * them all when nothing else brings the phone's output back
+   * (output-keeper.ts). Nodes left on a closed one hear nothing, so they are
+   * made again on the song's next one, as soon as there is one.
+   */
+  const followSong = (): void => {
+    const ctx = deps.getAudioCtx()
+    const stream = micManager.getStream()
+    if (!ctx || ctx === heardOn || !stream || !micAnalyserNode) return
+    micGainNode?.disconnect()
+    micAnalyserNode.disconnect()
+    monitorGainNode?.disconnect()
+    monitorGainNode = null
+    hearOn(ctx, stream)
   }
 
   const setMicMonitor = (enabled: boolean) => {
@@ -363,26 +408,7 @@ export const useStemMixerMicController = (
           micManager.release('stem-mixer')
           return
         }
-        const source = ctx.createMediaStreamSource(stream)
-        micGainNode = ctx.createGain()
-        micGainNode.gain.value = 1.0
-        micAnalyserNode = ctx.createAnalyser()
-        micAnalyserNode.fftSize = pitchBufferSize()
-        micAnalyserNode.smoothingTimeConstant = 0.3
-        source.connect(micGainNode)
-        micGainNode.connect(micAnalyserNode)
-
-        // Route mic to speakers if monitoring is enabled (hear yourself).
-        applyMonitorRouting()
-
-        micPitchDetector = new PitchDetector({
-          sampleRate: ctx.sampleRate,
-          bufferSize: pitchBufferSize(),
-          algorithm: pitchAlgorithm(),
-        })
-        // Apply sensitivity/confidence/amplitude via the setters (which carry
-        // the correct 1–10 → RMS scaling), matching the Singing pipeline.
-        applyDetectorSettings()
+        hearOn(ctx, stream)
 
         micPitchHistory = []
         clearComparisonData()

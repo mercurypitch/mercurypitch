@@ -234,7 +234,8 @@ export class AudioEngine {
   // ============================================================
 
   async init(): Promise<void> {
-    if (this.audioCtx) return
+    if (this.audioCtx && this.audioCtx.state !== 'closed') return
+    this.letGoOfClosed()
 
     this.audioCtx = new AudioContext({ latencyHint: 'interactive' })
     this._resumeFailedNotified = false
@@ -255,7 +256,7 @@ export class AudioEngine {
     // Dedicated metronome/precount gain — bypasses mainGain so
     // click volume stays audible regardless of the note volume slider.
     this.metronomeGain = this.audioCtx.createGain()
-    this.metronomeGain.gain.value = 0.8
+    this.metronomeGain.gain.value = this.metronomeVolume
 
     // Percussion bus for the compose drum kit — feeds the note bus so the
     // volume slider and the note-bus limiter apply to drums too.
@@ -323,6 +324,8 @@ export class AudioEngine {
       this._playbackTimeData = new Float32Array(this.playbackAnalyser.fftSize)
       this._frequencyByteData = new Uint8Array(this.analyser.frequencyBinCount)
     }
+
+    this.hearOpenMic(this.audioCtx, this.analyser)
 
     // Initialize UVR processor
     await this.uvrProcessor.initAudio(this.audioCtx)
@@ -413,8 +416,9 @@ export class AudioEngine {
   /** Resume a suspended or WebKit-interrupted context after a user gesture. */
   async resume(): Promise<void> {
     if (!this.audioCtx) return
-    if (this.audioCtx.state === 'running' || this.audioCtx.state === 'closed')
-      return
+    // Closed for a new output (see init): the engine builds its graph on it.
+    if (this.audioCtx.state === 'closed') await this.init()
+    if (this.audioCtx.state === 'running') return
     await this.audioCtx.resume()
   }
 
@@ -891,13 +895,7 @@ export class AudioEngine {
       }
 
       try {
-        // Connect mic stream to shared analyser (mirrors old JS behavior)
-        this.micSource = ctx.createMediaStreamSource(stream)
-        this.micGain = ctx.createGain()
-        this.micGain.gain.value = 1.0
-
-        this.micSource.connect(this.micGain)
-        this.micGain.connect(this.analyser)
+        this.wireMic(ctx, this.analyser, stream)
       } catch (wireErr) {
         console.error('[AudioEngine] Mic graph wiring failed:', wireErr)
         this.micSource?.disconnect()
@@ -920,6 +918,27 @@ export class AudioEngine {
       console.error('[AudioEngine] Microphone access denied:', err)
       return false
     }
+  }
+
+  /** A mic that stayed open through a new graph is heard on it again. */
+  private hearOpenMic(ctx: AudioContext, analyser: AnalyserNode): void {
+    if (this.isRecording && this.micStream !== null) {
+      this.wireMic(ctx, analyser, this.micStream)
+    }
+  }
+
+  /** Connect the mic stream to the shared analyser (mirrors old JS). */
+  private wireMic(
+    ctx: AudioContext,
+    analyser: AnalyserNode,
+    stream: MediaStream,
+  ): void {
+    this.micSource = ctx.createMediaStreamSource(stream)
+    this.micGain = ctx.createGain()
+    this.micGain.gain.value = 1.0
+
+    this.micSource.connect(this.micGain)
+    this.micGain.connect(analyser)
   }
 
   /**
@@ -2497,13 +2516,46 @@ export class AudioEngine {
     this.stopTone()
     this.stopAllNotes()
 
-    // Take the graph apart before closing the context that owns it. One try
-    // per node, so a node that has already gone cannot stop the rest from
-    // being released.
+    // Take the graph apart before closing the context that owns it.
+    this.dropGraph()
+
+    if (this.audioCtx) {
+      // close() on a context that is already closed rejects, and destroy()
+      // runs from several cleanup paths — the second one must not surface
+      // that as an unhandled rejection.
+      if (this.audioCtx.state !== 'closed') {
+        void this.audioCtx.close().catch(() => {})
+      }
+      this.audioCtx = null
+    }
+  }
+
+  /**
+   * What a context closed under the engine leaves behind: the iOS app builds a
+   * new output that way when no restart brings the old one back
+   * (output-keeper.ts). What sounded there has gone with it. A note that waits
+   * for init() plays, so nothing here counts as a stop.
+   */
+  private letGoOfClosed(): void {
+    if (this.audioCtx === null) return
+    this._activeVoices.clear()
+    this.chordVoices.clear()
+    this.toneOscillator = null
+    this.toneGain = null
+    this.dropGraph()
+  }
+
+  /** Let go of every node of the context's graph. */
+  private dropGraph(): void {
+    this.uvrProcessor.forgetAudio()
+
+    // One try per node, so a node that has already gone cannot stop the rest
+    // from being released.
     const nodes: Array<AudioNode | null> = [
       this.analyser,
       this.playbackAnalyser,
       this.micAnalyser,
+      this.micSource,
       this.micGain,
       this.uvrOutput,
       this.metronomeGain,
@@ -2524,6 +2576,7 @@ export class AudioEngine {
     this.analyser = null
     this.playbackAnalyser = null
     this.micAnalyser = null
+    this.micSource = null
     this.micGain = null
     this.uvrOutput = null
     this.metronomeGain = null
@@ -2533,16 +2586,6 @@ export class AudioEngine {
     this.reverbNode = null
     this.reverbSendGain = null
     this.reverbReturnGain = null
-
-    if (this.audioCtx) {
-      // close() on a context that is already closed rejects, and destroy()
-      // runs from several cleanup paths — the second one must not surface
-      // that as an unhandled rejection.
-      if (this.audioCtx.state !== 'closed') {
-        void this.audioCtx.close().catch(() => {})
-      }
-      this.audioCtx = null
-    }
   }
 
   /** Get whether audio context is initialized */

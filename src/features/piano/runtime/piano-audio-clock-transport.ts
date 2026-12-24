@@ -207,7 +207,9 @@ export function createPianoAudioClockTransport(
   }
 
   const ensureContext = (): AudioContext => {
-    if (context !== null) return context
+    // Closed under the song, the iOS app has the next one play on another
+    // output (output-keeper.ts). The instruments follow it (getAudioContext).
+    if (context !== null && context.state !== 'closed') return context
     const created = createContext()
     context = created
     return created

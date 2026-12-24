@@ -29,7 +29,9 @@
 //     and mic stream both acquired inside the tap).
 //   - Never close it in the app. close() is one-way, and a replacement would
 //     need a fresh gesture the player has no reason to give. Leases suspend
-//     the context; only tests dispose it.
+//     the context; only tests dispose it. The one that does is Mercury
+//     Pitch's iOS app, for an output that no restart brings back to life
+//     (its src/lib/output-keeper.ts): the next ensure() builds another.
 //   - Leave an interruption to the system and to the player. iOS parks a
 //     context at 'interrupted' (not in the DOM's AudioContextState) for a
 //     phone call, Siri, or another app taking the sound. WebKit resumes it
@@ -104,6 +106,8 @@ let suspendDeadline = 0
 let suspendGeneration = 0
 /** The pending park is the last release's, which a lease taken meanwhile undoes. */
 let suspendOwnerless = false
+/** Whether the clock stays parked as the page comes back. */
+let parkedOnReturn = false
 const backgroundHolds = new Set<symbol>()
 const owners = new Map<
   symbol,
@@ -256,6 +260,7 @@ function handleVisibilityChange(): void {
   // waits for the system, or for the next press of play (see the header).
   if (!suspendedByPage || isInterrupted(audioContext)) return
   suspendedByPage = false
+  if (parkedOnReturn) return
   resumeQuietly(audioContext)
 }
 
@@ -265,8 +270,19 @@ function attachListeners(): void {
   pageListenerAttached = true
 }
 
+/** The clock there is. One that was closed is gone: ensure() builds another. */
+function currentContext(): AudioContext | undefined {
+  if (context?.state === 'closed') {
+    cancelPendingSuspension()
+    suspendedByPage = false
+    context = undefined
+  }
+  return context
+}
+
 function ensureContext(): AudioContext | null {
-  if (context !== undefined) return context
+  const there = currentContext()
+  if (there !== undefined) return there
   if (constructionFailed) return null
   let created: AudioContext | undefined
   try {
@@ -297,9 +313,9 @@ export function acquireSharedAudioContext(
   return {
     owner,
 
-    peek: () => context ?? null,
+    peek: () => currentContext() ?? null,
 
-    ensure: () => (released ? (context ?? null) : ensureContext()),
+    ensure: () => (released ? (currentContext() ?? null) : ensureContext()),
 
     async unlock() {
       if (released) return false
@@ -400,6 +416,20 @@ export function holdSharedAudioContextInBackground(owner: string): () => void {
   }
 }
 
+/** Whether a sound the player chose to keep hearing holds the clock now. */
+export function sharedAudioContextHeldInBackground(): boolean {
+  return backgroundHolds.size > 0
+}
+
+/**
+ * Whether the clock stays parked as the page comes back, instead of starting
+ * again with it: the next unlock() starts it. For an app whose output has to
+ * be started in a way of its own (Mercury Pitch on iOS).
+ */
+export function keepSharedAudioContextParkedOnReturn(parked: boolean): void {
+  parkedOnReturn = parked
+}
+
 /**
  * Recovers an already-owned foreground clock without creating audio or
  * replaying stopped sources. Call after clearing native suspension intent.
@@ -451,6 +481,7 @@ export function resetSharedAudioContext(
   context = undefined
   constructionFailed = false
   suspendedByPage = false
+  parkedOnReturn = false
   backgroundHolds.clear()
   owners.clear()
   makeContext = options.createContext ?? defaultContext

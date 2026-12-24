@@ -179,13 +179,16 @@ export function useExerciseCapture(
   let letGoOfTheClock = (): void => undefined
   let ownContext: AudioContext | null = null
   let f0: F0Stream | null = null
+  /** The clock `f0` was made on. */
+  let heardOn: AudioContext | null = null
   /** The acquisition in flight, and the release count it began under. */
   let acquiring: { generation: number; done: Promise<void> } | null = null
   let generation = 0
 
   const context = (): AudioContext | null => {
     if (lease !== undefined) return lease.ensure()
-    if (ownContext === null && typeof AudioContext !== 'undefined') {
+    const none = ownContext === null || ownContext.state === 'closed'
+    if (none && typeof AudioContext !== 'undefined') {
       ownContext = new AudioContext()
     }
     return ownContext
@@ -210,6 +213,10 @@ export function useExerciseCapture(
     if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined)
     return ctx.state === 'running' ? ctx : null
   }
+
+  /** Whether the mic is held on a clock that was closed for a new output
+   *  (output-keeper.ts), where it hears nothing. */
+  const deaf = (): boolean => f0 !== null && heardOn?.state === 'closed'
 
   const release = (): void => {
     generation += 1
@@ -259,6 +266,7 @@ export function useExerciseCapture(
     }
     try {
       f0 = createF0Stream(ctx, stream)
+      heardOn = ctx
     } catch {
       // No pitch stream, no reason to keep the mic.
       micManager.release(owner)
@@ -288,6 +296,7 @@ export function useExerciseCapture(
 
   return {
     acquire: () => {
+      if (deaf()) release()
       if (disposed || f0 !== null) return Promise.resolve()
       // A second tap shares the opening under way, unless a release gave
       // that one up: it will open nothing, so this tap needs its own.

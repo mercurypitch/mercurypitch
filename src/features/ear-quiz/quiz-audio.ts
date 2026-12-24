@@ -105,7 +105,10 @@ export function createQuizPlayer(): QuizPlayer {
   let patient = false
 
   const clock = (): Sound => {
-    context ??= new AudioContext()
+    if (context === null || context.state === 'closed') {
+      context = new AudioContext()
+      bus = null
+    }
     bus ??= createGuideToneBus(context)
     return { context, bus }
   }

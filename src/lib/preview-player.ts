@@ -284,6 +284,14 @@ export function createPreviewPlayer(
   }
 
   const ensureGraph = (): HTMLAudioElement => {
+    // Closed under the player: the iOS app builds a new output that way
+    // (output-keeper.ts). The element belongs to the graph that went.
+    if (el && ownsContext && ctx?.state === 'closed') {
+      releaseGraph()
+      el.onended = null
+      el = null
+      currentUrl = null
+    }
     if (el) return el
     // Local: its sound is the envelope's, and an element AirPlay took would
     // leave the envelope silent (local-media.ts).

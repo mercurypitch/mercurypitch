@@ -268,7 +268,10 @@ export const ZenPitchStage: Component<ZenPitchStageProps> = (props) => {
       targets: session.targets(),
     })
     if (cues.length === 0) return
-    toneCtx ??= new AudioContext()
+    if (toneCtx === null || toneCtx.state === 'closed') {
+      toneCtx = new AudioContext()
+      toneBus = null
+    }
     // A context created outside a click can start suspended
     // (autoplay policy) — resume before scheduling or nothing sounds.
     if (toneCtx.state === 'suspended') void toneCtx.resume()
