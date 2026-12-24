@@ -72,7 +72,8 @@ and the voiceprint the app keeps in that browser.
   the party, the one that said hello last: each keeps songs of its own.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
-  that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`
+  that alone over a data channel (`client/voice-link.ts`, `client/tv-voice.ts`),
+  straight or over the same relay (`src/voice.ts`); `stage/voice-judge.ts`
   scores it and finds the room's delay by itself. Browsers give a page the
   microphone only over HTTPS or on `localhost`. At home that is the app's dev
   server: `pnpm dev` beside `pnpm dev:party`, and its `https://` address with
