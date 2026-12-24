@@ -40,5 +40,8 @@ export const SYNC_SESSION_ENGLISH: SyncSessionMessages = EN
 export const SYNC_SESSION = /* @__PURE__ */ defineCopy(
   'i18n:sync-session',
   EN,
-  { es: () => import('./sync-session.messages.es') },
+  {
+    es: () => import('./sync-session.messages.es'),
+    de: () => import('./sync-session.messages.de'),
+  },
 )

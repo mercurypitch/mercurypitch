@@ -91,6 +91,9 @@ const BUDGETS = {
 export const ACCOUNT_ERRORS = /* @__PURE__ */ defineCopy(
   'i18n:account-errors',
   EN,
-  { es: () => import('./account-errors.messages.es') },
+  {
+    es: () => import('./account-errors.messages.es'),
+    de: () => import('./account-errors.messages.de'),
+  },
   { budgets: BUDGETS },
 )
