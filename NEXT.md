@@ -9186,3 +9186,23 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Also asked**: the eight German words (page), and the pace (my recommendation: one agent at a time for German parts 4 and 5 and the readers of 1 and 2; the
   website after Spanish is out). Start nothing large before the answer.
 - Seven smaller decisions stand in `drafts/open-points.md` (sent as a file).
+
+## 24 Dec, 07:50 UTC: work has started again
+
+- **The owner's newest word** (07:33): "Continue … Yes sure, Make sure to rebase and check if anything has been resolved already by other agents". It answers the
+  closing message, whose last question was the trial phone build of the Spanish branch. I read it as a yes to that build and to the lighter pace (one agent
+  at a time); say so in the next real message.
+- **The trial phone build** of `feat/spanish-release` (bf52fc309) runs: "Mercury Pitch Mobile" run 2046, id 51537117773, since 07:34:30. Waiter
+  `$S/bin/wait-run 51537117773` in the background. Green → tick the first box in #1680's list (PATCH from `spanish-release/PR-BODY.md`), tell the owner, give
+  the tag commands of `drafts/open-points.md`. Red → root-cause, minimal fix, gates, push with lease, one more run.
+- **What other agents have settled**: none of my open points (looked through main, the open branches and the newest releases at 07:36). Nobody else works on
+  languages. #1646 brought the store screenshot tool up to date, in English only.
+- **German, rebased onto main 06f67c9d2 and pushed**: glossary d7c339104 (#1630, draft), part 1 a8a35dd8d, part 2 dc965343f, part 3 b0d753f83, each on the
+  glossary's head. Each has one new commit with what changed in English since it was written (two new surfaces in part 1: the update screen, the welcome with
+  three doors). Their catalog tests pass; the type checks run one after the other (`$S/i18n-de/rebase-1224/g{1,2,3}/exits.txt`). The lists beside the
+  English (`i18n-de-{1,2,3}/side.md`) are fresh. Later rebase of a part: `git rebase --onto <new base> d7c339104 feat/native-v1-i18n-de-<n>`.
+- **In flight: German part 4** (Karaoke, Piano, Guitar, Cloud), agent (builder) since 07:47, worktree `/home/user/wt/i18n-de-4` on d7c339104, message
+  `$S/briefs/prompts/sent-de-4.txt` (its last section is of today). After it: part 5 (`sent-de-5.txt`: add the same section first), then the second readers of
+  parts 1, 2 and 4, 5, one at a time.
+- **The hourly check-in is ON again** (since 07:47), its prompt says: one agent at a time.
+- **Next for me**: the store pictures in Spanish (task #56): let `apps/mercurypitch/shots/` take a language, as a small pull request of its own.
