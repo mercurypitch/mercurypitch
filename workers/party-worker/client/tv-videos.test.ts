@@ -8,13 +8,14 @@ const REFUSED = 150
 const GONE = 100
 
 /** YouTube's script on this page. */
-const script = { isMissing: false, fetched: 0 }
+const script = { isMissing: false, isHere: true, fetched: 0 }
 let sent: ClientMessage[] = []
 
 function setUp(): Videos {
   return createVideos({
     send: (message) => sent.push(message),
     isMissing: () => script.isMissing,
+    isHere: () => script.isHere,
     fetch() {
       script.fetched += 1
       script.isMissing = false
@@ -23,7 +24,7 @@ function setUp(): Videos {
 }
 
 beforeEach(() => {
-  Object.assign(script, { isMissing: false, fetched: 0 })
+  Object.assign(script, { isMissing: false, isHere: true, fetched: 0 })
   sent = []
 })
 
@@ -163,6 +164,26 @@ describe('the room and the TV agree on whether videos play', () => {
     // This one left the room before it heard that they are refused.
     videos.follow(state([video('here')]))
     expect(videos.play()).toBe(false)
+  })
+
+  it('says no more while the script is on its way: it may fail again', () => {
+    const videos = setUp()
+    Object.assign(script, { isMissing: true, isHere: false })
+    videos.tell()
+    videos.follow(state([video('refused')]))
+    videos.tryAgain()
+    script.isMissing = true
+    videos.tell()
+    expect(
+      sent.map((message) => message.t === 'videos' && message.play),
+    ).toEqual([false, true, false])
+    // The room answers one after the other, and each time a script is fetched.
+    videos.follow(state([video('here')]))
+    videos.follow(state([video('refused')]))
+    expect(sent.length).toBe(3)
+    script.isHere = true
+    videos.tell()
+    expect(sent.pop()).toEqual({ t: 'videos', play: true })
   })
 
   it('tells a room that still has them wait once they can play', () => {

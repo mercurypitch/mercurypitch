@@ -99,9 +99,7 @@ describe('a TV where YouTube plays nothing', () => {
     const first = tv.state().current
     await party.say(tv, { t: 'videos', play: false, itemId: first?.id })
     expect(ana.state().current).toBeNull()
-    expect(ana.state().queue).toEqual([
-      { ...first, arrival: 'refused', refused: 1 },
-    ])
+    expect(ana.state().queue).toEqual([{ ...first, arrival: 'refused' }])
 
     // Its connection came back, and nothing else has changed.
     const hello = { t: 'hello', role: 'tv', tvToken: TV_TOKEN } as const
@@ -110,7 +108,7 @@ describe('a TV where YouTube plays nothing', () => {
     await party.say(ben, { t: 'videos', play: true })
     expect(tv.state().current).toBeNull()
     await party.say(ana, { t: 'videos', play: true })
-    expect(tv.state().current).toEqual({ ...first, refused: 1 })
+    expect(tv.state().current).toEqual(first)
 
     // A page that was loaded anew tries again, and hears that they were refused.
     expect(tv.got('welcome').map((each) => each.noVideos)).toEqual([
@@ -121,6 +119,24 @@ describe('a TV where YouTube plays nothing', () => {
     await party.say(tv, hello)
     expect(tv.state().current?.id).toBe(first?.id)
     expect(tv.got('welcome')[2]?.noVideos).toBe(true)
+    // So does the next page, in the middle of that try, and also when the video
+    // that was refused is gone.
+    await party.say(tv, hello)
+    await party.say(ana, { t: 'add', text: freshLink(), req: 2 })
+    await party.say(ana, { t: 'remove', itemId: first?.id ?? '' })
+    await party.say(tv, hello)
+    const second = tv.state().current
+    expect(second?.id).not.toBe(first?.id)
+    await party.say(tv, { t: 'ended', itemId: second?.id ?? '' })
+    await party.say(tv, hello)
+    expect(tv.got('welcome').map((each) => each.noVideos)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ])
   })
 })
 

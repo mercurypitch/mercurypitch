@@ -625,6 +625,10 @@ describe('when YouTube plays nothing on the TV', () => {
     return tried?.media.id ?? '-'
   }
 
+  /** What every screen shows of the queue. */
+  const shown = (party: PartyState) =>
+    toPublicState(party, PRESENCE).queue.map((item) => item.media.id)
+
   /** Three videos wait, and the first was just refused. */
   function outage(): { party: PartyState; ana: Phone } {
     const { party, ana } = evening()
@@ -638,15 +642,14 @@ describe('when YouTube plays nothing on the TV', () => {
   it('tries another video each time, and none loses its place', () => {
     const { party } = outage()
     const tried = [1, 2, 3, 4].map(() => {
-      const id = tryNext(party)
+      const [first] = shown(party)
+      expect(tryNext(party)).toBe(first)
       expect(lineUp(party)).toEqual(['-', 'one', 'two', 'three'])
-      return id
+      return first
     })
     // The first two may be refused by themselves; the third still has its turn.
     expect(tried).toEqual(['two', 'three', 'one', 'two'])
     expect(party.history).toEqual([])
-    const { queue } = toPublicState(party, PRESENCE)
-    expect(queue.map((item) => item.refused)).toEqual([2, 2, 1])
   })
 
   it('goes back to the order of the queue once one has played', () => {
@@ -664,10 +667,84 @@ describe('when YouTube plays nothing on the TV', () => {
     add(party, ana, 'four')
     expect(lineUp(party)).toEqual(['two', 'three', 'one', 'four'])
     setVideos(party, TV, false, party.current?.id)
-    expect(lineUp(party)).toEqual(['-', 'three', 'two', 'one', 'four'])
+    expect(lineUp(party)).toEqual(['-', 'three', 'one', 'two', 'four'])
     // And there it stays when another song comes in.
     add(party, HANA, 'five')
-    expect(lineUp(party).slice(0, 4)).toEqual(['-', 'three', 'two', 'one'])
+    expect(lineUp(party).slice(0, 4)).toEqual(['-', 'three', 'one', 'two'])
+  })
+
+  function addOurs(party: PartyState): string {
+    const media = { kind: 'example', id: 'ours' } as const
+    addItem(party, HANA.guestId, { media, title: 'Ours', by: '' }, 0)
+    return party.queue.find((item) => item.media.id === 'ours')?.id ?? ''
+  }
+
+  it('shows the one that is tried next first, while a song of ours is on', () => {
+    const { party } = outage()
+    addOurs(party)
+    setVideos(party, HANA, true)
+    expect(shown(party)).toEqual(['two', 'one', 'three'])
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(party.current?.media.id).toBe('two')
+    // It plays, so the first in line is next, also when it is skipped.
+    expect(shown(party)).toEqual(['one', 'three'])
+    skip(party, HANA, party.current?.id ?? '')
+    expect(party.current?.media.id).toBe('one')
+  })
+
+  it('tries the one that the host puts first', () => {
+    const { party } = outage()
+    const one = party.queue[0]?.id ?? ''
+    playNext(party, HANA, one)
+    expect(tryNext(party)).toBe('one')
+    expect(shown(party)).toEqual(['two', 'one', 'three'])
+    moveItem(party, HANA, one, -1)
+    expect(shown(party)).toEqual(['one', 'two', 'three'])
+    expect([tryNext(party), tryNext(party)]).toEqual(['one', 'two'])
+  })
+
+  it('lets the host move a song from where the screens show it', () => {
+    const { party } = outage()
+    addOurs(party)
+    setVideos(party, HANA, true)
+    expect(shown(party)).toEqual(['two', 'one', 'three'])
+    moveItem(party, HANA, party.queue[0]?.id ?? '', -1)
+    expect(shown(party)).toEqual(['one', 'two', 'three'])
+  })
+
+  const songGone = (...[party, who, itemId]: Parameters<typeof skip>) =>
+    songFailed(party, who, itemId, 100)
+
+  it.each([
+    ['played to its end', songEnded],
+    ['was skipped', skip],
+    ['was taken out', removeItem],
+    ['could not play', songGone],
+  ])('is over once a video %s, whatever comes next', (_, end) => {
+    const { party } = outage()
+    setVideos(party, HANA, true)
+    playNext(party, HANA, addOurs(party))
+    end(party, TV, party.current?.id ?? '')
+    expect(party.current?.media.id).toBe('ours')
+    expect(shown(party)).toEqual(['one', 'three'])
+  })
+
+  it('goes on when a video that waits is skipped', () => {
+    const { party } = outage()
+    skip(party, HANA, party.queue[1]?.id ?? '')
+    expect(lineUp(party)).toEqual(['-', 'one', 'three'])
+    expect([tryNext(party), tryNext(party)]).toEqual(['three', 'one'])
+  })
+
+  it('leaves the turns as fair as they were', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    for (const id of ['one', 'two', 'three']) add(party, ana, id)
+    setVideos(party, TV, false, party.current?.id)
+    expect([1, 2, 3].map(() => tryNext(party))).toEqual(['two', 'three', 'one'])
+    // Before the second song of anybody else, as on any evening.
+    add(party, join(party, 'Ben'), 'first of Ben')
+    expect(lineUp(party)).toEqual(['-', 'one', 'first of Ben', 'two', 'three'])
   })
 
   it('takes no song of ours for a sign that they play again', () => {

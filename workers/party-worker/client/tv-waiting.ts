@@ -66,14 +66,13 @@ function wordsForVideos(noYouTube: boolean): [string, string] {
       ]
     : [
         'YouTube won’t play here right now',
-        'It refused several videos in a row. MercuryPitch songs still play.',
+        'It refuses every video we try. MercuryPitch songs still play.',
       ]
 }
 
 /** The lower, the sooner it can play. */
 function rankOf(item: PublicItem, songs: OnTheWay): number {
-  // The next try takes the video that YouTube refused least often.
-  if (item.arrival === 'refused') return 3 - 1 / (1 + (item.refused ?? 0))
+  if (item.arrival === 'refused') return 2
   if ((songs.progress(item) ?? 0) > 0) return 0
   if (item.arrival === 'missing') return 3
   return songs.trouble(item) === null ? 1 : 2

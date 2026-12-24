@@ -264,7 +264,11 @@ function videosRow(item: PublicItem): string {
   if (!mayTryVideos(item) || party === null) return ''
   const others =
     party.tvOnline && !party.tvBehind ? ' MercuryPitch songs still play.' : ''
-  return `<div class="trip"><span>YouTube won’t play on the TV right now.${others}</span><button type="button" data-act="videos">Try again</button></div>`
+  // A TV that is away would know nothing of it when it comes back.
+  const button = party.tvOnline
+    ? '<button type="button" data-act="videos">Try again</button>'
+    : ''
+  return `<div class="trip"><span>YouTube won’t play on the TV right now.${others}</span>${button}</div>`
 }
 
 const mayTryVideos = (item: PublicItem): boolean =>

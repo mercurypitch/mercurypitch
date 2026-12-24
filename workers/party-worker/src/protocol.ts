@@ -62,8 +62,6 @@ export interface PublicItem {
   guestId: string
   guestName: string
   arrival: Arrival
-  /** How often YouTube has refused this one, if it did, since one last played. */
-  refused?: number
 }
 
 /** 'here': the TV can play it. 'coming': a phone in the party has it and sends

@@ -25,6 +25,8 @@ interface VideosEvents {
   send(message: ClientMessage): void
   /** YouTube's script didn't load. */
   isMissing(): boolean
+  /** It did, and its player takes orders. */
+  isHere(): boolean
   /** Fetches it once more. */
   fetch(): void
 }
@@ -100,7 +102,8 @@ export function createVideos(events: VideosEvents): Videos {
       const waits = party.queue.some((item) => item.arrival === 'refused')
       if (waits) {
         told = false
-        tell()
+        // While its script is on the way, that may fail again.
+        if (events.isHere()) tell()
       } else if (waited) {
         // Somebody tapped "Try again" on a phone, or none is left.
         told = true
