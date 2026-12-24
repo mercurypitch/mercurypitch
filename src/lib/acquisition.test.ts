@@ -358,7 +358,12 @@ describe('the id a record belongs to', () => {
   })
 
   it('adopts a record from before the id was stored in it', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ utmSource: 'google' }))
+    // Dated, so that this is about the id alone. A record with no date counts
+    // from LEGACY_CAPTURED_AT and runs out 13 months after it.
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ utmSource: 'google', capturedAt: Date.now() }),
+    )
 
     expect(getFunnelAcquisition(ID)).toEqual({ utmSource: 'google' })
     expect(
