@@ -666,6 +666,31 @@
     padding: 3px 6px;
   }
 
+  /* Each list has the room its words need, and what is left is shared. In
+     equal parts "Pentatonic Major" and "Pentatonic Minor" were both cut at
+     their "M" on every phone, beside a "C" with room to spare. A list is as
+     wide as what it shows; before iOS 26.2 it can only be as wide as its
+     longest entry, and gives way in proportion. The key's keeps its width:
+     its label can be the wider of the two. */
+  .gp-key-scale-row > .gp-key-scale-group {
+    flex: 1 1 auto;
+  }
+
+  .gp-key-scale-row > .gp-key-scale-group:first-child {
+    flex-shrink: 0;
+  }
+
+  @supports (field-sizing: content) {
+    .gp-key-scale-row > .gp-key-scale-group {
+      min-width: 0;
+    }
+
+    .gp-key-scale-row .gp-key-scale-select {
+      field-sizing: content;
+      min-width: 0;
+    }
+  }
+
   /* Trim button padding/size so the row fits in fewer wraps. */
   .gp-btn {
     padding: 6px 10px;

@@ -213,13 +213,14 @@ export type GuitarModesMessages = typeof EN
  *
  *   the lists     `key`, `scale` and `mode` are labels of Inter 500 at
  *                 10.4 px in capitals, half a pixel between letters (6.84 px
- *                 a character). Explore and Jam have four in a row, 80.7 px
- *                 each and 120 px for `chord`. What a list has picked is
- *                 Inter 500 at 11.2 px (5.57), cut off at its end: 108 px for
- *                 a scale and a mode, and 106 px for a chord. In Explore and
- *                 Jam a scale and a mode have 67 px, 11 characters, and the
- *                 English is cut off there too ("Pentatonic Minor"), so what
- *                 matters most comes first
+ *                 a character). What a list has picked is Inter 500 at
+ *                 11.2 px (5.57), and the list is as wide as the wider of the
+ *                 two. Explore and Jam have four in a row, and share 302 px
+ *                 between them: "Pentatonic Minor" and the longest chord of
+ *                 its key stand there whole, beside the label of the key and
+ *                 "Explore". Before iOS 26.2 a list is as wide as its longest
+ *                 entry, gives way in proportion and cuts the end off, so
+ *                 what matters most comes first
  *   hud, hudOther
  *                 324 px of Inter 600 at 13.6 px (6.88), beside the arrow
  *
