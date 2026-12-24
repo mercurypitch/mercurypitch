@@ -50,6 +50,8 @@ const PLAYING: HostedMixerControls = {
   releaseMic: nothing,
   micOn: no,
   resumeMic: nothing,
+  closeVoicePicker: no,
+  closeScore: no,
   guide: () => ({ volume: 0.8, muted: false }),
   setGuide: nothing,
   lyricGlance: () => NO_LYRIC_GLANCE,

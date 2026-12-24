@@ -33,7 +33,7 @@ export function stubMixerBrowser(stems: 'come' | 'lost' = 'come'): void {
 }
 
 /** The mixer in the room, and the stage it draws there. */
-export function mountHosted(): HTMLElement {
+export function mountHosted(over: Partial<StemMixerHosting> = {}): HTMLElement {
   const host: StemMixerHosting = {
     stage: hosting(),
     attach: vi.fn(),
@@ -42,16 +42,19 @@ export function mountHosted(): HTMLElement {
     onPrev: vi.fn(),
     onNext: vi.fn(),
     onEnded: vi.fn(),
+    ...over,
   }
   render(() => (
-    <StemMixer
-      stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
-      sessionId="hosted-copy"
-      songTitle={SONG}
-      preset="performance"
-      showStageSettings={false}
-      hosted={host}
-    />
+    <div data-testid="hosted-room">
+      <StemMixer
+        stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
+        sessionId="hosted-copy"
+        songTitle={SONG}
+        preset="performance"
+        showStageSettings={false}
+        hosted={host}
+      />
+    </div>
   ))
   return screen.getByTestId('karaoke-mobile-stage')
 }

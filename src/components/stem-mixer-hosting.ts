@@ -124,6 +124,17 @@ export interface HostedMixerControls {
    */
   readonly resumeMic: () => void
   /**
+   * Close Find my key's voice picker, as its own Cancel does, and say whether
+   * it was up. It stands over the room's options, so Back asks for it first.
+   */
+  readonly closeVoicePicker: () => boolean
+  /**
+   * Close the score card, as its own Close does, and say whether it was up:
+   * what Back asks last, before it leaves the room. While a take is being
+   * saved the card stays, and it is still what the press was for.
+   */
+  readonly closeScore: () => boolean
+  /**
    * The guide vocal, so a parked song comes back with it where the singer
    * left it. The mixer starts every mount at its own level; the music level
    * needs no such help, because the mixer keeps that one itself.
