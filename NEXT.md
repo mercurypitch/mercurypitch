@@ -9095,3 +9095,24 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   by `small-phones-3/tools/at-390.sh`).
 - The sweeps: 320 px done up to `bench` (all looked at), 390 px up to `stage`. Next to look at: guitar, share, studio, marks, shape, room, tools, color,
   sync, account, left, failed, notices.
+
+## 24 December, 05:17 UTC
+
+- **#1681 MERGED** as 762c6a834 (14 success, 5 skipped; task #49 done). Worktree and branch `small-phones-3` still there until its last walk (en 390: gravity, runs; server 5483 pid 3630, bundle `all-0faa048cc`) ends; then remove worktree, branch, bundle, server.
+- **Open now: `feat/small-phones-4`** (task #50), worktree `/home/user/wt/small-phones-4`, two commits on 762c6a834: 710b068b3 (the Guitar's lists over the neck are as wide as what they show, `field-sizing: content` behind `@supports`, fallback for iOS before 26.2; browser test in `guitar.spec.ts`, smoke) and 9569bcfee (a damaged Guitar Pro file: "Failed to load tab: {reason}" / `No se ha cargado: {reason}`, key `failedBecause` in `guitar-room.messages.ts`). Folder `$S/guitar-lists/{tools,logs,shots,bundles,PR-BODY.md}`: `tools/lists.mjs` (every name a list can show, five phones), `tools/pairs.mjs` (longest scale beside longest chord), `CSS=` lays a sheet over. Tests 436 in 42 files pass, typecheck and lint pass, browser spec 11 pass and the new one fails without the rule. **Next: native build `all-9569bcfee`, look, fill `@@CHECKS@@`, push, PR, merge on green.**
+- **`feat/spanish-release` rebased** to 8b82e6ea2 on 762c6a834 (range-diff "=" twice); gates run in `logs/after-1681`; then push with lease (old head 164e00435).
+- Sweeps: 320 px at `share`, 390 px at `guitar`. Looked at at 320 px: everything up to share; found: the Guitar's lists, the damaged tab (both on the branch), the finished card over "FINISHED" at 320 x 568 (left alone, CANDIDATES.md item 2).
+- `open-points.md` has #1681's lines now. German answers still empty at 05:09.
+
+## 24 Dec, 05:42 UTC
+
+- **#1681 merged** (762c6a834). **#1682** (the Guitar's scale names, a damaged tab's line; `feat/small-phones-4`, 9569bcfee) is open, its text final;
+  merge on green, then clean: worktree and branch `small-phones-4`, `$S/guitar-lists/bundles`, server 9647 (port 5484), a HANDBACK.md there.
+- **`feat/last-look`** (task #51; worktree `/home/user/wt/last-look`, 840beb6af on 762c6a834): two commits, "Say that the servers were out of
+  reach, not Load failed" and "End a long song name in a playlist's editor with an ellipsis". Website build with its asserts, native build,
+  `pr:validate`, i18n, typecheck: all 0; ten new cases fail on main's code; pictures in `$S/last-look/shots`; text `$S/last-look/PR-BODY.md`.
+  Server for its bundle: port 5485. Next: the app's `pnpm check`, push, PR, merge on green.
+- **#1680** (the Spanish release, draft) stands at 8b82e6ea2 on 762c6a834; its checks run. Rebase again after the two merges.
+- **The sweep's pictures at 320 px**: looked at up to marks and the first 37 of shape. Next: the rest of shape, room, tools, color, sync,
+  account, left, failed, notices.
+- The German page's answers: still empty.

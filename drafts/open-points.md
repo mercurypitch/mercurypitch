@@ -77,7 +77,13 @@ These were in the English app too.
 - **Echo, Span and Echo on a song after a refused microphone** (#1678): they started a run answered by tapping, without a
   word. Now they stay at rest, say why and offer Open Settings and Use Tap instead, as Home does. And whoever left Home or
   Gravity while the microphone was still opening kept hearing the key over the bench, with the microphone left on.
-- **A blocked singer with a long name** ran under the "Unblock" button (on its way, with the other small-phone fixes).
+- **A lyrics file that cannot be used, in Karaoke** (#1681): on phones as short as an iPhone SE it looked as if nothing had
+  happened, because the line that says why stood below the edge. Now it comes into view by itself.
+- **First note's countdown** ran through the credit under "I'll Be Right Behind You, Josephine", on every phone up to the size
+  of an iPhone 13 mini (#1681).
+- **Words and buttons over one another on phones** (#1681): a blocked singer's long name under "Unblock", the caption of Pulse
+  and The Chart over two lamps, "Lost 20%" on its own line in Drift, the guide "What counts where" in a narrow column beside
+  its x.
 - **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
 
 ## Left as they are, small
