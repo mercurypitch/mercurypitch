@@ -88,9 +88,10 @@ $40.
 
 Two things only the real Cloudflare can tell, to be looked at on dev:
 
-- The log names the bytes "by one of them". If that stays 0 while somebody is on
-  the relay, the count calls the accesses by other names, and the 40 GB for one
-  never take effect.
+- The count calls an access by the name it was lent under. **Relay count** shows
+  a mark of the busiest names, to compare with one that was just in use. The log
+  names the bytes "by one of them"; with other names that would stay 0, and the
+  40 GB for one would never take effect.
 - A connection that is running ends when its access is taken back. Cloudflare
   says so of one that has run out.
 
@@ -116,7 +117,9 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
    Token_ with the one permission **Account · Account Analytics · Read**, for
    this account only. Put it into the repository's GitHub secrets as
    `RELAY_USAGE_TOKEN`; the next deploy hands it to the Worker, on dev and in
-   production. Until then there is no relay. The log then says at every look:
+   production. Until then there is no relay. Whether the key and the question
+   work, the workflow **Relay count** says (`scripts/check-relay-count.mjs`): it
+   runs when the question changes, and by hand. The log says at every look:
    `[relay] 2 lent, 0.31 GB today, 4.12 GB in 31 days, 0.2 GB by one of them`.
 6. Dash → **Notifications** → billing alert on the account.
 7. After deploy, Dash → **Realtime** → the key shows usage. Check it after the

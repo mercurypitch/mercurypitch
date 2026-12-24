@@ -1,0 +1,41 @@
+name: Relay count
+
+# Asks Cloudflare how much the relay has sent, as the Jam Worker does. Without
+# an answer there is no relay, and the unit tests can only know what Cloudflare
+# said when they were written. So every change of the question asks for real,
+# on its own branch, and a new RELAY_USAGE_TOKEN can be tried by hand.
+
+on:
+  push:
+    paths:
+      - 'workers/jam-worker/src/relay-meter.ts'
+      - 'scripts/check-relay-count.mjs'
+      - '.github/workflows/relay-count.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    name: Ask Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the question
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            workers/jam-worker/src
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Ask
+        run: node scripts/check-relay-count.mjs
+        env:
+          RELAY_USAGE_TOKEN: ${{ secrets.RELAY_USAGE_TOKEN }}
+          RELAY_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
