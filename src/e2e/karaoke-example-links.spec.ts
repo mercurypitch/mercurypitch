@@ -196,13 +196,25 @@ test.describe('Karaoke Night song links', () => {
     expect(await rowSeeded(page, 'karaoke-night-demo')).toBe(true)
     expect(search(page)).toBe('?song=goodbye-to-spring&zen=1')
 
-    // Back from a desktop zen returns to the mixer with the song still
-    // staged, and the address stops asking for zen.
+    // Zen came with the song, so Back leads to the songs, and the browser's
+    // own Back finds the song in zen again.
     await zenStage(page)
       .getByRole('button', { name: 'Back', exact: true })
       .click()
-    await expect(mixer(page)).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Your stage is set' }),
+    ).toBeVisible()
     await expect(zenStage(page)).toHaveCount(0)
+    await expect(mixer(page)).toHaveCount(0)
+    expect(search(page)).toBe('')
+
+    await page.goBack()
+    await expect(zenStage(page)).toBeVisible({ timeout: 20_000 })
+    expect(search(page)).toBe('?song=goodbye-to-spring&zen=1')
+
+    // Its mixer is a button away, and then the address stops asking for zen.
+    await zenStage(page).getByTestId('zen-mixer').click()
+    await expect(mixer(page)).toBeVisible()
     expect(search(page)).toBe('?song=goodbye-to-spring')
     expect(watch.errors).toEqual([])
   })
