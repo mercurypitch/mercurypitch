@@ -270,7 +270,7 @@ describe('a song that changes its key while it plays', () => {
   })
 
   it('doesn’t come back once the next song is on', async () => {
-    let arrives = () => undefined as void
+    let arrives = (): void => undefined
     vi.stubGlobal('fetch', () => {
       const late = Response.json('stage from the web')
       return new Promise((resolve) => (arrives = () => resolve(late)))

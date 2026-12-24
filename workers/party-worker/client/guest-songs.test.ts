@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Arrival, Media, PublicItem, PublicState } from '../src/protocol'
-import { bringBack, needsPicking, onAnswer, onWant, openSong, retry, sendAgain, tripText, } from './guest-songs'
+import { bringBack, moveSong, needsPicking, onAnswer, onWant, openSong, retry, sendAgain, tripText, } from './guest-songs'
 import { phone } from './guest-state'
 import type { PhoneSongsModule, SendingEvents } from './phone-songs-api'
 
@@ -59,6 +59,22 @@ const inParty = (current: PublicItem | null, ...queue: PublicItem[]): void => {
   phone.guestId = 'me'
   phone.party = { current, queue, tvOnline: true } as unknown as PublicState
 }
+
+describe('a song that is worked out in another key', () => {
+  it('can be dropped, and says in words what went wrong', async () => {
+    take.mockResolvedValue({ ok: false, problem: 'not_moved' })
+    const tell = vi.fn()
+    const { signal } = new AbortController()
+    expect(await moveSong('josephine.key-2', tell, signal)).toBe(
+      'This phone couldn’t change the key.',
+    )
+    expect(take).toHaveBeenCalledExactlyOnceWith(
+      'josephine.key-2',
+      tell,
+      signal,
+    )
+  })
+})
 
 describe('a phone that has lost its songs with its page', () => {
   const FILE: Media = { kind: 'phone', id: 'from-a-file' }

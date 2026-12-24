@@ -13,14 +13,13 @@
 import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
-import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
+import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songIdList, text, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
 import { addItem, changeKey, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, wantedMedia, } from './party-core'
-import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
-import { PARTY_LIMITS } from './protocol'
+import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import { borrowRelay } from './song-relay'
 import { parseYouTubeVideoId } from './youtube-id'
 
@@ -43,14 +42,10 @@ const STATE_KEY = 'party'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 /** After "End party", long enough for every screen to hear it. */
 const ENDED_GRACE_MS = 60 * 1000
-const MAX_FRAME_CHARS = 4096
-/** A connection offer lists every way to reach a device. */
-const MAX_SIGNAL_CHARS = 16 * 1024
 /** Phone songs one screen can say it has. */
 const MAX_SONG_IDS = 40
 /** A page's songs travel with its socket, which carries 2 KB at most. */
 const MAX_PAGE_SONGS = 12
-const SONG_ID = /^[\w:.-]{8,100}$/
 /** TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
 /** Messages from one screen. */
@@ -65,10 +60,6 @@ const MAX_CACHED_LOOKUPS = 200
 /** A crowd's cheers reach the storage and the phones in batches. */
 const CHEERS_SAVED_MS = 2000
 
-function text(value: unknown, max = 200): string {
-  return typeof value === 'string' ? value.slice(0, max) : ''
-}
-
 function sameToken(given: string, expected: string): boolean {
   if (given.length !== expected.length || expected === '') return false
   let diff = 0
@@ -76,20 +67,6 @@ function sameToken(given: string, expected: string): boolean {
     diff |= given.charCodeAt(i) ^ expected.charCodeAt(i)
   }
   return diff === 0
-}
-
-function songIdList(value: unknown, max: number): string[] {
-  if (!Array.isArray(value)) return []
-  const ids = value.filter(
-    (id): id is string => typeof id === 'string' && SONG_ID.test(id),
-  )
-  return [...new Set(ids)].slice(-max)
-}
-
-function scoreOf(value: unknown): number | null {
-  return typeof value === 'number' && value >= 0 && value <= 100
-    ? Math.round(value)
-    : null
 }
 
 function readAttachment(ws: WebSocket): Attachment {
@@ -104,19 +81,6 @@ function actorOf(attachment: Attachment): Actor | null {
     return { kind: 'guest', guestId: attachment.guestId }
   }
   return null
-}
-
-/** What a frame says, or null when that is nothing, or longer than it may be. */
-function parseMessage(raw: string): ClientMessage | null {
-  try {
-    const msg = JSON.parse(raw) as ClientMessage | null
-    const isSignal = msg?.t === 'signal' || msg?.t === 'voice'
-    return raw.length > (isSignal ? MAX_SIGNAL_CHARS : MAX_FRAME_CHARS)
-      ? null
-      : msg
-  } catch {
-    return null
-  }
 }
 
 /** Whether a page is a phone that has this song. */
@@ -138,26 +102,6 @@ function handoffWord(
   const n = tryOf(msg)
   if (msg.t === 'want') return { t: 'want', itemId, n, songId }
   return { t: 'signal', itemId, n, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
-}
-
-function exampleMeta(songId: string): SongMeta | ErrorCode {
-  const song = exampleSong(songId)
-  if (song === null) return 'no_song'
-  return {
-    media: { kind: 'example', id: song.id },
-    title: song.title,
-    by: `${song.artist} · ${song.license}`,
-  }
-}
-
-function phoneMeta(value: unknown): SongMeta | ErrorCode {
-  const song = (value ?? {}) as Partial<PhoneSongInfo>
-  const id = text(song.id, 101)
-  const title = text(song.title, PARTY_LIMITS.maxTitleLength).trim()
-  if (!SONG_ID.test(id) || title === '') return 'bad_message'
-  const bytes = Number(song.bytes)
-  if (!(bytes > 0 && bytes <= PARTY_LIMITS.maxSongBytes)) return 'song_too_big'
-  return { media: { kind: 'phone', id }, title, by: '' }
 }
 
 export class PartyRoom extends DurableObject<PartyEnv> {

@@ -358,6 +358,22 @@ describe('a song whose phone and TV find no direct way', () => {
     expect(lend).toHaveBeenCalledOnce()
   })
 
+  it('goes over it in its new key too, while the old one is on stage', async () => {
+    const { party, tv, ana, itemId, ask } = await stuck({
+      RELAY: { lend: async () => servers },
+      PARTY_RELAY_LIMIT: open(),
+    })
+    const lower = `${song.id}.key-2`
+    await party.say(tv, { t: 'have', songIds: [song.id] })
+    expect(tv.state().current?.id).toBe(itemId)
+    await party.say(ana, { t: 'have', songIds: [song.id, lower] })
+    await party.say(ana, { t: 'key', itemId, key: -2 })
+    await ask()
+    expect(ana.got('want')).toEqual([
+      { t: 'want', itemId, n: 7, songId: lower, servers },
+    ])
+  })
+
   it('stays with the direct way where there is no relay to be had', async () => {
     const lend = vi.fn(async () => servers)
     const nothing = { RELAY: { lend: async () => null } }
@@ -425,6 +441,12 @@ describe('a song whose phone and TV find no direct way', () => {
       ({ party, tv }) => party.say(tv, { t: 'have', songIds: [song.id] }),
       ({ party, ana, itemId }) => party.say(ana, { t: 'remove', itemId }),
       ({ party, ana }) => party.say(ana, { t: 'end' }),
+      // Its singer has it ready in another key.
+      async ({ party, ana, itemId }) => {
+        const songIds = [song.id, `${song.id}.key-2`]
+        await party.say(ana, { t: 'have', songIds })
+        await party.say(ana, { t: 'key', itemId, key: -2 })
+      },
       // The TV's page is loaded anew, or another one has the party.
       ({ tv }) => tv.close(1001),
       ({ party }) => party.tv(),

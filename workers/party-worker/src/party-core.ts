@@ -15,7 +15,7 @@
 // videos while YouTube plays none.
 
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
-import { PARTY_LIMITS, sameMedia } from './protocol'
+import { PARTY_LIMITS } from './protocol'
 import { inKey, isKey, isSameSong } from './song-key'
 
 export interface Guest {
