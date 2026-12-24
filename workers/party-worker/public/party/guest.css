@@ -445,7 +445,15 @@ button.link {
   min-width: 5.5rem;
   margin-left: 0.5rem;
 }
+/* The hint in the field needs the room there. */
+@media (max-width: 340px) {
+  .add-row button {
+    min-width: 4.5rem;
+    padding: 0 0.75rem;
+  }
+}
 .my-turn {
+  text-wrap: balance;
   margin: 1rem 0 0;
   font-size: 0.9375rem;
   font-weight: 600;

@@ -260,9 +260,9 @@ function songText(item: PublicItem, note: string): string {
   )
 }
 
-/** A song that isn't on the TV yet: what everyone sees beside the name. */
+/** A song that isn't on the TV yet: what the others see beside the name. */
 function arrivalNote(item: PublicItem): string {
-  if (item.arrival === 'here') return ''
+  if (item.arrival === 'here' || isMine(item)) return ''
   return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
 }
 
@@ -282,8 +282,7 @@ function queueRow(item: PublicItem, index: number, count: number): string {
   const mine = isMine(item)
   // The next song's stands at the top of the page, beside "You're next".
   const trip = index === 0 ? '' : tripRow(item)
-  const note = trip === '' ? arrivalNote(item) : ''
-  const text = `<span class="pos">${index + 1}</span>${songText(item, note)}`
+  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
   const mayChange = mine || isHost()
   const isOpen = mayChange && openRow === item.id
   const row = mayChange
