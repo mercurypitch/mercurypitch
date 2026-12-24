@@ -161,6 +161,8 @@ export interface ExerciseDemo<C extends string, T extends string> {
   said: Accessor<string>
   /** The "?" button: at the start and on a result, never mid-take. */
   canAsk: Accessor<boolean>
+  /** The demo was asked for (`ask`), not a first visit's own. */
+  asked: Accessor<boolean>
   /** Reduced motion: no hops, sparkles or pulses. */
   readonly still: boolean
   /** "?", Watch and Watch again: the demo from the start (a tap). */
@@ -201,6 +203,7 @@ export function useExerciseDemo<
     null,
   )
   const [micPulse, setMicPulse] = createSignal(false)
+  const [asked, setAsked] = createSignal(false)
   const [said, setSaid] = createSignal('')
   /** A first visit's demo is about to start: no hint to flash before it. */
   const [autoPending, setAutoPending] = createSignal(false)
@@ -387,6 +390,7 @@ export function useExerciseDemo<
   const ask = (): void => {
     // A tap: the singer is here.
     away = false
+    setAsked(true)
     const mine = ++request
     void soundNow().then(
       (ctx) => {
@@ -540,6 +544,7 @@ export function useExerciseDemo<
     run,
     micPulse,
     said,
+    asked,
     canAsk: () => {
       if (mode() !== 'idle' || script.active()) return false
       const phase = room.phase()

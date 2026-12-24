@@ -16,6 +16,7 @@
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { Play } from '@/components/icons'
+import { NoteBLine } from '@/components/NoteBLine'
 import styles from './DemoLayer.module.css'
 import type { TipPlace } from './tip-place'
 import { placeTip } from './tip-place'
@@ -241,6 +242,10 @@ export function DemoLayer<C extends string, T extends string>(
           <h2 id={id('end-title')} class={styles.cardTitle}>
             {props.copy.endTitle}
           </h2>
+          {/* A room whose "?" is its demo has no help sheet for this line. */}
+          <Show when={props.demo.asked()}>
+            <NoteBLine class={styles.cardLine} />
+          </Show>
           <div class={styles.cardActions}>
             <button
               type="button"

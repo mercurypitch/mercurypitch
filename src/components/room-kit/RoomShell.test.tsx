@@ -43,6 +43,7 @@ function fakeDemo() {
     run: () => null,
     micPulse: () => false,
     said: () => '',
+    asked: () => false,
     still: false,
     ask: () => {
       calls.ask += 1

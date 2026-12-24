@@ -28,6 +28,7 @@ const demo: ExerciseDemo<'hint', 'middle'> = {
   micPulse: () => false,
   said: () => '',
   canAsk: () => false,
+  asked: () => false,
   still: true,
   ask: () => undefined,
   dismiss: () => undefined,

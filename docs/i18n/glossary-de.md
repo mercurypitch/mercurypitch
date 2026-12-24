@@ -1200,7 +1200,8 @@ Eight choices were the owner's to make. The sections above follow these answers.
 1. **The note `B` keeps its name, and the app says so once.** In Germany the note `B` is called H,
    and a German B is the note the app writes `B♭`. The first time a `B` or a `B♭` shows, as a note
    or in the name of a key (`B-Dur` is the German name of the app's `B♭-Dur`), one line says so,
-   and after that it stands in each room's "?" sheet and in Settings:
+   and after that it stands under each room's "?" (in its help, or at the end of the demo that a
+   singer asked for) and in Settings, on the Language screen:
    `Hier heißen die Töne wie im Englischen: B ist das deutsche H, B♭ das deutsche B.` Not a small
    `(H)` beside every `B` (it crowds each label, and Merc's bubble would no longer say what he
    says), and not nothing (a trained singer meets `B4`, sings a semitone too low, and thinks that

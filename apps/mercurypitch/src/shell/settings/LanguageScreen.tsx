@@ -25,6 +25,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, Index, onMount } from 'solid-js'
+import { NoteBLine } from '@/components/NoteBLine'
 import type { Locale } from '@/lib/i18n/locale'
 import { appLocale, PSEUDO_LOCALE } from '@/lib/i18n/locale'
 import { choiceInForce, followedLocale } from '@/stores/locale-store'
@@ -104,6 +105,7 @@ export function LanguageScreen(): JSX.Element {
           )}
         </Index>
       </div>
+      <NoteBLine class="mp-set__caption" />
     </div>
   )
 }

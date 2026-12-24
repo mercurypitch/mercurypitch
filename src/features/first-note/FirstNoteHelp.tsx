@@ -19,6 +19,7 @@ import { For, Show } from 'solid-js'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import { Play, X } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
+import { NoteBLine } from '@/components/NoteBLine'
 import { FIRST_NOTE_HELP } from './first-note-help.messages'
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
 import styles from './FirstNoteHelp.module.css'
@@ -118,6 +119,8 @@ export function FirstNoteHelp(props: FirstNoteHelpProps): JSX.Element {
             {FIRST_NOTE_HELP.few(OWN_SONG_MIN_ENTRIES)}
           </p>
         </section>
+
+        <NoteBLine class={styles.line} />
       </div>
     </Sheet>
   )
