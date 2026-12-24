@@ -70,10 +70,23 @@ const NOTE_GAP_MS = 110
 /** Between the tune's two playings. */
 const TUNE_REST_MS = 800
 
+/** The note a tune may not move: the one the last two tunes both moved. An
+ *  even pick moves the same one three times running in about one round of ten,
+ *  and a player takes that for a fault. Two tones and six clicks have fewer
+ *  answers, and their readings count on each being as likely as the others
+ *  (quick-read.ts), so chance has its way there. */
+function movedTwice(asked: readonly QuizQuestion[]): number | null {
+  const [before, last] = asked.slice(-2)
+  if (before?.round !== 'tune' || last?.round !== 'tune') return null
+  return before.tune.changed === last.tune.changed ? last.tune.changed : null
+}
+
 export function makeQuestion(
   round: RoundId,
   size: number,
   random: () => number = Math.random,
+  /** The round's questions before this one, in the order they were asked. */
+  asked: readonly QuizQuestion[] = [],
 ): QuizQuestion {
   if (round === 'clicks') {
     return { round, pattern: generateGridPattern(size, random) }
@@ -81,7 +94,7 @@ export function makeQuestion(
   if (round === 'tune') {
     return {
       round,
-      tune: changedTune(size, random),
+      tune: changedTune(size, random, movedTwice(asked)),
       root: roveRootMidi(random),
     }
   }

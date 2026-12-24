@@ -1,8 +1,48 @@
 import { describe, expect, it } from 'vitest'
+import type { QuizQuestion } from './quiz-questions'
 import { choicesOf, makeQuestion, rightChoice, scoreOfSound, } from './quiz-questions'
-import { CLICKS } from './quiz-rounds'
+import type { RoundId } from './quiz-rounds'
+import { CLICKS, QUESTIONS } from './quiz-rounds'
 
 const many = <T>(make: () => T): T[] => Array.from({ length: 200 }, make)
+
+/** The right answers of a whole round, each question made as the page makes
+ *  it: with the ones before it to look back at. */
+function answersOf(round: RoundId, size: number): number[] {
+  const asked: QuizQuestion[] = []
+  while (asked.length < QUESTIONS[round]) {
+    asked.push(makeQuestion(round, size, Math.random, asked))
+  }
+  return asked.map(rightChoice)
+}
+
+/** The same answer `times` times one after another, somewhere in a round. */
+const running = (answers: readonly number[], times: number): boolean =>
+  answers.some(
+    (answer, i) =>
+      i + times <= answers.length &&
+      answers.slice(i, i + times).every((other) => other === answer),
+  )
+
+describe('the right answer', () => {
+  it('is never the same three times running in the tunes, and may be twice', () => {
+    for (const length of [3, 4, 9]) {
+      const rounds = many(() => answersOf('tune', length))
+      expect(rounds.filter((answers) => running(answers, 3))).toEqual([])
+      expect(rounds.some((answers) => running(answers, 2))).toBe(true)
+    }
+  })
+
+  it('is left to chance in the tones and the clicks, whose readings count on it', () => {
+    for (const [round, size] of [
+      ['tones', 12],
+      ['clicks', 60],
+    ] as const) {
+      const rounds = many(() => answersOf(round, size))
+      expect(rounds.some((answers) => running(answers, 3))).toBe(true)
+    }
+  })
+})
 
 describe('two tones', () => {
   it('stand exactly the asked gap apart, either one higher', () => {

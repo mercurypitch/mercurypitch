@@ -46,6 +46,21 @@ describe('changedTune', () => {
     }
   })
 
+  it('leaves the note it is told to, and can still move every other', () => {
+    for (const length of LENGTHS) {
+      for (let keep = 0; keep < length; keep++) {
+        const changed = new Set(
+          Array.from(
+            { length: 300 },
+            () => changedTune(length, Math.random, keep).changed,
+          ),
+        )
+        expect(changed.has(keep), `note ${keep} of ${length}`).toBe(false)
+        expect(changed.size, `note ${keep} of ${length}`).toBe(length - 1)
+      }
+    }
+  })
+
   it('does not move a note onto the one beside it while another place is free', () => {
     for (const { first, second, changed } of tunes) {
       const beside = [first[changed - 1], first[changed + 1]]

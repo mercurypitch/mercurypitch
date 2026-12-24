@@ -123,6 +123,11 @@ a factor of about 1.2 to 1.3.
 The tune round is a plain ladder: one note longer after a catch, one shorter
 after a miss, from 4 notes. The reading is the longest tune caught.
 
+The note that moves is picked evenly, except that the same one never moves three
+times running. An even pick does that in 8% of rounds without a miss and in 11% with one miss in
+five, counted exactly, and it reads as a fault. A blind guess is right as often as
+before. The other two rounds keep their even picks: their readings count on them.
+
 ## 4. Ways to build it
 
 | Approach                                      | For                                                             | Against                                                                    |

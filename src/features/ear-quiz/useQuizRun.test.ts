@@ -199,6 +199,24 @@ describe('useQuizRun', () => {
     expect(until(false)).toBe(2_400)
   })
 
+  it('does not ask for the same answer three times running in the tunes', () => {
+    const { run } = open()
+    run.start()
+    finish(run)
+    run.nextRound()
+    finish(run)
+    // A draw that would move the first note every time.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    run.nextRound()
+    const answers: number[] = []
+    for (let i = 0; i < QUESTIONS.tune; i++) {
+      vi.advanceTimersByTime(20_000)
+      answers.push(rightChoice(run.question()))
+      run.answer(answers[i])
+    }
+    expect(answers).toEqual([0, 0, 1, 0, 0, 1])
+  })
+
   it('says which playing of the tune is on', () => {
     const { run } = open()
     run.start()
