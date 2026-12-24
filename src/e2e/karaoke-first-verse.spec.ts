@@ -213,17 +213,15 @@ const TWO_NOTES = {
   ),
 }
 
-test('the card fits every window, its answers in reach', async ({ page }) => {
-  // The page has a score to stand against, too: all a card can hold.
-  await page.addInitScript(
-    (key) => localStorage.setItem(key, '[["karaoke-night-demo",30]]'),
-    BEST_KEY,
-  )
-  const { errors } = await singTheVerse(page, DESKTOP, TWO_NOTES)
-  await expect(card(page)).toBeVisible({ timeout: 20_000 })
-  const best = card(page).getByText(LONG_LINE, { exact: true })
-  await expect(best).toBeVisible()
-
+/** The card in every window it opens in: all of it to be seen and its answers in
+    reach, with no scroll. `look` has what else it shows at that size. */
+async function inEveryWindow(
+  page: Page,
+  look: (
+    size: { width: number; height: number },
+    where: string,
+  ) => Promise<void>,
+): Promise<void> {
   for (const size of [
     DESKTOP,
     { width: 1280, height: 720 },
@@ -253,18 +251,10 @@ test('the card fits every window, its answers in reach', async ({ page }) => {
       expect(box.y, where).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width, where).toBeLessThanOrEqual(size.width)
       expect(box.y + box.height, where).toBeLessThanOrEqual(size.height - bar)
-      // Nothing of it needs a scroll to be seen, and the score is one to see.
       expect(
         await card(page).evaluate((el) => el.scrollHeight - el.clientHeight),
         where,
       ).toBeLessThanOrEqual(0)
-      const ring = card(page).locator('svg[viewBox="0 0 120 120"]')
-      expect((await ring.boundingBox())!.width, where).toBeGreaterThanOrEqual(
-        80,
-      )
-      // The best line gives way last, over the bar of a small phone.
-      if (size.height - bar >= 550 || size.width > 460)
-        await expect(best, where).toBeVisible()
       for (const name of [
         'Back to the songs',
         'Sing it again',
@@ -276,8 +266,46 @@ test('the card fits every window, its answers in reach', async ({ page }) => {
         expect(hit.height, `${name} at ${where}`).toBeGreaterThanOrEqual(44)
         expect(await onTop(target), `${name} at ${where}`).toBe(true)
       }
+      await look({ width: size.width, height: size.height - bar }, where)
     }
   }
+}
+
+test('the card fits every window, its answers in reach', async ({ page }) => {
+  // The page has a score to stand against, too: all a card can hold.
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, '[["karaoke-night-demo",30]]'),
+    BEST_KEY,
+  )
+  const { errors } = await singTheVerse(page, DESKTOP, TWO_NOTES)
+  await expect(card(page)).toBeVisible({ timeout: 20_000 })
+  const best = card(page).getByText(LONG_LINE, { exact: true })
+  await expect(best).toBeVisible()
+
+  await inEveryWindow(page, async (room, where) => {
+    // The score is one to see.
+    const ring = card(page).locator('svg[viewBox="0 0 120 120"]')
+    expect((await ring.boundingBox())!.width, where).toBeGreaterThanOrEqual(80)
+    // The best line gives way last, over the bar of a small phone.
+    if (room.height >= 550 || room.width > 460)
+      await expect(best, where).toBeVisible()
+  })
+
+  // No room on the device for the take: that is said where the best line was,
+  // and the button is still there to try again.
+  await page.evaluate(() => {
+    navigator.storage.estimate = async () =>
+      Promise.resolve({ usage: 1, quota: 1 })
+  })
+  await answer(page, 'Keep this take').click()
+  const why = card(page).getByRole('alert')
+  await expect(why).toHaveText(
+    'This device does not have enough local space for the take.',
+  )
+  await inEveryWindow(page, async (_, where) => {
+    await expect(why, where).toBeVisible()
+    expect(await onTop(why), where).toBe(true)
+  })
   expect(errors).toEqual([])
 })
 
