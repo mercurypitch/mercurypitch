@@ -106,7 +106,9 @@ the day the picture is taken.
 5. The end card of that take, against the newest take the phone kept.
 6. The Ear Lab bench, scrolled so its faculty dials lead: each threshold in
    its own unit, cents or milliseconds. The scroll stops where no dial and no
-   line of text is cut by the top of the bench or by its action row.
+   line of text is cut by the top of the bench or by its action row. On a
+   tablet the bench can end before the dials reach the top, so more of it
+   stands above them there.
 7. Karaoke playing, moved to a line in the middle by tapping it.
 8. Settings for a signed-in phone.
 9. The Ear Report, opened from the bench: what moved over the weeks, each

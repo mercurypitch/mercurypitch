@@ -432,10 +432,13 @@ function onTheTopNote(page: Page): Moment {
 
 /**
  * The Ear Lab bench scrolled so the six faculty dials lead its stage, read
- * in cents and milliseconds, instead of the index above them. Then the
- * nearest scroll position, within 160 px, where the dials show whole and no
- * line of words is sliced by the stage's top or bottom edge: a store frame
- * must not show half a "268" under the action row.
+ * in cents and milliseconds, instead of the index above them. A tablet can
+ * be too tall for that: the bench ends before the dials reach the top. The
+ * frame is the end of the bench then, or starts with the part of it that
+ * the stage's top edge would cut there. Then the nearest scroll position,
+ * within 160 px, where the dials show whole and no line of words is sliced
+ * by the stage's top or bottom edge: a store frame must not show half a
+ * "268" under the action row.
  */
 async function benchAtFaculties(page: Page): Promise<void> {
   const left = await page.evaluate(() => {
@@ -489,12 +492,24 @@ async function benchAtFaculties(page: Page): Promise<void> {
         .map((l) => l.text.slice(0, 40))
       return whole ? sliced : ['the faculty dials themselves', ...sliced]
     }
-    const target =
-      scroller.scrollTop +
-      faculties.getBoundingClientRect().top -
-      scroller.getBoundingClientRect().top -
-      12
     const max = scroller.scrollHeight - scroller.clientHeight
+    // Where a part of the bench begins and ends, in scrolled pixels.
+    const spanOf = (part: Element) => {
+      const box = part.getBoundingClientRect()
+      const top =
+        scroller.scrollTop + box.top - scroller.getBoundingClientRect().top
+      return { top, bottom: top + box.height }
+    }
+    const furthest = Math.min(spanOf(faculties).top - 12, max)
+    const cut = [
+      ...scroller.querySelectorAll('section, [data-tour="ear.index"]'),
+    ]
+      .map(spanOf)
+      .filter(({ top, bottom }) => top < furthest && furthest < bottom)
+    const target =
+      cut.length === 0
+        ? furthest
+        : Math.max(0, ...cut.map(({ top }) => top - 12))
     for (let step = 0; step <= 320; step += 1) {
       const delta = step % 2 === 0 ? step / 2 : -(step + 1) / 2
       scroller.scrollTop = Math.round(
@@ -589,6 +604,8 @@ test('06-ear-lab', async ({ page, shotDir }, info) => {
   await openApp(page)
   await tapRail(page, 'ear')
   await expect(page.locator('[data-testid="ear-bench-title"]')).toBeVisible()
+  // The row of rooms above the dials loads by itself and moves them down.
+  await expect(page.locator('[data-testid="ear-rooms-row"]')).toBeVisible()
   const faculties = page.locator('[data-tour="ear.faculties"]')
   await benchAtFaculties(page)
   // The units the store caption promises, on the dials that lead.
