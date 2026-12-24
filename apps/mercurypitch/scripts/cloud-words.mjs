@@ -91,7 +91,33 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
     /\bde Archivos\b/u,
     /\bnuestros? servidor(?:es)?\b/iu,
   ],
-  de: [/\bAbo(?:nnement)?s?\b/u, /\bSongs? importieren\b/iu],
+  de: [
+    /\bAbo(?:nnement)?s?\b/u,
+    /\babonnier/iu,
+    /\bKäufe (?:nicht )?wiederherstellen\b/iu,
+    /\bSongs? importieren\b/iu,
+    /\bSongs, die du importier|\bimportierten Songs\b/iu,
+    // The month's songs, and what is left of them.
+    /\bSongs? im Monat\b/iu,
+    /\bSongs? (?:diesen|in diesem) Monat\b/iu,
+    /\bNoch (?:\{n\}|\d+) (?:von (?:\{total\}|\d+) )?Songs?\b/iu,
+    /\bSongs? mehr übrig\b/iu,
+    // What an import uses, and that nothing was used.
+    /\bverbraucht (?:einen|keinen) Song\b|\bSongs? verbraucht\b/iu,
+    /\bverbraucht (?:\{n\}|\d+) von deinen\b/iu,
+    // The free song, the free warm-up and free runs, and the launch gift.
+    /\bkostenlose[nrs]? (?:Karaoke-)?Songs?\b/iu,
+    /\bGratisrunden?\b|\bkostenloses Einsingen\b/iu,
+    /\bGeschenk zum Start\b/iu,
+    // A song the singer separates, and one of their own.
+    /\bSongs? trennen\b|\bNoch mal trennen\b/iu,
+    /\beigenen Songs?\b|\beigenen Songdatei\b/iu,
+    // The onboarding's song door, where Cloud is in the build.
+    /\bohne Originalgesang\b/iu,
+    // Files, by the name an iPhone set to German gives it.
+    /\baus „Dateien“/u,
+    /\bunser(?:e[mnrs]?)? Servern?\b/iu,
+  ],
   fr: [/\babonnement/iu, /\bimporter (?:une|ta|tes) chanson/iu],
   it: [/\babbonament/iu, /\bimporta(?:re)? (?:una|la tua) canzon/iu],
   hr: [/\bpretplat/iu, /\buvez(?:i|ite)? pjesm/iu],
