@@ -105,11 +105,26 @@ function readHeader(raw: unknown, songId: string): SongHeader | null {
   }
 }
 
+/** The phone songs of a party, in the order they are sung. One that changes its
+ * key is in there twice: as the TV has it, and as its singer wants it. */
+function phoneSongsOf(party: PublicState | null): PublicItem[] {
+  if (party === null) return []
+  const songs: PublicItem[] = []
+  const add = (item: PublicItem): void => {
+    if (item.media.kind === 'phone') songs.push(item)
+    if (item.next === undefined) return
+    const { id, arrival } = item.next
+    songs.push({ ...item, media: { kind: 'phone', id }, arrival })
+  }
+  if (party.current !== null) add(party.current)
+  party.queue.forEach(add)
+  return songs
+}
+
 export function createReceiver(events: ReceiverEvents): SongReceiver {
   const receives = typeof RTCPeerConnection === 'function'
   /** Oldest first, so the first one no longer waiting is the first to go. */
   let kept: { id: string; song: ReceivedSong }[] = []
-  /** Phone songs in the queue or on stage, in the order they are sung. */
   let waiting: PublicItem[] = []
   let turns = createTurns()
   /** Why the last try failed: by song, or by guest when the phone couldn't be
@@ -362,9 +377,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     trouble: (item) => troubles[item.id] ?? troubles[item.guestId] ?? null,
     follow(party) {
       const current = party === null ? null : party.current
-      waiting = (current === null ? [] : [current])
-        .concat(party === null ? [] : party.queue)
-        .filter((item) => item.media.kind === 'phone')
+      waiting = phoneSongsOf(party)
       // With every new singer, a phone that couldn't be reached gets its
       // tries back: it may have joined the Wi-Fi by now.
       const nowOn = current === null ? null : current.id
@@ -376,8 +389,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         .forEach((item) => forgive(item.id))
       away = waiting.filter(isAway).map((item) => item.id)
       const from = incoming
-      if (from !== null && !waiting.some((item) => item.id === from.itemId)) {
-        // Taken out of the queue on its way here.
+      const isAwaited = (item: PublicItem): boolean =>
+        item.id === from?.itemId && item.media.id === from.songId
+      if (from !== null && !waiting.some(isAwaited)) {
+        // Taken out of the queue on its way here, or wanted in another key.
         letGo(from)
         if (from.link !== null) from.link.close()
       }

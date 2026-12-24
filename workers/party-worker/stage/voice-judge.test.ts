@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { TvStageNote } from '@/lib/tv-stage/protocol'
+import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
 import type { FinePitch } from './fine-pitches'
 import { createVoiceJudge } from './voice-judge'
 
@@ -92,6 +92,41 @@ describe('the judge of a voice', () => {
     const { trail } = sing(0.16, noteAt)
     const beside = trail.filter(([time, midi]) => noteAt(time) === midi)
     expect(beside.length / trail.length).toBeGreaterThan(0.95)
+  })
+
+  it('goes on with the score when the song moves to another key', () => {
+    const judge = createVoiceJudge(NOTES)
+    const trail: TvStageReading[] = []
+    const MIDDLE = 16
+    // Whoever doesn't follow the new key is off from there on.
+    const deaf = createVoiceJudge(NOTES)
+    for (let position = 0; position < END; position += 0.033) {
+      if (position >= MIDDLE && position < MIDDLE + 0.033) {
+        judge.move(-3)
+        judge.move(-1)
+        deaf.move(-4)
+      }
+      const note = position < 0.16 ? 0 : noteAt(position - 0.16)
+      const moved = position < MIDDLE || note === 0 ? note : note - 4
+      judge.hear(position, moved)
+      deaf.hear(position, note)
+      trail.push(...judge.takeTrail())
+    }
+    expect(judge.score()).toBeGreaterThanOrEqual(93)
+    expect(deaf.score()).toBeLessThan(65)
+    // Drawn where the notes are now, and kept as it was sung.
+    const offBy = (from: number, to: number) =>
+      trail
+        .filter(([time]) => time > from && time < to && noteAt(time) > 0)
+        .map(([time, midi]) => midi - noteAt(time))
+    const most = (values: number[], value: number) =>
+      values.filter((each) => each === value).length / values.length
+    expect(most(offBy(3, 15), 0)).toBeGreaterThan(0.95)
+    expect(most(offBy(17, 30), -4)).toBeGreaterThan(0.95)
+    expect(Math.min(...judge.sung())).toBe(51)
+    // The voiceprint is of the song, whatever key it was in.
+    const prints = judge.print().filter(([, , hit]) => hit === 1)
+    expect(prints.length / judge.print().length).toBeGreaterThan(0.85)
   })
 
   it('keeps the voice for the end: where it was, and where on the note', () => {

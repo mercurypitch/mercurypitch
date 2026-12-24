@@ -113,6 +113,7 @@ async function sendSong(
   receiver: ReturnType<typeof setUp>['receiver'],
   id: string,
   audio = 10,
+  songId = `song-${id}`,
 ) {
   receiver.onSignal(id, 'offer')
   await vi.advanceTimersByTimeAsync(0)
@@ -120,7 +121,7 @@ async function sendSong(
   if (link === null) throw new Error('no connection')
   const stage = new TextEncoder().encode('{"kind":"song"}')
   const header = {
-    songId: `song-${id}`,
+    songId,
     stageBytes: stage.byteLength,
     audioBytes: audio,
     mime: 'audio/mp4',
@@ -531,6 +532,65 @@ describe('a TV page that was loaded anew', () => {
     expect(FakeLink.last).toBe(last)
     receiver.onSignal('a', 'offer', tries[0])
     expect(FakeLink.last).not.toBe(last)
+  })
+})
+
+describe('a song its singer wants in another key', () => {
+  const LOWER = 'song-a.key-2'
+  const inLower = (arrival: PublicItem['arrival'] = 'coming') =>
+    item('a', { arrival: 'here', next: { id: LOWER, arrival } })
+
+  it('is asked for while the TV plays the one it has', async () => {
+    const { receiver, wanted, sent } = setUp()
+    receiver.follow(party(item('a')))
+    await (await sendSong(receiver, 'a')).rest()
+    receiver.follow(party(inLower('missing')))
+    expect(wanted()).toEqual(['a'])
+    receiver.follow(party(inLower()))
+    expect(wanted()).toEqual(['a', 'a'])
+    await (await sendSong(receiver, 'a', 10, LOWER)).rest()
+    expect(receiver.song('song-a')).not.toBeNull()
+    expect(receiver.song(LOWER)).not.toBeNull()
+    expect(sent).toContainEqual({ t: 'have', songIds: ['song-a', LOWER] })
+    receiver.follow(party(inLower('here')))
+    expect(wanted()).toEqual(['a', 'a'])
+  })
+
+  it('may be one that comes from the web, which no phone has to send', async () => {
+    const { receiver, wanted } = setUp()
+    const example = { kind: 'example', id: 'josephine' } as const
+    receiver.follow(party({ ...inLower(), media: example }))
+    expect(wanted()).toEqual(['a'])
+    await (await sendSong(receiver, 'a', 10, LOWER)).rest()
+    expect(receiver.song(LOWER)).not.toBeNull()
+  })
+
+  it('is asked for anew when they change their mind on the way', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(inLower()))
+    const { link, last } = await sendSong(receiver, 'a', 10, LOWER)
+    const lowest = { id: 'song-a.key-3', arrival: 'coming' } as const
+    receiver.follow(party(item('a', { arrival: 'here', next: lowest })))
+    expect(link.closed).toBe(true)
+    last()
+    expect(wanted()).toEqual(['a', 'a'])
+    await (await sendSong(receiver, 'a', 10, lowest.id)).rest()
+    expect(receiver.songIds()).toEqual([lowest.id])
+  })
+
+  it('makes room by dropping the version nobody sings any more', async () => {
+    const { receiver } = setUp()
+    const HALF = 40 * 1024 * 1024
+    receiver.follow(party(item('a')))
+    await (await sendSong(receiver, 'a', HALF)).rest()
+    receiver.follow(party(inLower()))
+    await (await sendSong(receiver, 'a', HALF, LOWER)).rest()
+    const moved = { kind: 'phone', id: LOWER } as const
+    receiver.follow(
+      party(item('a', { arrival: 'here', media: moved }), item('b')),
+    )
+    await (await sendSong(receiver, 'b', HALF)).rest()
+    expect(receiver.songIds()).toEqual([LOWER, 'song-b'])
   })
 })
 

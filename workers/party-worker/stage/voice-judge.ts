@@ -67,13 +67,16 @@ function drawnOff(cents: number): number {
 export interface VoiceJudge {
   /** The pitch heard when the song was at `position` seconds, 0 for none. */
   hear(position: number, midi: number): void
+  /** From here on the song is so many semitones higher, or lower. */
+  move(semitones: number): void
   /** The singer's pitch since the last call, at the times it was sung for. */
   takeTrail(): TvStageReading[]
   /** The notes hit so far, 0 to 100, or null before there is much to judge. */
   score(): number | null
   /** The delay in use, in seconds. */
   lag(): number
-  /** The singer's voice through the song, and where it was on the note. */
+  /** The singer's voice through the song, and where it was on the note: all of
+   * it in the key the song began in. */
   print(): PrintPoint[]
   /** Every pitch sung, as it was heard: in the singer's own octave. */
   sung(): number[]
@@ -108,8 +111,11 @@ export function createVoiceJudge(
   let trail: TvStageReading[] = []
   let trailEnd = 0
   let voiced = false
+  /** How far the song has moved since it began. What was heard is judged in
+   * the key of the notes. */
+  let moved = 0
   /** What was heard, and at what point of the song. */
-  const heard: { position: number; midi: number }[] = []
+  const heard: { position: number; midi: number; moved: number }[] = []
 
   function noteAt(from: { at: number }, time: number): number {
     if (inOrder.length === 0) return 0
@@ -178,16 +184,21 @@ export function createVoiceJudge(
     trailEnd = sungFor
     const note = noteAt(drawnFrom, sungFor)
     const off = note === 0 ? 0 : offBy(drawnFrom, { time: sungFor, note, midi })
-    trail.push([sungFor, note === 0 ? midi : note + drawnOff(off) / 100])
+    const drawn = note === 0 ? midi : note + drawnOff(off) / 100
+    trail.push([sungFor, drawn + moved])
   }
 
   return {
-    hear(position, midi) {
+    hear(position, sung) {
+      const midi = sung > 0 ? sung - moved : 0
       voiced = voiced || midi > 0
-      heard.push({ position, midi })
+      heard.push({ position, midi, moved })
       for (const one of tries) judge(one, { position, midi })
       takeBestDelay()
       draw(position, midi)
+    },
+    move(semitones) {
+      moved += semitones
     },
     takeTrail() {
       const taken = trail
@@ -214,6 +225,9 @@ export function createVoiceJudge(
         }),
       )
     },
-    sung: () => heard.map(({ midi }) => midi).filter((midi) => midi > 0),
+    sung: () =>
+      heard
+        .filter(({ midi }) => midi > 0)
+        .map((each) => each.midi + each.moved),
   }
 }

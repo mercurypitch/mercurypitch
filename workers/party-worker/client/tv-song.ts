@@ -8,7 +8,9 @@
 // a guest's from their phone (tv-receiver.ts).
 
 import { exampleAudioUrl } from '../src/example-songs'
-import type { PublicItem } from '../src/protocol'
+import type { Media, PublicItem } from '../src/protocol'
+import { sameMedia } from '../src/protocol'
+import { keyOf } from '../src/song-key'
 import { byId, loadScript } from './common'
 import { createSongClock } from './song-clock'
 import type { PaintOver, PartyStage } from './stage-api'
@@ -21,8 +23,14 @@ const TRIES = 3
 const RETRY_MS = 1500
 /** The failure code of a song whose lyrics or stage never arrived. */
 const NOT_LOADED = 0
+/** While the sound changes, the song runs on in silence for so long at most. */
+const LONGEST_GAP_SEC = 3
+/** So close to its end a song stays as it is. */
+const TOO_LATE_SEC = 6
 
 export interface SongPlayer extends StagePlayer {
+  /** The song on stage as the room has it now: it may be in another key. */
+  follow(item: PublicItem): void
   /** The singer's pitch, for the stage. */
   hear(at: number, midi: number): void
   /** The singer's phone is the microphone, or no longer. */
@@ -50,6 +58,13 @@ export function createSongPlayer(
   let blobUrl = ''
   /** The browser wouldn't start the sound without a press. */
   let refused = false
+  /** The song that is loaded, in the key it plays in. */
+  let playing: Media | null = null
+  /** It is about to go on in another key. Everybody sings on meanwhile, so the
+   * song does too: from `at` seconds, `since` then. */
+  let change: { at: number; since: number; plays: boolean } | null = null
+  /** The song as it should play, while its notes are on their way. */
+  let wanted: PublicItem | null = null
 
   function loadStage(tries: number): void {
     loadScript('/party/build/stage.js')
@@ -85,6 +100,7 @@ export function createSongPlayer(
       .then((song: unknown) => {
         songs[id] = song
         events.onReady()
+        if (wanted !== null) follow(wanted)
       })
       .catch((error: unknown) => {
         events.onNote(`song ${id}: ${String(error)}`)
@@ -99,7 +115,17 @@ export function createSongPlayer(
       })
   }
 
+  /** Where the song is while its sound changes. */
+  function positionIn(now: NonNullable<typeof change>): number {
+    const gap = now.plays ? (Date.now() - now.since) / 1000 : 0
+    return now.at + Math.min(gap, LONGEST_GAP_SEC)
+  }
+
   function sendFrame(): void {
+    if (change !== null) {
+      stage?.frame(positionIn(change), change.plays)
+      return
+    }
     const running = !audio.paused && !audio.ended && audio.readyState >= 3
     const position = clock.read(audio.currentTime, Date.now(), running)
     stage?.frame(position, running)
@@ -112,6 +138,7 @@ export function createSongPlayer(
     playing.catch((error: { name?: string }) => {
       events.onNote(`play refused: ${error.name ?? 'unknown'}`)
       if (!loaded || error.name !== 'NotAllowedError') return
+      settle()
       refused = true
       events.onRefused()
     })
@@ -132,10 +159,63 @@ export function createSongPlayer(
     return blobUrl
   }
 
-  audio.addEventListener('playing', () => events.onPlaying())
+  /** The new sound is there: on from where everybody is by now. */
+  function goOn(): void {
+    if (change === null) return
+    audio.currentTime = positionIn(change)
+    if (change.plays) startSound()
+    else settle()
+  }
+
+  function settle(): void {
+    change = null
+    clock = createSongClock()
+  }
+
+  function prepare(item: PublicItem): void {
+    const id = item.media.id
+    if (!stageAsked) {
+      stageAsked = true
+      stageFailed = false
+      loadStage(TRIES)
+    }
+    if (item.media.kind === 'phone' || asked[id]) return
+    asked[id] = true
+    delete songs[id]
+    loadSong(id, TRIES)
+  }
+
+  function follow(item: PublicItem): void {
+    wanted = null
+    if (playing === null || sameMedia(playing, item.media)) return
+    prepare(item)
+    const song = stageOf(item)
+    if (stage === null || song === undefined) {
+      wanted = item
+      return
+    }
+    const at = change === null ? audio.currentTime : positionIn(change)
+    if (audio.duration - at < TOO_LATE_SEC) return
+    if (!stage.move(song, keyOf(item.media) - keyOf(playing))) return
+    const plays = change === null ? !audio.paused : change.plays
+    change = { at, since: Date.now(), plays }
+    playing = item.media
+    const old = blobUrl
+    blobUrl = ''
+    audio.src = soundOf(item)
+    if (old !== '') URL.revokeObjectURL(old)
+    events.onNote(`key ${keyOf(item.media)} from ${at.toFixed(1)}s`)
+  }
+
+  audio.addEventListener('loadedmetadata', goOn)
+  audio.addEventListener('playing', () => {
+    settle()
+    events.onPlaying()
+  })
   audio.addEventListener('pause', () => {
-    // The end of a song and a stop pause it too, and are no one's pause.
-    if (loaded && !audio.ended) events.onPaused()
+    // The end of a song, a stop and a change of key pause it too, and are no
+    // one's pause.
+    if (loaded && change === null && !audio.ended) events.onPaused()
   })
   audio.addEventListener('ended', () => events.onEnded())
   audio.addEventListener('waiting', () => events.onNote('song is loading'))
@@ -145,18 +225,8 @@ export function createSongPlayer(
   })
 
   return {
-    prepare(item) {
-      const id = item.media.id
-      if (!stageAsked) {
-        stageAsked = true
-        stageFailed = false
-        loadStage(TRIES)
-      }
-      if (item.media.kind === 'phone' || asked[id]) return
-      asked[id] = true
-      delete songs[id]
-      loadSong(id, TRIES)
-    },
+    prepare,
+    follow,
     isReady(item) {
       return (stage !== null || stageFailed) && stageOf(item) !== undefined
     },
@@ -166,18 +236,30 @@ export function createSongPlayer(
         events.onFailed(NOT_LOADED)
         return
       }
-      clock = createSongClock()
+      settle()
+      playing = item.media
       stage.frame(0, false)
       audio.src = soundOf(item)
       startSound()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
-    play: startSound,
+    play() {
+      if (change === null) startSound()
+      else if (!change.plays)
+        change = { at: change.at, since: Date.now(), plays: true }
+    },
     pause() {
       audio.pause()
+      if (change === null) return
+      // The new sound is there, and was about to start.
+      if (audio.readyState > 0) settle()
+      else change = { at: positionIn(change), since: 0, plays: false }
     },
     stop() {
       loaded = false
+      playing = null
+      wanted = null
+      change = null
       window.clearInterval(frameTimer)
       audio.pause()
       // Lets the TV's one media pipeline go to whatever plays next.
@@ -187,7 +269,8 @@ export function createSongPlayer(
       blobUrl = ''
       stage?.idle()
     },
-    isPaused: () => loaded && audio.paused && !audio.ended,
+    isPaused: () =>
+      change === null ? loaded && audio.paused && !audio.ended : !change.plays,
     isStuck: () => refused || audio.currentTime === 0,
     score: () => (stage === null ? null : stage.score()),
     print: (own) => (stage === null ? null : stage.print(own)),

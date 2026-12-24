@@ -84,6 +84,13 @@ async function start(
       loop.receive({ ...song, words: WORDS })
       return true
     },
+    move(message, semitones) {
+      const song = readTvStageValue(message)
+      if (song === null || song.kind !== 'song') return false
+      judge.move(semitones)
+      loop.receive({ ...song, words: WORDS })
+      return true
+    },
     frame(position, playing) {
       const heard = { singer: judge.takeTrail(), score: null }
       last = tvStageFrame(

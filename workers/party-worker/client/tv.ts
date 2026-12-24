@@ -368,7 +368,9 @@ function follow(): void {
   } else if (loadedId !== current.id) {
     unload()
     if (introId !== current.id) startIntro(current)
-  }
+    // It may be in another key by now.
+    else if (isSong()) songs.prepare(current)
+  } else if (player === songs) songs.follow(current)
 }
 
 function unload(): void {

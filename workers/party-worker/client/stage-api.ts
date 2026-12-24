@@ -12,6 +12,9 @@ import type { VoicePrint } from './voice-print'
 export interface PartyStage {
   /** Takes a song's notes and lyrics. False if they can't be read. */
   song(message: unknown, singer: string): boolean
+  /** Takes the same song so many semitones higher, or lower. It goes on where
+   * it is, and so does the score. False if it can't be read. */
+  move(message: unknown, semitones: number): boolean
   /** Where the song is now, in seconds, and whether it runs. */
   frame(position: number, playing: boolean): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
