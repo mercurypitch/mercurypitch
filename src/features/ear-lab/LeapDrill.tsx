@@ -31,7 +31,7 @@ import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { midiToFreq } from '@/lib/scale-data'
 import { playToneFor } from './ear-sound'
 import type { IdentificationCompare } from './IdentificationDrillView'
-import { IdentificationDrillView } from './IdentificationDrillView'
+import { IdentificationDrillView, sentenceCase, } from './IdentificationDrillView'
 import { IndexArc } from './IndexArc'
 import type { LeapDrillMessages } from './leap-drill.messages'
 import { LEAP_DRILL } from './leap-drill.messages'
@@ -162,10 +162,11 @@ export function LeapDrill(props: {
   })
 
   /** The interval as a sentence has it, and as it stands alone: the name on
-   *  its pad. */
+   *  its pad, with a capital where a language writes the pad's without one
+   *  (German's "gr. Terz"). */
   const nameOf = (id: string): string => LEAP_DRILL.inLine(id as Interval)
   const titleOf = (id: string): string =>
-    LEAP_BANK.find((item) => item.itemId === id)?.name ?? id
+    sentenceCase(LEAP_BANK.find((item) => item.itemId === id)?.name ?? id)
 
   return (
     <IdentificationDrillView

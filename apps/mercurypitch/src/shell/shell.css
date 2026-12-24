@@ -266,8 +266,15 @@
   box-shadow: var(--mp-glass-shadow);
 }
 
+/* The items share the bar evenly as far as their words let them, and a
+   longer word takes the room it needs. Each starts from 53 px (its symbol
+   with the margins below), or from its label where that is wider, and the
+   rest of the bar is split between the four. German's "Fortschritt" is 64 px,
+   where a quarter of the bar is 63.5 on a phone 360 px wide and 56.5 at 320,
+   and it is whole on both. Where a phone's own text size leaves too little
+   room for the four, they shrink together and end in an ellipsis. */
 .mp-rail__item {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -279,17 +286,20 @@
   border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
-  /* 13 px, the smallest the native app sets anything: "Progress" is 53 px
-     of the 54 px an item has at 320 wide, and the icon, the gap and the
-     line fit the 52 px with room. */
+  /* 13 px, the smallest the native app sets anything: "Progress" is 55 px
+     of the 58 px it gets at 320 wide, and the icon, the gap and the line
+     fit the 52 px with room. */
   font: 500 13px/1 var(--font-body, sans-serif);
   letter-spacing: 0;
   cursor: pointer;
 }
 
+/* 53 px with its margins, which is where an item's width starts. The bar has
+   226 px at 320 wide: three such items and "Fortschritt" take 223 of them. */
 .mp-rail__item svg {
   width: 26px;
   height: 26px;
+  margin: 0 13.5px;
 }
 
 /* The selected mark is never colour alone: the symbol fills in, the tinted
@@ -395,6 +405,11 @@
 .mp-rail-row.is-min .mp-rail__item {
   height: 100%;
   padding: 0 6px;
+}
+
+/* The one tab shares its room with no other, so the circle is its measure. */
+.mp-rail-row.is-min .mp-rail__item svg {
+  margin: 0;
 }
 
 /* ---------- the transport ---------- */

@@ -73,13 +73,21 @@ function regionTag(): string {
   return device.split('-')[0] === language ? device : language
 }
 
+/**
+ * German keeps four digits together, "1240" beside "12.400", as Spanish does
+ * by itself: `Intl` writes "1.240", which reads as a little more than one.
+ */
 function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const tag = intlTag(appLocale())
   return formatter(
     'number',
     tag,
     options,
-    () => new Intl.NumberFormat(tag, options),
+    () =>
+      new Intl.NumberFormat(
+        tag,
+        tag === 'de' ? { useGrouping: 'min2', ...options } : options,
+      ),
   )
 }
 
@@ -173,6 +181,16 @@ export function formatHundredths(value: number, digits?: number): string {
 }
 
 /**
+ * The signs German writes these units with. The short forms `Intl` has for
+ * it end in a full stop ("12 Sek."), which doubles at a sentence's end.
+ */
+const GERMAN_SIGN: Partial<Record<FormatUnit, string>> = {
+  second: 's',
+  minute: 'min',
+  hour: 'h',
+}
+
+/**
  * A count of a unit: "5 min", or "5 minutes" with `unitDisplay: 'long'`.
  * For a duration inside a sentence, where the unit takes a case, use a
  * plural message instead.
@@ -182,7 +200,13 @@ export function formatUnit(
   unit: FormatUnit,
   options: Intl.NumberFormatOptions = {},
 ): string {
-  return formatNumber(value, { ...options, style: 'unit', unit })
+  const sign =
+    appLocale() === 'de' && options.unitDisplay === undefined
+      ? GERMAN_SIGN[unit]
+      : undefined
+  return sign === undefined
+    ? formatNumber(value, { ...options, style: 'unit', unit })
+    : `${formatNumber(value, options)}\u00a0${sign}`
 }
 
 /** A date or a time, in the shape `options` asks for. */

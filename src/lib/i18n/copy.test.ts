@@ -211,9 +211,9 @@ describe('a registered catalog', () => {
 
     expect(
       withLocale('de', () =>
-        SAMPLE.place({ place: '4.', size: formatNumber(1234) }),
+        SAMPLE.place({ place: '4.', size: formatNumber(12345) }),
       ),
-    ).toBe('4. von 1.234 diese Woche')
+    ).toBe('4. von 12.345 diese Woche')
   })
 
   it('falls back to English for a key it lacks, and only for that key', () => {

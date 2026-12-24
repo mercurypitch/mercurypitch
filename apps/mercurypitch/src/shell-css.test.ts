@@ -174,6 +174,23 @@ describe('the rail minimised to its one tab', () => {
   })
 })
 
+// Each tab had a quarter of the bar, and German's longest, "Fortschritt",
+// was cut to "Fortsch..." on a phone 360 px wide. They start from one width
+// now, which a longer word passes, so the bar stays even in English.
+describe('the widths of the tabs', () => {
+  it('start from the symbol and its margins, or from a wider word', () => {
+    expect(declaration('.mp-rail__item', 'flex')).toBe('1 1 auto')
+    expect(declaration('.mp-rail__item svg', 'width')).toBe('26px')
+    expect(declaration('.mp-rail__item svg', 'margin')).toBe('0 13.5px')
+  })
+
+  it('leave the one tab of the minimised rail its circle', () => {
+    expect(
+      declaration('.mp-rail-row.is-min .mp-rail__item svg', 'margin'),
+    ).toBe('0')
+  })
+})
+
 // Android's picture-in-picture window holds the Karaoke room's compact view
 // and nothing else: the shell's chrome goes while the room is in there.
 describe('the shell in the small window', () => {

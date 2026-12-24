@@ -117,7 +117,7 @@ export interface IdentificationCompare {
 
 /** The same text with its first letter upper case: a drill's name for a
  *  choice standing alone, until the drill gives that form itself. */
-const sentenceCase = (text: string): string =>
+export const sentenceCase = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
 export function IdentificationDrillView(
