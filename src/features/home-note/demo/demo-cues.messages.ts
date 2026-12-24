@@ -29,5 +29,8 @@ export type HomeNoteDemoMessages = typeof EN
 export const HOME_NOTE_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:home-note-demo',
   EN,
-  { es: () => import('./demo-cues.messages.es') },
+  {
+    es: () => import('./demo-cues.messages.es'),
+    de: () => import('./demo-cues.messages.de'),
+  },
 )

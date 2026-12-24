@@ -75,6 +75,9 @@ const BUDGETS = { name: 17 } as const
 export const VOICE_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:voice-names',
   EN,
-  { es: () => import('./voice-names.messages.es') },
+  {
+    es: () => import('./voice-names.messages.es'),
+    de: () => import('./voice-names.messages.de'),
+  },
   { budgets: BUDGETS },
 )

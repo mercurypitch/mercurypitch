@@ -69,6 +69,9 @@ const BUDGETS = {
 export const LONG_NOTE_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:long-note-demo',
   EN,
-  { es: () => import('./demo-cues.messages.es') },
+  {
+    es: () => import('./demo-cues.messages.es'),
+    de: () => import('./demo-cues.messages.de'),
+  },
   { budgets: BUDGETS },
 )

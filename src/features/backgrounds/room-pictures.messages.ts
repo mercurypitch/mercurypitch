@@ -95,6 +95,9 @@ const BUDGETS = {
 export const ROOM_PICTURES = /* @__PURE__ */ defineCopy(
   'i18n:room-pictures',
   EN,
-  { es: () => import('./room-pictures.messages.es') },
+  {
+    es: () => import('./room-pictures.messages.es'),
+    de: () => import('./room-pictures.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -75,6 +75,9 @@ const BUDGETS = {
 export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy(
   'i18n:mic-feedback',
   EN,
-  { es: () => import('./mic-feedback.messages.es') },
+  {
+    es: () => import('./mic-feedback.messages.es'),
+    de: () => import('./mic-feedback.messages.de'),
+  },
   { budgets: BUDGETS },
 )

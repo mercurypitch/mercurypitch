@@ -157,21 +157,25 @@ export type LeapMessages = typeof EN
  *   landedOf      the result's count: 261.3 px of Inter 700 at 56 px with
  *                 -1.12 px between letters (27.57), 9 drawn
  *   detail        the line under it: 260.4 px of Inter 600 at 18 px
- *                 (9.04), 28 drawn
+ *                 (9.04), 28 drawn. German's 30 are 249.5 px
  *   landedAt      the level's note under that: 256.7 px of Inter 600 at
- *                 14 px (7.03), 36 drawn
+ *                 14 px (7.03), 36 drawn. German's longest level is
+ *                 "Einstieg": with it the line is 246.2 px
  *   byLeap, tapToHear
  *                 the card's heading and its hint share a row of 294.9 px:
  *                 10 of Inter 600 at 13 px in capitals with 1.04 px between
  *                 letters (8.99), and 31 of Inter 500 at 13 px (6.48)
  *   rowCount      a row's count, 6 drawn (Inter 600 at 13 px, 6.53): more
- *                 takes the row's name's room
+ *                 takes the row's name's room. German's "4 von 4" is
+ *                 47.1 px, 10.3 more than the English, and its longest
+ *                 leaps leave the row 31.7 px or more
  *
  * A run has six leaps, so `{index}`, `{landed}` and `{n}` are 1 character
  * as drawn; `{note}` is 3 ("C#4"), `{seconds}` 4 ("10.0") and `{level}` 12
  * ("Professional"). Each budget gets back what its placeholders count over
  * that as written, or gives up what they draw over it: leapOf 39,
- * landedOn and itWas 34, landedOf 18, detail 33, landedAt 31, rowCount 15.
+ * landedOn and itWas 34, landedOf 18, detail 33, landedAt 31, rowCount 15;
+ * and for German detail 35, landedAt 35 and rowCount 16.
  */
 const BUDGETS = {
   leapOf: 39,
@@ -181,16 +185,19 @@ const BUDGETS = {
   leap: 20,
   hearAgain: 38,
   landedOf: 18,
-  detail: 33,
-  landedAt: 31,
+  detail: 35,
+  landedAt: 35,
   byLeap: 10,
   tapToHear: 31,
-  rowCount: 15,
+  rowCount: 16,
 } as const
 
 export const LEAP = /* @__PURE__ */ defineCopy(
   'i18n:leap',
   EN,
-  { es: () => import('./leap.messages.es') },
+  {
+    es: () => import('./leap.messages.es'),
+    de: () => import('./leap.messages.de'),
+  },
   { budgets: BUDGETS },
 )

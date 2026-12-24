@@ -99,7 +99,10 @@ export type RoomKitMessages = typeof EN
  *   openSettings, tryAgain
  *                 the mic's way back: alone, the row's 356 px; side by
  *                 side once a trip to Settings changed nothing, 167 px
- *                 each, as Again and Done: the smaller
+ *                 each, as Again and Done: the smaller. German's
+ *                 "Einstellungen öffnen" is 169.2 px and stands on one
+ *                 line there: drawn from their CSS, the two buttons give
+ *                 their words 171.5 px each
  *   skipStop      in the bar, where the level pill was, in Inter 600 at
  *                 13 px (6.53 px): 107 px, what the bar leaves beside
  *                 Back and "?" once the room's title has its own budget
@@ -115,7 +118,7 @@ export type RoomKitMessages = typeof EN
 const BUDGETS = {
   again: 17,
   done: 17,
-  openSettings: 19,
+  openSettings: 20,
   tryAgain: 19,
   skipStop: 16,
   stopOf: 31,
@@ -126,6 +129,9 @@ const BUDGETS = {
 export const ROOM_KIT = /* @__PURE__ */ defineCopy(
   'i18n:room-kit',
   EN,
-  { es: () => import('./room-kit.messages.es') },
+  {
+    es: () => import('./room-kit.messages.es'),
+    de: () => import('./room-kit.messages.de'),
+  },
   { budgets: BUDGETS },
 )

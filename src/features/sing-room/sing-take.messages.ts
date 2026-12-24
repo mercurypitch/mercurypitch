@@ -123,6 +123,9 @@ const BUDGETS = {
 export const SING_TAKE = /* @__PURE__ */ defineCopy(
   'i18n:sing-take',
   EN,
-  { es: () => import('./sing-take.messages.es') },
+  {
+    es: () => import('./sing-take.messages.es'),
+    de: () => import('./sing-take.messages.de'),
+  },
   { budgets: BUDGETS },
 )

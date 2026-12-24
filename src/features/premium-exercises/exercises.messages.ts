@@ -94,7 +94,8 @@ export type ExercisesMessages = typeof EN
  *                 Inter 400 at 12 px (5.90 px)
  *   bestOf        a card's line (46, as bestOnNote), the Sing screen's
  *                 pill (34, as bestLit) and an Ear rooms card, 134 px in
- *                 Inter 600 at 13 px (6.53 px): the smallest
+ *                 Inter 600 at 13 px (6.53 px): the smallest. German's
+ *                 "Bestwert 18 von 20", 23 as written, is 120.2 px there
  *   bestLit       a card's line (46) and the Sing screen's pill, 202 px
  *                 in Inter 400 at 12 px: the smaller
  *   bestOnNote    a card's line, 272 px in the same font
@@ -108,7 +109,7 @@ export type ExercisesMessages = typeof EN
 const BUDGETS = {
   exercises: 29,
   mercFirst: 41,
-  bestOf: 20,
+  bestOf: 23,
   bestLit: 34,
   bestOnNote: 46,
   warmedUpToday: 18,
@@ -118,6 +119,9 @@ const BUDGETS = {
 export const EXERCISES = /* @__PURE__ */ defineCopy(
   'i18n:exercises',
   EN,
-  { es: () => import('./exercises.messages.es') },
+  {
+    es: () => import('./exercises.messages.es'),
+    de: () => import('./exercises.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -30,5 +30,8 @@ export type HarmonyDemoMessages = typeof EN
 export const HARMONY_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:harmony-demo',
   EN,
-  { es: () => import('./demo-cues.messages.es') },
+  {
+    es: () => import('./demo-cues.messages.es'),
+    de: () => import('./demo-cues.messages.de'),
+  },
 )

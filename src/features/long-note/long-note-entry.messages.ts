@@ -33,6 +33,9 @@ const BUDGETS = {
 export const LONG_NOTE_ENTRY = /* @__PURE__ */ defineCopy(
   'i18n:long-note-entry',
   EN,
-  { es: () => import('./long-note-entry.messages.es') },
+  {
+    es: () => import('./long-note-entry.messages.es'),
+    de: () => import('./long-note-entry.messages.de'),
+  },
   { budgets: BUDGETS },
 )

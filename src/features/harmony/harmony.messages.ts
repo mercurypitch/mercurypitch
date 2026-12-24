@@ -155,7 +155,8 @@ export type HarmonyMessages = typeof EN
  *                 the line under it: 260.4 px of Inter 600 at 18 px
  *                 (9.04), 28 drawn
  *   linesAt       the level's note under that: 256.7 px of Inter 600 at
- *                 14 px (7.03), 36 drawn
+ *                 14 px (7.03), 36 drawn. German's longest level is
+ *                 "Einstieg": with it the line is 245.6 px
  *   byLine, tapForBoth
  *                 the card's heading and its hint share a row of 294.9 px:
  *                 10 of Inter 600 at 13 px in capitals with 1.04 px between
@@ -163,7 +164,9 @@ export type HarmonyMessages = typeof EN
  *   lineName      a row's name: 177.9 px of Inter 600 at 15 px (7.53), 23
  *                 drawn, beside its marks and its count
  *   rowCount      a row's count, 6 drawn (Inter 600 at 13 px, 6.53): more
- *                 takes the row's name's room
+ *                 takes the row's name's room. German's "4 von 4" is
+ *                 47.1 px, 10.3 more than the English, and its names of
+ *                 the rows are short
  *
  * A run has six lines of at most five notes, so `{index}`, `{inHarmony}`
  * and a row's `{landed}` and `{n}` are 1 character as drawn, the result's
@@ -171,7 +174,7 @@ export type HarmonyMessages = typeof EN
  * budget gets back what its placeholders count over that as written, or
  * gives up what they draw over it: the chip's lineOf 39 as written, itWas
  * 34; inHarmonyOf 21; notesAbove and notesAway 35; linesAt 31; lineName
- * 29; rowCount 15.
+ * 29; rowCount 15; and for German linesAt 34 and rowCount 16.
  */
 const BUDGETS = {
   lineOf: 39,
@@ -188,16 +191,19 @@ const BUDGETS = {
   inHarmonyOf: 21,
   notesAbove: 35,
   notesAway: 35,
-  linesAt: 31,
+  linesAt: 34,
   byLine: 10,
   tapForBoth: 31,
   lineName: 29,
-  rowCount: 15,
+  rowCount: 16,
 } as const
 
 export const HARMONY = /* @__PURE__ */ defineCopy(
   'i18n:harmony',
   EN,
-  { es: () => import('./harmony.messages.es') },
+  {
+    es: () => import('./harmony.messages.es'),
+    de: () => import('./harmony.messages.de'),
+  },
   { budgets: BUDGETS },
 )

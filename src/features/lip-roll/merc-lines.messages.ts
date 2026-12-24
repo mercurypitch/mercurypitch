@@ -85,5 +85,8 @@ export type LipRollMercMessages = typeof EN
 export const LIP_ROLL_MERC = /* @__PURE__ */ defineCopy(
   'i18n:lip-roll-merc',
   EN,
-  { es: () => import('./merc-lines.messages.es') },
+  {
+    es: () => import('./merc-lines.messages.es'),
+    de: () => import('./merc-lines.messages.de'),
+  },
 )
