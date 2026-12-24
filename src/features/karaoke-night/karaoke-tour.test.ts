@@ -254,7 +254,8 @@ describe('KARAOKE_TOUR', () => {
     for (const { phone } of SCREENS) {
       const [demo] = stepsFor(tour.KARAOKE_TOUR, phone)
       expect(demo?.title).toBe('Start with the demo')
-      expect(demo?.body).toBe("Tap Sing this song and I'll get your mic ready.")
+      // Whichever name the hero's button has: a returning singer's is another.
+      expect(demo?.body).toBe("Tap the button and I'll get your mic ready.")
     }
   })
 

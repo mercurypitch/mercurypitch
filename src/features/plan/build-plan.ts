@@ -16,13 +16,16 @@
 //   finding moves to the Learn card's line, or the Play card's. When it leads
 //   "telling if you're getting better", its card still ends with the table's
 //   answer, Progress, but only on a stop whose runs land there.
-// - Learn's rules and Play's repeat check read the Start here that was
-//   finally chosen, the voiceprint's included, so no card repeats another.
-// - The person's own menu. A Learn or Play card on a tab their menu hides is
-//   dropped. Start here never is: every Start-here tab is in the You or
-//   Practice group, which Simple mode keeps, and only the scope can hide it
-//   (opening it widens the scope). The menu switch is offered only when every
-//   card that is left stays in the menu under it.
+// - A singer working toward a song starts on a verse of one, and the Start
+//   here chosen by the rules above comes after it, as Then. So Learn's rules
+//   read the stop that was chosen, the voiceprint's included, and Play's
+//   repeat check reads the one the plan starts on: no card repeats another.
+// - The person's own menu. A Then, Learn or Play card on a tab their menu
+//   hides is dropped. Start here never is: every Start-here tab is in the You
+//   or Practice group, which Simple mode keeps, and only the scope can hide it
+//   (opening it widens the scope); Karaoke Night is a page, not a tab. The
+//   menu switch is offered only when every card that is left stays in the menu
+//   under it.
 //
 // The choices are read as questions.ts settles them (pruneChoices), so an id
 // the first answer does not offer counts for nothing and a stale record never
@@ -655,7 +658,7 @@ export function planStops(p: Plan): PlanStop[] {
 
 /**
  * Turns the answers into a plan: Start here, which is a song for a singer who
- * wants one, and a Learn and a Play card when the answers ask for them.
+ * wants one, and a Then, a Learn and a Play card when the answers ask for them.
  * `voiceprint` is what the voiceprint found, if anything; `view` is the menu
  * the person has now.
  */

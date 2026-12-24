@@ -17,7 +17,8 @@
 // carries none of it.
 //
 // - The demo: the hero's Sing this song, the one call to action an empty
-//   stage has (karaoke.demo).
+//   stage has (karaoke.demo). A singer who comes back finds it as Sing it
+//   again, so its line names neither.
 // - The mic has no stop: Merc asks for it himself as the song goes on stage,
 //   of every visitor, tour or none (MicAsk.tsx), and the quiet step leaves
 //   that card the screen. A stop here rang the mic button beside it.
@@ -97,7 +98,7 @@ export const KARAOKE_TOUR: CoachTour = {
       target: '[data-tour="karaoke.demo"]',
       merc: 'point',
       title: 'Start with the demo',
-      body: "Tap Sing this song and I'll get your mic ready.",
+      body: "Tap the button and I'll get your mic ready.",
     },
     {
       id: 'score',
