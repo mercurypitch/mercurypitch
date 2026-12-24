@@ -27,8 +27,8 @@ export const MESSAGES = registerCatalog('i18n:badges.de', {
   'Bass Foundation: line': 'Eine Challenge mit tiefen Tönen geschafft',
   'Bass Foundation: how': 'Schaff eine beliebige Challenge mit tiefen Tönen',
   'Speed Demon': 'Volles Tempo',
-  'Speed Demon: line': 'Eine Challenge auf Tempo geschafft',
-  'Speed Demon: how': 'Schaff eine beliebige Challenge auf Tempo',
+  'Speed Demon: line': 'Eine Challenge zum Tempo geschafft',
+  'Speed Demon: how': 'Schaff eine beliebige Challenge zum Tempo',
   'Perfect Start': 'Perfekter Start',
   'Perfect Start: line': 'Eine Challenge zur genauen Tonhöhe geschafft',
   'Perfect Start: how': 'Schaff eine beliebige Challenge zur genauen Tonhöhe',
@@ -69,21 +69,22 @@ export const MESSAGES = registerCatalog('i18n:badges.de', {
   'Streak Master: how': 'Übe 14 Tage in Folge',
   // A cast of stars: all the bronze ones in one place.
   'All Star': 'Starbesetzung',
-  'All Star: line': 'Alle Übungsabzeichen in Bronze erhalten',
-  'All Star: how': 'Hol dir alle Übungsabzeichen in Bronze',
+  'All Star: line': 'Alle Abzeichen in Bronze außer dem von Legend erhalten',
+  'All Star: how': 'Hol dir alle Abzeichen in Bronze außer dem von Legend',
 
   // ── A place on a Legend's board ──
   // An `erste` and a `zweite Stimme` are the parts of a duet, so the metal
   // says the place.
   'First Voice': 'Stimme in Gold',
   'First Voice: line': 'Erster Platz auf der Bestenliste von Legend',
-  'First Voice: how': 'Belege den ersten Platz, wenn eine Legend-Melodie endet',
+  'First Voice: how':
+    'Belege den ersten Platz, wenn die Bestenliste einer Legend-Melodie schließt',
   'Second Voice': 'Stimme in Silber',
   'Second Voice: line': 'Zweiter Platz auf der Bestenliste von Legend',
   'Second Voice: how':
-    'Belege den zweiten Platz, wenn eine Legend-Melodie endet',
+    'Belege den zweiten Platz, wenn die Bestenliste einer Legend-Melodie schließt',
   'Third Voice': 'Stimme in Bronze',
   'Third Voice: line': 'Dritter Platz auf der Bestenliste von Legend',
   'Third Voice: how':
-    'Belege den dritten Platz, wenn eine Legend-Melodie endet',
+    'Belege den dritten Platz, wenn die Bestenliste einer Legend-Melodie schließt',
 } satisfies Translation<BadgesMessages>)

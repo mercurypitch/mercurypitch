@@ -62,7 +62,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
   you: 'Du',
   // The switch by its own words, as the Account screen has it.
   notRanked:
-    'Dein Bestwert: {best}\u00a0%. Nicht auf der Bestenliste: Schalte im Konto „Meinen Namen öffentlich zeigen“ ein, um dort zu stehen.',
+    'Dein Bestwert: {best}\u00a0%. Auf die Bestenliste kommst du erst, wenn du im Konto „Meinen Namen öffentlich zeigen“ einschaltest.',
   beatFounder: 'Du hast Founder übertroffen: Dein Bestwert ist {best}\u00a0%',
   bestInTop: plural({
     one: 'Dein Bestwert: {best}\u00a0%, unter den besten {top}\u00a0% von {n} Person',
@@ -82,7 +82,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
   signInToSing: 'Zum Singen anmelden',
   practice: 'Üben',
   buttonsNote:
-    '„Singen“ trägt einen Versuch in die Bestenliste ein. Beim Üben wird nie etwas erfasst.',
+    '„Singen“ trägt einen Versuch in die Bestenliste ein. Mit „Üben“ wird nie etwas erfasst.',
   nowOnBoard:
     'Du bist jetzt bei der Bestenliste dabei. Tippe auf „Singen“, um zu starten.',
   savingLast: 'Dein voriger Versuch wird noch gespeichert',
@@ -90,13 +90,13 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
   // ── The question before a first take for the board ──
   consentTitle: 'Für die Bestenliste singen?',
   consentBody:
-    'Ein Versuch für die Bestenliste setzt den Namen deines Kontos und dein Ergebnis auf die öffentliche Bestenliste dieser Legend-Melodie, und nach ihrem Ende bleiben beide auf ihrem Podium. Du kannst „Meinen Namen öffentlich zeigen“ jederzeit auf der Seite „Konto“ wieder ausschalten, dann verbergen auch frühere Podien deinen Namen.',
+    'Ein Versuch für die Bestenliste setzt den Namen deines Kontos und dein Ergebnis auf die öffentliche Bestenliste dieser Legend-Melodie. Wenn die Liste schließt, bleibt beides auf ihrem Podium. Du kannst „Meinen Namen öffentlich zeigen“ jederzeit auf der Seite „Konto“ wieder ausschalten, dann verbergen auch frühere Podien deinen Namen.',
   consentPractice:
     'Lieber nicht? Sing die Melodie zum Üben: In die Bestenliste wird nichts eingetragen.',
   consentFailed: 'Das konnte nicht gespeichert werden. Versuch es noch mal.',
   // The Account screen's switch, word for word.
   consentYes: 'Meinen Namen öffentlich zeigen',
-  consentNo: 'Ohne Wertung üben',
+  consentNo: 'Ohne Bestenliste üben',
   consentLater: 'Nicht jetzt',
 
   // ── The take ──
@@ -133,7 +133,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
   // ── The result ──
   practiceTake: 'Übung',
   state: select({
-    practice: 'Ohne Wertung',
+    practice: 'Ohne Bestenliste',
     saving: 'Wird gespeichert',
     posted: 'Eingetragen',
     failed: 'Nicht eingetragen',
@@ -170,7 +170,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
   }),
 
   merc: select({
-    'beat-founder': 'Der Bestwert von Founder gehört jetzt dir.',
+    'beat-founder': 'Dein Bestwert liegt jetzt über dem von Founder.',
     completed: 'Der Versuch steht auf der Bestenliste.',
     attempted:
       'Auf der Bestenliste. Jeder Versuch ist Übung für den Weg nach oben.',

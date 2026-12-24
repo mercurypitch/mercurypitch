@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:legend-epithets.de', {
   epithet: select({
     // Nicknames.
     'elvis-presley': 'King of Rock ’n’ Roll',
-    'frank-sinatra': 'The Voice',
+    'frank-sinatra': 'Ol’ Blue Eyes',
     'johnny-cash': 'The Man in Black',
     'barry-white': 'The Walrus of Love',
     cher: 'Goddess of Pop',
@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:legend-epithets.de', {
     'amy-winehouse': 'Die Bienenkorbfrisur und der Blues',
     adele: 'Eine Stimme wie rollender Donner',
     'kurt-cobain': 'Die Stimme einer Generation',
-    'mariah-carey': 'Die Königin der Pfeiftöne',
+    'mariah-carey': 'Die Königin des Pfeifregisters',
     'luciano-pavarotti': 'Der Tenor der Tenöre',
     'ariana-grande': 'Der Pferdeschwanz und das Pfeifregister',
     'paul-robeson': 'Eine Stimme für die Freiheit',

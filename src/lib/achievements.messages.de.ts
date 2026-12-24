@@ -61,17 +61,17 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   Fortnight: 'Zwei volle Wochen',
   'Fortnight: line': 'Halte eine Serie von 14 Tagen',
   '10 Notes': '10-mal geübt',
-  '10 Notes: line': 'Übe 10-mal',
+  '10 Notes: line': 'Beende 10 Runden',
   '50 Sessions': '50-mal geübt',
-  '50 Sessions: line': 'Übe 50-mal',
+  '50 Sessions: line': 'Beende 50 Runden',
   Dependable: 'Zuverlässig gut',
-  'Dependable: line': 'Erreiche 80\u00a0% oder mehr in 10 Runden',
+  'Dependable: line': 'Erreiche in 10 Runden jeweils 80\u00a0% oder mehr',
   // A number of four digits is said in words: how the app writes one is for
   // the code to say.
   'Thousand Notes': 'Tausend Töne',
   'Thousand Notes: line': 'Triff tausend Töne',
   'Wide Repertoire': 'Breites Repertoire',
-  'Wide Repertoire: line': 'Sing 15 verschiedene Melodien oder Übungen',
+  'Wide Repertoire: line': 'Beende 15 verschiedene Melodien oder Übungen',
   'Well Rounded': 'Von allem etwas',
   'Well Rounded: line':
     'Übe auf alle vier Arten: Singen, Übung, Challenge und Legend',
@@ -85,7 +85,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   'Challenge Streak: line': 'Schaff 10 Challenges',
   'Legend Regular': 'Wieder bei Legend',
   'Legend Regular: line': 'Mach 5 Versuche bei Legend',
-  'Two Weeks Up': 'Zwei Wochen höher',
+  'Two Weeks Up': 'Es geht bergauf',
   'Two Weeks Up: line': 'Schaff 2 Wochen „Anstieg“',
   'Playlist Night': 'Konzertabend',
   'Playlist Night: line': 'Sing eine Karaoke-Playlist von Anfang bis Ende',
@@ -94,11 +94,10 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   'Backing Band': 'Eigene Band',
   'Backing Band: line': 'Trenne 5 Songs in Spuren',
   // From your own pen: its picture is a quill.
-  Songwriter: 'Aus deiner Feder',
+  Songwriter: 'Aus eigener Feder',
   'Songwriter: line': 'Schreib 5 eigene Melodien',
-  // "Morgenstund hat Gold im Mund": the early bird's own proverb, and what a
-  // singer has there.
-  'Early Bird': 'Gold im Mund',
+  // The early shift, and right after it the night shift.
+  'Early Bird': 'Frühschicht',
   'Early Bird: line': 'Übe an 5 Tagen vor 8 Uhr',
   'Night Owl': 'Nachtschicht',
   'Night Owl: line': 'Übe an 5 Tagen nach 22 Uhr',
@@ -114,23 +113,23 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
 
   // ── Mastery: the long haul ──
   Century: 'Hundertmal geübt',
-  'Century: line': 'Übe 100-mal',
+  'Century: line': 'Beende 100 Runden',
   'Fifty Days': 'Fünfzig Tage',
   'Fifty Days: line': 'Übe an 50 verschiedenen Tagen',
   'Hundred Days': 'Hundert Tage',
   'Hundred Days: line': 'Übe an 100 verschiedenen Tagen',
   'Month Unbroken': 'Monat ohne Lücke',
   'Month Unbroken: line': 'Halte eine Serie von 30 Tagen',
-  'Season Unbroken': 'Saison ohne Lücke',
+  'Season Unbroken': 'Volles Vierteljahr',
   'Season Unbroken: line': 'Halte eine Serie von 90 Tagen',
   'Ten Thousand Notes': 'Zehntausend Töne',
   'Ten Thousand Notes: line': 'Triff zehntausend Töne',
   Consistent: 'Beständig stark',
-  'Consistent: line': 'Erreiche 80\u00a0% oder mehr in 50 Runden',
+  'Consistent: line': 'Erreiche in 50 Runden jeweils 80\u00a0% oder mehr',
   Immaculate: 'Makellos',
-  'Immaculate: line': 'Erreiche 95\u00a0% oder mehr in 10 Runden',
+  'Immaculate: line': 'Erreiche in 10 Runden jeweils 95\u00a0% oder mehr',
   'Deep Repertoire': 'Großes Repertoire',
-  'Deep Repertoire: line': 'Sing 50 verschiedene Melodien oder Übungen',
+  'Deep Repertoire: line': 'Beende 50 verschiedene Melodien oder Übungen',
   'Drill Master': 'Übung mit System',
   'Drill Master: line': 'Beende 100 Übungen',
   // Up to anything, said of what a challenge asks.
@@ -139,7 +138,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   'Legend Keeper': 'Legend-Treue',
   'Legend Keeper: line': 'Mach 20 Versuche bei Legend',
   Summit: 'Auf dem Gipfel',
-  'Summit: line': 'Schaff alle Wochen „Anstieg“',
+  'Summit: line': 'Schaff alle Wochen von „Anstieg“',
   // A house sold out, as a headliner's is.
   Headliner: 'Ausverkauftes Haus',
   'Headliner: line': 'Sing 50 Karaoke-Songs',

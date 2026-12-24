@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.de', {
   // ── The top of the page ──
   journey: 'Deine gespeicherten Stimmabdrücke',
   title: 'Sieh, wo deine Stimme gelandet ist',
-  lede: 'Jeder Stimmabdruck kann eine berühmte Stimme enthüllen, die zu deiner passt. Dein neuester gespeicherter Stimmzwilling leuchtet jetzt, frühere sind weiterhin auf deinem Weg zu sehen. Alle anderen bleiben hier ein Geheimnis.',
+  lede: 'Jeder Stimmabdruck kann eine berühmte Stimme enthüllen, die zu deiner passt. Dein neuester gespeicherter Stimmzwilling leuchtet jetzt, frühere bleiben enthüllt. Alle anderen bleiben hier ein Geheimnis.',
 
   // ── The panel under it: where the voice is now ──
   status: 'Stand deines Sternbilds',

@@ -5,8 +5,8 @@
 // The words and the rules are the glossary's (docs/i18n/glossary-de.md).
 //
 // The words under a figure are captions, so they start with a capital.
-// `Vergleichbarer Bestwert zuvor` is what the page's own tile says, where
-// `Früherer vergleichbarer Bestwert` would need a third line.
+// `Früherer Bestwert` is what the page's own tile says, where `Früherer
+// vergleichbarer Bestwert` would need a third line.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog, select } from '@/lib/i18n/copy'
@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:progress-share.de', {
   preview: 'Vorschau der Karte',
   previewDrawing: 'Deine Karte wird aufgedeckt\u00a0…',
   previewFailed:
-    'Die Vorschau der Karte konnte nicht vorbereitet werden. Was du geübt hast, ist unverändert gespeichert.',
+    'Die Vorschau der Karte konnte nicht vorbereitet werden. An deinen gespeicherten Runden hat sich nichts geändert.',
   previewAgain: 'Vorschau noch mal laden',
   previewSize: 'Genaue Vorschau des PNG · {width} × {height}',
 
@@ -78,7 +78,7 @@ export const MESSAGES = registerCatalog('i18n:progress-share.de', {
     platinum: 'Platin',
   }),
   best: 'Neuer vergleichbarer Bestwert',
-  previousBest: 'Vergleichbarer Bestwert zuvor',
+  previousBest: 'Früherer Bestwert',
   pointsOver: plural({
     one: 'Punkt über dem früheren Bestwert',
     other: 'Punkte über dem früheren Bestwert',

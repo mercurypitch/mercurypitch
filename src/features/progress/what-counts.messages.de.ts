@@ -30,5 +30,5 @@ export const MESSAGES = registerCatalog('i18n:what-counts.de', {
     'Die Ergebnisse in der Community sind Kopien beendeter Runden, und die Melodien sind Stücke, die du geteilt hast. Wer ein Ergebnis veröffentlicht oder ansieht, fügt damit keinem Verlauf eine Runde hinzu. Veröffentlichte Ergebnisse und Melodien werden getrennt von deinen Runden gezählt.',
   trend: 'Wenn der Trend der Ergebnisse leer bleibt',
   trendText:
-    'Die Trendlinie entsteht nur aus Runden, zu denen die Tonhöhe Ton für Ton gespeichert ist. Deshalb braucht sie manchmal ein paar Runden mehr als die Zählung. Die Zählung hält das nie auf: Jede Runde, die du gesungen hast, ist mitgezählt.',
+    'Die Trendlinie entsteht nur aus Runden, zu denen die Tonhöhe Ton für Ton gespeichert ist. Deshalb braucht sie manchmal ein paar Runden mehr als die Zählung. Auf die Zählung hat das keinen Einfluss: Jede Runde, die du gesungen hast, ist mitgezählt.',
 } satisfies Translation<WhatCountsMessages>)

@@ -40,9 +40,9 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
     other: 'Du hast {n} Tage in Folge geübt.',
   }),
   momentStreakUncounted: 'Dein Rhythmus beim Üben hält an.',
-  momentCompleted: 'Du hast „{name}“ zu Ende gesungen.',
+  momentCompleted: 'Du hast eine Runde „{name}“ beendet.',
   momentCompletedChallenge: 'Du hast eine Challenge zu Ende gesungen.',
-  momentCompletedLatest: 'Du hast deine neueste Runde zu Ende gesungen.',
+  momentCompletedLatest: 'Du hast deine neueste Runde beendet.',
   momentReturn: 'Du hast wieder zum Üben gefunden.',
   momentEmpty: 'Hier beginnt dein nächster Moment.',
   momentLoaded: 'Aus der geladenen Übersicht',
@@ -77,8 +77,9 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   // ── A figure's words ──
   earnedMark: 'Erhaltene Auszeichnung',
   currentScore: 'Aktuelles Ergebnis',
-  // The noun first: `Früherer vergleichbarer Bestwert` takes three lines.
-  previousBest: 'Vergleichbarer Bestwert zuvor',
+  // `Früherer vergleichbarer Bestwert` takes three lines, and the moment it
+  // stands in says `im direkten Vergleich`.
+  previousBest: 'Früherer Bestwert',
   difference: 'Unterschied',
   latestRange: 'Zuletzt gemessener Stimmumfang',
   latestAccuracy: 'Genauigkeit zuletzt',
@@ -123,13 +124,13 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   }),
 
   // ── The rhythm: all thirteen weeks together ──
-  rhythmQuiet: 'In den letzten 13 Wochen ist es noch still.',
+  rhythmQuiet: 'Die letzten 13 Wochen sind noch leer.',
   rhythmWeeks: plural({
     one: '{n} von 13 Wochen aktiv.',
     other: '{n} von 13 Wochen aktiv.',
   }),
   rhythmBegin:
-    'Sing eine gewertete Runde zu Ende, um in diesem Zeitraum die erste Spur zu hinterlassen.',
+    'Beende eine gewertete Runde, um in diesem Zeitraum die erste Spur zu hinterlassen.',
   rhythmTrace: 'Gewertete Runden pro Woche',
 
   // ── A skill thread: one exercise's or one song's scores over time ──
@@ -211,10 +212,10 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
     runs: 'Die gewerteten Übungswege umfassen die letzten 13 Wochen.',
     acts: 'Von den Vorgängen im Konto steht hier die Summe; einen gewerteten Übungsweg gibt es in diesen 13 Wochen nicht.',
     'acts-loaded':
-      'Von den Vorgängen im Konto steht hier, was sich im geladenen Verlauf mindestens findet; einen gewerteten Übungsweg gibt es in diesen 13 Wochen nicht.',
+      'Von den Vorgängen im Konto steht hier die Mindestzahl aus dem geladenen Verlauf; einen gewerteten Übungsweg gibt es in diesen 13 Wochen nicht.',
     both: 'Die gewerteten Übungswege umfassen 13 Wochen; von den Vorgängen im Konto steht hier die Summe.',
     'both-loaded':
-      'Die gewerteten Übungswege umfassen 13 Wochen; von den Vorgängen im Konto steht hier, was sich im geladenen Verlauf mindestens findet.',
+      'Die gewerteten Übungswege umfassen 13 Wochen; von den Vorgängen im Konto steht hier die Mindestzahl aus dem geladenen Verlauf.',
   }),
   pathLastAct: select({
     song_completed: 'Zuletzt in deinem Konto: Karaoke-Auftritte.',
@@ -263,7 +264,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
     beginnings:
       'Lauter erste Male. Die meisten davon fallen in deine erste Woche.',
     building:
-      'Der Wochenrhythmus: In den meisten Wochen sollte einer davon dazukommen.',
+      'Der Wochenrhythmus: In den meisten Wochen sollte hier ein Erfolg dazukommen.',
     mastery: 'Der lange Weg. Monate, nicht Wochen.',
   }),
   cabinetNone: 'Es sind noch keine Abzeichen und Erfolge festgelegt.',
@@ -353,5 +354,5 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   startExercise: 'Übung starten',
   exploreConstellation: 'Sternbild erkunden',
   mapVoiceAgain: 'Meine Stimme neu messen',
-  keepWithAccount: 'Fortschritt mit einem Konto behalten',
+  keepWithAccount: 'Fortschritt in einem Konto speichern',
 } satisfies Translation<ProgressRecordMessages>)
