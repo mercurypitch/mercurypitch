@@ -119,19 +119,16 @@ describe('createStageRun', () => {
     expect(did).toEqual(['clear', 'dismiss'])
   })
 
-  it('ends the recording with its score, and keeps it once it is written', () => {
+  it('ends the recording with its score, and asks to keep it', () => {
     const { run, keep, finish, setState } = mixer()
     run.keepRecording()
     expect(finish).toHaveBeenCalledWith(SCORE)
-    expect(keep).not.toHaveBeenCalled()
-
-    setState('ready')
-    expect(keep).toHaveBeenCalledTimes(1)
-    // Once: a try that failed leaves it ready, for the singer to say.
-    setState('saving')
-    setState('ready')
+    expect(finish).toHaveBeenCalledBefore(keep)
     expect(keep).toHaveBeenCalledTimes(1)
 
+    // A try that failed leaves it ready, for the singer to say.
+    setState('ready')
+    expect(keep).toHaveBeenCalledTimes(1)
     run.keepRecording()
     expect(finish).toHaveBeenCalledTimes(1)
     expect(keep).toHaveBeenCalledTimes(2)
@@ -167,13 +164,5 @@ describe('createStageRun', () => {
 
     expect(finish).not.toHaveBeenCalled()
     expect(did).toEqual([])
-  })
-
-  it('keeps nothing of a recording that could not be written', () => {
-    const { run, keep, setState } = mixer()
-    run.keepRecording()
-    setState('error')
-    setState('ready')
-    expect(keep).not.toHaveBeenCalled()
   })
 })

@@ -325,6 +325,127 @@ describe('karaoke voice capture controller', () => {
   })
 })
 
+// A recording takes a moment to be written after the song stops, and a yes to
+// keep it can come inside that moment: from then on it is theirs.
+describe('a yes while the recording is still being written', () => {
+  const inTheMiddle = () => {
+    let clockMs = 0
+    let write!: (take: Blob | null) => void
+    const recorder: TakeRecorder = {
+      start: () => true,
+      pause: async () => true,
+      resume: async () => true,
+      stop: async () =>
+        new Promise<Blob | null>((resolve) => {
+          write = resolve
+        }),
+      discard: vi.fn(),
+      dispose: vi.fn(),
+    }
+    const saveTake = vi.fn(async () => ({
+      ok: true,
+      quotaExceeded: false,
+      roomAvailable: true,
+      value: {} as never,
+    }))
+    const rooted = createRoot((dispose) => ({
+      dispose,
+      capture: useKaraokeVoiceCaptureController({
+        sessionId: 'song-session-42',
+        songTitle: 'Heaven Can Wait',
+        getStream: () => ({}) as MediaStream,
+        getAudioContext: () => null,
+        createRecorder: () => recorder,
+        saveTake,
+        nowMs: () => (clockMs += 2_000),
+      }),
+    }))
+    rooted.capture.startPlayback()
+    rooted.capture.finishScoredPlayback(SCORE)
+    expect(rooted.capture.state()).toBe('processing')
+    return {
+      ...rooted,
+      saveTake,
+      write: (take = new Blob(['voice'], { type: 'audio/webm' })) =>
+        write(take),
+      cannotWrite: () => write(null),
+    }
+  }
+  const settled = async (): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('keeps it once it is written', async () => {
+    const { capture, saveTake, write, dispose } = inTheMiddle()
+    const kept = capture.keep()
+    await settled()
+    expect(saveTake).not.toHaveBeenCalled()
+
+    write()
+
+    await expect(kept).resolves.toBe(true)
+    expect(capture.state()).toBe('saved')
+    expect(saveTake).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        take: expect.objectContaining({ durationMs: 2_000, score: SCORE }),
+      }),
+    )
+    dispose()
+  })
+
+  it('keeps it for a singer who leaves the song before it is', async () => {
+    const { capture, saveTake, write, dispose } = inTheMiddle()
+    void capture.keep()
+    dispose()
+
+    write()
+    await settled()
+
+    expect(saveTake).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds on to it when the card it was asked on closes', async () => {
+    const { capture, saveTake, write, dispose } = inTheMiddle()
+    const kept = capture.keep()
+
+    capture.dismiss()
+    write()
+
+    await expect(kept).resolves.toBe(true)
+    expect(saveTake).toHaveBeenCalledTimes(1)
+    // Kept, it can be let go of like any other.
+    capture.dismiss()
+    expect(capture.state()).toBe('idle')
+    dispose()
+  })
+
+  it('drops one nobody asked to keep, as they leave', async () => {
+    const { saveTake, write, dispose } = inTheMiddle()
+    dispose()
+
+    write()
+    await settled()
+
+    expect(saveTake).not.toHaveBeenCalled()
+  })
+
+  it('keeps nothing of one that could not be written, nor the one after it unasked', async () => {
+    const { capture, saveTake, write, cannotWrite, dispose } = inTheMiddle()
+    const kept = capture.keep()
+
+    cannotWrite()
+
+    await expect(kept).resolves.toBe(false)
+    expect(capture.state()).toBe('error')
+    capture.dismiss()
+    capture.startPlayback()
+    capture.finishScoredPlayback(SCORE)
+    write()
+    await vi.waitFor(() => expect(capture.state()).toBe('ready'))
+    expect(saveTake).not.toHaveBeenCalled()
+    dispose()
+  })
+})
+
 // The app is no browser, so its lines name the device in hand.
 describe('a replay that cannot be made', () => {
   afterEach(() => {

@@ -11,7 +11,6 @@
 // The other seam, StageOpening, is for what a page shows before a song starts.
 
 import type { Accessor, JSX } from 'solid-js'
-import { createEffect, createSignal } from 'solid-js'
 import type { ComparisonPoint, MicScore } from './mic-scoring'
 import { asPlaybackCause } from './playback-cause'
 import type { FirstSungLine } from './stage-opening'
@@ -96,17 +95,7 @@ export interface MixerStageRun extends StageRun {
   endRecording: () => void
 }
 
-/** Runs inside the mixer: the wait for a recording to be kept ends with it. */
 export function createStageRun(deps: StageRunDeps): MixerStageRun {
-  // A recording is written out before it can be kept, so a yes waits for that.
-  const [keepWhenReady, setKeepWhenReady] = createSignal(false)
-  createEffect(() => {
-    const state = deps.capture.state()
-    if (!keepWhenReady() || state === 'processing') return
-    setKeepWhenReady(false)
-    if (state === 'ready') void deps.capture.keep()
-  })
-
   const endRecording = (): void => {
     const state = deps.capture.state()
     if (state !== 'recording' && state !== 'paused') return
@@ -149,7 +138,7 @@ export function createStageRun(deps: StageRunDeps): MixerStageRun {
     endRecording,
     keepRecording: () => {
       endRecording()
-      setKeepWhenReady(true)
+      void deps.capture.keep()
     },
   }
 }
