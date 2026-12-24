@@ -541,7 +541,7 @@ describe('Subscribe', () => {
     )
     await waitFor(() =>
       expect(bought.textContent).toContain(
-        '20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new phone.',
+        '20 songs a month are yours. With an account you keep your subscription on a new phone, and the songs you have left.',
       ),
     )
     fireEvent.click(within(bought).getByRole('button', { name: 'Sign in' }))
@@ -584,7 +584,7 @@ describe('Subscribe', () => {
       )
       await waitFor(() =>
         expect(bought.textContent).toContain(
-          'Keep them with an account, so your subscription and your songs follow you to a new iPad.',
+          'With an account you keep your subscription on a new iPad, and the songs you have left.',
         ),
       )
     } finally {
