@@ -130,6 +130,20 @@
   height: 20px;
 }
 
+/* On a 320 px phone the two cards leave a name 58 px, and one long word
+   ("Harmonie") reached the card's edge. */
+@media (max-width: 340px) {
+  .card {
+    column-gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .art {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .text {
   display: contents;
 }

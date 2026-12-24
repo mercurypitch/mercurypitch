@@ -25,19 +25,21 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     'Alle Räume von Merc, so oft du willst, und deine eigenen Songs zum Singen.',
 
   // ── The three steps, numbered on screen ──
+  // Short, so that at 320 by 568 the terms still stand under Subscribe: only
+  // the second step's name takes two lines there.
   pickFromFiles: 'Wähle einen Song aus „Dateien“',
   pickFromDevice: select({
-    phone: 'Wähle einen Song von deinem Handy',
-    iPad: 'Wähle einen Song von deinem iPad',
-    tablet: 'Wähle einen Song von deinem Tablet',
+    phone: 'Wähle einen Song vom Handy',
+    iPad: 'Wähle einen Song vom iPad',
+    tablet: 'Wähle einen Song vom Tablet',
   }),
   pickDetail: 'MP3, M4A, WAV oder FLAC, bis zu 12 Minuten',
   split: 'Unser Server nimmt den Gesang heraus',
-  splitDetail: 'Lass ihn leise mitlaufen oder schalte ihn aus',
+  splitDetail: 'Leise zum Mitsingen oder ganz aus',
   sing: select({
-    phone: 'Sing den Song auf diesem Handy',
-    iPad: 'Sing den Song auf diesem iPad',
-    tablet: 'Sing den Song auf diesem Tablet',
+    phone: 'Sing auf diesem Handy',
+    iPad: 'Sing auf diesem iPad',
+    tablet: 'Sing auf diesem Tablet',
   }),
   singDetail: 'Hier gespeichert. Läuft offline.',
 

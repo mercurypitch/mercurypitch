@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog(
       other: '{n} von {total} fertig',
     }),
     done: 'Fertig:',
-    seeTheDay: 'Alle drei fertig. Den Tag ansehen',
+    seeTheDay: 'Alle drei fertig. Tag ansehen',
 
     // ── The stations ──
     stations: 'Stationen',

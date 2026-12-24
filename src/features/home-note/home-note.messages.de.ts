@@ -10,7 +10,7 @@ import type { HomeNoteMessages } from './home-note.messages'
 
 export const MESSAGES = registerCatalog('i18n:home-note.de', {
   // ── The mic, by its name to a screen reader ──
-  start: 'Starten: Hör der Band zu und sing dann den Zuhause-Ton',
+  start: 'Starten: Hör der Band zu und sing dann den Zuhause-\u2060Ton',
   listenBand: 'Hör der Band zu. Zum Stoppen tippen',
   nextKey: 'Gleich kommt die nächste Tonart. Zum Stoppen tippen',
 
@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:home-note.de', {
     other: 'Tonart {index} von {n}',
   }),
   home: 'Zuhause: {note}',
-  homeWas: 'Der Zuhause-Ton war {note}',
+  homeWas: 'Der Zuhause-\u2060Ton war {note}',
 
   // ── The chords' lamps, under the chip, to a screen reader ──
   chordsSaid: 'Die Akkorde der Band: {chords}',
@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog('i18n:home-note.de', {
     one: 'Tonart {index} von {n}: Hör der Band zu.',
     other: 'Tonart {index} von {n}: Hör der Band zu.',
   }),
-  singSaid: 'Du bist dran. Sing den Zuhause-Ton.',
+  singSaid: 'Du bist dran. Sing den Zuhause-\u2060Ton.',
   foundLine: plural({
     one: '{found} von {n} gefunden',
     other: '{found} von {n} gefunden',
@@ -59,7 +59,7 @@ export const MESSAGES = registerCatalog('i18n:home-note.de', {
   detail: 'Gefunden in {seconds}\u00a0s im Schnitt',
   foundAt: 'Tonarten gefunden auf Level {level}',
   keysSaid:
-    'Die Tonarten der Runde. Tippe auf eine, um ihr Intro und ihren Zuhause-Ton noch mal zu hören',
+    'Die Tonarten der Runde. Tippe auf eine, um ihr Intro und ihren Zuhause-\u2060Ton noch mal zu hören',
   keySaid: select({
     found: 'Tonart {index}, Zuhause {note}, gefunden. Noch mal hören',
     missed: 'Tonart {index}, Zuhause {note}, nicht gefunden. Noch mal hören',
@@ -68,9 +68,9 @@ export const MESSAGES = registerCatalog('i18n:home-note.de', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Vier Akkorde, dann singt Merc den Zuhause-Ton. Sing ihn nach, egal in welcher Oktave, mit Spielraum um den Ton.',
+    'Vier Akkorde, dann singt Merc den Zuhause-\u2060Ton. Sing ihn nach, egal in welcher Oktave, mit Spielraum um den Ton.',
   levelSinger:
     'Drei Akkorde, die nach Hause streben, dann bist du dran. Niemand singt dir den Ton vor.',
   levelProfessional:
-    'Nur zwei Akkorde und weniger Spielraum um den Zuhause-Ton.',
+    'Nur zwei Akkorde und weniger Spielraum um den Zuhause-\u2060Ton.',
 } satisfies Translation<HomeNoteMessages>)

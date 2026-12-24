@@ -4,7 +4,8 @@
 //
 // The words and the rules are the glossary's (docs/i18n/glossary-de.md).
 // A trial and a round are both a `Frage`. The second way to answer is written
-// `Singen/Spielen`: `Singen oder spielen` is wider than its button.
+// `Singen/Spielen`: `Singen oder spielen` is wider than its button. A phone
+// 320 px wide breaks it after the slash, at a mark that takes no room.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog } from '@/lib/i18n/copy'
@@ -28,6 +29,6 @@ export const MESSAGES = registerCatalog('i18n:ear-stage.de', {
   topRung: '1′ ist wieder das Zuhause, eine Oktave höher: die oberste Stufe.',
 
   answerTap: 'Tippen',
-  answerSing: 'Singen/Spielen',
+  answerSing: 'Singen/\u200bSpielen',
   useTap: 'Stattdessen mit Tippen antworten',
 } satisfies Translation<EarStageMessages>)

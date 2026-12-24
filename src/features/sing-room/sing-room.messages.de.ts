@@ -10,7 +10,7 @@ import type { SingRoomMessages } from './sing-room.messages'
 
 export const MESSAGES = registerCatalog('i18n:sing-room.de', {
   // ── The room at rest ──
-  restTitle: 'Summ. Die Linie bist du.',
+  restTitle: 'Summ. Die Linie bist\u00a0du.',
   restBody: 'Das Mikrofon bleibt aus, bis du tippst.',
   singNote: 'Einen Ton singen',
   continueMelody: 'Weiter',

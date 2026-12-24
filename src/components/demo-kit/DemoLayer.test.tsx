@@ -1,8 +1,10 @@
 // ============================================================
-// DemoLayer: the width a tooltip gets on the screen
+// DemoLayer: the width a tooltip gets on the screen, and how a
+// card's two buttons share theirs
 // ============================================================
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_WORDS } from './demo-words'
 import { DemoLayer } from './DemoLayer'
@@ -112,5 +114,26 @@ describe("a tooltip's width", () => {
     expect(widthGiven(239.7)).toBe(240)
     cleanup()
     expect(widthGiven(412.3)).toBe(240)
+  })
+})
+
+describe("a card's two buttons", () => {
+  const css = readFileSync(
+    'src/components/demo-kit/DemoLayer.module.css',
+    'utf8',
+  )
+
+  it('are halves until a long word needs more than its half', () => {
+    const both = /\n\.primary,\n\.secondary \{([^}]*)\}/u.exec(css)?.[1]
+    // From their halves, not from nothing: only one has an edge.
+    expect(both).toContain('flex: 1 1 calc(50% - 6px);')
+    expect(both).toContain('min-width: min-content;')
+    expect(both).toContain('padding: 0 10px;')
+  })
+
+  it('keep "Noch mal sehen" on its one line from 375 px on', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 375px\) \{\s*\.secondary \{[^}]*white-space: nowrap;/u,
+    )
   })
 })

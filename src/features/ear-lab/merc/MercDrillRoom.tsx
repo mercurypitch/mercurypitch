@@ -57,6 +57,7 @@ import { useWakeAudio } from './audio-wake'
 import { DRILL_ROOM } from './drill-room.messages'
 import { dock, noticesUnder } from './foot-dock'
 import { practiceEstimate } from './Glass'
+import { holdUnits } from './hold-units'
 import { LIT_INSTRUMENTS } from './lit'
 import { IconQuestion } from './merc-icons'
 import type { SoundStop } from './merc-lines'
@@ -641,7 +642,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                       />
                     </div>
                     <div class={styles.bubble}>
-                      <p class={styles.say}>{overPlate()}</p>
+                      <p class={styles.say}>{holdUnits(overPlate())}</p>
                     </div>
                   </div>
                   <PlateNext
@@ -700,9 +701,9 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                     data-testid="merc-bubble"
                     aria-hidden="true"
                   >
-                    <p class={styles.say}>{bubble()?.say ?? ' '}</p>
+                    <p class={styles.say}>{holdUnits(bubble()?.say ?? ' ')}</p>
                     <Show when={bubble()?.aside}>
-                      {(line) => <p class={styles.move}>{line()}</p>}
+                      {(line) => <p class={styles.move}>{holdUnits(line())}</p>}
                     </Show>
                     <Show when={bubble()?.hint}>
                       {(line) => (

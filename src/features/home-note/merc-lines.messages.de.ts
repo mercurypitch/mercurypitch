@@ -15,32 +15,34 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.de', {
   introFeels:
     'Die Band spielt ein paar Akkorde und stoppt. Sing den Ton, der sich nach Zuhause anfühlt.',
   introKaraoke:
-    'Wie nach dem Intro eines Songs: Hör dir die Akkorde an, finde den Zuhause-Ton und sing ihn.',
+    'Wie nach dem Intro eines Songs: Hör dir die Akkorde an, finde den Zuhause-\u2060Ton und sing ihn.',
   introMatch:
-    'Nach der Band singe ich den Zuhause-Ton. Sing ihn mir nach, egal in welcher Oktave.',
+    'Nach der Band singe ich den Zuhause-\u2060Ton. Sing ihn mir nach, egal in welcher Oktave.',
 
   // ── After home was found (shown only) ──
-  landedHome: 'Das ist der Zuhause-Ton. Hör, wie die Band darauf ankommt.',
+  landedHome:
+    'Das ist der Zuhause-\u2060Ton. Hör, wie die Band darauf ankommt.',
   landedThere: 'Du hast ihn gefunden. Nächste Tonart.',
   quickStraight: 'Direkt nach Hause, auf Anhieb.',
   quickEar: 'Dein Gehör kannte ihn schon.',
 
   // ── After a key missed (shown only): the band plays again, and Merc
   // sings home ──
-  missedHere: 'Der Zuhause-Ton war {note}. Hör, wie der Akkord darauf ankommt.',
+  missedHere:
+    'Der Zuhause-\u2060Ton war {note}. Hör, wie der Akkord darauf ankommt.',
   missedClose: 'Nicht ganz. Das ist {note}: Dorthin wollten die Akkorde.',
   silentSing:
-    'Ich habe dich nicht gehört. Wenn die Band stoppt, sing. Der Zuhause-Ton war {note}.',
+    'Ich habe dich nicht gehört. Wenn die Band stoppt, sing. Der Zuhause-\u2060Ton war {note}.',
 
   // ── At the result (said aloud) ──
   allHome:
     'In jeder Tonart nach Hause gefunden. Wenn es dir leichtfällt, probier das nächste Level.',
   mostHome:
-    'Eine gute Runde. Summ nächstes Mal zu den Akkorden mit: Das Zuhause ist der Ton, zu dem sie streben.',
+    'Eine gute Runde. Summ nächstes Mal mit: Das Zuhause ist der Ton, zu dem die Akkorde streben.',
   someHome: 'Das Zuhause findest du leichter, je mehr Tonarten du hörst.',
   noneLearning:
-    'Das braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich den Zuhause-Ton vor, du singst ihn nach.',
+    'Das braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich den Zuhause-\u2060Ton vor, du singst ihn nach.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
-    'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
+    'Diesmal habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
 } satisfies Translation<HomeNoteMercMessages>)

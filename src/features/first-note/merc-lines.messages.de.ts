@@ -41,5 +41,5 @@ export const MESSAGES = registerCatalog('i18n:first-note-merc.de', {
     'Auf einem Ton einzusetzen braucht Übung. Auf dem Level „Einstieg“ siehst du die Linie von Anfang an.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
-    'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
+    'Diesmal habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
 } satisfies Translation<FirstNoteMercMessages>)

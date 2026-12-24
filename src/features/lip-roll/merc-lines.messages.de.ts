@@ -37,7 +37,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.de', {
   break: 'Der Ton brach bei {note} ab. Lass den Atem dort weiterfließen.',
   breath: 'Atme. Die nächste Welle beginnt auf {note}.',
   tipCheeks:
-    'Da habe ich nichts gehört. Lippen locker, und wenn sie nicht flattern, drück leicht einen Finger auf jede Wange.',
+    'Da habe ich nichts gehört. Lippen locker. Flattern sie nicht, drück leicht einen Finger auf jede Wange.',
 
   // ── At the result: about the whole run ──
   resultClean: 'Drei Wellen, keine Lücken.',
@@ -57,5 +57,5 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.de', {
   restOff:
     'Eine Minute lang kein Ton, deshalb ist das Mikrofon aus. Tippe darauf, um noch mal anzufangen.',
   leftStopped:
-    'Die Runde brach ab, als du die App verlassen hast. Tippe auf das Mikrofon, um noch mal anzufangen.',
+    'Die Runde brach ab, als du die App verlassen hast. Tippe für eine neue auf das Mikrofon.',
 } satisfies Translation<LipRollMercMessages>)

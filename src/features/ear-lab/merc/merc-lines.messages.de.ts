@@ -62,10 +62,10 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
 
   // ── The row under the answers ──
   playsOnce: select({
-    rated: 'In Wertungsrunden nur einmal.',
-    sealed: 'Beim Kalibrieren nur einmal.',
+    rated: 'In Wertungsrunden nur\u00a0einmal.',
+    sealed: 'Beim Kalibrieren nur\u00a0einmal.',
   }),
-  replaysAfter: 'Erst antworten, dann noch mal.',
+  replaysAfter: 'Erst antworten, dann\u00a0noch\u00a0mal.',
 
   // ── Compare, after a miss ──
   compare: 'Vergleichen: {answer}, dann deine Antwort: {pick}',

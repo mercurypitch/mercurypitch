@@ -94,7 +94,7 @@ export const MESSAGES = registerCatalog(
       medium: 'Mittel (Bünde 0 bis 7)',
       hard: 'Schwer (ganzer Hals)',
     }),
-    whatNote: 'Welcher Ton ist das?',
+    whatNote: 'Welcher Ton?',
     correct: 'Richtig!',
     tryAgain: 'Noch mal',
 

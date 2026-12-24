@@ -42,9 +42,9 @@ export const MESSAGES = registerCatalog(
       one: 'Bestwert {best} von {n}',
       other: 'Bestwert {best} von {n}',
     }),
-    // A colon, since a verb follows the number: `Bestwert 88 % leuchten`
-    // would run on.
-    bestLit: 'Bestwert: {lit}\u00a0% leuchten',
+    // The percent alone: with `leuchten` after it the line ends in "…" on the
+    // Sing screen's pill on a phone 320 px wide.
+    bestLit: 'Bestwert {lit}\u00a0%',
     bestOnNote: '{best} auf {note}',
     warmedUpToday: 'Eingesungen',
 

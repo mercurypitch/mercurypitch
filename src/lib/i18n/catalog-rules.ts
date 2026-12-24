@@ -233,9 +233,15 @@ export function bannedProblems(
   return found
 }
 
+/**
+ * A soft hyphen and a zero-width space, where a line may break, and a word
+ * joiner, where it may not: they take no room.
+ */
+const NO_ROOM = /[\u00ad\u200b\u2060]/gu
+
 /** Code points as written, `{name}` included: what a budget counts. */
 function lengthOf(text: string): number {
-  return [...text.normalize('NFC')].length
+  return [...text.normalize('NFC').replace(NO_ROOM, '')].length
 }
 
 /** Each form or case of a message over its budget, as `path: problem`. */

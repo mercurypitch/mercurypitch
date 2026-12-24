@@ -291,7 +291,10 @@
   color: var(--room-text-3);
 }
 
+/* One line, whatever stands beside it: the German "Nicht versiegelt" broke in
+   two inside its pill on a 320 px phone. The name beside it gives way. */
 .badge {
+  flex: none;
   min-height: 26px;
   display: inline-flex;
   align-items: center;
@@ -302,6 +305,7 @@
   background: rgb(10 18 44 / 60%);
   font: 500 13px/1 var(--room-sans);
   color: var(--room-text-3);
+  white-space: nowrap;
 }
 
 .indexValue {

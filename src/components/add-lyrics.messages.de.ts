@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog(
     chooseFileHint: '.lrc läuft im Takt mit · .txt zeigt nur den Text',
     readingFile: 'Datei wird gelesen\u00a0…',
     paste: 'Text einfügen',
-    openLrclib: 'LRCLIB öffnen',
+    openLrclib: 'Zu LRCLIB',
 
     // ── The box to paste into ──
     pasteTitle: 'Songtext einfügen',
@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog(
     readClipboardTip: 'Aus der Zwischenablage einfügen',
     pasteHint: 'Songtext hier einfügen oder eintippen\u00a0…',
     cancel: 'Abbrechen',
-    useLyrics: 'Diesen Text verwenden',
+    useLyrics: 'Text verwenden',
 
     // ── What went wrong, in red under them ──
     badType:

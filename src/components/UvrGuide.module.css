@@ -494,6 +494,10 @@
        the whole sheet scrolls instead of the content box. */
     flex: 1;
     min-height: 0;
+    /* Its auto margins keep it from stretching: without a width of its own
+       it was as wide as the step's title, and on a 320 px phone the longest
+       one pushed the whole guide past the screen's edge. */
+    width: 100%;
     gap: 0.6rem;
     overflow: visible;
   }
@@ -512,11 +516,13 @@
 
   .guideStepTitle {
     font-size: 0.82rem;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   /* The longest title ("What the Karaoke tab does") plus both arrows is
-     wider than a 360px phone. The title area is what shrinks — the arrows
-     are 44px touch targets and must not. */
+     wider than a 360px phone. The title area is what shrinks, and the title
+     takes a second line: the arrows are 44px touch targets and must not. */
   .guideStepTitleArea {
     min-width: 0;
   }

@@ -25,6 +25,9 @@ const CSS = readFileSync(
 /** The short phone's rules start here (an SE and smaller). */
 const SHORT = CSS.indexOf('@media (max-height: 740px) and (min-height: 501px)')
 
+/** The narrowest phones, where a step's name has the least room. */
+const NARROW = CSS.indexOf('@media (max-width: 340px)')
+
 /** A phone held sideways, then one held sideways under 380 px tall. */
 const SIDEWAYS = CSS.indexOf('@media (max-height: 500px)')
 const SHORT_SIDEWAYS = CSS.indexOf('@media (max-height: 379px)')
@@ -156,5 +159,14 @@ describe("the Cloud offer's line on what stays free", () => {
 
     expect(group).toMatch(/\.moving \.staysFree[,\s]/u)
     expect(still).toMatch(/\n\s+\.staysFree,\n/u)
+  })
+})
+
+describe('the three steps of the offer', () => {
+  it('begin 4 px closer to their numbers on the narrowest phones, for a name to keep to its line', () => {
+    const gap = (step: string) => Number.parseInt(value(step, 'column-gap'), 10)
+
+    expect(NARROW).toBeGreaterThan(CSS.indexOf('\n.step {'))
+    expect(gap(rule('\n.step')) - gap(rule('\n  .step', NARROW))).toBe(4)
   })
 })

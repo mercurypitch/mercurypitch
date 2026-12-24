@@ -233,6 +233,8 @@ interface Moment {
   rings: string[]
   stars: string[]
   result: string | null
+  /** Skip shows. */
+  skip: boolean
   clouds: string
   /** The town's city light: its state's layer, or none. */
   light: string
@@ -299,6 +301,7 @@ function note(log: Seen): void {
       rings: keys('echo-ring'),
       stars: keys('echo-star'),
       result: part('echo-result')?.textContent ?? null,
+      skip: part('echo-demo-skip') !== null,
       clouds: cloudsUp(),
       light: partThere('echo-citylight').dataset.state ?? '',
       topLight: topLightUp(),
@@ -468,6 +471,9 @@ describe('the Echo demo', () => {
     // The phrase's tooltip goes with the stars it pointed at.
     expect(log.overResult).toEqual(['score'])
     expect(log.at.score.result).toMatch(/^3 of 3/u)
+    // Skip leaves its corner to the score, which a long word would cover.
+    expect(log.at.joins.skip).toBe(true)
+    expect(log.at.score.skip).toBe(false)
 
     // Screen 3's clouds through take 1, a take's through take 2, none at the result.
     expect(log.clouds).toContain(`${DEMO_COPY.off}:demo-off`)
