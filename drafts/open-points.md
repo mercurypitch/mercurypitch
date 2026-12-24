@@ -2,17 +2,78 @@
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
+## Where things stand
+
+- **Spanish** is finished and tested. One change turns it on in the store build, and it waits as a draft:
+  https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it only after you have read the Spanish.
+- **German** is finished too. It is on main and switched off in the store build. It follows after Spanish, once you have read
+  it.
+- **The website's texts** come next, after Spanish is out.
+
+## What waits for you
+
+1. The Spanish, read in a test build. How: the next section.
+2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
+3. Five decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
+4. Later: the German, read in a test build. A run of "Mercury Pitch Mobile" with contents `all` offers it under Settings,
+   Language. Tell me when you want one and I start it.
+
+## Reading the Spanish
+
+A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
+singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
+Developer screen.
+
+- **On an iPhone**, with your tag, once the audio fix (#1713) is on main. It was still open on the evening of 24 December. When it
+  is merged I put the release branch on top of it, so one tag on that branch gives you both. TestFlight takes builds from tags
+  only, and a tag on main has no Spanish. Look at the newest tag before you name one: 0.8.63 was the last on 24 December.
+
+  ```
+  git fetch origin feat/spanish-release
+  git tag -a mp-v0.8.64 FETCH_HEAD -m "TestFlight 0.8.64: the Spanish release draft (#1680)"
+  git push origin mp-v0.8.64
+  ```
+
+- **On an Android phone**, with the APK of 24 December, kept until 23 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
+  APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
+  recordings. It was built in the afternoon, so it does not have the corrected line after a purchase, nor the last four entries
+  of the list of faults below.
+
+Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
+reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+
+## Before Spanish can go to the stores
+
+- In RevenueCat, look at the Customer Center in Spanish: it is what "Manage subscription" in Settings opens. RevenueCat says its
+  default texts come in 32 languages, so only what you changed there by hand may need Spanish, in its Localization tab.
+- Give the subscription its Spanish in App Store Connect (a description) and in the Play Console (up to four benefits). The name
+  stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
+  `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
+  there says something else, send it to me and I change the Spanish.
+- The Spanish listing and screenshots, in both stores. The 46 screenshots are taken and in two files:
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
+  a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
+- Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
+  knows why.
+- One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
+  should feed "Match this phone".
+
 ## Decisions still open
 
-1. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. I
-   recommend yes, if both rooms stay open in the build that goes to the stores. The texts are ready in English and Spanish:
+1. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. Another
+   session has a draft that leaves both rooms out of the store build for now (#1716). If that is what you want, this is
+   settled: the listing stays as it is, and I take the first Spanish store picture again, which names all five rooms. If both
+   rooms stay in, I recommend naming them. The texts are ready in English and Spanish:
    `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
 
 2. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
    Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
 
 3. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
-   recommend one in the Piano room's list of songs, where imported songs are already shown.
+   recommend one in the Piano room's list of songs, where imported songs are already shown. If the Piano room stays out of the
+   store build for now, this can wait with it.
 
 4. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
    readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
@@ -27,57 +88,13 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 You wrote "use recommended for all Spanish/german". This is how I read it:
 
-- **The eight German words** are as recommended on the page, and in the app's code.
+- **The eight German words** are as recommended on the page, and in the app's code. The page now says so and still takes a
+  change: https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6
 - **The two lines in the Spanish listing** ("Habla en inglés, con subtítulos en español." and "(en inglés)" on the legal
   links) stay.
 - **The line after a purchase without an account** now says, in all three languages, that an account keeps the subscription and
   the songs that are left (#1699).
-- The five decisions above are about neither language, so I left them open.
 - "Keep in Hear Yourself" on the phone was settled by another session: the app no longer offers it.
-
-## Before Spanish can go to the stores
-
-The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
-It is not merged before you have read the Spanish. What is left, most of it yours:
-
-- Read the Spanish in a test build. The release branch passed on both platforms:
-
-  1. **On an iPhone**, with your tag, once the audio fix is on main. I then put the release branch on top of it, so one tag on
-     that branch gives you both. TestFlight takes builds from tags only, and a tag on main has no Spanish. Look at the newest
-     tag before you name one: 0.8.63 was the last on 24 December.
-
-     ```
-     git fetch origin feat/spanish-release
-     git tag -a mp-v0.8.64 FETCH_HEAD -m "TestFlight 0.8.64: the Spanish release draft (#1680)"
-     git push origin mp-v0.8.64
-     ```
-
-  2. **On an Android phone**, with the APK of 24 December, kept until 23 January:
-     https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier
-     test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes
-     its recordings. It has the new first start, but not yet the corrected line after a purchase.
-
-  A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
-  singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
-  Developer screen.
-
-- Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
-  reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
-- In RevenueCat, look at the Customer Center in Spanish: it is what "Manage subscription" in Settings opens. RevenueCat says its
-  default texts come in 32 languages, so only what you changed there by hand may need Spanish, in its Localization tab. I told
-  you before that the paywall's texts need Spanish there. That was wrong: the offer is the app's own screen and is translated.
-- Give the subscription its Spanish in App Store Connect (a description) and in the Play Console (up to four benefits). The name
-  stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
-  `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
-  there says something else, send it to me and I change the Spanish.
-- The Spanish listing and screenshots, in both stores. The 46 screenshots are taken and in two files:
-  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
-  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
-  a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
-- Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
-  knows why.
-- One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
-  should feed "Match this phone".
 
 ## Worth a try on a real device
 
@@ -137,6 +154,16 @@ These were in the English app too.
   storage is full". And voice control could not find the voice rest's button by the word on it.
 - **Merc's Spanish lines in the first start** (#1692): nine were too long for the place beside him, and the melody under them
   moved down as the result came.
+- **Settings on the smallest phones** (#1711): four values ended in "…", such as "Between Quiet and Home".
+- **Words cut or covered on a phone** (#1712): in Echo, Span and Bassline the label that names the first slip ran past the
+  screen's edge and lost its number. In Karaoke "Use these lyrics" opened half behind the round sing button. Held sideways, the
+  Piano's line on what to do when the notes do not load was cut. And the Guitar's strings showed a computer's keys, "1/A", which
+  read like the names of notes, wrong ones at that.
+- **More lines that were not true** (#1714): a Karaoke song the phone had no room for read like a song lost, or used twice. It now
+  says that the server keeps it for about a day and that trying again uses no song. The Legend's room said "You are on the
+  board now" before a first take, and Karaoke's stage blamed "a page reload" in an app that has no page.
+- **A song deleted while it was being separated** (#1715): "Delete all songs" says everything you imported leaves the phone, but
+  that song's voice and music were still downloaded and saved afterwards, listed nowhere. Now nothing of it is kept.
 
 ## Left as they are, small
 
@@ -156,13 +183,16 @@ It said that a Legend can be practiced "ohne Wertung". A practice take is scored
 descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für dich."
 `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-de.md`
 
-## Three things I told you that were not right
+## Things I told you that were not right
 
+- I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
+- I first gave you the tag name mp-v0.8.63 for the Spanish. That name was taken by a tag on main, so TestFlight 0.8.63 is in
+  English alone.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
   would have been a semitone and a half.
 - The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no
   singer in the store app sees it.
-- I tried the German page's saving in a test browser with a stand-in database, not on the page itself. If an answer does not
+- I tried the German page's saving in a test browser with a stand-in database, not on the page itself. If a change does not
   save, write it here in the chat instead.
 
 ## One thing you did not ask for

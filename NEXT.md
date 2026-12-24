@@ -9470,3 +9470,14 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The Spanish branch is prepared on a preview of main with both** (`/home/user/wt/german-all` = 10d8e0d30): `local/spanish-next` = 2ddbb759a, its gates run (logs `$S/spanish-release/next/logs`). After both merges: `git rebase --onto origin/main 10d8e0d30ed12d8671ddebfe4fa36874a1126398` in `/home/user/wt/spanish-release`, compare the trees, one push with the lease on b685b25f3.
 - Servers: 4397 pid 13139 (#1714's bundle), 4398 pid 17024 (#1715's bundle).
 - Then: `drafts/open-points.md`, the report to the owner.
+
+## 24 Dec, 21:16 UTC
+
+- **#1714 merged at 21:03 as 37a8a3e80, #1715 at 21:12 as 0b681cade.** Main's trees equal the tested ones. Between them came another session's party cheers (#1707, up to f3e816c48). Worktrees, branches and builds of both are gone.
+- **#1680 (Spanish, draft) is rebased onto 0b681cade and pushed: `feat/spanish-release` = 1e8e68223** (tree of 5dd9b7e95, on which i18n, appcat, validate, build store, tsc, app exit 0 and the app's suite 4,124 of 4,127). Waiter `bqrl6sgrj` for its checks; the build machines are busy tonight (PR Gate waits up to 10 minutes for one). Its text needs no change (226 surfaces, 4,127 tests in 370 files).
+- **The audio fix is #1713** (`feat/native-v1-sound-return`, not ours, open, checks running). When it is on main: `git rebase origin/main` in `/home/user/wt/spanish-release` (settle INDEX.md with `$S/bin/rebase-main`), gates, one push with the lease on 1e8e68223. Its new line in three languages read: German right; Spanish `El sonido no vuelve. Cierra Mercury Pitch y ábrela otra vez.` better `Cierra la app y ábrela otra vez.` (no other line gives the app's name a gender): a small fix of mine once it is merged.
+- **#1716 (draft, not ours) takes Piano and Guitar out of the store build.** If it merges: the Spanish release's counts change (surfaces, first file), picture 01-rooms-welcome in Spanish names all five rooms and must be taken again on six devices, open decision 1 is settled. Its Spanish and German of Cadence read well.
+- The scan for English outside the messages, run on the new Spanish store build: nothing new (Come on in = the sung line; Test build = test builds only; Skip for now = the website's).
+- The Karaoke score card looked at in the light theme: dark ground, light words, whole.
+- `drafts/open-points.md` is brought up to date (old one beside it as `open-points-1805.md`).
+- Server: 4395 pid 23605 (`$S/spanish-release/next/bundles/store-5dd9b7e95`).
