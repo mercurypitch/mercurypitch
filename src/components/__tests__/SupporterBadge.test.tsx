@@ -4,8 +4,20 @@
 
 import { render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SupporterBadge } from '@/components/billing/SupporterBadge'
+
+/** A day in the year before the one the grants below run into. The badge
+ *  writes the year of another year only, so the day of the run decided. */
+const TODAY = new Date('2026-07-28T00:00:00.000Z')
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: TODAY, toFake: ['Date'] })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('SupporterBadge', () => {
   it('names the tier from the DB label', () => {
