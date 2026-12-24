@@ -53,6 +53,17 @@ export const IS_NATIVE_BUILD: boolean =
 export const CAN_TAKE_PAYMENT: boolean = !IS_NATIVE_BUILD
 
 /**
+ * Whether this build has Hear Yourself, the page that plays the takes a
+ * singer kept. The website has it; the app has no way in to it yet. A take
+ * kept there could only be cleared again (Settings, Storage), so the app's
+ * Karaoke records none and its score card offers none
+ * (use-karaoke-voice-capture-controller.ts). Read this, not
+ * `IS_NATIVE_BUILD`, wherever a take is offered to Hear Yourself: when the
+ * app gets a page for them, this constant is what changes.
+ */
+export const HEAR_YOURSELF: boolean = !IS_NATIVE_BUILD
+
+/**
  * Whether the Karaoke room offers to import a singer's own songs, which the
  * server separates (plan S8, Stage 2), and with them Mercury Pitch Cloud,
  * the subscription that pays for them: its offer, its price, its Settings

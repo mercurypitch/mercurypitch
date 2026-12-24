@@ -5,6 +5,7 @@
 // The controller follows playback rather than microphone ownership: enabling
 // the scoring mic alone never starts a persistent recording. A scored stop
 // prepares one in-memory take; only Keep writes it to Hear Yourself.
+// A build without that page (HEAR_YOURSELF) records nothing.
 
 import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
@@ -13,7 +14,7 @@ import type { KaraokeVoiceTakeCapture } from '@/lib/domain/karaoke-voice-take'
 import { keepKaraokeVoiceTake } from '@/lib/domain/karaoke-voice-take'
 import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import type { MicScore } from '@/lib/mic-scoring'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { HEAR_YOURSELF, IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { TakeRecorder } from '@/lib/voice-capture'
 import { createTakeRecorder, inspectVoiceTake } from '@/lib/voice-capture'
 import type { VoiceAtlasRawFrame } from '@/lib/voice-contour'
@@ -194,6 +195,8 @@ export function useKaraokeVoiceCaptureController(
   }
 
   const startPlayback = (): void => {
+    // The one way out of 'idle': no recorder, so no take and nothing to say.
+    if (!HEAR_YOURSELF) return
     if (disposed || state() === 'processing' || state() === 'saving') return
     playbackRequested = true
     if (recorder !== null) {
