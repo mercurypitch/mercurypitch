@@ -3,8 +3,8 @@
 // ============================================================
 //
 // Cloudflare's analytics know it to the minute, for all our relays together
-// and for each access. Reading them takes a token that may read analytics and
-// nothing else (docs/plans/jam-cloudflare-turn.md).
+// and for each access, some two minutes later. Reading them takes a token that
+// may read analytics and nothing else (docs/plans/jam-cloudflare-turn.md).
 
 const ANALYTICS_URL = 'https://api.cloudflare.com/client/v4/graphql'
 /** How long an answer may take. Nobody has to wait for all of it. */
@@ -39,23 +39,28 @@ export const hasMeter = (env: MeterEnv): boolean =>
   (env.RELAY_USAGE_TOKEN ?? '') !== '' &&
   /^[0-9a-f]{32}$/.test(env.RELAY_ACCOUNT_ID ?? '')
 
-/** The question, with nothing in it but our own account and two days. */
+/** The question, with nothing in it but our own account and the time. It ends
+ * at this very second, so that no two are the same: one that Cloudflare had
+ * before gets the answer from then, a quarter of an hour later and more. */
 export function meterQuery(account: string, now: number): string {
-  const today = dayOf(now)
-  const first = dayOf(now - (MONTH_DAYS - 1) * DAY_MS)
+  const until = `${new Date(now).toISOString().slice(0, 19)}Z`
+  const since = (time: number): string =>
+    `{ datetime_geq: "${dayOf(time)}T00:00:00Z", datetime_leq: "${until}" }`
+  const today = since(now)
+  const month = since(now - (MONTH_DAYS - 1) * DAY_MS)
   const sent = 'callsTurnUsageAdaptiveGroups'
   return `query {
   viewer {
     accounts(filter: { accountTag: "${account}" }) {
-      month: ${sent}(limit: 1, filter: { date_geq: "${first}", date_leq: "${today}" }) {
+      month: ${sent}(limit: 1, filter: ${month}) {
         sum { egressBytes }
       }
-      today: ${sent}(limit: 1, filter: { date_geq: "${today}", date_leq: "${today}" }) {
+      today: ${sent}(limit: 1, filter: ${today}) {
         sum { egressBytes }
       }
       busiest: ${sent}(
         limit: ${BUSIEST}
-        filter: { date_geq: "${today}", date_leq: "${today}" }
+        filter: ${today}
         orderBy: [sum_egressBytes_DESC]
       ) {
         dimensions { username }
