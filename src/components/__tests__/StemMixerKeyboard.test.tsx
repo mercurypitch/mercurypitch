@@ -31,7 +31,7 @@ window.matchMedia = ((query: string) => ({
 import { VoiceTypePicker } from '@/components/key-shift/VoiceTypePicker'
 import { OverflowMenu } from '@/components/OverflowMenu'
 import { StemMixer } from '@/components/StemMixer'
-import { advance, createPlaylistWithItems, reportSongScore, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { advance, beginCountdown, createPlaylistWithItems, reportSongScore, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { resetNotifications } from '@/stores/notifications-store'
 import { karaokeFocus, setKaraokeFocus, setKaraokeZen } from '@/stores/ui-store'
 
@@ -285,6 +285,21 @@ describe('Space and the letter shortcuts', () => {
       start.focus()
 
       expect(space(start)).toBe(true)
+      expect(isPlaying()).toBe(false)
+    })
+
+    it('starts no song while the playlist counts it in', async () => {
+      const songs = await createPlaylistWithItems('Two songs', [
+        { kind: 'session', refId: 'keyboard-layers' },
+        { kind: 'session', refId: 'the-next-one' },
+      ])
+      await mountLoadedMixer()
+      setKaraokeZen(zen)
+      startPlaylist(songs.id)
+      beginCountdown()
+
+      space(document.body)
+
       expect(isPlaying()).toBe(false)
     })
 
