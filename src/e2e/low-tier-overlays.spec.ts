@@ -47,12 +47,40 @@ const backgroundOf = (page: Page, selector: string) =>
     .first()
     .evaluate((element) => getComputedStyle(element).backgroundColor)
 
+/** How many elements blur what lies behind them. */
+const blurring = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...document.querySelectorAll('*')].filter(
+        (element) => getComputedStyle(element).backdropFilter !== 'none',
+      ).length,
+  )
+
 const perfTier = (page: Page) =>
   page.evaluate(() => document.documentElement.dataset.perfTier)
 
 test.describe('on the low tier', () => {
   test.beforeEach(async ({ page }) => {
     await chooseLowTier(page)
+  })
+
+  // The build used to drop the standard `backdrop-filter: none` and keep
+  // Safari's, so in Chromium the tab bar went on blurring the page that
+  // scrolled under it.
+  test('nothing blurs what lies behind it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/#/home')
+    await dismissOverlays(page)
+    await expect(page.getByRole('button', { name: 'More tabs' })).toBeVisible()
+
+    expect(await perfTier(page)).toBe('low')
+    expect(await blurring(page)).toBe(0)
+
+    // The same page has glass to switch off.
+    await page.evaluate(() => {
+      document.documentElement.dataset.perfTier = 'high'
+    })
+    expect(await blurring(page)).toBeGreaterThan(0)
   })
 
   test('the mixer tour leaves the mixer on screen around its spotlight', async ({

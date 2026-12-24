@@ -75,7 +75,6 @@
 
 :root[data-perf-tier='low'] * {
   backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   /* `will-change` pins one compositor layer per element. On a TV with ~1 GB of
      shared video memory a few dozen of those is the entire budget, and once it
      is exhausted the compositor falls back to software paint for everything. */
