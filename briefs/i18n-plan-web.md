@@ -79,6 +79,25 @@ Give each of these a part, or say why it stays:
 - **Tests.** Name the tests that read a source as text and look for its English, the browser tests in `src/e2e` that find by
   English words, and the guided tours (`src/features/tours`, `WALKTHROUGH_STEPS`).
 
+## Small faults found on the way, to mend with the parts that touch them
+
+Found on 24 December, when the app's shell was mended (#1722, #1724). They need no words, but longer languages make them worse.
+
+- **The shared icons give way beside a label that wraps.** `src/components/icons.tsx` holds 100 icons, each an `<svg>` written out,
+  with no common base. In a flex row the icon is drawn smaller than it was asked for. In German at 320 px, in ten places: "Stop and
+  match" 9.7 of 16 px, "Delete group" 10.8 of 14.4, the crash screen's two links 11.1 of 14, "Download again" 13.9 of 16.8, "Sing your
+  first song in Karaoke" 20.4 of 24, "songs on your other devices" 16.8 of 18, "Delete all" 13.5 of 14.4, "Add songs and groups" 13.3 of 14,
+  the constellation's stars 15 of 16. In Spanish "Add songs and groups" 11.7 of 14. All read well today. Mend at the root: one base
+  function with `flex-shrink: 0`, as in `apps/mercurypitch/src/shell/icons.tsx`. **Before that, look for rows whose words can neither
+  wrap nor end in an ellipsis: there the words pay for what the icon no longer gives** (that is how #1722 cut a name, mended in #1724).
+- **Eleven flex boxes ask for an ellipsis themselves and never get one**, because words standing directly in a flex box are cut where it
+  ends. They need an element of their own (`min-width: 0; overflow: hidden; text-overflow: ellipsis`, and a line height that keeps the
+  tails of g, p and y). The one that shows a singer's own words: `.sheetRow` in `KaraokeMobileStage.module.css`, the song sheet of the
+  website's phone stage, where a long song or playlist name is cut in the middle of a letter. The others: `.lyricsBtn`
+  (PitchTestingTab), `.sessionMiniPill` (SessionMiniTimeline), `.badge` (StemMixerPitchAnalysisPanel), `.sessionTitle` and
+  `.sessionItem` (SongStatusBar), `.loopControls output` (GuitarNightApp), `.kn-account-chip` (karaoke-night.css), `.saveStatus` and
+  `.toolbarLabel` (Studio), `.process-filename-pill` (uvr.css).
+
 ## Your last message
 
 The parts at a glance (number, name, files, strings, depends on), the two you would start with and why, and the questions for
