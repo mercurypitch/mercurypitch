@@ -9,8 +9,8 @@
 // - the song loads and waits: no autoplay while the opening is up, no key and
 //   no spoken "play" either, and once it has gone the song starts from where
 //   the opening said;
-// - the notes are looked for while a singer is counted in, and for nobody who
-//   only listens;
+// - the notes are looked for while a singer is counted in, or as they come to
+//   zen from the mixer, and for nobody who only listens;
 // - the noise-cancelling hint keeps off the count;
 // - Back leaves a zen the page opened itself, until the mixer has been shown.
 
@@ -265,6 +265,44 @@ describe('the microphone, turned on from the opening', () => {
     expect(stage().micOn()).toBe(true)
     await waitFor(() => expect(pipeline.analyze).toHaveBeenCalledTimes(1))
     expect(playing()).toBe(false)
+  })
+
+  // Whoever once went to the mixer is asked over it, and the song opens there.
+  it('looks for the notes in zen too, when the yes was said over the mixer', async () => {
+    viewport.phone = false
+    const { stage, setOpen } = mountWithOpening()
+    await loaded(stage)
+    expect(await stage().openMic()).toBe(true)
+    setOpen(false)
+    await waitFor(() => expect(playing()).toBe(true))
+    // The mixer draws no ribbon, so nothing has been looked for yet.
+    expect(pipeline.analyze).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTestId('mixer-zen'))
+
+    expect(zenStage()).not.toBeNull()
+    await waitFor(() => expect(pipeline.analyze).toHaveBeenCalledTimes(1))
+  })
+
+  // Play and pause hand the vocal its nodes and take them back. That is no new
+  // vocal: taken for one, the song would be read again at every pause.
+  it('reads a song it cannot read once, not again at every pause', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    pipeline.analyze.mockRejectedValue(new Error('Buffer too short'))
+    const { stage, setOpen } = mountWithOpening()
+    await loaded(stage)
+    await stage().openMic()
+    await waitFor(() => expect(pipeline.analyze).toHaveBeenCalledTimes(1))
+    setOpen(false)
+    await waitFor(() => expect(playing()).toBe(true))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await waitFor(() => expect(playing()).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(playing()).toBe(true))
+
+    expect(pipeline.analyze).toHaveBeenCalledTimes(1)
+    expect(toasts.shown).not.toContain('Buffer too short')
   })
 
   it('looks for no notes for a visitor who only listens', async () => {

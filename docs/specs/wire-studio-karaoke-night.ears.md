@@ -168,3 +168,17 @@ with headphones on, shall be taken for the song only when 60% or more of what
 is on its note is within 10 cents of it. Verified by `whose-voice.test.ts`,
 `heard-run.test.ts`, `useStemMixerMicController.test.ts`,
 `StemMixerRunEnd.test.tsx` and `karaoke-end-score.spec.ts`.
+
+### REQ-SKL-017 — Zen has the notes a singer's voice is drawn on
+
+**WHILE** the website's zen stage is up with the microphone on and the song
+loaded, **IF** the song's notes are not known yet, **THEN** the system shall
+read them from its vocal and say on the stage how far it has got, and the
+pitch ribbon shall draw the voice on them once they are there. How the
+microphone came on shall make no difference: Merc's question over zen or over
+the mixer, either mic button, a playlist's start, or a tap while the song was
+still loading. A song whose notes cannot be read shall be read again only
+after the microphone or zen has been off, and with the microphone off nothing
+shall be read. The app's Karaoke room asks for the notes itself. Verified by
+`StemMixerOpening.test.tsx`, `StemMixerPhoneNotes.test.tsx`,
+`StemMixer.hosted.test.tsx` and `karaoke-mic-ask.spec.ts`.

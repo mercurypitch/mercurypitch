@@ -353,6 +353,40 @@ describe('the mic, which asks for the notes on its own account', () => {
       expect(pipeline.analyze).toHaveBeenCalledTimes(1)
     })
   })
+
+  // The tap finds no vocal to read, and the song comes in a moment later.
+  it('starts the analysis once the song is in, for a mic that went on while it loaded', async () => {
+    let arrive = (): void => undefined
+    const arrived = new Promise<void>((resolve) => {
+      arrive = resolve
+    })
+    const { fetch: stems } = globalThis
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (String(url).startsWith('blob:')) await arrived
+      return stems(url)
+    })
+    pipeline.analyze.mockReturnValue(new Promise(() => undefined))
+    render(() => (
+      <StemMixer
+        stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
+        sessionId="phone-notes-early"
+        songTitle="Consent"
+      />
+    ))
+    await screen.findByTestId('karaoke-mobile-stage')
+    const mic = screen.getByLabelText('You: Toggle your microphone')
+    fireEvent.click(mic)
+    await waitFor(() => {
+      expect(mic.getAttribute('aria-pressed')).toBe('true')
+    })
+    expect(pipeline.analyze).not.toHaveBeenCalled()
+
+    arrive()
+
+    await waitFor(() => {
+      expect(pipeline.analyze).toHaveBeenCalledTimes(1)
+    })
+  })
 })
 
 describe('while the song is still loading', () => {

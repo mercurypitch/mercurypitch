@@ -13,6 +13,7 @@
 //   stands clear of the cookie bar and of the song's title;
 // - a computer opens the song in zen, with the mixer a button away, and the
 //   visitor's next song in the view they went to;
+// - a yes said over the mixer counts in zen too: the voice is drawn there;
 // - the plan's "Sing your first verse" leads here, with the question asked.
 //
 // Chromium's own fake microphone is silent, so a tone sings into it here. The
@@ -293,6 +294,33 @@ test('a computer opens the song in zen, the mixer a button away, and the next so
   await expect(mixer(page)).toBeVisible()
   await expect(zenStage(page)).toHaveCount(0)
   expect(search(page)).toBe('?session=karaoke-night-demo')
+  expect(errors).toEqual([])
+})
+
+// The mic was on in zen and nothing was drawn: the singer had to turn it off
+// and on again to see their voice.
+test('a yes said over the mixer draws the voice on the notes once zen is up, at 1440x900', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['microphone'])
+  await page.addInitScript(() => {
+    localStorage.setItem('pitchperfect_kn_view', 'mixer')
+  })
+  const { errors } = await open(page, DESKTOP)
+  await sing(page)
+  await answer(page, 'Turn on my mic').click()
+  await expect(card(page)).toHaveCount(0, { timeout: 20_000 })
+  await expect(mixer(page)).toBeVisible()
+
+  await page.getByTestId('mixer-zen').click()
+
+  await expect(
+    zenStage(page).getByRole('button', { name: 'Toggle your microphone' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    zenStage(page).getByRole('img', { name: /^Live pitch/ }),
+  ).toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])
 })
 

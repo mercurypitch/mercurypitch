@@ -250,6 +250,31 @@ describe('the mixer the Karaoke room hosts', () => {
     expect(typeof controls()!.findNotes).toBe('function')
   })
 
+  // On the website zen reads a song for its notes as soon as the mic is on.
+  // The room starts that reading on a tap, and a singer who comes back from
+  // another app gets the mic back with none.
+  it('reads no song for its notes when the room puts the mic back on', async () => {
+    const { host, lent, controls } = hosting()
+    Object.assign(lent, {
+      createMediaStreamSource: () => ({
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }),
+    })
+    mountHosted(host, 'no-notes-yet')
+    await waitFor(() => {
+      expect(controls()?.canFindNotes()).toBe(true)
+      expect(controls()!.loading()).toBe(false)
+    })
+
+    controls()!.resumeMic()
+
+    await waitFor(() => {
+      expect(controls()!.micOn()).toBe(true)
+    })
+    expect(controls()!.findingNotes()).toBe(false)
+  })
+
   it('hands the room the guide vocal, and takes it back after a park', async () => {
     const { host, controls } = hosting()
     mountHosted(host)

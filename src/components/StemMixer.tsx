@@ -2820,16 +2820,27 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     openMic: stageOpening.openMic,
   })
 
-  // The mic went on before the song started, so its notes are looked for as
-  // soon as the song is in: the ribbon has them by the first line. Quietly:
-  // its toast stood over the count.
-  createEffect(() => {
-    if (props.opening === undefined || !zenStage()) return
-    if (!mic.micActive() || !stageOpening.ready()) return
-    untrack(() => {
-      if (canFindZenNotes()) void pitchAnalysis.runAnalysis({ quiet: true })
-    })
-  })
+  // A song sung to in zen before anybody has found its notes is read for them,
+  // so that the voice has something to ride. What counts is that the mic is
+  // on, not how it came on: one turned on in the mixer, by a playlist's start
+  // or while the song was loading drew nothing until it had been off and on.
+  //
+  // Quietly: the stage says how far the reading has got, and a toast stood
+  // over Merc's count. The app's room asks for itself (its notes option, and
+  // the stage's own mic button).
+  const sungWithoutNotes = createMemo(
+    () =>
+      hosted === undefined &&
+      zenStage() &&
+      mic.micActive() &&
+      stageOpening.ready() &&
+      canFindZenNotes(),
+  )
+  createEffect(
+    on(sungWithoutNotes, (unread) => {
+      if (unread) void pitchAnalysis.runAnalysis({ quiet: true })
+    }),
+  )
 
   // ── "From vocal" lyrics generation ─────────────────────────────
   const {
