@@ -2619,6 +2619,14 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       key.voiceTypePickerOpen() ||
       isInsideOverlay(target, ownStage)
 
+    // A card of the stage's own stands where the song would be: a playlist's,
+    // before a song and after the last, the one for a song that did not load,
+    // and in zen the one that shows it loading. Space is for its buttons.
+    const cardForSong = (): boolean =>
+      (playlist.isPlaylistActive() && playlist.phase() !== 'playing') ||
+      audio.loadError() !== '' ||
+      (zenStage() && audio.loading())
+
     // Space plays and pauses from anywhere on the mixer, as in every room
     // (space-playback.ts): a focused button does not take it, a select or a
     // text field does. On the zen stage too, which is a dialog over the page
@@ -2630,6 +2638,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           else asPlaybackCause('key', audio.handlePlay)
         },
         ownsSpace: () =>
+          !cardForSong() &&
           !layerAboveOwnsKeys(
             document.activeElement,
             '[data-testid="karaoke-mobile-stage"]',

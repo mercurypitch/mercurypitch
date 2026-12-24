@@ -31,6 +31,7 @@ window.matchMedia = ((query: string) => ({
 import { VoiceTypePicker } from '@/components/key-shift/VoiceTypePicker'
 import { OverflowMenu } from '@/components/OverflowMenu'
 import { StemMixer } from '@/components/StemMixer'
+import { createPlaylistWithItems, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { resetNotifications } from '@/stores/notifications-store'
 import { karaokeFocus, setKaraokeFocus, setKaraokeZen } from '@/stores/ui-store'
 
@@ -85,6 +86,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  stopPlaylist()
   setKaraokeFocus(false)
   setKaraokeZen(false)
   vi.unstubAllGlobals()
@@ -262,6 +264,64 @@ describe('Space and the letter shortcuts', () => {
 
     expect(kept).toBe(true)
     expect(isPlaying()).toBe(false)
+  })
+
+  // The cards that stand where the song would be are the stage's own, so
+  // nothing above took the key: it started the song behind a playlist's card,
+  // with no countdown and the playlist none the wiser.
+  describe.each([
+    ['the zen stage', true],
+    ['the mixer', false],
+  ])('on %s', (_, zen) => {
+    it("leaves Space to the card before a playlist's song", async () => {
+      const songs = await createPlaylistWithItems('Two songs', [
+        { kind: 'session', refId: 'keyboard-layers' },
+        { kind: 'session', refId: 'the-next-one' },
+      ])
+      await mountLoadedMixer()
+      setKaraokeZen(zen)
+      startPlaylist(songs.id)
+      const start = screen.getByRole('button', { name: 'Start' })
+      start.focus()
+
+      expect(space(start)).toBe(true)
+      expect(isPlaying()).toBe(false)
+    })
+
+    it('leaves Space to the card of a song that would not load', async () => {
+      vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }))
+      setKaraokeZen(zen)
+      render(() => (
+        <StemMixer
+          stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
+          sessionId="keyboard-layers"
+          songTitle="Consent"
+        />
+      ))
+      const again = await screen.findByRole('button', {
+        name: /try again|retry/iu,
+      })
+      again.focus()
+
+      expect(space(again)).toBe(true)
+    })
+  })
+
+  it('leaves Space to Go back while the song loads on the zen stage', async () => {
+    vi.stubGlobal('fetch', async () => new Promise(() => undefined))
+    setKaraokeZen(true)
+    render(() => (
+      <StemMixer
+        stems={{ vocal: 'blob:vocal', instrumental: 'blob:instrumental' }}
+        sessionId="keyboard-layers"
+        songTitle="Consent"
+        onBack={() => undefined}
+      />
+    ))
+    const back = await screen.findByRole('button', { name: 'Go back' })
+    back.focus()
+
+    expect(space(back)).toBe(true)
   })
 
   it('takes the letter shortcuts from the speed chip', async () => {
