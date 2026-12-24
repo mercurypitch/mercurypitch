@@ -14,11 +14,11 @@
 // The sound here is real as far as it goes: sources, gains and analysers carry
 // samples, and the mixer's own detector reads them.
 
-import { createSignal } from 'solid-js'
+import { createSignal, untrack } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as DeviceTier from '@/lib/device-tier'
 import type { AudioHarness, FakeStemTrack, } from '@/tests/helpers/stem-mixer-audio-harness'
-import { createAudioHarness, stemTrack, } from '@/tests/helpers/stem-mixer-audio-harness'
+import { createAudioHarness, SONG_SECONDS, stemTrack, } from '@/tests/helpers/stem-mixer-audio-harness'
 import type { StemMixerAudioDeps } from './useStemMixerAudioController'
 
 vi.mock('@/lib/audio-unlock', () => ({
@@ -37,6 +37,34 @@ vi.mock('@/lib/device-tier', async (importOriginal) => ({
 /** What the artist sings, and all the microphone hears. */
 const ARTIST_HZ = 220
 const SAMPLE_RATE = 48_000
+
+/** A phone's song, which plays from its file a second at a time. */
+vi.mock('./stem-stream-source', () => ({
+  canStreamStems: () => true,
+  readStemShape: async () => null,
+  openStemStream: async () => ({
+    sampleRate: SAMPLE_RATE,
+    channelCount: 1,
+    durationSeconds: SONG_SECONDS,
+    chunks: async function* (fromSeconds: number) {
+      for (let at = fromSeconds; at < SONG_SECONDS; at++) {
+        yield { buffer: aSecond(), timestamp: at }
+      }
+    },
+    dispose: () => undefined,
+  }),
+}))
+const aSecond = (): AudioBuffer => {
+  const samples = new Float32Array(SAMPLE_RATE)
+  return {
+    duration: 1,
+    length: SAMPLE_RATE,
+    numberOfChannels: 1,
+    sampleRate: SAMPLE_RATE,
+    getChannelData: () => samples,
+    copyToChannel: () => undefined,
+  } as unknown as AudioBuffer
+}
 
 /** A piece of the audio graph: what is connected to it, times its gain. */
 class Sounding {
@@ -78,10 +106,11 @@ function giveItSound(context: AudioHarness['context']): void {
         buffer: null,
         playbackRate: { value: 1 },
         onended: null,
-        start: () => undefined,
+        start: () => void starts++,
         stop: () => undefined,
       },
     )
+  audible.createBuffer = aSecond
   audible.createAnalyser = () => {
     const analyser = Object.assign(new Sounding((_, heard) => heard), {
       fftSize: 2048,
@@ -105,11 +134,13 @@ interface Moment {
 
 let active: AudioHarness | null = null
 let judged: Moment[] = []
+/** Sounds started since the last song. */
+let starts = 0
 
 /** The song playing, its vocal track set like this, the microphone on or off. */
 async function play(
   vocalTrack: Partial<FakeStemTrack>,
-  micOn = true,
+  { micOn = true, streams = false } = {},
 ): Promise<AudioHarness> {
   const [vocal, setVocal] = createSignal<FakeStemTrack>({
     ...stemTrack('Vocal', '/v.m4a'),
@@ -131,6 +162,7 @@ async function play(
       vocal,
       setVocal,
       tracks: () => [vocal()],
+      forceStream: streams,
       micActive: () => micOn,
       getMicAnalyserNode: () => silence,
       getMicPitchDetector: () => ({ detect: () => heard }),
@@ -140,12 +172,17 @@ async function play(
   })
   giveItSound(active.context)
   await active.load()
+  expect(untrack(vocal)).toMatchObject(
+    streams ? { stream: {} } : { buffer: {} },
+  )
   active.audio.handlePlay()
+  if (streams) await vi.waitFor(() => expect(starts).toBeGreaterThan(0))
   return active
 }
 
 beforeEach(() => {
   judged = []
+  starts = 0
 })
 
 afterEach(() => {
@@ -172,11 +209,12 @@ describe('a singer on a phone with four cores', () => {
 
 describe('the song a singer is judged against', () => {
   it.each([
-    ['as loud as it comes', {}],
-    ['turned down', { volume: 0.1 }],
-    ['turned off', { muted: true }],
-  ])('is there with the guide %s', async (_, vocalTrack) => {
-    const { runFrames } = await play(vocalTrack)
+    ['as loud as it comes', {}, false],
+    ['turned down', { volume: 0.1 }, false],
+    ['turned off', { muted: true }, false],
+    ['turned off, in a song that streams', { muted: true }, true],
+  ])('is there with the guide %s', async (_, vocalTrack, streams) => {
+    const { runFrames } = await play(vocalTrack, { streams })
 
     runFrames(60, 1 / 60)
 
@@ -188,12 +226,12 @@ describe('the song a singer is judged against', () => {
   })
 
   it('is what one hears, for the pitch on the screen with the microphone off', async () => {
-    const heard = await play({}, false)
+    const heard = await play({}, { micOn: false })
     heard.runFrames(60, 1 / 60)
     expect(heard.audio.currentPitch()?.frequency).toBeCloseTo(ARTIST_HZ, 0)
     heard.dispose()
 
-    const muted = await play({ muted: true }, false)
+    const muted = await play({ muted: true }, { micOn: false })
     muted.runFrames(60, 1 / 60)
     expect(muted.audio.currentPitch()).toBeNull()
   })
