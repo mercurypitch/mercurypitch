@@ -96,6 +96,8 @@ export interface PublicState {
   tvOnline: boolean
   /** A TV is online and someone pressed OK on it, so the current song really plays. */
   tvReady: boolean
+  /** The TV's page is in the background, where nothing plays. */
+  tvBehind: boolean
   /** The TV can take songs straight from phones. */
   tvReceives: boolean
   /** Everyone who joined, in the order they came. */
@@ -133,6 +135,7 @@ export type ClientMessage =
       /** Tells this page from another one of the same browser. */
       page?: string
       ready?: boolean
+      behind?: boolean
       /** It can take songs from phones, and has these already. */
       receives?: boolean
       songIds?: string[]
@@ -170,6 +173,8 @@ export type ClientMessage =
   | { t: 'end' }
   /** TV only: someone pressed OK, so songs play from here on. */
   | { t: 'ready' }
+  /** TV only: whether its page is in the background. */
+  | { t: 'behind'; is: boolean }
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
   /** TV only: the singer's phone may send this song. */

@@ -478,6 +478,8 @@ export interface Presence {
   tvOnline: boolean
   /** A TV has had its OK press, so songs really play. */
   tvReady: boolean
+  /** No TV has its page in front. */
+  tvBehind: boolean
   tvReceives: boolean
   /** Guests whose phone is connected now, by id. */
   online: ReadonlySet<string>
@@ -509,6 +511,7 @@ export function toPublicState(
     status: state.status,
     tvOnline: presence.tvOnline,
     tvReady: presence.tvReady,
+    tvBehind: presence.tvBehind,
     tvReceives: presence.tvReceives,
     guests: state.guests.map((g) => ({
       id: g.id,

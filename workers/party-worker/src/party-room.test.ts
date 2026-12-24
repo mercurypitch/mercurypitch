@@ -66,6 +66,28 @@ describe('party room', () => {
   })
 })
 
+describe('a TV page in the background', () => {
+  it('is told to every phone, also by a page that reconnects there', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    expect(ana.state().tvBehind).toBe(false)
+    await party.say(tv, { t: 'behind', is: true })
+    expect(ana.state().tvBehind).toBe(true)
+    await party.say(ana, { t: 'behind', is: false })
+    expect(ana.state().tvBehind).toBe(true)
+    await party.say(tv, {
+      t: 'hello',
+      role: 'tv',
+      tvToken: TV_TOKEN,
+      behind: true,
+    })
+    expect(ana.state().tvBehind).toBe(true)
+    await party.say(tv, { t: 'behind', is: false })
+    expect(ana.state().tvBehind).toBe(false)
+  })
+})
+
 describe('a song from a phone', () => {
   const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
 

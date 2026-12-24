@@ -94,10 +94,9 @@ Each is tested and committed on its own.
 
 Small things found on the way, not done yet:
 
-- The reason why a song isn't coming stands in the phone's queue, on a small phone below the list of songs. It belongs beside "You're next".
-- With 96 MB of waiting songs (about 16) the TV takes no more, and that phone says that its song broke off. It comes by itself once another was sung, and should say so.
-- While the TV's page is behind another one, the phone of whoever is called up says "You're on", though the song waits.
 - A phone that takes longer than four seconds to answer can answer the try before, which the TV has given up. The next one then fails after 15 seconds. A number in `want` that comes back in `signal` would settle it.
+- A phone that works fine and is away for a few seconds can find its song sung after the one behind it (60 of 4,547 in simulated evenings). That is the price for nobody waiting behind a phone out of reach.
+- With 96 MB of waiting songs (about 16) the TV is full. A song the host moves up then comes only after another was sung, even if later ones hold the room.
 
 ### Decisions made on 23 Dec
 
@@ -154,6 +153,7 @@ Small things found on the way, not done yet:
 | Its pages run this site's scripts and YouTube's player, and nothing else                                                                                                                                                                                                                  | On the app's address, a script that slipped in could read a guest's sign-in                                                                                                                                                                                                                | A page that needs another script                                                         |
 | The address to type is always the site and `/party`                                                                                                                                                                                                                                       | On the app's address the bare site is the app                                                                                                                                                                                                                                              | An address of the party's own                                                            |
 | Each merge deploys `main` as it is at that moment, one run at a time                                                                                                                                                                                                                      | A run that waited can't put an older party over a newer one                                                                                                                                                                                                                                | -                                                                                        |
+| A TV page that is in front again goes on by itself. While it is in the background, the phones say so and offer no Resume                                                                                                                                                                  | It had paused only because nobody could see it, so whoever comes back has nothing to press. On a PC, with TV and phone page as two tabs, that was every look at the phone. And Resume on a phone started the video where nobody saw it, which YouTube forbids                              | A TV that brings the page to the front by itself, with nobody there                      |
 
 ## What to try on the TVs
 

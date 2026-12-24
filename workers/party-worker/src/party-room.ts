@@ -23,7 +23,7 @@ import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
   | { role: 'pending' }
-  | { role: 'tv'; ready?: boolean; receives?: boolean }
+  | { role: 'tv'; ready?: boolean; behind?: boolean; receives?: boolean }
   /** songIds: the phone songs this page can send. sings: the song it last
    * offered to be the microphone for. */
   | { role: 'guest'; guestId: string; songIds?: string[]; sings?: string }
@@ -383,7 +383,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
         return
       case 'ready':
-        this.tvStarted(ws)
+        this.tvIs(ws, { ready: true })
+        return
+      case 'behind':
+        this.tvIs(ws, { behind: msg.is === true })
         return
       case 'want':
       case 'signal':
@@ -414,11 +417,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.commit()
   }
 
-  /** OK was pressed on this TV, so phones may say the song is on. */
-  private tvStarted(ws: WebSocket): void {
+  /** Someone pressed OK on this TV, or its page left the front or came back:
+   * whether phones may say that the song is on. */
+  private tvIs(
+    ws: WebSocket,
+    now: { ready: true } | { behind: boolean },
+  ): void {
     const tv = readAttachment(ws)
     if (tv.role !== 'tv') return
-    ws.serializeAttachment({ ...tv, ready: true } satisfies Attachment)
+    ws.serializeAttachment({ ...tv, ...now } satisfies Attachment)
     this.broadcast()
   }
 
@@ -473,6 +480,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       attachment = {
         role: 'tv',
         ready: msg.ready === true,
+        behind: msg.behind === true,
         receives: msg.receives === true,
       }
       this.takeOver(ws, text(msg.page, 32))
@@ -655,6 +663,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       tvs,
       tvOnline: tvs.length > 0,
       tvReady: tvs.some((tv) => tv.ready === true),
+      tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
       tvReceives: tvs.some((tv) => tv.receives === true),
       online: new Set(guests.map((page) => page.guestId)),
       sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
