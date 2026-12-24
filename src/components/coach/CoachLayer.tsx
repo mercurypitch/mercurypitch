@@ -148,7 +148,8 @@ interface Sighting {
 /**
  * The target of `step`, else its stand-in, and the box to ring; 'tall' for
  * one taller than RING_MAX_SHARE of the window, which is not ringed; null for
- * none. Scrolls each one out of view into it, once (`scrolled`).
+ * none. Scrolls each one into view that has its middle outside it, once
+ * (`scrolled`): a button half off the window is not one to be pointed at.
  */
 function sight(step: CoachStep, scrolled: Set<HTMLElement>): Sighting | null {
   const own = step.target === undefined ? null : findTarget(step.target)
@@ -162,7 +163,8 @@ function sight(step: CoachStep, scrolled: Set<HTMLElement>): Sighting | null {
   if (r.height > window.innerHeight * RING_MAX_SHARE) {
     return { el, box: 'tall', standIn: standIn !== null }
   }
-  const outOfView = r.bottom < 0 || r.top > window.innerHeight
+  const middle = r.top + r.height / 2
+  const outOfView = middle < 0 || middle > window.innerHeight
   if (
     outOfView &&
     !scrolled.has(el) &&

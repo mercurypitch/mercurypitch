@@ -23,7 +23,9 @@
 //   of every visitor, tour or none (MicAsk.tsx), and the quiet step leaves
 //   that card the screen. A stop here rang the mic button beside it.
 // - Your own song: the rail's Add a song, its card while the rail is open and
-//   its icon while the rail is folded (karaoke.own-song). The zen stage still
+//   its icon while the rail is folded, or Show panel, where the folded rail is
+//   that one button: a phone, a tablet held upright (karaoke.own-song on each
+//   of the three, of which one is ever on screen). The zen stage still
 //   covers the page, Add a song with it, when the score card closes, so the
 //   stop rings the stage's Back (karaoke.stage-back), the way there, and
 //   names it; on a phone it stands centred, off the stage's transport. Once
@@ -85,7 +87,8 @@ export function loadKaraokeCredits(): void {
   })
 }
 
-/** The rail's Add a song: its card, or its icon while the rail is folded. */
+/** The rail's Add a song: its card, its icon while the rail is folded, or the
+    button that brings the panel back where there is no room for the icons. */
 const OWN_SONG_TARGET = '[data-tour="karaoke.own-song"]'
 
 export const KARAOKE_TOUR: CoachTour = {
