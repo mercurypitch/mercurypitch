@@ -22,7 +22,6 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.es', {
   singNote:
     'Con el micrófono respondes solo de oído (no hay botones que acertar por suerte), y se mide lo afinada que queda cada nota. La octava no importa: canta o toca el grado donde te resulte cómodo.',
   micWaiting: 'Esperando el micrófono…',
-  useTap: 'Responder en pantalla',
 
   // ── The answer is due, said over the stage ──
   question: '¿Qué grado era?',

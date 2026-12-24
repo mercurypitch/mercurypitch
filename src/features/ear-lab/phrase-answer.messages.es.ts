@@ -28,8 +28,4 @@ export const MESSAGES = registerCatalog('i18n:ear-phrase-answer.es', {
 
   // ── What the microphone heard ──
   nothingHeard: 'nada que el micrófono pudiera oír',
-
-  // ── The microphone was refused ──
-  micRefused:
-    'No se ha podido abrir ningún micrófono. En esta ronda se responde en pantalla.',
 } satisfies Translation<PhraseAnswerMessages>)

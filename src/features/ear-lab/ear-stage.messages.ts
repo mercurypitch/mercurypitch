@@ -42,6 +42,10 @@ const EN = {
   // run: tapped on the pads, or sung (or played) into the microphone.
   answerTap: 'Tap',
   answerSing: 'Sing or play',
+  // The link under the line that says the microphone was refused
+  // (mic-refused.messages.ts), in every drill that takes a sung answer:
+  // answer by tapping, and begin. "Tap" is the way to answer named above.
+  useTap: 'Use Tap instead',
 } as const
 
 export type EarStageMessages = typeof EN
@@ -71,6 +75,8 @@ export type EarStageMessages = typeof EN
  *                 a station's "Answer by", two buttons side by side, each
  *                 its icon and its name: 120.9 and 111.8 px of Inter 600 at
  *                 15 px (7.53)
+ *   useTap        a row of its own under the refused microphone's line: 348
+ *                 px of Inter 400 at 15 px (7.37)
  */
 const BUDGETS = {
   begin: 7,
@@ -78,6 +84,7 @@ const BUDGETS = {
   takeOneBack: 47,
   answerTap: 16,
   answerSing: 14,
+  useTap: 47,
 } as const
 
 export const EAR_STAGE = /* @__PURE__ */ defineCopy(

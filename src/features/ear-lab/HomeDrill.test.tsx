@@ -1,7 +1,8 @@
 // ============================================================
 // Home drill in mic mode when the microphone is refused: Begin stops
 // with the way to tap one press away, and the answer mode changes
-// only when the player asks for it.
+// only when the player asks for it. And when it opens to a drill the
+// player has left: nothing starts, and it goes back.
 // ============================================================
 
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
@@ -53,11 +54,11 @@ function fakeEngine(): AudioEngine {
   } as unknown as AudioEngine
 }
 
-function mount() {
+function mount(audioEngine = fakeEngine()) {
   return render(() => (
     <EngineContext.Provider
       value={{
-        audioEngine: fakeEngine(),
+        audioEngine,
         practiceEngine: {} as PracticeEngine,
         playbackRuntime: {} as PlaybackRuntime,
         ready: () => true,
@@ -128,5 +129,42 @@ describe('HomeDrill when the microphone is refused', () => {
     await waitFor(() => expect(mic.acquire).toHaveBeenCalledTimes(1))
     refuse(new DOMException('Permission denied', 'NotAllowedError'))
     await screen.findByText(/nothing started/)
+  })
+})
+
+describe('HomeDrill left while the microphone opens', () => {
+  beforeEach(() => {
+    resetEarLabStore()
+    setHomeAnswerMode('mic')
+    mic.acquire.mockReset()
+    mic.release.mockReset()
+  })
+  afterEach(() => {
+    resetEarLabStore()
+  })
+
+  it('starts nothing, and hands the microphone back', async () => {
+    let allow: (stream: MediaStream) => void = () => undefined
+    mic.acquire.mockImplementation(
+      () =>
+        new Promise<MediaStream>((resolve) => {
+          allow = resolve
+        }),
+    )
+    const audioEngine = fakeEngine()
+    const { unmount } = mount(audioEngine)
+    fireEvent.click(screen.getByRole('button', { name: /Begin/ }))
+    await waitFor(() => expect(mic.acquire).toHaveBeenCalledTimes(1))
+
+    // Back, with the prompt still open; then the microphone is allowed. The
+    // key used to sound over the bench, and the microphone stayed on.
+    unmount()
+    mic.release.mockClear()
+    allow({} as MediaStream)
+    await waitFor(() =>
+      expect(mic.release).toHaveBeenCalledWith('ear-home-drill'),
+    )
+    expect(audioEngine.playChord).not.toHaveBeenCalled()
+    expect(audioEngine.playTone).not.toHaveBeenCalled()
   })
 })

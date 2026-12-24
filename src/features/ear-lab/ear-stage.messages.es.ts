@@ -31,4 +31,5 @@ export const MESSAGES = registerCatalog('i18n:ear-stage.es', {
 
   answerTap: 'En pantalla',
   answerSing: 'Cantar o tocar',
+  useTap: 'Responder en pantalla',
 } satisfies Translation<EarStageMessages>)

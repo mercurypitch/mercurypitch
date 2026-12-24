@@ -42,10 +42,6 @@ const EN = {
   // (answered nothing the mic could hear)" on a round's mark, and alone
   // beside the phrase where the plate names a mistake.
   nothingHeard: 'nothing the mic could hear',
-
-  // ── The microphone was refused ──
-  // The run goes on at once, answered by tapping. No screen draws this today.
-  micRefused: 'No microphone could be opened. This run takes tapped answers.',
 } as const
 
 export type PhraseAnswerMessages = typeof EN

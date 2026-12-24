@@ -31,15 +31,17 @@ import type { AnswerMode } from './answer-mode'
 import { answerToggle } from './answer-mode'
 import { BeadChain } from './BeadChain'
 import { IconMic } from './ear-icons'
-import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
+import { ConsoleNote, ConsoleStack, MicPad, ModeToggle } from './EarStage'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { soundRung } from './ladder-voice'
+import { MicRefused } from './MicRefused'
 import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 import { useSingCapture } from './use-sing-capture'
 import { useSungAnswer } from './use-sung-answer'
+import { useSungStart } from './use-sung-start'
 import { IN_THE_WILD } from './wild-drills.messages'
 import { useWildPlayback } from './wild-playback'
 import type { WildDrillProps } from './WildHomeDrill'
@@ -63,7 +65,6 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('wild-echo', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-wild-echo-drill')
   /** The plant's root, the octave below middle C (wild-playback). */
   const rootMidi = 48 + book.key.tonicPc
@@ -183,35 +184,16 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
     },
   })
 
-  /** One Begin at a time: a second press during the permission prompt
-   *  started a second run that ate the sprint's armed length and left
-   *  the first prompt sounding. */
-  let starting = false
-
-  async function handleStart(): Promise<void> {
-    if (starting) return
-    starting = true
-    try {
-      await startRun()
-    } finally {
-      starting = false
-    }
-  }
-
-  async function startRun(): Promise<void> {
-    setMicRefused(false)
-    if (answerMode() === 'mic') {
-      try {
-        await capture.acquire()
-      } catch {
-        capture.release()
-        setAnswerMode('tap')
-        setMicRefused(true)
-      }
-    } else {
-      capture.release()
-    }
-    controller.start()
+  const begin = useSungStart(capture)
+  const handleStart = (): void =>
+    void begin.start(
+      () => answerMode() === 'mic',
+      () => controller.start(),
+    )
+  /** From the refused microphone's line: this run and the next by tapping. */
+  const tapInstead = (): void => {
+    setAnswerMode('tap')
+    handleStart()
   }
 
   const listeningPad = (): {
@@ -264,7 +246,7 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
           ? `first slip at note ${result.firstMiss + 1}`
           : undefined
       }}
-      onStart={() => void handleStart()}
+      onStart={handleStart}
       runMode={() => (sungRun() ? 'sung answers' : 'rating run')}
       idleAside={
         <ConsoleStack>
@@ -272,8 +254,8 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{IN_THE_WILD.echoSingNote}</ConsoleNote>
           </Show>
-          <Show when={micRefused()}>
-            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
+          <Show when={begin.refused()}>
+            <MicRefused onUseTap={tapInstead} />
           </Show>
         </ConsoleStack>
       }

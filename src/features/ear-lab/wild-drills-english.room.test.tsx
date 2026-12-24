@@ -52,7 +52,10 @@ import { WildEchoDrill } from './WildEchoDrill'
 import { WildHomeDrill } from './WildHomeDrill'
 
 const songs = vi.hoisted(() => ({ list: [] as UvrSession[] }))
-const mic = vi.hoisted(() => ({ frames: [] as PitchFrame[] }))
+const mic = vi.hoisted(() => ({
+  frames: [] as PitchFrame[],
+  refused: false,
+}))
 /** The reading's outside calls, held one by one: each step ends when the
  *  test says so. */
 const reading = vi.hoisted(() => ({
@@ -72,7 +75,10 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
 }))
 vi.mock('@/lib/mic-manager', () => ({
   micManager: {
-    acquire: () => Promise.resolve({} as MediaStream),
+    acquire: async () => {
+      if (mic.refused) throw new Error('refused')
+      return {} as MediaStream
+    },
     release: () => undefined,
   },
 }))
@@ -386,6 +392,7 @@ beforeEach(() => {
   setRevealRule('switch')
   songs.list = [song('s1', 'Blue Moon.mp3')]
   mic.frames = []
+  mic.refused = false
   reading.stems = { vocal: 'blob:v', instrumental: 'blob:i', bass: 'blob:b' }
   reading.steps = []
   reading.heard = undefined
@@ -857,6 +864,25 @@ describe("Echo in the Wild's words", () => {
       'Judged, the chain shows each note',
     ])
     expect(strip()).toEqual(['Do', 'Re', 'Mi', '3 of 3'])
+  })
+
+  it('says the microphone is off, and takes tapped answers once asked to', async () => {
+    setEarAnswerMode('wild-echo', 'mic')
+    mic.refused = true
+    open(drillIn('major'))
+    room().again?.()
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(room().beat()).toBe('idle')
+    expect(lead()).toBe('Begin12 rounds')
+    expect([...consoleNode().querySelectorAll('p')].at(-1)?.textContent).toBe(
+      'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tap instead' }))
+    for (let ms = 0; ms < 20_000 && room().beat() !== 'answer'; ms += 50) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    expect(stage().status).toBe('Tap it back on the ladder, note by note.')
   })
 
   it('saves what was sung, or that nothing was heard, on the voice track', async () => {

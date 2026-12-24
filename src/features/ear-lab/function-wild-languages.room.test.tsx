@@ -713,6 +713,14 @@ const SCENES: Readonly<Record<string, Scene>> = {
     look()
     await singThrough([phrase(48, 50, 52), phrase(48, 59, 50), nothing], look)
   },
+  'a microphone Echo in the Wild did not get': async (look) => {
+    setEarAnswerMode('wild-echo', 'mic')
+    mic.refuse = true
+    open(wildEcho('major'))
+    fireEvent.click(within(consoleNode()).getAllByRole('button')[0])
+    await vi.advanceTimersByTimeAsync(0)
+    look()
+  },
   'Bassline in the Wild': async (look) => {
     for (const mode of ['major', 'minor'] as const) {
       startOver()
@@ -830,7 +838,6 @@ const UNDRAWN = [
   'i18n:ear-tendency pair',
   'i18n:ear-tendency pairShort',
   'i18n:ear-field-book read',
-  'i18n:ear-phrase-answer micRefused',
   'i18n:ear-lit-beam tippedAlone first',
   'i18n:ear-lit-beam tippedAlone second',
   'i18n:ear-lit-field-book readingSong',
