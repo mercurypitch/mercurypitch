@@ -58,3 +58,9 @@ or score as part of this flow.
 **IF** the browser cannot record or decode the temporary microphone replay,
 the score card shall keep showing the completed pitch score and shall explain
 that the replay could not be prepared.
+
+### REQ-KVH-008: Say why a take was not kept
+
+**IF** keeping the take fails, the card that asked shall say why and shall keep
+the take and its button, so the singer can try again. Verified by
+`FirstVerse.test.tsx`.

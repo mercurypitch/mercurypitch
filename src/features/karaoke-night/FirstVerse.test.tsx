@@ -300,10 +300,28 @@ describe('the recording', () => {
     expect(button('Sing it again').disabled).toBe(false)
   })
 
-  it('can be tried again when it was not kept, and says why there is none', () => {
+  it('says why it could not be kept, with the button there to try again', () => {
+    const { setRecording, setNote } = sing()
+    fireEvent.click(button('Keep this take'))
+    setRecording('saving')
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    setRecording('ready')
+    setNote('This device does not have enough local space for the take.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'This device does not have enough local space for the take.',
+    )
+    fireEvent.click(button('Keep this take'))
+    setRecording('saved')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('waits for a yes when it ended by itself, and says why there is none', () => {
     const { setRecording, setNote } = sing()
     setRecording('ready')
+    setNote('Your private replay is ready.')
     expect(button('Keep this take')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
 
     setRecording('unsupported')
     setNote('This browser cannot prepare a replay.')

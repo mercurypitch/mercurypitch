@@ -17,7 +17,7 @@
 //   card that asked for it.
 
 import type { Accessor, JSX } from 'solid-js'
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { ChevronLeft } from '@/components/icons'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
@@ -139,6 +139,13 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
   const busy = (): boolean => writing() || first.opening()
   const keepable = (): boolean =>
     ['recording', 'paused', 'ready'].includes(props.run.recording())
+  // A save that ends with the take still there to be kept has failed.
+  const notKept = createMemo(
+    on(
+      () => props.run.recording(),
+      (now, was) => was === 'saving' && now === 'ready',
+    ),
+  )
 
   const singAgain = (): void => {
     if (busy()) return
@@ -205,26 +212,29 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
                 </Show>
               </div>
 
-              <Show
-                when={first.trouble()}
-                fallback={
-                  <Show when={score.bestLine}>
-                    {(best) => (
-                      <div class={styles.best} aria-hidden="true">
-                        <span>{FIRST_VERSE.bestLine(best().accuracyPct)}</span>
-                        <p>{best().text}</p>
-                      </div>
-                    )}
-                  </Show>
-                }
-              >
-                {(why) => (
+              <Switch>
+                <Match when={first.trouble()}>
+                  {(why) => (
+                    <div class={styles.trouble} role="alert">
+                      <p>{MIC_TROUBLE[why()].title}</p>
+                      <span>{MIC_TROUBLE[why()].help}</span>
+                    </div>
+                  )}
+                </Match>
+                <Match when={notKept()}>
                   <div class={styles.trouble} role="alert">
-                    <p>{MIC_TROUBLE[why()].title}</p>
-                    <span>{MIC_TROUBLE[why()].help}</span>
+                    <p>{props.run.recordingNote()}</p>
                   </div>
-                )}
-              </Show>
+                </Match>
+                <Match when={score.bestLine}>
+                  {(best) => (
+                    <div class={styles.best} aria-hidden="true">
+                      <span>{FIRST_VERSE.bestLine(best().accuracyPct)}</span>
+                      <p>{best().text}</p>
+                    </div>
+                  )}
+                </Match>
+              </Switch>
 
               <div class={styles.answers}>
                 <button
