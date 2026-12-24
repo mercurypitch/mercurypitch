@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { ClientMessage, PublicState } from '../src/protocol'
+import { isPhone } from './common'
 import { savedSession } from './tv-saved'
 
 interface GuestState {
@@ -26,8 +27,10 @@ export function isMine(item: { guestId: string }): boolean {
 }
 
 /** The TV page is one more tab of this browser, and this page lies in front of
- * it. A phone's browser runs only one of them. */
+ * it. A phone's browser runs only one of them. On a computer it's enough to
+ * bring that page back on screen. */
 export function hidesTvPage(): boolean {
+  if (!isPhone()) return false
   const { party } = phone
   if (party === null || (party.tvOnline && !party.tvBehind)) return false
   const saved = savedSession()

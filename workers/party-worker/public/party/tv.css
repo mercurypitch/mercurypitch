@@ -813,6 +813,14 @@ p {
 .is-first .who {
   font-size: 1.6vw;
 }
+.is-first .who.is-waiting {
+  display: flex;
+  align-items: baseline;
+}
+.who .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .who .waits {
   margin: 0 0 0 0.8vw;
   font-size: 1.25vw;

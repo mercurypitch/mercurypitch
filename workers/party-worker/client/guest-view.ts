@@ -13,6 +13,7 @@ import { byId, escapeHtml, setHtml, setText } from './common'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
+import { myTurn } from './guest-turn'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
@@ -211,41 +212,24 @@ function renderScored(state: PublicState): void {
 
 // ── Queue ────────────────────────────────────────────────────
 
-/** The line at the top. Quiet while your own song is on stage. */
-function myTurnText(firstMine: number, onStage: boolean): string {
-  if (firstMine === -1) return ''
-  if (firstMine > 0) {
-    const others = firstMine === 1 ? 'One song' : `${firstMine} songs`
-    return `${others} before ${onStage ? 'your next one' : 'yours'}`
-  }
-  return onStage ? 'Your next song comes right after this one' : 'You’re next'
-}
-
 function renderMyTurn(state: PublicState): void {
-  const firstMine = state.queue.findIndex(isMine)
-  const onStage = state.current !== null && isMine(state.current)
-  setText('my-turn', myTurnText(firstMine, onStage))
-  const isCard = firstMine === 0 || hidesTvPage()
+  const { line, next, top } = myTurn(state.current, state.queue)
+  setText('my-turn', line)
+  const isCard = top !== null || hidesTvPage()
   byId('my-next').className = isCard ? 'my-next is-next' : 'my-next'
-  const upNext = state.queue[0]
-  setHtml('my-trip', topRow(upNext))
-  if (
-    firstMine === 0 &&
-    !onStage &&
-    upNext !== undefined &&
-    buzzedFor !== upNext.id
-  ) {
-    buzzedFor = upNext.id
+  setHtml('my-trip', topRow(top))
+  const isOn = state.current !== null && isMine(state.current)
+  if (next !== null && !isOn && buzzedFor !== next.id) {
+    buzzedFor = next.id
     if (typeof navigator.vibrate === 'function') navigator.vibrate(200)
   }
 }
 
-/** Under "You're next": what keeps my song. */
-function topRow(upNext: PublicItem | undefined): string {
+/** At the top of the page: what keeps my song. */
+function topRow(mine: PublicItem | null): string {
   if (hidesTvPage())
     return `<div class="trip"><span>The TV page was opened in this browser, and a hidden tab can’t play. Open <strong>${escapeHtml(window.location.host)}/tv</strong> on a TV or a computer.</span></div>`
-  if (upNext === undefined || !isMine(upNext)) return ''
-  return tripRow(upNext) + videosRow(upNext)
+  return mine === null ? '' : tripRow(mine) + videosRow(mine)
 }
 
 function moveButton(direction: 'up' | 'down', itemId: string): string {
@@ -276,8 +260,11 @@ function songText(item: PublicItem, note: string): string {
 /** YouTube plays nothing on the TV. Whoever waits for it, or a host, can have
  * the TV try again. */
 function videosRow(item: PublicItem): string {
-  if (!mayTryVideos(item)) return ''
-  return '<div class="trip"><span>YouTube won’t play on the TV right now. MercuryPitch songs still play.</span><button type="button" data-act="videos">Try again</button></div>'
+  const { party } = phone
+  if (!mayTryVideos(item) || party === null) return ''
+  const others =
+    party.tvOnline && !party.tvBehind ? ' MercuryPitch songs still play.' : ''
+  return `<div class="trip"><span>YouTube won’t play on the TV right now.${others}</span><button type="button" data-act="videos">Try again</button></div>`
 }
 
 const mayTryVideos = (item: PublicItem): boolean =>
@@ -309,8 +296,7 @@ function queueRow(
   queue: PublicItem[],
 ): string {
   const mine = isMine(item)
-  // My next song's stands at the top of the page, beside "You're next".
-  const isOnTop = index === 0 && mine
+  const isOnTop = myTurn(null, queue).top === item
   const isFirst = queue.filter(mayTryVideos)[0] === item
   const trip = isOnTop ? '' : tripRow(item) + (isFirst ? videosRow(item) : '')
   const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`

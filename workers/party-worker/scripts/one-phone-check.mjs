@@ -112,7 +112,9 @@ try {
   )
   await shoot(tv, '2-join')
   await tv.goBack()
-  await tv.click('#phone-card-go')
+  // A small projector has a remote, no finger.
+  await tv.focus('#phone-card-go')
+  await tv.keyboard.press('Enter')
   await tv.waitForFunction(() => localStorage.getItem('mp-party-tv') !== null)
   const { code } = await savedParty(tv)
   check(
@@ -187,6 +189,18 @@ try {
   // The smallest a TV's browser says it is.
   const small = await openTv(browser, { width: 960, height: 540, fails })
   check('a TV is not asked', (await text(small.page, 'phone-card')) === '')
+  // On a computer both pages have a tab, and either can come to the front.
+  const beside = await small.context.newPage()
+  await beside.goto(`${BASE}/P/${small.session.code}`)
+  await beside.fill('#name-input', 'Mia')
+  await beside.press('#name-input', 'Enter')
+  await turnPage(small.page, 'hidden')
+  check(
+    'and a computer is not told to use another device',
+    (await says(beside, 'Nothing plays until the TV page is on screen')) &&
+      !/this browser/.test(await all(beside)),
+    await all(beside),
+  )
 } catch (error) {
   fails.push(error.message)
   console.log('stopped:', error.message)

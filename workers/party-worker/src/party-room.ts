@@ -435,7 +435,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
         return { ok: true }
       case 'videos':
-        return setVideos(party, actor, msg.play === true)
+        return setVideos(party, actor, msg.play === true, text(msg.itemId))
       case 'remove':
         return removeItem(party, actor, text(msg.itemId))
       case 'playNext':
@@ -473,6 +473,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     msg: Hello,
   ): Promise<void> {
     let attachment: Attachment
+    const { noVideos } = party
     if (msg.role === 'tv') {
       if (!sameToken(text(msg.tvToken), party.tvToken)) {
         this.sendError(ws, 'bad_token')
@@ -520,6 +521,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       api: this.env.APP_API,
       role: attachment.role,
       guestId: attachment.role === 'guest' ? attachment.guestId : null,
+      noVideos: attachment.role === 'tv' && noVideos,
     })
     if (
       attachment.role === 'guest' &&

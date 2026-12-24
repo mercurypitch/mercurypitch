@@ -57,6 +57,15 @@ export function movesLess(): boolean {
   )
 }
 
+/** The smallest a TV's browser says it is: 960 x 540. */
+const NO_PHONE_PX = 500
+
+/** No TV, no computer, and no tablet. */
+export function isPhone(): boolean {
+  const { width, height } = window.screen
+  return Math.min(width, height) < NO_PHONE_PX
+}
+
 /** What the browser refused to store, for as long as the page is open. */
 const refused: Record<string, string | undefined> = {}
 

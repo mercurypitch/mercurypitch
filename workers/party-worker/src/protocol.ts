@@ -62,6 +62,8 @@ export interface PublicItem {
   guestId: string
   guestName: string
   arrival: Arrival
+  /** How often YouTube has refused this one, if it did, since one last played. */
+  refused?: number
 }
 
 /** 'here': the TV can play it. 'coming': a phone in the party has it and sends
@@ -178,9 +180,9 @@ export type ClientMessage =
   | { t: 'ready' }
   /** TV only: whether its page is in the background. */
   | { t: 'behind'; is: boolean }
-  /** The TV: whether YouTube plays anything there. A host, or a singer whose
-   * video waits for it: try again. */
-  | { t: 'videos'; play: boolean }
+  /** The TV: whether YouTube plays anything there, and which video it refused
+   * last. A host, or a singer whose video waits for it: try again. */
+  | { t: 'videos'; play: boolean; itemId?: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
   /** TV only: the singer's phone may send this song. */
@@ -201,6 +203,8 @@ export type ServerMessage =
       guestId: string | null
       /** The app's server, for a guest's songs in Drive. '' for none. */
       api: string
+      /** To the TV: YouTube played nothing there when it was last heard of. */
+      noVideos?: boolean
     }
   | { t: 'state'; s: PublicState }
   | { t: 'result'; req: number; ok: true; title: string }

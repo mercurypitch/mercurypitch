@@ -11,7 +11,8 @@
 // stage, so a newcomer sings before someone else's third song.
 //
 // A song from a phone has to reach the TV first. Until it has, it keeps its
-// place and the first song behind it that can play goes on.
+// place and the first song behind it that can play goes on. The same goes for
+// videos while YouTube plays none.
 
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
@@ -38,6 +39,8 @@ export interface QueueItem {
   round: number
   /** Set by the host's "Play next": boosted songs go first, latest first. */
   boost: number
+  /** How often YouTube has refused this one since a video last played. */
+  refused?: number
 }
 
 export interface PlayedItem extends QueueItem {
@@ -56,6 +59,8 @@ export interface PartyState {
   guests: Guest[]
   queue: QueueItem[]
   current: QueueItem | null
+  /** How many waiting songs the one on stage went past. */
+  passed?: number
   /** Phone songs the TV has, by id. */
   held: string[]
   /** YouTube plays nothing on the TV for now: its videos wait. */
@@ -230,7 +235,12 @@ export function checkCanAdd(
   if (live.concat(state.queue).some((item) => sameMedia(item.media, media))) {
     return fail('duplicate')
   }
-  const waiting = state.queue.filter((item) => item.guestId === guestId).length
+  // Videos that can't play for now keep nobody from a song that can.
+  const isAside = (item: QueueItem): boolean =>
+    state.noVideos && item.media.kind === 'youtube' && media.kind !== 'youtube'
+  const waiting = state.queue.filter(
+    (item) => item.guestId === guestId && !isAside(item),
+  ).length
   if (waiting >= PARTY_LIMITS.maxWaitingPerGuest) return fail('guest_limit')
   return OK
 }
@@ -238,6 +248,21 @@ export function checkCanAdd(
 function isReady(state: PartyState, item: QueueItem): boolean {
   if (item.media.kind === 'youtube') return !state.noVideos
   return item.media.kind !== 'phone' || state.held.includes(item.media.id)
+}
+
+/** Where in the queue the next song that can play is, or -1. YouTube may have
+ * refused a video for its own sake, so each gets its try before one gets
+ * another. */
+function nextReady(state: PartyState): number {
+  const ready = state.queue.filter((item) => isReady(state, item))
+  const least = Math.min(
+    ...ready
+      .filter((item) => item.media.kind === 'youtube')
+      .map((item) => item.refused ?? 0),
+  )
+  return state.queue.findIndex(
+    (item) => ready.includes(item) && (item.refused ?? 0) <= least,
+  )
 }
 
 /** Puts the next song that can play on stage, or clears the stage when none
@@ -258,9 +283,10 @@ export function advance(
       ),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
-  const at = state.queue.findIndex((item) => isReady(state, item))
+  const at = nextReady(state)
   const next = at === -1 ? null : (state.queue.splice(at, 1)[0] ?? null)
   state.current = next
+  state.passed = Math.max(at, 0)
   state.paused = false
   if (next === null) return
   state.currentRound = Math.max(state.currentRound, next.round)
@@ -318,12 +344,13 @@ export function setHeld(state: PartyState, songIds: readonly string[]): void {
   restage(state)
 }
 
-/** The TV says that YouTube plays nothing there. A host, or a singer whose
- * video waits, may have it try again. */
+/** The TV says that YouTube plays nothing there, and which video it refused. A
+ * host, or a singer whose video waits, may have it try again. */
 export function setVideos(
   state: PartyState,
   actor: Actor,
   play: boolean,
+  refusedId = '',
 ): Outcome {
   const waits = (item: QueueItem): boolean =>
     actor.kind === 'guest' &&
@@ -333,9 +360,15 @@ export function setVideos(
   if (play ? !mayAsk : actor.kind !== 'tv') return fail('not_allowed')
   if (state.noVideos === !play) return OK
   state.noVideos = !play
+  const item = state.current
+  if (item?.id === refusedId) item.refused = (item.refused ?? 0) + 1
   restage(state)
   // With nothing else to play, the TV has a card that says so.
-  if (state.noVideos && state.current !== null)
+  if (
+    state.noVideos &&
+    state.current !== null &&
+    state.queue.some((item) => item.media.kind === 'youtube')
+  )
     setNotice(
       state,
       'YouTube won’t play right now. Its songs wait in the queue.',
@@ -344,13 +377,14 @@ export function setVideos(
 }
 
 /** What can play has changed. A song on stage that can't any more waits first
- * in line for its return. */
+ * in line for its return; a video, which YouTube never began, where it was. */
 function restage(state: PartyState): void {
   const current = state.current
   if (current !== null && !isReady(state, current)) {
+    const before = current.media.kind === 'youtube' ? (state.passed ?? 0) : 0
     state.current = null
-    state.queue.unshift(current)
-    pinFirst(state, 1)
+    state.queue.splice(before, 0, current)
+    pinFirst(state, before + 1)
   }
   if (state.current === null && state.status === 'open') advance(state)
 }
@@ -481,6 +515,8 @@ export function songEnded(
 ): Outcome {
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
+  if (state.current.media.kind === 'youtube')
+    for (const item of state.queue) delete item.refused
   state.played += 1
   advance(state, 'sung', score)
   return OK
@@ -548,6 +584,7 @@ export function toPublicState(
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
     arrival: arrivalOf(item),
+    refused: item.refused,
   })
   return {
     code: state.code,
