@@ -9,7 +9,7 @@
 //   node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { BASE, joinPhone, launch, openTv, results, songFile, waitScreen, } from './check-kit.mjs'
+import { BASE, joinPhone, launch, openTv, results, songFile, turnPage, waitScreen, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('next song')
@@ -174,14 +174,7 @@ async function behind(browser) {
     videoFirst: true,
     blocked: false,
   })
-  const turn = (state) =>
-    tv.evaluate((value) => {
-      Object.defineProperty(document, 'visibilityState', {
-        value,
-        configurable: true,
-      })
-      document.dispatchEvent(new Event('visibilitychange'))
-    }, state)
+  const turn = (state) => turnPage(tv, state)
   await start()
   await turn('hidden')
   /** True, or what stands on the phone's stage card instead. */
@@ -222,6 +215,29 @@ async function behind(browser) {
   const goesOn = await phoneSays(/^You’re on .* You Pause Skip$/)
   check('in front again, the video goes on by itself', goesOn === true, goesOn)
 
+  /** A browser that calls the page hidden while somebody uses the remote. */
+  const pressed = async () => {
+    await turn('hidden')
+    await phoneSays(/^Paused .* You The TV page is in the background/)
+    await tv.keyboard.press('Enter')
+    await tv.waitForTimeout(1500)
+    return phoneSays(/^You’re on .* You .*Pause Skip$/)
+  }
+  const video = await pressed()
+  check('whoever presses OK there sees the video', video === true, video)
+  // YouTube's own buttons, under a TV's pointer.
+  await tv.evaluate(() => window.__press('pause'))
+  const byHand = await phoneSays(/^Paused .* You Resume Skip$/)
+  // As slow as a hand.
+  await tv.waitForTimeout(400)
+  await tv.evaluate(() => window.__press('play'))
+  const andOn = await phoneSays(/^You’re on .* You Pause Skip$/)
+  check(
+    'the phones hear of a press on YouTube’s own buttons',
+    byHand === true && andOn === true,
+    { byHand, andOn },
+  )
+
   await turn('hidden')
   // From the phone: whoever has the remote in hand sees the page.
   await ana.click('#now [data-act="skip"]')
@@ -243,13 +259,8 @@ async function behind(browser) {
   const isOn = await plays('Harbour')
   check('and starts once the page is in front', isOn === true, { isOn })
 
-  // A browser that calls the page hidden while somebody uses the remote.
-  await turn('hidden')
-  await phoneSays(/^Paused Harbour You The TV page is in the background/)
-  await tv.keyboard.press('Enter')
-  await tv.waitForTimeout(1500)
-  const again = await phoneSays(/^You’re on Harbour You .*Pause Skip$/)
-  check('whoever presses OK there sees the page', again === true, again)
+  const song = await pressed()
+  check('whoever presses OK there hears the song', song === true, song)
 }
 
 /** The phone can't reach the TV. */

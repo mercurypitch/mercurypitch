@@ -111,4 +111,6 @@ restarts on every change.
 
 They use a stand-in for YouTube's player, because YouTube refuses to play in an
 automated browser, and a tone for our songs. What plays on a real TV has to be
-tried on one.
+tried on one. Don't try the real player often from a script either: after a night
+of that, YouTube refused every video on that connection (error 150), in an
+ordinary window without a sign-in too.

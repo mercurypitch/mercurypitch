@@ -186,6 +186,7 @@ export function createSongPlayer(
       blobUrl = ''
       stage?.idle()
     },
+    isPaused: () => loaded && audio.paused && !audio.ended,
     isStuck: () => refused || audio.currentTime === 0,
     score: () => (stage === null ? null : stage.score()),
     print: (own) => (stage === null ? null : stage.print(own)),

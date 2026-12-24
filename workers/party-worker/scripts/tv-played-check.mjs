@@ -11,6 +11,7 @@
 
 import { createRequire } from 'node:module'
 import { FAKE_YT } from './fake-youtube.mjs'
+import { turnPage } from './check-kit.mjs'
 const require = createRequire(import.meta.url)
 let pw
 try {
@@ -352,13 +353,7 @@ try {
         .borderTopLeftRadius,
   )
   check('player corners are square', radius === '0px', radius)
-  await tv.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', {
-      value: 'hidden',
-      configurable: true,
-    })
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
+  await turnPage(tv, 'hidden')
   await host
     .waitForFunction(
       () =>

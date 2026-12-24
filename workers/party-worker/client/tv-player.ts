@@ -19,6 +19,8 @@ export interface StagePlayer {
   pause(): void
   /** Lets go of the song, and of the TV's one media pipeline. */
   stop(): void
+  /** It stands still in the middle of a song, whoever paused it. */
+  isPaused(): boolean
   /** The song sits there: the browser refused to start it by itself. */
   isStuck(): boolean
   /** The notes the singer hit, 0 to 100, or null for no score. */
