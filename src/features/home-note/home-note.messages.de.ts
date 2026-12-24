@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:home-note.de', {
     other: 'Tonart {index} von {n}',
   }),
   home: 'Zuhause: {note}',
-  homeWas: 'Das Zuhause war {note}',
+  homeWas: 'Der Zuhause-Ton war {note}',
 
   // ── The chords' lamps, under the chip, to a screen reader ──
   chordsSaid: 'Die Akkorde der Band: {chords}',

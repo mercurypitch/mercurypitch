@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-merc.de', {
   foundStart: 'Gefunden. Hör, wie die Phrase beginnt.',
   missedWas: 'Es war {note}. Hör dir den Ton an, dann den Einsatz des Gesangs.',
   missedListen:
-    'Diesmal nicht: {note}. Hör zu, wie der Gesang darauf einsetzt.',
+    'Diesmal nicht. Es war {note}. Hör zu, wie der Gesang darauf einsetzt.',
   silentSing:
     'Ich habe dich nicht gehört. Wenn die Band stoppt, sing. Es war {note}.',
   songFailed:

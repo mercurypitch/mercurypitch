@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.de', {
 
   // ── The coach mark, once, under the pitch pill ──
   coachTitle: 'Dein Ton',
-  coachBody: 'So viele Cent liegst du daneben. Tippe für deine Durchgänge.',
+  coachBody: 'Deine Abweichung in Cent. Tippen zeigt deine Durchgänge.',
 
   // ── The chips ──
   noVoice: 'Keine Stimme erkannt',

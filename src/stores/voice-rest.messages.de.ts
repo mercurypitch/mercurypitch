@@ -37,5 +37,5 @@ export const MESSAGES = registerCatalog('i18n:voice-rest.de', {
     one: 'Jetzt {n} Minute Pause machen. {state}.',
     other: 'Jetzt {n} Minuten Pause machen. {state}.',
   }),
-  endName: 'Pause beenden und weitersingen. {state}.',
+  endName: 'Fortsetzen: Pause beenden und weitersingen. {state}.',
 } satisfies Translation<VoiceRestMessages>)

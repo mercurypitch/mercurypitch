@@ -9,7 +9,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { LipRollDemoMessages } from './demo-cues.messages'
 
 export const MESSAGES = registerCatalog('i18n:lip-roll-demo.de', {
-  short: 'Hörst du zu früh auf, bleibt der Gipfel dunkel.',
+  short: 'Gehst du nicht hoch genug, bleibt der Gipfel dunkel.',
   break: 'Wo der Ton abbricht, endet das Licht.',
   ride: 'Folge der Welle ganz nach oben und zurück.',
   turn: 'Kehr am Gipfel um.',

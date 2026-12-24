@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.de', {
   introFeels:
     'Die Band spielt ein paar Akkorde und stoppt. Sing den Ton, der sich nach Zuhause anfühlt.',
   introKaraoke:
-    'Wie bei einem Song nach dem Intro: Hör dir die Akkorde an, dann finde das Zuhause und sing es.',
+    'Wie nach dem Intro eines Songs: Hör dir die Akkorde an, finde den Zuhause-Ton und sing ihn.',
   introMatch:
     'Nach der Band singe ich den Zuhause-Ton. Sing ihn mir nach, egal in welcher Oktave.',
 
@@ -27,19 +27,19 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.de', {
 
   // ── After a key missed (shown only): the band plays again, and Merc
   // sings home ──
-  missedHere: 'Das Zuhause war {note}. Hör, wie der Akkord darauf ankommt.',
+  missedHere: 'Der Zuhause-Ton war {note}. Hör, wie der Akkord darauf ankommt.',
   missedClose: 'Nicht ganz. Das ist {note}: Dorthin wollten die Akkorde.',
   silentSing:
-    'Ich habe dich nicht gehört. Wenn die Band stoppt, sing. Das Zuhause war {note}.',
+    'Ich habe dich nicht gehört. Wenn die Band stoppt, sing. Der Zuhause-Ton war {note}.',
 
   // ── At the result (said aloud) ──
   allHome:
-    'Jede Tonart nach Hause gebracht. Wenn es dir leichtfällt, probier das nächste Level.',
+    'In jeder Tonart nach Hause gefunden. Wenn es dir leichtfällt, probier das nächste Level.',
   mostHome:
     'Eine gute Runde. Summ nächstes Mal zu den Akkorden mit: Das Zuhause ist der Ton, zu dem sie streben.',
   someHome: 'Das Zuhause findest du leichter, je mehr Tonarten du hörst.',
   noneLearning:
-    'Das Zuhause zu finden braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich es vor, du singst es nach.',
+    'Das braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich den Zuhause-Ton vor, du singst ihn nach.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
     'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',

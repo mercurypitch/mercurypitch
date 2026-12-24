@@ -16,9 +16,9 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.de', {
 
   // ── Before a run ──
   intro: plural({
-    one: 'Dein Gerät braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, zu spät an, und die Wertung gibt dir die Schuld daran. Hier spielt die App {n} Klick über deine Lautsprecher ab, hört, wann er zurückkommt, und misst die Verzögerung.',
+    one: 'Dein Gerät braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn zu hören. Um diese Verzögerung kommt ein Ton, den du singst, zu spät an, und die Wertung gibt dir die Schuld daran. Hier spielt die App {n} Klick über deine Lautsprecher ab, hört, wann er zurückkommt, und misst die Verzögerung.',
     other:
-      'Dein Gerät braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, zu spät an, und die Wertung gibt dir die Schuld daran. Hier spielt die App {n} Klicks über deine Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
+      'Dein Gerät braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn zu hören. Um diese Verzögerung kommt ein Ton, den du singst, zu spät an, und die Wertung gibt dir die Schuld daran. Hier spielt die App {n} Klicks über deine Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
   }),
   speakers:
     'Nimm Lautsprecher, keine Kopfhörer: Das Mikrofon muss die Klicks hören. Stell eine mittlere Lautstärke ein und sei die paar Sekunden still, die es dauert.',
@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.de', {
   currentOnRoute:
     'Für diesen Eingang sind über {route} derzeit {latency} eingestellt.',
   currentNotOnRoute:
-    'Für diesen Eingang sind derzeit {latency} eingestellt, aber noch nicht über {route} gemessen. Eine Messung jetzt gilt nur für {route}.',
+    'Für diesen Eingang sind derzeit {latency} eingestellt, aber noch nicht über {route} gemessen. Misst du jetzt, gilt der Wert nur für {route}.',
   start: 'Starten',
   clear: 'Ausgleich löschen',
 

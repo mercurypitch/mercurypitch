@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.de', {
   topFilling: 'Auf dem Ton. Das Licht steigt nach oben.',
   topStay: 'Immer noch auf dem Ton. Das Licht steigt.',
   topSteadier: 'Bis oben braucht es einen stabileren Ton.',
-  topStill: 'Auf dem Ton. Halte ihn stabiler für ganz oben.',
+  topStill: 'Auf dem Ton. Stabiler, dann steigt das Licht.',
   brimLetGo: 'Voll bis oben. Jetzt kannst du loslassen.',
   brimGo: 'Voll bis zum Rand. Lass los, wann du willst.',
 

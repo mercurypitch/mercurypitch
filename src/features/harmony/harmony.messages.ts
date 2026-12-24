@@ -155,7 +155,8 @@ export type HarmonyMessages = typeof EN
  *                 the line under it: 260.4 px of Inter 600 at 18 px
  *                 (9.04), 28 drawn
  *   linesAt       the level's note under that: 256.7 px of Inter 600 at
- *                 14 px (7.03), 36 drawn
+ *                 14 px (7.03), 36 drawn. German's longest level is
+ *                 "Einstieg": with it the line is 245.6 px
  *   byLine, tapForBoth
  *                 the card's heading and its hint share a row of 294.9 px:
  *                 10 of Inter 600 at 13 px in capitals with 1.04 px between
@@ -173,7 +174,7 @@ export type HarmonyMessages = typeof EN
  * budget gets back what its placeholders count over that as written, or
  * gives up what they draw over it: the chip's lineOf 39 as written, itWas
  * 34; inHarmonyOf 21; notesAbove and notesAway 35; linesAt 31; lineName
- * 29; rowCount 15, and one more for German.
+ * 29; rowCount 15; and for German linesAt 34 and rowCount 16.
  */
 const BUDGETS = {
   lineOf: 39,
@@ -190,7 +191,7 @@ const BUDGETS = {
   inHarmonyOf: 21,
   notesAbove: 35,
   notesAway: 35,
-  linesAt: 31,
+  linesAt: 34,
   byLine: 10,
   tapForBoth: 31,
   lineName: 29,

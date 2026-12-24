@@ -28,9 +28,9 @@ export const MESSAGES = registerCatalog('i18n:sing-take.de', {
   sentenceNoRange:
     '{duration} · Durchgänge: {takes} · höchstens {cents} neben dem Ton',
   history:
-    'Im Vergleich mit dir selbst: Am {date} reichte dein Tonumfang von {low} bis {high}, und du lagst höchstens {cents} neben dem Ton.',
+    'Zum Vergleich: Am {date} reichte dein Tonumfang von {low} bis {high}, und du lagst höchstens {cents} neben dem Ton.',
   historyNoRange:
-    'Im Vergleich mit dir selbst: Am {date} lagst du höchstens {cents} neben dem Ton.',
+    'Zum Vergleich: Am {date} lagst du höchstens {cents} neben dem Ton.',
   discard: 'Verwerfen',
   keep: 'Behalten',
   keepWhere: select({

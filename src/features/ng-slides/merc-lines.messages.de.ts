@@ -30,7 +30,7 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.de', {
   topFlat: '{top} nicht erreicht. Geh noch etwas höher.',
   topSharp: 'Über {top} hinaus. Kehr früher um.',
   jump: 'Bei {note} sprang der Ton. Gleite langsam durch diese Stelle.',
-  break: 'Das Summen brach ab. Halte es bis zum Ende der Sirene.',
+  break: 'Das Summen brach ab. Summ weiter bis zum Ende der Sirene.',
   breath: 'Atme. Die nächste Sirene beginnt auf {note}.',
   silent:
     'Da habe ich kein Summen gehört. Die nächste Sirene beginnt auf {note}.',

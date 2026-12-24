@@ -60,7 +60,7 @@ export const MESSAGES = registerCatalog(
     }),
     noVoice: 'Nicht dabei: kein Gesang zum Analysieren',
     unreadable: 'Dieser Song konnte nicht analysiert werden',
-    why: 'Warum {title} aussetzt',
+    why: 'Warum {title} nicht dabei ist',
     readAgain: '{title} noch mal analysieren',
 
     // ── Why a song sits out, under its row ──

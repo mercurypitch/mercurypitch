@@ -11,13 +11,13 @@ import type { MicFeedbackMessages } from './mic-feedback.messages'
 export const MESSAGES = registerCatalog('i18n:mic-feedback.de', {
   // ── While a melody plays ──
   micOff:
-    'Dein Mikrofon ist aus. Schalte es ein, damit die App dich beim Mitsingen hört und wertet.',
+    'Dein Mikrofon ist aus. Schalte es ein, damit die App dich beim Mitsingen hört und deine Töne wertet.',
   noInput:
     'Dein Mikrofon ist an, aber bei Mercury Pitch kommt kein brauchbares Signal an. Prüfe den gewählten Eingang und schließ andere Tabs oder Apps, die ihn benutzen.',
   tooQuiet:
     'Das Signal ist zu schwach, um deiner Tonhöhe zu folgen. Geh näher heran, prüfe die Eingangsverstärkung und schließ andere Tabs oder Apps, die dieses Mikrofon benutzen.',
   nudge:
-    'Dein Mikrofon ist aus. Schalte es ein, damit die App dich beim Üben hört und wertet. Mit dem Mikrofonknopf kannst du es jederzeit ein- und ausschalten.',
+    'Dein Mikrofon ist aus. Schalte es ein, damit die App dich beim Üben hört und deine Töne wertet. Mit dem Mikrofonknopf kannst du es jederzeit ein- und ausschalten.',
   enableMic: 'Mikrofon einschalten',
 
   // ── Noise in the room sets off notes nobody sang ──

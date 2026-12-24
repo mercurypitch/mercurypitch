@@ -42,13 +42,13 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.de', {
     other: 'Ton {nth} war etwas zu tief. Setz ihn höher an.',
   }),
   sharpEase: select({
-    '1': 'Der erste Ton geriet zu hoch. Lass ihn sanft sinken.',
-    '2': 'Der zweite Ton geriet zu hoch. Lass ihn sanft sinken.',
-    '3': 'Der dritte Ton geriet zu hoch. Lass ihn sanft sinken.',
-    '4': 'Der vierte Ton geriet zu hoch. Lass ihn sanft sinken.',
-    '5': 'Der fünfte Ton geriet zu hoch. Lass ihn sanft sinken.',
-    '6': 'Der sechste Ton geriet zu hoch. Lass ihn sanft sinken.',
-    other: 'Ton {nth} geriet zu hoch. Lass ihn sanft sinken.',
+    '1': 'Der erste Ton war zu hoch. Sing ihn etwas tiefer.',
+    '2': 'Der zweite Ton war zu hoch. Sing ihn etwas tiefer.',
+    '3': 'Der dritte Ton war zu hoch. Sing ihn etwas tiefer.',
+    '4': 'Der vierte Ton war zu hoch. Sing ihn etwas tiefer.',
+    '5': 'Der fünfte Ton war zu hoch. Sing ihn etwas tiefer.',
+    '6': 'Der sechste Ton war zu hoch. Sing ihn etwas tiefer.',
+    other: 'Ton {nth} war zu hoch. Sing ihn etwas tiefer.',
   }),
   sharpDown: select({
     '1': 'Der erste Ton war etwas zu hoch. Geh ein wenig tiefer.',
@@ -75,8 +75,8 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.de', {
   }),
   allPitch: 'Alle sauber. Hier kommt die nächste Phrase.',
   someNext: plural({
-    one: '{landed} von {n} Ton. Weiter mit der nächsten Phrase.',
-    other: '{landed} von {n} Tönen. Weiter mit der nächsten Phrase.',
+    one: '{landed} von {n} Ton. Nächste Phrase.',
+    other: '{landed} von {n} Tönen. Nächste Phrase.',
   }),
   someOn: plural({
     one: '{landed} von {n} sauber. Nächste Phrase.',
@@ -94,11 +94,12 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.de', {
     one: '{n} von {n}: jeder Ton sauber.',
     other: '{n} von {n}: jeder Ton sauber.',
   }),
-  leapsFlat: 'Deine Sprünge nach oben waren zu tief. Setz sie höher an.',
+  leapsFlat:
+    'Deine Sprünge nach oben waren zu tief. Sing den oberen Ton höher.',
   stepsSharp:
-    'Die Schritte abwärts waren zu hoch. Lass sie etwas weiter fallen.',
+    'Die Schritte abwärts waren zu hoch. Geh etwas weiter nach unten.',
   endsSlipped:
-    'Die letzten Töne sind verrutscht. Halte am Ende jeder Phrase den Ton einen Moment.',
+    'Die letzten Töne sind verrutscht. Halte den letzten Ton jeder Phrase einen Moment.',
   resultOn: plural({
     one: '{landed} von {n} sauber.',
     other: '{landed} von {n} sauber.',

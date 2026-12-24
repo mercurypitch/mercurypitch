@@ -79,7 +79,7 @@ export const MESSAGES = registerCatalog('i18n:harmony.de', {
     one: '{landed} von {n} im Terzabstand',
     other: '{landed} von {n} im Terzabstand',
   }),
-  linesAt: 'Zweistimmig auf Level {level}',
+  linesAt: 'Phrasen zweistimmig, Level {level}',
   byLine: 'Phrasen',
   tapForBoth: 'Tippen und zweistimmig hören',
   lineName: 'Phrase {index}',

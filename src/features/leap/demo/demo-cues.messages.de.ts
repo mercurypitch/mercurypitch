@@ -12,6 +12,6 @@ export const MESSAGES = registerCatalog('i18n:leap-demo.de', {
   call: 'Zuerst singe ich meinen Ton, auf meinem Felsvorsprung.',
   leap: 'Sing meinen Ton nach, dann spring hinauf zum Lichtstreifen.',
   short:
-    'Zu kurz, darum bleibt die Laterne dunkel. Hör zu: mein Ton, dann der Sprung.',
+    'Nicht weit genug, darum bleibt die Laterne dunkel. Hör zu: mein Ton, dann der Sprung.',
   lands: 'Im Licht gehalten: Sprung getroffen, und die Laterne leuchtet.',
 } satisfies Translation<LeapDemoMessages>)
