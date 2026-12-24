@@ -189,6 +189,7 @@
 
 .step {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -214,6 +215,25 @@
 .hear svg {
   width: 18px;
   height: 18px;
+}
+
+/* Before the first note, words in place of a note's name. If they need two
+   lines, those stand whole in the middle of the pill. */
+.anyNote {
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* A narrow phone: 20 px more for the words. The Spanish ones, 191 px wide,
+   stay on one line at 360. */
+@media (max-width: 374px) {
+  .picker {
+    gap: 8px;
+  }
+
+  .anyNote {
+    padding: 0 12px;
+  }
 }
 
 .textButton {
