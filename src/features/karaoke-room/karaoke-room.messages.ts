@@ -202,9 +202,10 @@ export type KaraokeRoomMessages = typeof EN
  *                 a group's heading: 341 px of Inter 600 at 11.2 px in
  *                 capitals, 1.57 px apart (8.41)
  *   reset         beside "100%": 88 px of Inter 500 at 14 px (6.97)
- *   pinned        a closed list, which cuts its choice short after 108 px of
- *                 Inter 500 at 12 px (5.98), 18 characters. It cuts the
- *                 longest English too, whose 23 are the budget
+ *   pinned        a closed list as wide as its longest choice, up to 148 px
+ *                 of Inter 500 at 12 px (5.98). The words beside it wrap in
+ *                 what it leaves them, so the longest English, 23, is the
+ *                 budget
  *   open          137 px of Inter 500 at 14 px (6.97)
  *   examples      a group's heading: 350 px of Inter 600 at 13 px in
  *                 capitals, 1.04 px apart (8.99)

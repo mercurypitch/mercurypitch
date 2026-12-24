@@ -54,4 +54,15 @@ describe("the Karaoke options' controls", () => {
   ] as const)('takes a tap over 44 px of height: %s', (_, selector, drawn) => {
     expect(tapHeight(selector, drawn)).toBeGreaterThanOrEqual(44)
   })
+
+  // The list beside "Beside the gear" cuts what it has no room for without a
+  // word, and at 150 px that was two of its four choices.
+  it('shows the longest choice beside the gear whole', () => {
+    // "The next song by itself" in Inter 500 at 12 px, then the padding and
+    // the border of .dropdown-select-style.
+    const longest = 130.4 + 40 + 2
+    expect(px(declared('.optionSelect', 'max-width'))).toBeGreaterThanOrEqual(
+      longest,
+    )
+  })
 })

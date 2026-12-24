@@ -323,8 +323,11 @@
   text-align: right;
 }
 
+/* A slider is 129 px wide at the least unless it is told that it may be
+   narrower: two in a row ran past the edge of a small phone. */
 .dm-volume-slider {
   flex: 1;
+  min-width: 0;
   -webkit-appearance: none;
   appearance: none;
   height: 3px;

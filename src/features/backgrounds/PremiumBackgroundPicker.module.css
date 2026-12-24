@@ -845,14 +845,15 @@
   gap: 0.4rem;
 }
 
+/* On a phone 320 px wide the mark leaves a chosen picture's name too little
+   room for one line. It takes a second. */
 .cardTitleRow strong {
-  overflow: hidden;
+  min-width: 0;
   color: #fffaff;
   font-size: 0.79rem;
   font-weight: 680;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .selectedMark {
