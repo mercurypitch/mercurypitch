@@ -9560,8 +9560,18 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 
 - **GitHub is short of Macs (label `xcode-27`)**: the job "iOS Release" of "Mercury Pitch Mobile" is cancelled after 15 to 19 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts". 24 Dec: 21 of 23 got a Mac before 14:00 UTC, 5 of 17 after; every job that got one passed. It is why main's runs read "failure" tonight, no fault of the code. Counted in `$S/mac-queue/jobs.txt`. A tag's upload needs this job: the owner knows (chat 22:48 and `open-points.md`). A re-run of a tag's run is an upload to TestFlight: only on their word (`gh api -X POST repos/mercurypitch/mercurypitch/actions/runs/<id>/rerun-failed-jobs`).
 
-## 24 Dec, 22:57 UTC
+## 24 Dec, 22:54 UTC
 
 - **#1722 is merged** (68536ea34 = origin/main; its tree equals the one tested). Worktree and branch gone, task #73 completed, `open-points.md` has the fault (and "the last six entries").
 - **`feat/spanish-release` is rebased onto it locally**: be5304cdb6a84816da07e81c3eafef2cc754794d (ee6be8bb3, be5304cdb; both "=" in the range-diff; against 93a0ec978 only `icons.tsx` and `icons.test.tsx` differ). Gates and the app's suite run (`bp8x5gvnk`, `$S/spanish-release/next/{logs/exits.txt,suite-be5304cdb/suite.txt}`). Then: look at the newest tag; if none is on the branch, push with `--force-with-lease=feat/spanish-release:93a0ec9786f802d6d6b25255b41f94ad1e470f84`, PATCH the suite's numbers in `$S/spanish-release/PR-BODY.md` (4,145 in 373 files becomes what `suite.txt` says), `wait-checks`.
 - When the look over all screens has ended (`bzmtkguy4`): PATCH #1722's text with the number of pictures and any other find; then stop 4391 (pid 19564) and 4392 (pid 6452), delete `$S/keep-icon/bundles`, `$S/keep-icon/walk-after`, `$S/mic-look/bundles/all-74c581911`.
+
+## 24 Dec, 23:01 UTC
+
+- **#1680 pushed: `feat/spanish-release` = be5304cdb6a84816da07e81c3eafef2cc754794d** on 68536ea34 (main with #1722). Gates i18n, appcat, validate, build store, app, tsc exit 0; the app's suite 4,212 of 4,215 in 374 files (the container's three). Text updated. Checks on GitHub begun, waiter in the background. No `mp-v0.8.64` yet.
+
+## 24 Dec, 23:10 UTC
+
+- **Hourly check of 23:03 done**: usage "allowed" (window resets 25 Dec 02:00 UTC), no `mp-v0.8.64`, main 68536ea34.
+- **Cleaned up (31 to 38 GB free)**, every pull request looked up as merged first (#1467, #1534, #1536, #1537, #1546, #1559, #1563 to #1565, #1569, #1571, #1574 to #1576, #1579, #1583 to #1585, #1587, #1590, #1591, #1598, #1599, #1602, #1603, #1609, #1613 to #1616, #1623, #1625, #1627, #1632, #1672, #1673), nothing running in them: the walk pictures `shots`, `walk`, `sheets` (and `measure` of ear-7 and ear-8) of `i18n-es-{1,3,4,6,8,9,10,11}`, `i18n-ear-{1,3,4,5,6,7,8}`, `ear-wide`, `i18n-shared-{1,2,3,4}`, `i18n-progress-{1,2,4}`, `i18n-karaoke-1`, `i18n-instruments-{2,3}`, `i18n-cloud-{1,2}`, `i18n-shell`, `score-card`, `small-phones-2`, `small-fixes`, `i18n-dates`, `neighbours`, `i18n-es-reader-3`, `rooms-doors` (but `ab`, which holds two scripts); the two source copies `i18n/tree` and `i18n/rooms-work/tree`; the old builds `native-links-dist-{base,after}` and `i18n-layer/dist-*`. All tools, notes, hand-backs and texts stay.
+- **The look over all screens found more squeezed icons in German at 320 px, all of the website's shared set** (`src/components/icons.tsx`: 100 icons, each an `<svg>` of its own, no common base): the bin in "Gruppe löschen" 10.8 of 14.4, the share card's "Noch mal herunterladen" 13.9 of 16.8, "Ersten Song im Karaoke-Raum singen" 20.4 of 24, "3 Songs auf deinen anderen Geräten" 16.8 of 18, "Alle löschen" 13.5 of 14.4, "SONGS & GRUPPEN HINZUFÜGEN" 13.3 of 14, the constellation's stars 15 of 16. Looked at: all still read well. Decision after the 390 px run. #1722's text says "the two places above" in its first row: correct it to the shell's icons and name these.
