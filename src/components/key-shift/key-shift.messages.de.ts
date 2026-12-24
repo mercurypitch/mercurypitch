@@ -35,7 +35,7 @@ export const MESSAGES = registerCatalog('i18n:key-shift.de', {
     other:
       'Mit {n} Halbtönen passt der Song zu deiner Stimme, eine Oktave höher gesungen als notiert',
   }),
-  keyName: select({ major: '{note}-Dur', minor: '{note}-Moll' }),
+  keyName: select({ major: '{note}-\u2060Dur', minor: '{note}-\u2060Moll' }),
   unavailable: 'Die Tonart lässt sich gerade nicht ändern',
 
   // ── Which is your voice? ──

@@ -83,7 +83,7 @@ export const MESSAGES = registerCatalog(
     }),
     nextFree: 'Am {day} kommt dein nächster kostenloser Song.',
     confirmEmail:
-      'Bestätige deine E-Mail-Adresse, um 1 kostenlosen Song im Monat zu bekommen.',
+      'Bestätige deine E-\u2060Mail-Adresse, um 1 kostenlosen Song im Monat zu bekommen.',
 
     // ── How the subscription stands, in Settings ──
     notSubscribed: 'Kein Abo',

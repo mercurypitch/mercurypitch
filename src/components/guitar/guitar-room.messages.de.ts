@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.de', {
   soundName: 'Klang des Instruments',
   sounds: select({
     'guitar-acoustic': 'Akustikgitarre',
-    'guitar-electric': 'E-Gitarre',
+    'guitar-electric': 'E-\u2060Gitarre',
     bass: 'Bass',
   }),
   view: 'Ansicht',

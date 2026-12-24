@@ -84,7 +84,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
   subscribe: 'Abonnieren',
   subscribing: 'Wird abonniert\u00a0…',
   freeAccount:
-    'Konto erstellen und E-Mail-Adresse bestätigen, um 1 kostenlosen Song im Monat zu bekommen',
+    'Konto erstellen und E-\u2060Mail-Adresse bestätigen, um 1 kostenlosen Song im Monat zu bekommen',
   terms:
     'Verlängert sich jeden Monat, bis du kündigst. Das geht jederzeit in den Einstellungen.',
   restorePurchase: 'Käufe wiederherstellen',

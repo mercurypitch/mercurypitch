@@ -14,12 +14,12 @@ export const MESSAGES = registerCatalog(
   'i18n:saved-names.de',
   {
     // ── The scales ──
-    majorScale: '{tonic}-Dur-Tonleiter',
-    majorScaleAt: '{tonic}-Dur-Tonleiter ({note})',
-    minorScale: '{tonic}-Moll-Tonleiter',
+    majorScale: '{tonic}-\u2060Dur-Tonleiter',
+    majorScaleAt: '{tonic}-\u2060Dur-Tonleiter ({note})',
+    minorScale: '{tonic}-\u2060Moll-Tonleiter',
     chromaticScale: 'Chromatische Tonleiter',
-    pentatonic: '{tonic}-Pentatonik',
-    dorian: '{tonic}-Dorisch',
+    pentatonic: '{tonic}-\u2060Pentatonik',
+    dorian: '{tonic}-\u2060Dorisch',
     ofBeats: plural({
       one: '{scale} ({n} Zählzeit)',
       other: '{scale} ({n} Zählzeiten)',

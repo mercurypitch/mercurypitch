@@ -50,8 +50,8 @@ export const MESSAGES = registerCatalog(
     chord: 'Akkord',
     noChord: 'Keiner',
     chordChoice: select({
-      maj: '{degree} ({root}-Dur)',
-      min: '{degree} ({root}-Moll)',
+      maj: '{degree} ({root}-\u2060Dur)',
+      min: '{degree} ({root}-\u2060Moll)',
       dim: '{degree} ({root} vermindert)',
       aug: '{degree} ({root} übermäßig)',
     }),
