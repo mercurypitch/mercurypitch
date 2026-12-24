@@ -30,8 +30,8 @@
 // microphone and its latency sheet, room noise, storage and its alert, this
 // phone, appearance, Karaoke, About, Developer); the account signed out and
 // signed in, its name and devices, deleting it; the sign-in sheet down to its
-// code pane; Piano and Guitar; Karaoke with its library, options and studio,
-// playing; a notice; and the refused microphone's way back.
+// code pane; Piano and Guitar in a build with them; Karaoke with its library,
+// options and studio, playing; a notice; and the refused microphone's way back.
 //
 // A surface this walk cannot reach is a finding of its own, not a pass: the
 // page is loaded afresh and the next section still runs, so one broken door
@@ -712,16 +712,17 @@ async function signedOut(browser, args, frame, kit, results) {
           },
         ],
         [
-          'Piano and Guitar',
+          'Piano and Guitar, in a build with them',
           async () => {
             // Piano is its phone stage upright and the desk's toolbar on its side.
-            for (const [item, ready] of [
+            const instruments = [
               [
                 'piano',
                 '[data-testid="piano-mobile-stage"]:visible, [data-testid="practice-view-toolbar"]:visible',
               ],
               ['guitar', '[data-testid="gp-song-status-bar"]:visible'],
-            ]) {
+            ]
+            for (const [item, ready] of kit.pianoGuitar ? instruments : []) {
               await go.more(item)
               await go.visible(ready)
               await go.settle(800)

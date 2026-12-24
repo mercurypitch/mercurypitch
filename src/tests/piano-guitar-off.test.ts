@@ -2,9 +2,9 @@
 // A phone without the Piano and Guitar rooms
 // ============================================================
 //
-// PIANO_GUITAR is one row of apps/mercurypitch/store-contents.mjs, on in
-// every build. Turned off, the two pages are not in the app, so nothing may
-// offer their tabs, and an address that names one goes Home.
+// PIANO_GUITAR is one row of apps/mercurypitch/store-contents.mjs, off in the
+// store build. There the two pages are not in the app, so nothing may offer
+// their tabs, and an address that names one goes Home.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as TabGuard from '@/features/tabs/app-mode-guard'

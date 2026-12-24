@@ -699,35 +699,56 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await measure('alley', null)
 
     // ── The alley's doors on its side ──
-    // Five doors, every one of which opens, and no word of a room to come
-    // (App Review 2.1). The kit the picture paints between Piano and Karaoke
-    // is scenery: a tap on it selects nothing. Piano's card stands in the
+    // Every door opens, and there is no word of a room to come (App Review
+    // 2.1). The kit the picture paints between Piano and Karaoke is scenery,
+    // as is the piano itself in a build without that room: a tap there
+    // selects nothing. Then one door and its Enter. Piano's card stands in the
     // headline's column, and its Enter opens the Piano tab at once: the tab
-    // draws no room picture, so nothing grows.
+    // draws no room picture, so nothing grows. A build without Piano takes
+    // Karaoke's door: that one grows into its room, and has to leave neither
+    // the clone nor its hold behind.
     at = 'the alley doors'
-    const alley = await page.evaluate(() => {
-      const box = (key) => {
-        const b = document
-          .querySelector(`[data-testid="alley-door-${key}"]`)
-          .getBoundingClientRect()
-        return { l: b.left, r: b.right, t: b.top, b: b.bottom }
-      }
-      const root = document.querySelector('.mp-alley')
-      return {
-        doors: [...document.querySelectorAll('.mp-alley__key')].map(
-          (key) => key.dataset.door,
-        ),
-        said: [
-          root?.textContent ?? '',
-          ...[...(root?.querySelectorAll('[aria-label]') ?? [])].map(
-            (node) => node.getAttribute('aria-label') ?? '',
+    const taken = kit.pianoGuitar
+      ? {
+          key: 'piano',
+          name: 'Piano',
+          ready: '[data-testid="practice-view-toolbar"]',
+          grows: false,
+        }
+      : {
+          key: 'karaoke',
+          name: 'Karaoke',
+          ready: '[data-testid="karaoke-room"]',
+          grows: true,
+        }
+    const beforeKit = kit.doors[kit.doors.indexOf('karaoke') - 1]
+    const alley = await page.evaluate(
+      ([left, taken]) => {
+        const box = (key) => {
+          const b = document
+            .querySelector(`[data-testid="alley-door-${key}"]`)
+            .getBoundingClientRect()
+          return { l: b.left, r: b.right, t: b.top, b: b.bottom }
+        }
+        const root = document.querySelector('.mp-alley')
+        return {
+          doors: [...document.querySelectorAll('.mp-alley__key')].map(
+            (key) => key.dataset.door,
           ),
-        ],
-        piano: box('piano'),
-        karaoke: box('karaoke'),
-      }
-    })
-    if (alley.doors.join(' ') !== 'ear piano karaoke sing guitar') {
+          said: [
+            root?.textContent ?? '',
+            ...[...(root?.querySelectorAll('[aria-label]') ?? [])].map(
+              (node) => node.getAttribute('aria-label') ?? '',
+            ),
+          ],
+          left: box(left),
+          karaoke: box('karaoke'),
+          taken: box(taken),
+        }
+      },
+      [beforeKit, taken.key],
+    )
+    if (alley.doors.join(' ') !== kit.doors.join(' ')) {
       failures.push(`alley: its doors are ${JSON.stringify(alley.doors)}`)
     }
     const promised = alley.said.filter((words) =>
@@ -740,8 +761,11 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
       page.evaluate(() =>
         typeof window.mpAlley === 'function' ? window.mpAlley() : null,
       )
-    const doorY = (alley.piano.t + alley.piano.b) / 2
-    await page.touchscreen.tap((alley.piano.r + alley.karaoke.l) / 2, doorY)
+    const middle = (from, to) => (from + to) / 2
+    await page.touchscreen.tap(
+      middle(alley.left.r, alley.karaoke.l),
+      middle(alley.left.t, alley.left.b),
+    )
     await settle(400)
     const onKit = await alleyState()
     if (onKit?.phase !== 'rest' || onKit.door !== null) {
@@ -749,37 +773,54 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
         `alley: a tap on the painted kit selected ${JSON.stringify(onKit)}`,
       )
     }
-    await page.touchscreen.tap((alley.piano.l + alley.piano.r) / 2, doorY)
+    await page.touchscreen.tap(
+      middle(alley.taken.l, alley.taken.r),
+      middle(alley.taken.t, alley.taken.b),
+    )
     await page
       .waitForFunction(
-        () => {
+        (key) => {
           const now = window.mpAlley?.()
-          return now?.phase === 'alive' && now.door === 'piano'
+          return now?.phase === 'alive' && now.door === key
         },
-        undefined,
+        taken.key,
         { timeout: stepTimeoutMs },
       )
       .catch(async () => {
         throw new Error(
-          `the Piano door was not picked: ${JSON.stringify(await alleyState())}`,
+          `the ${taken.name} door was not picked: ${JSON.stringify(await alleyState())}`,
         )
       })
     await visible('[data-testid="alley-enter"]')
     await settle(500)
-    await measure('alley-piano', null)
-    at = 'on the way to Piano, through its door'
+    await measure(`alley-${taken.key}`, null)
+    at = `on the way to ${taken.name}, through its door`
     await page.locator('[data-testid="alley-enter"]').tap()
-    await visible('[data-testid="practice-view-toolbar"]')
+    await visible(taken.ready)
+    if (taken.grows) {
+      // Read below either way: what stays behind is what the failure says.
+      await page
+        .waitForFunction(
+          () =>
+            document.querySelector('[data-testid="alley-morph"]') === null &&
+            window.mpAlley?.().held === false,
+          undefined,
+          { timeout: stepTimeoutMs },
+        )
+        .catch(() => {})
+    }
     const through = await page.evaluate(() => ({
       hash: window.location.hash,
       clone: document.querySelector('[data-testid="alley-morph"]') !== null,
       held: window.mpAlley?.().held,
     }))
     if (through.clone || through.held !== false) {
-      failures.push(`alley: the Piano door grew ${JSON.stringify(through)}`)
+      failures.push(
+        `alley: the ${taken.name} door ${taken.grows ? 'left behind' : 'grew'} ${JSON.stringify(through)}`,
+      )
     } else {
       steps.push(
-        `landscape alley doors: ${alley.doors.join(', ')}, none promised; a tap on the painted kit selects nothing; Piano's Enter opens ${through.hash} with no clone and no hold`,
+        `landscape alley doors: ${alley.doors.join(', ')}, none promised; a tap on the painted kit selects nothing; ${taken.name}'s Enter opens ${through.hash} with no clone and no hold${taken.grows ? ' left' : ''}`,
       )
     }
     await rail('rooms')
@@ -1088,15 +1129,16 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await measure('developer', '[data-testid="shell-developer"]', { end: true })
     await back('[data-testid="shell-developer"]')
 
-    // ── Piano and Guitar, from More ──
+    // ── Piano and Guitar, from More, in a build with them ──
     // The studio's own rooms, shared with the web app. A phone on its side
     // is wider than the web's phone rule, so each draws its wide layout: the
     // song status bar over Piano and Guitar, and Piano's practice-view
     // toolbar.
-    for (const [item, ready] of [
+    const instruments = [
       ['piano', '[data-testid="practice-view-toolbar"]'],
       ['guitar', '[data-testid="gp-song-status-bar"]'],
-    ]) {
+    ]
+    for (const [item, ready] of kit.pianoGuitar ? instruments : []) {
       at = `on the way to ${item}`
       await more(item)
       await visible(ready)

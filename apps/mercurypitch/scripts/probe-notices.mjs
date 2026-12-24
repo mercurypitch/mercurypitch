@@ -13,8 +13,9 @@
 //
 //   THE PILL. On every surface the shell draws (the alley, the Sing room,
 //   the Ear Lab, Progress, the More sheet, Settings, the account, Karaoke,
-//   Piano, Guitar, Developer, and each premium room), a merged unlock and a
-//   notice with an action are raised the way the app raises them. Each pill
+//   Developer, each premium room, and Piano and Guitar in a build with them),
+//   a merged unlock and a notice with an action are raised the way the app
+//   raises them. Each pill
 //   is hit-tested against every control a tap can reach on that screen: no
 //   control may lie under it. It must sit inside the safe area, be at most
 //   420 px wide, read at 4.5:1 or better, keep an action at 44 px, and go
@@ -899,22 +900,27 @@ async function shellSurfaces(browser, args, frame, kit, results) {
         await go.screenCheck('karaoke', 'pill-karaoke')
       },
     ],
-    [
-      'Piano',
-      async () => {
-        await go.more('piano')
-        await go.settle(900)
-        await go.screenCheck('piano')
-      },
-    ],
-    [
-      'Guitar',
-      async () => {
-        await go.more('guitar')
-        await go.settle(900)
-        await go.screenCheck('guitar')
-      },
-    ],
+    // In a build with the two rooms.
+    ...(kit.pianoGuitar
+      ? [
+          [
+            'Piano',
+            async () => {
+              await go.more('piano')
+              await go.settle(900)
+              await go.screenCheck('piano')
+            },
+          ],
+          [
+            'Guitar',
+            async () => {
+              await go.more('guitar')
+              await go.settle(900)
+              await go.screenCheck('guitar')
+            },
+          ],
+        ]
+      : []),
     [
       'Developer',
       async () => {

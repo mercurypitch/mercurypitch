@@ -183,21 +183,21 @@ describe('rows turned off for one build', () => {
 })
 
 describe('the table', () => {
-  it('holds back Community alone from the store build', () => {
+  it('holds back Community and the Piano and Guitar rooms from the store build', () => {
     expect(
       ROWS.filter((row) => row.store !== row.all).map((row) => row.name),
-    ).toEqual(['NATIVE_COMMUNITY'])
+    ).toEqual(['PIANO_GUITAR', 'NATIVE_COMMUNITY'])
     expect(column('store').NATIVE_COMMUNITY).toBe(false)
   })
 
-  it('ships Cloud, the rooms, the onboarding, the Ear Lab, Progress, Piano and Guitar, Leagues and the portraits', () => {
+  it('ships Cloud, the rooms, the onboarding, the Ear Lab, Progress, Leagues and the portraits', () => {
     expect(column('store')).toEqual({
       KARAOKE_IMPORT: true,
       PREMIUM_EXERCISES: true,
       NATIVE_ONBOARDING: true,
       EAR_LAB_WITH_MERC: true,
       NATIVE_PROGRESS: true,
-      PIANO_GUITAR: true,
+      PIANO_GUITAR: false,
       NATIVE_LEAGUES: true,
       LEGEND_PORTRAITS: true,
       NATIVE_COMMUNITY: false,

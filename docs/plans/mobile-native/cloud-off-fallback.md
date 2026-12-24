@@ -16,9 +16,8 @@ its store value.
   holds the bundle to none of Cloud's words.
 - **A phone:** run Mercury Pitch Mobile by hand with `off` set to `KARAOKE_IMPORT`, on the dev worker. A
   production dispatch that names a row fails before it builds.
-- **Every pull request:** PR Gate's "Build the store contents without Cloud, Piano, Guitar or the portraits" and
-  "Assert the store contents without Cloud, Piano, Guitar or the portraits", which turn those two rooms
-  ([rooms-off-fallback.md](rooms-off-fallback.md)) and the singers' portraits
+- **Every pull request:** PR Gate's "Build the store contents without Cloud or the portraits" and "Assert the
+  store contents without Cloud or the portraits", which turn the singers' portraits
   ([portraits-off-fallback.md](portraits-off-fallback.md)) off in the same build. After `cap sync android` they
   check that the Android project still lists RevenueCat's two plugins (`scripts/assert-native-plugins.mjs`).
 
@@ -65,16 +64,15 @@ run, then PR Gate's two steps for the build without Cloud deleted and the workfl
 
 1. **The cell.** In the `KARAOKE_IMPORT` row of `apps/mercurypitch/store-contents.mjs`, `store: true`
    becomes `store: false`.
-2. **PR Gate.** Take `KARAOKE_IMPORT` out of `MERCURYPITCH_OFF` in "Build the store contents without Cloud,
-   Piano, Guitar or the portraits" and "Assert the store contents without Cloud, Piano, Guitar or the
-   portraits", and out of their names and comment, in `.github/workflows/pr-gate.yml`. The other rows stay. Left
+2. **PR Gate.** Take `KARAOKE_IMPORT` out of `MERCURYPITCH_OFF` in "Build the store contents without Cloud or
+   the portraits" and "Assert the store contents without Cloud or the portraits", and out of their names and comment, in `.github/workflows/pr-gate.yml`. The other rows stay. Left
    in, the build refuses the row:
    "MERCURYPITCH_OFF names KARAOKE_IMPORT, which the store contents already have off." The plugin check
    can go: by then every pull request has shown that the row changes no native file.
 3. **The tests.** 11 tests in 6 files change: 9 fail on the flipped cell, and 2 more in the workflow test once
    step 2 is done.
-   - `apps/mercurypitch/src/store-contents.test.ts`: "holds back Community alone from the store build" and
-     "ships Cloud, the rooms, the onboarding, the Ear Lab, Progress and Leagues" pin the column. Three of
+   - `apps/mercurypitch/src/store-contents.test.ts`: "holds back Community and the Piano and Guitar rooms from the store build" and
+     "ships Cloud, the rooms, the onboarding, the Ear Lab, Progress, Leagues and the portraits" pin the column. Three of
      the lever's tests, "turns the named row off in the store contents, and nothing else", "refuses a row
      the table does not have, and names the rows it has" and "refuses an empty item and a row named
      twice", turn `KARAOKE_IMPORT` off, which the build then refuses as already off. They need a row the
@@ -89,7 +87,7 @@ run, then PR Gate's two steps for the build without Cloud deleted and the workfl
      build, which carry every switch they ride" expects the paywall's art (`paywall-two-lights.webp`) in
      the store binary, which now folds it;
    - `apps/mercurypitch/src/api-target-workflow.test.ts`, once step 2 is done: "builds the store contents
-     without Cloud, Piano, Guitar or the portraits on the dev worker, asserts them, and syncs Android with its
+     without Cloud or the portraits on the dev worker, asserts them, and syncs Android with its
      plugins kept" expects the other rows alone in `off`.
 
    The root suite's table tests (`src/lib/native-build.test.ts`, `src/lib/native-build-fold.test.ts` and

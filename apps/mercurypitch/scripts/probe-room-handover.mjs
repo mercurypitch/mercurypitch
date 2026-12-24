@@ -29,9 +29,9 @@
 // picked, Progress, Settings and every screen it pushes, the account and
 // Developer. On none of them may the pill lie over a control, unless the
 // control's scroller can still lift it out from under it; each is measured
-// where it opens and again at its end. Then the Ear Lab, Piano and Guitar in
-// turn: no pill there, and back in Sing the take is paused under its own
-// transport, every time.
+// where it opens and again at its end. Then the Ear Lab, and Piano and Guitar
+// in a build with them, in turn: no pill there, and back in Sing the take is
+// paused under its own transport, every time.
 //
 // Walked upright on each frame, with the phone's own status bar and home
 // indicator (probe-safe-areas.mjs), and on each phone turned sideways with
@@ -636,16 +636,21 @@ async function pillEverywhere(browser, args, frame, kit) {
     const letGo = []
     for (const [where, open, ready] of [
       ['the Ear Lab', () => go.rail('ear'), '[data-testid="ear-room-shell"]'],
-      [
-        'Piano',
-        () => go.more('piano'),
-        '[data-testid="piano-mobile-stage"]:visible, [data-testid="practice-view-toolbar"]:visible',
-      ],
-      [
-        'Guitar',
-        () => go.more('guitar'),
-        '[data-testid="gp-song-status-bar"]:visible',
-      ],
+      // In a build with the two rooms.
+      ...(kit.pianoGuitar
+        ? [
+            [
+              'Piano',
+              () => go.more('piano'),
+              '[data-testid="piano-mobile-stage"]:visible, [data-testid="practice-view-toolbar"]:visible',
+            ],
+            [
+              'Guitar',
+              () => go.more('guitar'),
+              '[data-testid="gp-song-status-bar"]:visible',
+            ],
+          ]
+        : []),
     ]) {
       await open()
       await go.visible(ready)
