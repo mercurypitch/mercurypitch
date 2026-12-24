@@ -22,13 +22,14 @@ export const MESSAGES = registerCatalog(
     // ── The two big buttons ──
     receiveName: 'Songs auf diesem Gerät empfangen',
     receiveLine:
-      'Zeigt einen Code, den du auf dem Gerät mit den Songs eingibst.',
+      'Hier erscheint ein Code, den du auf dem Gerät mit den Songs eingibst.',
     sendName: 'Songs von diesem Gerät senden',
     sendLine: 'Gib den Code ein, den das empfangende Gerät zeigt.',
     sameWifi: 'Beide Geräte müssen im selben WLAN sein.',
 
     // ── The receiving device ──
-    waiting: 'Wartet, bis du den Code auf deinem anderen Gerät eingibst\u00a0…',
+    waiting:
+      'Dieses Gerät wartet, bis du den Code auf dem anderen eingibst\u00a0…',
     notOpen: 'Die Synchronisierung läuft nicht.',
     opening: 'Synchronisierung wird gestartet\u00a0…',
     tryAgain: 'Noch mal versuchen',

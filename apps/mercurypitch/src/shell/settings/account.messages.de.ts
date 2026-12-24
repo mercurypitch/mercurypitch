@@ -166,7 +166,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The screen that changes the account's name ──
     nameLabel: 'Name',
-    nameHint: 'Steht auf Bestenlisten und bei allem, was du teilst.',
+    nameHint: 'Der Name steht auf Bestenlisten und bei allem, was du teilst.',
     nameEmpty: 'Der Name darf nicht leer sein.',
     saving: 'Wird gespeichert\u00a0…',
     save: 'Speichern',

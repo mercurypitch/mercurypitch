@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:sync-summary.de', {
   preparing: 'Wird vorbereitet: „{title}“',
   ready: 'Verbunden mit {device}',
   readyUnnamed: 'Verbunden mit einem anderen Gerät',
-  waiting: 'Wartet auf das andere Gerät',
+  waiting: 'Dieses Gerät wartet auf das andere',
   queued: plural({
     one: '{line} · noch {n} in der Warteschlange',
     other: '{line} · noch {n} in der Warteschlange',

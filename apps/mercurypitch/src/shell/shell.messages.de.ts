@@ -37,7 +37,7 @@ export const MESSAGES = registerCatalog(
     // ── A run left in another room ──
     practice: 'Üben',
     pillState: '· pausiert',
-    pillName: '{room} {state}. Wartet ohne Ton. Zurück in den Raum',
+    pillName: '{room} {state}. Der Raum wartet ohne Ton. Zurück dorthin',
 
     // ── The one question a run asks ──
     keepTitle: 'Durchgang behalten?',

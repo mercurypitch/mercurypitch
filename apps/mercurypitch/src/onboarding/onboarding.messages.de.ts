@@ -62,7 +62,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   slideDown:
     'Sing „uuu“ und gleite mit der Stimme nach unten, bis es schwer wird.',
   slideUp: 'Jetzt gleite auf „uuu“ nach oben, bis es schwer wird.',
-  slideDownNudge: 'Egal welcher Ton auf „uuu“, dann gleite nach unten.',
+  slideDownNudge: 'Sing irgendeinen Ton auf „uuu“, dann gleite nach unten.',
   slideUpNudge: 'Fang tief auf „uuu“ an, dann gleite nach oben.',
   unheard: 'Da kam ich nicht mit. Tippe auf das Mikrofon und gleite auf „uuu“.',
   narrow:
