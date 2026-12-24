@@ -62,6 +62,12 @@ describe('readSlide', () => {
       kind: 'sliding',
       onset: 1,
     })
+    // The same for a slide that has only begun: it is not asked for again.
+    const begun = [...room(0, 1), ...glide(1, 52, 49, 1), ...room(2, 0.8)]
+    expect(readSlide([...begun, ...glide(2.8, 48.8, 48.4, 0.12)])).toEqual({
+      kind: 'sliding',
+      onset: 1,
+    })
   })
 
   it('is not kept open by a click as the quiet runs out', () => {
@@ -82,6 +88,23 @@ describe('readSlide', () => {
       kind: 'sliding',
       onset: 3,
     })
+  })
+
+  it('takes a slide that comes long after a false start from its own start', () => {
+    // An "ok", some seconds to think, and the slide, more than SLIDE_MAX_SEC
+    // after the "ok" began: as it comes in, that was no slide going on.
+    const start = [...room(0, 1), ...hold(1, 50, 0.6), ...room(1.6, 8.4)]
+    const slide = [...glide(10, 57, 45, 3), ...hold(13, 45, 0.4)]
+
+    expect(readSlide([...start, ...slide.slice(0, 5)])).toEqual({
+      kind: 'waiting',
+      nudge: true,
+    })
+    expect(readSlide([...start, ...slide.slice(0, 50)])).toEqual({
+      kind: 'sliding',
+      onset: 10,
+    })
+    expect(slideOf([...start, ...slide, ...room(13.4, 1)])[0].t).toBe(10)
   })
 
   it('ends a slide at the quiet after it, keeping its frames from its start on', () => {

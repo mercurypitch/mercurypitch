@@ -31,7 +31,7 @@
 // gaps (heard-voice.ts). Of 73 clips of a man reading aloud, at the level of
 // a voice at arm's length, 57 were named by a take of three seconds from the
 // first sound, as this once was; 38 with any 2.5 s of voice enough and the
-// gaps part of a hold; 2 as it is now, and a held note is as quick. A voice
+// gaps part of a hold; 3 as it is now, and a held note is as quick. A voice
 // that wanders is named in the end, at VOICE_ANY_SEC: nobody sings on and on
 // with nothing happening.
 
@@ -53,8 +53,10 @@ export const VOICE_ENOUGH_SEC = 2.5
 export const VOICE_ANY_SEC = 5
 /** Near its middle: this far either side of it, semitones. */
 const NEAR_SEMITONES = 2
-/** Most of a voice: this share of it. */
+/** Most of a voice stays near its middle: this share of its readings. */
 const MOST = 0.75
+/** A short note is this much of its voice: the rest is the way up to it. */
+const SHORT_SHARE = 2 / 3
 /** Nothing to go on for this long, and Merc says something else, s. */
 export const HINT_SEC = 5
 /** No voice for this long, and the mic goes back, s. */
@@ -103,7 +105,8 @@ function takenBy(voice: LastVoice): number {
 
 /** A voice that is over, and was one note let go of: short, but no more. */
 const wasShortNote = (voice: LastVoice): boolean =>
-  voice.heldSec >= SHORT_HOLD_SEC && voice.heldSec >= MOST * voice.voicedSec
+  voice.heldSec >= SHORT_HOLD_SEC &&
+  voice.heldSec >= SHORT_SHARE * voice.voicedSec
 
 /** The note a voice held: from the hold itself, or from all of it. */
 function nameOf(voice: LastVoice): SettledNote | null {

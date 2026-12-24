@@ -68,19 +68,21 @@ function lastSlide(
 }
 
 /**
- * A sound since the slide's last voice (`to`), sounding just now and too new
- * to say what it is: a voice, once it has lasted, or a click.
+ * A sound that began inside the breath after the slide's last voice (`to`),
+ * sounding just now and too new to say what it is: a voice, once it has
+ * lasted, or a click. One that began later is not this slide's.
  */
-function soundsAgain(
+function backInBreath(
   frames: readonly PitchFrame[],
   to: number,
   newest: number,
 ): boolean {
+  let began: number | null = null
   for (let i = frames.length - 1; i >= 0 && frames[i].t > to; i--) {
-    if (newest - frames[i].t > VOICE_GAP_SEC) return false
-    if (heardFrame(frames[i])) return true
+    if ((began ?? newest) - frames[i].t > VOICE_GAP_SEC) break
+    if (heardFrame(frames[i])) began = frames[i].t
   }
-  return false
+  return began !== null && began - to < SLIDE_REST_SEC
 }
 
 /** Where a slide stands, from every frame since its window opened (oldest first). */
@@ -90,7 +92,7 @@ export function readSlide(frames: readonly PitchFrame[]): SlideReading {
   const quiet = newest - (slide?.to ?? 0)
   if (slide !== null) {
     const { from, to } = slide
-    const rested = quiet >= SLIDE_REST_SEC && !soundsAgain(frames, to, newest)
+    const rested = quiet >= SLIDE_REST_SEC && !backInBreath(frames, to, newest)
     const over = rested
       ? to - from >= SLIDE_MIN_SEC
       : newest - from >= SLIDE_MAX_SEC

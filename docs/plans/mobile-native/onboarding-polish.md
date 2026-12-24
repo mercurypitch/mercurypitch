@@ -108,14 +108,20 @@ One rule: **if the chart draws it, it counts.**
 - The chart, the first note and the range's slides ask one function whether a
   frame is a voice. The bar learned from the room goes.
 - The note is named once it has been held for a second, or let go of after half
-  a second when that note was most of what was sung. A voice that will not
-  settle is named after 2.5 s when it stays near one note, and after 5 s
-  whatever it does, so nobody who is drawn goes unanswered.
+  a second when that note was two thirds of what was sung: the rest is the way
+  up to it. A voice that will not settle is named after 2.5 s when it stays near
+  one note, and after 5 s whatever it does, so nobody who is drawn goes
+  unanswered.
 - Talk is not a note. The range starts by itself after this one, so a voice in
   the room that is taken for the singer runs on into it. What counts is the time
   spent on a note, not the gaps between syllables. On 73 clips of a man reading
   aloud (LibriSpeech), at the level of a voice at arm's length, `main` names a
-  note in 57, the first version of this rule did in 38, and this one does in 2.
+  note in 57, the first version of this rule did in 38, and this one does in 3.
+- A gap the sound kept its level through is not one the singer left. The detector
+  loses a bass or a baritone as the vibrato sweeps, and every lost reading costs
+  twice as long on a phone that draws 30 frames a second (Low Power Mode).
+  Without this, a low note with vibrato took up to 2.6 s to name. It takes about
+  one second, as any other does.
 - The ring round the mic fills while the note is held. The words under it say
   "Listening" and "Hold it", never "stop". A tap while a note is held long
   enough finishes it; it does not throw it away.
@@ -257,8 +263,10 @@ Asked with the first version of this work, answered on 22 December 2026:
    warm up, train your ear, sing karaoke.
 4. **A run whose melody was skipped is not finished.** It counts as "not now", as
    it did before this work, and only a singer who sang the melody counts as done.
-   The onboarding does not come back either way. Which door was taken is not
-   counted yet: the server refuses names it does not know, so that waits for it.
+   Continue without the mic, which counted as done before, is a "not now" for the
+   same reason. The onboarding does not come back either way. Which door was
+   taken is not counted yet: the server refuses names it does not know, so that
+   waits for it.
 5. **Merc speaks.** His lines are above. The melody sung with its words is still
    open, in phase 6.
 

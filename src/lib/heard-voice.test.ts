@@ -147,6 +147,30 @@ describe('lastVoice', () => {
     expect(lastVoice(slow)?.heldSec).toBeCloseTo(5 / 3, 6)
   })
 
+  it('counts a note through a pitch lost while the sound goes on, not through a dip', () => {
+    // A low voice's vibrato: the detector loses the pitch as it sweeps, a
+    // tenth of a second at a time, and the voice is as loud as ever.
+    const low = span(0, 1.5, at(41)).map((frame, i) =>
+      i % 11 < 6 ? frame : { ...frame, f0: 0, conf: 0 },
+    )
+    // The same gaps, half as loud: a consonant, and somebody talking.
+    const talk = low.map((frame) =>
+      frame.f0 > 0 ? frame : { ...frame, rms: frame.rms / 2 },
+    )
+
+    expect(lastVoice(low)?.heldSec).toBeGreaterThan(1.35)
+    expect(lastVoice(talk)?.heldSec).toBeLessThan(0.75)
+  })
+
+  it('counts a note through a reading lost at 30 frames a second, dip and all', () => {
+    // A phone in Low Power Mode draws 30: one lost is twice as long there.
+    const saving = span(0, 1.5, at(57), 30).map((frame, i) =>
+      i % 4 === 2 ? { ...frame, ...ROOM } : frame,
+    )
+
+    expect(lastVoice(saving)?.heldSec).toBeGreaterThan(1.4)
+  })
+
   it('never holds talk, whose pitch moves on with every syllable', () => {
     const talk = Array.from({ length: 180 }, (_, i) => ({
       t: i / RATE,

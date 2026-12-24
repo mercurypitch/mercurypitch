@@ -125,6 +125,32 @@ describe('the hold', () => {
     expect(noteIn([...note, ...span(end, end + 0.3, room())])).toBe('A3')
   })
 
+  it('names a short note with a scoop up to it', () => {
+    // A fourth up in a third of a second, and little more than half a second
+    // on the note: the way up is not somebody talking.
+    const scoop = sung((t) => A3 - 5 * (1 - Math.min(1, t / 0.35)))
+
+    expect(noteIn([...span(0, 1, scoop), ...span(1, 1.5, room())])).toBe('A3')
+  })
+
+  it.each([60, 30])(
+    'names a low voice through its vibrato as soon as any, at %i frames a second',
+    (rate) => {
+      // F2: the detector loses the pitch as it sweeps through the note, and
+      // has it again at either end. The voice is as loud all the way.
+      const shaken: At = (t) => {
+        const turn = 2 * Math.PI * 5.5 * t
+        const lost = Math.abs(Math.cos(turn)) > 0.5
+        const frame = sung(41 + 0.6 * Math.sin(turn), 0.03)(t)
+        return lost ? { ...frame, f0: 0, conf: 0 } : frame
+      }
+
+      expect(namedAfter(span(0, 2, shaken, rate)) ?? 99).toBeLessThan(
+        HOLD_SEC + 0.15,
+      )
+    },
+  )
+
   it('names a voice that never sits still by where most of it was', () => {
     // A wavering first try, a tone and a half either side.
     const waver = (t: number): number =>

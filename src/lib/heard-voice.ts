@@ -21,6 +21,11 @@
 // last, gaps and all, passes for a note. The time spent on it does not
 // (first-note.ts has the figures).
 //
+// A gap in the readings is not always one in the voice. The detector loses a
+// low voice as its vibrato sweeps, for a tenth of a second at a time, and it
+// is as loud as ever. A consonant is a dip. So a gap the sound kept its level
+// through is time on the note, and one it dipped in is not.
+//
 // What it does not do: tell a steady hum from a held note. A hum with a clear
 // pitch, louder than AUDIBLE_RMS, is drawn, and so it counts.
 
@@ -38,8 +43,10 @@ export const VOICE_MIN_SEC = 0.15
 export const HOLD_CENTS = 100
 /** Off the note for less than this is a slip, not a new note, s. */
 export const SLIP_SEC = 0.12
-/** A reading lost for less than this is the detector's, not the singer's, s. */
-export const FLICKER_SEC = 0.05
+/** A reading lost for less than this is the detector's, dip or not, s: one, at 30 a second. */
+export const FLICKER_SEC = 0.075
+/** Under this much of the level either side of it, a gap in a voice is a dip. */
+const STEADY = 0.7
 
 /** Where the voice is now: the middle of its last quarter second. */
 const NOW_SEC = 0.25
@@ -111,10 +118,21 @@ export interface LastVoice {
 }
 
 /**
+ * Whether the sound kept its level between two frames of a voice. It did with
+ * none between them: that gap is the screen, however slow.
+ */
+function keptLevel(
+  frames: readonly PitchFrame[],
+  before: number,
+  after: number,
+): boolean {
+  const dip = STEADY * Math.min(frames[before].rms, frames[after].rms)
+  return frames.slice(before + 1, after).every((frame) => frame.rms >= dip)
+}
+
+/**
  * How long `frames` spent on what `on` asks for, s: from each such frame to
- * the next. Not over a gap, which a consonant leaves and a reading lost for a
- * frame or two does not; but frames with none between them are the screen,
- * however slow, and count.
+ * the next, but not over a gap the singer left.
  */
 function timeOn(
   frames: readonly PitchFrame[],
@@ -125,7 +143,7 @@ function timeOn(
   for (let i = 0; i < frames.length; i++) {
     if (!on(frames[i])) continue
     const since = last < 0 ? 0 : frames[i].t - frames[last].t
-    if (i - last === 1 || since <= FLICKER_SEC) seconds += since
+    if (since <= FLICKER_SEC || keptLevel(frames, last, i)) seconds += since
     last = i
   }
   return seconds
