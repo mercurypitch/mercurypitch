@@ -31,8 +31,9 @@ vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   isPhoneStage: () => viewport.phone,
 }))
 
-/** What a test holds back: the list, an example's lyrics, own songs' files. */
-type Wait = 'list' | 'lyrics' | 'files'
+/** What a test holds back: the list, an example's lyrics, the store of own
+    songs, their files. */
+type Wait = 'list' | 'lyrics' | 'store' | 'files'
 const waits = vi.hoisted(() => {
   const held = new Map<string, Promise<void>>()
   const reached = new Set<string>()
@@ -65,12 +66,15 @@ vi.mock('./stage-example-link', () => ({
 }))
 vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  initSessionStore: async () => Promise.resolve(),
-  getUvrSession: (id: string) => ({
-    sessionId: id,
-    originalFile: { name: id },
-    outputs: { vocal: 'v', instrumental: 'i' },
-  }),
+  initSessionStore: async () => waits.pass('store'),
+  getUvrSession: (id: string) =>
+    id === 'deleted'
+      ? undefined
+      : {
+          sessionId: id,
+          originalFile: { name: id },
+          outputs: { vocal: 'v', instrumental: 'i' },
+        },
 }))
 vi.mock('@/features/stem-mixer/karaoke-playlist-runner', () => ({
   ensureSessionHydrated: async (session: unknown) => {
@@ -241,6 +245,18 @@ describe('a song picked while an address brings another', () => {
     expect(window.location.search).toBe('?session=mine')
   })
 
+  it('stays in the address when the one a link names turns out to be deleted', async () => {
+    const storeCame = hold('store')
+    const page = open('/karaoke-night?session=deleted')
+    await reached('store')
+    await tapEncore(page)
+
+    await storeCame()
+
+    expect(onStage()).toBe('demo:encore')
+    expect(window.location.search).toContain('session=demo%3Aencore')
+  })
+
   it('stays when the browser went Back to another first', async () => {
     const page = open('/karaoke-night?session=another-of-mine')
     await staged('another-of-mine')
@@ -335,6 +351,36 @@ describe('the view a song comes back in', () => {
     await staged('mine')
     expect(karaokeZen()).toBe(true)
     expect(stage.up?.song.zenFirst).toBe(true)
+  })
+
+  it('goes with an own song that a refresh brought back in it', async () => {
+    open('/karaoke-night?session=another-of-mine&zen=1')
+    await staged('another-of-mine')
+    expect(karaokeZen()).toBe(true)
+
+    stage.up?.onExit()
+    await staged(undefined)
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
+
+    await pickMine()
+    expect(karaokeZen()).toBe(false)
+    expect(chosenView()).toBe('zen')
+  })
+
+  it("is the mixer for an own song picked while an example's zen waits for it", async () => {
+    const listCame = hold('list')
+    open('/karaoke-night?session=demo%3Aopener&zen=1')
+    await reached('list')
+    await pickMine()
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('?session=mine')
+
+    // The example is where it was, in its zen.
+    await listCame()
+    await browserBack()
+    await staged('demo:opener')
+    expect(karaokeZen()).toBe(true)
   })
 
   it('is left alone on a phone, which has the one', async () => {
