@@ -9559,3 +9559,9 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 ## 24 Dec, 22:47 UTC
 
 - **GitHub is short of Macs (label `xcode-27`)**: the job "iOS Release" of "Mercury Pitch Mobile" is cancelled after 15 to 19 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts". 24 Dec: 21 of 23 got a Mac before 14:00 UTC, 5 of 17 after; every job that got one passed. It is why main's runs read "failure" tonight, no fault of the code. Counted in `$S/mac-queue/jobs.txt`. A tag's upload needs this job: the owner knows (chat 22:48 and `open-points.md`). A re-run of a tag's run is an upload to TestFlight: only on their word (`gh api -X POST repos/mercurypitch/mercurypitch/actions/runs/<id>/rerun-failed-jobs`).
+
+## 24 Dec, 22:57 UTC
+
+- **#1722 is merged** (68536ea34 = origin/main; its tree equals the one tested). Worktree and branch gone, task #73 completed, `open-points.md` has the fault (and "the last six entries").
+- **`feat/spanish-release` is rebased onto it locally**: be5304cdb6a84816da07e81c3eafef2cc754794d (ee6be8bb3, be5304cdb; both "=" in the range-diff; against 93a0ec978 only `icons.tsx` and `icons.test.tsx` differ). Gates and the app's suite run (`bp8x5gvnk`, `$S/spanish-release/next/{logs/exits.txt,suite-be5304cdb/suite.txt}`). Then: look at the newest tag; if none is on the branch, push with `--force-with-lease=feat/spanish-release:93a0ec9786f802d6d6b25255b41f94ad1e470f84`, PATCH the suite's numbers in `$S/spanish-release/PR-BODY.md` (4,145 in 373 files becomes what `suite.txt` says), `wait-checks`.
+- When the look over all screens has ended (`bzmtkguy4`): PATCH #1722's text with the number of pictures and any other find; then stop 4391 (pid 19564) and 4392 (pid 6452), delete `$S/keep-icon/bundles`, `$S/keep-icon/walk-after`, `$S/mic-look/bundles/all-74c581911`.

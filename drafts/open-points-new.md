@@ -42,7 +42,7 @@ pages, the text for support and the Developer screen.
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last five entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last six entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -168,6 +168,8 @@ These were in the English app too.
   that song's voice and music were still downloaded and saved afterwards, listed nowhere. Now nothing of it is kept.
 - **The Sing room on a short phone** (#1720): the row with the key and the microphone was squeezed and lost its lower edge. Where the
   microphone was refused the cut went into the words, in German by 14 of 32 px.
+- **An icon beside a long line** (#1722): on small phones the voiceprint's icon, in the card that offers an account, shrank from 24
+  to about 17 px in English and 14 px in German. The icons of the app's shell keep their size now.
 
 ## Left as they are, small
 
