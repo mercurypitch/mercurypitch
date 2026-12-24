@@ -366,6 +366,32 @@ button.link {
   font-size: 0.875rem;
   color: var(--error);
 }
+/* The key of a singer's own song: a step lower, a step higher. */
+.key {
+  display: flex;
+  align-items: center;
+  margin-top: 0.85rem;
+}
+.key-name {
+  flex: 1;
+  color: var(--ink-2);
+}
+.key .icon-btn {
+  flex: none;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+}
+.key-value {
+  width: 3.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.now .trip {
+  padding: 0.6rem 0 0;
+}
 /* Control rows share the width evenly and wrap two to a row on phones. */
 .actions {
   display: flex;
@@ -576,6 +602,10 @@ button.row:active {
   margin: 0 0.5rem 0.25rem 0;
   padding: 0 0.9rem;
   font-size: 0.875rem;
+}
+.item .key {
+  margin: 0 0 0.6rem;
+  padding-left: 2.5rem;
 }
 .item .actions button:last-child {
   margin-right: 0;

@@ -6,12 +6,13 @@
 // change opens its actions, one row at a time.
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
-import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, setList, setListLine, } from '../src/set-list'
+import { isSameSong } from '../src/song-key'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { keyRow, keys } from './guest-key-row'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
-import { hasSong, isStranded, retry, tripText } from './guest-songs'
+import { asWanted, hasSong, isStranded, retry, tripText } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
 import { myTurn } from './guest-turn'
 import type { ScoreOrb } from './score-orb'
@@ -96,13 +97,22 @@ export function onPartyClick(event: Event): void {
   else if (act === 'open') {
     openRow = openRow === id ? null : id
     renderParty()
-  } else if (act === 'mic') onMicTap()
+  } else if (act === 'lower' || act === 'higher')
+    tapKey(id, act === 'lower' ? -1 : 1)
+  else if (act === 'mic') onMicTap()
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip' && current !== null) {
     if (confirmTap(`skip:${current.id}`))
       phone.send({ t: 'skip', itemId: current.id })
   } else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
+}
+
+function tapKey(itemId: string, by: number): void {
+  if (phone.party === null) return
+  const { current, queue } = phone.party
+  for (const item of current === null ? queue : [current, ...queue])
+    if (item.id === itemId) keys.tap(item, by)
 }
 
 // ── On stage ─────────────────────────────────────────────────
@@ -166,7 +176,7 @@ function renderNow(state: PublicState): void {
     'now',
     `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
+      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${keyRow(current)}${tripRow(current)}${buttons}`,
   )
 }
 
@@ -254,7 +264,7 @@ function rowActions(item: PublicItem, index: number, count: number): string {
     if (index > 0)
       buttons += `<button type="button" data-act="next" data-id="${id}">Play next</button>`
   }
-  return `<div class="actions">${buttons}<button type="button" data-act="remove" data-id="${id}">Remove</button></div>`
+  return `${keyRow(item)}<div class="actions">${buttons}<button type="button" data-act="remove" data-id="${id}">Remove</button></div>`
 }
 
 function songText(item: PublicItem, note: string): string {
@@ -289,9 +299,12 @@ function arrivalNote(item: PublicItem): string {
 }
 
 /** What only its singer sees: how far it is, or what to do about it. */
-function tripRow(item: PublicItem): string {
-  if (!isMine(item) || item.arrival === 'here' || item.arrival === 'refused')
-    return ''
+function tripRow(shown: PublicItem): string {
+  if (!isMine(shown)) return ''
+  const key = keys.line(shown)
+  if (key !== '') return `<div class="trip"><span>${key}</span></div>`
+  const item = asWanted(shown)
+  if (item.arrival === 'here' || item.arrival === 'refused') return ''
   const id = escapeHtml(item.id)
   let button = ''
   if (item.arrival === 'missing' && !hasSong(item.media.id))
@@ -342,7 +355,7 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
   const live = state.current === null ? [] : [state.current]
   return !live
     .concat(state.queue)
-    .some((song) => sameMedia(song.media, item.media))
+    .some((song) => isSameSong(song.media, item.media))
 }
 
 function playedNote(item: PublicPlayed): string {

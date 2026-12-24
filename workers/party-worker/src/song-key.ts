@@ -19,6 +19,12 @@ export function isKey(value: unknown): value is number {
   return Number.isInteger(value) && Math.abs(value as number) <= MAX_KEY
 }
 
+/** As the app writes it (formatKeyShift), with a real minus sign. */
+export function keyText(key: number): string {
+  if (key === 0) return '0'
+  return key > 0 ? `+${key}` : `\u2212${-key}`
+}
+
 /** How far a song has moved from its own key. */
 export function keyOf(media: Media): number {
   const moved = media.kind === 'phone' ? MOVED.exec(media.id) : null

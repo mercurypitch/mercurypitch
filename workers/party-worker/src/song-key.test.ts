@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PartyState } from './party-core'
 import { addItem, changeKey, checkCanAdd, createParty, joinGuest, setHeld, singAgain, songEnded, toPublicState, } from './party-core'
 import type { Media } from './protocol'
-import { inKey, inOwnKey, isKey, isSameSong, keyOf } from './song-key'
+import { inKey, inOwnKey, isKey, isSameSong, keyOf, keyText } from './song-key'
 
 const JOSEPHINE: Media = { kind: 'example', id: 'josephine' }
 const MINE: Media = { kind: 'phone', id: 'sha256:0123456789abcdef' }
@@ -43,6 +43,10 @@ describe('a song in another key', () => {
 
   it('is never a video', () => {
     expect(inKey(VIDEO, 2)).toEqual(VIDEO)
+  })
+
+  it('is written as in the app', () => {
+    expect([-3, 0, 2].map(keyText)).toEqual(['\u22123', '0', '+2'])
   })
 
   it('moves six semitones at most, and whole ones', () => {

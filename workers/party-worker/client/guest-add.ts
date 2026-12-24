@@ -4,7 +4,8 @@
 
 import { EXAMPLE_SONGS } from '../src/example-songs'
 import type { ClientMessage, Media, PublicState, ServerMessage, } from '../src/protocol'
-import { ERROR_TEXT, sameMedia } from '../src/protocol'
+import { ERROR_TEXT } from '../src/protocol'
+import { isSameSong } from '../src/song-key'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { askDrive, driveState, mySongIds, mySongs, openSong, readiness, takeSong, } from './guest-songs'
@@ -136,7 +137,7 @@ function submitLink(): void {
 function isLive(state: PublicState | null, media: Media): boolean {
   if (state === null) return false
   const live = state.current === null ? [] : [state.current]
-  return live.concat(state.queue).some((item) => sameMedia(item.media, media))
+  return live.concat(state.queue).some((item) => isSameSong(item.media, media))
 }
 
 function minutes(seconds: number): string {

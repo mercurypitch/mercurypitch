@@ -12,6 +12,7 @@ import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
 import { bindCheer, renderCheer } from './guest-cheer'
+import { bindKeys, keys } from './guest-key-row'
 import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
 import { bindSongs, bringBack, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
@@ -166,8 +167,12 @@ function onState(party: PublicState): void {
     showGone(party.history.length === 0 ? 'The host ended it.' : '')
     return
   }
+  keys.follow(party)
   render()
-  if (justIn) sendAgain()
+  if (justIn) {
+    keys.sayAgain()
+    sendAgain()
+  }
   justIn = false
 }
 
@@ -246,6 +251,7 @@ function bind(): void {
   })
   bindAdd()
   bindSongs(render)
+  bindKeys(render)
   bindMic(render)
   bindCheer()
   byId('party').addEventListener('click', onPartyClick)
