@@ -64,6 +64,9 @@ const BUDGETS = {
 export const RUN_SCORE = /* @__PURE__ */ defineCopy(
   'i18n:run-score',
   EN,
-  { es: () => import('./run-score.messages.es') },
+  {
+    es: () => import('./run-score.messages.es'),
+    de: () => import('./run-score.messages.de'),
+  },
   { budgets: BUDGETS },
 )

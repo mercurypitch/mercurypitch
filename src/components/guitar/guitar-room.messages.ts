@@ -189,6 +189,9 @@ const BUDGETS = {
 export const GUITAR_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:guitar-room',
   EN,
-  { es: () => import('./guitar-room.messages.es') },
+  {
+    es: () => import('./guitar-room.messages.es'),
+    de: () => import('./guitar-room.messages.de'),
+  },
   { budgets: BUDGETS },
 )

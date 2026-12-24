@@ -263,6 +263,9 @@ const BUDGETS = {
 export const GUITAR_TOOLS = /* @__PURE__ */ defineCopy(
   'i18n:guitar-tools',
   EN,
-  { es: () => import('./guitar-tools.messages.es') },
+  {
+    es: () => import('./guitar-tools.messages.es'),
+    de: () => import('./guitar-tools.messages.de'),
+  },
   { budgets: BUDGETS },
 )

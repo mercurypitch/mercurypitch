@@ -19,5 +19,8 @@ export type MelodyLibraryMessages = typeof EN
 export const MELODY_LIBRARY = /* @__PURE__ */ defineCopy(
   'i18n:melody-library',
   EN,
-  { es: () => import('./melody-library.messages.es') },
+  {
+    es: () => import('./melody-library.messages.es'),
+    de: () => import('./melody-library.messages.de'),
+  },
 )

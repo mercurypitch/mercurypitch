@@ -96,6 +96,9 @@ const BUDGETS = {
 export const MIDI_PICKER_STATUS = /* @__PURE__ */ defineCopy(
   'i18n:midi-picker-status',
   EN,
-  { es: () => import('./midi-picker-status.messages.es') },
+  {
+    es: () => import('./midi-picker-status.messages.es'),
+    de: () => import('./midi-picker-status.messages.de'),
+  },
   { budgets: BUDGETS },
 )
