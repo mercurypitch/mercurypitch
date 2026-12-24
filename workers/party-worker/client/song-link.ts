@@ -23,6 +23,19 @@ export interface SongHeader {
 
 export const GOT_IT = 'got'
 
+/** Why a song doesn't get from a phone to the TV. */
+export type Trouble =
+  /** The other side never answered. A phone in a pocket sleeps. */
+  | 'quiet'
+  /** The two are on different networks. */
+  | 'apart'
+  /** They share a network, and it keeps them apart. */
+  | 'fenced'
+  /** They can't reach each other, and nothing says why. */
+  | 'unreached'
+  /** They had found each other, and it broke off. */
+  | 'broken'
+
 export function openLink(): RTCPeerConnection {
   return new RTCPeerConnection({ iceServers: ICE_SERVERS })
 }
@@ -30,7 +43,8 @@ export function openLink(): RTCPeerConnection {
 /** The addresses the internet sees a device at, from its description. */
 function outsideOf(sdp: string): string[] {
   const found: string[] = []
-  const line = /a=candidate:\S+ \d+ udp \d+ (\d+\.\d+\.\d+\.\d+) \d+ typ srflx/gi
+  const line =
+    /a=candidate:\S+ \d+ udp \d+ (\d+\.\d+\.\d+\.\d+) \d+ typ srflx/gi
   for (let hit = line.exec(sdp); hit !== null; hit = line.exec(sdp))
     found.push(hit[1])
   return found
@@ -49,16 +63,14 @@ export function waysOf(sdp: string): string {
   return kinds.length === 0 ? 'none' : kinds.join('+')
 }
 
-/** Whether two devices are on different networks for all one can tell: behind
- * one router, the internet sees them at the same address. A VPN on one of them
- * makes two as well. */
-export function areApart(mine: string, theirs: string): boolean {
+/** Why two devices that have each other's description don't connect, for all
+ * one can tell: behind one router, the internet sees them at the same address.
+ * A VPN on one of them makes two as well. */
+export function troubleBetween(mine: string, theirs: string): Trouble {
   const [here, there] = [outsideOf(mine), outsideOf(theirs)]
-  return (
-    here.length > 0 &&
-    there.length > 0 &&
-    !here.some((address) => there.indexOf(address) !== -1)
-  )
+  if (here.length === 0 || there.length === 0) return 'unreached'
+  const isShared = here.some((address) => there.indexOf(address) !== -1)
+  return isShared ? 'fenced' : 'apart'
 }
 
 /** This side's description, with every address found in time already in it. */

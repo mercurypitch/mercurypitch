@@ -59,6 +59,8 @@ function item(id: string, more: Partial<PublicItem> = {}): PublicItem {
   }
 }
 
+const ben = { guestId: 'g2', guestName: 'Ben' }
+
 const party = (...queue: PublicItem[]): PublicState =>
   ({ current: null, queue }) as unknown as PublicState
 
@@ -125,9 +127,11 @@ describe('the TV’s receiver', () => {
     receiver.follow(party(item('a'), item('b')))
     expect(wanted()).toEqual(['a'])
     const { rest } = await sendSong(receiver, 'a')
-    expect(receiver.progress('a')).toBeCloseTo(7 / 25)
-    expect(receiver.progress('b')).toBeNull()
+    expect(receiver.progress(item('a'))).toBeCloseTo(7 / 25)
+    expect(receiver.progress(item('b'))).toBeNull()
     await rest()
+    // All of it is here, though the room has yet to hear.
+    expect(receiver.progress(item('a'))).toBe(1)
     expect(receiver.song('song-a')?.stage).toEqual({ kind: 'song' })
     expect(receiver.song('song-a')?.audio.size).toBe(10)
     expect(receiver.song('song-a')?.audio.type).toBe('audio/mp4')
@@ -148,12 +152,12 @@ describe('the TV’s receiver', () => {
 
   it('lets others go first after a failure, and takes its time after three', async () => {
     const { receiver, wanted } = setUp()
-    receiver.follow(party(item('a'), item('b')))
+    receiver.follow(party(item('a'), item('b', ben)))
     // Neither phone ever answers.
     await vi.advanceTimersByTimeAsync(SIX_TRIES)
     expect(wanted()).toEqual(['a', 'b', 'a', 'b', 'a', 'b'])
     // A word from the room doesn't hurry it.
-    receiver.follow(party(item('a'), item('b')))
+    receiver.follow(party(item('a'), item('b', ben)))
     await vi.advanceTimersByTimeAsync(REST - 1000)
     expect(wanted()).toHaveLength(6)
     // It never gives up: the phone may have joined the Wi-Fi by now.
@@ -165,7 +169,7 @@ describe('the TV’s receiver', () => {
 
   it('asks at once when the phone or someone at the TV wants another go', async () => {
     const { receiver, wanted } = setUp()
-    receiver.follow(party(item('a'), item('b')))
+    receiver.follow(party(item('a'), item('b', ben)))
     await vi.advanceTimersByTimeAsync(SIX_TRIES)
     receiver.onRetry('b')
     expect(wanted().slice(6)).toEqual(['b'])
@@ -176,6 +180,36 @@ describe('the TV’s receiver', () => {
     expect(other.wanted()).toHaveLength(3)
     other.receiver.askAgain()
     expect(other.wanted()).toHaveLength(4)
+  })
+
+  it('knows that a phone it can’t reach has no way for its other songs either', async () => {
+    const { receiver, wanted } = setUp()
+    const [a, b, c] = [item('a'), item('b'), item('c', ben)]
+    receiver.follow(party(a, b, c))
+    await vi.advanceTimersByTimeAsync(TRY)
+    expect(receiver.trouble(b)).toBe('quiet')
+    expect(receiver.trouble(c)).toBeNull()
+    // Ben is next, and of Ana's songs always the one she sings first.
+    await vi.advanceTimersByTimeAsync(2 * TRY)
+    expect(wanted()).toEqual(['a', 'c', 'a', 'c'])
+    const second = await sendSong(receiver, 'c')
+    await second.rest()
+    expect(wanted().slice(4)).toEqual(['a'])
+    // Her phone is there after all.
+    const first = await sendSong(receiver, 'a')
+    expect(receiver.trouble(b)).toBeNull()
+    await first.rest()
+    expect(wanted().slice(5)).toEqual(['b'])
+  })
+
+  it('lets a phone’s other song go first when one breaks off', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a'), item('b')))
+    await sendSong(receiver, 'a')
+    await vi.advanceTimersByTimeAsync(TRY)
+    expect(receiver.trouble(item('a'))).toBe('broken')
+    expect(receiver.trouble(item('b'))).toBeNull()
+    expect(wanted()).toEqual(['a', 'b'])
   })
 
   it('gives everyone new tries when the next singer comes on', async () => {
@@ -202,20 +236,25 @@ describe('the TV’s receiver', () => {
 
   it('knows why a song isn’t here, until it is', async () => {
     const { receiver } = setUp()
-    receiver.follow(party(item('a')))
-    expect(receiver.trouble('a')).toBeNull()
-    // Nobody answers.
+    const a = item('a')
+    receiver.follow(party(a))
+    expect(receiver.trouble(a)).toBeNull()
+    // A phone in a pocket: it doesn't say a word.
     await vi.advanceTimersByTimeAsync(TRY)
-    expect(receiver.trouble('a')).toBe('silent')
-    // The phone offers, and the two are on different networks.
-    receiver.onSignal('a', offerFrom('198.51.100.9'))
-    await vi.advanceTimersByTimeAsync(TRY)
-    expect(receiver.trouble('a')).toBe('apart')
-    // It stays so while the next try runs, and is over when the song is here.
-    const { rest } = await sendSong(receiver, 'a')
-    expect(receiver.trouble('a')).toBe('apart')
-    await rest()
-    expect(receiver.trouble('a')).toBeNull()
+    expect(receiver.trouble(a)).toBe('quiet')
+    for (const [address, trouble] of [
+      ['198.51.100.9', 'apart'],
+      ['192.0.2.7', 'fenced'],
+    ]) {
+      receiver.onSignal('a', offerFrom(address))
+      await vi.advanceTimersByTimeAsync(TRY)
+      expect(receiver.trouble(a)).toBe(trouble)
+    }
+    // It stays so while the next try runs, and is over when the song comes.
+    await vi.advanceTimersByTimeAsync(REST)
+    expect(receiver.trouble(a)).toBe('fenced')
+    await (await sendSong(receiver, 'a')).rest()
+    expect(receiver.trouble(a)).toBeNull()
   })
 
   it('tells a song that broke off from a phone it can’t reach', async () => {
@@ -223,7 +262,7 @@ describe('the TV’s receiver', () => {
     receiver.follow(party(item('a')))
     await sendSong(receiver, 'a')
     await vi.advanceTimersByTimeAsync(TRY)
-    expect(receiver.trouble('a')).toBe('broken')
+    expect(receiver.trouble(item('a'))).toBe('broken')
   })
 
   it('hangs up on a song that is taken out, too long or not the one asked for', async () => {
@@ -263,7 +302,23 @@ describe('the TV’s receiver', () => {
     expect(wanted()).toHaveLength(3)
 
     receiver.onWelcome()
+    // What went wrong meanwhile was no phone's doing.
+    expect(receiver.trouble(item('a'))).toBeNull()
     receiver.follow(party(item('a')))
     expect(wanted()).toHaveLength(4)
+    // It asked, and lost the room before the phone could answer.
+    receiver.onWelcome()
+    receiver.follow(party(item('a')))
+    expect(wanted()).toHaveLength(5)
+  })
+
+  it('asks nobody once the party is another page’s', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a')))
+    const { link } = await sendSong(receiver, 'a')
+    receiver.follow(null)
+    expect(link.closed).toBe(true)
+    await vi.advanceTimersByTimeAsync(3 * TRY)
+    expect(wanted()).toEqual(['a'])
   })
 })

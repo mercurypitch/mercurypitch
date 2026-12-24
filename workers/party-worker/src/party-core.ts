@@ -350,10 +350,16 @@ export function playNext(
   return OK
 }
 
-/** A skip names its song, so a tap that lands after the song changed does nothing. */
+/** A skip names its song, so a tap that lands after the song changed does
+ * nothing. While the stage is free, it can be one that waits for its phone. */
 export function skip(state: PartyState, actor: Actor, itemId: string): Outcome {
-  if (state.current === null || state.current.id !== itemId) return OK
-  if (!canControlPlayback(state, actor)) return fail('not_allowed')
+  const { current, queue } = state
+  const item = current ?? queue.find((each) => each.id === itemId)
+  if (item === undefined || item.id !== itemId) return OK
+  const isOwn = actor.kind === 'guest' && item.guestId === actor.guestId
+  if (!isOwn && !isHostLike(state, actor)) return fail('not_allowed')
+  state.current = item
+  state.queue = queue.filter((each) => each !== item)
   advance(state, 'skipped')
   return OK
 }

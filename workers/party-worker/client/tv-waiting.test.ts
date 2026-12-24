@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PublicItem, PublicState } from '../src/protocol'
-import type { Trouble } from './tv-receiver'
+import type { Trouble } from './song-link'
 import { waitingCard } from './tv-waiting'
 
 function item(id: string, more: Partial<PublicItem> = {}): PublicItem {
@@ -26,11 +26,11 @@ function party(queue: PublicItem[], more: Partial<PublicState> = {}) {
 function songs(known: Record<string, number | Trouble> = {}) {
   const of = (id: string) => known[id] ?? null
   return {
-    progress: (id: string) => {
+    progress: ({ id }: PublicItem) => {
       const it = of(id)
       return typeof it === 'number' ? it : null
     },
-    trouble: (id: string) => {
+    trouble: ({ id }: PublicItem) => {
       const it = of(id)
       return typeof it === 'string' ? it : null
     },
@@ -54,9 +54,9 @@ describe('the card for a song that is still on a phone', () => {
     const [a, b] = [item('a'), item('b')]
     expect(next([a, b])).toBe('a')
     // One that is arriving goes before one that can't be reached.
-    expect(next([a, b], { a: 'silent', b: 0.4 })).toBe('b')
-    expect(next([a, b], { a: 'silent' })).toBe('b')
-    expect(next([a, b], { a: 'silent', b: 'silent' })).toBe('a')
+    expect(next([a, b], { a: 'unreached', b: 0.4 })).toBe('b')
+    expect(next([a, b], { a: 'unreached' })).toBe('b')
+    expect(next([a, b], { a: 'unreached', b: 'unreached' })).toBe('a')
     expect(next([item('a', { arrival: 'missing' }), b])).toBe('b')
     expect(next([item('a', { arrival: 'missing' })])).toBe('a')
   })
@@ -70,28 +70,35 @@ describe('the card for a song that is still on a phone', () => {
       isStuck: false,
     })
     // Asked for, and not a byte yet.
-    expect(
-      waitingCard(party([item('a')]), songs({ a: 0 }))?.line,
-    ).toBe('Coming from Ana’s phone')
+    expect(waitingCard(party([item('a')]), songs({ a: 0 }))?.line).toBe(
+      'Coming from Ana’s phone',
+    )
   })
 
   it('says why it isn’t coming, and what helps', () => {
     const card = (trouble: Trouble) =>
       waitingCard(party([item('a')]), songs({ a: trouble }))
-    expect(card('apart')?.line).toBe('Ana’s phone is on another network')
-    expect(card('silent')?.line).toBe('This TV can’t reach Ana’s phone')
-    expect(card('broken')?.line).toBe('Ana’s song didn’t come through')
-    for (const trouble of ['apart', 'silent'] as const) {
-      expect(card(trouble)?.help).toMatch(/same Wi-Fi, without a VPN/)
-      expect(card(trouble)?.isStuck).toBe(true)
-    }
+    const said = (trouble: Trouble) =>
+      `${card(trouble)?.line}. ${card(trouble)?.help}`
+    expect(said('quiet')).toBe(
+      'Ana’s phone isn’t answering. Open the party page on it.',
+    )
+    expect(said('apart')).toMatch(/on another network\. .*without.a.VPN/)
+    expect(said('unreached')).toMatch(
+      /can’t reach Ana’s phone\. .*without.a.VPN/,
+    )
+    // They share a network already: no word of joining it.
+    expect(said('fenced')).toMatch(/can’t reach Ana’s phone\. .*guest Wi-Fi/i)
+    expect(said('fenced')).not.toMatch(/same|VPN/)
+    expect(said('broken')).toMatch(/broke off\. Keep the party page open/)
+    expect(card('quiet')?.isStuck).toBe(true)
   })
 
   it('waits for a phone that has gone, and says so', () => {
     const missing = [item('a', { arrival: 'missing' })]
     expect(waitingCard(party(missing), songs())).toMatchObject({
       line: 'Waiting for Ana’s phone',
-      help: '',
+      help: 'Ana may have to pick the song again.',
       isStuck: false,
     })
     const guests = [{ id: 'g1', name: 'Ana', isHost: true, online: false }]

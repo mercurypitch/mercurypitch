@@ -64,7 +64,7 @@ export interface TvView {
   /** The next song, still on its singer's phone. */
   waiting: WaitingCard | null
   /** A phone's song that doesn't come through. */
-  isStuck(itemId: string): boolean
+  isStuck(item: PublicItem): boolean
   /** The singer's voice through a song, where this page heard it. */
   print(itemId: string): VoicePrint | null
 }
@@ -210,19 +210,23 @@ function nowLabel(view: TvView): string {
 
 type Stuck = TvView['isStuck']
 
+/** Over the list while the stage itself says who is up next. */
+const THEN = 'Then'
+
 function whereabouts(item: PublicItem, isStuck: Stuck): string {
   if (item.arrival === 'here') return ''
-  return isStuck(item.id) ? ICON_STUCK : ICON_PHONE
+  return isStuck(item) ? ICON_STUCK : ICON_PHONE
 }
 
 function nextHtml(
+  label: string,
   queue: PublicItem[],
   shown: number,
   isStuck: Stuck,
 ): string {
-  if (queue.length === 0) {
-    return '<div class="label">Up next</div><p class="empty">Nothing yet</p>'
-  }
+  const head = `<div class="label">${label}</div>`
+  if (queue.length === 0)
+    return label === THEN ? '' : `${head}<p class="empty">Nothing yet</p>`
   // The next singer gets two lines; one line each for those after.
   const rows = queue
     .slice(0, shown)
@@ -237,20 +241,20 @@ function nextHtml(
     queue.length > shown
       ? `<li class="more">and ${queue.length - shown} more</li>`
       : ''
-  return `<div class="label">Up next</div><ol>${rows}${more}</ol>`
+  return `${head}<ol>${rows}${more}</ol>`
 }
 
 let fittedFor = ''
 
 /** As many rows as fit whole, and the rest as a number. */
-function renderNext(queue: PublicItem[], isStuck: Stuck): void {
+function renderNext(label: string, queue: PublicItem[], isStuck: Stuck): void {
   const box = byId('next')
   // Measuring costs a TV a layout, so only when the rows or the room changed.
-  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}${isStuck(item.id)}`).join(' ')}`
+  const fit = `${label} ${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}${isStuck(item)}`).join(' ')}`
   if (fit === fittedFor) return
   fittedFor = fit
   for (let shown = QUEUE_ROWS; shown > 0; shown -= 1) {
-    setHtml('next', nextHtml(queue, shown, isStuck))
+    setHtml('next', nextHtml(label, queue, shown, isStuck))
     if (box.clientHeight === 0 || box.scrollHeight <= box.clientHeight + 1)
       return
   }
@@ -266,12 +270,13 @@ function renderSide(view: TvView): void {
           `<div class="singer">${escapeHtml(current.guestName)}${view.mic ? ICON_MIC : ''}</div>` +
           `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
   )
-  // The intro already shows this singer and song across the stage.
-  byId('now').style.display = view.screen === 'intro' ? 'none' : ''
-  // The card of a song that is still on its way has it there already.
   const { waiting } = view
+  // Then the stage itself says who is on, or up next.
+  const isOnStage = view.screen === 'intro' || waiting !== null
+  byId('now').style.display = isOnStage ? 'none' : ''
   const queue = view.party === null ? [] : view.party.queue
   renderNext(
+    waiting === null ? 'Up next' : THEN,
     queue.filter((item) => waiting === null || item.id !== waiting.item.id),
     view.isStuck,
   )
@@ -383,7 +388,7 @@ function renderPills(view: TvView): void {
   setText('pill-again-title', again === null ? '' : displayTitle(again.title))
   pill('pill-again', again !== null)
   setText('pill-host-label', view.hostCode ? 'Party code' : 'Host code')
-  pill('pill-host', lobby)
+  pill('pill-host', lobby || view.screen === 'waiting')
 }
 
 /** A notice takes the row; the buttons come back when it clears. */

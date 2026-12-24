@@ -228,7 +228,11 @@ describe('a party whose storage refuses a write', () => {
     const ben = await party.guest('Ben')
     await party.say(ana, { t: 'addExample', songId: 'josephine', req: 1 })
     party.refuseWrites(true)
-    await party.say(ben, { t: 'addExample', songId: 'goodbye-to-spring', req: 1 })
+    await party.say(ben, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 1,
+    })
     expect(ben.got('result')).toMatchObject([{ req: 1, ok: true }])
     expect(ana.state().queue).toHaveLength(1)
     expect(party.saved().queue).toHaveLength(0)

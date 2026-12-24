@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areApart, waysOf } from './song-link'
+import { troubleBetween, waysOf } from './song-link'
 
 /** A description as a browser writes it. The addresses are from the ranges
  * kept for documentation. */
@@ -24,22 +24,26 @@ describe('the log of a link that fails', () => {
   })
 })
 
-describe('two devices', () => {
+describe('two devices that don’t connect', () => {
   it('are on different networks when the internet sees two addresses', () => {
-    expect(areApart(from('192.0.2.7'), from('198.51.100.9'))).toBe(true)
-    expect(areApart(from('192.0.2.7'), from('192.0.2.7'))).toBe(false)
+    expect(troubleBetween(from('192.0.2.7'), from('198.51.100.9'))).toBe(
+      'apart',
+    )
   })
 
-  it('may be on the same one as long as an address is unknown', () => {
-    expect(areApart(from(), from('198.51.100.9'))).toBe(false)
-    expect(areApart(from('192.0.2.7'), '')).toBe(false)
+  it('are on one that keeps them apart when it sees the same', () => {
+    const here = from('192.0.2.7')
+    expect(troubleBetween(here, from('192.0.2.7'))).toBe('fenced')
+    expect(troubleBetween(here, from('198.51.100.9', '192.0.2.7'))).toBe(
+      'fenced',
+    )
+  })
+
+  it('leave it open as long as an address is unknown', () => {
+    expect(troubleBetween(from(), from('198.51.100.9'))).toBe('unreached')
+    expect(troubleBetween(from('192.0.2.7'), '')).toBe('unreached')
     // Every device has a modern address of its own, on one network too.
-    expect(areApart(from('2001:db8::1'), from('2001:db8::2'))).toBe(false)
-  })
-
-  it('are together when one of the addresses is the same', () => {
-    expect(
-      areApart(from('192.0.2.7'), from('198.51.100.9', '192.0.2.7')),
-    ).toBe(false)
+    const [one, two] = [from('2001:db8::1'), from('2001:db8::2')]
+    expect(troubleBetween(one, two)).toBe('unreached')
   })
 })

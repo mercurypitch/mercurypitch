@@ -6,7 +6,7 @@ import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
-import { areApart, GOT_IT, offerOf, openLink } from '../client/song-link'
+import { GOT_IT, offerOf, openLink, troubleBetween } from '../client/song-link'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
@@ -48,6 +48,7 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
   const channel = link.createDataChannel('song')
   const signal = { aborted: false }
   let over = false
+  let wasOpen = false
   let offer = ''
   let answer = ''
   const hangUp = () => {
@@ -58,14 +59,15 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
   }
   const fail = () => {
     if (over) return
-    // Once it was open, the two had found each other.
-    const isApart = channel.readyState !== 'open' && areApart(offer, answer)
     hangUp()
-    events.onFailed(isApart)
+    if (wasOpen) events.onFailed('broken')
+    else
+      events.onFailed(answer === '' ? 'quiet' : troubleBetween(offer, answer))
   }
   const timer = setTimeout(fail, CONNECT_MS)
 
   channel.onopen = () => {
+    wasOpen = true
     clearTimeout(timer)
     channel.send(JSON.stringify(song.header))
     song.payload
