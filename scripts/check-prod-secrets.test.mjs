@@ -1,6 +1,6 @@
 // A production deploy, and the store binary's build, say which secrets the
 // production workers lack and what does not work without them. They warn and
-// never stop. The table of names is held to both workers' Env, so a new
+// never stop. The table of names is held to each worker's Env, so a new
 // setting cannot be forgotten in it.
 
 import assert from 'node:assert/strict'
@@ -16,7 +16,7 @@ import { findings, WORKERS } from './check-prod-secrets.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SCRIPT = join(ROOT, 'scripts/check-prod-secrets.mjs')
-const { api, site } = WORKERS
+const { api, site, jam } = WORKERS
 
 /** Every name a worker must hold for nothing to be said. */
 const full = (worker) => [
@@ -27,6 +27,13 @@ const full = (worker) => [
 /** What `wrangler secret list --format json` prints for these names. */
 const listOf = (names) =>
   JSON.stringify(names.map((name) => ({ name, type: 'secret_text' })))
+
+/** Workers that lack nothing. A test puts the list it is about on top. */
+const ALL_WELL = {
+  api: listOf(full(api)),
+  site: listOf(full(site)),
+  jam: listOf(full(jam)),
+}
 
 /** The script, with these lists in Cloudflare's place. */
 function run(lists, args = [], environment = {}) {
@@ -49,6 +56,7 @@ function run(lists, args = [], environment = {}) {
 test('says nothing while every secret is there', () => {
   assert.deepEqual(findings(api, full(api), { store: true }), [])
   assert.deepEqual(findings(site, full(site), { store: true }), [])
+  assert.deepEqual(findings(jam, full(jam), { store: true }), [])
 })
 
 test('names the missing secret, what breaks without it and how to set it', () => {
@@ -87,11 +95,9 @@ test('says when production holds a switch that is for dev only', () => {
 })
 
 test('warns on the run page and never fails the run', () => {
-  const result = run(
-    { api: listOf(['JWT_SECRET']), site: listOf(full(site)) },
-    [],
-    { GITHUB_ACTIONS: 'true' },
-  )
+  const result = run({ ...ALL_WELL, api: listOf(['JWT_SECRET']) }, [], {
+    GITHUB_ACTIONS: 'true',
+  })
 
   assert.equal(result.status, 0, result.stderr)
   const lines = result.stdout.trim().split('\n')
@@ -104,13 +110,13 @@ test('warns on the run page and never fails the run', () => {
 
 test('a run page, which anybody can read, only counts what guards production', () => {
   const lists = {
+    ...ALL_WELL,
     api: listOf([
       ...full(api).filter(
         (name) => name !== 'ACCESS_AUD' && name !== 'FREE_SONG_EMAIL_SECRET',
       ),
       'TESTING_PROVISION_KEY',
     ]),
-    site: listOf(full(site)),
   }
   const onThePage = run(lists, [], { GITHUB_ACTIONS: 'true' }).stdout
   assert.equal(
@@ -125,8 +131,12 @@ test('a run page, which anybody can read, only counts what guards production', (
   assert.doesNotMatch(byHand, /not named here/)
 })
 
-test('says so when Cloudflare gave no list, and checks the other worker', () => {
-  const result = run({ api: 'Authentication error', site: listOf([]) })
+test('says so when Cloudflare gave no list, and checks the other workers', () => {
+  const result = run({
+    ...ALL_WELL,
+    api: 'Authentication error',
+    site: listOf([]),
+  })
 
   assert.equal(result.status, 0, result.stderr)
   assert.match(
@@ -140,9 +150,7 @@ test('says so when Cloudflare gave no list, and checks the other worker', () => 
 })
 
 test('says it when all is well', () => {
-  const result = run({ api: listOf(full(api)), site: listOf(full(site)) }, [
-    '--store',
-  ])
+  const result = run(ALL_WELL, ['--store'])
 
   assert.equal(result.stdout.trim(), 'The production secrets are all set.')
 })
@@ -158,12 +166,12 @@ function settingsOf(worker) {
   ].map((match) => match[1])
 }
 
-for (const worker of [api, site]) {
+for (const worker of Object.values(WORKERS)) {
   test(`the ${worker.label}'s table holds every setting wrangler.jsonc does not`, () => {
     const { rawConfig } = experimental_readRawConfig({
       config: join(ROOT, worker.config),
     })
-    const vars = Object.keys(rawConfig.env.prod.vars)
+    const vars = Object.keys(rawConfig.env.prod.vars ?? {})
     const settings = settingsOf(worker)
     assert.ok(settings.length > 5, 'Env was not read')
     const secrets = [...full(worker), ...worker.never, ...worker.gated]
@@ -198,6 +206,25 @@ test('the deploy hands the API worker every setting the table leaves to it', () 
   )
 
   assert.deepEqual(passed, api.passed)
+})
+
+test('and the Jam worker what its count takes, once there is a token', () => {
+  const { steps } = jobsOf('deploy-jam.yml')['deploy-jam-worker']
+  const { with: given, env } = steps.find(
+    ({ name }) => name === 'Deploy worker',
+  )
+
+  assert.equal(env.RELAY_ACCOUNT_ID, '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}')
+  assert.equal(env.RELAY_USAGE_TOKEN, '${{ secrets.RELAY_USAGE_TOKEN }}')
+  // The action fails for a secret it has no value for, and nobody could jam.
+  assert.deepEqual(
+    given.secrets.trim().split('\n'),
+    ['RELAY_USAGE_TOKEN', 'RELAY_ACCOUNT_ID'].map(
+      (name) => `\${{ secrets.RELAY_USAGE_TOKEN != '' && '${name}' || '' }}`,
+    ),
+  )
+  // Without it the secret would go to the worker without an environment.
+  assert.equal(given.environment, '${{ env.DEPLOY_ENV }}')
 })
 
 // ── Where it runs ───────────────────────────────────────────
