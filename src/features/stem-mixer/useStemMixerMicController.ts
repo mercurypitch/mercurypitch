@@ -369,12 +369,14 @@ export const useStemMixerMicController = (
     }
   }
 
-  const whoseVoice = (points: readonly ComparisonPoint[]): Heard =>
-    whoSang(points, heardRun.restsHeard(), heardRun.artistLevel())
+  const whoseVoice = (
+    points: readonly ComparisonPoint[],
+    artistLevel: number,
+  ): Heard => whoSang(points, heardRun.restsHeard(), artistLevel)
 
   const judgeRun = (): MicScore | null => {
     settleDelay(-Infinity, Infinity)
-    const heard = whoseVoice(comparisonData())
+    const heard = whoseVoice(comparisonData(), heardRun.artistLevel())
     setNoScore(heard === 'singer' ? null : heard)
     return heard === 'singer' ? computeScore() : null
   }
@@ -383,7 +385,8 @@ export const useStemMixerMicController = (
     if (whole === null) return null
     const points = heardRun.judgePart(judgeDelaySec())
     if (points === null) return whole
-    return whoseVoice(points) === 'singer' ? computeFrameScore(points) : null
+    const heard = whoseVoice(points, heardRun.partArtistLevel())
+    return heard === 'singer' ? computeFrameScore(points) : null
   }
 
   // What the microphone heard, for a reader outside the mixer: a TV that

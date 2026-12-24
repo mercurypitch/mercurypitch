@@ -145,12 +145,15 @@ describe('useStemMixerMicController', () => {
   })
 
   describe('a run at its end', () => {
-    const after = (run: readonly HeardFrame[], artist = 0.8) => {
+    const after = (
+      run: readonly HeardFrame[],
+      artist: number | (() => number) = 0.8,
+    ) => {
       const root = createRoot((dispose) => ({
         controller: useStemMixerMicController({
           getAudioCtx: () => ({}) as AudioContext,
           ensureAudioCtx: () => ({}) as AudioContext,
-          artistLevel: () => artist,
+          artistLevel: typeof artist === 'number' ? () => artist : artist,
         }),
         dispose,
       }))
@@ -187,11 +190,11 @@ describe('useStemMixerMicController', () => {
 
     // The band alone hits the song's note now and then, and so does somebody
     // who is far off: with the artist singing it can only be the second.
+    const FAR_OFF = SUNG.map((frame, i) => ({
+      ...frame,
+      mic: frame.mic === 0 ? 110 : frame.mic * (i % 128 < 96 ? 1.12 : 1),
+    }))
     it('has a score for whoever is far off, unless the artist was turned off', () => {
-      const FAR_OFF = SUNG.map((frame, i) => ({
-        ...frame,
-        mic: frame.mic === 0 ? 110 : frame.mic * (i % 128 < 96 ? 1.12 : 1),
-      }))
       const judged = (artist: number) => {
         const root = after(FAR_OFF, artist)
         const score = root.controller.judgeRun()
@@ -213,8 +216,9 @@ describe('useStemMixerMicController', () => {
       const inTwo = (
         first: readonly HeardFrame[],
         then: readonly HeardFrame[],
+        artist?: () => number,
       ) => {
-        const root = after(first)
+        const root = after(first, artist)
         root.controller.startPart()
         for (const { time, ref, mic } of then)
           root.controller.pushComparison(time, ref, mic)
@@ -244,6 +248,18 @@ describe('useStemMixerMicController', () => {
       it('has none for one with the song itself on it', () => {
         const { controller, dispose } = inTwo(SUNG, FROM_THE_SPEAKERS)
         expect(controller.partScore(controller.computeScore())).toBeNull()
+        dispose()
+      })
+
+      it('asks how loud the artist was on it, and not before', () => {
+        // Off until the recording was kept, and turned on for the rest.
+        let heard = 0
+        const { controller, dispose } = inTwo(SUNG, FAR_OFF, () =>
+          heard++ < SUNG.length ? 0 : 0.8,
+        )
+        const whole = controller.judgeRun()
+        expect(whole?.accuracyPct).toBeGreaterThan(50)
+        expect(controller.partScore(whole)?.accuracyPct).toBeLessThan(33)
         dispose()
       })
 

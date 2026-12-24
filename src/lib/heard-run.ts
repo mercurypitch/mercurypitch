@@ -57,6 +57,8 @@ export interface HeardRun {
   /** The verdicts on the part under way, taken at this delay. Null while the
       run is one: from its start, and until a part has begun. */
   judgePart: (delaySec: number) => ComparisonPoint[] | null
+  /** The artist's volume over the part under way, or the run while it is one. */
+  partArtistLevel: () => number
   reset: () => void
 }
 
@@ -87,6 +89,13 @@ const BEFORE_NOTE_SEC = 0.5
 const ENOUGH_REST = 30
 /** Song times are sums of floats: a frame this close counts as reached. */
 const CLOSE_SEC = 1e-6
+
+/** The volume over the frames in which the artist had a note to sing. */
+function artistOver(frames: readonly HeardFrame[]): number {
+  const sung = frames.filter(({ ref }) => ref > 0)
+  if (sung.length === 0) return 1
+  return sung.reduce((sum, { artist = 1 }) => sum + artist, 0) / sung.length
+}
 
 /**
  * The song's pitch `delaySec` before frame `index`, or null where the run has
@@ -203,11 +212,9 @@ export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
       return rests < ENOUGH_REST ? 0 : heard / rests
     },
 
-    artistLevel() {
-      const sung = frames.filter(({ ref }) => ref > 0)
-      if (sung.length === 0) return 1
-      return sung.reduce((sum, { artist = 1 }) => sum + artist, 0) / sung.length
-    },
+    artistLevel: () => artistOver(frames),
+
+    partArtistLevel: () => artistOver(frames.slice(partFrom ?? 0)),
 
     noteStats: () => wholeRun.noteStats(),
 
