@@ -31,7 +31,8 @@ line of each description and the empty line under it.
   - the guide: "dein Begleiter". ["dein Guide"]
   - exercises and drills are both "Übungen". German has no second plain word.
   - the bench: "die Werkbank". The board: "Bestenliste", the word Game Center uses in German. Without
-    ranking: "ohne Wertung".
+    ranking: "einfach für dich", since the board stands right before it. Not "ohne Wertung": a practice
+    take is scored, it only stands on no board. In the app it is "Ohne Bestenliste".
   - the vocals of a song: "Gesang" ("Originalgesang", "entfernen den Gesang"), so "Stimme" is always your
     own voice. Lyrics: "Songtext", then "Text".
   - phone: "Handy" in the App Store text, "Gerät" on Play.
@@ -133,7 +134,7 @@ Fortschritt
 Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Handy, das sie behalten hat.
 
 Gemeinsam
-Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
+Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie einfach für dich.
 
 Mercury Pitch Cloud
 Cloud ist ein optionales Monatsabo. Es bringt deine eigenen Songs in den Karaoke-Raum: Wähle eine Datei (MP3, M4A, WAV oder FLAC, bis zu 12 Minuten), unsere Server entfernen den Gesang, und der Song wird auf deinem iPhone gespeichert und läuft offline. Du bekommst 20 Songs im Monat. Ungenutzte bleiben dir erhalten, bis zu 50. Cloud öffnet auch jeden Merc-Raum, so oft du willst. Ohne Cloud kannst du jeden zunächst ausprobieren. Der Sing-Raum, die Übungen im Ear Lab und die Beispielsongs sind ohne Abo kostenlos. Das Abo verlängert sich monatlich, bis du kündigst. Das geht jederzeit in den Accounteinstellungen im App Store.
@@ -144,7 +145,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3907 of 4000 characters (3960 bytes in UTF-8). With each line break counted as two: 3947. When the language line goes, with the empty line under it: 3880 characters (3933 bytes).
+Count: 3911 of 4000 characters (3965 bytes in UTF-8). With each line break counted as two: 3951. When the language line goes, with the empty line under it: 3884 characters (3938 bytes).
 
 ### Keywords (limit 100 bytes)
 
@@ -210,7 +211,7 @@ Fortschritt
 Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Gerät, das sie behalten hat.
 
 Gemeinsam
-Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
+Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie einfach für dich.
 
 Mercury Pitch Cloud
 Cloud ist ein optionales Monatsabo. Es bringt deine eigenen Songs in den Karaoke-Raum: Wähle eine Datei (MP3, M4A, WAV oder FLAC, bis zu 12 Minuten), unsere Server entfernen den Gesang, und der Song wird auf deinem Gerät gespeichert und läuft offline. Du bekommst 20 Songs im Monat. Ungenutzte bleiben dir erhalten, bis zu 50. Cloud öffnet auch jeden Merc-Raum, so oft du willst. Ohne Cloud kannst du jeden zunächst ausprobieren. Der Sing-Raum, die Übungen im Ear Lab und die Beispielsongs sind ohne Abo kostenlos. Das Abo verlängert sich monatlich, bis du kündigst. Das geht jederzeit bei Google Play.
@@ -221,7 +222,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3777 of 4000 characters (3832 bytes in UTF-8). With each line break counted as two: 3817. When the language line goes, with the empty line under it: 3750 characters (3805 bytes).
+Count: 3781 of 4000 characters (3837 bytes in UTF-8). With each line break counted as two: 3821. When the language line goes, with the empty line under it: 3754 characters (3810 bytes).
 
 ## 3. Without Cloud: the fields that change
 
@@ -264,7 +265,7 @@ Fortschritt
 Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Handy, das sie behalten hat.
 
 Gemeinsam
-Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
+Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie einfach für dich.
 
 Mercury Pitch ist Open Source, der Code liegt auf github.com/mercurypitch/mercurypitch unter der GNU Affero General Public License.
 
@@ -272,7 +273,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3257 of 4000 characters (3303 bytes in UTF-8). With each line break counted as two: 3294. When the language line goes, with the empty line under it: 3230 characters (3276 bytes).
+Count: 3261 of 4000 characters (3308 bytes in UTF-8). With each line break counted as two: 3298. When the language line goes, with the empty line under it: 3234 characters (3281 bytes).
 
 ### App Store keywords, without Cloud (limit 100 bytes)
 
@@ -317,7 +318,7 @@ Fortschritt
 Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Gerät, das sie behalten hat.
 
 Gemeinsam
-Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
+Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie einfach für dich.
 
 Mercury Pitch ist Open Source, der Code liegt auf github.com/mercurypitch/mercurypitch unter der GNU Affero General Public License.
 
@@ -325,4 +326,4 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3153 of 4000 characters (3200 bytes in UTF-8). With each line break counted as two: 3190. When the language line goes, with the empty line under it: 3126 characters (3173 bytes).
+Count: 3157 of 4000 characters (3205 bytes in UTF-8). With each line break counted as two: 3194. When the language line goes, with the empty line under it: 3130 characters (3178 bytes).

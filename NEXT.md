@@ -9304,3 +9304,17 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Found on the way, for a small copy fix on main**: `room-kit.levelLine` ("This is the Accuracy Tier from Settings, so your other exercises use it too.") names a setting the phone's Settings does not have (`SettingsPanel` is the website's).
   English, Spanish and German say the same. And `voice-rest.endName` does not hold its button's word (`Resume`); the German now does.
 - Retired: (builder) (reader 2).
+
+## 24 December, 11:21 UTC (after the hourly check-in of 11:03)
+
+- Usage "allowed". **main is 28ceb48c9** = my #1691 (the fifth small copy fix; merged 11:01, 14 checks green, worktree and branch gone); before it 851c0bb89 = another session's #1582 (new first-start screens, with their Spanish).
+- **All five German parts are read twice.** Readers 4 and 5 are done (647de235b, dd70feccc); their verdicts, reader 5's and the first-start rows stand in `$S/i18n-de/glossary-next.md`, the code needs in `$S/i18n-de/CODE-NEEDS.md`. No agent runs; none is to
+  be resumed.
+- **#1692 is open** (feat/es-first-start, 77ae8c6e2, worktree `/home/user/wt/es-first-start`, folder `$S/es-first-start`): nine Spanish lines beside Merc on the sung line ran to four or five rows and moved the melody; shorter now, with a budget of 63.
+  Gates 0, walked at 390, 360, 320. Merge on green, clean up.
+- **Then, in this order**: 1. rebase the release branch (#1680) once onto the newest main (gates, push with the lease, its text, the sha in the tag's message in `open-points.md`, look whether the store picture `01-rooms-welcome` changed);
+  2. rebase the glossary (#1630) and the five German parts, put `$S/i18n-de-58/*.de.ts` into part 1 (loader for the Cloud file), run `$S/i18n-de-58/tools/copy5.py 2` and `3` once, catalog tests, gates, push, `side.md` (task 58);
+  3. the closing message to the owner (Spanish to read, eight words, decision 9 about the line after a purchase), and the hourly check off.
+- `$S/drafts/listing-de.md`: "übe sie ohne Wertung" is now "übe sie einfach für dich" in all four descriptions (a practice take is scored), counted again, all inside the limits.
+- The walk through the new first start: `$S/first-start/tools/run.sh <name> <lang> <w> <h>` against a bundle served on 127.0.0.1:4391 (about two minutes); rows of a text in a box: `$S/i18n-de-58/tools/wrap.mjs`.
+- No answers on the German page at 10:03.

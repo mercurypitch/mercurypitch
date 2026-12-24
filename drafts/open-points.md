@@ -35,6 +35,14 @@ Everything here can wait until you have time for it. Each decision comes with wh
    there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
    not change it without your word.
 
+9. **One line after the purchase can be read as more than you give.** To somebody who buys without an account the sheet says
+   "20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new phone." The
+   subscription does, and so do the songs still left of the month. The songs they have already imported do not: their sound stays
+   on the phone that took them, and the Karaoke list on the new phone says so. I recommend, in English "With an account you keep
+   your subscription on a new phone, and the songs you have left." and in Spanish "Con una cuenta conservas la suscripción en un
+   teléfono nuevo, y las canciones que te queden." The German draft already says it so. It is about what people pay for, so I
+   leave it until you say yes.
+
 ## Before Spanish can go to the stores
 
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
