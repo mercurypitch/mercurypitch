@@ -791,7 +791,6 @@
   font: 500 13px/1 var(--font-body, sans-serif);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .mp-room-chip svg {
@@ -799,9 +798,24 @@
   height: 16px;
 }
 
+/* The name in a box of its own: words standing directly in a flex row are
+   cut where it ends and never get an ellipsis. The line is taller than the
+   chip's, or the box would cut the tails of g and y. */
+.mp-room-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
 /* Back on one side; on the other the gear, and the one option a room lets
    the singer pin beside it (the Karaoke room). The chip between them may
-   shrink, with its ellipsis, rather than push the header past the screen. */
+   shrink, with its ellipsis, rather than push the header past the screen;
+   the round buttons beside it stay round. */
+.mp-room-header > .mp-iconbtn {
+  flex: none;
+}
+
 .mp-room-header__end {
   display: inline-flex;
   flex: none;
@@ -845,6 +859,19 @@
   height: 44px;
   padding: 0 14px;
   cursor: pointer;
+}
+
+/* The smallest phones: the chip's ends give the name 8 px more, which the
+   longest picture's name needs. Beside a pinned option there is no room for
+   the icon and the whole name, so the name takes the icon's place. */
+@media (max-width: 350px) {
+  .mp-room-header .mp-room-chip {
+    padding: 0 10px;
+  }
+
+  .mp-room-header--pinned .mp-room-chip svg {
+    display: none;
+  }
 }
 
 /* ---------- a pushed screen (Settings lives in one) ---------- */
