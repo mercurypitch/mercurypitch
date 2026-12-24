@@ -9507,3 +9507,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Task #71, the microphone's new look (#1709)**: walked at 320 px in Spanish and German and at 390 px in Spanish: every word whole (the Legend's take with the microphone in view through `$S/mic-look/tools/legend.sh`). Left: German at 390 (`btveiwo2h`), the first start in both languages (server 4391, `first-start/tools/run.sh`), the Spanish store pictures of both phones.
 - #1718 (another session) is about the website's Settings only.
 - Servers: 4395 (23605), 4391 (13922), 4396 (13930) both on `$S/mic-look/bundles/all-74c581911`, 4397 (32141) on `$S/chips-row/bundles/all`.
+
+## 24 Dec, 21:58 UTC
+
+- **#1680 pushed again at 21:54 as f176b8adb** (on 486a0b5ca, the audio fix in it; gates and the app's suite: 4,141 of 4,144 in 373 files, the container's three). Its text has the new numbers. Waiter `bg23xckg6`. The next push only after #1719 and #1720 (and #1716, if it merges).
+- **#1720 open** (`feat/sing-chips-row` = 714fe8f93 on 486a0b5ca, waiter `bts2k5obo`): both new cases seen to fail over main's stylesheet; 296 tests of the room, the app's suite 4,116 of 4,119. **#1719 open** (e2e7a9f0e, waiter `bf9vgqv94`).
+- **#1716 (Piano and Guitar out of the store build) is ready for review since 21:37**, no longer a draft; no conflict with main or with the Spanish branch. When it merges: six new `01-rooms-welcome` pictures at least, #1680's numbers, decision 1 settled.
+- The microphone's new look is through in the walks: Spanish and German at 320 and 390 px, every word whole; the only find was the chips' row (#1720). The first start runs (`bmuwptw7c`, out `$S/first-start/out/mic-{es,de}-{390,320}`).
+- **The store pictures wait for #1716**: take the Spanish set of all six devices once, after it (runner `$S/store-shots/run.sh`), since #1709 changed the microphone and #1716 the rooms.
+- `open-points.md` still says that the audio fix is not merged: bring it up to date with the pictures' state.
