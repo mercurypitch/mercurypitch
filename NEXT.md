@@ -9288,3 +9288,10 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   to the website's phase. The Spanish release branch, the glossary's and part 1's merge into it without a conflict; parts 2 to 5 conflict in `docs/agent/INDEX.md` only.
 - No answers on the German page, no new tag, #1680 and #1630 `clean`. Disk 65 %.
 - In flight: the second reader of German part 1 ((builder)).
+
+## 24 December, 10:12 UTC
+
+- **Second reader of part 1 is done**: 12 findings in 27 texts (1 must: `keep.fact` said the progress exists on this phone only; false, a guest's results are kept online too; the Spanish says it right). All in, with the two legal rows
+  `(Englisch)`: ab4a920de on `feat/native-v1-i18n-de-1`, pushed. Verdicts on the glossary rows are in `$S/i18n-de/glossary-next.md`.
+- **Second reader of part 2 runs** (agent (builder), xhigh; `$S/i18n-de-reader-2/`). Then 4, then 5.
+- Retired: (builder) (reader 1).
