@@ -9349,3 +9349,17 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - main is 4adbe56c6 (#1690, eight commits of the party, `workers/party-worker` and its plan only): no file of the app, no message. The release branch, the glossary and the five German parts merge with it without a conflict, so their heads stay still. #1680 `clean`, green, no
   comments to answer; #1630 `clean`.
 - No answers on the German page. No further look is scheduled; the hourly check stays off.
+
+## 24 December, 16:15 UTC: the owner answered
+
+- **Their words**, about 15:57 and 15:58 UTC: "Yes, they are good use recommended for all Spanish/german, you can run apk build yes, then send me the link" and "For iPhone will tag it as well, it will come with audio fix so no worries".
+- **How I read it**: approved are the eight German words as recommended, decision 9 (the subscription line after a purchase, in English and Spanish), the two lines I added to the Spanish listing (decision 3), the Android build. Not covered: the sign-off of the Spanish release
+  (they read it in the APK), and the decisions that are not about Spanish or German (2 Piano and Guitar in the listing, 4 "Full Set" and "Summit", 6 MIDI upright, 7 the voice rest, 8 the English-diff script). Decision 5 (Keep in Hear Yourself) was settled by another session: 3dedbec40.
+- **Android build done**: run 51620155360 on `feat/spanish-release` fdddb2d9d, green at 16:08; the APK's web part opens in Spanish with es-ES and es-MX, in English with en-US, no errors. **The link is sent**: https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393
+  (kept until 23 January). Its iOS jobs were still queued then; nobody needs them.
+- **The iPhone tag is the owner's**, with an audio fix another session makes: watch main for it, then rebase `feat/spanish-release` (unless a tag stands on it already).
+- main is cea4dcd59 (16:12). **#1680 stands on it: fdddb2d9d**, both commits the same by range-diff, local gates all 0 (i18n, appcat, validate, tsc, build, app); its checks run.
+- **#1699** (feat/copy-cloud-account, a3672cca5, worktree `/home/user/wt/copy-cloud-account`, folder `$S/copy-6`): the subscription line. Subscribed; merge on green, clean up.
+- **The glossary, #1630**: rebased onto cea4dcd59 locally (0ef36e486, not pushed yet); the eight answers and the rows of `glossary-next.md` go in now with `$S/i18n-de/tools/glossary-rows-3.py`.
+- **Queue**: #1699, #1630, the code needs (task 63), the five parts (task 64), the walk (task 65), and the small feature of answer 1 (one line about the note B).
+- **The hourly check is on again** (trig_01JGQdH9F56vCzkd9UvFFRJv) with a new prompt.
