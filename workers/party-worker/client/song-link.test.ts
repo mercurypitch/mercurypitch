@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { troubleBetween, waysOf } from './song-link'
+import { isRelayed, troubleBetween, waysOf } from './song-link'
 
 /** A description as a browser writes it. The addresses are from the ranges
  * kept for documentation. */
@@ -20,7 +20,38 @@ describe('the log of a link that fails', () => {
     const open =
       'a=candidate:1 1 udp 2122260223 203.0.113.5 51000 typ host generation 0\r\n'
     expect(waysOf(open)).toBe('local')
+    const relay = `${from('192.0.2.7')}a=candidate:9 1 udp 41885439 203.0.113.9 50000 typ relay raddr 192.0.2.7 rport 60001\r\n`
+    expect(waysOf(relay)).toBe('hidden+outside+relay')
     expect(waysOf('v=0\r\n')).toBe('none')
+  })
+})
+
+describe('the way a link has found', () => {
+  /** A link whose used pair has these two ends, beside one that isn't used. */
+  const link = (mine: string, theirs: string): RTCPeerConnection =>
+    ({
+      getStats: async () =>
+        new Map<string, object>([
+          ['p0', { localCandidateId: 'x', remoteCandidateId: 'x' }],
+          ['p1', { localCandidateId: 'm', remoteCandidateId: 't' }],
+          ['x', { candidateType: 'relay' }],
+          ['m', { candidateType: mine }],
+          ['t', { candidateType: theirs }],
+          ['w', { type: 'transport', selectedCandidatePairId: 'p1' }],
+        ]),
+    }) as unknown as RTCPeerConnection
+
+  it('is the relay when either end uses it', async () => {
+    expect(await isRelayed(link('relay', 'host'))).toBe(true)
+    expect(await isRelayed(link('prflx', 'relay'))).toBe(true)
+    expect(await isRelayed(link('host', 'srflx'))).toBe(false)
+  })
+
+  it('is taken for a direct one where the browser says nothing', async () => {
+    const mute = { getStats: () => Promise.reject(new Error('closed')) }
+    expect(await isRelayed(mute as unknown as RTCPeerConnection)).toBe(false)
+    const empty = { getStats: async () => new Map<string, object>() }
+    expect(await isRelayed(empty as unknown as RTCPeerConnection)).toBe(false)
   })
 })
 

@@ -7,10 +7,15 @@
 // as text, then the stage's JSON and the sound back to back, then the TV's
 // GOT_IT, or FULL. For a singer's voice, a stream of [time, pitch]
 // (tv-voice.ts).
+//
+// Where the two find no direct way, a song goes over Cloudflare's relay
+// (src/song-relay.ts). It passes on what they have encrypted for each other,
+// and can't read it. A voice only ever goes straight.
 
-/** Tells each side its own address. No relay on purpose: a song never passes
- * through a server, so two devices that can't reach each other can't send. */
-const ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }]
+import type { IceServer } from '../src/protocol'
+
+/** Tells each side its own address. */
+const ICE_SERVERS: IceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }]
 /** An address found later than this is not worth the wait. */
 const GATHER_MS = 2500
 
@@ -39,8 +44,36 @@ export type Trouble =
   /** They had found each other, and it broke off. */
   | 'broken'
 
-export function openLink(): RTCPeerConnection {
-  return new RTCPeerConnection({ iceServers: ICE_SERVERS })
+/** With a relay, the two still take the direct way as soon as there is one. */
+export function openLink(relay: IceServer[] | null = null): RTCPeerConnection {
+  return new RTCPeerConnection({ iceServers: relay ?? ICE_SERVERS })
+}
+
+interface LinkStat {
+  type?: string
+  selectedCandidatePairId?: string
+  localCandidateId?: string
+  remoteCandidateId?: string
+  candidateType?: string
+}
+
+/** Whether what the two say goes over the relay. */
+export function isRelayed(link: RTCPeerConnection): Promise<boolean> {
+  return link
+    .getStats()
+    .then((report) => {
+      const stats: Record<string, LinkStat | undefined> = {}
+      let inUse: string | undefined
+      report.forEach((stat: LinkStat, id) => {
+        stats[id] = stat
+        if (stat.type === 'transport') inUse = stat.selectedCandidatePairId
+      })
+      const pair = stats[inUse ?? '']
+      return [pair?.localCandidateId, pair?.remoteCandidateId].some(
+        (id) => stats[id ?? '']?.candidateType === 'relay',
+      )
+    })
+    .catch(() => false)
 }
 
 /** The addresses the internet sees a device at, from its description. */
@@ -60,7 +93,8 @@ export function waysOf(sdp: string): string {
   const line = /a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/gi
   for (let hit = line.exec(sdp); hit !== null; hit = line.exec(sdp)) {
     const own = /\.local$/i.test(hit[1]) ? 'hidden' : 'local'
-    const kind = hit[2] === 'host' ? own : 'outside'
+    const other = hit[2] === 'relay' ? 'relay' : 'outside'
+    const kind = hit[2] === 'host' ? own : other
     if (kinds.indexOf(kind) === -1) kinds.push(kind)
   }
   return kinds.length === 0 ? 'none' : kinds.join('+')

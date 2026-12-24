@@ -220,6 +220,97 @@ describe('a song from a phone', () => {
   })
 })
 
+describe('a song whose phone and TV find no direct way', () => {
+  const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
+  const servers = [
+    { urls: ['turn:relay.test'], username: 'u', credential: 'c' },
+  ]
+  const open = (over = false): RateLimit => ({
+    limit: async () => ({ success: !over }),
+  })
+
+  async function stuck(env: Parameters<typeof openRoom>[0]) {
+    const party = await openRoom(env)
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'addPhone', song, req: 1 })
+    const itemId = tv.state().queue[0]?.id ?? ''
+    const ask = (from = tv) =>
+      party.say(from, { t: 'want', itemId, relay: true })
+    return { party, tv, ana, ben, itemId, ask }
+  }
+
+  it('goes over the relay, which both ends get for a few minutes', async () => {
+    const lend = vi.fn(async () => servers)
+    const { tv, ana, ben, itemId, ask } = await stuck({
+      RELAY: { lend },
+      PARTY_RELAY_LIMIT: open(),
+    })
+    await ask()
+    expect(tv.got('relay')).toEqual([{ t: 'relay', itemId, servers }])
+    expect(ana.got('want')).toEqual([
+      { t: 'want', itemId, songId: song.id, servers },
+    ])
+    expect(ben.got('want')).toEqual([])
+    expect(lend).toHaveBeenCalledExactlyOnceWith('party', 600)
+    // Nobody but the TV can ask for it.
+    await ask(ana)
+    await ask(ben)
+    expect(lend).toHaveBeenCalledOnce()
+  })
+
+  it('stays with the direct way where there is no relay to be had', async () => {
+    const lend = vi.fn(async () => servers)
+    const nothing = { RELAY: { lend: async () => null } }
+    const broken = { RELAY: { lend: () => Promise.reject(new Error('gone')) } }
+    for (const env of [
+      {},
+      { ...nothing, PARTY_RELAY_LIMIT: open() },
+      { ...broken, PARTY_RELAY_LIMIT: open() },
+      { RELAY: { lend }, PARTY_RELAY_LIMIT: open(true) },
+    ]) {
+      const { tv, ana, itemId, ask } = await stuck(env)
+      await ask()
+      expect(tv.got('relay')).toEqual([{ t: 'relay', itemId, servers: null }])
+      expect(ana.got('want')).toEqual([])
+    }
+    expect(lend).not.toHaveBeenCalled()
+  })
+
+  it('counts only what was lent', async () => {
+    const lend = vi.fn(async (): Promise<typeof servers | null> => null)
+    const { tv, itemId, ask } = await stuck({
+      RELAY: { lend },
+      PARTY_RELAY_LIMIT: open(),
+    })
+    for (let song = 0; song < 210; song += 1) {
+      vi.advanceTimersByTime(60_000)
+      await ask()
+    }
+    lend.mockResolvedValue(servers)
+    await ask()
+    expect(tv.got('relay').pop()).toEqual({ t: 'relay', itemId, servers })
+  })
+
+  it('may take it only so often in one party, also after the room slept', async () => {
+    const lend = vi.fn(async () => servers)
+    const { party, tv, ask } = await stuck({
+      RELAY: { lend },
+      PARTY_RELAY_LIMIT: open(),
+    })
+    for (let song = 0; song < 210; song += 1) {
+      vi.advanceTimersByTime(60_000)
+      await ask()
+    }
+    expect(lend).toHaveBeenCalledTimes(200)
+    expect(tv.got('relay').filter((word) => word.servers === null).length).toBe(
+      10,
+    )
+    expect(party.saved()).toMatchObject({ relayed: 200 })
+  })
+})
+
 describe('the TV’s page, open twice', () => {
   const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
 

@@ -64,10 +64,12 @@ and the voiceprint the app keeps in that browser.
   guest signed in to the app on the same address.
 - A phone's song goes straight to the TV over a WebRTC data channel
   (`client/song-link.ts`, `tv-receiver.ts`). The room only passes one offer and
-  one answer. There is no relay on purpose, so song audio never touches a
-  server. `tv-turns.ts` says whose phone is asked next, so that one out of reach
-  holds up nobody. One TV page has the party, the one that said hello last: each
-  keeps songs of its own.
+  one answer. When the two find no way within 6 seconds, the TV asks for
+  Cloudflare's relay (`src/song-relay.ts`), which passes on what they encrypt
+  for each other. The Jam worker lends it through the `RELAY` binding; without
+  one, as on a home network, songs only go straight. `tv-turns.ts` says whose
+  phone is asked next, so that one out of reach holds up nobody. One TV page has
+  the party, the one that said hello last: each keeps songs of its own.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`

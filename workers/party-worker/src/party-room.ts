@@ -19,6 +19,7 @@ import type { Actor, Outcome, PartyState, Presence, SongMeta, } from './party-co
 import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
 import { PARTY_LIMITS } from './protocol'
+import { borrowRelay } from './song-relay'
 import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
@@ -301,9 +302,37 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       ws.serializeAttachment({ ...page, songIds } satisfies Attachment)
   }
 
+  /** One page that can send this song: a guest with two open would answer
+   * twice. */
+  private phoneWith(songId: string): WebSocket | undefined {
+    return this.ctx
+      .getWebSockets()
+      .find((socket) => canSend(readAttachment(socket), songId))
+  }
+
+  /** Lends both ends of a song the relay, or tells the TV that there is none. */
+  private async lendRelay(
+    tv: WebSocket,
+    party: PartyState,
+    itemId: string,
+    songId: string,
+  ): Promise<void> {
+    const lent = await borrowRelay(this.env, party)
+    const phone = this.phoneWith(songId)
+    const servers = phone === undefined ? null : lent
+    this.send(tv, { t: 'relay', itemId, servers })
+    if (phone === undefined || servers === null) return
+    this.send(phone, { t: 'want', itemId, songId, servers })
+    await this.commit()
+  }
+
   /** Passes a word between the TV and the phone that has a song, so the two
-   * can connect. The song itself goes straight from one to the other. */
-  private handOff(ws: WebSocket, party: PartyState, msg: Handoff): void {
+   * can connect. The song itself never comes through here. */
+  private async handOff(
+    ws: WebSocket,
+    party: PartyState,
+    msg: Handoff,
+  ): Promise<void> {
     const itemId = text(msg.itemId)
     const media = [party.current, ...party.queue].find(
       (item) => item?.id === itemId,
@@ -311,15 +340,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (media?.kind !== 'phone') return
     const word = handoffWord(msg, itemId, media.id)
     const from = readAttachment(ws)
-    const sockets = this.ctx.getWebSockets()
     if (from.role === 'tv' && msg.t !== 'retry') {
-      // One page: a guest with two open would answer twice.
-      const phone = sockets.find((socket) =>
-        canSend(readAttachment(socket), media.id),
-      )
+      if (msg.t === 'want' && msg.relay === true) {
+        await this.lendRelay(ws, party, itemId, media.id)
+        return
+      }
+      const phone = this.phoneWith(media.id)
       if (phone !== undefined) this.send(phone, word)
     } else if (canSend(from, media.id) && msg.t !== 'want') {
-      for (const socket of sockets)
+      for (const socket of this.ctx.getWebSockets())
         if (readAttachment(socket).role === 'tv') this.send(socket, word)
     }
   }
@@ -391,7 +420,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'want':
       case 'signal':
       case 'retry':
-        this.handOff(ws, party, msg)
+        await this.handOff(ws, party, msg)
         return
       case 'voice':
         this.connectVoice(ws, party, msg)

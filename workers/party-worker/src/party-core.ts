@@ -66,6 +66,8 @@ export interface PartyState {
   /** It refused, and no video has been sung to its end since. A TV page that is
    * loaded in the middle of a try has to know. */
   wereRefused: boolean
+  /** Songs that went over the relay (song-relay.ts), none so far if absent. */
+  relayed?: number
   /** Songs that left the stage, newest first, each once per singer. */
   history: PlayedItem[]
   currentRound: number

@@ -39,6 +39,12 @@
       "namespace_id": "4202",
       "simple": { "limit": 120, "period": 60 },
     },
+    // One count for all parties: the relay is paid by the gigabyte.
+    {
+      "name": "PARTY_RELAY_LIMIT",
+      "namespace_id": "4205",
+      "simple": { "limit": 30, "period": 60 },
+    },
   ],
   // The app's server (https://api…), for guests' songs in Google Drive. Empty
   // on the home network, which leaves Drive out.
@@ -90,6 +96,21 @@
           "name": "PARTY_JOIN_LIMIT",
           "namespace_id": "4204",
           "simple": { "limit": 120, "period": 60 },
+        },
+        {
+          "name": "PARTY_RELAY_LIMIT",
+          "namespace_id": "4206",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
+      // The relay for songs whose phone and TV find no direct way
+      // (src/song-relay.ts). The Jam worker with this entrypoint has to be
+      // deployed first. The home network has none, so nothing stands above.
+      "services": [
+        {
+          "binding": "RELAY",
+          "service": "mercury-pitch-jam-dev",
+          "entrypoint": "RelayAccess",
         },
       ],
       "vars": { "APP_API": "https://api-dev.mercurypitch.com" },

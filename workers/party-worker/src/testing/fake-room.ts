@@ -120,11 +120,11 @@ export interface TestRoom {
   saved(): { queue: unknown[] }
 }
 
-export async function openRoom(): Promise<TestRoom> {
+export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
   const ctx = new FakeContext()
   const room = new PartyRoom(
     ctx as unknown as DurableObjectState,
-    { APP_API: 'https://api.example.test' } as PartyEnv,
+    { APP_API: 'https://api.example.test', ...env } as PartyEnv,
   )
   await room.fetch(
     new Request('https://party/create', {

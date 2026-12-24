@@ -7,6 +7,8 @@ name: Deploy Party Worker
 #   (build-client.mjs) → dev (mercury-pitch-party-dev, routed at
 #   dev.mercurypitch.com/tv, /P/*, /H/*, /party* and /api/party*)
 # - Manual dispatch → dev
+# - Every path deploys the Jam Worker first, because the Party Worker binds its
+#   RelayAccess named entrypoint.
 #
 # Dev only. Production waits for maff's decision on the TV's address
 # (docs/plans/karaoke-party.md), and then needs an environment in
@@ -39,8 +41,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  deploy-jam-worker:
+    name: Deploy Jam Worker prerequisite
+    uses: ./.github/workflows/deploy-jam.yml
+    with:
+      environment: dev
+    secrets: inherit
+
   deploy-party-worker:
     name: Deploy Party Worker
+    needs: deploy-jam-worker
     runs-on: ubuntu-latest
 
     steps:

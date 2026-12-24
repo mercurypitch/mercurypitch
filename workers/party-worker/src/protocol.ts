@@ -49,6 +49,14 @@ export type Media =
    * straight to the TV; this server only introduces the two. */
   | { kind: 'phone'; id: string }
 
+/** One server that helps two devices to each other, as RTCPeerConnection takes
+ * it: it tells them their address, or relays what they say. */
+export interface IceServer {
+  urls: string | string[]
+  username?: string
+  credential?: string
+}
+
 export function sameMedia(a: Media, b: Media): boolean {
   return a.kind === b.kind && a.id === b.id
 }
@@ -183,8 +191,9 @@ export type ClientMessage =
   | { t: 'videos'; play: boolean; itemId?: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
-  /** TV only: the singer's phone may send this song. */
-  | { t: 'want'; itemId: string }
+  /** TV only: the singer's phone may send this song. With `relay`, the two
+   * have found no direct way. */
+  | { t: 'want'; itemId: string; relay?: true }
   /** A singer's phone and the TV, finding each other for one song. */
   | { t: 'signal'; itemId: string; sdp: string }
   /** The singer's phone as the microphone: its offer, or the TV's answer. */
@@ -208,8 +217,12 @@ export type ServerMessage =
   | { t: 'result'; req: number; ok: true; title: string }
   | { t: 'result'; req: number; ok: false; error: ErrorCode }
   | { t: 'error'; error: ErrorCode }
-  /** To the singer's phone: the TV is ready for this song. */
-  | { t: 'want'; itemId: string; songId: string }
+  /** To the singer's phone: the TV is ready for this song. With `servers`, the
+   * two may meet over the relay. */
+  | { t: 'want'; itemId: string; songId: string; servers?: IceServer[] }
+  /** To the TV that asked for the relay: its end of it, or null when there is
+   * none, and the phone was not asked again. */
+  | { t: 'relay'; itemId: string; servers: IceServer[] | null }
   | { t: 'signal'; itemId: string; sdp: string }
   | { t: 'voice'; itemId: string; sdp: string }
   | { t: 'retry'; itemId: string }
