@@ -23,13 +23,32 @@ export function bestOf(
   return best
 }
 
+export const cheersOf = (song: PublicPlayed): number => song.cheers ?? 0
+
+/** The song that was cheered for most, the first of equals; null without any. */
+export function loudestOf(
+  songs: readonly PublicPlayed[],
+): (PublicPlayed & { cheers: number }) | null {
+  let loudest: (PublicPlayed & { cheers: number }) | null = null
+  for (const song of songs) {
+    const cheers = cheersOf(song)
+    if (cheers > (loudest?.cheers ?? 0)) loudest = { ...song, cheers }
+  }
+  return loudest
+}
+
 function count(n: number, one: string): string {
   return n === 1 ? `1 ${one}` : `${n} ${one}s`
 }
 
-/** "9 songs, 4 singers" */
+/** "23 cheers" */
+export const cheersLine = (n: number): string => count(n, 'cheer')
+
+/** "9 songs, 4 singers, 212 cheers" */
 export function setListLine(songs: readonly PublicPlayed[]): string {
   if (songs.length === 0) return ''
   const singers = new Set(songs.map((song) => song.guestId)).size
-  return `${count(songs.length, 'song')}, ${count(singers, 'singer')}`
+  const cheers = songs.reduce((sum, song) => sum + cheersOf(song), 0)
+  const line = `${count(songs.length, 'song')}, ${count(singers, 'singer')}`
+  return cheers === 0 ? line : `${line}, ${cheersLine(cheers)}`
 }

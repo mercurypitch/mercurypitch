@@ -6,13 +6,14 @@
 // depends on how it got there.
 
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
-import { bestOf, setList, setListLine } from '../src/set-list'
+import { bestOf, cheersLine, cheersOf, loudestOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
+import type { AfterCard } from './tv-after'
 import type { TvSession } from './tv-saved'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
@@ -30,12 +31,6 @@ export type Screen =
   | 'moved'
   | 'error'
 
-export interface ScoreCard {
-  item: PublicItem
-  /** The notes hit, 0 to 100. */
-  score: number
-}
-
 export interface TvView {
   screen: Screen
   session: TvSession | null
@@ -46,8 +41,8 @@ export interface TvView {
   again: PublicPlayed | null
   /** The singer's phone is the microphone. */
   mic: boolean
-  /** The song that just ended, when its singer was heard. */
-  score: ScoreCard | null
+  /** The song that just ended, when it has a score or cheers. */
+  after: AfterCard | null
   online: boolean
   wasOnline: boolean
   /** A song of ours is up, on our own stage. */
@@ -78,6 +73,9 @@ const phoneIcon = (kind: string, label: string): string =>
   `<svg class="${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>`
 const ICON_PHONE = phoneIcon('on-phone', 'Still on the phone')
 const ICON_STUCK = phoneIcon('on-phone is-stuck', 'Can’t reach the phone')
+
+const ICON_CHEER =
+  '<svg class="cheer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="Cheers" focusable="false"><path d="M12 9h.01M12 5V2.5M16 9h2.5M8 9H5.5M14.8 6.2l1.8-1.8M9.2 6.2 7.4 4.4M14.8 11.8l1.8 1.8M9.2 11.8l-1.8 1.8M12 13.5c.3 2.7-.1 5.3-.8 8" /></svg>'
 
 const ICON_MIC =
   '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
@@ -182,6 +180,18 @@ let sky: ScoreSky | null = null
 const orbIn = (id: string): HTMLElement =>
   byId(id).firstElementChild as HTMLElement
 
+/** The count jumps a little with every cheer that comes in. */
+function renderCheers(cheers: number): void {
+  const host = byId('score-cheers')
+  const words = cheers === 0 ? '' : cheersLine(cheers)
+  if (host.textContent === words) return
+  const [count, what] = words.split(' ')
+  setHtml(
+    'score-cheers',
+    words === '' ? '' : `<span class="count">${count}</span> ${what}`,
+  )
+}
+
 /** Both screens with a score on them have the same sky. */
 function skyOf(): ScoreSky {
   if (sky === null) sky = createScoreSky(byId('sky'))
@@ -190,14 +200,19 @@ function skyOf(): ScoreSky {
 
 function renderScore(view: TvView): void {
   if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
-  const card = view.screen === 'score' ? view.score : null
-  if (card === null) {
+  const card = view.screen === 'score' ? view.after : null
+  if (card !== null) {
+    byId('score').className =
+      card.score === null ? 'intro score is-cheered' : 'intro score'
+    setText('score-singer', card.item.guestName)
+    setText('score-title', displayTitle(card.item.title))
+    renderCheers(card.cheers)
+  }
+  if (card === null || card.score === null) {
     scoreOrb.clear()
     if (view.screen !== 'ended') skyOf().clear()
     return
   }
-  setText('score-singer', card.item.guestName)
-  setText('score-title', displayTitle(card.item.title))
   scoreOrb.show(card.item.id, card.score)
   skyOf().play(card.item.id, {
     scene: 'score',
@@ -303,17 +318,28 @@ const ONE_COLUMN = 8
 const SHORT_NIGHT = 5
 
 type Best = ReturnType<typeof bestOf>
+type Loudest = ReturnType<typeof loudestOf>
 
-function renderBest(best: Best): void {
+/** Beside the list: the best score, or else the song they cheered for most. */
+function renderBest(best: Best, loudest: Loudest): void {
   if (bestOrb === null) bestOrb = createScoreOrb(byId('best-orb'))
-  byId('best').className = best === null ? 'best is-hidden' : 'best'
-  if (best === null) {
-    bestOrb.clear()
+  const song = best ?? loudest
+  if (song !== null) {
+    setText('best-singer', song.guestName)
+    setText('best-title', displayTitle(song.title))
+  }
+  if (best !== null) {
+    byId('best').className = 'best'
+    setText('best-label', 'Tonight’s best')
+    bestOrb.show(best.id, best.score)
     return
   }
-  setText('best-singer', best.guestName)
-  setText('best-title', displayTitle(best.title))
-  bestOrb.show(best.id, best.score)
+  bestOrb.clear()
+  byId('best').className =
+    loudest === null ? 'best is-hidden' : 'best is-cheered'
+  if (loudest === null) return
+  setText('best-label', 'Loudest cheers')
+  setText('best-cheers', String(loudest.cheers))
 }
 
 /** A song nobody scored has a dash, among others that have a score. */
@@ -322,8 +348,15 @@ function hitOf(score: number | null, isScored: boolean): string {
   return `<span class="hit is-unscored">${isScored ? '–' : ''}</span>`
 }
 
+function cheersCell(song: PublicPlayed, isCheered: boolean): string {
+  if (!isCheered) return ''
+  const cheers = cheersOf(song)
+  return `<span class="cheers">${cheers === 0 ? '' : `${ICON_CHEER}${cheers}`}</span>`
+}
+
 function renderSetList(songs: ReturnType<typeof setList>): void {
   const isScored = songs.some(({ score }) => score !== null)
+  const isCheered = songs.some((song) => cheersOf(song) > 0)
   let columns = 'set-list'
   if (songs.length > ONE_COLUMN) columns = 'set-list is-long'
   else if (songs.length <= SHORT_NIGHT) columns = 'set-list is-short'
@@ -335,7 +368,7 @@ function renderSetList(songs: ReturnType<typeof setList>): void {
         (song) =>
           `<li><span class="who">${escapeHtml(song.guestName)}</span>` +
           `<span class="what">${escapeHtml(displayTitle(song.title))}</span>` +
-          `${hitOf(song.score, isScored)}</li>`,
+          `${cheersCell(song, isCheered)}${hitOf(song.score, isScored)}</li>`,
       )
       .join(''),
   )
@@ -354,8 +387,9 @@ function playNight(view: TvView, best: Best): void {
 function renderEnd(view: TvView): void {
   const songs = view.screen === 'ended' ? setList(view.party) : []
   // Two columns of songs need the room the orb would take.
-  const best = songs.length > ONE_COLUMN ? null : bestOf(songs)
-  renderBest(best)
+  const isLong = songs.length > ONE_COLUMN
+  const best = isLong ? null : bestOf(songs)
+  renderBest(best, isLong ? null : loudestOf(songs))
   setText(
     'ended-title',
     songs.length === 0 ? 'This party is over' : 'Good night',

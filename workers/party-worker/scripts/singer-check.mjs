@@ -205,6 +205,8 @@ try {
   )
 
   // The song ends: the score, then the next singer.
+  for (let n = 0; n < 3; n += 1) await ben.tap('#cheer')
+  await ben.waitForTimeout(700)
   await jump(59.3)
   await waitScreen(tv, 'score')
   await tv.waitForTimeout(2300)
@@ -242,15 +244,44 @@ try {
     sky.faces[0] === 'adele.webp',
     sky.faces,
   )
-  await ana.waitForSelector('#played .item')
-  const played = await ana.evaluate(
-    () => document.querySelector('#played .who').textContent,
-  )
+  const cheersFor = () =>
+    tv.evaluate(() => {
+      const [count, name, orb] = ['#score-cheers', '#score-singer', '.orb'].map(
+        (one) => document.querySelector(one).getBoundingClientRect(),
+      )
+      return {
+        text: document.getElementById('score-cheers').innerText,
+        isBeside: count.left > name.right && count.bottom <= name.bottom,
+        inView: count.right <= 0.95 * window.innerWidth,
+        orb: Math.round(orb.top),
+      }
+    })
+  const during = await cheersFor()
+  await ben.tap('#cheer')
+  await tv.waitForTimeout(500)
+  const after = await cheersFor()
   check(
-    'the Played list has it too',
-    played === `You · ${score}% of the notes`,
-    played,
+    'Ben’s cheers stand beside her name, and one more moves nothing',
+    during.text === '3 cheers' &&
+      after.text === '4 cheers' &&
+      after.isBeside &&
+      after.inView &&
+      after.orb === during.orb,
+    { during, after },
   )
+  await ana.waitForSelector('#played .item')
+  const inPlayed = `You · ${score}% of the notes · 4 cheers`
+  const played = await ana
+    .waitForFunction(
+      (text) => document.querySelector('#played .who').textContent === text,
+      inPlayed,
+      { timeout: 5000 },
+    )
+    .then(
+      () => inPlayed,
+      () => ana.textContent('#played .who'),
+    )
+  check('the Played list has it too', played === inPlayed, played)
   const scored = await ana.evaluate(() => ({
     value: document.querySelector('#scored .orb-value')?.textContent,
     title: document.getElementById('scored-title').textContent,

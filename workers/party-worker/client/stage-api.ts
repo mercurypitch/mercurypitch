@@ -29,9 +29,15 @@ export interface PartyStage {
   describe(): string
 }
 
+/** Draws over a picture of the stage while that has the screen to itself. */
+export type PaintOver = (
+  ctx: CanvasRenderingContext2D,
+  size: { width: number; height: number },
+) => void
+
 export interface PartyStageModule {
   /** Draws from here on. Resolves once the page's typeface is there to use. */
-  start(canvas: HTMLCanvasElement): Promise<PartyStage>
+  start(canvas: HTMLCanvasElement, paintOver: PaintOver): Promise<PartyStage>
 }
 
 declare global {

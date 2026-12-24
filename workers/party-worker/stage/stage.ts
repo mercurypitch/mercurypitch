@@ -15,7 +15,7 @@ import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
-import type { PartyStage, PartyStageModule } from '../client/stage-api'
+import type { PaintOver, PartyStage, PartyStageModule, } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
 import { legendFaces } from './legend-faces'
 import { drawParty } from './party-paint'
@@ -44,7 +44,10 @@ async function loadTypeface(): Promise<void> {
   setStageFace(families)
 }
 
-async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
+async function start(
+  canvas: HTMLCanvasElement,
+  paintOver: PaintOver,
+): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)
   let singer = ''
@@ -64,6 +67,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
         score: judge.score(),
         now: Date.now(),
       })
+      if (alone) paintOver(ctx, size)
       meter.tick(time)
     },
   })

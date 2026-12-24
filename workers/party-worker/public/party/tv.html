@@ -212,7 +212,10 @@
               </section>
               <section id="score" class="intro score">
                 <div id="score-orb" class="score-orb"></div>
-                <div id="score-singer" class="intro-singer"></div>
+                <div class="score-who">
+                  <div id="score-singer" class="intro-singer"></div>
+                  <div id="score-cheers" class="score-cheers"></div>
+                </div>
                 <div id="score-title" class="intro-title"></div>
               </section>
               <section id="ended" class="message">
@@ -221,6 +224,7 @@
                 <div class="night">
                   <div id="best" class="best">
                     <div id="best-orb"></div>
+                    <div id="best-cheers" class="best-cheers"></div>
                     <div id="best-label" class="best-label">Tonight’s best</div>
                     <div id="best-singer" class="best-singer"></div>
                     <div id="best-title" class="best-title"></div>
@@ -476,6 +480,7 @@
             </div>
           </main>
           <aside class="side">
+            <div class="cheer-zone" aria-hidden="true"></div>
             <div class="side-in">
               <div id="now" class="now"></div>
               <div id="next" class="next"></div>
@@ -492,6 +497,8 @@
         </div>
       </div>
     </div>
+    <div class="cheer-zone cheer-left" aria-hidden="true"></div>
+    <div class="cheer-zone cheer-right" aria-hidden="true"></div>
     <video id="keepawake" class="keepawake" muted loop playsinline></video>
     <audio id="song-audio" preload="auto"></audio>
     <script src="/party/build/tv.js"></script>

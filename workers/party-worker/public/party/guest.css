@@ -783,6 +783,129 @@ button.row:active {
   margin-bottom: 0.25rem;
 }
 
+/* ── Cheering ─────────────────────────────────────────────────── */
+
+/* While somebody else sings: under the thumb, wherever the page is scrolled to.
+   --light is this guest's own colour (client/cheer-light.ts). */
+.can-cheer main {
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+}
+.cheer-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 2.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(18, 8, 31, 0), var(--ground) 2.5rem);
+  pointer-events: none;
+  visibility: hidden;
+}
+.can-cheer .cheer-bar {
+  visibility: visible;
+}
+.is-typing .cheer-bar {
+  visibility: hidden;
+}
+.cheer {
+  display: flex;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 3.75rem;
+  margin: 0 auto;
+  border-color: rgba(var(--light), 0.7);
+  border-radius: 999px;
+  background: linear-gradient(rgba(var(--light), 0.2), rgba(var(--light), 0.2))
+    var(--surface);
+  font-size: 1.125rem;
+  pointer-events: auto;
+  /* Fast taps must not zoom the page. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cheer:active {
+  background: linear-gradient(
+      rgba(var(--light), 0.42),
+      rgba(var(--light), 0.42)
+    )
+    var(--surface);
+}
+.cheer svg {
+  flex: none;
+  margin-right: 0.6rem;
+  color: rgb(var(--light));
+}
+.cheer-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cheer-sky {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* One tap's light, on its way out at the top. */
+.cheer-sky i {
+  position: absolute;
+  bottom: calc(2rem + env(safe-area-inset-bottom));
+  width: 4rem;
+  height: 4rem;
+  margin-left: -2rem;
+  background: radial-gradient(
+    closest-side,
+    #fff 0,
+    rgba(var(--light), 0.95) 16%,
+    rgba(var(--light), 0.28) 46%,
+    rgba(var(--light), 0) 100%
+  );
+  animation: cheer-up 0.8s cubic-bezier(0.5, 0.02, 0.8, 0.5) forwards;
+}
+.cheer-sky i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 10rem;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--light), 0.85),
+    rgba(var(--light), 0)
+  );
+}
+@keyframes cheer-up {
+  from {
+    transform: translateY(0) scale(0.5);
+  }
+  18% {
+    transform: translateY(-2vh) scale(1);
+  }
+  to {
+    transform: translateY(-115vh) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cheer-sky i {
+    animation: cheer-glow 0.5s ease-out forwards;
+  }
+  .cheer-sky i::after {
+    content: none;
+  }
+}
+@keyframes cheer-glow {
+  to {
+    opacity: 0;
+  }
+}
+
 /* ── After the party ──────────────────────────────────────────── */
 
 /* This phone's own song just ended: its score, for a while. Both orbs have
@@ -814,6 +937,21 @@ main {
 .scored-orb .orb-unit,
 .my-best-orb .orb-unit {
   font-size: 0.1em;
+}
+.scored-cheers {
+  margin-top: 0.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--warm);
+}
+.scored-cheers:empty,
+.scored.is-cheered .scored-orb {
+  display: none;
+}
+.scored.is-cheered .scored-cheers {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .scored .now-kicker,
 .my-best .now-kicker {

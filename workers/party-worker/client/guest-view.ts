@@ -7,7 +7,7 @@
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
 import { sameMedia } from '../src/protocol'
-import { bestOf, setList, setListLine } from '../src/set-list'
+import { bestOf, cheersLine, cheersOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -38,10 +38,10 @@ let buzzedFor: string | null = null
 /** What has to stay readable while sparks fly behind it. */
 const BEST_WORDS = ['gone-title', 'my-best-title', 'set-count', 'set-list']
 
-/** Scores of mine this page has seen, null until the party's first state: one
- * from before the page was opened is no news. */
+/** Songs of mine this page has seen a score or cheers for, null until the
+ * party's first state: one from before the page was opened is no news. */
 let seenScores: string[] | null = null
-let scored: { item: PublicPlayed; until: number } | null = null
+let scored: { itemId: string; until: number } | null = null
 let scoredOrb: ScoreOrb | null = null
 let myBestOrb: ScoreOrb | null = null
 let scoredSky: ScoreSky | null = null
@@ -173,10 +173,10 @@ function renderNow(state: PublicState): void {
 const orbIn = (id: string): HTMLElement =>
   byId(id).firstElementChild as HTMLElement
 
-/** My song just ended, and the TV heard me: how it went. */
+/** My song just ended: how the TV heard me, and the others' cheers. */
 function renderScored(state: PublicState): void {
   const mine = state.history.filter(
-    (item) => item.score !== null && isMine(item),
+    (item) => (item.score !== null || cheersOf(item) > 0) && isMine(item),
   )
   const seen = seenScores
   const fresh =
@@ -185,21 +185,28 @@ function renderScored(state: PublicState): void {
       : mine.filter((item) => seen.indexOf(item.id) === -1)[0]
   seenScores = mine.map((item) => item.id)
   if (fresh !== undefined) {
-    scored = { item: fresh, until: Date.now() + SCORED_MS }
+    scored = { itemId: fresh.id, until: Date.now() + SCORED_MS }
     window.setTimeout(renderParty, SCORED_MS + 50)
   }
   if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'))
   if (scoredSky === null) scoredSky = createScoreSky(byId('scored-sky'))
   if (scored !== null && Date.now() >= scored.until) scored = null
-  byId('scored').hidden = scored === null
-  if (scored === null) {
+  // As it is now: the cheers go on after the song.
+  const item = mine.filter(({ id }) => id === scored?.itemId)[0]
+  byId('scored').hidden = item === undefined
+  if (item !== undefined) {
+    const cheers = cheersOf(item)
+    byId('scored').className =
+      item.score === null ? 'card scored is-cheered' : 'card scored'
+    setText('scored-title', displayTitle(item.title))
+    setText('scored-cheers', cheers === 0 ? '' : cheersLine(cheers))
+  }
+  if (item === undefined || item.score === null) {
     scoredOrb.clear()
     scoredSky.clear()
     return
   }
-  const { item } = scored
-  const score = item.score ?? 0
-  setText('scored-title', displayTitle(item.title))
+  const { score } = item
   scoredOrb.show(item.id, score)
   scoredSky.play(item.id, {
     scene: 'card',
@@ -341,7 +348,9 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
 function playedNote(item: PublicPlayed): string {
   if (item.ended === 'skipped') return ' · Skipped'
   if (item.ended === 'failed') return ' · Couldn’t play here'
-  return item.score === null ? '' : ` · ${item.score}% of the notes`
+  const score = item.score === null ? '' : ` · ${item.score}% of the notes`
+  const cheers = cheersOf(item)
+  return cheers === 0 ? score : `${score} · ${cheersLine(cheers)}`
 }
 
 function renderPlayed(state: PublicState): void {

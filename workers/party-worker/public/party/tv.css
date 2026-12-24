@@ -257,6 +257,97 @@ p {
   }
 }
 
+/* The others' cheers: beside the name when the song has a score, and out of
+   the way there, as the sky was laid out for the words below the orb. */
+.score-who {
+  position: relative;
+  max-width: 60vw;
+}
+.score-cheers {
+  position: absolute;
+  bottom: 0.88vw;
+  left: 100%;
+  margin-left: 1.4vw;
+  font-size: 2vw;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--warm);
+}
+.score-cheers .count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: cheer-count 0.28s ease-out;
+}
+/* And in place of the orb when nobody listened. */
+.is-cheered .score-orb {
+  display: none;
+}
+.is-cheered .score-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.is-cheered .score-cheers {
+  order: -1;
+  position: static;
+  margin: 0 0 2.4vw;
+  font-size: 2.8vw;
+}
+.is-cheered .score-cheers .count {
+  display: block;
+  font-size: 16vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+@keyframes cheer-count {
+  from {
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-cheers .count {
+    animation: none;
+  }
+}
+
+/* Where cheers go up as lights (client/tv-cheers.ts): beside the card and
+   behind the queue. Our own stage draws them itself when it has the screen.
+   YouTube's terms allow nothing over a video, so there they have no place. */
+.cheer-zone {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+.cheer-zone canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.side .cheer-zone,
+.screen-score .cheer-left,
+.screen-score .cheer-right {
+  display: block;
+}
+.cheer-left,
+.cheer-right {
+  position: fixed;
+  width: 22vw;
+}
+.cheer-left {
+  right: auto;
+}
+.cheer-right {
+  left: auto;
+}
+
 /* Good night: the best score of the night, and who sang what. */
 .ended-count {
   margin-bottom: 0;
@@ -286,6 +377,20 @@ p {
 /* As large as on the screen after a song, where the orb is larger. */
 #best-orb .orb-unit {
   font-size: 0.098em;
+}
+/* Nobody was heard, but somebody was cheered for. */
+.best.is-cheered #best-orb,
+.best-cheers {
+  display: none;
+}
+.best.is-cheered .best-cheers {
+  display: block;
+  margin-bottom: 0.6vw;
+  font-size: 9.5vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--warm);
 }
 .best-label {
   margin-bottom: 0.2vw;
@@ -372,6 +477,7 @@ p {
   font-size: 2vw;
 }
 .set-list.is-short .what,
+.set-list.is-short .cheers,
 .set-list.is-short .hit {
   font-size: 1.8vw;
 }
@@ -385,6 +491,23 @@ p {
 }
 .set-list .hit:empty {
   display: none;
+}
+/* All as wide, so that the counts stand below each other. */
+.set-list .cheers {
+  flex: none;
+  width: 3.2em;
+  margin-left: 1vw;
+  font-size: 1.4vw;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-2);
+}
+.cheer-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.25em;
+  vertical-align: -0.16em;
 }
 .set-list .is-unscored {
   color: var(--ink-2);
