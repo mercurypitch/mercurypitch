@@ -9555,3 +9555,7 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **#1680 is green on 93a0ec978** (14 success, 5 skipped, `clean`, a draft, 0 threads), on main d485ca8b8, with the audio fix in it.
 - **The report to the owner went out at 22:45**: the tag commands with `mp-v0.8.64` (free at 22:44), the APK link and what it lacks, how their "use recommended" was read, the new store pictures, the file with the open points, and **the question whether to start a new Android test build of the Spanish branch** (needs their yes; do not start it without).
 - Still running: #1722's checks (waiter `bisrog640`), the look over all screens (`rest-b.sh`, waiter `bzmtkguy4`).
+
+## 24 Dec, 22:47 UTC
+
+- **GitHub is short of Macs (label `xcode-27`)**: the job "iOS Release" of "Mercury Pitch Mobile" is cancelled after 15 to 19 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts". 24 Dec: 21 of 23 got a Mac before 14:00 UTC, 5 of 17 after; every job that got one passed. It is why main's runs read "failure" tonight, no fault of the code. Counted in `$S/mac-queue/jobs.txt`. A tag's upload needs this job: the owner knows (chat 22:48 and `open-points.md`). A re-run of a tag's run is an upload to TestFlight: only on their word (`gh api -X POST repos/mercurypitch/mercurypitch/actions/runs/<id>/rerun-failed-jobs`).

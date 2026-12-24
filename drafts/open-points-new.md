@@ -34,6 +34,10 @@ pages, the text for support and the Developer screen.
   git push origin mp-v0.8.64
   ```
 
+  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. On 24 December 21 of 23 builds got one before 14:00
+  UTC, and only 5 of 17 after it. The rest were dropped after 15 to 19 minutes of waiting. Every build that got a Mac passed. Open
+  your tag's run under Actions, "Mercury Pitch Mobile", and press "Re-run failed jobs", or tell me and I do it.
+
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
