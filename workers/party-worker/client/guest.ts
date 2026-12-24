@@ -16,6 +16,7 @@ import { bindKeys, keys } from './guest-key-row'
 import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
 import { bindSongs, bringBack, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
+import { stillUnderFinger } from './guest-still'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
 type Section = 'join' | 'name' | 'party' | 'gone'
@@ -230,7 +231,9 @@ function renderHeader(): void {
   setText('conn-text', text)
 }
 
-function render(): void {
+const render = stillUnderFinger(draw)
+
+function draw(): void {
   renderHeader()
   followMic()
   setText('me-name', myName() === '' ? 'Guest' : myName())
