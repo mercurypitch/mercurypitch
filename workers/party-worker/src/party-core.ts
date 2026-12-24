@@ -130,6 +130,11 @@ export function touch(state: PartyState, now: number): void {
   state.lastActiveAt = now
 }
 
+/** A title that leaves a notice two lines on the TV. */
+function cut(title: string): string {
+  return title.length > 48 ? `${title.slice(0, 47).trim()}…` : title
+}
+
 function setNotice(state: PartyState, text: string): void {
   state.notice = { id: (state.notice?.id ?? 0) + 1, text }
 }
@@ -331,7 +336,10 @@ export function setVideos(
   restage(state)
   // With nothing else to play, the TV has a card that says so.
   if (state.noVideos && state.current !== null)
-    setNotice(state, 'YouTube won’t play on the TV right now. Its videos wait.')
+    setNotice(
+      state,
+      'YouTube won’t play right now. Its songs wait in the queue.',
+    )
   return OK
 }
 
@@ -494,7 +502,7 @@ export function songFailed(
     item.media.kind === 'youtube'
       ? 'YouTube wouldn’t play it here'
       : 'it didn’t play on this TV'
-  setNotice(state, `Skipped “${item.title}”: ${why} (error ${code}).`)
+  setNotice(state, `Skipped “${cut(item.title)}”: ${why} (error ${code}).`)
   advance(state, 'failed')
   return OK
 }

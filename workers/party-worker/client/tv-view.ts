@@ -78,8 +78,6 @@ const phoneIcon = (kind: string, label: string): string =>
   `<svg class="${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>`
 const ICON_PHONE = phoneIcon('on-phone', 'Still on the phone')
 const ICON_STUCK = phoneIcon('on-phone is-stuck', 'Can’t reach the phone')
-const ICON_NO_VIDEO =
-  '<svg class="on-phone is-stuck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Waits for YouTube"><path d="M8 5h11a2 2 0 0 1 2 2v10M17 19H5a2 2 0 0 1-2-2V7M3 3l18 18" /></svg>'
 
 const ICON_MIC =
   '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
@@ -153,8 +151,12 @@ function renderWaiting(view: TvView): void {
   setText('waiting-title', displayTitle(card.item.title))
   setText('waiting-line', card.line)
   setText('waiting-help', card.help)
-  byId('waiting-trip').className =
-    `trip${card.share === null ? '' : ' is-moving'}${card.isStuck ? ' is-stuck' : ''}`
+  const trip = byId('waiting-trip')
+  trip.className = `trip${card.share === null ? '' : ' is-moving'}${card.isStuck ? ' is-stuck' : ''}`
+  // The way from the phone has no part in it when YouTube is to blame.
+  const isRefused = card.item.arrival === 'refused'
+  byId('waiting').className =
+    `intro${card.isStuck ? ' is-stuck' : ''}${isRefused ? ' is-refused' : ''}`
   byId('waiting-share').style.width = `${Math.round((card.share ?? 0) * 100)}%`
 }
 
@@ -219,9 +221,17 @@ type Stuck = TvView['isStuck']
 const THEN = 'Then'
 
 function whereabouts(item: PublicItem, isStuck: Stuck): string {
-  if (item.arrival === 'here') return ''
-  if (item.arrival === 'refused') return ICON_NO_VIDEO
+  if (item.arrival === 'here' || item.arrival === 'refused') return ''
   return isStuck(item) ? ICON_STUCK : ICON_PHONE
+}
+
+/** A singer's name in the queue, and what keeps their song. */
+function whoHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
+  const name = `${escapeHtml(item.guestName)}${whereabouts(item, isStuck)}`
+  if (item.arrival !== 'refused') return `<span class="who">${name}</span>`
+  return isFirst
+    ? `<span class="who">${name} <span class="waits">Waits for YouTube</span></span>`
+    : `<span class="who">${name}</span><span class="waits">waits</span>`
 }
 
 function nextHtml(
@@ -238,9 +248,7 @@ function nextHtml(
     .slice(0, shown)
     .map(
       (item, index) =>
-        `<li${index === 0 ? ' class="is-first"' : ''}>` +
-        `<span class="who">${escapeHtml(item.guestName)}${whereabouts(item, isStuck)}</span>` +
-        `<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
+        `<li${index === 0 ? ' class="is-first"' : ''}>${whoHtml(item, index === 0, isStuck)}<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
     )
     .join('')
   const more =
@@ -371,7 +379,8 @@ function renderPills(view: TvView): void {
   const playing = view.screen === 'playing'
   const plays = !playing || view.paused || view.stuck
   if (view.screen === 'waiting') {
-    setText('pill-ok-label', 'Try now')
+    const isRefused = view.waiting?.item.arrival === 'refused'
+    setText('pill-ok-label', isRefused ? 'Try again' : 'Try now')
     pill(
       'pill-ok',
       view.waiting !== null && view.waiting.isStuck,

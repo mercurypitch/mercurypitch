@@ -701,6 +701,15 @@ p {
   font-weight: 600;
   line-height: 1.25;
 }
+.is-stuck .waiting-line {
+  color: var(--error);
+}
+.is-refused .trip {
+  display: none;
+}
+.is-refused .waiting-line {
+  margin-top: 3.4vw;
+}
 /* Room for two lines, so the name stays put when there is something to say. */
 .waiting-help {
   max-width: 52vw;
@@ -787,6 +796,11 @@ p {
 .on-phone.is-stuck {
   color: var(--error);
 }
+.waits {
+  flex: none;
+  margin-right: 0.8vw;
+  color: var(--warm);
+}
 .next .is-first {
   display: block;
 }
@@ -798,6 +812,11 @@ p {
 }
 .is-first .who {
   font-size: 1.6vw;
+}
+.who .waits {
+  margin: 0 0 0 0.8vw;
+  font-size: 1.25vw;
+  font-weight: 400;
 }
 .more,
 .empty {
@@ -843,7 +862,7 @@ p {
   justify-content: center;
 }
 .hint-text {
-  font-size: 1.4vw;
+  font-size: 1.7vw;
   font-weight: 700;
   text-align: center;
   color: var(--error);
