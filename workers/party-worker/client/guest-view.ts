@@ -12,7 +12,7 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
-import { isHost, isMine, phone } from './guest-state'
+import { hidesTvPage, isHost, isMine, phone } from './guest-state'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
@@ -128,35 +128,37 @@ function nowLabel(state: PublicState, mine: boolean): string {
   return mine ? 'You’re on' : 'Now singing'
 }
 
-/** Why the song on stage doesn't play, when that is up to the TV. A TV that is
- * away keeps its last label; the pill says it is offline. */
+/** Why nothing plays, when that is up to the TV. A TV that is away keeps its
+ * last label; the pill says it is offline. */
 function nowHint(state: PublicState): string {
-  if (!state.tvOnline) return ''
+  // Then the card above says why, and what to do.
+  if (!state.tvOnline || hidesTvPage()) return ''
   // Until someone presses OK on the TV, the first song only waits there.
-  if (!state.tvReady) return 'Waiting for OK on the TV'
-  return state.tvBehind ? 'The TV page is in the background' : ''
+  if (!state.tvReady && state.current !== null)
+    return 'Waiting for OK on the TV'
+  return state.tvBehind ? 'Nothing plays until the TV page is on screen' : ''
 }
 
 function renderNow(state: PublicState): void {
   const now = byId('now')
   const current = state.current
+  const why = nowHint(state)
+  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
   if (current === null) {
     now.className = 'card now'
     const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
     setHtml(
       'now',
-      `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>`,
+      `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
     )
     return
   }
   const mine = isMine(current)
-  const why = nowHint(state)
   const still = why !== '' || state.paused
   now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
   const eq = still
     ? ''
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
-  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
   // The singer may pause or skip their own song, a host any.
   const buttons = mine || isHost() ? playbackButtons(state, current) : ''
   setHtml(
@@ -223,12 +225,10 @@ function renderMyTurn(state: PublicState): void {
   const firstMine = state.queue.findIndex(isMine)
   const onStage = state.current !== null && isMine(state.current)
   setText('my-turn', myTurnText(firstMine, onStage))
-  byId('my-next').className = firstMine === 0 ? 'my-next is-next' : 'my-next'
+  const isCard = firstMine === 0 || hidesTvPage()
+  byId('my-next').className = isCard ? 'my-next is-next' : 'my-next'
   const upNext = state.queue[0]
-  setHtml(
-    'my-trip',
-    upNext === undefined ? '' : tripRow(upNext) + videosRow(upNext),
-  )
+  setHtml('my-trip', topRow(upNext))
   if (
     firstMine === 0 &&
     !onStage &&
@@ -238,6 +238,14 @@ function renderMyTurn(state: PublicState): void {
     buzzedFor = upNext.id
     if (typeof navigator.vibrate === 'function') navigator.vibrate(200)
   }
+}
+
+/** Under "You're next": what keeps my song. */
+function topRow(upNext: PublicItem | undefined): string {
+  if (hidesTvPage())
+    return `<div class="trip"><span>The TV page was opened in this browser, and a hidden tab can’t play. Open <strong>${escapeHtml(window.location.host)}/tv</strong> on a TV or a computer.</span></div>`
+  if (upNext === undefined || !isMine(upNext)) return ''
+  return tripRow(upNext) + videosRow(upNext)
 }
 
 function moveButton(direction: 'up' | 'down', itemId: string): string {

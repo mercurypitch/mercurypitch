@@ -15,12 +15,13 @@ import { byId, connectParty, randomHex } from './common'
 import { scoreMs } from './score-show'
 import type { Trouble } from './song-link'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { stageIsHere } from './tv-on-phone'
 import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { createReceiver } from './tv-receiver'
 import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
-import type { TvSession } from './tv-session'
+import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
 import { createVideos } from './tv-videos'
@@ -765,7 +766,7 @@ function render(): void {
 }
 
 function begin(): void {
-  void resumeOrCreate().then((ready) => {
+  void resumeOrCreate(stageIsHere).then((ready) => {
     failedToStart = ready === null
     if (ready === null) {
       render()
@@ -773,6 +774,7 @@ function begin(): void {
       return
     }
     session = ready
+    youtube.prepare()
     renderJoinCodes(ready)
     connection = connectParty(ready.code, {
       onOpen,

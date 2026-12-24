@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { ClientMessage, PublicState } from '../src/protocol'
+import { savedSession } from './tv-saved'
 
 interface GuestState {
   party: PublicState | null
@@ -22,6 +23,15 @@ export const phone: GuestState = {
 
 export function isMine(item: { guestId: string }): boolean {
   return item.guestId === phone.guestId
+}
+
+/** The TV page is one more tab of this browser, and this page lies in front of
+ * it. A phone's browser runs only one of them. */
+export function hidesTvPage(): boolean {
+  const { party } = phone
+  if (party === null || (party.tvOnline && !party.tvBehind)) return false
+  const saved = savedSession()
+  return saved !== null && saved.code === party.code
 }
 
 /** This phone runs the party: it was first in, or a host shared the job. */

@@ -3,41 +3,16 @@
 // ============================================================
 
 import { renderSVG } from 'uqr'
-import { escapeHtml, formatCode, setHtml, setText, store } from './common'
+import { escapeHtml, formatCode, setHtml, setText } from './common'
+import type { TvSession } from './tv-saved'
+import { savedSession, saveSession } from './tv-saved'
 
-export interface TvSession {
-  code: string
-  tvToken: string
-  hostToken: string
-}
-
-const SESSION_KEY = 'mp-party-tv'
-
-function readSession(): TvSession | null {
-  const raw = store.get(SESSION_KEY)
-  if (raw === null) return null
-  try {
-    const parsed = JSON.parse(raw) as Partial<TvSession>
-    if (
-      typeof parsed.code === 'string' &&
-      typeof parsed.tvToken === 'string' &&
-      typeof parsed.hostToken === 'string'
-    ) {
-      return {
-        code: parsed.code,
-        tvToken: parsed.tvToken,
-        hostToken: parsed.hostToken,
-      }
-    }
-  } catch {
-    // Unreadable: start a new party.
-  }
-  return null
-}
-
-/** A reload keeps the party: the TV rejoins it instead of starting another. */
-export async function resumeOrCreate(): Promise<TvSession | null> {
-  const saved = readSession()
+/** A reload keeps the party: the TV rejoins it instead of starting another.
+ * `beforeNew` holds up a new one until it is wanted. */
+export async function resumeOrCreate(
+  beforeNew: () => Promise<void>,
+): Promise<TvSession | null> {
+  const saved = savedSession()
   if (saved !== null) {
     try {
       const response = await fetch(`/api/party/${saved.code}`)
@@ -48,11 +23,12 @@ export async function resumeOrCreate(): Promise<TvSession | null> {
       return saved
     }
   }
+  await beforeNew()
   try {
     const response = await fetch('/api/party', { method: 'POST' })
     if (!response.ok) return null
     const created = (await response.json()) as TvSession
-    store.set(SESSION_KEY, JSON.stringify(created))
+    saveSession(created)
     return created
   } catch {
     return null
@@ -61,9 +37,9 @@ export async function resumeOrCreate(): Promise<TvSession | null> {
 
 /** The next load starts a new party, unless another tab has begun one. */
 export function forgetSession(over: TvSession | null): void {
-  const saved = readSession()
+  const saved = savedSession()
   if (saved === null || over === null || saved.code === over.code)
-    store.remove(SESSION_KEY)
+    saveSession(null)
 }
 
 function qrSvg(text: string): string {
