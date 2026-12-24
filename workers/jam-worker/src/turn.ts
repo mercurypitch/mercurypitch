@@ -40,6 +40,14 @@ export interface TurnEnv {
   TURN_ENABLED?: string
 }
 
+/** What Cloudflare is asked for. */
+export interface TurnRequest {
+  /** How long the access lasts, in seconds. */
+  ttl: number
+  /** Tells this traffic apart in Cloudflare's usage figures. */
+  customIdentifier?: string
+}
+
 /**
  * Mint an iceServers array, or fall back to STUN.
  *
@@ -51,6 +59,7 @@ export interface TurnEnv {
 export async function mintIceServers(
   env: TurnEnv,
   fetchImpl: typeof fetch = fetch,
+  request: TurnRequest = { ttl: TURN_TTL_SECONDS },
 ): Promise<{ iceServers: RTCIceServerLike[]; source: 'turn' | 'stun' }> {
   if (env.TURN_ENABLED === '0') return { iceServers: STUN_ONLY, source: 'stun' }
 
@@ -67,7 +76,7 @@ export async function mintIceServers(
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ ttl: TURN_TTL_SECONDS }),
+        body: JSON.stringify(request),
       },
     )
     if (!res.ok) {

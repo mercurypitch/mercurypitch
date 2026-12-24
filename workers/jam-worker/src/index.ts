@@ -14,6 +14,7 @@ import { roomHasActivePeers } from './room-activity-core'
 import { isJamRoomId, normalizeJamRoomId, withJamConnectionContext, } from './signaling-intent'
 export { JamHostVerifier } from './host-verification'
 export { JamRoom } from './jam-room'
+export { RelayAccess } from './relay-access'
 
 interface Env extends TurnEnv {
   JAM_ROOM: DurableObjectNamespace<JamRoom>
