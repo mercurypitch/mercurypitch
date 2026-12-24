@@ -38,6 +38,7 @@ const edge = vi.hoisted(() => {
       claimNowPlaying: () => {
         events.push('the carrier plays')
       },
+      nowPlayingSounds: async () => Promise.resolve(true),
       standNowPlayingAside: (aside: boolean) => {
         events.push(aside ? 'the carrier stands aside' : 'the carrier is back')
       },

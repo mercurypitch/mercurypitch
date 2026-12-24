@@ -7,8 +7,9 @@
 // microphone that went away, and the melodies and the imported song the
 // storage would not take. The voice-rest timer's are held in
 // voice-rest-english.test.tsx, the run that could not be saved in
-// session-save-failure.test.ts, and a microphone that would not open in
-// mic-notices-english.test.ts.
+// session-save-failure.test.ts, a microphone that would not open in
+// mic-notices-english.test.ts, and the iPhone's sound that nothing brings back
+// in the app's own keep-output.test.ts.
 //
 // Written before the English moved into messages, and left as it was by the
 // move.

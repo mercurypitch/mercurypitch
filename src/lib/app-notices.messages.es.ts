@@ -18,6 +18,7 @@ export const MESSAGES = registerCatalog('i18n:app-notices.es', {
     'El sonido está bloqueado. Toca o haz clic en cualquier sitio para activarlo',
   audioInterrupted:
     'El sonido se ha interrumpido. Toca o haz clic en cualquier sitio para reanudarlo',
+  soundStuck: 'El sonido no vuelve. Cierra Mercury Pitch y ábrela otra vez.',
   micLost:
     'El micrófono ya no responde. Quizá se haya desenchufado o lo use otra app.',
 

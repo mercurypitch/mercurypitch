@@ -20,7 +20,7 @@ function fakeClock(state = 'running') {
   }
 }
 
-function watch(options: { playing?: boolean } = {}) {
+function watch(options: { playing?: boolean; starting?: () => boolean } = {}) {
   const clock = fakeClock()
   let playing = options.playing ?? true
   const report = vi.fn()
@@ -35,6 +35,7 @@ function watch(options: { playing?: boolean } = {}) {
     report,
     recover,
     giveUp,
+    starting: options.starting,
   })
   const events = (): string[] =>
     report.mock.calls.map((call) => String(call[0]))
@@ -118,6 +119,27 @@ describe('the return watch', () => {
     vi.advanceTimersByTime(RETURN_CHECK_MS)
 
     expect(giveUp).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('waits for the output while it is being started, and only then looks', () => {
+    let starting = true
+    const { recover, giveUp, events, stop } = watch({
+      starting: () => starting,
+    })
+    setPageHidden(true)
+    setPageHidden(false)
+
+    vi.advanceTimersByTime(RETURN_CHECK_MS * 3)
+    expect(recover).not.toHaveBeenCalled()
+    expect(events()).not.toContain('clock-stuck')
+
+    // Started, and the clock still does not move.
+    starting = false
+    vi.advanceTimersByTime(RETURN_CHECK_MS)
+    expect(recover).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(RETURN_CHECK_MS)
+    expect(giveUp).toHaveBeenCalledOnce()
     stop()
   })
 

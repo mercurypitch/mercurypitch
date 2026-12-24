@@ -41,7 +41,7 @@ import { artworkDataUrl } from './artwork-data'
 import type { Unsubscribe } from './native-calls'
 import { attempt, finiteOr, isIos, isNative, lazyListener, } from './native-calls'
 import { listenToTheWindow, tellTheWindowTheClock } from './picture-in-picture'
-import { claimCarrier, listenOnWebKit, onCarrierHolding, showOnWebKit, standCarrierAside, takeTheSound, webKitNowPlayingAvailable, } from './webkit-now-playing'
+import { carrierSounds, claimCarrier, listenOnWebKit, onCarrierHolding, showOnWebKit, standCarrierAside, takeTheSound, webKitNowPlayingAvailable, } from './webkit-now-playing'
 
 export type {
   AudioOutputPort,
@@ -580,6 +580,16 @@ export function onNowPlayingHoldsAudio(
 export function claimNowPlaying(): void {
   if (!isIos() || !webKitNowPlayingAvailable()) return
   claimCarrier()
+}
+
+/**
+ * iOS: whether the lock screen's carrier is heard, once it is, for a song
+ * that plays or that a press of play is about to start (see
+ * webkit-now-playing.ts, `carrierSounds`). No on Android and the web.
+ */
+export async function nowPlayingSounds(): Promise<boolean> {
+  if (!isIos() || !webKitNowPlayingAvailable()) return false
+  return carrierSounds()
 }
 
 /**
