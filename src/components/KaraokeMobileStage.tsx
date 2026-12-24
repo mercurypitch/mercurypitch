@@ -54,6 +54,7 @@ import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import type { AlignedWord } from '@/lib/pitch-word-alignment'
+import { shownSongName } from '@/lib/saved-names'
 import { createPersistedSignal } from '@/lib/storage'
 import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
 import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
@@ -510,7 +511,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const [scrub, setScrub] = createSignal<number | null>(null)
 
   const displayTitle = (): string =>
-    props.songTitle.trim() || KARAOKE_STAGE.untitled
+    shownSongName(props.songTitle.trim()) || KARAOKE_STAGE.untitled
 
   // ── In-stage song sheet ───────────────────────────────────────
   const [sheetOpen, setSheetOpen] = createSignal(false)
@@ -1482,7 +1483,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                       class={styles.sheetRow}
                       onClick={() => pickSession(s.sessionId)}
                     >
-                      {s.originalFile?.name ?? s.sessionId}
+                      {shownSongName(s.originalFile?.name ?? s.sessionId)}
                     </button>
                   </li>
                 )}

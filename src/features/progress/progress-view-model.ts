@@ -10,6 +10,7 @@ import { formatDate as writeDate, formatHundredths, formatPlain, } from '@/lib/i
 import { leagueZoneOf } from '@/lib/league-board'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { shownMelodyName } from '@/lib/saved-names'
 import { buildCabinet } from './cabinet-view'
 import type { ProgressActivityWeek, ProgressCoverageLabel, ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, } from './model'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
@@ -278,10 +279,10 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
       : PROGRESS_MOMENT.leagueTitle({ league: league.league.name })
   }
   if (moment.kind === 'personal-best') {
-    const name = scorePoint?.melodyName ?? history?.melodyName
-    return name === undefined
+    const saved = scorePoint?.melodyName ?? history?.melodyName
+    return saved === undefined
       ? PROGRESS_RECORD.momentBestUnnamed
-      : PROGRESS_RECORD.momentBest({ name })
+      : PROGRESS_RECORD.momentBest({ name: shownMelodyName(saved) })
   }
   if (moment.kind === 'voiceprint-growth') {
     return PROGRESS_RECORD.momentVoiceMoved
@@ -300,8 +301,10 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
   }
   if (moment.kind === 'return') return PROGRESS_RECORD.momentReturn
   if (moment.kind === 'challenge' || moment.kind === 'latest-attempt') {
-    const name = history?.melodyName ?? scorePoint?.melodyName
-    if (name !== undefined) return PROGRESS_RECORD.momentCompleted({ name })
+    const saved = history?.melodyName ?? scorePoint?.melodyName
+    if (saved !== undefined) {
+      return PROGRESS_RECORD.momentCompleted({ name: shownMelodyName(saved) })
+    }
     return moment.kind === 'challenge'
       ? PROGRESS_RECORD.momentCompletedChallenge
       : PROGRESS_RECORD.momentCompletedLatest
@@ -720,9 +723,8 @@ function skillThreadLabel(
   const thread = exerciseThreadVersion(comparisonKey)
   const superseded =
     thread !== null && thread.version < (newest.get(thread.type) ?? 0)
-  return superseded
-    ? PROGRESS_RECORD.threadEarlier({ name: melodyName })
-    : melodyName
+  const name = shownMelodyName(melodyName)
+  return superseded ? PROGRESS_RECORD.threadEarlier({ name }) : name
 }
 
 function buildSkillThreads(model: ProgressModel): ProgressSkillThreadView[] {
@@ -1050,7 +1052,7 @@ function historyItemView(
   return {
     id: item.id,
     occurredAtLabel: formatDate(item.occurredAt) ?? PROGRESS_RECORD.runUndated,
-    title: item.melodyName,
+    title: shownMelodyName(item.melodyName),
     context:
       item.comparisonKey === null
         ? PROGRESS_RECORD.runScored

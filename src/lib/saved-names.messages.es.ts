@@ -27,4 +27,5 @@ export const MESSAGES = registerCatalog('i18n:saved-names.es', {
   // ── In Karaoke ──
   examples: 'Ejemplos',
   unknown: 'Sin título',
+  unknownArtist: 'Artista desconocido',
 } satisfies Translation<SavedNamesMessages>)

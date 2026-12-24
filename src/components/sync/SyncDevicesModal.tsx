@@ -18,7 +18,7 @@ import { formatBytes } from '@/lib/fetch-progress'
 import { formatFixed } from '@/lib/i18n/format'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
-import { shownGroupName } from '@/lib/saved-names'
+import { shownGroupName, shownSongName } from '@/lib/saved-names'
 import { syncFailureLine, syncTitle } from '@/lib/sync/sync-words'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 // From uvr-store, NOT app-store, although app-store re-exports it: this
@@ -48,6 +48,13 @@ interface SyncDevicesModalProps {
 function mb(bytes: number): string {
   const value = bytes / (1024 * 1024)
   return value >= 10 ? `${Math.round(value)} MB` : `${formatFixed(value, 1)} MB`
+}
+
+/** A song's name as its row shows it, or undefined for one with none. */
+function titleOf({ originalFile }: UvrSession): string | undefined {
+  return originalFile === undefined
+    ? undefined
+    : shownSongName(originalFile.name)
 }
 
 /**
@@ -712,18 +719,13 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                             class={styles.songCheck}
                             checked={picked().has(session.sessionId)}
                             aria-label={SYNC_DEVICES.sendSong({
-                              song:
-                                session.originalFile?.name ??
-                                SYNC_DEVICES.thisSong,
+                              song: titleOf(session) ?? SYNC_DEVICES.thisSong,
                             })}
                             onChange={() => togglePick(session.sessionId)}
                           />
                         </Show>
-                        <span
-                          class={styles.songTitle}
-                          title={session.originalFile?.name}
-                        >
-                          {session.originalFile?.name ?? SYNC_DEVICES.untitled}
+                        <span class={styles.songTitle} title={titleOf(session)}>
+                          {titleOf(session) ?? SYNC_DEVICES.untitled}
                           <Show when={!named(session)}>
                             <span
                               class={styles.songNote}

@@ -645,6 +645,19 @@ describe('arriving', () => {
     expect(current().sessionId).toBe(GOODBYE.sessionId)
   })
 
+  it('hands the mixer the name a song is saved by, and shows the other', async () => {
+    library.rows = [{ ...GOODBYE, title: 'Untitled', savedTitle: 'Unknown' }]
+    await mountRoom()
+    current().setLoading(false)
+    current().setPlaying(true)
+
+    // The lyrics are looked up by the first; the lock screen has the second.
+    expect(current().title).toBe('Unknown')
+    expect(device.nowPlaying).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Untitled' }),
+    )
+  })
+
   it('puts the credit on the song line', async () => {
     await mountRoom()
 

@@ -24,6 +24,7 @@
 import { bytesInEnglish, formatBytes } from '@/lib/fetch-progress'
 import type { Copy, PlaceholderValue } from '@/lib/i18n/copy'
 import { appLocale } from '@/lib/i18n/locale'
+import { shownSongName } from '@/lib/saved-names'
 import type { SyncDevice } from './device-label'
 import { syncDeviceName } from './device-label'
 import type { SyncReasonMessages } from './sync-reason.messages'
@@ -309,5 +310,7 @@ export class SyncReasonError extends Error {
 
 /** A song's title in the language this app speaks: its own, if it has one. */
 export function syncTitle({ title }: { readonly title: string }): string {
-  return title === SYNC_SESSION_ENGLISH.untitled ? SYNC_SESSION.untitled : title
+  return title === SYNC_SESSION_ENGLISH.untitled
+    ? SYNC_SESSION.untitled
+    : shownSongName(title)
 }

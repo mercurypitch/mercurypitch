@@ -16,6 +16,7 @@
 // Tests: src/tests/lrclib-record.test.ts.
 
 import { LYRICS_PICK } from './lrclib-record.messages'
+import { shownSongName } from './saved-names'
 
 export interface LyricsSearchResult {
   text: string
@@ -172,7 +173,8 @@ export function lyricsPickFailureMessage(
   outcome: LyricsByIdOutcome,
   match: Pick<LyricsSearchMatch, 'artist' | 'title'>,
 ): string | null {
-  const { artist, title } = match
+  const { artist } = match
+  const title = shownSongName(match.title)
   const song =
     artist !== '' && artist !== 'Unknown'
       ? LYRICS_PICK.byArtist({ title, artist })

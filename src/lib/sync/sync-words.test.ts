@@ -294,14 +294,14 @@ describe('an error on its way to the other device', () => {
 
 describe('the title of a song without one', () => {
   it('is read back into the reader’s language, and any other stays', () => {
-    const untitled = { title: 'Untitled song' }
-    const named = { title: 'Ghosts.mp3' }
-    expect([syncTitle(untitled), syncTitle(named)]).toEqual([
-      'Untitled song',
+    // The second came from a device of its own with no name, and is saved so.
+    const songs = ['Untitled song', 'Unknown', 'Ghosts.mp3']
+    const shown = (): string[] => songs.map((title) => syncTitle({ title }))
+    expect(shown()).toEqual(songs)
+    expect(withLocale('en-XA', shown)).toEqual([
+      pseudoLocalize('Untitled song'),
+      pseudoLocalize('Unknown'),
       'Ghosts.mp3',
     ])
-    expect(
-      withLocale('en-XA', () => [syncTitle(untitled), syncTitle(named)]),
-    ).toEqual([pseudoLocalize('Untitled song'), 'Ghosts.mp3'])
   })
 })

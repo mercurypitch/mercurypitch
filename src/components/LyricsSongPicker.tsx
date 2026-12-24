@@ -14,6 +14,7 @@ import type { Component } from 'solid-js'
 import { For, onCleanup, onMount, Show } from 'solid-js'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
+import { shownArtistName, shownSongName } from '@/lib/saved-names'
 import { ADD_LYRICS } from './add-lyrics.messages'
 import { MagnifyingGlass } from './icons'
 
@@ -166,9 +167,13 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
                 class="sm-song-picker-row"
                 onClick={() => props.onPick(m)}
               >
-                <span class="sm-song-picker-artist">{m.artist}</span>
+                <span class="sm-song-picker-artist">
+                  {shownArtistName(m.artist)}
+                </span>
                 <span class="sm-song-picker-sep">·</span>
-                <span class="sm-song-picker-title">{m.title}</span>
+                <span class="sm-song-picker-title">
+                  {shownSongName(m.title)}
+                </span>
                 <Show when={m.syncedLyrics !== undefined}>
                   <span class="sm-song-picker-badge">{ADD_LYRICS.timed}</span>
                 </Show>

@@ -62,13 +62,18 @@ export const shownGroupName = (saved: string): string =>
 /**
  * What a list of songs or a bundle of one writes for a song that has no
  * name, for the device it goes to (song-manifest-service.ts,
- * portable-bundle-service.ts).
+ * portable-bundle-service.ts), and a match of lyrics for a title or an
+ * artist the site did not give (lyrics-service.ts).
  */
 const NO_NAME = 'Unknown'
 
 /** A song's name as a screen shows it, or that it has none. */
 export const shownSongName = (saved: string | undefined): string =>
   saved === undefined || saved === NO_NAME ? SAVED_NAMES.unknown : saved
+
+/** The artist of some lyrics as a screen shows it, or that there is none. */
+export const shownArtistName = (saved: string): string =>
+  saved === NO_NAME ? SAVED_NAMES.unknownArtist : saved
 
 /** What singing found, as a screen shows it: a song's stem, or a melody. */
 export const shownMatchName = (found: {

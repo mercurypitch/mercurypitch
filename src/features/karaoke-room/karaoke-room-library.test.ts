@@ -4,6 +4,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DemoSongManifest } from '@/features/karaoke-night/demo-song'
+import { pseudoLocalize } from '@/lib/i18n/pseudo'
+import { withLocale } from '@/lib/i18n/testing'
 import type { UvrSession } from '@/stores/uvr-store'
 
 const sources = vi.hoisted(() => ({
@@ -190,6 +192,29 @@ describe('your songs', () => {
     expect(mine.credit).toBeNull()
     expect(mine.durationSec).toBe(201)
     expect(mine.kind).toBe('yours')
+  })
+
+  it('keep the name they are saved by beside the one they are shown by', () => {
+    sources.sessions = [
+      own('mine', 'My Song.mp3', 3_000),
+      own('synced without a name', 'Unknown', 2_000),
+      own('nameless', '.mp3', 1_000),
+    ]
+    const names = (): (string | undefined)[][] =>
+      roomLibrary()
+        .filter((song) => song.kind === 'yours')
+        .map((song) => [song.title, song.savedTitle])
+
+    expect(names()).toEqual([
+      ['My Song', 'My Song'],
+      ['Unknown', 'Unknown'],
+      ['Untitled song', 'Untitled song'],
+    ])
+    expect(withLocale('en-XA', names)).toEqual([
+      ['My Song', 'My Song'],
+      [pseudoLocalize('Unknown'), 'Unknown'],
+      [pseudoLocalize('Untitled song'), pseudoLocalize('Untitled song')],
+    ])
   })
 
   it('leave out a song still separating', () => {
