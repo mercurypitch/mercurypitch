@@ -473,7 +473,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     msg: Hello,
   ): Promise<void> {
     let attachment: Attachment
-    const { noVideos } = party
+    const noVideos = party.wereRefused
     if (msg.role === 'tv') {
       if (!sameToken(text(msg.tvToken), party.tvToken)) {
         this.sendError(ws, 'bad_token')

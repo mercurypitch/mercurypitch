@@ -137,6 +137,7 @@ const youtube = createYouTubePlayer(eventsOf(() => youtube))
 const videos = createVideos({
   send: (message) => connection?.send(message),
   isMissing: youtube.isMissing,
+  isHere: youtube.isReady,
   fetch: youtube.prepare,
 })
 const receiver = createReceiver({
@@ -275,7 +276,8 @@ function onMessage(message: ServerMessage): void {
   videos.follow(party)
   pause.follow(party)
   // OK was pressed before the room's first word was here.
-  if (isBack || (started && !seenFirstState)) goOn()
+  const isEarly = started && !seenFirstState && !pause.isBehind()
+  if (isBack || isEarly) goOn()
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()

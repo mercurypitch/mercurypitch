@@ -131,18 +131,8 @@ describe('the card for a video while YouTube plays nothing here', () => {
   const next = (queue: PublicItem[], known = {}) =>
     waitingCard(party(queue), songs(known))?.item.id
 
-  it('is about the one that is tried next', () => {
-    const video2 = item('v2', { arrival: 'refused' })
-    expect(next([video, video2])).toBe('v')
-    expect(next([{ ...video, refused: 1 }, video2])).toBe('v2')
-    expect(
-      next([
-        { ...video, refused: 9 },
-        { ...video2, refused: 9 },
-      ]),
-    ).toBe('v')
-    const gone = item('a', { arrival: 'missing' })
-    expect(next([gone, { ...video, refused: 9 }])).toBe('v')
+  it('is about the first of them, which is tried next', () => {
+    expect(next([video, item('v2', { arrival: 'refused' })])).toBe('v')
   })
 
   it('lets a song that is on its way go first', () => {

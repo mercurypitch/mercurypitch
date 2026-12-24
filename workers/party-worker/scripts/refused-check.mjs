@@ -105,9 +105,9 @@ async function refused(browser) {
   check('after two refused videos our own song plays', ours === true, ours)
   const [first, second, ...rest] = await lineUp(tv)
   check(
-    'the other videos keep their place',
-    first?.startsWith('Ben Waits for YouTube Me at') &&
-      second?.startsWith('Mia waits PSY') &&
+    'the other videos wait in the order of the next tries',
+    first?.startsWith('Mia Waits for YouTube PSY') &&
+      second?.startsWith('Ben waits Me at the zoo') &&
       rest.length === 0,
     [first, second, ...rest],
   )
@@ -127,18 +127,16 @@ async function refused(browser) {
   })
   check('also beside a long name', label.end <= label.edge, label)
 
-  const row = await shows(
-    ben,
-    '#my-next',
-    /^YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/,
-  )
+  const says =
+    /^YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/
+  const row = await shows(mia, '#my-next', says)
   check('so does the phone of the first one in line', row === true, row)
-  const host = await shows(
-    mia,
-    '#queue li',
-    /Ben · Waits for YouTube YouTube won’t .* Try again/,
+  const behind = await shows(
+    ben,
+    '#queue li:nth-child(2)',
+    /You · Waits for YouTube YouTube won’t .* Try again/,
   )
-  check('a host’s says so beside that song', host === true, host)
+  check('that of the next one beside the song', behind === true, behind)
   const list = await words(mia, '#queue li')
   check(
     'the list says what they wait for',
@@ -149,7 +147,7 @@ async function refused(browser) {
     document.getElementById('queue').scrollIntoView({ block: 'center' }),
   )
   await shot(mia, '1-host')
-  await shot(ben, '1-next-small')
+  await shot(ben, '1-second-small')
 
   await skip(tv)
   await waitScreen(tv, 'waiting')
@@ -178,6 +176,15 @@ async function refused(browser) {
     )
   }
   await bothWait('refused again, both still wait, and the other is next')
+  const top = await shows(ben, '#my-next', /^YouTube won’t play .* Try again/)
+  check('now that one’s phone says so at the top', top === true, top)
+  const host = await shows(
+    mia,
+    '#queue li',
+    /Ben · Waits for YouTube YouTube won’t .* Try again/,
+  )
+  check('and the host’s beside that song', host === true, host)
+  await shot(ben, '2-next-small')
 
   await tv.reload()
   await waitScreen(tv, 'welcome')

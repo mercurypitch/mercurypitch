@@ -33,6 +33,8 @@ export interface YouTubePlayer extends StagePlayer {
   prepare(): void
   /** YouTube never loaded: no internet, or blocked. */
   isMissing(): boolean
+  /** The same for every video: its player takes orders. */
+  isReady(): boolean
 }
 
 export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {

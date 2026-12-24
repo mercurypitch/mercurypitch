@@ -59,12 +59,13 @@ export interface PartyState {
   guests: Guest[]
   queue: QueueItem[]
   current: QueueItem | null
-  /** How many waiting songs the one on stage went past. */
-  passed?: number
   /** Phone songs the TV has, by id. */
   held: string[]
   /** YouTube plays nothing on the TV for now: its videos wait. */
   noVideos: boolean
+  /** It refused, and no video has been sung to its end since. A TV page that is
+   * loaded in the middle of a try has to know. */
+  wereRefused: boolean
   /** Songs that left the stage, newest first, each once per singer. */
   history: PlayedItem[]
   currentRound: number
@@ -111,6 +112,7 @@ export function createParty(
     current: null,
     held: [],
     noVideos: false,
+    wereRefused: false,
     history: [],
     currentRound: 0,
     paused: false,
@@ -250,19 +252,26 @@ function isReady(state: PartyState, item: QueueItem): boolean {
   return item.media.kind !== 'phone' || state.held.includes(item.media.id)
 }
 
-/** Where in the queue the next song that can play is, or -1. YouTube may have
- * refused a video for its own sake, so each gets its try before one gets
- * another. */
-function nextReady(state: PartyState): number {
-  const ready = state.queue.filter((item) => isReady(state, item))
-  const least = Math.min(
-    ...ready
-      .filter((item) => item.media.kind === 'youtube')
-      .map((item) => item.refused ?? 0),
-  )
-  return state.queue.findIndex(
-    (item) => ready.includes(item) && (item.refused ?? 0) <= least,
-  )
+const isVideo = (item: QueueItem | null): boolean =>
+  item?.media.kind === 'youtube'
+
+/** The waiting songs in the order they are called up, and so in the order that
+ * every screen shows. YouTube may have refused a video for its own sake, so each
+ * gets its try before one gets another. Once a video is on stage, the others
+ * follow as they stand in the queue. */
+function inTurn(state: PartyState): QueueItem[] {
+  const { current, queue } = state
+  if (isVideo(current)) return queue
+  const times = (item: QueueItem): number => item.refused ?? 0
+  const least = Math.min(...queue.filter(isVideo).map(times))
+  const hadItsTry = (item: QueueItem): boolean => times(item) > least
+  const next = queue.findIndex((item) => isVideo(item) && !hadItsTry(item))
+  const before = queue.slice(0, next + 1)
+  return [
+    ...before.filter((item) => !hadItsTry(item)),
+    ...before.filter(hadItsTry),
+    ...queue.slice(next + 1),
+  ]
 }
 
 /** Puts the next song that can play on stage, or clears the stage when none
@@ -283,13 +292,20 @@ export function advance(
       ),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
-  const at = nextReady(state)
-  const next = at === -1 ? null : (state.queue.splice(at, 1)[0] ?? null)
+  // A video leaves the stage, so the first in line is next, as the screens say.
+  if (isVideo(leaving) && !state.noVideos) {
+    if (ended === 'sung') state.wereRefused = false
+    for (const item of state.queue) delete item.refused
+  }
+  const canPlay = (item: QueueItem): boolean => isReady(state, item)
+  const first = state.queue.find(canPlay)
+  const next = inTurn(state).find(canPlay) ?? null
+  state.queue = state.queue.filter((item) => item !== next)
   state.current = next
-  state.passed = Math.max(at, 0)
   state.paused = false
   if (next === null) return
-  state.currentRound = Math.max(state.currentRound, next.round)
+  // One that is tried out of its turn takes the party no further.
+  state.currentRound = Math.max(state.currentRound, (first ?? next).round)
   const guest = state.guests.find((g) => g.id === next.guestId)
   if (guest !== undefined && next.round > guest.playedRound) {
     guest.playedRound = next.round
@@ -360,6 +376,7 @@ export function setVideos(
   if (play ? !mayAsk : actor.kind !== 'tv') return fail('not_allowed')
   if (state.noVideos === !play) return OK
   state.noVideos = !play
+  if (!play) state.wereRefused = true
   const item = state.current
   if (item?.id === refusedId) item.refused = (item.refused ?? 0) + 1
   restage(state)
@@ -381,10 +398,10 @@ export function setVideos(
 function restage(state: PartyState): void {
   const current = state.current
   if (current !== null && !isReady(state, current)) {
-    const before = current.media.kind === 'youtube' ? (state.passed ?? 0) : 0
     state.current = null
-    state.queue.splice(before, 0, current)
-    pinFirst(state, before + 1)
+    state.queue.unshift(current)
+    if (isVideo(current)) sortQueue(state)
+    else pin(state, [current])
   }
   if (state.current === null && state.status === 'open') advance(state)
 }
@@ -420,6 +437,7 @@ export function playNext(
   if (item === undefined) return OK
   state.boostSeq += 1
   item.boost = state.boostSeq
+  delete item.refused
   sortQueue(state)
   return OK
 }
@@ -447,26 +465,31 @@ export function moveItem(
   by: number,
 ): Outcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
-  const from = state.queue.findIndex((item) => item.id === itemId)
+  const queue = inTurn(state)
+  const from = queue.findIndex((item) => item.id === itemId)
   const step = by < 0 ? -1 : by > 0 ? 1 : 0
   const to = from + step
-  if (from === -1 || to === from || to < 0 || to >= state.queue.length) {
-    return OK
-  }
-  const [item] = state.queue.splice(from, 1)
+  if (from === -1 || to === from || to < 0 || to >= queue.length) return OK
+  const [item] = queue.splice(from, 1)
   if (item === undefined) return OK
-  state.queue.splice(to, 0, item)
-  pinFirst(state, Math.max(from, to) + 1)
+  queue.splice(to, 0, item)
+  state.queue = queue
+  // The one on stage came before them all, should it have to wait again.
+  const { current } = state
+  const songs = queue.slice(0, Math.max(from, to) + 1)
+  pin(state, current === null ? songs : [current, ...songs])
   return OK
 }
 
-/** Boosts the first `count` songs in their present order, above every boost
- * so far, so a later sort keeps them where the host put them. */
-function pinFirst(state: PartyState, count: number): void {
-  state.queue.slice(0, count).forEach((item, index) => {
-    item.boost = state.boostSeq + count - index
+/** Boosts these songs in this order, above every boost so far, so a later sort
+ * keeps them where the host put them. That goes before whatever YouTube did
+ * with them. */
+function pin(state: PartyState, songs: readonly QueueItem[]): void {
+  songs.forEach((item, index) => {
+    item.boost = state.boostSeq + songs.length - index
+    delete item.refused
   })
-  state.boostSeq += count
+  state.boostSeq += songs.length
 }
 
 /** Puts a played song back in the queue as a new song by the same singer.
@@ -515,8 +538,6 @@ export function songEnded(
 ): Outcome {
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
-  if (state.current.media.kind === 'youtube')
-    for (const item of state.queue) delete item.refused
   state.played += 1
   advance(state, 'sung', score)
   return OK
@@ -584,7 +605,6 @@ export function toPublicState(
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
     arrival: arrivalOf(item),
-    refused: item.refused,
   })
   return {
     code: state.code,
@@ -601,7 +621,7 @@ export function toPublicState(
     })),
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
-    queue: state.queue.map(toPublic),
+    queue: inTurn(state).map(toPublic),
     played: state.played,
     history: state.history.map((item) => ({
       ...toPublic(item),
