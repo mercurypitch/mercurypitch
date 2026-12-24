@@ -32,10 +32,10 @@ export const MESSAGES = registerCatalog('i18n:run-kinds.de', {
     practice:
       'Freies Singen zu einer Melodie, die du selbst gewählt hast. Gewertet wird nur für dich und nie im Vergleich mit anderen: Wie schwer es war, hast du selbst bestimmt.',
     exercise:
-      'Eine der Übungen aus der App. Das Material steht fest, deshalb lassen sich deine Runden mit der Zeit vergleichen.',
+      'Eine der Übungen aus der App. Das Material steht fest, deshalb lassen sich deine Runden über die Zeit miteinander vergleichen.',
     challenge:
       'Eine feste Aufgabe mit einem festen Ziel. Alle singen dasselbe, deshalb gibt es dafür eine Bestenliste.',
     weekly:
-      'Bei Legend singen alle dieselbe Melodie. Dafür gibt es eine Bestenliste, und mit jeder neuen Melodie fängt sie von vorn an.',
+      'Bei Legend singen alle dieselbe Melodie. Dafür gibt es eine Bestenliste, die mit jeder neuen Melodie von vorn anfängt.',
   }),
 } satisfies Translation<RunKindMessages>)

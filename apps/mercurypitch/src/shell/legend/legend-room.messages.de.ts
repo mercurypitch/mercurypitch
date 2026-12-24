@@ -86,14 +86,14 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
     '„Singen“ trägt einen Versuch in die Bestenliste ein. Beim Üben wird nie etwas erfasst.',
   nowOnBoard:
     'Du bist jetzt bei der Bestenliste dabei. Tippe auf „Singen“, um zu starten.',
-  savingLast: 'Dein letzter Versuch wird gespeichert',
+  savingLast: 'Dein voriger Versuch wird noch gespeichert',
 
   // ── The question before a first take for the board ──
   consentTitle: 'Für die Bestenliste singen?',
   consentBody:
     'Ein Versuch für die Bestenliste setzt den Namen deines Kontos und dein Ergebnis auf die öffentliche Bestenliste dieser Legend-Melodie, und nach ihrem Ende bleiben beide auf ihrem Podium. Du kannst „Meinen Namen öffentlich zeigen“ jederzeit auf der Seite „Konto“ wieder ausschalten, dann verbergen auch frühere Podien deinen Namen.',
   consentPractice:
-    'Lieber nicht? Sing sie zum Üben: In die Bestenliste wird nichts eingetragen.',
+    'Lieber nicht? Sing die Melodie zum Üben: In die Bestenliste wird nichts eingetragen.',
   consentFailed: 'Das konnte nicht gespeichert werden. Versuch es noch mal.',
   // The Account screen's switch, word for word.
   consentYes: 'Meinen Namen öffentlich zeigen',
