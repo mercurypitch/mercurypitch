@@ -74,6 +74,8 @@ interface Incoming {
   /** When it last got a step further. */
   steppedAt: number
   link: RTCPeerConnection | null
+  /** The room was asked for the relay and hasn't answered yet. */
+  asksRelay: boolean
   /** Set once the two may meet over it. */
   relay: IceServer[] | null
   header: SongHeader | null
@@ -120,8 +122,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   const tooBig: Record<string, number> = {}
   /** The phones that had left when the room last said. */
   let away: string[] = []
-  /** Words to phones so far. */
-  let words = 0
+  /** The number of its last word to a phone. From the clock, or an answer to
+   * the page before a reload would pass for one to this page. */
+  let words = Date.now()
   let incoming: Incoming | null = null
   let retryTimer = 0
   let currentId: string | null = null
@@ -151,6 +154,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       songId: item.media.id,
       steppedAt: Date.now(),
       link: null,
+      asksRelay: false,
       relay: null,
       header: null,
       parts: [],
@@ -160,7 +164,6 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       ways: 'the phone sent nothing',
     }
     incoming = asking
-    expect(asking, CONNECT_MS)
     if (needsRelay[item.guestId] === true) askRelay(asking)
     else ask(asking)
   }
@@ -168,13 +171,17 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   function ask(from: Incoming): void {
     from.n = words += 1
     events.send({ t: 'want', itemId: from.itemId, n: from.n })
+    expect(from, CONNECT_MS)
   }
 
   function askRelay(from: Incoming): void {
     if (incoming !== from || from.header !== null) return
     needsRelay[from.guestId] = true
+    from.asksRelay = true
     from.n = words += 1
     events.send({ t: 'want', itemId: from.itemId, n: from.n, relay: true })
+    // What a direct try has left, and more than the room needs to borrow it.
+    expect(from, CONNECT_MS - DIRECT_MS)
   }
 
   /** The song that comes over, if this answers the last word about it. */
@@ -391,7 +398,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
           if (from.link === link) onData(from, channel, message.data)
         }
         channel.onclose = () => {
-          if (from.link === link) fail(from, 'the phone hung up')
+          // The phone begins anew with the relay, and may hear of it first.
+          if (from.link === link && !from.asksRelay)
+            fail(from, 'the phone hung up')
         }
       }
       answerTo(link, sdp)
@@ -409,6 +418,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     onRelay(itemId, relay, n) {
       const from = answered(itemId, n)
       if (from === null) return
+      from.asksRelay = false
       if (relay === null) {
         delete needsRelay[from.guestId]
         // A direct try that is on goes on.
@@ -453,8 +463,12 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     onWelcome() {
       turns = createTurns()
       troubles = {}
-      // Its phone's answer went nowhere.
-      if (incoming !== null && incoming.link === null) letGo(incoming)
+      // The phone's answer went nowhere, or the room's about the relay.
+      const from = incoming
+      if (from === null || from.header !== null) return
+      if (from.link !== null && !from.asksRelay) return
+      letGo(from)
+      if (from.link !== null) from.link.close()
     },
   }
 }
