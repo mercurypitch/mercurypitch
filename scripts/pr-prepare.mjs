@@ -95,6 +95,21 @@ export function chunkPaths(paths, size = commandChunkSize) {
   return chunks
 }
 
+/**
+ * ESLint, for Node to run. The typed rules load the whole program of every
+ * package a change touches, and four of them at once need more than Node's
+ * default heap of about 4 GB. It has what the full lint has (package.json).
+ */
+export function eslintArguments(check) {
+  return [
+    '--max-old-space-size=8192',
+    'node_modules/eslint/bin/eslint.js',
+    ...(check ? [] : ['--fix']),
+    '--no-warn-ignored',
+    '--',
+  ]
+}
+
 function run(command, args, options = {}) {
   const useNpmExecPath =
     command === 'pnpm' &&
@@ -290,17 +305,7 @@ export function preparePullRequest({ base, check = false } = {}) {
       console.log(
         `${prefix} Linting ${eslintFiles.length} changed source file${eslintFiles.length === 1 ? '' : 's'}`,
       )
-      runInChunks(
-        'pnpm',
-        [
-          'exec',
-          'eslint',
-          ...(check ? [] : ['--fix']),
-          '--no-warn-ignored',
-          '--',
-        ],
-        eslintFiles,
-      )
+      runInChunks(process.execPath, eslintArguments(check), eslintFiles)
     } else {
       console.log(`${prefix} No changed source files require ESLint`)
     }
