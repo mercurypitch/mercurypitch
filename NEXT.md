@@ -9533,10 +9533,19 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **#1720** waits for its last two checks (waiter `b0b5uvahs`).
 - **Task #73**: branch `feat/icons-keep-size` (worktree `/home/user/wt/icons`, on bacce9d82, uncommitted): `.mp-keep__print > svg { flex: none }` with a case in `src/settings-row-css.test.ts`. No twin's line takes another row in any language (measured, `$S/keep-icon/twins.mjs`). The look over all screens goes on (`$S/keep-icon/rest.sh`, waiter `bzmtkguy4`, logs `$S/keep-icon/logs`); so far nothing else is squeezed.
 
-## 24 Dec, 22:31 UTC
+## 24 Dec, 22:28 UTC
 
 - **#1719 (a28457733) and #1720 (d485ca8b8) are merged**; main = d485ca8b8 (with dfcb3199e, another session's #1718 about the website's Settings). Worktrees and branches gone.
 - **#1680 pushed again**: `feat/spanish-release` = 93a0ec978 on d485ca8b8, two commits, unchanged in the range-diff; i18n, appcat, validate, build store exit 0 on it, the bundle has the size of the one tested before to the byte; the app's suite on 0941f3686 (the same but for the website's Settings): 4,142 of 4,145, the container's three. Its text has the new numbers (220 surfaces, 325 kB / 87 kB, 10.6 kB / 2.6 kB in the first file). Waiter `bk8xwyi8x`. The worktree is on `feat/spanish-release` itself now; `local/*` branches are gone. Never merged before the owner has read the Spanish.
 - **`drafts/open-points.md` is the new version** (the old one: `open-points-2116.md`). To add once merged: the keep card's icon as the last fault, and "the last five entries" in the APK's paragraph becomes six.
 - **Icon fix**: committed as de369c202 on `feat/icons-keep-size` (worktree `/home/user/wt/icons`), not pushed; the new case fails without the rule; gates run (`$S/keep-icon/gates/exits.txt`), the app's suite and the PR still to come (`$S/keep-icon/PR-BODY.md` lacks "How it was checked"). The look over all screens goes on (`rest-b.sh`, waiter `bzmtkguy4`): 329 pictures, nothing new.
 - mp-v0.8.64 was free at 22:26.
+
+## 24 Dec, 22:44 UTC
+
+- **#1722 is open**: "fix(mercurypitch): Keep the shell's icons at their size beside long words", `feat/icons-keep-size` = 71dd3789c4a48ead7bd727dccb61d9cdb6144c8a on d485ca8b8, worktree `/home/user/wt/icons`, waiter `bisrog640`. The fix went to the root: `style: { 'flex-shrink': 0 }` in `base()` of `apps/mercurypitch/src/shell/icons.tsx`, with `icons.test.tsx` over all 70 icons (all fail without it); the rule for the keep card alone was dropped. Gates validate, build all, tsc, app, related exit 0; the app's suite 4,203 of 4,206 (the container's three); 114 pictures before and after: only the two icons differ. Text `$S/keep-icon/PR-BODY.md`. **When the look over all screens has ended**: if it finds another squeezed shell icon, name it in the text (its first table row says "the two places above").
+- After the merge: rebase `feat/spanish-release` once more (if not tagged), delete `$S/keep-icon/{bundles,walk-after}` and `$S/mic-look/bundles/all-74c581911`, stop 4391 (pid 19564) and 4392 (pid 6452) once the walks are done, and add the fault to `open-points.md` (the APK's "last five entries" becomes six).
+- **Looked at and left**: the Piano's round transport buttons go oval by up to 6 px at 320 px (`#mobile-transport-bar`, the room is out of the store build); the constellation's small stars 15 of 16 px; the pill's dots and trace in the Ear Lab stand closer on purpose.
+- **Echo's closing in German at 360, 375 and 390 px** is whole: Skip is gone once the score stands (`$S/echo-closing/sheet.png`).
+- #1680 (93a0ec978): 12 success, 5 skipped, 1 in progress at 22:42 (waiter `bk8xwyi8x`). Then the report to the owner.
+- #1721 (Jam's relay) is another session's.
