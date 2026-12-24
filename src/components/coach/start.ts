@@ -173,6 +173,11 @@ function tourHadFocus(root: HTMLElement): boolean {
   return el === null || el === document.body || root.contains(el)
 }
 
+/** Settles once the coach's code is here; rejects when it does not come. */
+export async function coachLoaded(): Promise<void> {
+  await loadCoach()
+}
+
 /** Fetches the coach and Merc's renderer ahead of a tour, without starting one. */
 export function warmCoach(): void {
   void loadCoach().catch(() => undefined)

@@ -8,7 +8,8 @@
 // it. Either way the start asks for what the credits line needs, takes the
 // phone's steps wherever the page draws the phone stage, and spends the
 // first-visit offer once the coach's tour has started: a coach that did not
-// load leaves it for the next visit.
+// load leaves it for the next visit. A song that went on stage under the bar,
+// or while the coach loaded, has no tour over it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as ViewportModule from '@/lib/use-viewport'
@@ -19,9 +20,13 @@ vi.mock('@/lib/consent', async () => {
   return { isConsentBannerOpen: open, setOpen }
 })
 
-const coach = vi.hoisted(() => ({ start: vi.fn() }))
+const coach = vi.hoisted(() => ({
+  start: vi.fn(),
+  loaded: vi.fn(async () => Promise.resolve()),
+}))
 vi.mock('@/components/coach/start', () => ({
   startCoachTour: coach.start,
+  coachLoaded: coach.loaded,
 }))
 
 const tour = vi.hoisted(() => ({
@@ -94,6 +99,28 @@ describe('startKaraokeTour', () => {
     expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
   })
 
+  it('starts no tour over a song put on stage while the coach loads, and spends nothing', async () => {
+    let load!: () => void
+    coach.loaded.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        load = resolve
+      }),
+    )
+    let wanted = true
+
+    const started = startKaraokeTour({
+      afterConsent: true,
+      stillWanted: () => wanted,
+    })
+    await settle()
+    wanted = false
+    load()
+    await started
+
+    expect(coach.start).not.toHaveBeenCalled()
+    expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
+  })
+
   it("starts an ad's tour at once where no bar is open", async () => {
     await startKaraokeTour({ afterConsent: true })
 
@@ -134,7 +161,7 @@ describe('startKaraokeTour', () => {
   })
 
   it('leaves the offer when the coach does not load, and says so', async () => {
-    coach.start.mockRejectedValueOnce(new Error('chunk'))
+    coach.loaded.mockRejectedValueOnce(new Error('chunk'))
 
     await expect(startKaraokeTour({ afterConsent: false })).rejects.toThrow(
       'chunk',
