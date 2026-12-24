@@ -28,7 +28,11 @@ kept take.
 
 **WHEN** a scored karaoke run opens the shared score card, the system shall
 prepare the replay in memory and shall not write voice audio to local history
-until the singer chooses **Keep in Hear Yourself**.
+until the singer chooses **Keep in Hear Yourself**. **WHEN** the singer asks to
+keep a recording that is still being prepared, as on the card after an example
+song's first verse, the system shall keep it once it is ready, even if they
+leave the song before that. Verified by
+`useKaraokeVoiceCaptureController.test.ts`.
 
 ### REQ-KVH-004 — Discard is complete
 
