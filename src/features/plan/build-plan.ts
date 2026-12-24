@@ -13,9 +13,10 @@
 //   it found something; a `practice` room is pickFirstStop's default, not a
 //   finding. It leads Start here when the hardest part is about the voice or
 //   was not picked. For a habit (time, setup, shy) the table leads, and the
-//   finding moves to the Learn card's line, or the Play card's. When it leads
-//   "telling if you're getting better", its card still ends with the table's
-//   answer, Progress, but only on a stop whose runs land there.
+//   finding moves to the line of the card after it: Then's, or Learn's where
+//   there is no Then, or Play's (carryReason). When it leads "telling if
+//   you're getting better", its card still ends with the table's answer,
+//   Progress, but only on a stop whose runs land there.
 // - A singer working toward a song starts on a verse of one, and the Start
 //   here chosen by the rules above comes after it, as Then. So Learn's rules
 //   read the stop that was chosen, the voiceprint's included, and Play's

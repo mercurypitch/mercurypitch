@@ -28,8 +28,10 @@ export interface StemMixerFrameScheduler {
  * exactly, with no limiter in the path.
  *
  * WHILE A SINGER IS SCORED, analysis keeps to the pace their judge is made for
- * (heard-run.ts), on every device and between two pictures if need be: the two
- * caps of a phone with four cores left it 15 moments a second out of 30.
+ * (heard-run.ts), whatever the device and between two pictures if need be: the
+ * two caps of a phone with four cores left it 15 moments a second out of 30. It
+ * runs on the display's own frames, so a screen whose rate is no multiple of 30
+ * gives a few less: 24 at 48 and 72 Hz, 25 at 75.
  */
 export function createStemMixerFrameScheduler(
   maxAnalysisFramesPerSecond: number,
