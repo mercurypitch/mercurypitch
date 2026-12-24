@@ -236,6 +236,7 @@ describe('lights in the air', () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it('leave one after the other, on both sides in turn, and burn out', () => {
@@ -273,6 +274,21 @@ describe('lights in the air', () => {
       expect(y + way).toBeGreaterThan(STAGE.height)
       expect(y + floor).toBeCloseTo(STAGE.height)
     }
+  })
+
+  it.each([
+    ['up and to the left', 0],
+    ['down and to the right', 1 - Number.EPSILON],
+  ])('stay within it when the smallest goes furthest %s', (_, aside) => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(aside)
+    const flight = createFlight()
+    flight.up('g1', 1, 10)
+    const [{ x, y, reach }] = paint(flight, 10)
+    expect(reach).toBeCloseTo(0.84 * stage.reach)
+    const [left, top] = stage.spots[0]
+    const far = Math.max(Math.abs(x - left), Math.abs(y - top))
+    expect(far).toBeGreaterThan(0.14 * stage.reach)
+    expect(0.92 * reach + far).toBeLessThanOrEqual(ringIn(stage))
   })
 
   it('stay where they are when the screen gets smaller', () => {
