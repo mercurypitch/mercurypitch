@@ -21,6 +21,9 @@ function setUp(delay: () => number = () => 30) {
   let isHidden = false
   let isDead = false
   let stands = false
+  /** What it last said: all a page can know of a player in a frame. */
+  let saidToStand = false
+  let isLoading = false
   /** How often the player did what nobody may see. */
   let playedUnseen = 0
   const sent: string[] = []
@@ -70,12 +73,15 @@ function setUp(delay: () => number = () => 30) {
   const does = (standsStill: boolean): void => {
     if (!standsStill && stands && isHidden) playedUnseen += 1
     stands = standsStill
-    fromPlayer(() => pause.onPlayer())
+    fromPlayer(() => {
+      saidToStand = standsStill
+      pause.onPlayer(standsStill)
+    })
   }
   const player = {
     pause: () => toPlayer(() => does(true)),
     play: () => toPlayer(() => does(false)),
-    isPaused: () => stands,
+    isPaused: () => saidToStand && !isLoading,
   } as StagePlayer
 
   pause.follow(state())
@@ -91,6 +97,14 @@ function setUp(delay: () => number = () => 30) {
     },
     /** On the player's own buttons. */
     hand: does,
+    /** Into the player's timeline. It loads that part, and stands or plays on. */
+    click(loadMs: number) {
+      isLoading = true
+      setTimeout(() => {
+        isLoading = false
+        fromPlayer(() => pause.onPlayer(stands))
+      }, loadMs)
+    },
     turn(hidden: boolean) {
       isHidden = hidden
       pause.turn(hidden)
@@ -251,6 +265,30 @@ describe('a press on the TV', () => {
     tv.pause.ended()
     await later()
     expect(tv.sent()).toEqual([])
+  })
+
+  it('is not what a slow player answers late', async () => {
+    for (const after of [300, 600, 900]) {
+      const tv = setUp(() => 800)
+      tv.ok()
+      await later(after)
+      tv.ok()
+      await later(10000)
+      expect(tv.now(), `OK again after ${after} ms`).toEqual(PLAYS)
+      const sent = tv.sent().length
+      await later(10000)
+      expect(tv.sent()).toHaveLength(sent)
+    }
+  })
+
+  it('is not a click into the timeline of a paused song', async () => {
+    const tv = setUp()
+    tv.ok()
+    await later(200)
+    tv.click(900)
+    await later()
+    expect(tv.now()).toEqual(STOPPED)
+    expect(tv.sent()).toEqual(['pause'])
   })
 
   it('counts for its own song only', async () => {

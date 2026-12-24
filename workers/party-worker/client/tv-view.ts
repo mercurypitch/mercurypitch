@@ -52,9 +52,10 @@ export interface TvView {
   wasOnline: boolean
   /** A song of ours is up, on our own stage. */
   song: boolean
-  paused: boolean
   /** The picture takes the screen and the queue steps aside. */
   wide: boolean
+  /** What this page asked for counts before the room has said it. */
+  paused: boolean
   /** Nothing but the picture: nobody has touched the remote for a while. */
   bare: boolean
   hostCode: boolean
