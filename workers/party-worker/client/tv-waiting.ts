@@ -1,10 +1,11 @@
 // ============================================================
-// Party TV waiting card — the next song is still on its singer's phone
+// Party TV waiting card — songs wait, and none of them can play yet
 // ============================================================
 //
-// The stage is free, songs wait, and none of them is here yet. The TV then
-// calls up the next singer all the same, and says how far the song is, or why
-// it isn't coming. With the join code alone it would look like the end.
+// The next one is still on its singer's phone, or YouTube plays nothing here.
+// The TV then calls up the next singer all the same, and says how far the song
+// is, or why it isn't coming. With the join code alone it would look like the
+// end.
 
 import type { PublicItem, PublicState } from '../src/protocol'
 import type { Trouble } from './song-link'
@@ -25,6 +26,8 @@ export interface WaitingCard {
 interface OnTheWay {
   progress(item: PublicItem): number | null
   trouble(item: PublicItem): Trouble | null
+  /** YouTube didn't even load. */
+  noYouTube: boolean
 }
 
 const OPEN_PAGE = 'Open the party page on it.'
@@ -54,8 +57,22 @@ function wordsFor(trouble: Trouble, singer: string): [string, string] {
   }
 }
 
+/** Why no video plays, and what does. */
+function wordsForVideos(noYouTube: boolean): [string, string] {
+  return noYouTube
+    ? [
+        'YouTube didn’t load',
+        'This network may block it. MercuryPitch songs still play.',
+      ]
+    : [
+        'YouTube won’t play here right now',
+        'It refused several videos in a row. MercuryPitch songs still play.',
+      ]
+}
+
 /** The lower, the sooner it can play. */
 function rankOf(item: PublicItem, songs: OnTheWay): number {
+  if (item.arrival === 'refused') return 2
   if ((songs.progress(item) ?? 0) > 0) return 0
   if (item.arrival === 'missing') return 3
   return songs.trouble(item) === null ? 1 : 2
@@ -81,6 +98,10 @@ export function waitingCard(
   const singer = item.guestName
   const share = songs.progress(item) ?? 0
   const card = { item, share: null, help: '', isStuck: false }
+  if (item.arrival === 'refused') {
+    const [line, help] = wordsForVideos(songs.noYouTube)
+    return { ...card, line, help, isStuck: true }
+  }
   if (share > 0) {
     const percent = Math.round(share * 100)
     return {

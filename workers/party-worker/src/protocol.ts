@@ -65,8 +65,9 @@ export interface PublicItem {
 }
 
 /** 'here': the TV can play it. 'coming': a phone in the party has it and sends
- * it when the TV asks. 'missing': no phone in the party has it right now. */
-export type Arrival = 'here' | 'coming' | 'missing'
+ * it when the TV asks. 'missing': no phone in the party has it right now.
+ * 'refused': a video, and YouTube plays none on the TV right now. */
+export type Arrival = 'here' | 'coming' | 'missing' | 'refused'
 
 export interface PublicGuest {
   id: string
@@ -139,6 +140,8 @@ export type ClientMessage =
       /** It can take songs from phones, and has these already. */
       receives?: boolean
       songIds?: string[]
+      /** Whether YouTube plays anything there. */
+      videos?: boolean
     }
   | {
       t: 'hello'
@@ -175,6 +178,9 @@ export type ClientMessage =
   | { t: 'ready' }
   /** TV only: whether its page is in the background. */
   | { t: 'behind'; is: boolean }
+  /** The TV: whether YouTube plays anything there. A host, or a singer whose
+   * video waits for it: try again. */
+  | { t: 'videos'; play: boolean }
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
   /** TV only: the singer's phone may send this song. */

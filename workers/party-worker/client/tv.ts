@@ -23,6 +23,7 @@ import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-session'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
+import { createVideos } from './tv-videos'
 import type { ScoreCard, Screen } from './tv-view'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
@@ -90,6 +91,9 @@ const prints: Record<string, VoicePrint | undefined> = {}
 let mic = false
 let scoreTimer = 0
 let stuck = false
+const videos = createVideos()
+/** What the room was last told of them. */
+let toldVideos = true
 let probeTimer = 0
 
 /** The first press on skip: which song it was for, and how long it counts. */
@@ -118,6 +122,7 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
   }
   return {
     onReady: () => {
+      tellVideos()
       tickIntro()
       render()
     },
@@ -177,6 +182,7 @@ function waiting(): WaitingCard | null {
   return waitingCard(party, {
     progress: receiver.progress,
     trouble: troubleOf,
+    noYouTube: youtube.isMissing(),
   })
 }
 
@@ -223,9 +229,21 @@ function againItem(): PublicPlayed | null {
 
 // ── Room ─────────────────────────────────────────────────────
 
+function videosPlay(): boolean {
+  return !youtube.isMissing() && !videos.areRefused()
+}
+
+/** Without them, the room calls up our own songs. */
+function tellVideos(): void {
+  const play = videosPlay()
+  if (play !== toldVideos) connection?.send({ t: 'videos', play })
+  toldVideos = play
+}
+
 function onOpen(): void {
   if (session === null || (hasMoved && !comesBack)) return
   const { tvToken } = session
+  toldVideos = videosPlay()
   connection?.send({
     t: 'hello',
     role: 'tv',
@@ -235,6 +253,7 @@ function onOpen(): void {
     behind: pause.isBehind(),
     receives: receiver.receives,
     songIds: receiver.songIds(),
+    videos: toldVideos,
   })
 }
 
@@ -348,6 +367,11 @@ function unload(): void {
 
 function startIntro(item: PublicItem): void {
   introId = item.id
+  if (item.media.kind === 'youtube') {
+    // The room calls none up while they wait, so somebody wants to try again.
+    videos.tryAgain()
+    toldVideos = true
+  }
   playerFor(item).prepare(item)
   introEndsAt =
     Date.now() + (scoreCard === null ? 0 : scoreMs(scoreCard.score)) + INTRO_MS
@@ -419,6 +443,7 @@ function onStuck(): void {
 }
 
 function onPlaying(): void {
+  if (!isSong()) videos.onPlaying()
   stuck = false
   window.clearTimeout(stallTimer)
   pause.onPlayer()
@@ -459,6 +484,12 @@ function clearScore(): void {
 /** The room skips the song and says why; the notice line shows it. */
 function onFailed(code: number): void {
   if (loadedId === null || outcome !== null) return
+  if (!isSong() && videos.onFailed(code)) {
+    tellVideos()
+    // It starts afresh, should the room call the same one up again.
+    unload()
+    return
+  }
   outcome = { t: 'failed', itemId: loadedId, code }
   pause.ended()
   connection?.send(outcome)
@@ -520,10 +551,13 @@ function onOk(): void {
     pause.ask(!pause.isPaused())
 }
 
-/** OK on the card of a song that isn't here yet. */
+/** OK on the card of a song that can't play yet. */
 function tryNow(): void {
   const card = waiting()
-  if (card !== null) receiver.askAgain(card.item.id)
+  if (card === null) return
+  if (card.item.arrival === 'refused')
+    connection?.send({ t: 'videos', play: true })
+  else receiver.askAgain(card.item.id)
 }
 
 /** OK on an empty stage brings back the last song, so a skip is never a dead end. */
@@ -558,6 +592,9 @@ function onSkip(): void {
   if (isSkipArmed()) {
     skipArmed.until = 0
     connection?.send({ t: 'skip', itemId: item.id })
+    // The next video may be another matter.
+    if (item.arrival === 'refused')
+      connection?.send({ t: 'videos', play: true })
   } else {
     skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
     skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
@@ -698,6 +735,7 @@ function render(): void {
     wasOnline,
     wide: isWide(),
     song: isSong(),
+    paused: pause.isPaused(),
     bare:
       !pause.isPaused() &&
       !stuck &&

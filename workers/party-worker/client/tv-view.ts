@@ -52,6 +52,7 @@ export interface TvView {
   wasOnline: boolean
   /** A song of ours is up, on our own stage. */
   song: boolean
+  paused: boolean
   /** The picture takes the screen and the queue steps aside. */
   wide: boolean
   /** Nothing but the picture: nobody has touched the remote for a while. */
@@ -76,6 +77,8 @@ const phoneIcon = (kind: string, label: string): string =>
   `<svg class="${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>`
 const ICON_PHONE = phoneIcon('on-phone', 'Still on the phone')
 const ICON_STUCK = phoneIcon('on-phone is-stuck', 'Can’t reach the phone')
+const ICON_NO_VIDEO =
+  '<svg class="on-phone is-stuck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Waits for YouTube"><path d="M8 5h11a2 2 0 0 1 2 2v10M17 19H5a2 2 0 0 1-2-2V7M3 3l18 18" /></svg>'
 
 const ICON_MIC =
   '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
@@ -206,7 +209,7 @@ function renderScore(view: TvView): void {
 
 function nowLabel(view: TvView): string {
   if (view.stuck) return 'Up now'
-  return view.party !== null && view.party.paused ? 'Paused' : 'Now singing'
+  return view.paused ? 'Paused' : 'Now singing'
 }
 
 type Stuck = TvView['isStuck']
@@ -216,6 +219,7 @@ const THEN = 'Then'
 
 function whereabouts(item: PublicItem, isStuck: Stuck): string {
   if (item.arrival === 'here') return ''
+  if (item.arrival === 'refused') return ICON_NO_VIDEO
   return isStuck(item) ? ICON_STUCK : ICON_PHONE
 }
 
@@ -364,8 +368,7 @@ function pill(id: string, shown: boolean, state = ''): void {
 function renderPills(view: TvView): void {
   const lobby = view.screen === 'welcome' || view.screen === 'idle'
   const playing = view.screen === 'playing'
-  const paused = view.party !== null && view.party.paused
-  const plays = !playing || paused || view.stuck
+  const plays = !playing || view.paused || view.stuck
   if (view.screen === 'waiting') {
     setText('pill-ok-label', 'Try now')
     pill(

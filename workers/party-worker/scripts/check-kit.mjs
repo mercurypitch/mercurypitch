@@ -41,10 +41,11 @@ export function results(label) {
   }
 }
 
-/** Opens the TV page and waits until it has a party. */
+/** Opens the TV page and waits until it has a party. `noYouTube`: its script
+ * doesn't load, as behind a filter. */
 export async function openTv(
   browser,
-  { width, height, query = '', fails, prepare },
+  { width, height, query = '', fails, prepare, noYouTube = false },
 ) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -52,7 +53,9 @@ export async function openTv(
   })
   if (prepare !== undefined) await context.addInitScript(prepare)
   await context.route('**/iframe_api', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
+    noYouTube
+      ? route.abort()
+      : route.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
   )
   const page = await context.newPage()
   page.on('pageerror', (error) => fails.push(`TV error: ${error.message}`))
