@@ -237,6 +237,8 @@ clearly off. Several looks were mocked up, and this is the one picked.
 - Listening: circles leave the mic one after another, voice or none, and fade as
   they go out. A voice sends more of them, brighter and further. The ring that
   fills with the first note sits inside them.
+- Opening, or not the singer's turn: hollow, dimmed and still. A mic lights only
+  once it is open, never while the phone or the browser is still asking.
 - Off: a hollow disc with a thin rim in the app's colours, completely still. An
   off mic used to breathe.
 - One drawing, in `src/components/mic/`, for every mic that listens to a singer:

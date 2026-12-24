@@ -15,8 +15,8 @@
 //     means nothing on a phone: no pad shows one.
 //   - The tap pad ticks under the thumb.
 //   - A sung answer's pad is the room kit's mic, in place of the keys:
-//     still while the question plays, lit with a ring the voice moves,
-//     an outline once the window closes.
+//     still while the question plays, lit with circles going out while it
+//     listens, an outline once the window closes.
 //   - The answer-mode toggle leaves the console: the station's sheet asks
 //     Tap or Sing or play before the run (answer-choice.ts).
 //   - Hairline's loupe stands upright (RoomLoupe.tsx).

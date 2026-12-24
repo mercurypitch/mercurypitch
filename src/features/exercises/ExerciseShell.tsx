@@ -534,14 +534,15 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
 
   // ── Mic toggle (header) ──
   // The mic is normally started by the exercise on Start, but a header toggle
-  // lets the singer turn it on early to check input (the button shows a live
-  // level fill) and off when done. Reads the shared engine so no per-exercise
+  // lets the singer turn it on early to check input (the button shows it
+  // hears them) and off when done. Reads the shared engine so no per-exercise
   // wiring is needed; the exercise reuses an already-on mic when it starts.
   // useContext (not useEngines) so the shell still renders without an
   // EngineProvider, e.g. in unit tests — the mic button is simply omitted then.
   const engines = useContext(EngineContext)
   const practiceEngine = engines?.practiceEngine ?? null
   const [micOn, setMicOn] = createSignal(practiceEngine?.isMicActive() ?? false)
+  const [micOpening, setMicOpening] = createSignal(false)
   onMount(() => {
     if (!practiceEngine) return
     const id = setInterval(() => setMicOn(practiceEngine.isMicActive()), 200)
@@ -553,8 +554,12 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
       practiceEngine.stopMic()
       setMicOn(false)
     } else {
-      void practiceEngine.startMic()
-      setMicOn(true)
+      // Lit once it is open: the browser may be asking, and may be told no.
+      setMicOpening(true)
+      void practiceEngine.startMic().then(() => {
+        setMicOpening(false)
+        setMicOn(practiceEngine.isMicActive())
+      })
     }
   }
 
@@ -853,7 +858,11 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
             </span>
           </Show>
           <Show when={engines !== null && props.micless !== true}>
-            <MicButton active={micOn()} onClick={toggleMic} />
+            <MicButton
+              active={micOn()}
+              opening={micOpening()}
+              onClick={toggleMic}
+            />
           </Show>
           <Show when={showsScore()}>
             <span class="exercise-score-display">

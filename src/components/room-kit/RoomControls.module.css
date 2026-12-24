@@ -14,7 +14,18 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
+}
+
+/* It gives under the finger: the mic itself lights only once it is open. */
+.mic:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.mic:disabled {
+  cursor: default;
 }
 
 /* Under a room's world (RoomShell.tsx, ShellDock). The circles the mic sends
@@ -70,5 +81,15 @@
   .mic {
     --mic-size: 64px;
     --mic-icon: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic {
+    transition: none;
+  }
+
+  .mic:active:not(:disabled) {
+    transform: none;
   }
 }

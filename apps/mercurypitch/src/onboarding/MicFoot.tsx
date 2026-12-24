@@ -32,7 +32,11 @@ export interface MicFootProps {
   level: () => number
   /** How much of the take is in, 0..1, for a beat that fills the ring. */
   progress?: number
-  /** Nothing moves. */
+  /**
+   * Reduced motion: the check at the end comes without its pop. The mic
+   * reads the setting for itself (mic/MicFace.tsx): its circles stand still
+   * and light one by one with the voice.
+   */
   still: boolean
   /** Off the singer's turn: the button's name, what a tap does. */
   label: string
@@ -76,7 +80,6 @@ export function MicFoot(props: MicFootProps): JSX.Element {
             level={props.level}
             progress={props.progress}
             pulse={false}
-            still={props.still}
             disabled={false}
             label={singing() ? ONBOARDING_COPY.listening : props.label}
             onClick={() => props.onTap()}

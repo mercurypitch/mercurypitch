@@ -24,6 +24,23 @@
   transition: transform 0.12s ease;
 }
 
+/* Under a finger it takes a press 5 px past its disc on every side, from an
+   invisible circle of a fixed size: 44 px across on a phone, 40 in a bar,
+   whose next control stands 5 px off. */
+@media (pointer: coarse) {
+  .toggle::before {
+    --press: calc(var(--mic-size) + 10px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--press);
+    height: var(--press);
+    margin: calc(var(--press) / -2) 0 0 calc(var(--press) / -2);
+    border-radius: 50%;
+    content: '';
+  }
+}
+
 .toggle:active:not(:disabled) {
   transform: translateY(1px);
 }

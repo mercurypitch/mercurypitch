@@ -1,5 +1,5 @@
 // ============================================================
-// MicButton — off and still or listening, and the tour hook a bar hands it
+// MicButton — off, opening or listening, and the tour hook a bar hands it
 // ============================================================
 //
 // The mic toggle is shared by every control bar, so a tour that points at
@@ -94,6 +94,18 @@ describe('MicButton', () => {
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(silent).toBeGreaterThan(0)
     expect(light()).toBeGreaterThan(silent * 1.4)
+  })
+
+  it('is dimmed and still while it opens, and still says it is off', () => {
+    render(() => <MicButton active={false} opening onClick={() => undefined} />)
+
+    frames(20)
+
+    const button = screen.getByRole('button', { name: 'Enable microphone' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button.querySelector('[data-state="wait"]')).not.toBeNull()
+    expect(light()).toBe(0)
+    expect(engine.reads).toBe(0)
   })
 
   it('goes back to still when it is turned off, and when it cannot be used', () => {

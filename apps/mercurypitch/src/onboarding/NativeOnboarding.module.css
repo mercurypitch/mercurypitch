@@ -1061,7 +1061,7 @@
 }
 
 /* A short phone (360 x 640, 375 x 667): tighter rows, a smaller Merc and
-   lane, and a mic well that keeps only the room its ring needs. */
+   lane, and a mic well that keeps only the room its circles need. */
 @media (max-height: 700px) {
   /* Air between Skip and Merc's line when the stage is full: with the mic
      refused, his two-line line sat against it at 320 by 568. */
