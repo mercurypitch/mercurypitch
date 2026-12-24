@@ -203,6 +203,9 @@ const BUDGETS = {
 export const PIANO_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:piano-room',
   EN,
-  { es: () => import('./piano-room.messages.es') },
+  {
+    es: () => import('./piano-room.messages.es'),
+    de: () => import('./piano-room.messages.de'),
+  },
   { budgets: BUDGETS },
 )

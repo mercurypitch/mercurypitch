@@ -53,6 +53,9 @@ const BUDGETS = {
 export const PRACTICE_VIEW = /* @__PURE__ */ defineCopy(
   'i18n:practice-view',
   EN,
-  { es: () => import('./practice-view.messages.es') },
+  {
+    es: () => import('./practice-view.messages.es'),
+    de: () => import('./practice-view.messages.de'),
+  },
   { budgets: BUDGETS },
 )
