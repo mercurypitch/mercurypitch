@@ -1,0 +1,69 @@
+// ============================================================
+// Party messages — what the screens send, checked before it counts
+// ============================================================
+
+import { exampleSong } from './example-songs'
+import type { SongMeta } from './party-core'
+import type { ClientMessage, ErrorCode, PhoneSongInfo } from './protocol'
+import { PARTY_LIMITS } from './protocol'
+
+const MAX_FRAME_CHARS = 4096
+/** A connection offer lists every way to reach a device. */
+export const MAX_SIGNAL_CHARS = 16 * 1024
+const SONG_ID = /^[\w:.-]{8,100}$/
+
+export function text(value: unknown, max = 200): string {
+  return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+export function songIdList(value: unknown, max: number): string[] {
+  if (!Array.isArray(value)) return []
+  const ids = value.filter(
+    (id): id is string => typeof id === 'string' && SONG_ID.test(id),
+  )
+  return [...new Set(ids)].slice(-max)
+}
+
+export function scoreOf(value: unknown): number | null {
+  return typeof value === 'number' && value >= 0 && value <= 100
+    ? Math.round(value)
+    : null
+}
+
+/** What a frame says, or null when that is nothing, or longer than it may be. */
+export function parseMessage(raw: string): ClientMessage | null {
+  try {
+    const msg = JSON.parse(raw) as ClientMessage | null
+    const isSignal = msg?.t === 'signal' || msg?.t === 'voice'
+    return raw.length > (isSignal ? MAX_SIGNAL_CHARS : MAX_FRAME_CHARS)
+      ? null
+      : msg
+  } catch {
+    return null
+  }
+}
+
+/** The number a try to connect goes by, if it has one. */
+export function tryOf({ n }: { n?: unknown }): number | undefined {
+  return typeof n === 'number' ? n : undefined
+}
+
+export function exampleMeta(songId: string): SongMeta | ErrorCode {
+  const song = exampleSong(songId)
+  if (song === null) return 'no_song'
+  return {
+    media: { kind: 'example', id: song.id },
+    title: song.title,
+    by: `${song.artist} · ${song.license}`,
+  }
+}
+
+export function phoneMeta(value: unknown): SongMeta | ErrorCode {
+  const song = (value ?? {}) as Partial<PhoneSongInfo>
+  const id = text(song.id, 101)
+  const title = text(song.title, PARTY_LIMITS.maxTitleLength).trim()
+  if (!SONG_ID.test(id) || title === '') return 'bad_message'
+  const bytes = Number(song.bytes)
+  if (!(bytes > 0 && bytes <= PARTY_LIMITS.maxSongBytes)) return 'song_too_big'
+  return { media: { kind: 'phone', id }, title, by: '' }
+}

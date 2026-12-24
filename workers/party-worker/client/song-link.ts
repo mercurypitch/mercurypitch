@@ -6,11 +6,11 @@
 // carries the phone's offer and the TV's answer. For a song, first the header
 // as text, then the stage's JSON and the sound back to back, then the TV's
 // GOT_IT, or FULL. For a singer's voice, a stream of [time, pitch]
-// (tv-voice.ts).
+// (voice-link.ts, tv-voice.ts).
 //
-// Where the two find no direct way, a song goes over Cloudflare's relay
+// Where the two find no direct way, both go over Cloudflare's relay
 // (src/song-relay.ts). It passes on what they have encrypted for each other,
-// and can't read it. A voice only ever goes straight.
+// and can't read it.
 
 import type { IceServer } from '../src/protocol'
 
@@ -59,8 +59,9 @@ interface LinkStat {
 
 /** Whether what the two say goes over the relay. */
 export function isRelayed(link: RTCPeerConnection): Promise<boolean> {
-  return link
-    .getStats()
+  // Asked inside, as Chromium before 58 throws here (Samsung's TVs of 2018).
+  return Promise.resolve()
+    .then(() => link.getStats())
     .then((report) => {
       const stats: Record<string, LinkStat | undefined> = {}
       let inUse: string | undefined

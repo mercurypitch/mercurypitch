@@ -11,6 +11,8 @@ interface GuestState {
   guestId: string | null
   /** The app's server, or '' where the party doesn't know it. */
   api: string
+  /** The TV found no direct way to this phone for its last song. */
+  isApart: boolean
   /** Sends to the party room; false while the phone is not connected. */
   send(message: ClientMessage): boolean
 }
@@ -19,6 +21,7 @@ export const phone: GuestState = {
   party: null,
   guestId: null,
   api: '',
+  isApart: false,
   send: () => false,
 }
 

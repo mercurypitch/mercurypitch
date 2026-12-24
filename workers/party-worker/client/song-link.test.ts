@@ -52,6 +52,13 @@ describe('the way a link has found', () => {
     expect(await isRelayed(mute as unknown as RTCPeerConnection)).toBe(false)
     const empty = { getStats: async () => new Map<string, object>() }
     expect(await isRelayed(empty as unknown as RTCPeerConnection)).toBe(false)
+    // Chromium 56 wants a callback.
+    const old = {
+      getStats: () => {
+        throw new TypeError('1 argument required')
+      },
+    }
+    expect(await isRelayed(old as unknown as RTCPeerConnection)).toBe(false)
   })
 })
 

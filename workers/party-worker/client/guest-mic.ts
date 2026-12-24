@@ -6,7 +6,7 @@
 // over a YouTube video. It listens from the tap on the stage card until the
 // song is over, and never by itself.
 
-import type { PublicItem } from '../src/protocol'
+import type { IceServer, PublicItem } from '../src/protocol'
 import { loadScript } from './common'
 import { isMine, phone } from './guest-state'
 import type { MicProblem, PhoneMic, PhoneMicModule } from './phone-mic-api'
@@ -42,6 +42,8 @@ let listening: { itemId: string; mic: PhoneMic; connected: boolean } | null =
 let problem: { itemId: string; why: MicProblem } | null = null
 /** The voice in each song sung into this phone, while the page is open. */
 const voices: Record<string, VoicePrint | undefined> = {}
+/** Whether this phone's last voice reached the TV only over the relay. */
+let needsRelay: boolean | null = null
 let awake: WakeLock | null = null
 let tvWasOnline = true
 let onChange: () => void = () => undefined
@@ -154,20 +156,29 @@ function turnOn(item: PublicItem): void {
         void sound.close()
         return
       }
-      const mic = module.listen(sound, {
-        onSignal: (sdp) => phone.send({ t: 'voice', itemId, sdp }),
-        onLink: (connected) => {
-          if (listening === null || listening.connected === connected) return
-          listening.connected = connected
-          onChange()
+      const mic = module.listen(
+        sound,
+        {
+          onSignal: (sdp, n) => phone.send({ t: 'voice', itemId, n, sdp }),
+          onNoWay: () => phone.send({ t: 'voiceRelay', itemId }),
+          onLink: (connected) => {
+            if (listening === null || listening.connected === connected) return
+            listening.connected = connected
+            onChange()
+          },
+          onWay: (isRelayed) => {
+            needsRelay = isRelayed
+          },
+          onLevel: showLevel,
+          onStopped: (why) => {
+            problem = { itemId, why }
+            turnOff()
+            onChange()
+          },
         },
-        onLevel: showLevel,
-        onStopped: (why) => {
-          problem = { itemId, why }
-          turnOff()
-          onChange()
-        },
-      })
+        // Before its first voice, its songs tell.
+        needsRelay ?? phone.isApart,
+      )
       listening = { itemId, mic, connected: false }
       keepAwake()
       onChange()
@@ -186,9 +197,14 @@ export function onMicTap(): void {
   onChange()
 }
 
-export function onVoiceAnswer(itemId: string, sdp: string): void {
+export function onVoiceAnswer(itemId: string, sdp: string, n?: number): void {
   if (listening !== null && listening.itemId === itemId)
-    listening.mic.onAnswer(sdp)
+    listening.mic.onAnswer(sdp, n)
+}
+
+export function onVoiceRelay(itemId: string, relay: IceServer[] | null): void {
+  if (listening !== null && listening.itemId === itemId)
+    listening.mic.onRelay(relay)
 }
 
 /** Closes the microphone once its song has left the stage, and fetches the
