@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.de', {
 
   // ── Why there is no percent here ──
   rulersScore:
-    'Übungen, die sich anpassen, halten dich dauerhaft bei etwa 75\u00a0% richtigen Antworten, also kann ein solches Ergebnis nie zeigen, dass du besser wirst. Das Ear Lab zeigt dir Schwellen in echten Einheiten (Cent, Millisekunden, Töne), die immer weiter sinken, und Wertungen, die an Fragen mit fester Schwierigkeit immer weiter steigen.',
+    'Übungen, die sich anpassen, halten dich dauerhaft bei etwa 75\u00a0% richtigen Antworten, also kann ein solches Ergebnis nie zeigen, dass du besser wirst. Das Ear Lab zeigt dir Schwellen in echten Einheiten (Cent, Millisekunden), die immer weiter sinken, und Wertungen, die an Fragen mit fester Schwierigkeit immer weiter steigen.',
   rulersSeal:
     'Die Kalibrierung misst dein Gehör neu, nach einem versiegelten Ablauf. Die Marken im Glas sind erarbeitet, nicht geschätzt; das Üben zeichnet immer nur die schwächere Linie darüber.',
 } satisfies Translation<EarRoomMessages>)

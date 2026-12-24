@@ -29,22 +29,21 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.de', {
 
   // ── The verdict, said over the stage ──
   held: plural({
-    one: 'Sitzt. {n} Ton: {phrase}. Die Phrase wird länger.',
-    other: 'Sitzt. Alle {n} Töne: {phrase}. Die Phrase wird länger.',
+    one: 'Sitzt. {n} Ton: {phrase}.',
+    other: 'Sitzt. Alle {n} Töne: {phrase}.',
   }),
   slippedTapped: plural({
-    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}, deine Antwort war {answer}. Die Phrase wird kürzer.',
+    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}, deine Antwort war {answer}.',
     other:
-      'Weicht bei Ton {note} von {n} ab. Es war {phrase}, deine Antwort war {answer}. Die Phrase wird kürzer.',
+      'Weicht bei Ton {note} von {n} ab. Es war {phrase}, deine Antwort war {answer}.',
   }),
   slippedSang: plural({
-    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}, gesungen hast du {answer}. Die Phrase wird kürzer.',
+    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}, gesungen hast du {answer}.',
     other:
-      'Weicht bei Ton {note} von {n} ab. Es war {phrase}, gesungen hast du {answer}. Die Phrase wird kürzer.',
+      'Weicht bei Ton {note} von {n} ab. Es war {phrase}, gesungen hast du {answer}.',
   }),
   slippedSilent: plural({
-    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}. Die Phrase wird kürzer.',
-    other:
-      'Weicht bei Ton {note} von {n} ab. Es war {phrase}. Die Phrase wird kürzer.',
+    one: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}.',
+    other: 'Weicht bei Ton {note} von {n} ab. Es war {phrase}.',
   }),
 } satisfies Translation<SpanDrillMessages>)

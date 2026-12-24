@@ -24,8 +24,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
   colorQuestion: 'Welches Frequenzband war angehoben?',
   colorPadsName: 'Welches Frequenzband?',
   colorCaption: 'Anhebung',
-  colorRight:
-    'Richtig. Das Band bei {band}, um {level} angehoben. Die Anhebung wird kleiner.',
+  colorRight: 'Richtig. Das Band bei {band}, um {level} angehoben.',
   colorWrong:
     'Es war das Band bei {band}, um {level} angehoben. Die Anhebung wird größer.',
   colorTold: '{band} ({word})',
@@ -42,9 +41,9 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
   weightCaption: 'Anhebung',
   weightRight: select({
     first:
-      'Richtig. Die erste hatte mehr Tiefbass: unter 120\u00a0Hz um {level} angehoben. Die Anhebung wird kleiner.',
+      'Richtig. Die erste hatte mehr Tiefbass: unter 120\u00a0Hz um {level} angehoben.',
     second:
-      'Richtig. Die zweite hatte mehr Tiefbass: unter 120\u00a0Hz um {level} angehoben. Die Anhebung wird kleiner.',
+      'Richtig. Die zweite hatte mehr Tiefbass: unter 120\u00a0Hz um {level} angehoben.',
   }),
   weightWrong: select({
     first:
