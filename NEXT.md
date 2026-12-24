@@ -9249,3 +9249,13 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   English name and description from both stores (then I write the Spanish ones).
 - Spanish pictures again later: on a branch from main whose `LOCALES.store` offers `es` (the release branch after its next rebase): `MERCURYPITCH_SHOTS_LANGUAGE=es pnpm shots` in `apps/mercurypitch`.
 - In flight: German part 4 only (agent (builder), head ae8a756eb at 08:34). Then part 5 (worktree ready, message `$S/briefs/prompts/sent-de-5.txt`).
+
+## 24 December, 08:55 UTC
+
+- **German part 4 is written** (36 surfaces, 1,201 texts; head 9609c97c2 on d7c339104, pushed to `origin/feat/native-v1-i18n-de-4`). Checked: identity, trailers 0, layers 0 new, index up to date,
+  only loaders and three budgets changed in the English modules, the i18n tests, the app's catalogs, `pr:validate`, the root type check: all 0. Gates in `$S/i18n-de-4/gates/exits.txt` (the app's `pnpm check` is the last).
+  Money, deleting and the server: read in the hand-back's section 2, nothing wrong found. Its code needs stand in `$S/i18n-de/CODE-NEEDS.md` (four-digit figures, sixteen Cloud patterns, what to walk first).
+- Part 1 has one more commit, 960f88310: a song without a title is `Ohne Titel` there too.
+- **German part 5 runs** (agent (builder), worktree `/home/user/wt/i18n-de-5`, message `sent-de-5.txt` with an addition of 08:55). Its notice comes by itself.
+- Then the second readers, one at a time: parts 1, 2, 4, 5. Their messages `sent-de-reader-{1,2,4,5}.txt` are up to date; before each start make its list:
+  from `/home/user/wt/base`: `node $S/i18n-es-2/tools/side-by-side.mjs /home/user/wt/i18n-de-<n> $S/i18n-de-reader-<n>/list.md de` (the message names that path).
