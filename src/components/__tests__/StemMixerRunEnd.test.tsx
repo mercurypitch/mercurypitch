@@ -9,9 +9,11 @@
 // controllers throughout, handed the frames no jsdom can sing.
 
 import { cleanup, fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
+import type { ComponentProps } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StemMixerMicController, StemMixerMicDeps, } from '@/features/stem-mixer/useStemMixerMicController'
 import type { HeardFrame } from '@/lib/heard-run'
+import type { StageRun } from '@/lib/stage-run'
 import { FROM_THE_SPEAKERS, HARDLY_SUNG, SUNG } from '@/lib/whole-run.fixture'
 
 window.matchMedia = ((query: string) => ({
@@ -55,6 +57,31 @@ const activity = vi.hoisted(() => ({ record: vi.fn(async () => undefined) }))
 vi.mock('@/db/services/user-activity-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordActivity: activity.record,
+}))
+
+// jsdom records nothing: a tape that takes whatever it is given, and a shelf
+// that says what was put on it.
+vi.mock('@/lib/voice-capture', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  createTakeRecorder: () => ({
+    start: () => true,
+    pause: async () => Promise.resolve(true),
+    resume: async () => Promise.resolve(true),
+    stop: async () => Promise.resolve(new Blob(['a verse'])),
+    discard: () => undefined,
+    dispose: () => undefined,
+  }),
+  inspectVoiceTake: async () =>
+    Promise.resolve({ durationMs: 30_000, peaks: [] }),
+}))
+const shelf = vi.hoisted(() => ({
+  put: vi.fn(async (_: { take: { score: { accuracyPct: number } } }) => ({
+    ok: true,
+  })),
+}))
+vi.mock('@/lib/domain/karaoke-voice-take', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  keepKaraokeVoiceTake: shelf.put,
 }))
 
 // The mixer's own mic controller, with a hand on it for the tests.
@@ -177,8 +204,17 @@ const playing = (): boolean => screen.queryByLabelText(/^Pause/u) !== null
 const card = (): HTMLElement =>
   screen.getByRole('dialog', { name: 'Karaoke score' })
 
+const hear = (run: readonly HeardFrame[]): void => {
+  const mic = held.mic as StemMixerMicController
+  for (const { time, ref, mic: heard } of run)
+    mic.pushComparison(time, ref, heard)
+}
+
 /** The song playing with its microphone on, and this heard in it. */
-async function singing(run: readonly HeardFrame[]) {
+async function singing(
+  run: readonly HeardFrame[],
+  pageRun?: ComponentProps<typeof StemMixer>['run'],
+) {
   const page = {
     onScoreCreated: vi.fn(),
     onScorecardViewed: vi.fn(),
@@ -191,6 +227,7 @@ async function singing(run: readonly HeardFrame[]) {
       sessionId="run-end"
       songTitle="Consent"
       autoPlay
+      run={pageRun}
       {...page}
     />
   ))
@@ -198,8 +235,7 @@ async function singing(run: readonly HeardFrame[]) {
   const mic = held.mic as StemMixerMicController
   await mic.toggleMic()
   expect(mic.micActive()).toBe(true)
-  for (const { time, ref, mic: heard } of run)
-    mic.pushComparison(time, ref, heard)
+  hear(run)
   return page
 }
 
@@ -220,6 +256,48 @@ describe('a song sung to its end', () => {
       refId: 'run-end',
       meta: { accuracy: 100, grade: 'S' },
     })
+  })
+})
+
+describe('a run whose first recording was kept', () => {
+  /** The score of what was put on the shelf, in the order it was. */
+  const kept = (): { accuracyPct: number }[] =>
+    shelf.put.mock.calls.map(([{ take }]) => take.score)
+
+  it('scores the next by what is on it, the song sung from its start again', async () => {
+    setKaraokeZen(true)
+    const given: { run?: StageRun } = {}
+    const offKey = SUNG.map((frame) => ({ ...frame, mic: frame.mic * 1.08 }))
+    const page = await singing(offKey, {
+      open: () => false,
+      mark: () => null,
+      card: (run) => {
+        given.run = run
+        return null
+      },
+    })
+    const run = given.run!
+    run.hold()
+    run.keepRecording()
+    await waitFor(() => expect(run.recording()).toBe('saved'))
+    expect(kept()[0].accuracyPct).toBeLessThan(5)
+
+    run.playFrom(0)
+    await waitFor(() => expect(run.recording()).toBe('recording'))
+    hear(SUNG)
+    clock.sec += SONG_SEC + 1
+    drawFrame()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Keep in Hear Yourself' }),
+    )
+    await waitFor(() => expect(kept()).toHaveLength(2))
+
+    expect(kept()[1]).toMatchObject({ accuracyPct: 100, grade: 'S' })
+    // The song's own score is of all of it.
+    const [score] = page.onScoreCreated.mock.calls[0] as [
+      { accuracyPct: number },
+    ]
+    expect(score.accuracyPct).toBeCloseTo(50, 0)
   })
 })
 

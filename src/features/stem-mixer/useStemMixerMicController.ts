@@ -18,7 +18,7 @@ import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { createPersistedSignal } from '@/lib/storage'
 import { sliderToGain } from '@/lib/volume-curve'
-import type { NoScore } from '@/lib/whose-voice'
+import type { Heard, NoScore } from '@/lib/whose-voice'
 import { whoSang } from '@/lib/whose-voice'
 import { publishLiveMic } from '@/stores/live-mic-store'
 import { micLatencySec } from '@/stores/mic-latency-store'
@@ -102,6 +102,14 @@ export interface StemMixerMicController {
    * there is no singer to score, which noScore then says more of.
    */
   judgeRun: () => MicScore | null
+  /** A recording of the run ends here: the next one is a part of its own. */
+  startPart: () => void
+  /**
+   * The score of the recording under way, from the run's own (`whole`), which
+   * it is while no recording ended before it. Null where the run has none, or
+   * where there is no singer on this recording to score.
+   */
+  partScore: (whole: MicScore | null) => MicScore | null
   resetScore: () => void
 
   // Mic toggle
@@ -156,7 +164,11 @@ export const useStemMixerMicController = (
     micFreq: number,
   ): void => {
     const point = heardRun.push(
-      { time: timeSec, ref: refFreq, mic: micFreq },
+      {
+        time: timeSec,
+        ref: refFreq,
+        mic: micFreq,
+      },
       judgeDelaySec(),
     )
     if (point) {
@@ -352,11 +364,21 @@ export const useStemMixerMicController = (
     }
   }
 
+  const whoseVoice = (points: readonly ComparisonPoint[]): Heard =>
+    whoSang(points, heardRun.restsHeard())
+
   const judgeRun = (): MicScore | null => {
     settleDelay(-Infinity, Infinity)
-    const heard = whoSang(comparisonData(), heardRun.restsHeard())
+    const heard = whoseVoice(comparisonData())
     setNoScore(heard === 'singer' ? null : heard)
     return heard === 'singer' ? computeScore() : null
+  }
+
+  const partScore = (whole: MicScore | null): MicScore | null => {
+    if (whole === null) return null
+    const points = heardRun.judgePart(judgeDelaySec())
+    if (points === null) return whole
+    return whoseVoice(points) === 'singer' ? computeFrameScore(points) : null
   }
 
   // What the microphone heard, for a reader outside the mixer: a TV that
@@ -563,6 +585,8 @@ export const useStemMixerMicController = (
     restsHeard: heardRun.restsHeard,
     computeScore,
     judgeRun,
+    startPart: heardRun.startPart,
+    partScore,
     resetScore,
     toggleMic,
   }

@@ -48,6 +48,11 @@ export interface HeardRun {
    */
   restsHeard: () => number
   noteStats: () => NoteStats
+  /** What follows is a part of its own: a recording of the run ended here. */
+  startPart: () => void
+  /** The verdicts on the part under way, taken at this delay. Null while the
+      run is one: from its start, and until a part has begun. */
+  judgePart: (delaySec: number) => ComparisonPoint[] | null
   reset: () => void
 }
 
@@ -102,11 +107,18 @@ function songBefore(
 }
 
 export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
-  const engine = createPitchCompareEngine(options)
+  const wholeRun = createPitchCompareEngine(options)
   const tolerance = options.toleranceCents ?? 50
   let frames: HeardFrame[] = []
+  /** The first frame of the part under way. A place in the run, not a time in
+      the song: whoever goes back sings that time twice. */
+  let partFrom: number | null = null
 
-  const judge = (index: number, delaySec: number): ComparisonPoint | null => {
+  const judge = (
+    index: number,
+    delaySec: number,
+    engine = wholeRun,
+  ): ComparisonPoint | null => {
     const frame = frames[index]
     if (delaySec <= 0) return engine.push(frame.time, frame.ref, frame.mic)
     const ref = songBefore(frames, index, delaySec)
@@ -135,13 +147,16 @@ export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
 
   return {
     push(frame, delaySec) {
-      if (frames.length >= MAX_FRAMES) frames.splice(0, DROP_AT_ONCE)
+      if (frames.length >= MAX_FRAMES) {
+        frames.splice(0, DROP_AT_ONCE)
+        if (partFrom !== null) partFrom = Math.max(0, partFrom - DROP_AT_ONCE)
+      }
       frames.push(frame)
       return judge(frames.length - 1, delaySec)
     },
 
     rejudge(delaySec) {
-      engine.reset()
+      wholeRun.reset()
       return frames.flatMap((_, index) => judge(index, delaySec) ?? [])
     },
 
@@ -184,11 +199,25 @@ export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
       return rests < ENOUGH_REST ? 0 : heard / rests
     },
 
-    noteStats: () => engine.noteStats(),
+    noteStats: () => wholeRun.noteStats(),
+
+    startPart() {
+      partFrom = frames.length
+    },
+
+    judgePart(delaySec) {
+      if (partFrom === null) return null
+      const from = partFrom
+      const engine = createPitchCompareEngine(options)
+      return frames.flatMap((_, index) =>
+        index < from ? [] : (judge(index, delaySec, engine) ?? []),
+      )
+    },
 
     reset() {
-      engine.reset()
+      wholeRun.reset()
       frames = []
+      partFrom = null
     },
   }
 }
