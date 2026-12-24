@@ -9206,3 +9206,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   parts 1, 2 and 4, 5, one at a time.
 - **The hourly check-in is ON again** (since 07:47), its prompt says: one agent at a time.
 - **Next for me**: the store pictures in Spanish (task #56): let `apps/mercurypitch/shots/` take a language, as a small pull request of its own.
+
+## 24 December, 08:00 UTC
+
+- The trial build of the Spanish branch (run 51537117773): Android and "iOS Release" (the signed archive, with `es.lproj/InfoPlist.strings` copied into the app) passed; "build / iOS" (simulator, iPad picture)
+  never got a machine ("The job was not acquired by Runner"), so it was started again with rerun-failed-jobs at 07:56 (attempt 2, waiter bwfflsboy). Logs in `$S/spanish-release/trial/`.
+- German parts 1 to 3: all six type checks exit 0 (task 55 done).
+- Store pictures (task 56): #1688 `feat/store-shots-language` (c37a57032, worktree /home/user/wt/store-shots) gives `pnpm shots` a language; waits for its checks (waiter b9ncjxj65), merge on green.
+  Spanish pictures are taken in `/home/user/wt/shots-es` (detached at bf52fc309 with the tool's patch, never pushed): `$S/store-shots/out/{es-iphone,es-play,es-tablets}`; runner `$S/store-shots/run.sh`, log `logs/exits.txt`.
+- Part 5's message has its section of today; part 4 is being written ((builder)).
