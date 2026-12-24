@@ -5,8 +5,10 @@ Everything here can wait until you have time for it. Each decision comes with wh
 ## Decisions
 
 1. **German: eight word choices.** They are on a page that shows each one the way the app would:
-   https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6 (the recommended choice is first). German ships only after Spanish,
-   and after you have read it.
+   https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6 (the recommended choice is first). The German itself is written, about
+   5,700 texts, each part has had a second reader, and all of it builds as one app. It goes in once these words are chosen, and
+   ships only after Spanish and after you have read it. So far only the new first start has been looked at on a screen, all 16
+   steps in one picture: `/tmp/claude-0/s/005646870485/scratchpad/drafts/first-start/german-first-start.png`
 
 2. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. I
    recommend yes, if both rooms stay open in the build that goes to the stores. The texts are ready in English and Spanish:
@@ -49,19 +51,23 @@ The change that offers Spanish in the store build waits as a draft: https://gith
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
 - Read the Spanish in a test build. The trial build of the release branch passed on both platforms, the signed iPhone archive
-  included, so nothing stands in the way of either:
+  included, so nothing stands in the way of either. The branch stands on main as of 24 December, 11:30 UTC, and so has the new
+  first start (#1582):
 
-  1. **On an Android phone, now.** Open https://github.com/mercurypitch/mercurypitch/actions/runs/51537117773 , scroll to
-     Artifacts and take `mercurypitch-debug-apk` (kept until 23 January). It installs over an earlier test APK and keeps what
-     that one holds. Over the app from Google Play it does not install, and removing that one deletes its recordings.
-
-  2. **On an iPhone, with one tag on the branch.** It puts the same app on TestFlight, which takes builds from tags only:
+  1. **On an iPhone, with one tag on the branch.** It puts the app on TestFlight, which takes builds from tags only:
 
      ```
      git fetch origin feat/spanish-release
-     git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680) on main at 06f67c9d2"
+     git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680)"
      git push origin mp-v0.8.63
      ```
+
+  2. **On an Android phone.** Open https://github.com/mercurypitch/mercurypitch/actions/runs/51537117773 , scroll to Artifacts
+     and take `mercurypitch-debug-apk` (kept until 23 January). It still has the older first start, and a few lines that
+     were corrected since. It installs over an earlier test APK and keeps what that one holds. Over the app from Google Play it
+     does not install, and removing that one deletes its recordings. For one with the new first start, tell me to run the
+     "Mercury Pitch Mobile" workflow on the branch again. That first start in Spanish, all 16 steps in one picture:
+     `/tmp/claude-0/s/005646870485/scratchpad/drafts/first-start/spanish-first-start.png`
 
   A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
   singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
@@ -138,6 +144,11 @@ These were in the English app too.
   says why an imported song does not play was cut before the reason, and stayed after another song had been opened. Under
   Devices a run read "3× com…".
 - **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
+- **Lines that were not true** (#1691): the level sheet in the app named an "Accuracy Tier from Settings", which the app's
+  Settings does not have. Color, Weight and Span said the next level moves after every right answer. A full phone read "Browser
+  storage is full". And voice control could not find the voice rest's button by the word on it.
+- **Merc's Spanish lines in the first start** (#1692): nine were too long for the place beside him, and the melody under them
+  moved down as the result came.
 
 ## Left as they are, small
 
@@ -145,7 +156,8 @@ These were in the English app too.
 - In the sync dialog, the note beside a long song name is cut on a phone.
 - On a phone the Ear Lab's page ends in a straight edge above the tab bar, and the room's wood shows behind the bar. Progress
   runs on underneath it.
-- "The shelf thins" and "thickens" are said in the Ear Lab although the level moves only after two right answers in a row.
+- After a miss, six drills of the Ear Lab say "The gap widens." or the like. That is not true once the level is at its easiest.
+  The right answers no longer say what the next level does (#1691).
 - Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
 - In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
   chord. In English they stand whole.

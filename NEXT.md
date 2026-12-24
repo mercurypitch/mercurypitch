@@ -9318,3 +9318,18 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - `$S/drafts/listing-de.md`: "übe sie ohne Wertung" is now "übe sie einfach für dich" in all four descriptions (a practice take is scored), counted again, all inside the limits.
 - The walk through the new first start: `$S/first-start/tools/run.sh <name> <lang> <w> <h>` against a bundle served on 127.0.0.1:4391 (about two minutes); rows of a text in a box: `$S/i18n-de-58/tools/wrap.mjs`.
 - No answers on the German page at 10:03.
+
+## 24 December, 11:50 UTC
+
+- **main is 3b4156b2f** = my #1692 (Merc's Spanish lines beside the melody, three rows at the most; merged 11:30, 6 checks green, 9 skipped). Before it my #1691 and another session's #1582. Nothing of other people's open pull requests settles anything of mine.
+- **The Spanish release, #1680 (draft), stands on it**: 9b3914403, pushed with the lease, both commits the same by range-diff; gates 0 (i18n, the app's catalogs, `pr:validate`, both type checks, a store build with its asserts); the app's tests 4,106 of 4,109 here (the three
+  of `store-upload-workflow.test.ts` fail in this container only). Its text is up to date (225 surfaces, about 6,100 texts; the first file 10.8 kB larger, 2.4 kB compressed). Its checks were running at 11:49. Never merge before the owner has read the Spanish.
+- **The German**: the glossary (#1630, draft) at 983962bed and the five parts on it, all pushed: 1 d12e4e121, 2 06e5636b1, 3 b2c6a3441, 4 e388d121b, 5 fb7529327. Part 1 holds the new first start, parts 2 and 3 the lines of #1691. About 5,743 texts in 226 catalogs.
+  Moving them next time: `$S/i18n-de/tools/rebase-onto.sh <worktree> <new base> 983962bed20101391479cee0f4f6a041b910c048 [--continue]`, then `$S/i18n-de/tools/cat-tests.sh <log folder> 1 2 3 4 5`.
+- **All five parts together build as one app** (`$S/i18n-de/tools/all-five.sh` makes the local tree again, never pushed; its worktree is gone): i18n, the app's catalogs, both type checks and the build's own check 0. The bundle is kept: `$S/i18n-de/all-five/bundles/german-983962bed`.
+- **The new first start is walked in the real German build** at 390 x 844, 360 x 640 and 320 x 568: "no trouble", every picture looked at. What it shows stands at the end of `$S/i18n-de/CODE-NEEDS.md` (tab bar cut at 360 and 320 px, known; the account sheet scrolls there; two buttons
+  under each other at 320 px). One thing to do with the owner's answers: `$S/i18n-de/tools/joiner.py <worktree> --write` puts a word joiner behind the hyphen of `E-Mail`, `C-Dur` and the like (65 places in 17 files), so no line breaks there. Tried: tests pass.
+- For the owner: `$S/drafts/first-start/{spanish,german}-first-start.png`, the 16 steps in one picture each. `$S/drafts/open-points.md` names both; decision 9 is the line after a purchase.
+- No answers on the German page and no comment there (11:49).
+- Cleaned up: the builds of the last branches, `$S/base/*` (make them again with `base-build`), the preview server.
+- **What is left waits for the owner**: read the Spanish in a test build (tag commands in `open-points.md`), the eight German words, decision 9. Once #1680's checks are green: the closing message, and the hourly check off (trig_01JGQdH9F56vCzkd9UvFFRJv).
