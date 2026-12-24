@@ -29,13 +29,31 @@ Everything here can wait until you have time for it. Each decision comes with wh
 7. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
    readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
 
+8. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
+   after texts move into message files. For several moves it said "not the same" although the English is the same: the old code
+   put those words together while it ran, or read them from data, and the script cannot follow that. Tests hold the English
+   there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
+   not change it without your word.
+
 ## Before Spanish can go to the stores
 
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
-- Read the Spanish in a test build: run the mobile workflow with its `contents` input set to `all`, then choose Español under
-  Settings, Language. A phone set to Spanish still starts in English there, so choose it by hand.
+- Read the Spanish in a test build. TestFlight takes builds from tags only, so for your iPhone it needs two steps:
+  1. Push a new tag. `mp-v0.8.62` has the Spanish, but not the 12 fixes since:
+
+     ```
+     git fetch origin main
+     git tag -a mp-v0.8.63 06f67c9d2 -m "TestFlight 0.8.63: main at 06f67c9d2 (24 Dec 2026), 12 pull requests after 0.8.62 (#1672 to #1685, except #1679 and #1680)."
+     git push origin mp-v0.8.63
+     ```
+
+  2. On GitHub, under Actions, run "Mercury Pitch Mobile" on that tag with `contents` set to `all`. Its build has the higher
+     build number of the two in TestFlight. The build from the tag alone does not offer Spanish. The same run leaves an Android
+     APK among its artifacts.
+
+  Then choose Español under Settings, Language. A phone set to Spanish still starts in English there, so choose it by hand.
 - Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
   reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
 - The paywall's own texts need Spanish in RevenueCat.
@@ -94,6 +112,9 @@ These were in the English app too.
 - **Karaoke's option "Beside the gear"** cut two of its four choices on every phone (#1684): "The next song by it".
 - **The Guitar's drum machine on the smallest phones** (#1684): the volume sliders ran past the screen's edge with their loud
   end. And the name of a chosen picture was cut there: "Broadway T…".
+- **The Guitar on a phone** (#1685): in the Practice view a note's fret lay under its name, so "5C4" ran together. The line that
+  says why an imported song does not play was cut before the reason, and stayed after another song had been opened. Under
+  Devices a run read "3× com…".
 - **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
 
 ## Left as they are, small
@@ -104,6 +125,17 @@ These were in the English app too.
   runs on underneath it.
 - "The shelf thins" and "thickens" are said in the Ear Lab although the level moves only after two right answers in a row.
 - Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
+- In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
+  chord. In English they stand whole.
+
+## Three things I told you that were not right
+
+- The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
+  would have been a semitone and a half.
+- The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no
+  singer in the store app sees it.
+- I tried the German page's saving in a test browser with a stand-in database, not on the page itself. If an answer does not
+  save, write it here in the chat instead.
 
 ## One thing you did not ask for
 

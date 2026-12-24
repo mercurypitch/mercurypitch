@@ -9146,3 +9146,19 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **German page's answers**: empty at 06:12. The owner has not had the link yet: https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6
 - **Pace**: the week has turned (24 Dec, 01:00). Finish what is in flight, then one message to the owner with the page's link, the news and the question
   of pace. No new large part before their word.
+
+## 24 Dec, 07:10 UTC
+
+- **#1685 merged** (06f67c9d2, now origin/main) and cleaned: worktree and branch `guitar-phone-words`, its bundles. Task #53 done.
+- **#1680** (the Spanish release, draft) rebased onto 06f67c9d2: head bf52fc309213e3ce9f9f6c6d897f09c2aee0bcc4 (range-diff "=" twice; the tree its gates
+  ran on: build, i18n, appcat, validate, app all 0; the app's tests 3,890 of 3,893, the three known ones). Its text is final: the sweep's row, the new
+  counts, and that a TestFlight build needs a run on an `mp-v` tag. Its checks run (waiter in the background).
+- **Test builds, found out today**: `mp-v0.8.62` was tagged by the owner on 23 Dec (de121e256: all the Spanish files, without #1672 to #1685).
+  TestFlight takes uploads only from a run whose ref is a tag; `contents: all` is a dispatch's input. So Spanish on an iPhone needs a new tag on main
+  and then a dispatch of "Mercury Pitch Mobile" on that tag with `contents: all`. The tag is the owner's (a tag push from here is refused, 403); the
+  dispatch only on the owner's word. The commands stand in `drafts/open-points.md`.
+- **`open-points.md`** has an eighth decision now (teaching `scripts/i18n-english-diff.mjs` the moves it cannot follow), so the closing message need not ask it.
+- **Worktrees**: `staged` removed (`spanish-release/tools/gates-staged.sh` names it: make one again before using it); `base` moved to 06f67c9d2.
+  Left: base, glossary-de, spanish-release, i18n-de-1, i18n-de-2, i18n-de-3.
+- **Next**: #1680's checks to green, the closing message to the owner, then the hourly check-in off (`enabled: false`). Nothing else is in flight; no agent
+  and no server runs. The German page was still empty at 06:59.
