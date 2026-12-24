@@ -56,15 +56,17 @@ export const SINGER = {
   id: 'shots-singer-0001',
   name: 'Mara',
   email: 'mara@example.com',
-  provider: 'apple',
 } as const
+
+/** What the singer signed in with. */
+export type SignIn = 'apple' | 'google'
 
 /**
  * A token shaped like the worker's: three dot-separated parts whose middle
  * one the app decodes locally for the account id, the provider and the
  * expiry. It is not signed and could not be: only the stand-in ever sees it.
  */
-function fictionalToken(): string {
+function fictionalToken(signIn: SignIn): string {
   const part = (value: object): string =>
     Buffer.from(JSON.stringify(value)).toString('base64url')
   const issued = Math.floor(NOW_MS / 1000) - 3 * 86_400
@@ -72,7 +74,7 @@ function fictionalToken(): string {
     part({ alg: 'none', typ: 'JWT' }),
     part({
       sub: SINGER.id,
-      provider: SINGER.provider,
+      provider: signIn,
       iat: issued,
       // Far enough ahead that the real clock of any later run is before it.
       exp: issued + 20 * 365 * 86_400,
@@ -331,12 +333,12 @@ const ROUND_TRIP = { ms: 41, spread: 5 } as const
 // ── The account, answered by the stand-in ───────────────────
 
 /** What GET /api/auth/me answers for the fictional account. */
-export function me(): Record<string, unknown> {
+export function me(signIn: SignIn): Record<string, unknown> {
   return {
     user: {
       id: SINGER.id,
       email: SINGER.email,
-      authProvider: SINGER.provider,
+      authProvider: signIn,
       newsletterOptIn: false,
     },
     profile: { displayName: SINGER.name },
@@ -393,6 +395,8 @@ interface SeedOptions {
   readonly firstRun?: boolean
   /** With `firstRun`: the onboarding's first note was put off (Not now). */
   readonly firstNoteLater?: boolean
+  /** What Mara signed in with on this device. */
+  readonly signIn?: SignIn
 }
 
 /**
@@ -413,7 +417,7 @@ export function marasPhone(options: SeedOptions = {}): DeviceSeed {
     }
   }
   const ear = earLab()
-  const card = { ...SINGER, newsletter: false }
+  const signIn = options.signIn ?? 'apple'
   return {
     localStorage: {
       ...WEB_CHROME_SEEN,
@@ -428,14 +432,12 @@ export function marasPhone(options: SeedOptions = {}): DeviceSeed {
       [KEYS.earConfusions]: json(ear.confusions),
       [KEYS.micLatency]: json({ default: ROUND_TRIP.ms }),
       [KEYS.micLatencySpread]: json({ default: ROUND_TRIP.spread }),
-      [KEYS.authToken]: fictionalToken(),
+      [KEYS.authToken]: fictionalToken(signIn),
       [KEYS.userId]: SINGER.id,
       [KEYS.accountCard]: json({
-        id: card.id,
-        name: card.name,
-        email: card.email,
-        provider: card.provider,
-        newsletter: card.newsletter,
+        ...SINGER,
+        provider: signIn,
+        newsletter: false,
       }),
     },
   }

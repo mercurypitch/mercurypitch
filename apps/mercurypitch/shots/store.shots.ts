@@ -58,6 +58,7 @@ const test = base.extend<ShotOptions & ShotFixtures>({
   shotDir: ['', { option: true }],
   safeArea: [{ top: 0, bottom: 0 }, { option: true }],
   dropped: [{}, { option: true }],
+  signIn: ['apple', { option: true }],
   singer: ['mara', { option: true }],
   notDropped: [
     async ({ dropped }, use, info) => {
@@ -68,10 +69,12 @@ const test = base.extend<ShotOptions & ShotFixtures>({
     },
     { auto: true },
   ],
-  standIn: async ({ context, singer }, use) => {
-    await use(await installStandInApi(context, { signedIn: singer === 'mara' }))
+  standIn: async ({ context, singer, signIn }, use) => {
+    await use(
+      await installStandInApi(context, { signedIn: singer === 'mara', signIn }),
+    )
   },
-  page: async ({ page, safeArea, singer, standIn }, use, info) => {
+  page: async ({ page, safeArea, singer, signIn, standIn }, use, info) => {
     // The device's safe area: env(safe-area-inset-*) answers with the
     // insets WebKit gives the app on the device, so its bars and sheets sit
     // where the phone puts them. capture() checks it took.
@@ -105,6 +108,7 @@ const test = base.extend<ShotOptions & ShotFixtures>({
       marasPhone({
         firstRun: singer !== 'mara',
         firstNoteLater: singer === 'first-note-later',
+        signIn,
       }).localStorage,
     )
     await use(page)

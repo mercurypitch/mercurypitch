@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { SignIn } from './shots/fixtures'
 import { shotLanguage } from './shots/language'
 
 const APP_ROOT = fileURLToPath(new URL('.', import.meta.url))
@@ -52,6 +53,8 @@ export interface ShotOptions {
    * as dropped rather than missing.
    */
   readonly dropped: Readonly<Record<string, string>>
+  /** What the singer signed in with, as Settings says it on this device. */
+  readonly signIn: SignIn
 }
 
 // A per-checkout port, so parallel worktrees never answer for each other.
@@ -184,7 +187,8 @@ const ANDROID_LAUNCH = {
     FONTCONFIG_FILE: join(APP_ROOT, 'shots', 'android-fonts.conf'),
   },
 }
-const ANDROID = { launchOptions: ANDROID_LAUNCH }
+// The Android app has no Sign in with Apple.
+const ANDROID = { launchOptions: ANDROID_LAUNCH, signIn: 'google' as const }
 
 export default defineConfig<ShotOptions>({
   testDir: './shots',
