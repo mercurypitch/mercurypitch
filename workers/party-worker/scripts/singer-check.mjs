@@ -84,15 +84,18 @@ try {
     () => document.querySelectorAll('#queue .item.is-mine').length === 2,
   )
 
-  const startSong = async () => {
-    await waitScreen(tv, 'intro')
-    await tv.keyboard.press('Enter')
+  const songPlays = async () => {
     await waitScreen(tv, 'playing')
     await tv.waitForFunction(
       () => document.getElementById('song-audio').currentTime > 0.1,
       null,
       { timeout: 8000 },
     )
+  }
+  const startSong = async () => {
+    await waitScreen(tv, 'intro')
+    await tv.keyboard.press('Enter')
+    await songPlays()
   }
   const jump = (to) =>
     tv.evaluate((time) => {
@@ -350,7 +353,8 @@ try {
     left,
   )
   await tv.keyboard.press('Enter')
-  await startSong()
+  await songPlays()
+  check('and one OK takes his song up again', true)
   await jump(41)
   await tv.waitForTimeout(250)
   await ben.evaluate(
