@@ -9381,3 +9381,10 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The walk in German** (task #65): `$S/german-walk/tools/run.sh <width> [jobs] [steps]` runs the whole sweep with two probes on http://127.0.0.1:4391 (a German build of everything, pid 29014); the first of 320 px began 17:20. Results: `$S/german-walk/out/{words,probe}-<width>.jsonl`, read with `node $S/neighbours/tools/finds.mjs <file>`; steps' ends in `$S/german-walk/logs/<width>.txt`; pictures in `$S/spanish-release/walk/sweep/de-<width>`. `tools/words.cjs` finds words broken inside, texts cut by an ellipsis or a limit of lines, and button words near the edge; it also marks the note B's line as said.
 - Finds so far: at 320 x 568 the demo's end card has `Ausprobieren` edge to edge in its button (`DemoLayer.module.css`); the notice in a room's bar `2 Abzeichen und 16 Erfolge neu` ends 2 px too early at 320 px; the Guitar's string circles show the computer keyboard's keys `1/A` to `6/H` on a phone (every language).
 - #1680 is green on f8f87c014; main has no audio fix yet.
+
+## 24 Dec, 17:49 UTC
+- #1703 (note B): mended head 20d8e448b pushed (the check that failed read the code as text: the onboarding's switch stands in a plain `if` now); its text has the store build. Waiter running.
+- #1704, #1705, #1706: checks nearly done, no failure. Tried merged on main e295ceccc (#1701, the ear quiz, no audio fix) in the order 1, 3, 2, note B: no conflict, INDEX.md up to date, catalog tests pass. Tool: `$S/i18n-de/tools/try-merge.sh <branch>...`.
+- Part 5 (ff28a2cc6): text complete, i18n, appcat, validate, tsc, app 0; the build of every content runs (`$S/i18n-de-5/final`). Not pushed.
+- German walk at 320 px: part1, rooms, runs, part3, ear1, ear2, leagues, function looked at beside the Spanish. The finds are mended in `/home/user/wt/german-fits` (branch `feat/german-fits`, local, one commit on a local staging commit 8aa68898f: after all parts are merged `git rebase --onto origin/main 8aa68898f`). List: `$S/german-walk/FOUND.md`.
+- Next: merge what is green, parts 4 and 5, a build of german-fits, walk the mended places and 390 px, its own pull request.

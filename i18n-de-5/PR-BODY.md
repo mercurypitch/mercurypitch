@@ -3,7 +3,8 @@
 The last part of the German: Progress, the Leagues, the Legend, the badges and the voice constellation. With it, all of the app has its
 German.
 
-Nobody sees it yet. The store build and the website offer no German, and a build carries no words of a language it does not offer.
+Singers do not see it yet: the store build and the website offer no German, and a build carries no words of a language it does not offer.
+Testers can: a build that carries everything offers it from here on.
 
 ## What changes
 
@@ -11,7 +12,11 @@ Nobody sees it yet. The store build and the website offer no German, and a build
   results, the badges and achievements with their notices, and the voice constellation. Each stands beside the English file it translates.
 - **The words follow the German glossary** (`docs/i18n/glossary-de.md`). A text about the Legend names no day, week or month, as in English.
 - **They were read a second time** against their English before this went up, and the corrections to 42 of them are in.
-OFFER
+- **German joins the test builds that carry everything**, beside Spanish (`apps/mercurypitch/store-contents.mjs`). The store build and the
+  website offer none. A tester chooses it under Settings, Language, where its row says that the translation is in progress; a phone set to
+  German still starts in English. The four tests that name the languages of a build follow, and the made-up language for testers has a
+  German name.
+
 In the English files only the German loader is new, and one length limit with its note, measured in its place: `Deine Stimme`, the heading
 over a voiceprint.
 
