@@ -14,11 +14,10 @@ const EN = {
   // ── On its "?" sheet ──
   // What it trains: the faculty, by its own name (Function), and what of it.
   measures: '{faculty} · progression',
-  // Roved: the key moves from one question to the next. "The eight the guitar
-  // room knows" are the progressions of the app's Guitar screen. The pads are
-  // the menu, and what "gives it away" would be the same four every time.
+  // Roved: the key moves from one question to the next. The pads are the menu,
+  // and what "gives it away" would be the same four every time.
   description:
-    'A progression strummed in a roved key: three or four chords from the eight the guitar room knows. Name it in numerals from four pads; the other three are drawn fresh every round, so the menu never gives it away. A miss strums it again, slower. Hearing the progression, not the chords, is the point: I-V-vi-IV is a shape before it is four names.',
+    'A progression strummed in a roved key: one of eight, each three or four chords long. Name it in numerals from four pads; the other three are drawn fresh every round, so the menu never gives it away. A miss strums it again, slower. Hearing the progression, not the chords, is the point: I-V-vi-IV is a shape before it is four names.',
 
   // ── Before a run ──
   // What it asks, said by Merc beside the pad that begins it.

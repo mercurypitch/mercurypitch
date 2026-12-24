@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-cadence-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Akkordfolge',
   description:
-    'Eine Akkordfolge auf der Gitarre, jedes Mal in einer anderen Tonart: drei oder vier Akkorde, eine der acht Folgen aus dem Gitarrenraum. Benenne sie in römischen Ziffern, auf einem von vier Feldern; die anderen drei werden für jede Frage neu gezogen, also verrät die Auswahl die Antwort nie. Liegst du daneben, erklingt die Folge noch mal, langsamer. Es geht darum, die Folge zu hören und nicht die Akkorde: I-V-vi-IV ist eine Form, bevor es vier Namen sind.',
+    'Eine Akkordfolge auf der Gitarre, jedes Mal in einer anderen Tonart: eine von acht, jede drei oder vier Akkorde lang. Benenne sie in römischen Ziffern, auf einem von vier Feldern; die anderen drei werden für jede Frage neu gezogen, also verrät die Auswahl die Antwort nie. Liegst du daneben, erklingt die Folge noch mal, langsamer. Es geht darum, die Folge zu hören und nicht die Akkorde: I-V-vi-IV ist eine Form, bevor es vier Namen sind.',
 
   // ── Before a run ──
   prompt: 'Eine Akkordfolge auf der Gitarre. Welche war es?',

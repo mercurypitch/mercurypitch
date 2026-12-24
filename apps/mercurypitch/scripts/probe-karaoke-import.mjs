@@ -61,8 +61,10 @@ const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
  */
 export function importTarget(processEnv = process.env) {
   const api = resolveApiBase(readEnvFiles(APP_DIR, 'production'), processEnv)
+  const { switches } = resolveContents(api, processEnv)
   return {
-    importing: resolveContents(api, processEnv).switches.KARAOKE_IMPORT,
+    importing: switches.KARAOKE_IMPORT,
+    pianoGuitar: switches.PIANO_GUITAR,
     target: api.target,
     api: api.base,
     uvr: resolveUvrOrigin(api, processEnv),

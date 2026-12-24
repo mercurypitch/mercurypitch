@@ -246,29 +246,31 @@ describe('the switch checks on a bundle', () => {
   })
 
   it('hold a build without Piano and Guitar to neither page, and any other to both', () => {
-    const switches = { ...column('store'), PIANO_GUITAR: false }
-    const without = (carriedIn) =>
+    // Both by name, whichever of the two the store column is today.
+    const held = (PIANO_GUITAR) => ({ ...column('store'), PIANO_GUITAR })
+    const checked = (PIANO_GUITAR, carriedIn) =>
       failed(
         switchChecks({
           root: 'dist',
-          contents: 'store less PIANO_GUITAR',
-          switches,
+          contents: 'store',
+          switches: held(PIANO_GUITAR),
           platform: '',
           carriedIn,
           synced: false,
         }),
       )
 
-    expect(without(carryingFor(switches))).toEqual([])
+    expect(checked(false, carryingFor(held(false)))).toEqual([])
+    expect(checked(true, carryingFor(held(true)))).toEqual([])
     // The two pages, by a piece of each.
-    const left = without(carryingFor(column('store')))
+    const left = checked(false, carryingFor(held(true)))
     expect(left.map(({ label }) => label)).toEqual([
-      'dist: this build carries the Piano and Guitar rooms, which PIANO_GUITAR=off holds back',
+      'dist: the store build carries the Piano and Guitar rooms, which PIANO_GUITAR=off holds back',
     ])
     expect(left[0].fix).toContain('piano-mobile-chips')
     expect(left[0].fix).toContain('i18n:guitar-tools')
     expect(
-      failed(check('store', carryingFor(switches))).map(({ label }) => label),
+      checked(true, carryingFor(held(false))).map(({ label }) => label),
     ).toEqual([
       'dist: the store build is missing pieces of the Piano and Guitar rooms, which PIANO_GUITAR=on compiles in',
     ])

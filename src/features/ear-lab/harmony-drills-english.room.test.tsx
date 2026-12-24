@@ -326,7 +326,7 @@ describe("Cadence's words", () => {
     expect(stage().name).toBe('Cadence')
     expect(stage().measures).toBe('Function · progression')
     expect(stage().description).toBe(
-      'A progression strummed in a roved key: three or four chords from the eight the guitar room knows. Name it in numerals from four pads; the other three are drawn fresh every round, so the menu never gives it away. A miss strums it again, slower. Hearing the progression, not the chords, is the point: I-V-vi-IV is a shape before it is four names.',
+      'A progression strummed in a roved key: one of eight, each three or four chords long. Name it in numerals from four pads; the other three are drawn fresh every round, so the menu never gives it away. A miss strums it again, slower. Hearing the progression, not the chords, is the point: I-V-vi-IV is a shape before it is four names.',
     )
     expect(stage().status).toBe(
       'A progression on the guitar. Which one was it?',

@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-cadence-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · progresión',
   description:
-    'Una progresión rasgueada, cada vez en otra tonalidad: tres o cuatro acordes, de las ocho progresiones de la sala de guitarra. Di cuál es, en números romanos, en uno de los cuatro botones; los otros tres cambian en cada pregunta, así que nunca la delatan. Tras un fallo vuelve a sonar, más despacio. Se trata de oír la progresión, no los acordes: I-V-vi-IV es una forma antes que cuatro nombres.',
+    'Una progresión rasgueada, cada vez en otra tonalidad: una de ocho, cada una de tres o cuatro acordes. Di cuál es, en números romanos, en uno de los cuatro botones; los otros tres cambian en cada pregunta, así que nunca la delatan. Tras un fallo vuelve a sonar, más despacio. Se trata de oír la progresión, no los acordes: I-V-vi-IV es una forma antes que cuatro nombres.',
 
   // ── Before a run ──
   prompt: 'Una progresión a la guitarra. ¿Cuál era?',
