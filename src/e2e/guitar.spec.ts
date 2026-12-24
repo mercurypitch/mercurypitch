@@ -286,6 +286,32 @@ test.describe('Guitar tab', () => {
     )
   })
 
+  // A slider is 129 px wide at the least unless it may be narrower: beside
+  // its drum's name it ran on under the next name, or past the screen's edge
+  // with its loud end.
+  test('keeps each drum slider inside its row on a phone @smoke', async ({
+    page,
+  }) => {
+    await page.locator(fretboardBtn()).click()
+    await modeSelect(page).selectOption('jam')
+    const rows = page.locator('.dm-volume-row')
+    await expect(rows).toHaveCount(8)
+
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      const past = await rows.evaluateAll((all) =>
+        all
+          .filter((row) => {
+            const slider = row.querySelector('input')
+            const end = slider?.getBoundingClientRect().right ?? Infinity
+            return end > row.getBoundingClientRect().right + 0.5
+          })
+          .map((row) => row.textContent),
+      )
+      expect(past, `past their rows at ${width} px`).toEqual([])
+    }
+  })
+
   test('@smoke stops the interactive drum loop when its surface is left', async ({
     page,
   }) => {
