@@ -107,11 +107,10 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   weekRange: '{start} bis {end}',
   weekDays: plural({ one: '{n} aktiver Tag', other: '{n} aktive Tage' }),
   weekAttempts: plural({ one: '{n} Runde', other: '{n} Runden' }),
-  // The last of the thirteen is the week that is running: neither `diese
-  // Woche` nor `jene Woche` is right of all of them.
+  // `jene Woche`, because `diese Woche` would be the one that is running.
   weekNotLoaded:
-    'Im geladenen Verlauf steht zu diesen Tagen keine gewertete Runde.',
-  weekQuiet: 'An diesen Tagen wurde keine gewertete Runde erfasst.',
+    'Im geladenen Verlauf steht zu jener Woche keine gewertete Runde.',
+  weekQuiet: 'In jener Woche wurde keine gewertete Runde erfasst.',
   attemptsAcross: '{attempts} an {days}.',
   attemptsCounted: plural({
     one: '{n} gewertete Runde',

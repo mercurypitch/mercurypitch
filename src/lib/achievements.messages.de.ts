@@ -6,8 +6,9 @@
 // keys are the names the server sends, and stay as they are.
 //
 // A name says what was done and never who somebody is, so it gives nobody a
-// gender. `Runde` is a run of any kind; a challenge and a week of the Ascent
-// are `geschafft`, because only the ones that reached their goal count.
+// gender. `Runde` is a run of any kind, and a count of practice sessions is
+// `50-mal geübt`; a challenge and a week of the Ascent are `geschafft`,
+// because only the ones that reached their goal count.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { registerCatalog } from '@/lib/i18n/copy'
@@ -59,10 +60,10 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   'Week Runner: line': 'Übe an 7 Tagen in Folge',
   Fortnight: 'Zwei volle Wochen',
   'Fortnight: line': 'Halte eine Serie von 14 Tagen',
-  '10 Notes': '10 Runden',
-  '10 Notes: line': 'Beende 10 Runden',
-  '50 Sessions': '50 Runden',
-  '50 Sessions: line': 'Beende 50 Runden',
+  '10 Notes': '10-mal geübt',
+  '10 Notes: line': 'Übe 10-mal',
+  '50 Sessions': '50-mal geübt',
+  '50 Sessions: line': 'Übe 50-mal',
   Dependable: 'Zuverlässig gut',
   'Dependable: line': 'Erreiche 80\u00a0% oder mehr in 10 Runden',
   // A number of four digits is said in words: how the app writes one is for
@@ -112,8 +113,8 @@ export const MESSAGES = registerCatalog('i18n:achievements.de', {
   'Small Circle: line': 'Folge 5 anderen Personen',
 
   // ── Mastery: the long haul ──
-  Century: 'Hundert Runden',
-  'Century: line': 'Beende 100 Runden',
+  Century: 'Hundertmal geübt',
+  'Century: line': 'Übe 100-mal',
   'Fifty Days': 'Fünfzig Tage',
   'Fifty Days: line': 'Übe an 50 verschiedenen Tagen',
   'Hundred Days': 'Hundert Tage',

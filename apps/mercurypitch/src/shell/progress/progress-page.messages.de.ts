@@ -8,9 +8,9 @@
 // own: "3. Aug. bis 9. Aug.". So a week's bar puts its dates in parentheses,
 // and no sentence ends in one.
 //
-// The thirteen weeks end with the one that is running, so a week's sheet
-// says neither `diese Woche`, which is wrong of twelve of them, nor `jene
-// Woche`, which is wrong of the last.
+// A week in its own sheet is `jene Woche`: `diese Woche` would be the one
+// that is running. The last of the thirteen is that one, and it takes the
+// same messages.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog } from '@/lib/i18n/copy'
@@ -56,7 +56,7 @@ export const MESSAGES = registerCatalog('i18n:progress-page.de', {
   }),
   weekDays: plural({ one: 'aktiver Tag', other: 'aktive Tage' }),
   weekAttempts: plural({ one: 'Runde', other: 'Runden' }),
-  weekKindsList: 'Arten von Runden an diesen Tagen',
+  weekKindsList: 'Arten von Runden in jener Woche',
   weekMark: 'Meilenstein: {name}',
   weekRead: 'Diese Daten stammen nur aus dem geladenen Verlauf.',
 
@@ -89,7 +89,7 @@ export const MESSAGES = registerCatalog('i18n:progress-page.de', {
   milestones: 'Meilensteine',
   earnedNotEstimated: 'Erreicht, nicht geschätzt',
   marksUnread:
-    'Deine Auszeichnungen sind gerade nicht verfügbar. Stell die Verbindung wieder her, um deine gespeicherten Abzeichen und Erfolge zu laden. Es wurde nichts gelöscht.',
+    'Deine Auszeichnungen sind gerade nicht verfügbar. Stell die Verbindung wieder her, um deine gespeicherten Abzeichen und Erfolge zu laden. Es wurde nichts entfernt.',
   marksNone:
     'Hier bekommt deine erste Auszeichnung ihren Platz. Meilensteine erscheinen erst, wenn du wirklich erfüllt hast, was sie verlangen.',
   marksShelf: 'Erreichte Meilensteine',
@@ -97,7 +97,7 @@ export const MESSAGES = registerCatalog('i18n:progress-page.de', {
   // ── Every badge and achievement there is, in a sheet ──
   cabinet: 'Abzeichen und Erfolge',
   cabinetUnread:
-    'Stell die Verbindung wieder her, um deine Abzeichen und Erfolge zu laden. Es wurde nichts gelöscht.',
+    'Stell die Verbindung wieder her, um deine Abzeichen und Erfolge zu laden. Es wurde nichts entfernt.',
   badges: 'Abzeichen',
   achievements: 'Erfolge',
   goalCount: '{name}: {count}',
