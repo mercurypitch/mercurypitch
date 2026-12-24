@@ -225,6 +225,43 @@ describe('the library, where songs can be imported', () => {
     expect(queue.retried).toEqual(['lanterns'])
   })
 
+  it.each(['storage', 'saving'] as const)(
+    'says that trying again uses no song while the server has it (%s)',
+    (reason) => {
+      queue.rows = [
+        {
+          sessionId: 'paper',
+          title: 'Paper Moon',
+          state: { kind: 'failed', reason },
+        },
+      ]
+      open([])
+
+      const kept = row('Paper Moon')
+      expect(kept.textContent).toContain(
+        'The server keeps it for about a day, and trying again uses no song.',
+      )
+      fireEvent.click(within(kept).getByRole('button', { name: 'Try again' }))
+      expect(queue.retried).toEqual(['paper'])
+    },
+  )
+
+  it.each(['separation', 'not-sent'] as const)(
+    'promises nothing of the server where it has no song (%s)',
+    (reason) => {
+      queue.rows = [
+        {
+          sessionId: 'paper',
+          title: 'Paper Moon',
+          state: { kind: 'failed', reason },
+        },
+      ]
+      open([])
+
+      expect(row('Paper Moon').textContent).not.toMatch(/server|uses/iu)
+    },
+  )
+
   it('offers only Remove on a song whose copy is gone', () => {
     queue.rows = [
       {

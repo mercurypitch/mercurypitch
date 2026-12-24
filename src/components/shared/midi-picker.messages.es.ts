@@ -25,7 +25,8 @@ export const MESSAGES = registerCatalog('i18n:midi-picker.es', {
   showNotes: 'Mostrar las notas de la pista',
   hideNotes: 'Ocultar las notas de la pista',
   scoredVisible: 'La pista que se puntúa se ve siempre',
-  drumHits: 'Los golpes de batería se conservan fuera de esta vista de tono',
+  drumHits:
+    'Los golpes de batería se conservan; esta vista de tono no los muestra',
   muteAudio: 'Silenciar la pista',
   unmuteAudio: 'Volver a oír la pista',
   scoredAudio: 'La pista que se puntúa no se puede silenciar',

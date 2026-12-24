@@ -44,7 +44,7 @@ const EN = {
   showNotes: 'Show track notes',
   hideNotes: 'Hide track notes',
   scoredVisible: 'Scored track is always visible',
-  drumHits: 'Drum hits are preserved outside this pitch view',
+  drumHits: 'Drum hits preserved; this pitch view does not show them',
   // The speaker: whether the track plays.
   muteAudio: 'Mute track audio',
   unmuteAudio: 'Unmute track audio',

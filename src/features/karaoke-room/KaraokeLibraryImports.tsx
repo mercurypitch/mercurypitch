@@ -17,6 +17,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { contactFormUrl } from '@/lib/contact-links'
 import { deviceNoun } from '@/lib/device-noun'
+import { againLine } from './karaoke-import-failure'
 import type { ImportRow, ImportRowState } from './karaoke-import-queue'
 import { importRowLine, importRows, karaokeNewSongs, removeImport, retryImport, sendingTitle, showImportGate, } from './karaoke-import-queue'
 import { KARAOKE_QUEUE } from './karaoke-queue.cloud.messages'
@@ -92,8 +93,8 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
             </span>
           )}
         </Show>
-        <Show when={failed() === 'expired'}>
-          <span class={styles.songSub}>{KARAOKE_QUEUE.againUses}</span>
+        <Show when={againLine(failed())}>
+          {(line) => <span class={styles.songSub}>{line()}</span>}
         </Show>
         <Show when={failed() !== null || REMOVABLE_WAITING.has(state().kind)}>
           <span class={styles.queueActions}>

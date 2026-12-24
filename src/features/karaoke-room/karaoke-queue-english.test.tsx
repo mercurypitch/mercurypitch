@@ -134,7 +134,10 @@ const KEPT: readonly (readonly [string, Partial<UvrSession>])[] = [
   ['Lanterns', { status: 'finalizing', apiSessionId: 'c' }],
   ['Midnight Tram', { status: 'error', error: 'The song was refused.' }],
   ['Old Harbour', { status: 'error', error: 'The stems have expired.' }],
-  ['Paper Moon', { status: 'error', error: 'The storage is full.' }],
+  [
+    'Paper Moon',
+    { status: 'error', apiSessionId: 'e', error: 'The storage is full.' },
+  ],
   [
     'Slow Rain',
     { status: 'error', apiSessionId: 'd', error: 'Could not be fetched.' },
@@ -168,11 +171,13 @@ describe("the queue's rows", () => {
       ],
       'Paper Moon': [
         `Not enough space on this ${device}. Free up about 20 MB.`,
+        'The server keeps it for about a day, and trying again uses no song.',
         'Try again',
         'Remove',
       ],
       'Slow Rain': [
         `The song could not be saved to this ${device}.`,
+        'The server keeps it for about a day, and trying again uses no song.',
         'Try again',
         'Remove',
       ],

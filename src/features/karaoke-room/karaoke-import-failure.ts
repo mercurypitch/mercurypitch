@@ -37,9 +37,10 @@ export function failureOf(session: UvrSession): ImportFailure {
   if (session.status === 'cancelled' || message === NOT_SENT) return 'not-sent'
   if (COPY_GONE_SAID.test(message)) return 'missing'
   if (/expired/iu.test(message)) return 'expired'
-  if (/storage is full|quota/iu.test(message)) return 'storage'
-  // Separated, and still waiting on the server to be collected.
-  if (hasJob(session)) return 'saving'
+  // The server has it, separated: this device could not keep it.
+  if (hasJob(session)) {
+    return /storage is full|quota/iu.test(message) ? 'storage' : 'saving'
+  }
   return 'separation'
 }
 
@@ -61,14 +62,26 @@ export function failureLine(reason: ImportFailure): string {
   }
 }
 
+/**
+ * MONEY. What another try uses, said under the reason. A song that expired is
+ * separated again, and one the server still has is only fetched, as in
+ * `retryImport`. The other reasons say themselves that nothing was used, or
+ * that the song was given back.
+ */
+export function againLine(reason: ImportFailure | null): string | undefined {
+  if (reason === 'expired') return KARAOKE_QUEUE.againUses
+  return reason === 'storage' || reason === 'saving'
+    ? KARAOKE_QUEUE.againFree
+    : undefined
+}
+
 /** What the song's card in the studio says of it: the words of its row. */
 export function importFailure(session: UvrSession): UvrSongFailure {
   const reason = failureOf(session)
   const line = failureLine(reason)
+  const again = againLine(reason)
   return {
-    // MONEY. The card's one button separates it again, which uses a song: the
-    // row says so over its own.
-    line: reason === 'expired' ? `${line} ${KARAOKE_QUEUE.againUses}` : line,
+    line: again === undefined ? line : `${line} ${again}`,
     canRetry: reason !== 'missing',
   }
 }

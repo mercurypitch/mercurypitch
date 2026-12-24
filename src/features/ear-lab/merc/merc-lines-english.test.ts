@@ -617,7 +617,7 @@ describe("at the day's close", () => {
       )
     })
     expect(orbLine(12, 'First rhythm take')).toBe(
-      'Orb 12 orb lit: First rhythm take.',
+      'Orb 12 lit: First rhythm take.',
     )
   })
 })

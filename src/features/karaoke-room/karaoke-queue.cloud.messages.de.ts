@@ -98,6 +98,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.de', {
 
   // ── What can be done about it ──
   againUses: 'Noch mal trennen verbraucht einen Song.',
+  againFree:
+    'Unser Server hebt den Song etwa einen Tag lang auf. Noch mal versuchen verbraucht keinen Song.',
   separateAgain: 'Noch mal trennen',
   askSupport: 'Hilfe holen',
   tryAgain: 'Noch mal',

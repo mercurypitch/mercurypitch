@@ -273,7 +273,7 @@ const KEPT: readonly Partial<UvrSession>[] = [
   { status: 'finalizing', apiSessionId: 'c' },
   { status: 'error', error: 'The song was refused.' },
   { status: 'error', error: 'The stems have expired.' },
-  { status: 'error', error: 'The storage is full.' },
+  { status: 'error', apiSessionId: 'e', error: 'The storage is full.' },
   { status: 'error', apiSessionId: 'd', error: 'Could not be fetched.' },
   { status: 'error', error: NOT_SENT },
   { status: 'error', error: goneFrom('phone') },

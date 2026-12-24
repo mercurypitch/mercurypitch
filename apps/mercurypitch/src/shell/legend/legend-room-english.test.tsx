@@ -183,7 +183,7 @@ describe('the consent to the public board, word for word', () => {
     await settle()
 
     expect(dock()).toEqual([
-      'You are on the board now. Tap Sing it to start.',
+      'You have joined the board. Tap Sing it to start.',
       'Sing it',
       'Practice',
       NOTE,

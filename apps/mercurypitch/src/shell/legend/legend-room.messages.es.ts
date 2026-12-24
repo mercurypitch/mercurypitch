@@ -89,7 +89,8 @@ export const MESSAGES = registerCatalog('i18n:legend-room.es', {
   practice: 'Practicar',
   buttonsNote:
     '«Cantarla» lleva un intento a la clasificación; la práctica nunca se registra.',
-  nowOnBoard: 'Ya estás en la clasificación. Toca «Cantarla» para empezar.',
+  nowOnBoard:
+    'Ya participas en la clasificación. Toca «Cantarla» para empezar.',
   savingLast: 'Guardando tu último intento',
 
   // ── The question before a first take for the board ──

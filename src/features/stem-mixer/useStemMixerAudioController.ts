@@ -1272,7 +1272,7 @@ export const useStemMixerAudioController = (
 
     // A phone locking its screen is how this download dies: the OS freezes
     // the page, the fetch is torn down, and the visitor comes back to
-    // "audio data may have been lost". The lock is best effort — refused on
+    // "Stems could not be loaded". The lock is best effort — refused on
     // a hidden page or a low battery, and absent on older WebKit — so it
     // narrows the window rather than closing it. Held for the download and
     // released with it, and the count in platform.keepAwake is what stops

@@ -801,6 +801,14 @@ describe('a song that fails on the server', () => {
     ])
   })
 
+  it('blames no phone for a limit of the server, which keeps no song', async () => {
+    await failed('Separation failed: GPU quota exceeded')
+
+    expect(lines()).toEqual([
+      'Long Road North: This song could not be separated. It was given back.',
+    ])
+  })
+
   it('names the iPad on an iPad, and still knows a copy an older build said was gone', async () => {
     const restore = actAsIpad()
     try {

@@ -129,13 +129,14 @@ const EN = {
     iPad: 'This song expired on the server before it reached your iPad.',
     tablet: 'This song expired on the server before it reached your tablet.',
   }),
-  // It was split, and there is no room for it.
+  // It was split, and there is no room for it. `againFree` stands under it.
   storageFull: select({
     phone: 'Not enough space on this phone. Free up about 20 MB.',
     iPad: 'Not enough space on this iPad. Free up about 20 MB.',
     tablet: 'Not enough space on this tablet. Free up about 20 MB.',
   }),
-  // It was split, and something else went wrong as it was stored.
+  // It was split, and something else went wrong as it was stored. `againFree`
+  // stands under this one too.
   notSaved: select({
     phone: 'The song could not be saved to this phone.',
     iPad: 'The song could not be saved to this iPad.',
@@ -158,6 +159,13 @@ const EN = {
   // that is gone from the device (`importAgain`,
   // src/components/karaoke-room.cloud.messages.ts): write the two alike.
   againUses: 'Separating it again uses a song.',
+  // MONEY. The second line on the row of a song that was split and is not on
+  // the device: `tryAgain` fetches it from our server, and none of the month's
+  // songs is used. "About a day" is a promise: no more than a day may be
+  // promised. The room says the same of a song that is gone from the device
+  // (`onServer`, there): write the two alike.
+  againFree:
+    'The server keeps it for about a day, and trying again uses no song.',
   // The buttons under the line, small and side by side: these two and
   // `remove` on that row. The first does it over, and the second opens the
   // contact form on our website.

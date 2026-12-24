@@ -375,7 +375,7 @@ describe('singing it for the board', () => {
     })
     expect(fakeTake.start).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain(
-      'You are on the board now. Tap Sing it to start.',
+      'You have joined the board. Tap Sing it to start.',
     )
     q('[data-testid="legend-sing"]')?.click()
     expect(fakeTake.start).toHaveBeenCalledWith(
