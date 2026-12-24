@@ -233,12 +233,18 @@ describe('the Guitar page in the pseudo-language', () => {
     )
   })
 
-  it("leaves a reader's own reason in the reader's words", async () => {
-    const said = await lineChanged('Unsupported format', () => {
-      throw new Error('Unsupported format')
-    })
+  it("leaves a reader's own reason in the reader's words, behind the app's", async () => {
+    const said = await lineChanged(
+      'Failed to load tab: Unsupported format',
+      () => {
+        throw new Error('Unsupported format')
+      },
+    )
 
-    expect(said).toBe('Unsupported format')
+    expect([
+      said.includes('Unsupported format'),
+      holdsPlain(said, ['Unsupported format']),
+    ]).toEqual([true, false])
   })
 
   it('says nothing in plain English over a finished run', () => {

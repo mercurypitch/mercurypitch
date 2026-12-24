@@ -62,6 +62,7 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.es', {
       'Importada: {song}. {n} pistas de batería conservadas, que aquí no suenan',
   }),
   noTracks: 'Esta tablatura no tiene pistas que se puedan tocar.',
+  failedBecause: 'No se ha cargado: {reason}',
   failed: 'No se ha podido cargar la tablatura',
 
   // ── A file dragged onto the view ──

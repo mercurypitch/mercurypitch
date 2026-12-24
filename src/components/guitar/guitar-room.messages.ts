@@ -80,8 +80,10 @@ const EN = {
     other:
       'Imported {song}: {n} drum parts preserved; this pitch view cannot play them',
   }),
-  // The file did not load: no part in it has a note, or it gave no reason.
+  // The file did not load: no part in it has a note; or its reader said why,
+  // in its own words, which are English ones; or it gave no reason.
   noTracks: 'No playable tracks found in this tab.',
+  failedBecause: 'Failed to load tab: {reason}',
   failed: 'Failed to load tab',
 
   // ── A file dragged onto the view ──
@@ -135,7 +137,9 @@ export type GuitarRoomMessages = typeof EN
  *                 `pitchedParts` end upright together. The drums end the line
  *                 where the cut falls first and have what still ends
  *                 sideways, and `drumsOnly`, which upright cuts off in English
- *                 too, has that English's length, no more
+ *                 too, has that English's length, no more. A reason is cut
+ *                 off in any language, so the words before it have half of
+ *                 the line upright (`failedBecause`)
  *   dropToLoad    318 px of Inter 700 at 13.76 px (6.96), on one line. Past
  *                 that it goes on two
  *   playAgain, close
@@ -177,6 +181,7 @@ const BUDGETS = {
   drumParts: 72,
   drumsOnly: 75,
   noTracks: 62,
+  failedBecause: 39,
   failed: 62,
   dropToLoad: 45,
   playAgain: 19,

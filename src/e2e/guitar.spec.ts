@@ -44,6 +44,22 @@ function modeSelect(page: import('@playwright/test').Page) {
   })
 }
 
+/** What the lists of a row show but have no room for, read in the page. */
+function cutNames(row: Element): string[] {
+  const pen = document.createElement('canvas').getContext('2d')
+  if (pen === null) return ['no canvas to measure with']
+  return [...row.querySelectorAll('select')].flatMap((list) => {
+    const style = getComputedStyle(list)
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const shown = list.selectedOptions[0]?.textContent ?? ''
+    const room =
+      list.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight)
+    return pen.measureText(shown).width > room + 0.6 ? [shown] : []
+  })
+}
+
 test.describe('Guitar tab', () => {
   test.beforeEach(async ({ page }) => {
     const pkg = JSON.parse(
@@ -187,6 +203,30 @@ test.describe('Guitar tab', () => {
     await toggle.click()
     await expect(page.locator('.gp-quiz-hud')).toBeVisible()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  // A list that is too narrow cuts what it shows without a word: in equal
+  // parts, Pentatonic Major and Pentatonic Minor both read "Pentatonic M".
+  test('shows the whole name of every scale on a phone @smoke', async ({
+    page,
+  }) => {
+    await page.locator(fretboardBtn()).click()
+    await expect(modeSelect(page)).toBeVisible()
+
+    const row = page.locator('.gp-key-scale-row')
+    const scale = row.locator('select').nth(1)
+    const names = await scale.locator('option').allTextContents()
+    expect(names).toContain('Pentatonic Major')
+
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      const cut: string[] = []
+      for (const name of names) {
+        await scale.selectOption({ label: name })
+        cut.push(...(await row.evaluate(cutNames)))
+      }
+      expect(cut, `cut at ${width} px`).toEqual([])
+    }
   })
 
   test('instrument selector toggles the active sound', async ({ page }) => {
