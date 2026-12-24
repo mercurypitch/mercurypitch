@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
-import { GOT_IT } from './song-link'
+import { FULL, GOT_IT } from './song-link'
 import { createReceiver } from './tv-receiver'
 
 /** One try nobody answers with the wait after it, six of them without the last
@@ -391,6 +391,23 @@ describe('the TV’s receiver', () => {
     await (await sendSong(receiver, 'c', big)).rest()
     expect(receiver.songIds()).toEqual(['song-b', 'song-c'])
     expect(wanted()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('tells a phone that it is full, and asks again once there is room', async () => {
+    const { receiver, wanted } = setUp()
+    const big = 40 * 1024 * 1024
+    const queue = [item('a'), item('b'), item('c')]
+    receiver.follow(party(...queue))
+    for (const id of ['a', 'b'])
+      await (await sendSong(receiver, id, big)).rest()
+    const { link } = await sendSong(receiver, 'c', big)
+    expect(link.channel.sent).toEqual([FULL])
+    expect(receiver.trouble(item('c'))).toBeNull()
+    receiver.follow(party(...queue))
+    expect(wanted()).toEqual(['a', 'b', 'c'])
+    // The first one was sung.
+    receiver.follow(party(...queue.slice(1)))
+    expect(wanted()).toEqual(['a', 'b', 'c', 'c'])
   })
 
   it('asks again after the TV itself was away', async () => {

@@ -6,7 +6,7 @@ import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
-import { GOT_IT, offerOf, openLink, troubleBetween } from '../client/song-link'
+import { FULL, GOT_IT, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
@@ -83,9 +83,11 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
       .catch(fail)
   }
   channel.onmessage = (message) => {
-    if (message.data !== GOT_IT || over) return
+    if (over) return
+    if (message.data !== GOT_IT && message.data !== FULL) return
     hangUp()
-    events.onDone()
+    if (message.data === GOT_IT) events.onDone()
+    else events.onFull()
   }
   channel.onclose = fail
   link.onconnectionstatechange = () => {

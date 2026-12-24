@@ -36,6 +36,8 @@ export interface SendingEvents {
   /** The TV has all of it. */
   onDone(): void
   onFailed(trouble: Trouble): void
+  /** The TV takes it once another song was sung, and asks again. */
+  onFull(): void
 }
 
 export interface Sending {
