@@ -396,7 +396,8 @@ export const KaraokeRoomStage: Component = () => {
 
   // Back closes what the room has open over its stage before it leaves.
   const closeRoomOverlay = (): boolean => {
-    if (find.close()) return true
+    // First: the voice picker stands over the options it was opened from.
+    if (mixer()?.closeVoicePicker() === true || find.close()) return true
     if (pickerOpen()) {
       setPickerOpen(false)
       return true
@@ -409,7 +410,8 @@ export const KaraokeRoomStage: Component = () => {
       setLibraryOpen(false)
       return true
     }
-    return false
+    // Last: the card stands under the sheets.
+    return mixer()?.closeScore() ?? false
   }
 
   // The notes over the lyrics, for every song that has them or can have

@@ -2496,6 +2496,16 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       resumeMic: () => {
         if (!mic.micActive()) void mic.toggleMic()
       },
+      closeVoicePicker: () => {
+        if (!key.voiceTypePickerOpen()) return false
+        key.closeVoiceTypePicker()
+        return true
+      },
+      closeScore: () => {
+        if (!scoreModalOpen()) return false
+        handleScoreClose()
+        return true
+      },
       guide: () => ({ volume: vocal().volume, muted: vocal().muted }),
       setGuide: (guide) => {
         setTrackVolume('Vocal', guide.volume)
@@ -2893,7 +2903,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             more={hosted ? undefined : phoneMore}
           />
           <StemMixerScoreModal
-            overStage={hosted === undefined}
+            overStage
+            underSheets={hosted !== undefined}
             showScore={mic.showScore}
             score={mic.score}
             onViewed={(score) => props.onScorecardViewed?.(score)}
@@ -7022,10 +7033,18 @@ export const StemMixerStyles: string = `
   animation: sm-score-overlay-in 0.25s ease-out;
 }
 /* Over the Zen stage (StemMixerScoreModal's overStage): portalled to <body>
-   beside the stage, so it covers the viewport above it. */
+   beside the stage, so it covers the viewport above it. The card stays clear
+   of a phone's status bar, its notch and its home indicator. */
 .sm-mic-score-overlay--over-stage {
   position: fixed;
   z-index: var(--z-modal, 1000);
+  padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px)
+    var(--safe-left, 0px);
+}
+/* In the app's Karaoke room (underSheets): above the shell's bar and tab bar
+   (--z-rail), below its sheets (--z-sheet). */
+.sm-mic-score-overlay--under-sheets {
+  z-index: var(--z-focus, 500);
 }
 @keyframes sm-score-overlay-in {
   from { opacity: 0; }

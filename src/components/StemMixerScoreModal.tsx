@@ -37,6 +37,14 @@ interface StemMixerScoreModalProps {
    * overlay goes to <body> as well and covers the viewport at --z-modal.
    */
   overStage?: boolean
+  /**
+   * Over the stage of the app's Karaoke room. The shell's bar and tab bar lie
+   * over that room, and so they lay over the card: on a short phone, and on
+   * any phone on its side, they covered its buttons. It stands above them, and
+   * under the shell's sheets: a song that ends while the singer picks the next
+   * one puts no card between the finger and the list.
+   */
+  underSheets?: boolean
 }
 
 export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
@@ -107,6 +115,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
       class="sm-mic-score-overlay"
       classList={{
         'sm-mic-score-overlay--over-stage': props.overStage === true,
+        'sm-mic-score-overlay--under-sheets': props.underSheets === true,
       }}
       onClick={requestClose}
     >

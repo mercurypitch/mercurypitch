@@ -79,6 +79,9 @@ interface FakeMixer {
   positionNow: Mock
   releaseMic: Mock
   resumeMic: Mock
+  /** Back asking for what the mixer has open: whether it was up. */
+  closeVoicePicker: Mock
+  closeScore: Mock
   /** The singer's key, as the mixer hands it to the room. */
   keyShift: Accessor<number>
   setKeyShift: Mock
@@ -201,6 +204,8 @@ vi.mock('@/components/StemMixer', async () => {
         positionNow: vi.fn(() => elapsed()),
         releaseMic: vi.fn(() => setMicOn(false)),
         resumeMic: vi.fn(() => setMicOn(true)),
+        closeVoicePicker: vi.fn(() => false),
+        closeScore: vi.fn(() => false),
         keyShift,
         setKeyShift: vi.fn((value: number) => setKeyShiftValue(value)),
         findMyKey: vi.fn(),
@@ -237,6 +242,8 @@ vi.mock('@/components/StemMixer', async () => {
           releaseMic: mixer.releaseMic,
           micOn,
           resumeMic: mixer.resumeMic,
+          closeVoicePicker: mixer.closeVoicePicker,
+          closeScore: mixer.closeScore,
           guide,
           setGuide: mixer.setGuide,
           lyricGlance,
@@ -1704,6 +1711,33 @@ describe('the library', () => {
     expect(controls().closeRoomOverlay?.()).toBe(true)
     expect(screen.queryByTestId('karaoke-library')).toBeNull()
     expect(controls().closeRoomOverlay?.()).toBe(false)
+  })
+
+  it('stands over the score card, which the next Back closes', async () => {
+    await mountRoom()
+    current().closeScore.mockReturnValueOnce(true)
+    current().hosted.stage.onOpenLibrary()
+    await screen.findByTestId('karaoke-library')
+
+    expect(controls().closeRoomOverlay?.()).toBe(true)
+    expect(current().closeScore).not.toHaveBeenCalled()
+
+    expect(controls().closeRoomOverlay?.()).toBe(true)
+    expect(current().closeScore).toHaveBeenCalledTimes(1)
+    expect(controls().closeRoomOverlay?.()).toBe(false)
+  })
+
+  it("lies under Find my key's voice picker, which Back closes first", async () => {
+    await mountRoom()
+    current().closeVoicePicker.mockReturnValueOnce(true)
+    controls().openOptions?.()
+    await screen.findByTestId('karaoke-options')
+
+    expect(controls().closeRoomOverlay?.()).toBe(true)
+    expect(screen.queryByTestId('karaoke-options')).not.toBeNull()
+
+    expect(controls().closeRoomOverlay?.()).toBe(true)
+    expect(screen.queryByTestId('karaoke-options')).toBeNull()
   })
 })
 
