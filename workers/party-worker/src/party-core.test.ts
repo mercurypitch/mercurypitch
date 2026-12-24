@@ -202,6 +202,21 @@ describe('who may do what', () => {
     expect(party.paused).toBe(true)
   })
 
+  it('leaves the next song alone when a press on Pause comes late', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    add(party, ana)
+    add(party, ana)
+    const first = party.current?.id ?? ''
+    songEnded(party, TV, first)
+    expect(setPaused(party, HANA, true, first)).toEqual({ ok: true })
+    expect(party.paused).toBe(false)
+    setPaused(party, HANA, true, party.current?.id)
+    expect(party.paused).toBe(true)
+    setPaused(party, HANA, false, first)
+    expect(party.paused).toBe(true)
+  })
+
   it('moves on from a blocked video and says why', () => {
     const party = newParty()
     const ana = join(party, 'Ana')

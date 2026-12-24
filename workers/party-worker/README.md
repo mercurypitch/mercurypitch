@@ -41,7 +41,7 @@ and the voiceprint the app keeps in that browser.
   whole public state.
 - `src/party-core.ts`: the rules as pure functions. Songs are ordered fairly by
   round, with limits per party and per guest. Only the TV can say a song ended,
-  and a skip names its song.
+  and skip, pause and resume name their song.
 - `src/limits.ts`: how often one phone may ask. New parties and joins are also
   counted per address, by the rate limits in `wrangler.jsonc`.
 - `src/oembed.ts`: title lookup with no API key. A 200 does not promise that
