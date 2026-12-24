@@ -1946,6 +1946,38 @@
   }
 }
 
+/* On a phone the three stops need the row: 57 px was all a stop had for its
+   words at 375 px, and "128× combo" takes 81. */
+@media (max-width: 480px) {
+  .gp-flow {
+    gap: 4px;
+    padding: 12px 8px;
+  }
+
+  .gp-flow-node {
+    padding: 9px 4px;
+  }
+
+  .gp-flow-link {
+    width: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .gp-flow {
+    gap: 3px;
+    padding: 12px 6px;
+  }
+
+  .gp-flow-node {
+    padding: 9px 2px;
+  }
+
+  .gp-flow-val {
+    font-size: 12px;
+  }
+}
+
 /* ── Audio device picker (guitar page) ───────────────────── */
 
 .gp-devices {

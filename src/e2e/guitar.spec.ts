@@ -312,6 +312,30 @@ test.describe('Guitar tab', () => {
     }
   })
 
+  // The three stops of the sound share a phone's row. "3× combo" lost its end
+  // on one 390 px wide.
+  test('shows a whole combo among the devices on a phone @smoke', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Devices' }).click()
+    const values = page.locator('.gp-flow-val')
+    await expect(values).toHaveCount(3)
+    await values.last().evaluate((scoring) => {
+      scoring.textContent = '128× combo'
+    })
+    await page.evaluate(() => document.fonts.load('650 13px Inter'))
+
+    for (const width of [320, 359, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      const cut = await values.evaluateAll((all) =>
+        all
+          .filter((value) => value.scrollWidth > value.clientWidth)
+          .map((value) => value.textContent),
+      )
+      expect(cut, `cut at ${width} px`).toEqual([])
+    }
+  })
+
   test('@smoke stops the interactive drum loop when its surface is left', async ({
     page,
   }) => {
