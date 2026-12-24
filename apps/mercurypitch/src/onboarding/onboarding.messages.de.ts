@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
 
   // ── The first note ──
   hello: 'Hi, ich bin Merc.',
-  startHere: 'Fang hier an: im Sing-Raum.',
+  startHere: 'Fang im Sing-Raum an.',
   ask: 'Sing mir einen Ton, egal welchen.',
   example: 'Beispiel',
   hearExample: 'Beispiel anhören',

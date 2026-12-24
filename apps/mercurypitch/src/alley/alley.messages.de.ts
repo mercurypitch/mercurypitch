@@ -14,9 +14,12 @@ export const MESSAGES = registerCatalog(
   'i18n:alley.de',
   {
     // ── The welcome, on the first visit ──
-    headline: 'Wähle einen Raum. Lass es klingen.',
+    // The door, not the room: on its side the welcome has 236 px, and there
+    // „Wähle einen Raum.“ breaks after „einen“.
+    headline: 'Wähle eine Tür. Lass es klingen.',
+    // The no-break space keeps the Ear Lab's name on one line.
     subline:
-      'Heute Abend geöffnet: Singen, Karaoke, Ear Lab, Klavier und Gitarre.',
+      'Heute Abend offen: Singen, Karaoke, Ear\u00a0Lab, Klavier und Gitarre.',
     offline:
       'Du bist offline. Singen kannst du trotzdem. Zum Anmelden brauchst du eine Verbindung.',
 
