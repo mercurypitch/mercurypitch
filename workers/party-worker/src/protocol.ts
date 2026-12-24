@@ -130,6 +130,8 @@ export type ClientMessage =
       t: 'hello'
       role: 'tv'
       tvToken: string
+      /** Tells this page from another one of the same browser. */
+      page?: string
       ready?: boolean
       /** It can take songs from phones, and has these already. */
       receives?: boolean
@@ -198,8 +200,8 @@ export type ServerMessage =
   | { t: 'signal'; itemId: string; sdp: string }
   | { t: 'voice'; itemId: string; sdp: string }
   | { t: 'retry'; itemId: string }
-  /** To a TV page: the party is in another one of the same browser now. */
-  | { t: 'moved' }
+  /** To a TV page: the party is in this other one of the same browser now. */
+  | { t: 'moved'; page: string }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 
