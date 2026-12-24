@@ -547,7 +547,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                             <Show when={groupItem(pl(), g.id)}>
                               <CheckSmall size={13} />
                             </Show>
-                            {shownGroupName(g.name)}
+                            <span class={styles.pillName}>
+                              {shownGroupName(g.name)}
+                            </span>
                             <span class={styles.pillCount}>
                               {g.sessionIds.length}
                             </span>
@@ -609,7 +611,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                             <Show when={songPillActive(pl(), s.sessionId)}>
                               <CheckSmall size={13} />
                             </Show>
-                            {shownSongName(s.originalFile?.name)}
+                            <span class={styles.pillName}>
+                              {shownSongName(s.originalFile?.name)}
+                            </span>
                           </button>
                         )}
                       </For>

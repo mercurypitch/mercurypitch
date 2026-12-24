@@ -11,6 +11,7 @@
 // list, and a start button that says what it starts.
 
 import { fireEvent, render, screen } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KaraokePlaylistRecord } from '@/db'
 import type * as NativeBuild from '@/lib/native-build'
@@ -99,12 +100,45 @@ function renderEditor(): void {
   render(() => <KaraokePlaylistEditor playlistId="playlist-1" />)
 }
 
+/** The declarations of the rule of exactly this class, comments gone. */
+function rule(name: string): string {
+  const sheet = readFileSync(
+    'src/components/KaraokePlaylistSidebar.module.css',
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//gu, '')
+  return new RegExp(`\\.${name} \\{([^}]*)\\}`, 'u').exec(sheet)?.[1] ?? ''
+}
+
 describe('KaraokePlaylistEditor', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     store.getPlaylists.mockReturnValue([playlist])
     localStorage.clear()
     build.native = false
+  })
+
+  describe('a song or a group with a name longer than the row', () => {
+    // On a phone of 320 px "Josh Woodward · I'll Be Right Behind You,
+    // Josephine" was cut off in the middle of a letter: the pill is a flex
+    // box, and one draws no ellipsis for words that stand in it as they are.
+    it.each(['Valerie', 'Duets (2)'])(
+      'has it end in an ellipsis: %s',
+      (tip) => {
+        renderEditor()
+
+        const pill = screen
+          .getAllByTitle(tip)
+          .find((element) => element.tagName === 'BUTTON')
+        const name = [...(pill?.querySelectorAll('span') ?? [])].find(
+          (span) => span.textContent === tip.split(' ')[0],
+        )
+        expect(name?.className).toContain('pillName')
+        expect(rule('pill')).toContain('display: inline-flex')
+        expect(rule('pillName')).toMatch(/min-width: 0;/u)
+        expect(rule('pillName')).toMatch(/overflow: hidden;/u)
+        expect(rule('pillName')).toMatch(/text-overflow: ellipsis;/u)
+      },
+    )
   })
 
   describe('on the web, where a playlist runs song into song', () => {
