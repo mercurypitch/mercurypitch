@@ -19,7 +19,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { localKaraokeDemo } from './helpers/karaoke-demo'
-import { fakeMicArgs, writeToneWav } from './helpers/tone-wav'
+import { fakeMicArgs, writeStepsWav, writeToneWav } from './helpers/tone-wav'
 
 // The song holds 220 Hz. This is 31 cents over it: in tune, as a person is,
 // and too far off to be the song coming back out of the speakers.
@@ -69,18 +69,24 @@ function listenTo(page: Page): { events: string[]; errors: string[] } {
 async function singTheVerse(
   page: Page,
   viewport: { width: number; height: number },
+  song: { lyrics: string; stem?: string } = { lyrics: LYRICS },
 ): Promise<{ events: string[]; errors: string[] }> {
   const heard = listenTo(page)
   await page.context().grantPermissions(['microphone'])
   await page.setViewportSize(viewport)
   await localKaraokeDemo(page)
+  const { lyrics, stem } = song
+  if (stem !== undefined)
+    await page.route('**/demo/**/*.m4a', (route) =>
+      route.fulfill({ path: stem, contentType: 'audio/wav' }),
+    )
   await page.route('**/demo/**/lyrics.lrc', (route) =>
-    route.fulfill({ body: LYRICS, contentType: 'text/plain' }),
+    route.fulfill({ body: lyrics, contentType: 'text/plain' }),
   )
   await page.goto('/karaoke-night')
   await page
     .locator('.kn-hero')
-    .getByRole('button', { name: 'Sing this song' })
+    .getByRole('button', { name: /^Sing (this song|it again)$/ })
     .click()
   const ask = page.getByTestId('mic-ask')
   await ask
@@ -189,43 +195,87 @@ async function onTop(target: Locator): Promise<boolean> {
   })
 }
 
+const LONG_LINE =
+  'Here is the last of the verse but one, and it is as long as they come'
+/** Its verse ends a third over the singer's one note, so the card has a best
+    line to name, and it takes two rows on a phone. */
+const TWO_NOTES = {
+  lyrics: LYRICS.replace(
+    'Here is the last of the verse',
+    `${LONG_LINE}\n[00:42.00]Here is one on another note`,
+  ),
+  stem: writeStepsWav(
+    [
+      { hz: 220, seconds: 42 },
+      { hz: 277, seconds: 18 },
+    ],
+    0,
+  ),
+}
+
 test('the card fits every window, its answers in reach', async ({ page }) => {
-  const { errors } = await singTheVerse(page, DESKTOP)
+  // The page has a score to stand against, too: all a card can hold.
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, '[["karaoke-night-demo",30]]'),
+    BEST_KEY,
+  )
+  const { errors } = await singTheVerse(page, DESKTOP, TWO_NOTES)
   await expect(card(page)).toBeVisible({ timeout: 20_000 })
+  const best = card(page).getByText(LONG_LINE, { exact: true })
+  await expect(best).toBeVisible()
 
   for (const size of [
     DESKTOP,
     { width: 1280, height: 720 },
     { width: 1024, height: 690 },
     PHONE,
+    // The same phone, with its browser's own bars up.
+    { width: 390, height: 664 },
     { width: 360, height: 640 },
     { width: 320, height: 568 },
     { width: 844, height: 390 },
     { width: 667, height: 375 },
   ]) {
-    const where = `${size.width}x${size.height}`
-    await page.setViewportSize(size)
-    await expect(card(page), where).toBeVisible()
-    const box = (await card(page).boundingBox())!
-    expect(box.x, where).toBeGreaterThanOrEqual(0)
-    expect(box.y, where).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width, where).toBeLessThanOrEqual(size.width)
-    expect(box.y + box.height, where).toBeLessThanOrEqual(size.height)
-    // Nothing of it needs a scroll to be seen.
-    expect(
-      await card(page).evaluate((el) => el.scrollHeight - el.clientHeight),
-      where,
-    ).toBeLessThanOrEqual(0)
-    for (const name of [
-      'Back to the songs',
-      'Sing it again',
-      'Keep going',
-      'Keep this take',
-    ]) {
-      const target = answer(page, name)
-      const hit = (await target.boundingBox())!
-      expect(hit.height, `${name} at ${where}`).toBeGreaterThanOrEqual(44)
-      expect(await onTop(target), `${name} at ${where}`).toBe(true)
+    // A first visit may not have answered the cookie bar yet: without it, and
+    // with the room it takes in a window of this width (lib/foot-space.ts).
+    for (const bar of [0, size.width <= 460 ? 158 : 84]) {
+      const where = `${size.width}x${size.height} over a ${bar} px bar`
+      await page.setViewportSize(size)
+      await page.evaluate((space) => {
+        document.documentElement.style.setProperty(
+          '--consent-banner-space',
+          `${space}px`,
+        )
+      }, bar)
+      await expect(card(page), where).toBeVisible()
+      const box = (await card(page).boundingBox())!
+      expect(box.x, where).toBeGreaterThanOrEqual(0)
+      expect(box.y, where).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, where).toBeLessThanOrEqual(size.width)
+      expect(box.y + box.height, where).toBeLessThanOrEqual(size.height - bar)
+      // Nothing of it needs a scroll to be seen, and the score is one to see.
+      expect(
+        await card(page).evaluate((el) => el.scrollHeight - el.clientHeight),
+        where,
+      ).toBeLessThanOrEqual(0)
+      const ring = card(page).locator('svg[viewBox="0 0 120 120"]')
+      expect((await ring.boundingBox())!.width, where).toBeGreaterThanOrEqual(
+        80,
+      )
+      // The best line gives way last, over the bar of a small phone.
+      if (size.height - bar >= 550 || size.width > 460)
+        await expect(best, where).toBeVisible()
+      for (const name of [
+        'Back to the songs',
+        'Sing it again',
+        'Keep going',
+        'Keep this take',
+      ]) {
+        const target = answer(page, name)
+        const hit = (await target.boundingBox())!
+        expect(hit.height, `${name} at ${where}`).toBeGreaterThanOrEqual(44)
+        expect(await onTop(target), `${name} at ${where}`).toBe(true)
+      }
     }
   }
   expect(errors).toEqual([])

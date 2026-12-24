@@ -15,15 +15,19 @@ import type { VerseScore } from '@/lib/verse-score'
 import { forgetKeepGoing, keepsGoing } from './first-verse'
 import { FirstVerseCard } from './FirstVerse'
 
-const { sent, motion } = vi.hoisted(() => ({
+const { sent, motion, refused } = vi.hoisted(() => ({
   sent: [] as string[],
   motion: { less: true },
+  refused: { kind: 'unknown' },
 }))
 vi.mock('./funnel', () => ({
   trackKaraokeSessionOnce: (event: string) => sent.push(event),
 }))
 vi.mock('@/components/room-kit/reduced-motion', () => ({
   prefersReducedMotion: () => motion.less,
+}))
+vi.mock('@/lib/mic-manager', () => ({
+  micManager: { getError: () => refused },
 }))
 
 const SUNG: VerseScore = {
@@ -44,6 +48,7 @@ afterEach(() => {
 
 function sing(verdict: VerseScore = SUNG, best: number | null = null) {
   const [elapsed, setElapsed] = createSignal(29.9)
+  const [micOn, setMicOn] = createSignal(true)
   const [recording, setRecording] =
     createSignal<KaraokeVoiceCaptureState>('paused')
   const [note, setNote] = createSignal('')
@@ -51,8 +56,8 @@ function sing(verdict: VerseScore = SUNG, best: number | null = null) {
     playing: () => true,
     elapsed,
     firstLine: () => ({ time: 10, text: 'Lay' }),
-    micOn: () => true,
-    openMic: async () => true,
+    micOn,
+    openMic: vi.fn(async () => Promise.resolve(true)),
     score: () => verdict,
     hold: vi.fn(),
     playFrom: vi.fn(),
@@ -65,6 +70,7 @@ function sing(verdict: VerseScore = SUNG, best: number | null = null) {
     onOpen: vi.fn(),
     onScored: vi.fn(),
     onSongHeard: vi.fn(),
+    onWithoutMic: vi.fn(),
     onLeave: vi.fn(),
   }
   render(() => (
@@ -77,7 +83,7 @@ function sing(verdict: VerseScore = SUNG, best: number | null = null) {
   ))
   expect(screen.queryByRole('dialog')).toBeNull()
   setElapsed(30)
-  return { run, page, setRecording, setNote }
+  return { run, page, setMicOn, setRecording, setNote }
 }
 const button = (name: string): HTMLButtonElement =>
   screen.getByRole('button', { name })
@@ -201,6 +207,74 @@ describe('the answers', () => {
     const { page } = sing()
     cleanup()
     expect(page.onOpen.mock.calls).toEqual([[true], [false]])
+  })
+})
+
+describe('a microphone that went off under the card', () => {
+  /** The browser is asked again, and the test answers for the singer. */
+  function asked(run: ReturnType<typeof sing>['run']) {
+    let answer!: (on: boolean) => void
+    run.openMic.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    return async (on: boolean): Promise<void> => {
+      answer(on)
+      await settled()
+    }
+  }
+
+  it('is opened again before anything plays, one answer at a time', async () => {
+    const { run, setMicOn } = sing()
+    const answer = asked(run)
+    setMicOn(false)
+
+    fireEvent.click(button('Sing it again'))
+
+    expect(button('Sing it again').disabled).toBe(true)
+    expect(button('Keep going').disabled).toBe(true)
+    expect(screen.queryByText('Keeping it')).toBeNull()
+    expect(run.playFrom).not.toHaveBeenCalled()
+
+    await answer(true)
+    expect(run.playFrom).toHaveBeenCalledWith(5)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says why the verse cannot be sung again, and leaves both ways open', async () => {
+    const { run, page, setMicOn } = sing()
+    const answer = asked(run)
+    setMicOn(false)
+    refused.kind = 'permission-denied'
+
+    fireEvent.click(button('Sing it again'))
+    await answer(false)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your browser said no to the mic',
+    )
+    expect(run.playFrom).not.toHaveBeenCalled()
+    expect(page.onWithoutMic).not.toHaveBeenCalled()
+    expect(button('Sing it again').disabled).toBe(false)
+
+    // The second try has one, and the reason goes with the card.
+    fireEvent.click(button('Sing it again'))
+    await settled()
+    expect(run.playFrom).toHaveBeenCalledWith(5)
+  })
+
+  it('is told to the page when the song goes on without it', async () => {
+    const { run, page, setMicOn } = sing()
+    const answer = asked(run)
+    setMicOn(false)
+    refused.kind = 'held-elsewhere'
+
+    fireEvent.click(button('Keep going'))
+    await answer(false)
+
+    expect(page.onWithoutMic.mock.calls).toEqual([['held-elsewhere']])
+    expect(run.playFrom).toHaveBeenCalledWith(30)
   })
 })
 
