@@ -4,7 +4,7 @@
 
 import type { PublicItem } from '../src/protocol'
 import { keyText, MAX_KEY } from '../src/song-key'
-import { escapeHtml } from './common'
+import { byId, escapeHtml } from './common'
 import type { Keys } from './guest-key'
 import { createKeys } from './guest-key'
 import { moveSong, mySongIds } from './guest-songs'
@@ -26,6 +26,17 @@ export const keys: Keys = createKeys({
 
 export function bindKeys(changed: () => void): void {
   onChange = changed
+  byId('party').addEventListener('click', onTap)
+}
+
+function onTap(event: Event): void {
+  const target = event.target as HTMLElement | null
+  const button = target === null ? null : target.closest('button[data-by]')
+  if (button === null || phone.party === null) return
+  const { current, queue } = phone.party
+  for (const item of current === null ? queue : [current, ...queue])
+    if (item.id === button.getAttribute('data-id'))
+      keys.tap(item, Number(button.getAttribute('data-by')))
 }
 
 /** Only a page from a secure address may work on sound. */
@@ -43,12 +54,10 @@ function mayChange(item: PublicItem): boolean {
 }
 
 function step(item: PublicItem, by: -1 | 1, key: number): string {
-  const [act, label, icon] =
-    by < 0
-      ? ['lower', 'Lower the key', ICON_LOWER]
-      : ['higher', 'Raise the key', ICON_HIGHER]
+  const [label, icon] =
+    by < 0 ? ['Lower the key', ICON_LOWER] : ['Raise the key', ICON_HIGHER]
   const isEnd = Math.abs(key + by) > MAX_KEY ? ' disabled' : ''
-  return `<button type="button" class="icon-btn" data-act="${act}" data-id="${escapeHtml(item.id)}" aria-label="${label}" title="${label}"${isEnd}>${icon}</button>`
+  return `<button type="button" class="icon-btn" data-by="${by}" data-id="${escapeHtml(item.id)}" aria-label="${label}" title="${label}"${isEnd}>${icon}</button>`
 }
 
 /** The stepper, or '' where there is nothing to change. */

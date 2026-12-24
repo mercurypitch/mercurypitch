@@ -60,15 +60,29 @@ async function tame(sound: AudioBuffer): Promise<void> {
   })
 }
 
-/** The sound so many semitones up or down, as an MP4 with AAC in it. */
-export async function soundInKey(
-  sound: ArrayBuffer,
+interface Shifted {
+  sound: AudioBuffer
+  /** Where the song is in it: the shifter runs a little late. */
+  frames: [number, number]
+}
+
+/** Throws once nobody wants the song in this key any more. */
+function goOn(stop: AbortSignal | undefined): void {
+  if (stop?.aborted === true) throw new Error('not wanted any more')
+}
+
+/** A function of its own, so that the sound it reads doesn't stay in memory
+ * while the one it made is packed. */
+async function shift(
+  packed: ArrayBuffer,
   key: number,
   tell: Tell,
-): Promise<ArrayBuffer> {
+  stop: AbortSignal | undefined,
+): Promise<Shifted> {
   const decoded = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(
-    sound,
+    packed,
   )
+  goOn(stop)
   tell(DECODED)
   // The shifter's delay is known only once it runs, and no context can be made
   // longer: half a second covers it.
@@ -78,27 +92,48 @@ export async function soundInKey(
     preset: 'ahead',
     semitones: key,
   })
+  goOn(stop)
   const source = context.createBufferSource()
   source.buffer = decoded
   source.connect(shifter.node)
   shifter.node.connect(context.destination)
   source.start()
+  // No context can be stopped, but one that hears nothing is soon through.
+  const unplug = (): void => {
+    source.disconnect()
+    shifter.node.disconnect()
+  }
+  stop?.addEventListener('abort', unplug)
   const timer = setInterval(() => {
     const share = Math.min(1, context.currentTime / decoded.duration)
     tell(DECODED + (SHIFTED - DECODED) * share)
   }, ASK_MS)
-  let shifted: AudioBuffer
   try {
-    shifted = await context.startRendering()
+    const sound = await context.startRendering()
+    const delay = Math.round(shifter.latencySec * RATE)
+    return { sound, frames: [delay, delay + decoded.length] }
   } finally {
     clearInterval(timer)
+    stop?.removeEventListener('abort', unplug)
   }
+}
+
+/** The sound so many semitones up or down, as an MP4 with AAC in it. Throws
+ * once `stop` says that nobody wants it any more. */
+export async function soundInKey(
+  packed: ArrayBuffer,
+  key: number,
+  tell: Tell,
+  stop?: AbortSignal,
+): Promise<ArrayBuffer> {
+  const { sound, frames } = await shift(packed, key, tell, stop)
+  goOn(stop)
   tell(SHIFTED)
-  await tame(shifted)
-  const delay = Math.round(shifter.latencySec * RATE)
-  const packed = await encodeDecoded(shifted, {
-    frames: [delay, delay + decoded.length],
+  await tame(sound)
+  const repacked = await encodeDecoded(sound, {
+    frames,
+    signal: stop,
     onProgress: ({ ratio }) => tell(SHIFTED + (1 - SHIFTED) * ratio),
   })
-  return packed.slice().buffer
+  return repacked.slice().buffer
 }

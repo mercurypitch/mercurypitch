@@ -12,7 +12,7 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { keyRow, keys } from './guest-key-row'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
-import { asWanted, hasSong, isStranded, retry, tripText } from './guest-songs'
+import { asWanted, isLost, isStranded, needsPicking, retry, tripText, } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
 import { myTurn } from './guest-turn'
 import type { ScoreOrb } from './score-orb'
@@ -97,22 +97,13 @@ export function onPartyClick(event: Event): void {
   else if (act === 'open') {
     openRow = openRow === id ? null : id
     renderParty()
-  } else if (act === 'lower' || act === 'higher')
-    tapKey(id, act === 'lower' ? -1 : 1)
-  else if (act === 'mic') onMicTap()
+  } else if (act === 'mic') onMicTap()
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip' && current !== null) {
     if (confirmTap(`skip:${current.id}`))
       phone.send({ t: 'skip', itemId: current.id })
   } else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
-}
-
-function tapKey(itemId: string, by: number): void {
-  if (phone.party === null) return
-  const { current, queue } = phone.party
-  for (const item of current === null ? queue : [current, ...queue])
-    if (item.id === itemId) keys.tap(item, by)
 }
 
 // ── On stage ─────────────────────────────────────────────────
@@ -307,9 +298,9 @@ function tripRow(shown: PublicItem): string {
   if (item.arrival === 'here' || item.arrival === 'refused') return ''
   const id = escapeHtml(item.id)
   let button = ''
-  if (item.arrival === 'missing' && !hasSong(item.media.id))
+  if (needsPicking(item))
     button = `<button type="button" data-act="pick" data-id="${id}">Pick it again</button>`
-  else if (isStranded(item))
+  else if (isLost(item) || isStranded(item))
     button = `<button type="button" data-act="retry" data-id="${id}">Try again</button>`
   return `<div class="trip"><span>${tripText(item)}</span>${button}</div>`
 }

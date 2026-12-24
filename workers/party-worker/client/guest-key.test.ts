@@ -31,30 +31,32 @@ function setUp() {
   const jobs: {
     id: string
     tell: (ratio: number) => void
+    stop: AbortSignal
     done: (problem?: string) => Promise<unknown>
   }[] = []
   let online = true
+  const onChange = vi.fn()
   const keys = createKeys({
     send(message) {
       if (online) sent.push(message)
       return online
     },
     songIds: () => has,
-    workOut: (id, tell) =>
+    workOut: (id, tell, stop) =>
       new Promise((resolve) => {
         const done = (problem?: string) => {
           if (problem === undefined) has.push(id)
           resolve(problem ?? { id, title: '', bytes: 1 })
           return settle()
         }
-        jobs.push({ id, tell, done })
+        jobs.push({ id, tell, stop, done })
       }),
-    onChange: () => undefined,
+    onChange,
   })
   const goOffline = (isOff: boolean): void => {
     online = !isOff
   }
-  return { keys, sent, has, jobs, goOffline }
+  return { keys, sent, has, jobs, goOffline, onChange }
 }
 
 beforeEach(() => {
@@ -113,23 +115,41 @@ describe('the key a singer wants', () => {
     expect(jobs).toEqual([])
   })
 
-  it('may change while the last one is worked out, which is then no use', async () => {
-    const { keys, sent, jobs } = setUp()
+  it('drops the work on the last one when they tap on', async () => {
+    const { keys, sent, jobs, onChange } = setUp()
     const song = item(MINE)
     keys.follow(party(song))
     keys.tap(song, -1)
     await vi.advanceTimersByTimeAsync(TAPPED_OUT)
+    expect(jobs[0]?.stop.aborted).toBe(false)
+    onChange.mockClear()
     keys.tap(song, -1)
+    expect(onChange).toHaveBeenCalled()
+    expect(keys.keyFor(song)).toBe(-2)
+    expect(jobs[0]?.stop.aborted).toBe(true)
     await vi.advanceTimersByTimeAsync(TAPPED_OUT)
     // One at a time: a phone has only so much memory.
     expect(jobs).toHaveLength(1)
     jobs[0]?.tell(0.9)
     expect(keys.line(song)).toBe('Changing the key, 0%')
-    await jobs[0]?.done()
+    await jobs[0]?.done('Dropped')
     expect(sent).toEqual([])
     expect(jobs[1]?.id).toBe(inKey(MINE, -2).id)
+    expect(jobs[1]?.stop.aborted).toBe(false)
     await jobs[1]?.done()
     expect(sent).toHaveLength(2)
+  })
+
+  it('is dropped with its song', async () => {
+    const { keys, jobs } = setUp()
+    const song = item(MINE)
+    keys.follow(party(song))
+    keys.tap(song, -1)
+    await vi.advanceTimersByTimeAsync(TAPPED_OUT)
+    keys.follow(party(song, item(JOSEPHINE, { id: 'i2' })))
+    expect(jobs[0]?.stop.aborted).toBe(false)
+    keys.follow(party())
+    expect(jobs[0]?.stop.aborted).toBe(true)
   })
 
   it('goes back to what it is without any work', async () => {

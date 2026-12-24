@@ -31,6 +31,8 @@ interface KeptSong {
 }
 
 const songs = new Map<string, KeptSong>()
+/** One after the other: a song that is worked out takes a lot of memory. */
+let lastMove: Promise<unknown> = Promise.resolve()
 
 function measure(audio: Blob): Promise<number> {
   return new Promise((resolve) => {
@@ -176,14 +178,23 @@ async function readOriginal(
 
 /** Works out a song in another key. Of all the keys a song was moved to, only
  * the last one is kept. */
-async function moveSong(media: Media, tell: Tell): Promise<OpenedSong> {
+async function moveSong(
+  media: Media,
+  tell: Tell,
+  stop?: AbortSignal,
+): Promise<OpenedSong> {
+  const isDropped = (): boolean => stop?.aborted === true
+  if (isDropped()) return { ok: false, problem: 'not_moved' }
   const own = await readOriginal(media, (ratio) => tell(ratio * FETCHED))
   if (typeof own === 'string') return { ok: false, problem: own }
   try {
     const { notesInKey, soundInKey } = await import('./song-in-key')
     const key = keyOf(media)
-    const audio = await soundInKey(own.audio, key, (ratio) =>
-      tell(FETCHED + ratio * (1 - FETCHED)),
+    const audio = await soundInKey(
+      own.audio,
+      key,
+      (ratio) => tell(FETCHED + ratio * (1 - FETCHED)),
+      stop,
     )
     for (const id of songs.keys()) {
       const other: Media = { kind: 'phone', id }
@@ -192,7 +203,7 @@ async function moveSong(media: Media, tell: Tell): Promise<OpenedSong> {
     const stage = notesInKey(own.stage, key)
     return keep({ ...own, id: media.id, stage, audio, mime: 'audio/mp4' })
   } catch (error) {
-    console.error('no other key', error)
+    if (!isDropped()) console.error('no other key', error)
     return { ok: false, problem: 'not_moved' }
   }
 }
@@ -221,9 +232,13 @@ const module: PhoneSongsModule = {
   },
   library: listLibrary,
   drive: listDrive,
-  async take(songId, onProgress) {
+  async take(songId, onProgress, stop) {
     const media: Media = { kind: 'phone', id: songId }
-    if (keyOf(media) !== 0) return moveSong(media, onProgress)
+    if (keyOf(media) !== 0) {
+      const moved = lastMove.then(() => moveSong(media, onProgress, stop))
+      lastMove = moved.catch(() => undefined)
+      return moved
+    }
     const read = await readSong(songId, onProgress)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },

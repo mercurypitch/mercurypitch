@@ -142,8 +142,9 @@ export function takeSong(songId: string): Promise<PhoneSongInfo | string> {
 export function moveSong(
   songId: string,
   tell: (ratio: number) => void,
+  stop: AbortSignal,
 ): Promise<PhoneSongInfo | string> {
-  return songOrProblem((module) => module.take(songId, tell))
+  return songOrProblem((module) => module.take(songId, tell, stop))
 }
 
 /** Looks for them, at the cost of a script only where the app has a database. */
@@ -210,13 +211,29 @@ export function asWanted(item: PublicItem): PublicItem {
   return { ...item, media: { kind: 'phone', id }, arrival }
 }
 
+/** This phone no longer has it, and isn't getting it either. */
+export function isLost({ arrival, media }: PublicItem): boolean {
+  return (
+    arrival === 'missing' && !hasSong(media.id) && readiness(media.id) === null
+  )
+}
+
+/** Its singer has to pick its file again. One of our own songs in another key
+ * comes from the web. */
+export function needsPicking(item: PublicItem): boolean {
+  return isLost(item) && inOwnKey(item.media).kind !== 'example'
+}
+
 /** Where a song of mine is, in words, or '' once the TV has it. */
 export function tripText(item: PublicItem): string {
   if (item.arrival === 'here') return ''
   const trip = trips[item.id]
   const ready = readiness(item.media.id)
   if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
-  if (item.arrival === 'missing') return 'No longer open on this phone'
+  if (isLost(item))
+    return needsPicking(item)
+      ? 'No longer open on this phone'
+      : 'Couldn’t get it ready'
   if (trip === undefined || !isTvOn()) return 'Waiting for the TV'
   if (trip.state === 'full')
     return 'The TV is full. It takes this song once there’s room.'
@@ -238,6 +255,7 @@ export function isStranded(item: PublicItem): boolean {
 }
 
 export function retry(itemId: string): void {
+  lost.length = 0
   if (phone.send({ t: 'retry', itemId })) delete trips[itemId]
   onChange()
 }
@@ -251,6 +269,7 @@ function isMoving(item: PublicItem): boolean {
 /** Back in the party after a while away. The TV may have given up on this
  * phone's songs, or still look for it on a network it has left. */
 export function sendAgain(): void {
+  lost.length = 0
   onTheirWay()
     .filter((item) => hasSong(item.media.id) && !isMoving(item))
     .forEach((item) => retry(item.id))

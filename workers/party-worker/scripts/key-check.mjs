@@ -201,8 +201,8 @@ try {
 
   const before = await position()
   const tapped = Date.now()
-  await ana.click('#now [data-act="lower"]')
-  await ana.click('#now [data-act="lower"]')
+  await ana.click('#now [data-by="-1"]')
+  await ana.click('#now [data-by="-1"]')
   await ana.waitForFunction(() =>
     /Changing the key, \d+%/.test(
       document.querySelector('#now .trip')?.innerText ?? '',
@@ -256,8 +256,8 @@ try {
 
   // Back to its own key: every TV can fetch that from the web.
   const back = Date.now()
-  await ana.click('#now [data-act="higher"]')
-  await ana.click('#now [data-act="higher"]')
+  await ana.click('#now [data-by="1"]')
+  await ana.click('#now [data-by="1"]')
   await source('https:')
   await plays()
   check('its own key is back at once', Date.now() - back < 5000, {
@@ -270,7 +270,7 @@ try {
   await tv.waitForFunction(() => document.getElementById('song-audio').paused)
   await tv.waitForTimeout(500)
   const stands = (await position()).time
-  await ana.click('#now [data-act="higher"]')
+  await ana.click('#now [data-by="1"]')
   await source('blob:')
   await tv.waitForTimeout(500)
   const still = await position()
@@ -314,7 +314,7 @@ try {
   )
   await shot(ben, '4-waiting')
   for (let taps = 0; taps < 3; taps += 1)
-    await ben.click('#queue [data-act="higher"]')
+    await ben.click('#queue [data-by="1"]')
   await ben.waitForFunction(
     () =>
       document.querySelector('#queue .key output')?.textContent === '+3' &&
@@ -368,9 +368,9 @@ try {
   }
   await sing(0)
   const old = (await position()).source
-  await ana.click('#now [data-act="lower"]')
-  await ana.click('#now [data-act="lower"]')
-  await ana.click('#now [data-act="lower"]')
+  await ana.click('#now [data-by="-1"]')
+  await ana.click('#now [data-by="-1"]')
+  await ana.click('#now [data-by="-1"]')
   await tv.waitForFunction(
     (was) => document.getElementById('song-audio').src !== was,
     old,
@@ -406,7 +406,7 @@ try {
   check('sung again, it is in the same key', (await keyOn(ana)).key === '−3')
   await add(ben, 'goodbye-to-spring')
   await ben.click('#queue .item.is-mine .row')
-  await ben.click('#queue [data-act="lower"]')
+  await ben.click('#queue [data-by="-1"]')
   await ben.waitForFunction(
     () =>
       document.querySelector('#queue .key output')?.textContent === '−1' &&

@@ -61,8 +61,12 @@ export interface PhoneSongsModule {
   drive(api: string): Promise<LibrarySong[] | null>
   /** Gets one of either ready to send. A song in another key (song-key.ts) is
    * worked out from the one it was, which may also be an example or a file
-   * that was opened here. */
-  take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
+   * that was opened here. That takes a while, and `stop` ends it early. */
+  take(
+    songId: string,
+    onProgress: (ratio: number) => void,
+    stop?: AbortSignal,
+  ): Promise<OpenedSong>
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */
   send(

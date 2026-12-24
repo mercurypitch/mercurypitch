@@ -17,10 +17,12 @@ interface KeyEvents {
   send(message: ClientMessage): boolean
   /** The songs this page can send. */
   songIds(): string[]
-  /** Works out a song in another key, or says in words why it can't. */
+  /** Works out a song in another key, or says in words why it can't. `stop`
+   * says when nobody wants it any more. */
   workOut(
     songId: string,
     tell: (ratio: number) => void,
+    stop: AbortSignal,
   ): Promise<PhoneSongInfo | string>
   onChange(): void
 }
@@ -57,7 +59,8 @@ export function createKeys(events: KeyEvents): Keys {
   let party: PublicState | null = null
   const wishes: Record<string, Wish | undefined> = {}
   /** The wish the phone is working on. */
-  let working: Wish | null = null
+  let working: { itemId: string; wish: Wish; stop: AbortController } | null =
+    null
   let timer = 0
 
   /** The song on stage first, then those that wait. */
@@ -76,10 +79,15 @@ export function createKeys(events: KeyEvents): Keys {
     wish.ratio = 1
   }
 
+  /** What the phone works on is no use once they tapped on, or took the song
+   * out. */
+  function dropStale(): void {
+    if (working !== null && wishes[working.itemId] !== working.wish)
+      working.stop.abort()
+  }
+
   /** Gets the next wish done that nobody taps on any more. */
-  function work(): void {
-    window.clearTimeout(timer)
-    if (working !== null) return
+  function takeNext(): void {
     let wait = Infinity
     for (const item of items()) {
       const wish = wishes[item.id]
@@ -98,21 +106,31 @@ export function createKeys(events: KeyEvents): Keys {
       )
         tellRoom(item, wish)
       else {
-        workOut(song.id, wish)
+        workOut(song.id, item.id, wish)
         return
       }
     }
     if (wait !== Infinity) timer = window.setTimeout(work, wait)
+  }
+
+  function work(): void {
+    window.clearTimeout(timer)
+    if (working === null) takeNext()
     events.onChange()
   }
 
-  function workOut(songId: string, wish: Wish): void {
-    working = wish
+  function workOut(songId: string, itemId: string, wish: Wish): void {
+    const stop = new AbortController()
+    working = { itemId, wish, stop }
     void events
-      .workOut(songId, (ratio) => {
-        wish.ratio = ratio
-        events.onChange()
-      })
+      .workOut(
+        songId,
+        (ratio) => {
+          wish.ratio = ratio
+          events.onChange()
+        },
+        stop.signal,
+      )
       .then((result) => {
         working = null
         if (typeof result === 'string') wish.problem = result
@@ -138,6 +156,7 @@ export function createKeys(events: KeyEvents): Keys {
         told: 'no',
         problem: '',
       }
+      dropStale()
       work()
     },
     line(item) {
@@ -158,6 +177,7 @@ export function createKeys(events: KeyEvents): Keys {
         else if (wish?.told === 'yes' && keyOf(latest(item)) === wish.key)
           delete wishes[id]
       }
+      dropStale()
     },
     sayAgain() {
       items().forEach((item) => {
