@@ -1,8 +1,8 @@
 # Jam: Cloudflare TURN, and seeing the connection
 
-**Status:** plan only. Branch `feat/jam-cloudflare-turn`, stacked on
-`feat/jam-tab-polish-transparency-55a592` (PR #388). Nothing here is built —
-it needs a Cloudflare TURN key first.
+**Status:** built. `workers/jam-worker/src/turn.ts` gets the access from
+Cloudflare, `src/lib/jam/ice-servers.ts` asks for it. What follows is the plan
+it was built from.
 
 ## 1. What this does and does not change
 
@@ -95,7 +95,7 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
 
 **Worker** (`workers/jam-worker/src/index.ts`)
 
-- `GET /api/jam/ice?room=<id>`
+- `POST /api/jam/ice?room=<id>`
   - `TURN_ENABLED === '0'` → STUN-only response, 200.
   - Room unknown to the DO → STUN-only, 200. (Not an error: a direct-only
     room still works, and a hard failure here would break joining.)
@@ -113,8 +113,8 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
 - `RelayAccess.lend(user, ttlSeconds)` is an RPC entrypoint, reached only
   through a service binding that names it, like `JamHostVerifier`. The key
   stays with the Jam Worker, so a second product needs no key of its own.
-- `null` means there is no relay to lend: switched off, no key, or Cloudflare
-  didn't answer. The caller goes on without.
+- `null` means there is no relay to lend: switched off, no key, or no access
+  from Cloudflare within 5 seconds. The caller goes on without.
 - `user` becomes Cloudflare's `customIdentifier`, which tells that product's
   traffic apart in the usage figures. Jam's own stays without one.
 - Who gets access, and how often, is up to the caller. The 1,000 GB are shared.
