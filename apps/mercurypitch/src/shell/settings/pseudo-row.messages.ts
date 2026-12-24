@@ -26,4 +26,6 @@ const EN = {
 
 export type PseudoRowMessages = typeof EN
 
-export const PSEUDO_ROW = /* @__PURE__ */ defineCopy('i18n:pseudo-row', EN)
+export const PSEUDO_ROW = /* @__PURE__ */ defineCopy('i18n:pseudo-row', EN, {
+  de: () => import('./pseudo-row.messages.de'),
+})

@@ -173,7 +173,7 @@ describe('the shipped languages constant', () => {
     })
 
     expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
-      '["en","es","en-XA"]',
+      '["en","es","de","en-XA"]',
       '["en"]',
     ])
   }, 60000)
@@ -221,14 +221,14 @@ describe('the language choice constant', () => {
     ])
   }, 60000)
 
-  it('is on in a build that carries all, which offers Spanish besides', async () => {
+  it('is on in a build that carries all, which offers Spanish and German besides', async () => {
     const all = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
       MERCURYPITCH_CONTENTS: 'all',
     })
 
     expect([all.__SHIPPED_LOCALES__, all.__LANGUAGE_CHOICE__]).toEqual([
-      '["en","es","en-XA"]',
+      '["en","es","de","en-XA"]',
       'true',
     ])
   }, 60000)
