@@ -70,6 +70,9 @@ export interface PublicItem {
   guestId: string
   guestName: string
   arrival: Arrival
+  /** The same song in the key its singer wants now (song-key.ts). The TV plays
+   * the one it has until this one is there. */
+  next?: { id: string; arrival: Arrival }
   /** Taps on "Cheer" by the others, if there were any. */
   cheers?: number
 }
@@ -204,6 +207,9 @@ export type ClientMessage =
   | { t: 'voice'; itemId: string; sdp: string }
   /** From the singer's phone, after the TV gave up on a song it sent. */
   | { t: 'retry'; itemId: string }
+  /** From the singer: their phone has the song ready in this key, so many
+   * semitones from its own. */
+  | { t: 'key'; itemId: string; key: number }
   /** From anybody but the singer: so many taps on "Cheer". */
   | { t: 'cheer'; itemId: string; n: number }
   /** TV only: one line of its player log. */

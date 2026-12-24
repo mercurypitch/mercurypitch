@@ -16,6 +16,7 @@
 
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
+import { inKey, isKey, isSameSong } from './song-key'
 
 export interface Guest {
   id: string
@@ -32,6 +33,9 @@ export interface QueueItem {
   id: string
   seq: number
   media: Media
+  /** The same song in the key its singer wants now, which the TV hasn't got
+   * yet. Until then it plays the one it has. */
+  next?: Media
   title: string
   by: string
   guestId: string
@@ -240,7 +244,7 @@ export function checkCanAdd(
   if (!state.guests.some((g) => g.id === guestId)) return fail('not_joined')
   if (state.queue.length >= PARTY_LIMITS.maxQueue) return fail('queue_full')
   const live = state.current === null ? [] : [state.current]
-  if (live.concat(state.queue).some((item) => sameMedia(item.media, media))) {
+  if (live.concat(state.queue).some((item) => isSameSong(item.media, media))) {
     return fail('duplicate')
   }
   // Videos that can't play for now keep nobody from a song that can.
@@ -253,10 +257,13 @@ export function checkCanAdd(
   return OK
 }
 
-function isReady(state: PartyState, item: QueueItem): boolean {
-  if (item.media.kind === 'youtube') return !state.noVideos
-  return item.media.kind !== 'phone' || state.held.includes(item.media.id)
+function isHere(state: PartyState, media: Media): boolean {
+  if (media.kind === 'youtube') return !state.noVideos
+  return media.kind !== 'phone' || state.held.includes(media.id)
 }
+
+const isReady = (state: PartyState, item: QueueItem): boolean =>
+  isHere(state, item.media)
 
 const isVideo = (item: QueueItem | null): boolean =>
   item?.media.kind === 'youtube'
@@ -293,13 +300,14 @@ export function advance(
   score: number | null = null,
 ): void {
   const leaving = state.current
+  delete leaving?.next
   if (leaving !== null && ended !== undefined) {
     state.history = [
       { ...leaving, ended, score },
       ...state.history.filter(
         (item) =>
           item.guestId !== leaving.guestId ||
-          !sameMedia(item.media, leaving.media),
+          !isSameSong(item.media, leaving.media),
       ),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
@@ -372,7 +380,42 @@ function enqueue(
  * has none. */
 export function setHeld(state: PartyState, songIds: readonly string[]): void {
   state.held = [...songIds]
+  if (state.current !== null) moveOn(state, state.current)
+  for (const item of state.queue) moveOn(state, item)
   restage(state)
+}
+
+/** The version its singer wants. The TV may still have the other one. */
+export function wantedMedia({ media, next }: QueueItem): Media {
+  return next ?? media
+}
+
+/** The song in its new key, once the TV has that, or has lost the old one. */
+function moveOn(state: PartyState, item: QueueItem): void {
+  if (item.next === undefined) return
+  if (!isHere(state, item.next) && isReady(state, item)) return
+  item.media = item.next
+  delete item.next
+}
+
+/** A singer's phone has got their song ready in another key. */
+export function changeKey(
+  state: PartyState,
+  guestId: string,
+  itemId: string,
+  key: unknown,
+): Outcome {
+  const { current, queue } = state
+  const items = current === null ? queue : [current, ...queue]
+  const item = items.find(({ id }) => id === itemId)
+  // Sung or taken out meanwhile.
+  if (item === undefined) return OK
+  if (item.guestId !== guestId) return fail('not_allowed')
+  if (item.media.kind === 'youtube' || !isKey(key)) return fail('bad_message')
+  item.next = inKey(item.media, key)
+  if (sameMedia(item.next, item.media)) delete item.next
+  moveOn(state, item)
+  return OK
 }
 
 /** The TV says that YouTube plays nothing there, and which video it refused. A
@@ -607,10 +650,10 @@ export function toPublicState(
   presence: Presence,
 ): PublicState {
   const names = new Map(state.guests.map((g) => [g.id, g.name]))
-  const arrivalOf = (item: QueueItem): Arrival => {
-    if (isReady(state, item)) return 'here'
-    if (item.media.kind === 'youtube') return 'refused'
-    return presence.sendable.has(item.media.id) ? 'coming' : 'missing'
+  const arrivalOf = (media: Media): Arrival => {
+    if (isHere(state, media)) return 'here'
+    if (media.kind === 'youtube') return 'refused'
+    return presence.sendable.has(media.id) ? 'coming' : 'missing'
   }
   const toPublic = (item: QueueItem): PublicItem => ({
     id: item.id,
@@ -619,7 +662,11 @@ export function toPublicState(
     by: item.by,
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
-    arrival: arrivalOf(item),
+    arrival: arrivalOf(item.media),
+    next:
+      item.next === undefined
+        ? undefined
+        : { id: item.next.id, arrival: arrivalOf(item.next) },
     cheers: item.cheers,
   })
   return {

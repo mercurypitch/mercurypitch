@@ -283,6 +283,41 @@ describe('a song from a phone', () => {
   })
 })
 
+describe('a song in another key', () => {
+  it('comes from the singer’s phone while the old one plays on', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 1 })
+    const itemId = tv.state().current?.id ?? ''
+    const lower = 'josephine.key-2'
+
+    await party.say(ben, { t: 'key', itemId, key: -2 })
+    expect(ben.got('error')).toEqual([{ t: 'error', error: 'not_allowed' }])
+    await party.say(tv, { t: 'key', itemId, key: -2 })
+    expect(tv.got('error')).toEqual([{ t: 'error', error: 'not_allowed' }])
+
+    await party.say(ana, { t: 'have', songIds: [lower] })
+    await party.say(ana, { t: 'key', itemId, key: -2 })
+    expect(tv.state().current).toMatchObject({
+      media: { kind: 'example', id: 'josephine' },
+      next: { id: lower, arrival: 'coming' },
+    })
+    await party.say(tv, { t: 'want', itemId, n: 1 })
+    expect(ana.got('want')).toEqual([
+      { t: 'want', itemId, n: 1, songId: lower },
+    ])
+    await party.say(ana, { t: 'signal', itemId, n: 1, sdp: 'offer' })
+    expect(tv.got('signal')).toHaveLength(1)
+
+    await party.say(tv, { t: 'have', songIds: [lower] })
+    const { current } = ben.state()
+    expect(current).toMatchObject({ id: itemId, media: { id: lower } })
+    expect(current?.next).toBeUndefined()
+  })
+})
+
 describe('a song whose phone and TV find no direct way', () => {
   const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
   const servers = [
