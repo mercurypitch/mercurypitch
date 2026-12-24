@@ -413,6 +413,17 @@ describe('the TV’s receiver', () => {
     expect(wanted()).toHaveLength(5)
   })
 
+  it('keeps the order of the queue when it was the TV that was away', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a'), item('b', ben)))
+    // What it asks goes nowhere, until it has the room again.
+    await vi.advanceTimersByTimeAsync(TRY)
+    expect(wanted()).toEqual(['a', 'b'])
+    receiver.onWelcome()
+    receiver.follow(party(item('a'), item('b', ben)))
+    expect(wanted().slice(2)).toEqual(['a'])
+  })
+
   it('asks nobody once the party is another page’s', async () => {
     const { receiver, wanted } = setUp()
     receiver.follow(party(item('a')))

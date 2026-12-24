@@ -47,14 +47,17 @@ export function createTurns(): Turns {
   /** When each last had its turn for nothing, as a running number. */
   const last: Record<string, number> = {}
   let turn = 0
-  /** The guests who went before their turn since somebody had theirs. */
+  /** Who went before their turn since somebody had theirs: guests, and songs
+   * that broke off. */
   let early: string[] = []
   const isCut: Record<string, boolean> = {}
 
   const most = (of: Record<string, number>, item: PublicItem): number =>
     Math.max(of[item.id] ?? 0, of[item.guestId] ?? 0)
   const mayGoEarly = (item: PublicItem): boolean =>
-    most(tries, item) === 0 && early.indexOf(item.guestId) === -1
+    most(tries, item) === 0 &&
+    early.indexOf(item.id) === -1 &&
+    early.indexOf(item.guestId) === -1
   const isBefore = (one: PublicItem, other: PublicItem): boolean =>
     mayGoEarly(one) === mayGoEarly(other)
       ? most(last, one) < most(last, other)
@@ -87,6 +90,8 @@ export function createTurns(): Turns {
       tries[id] = count
       if (count >= TRIES) restsUntil[id] = Date.now() + REST_MS
       last[id] = turn += 1
+      // Its phone was there, and may go early again with another song.
+      if (isSong) early = early.concat(itemId)
       delete isCut[guestId]
       return count
     },

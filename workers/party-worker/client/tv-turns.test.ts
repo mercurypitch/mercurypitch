@@ -89,6 +89,22 @@ describe('whose turn it is', () => {
     expect(asked).toEqual(['b', 'a', 'b', 'a', 'b', 'a'])
   })
 
+  it('lets a song that keeps breaking off go early once, like a phone', () => {
+    const turns = createTurns()
+    const queue = [a, b]
+    queue.forEach(() => failNext(turns, queue))
+    const asked: string[] = []
+    for (let n = 0; n < 4; n += 1) {
+      // Ana asks for another go each time, before anyone else has theirs.
+      turns.hasNews('a', 'Ana')
+      const next = turns.take(queue) ?? b
+      asked.push(next.id)
+      if (next === a) turns.reached('Ana')
+      turns.failed(next.id, next.guestId, next === a)
+    }
+    expect(asked).toEqual(['a', 'b', 'a', 'b'])
+  })
+
   it('knows a song that breaks off from a phone that isn’t there', () => {
     const turns = createTurns()
     const other = song('d', 'Ana')
@@ -113,44 +129,48 @@ describe('whose turn it is', () => {
     expect(asked).toEqual(['a', 'a', 'a', 'a', 'b', 'a'])
   })
 
-  it('lets nobody wait for good, whatever the others do', () => {
-    const random = numbersFrom(24)
-    for (let evening = 0; evening < 400; evening += 1) {
-      const turns = createTurns()
-      const count = 2 + Math.floor(random() * 5)
-      const queue = Array.from({ length: count }, (_, n) =>
-        song(`s${n}`, `g${n}`),
-      )
-      /** How often each has news: some never do, some all the time. */
-      const restless = queue.map(() => Math.floor(random() * 3) / 2)
-      /** The turns the others had for nothing since each one's own. */
-      const waited = queue.map(() => 0)
-      for (let step = 0; step < 300; step += 1) {
-        queue.forEach(({ id, guestId }, n) => {
-          if (random() < restless[n]) turns.hasNews(id, guestId)
-        })
-        const next = turns.take(queue)
-        if (next === null) {
-          vi.advanceTimersByTime(turns.restLeft(queue))
-          continue
-        }
-        const what = random()
-        if (what < 0.1) {
-          turns.reached(next.guestId)
-          continue
-        }
-        queue.forEach((each, n) => {
-          waited[n] = each === next ? 0 : waited[n] + 1
-        })
-        // Four while it rests. Then each of the others has at most one turn
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'lets nobody wait for good, whatever the others do (%i)',
+    (seed) => {
+      const random = numbersFrom(seed * 1009)
+      for (let evening = 0; evening < 100; evening += 1) {
+        const turns = createTurns()
+        const count = 2 + Math.floor(random() * 5)
+        const queue = Array.from({ length: count }, (_, n) =>
+          song(`s${n}`, `g${n}`),
+        )
+        /** How often each has news: some never do, some all the time. */
+        const restless = queue.map(() => Math.floor(random() * 3) / 2)
+        // Four while a phone rests. Then each of the others has at most one turn
         // before it, with an early one of each before every turn.
         const others = count - 1
         const bound = 4 + others + count * others
-        expect(Math.max(...waited)).toBeLessThanOrEqual(bound)
-        vi.advanceTimersByTime(what < 0.5 ? 5_000 : 18_000)
-        if (what < 0.5) turns.cutShort(next.guestId)
-        else turns.failed(next.id, next.guestId, what > 0.9)
+        /** The turns the others had for nothing since each one's own. */
+        const waited = queue.map(() => 0)
+        for (let step = 0; step < 300; step += 1) {
+          queue.forEach(({ id, guestId }, n) => {
+            if (random() < restless[n]) turns.hasNews(id, guestId)
+          })
+          const next = turns.take(queue)
+          if (next === null) {
+            vi.advanceTimersByTime(turns.restLeft(queue))
+            continue
+          }
+          queue.forEach((each, n) => {
+            waited[n] = each === next ? 0 : waited[n] + 1
+          })
+          expect(Math.max(...waited)).toBeLessThanOrEqual(bound)
+          const ending = random()
+          vi.advanceTimersByTime(ending < 0.5 ? 5_000 : 18_000)
+          if (ending < 0.5) turns.cutShort(next.guestId)
+          else {
+            // A song that breaks off had a phone that was there.
+            const isSong = ending > 0.8
+            if (isSong) turns.reached(next.guestId)
+            turns.failed(next.id, next.guestId, isSong)
+          }
+        }
       }
-    }
-  })
+    },
+  )
 })
