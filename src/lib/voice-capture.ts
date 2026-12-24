@@ -86,6 +86,8 @@ export function createTakeRecorder(stream: MediaStream): TakeRecorder | null {
   type RecorderSession = {
     recorder: MediaRecorder
     chunks: BlobPart[]
+    /** Settles once it has ended with all of its sound here, whoever ended it. */
+    over: Promise<void>
   }
 
   let session: RecorderSession | null = null
@@ -107,7 +109,13 @@ export function createTakeRecorder(stream: MediaStream): TakeRecorder | null {
       stopCurrent()
       try {
         const next = new MediaRecorder(stream, { mimeType: mime })
-        const nextSession: RecorderSession = { recorder: next, chunks: [] }
+        const nextSession: RecorderSession = {
+          recorder: next,
+          chunks: [],
+          over: new Promise((resolve) => {
+            next.onstop = () => resolve()
+          }),
+        }
         next.ondataavailable = (event) => {
           if (event.data.size > 0) nextSession.chunks.push(event.data)
         }
@@ -139,19 +147,19 @@ export function createTakeRecorder(stream: MediaStream): TakeRecorder | null {
     stop: () => {
       const current = session
       session = null
-      if (current === null || current.recorder.state === 'inactive') {
-        return Promise.resolve(null)
-      }
+      if (current === null) return Promise.resolve(null)
       return new Promise<Blob | null>((resolve) => {
         const timeout = setTimeout(() => resolve(null), 2000)
-        current.recorder.onstop = () => {
+        void current.over.then(() => {
           clearTimeout(timeout)
           resolve(
             current.chunks.length > 0
               ? new Blob(current.chunks, { type: mime })
               : null,
           )
-        }
+        })
+        // One whose microphone was unplugged has ended by itself.
+        if (current.recorder.state === 'inactive') return
         try {
           current.recorder.stop()
         } catch {
