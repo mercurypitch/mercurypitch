@@ -77,7 +77,7 @@ async function skip(tv) {
 
 /** The names in the TV's queue, the songs beside them. */
 const lineUp = async (tv) =>
-  (await words(tv, '#next li')).map((row) => row.slice(0, 24))
+  (await words(tv, '#next li')).map((row) => row.slice(0, 36))
 
 /** Every video is refused. */
 async function refused(browser) {
@@ -106,28 +106,35 @@ async function refused(browser) {
   const [first, second, ...rest] = await lineUp(tv)
   check(
     'the other videos keep their place',
-    first?.startsWith('Ben Me at the zoo') &&
-      second?.startsWith('Mia PSY') &&
+    first?.startsWith('Ben Waits for YouTube Me at') &&
+      second?.startsWith('Mia waits PSY') &&
       rest.length === 0,
     [first, second, ...rest],
   )
-  const why = await shows(tv, '#hint-text', /YouTube won’t play on the TV/)
+  const why = await shows(tv, '#hint-text', /YouTube won’t play right now/)
   check('the TV says why', why === true, why)
   await shot(tv, '1-tv-goes-on')
 
   const row = await shows(
     ben,
     '#my-next',
-    /You’re next YouTube won’t play on the TV right now Try again/,
+    /You’re next YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/,
   )
   check('so does the phone of the next singer', row === true, row)
-  const host = await shows(mia, '#my-next', /YouTube won’t .* Try again/)
-  check('and a host’s', host === true, host)
+  const host = await shows(
+    mia,
+    '#queue li',
+    /Ben · Waits for YouTube YouTube won’t .* Try again/,
+  )
+  check('a host’s says so beside that song', host === true, host)
   const list = await words(mia, '#queue li')
   check(
     'the list says what they wait for',
     list.length === 2 && list.every((each) => /Waits for YouTube/.test(each)),
     list,
+  )
+  await mia.evaluate(() =>
+    document.getElementById('queue').scrollIntoView({ block: 'center' }),
   )
   await shot(mia, '1-host')
   await shot(ben, '1-next-small')
@@ -141,7 +148,7 @@ async function refused(browser) {
     card,
   )
   // The buttons come back once the notice is gone.
-  const ok = await shows(tv, '#pill-ok', /Try now/)
+  const ok = await shows(tv, '#pill-ok', /Try again/)
   check('OK tries again', ok === true, ok)
   await shot(tv, '2-tv-waits')
 
@@ -188,6 +195,8 @@ async function unloaded(browser) {
   await waitScreen(tv, 'waiting')
   const line = await words(tv, '#waiting-line')
   check('the TV says what is missing', line[0] === 'YouTube didn’t load', line)
+  // The press on Skip fades from its button.
+  await tv.waitForTimeout(400)
   await shot(tv, '3-tv-unloaded')
 
   await context.unroute('**/iframe_api')
