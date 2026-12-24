@@ -146,6 +146,18 @@ p {
   color: var(--ink-3);
 }
 
+.own-party {
+  text-wrap: balance;
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.own-party strong,
+.trip strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 input {
   display: block;
   width: 100%;

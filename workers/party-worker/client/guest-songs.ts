@@ -4,7 +4,7 @@
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
-import { isMine, phone } from './guest-state'
+import { hidesTvPage, isMine, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 import type { Trouble } from './song-link'
 
@@ -198,6 +198,8 @@ export function tripText(item: PublicItem): string {
   if (trip === undefined || !isTvOn()) return 'Waiting for the TV'
   if (trip.state === 'full')
     return 'The TV is full. It takes this song once there’s room.'
+  // No network is to blame.
+  if (hidesTvPage() && !isMoving(item)) return 'Waiting for the TV'
   return trip.state === 'sending'
     ? `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
     : TROUBLE_TEXT[trip.trouble]
@@ -210,7 +212,7 @@ function isTvOn(): boolean {
 
 export function isStranded(item: PublicItem): boolean {
   const isFailed = trips[item.id]?.state === 'failed'
-  return item.arrival === 'coming' && isFailed && isTvOn()
+  return item.arrival === 'coming' && isFailed && isTvOn() && !hidesTvPage()
 }
 
 export function retry(itemId: string): void {

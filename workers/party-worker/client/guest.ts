@@ -265,6 +265,7 @@ function boot(): void {
     code = normalizeCode(guestLink[1] ?? '')
   }
   if (code === null) {
+    setText('tv-address', `${window.location.host}/tv`)
     show('join')
     return
   }

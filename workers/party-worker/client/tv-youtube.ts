@@ -29,6 +29,8 @@ function stateName(state: number): string {
 const GIVE_UP_MS = 20000
 
 export interface YouTubePlayer extends StagePlayer {
+  /** Fetches YouTube's script, unless it is here or on its way. */
+  prepare(): void
   /** YouTube never loaded: no internet, or blocked. */
   isMissing(): boolean
 }
@@ -36,6 +38,7 @@ export interface YouTubePlayer extends StagePlayer {
 export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   /** Null until it takes orders. */
   let player: YT.Player | null = null
+  let isAsked = false
   let missing = false
   let giveUpTimer = 0
 
@@ -44,6 +47,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   function fetchApi(): void {
     const page: Window = window
     page.YT = undefined
+    isAsked = true
     missing = false
     window.clearTimeout(giveUpTimer)
     giveUpTimer = window.setTimeout(giveUp, GIVE_UP_MS)
@@ -118,11 +122,10 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   }
 
   window.onYouTubeIframeAPIReady = create
-  fetchApi()
 
   return {
     prepare() {
-      if (missing) fetchApi()
+      if (!isAsked || missing) fetchApi()
     },
     isReady: () => player !== null,
     isMissing: () => missing,
