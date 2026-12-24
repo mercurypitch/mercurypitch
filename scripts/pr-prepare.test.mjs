@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chunkPaths, isEslintCandidate, isPrettierCandidate, parseArguments, parseNulList, } from './pr-prepare.mjs'
+import { chunkPaths, eslintArguments, isEslintCandidate, isPrettierCandidate, parseArguments, parseNulList, } from './pr-prepare.mjs'
 
 test('parseArguments accepts both base syntaxes', () => {
   assert.deepEqual(parseArguments(['--base', 'upstream/main']), {
@@ -43,6 +43,21 @@ test('isEslintCandidate follows the repository lint scopes', () => {
   assert.equal(isEslintCandidate('scripts/seed-dev-league.mjs'), false)
   assert.equal(isEslintCandidate('docs/example.ts'), false)
   assert.equal(isEslintCandidate('src/styles.css'), false)
+})
+
+test('eslintArguments gives the lint its memory, and fixes only outside a check', () => {
+  // Node reads its own options before the script, and hands on the rest.
+  assert.deepEqual(eslintArguments(true), [
+    '--max-old-space-size=8192',
+    'node_modules/eslint/bin/eslint.js',
+    '--no-warn-ignored',
+    '--',
+  ])
+  assert.deepEqual(eslintArguments(false).slice(2), [
+    '--fix',
+    '--no-warn-ignored',
+    '--',
+  ])
 })
 
 test('isPrettierCandidate leaves generated files to their owners', () => {
