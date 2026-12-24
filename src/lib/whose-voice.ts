@@ -20,13 +20,18 @@
 //   headphones on hears nothing there, so they are never taken for the song
 //   on the first two alone.
 //
+// With the artist turned down or off there is only the band to hear, and the
+// song is known by the opposite: next to nothing is right. Nobody singing came
+// to 31% of a first verse at most and to 26% of a whole song (24 Dec 2026, the
+// same songs). A singer 60 cents off from note to note, no louder than the
+// band, came to 31 to 73%.
+//
 // Every one of those songs was told from a singer this way, whole and at the
 // end of its first verse. No singer with headphones on was taken for one, and
 // over a laptop's speakers nobody who sang a whole song: of 54 first verses, 1
 // by the very good singer and 3 by a near copy of the artist. Somebody who
-// sings only half of a song over speakers can be. With the artist's voice
-// turned down or off there is less to know the song by, and less to score: 15
-// to 53%.
+// sings only half of a song over speakers can be, and so can one who is off
+// more often than right.
 
 import type { ComparisonPoint } from './mic-scoring'
 
@@ -40,8 +45,8 @@ export type Heard =
 /** Why a run that was heard has no score. */
 export type NoScore = Exclude<Heard, 'singer'>
 
-/** Verdicts it takes to say. The example songs give as many in four or five
-    seconds of singing: only a note that has settled is judged. */
+/** Verdicts it takes to say: three to ten seconds of singing in the example
+    songs, for only a note that has settled is judged. */
 export const ENOUGH_TO_SAY = 60
 
 const DEAD_ON_CENTS = 10
@@ -52,6 +57,8 @@ const SONG_AND_BAND = 0.44
 const MISSES = 0.08
 /** ...and the microphone hears the speakers in this share of the rests. */
 const SPEAKERS_IN_RESTS = 0.1
+/** Where it does, no more than this on the note is what the band alone gets. */
+const BAND_ALONE = 1 / 3
 
 /** Whose voice these verdicts are of (restsHeard: heard-run.ts). */
 export function whoSang(
@@ -60,6 +67,8 @@ export function whoSang(
 ): Heard {
   if (points.length < ENOUGH_TO_SAY) return 'little'
   const onNote = points.filter((point) => point.inTolerance)
+  const overSpeakers = restsHeard >= SPEAKERS_IN_RESTS
+  if (overSpeakers && onNote.length <= points.length * BAND_ALONE) return 'song'
   if (onNote.length < ENOUGH_TO_SAY / 2) return 'singer'
 
   const deadOn =
@@ -68,9 +77,7 @@ export function whoSang(
   if (deadOn >= ONLY_THE_SONG) return 'song'
 
   const missed = 1 - onNote.length / points.length
-  return deadOn >= SONG_AND_BAND &&
-    missed >= MISSES &&
-    restsHeard >= SPEAKERS_IN_RESTS
+  return overSpeakers && deadOn >= SONG_AND_BAND && missed >= MISSES
     ? 'song'
     : 'singer'
 }

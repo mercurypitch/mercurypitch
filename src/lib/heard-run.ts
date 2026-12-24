@@ -51,11 +51,17 @@ export interface HeardRun {
   reset: () => void
 }
 
+/** Moments a second that a run is made of. What follows counts them, and so
+    does whose-voice.ts, which knows the song by how exact it is: at half as
+    many, a moment lies up to 67 ms from the one it is compared with, and the
+    song from the speakers was scored as a singer in 18 first verses of 60. */
+export const MOMENTS_PER_SECOND = 30
+
 /** Taken for a device nobody has measured, while its singing cannot say. */
 export const USUAL_MIC_DELAY_SEC = 0.1
 
 /** The delays tried: none to half a second, a frame apart. */
-const TRIED = Array.from({ length: 16 }, (_, n) => n / 30)
+const TRIED = Array.from({ length: 16 }, (_, n) => n / MOMENTS_PER_SECOND)
 /** Frames on their note before a delay is believed: about two seconds. */
 const ENOUGH_ON_NOTE = 60
 /** How many more of them than at the usual delay it takes to leave that. */

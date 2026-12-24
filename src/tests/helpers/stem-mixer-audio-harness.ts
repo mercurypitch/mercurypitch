@@ -117,7 +117,7 @@ export interface AudioHarness {
   audio: ReturnType<typeof useStemMixerAudioController>
   context: FakeAudioContext
   /** Advance the audio clock one frame at a time, running what each queued. */
-  runFrames: (count: number) => void
+  runFrames: (count: number, frameSeconds?: number) => void
   /** Decodes the stems; the song is SONG_SECONDS long. */
   load: () => Promise<void>
   dispose: () => void
@@ -203,9 +203,9 @@ export function createAudioHarness(
   return {
     audio,
     context,
-    runFrames: (count) => {
+    runFrames: (count, frameSeconds = FRAME_SECONDS) => {
       for (let i = 0; i < count; i++) {
-        context.currentTime += FRAME_SECONDS
+        context.currentTime += frameSeconds
         const due = frames
         frames = []
         for (const frame of due) frame(context.currentTime * 1000)

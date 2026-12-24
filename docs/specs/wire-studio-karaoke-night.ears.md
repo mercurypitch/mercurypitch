@@ -162,16 +162,23 @@ be played, or the visitor has picked a song before this one is on the stage,
 system shall judge the whole run again at the delay that fits it best, for a
 device whose microphone delay was never measured, and show the score of that.
 **IF** what the microphone heard was the song from the speakers more than a
-singer, or too little singing to judge (under 60 judged moments, four or five
+singer, or too little singing to judge (under 60 judged moments, three to ten
 seconds of it in the example songs), **THEN** the card shall say so in the
 score's place, with no grade and no number, and nothing shall count as a
 score: not the account's record, the playlist's, the voice history's or
-analytics. The first verse's score (`FirstVerse.tsx`) shall be held to the
-same judge. A singer whose microphone hears nothing in the song's rests, as
-with headphones on, shall be taken for the song only when 60% or more of what
-is on its note is within 10 cents of it. Verified by `whose-voice.test.ts`,
-`heard-run.test.ts`, `useStemMixerMicController.test.ts`,
-`StemMixerRunEnd.test.tsx` and `karaoke-end-score.spec.ts`.
+analytics. A run with no judged moment at all shall end with no card, and the
+next song shall start by itself. The first verse's score (`FirstVerse.tsx`)
+shall be held to the same judge. A singer whose microphone hears nothing in
+the song's rests, as with headphones on, shall be taken for the song only when
+60% or more of what is on its note is within 10 cents of it. **WHILE** the
+microphone is on, the mixer shall read it and the song thirty times a second
+on every device, and the song from its vocal before the volume control: a
+singer who turns the artist down or off shall be scored as any other. Verified
+by `whose-voice.test.ts`, `heard-run.test.ts`,
+`stem-mixer-frame-scheduler.test.ts`,
+`useStemMixerAudioController.scoring.test.ts`,
+`useStemMixerMicController.test.ts`, `StemMixerRunEnd.test.tsx` and
+`karaoke-end-score.spec.ts`.
 
 ### REQ-SKL-017 — Zen has the notes a singer's voice is drawn on
 
