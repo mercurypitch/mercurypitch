@@ -9461,3 +9461,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **In work, task #68: `/home/user/wt/copy-6`, `feat/copy-true-lines` = dcd80c3e4** on 08641416a, one commit, not pushed. Five lines in three languages: the row and the card of a song that was separated and not saved say "The server keeps it for about a day, and trying again uses no song." (`againFree`, `againLine(reason)`; 'storage' now asks for the job, as 'saving' did); `nowOnBoard`; `stemsLost`; `drumHits`; `orbLitMany`. Drawn at 390 and 320 px in three languages: whole. Folder `$S/copy-6b/` (commit.txt, PR-BODY.md with a placeholder `- TESTS`, look/, logs/, suite/). Running: tsc, app, related (`logs/exits.txt`), the app's suite (`suite/suite.txt`).
 - Servers: 4395 pid 19888, 4396 pid 3121, 4397 pid 13139.
 - Then: merge both on green, rebase the Spanish branch (`rebase --onto origin/main 08641416a`), bring `drafts/open-points.md` up to date, report to the owner.
+
+## 24 Dec, 20:53 UTC
+
+- **#1712 merged at 20:36 as 1f003f4a2** (main's tree is the tested one). Its worktree, branch and builds are gone.
+- **#1714 (task #68) is open: `feat/copy-true-lines` = dcd80c3e4**, subscribed, its checks run, 0 threads.
+- **#1715 (task #69) is open: `feat/deleted-song-sound` = 4c8c60d96** (worktree `/home/user/wt/gone-song`, folder `$S/gone-song`), subscribed, its checks run. A song deleted while the server separates it no longer gets its sound saved; seen in the built app with a stand-in server before and after (`$S/gone-song/tools/gone.mjs <url> <out dir>`, `ONLY=all|arriving`). Here: validate, tsc, app, build exit 0; related 1,155 in 82 files; the app's suite 4,115 of 4,118; eight of the 17 tests fail over main's code. Named in it and left: the website's band split of a deleted song.
+- **The Spanish branch is prepared on a preview of main with both** (`/home/user/wt/german-all` = 10d8e0d30): `local/spanish-next` = 2ddbb759a, its gates run (logs `$S/spanish-release/next/logs`). After both merges: `git rebase --onto origin/main 10d8e0d30ed12d8671ddebfe4fa36874a1126398` in `/home/user/wt/spanish-release`, compare the trees, one push with the lease on b685b25f3.
+- Servers: 4397 pid 13139 (#1714's bundle), 4398 pid 17024 (#1715's bundle).
+- Then: `drafts/open-points.md`, the report to the owner.
