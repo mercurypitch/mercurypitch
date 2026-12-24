@@ -164,6 +164,11 @@ These are the only two places where English can look different, and only on a ph
 
 ## Noticed, and left as it is
 
+- **The Guitar room's song bar lies over the key and the scale**, on main and in English as well: with the drum machine open (Jam,
+  Adaptive Jam) at 390 px, and in most modes at 320 px, its clock and its rail stand on the labels under it
+  (`shots/sheet-overlap.png`, main's two first). Not a matter of numbers or of language. I did not touch it.
+- **"0,1 MB en 0,2 s, 0,7 MB/s"** in the sync's dialog: three figures with a decimal comma, and a comma between them. The sentence is the
+  Spanish catalog's; a semicolon or "a 0,7 MB/s" would read better.
 - **A song that came from another device** draws "Compact copy" and its tip in English literals on its card, in the app too. The toast
   "Song deleted" as well.
 - **An exercise's run is saved as "Exercise: Long Note · ..."** (`exercise-history-store.ts:105`), and Progress draws that English in
@@ -280,10 +285,36 @@ and its kin, the glass, the lessons.
 **Left to the pull request**: the whole lint, both full suites, the whole metrics gate, the native builds without Cloud, for Android and for
 iOS.
 
-@@PICTURES@@
+## Pictures
+
+Main's all-contents build beside mine (`bundles/all-1`), state by state, by the walks of the builders before me, every request to another
+host refused. Pictures in `shots/{main,head}/<language>-<width>/<walk>/`, logs in `logs/walk/`, compared by `tools/pair.py`.
+
+**English at 390 px: 534 pictures, 522 the same to the pixel**, and the words read beside them too, but for the same places.
+
+| Walk | Pictures | Different | Why |
+| --- | ---: | ---: | --- |
+| The Karaoke stage, its options, the lyrics' search, the score card (`karaoke`) | 29 | 1 | how far the reading of the notes had got: 27% and 9% |
+| The Piano, up and on its side (`piano`) | 53 | 1 | 22 pixels of an edge, by 1 of 255 |
+| The Guitar room and its modes (`guitar2`) | 110 | 0 | |
+| The 3D view, the riffs, the tuner, up, on their side and on a wide screen (`guitar3`) | 134 | 0 | |
+| The Karaoke room: options, songs, the search by singing (`room`) | 23 | 4 | what the walk's microphone scored: 47% and 52%. Each number has the same form on both sides |
+| Settings (`settings`) | 32 | 1 | the build's own commit in Licenses |
+| The Karaoke studio (`studio`) | 42 | 0 | its step `song-gone` finds a button that is off, on main as here |
+| The import, the voiceprint and the review's code (`import`) | 94 | 0 | |
+| The TV's page, from a phone in English (`stage-none`) | 6 | 0 | |
+| Two devices that sync (`devices`) | 11 | 5 | the QR code holds the server's address, another port on each side; the speed that was measured |
+
+@@SPANISHPICS@@
 
 ## Left out, as costing more than it is worth
 
-@@LEFT@@
+- **A website build of exactly my base**, to take the others' commits out of the first paint's difference: nobody has made one, and
+  the native builds and `reach.mjs` say what is mine.
+- **A build of the tree merged with today's main.** I ran its typechecks and tests alone.
+- **The minus sign in Spanish** ("−12 cents" for "-12 cents"): it is a change of part 1's rule for every negative number, in the pill and
+  the tuner alone today. The English would keep its hyphen.
+- **The English of the playlists' scoreboard, of "Compact copy" and of an exercise's saved name**: words first, then their numbers.
+- **The TV on a real television**: I fed the page of the bundle in a browser at 1920 x 1080.
 
 No permission was denied.

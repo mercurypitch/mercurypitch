@@ -9005,3 +9005,22 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   `store-upload-workflow.test.ts` that are this container's shell profile, not the date (they pass on GitHub). The whole root suite on
   1 January is running in `/home/user/wt/base`: do not move that worktree until `days/logs/days.txt` ends with "new-year done".
 - In flight: **(builder)** (numbers part 2: its last checks, on a tree merged with main; head 092933d5f).
+
+## 24 December, 02:50 UTC
+
+- **#1673 is open** (task #46, `feat/karaoke-score-card`, 3eeb4aa44, subscribed, wait-checks b6w0qq407): the Karaoke score card
+  goes over the shell's bars (portal to the body, `--z-focus`, under the sheets, safe areas), and Android's Back closes Find my
+  key's voice picker first, then the room's sheets, then the card, then leaves. Two new controls of the hosted mixer,
+  `closeVoicePicker` and `closeScore`. Folder `score-card/` (tools/boxes.mjs, tools/back.mjs, PR-BODY.md, shots).
+- **Task #47, `feat/guitar-song-bar`** (`/home/user/wt/guitar-song-bar`, 9720a2651 on 8f29bbc93; folder `guitar-bar/`): the song
+  bar keeps its height (`flex: none`). pr:validate queued; then rows in PR-BODY.md, push, PR, merge.
+- **Numbers part 2, rebased as a trial: 4df4296ca** (`/home/user/wt/staged`): `pr:validate` exit 0 at 02:39. Its builder is writing its
+  last two parts (@@MERGED@@, @@SPANISHPICS@@ in HANDBACK.md).
+- **run-names is on 4df4296ca now**: d67f9e4b4, e14d01804, ba3defa5b, **70c182ce3** (range-diff: all four the same). The remote
+  still has e54dfe9e7. After numbers-2 is merged: `git rebase --onto origin/main 4df4296ca feat/native-v1-run-names`.
+- **1 January 2027, the whole suite**: part 1 passes; part 2 has two real ones, `src/components/__tests__/SupporterBadge.test.tsx`
+  ("puts the expiry in the tooltip", "renders the expiry inline in verbose form": they expect 2027 in a date that drops this
+  year's number), and one that only my moved clock breaks (`passkey-integration.test.ts`: SQLite's clock is not moved). Part 3 runs.
+  `days/tools/later.sh` tries the tests that hold a date of this winter on 0, 9, 32, 60, 210 and 373 days from now
+  (`days/logs/later.txt`). Mend what fails in one small PR before 1 January (branch not made yet).
+- Preview servers of mine: 15553 on 5479 (score-card all-1), 21568 on 5480 (website 4b3d60e1c). Stop by pid when done.
