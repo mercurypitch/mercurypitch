@@ -40,9 +40,7 @@ describe('how long until my next song', () => {
 
   it('says so when I’m on stage already', () => {
     const now = song('mia')
-    expect(myTurn(now, [song('mia')]).line).toBe(
-      'Your next song comes right after this one',
-    )
+    expect(myTurn(now, [song('mia')]).line).toBe('You sing the next one too')
     expect(myTurn(now, [song('ben'), song('mia')]).line).toBe(
       'One song before your next one',
     )

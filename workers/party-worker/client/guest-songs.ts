@@ -24,15 +24,31 @@ type Trip =
   | { state: 'failed'; trouble: Trouble }
   | { state: 'full' }
 
-const TROUBLE_TEXT: Record<Trouble, string> = {
-  quiet: 'The TV didn’t answer.',
-  apart:
-    'This phone and the TV are on different networks. Put both on the same one, without a VPN.',
-  fenced:
-    'This network keeps the phone and the TV apart, as guest Wi-Fi often does. Try another one.',
-  unreached:
-    'The TV can’t reach this phone. Put both on the same network, without a VPN.',
-  broken: 'The song broke off on its way. Keep this page open.',
+/** What is wrong, and what helps. */
+const TROUBLE_TEXT: Record<Trouble, [string, string]> = {
+  quiet: ['The TV didn’t answer', ''],
+  apart: [
+    'This phone and the TV are on different networks',
+    'Put both on the same one, without a VPN.',
+  ],
+  fenced: [
+    'This network keeps the phone and the TV apart',
+    'Guest Wi-Fi often does. Try another one.',
+  ],
+  unreached: [
+    'The TV can’t reach this phone',
+    'Put both on the same network, without a VPN.',
+  ],
+  broken: ['The song broke off on its way', 'Keep this page open.'],
+}
+
+/** What there is to say of a song that can't play yet. */
+export interface SongNews {
+  line: string
+  /** What helps, or ''. */
+  help: string
+  /** It won't play the way things are. */
+  isTrouble: boolean
 }
 
 let reader: Promise<PhoneSongsModule> | null = null
@@ -188,21 +204,30 @@ export function hasSong(songId: string): boolean {
   return mySongIds().indexOf(songId) !== -1
 }
 
-/** Where a song of mine is, in words, or '' once the TV has it. */
-export function tripText(item: PublicItem): string {
-  if (item.arrival === 'here') return ''
+const onItsWay = (line: string): SongNews => ({
+  line,
+  help: '',
+  isTrouble: false,
+})
+
+/** Where a song of mine is, or null once the TV has it. */
+export function tripNews(item: PublicItem): SongNews | null {
+  if (item.arrival === 'here' || item.arrival === 'refused') return null
   const trip = trips[item.id]
   const ready = readiness(item.media.id)
-  if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
-  if (item.arrival === 'missing') return 'No longer open on this phone'
-  if (trip === undefined || !isTvOn()) return 'Waiting for the TV'
+  if (ready !== null)
+    return onItsWay(`Getting it ready, ${Math.round(ready * 100)}%`)
+  if (item.arrival === 'missing')
+    return onItsWay('No longer open on this phone')
+  if (trip === undefined || !isTvOn()) return onItsWay('Waiting for the TV')
   if (trip.state === 'full')
-    return 'The TV is full. It takes this song once there’s room.'
+    return onItsWay('The TV is full. It takes this song once there’s room.')
   // No network is to blame.
-  if (hidesTvPage() && !isMoving(item)) return 'Waiting for the TV'
-  return trip.state === 'sending'
-    ? `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
-    : TROUBLE_TEXT[trip.trouble]
+  if (hidesTvPage() && !isMoving(item)) return onItsWay('Waiting for the TV')
+  if (trip.state === 'sending')
+    return onItsWay(`Sending to the TV, ${Math.round(trip.ratio * 100)}%`)
+  const [line, help] = TROUBLE_TEXT[trip.trouble]
+  return { line, help, isTrouble: true }
 }
 
 /** Without a TV in the party, nothing is wrong with this phone. */
@@ -210,9 +235,16 @@ function isTvOn(): boolean {
   return phone.party !== null && phone.party.tvOnline
 }
 
-export function isStranded(item: PublicItem): boolean {
-  const isFailed = trips[item.id]?.state === 'failed'
-  return item.arrival === 'coming' && isFailed && isTvOn() && !hidesTvPage()
+function isStranded(item: PublicItem): boolean {
+  return tripNews(item)?.isTrouble === true
+}
+
+/** The TV shows something else, or can't get a song of this phone's. Then the
+ * page doesn't say "Connected". */
+export function isCutOff(): boolean {
+  const { party } = phone
+  if (party === null) return false
+  return party.tvBehind || party.queue.filter(isMine).some(isStranded)
 }
 
 export function retry(itemId: string): void {

@@ -24,6 +24,21 @@ const song = stageSong({
 })
 
 describe('stage song', () => {
+  it('has the apostrophes of the titles', () => {
+    const { lyrics } = stageSong({
+      title: 'A song',
+      duration: 9,
+      lines: [
+        words("I'll be singin' it", 1),
+        { text: "'Til you're here", startSec: 5 },
+      ],
+      notes: [],
+    })
+    expect(lyrics[1].current).toEqual(['I’ll', 'be', 'singin’', 'it'])
+    // Which way the first one turns, only a reader knows.
+    expect(lyrics[1].next).toBe("'Til you’re here")
+  })
+
   it('is a message the stage takes, with the bad note left out', () => {
     expect(readTvStageValue(JSON.parse(JSON.stringify(song)))).toEqual(song)
     expect(song.notes).toEqual([{ t0: 5, t1: 6, midi: 60 }])

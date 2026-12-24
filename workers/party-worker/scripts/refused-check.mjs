@@ -106,8 +106,8 @@ async function refused(browser) {
   const [first, second, ...rest] = await lineUp(tv)
   check(
     'the other videos wait in the order of the next tries',
-    first?.startsWith('Mia Waits for YouTube PSY') &&
-      second?.startsWith('Ben waits Me at the zoo') &&
+    first?.startsWith('Mia Waiting for YouTube PSY') &&
+      second === 'Ben Me at the zoo waiting' &&
       rest.length === 0,
     [first, second, ...rest],
   )
@@ -128,19 +128,19 @@ async function refused(browser) {
   check('also beside a long name', label.end <= label.edge, label)
 
   const says =
-    /^YouTube won’t play on the TV right now\. MercuryPitch songs still play\. Try again/
+    /^YouTube won’t play on the TV right now MercuryPitch songs still play\. Try again/
   const row = await shows(mia, '#my-next', says)
   check('so does the phone of the first one in line', row === true, row)
   const behind = await shows(
     ben,
     '#queue li:nth-child(2)',
-    /You · Waits for YouTube YouTube won’t .* Try again/,
+    /You · Waiting for YouTube YouTube won’t .* Try again/,
   )
   check('that of the next one beside the song', behind === true, behind)
   const list = await words(mia, '#queue li')
   check(
     'the list says what they wait for',
-    list.length === 2 && list.every((each) => /Waits for YouTube/.test(each)),
+    list.length === 2 && list.every((each) => /Waiting for YouTube/.test(each)),
     list,
   )
   await mia.evaluate(() =>
@@ -170,7 +170,7 @@ async function refused(browser) {
     check(
       what,
       /Ben Me at the zoo/.test(both[0]) &&
-        both[1]?.startsWith('Mia Waits for YouTube PSY') &&
+        both[1]?.startsWith('Mia Waiting for YouTube PSY') &&
         both.length === 2,
       both,
     )
@@ -181,7 +181,7 @@ async function refused(browser) {
   const host = await shows(
     mia,
     '#queue li',
-    /Ben · Waits for YouTube YouTube won’t .* Try again/,
+    /Ben · Waiting for YouTube YouTube won’t .* Try again/,
   )
   check('and the host’s beside that song', host === true, host)
   await shot(ben, '2-next-small')

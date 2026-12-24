@@ -63,6 +63,8 @@ export interface TvView {
   introLine: string
   /** The next song, still on its singer's phone. */
   waiting: WaitingCard | null
+  /** Somebody pressed "Try again" for it, and it hasn't failed since. */
+  isTrying: boolean
   /** A phone's song that doesn't come through. */
   isStuck(item: PublicItem): boolean
   /** The singer's voice through a song, where this page heard it. */
@@ -270,8 +272,20 @@ function whoHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
   if (item.arrival !== 'refused')
     return `<span class="who" ${ink}>${name}</span>`
   return isFirst
-    ? `<span class="who is-waiting"><span class="name" ${ink}>${name}</span> <span class="waits">Waits for YouTube</span></span>`
-    : `<span class="who" ${ink}>${name}</span><span class="waits">waits</span>`
+    ? `<span class="who is-waiting"><span class="name" ${ink}>${name}</span> <span class="waits">Waiting for YouTube</span></span>`
+    : `<span class="who" ${ink}>${name}</span>`
+}
+
+/** A song's row: the next singer gets two lines, those after them one each. */
+function rowHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
+  const waits =
+    !isFirst && item.arrival === 'refused'
+      ? '<span class="waits">waiting</span>'
+      : ''
+  return (
+    `<li${isFirst ? ' class="is-first"' : ''}>${whoHtml(item, isFirst, isStuck)}` +
+    `<span class="what">${escapeHtml(displayTitle(item.title))}</span>${waits}</li>`
+  )
 }
 
 function nextHtml(
@@ -283,13 +297,9 @@ function nextHtml(
   const head = `<div class="label">${label}</div>`
   if (queue.length === 0)
     return label === THEN ? '' : `${head}<p class="empty">Nothing yet</p>`
-  // The next singer gets two lines; one line each for those after.
   const rows = queue
     .slice(0, shown)
-    .map(
-      (item, index) =>
-        `<li${index === 0 ? ' class="is-first"' : ''}>${whoHtml(item, index === 0, isStuck)}<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
-    )
+    .map((item, index) => rowHtml(item, index === 0, isStuck))
     .join('')
   const more =
     queue.length > shown
@@ -463,12 +473,13 @@ function renderPills(view: TvView): void {
   const playing = view.screen === 'playing'
   const plays = !playing || view.paused || view.stuck
   if (view.screen === 'waiting') {
-    const isRefused = view.waiting?.item.arrival === 'refused'
-    setText('pill-ok-label', isRefused ? 'Try again' : 'Try now')
+    const isStuck = view.waiting !== null && view.waiting.isStuck
+    setText('pill-ok-label', 'Try again')
+    // Under a second press of it there would be Skip.
     pill(
       'pill-ok',
-      view.waiting !== null && view.waiting.isStuck,
-      ' shows-again is-primary',
+      isStuck || view.isTrying,
+      ` shows-again ${isStuck ? 'is-primary' : 'is-trying'}`,
     )
   } else {
     setText('pill-ok-label', !playing ? 'Start now' : plays ? 'Play' : 'Pause')

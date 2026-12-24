@@ -31,7 +31,12 @@ function field(): HTMLInputElement {
   return byId<HTMLInputElement>('add-input')
 }
 
+/** So long a song that went in is news. */
+const ADDED_MS = 5000
+let clearing = 0
+
 export function setAddStatus(text: string, isError: boolean): void {
+  window.clearTimeout(clearing)
   const status = byId('add-status')
   status.textContent = text
   status.className = isError ? 'status is-error' : 'status'
@@ -56,6 +61,7 @@ export function onAddResult(message: Result): void {
   if (message.ok) {
     field().value = ''
     setAddStatus(`Added “${message.title}”.`, false)
+    clearing = window.setTimeout(() => setAddStatus('', false), ADDED_MS)
   } else {
     setAddStatus(ERROR_TEXT[message.error], true)
   }

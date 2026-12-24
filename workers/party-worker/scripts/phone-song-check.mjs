@@ -129,7 +129,7 @@ try {
   )
   check(
     'a song waits for a TV that is away',
-    /You’re next\s+Waiting for the TV|right after this one\s+Waiting for the TV/.test(
+    /You’re next\s+Waiting for the TV|You sing the next one too\s+Waiting for the TV/.test(
       waiting,
     ),
     waiting,

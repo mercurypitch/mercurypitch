@@ -14,7 +14,7 @@ import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './gue
 import { bindCheer, renderCheer } from './guest-cheer'
 import { setName } from './guest-light'
 import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
-import { bindSongs, bringBack, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
+import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
@@ -221,6 +221,10 @@ function renderHeader(): void {
   } else if (phone.party !== null && !phone.party.tvOnline) {
     state = 'is-off'
     text = 'TV offline'
+  } else if (isCutOff()) {
+    // The card below says what is wrong.
+    state = 'is-off'
+    text = ''
   }
   byId('top').className = `top ${state}`
   setText('conn-text', text)

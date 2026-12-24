@@ -850,11 +850,11 @@ p {
 .trip-way {
   position: relative;
   width: 20vw;
-  height: 0.5vw;
+  height: 0.8vw;
   margin: 0 1.4vw;
   overflow: hidden;
-  border-radius: 0.25vw;
-  background: var(--line);
+  border: 0.12vw solid rgba(205, 189, 230, 0.5);
+  border-radius: 0.4vw;
 }
 .trip-share {
   width: 0;
@@ -890,9 +890,9 @@ p {
 /* No way through: the line is broken. */
 .trip.is-stuck .trip-way {
   height: 0;
+  border: 0;
   border-top: 0.4vw dashed var(--error);
   border-radius: 0;
-  background: none;
 }
 .waiting-line {
   margin-top: 1.8vw;
@@ -996,8 +996,8 @@ p {
 }
 .waits {
   flex: none;
-  margin-right: 0.8vw;
-  color: var(--warm);
+  margin-left: 0.8vw;
+  color: var(--ink-2);
 }
 .next .is-first {
   display: block;
@@ -1020,7 +1020,6 @@ p {
   text-overflow: ellipsis;
 }
 .who .waits {
-  margin: 0 0 0 0.8vw;
   font-size: 1.25vw;
   font-weight: 400;
 }
@@ -1207,6 +1206,10 @@ p {
   border-color: rgba(13, 17, 23, 0.35);
   color: var(--signal-ink);
 }
+/* Pressed, and the TV is at it. */
+.pill.is-trying {
+  opacity: 0.5;
+}
 /* Skip waits for a second press. */
 .pill.is-armed,
 .controls.has-pointer .pill.is-armed:hover {
@@ -1298,10 +1301,6 @@ p {
   -webkit-user-select: text;
   user-select: text;
 }
-.phone-card-or {
-  margin-top: 0.25rem;
-  color: var(--ink-2);
-}
 .phone-card-join,
 .phone-card-go {
   display: flex;
@@ -1349,9 +1348,6 @@ p {
 }
 @media (max-height: 319px) {
   .phone-card-address,
-  .phone-card-or {
-    margin-top: 0.25rem;
-  }
   .phone-card-join {
     margin-top: 0.75rem;
   }
