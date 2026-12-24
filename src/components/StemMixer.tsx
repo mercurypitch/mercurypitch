@@ -768,7 +768,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   // True between a natural song end and the score modal being dismissed, so we
   // advance the playlist only after the user has seen their score.
   let pendingAdvance = false
-  let pendingLibraryAdvanceSessionId: string | null = null
+  // The song that plays next by itself, held back while the score of the one
+  // just sung is up. Playlists hold theirs in pendingAdvance.
+  let nextAfterScore: (() => void) | undefined
   // Phone playlists advance immediately and show the result on the next-song
   // overlay; suppress the old song's late score modal after handleStop runs.
   let suppressZenScore = false
@@ -1152,13 +1154,23 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           void audio.loadStems()
         }
 
+  /** Start the next song, once the singer has seen the score of this one. */
+  const goOnAfterScore = (next: () => void): void => {
+    if (mic.micActive() && mic.comparisonData().length > 0) {
+      nextAfterScore = next
+      return
+    }
+    next()
+  }
+
   // End-of-song: a running playlist advances through its own flow (scoring,
   // summary); free-library listening auto-advances only when autoplay is on.
   const handleSongEnded = (): void => {
     // The room decides what follows a song: its own library, its own
     // "Play the next song automatically".
     if (hosted !== undefined) {
-      hosted.onEnded()
+      const next = hosted.onEnded()
+      if (next !== undefined) goOnAfterScore(next)
       return
     }
     if (playlist.isPlaylistActive()) {
@@ -1170,12 +1182,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       orderedLibraryIds(),
       props.sessionId,
     )
-    if (target === null) return
-    if (mic.micActive() && mic.comparisonData().length > 0) {
-      pendingLibraryAdvanceSessionId = target
-      return
-    }
-    props.onPickSession?.(target)
+    if (target !== null) goOnAfterScore(() => props.onPickSession?.(target))
   }
 
   // Start playback once the countdown flips the phase to 'playing'. Wait for a
@@ -2482,7 +2489,12 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       findingNotes: pitchAnalysis.isAnalyzing,
       notesProgress: pitchAnalysis.progress,
       musicLevel: audio.musicLevel,
-      play: () => audio.handlePlay(),
+      // A headset's play, or the lock screen's, while the next song waits for
+      // the score to be closed: on to that one, not back to the old one.
+      play: () => {
+        if (nextAfterScore === undefined) audio.handlePlay()
+        else handleScoreClose()
+      },
       pause: () => audio.handlePause(),
       prepareToSuspend: () => audio.prepareToSuspend(),
       seek: seekLikeLine,
@@ -2800,11 +2812,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       playlist.reportSongScore(mic.score())
       playlist.advance()
     }
-    const nextLibrarySessionId = pendingLibraryAdvanceSessionId
-    pendingLibraryAdvanceSessionId = null
-    if (nextLibrarySessionId !== null) {
-      props.onPickSession?.(nextLibrarySessionId)
-    }
+    const next = nextAfterScore
+    nextAfterScore = undefined
+    next?.()
   }
 
   // "Find my key" opens it from either stage: for a first voice, and again
