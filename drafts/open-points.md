@@ -54,12 +54,13 @@ It is not merged before you have read the Spanish. What is left, most of it your
   included, so nothing stands in the way of either. The branch stands on main as of 24 December, 11:30 UTC, and so has the new
   first start (#1582):
 
-  1. **On an iPhone, with one tag on the branch.** It puts the app on TestFlight, which takes builds from tags only:
+  1. **On an iPhone, with one tag on the branch.** It puts the app on TestFlight, which takes builds from tags only. TestFlight
+     0.8.63 is a build of main and in English alone, so Spanish needs the next number:
 
      ```
      git fetch origin feat/spanish-release
-     git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680)"
-     git push origin mp-v0.8.63
+     git tag -a mp-v0.8.64 FETCH_HEAD -m "TestFlight 0.8.64: the Spanish release draft (#1680)"
+     git push origin mp-v0.8.64
      ```
 
   2. **On an Android phone.** Open https://github.com/mercurypitch/mercurypitch/actions/runs/51537117773 , scroll to Artifacts

@@ -9341,3 +9341,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The hourly check is off** (trig_01JGQdH9F56vCzkd9UvFFRJv, `enabled: false`): everything left waits for the owner. Turn it on again when work starts. Reviews, checks and pushes on #1680 still wake this session, and so does a comment sent to Claude on the page.
 - Told the owner at the end of this stretch: Spanish to read (tag or Android build), the eight words, the line after a purchase; asked whether to run the "Mercury Pitch Mobile" test build on the Spanish branch again for Android.
 - One look is scheduled for 12:46 UTC (trig_01VTWQ7y5XbXGE3DW6aoum9b): #1680 and the German answers; if nothing is new, no further one.
+
+## 24 December, 12:50 UTC (the look scheduled for 12:46)
+
+- **The tag `mp-v0.8.63` was taken at 11:53 UTC**: it stands on main's 28ceb48c9 (tagger Komediruzecki), its run 51579423708 passed, "iOS Release" too, so TestFlight has 0.8.63 in English alone (main's store column is `['en']`). My closing message still named 0.8.63 for the Spanish
+  branch. **The Spanish tag is `mp-v0.8.64` now** (free at 12:47); `open-points.md` is corrected and the owner is told. Look at the newest tag before naming one.
+- main is 4adbe56c6 (#1690, eight commits of the party, `workers/party-worker` and its plan only): no file of the app, no message. The release branch, the glossary and the five German parts merge with it without a conflict, so their heads stay still. #1680 `clean`, green, no
+  comments to answer; #1630 `clean`.
+- No answers on the German page. No further look is scheduled; the hourly check stays off.
