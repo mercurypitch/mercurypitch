@@ -271,11 +271,14 @@ function onMessage(message: ServerMessage): void {
     if (message.page === PAGE) onOpen()
     else stepAside()
   }
-  if (message.t !== 'state') return
+  if (message.t === 'state') onState(message.s)
+}
+
+function onState(now: PublicState): void {
   const isBack = comesBack
   hasMoved = false
   comesBack = false
-  party = message.s
+  party = now
   videos.follow(party)
   pause.follow(party)
   // OK was pressed before the room's first word was here.
