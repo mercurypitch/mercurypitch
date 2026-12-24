@@ -28,6 +28,7 @@ import type { NightMusicSessionGuard } from '@/features/play-along/night-music-i
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { emitCoachEvent } from '@/lib/coach-events'
 import { trackFirstValue } from '@/lib/first-value'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { StageOpening } from '@/lib/stage-opening'
 import type { StageRunCard } from '@/lib/stage-run'
 import { isPhoneStage } from '@/lib/use-viewport'
@@ -43,6 +44,7 @@ import { FirstVerseCard } from './FirstVerse'
 import { trackKaraoke, trackKaraokeOnce, trackKaraokeSessionOnce, } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { micAnswer, setMicAnswer } from './mic-ask'
+import { MIC_TROUBLE } from './mic-ask-words'
 import { MicAskCard } from './MicAsk'
 import { bestVerse, keepVerse } from './verse-best'
 
@@ -97,15 +99,16 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
         return
       }
       // A seeded example is not "their own song" — see examples-library.
-      trackKaraoke(
-        isExampleSession(s) ? 'karaoke_example_staged' : 'karaoke_song_staged',
-      )
+      const example = isExampleSession(s)
+      trackKaraoke(example ? 'karaoke_example_staged' : 'karaoke_song_staged')
       props.onSong({
         sessionId,
         title: s.originalFile?.name ?? 'Your song',
         stems: { vocal: outputs?.vocal, instrumental: outputs?.instrumental },
         // Sheet picks are explicit taps — start singing right away.
         autoPlay: true,
+        // As the page's own example songs: a singer goes on singing.
+        askMic: example && !IS_NATIVE_BUILD,
       })
     } finally {
       picking = false
@@ -142,11 +145,12 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
     setMicAnswer('listen')
     setOpening(false)
   }
-  // The microphone went off during the song, by the singer's own hand or
-  // another way: the next song asks again rather than turning it back on.
+  // A singer's answer goes with their microphone. One that went off during
+  // the song, by their own hand or another way, is asked for again before the
+  // next; one that is back on is not.
   createEffect(() => {
     const stage = sungWith()
-    if (stage !== null && !stage.micOn()) setMicAnswer(null)
+    if (stage !== null) setMicAnswer(stage.micOn() ? 'sing' : null)
   })
 
   const micQuestion = (stage: StageOpening): JSX.Element => (
@@ -161,8 +165,12 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
           isPhoneStage()
             ? undefined
             : () => {
-                setKaraokeZen(false)
-                listen()
+                // At once: the mixer would put the question up a second time,
+                // and a singer's opens the microphone by itself.
+                batch(() => {
+                  listen()
+                  setKaraokeZen(false)
+                })
               }
         }
         onLeave={leave}
@@ -200,6 +208,9 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
               }}
               onSongHeard={() =>
                 showNotification(FIRST_VERSE.songHeard, 'info')
+              }
+              onWithoutMic={(why) =>
+                showNotification(MIC_TROUBLE[why].title, 'error')
               }
               onLeave={leave}
             />
