@@ -59,7 +59,7 @@ export const MESSAGES = registerCatalog(
     accountSignedIn: 'Angemeldet als {name}',
 
     // ── Leagues' line ──
-    leaguesSignedOut: 'Melde dich an, um aufzusteigen',
+    leaguesSignedOut: 'Anmelden und aufsteigen',
     leaguesIdle: 'Jede Woche eine Sprosse höher',
     leaguesNoPoints: '{rung}, noch ohne Punkte',
     leaguesPlace: ordinal({ other: '{rung}, Platz {n} von {size}' }),

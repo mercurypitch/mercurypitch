@@ -159,6 +159,9 @@ const BUDGETS = {
 export const MICROPHONE = /* @__PURE__ */ defineCopy(
   'i18n:microphone',
   EN,
-  { es: () => import('./microphone.messages.es') },
+  {
+    es: () => import('./microphone.messages.es'),
+    de: () => import('./microphone.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -71,6 +71,9 @@ const BUDGETS = {
 export const LICENSES = /* @__PURE__ */ defineCopy(
   'i18n:licenses',
   EN,
-  { es: () => import('./licenses.messages.es') },
+  {
+    es: () => import('./licenses.messages.es'),
+    de: () => import('./licenses.messages.de'),
+  },
   { budgets: BUDGETS },
 )

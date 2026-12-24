@@ -126,6 +126,9 @@ const BUDGETS = {
 export const TV = /* @__PURE__ */ defineCopy(
   'i18n:tv',
   EN,
-  { es: () => import('./tv.messages.es') },
+  {
+    es: () => import('./tv.messages.es'),
+    de: () => import('./tv.messages.de'),
+  },
   { budgets: BUDGETS },
 )

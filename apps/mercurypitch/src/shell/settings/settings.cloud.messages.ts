@@ -66,6 +66,9 @@ const BUDGETS = {
 export const SETTINGS_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:settings-cloud',
   EN,
-  { es: () => import('./settings.cloud.messages.es') },
+  {
+    es: () => import('./settings.cloud.messages.es'),
+    de: () => import('./settings.cloud.messages.de'),
+  },
   { budgets: BUDGETS },
 )

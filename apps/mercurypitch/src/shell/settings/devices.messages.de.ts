@@ -1,0 +1,33 @@
+// ============================================================
+// The Devices screen, in German (de-DE): where this account is signed in
+// ============================================================
+//
+// The words and the rules are the glossary's (docs/i18n/glossary-de.md). The
+// server names a device ("Chrome on Mac"), so its name stands bare.
+
+import type { Translation } from '@/lib/i18n/copy'
+import { plural, registerCatalog, select } from '@/lib/i18n/copy'
+import type { DevicesMessages } from './devices.messages'
+
+export const MESSAGES = registerCatalog('i18n:devices.de', {
+  signedInOn: 'Angemeldet auf',
+  thisDevice: select({
+    phone: 'Dieses Handy',
+    iPad: 'Dieses iPad',
+    tablet: 'Dieses Tablet',
+  }),
+  inUseNow: '{device}, gerade in Benutzung',
+  lastUsed: 'Zuletzt {when}',
+  today: 'heute',
+  yesterday: 'gestern',
+  daysAgo: plural({ one: 'vor {n} Tag', other: 'vor {n} Tagen' }),
+  aMonthAgo: 'vor einem Monat',
+  monthsAgo: plural({ one: 'vor {n} Monat', other: 'vor {n} Monaten' }),
+  recently: 'vor Kurzem',
+  signOut: 'Abmelden',
+  signingOut: 'Abmelden\u00a0…',
+  signedOut: 'Abgemeldet: {device}.',
+  failedLead: 'Deine Geräte konnten nicht geladen werden.',
+  failedRest: 'Prüfe deine Verbindung und versuch es noch mal.',
+  tryAgain: 'Noch mal versuchen',
+} satisfies Translation<DevicesMessages>)
