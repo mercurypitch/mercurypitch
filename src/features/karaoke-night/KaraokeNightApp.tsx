@@ -491,6 +491,36 @@ export function KaraokeNightApp() {
     return true
   }
 
+  /**
+   * `tour=first` is an ad's landing: Merc's tour starts (once the consent bar
+   * is answered). Otherwise a first visit is offered it, unless the address
+   * brings a song. Tours are web only, and the vocal remover's landing, which
+   * shares this entry, has none (R23).
+   */
+  const greetWithTour = (params: URLSearchParams, songComes: boolean): void => {
+    if (IS_NATIVE_BUILD || !tourBelongsAt(window.location.pathname)) return
+    if (params.get('tour') === 'first') void startTour(true)
+    else if (!songComes && tourOfferDue()) setTourOffered(true)
+  }
+
+  /**
+   * `t`, `autoplay`, `sing` and `tour` are consumed by THIS boot: strip them
+   * so a refresh or a share of the resulting page does not replay the launch.
+   * A `song` that a `session` overrides, or that is not a slug at all, goes
+   * too: it names nothing on this page.
+   */
+  const dropConsumedParams = (
+    params: URLSearchParams,
+    songStays: boolean,
+  ): void => {
+    const consumed = ['t', 'autoplay', 'sing', 'tour']
+    if (!songStays) consumed.push('song')
+    if (!consumed.some((name) => params.has(name))) return
+    replaceSearch((now) => {
+      for (const name of consumed) now.delete(name)
+    })
+  }
+
   onMount(() => {
     // A QR scanned off a receive screen lands here as #/sync:CODE. Catch
     // and consume it first, and make sure the door it needs is on screen.
@@ -522,41 +552,8 @@ export function KaraokeNightApp() {
       else setKaraokeZen(true)
     }
 
-    // `tour=first` is an ad's landing: Merc's tour starts (once the consent
-    // bar is answered). Tours are web only, and the vocal remover's landing,
-    // which shares this entry, has none (R23).
-    if (!IS_NATIVE_BUILD && tourBelongsAt(window.location.pathname)) {
-      if (searchParams.get('tour') === 'first') void startTour(true)
-      else if (
-        !hasSession &&
-        songLink === null &&
-        !launch.sing &&
-        tourOfferDue()
-      )
-        setTourOffered(true)
-    }
-
-    // `t`, `autoplay`, `sing` and `tour` are consumed by THIS boot — strip
-    // them so a refresh or a share of the resulting page does not replay the
-    // launch.
-    // A `song` that a `session` overrides, or that is not a slug at all,
-    // goes too: it names nothing on this page.
-    const deadSong = searchParams.has('song') && songLink === null
-    if (
-      searchParams.has('t') ||
-      searchParams.has('autoplay') ||
-      searchParams.has('sing') ||
-      searchParams.has('tour') ||
-      deadSong
-    ) {
-      replaceSearch((params) => {
-        params.delete('t')
-        params.delete('autoplay')
-        params.delete('sing')
-        params.delete('tour')
-        if (deadSong) params.delete('song')
-      })
-    }
+    greetWithTour(searchParams, hasSession || songLink !== null || launch.sing)
+    dropConsumedParams(searchParams, songLink !== null)
 
     setLinkComing(hasSession || songLink !== null || launch.sing)
     const linkArrived = (): boolean => setLinkComing(false)
