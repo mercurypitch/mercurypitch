@@ -736,6 +736,17 @@ describe('when YouTube plays nothing on the TV', () => {
     expect([tryNext(party), tryNext(party)]).toEqual(['three', 'one'])
   })
 
+  it('gives a new video its fair turn among those that wait', () => {
+    const { party } = outage()
+    for (const _ of [1, 2]) tryNext(party)
+    add(party, join(party, 'Ben'), 'of Ben')
+    // As if YouTube had refused nothing.
+    expect(lineUp(party)).toEqual(['-', 'one', 'two', 'of Ben', 'three'])
+    expect(shown(party)).toEqual(['one', 'two', 'of Ben', 'three'])
+    const tried = [1, 2, 3, 4].map(() => tryNext(party))
+    expect(tried).toEqual(['one', 'two', 'of Ben', 'three'])
+  })
+
   it('leaves the turns as fair as they were', () => {
     const party = newParty()
     const ana = join(party, 'Ana')

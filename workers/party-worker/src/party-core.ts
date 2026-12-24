@@ -257,6 +257,12 @@ function isReady(state: PartyState, item: QueueItem): boolean {
 const isVideo = (item: QueueItem | null): boolean =>
   item?.media.kind === 'youtube'
 
+const timesRefused = (item: QueueItem): number => item.refused ?? 0
+
+/** How often YouTube has refused the video it refused least. */
+const leastRefused = (queue: readonly QueueItem[]): number =>
+  Math.min(...queue.filter(isVideo).map(timesRefused))
+
 /** The waiting songs in the order they are called up, and so in the order that
  * every screen shows. YouTube may have refused a video for its own sake, so each
  * gets its try before one gets another. Once a video is on stage, the others
@@ -264,9 +270,8 @@ const isVideo = (item: QueueItem | null): boolean =>
 function inTurn(state: PartyState): QueueItem[] {
   const { current, queue } = state
   if (isVideo(current)) return queue
-  const times = (item: QueueItem): number => item.refused ?? 0
-  const least = Math.min(...queue.filter(isVideo).map(times))
-  const hadItsTry = (item: QueueItem): boolean => times(item) > least
+  const least = leastRefused(queue)
+  const hadItsTry = (item: QueueItem): boolean => timesRefused(item) > least
   const next = queue.findIndex((item) => isVideo(item) && !hadItsTry(item))
   const before = queue.slice(0, next + 1)
   return [
@@ -339,7 +344,7 @@ function enqueue(
     if (item.guestId === guestId && item.round > latest) latest = item.round
   }
   state.seq += 1
-  state.queue.push({
+  const item: QueueItem = {
     id: `i${state.seq}`,
     seq: state.seq,
     media: song.media,
@@ -349,7 +354,11 @@ function enqueue(
     addedAt: now,
     round: Math.max(state.currentRound, latest + 1),
     boost: 0,
-  })
+  }
+  // Those that wait were refused. A new video takes its fair turn among them.
+  const least = leastRefused(state.queue)
+  if (isVideo(item) && least > 0 && least < Infinity) item.refused = least
+  state.queue.push(item)
   sortQueue(state)
   if (state.current === null) advance(state)
   return OK
