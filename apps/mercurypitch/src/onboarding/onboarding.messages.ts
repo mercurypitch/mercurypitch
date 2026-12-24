@@ -352,6 +352,46 @@ const EN = {
 
 export type OnboardingMessages = typeof EN
 
-export const ONBOARDING = /* @__PURE__ */ defineCopy('i18n:onboarding', EN, {
-  es: () => import('./onboarding.messages.es'),
-})
+/**
+ * What Merc says on the sung line. He stands at the side there and his line
+ * beside him, in a row held at three lines of the bubble (LineView.module.css),
+ * so the lane under it stays where it is as he speaks. A line has 186 px of
+ * Inter 500 at 17 px on a phone 360 px wide, 216 at 390, and three of the
+ * narrow ones hold 63 characters at the most, the English of `threeGo`. A
+ * translation of about that many may still run to a fourth: look at it on a
+ * narrow phone.
+ */
+const SUNG_LINE = 63
+
+const BUDGETS = {
+  lineAsk: SUNG_LINE,
+  lineAskAgain: SUNG_LINE,
+  lineGo: SUNG_LINE,
+  threeGo: SUNG_LINE,
+  yourTurn: SUNG_LINE,
+  lineUnheard: SUNG_LINE,
+  allClean: SUNG_LINE,
+  allCleanMany: SUNG_LINE,
+  nearlyHairFlat: SUNG_LINE,
+  nearlyFlat: SUNG_LINE,
+  nearlyHairSharp: SUNG_LINE,
+  nearlySharp: SUNG_LINE,
+  nearlyUnsung: SUNG_LINE,
+  nearlyMixed: SUNG_LINE,
+  startHighFlat: SUNG_LINE,
+  startFlatLittle: SUNG_LINE,
+  startFlat: SUNG_LINE,
+  startSharpLittle: SUNG_LINE,
+  startSharp: SUNG_LINE,
+  startUnsung: SUNG_LINE,
+  startMixed: SUNG_LINE,
+  warmingUp: SUNG_LINE,
+  warmingUpLine: SUNG_LINE,
+} as const
+
+export const ONBOARDING = /* @__PURE__ */ defineCopy(
+  'i18n:onboarding',
+  EN,
+  { es: () => import('./onboarding.messages.es') },
+  { budgets: BUDGETS },
+)
