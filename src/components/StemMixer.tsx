@@ -2622,10 +2622,12 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       isInsideOverlay(target, ownStage)
 
     // A card of the stage's own stands where the song would be: a playlist's,
-    // before a song and after the last, the one for a song that did not load,
-    // and in zen the one that shows it loading. Space is for its buttons.
+    // before a song of it and after the last, the one for a song that did not
+    // load, and in zen the one that shows it loading. Space is for its buttons.
     const cardForSong = (): boolean =>
-      (playlist.isPlaylistActive() && playlist.phase() !== 'playing') ||
+      (isCurrentPlaylistSong() &&
+        ['ready', 'countdown'].includes(playlist.phase())) ||
+      playlist.phase() === 'summary' ||
       audio.loadError() !== '' ||
       (zenStage() && audio.loading())
 

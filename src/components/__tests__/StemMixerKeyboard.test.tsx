@@ -31,7 +31,7 @@ window.matchMedia = ((query: string) => ({
 import { VoiceTypePicker } from '@/components/key-shift/VoiceTypePicker'
 import { OverflowMenu } from '@/components/OverflowMenu'
 import { StemMixer } from '@/components/StemMixer'
-import { createPlaylistWithItems, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
+import { advance, createPlaylistWithItems, reportSongScore, startPlaylist, stopPlaylist, } from '@/stores/karaoke-playlist-store'
 import { resetNotifications } from '@/stores/notifications-store'
 import { karaokeFocus, setKaraokeFocus, setKaraokeZen } from '@/stores/ui-store'
 
@@ -286,6 +286,38 @@ describe('Space and the letter shortcuts', () => {
 
       expect(space(start)).toBe(true)
       expect(isPlaying()).toBe(false)
+    })
+
+    it("leaves Space to the card after a playlist's last song", async () => {
+      const songs = await createPlaylistWithItems('One song', [
+        { kind: 'session', refId: 'keyboard-layers' },
+      ])
+      await mountLoadedMixer()
+      setKaraokeZen(zen)
+      startPlaylist(songs.id)
+      reportSongScore(null)
+      advance()
+      const again = screen.getByRole('button', { name: 'Play again' })
+      again.focus()
+
+      expect(space(again)).toBe(true)
+      expect(isPlaying()).toBe(false)
+    })
+
+    // Picked from the rail while the playlist waited: its card is drawn for its
+    // own song alone, and there is nothing on the screen but this one.
+    it('plays a song that is not the one a playlist waits with', async () => {
+      const songs = await createPlaylistWithItems('Two songs', [
+        { kind: 'session', refId: 'another-one' },
+        { kind: 'session', refId: 'the-next-one' },
+      ])
+      await mountLoadedMixer()
+      setKaraokeZen(zen)
+      startPlaylist(songs.id)
+      expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+
+      expect(space(document.body)).toBe(false)
+      expect(isPlaying()).toBe(true)
     })
 
     it('leaves Space to the card of a song that would not load', async () => {
