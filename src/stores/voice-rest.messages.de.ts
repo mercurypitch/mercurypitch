@@ -34,8 +34,8 @@ export const MESSAGES = registerCatalog('i18n:voice-rest.de', {
   }),
   endTip: 'Pause beenden und weitersingen',
   startName: plural({
-    one: 'Jetzt {n} Minute Pause machen. {state}.',
-    other: 'Jetzt {n} Minuten Pause machen. {state}.',
+    one: 'Pause: jetzt {n} Minute pausieren. {state}.',
+    other: 'Pause: jetzt {n} Minuten pausieren. {state}.',
   }),
   endName: 'Fortsetzen: Pause beenden und weitersingen. {state}.',
 } satisfies Translation<VoiceRestMessages>)

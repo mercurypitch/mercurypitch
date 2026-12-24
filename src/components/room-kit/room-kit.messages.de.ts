@@ -40,6 +40,7 @@ export const MESSAGES = registerCatalog(
     // ── The level: a pill in the bar, and the sheet it opens ──
     levelPill: 'Level: {level}',
     level: 'Level',
+    levelLineApp: 'Deine anderen Übungen nutzen dieses Level auch.',
     levelLine:
       'Das ist das „Level der Genauigkeit“ aus den Einstellungen. Es gilt auch für deine anderen Übungen.',
     close: 'Schließen',
