@@ -127,9 +127,9 @@ export function useKaraokeVoiceCaptureController(
   let disposed = false
   /** The recording under way to a take, once it is one or cannot be. */
   let written: Promise<void> = Promise.resolve()
-  // Asked to keep a recording that is still being written: from then on it is
-  // theirs, whether they leave the song or close the card.
-  let keepAsked = false
+  // The recording they asked to keep while it was still being written: from then
+  // on it is theirs, whether they leave the song or close the card.
+  let keepAsked: number | null = null
 
   const beginClock = (): void => {
     activeSegmentStartedAt = nowMs()
@@ -268,9 +268,8 @@ export function useKaraokeVoiceCaptureController(
     const takeCapturedAt = capturedAt
     setState('processing')
     setNote('replayPreparing')
-    keepAsked = false
     const dropped = (): boolean =>
-      (disposed || run !== generation) && !keepAsked
+      run !== keepAsked && (disposed || run !== generation)
 
     written = (async () => {
       const blob = await current.stop()
@@ -311,7 +310,7 @@ export function useKaraokeVoiceCaptureController(
 
   const keep = async (): Promise<boolean> => {
     if (state() === 'processing') {
-      keepAsked = true
+      keepAsked = generation
       await written
     }
     const take = capture
@@ -348,7 +347,7 @@ export function useKaraokeVoiceCaptureController(
     // invalidate that promise and drop the temporary replay before a failed
     // write can offer Retry.
     if (state() === 'saving') return
-    if (state() === 'processing' && keepAsked) return
+    if (state() === 'processing' && keepAsked === generation) return
     generation += 1
     playbackRequested = false
     invalidateTransportTransition()
