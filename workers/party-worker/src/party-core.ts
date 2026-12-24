@@ -43,6 +43,8 @@ export interface QueueItem {
   refused?: number
   /** How often it was lent the relay (song-relay.ts). */
   relayed?: number
+  /** Taps on "Cheer" (cheers.ts), none so far if absent. */
+  cheers?: Record<string, number>
 }
 
 export interface PlayedItem extends QueueItem {
@@ -618,6 +620,7 @@ export function toPublicState(
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
     arrival: arrivalOf(item),
+    cheers: item.cheers,
   })
   return {
     code: state.code,

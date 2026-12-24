@@ -70,7 +70,12 @@ export interface PublicItem {
   guestId: string
   guestName: string
   arrival: Arrival
+  /** Absent until somebody cheers. */
+  cheers?: Cheers
 }
+
+/** Taps on "Cheer" for a song, by the guest who made them. */
+export type Cheers = Readonly<Record<string, number>>
 
 /** 'here': the TV can play it. 'coming': a phone in the party has it and sends
  * it when the TV asks. 'missing': no phone in the party has it right now.
@@ -202,6 +207,8 @@ export type ClientMessage =
   | { t: 'voice'; itemId: string; sdp: string }
   /** From the singer's phone, after the TV gave up on a song it sent. */
   | { t: 'retry'; itemId: string }
+  /** From anybody but the singer: so many taps on "Cheer". */
+  | { t: 'cheer'; itemId: string; n: number }
   /** TV only: one line of its player log. */
   | { t: 'log'; text: string }
 
@@ -234,6 +241,15 @@ export type ServerMessage =
   | { t: 'signal'; itemId: string; n?: number; sdp: string }
   | { t: 'voice'; itemId: string; sdp: string }
   | { t: 'retry'; itemId: string }
+  /** To the TV: a guest cheers so many times, and what that comes to for them
+   * and this song. */
+  | {
+      t: 'cheer'
+      itemId: string
+      guestId: string
+      n: number
+      total: number
+    }
   /** To a TV page: the party is in this other one of the same browser now. */
   | { t: 'moved'; page: string }
   /** TV player log lines, sent to host phones only. */
