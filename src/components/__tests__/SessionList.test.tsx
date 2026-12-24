@@ -38,11 +38,16 @@ afterEach(() => {
 })
 
 describe('SessionList', () => {
-  // The singer reads what happened, not the request that went unanswered.
-  it('says plainly when our servers did not answer', async () => {
-    fetchSessions.mockRejectedValue(
+  // The singer reads what happened, not the request that went unanswered, nor
+  // the browser's own words for having no network.
+  it.each([
+    [
+      'by the deadline',
       new ApiDeadlineError('https://api.test/api/auth/sessions', 8_000),
-    )
+    ],
+    ['for want of a network', new TypeError('Load failed')],
+  ])('says plainly when our servers did not answer %s', async (_, failure) => {
+    fetchSessions.mockRejectedValue(failure)
     render(() => <SessionList />)
     await waitFor(() =>
       expect(screen.getByTestId('session-list-error').textContent).toBe(

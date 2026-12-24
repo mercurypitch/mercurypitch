@@ -17,7 +17,7 @@ import { createSignal, For, onMount, Show } from 'solid-js'
 import { Key, Trash2 } from '@/components/icons'
 import type { Passkey, PasskeyProof } from '@/db/services/auth-passkey-service'
 import { addPasskey, fetchPasskeys, PasskeyReauthRequired, passkeysAvailable, removePasskey, } from '@/db/services/auth-passkey-service'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { describeWebAuthnError, platformAuthenticatorAvailable, } from '@/lib/webauthn'
 import { showNotification } from '@/stores/notifications-store'
 import styles from './PasskeySettings.module.css'
@@ -66,7 +66,7 @@ export const PasskeySettings: Component = () => {
       try {
         setPasskeys(await fetchPasskeys())
       } catch (err) {
-        setError(failureText(err, 'Could not load passkeys'))
+        setError(failureLine(err, 'Could not load passkeys'))
       }
     })()
   })
@@ -98,7 +98,7 @@ export const PasskeySettings: Component = () => {
       setPasskeys(await removePasskey(passkey.id))
       showNotification(`Removed ${passkey.name}.`, 'success')
     } catch (err) {
-      setError(failureText(err, 'Could not remove it'))
+      setError(failureLine(err, 'Could not remove it'))
     } finally {
       setBusy('')
     }

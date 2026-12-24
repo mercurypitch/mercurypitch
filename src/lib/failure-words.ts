@@ -2,9 +2,9 @@
 // Failure words: a failed call, in the language the app shows
 // ============================================================
 //
-// In English a person reads what was always drawn: the server's sentence,
-// or the message of whatever was thrown. So in English these say nothing
-// (null), and who asks draws that (no-answer-copy.ts `failureLine`).
+// In English a person reads the server's sentence, or the message of
+// whatever was thrown. So in English these say nothing (null), and who asks
+// draws that (no-answer-copy.ts `failureLine`).
 //
 // In another language that English is never drawn. The line is the first of
 // these that is known:
@@ -24,7 +24,7 @@ import type { AccountLine } from './account-error'
 import { AccountError } from './account-error'
 import { ACCOUNT_ERRORS } from './account-errors.messages'
 import { appLocale } from './i18n/locale'
-import { isNoAnswer } from './no-answer-copy'
+import { reachedNobody } from './no-answer-copy'
 import { SERVER_ANSWERS } from './server-answers.messages'
 
 /** The line of the server's reason, when it sent a code this app knows. */
@@ -61,11 +61,7 @@ export function failureWords(error: unknown, fallback?: string): string | null {
     if (reason !== null) return reason
     if (error.own !== undefined) return ownLine(error.own, error.status)
   }
-  // Neither of these got to a server: a call given up on, and what fetch()
-  // throws with no network at all.
-  if (isNoAnswer(error) || error instanceof TypeError) {
-    return ACCOUNT_ERRORS.noAnswer
-  }
+  if (reachedNobody(error)) return ACCOUNT_ERRORS.noAnswer
   return fallback ?? ACCOUNT_ERRORS.noAnswer
 }
 
