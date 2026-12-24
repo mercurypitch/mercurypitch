@@ -451,12 +451,14 @@ export function singAgain(
   return enqueue(state, played.guestId, { media, title, by }, now)
 }
 
+/** A press that names another song than the one on stage came too late. */
 export function setPaused(
   state: PartyState,
   actor: Actor,
   paused: boolean,
+  itemId = state.current?.id,
 ): Outcome {
-  if (state.current === null) return OK
+  if (state.current === null || state.current.id !== itemId) return OK
   if (!canControlPlayback(state, actor)) return fail('not_allowed')
   state.paused = paused
   return OK

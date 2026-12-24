@@ -166,6 +166,18 @@ describe('a TV page behind another one', () => {
     }
   })
 
+  it('goes on too when an older word of the room came in meanwhile', async () => {
+    const tv = setUp()
+    // Somebody joins: the room says how things are, and hasn't heard yet.
+    tv.phone(false)
+    tv.turn(true)
+    await later()
+    expect(tv.now()).toEqual(STOPPED)
+    tv.turn(false)
+    await later()
+    expect(tv.now()).toEqual(PLAYS)
+  })
+
   it('stays paused when somebody had paused it before', async () => {
     const tv = setUp()
     tv.phone(true)
