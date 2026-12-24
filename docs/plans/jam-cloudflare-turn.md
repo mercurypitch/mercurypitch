@@ -108,6 +108,17 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
   the Cloudflare asset layer silently swallows unlisted worker routes, which
   has bitten this repo before.
 
+**Another Worker of ours** (`workers/jam-worker/src/relay-access.ts`)
+
+- `RelayAccess.lend(user, ttlSeconds)` is an RPC entrypoint, reached only
+  through a service binding that names it, like `JamHostVerifier`. The key
+  stays with the Jam Worker, so a second product needs no key of its own.
+- `null` means there is no relay to lend: switched off, no key, or Cloudflare
+  didn't answer. The caller goes on without.
+- `user` becomes Cloudflare's `customIdentifier`, which tells that product's
+  traffic apart in the usage figures. Jam's own stays without one.
+- Who gets access, and how often, is up to the caller. The 1,000 GB are shared.
+
 **Client** (`src/lib/jam/service.ts`)
 
 - Fetch `/api/jam/ice` once per session, before the first
