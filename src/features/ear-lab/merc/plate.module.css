@@ -316,14 +316,17 @@
   gap: 10px;
 }
 
+/* Even, until a long word needs more: with Calibrate beside them, three
+   share 268 px on a 320 px phone. */
 .pair > * {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: min-content;
 }
 
 .plain {
   width: 100%;
   min-height: 52px;
+  padding: 0 10px;
   border-radius: 26px;
   border: 1.5px solid rgb(255 255 255 / 30%);
   background: none;

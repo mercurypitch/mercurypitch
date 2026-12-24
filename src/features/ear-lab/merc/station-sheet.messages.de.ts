@@ -47,17 +47,19 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
   }),
 
   // ── The rows ──
+  // Short: on a phone 320 px wide a row leaves a task about 60 px, and a longer
+  // one ran to six lines.
   instruments: 'Übungen',
   task: select({
     hairline: 'Welcher Ton höher ist',
     'beat-hunt': 'Welches Paar Schwebungen hat',
     home: 'Nenne die Stufe',
-    gravity: 'Einer von allen zwölf Tönen über einer Tonart',
+    gravity: 'Alle zwölf Töne über einer Tonart',
     'the-pull': 'Welcher Ton stärker strebt',
     cadence: 'Nenne die Akkordfolge',
-    bassline: 'Tippe die Grundtöne in der richtigen Reihenfolge nach',
+    bassline: 'Tippe die Grundtöne nach',
     'the-grid': 'Welcher Klick danebenlag',
-    drift: 'Ob das Tempo stabil bleibt, eilt oder schleppt',
+    drift: 'Ob das Tempo stabil bleibt',
     pulse: 'Tippe den Rhythmus nach',
     chart: 'Tippe einen notierten Takt vom Blatt',
     subdivide: 'Nenne die Taktart',

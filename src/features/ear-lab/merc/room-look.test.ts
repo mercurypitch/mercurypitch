@@ -492,6 +492,19 @@ describe('a width asked by a container query', () => {
     expect(bodyOf('.trace')).toMatch(/\smin-width: 0;/u)
   })
 
+  it('two buttons under a question are halves until a long word needs more', () => {
+    const room = rules(css(SHEETS.room))
+    const bodyOf = (head: string): string =>
+      room.find((rule) => rule.head === head)?.body ?? ''
+    expect(bodyOf('.confirmActions')).toMatch(/\sdisplay: flex;/u)
+    expect(bodyOf('.confirmActions')).toMatch(/\sgap: 12px;/u)
+    const button = bodyOf('.confirmActions > *')
+    // From their halves, not from nothing: the two have different padding.
+    expect(button).toMatch(/\sflex: 1 1 calc\(50% - 6px\);/u)
+    expect(button).toMatch(/\smin-width: min-content;/u)
+    expect(button).toMatch(/\spadding-inline: 10px;/u)
+  })
+
   it("an interval's name in two lines makes its key taller", () => {
     const key = rules(css(SHEETS.room)).find(
       (rule) => rule.head === ".pads[data-shape='grid34'] .pad",

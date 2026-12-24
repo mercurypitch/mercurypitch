@@ -569,6 +569,12 @@ kept for later.**
   most three characters), the budget gives the difference back and says so
   over `BUDGETS` (`range` in `sing-take.messages.ts`), or the English is
   over its own slot.
+- A budget leaves out the three marks that take no room: a word joiner
+  (`\u2060`, no break here, as after the hyphen of `E-Mail`), a zero-width
+  space (`\u200b`, a break may come here, as in `Singen/Spielen`) and a soft
+  hyphen (`\u00ad`, a long word may part here, as in `Erscheinungsbild`).
+  Write them as escapes. The bundled Inter has no non-breaking hyphen
+  (U+2011).
 - Words a component shows later, such as an error after a run fails, are
   kept as a kind and read where they are drawn (`RunError` and
   `errorCopy()` in `MicLatencyWizard.tsx`). A string kept in a signal stays

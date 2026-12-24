@@ -1509,6 +1509,12 @@
     height: 14px;
   }
 
+  /* Three in a row, Drift's words among them: at 20 px "Schleppt" broke
+     before its last letter, and pushed "The answer" out of the pad. */
+  .pads[data-shape='three']:not(:has(> :nth-child(4))) .padLabel {
+    font-size: 18px;
+  }
+
   /* The Grid's four: "Fourth" at 20 px is wider than its pad, and so is
      "The answer" under a name. The name is smaller, the label takes two
      lines, and both stand low, clear of the mark in the corner. */
@@ -1755,10 +1761,18 @@
   color: var(--room-text-2);
 }
 
+/* Two halves, until a button's longest word needs more than its half: the
+   German "Weitermachen" stood 2 px from its edges on a 320 px phone. Then the
+   other one gives way, and its words take a second line. */
 .confirmActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 12px;
+}
+
+.confirmActions > * {
+  flex: 1 1 calc(50% - 6px);
+  min-width: min-content;
+  padding-inline: 10px;
 }
 
 .quiet {

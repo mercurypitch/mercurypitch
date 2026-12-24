@@ -75,5 +75,5 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.de', {
   restAgain:
     'Nach einer Minute ohne Stimme ist das Mikrofon aus. Tippe darauf, um noch mal anzufangen.',
   leftStopped:
-    'Der Ton brach ab, als du die App verlassen hast. Tippe auf das Mikrofon, um noch mal anzufangen.',
+    'Der Ton brach ab, als du die App verlassen hast. Tippe für einen neuen auf das Mikrofon.',
 } satisfies Translation<LongNoteMercMessages>)

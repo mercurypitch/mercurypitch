@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog(
     microphone: 'Mikrofon',
     microphoneOff: 'Aus',
     storage: 'Speicher',
-    appearance: 'Erscheinungsbild',
+    appearance: 'Erschei\u00adnungs\u00adbild',
     deleteAccount: 'Konto löschen',
 
     // ── Rooms ──

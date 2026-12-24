@@ -161,20 +161,31 @@
 }
 
 /* A value keeps its own width, up to half the row, and the label wraps
-   first. Shrinking in step with the label, a short value was cut before
-   the label had wrapped at all: on a 320 px phone the Account card's "Sign
-   in" read "Sig…" beside "Practicing on this phone only". A long value still
-   ellipsizes at half the row. */
+   first, down to its longest word. Shrinking in step with the label, a
+   short value was cut before the label had wrapped at all: on a 320 px
+   phone the Account card's "Sign in" read "Sig…" beside "Practicing on this
+   phone only". A value that gets less than it needs goes on on a second
+   line, and only what is left after that is cut. There "Between Quiet and
+   Home" ended in "…", and the German "Umgebung" ran under its value. */
+.mp-set-row__label:has(+ .mp-set-row__value) {
+  flex-basis: 0;
+  min-width: min-content;
+}
+
 .mp-set-row__value {
-  flex: 0 0 auto;
+  display: -webkit-box;
+  flex: 0 1 auto;
   max-width: 50%;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   color: var(--text-secondary);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .mp-set-row__chev {
@@ -778,10 +789,13 @@ a.mp-set-button {
   grid-area: fresh;
 }
 
-/* A size is short and always read whole ("13.4 MB", "0 MB"): it never
-   shrinks, and the label beside it wraps instead. The shared row lets a
-   value give way with an ellipsis, which is right for a name or an address
-   and cut these to "13.4 ..." and "0 ...". */
+/* A size is short and always read whole on one line ("13.4 MB", "0 MB"): it
+   never shrinks, and the label beside it wraps instead, with no floor of its
+   own, or its longest word pushed the button past the card. */
+.mp-storage__kept .mp-set-row__label {
+  min-width: 0;
+}
+
 .mp-storage__kept .mp-set-row__value {
   flex-shrink: 0;
 }

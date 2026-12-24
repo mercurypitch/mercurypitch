@@ -48,8 +48,11 @@
 
 /* ── Controls ───────────────────────────────────────────────── */
 
+/* Three buttons after a take. On a 320 px phone the German ones are 31 px
+   wider than the row: the last takes a row of its own there. */
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }

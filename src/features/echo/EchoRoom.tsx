@@ -392,7 +392,11 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
         showLevel={showLevel()}
         level={<EchoLevel />}
       />
-      <ShellSkip shell={shell} />
+      {/* The demo's closing score takes Skip's corner on a small phone, a
+          moment before the end card comes by itself. */}
+      <Show when={phase() !== 'result'}>
+        <ShellSkip shell={shell} />
+      </Show>
       <Show when={room.canReplay()}>
         <button
           type="button"

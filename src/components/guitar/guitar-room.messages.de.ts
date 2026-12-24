@@ -71,7 +71,7 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.de', {
     good: 'GUT',
     miss: 'DANEBEN',
   }),
-  getReady: 'MACH DICH BEREIT',
+  getReady: 'BEREITMACHEN',
   paused: 'PAUSIERT',
   finished: 'FERTIG',
   score: 'Punkte {score}',

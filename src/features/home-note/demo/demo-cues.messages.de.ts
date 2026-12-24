@@ -12,6 +12,6 @@ export const MESSAGES = registerCatalog('i18n:home-note-demo.de', {
   band: 'Die Band spielt ein paar Akkorde in einer Tonart, dann stoppt sie.',
   turn: 'Dann sing den Ton, der sich nach Zuhause anfühlt, im Lichtkegel.',
   chord:
-    'Das war der Ton des letzten Akkords, nicht der Zuhause-Ton. Hör zu: So klingt er.',
+    'Das war der Ton des letzten Akkords, nicht der Zuhause-\u2060Ton. Hör zu: So klingt er.',
   home: 'Das Zuhause, wo die Akkorde ankommen: Das Licht geht an.',
 } satisfies Translation<HomeNoteDemoMessages>)

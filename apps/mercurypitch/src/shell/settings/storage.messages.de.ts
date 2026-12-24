@@ -38,10 +38,10 @@ export const MESSAGES = registerCatalog('i18n:storage.de', {
     'Die Aufnahmen konnten nicht gelöscht werden. Es sind noch alle hier.',
 
   // ── Voiceprints ──
-  voiceprints: 'Stimmabdrücke',
+  voiceprints: 'Stimm\u00adabdrücke',
   voiceprintCount: plural({
-    one: '{n} Stimmabdruck',
-    other: '{n} Stimmabdrücke',
+    one: '{n} Stimm\u00adabdruck',
+    other: '{n} Stimm\u00adabdrücke',
   }),
   clearVoiceprintsLabel: 'Stimmabdrücke löschen',
   clearVoiceprints: plural({

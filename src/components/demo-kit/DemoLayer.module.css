@@ -233,14 +233,17 @@
   margin-top: 16px;
 }
 
+/* Two halves, until a button's longest word needs more than its half. */
 .primary,
 .secondary {
   display: inline-flex;
-  flex: 1;
+  flex: 1 1 calc(50% - 6px);
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: min-content;
   height: 52px;
+  padding: 0 10px;
   border-radius: 26px;
   font: 600 17px/1 var(--font-body, sans-serif);
 }
@@ -258,6 +261,8 @@
 }
 
 .secondary {
+  /* "Watch again" has its one line even at 320 px. */
+  padding: 0 6px;
   border: 1.5px solid rgba(255, 255, 255, 0.3);
   background: transparent;
   color: var(--text-primary);
@@ -274,6 +279,15 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* A smaller phone breaks the German "Noch mal sehen" in two; from here on it
+   has its line, and "Ausprobieren" beside it gives way. */
+@media (min-width: 375px) {
+  .secondary {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -195,6 +195,15 @@
   padding-bottom: 0;
 }
 
+/* The narrowest phones: the words start 10 px after their number, not 14, so
+   a step's name has 252 px and "Wähle einen Song aus „Dateien“" (249 px)
+   keeps to one line. */
+@media (max-width: 340px) {
+  .step {
+    column-gap: 10px;
+  }
+}
+
 .stepMark {
   display: flex;
   align-items: center;

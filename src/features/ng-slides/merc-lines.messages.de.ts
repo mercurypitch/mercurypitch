@@ -51,5 +51,5 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.de', {
   restOff:
     'Eine Minute lang kein Summen, deshalb ist das Mikrofon aus. Tippe darauf, um noch mal anzufangen.',
   leftStopped:
-    'Die Runde brach ab, als du die App verlassen hast. Tippe auf das Mikrofon, um noch mal anzufangen.',
+    'Die Runde brach ab, als du die App verlassen hast. Tippe für eine neue auf das Mikrofon.',
 } satisfies Translation<NgSlidesMercMessages>)

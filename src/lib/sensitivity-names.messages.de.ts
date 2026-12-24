@@ -10,7 +10,7 @@ import type { SensitivityNamesMessages } from './sensitivity-names.messages'
 
 export const MESSAGES = registerCatalog('i18n:sensitivity-names.de', {
   quiet: 'Leise',
-  home: 'Zu Hause',
+  home: 'Zu\u00a0Hause',
   noisy: 'Laut',
   // `Zwischen {a} und {b}` is 192.5 px with its two names: the row has 160
   // on a phone 390 px wide, and this one stands whole there.

@@ -143,6 +143,16 @@ describe('the character budgets', () => {
     ])
   })
 
+  it('leave out the marks that only say where a line may break', async () => {
+    // Eight characters, and one mark of each kind.
+    registerCatalog(
+      'i18n:test-rules.es',
+      faulty({ ...ES, rooms: 'Au\u00adla/\u200bE-\u2060x' }),
+    )
+
+    expect(await problemsOf('i18n:test-rules.es')).toEqual([])
+  })
+
   it('fail English over its own budget, and a budget for no key', async () => {
     defineCopy(
       'i18n:test-rules-english',

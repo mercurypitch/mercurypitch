@@ -1137,6 +1137,10 @@
   cursor: pointer;
 }
 
+.voiceOption > svg {
+  flex: none;
+}
+
 .voiceOption[aria-checked='true'] {
   border: 1.5px solid var(--room-lit-edge);
   background: rgb(124 77 255 / 20%);

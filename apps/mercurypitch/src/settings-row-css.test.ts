@@ -5,9 +5,10 @@
 // The label and the value shared a row's shortage in step, so a short value
 // was cut before the label had wrapped at all: on a 320 px phone the Account
 // card's "Sign in" read "Sig…" beside "Practicing on this phone only". The
-// value keeps its own width now, up to half the row, where a long one still
-// ellipsizes, and the label takes the shortage and wraps. Read from the
-// stylesheet: jsdom lays nothing out.
+// label starts from nothing now and keeps its longest word, so the shortage
+// is the label's down to that word, and the value's only after it. A value
+// that gets less than it needs, or more than half the row, goes on on a
+// second line. Read from the stylesheet: jsdom lays nothing out.
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -30,21 +31,35 @@ function declaration(selector: string, property: string): string | null {
   return value === null ? null : value[1].trim()
 }
 
-/** A `flex` shorthand's shrink factor. */
-const shrinkOf = (flex: string | null): number =>
-  Number((flex ?? '').split(/\s+/u)[1])
+/** The label of a row that has a value. */
+const BESIDE_A_VALUE = '.mp-set-row__label:has(+ .mp-set-row__value)'
 
 describe("a settings row's value", () => {
-  it('does not shrink while the label can, and is held to half the row', () => {
-    expect(shrinkOf(declaration('.mp-set-row__value', 'flex'))).toBe(0)
+  it("gives way for the label's longest word alone, and is held to half the row", () => {
+    expect(declaration('.mp-set-row__label', 'flex')).toBe('1 1 auto')
+    expect(declaration(BESIDE_A_VALUE, 'flex-basis')).toBe('0')
+    expect(declaration(BESIDE_A_VALUE, 'min-width')).toBe('min-content')
+    expect(declaration('.mp-set-row__value', 'flex')).toBe('0 1 auto')
+    expect(declaration('.mp-set-row__value', 'min-width')).toBe('0')
     expect(declaration('.mp-set-row__value', 'max-width')).toBe('50%')
-    expect(shrinkOf(declaration('.mp-set-row__label', 'flex'))).toBe(1)
-    expect(declaration('.mp-set-row__label', 'min-width')).toBe('0')
   })
 
-  it('still cuts a value too long for half the row with an ellipsis', () => {
-    expect(declaration('.mp-set-row__value', 'text-overflow')).toBe('ellipsis')
-    expect(declaration('.mp-set-row__value', 'white-space')).toBe('nowrap')
+  it('goes on on a second line, and is cut only after it', () => {
+    expect(declaration('.mp-set-row__value', 'white-space')).toBeNull()
+    expect(declaration('.mp-set-row__value', 'overflow-wrap')).toBe('anywhere')
+    expect(declaration('.mp-set-row__value', 'overflow')).toBe('hidden')
+    expect(declaration('.mp-set-row__value', '-webkit-line-clamp')).toBe('2')
+  })
+
+  // Beside a size stands a button. Held to its longest word, the label
+  // pushed that button past the card, which clips it.
+  it('is a size on one line in Storage, where the label gives way alone', () => {
+    expect(
+      declaration('.mp-storage__kept .mp-set-row__value', 'flex-shrink'),
+    ).toBe('0')
+    expect(
+      declaration('.mp-storage__kept .mp-set-row__label', 'min-width'),
+    ).toBe('0')
   })
 })
 

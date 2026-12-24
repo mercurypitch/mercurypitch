@@ -57,8 +57,8 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.de', {
     'Eine gute Runde. Tippe unten auf einen Sprung, um ihn noch mal zu hören.',
   someLanded: 'Hör bei jedem Sprung den Song dazu im Kopf, bevor du springst.',
   noneLearning:
-    'Sprünge brauchen ein paar Runden. Auf dem Level „Einstieg“ singe ich beide Töne vor, und du singst sie nach.',
+    'Sprünge brauchen ein paar Runden. Auf dem Level „Einstieg“ singe ich beide Töne vor, du singst sie nach.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
-    'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
+    'Diesmal habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
 } satisfies Translation<LeapMercMessages>)

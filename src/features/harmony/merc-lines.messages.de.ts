@@ -63,8 +63,8 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.de', {
     'Eine gute Runde. Tippe auf eine Phrase, um sie zweistimmig zu hören.',
   someHarmony: 'Hör meinen Ton, dann finde die Terz dazu, bevor du singst.',
   noneLearning:
-    'Zweistimmig zu singen braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich dir deine Phrase vor.',
+    'Das braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich dir deine Phrase vor.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
-    'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
+    'Diesmal habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
 } satisfies Translation<HarmonyMercMessages>)
