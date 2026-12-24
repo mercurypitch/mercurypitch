@@ -42,8 +42,8 @@ export const MESSAGES = registerCatalog(
       other: 'Verbraucht {n} von deinen Songs.',
     }),
     leftAfter: plural({
-      one: 'Danach hast du noch {n} übrig.',
-      other: 'Danach hast du noch {n} übrig.',
+      one: 'Danach übrig: {n}.',
+      other: 'Danach übrig: {n}.',
     }),
     collectOne: select({
       phone:

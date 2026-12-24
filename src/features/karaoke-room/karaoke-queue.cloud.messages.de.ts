@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.de', {
     'Es können bis zu 15 Songs gleichzeitig warten. Importiere diesen, sobald ein paar fertig sind. Es wurde kein Song verbraucht.',
 
   // ── A row of the queue: how far its song has got ──
-  waitingTurn: 'Wartet auf Versand',
+  waitingTurn: 'Wartet, bis er gesendet wird',
   waitingNetwork: select({
     phone:
       'Wartet auf eine Verbindung. Der Song wird gesendet, sobald das Handy wieder online ist.',
@@ -68,7 +68,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.de', {
 
   // ── A row whose song did not get there ──
   notSeparated:
-    'Dieser Song konnte nicht getrennt werden. Du hast den Song zurückbekommen.',
+    'Dieser Song konnte nicht getrennt werden. Er wurde dir wieder gutgeschrieben.',
   expired: select({
     phone:
       'Dieser Song ist auf unserem Server abgelaufen, bevor er auf deinem Handy ankam.',

@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room.de', {
   playing: 'Wiedergabe',
   playNext: 'Automatisch weiterspielen',
   keyHint:
-    'Damit passt du den Song an deine Stimme an. Tippe auf die Zahl für die Originaltonart.',
+    'Damit passt du den Song an deine Stimme an. Tippe auf die Zahl, um zur Originaltonart zurückzukehren.',
   musicLevelHint:
     'Beim Singen stellst du sie mit dem Musikknopf auf der Bühne ein',
   resetMusic: 'Lautstärke der Musik auf 100\u00a0% zurücksetzen',
@@ -36,7 +36,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room.de', {
     none: 'Nichts',
     'lyrics-size': 'Textgröße',
     notes: 'Noten über dem Text',
-    'play-next': 'Nächster Song von selbst',
+    'play-next': 'Automatisch weiter',
   }),
   textSizeShown: 'Textgröße: {size}',
   songsLeft: '{label}: {value}',

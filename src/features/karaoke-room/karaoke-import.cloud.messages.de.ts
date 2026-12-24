@@ -41,7 +41,8 @@ export const MESSAGES = registerCatalog(
       other:
         'Lass Mercury Pitch geöffnet, während die Songs gesendet werden, etwa {n}\u00a0Minuten.',
     }),
-    carriesOn: 'Das Trennen läuft weiter, auch wenn du die App verlässt.',
+    carriesOn:
+      'Danach läuft das Trennen weiter, auch wenn du die App verlässt.',
     leftOut: 'Nicht dabei: „{title}“. {why}.',
     noneLeft: 'Dafür ist kein Song mehr übrig',
     separate: 'Trennen',

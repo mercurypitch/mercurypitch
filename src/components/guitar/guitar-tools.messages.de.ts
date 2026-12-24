@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog(
     score: 'Ergebnis',
     points: plural({ one: '{n} Punkt', other: '{n} Punkte' }),
     riffIntro:
-      'Nimm ein Riff auf: Spiel deine Gitarre ins Mikrofon und lass das Riff dann nach einer Zielmelodie werten.',
+      'Nimm ein Riff auf: Spiel es auf der Gitarre ins Mikrofon und lass es dann anhand einer Zielmelodie werten.',
 
     // ── The drum machine ──
     drumMachine: 'Drumcomputer',

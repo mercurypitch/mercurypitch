@@ -22,18 +22,18 @@ export const MESSAGES = registerCatalog('i18n:key-shift.de', {
   tryKey: '{key} ausprobieren',
   tryKeyName: 'Meine Tonart finden: {key} ausprobieren',
   fits: plural({
-    one: '{n} Halbton passt zu deiner Stimme',
-    other: '{n} Halbtöne passen zu deiner Stimme',
+    one: 'Mit {n} Halbton passt der Song zu deiner Stimme',
+    other: 'Mit {n} Halbtönen passt der Song zu deiner Stimme',
   }),
   fitsLower: plural({
-    one: '{n} Halbton passt zu deiner Stimme, eine Oktave tiefer gesungen als notiert',
+    one: 'Mit {n} Halbton passt der Song zu deiner Stimme, eine Oktave tiefer gesungen als notiert',
     other:
-      '{n} Halbtöne passen zu deiner Stimme, eine Oktave tiefer gesungen als notiert',
+      'Mit {n} Halbtönen passt der Song zu deiner Stimme, eine Oktave tiefer gesungen als notiert',
   }),
   fitsHigher: plural({
-    one: '{n} Halbton passt zu deiner Stimme, eine Oktave höher gesungen als notiert',
+    one: 'Mit {n} Halbton passt der Song zu deiner Stimme, eine Oktave höher gesungen als notiert',
     other:
-      '{n} Halbtöne passen zu deiner Stimme, eine Oktave höher gesungen als notiert',
+      'Mit {n} Halbtönen passt der Song zu deiner Stimme, eine Oktave höher gesungen als notiert',
   }),
   keyName: select({ major: '{note}-Dur', minor: '{note}-Moll' }),
   unavailable: 'Die Tonart lässt sich gerade nicht ändern',

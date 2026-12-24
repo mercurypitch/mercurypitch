@@ -53,7 +53,7 @@ export const MESSAGES = registerCatalog('i18n:piano-room.de', {
   // ── Drawn over the falling notes ──
   selectSong: 'Wähle einen Song zum Üben',
   score: 'Punkte {score}',
-  combo: 'Combo x{combo}!',
+  combo: '{combo}× Combo!',
   hits: '{hit}/{total}  Fehlt: {missed}',
   getReady: 'Mach dich bereit',
   paused: 'Pausiert',

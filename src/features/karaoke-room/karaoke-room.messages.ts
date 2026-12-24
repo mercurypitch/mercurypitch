@@ -205,8 +205,7 @@ export type KaraokeRoomMessages = typeof EN
  *   pinned        a closed list as wide as its longest choice, up to 148 px
  *                 of Inter 500 at 12 px (5.98). The words beside it wrap in
  *                 what it leaves them, so the longest English, 23, is the
- *                 budget, and one more for German: its "Nächster Song von
- *                 selbst" is 147 px
+ *                 budget
  *   open          137 px of Inter 500 at 14 px (6.97)
  *   examples      a group's heading: 350 px of Inter 600 at 13 px in
  *                 capitals, 1.04 px apart (8.99)
@@ -223,7 +222,7 @@ const BUDGETS = {
   lyrics: 40,
   playing: 40,
   reset: 12,
-  pinned: 24,
+  pinned: 23,
   open: 19,
   examples: 38,
   removeFrom: 43,

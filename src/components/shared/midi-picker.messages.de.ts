@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog('i18n:midi-picker.de', {
   hideNotes: 'Noten der Spur ausblenden',
   scoredVisible: 'Die gewertete Spur ist immer zu sehen',
   drumHits:
-    'Die Schläge des Schlagzeugs bleiben außerhalb dieser Tonhöhenansicht erhalten',
+    'Die Schläge des Schlagzeugs bleiben erhalten, sind in dieser Tonhöhenansicht aber nicht zu sehen',
   muteAudio: 'Spur stummschalten',
   unmuteAudio: 'Spur wieder einschalten',
   scoredAudio: 'Die gewertete Spur lässt sich nicht stummschalten',

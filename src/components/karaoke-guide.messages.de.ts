@@ -45,7 +45,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-guide.de', {
     'Tippe rechts auf das Bühnenmikrofon, um den Originalgesang stummzuschalten und selbst zu singen. Zieh daran, um ihn leise als Orientierung zu behalten, während du den Song lernst.',
   turnMicOn: 'Schalte das Mikrofon ein',
   turnMicOnText:
-    'Beim Singen erscheint deine Tonhöhe über der Melodie des Originalgesangs. Am Ende der Aufnahme wird jeder Ton einzeln gewertet.',
+    'Beim Singen erscheint deine Tonhöhe über der Melodie des Originalgesangs. Am Ende des Durchgangs wird jeder Ton einzeln gewertet.',
   addLyrics: 'Füge einen Songtext hinzu',
   addLyricsText:
     'Der Raum findet synchronisierte Texte, wo es welche gibt. Fehlt einem Song der Text, kannst du auf LRCLIB suchen oder selbst einen hinzufügen.',
@@ -59,7 +59,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-guide.de', {
   pickMatchText: 'Ganz oben steht der Song, dessen Melodie am besten passt.',
   backToRoom: 'Zurück in den Raum',
   backToRoomText: 'Der Song läuft im Karaoke-Raum, und du kannst singen.',
-  readySetting: 'Das Vorbereiten der Songs lässt sich einstellen.',
+  readySetting: 'Für das Vorbereiten der Songs gibt es eine Einstellung.',
   readySettingText:
     'Ob neue Songs zum Finden vorbereitet werden, legst du unter Mehr → Einstellungen → Karaoke → Mercury Sing fest.',
 } satisfies Translation<KaraokeGuideMessages>)

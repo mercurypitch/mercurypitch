@@ -39,7 +39,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-score.de', {
   replayPreparing:
     'Deine private Mikrofonaufnahme wird auf diesem Gerät vorbereitet.',
   replayReady:
-    'Die Mikrofonaufnahme ohne Effekte ist bereit. Es wird nichts gespeichert, bis du sie behältst.',
+    'Die Mikrofonaufnahme ohne Effekte ist bereit. Gespeichert wird sie erst, wenn du sie behältst.',
   replayKeeping:
     'Die Aufnahme wird auf diesem Gerät in „Hör dir zu“ gespeichert.',
   replayKept:
@@ -49,10 +49,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-score.de', {
   replayNoSpace: 'Auf diesem Gerät ist nicht genug Platz für die Aufnahme.',
   replayUnsupported: select({
     phone:
-      'Die Wertung hat geklappt, aber dieses Handy kann keine Aufnahme vorbereiten.',
-    iPad: 'Die Wertung hat geklappt, aber dieses iPad kann keine Aufnahme vorbereiten.',
+      'Die Wertung hat geklappt, aber auf diesem Handy gibt es keine Aufnahme zum Anhören.',
+    iPad: 'Die Wertung hat geklappt, aber auf diesem iPad gibt es keine Aufnahme zum Anhören.',
     tablet:
-      'Die Wertung hat geklappt, aber dieses Tablet kann keine Aufnahme vorbereiten.',
+      'Die Wertung hat geklappt, aber auf diesem Tablet gibt es keine Aufnahme zum Anhören.',
   }),
   replayNotStarted:
     'Die Mikrofonaufnahme konnte nicht gestartet werden. Gewertet wird trotzdem.',

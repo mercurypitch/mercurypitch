@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     other: 'Ungenutzte bleiben dir erhalten, bis zu\u00a0{n}',
   }),
   perMonth: 'im Monat',
-  askingPrice: 'Der Store wird nach dem Preis gefragt',
+  askingPrice: 'Der Preis wird geladen',
   retry: 'Noch mal',
 
   // ── The line over the Subscribe button ──
@@ -73,7 +73,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
   offline:
     'Du bist offline. Verbinde dich mit dem Internet und versuch es noch mal.',
   heldElsewhere:
-    'Du hast schon ein Abo, aber es gehört zu einem anderen Konto. Tippe auf „Käufe wiederherstellen“, um das Abo hierher zu holen.',
+    'Du hast schon ein Abo, aber es gehört zu einem anderen Konto. Tippe auf „Käufe wiederherstellen“, um das Abo hierherzuholen.',
   // `genehmigen` is the word the App Store has for a parent's answer.
   pending:
     'Der Kauf wartet auf Genehmigung. Die Songs kommen, sobald er genehmigt ist.',
@@ -96,17 +96,17 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
   subscribed: 'Dein Abo ist aktiv',
   close: 'Schließen',
   songsHere: plural({
-    one: '{n} Song im Monat gehört dir.',
-    other: '{n} Songs im Monat gehören dir.',
+    one: 'Du hast jetzt {n} Song im Monat.',
+    other: 'Du hast jetzt {n} Songs im Monat.',
   }),
   songsComing: 'Deine Songs sind unterwegs und gleich da.',
   songsLate: 'Deine Songs kommen innerhalb weniger Minuten.',
   keepWithAccount: select({
     phone:
-      'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues Handy kommen.',
-    iPad: 'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues iPad kommen.',
+      'Mit einem Konto behältst du dein Abo auch auf einem neuen Handy, mit allen Songs, die noch übrig sind.',
+    iPad: 'Mit einem Konto behältst du dein Abo auch auf einem neuen iPad, mit allen Songs, die noch übrig sind.',
     tablet:
-      'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues Tablet kommen.',
+      'Mit einem Konto behältst du dein Abo auch auf einem neuen Tablet, mit allen Songs, die noch übrig sind.',
   }),
   signIn: 'Anmelden',
   later: 'Später',

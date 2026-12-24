@@ -19,8 +19,8 @@ export const MESSAGES = registerCatalog('i18n:review-access-cloud.de', {
 
   // ── What the server answered ──
   granted: plural({
-    one: '{n} Song gehört dir.',
-    other: '{n} Songs gehören dir.',
+    one: 'Du hast {n} Song bekommen.',
+    other: 'Du hast {n} Songs bekommen.',
   }),
   already: 'Dieses Konto hat seine Songs für die App-Prüfung schon.',
   wrongCode: 'Dieser Code stimmt nicht.',

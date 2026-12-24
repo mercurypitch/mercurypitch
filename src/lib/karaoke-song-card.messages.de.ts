@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog(
       'Von einem anderen Gerät empfangen, in Standardqualität. Das Original in voller Qualität bleibt auf dem Gerät, das den Song getrennt hat.',
 
     // ── How far the app has got with it ──
-    waiting: 'Wartet auf Versand',
+    waiting: 'Wartet, bis er gesendet wird',
     processing: 'Wird verarbeitet\u00a0… {percent}',
     finishing: 'Gleich fertig\u00a0… {percent}, läuft noch',
     saving: 'Spuren werden gespeichert\u00a0…',

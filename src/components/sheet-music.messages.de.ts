@@ -34,9 +34,9 @@ export const MESSAGES = registerCatalog('i18n:sheet-music.de', {
 
   // ── What a click does, small, at the right of the heading ──
   following: 'Die Noten folgen der Wiedergabe',
-  clickToSeek: 'Zum Springen auf die Noten tippen',
+  clickToSeek: 'Auf die Noten tippen, um dorthin zu springen',
   clickToAdd: 'Zum Hinzufügen tippen · zum Entfernen Rechtsklick',
-  clickToScrub: 'Zum Springen auf einen Takt tippen · zum Spulen ziehen',
+  clickToScrub: 'Auf einen Takt tippen, um hinzuspringen · zum Spulen ziehen',
 
   // ── The two ways a click works in Compose, side by side ──
   pointerMode: 'Modus des Zeigers in den Noten',
