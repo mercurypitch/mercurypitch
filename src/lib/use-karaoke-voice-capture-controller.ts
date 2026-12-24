@@ -125,6 +125,11 @@ export function useKaraokeVoiceCaptureController(
   let transportTransitioning = false
   let transportTransitionId = 0
   let disposed = false
+  /** The recording under way to a take, once it is one or cannot be. */
+  let written: Promise<void> = Promise.resolve()
+  // Asked to keep a recording that is still being written: from then on it is
+  // theirs, whether they leave the song or close the card.
+  let keepAsked = false
 
   const beginClock = (): void => {
     activeSegmentStartedAt = nowMs()
@@ -263,11 +268,14 @@ export function useKaraokeVoiceCaptureController(
     const takeCapturedAt = capturedAt
     setState('processing')
     setNote('replayPreparing')
+    keepAsked = false
+    const dropped = (): boolean =>
+      (disposed || run !== generation) && !keepAsked
 
-    void (async () => {
+    written = (async () => {
       const blob = await current.stop()
       current.dispose()
-      if (disposed || run !== generation) return
+      if (dropped()) return
       if (blob === null || blob.size === 0) {
         resetPreparedTake()
         setState('error')
@@ -279,7 +287,7 @@ export function useKaraokeVoiceCaptureController(
         deps.getAudioContext(),
         fallbackDurationMs,
       )
-      if (disposed || run !== generation) return
+      if (dropped()) return
       if (inspection.durationMs <= 0) {
         resetPreparedTake()
         setState('error')
@@ -302,6 +310,10 @@ export function useKaraokeVoiceCaptureController(
   }
 
   const keep = async (): Promise<boolean> => {
+    if (state() === 'processing') {
+      keepAsked = true
+      await written
+    }
     const take = capture
     if (take === null || state() !== 'ready') return false
     setState('saving')
@@ -331,10 +343,12 @@ export function useKaraokeVoiceCaptureController(
   }
 
   const dismiss = (): void => {
-    // Keep owns the only durable copy while its write is in flight. A score
-    // close, Escape, or transport callback must not invalidate that promise
-    // and drop the temporary replay before a failed write can offer Retry.
+    // Keep owns the only durable copy while its write is in flight, or waits
+    // for the recording. A score close, Escape, or transport callback must not
+    // invalidate that promise and drop the temporary replay before a failed
+    // write can offer Retry.
     if (state() === 'saving') return
+    if (state() === 'processing' && keepAsked) return
     generation += 1
     playbackRequested = false
     invalidateTransportTransition()
