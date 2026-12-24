@@ -9062,3 +9062,21 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   singers in both languages at 320, 360 and 390 px. More of the probe's finds go into the same pull request.
 - **Then** the Spanish release branch: rebase onto the main that holds #1678 (and #49 if it is in), checks, push, draft pull request.
 - The German page's answers were still empty at 03:48.
+
+## 24 December, 04:31 UTC
+
+- **Merged:** #1678 (dfaa11a68, the refused microphone; task #48 done). `origin/main` is dfaa11a68.
+- **Open drafts:** #1680 "feat(native): Offer Spanish in the store build" (task #38): `/home/user/wt/spanish-release`, `feat/spanish-release`, head
+  164e004358b001435bef7d94afc026f6a03ff66c on dfaa11a68; all checks green (14 success, 5 skipped) at 04:26. Never merged before the owner's sign-off.
+  Its text is `$S/spanish-release/body-draft.md`; the sweep's row still says "still running". #1630, the German glossary, waits for the eight answers.
+- **Task #49, `/home/user/wt/small-phones-3`, `feat/small-phones-3`:** 3fcf13457 (a name beside its button in Settings, Leap's judged pad) and a second
+  commit's worth of finds from the pictures: the list stands in `$S/spanish-release/FOUND.md`. Each has a test that fails on the old code. Then:
+  typecheck, the app's check, `lint-changed`, `validate`, build with all contents, pictures before and after, PR-BODY.md, push, open, merge on green.
+- **The final Spanish sweep** (with the probe) runs against the staged build at http://127.0.0.1:5481 (pid 6088): `logs/final/sweep-es-{320,390}.out`,
+  pictures `walk/sweep/es-{320,390}`. The pictures at 320 px are looked at as contact sheets (`$S/neighbours/sheets/`); looked at so far: leagues, part3,
+  rooms, runs, part1, ear1, ear2, function, wild, progress, constellation, time. Still to come: piano, stage, bench, guitar, share, studio, cloud, marks,
+  shape, room, tools, import, color, sync, account, left, failed, notices.
+- **Then:** sizes and the sweep's row in #1680's text; #1680 rebased once #49 is merged; the message to the owner (German page's link, #1680, the pace).
+- The pace: the owner's "max out usage until next weekly reset" ended with the reset at 01:00 UTC on 24 December. Finish what is in flight, no new large
+  part (German 4 and 5, the website's planner) before the owner has said which pace they want.
+
