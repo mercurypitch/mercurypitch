@@ -490,6 +490,25 @@ describe('songs from phones', () => {
     expect(toPublicState(party, PRESENCE).current?.arrival).toBe('here')
   })
 
+  it('can be skipped before they are here, and stay in the list', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    fromPhone(party, ana, 'a')
+    fromPhone(party, ana, 'b')
+    const [first, second] = party.queue.map((item) => item.id)
+    expect(skip(party, join(party, 'Ben'), first)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    skip(party, TV, first)
+    expect(titles(party)).toEqual({ on: null, waiting: ['Song b'] })
+    expect(party.history).toMatchObject([{ title: 'Song a', ended: 'skipped' }])
+    // Once a song is on, a skip is about that one.
+    add(party, HANA)
+    expect(skip(party, TV, second)).toEqual({ ok: true })
+    expect(titles(party).waiting).toEqual(['Song b'])
+  })
+
   it('come back first after the TV was reloaded mid-song', () => {
     const party = newParty()
     const ana = join(party, 'Ana')

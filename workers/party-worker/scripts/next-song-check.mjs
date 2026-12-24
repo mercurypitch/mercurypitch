@@ -1,7 +1,7 @@
 // Party next-song check: two songs from a phone and a YouTube video. When the
 // video is skipped, or has played to its end, the next song comes on by itself.
-// And when the phone can't reach the TV, the TV calls the next singer up all
-// the same, says why the song isn't there, and starts it once it is.
+// When the phone can't reach the TV, or sleeps, the TV calls the next singer up
+// all the same, says why the song isn't there, and starts it once it is.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/next-song-check.mjs [out-dir]
@@ -29,29 +29,100 @@ function blockableLinks() {
   }
 }
 
+/** Locked, a phone's page stands still while its connection stays open. */
+const sleep = (page, ms) =>
+  page.evaluate((time) => {
+    setTimeout(() => {
+      const end = Date.now() + time
+      while (Date.now() < end);
+    }, 0)
+  }, ms)
+
+/** Notes every word of the waiting screen from now on, in window.cards. */
+const watchCards = (tv) =>
+  tv.evaluate(() => {
+    window.cards = []
+    setInterval(() => {
+      if (!document.body.className.includes('screen-waiting')) return
+      const card = ['title', 'line', 'help']
+        .map((part) => document.getElementById(`waiting-${part}`).textContent)
+        .join(' / ')
+      if (window.cards.at(-1) !== card) window.cards.push(card)
+    }, 50)
+  })
+
 const text = (page, id) =>
   page.evaluate(
     (of) => document.getElementById(of).innerText.replace(/\s+/g, ' ').trim(),
     id,
   )
 
+/** What someone at the TV does, and sees. */
+function remoteOf(tv) {
+  return {
+    async start() {
+      await tv.keyboard.press('Enter')
+      await waitScreen(tv, 'intro')
+      await tv.keyboard.press('Enter')
+      await waitScreen(tv, 'playing')
+    },
+    async skip() {
+      await tv.keyboard.press('ArrowRight')
+      await tv.waitForTimeout(150)
+      await tv.keyboard.press('ArrowRight')
+    },
+    /** True, or what the TV shows instead. */
+    plays: (title, timeout = 20000) =>
+      tv
+        .waitForFunction(
+          (what) =>
+            document.body.className.includes('screen-playing') &&
+            document.getElementById('now').textContent.includes(what),
+          title,
+          { timeout },
+        )
+        .then(
+          () => true,
+          () => tv.evaluate(() => document.body.innerText),
+        ),
+    says: (line, timeout) =>
+      tv.waitForFunction(
+        (what) => document.getElementById('waiting-line').textContent === what,
+        line,
+        { timeout },
+      ),
+  }
+}
+
 /** A TV, and a phone that adds two songs of its own and a video. */
 async function evening(browser, name, { videoFirst, blocked }) {
   const size = { width: 1920, height: 1080 }
-  const { page: tv, session } = await openTv(browser, { ...size, fails })
+  const {
+    context,
+    page: tv,
+    session,
+  } = await openTv(browser, {
+    ...size,
+    fails,
+  })
   const { page: ana } = await joinPhone(browser, session.code, name, {
     fails,
     prepare: blockableLinks,
   })
   await ana.evaluate((set) => (window.linksBlocked = set), blocked)
-  const added = async (title) => {
-    await ana.waitForFunction(
-      (what) =>
-        document.getElementById('add-status').textContent.includes(what),
-      `Added “${title}`,
-      { timeout: 15000 },
-    )
-  }
+  const added = (title) =>
+    ana
+      .waitForFunction(
+        (what) =>
+          document.getElementById('add-status').textContent.includes(what),
+        `Added “${title}`,
+        { timeout: 15000 },
+      )
+      .catch(async () => {
+        throw new Error(
+          `${name}, adding ${title}: ${await text(ana, 'add-status')}`,
+        )
+      })
   const addVideo = async () => {
     await ana.click('#tab-youtube')
     await ana.fill('#add-input', VIDEO)
@@ -65,35 +136,7 @@ async function evening(browser, name, { videoFirst, blocked }) {
     await added(title)
   }
   if (!videoFirst) await addVideo()
-  const plays = async (title, timeout = 20000) => {
-    const isOn = await tv
-      .waitForFunction(
-        (what) =>
-          document.body.className.includes('screen-playing') &&
-          document.getElementById('now').textContent.includes(what),
-        title,
-        { timeout },
-      )
-      .then(
-        () => true,
-        () => false,
-      )
-    return isOn || (await tv.evaluate(() => document.body.innerText))
-  }
-  const start = async () => {
-    await tv.keyboard.press('Enter')
-    await waitScreen(tv, 'intro')
-    await tv.keyboard.press('Enter')
-    await tv.waitForFunction(() =>
-      document.body.className.includes('screen-playing'),
-    )
-  }
-  const skip = async () => {
-    await tv.keyboard.press('ArrowRight')
-    await tv.waitForTimeout(150)
-    await tv.keyboard.press('ArrowRight')
-  }
-  return { tv, ana, plays, start, skip }
+  return { context, tv, ana, ...remoteOf(tv) }
 }
 
 /** The way it should be: every song has come over before its turn. */
@@ -118,7 +161,7 @@ async function throughTheQueue(browser, name, how) {
 
 /** The phone can't reach the TV. */
 async function withoutAWay(browser) {
-  const { tv, ana, plays, start, skip } = await evening(browser, 'Mia', {
+  const { tv, ana, plays, says, start, skip } = await evening(browser, 'Mia', {
     videoFirst: false,
     blocked: true,
   })
@@ -127,15 +170,10 @@ async function withoutAWay(browser) {
   }
   await start()
   check('the video plays while the songs are on the phone', true)
+  await watchCards(tv)
   await skip()
   await waitScreen(tv, 'waiting')
-  await tv.waitForFunction(
-    () =>
-      document.getElementById('waiting-line').textContent ===
-      'This TV can’t reach Mia’s phone',
-    null,
-    { timeout: 40000 },
-  )
+  await says('This TV can’t reach Mia’s phone', 20000)
   const card = {
     singer: await text(tv, 'waiting-singer'),
     title: await text(tv, 'waiting-title'),
@@ -147,9 +185,8 @@ async function withoutAWay(browser) {
     'then the TV calls up the next singer and says why there is no song',
     card.singer === 'Mia' &&
       card.title === 'Harbour' &&
-      /same Wi-Fi, without a VPN/.test(card.help) &&
-      /Lantern/.test(card.next) &&
-      !/Harbour/.test(card.next) &&
+      /same network, without a VPN/.test(card.help) &&
+      /^Then Mia Lantern/i.test(card.next) &&
       /Try now/.test(card.controls) &&
       /Skip/.test(card.controls),
     card,
@@ -166,6 +203,7 @@ async function withoutAWay(browser) {
       inOrder: line.bottom <= help.top && help.bottom <= hint.top,
       besideTheQueue: help.right <= side.left && line.right <= side.left,
       joinCode: box('qr-side').width > 0,
+      noEmptyBox: box('now').width === 0,
     }
   })
   check(
@@ -177,18 +215,12 @@ async function withoutAWay(browser) {
   const row = await text(ana, 'queue')
   check(
     'the phone says it too',
-    /can’t reach this phone\. Put both on the same Wi-Fi/.test(row),
+    /can’t reach this phone\. Put both on the same network/.test(row),
     row,
   )
   await shot(ana, '2-phone')
   await tv.keyboard.press('Enter')
-  await tv.waitForFunction(
-    () =>
-      document.getElementById('waiting-line').textContent ===
-      'Coming from Mia’s phone',
-    null,
-    { timeout: 5000 },
-  )
+  await says('Coming from Mia’s phone', 5000)
   check('OK on the TV tries again', true)
   await shot(tv, '3-trying')
 
@@ -202,6 +234,12 @@ async function withoutAWay(browser) {
       isOn,
     },
   )
+  const cards = await tv.evaluate(() => window.cards)
+  check(
+    'the song the TV called up, all along',
+    cards.length > 0 && cards.every((card) => card.startsWith('Harbour / ')),
+    cards,
+  )
   const phone = await text(ana, 'queue')
   check(
     'and the phone no longer complains',
@@ -210,24 +248,60 @@ async function withoutAWay(browser) {
   )
 }
 
-/** A song that won't come can be taken off from the TV. */
+/** A phone sleeps in a pocket, and the TV was reloaded: it has no song. */
+async function asleep(browser) {
+  const { tv, ana, plays, says, start, skip } = await evening(browser, 'Zoe', {
+    videoFirst: true,
+    blocked: false,
+  })
+  await sleep(ana, 26000)
+  await tv.reload()
+  await waitScreen(tv, 'welcome')
+  await start()
+  await skip()
+  await says('Zoe’s phone isn’t answering', 20000)
+  const help = await text(tv, 'waiting-help')
+  check(
+    'a phone that sleeps is said to, with no word about its Wi-Fi',
+    help === 'Open the party page on it.',
+    help,
+  )
+  const isOn = await plays('Harbour', 40000)
+  check('and its song starts once it is awake', isOn === true, { isOn })
+}
+
+/** A song that won't come can be skipped from the TV. */
 async function skipped(browser) {
-  const { tv, start, skip } = await evening(browser, 'Ivo', {
+  const { tv, ana, says, start, skip } = await evening(browser, 'Ivo', {
     videoFirst: false,
     blocked: true,
   })
+  const isUp = (title) =>
+    tv.waitForFunction(
+      (what) =>
+        document.body.className.includes('screen-waiting') &&
+        document.getElementById('waiting-title').textContent === what,
+      title,
+      { timeout: 5000 },
+    )
   await start()
   await skip()
-  await waitScreen(tv, 'waiting')
+  await isUp('Harbour')
   await skip()
-  await tv.waitForFunction(
-    () => document.getElementById('waiting-title').textContent === 'Lantern',
-    null,
-    { timeout: 5000 },
-  )
+  await isUp('Lantern')
   await skip()
   await waitScreen(tv, 'idle')
   check('a song that won’t come can be skipped, to the empty stage', true)
+  const played = await text(ana, 'played')
+  check(
+    'and is in the Played list, to be sung again',
+    /Lantern.*Skipped.*Harbour.*Skipped/.test(played),
+    played,
+  )
+  await tv.keyboard.press('Enter')
+  await isUp('Lantern')
+  await says('This TV can’t reach Ivo’s phone', 20000)
+  check('OK on the empty stage brings it back', true)
 }
 
 const browser = await launch()
@@ -235,6 +309,7 @@ const parts = [
   () => throughTheQueue(browser, 'Ana', 'skipped'),
   () => throughTheQueue(browser, 'Ben', 'played to its end'),
   () => withoutAWay(browser),
+  () => asleep(browser),
   () => skipped(browser),
 ]
 for (const outcome of await Promise.allSettled(parts.map((part) => part())))

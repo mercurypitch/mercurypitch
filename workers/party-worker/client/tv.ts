@@ -13,6 +13,7 @@ import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessag
 import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
 import { scoreMs } from './score-show'
+import type { Trouble } from './song-link'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { createReceiver } from './tv-receiver'
@@ -157,9 +158,17 @@ function currentItem(): PublicItem | null {
   return party !== null && party.status === 'open' ? party.current : null
 }
 
+/** Why a phone's song isn't here. A TV that lost the room can't tell. */
+function troubleOf(item: PublicItem): Trouble | null {
+  return online ? receiver.trouble(item) : null
+}
+
 /** The next song, when the stage is free and it is still on a phone. */
 function waiting(): WaitingCard | null {
-  return waitingCard(party, receiver)
+  return waitingCard(party, {
+    progress: receiver.progress,
+    trouble: troubleOf,
+  })
 }
 
 function isPaused(): boolean {
@@ -173,7 +182,9 @@ function screen(): Screen {
   if (!started) return 'welcome'
   if (scoreCard !== null) return 'score'
   const current = currentItem()
-  if (current === null) return waiting() === null ? 'idle' : 'waiting'
+  // The host code needs the lobby's room.
+  if (current === null)
+    return hostCode || waiting() === null ? 'idle' : 'waiting'
   return loadedId === current.id ? 'playing' : 'intro'
 }
 
@@ -500,7 +511,9 @@ function skipItem(): PublicItem | null {
 function isSkipArmed(): boolean {
   const item = skipItem()
   return (
-    item !== null && item.id === skipArmed.itemId && Date.now() < skipArmed.until
+    item !== null &&
+    item.id === skipArmed.itemId &&
+    Date.now() < skipArmed.until
   )
 }
 
@@ -510,12 +523,11 @@ function onSkip(): void {
     return
   }
   const item = skipItem()
-  if (!started || item === null) return
+  if (!started || item === null || inLobby()) return
   window.clearTimeout(skipTimer)
   if (isSkipArmed()) {
     skipArmed.until = 0
-    const isOn = currentItem() !== null
-    connection?.send({ t: isOn ? 'skip' : 'remove', itemId: item.id })
+    connection?.send({ t: 'skip', itemId: item.id })
   } else {
     skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
     skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
@@ -540,7 +552,7 @@ function onAction(action: RemoteAction): boolean {
       onSkip()
       return true
     case 'updown':
-      if (inLobby()) toggleHostCode()
+      if (inLobby() || screen() === 'waiting') toggleHostCode()
       else if (currentItem() === null) return false
       else setWide(!isWide())
       return true
@@ -658,7 +670,7 @@ function render(): void {
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
     waiting: now === 'waiting' ? waiting() : null,
-    isStuck: (itemId) => receiver.trouble(itemId) !== null,
+    isStuck: (item) => troubleOf(item) !== null,
   })
   if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing' || clipHelps())
   syncWideEntry()

@@ -606,7 +606,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   }
 
   /** Saves the party and shows it to every screen. When the storage refuses,
-   * the evening goes on from memory, and the next change saves it all. */
+   * the evening goes on from memory, until the next change is saved or the room
+   * sleeps. A write that was taken and fails later doesn't come back here: the
+   * runtime starts the room anew with what it last saved, and every page
+   * connects again. */
   private async commit(): Promise<void> {
     const party = this.party
     if (party === null) return

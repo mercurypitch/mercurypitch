@@ -6,6 +6,7 @@
 // its own (stage/phone-songs.ts), loaded when someone picks a song.
 
 import type { PhoneSongInfo } from '../src/protocol'
+import type { Trouble } from './song-link'
 
 /** Why a file can't be sung: it is no MercuryPitch song, or holds no backing track. */
 export type SongFileProblem = 'not_a_song' | 'no_backing'
@@ -34,8 +35,7 @@ export interface SendingEvents {
   onProgress(ratio: number): void
   /** The TV has all of it. */
   onDone(): void
-  /** isApart: the phone and the TV are on different networks. */
-  onFailed(isApart: boolean): void
+  onFailed(trouble: Trouble): void
 }
 
 export interface Sending {

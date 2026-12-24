@@ -7,7 +7,7 @@
 // it isn't coming. With the join code alone it would look like the end.
 
 import type { PublicItem, PublicState } from '../src/protocol'
-import type { Trouble } from './tv-receiver'
+import type { Trouble } from './song-link'
 
 export interface WaitingCard {
   item: PublicItem
@@ -23,24 +23,42 @@ export interface WaitingCard {
 
 /** What the TV knows of the songs on their way. */
 interface OnTheWay {
-  progress(itemId: string): number | null
-  trouble(itemId: string): Trouble | null
+  progress(item: PublicItem): number | null
+  trouble(item: PublicItem): Trouble | null
 }
 
+const OPEN_PAGE = 'Open the party page on it.'
+// The last words stay on one line.
 const SAME_NETWORK =
-  'The song comes over once both are on the same Wi-Fi, without a VPN.'
+  'The song comes over once both are on the same network, without\u00a0a\u00a0VPN.'
 
-function troubleLine(trouble: Trouble, singer: string): string {
-  if (trouble === 'apart') return `${singer}’s phone is on another network`
-  if (trouble === 'silent') return `This TV can’t reach ${singer}’s phone`
-  return `${singer}’s song didn’t come through`
+/** What is wrong, and what helps. */
+function wordsFor(trouble: Trouble, singer: string): [string, string] {
+  switch (trouble) {
+    case 'quiet':
+      return [`${singer}’s phone isn’t answering`, OPEN_PAGE]
+    case 'apart':
+      return [`${singer}’s phone is on another network`, SAME_NETWORK]
+    case 'unreached':
+      return [`This TV can’t reach ${singer}’s phone`, SAME_NETWORK]
+    case 'fenced':
+      return [
+        `This TV can’t reach ${singer}’s phone`,
+        'Their network keeps devices apart, as guest Wi-Fi often does. Try another\u00a0one.',
+      ]
+    case 'broken':
+      return [
+        `${singer}’s song broke off`,
+        'Keep the party page open on the phone.',
+      ]
+  }
 }
 
 /** The lower, the sooner it can play. */
 function rankOf(item: PublicItem, songs: OnTheWay): number {
-  if ((songs.progress(item.id) ?? 0) > 0) return 0
+  if ((songs.progress(item) ?? 0) > 0) return 0
   if (item.arrival === 'missing') return 3
-  return songs.trouble(item.id) === null ? 1 : 2
+  return songs.trouble(item) === null ? 1 : 2
 }
 
 /** The song that plays first of those waiting, in the order of the queue. */
@@ -61,26 +79,26 @@ export function waitingCard(
   const item = firstToCome(party.queue, songs)
   if (item === null) return null
   const singer = item.guestName
-  const share = songs.progress(item.id) ?? 0
+  const share = songs.progress(item) ?? 0
   const card = { item, share: null, help: '', isStuck: false }
   if (share > 0) {
     const percent = Math.round(share * 100)
-    return { ...card, share, line: `Coming from ${singer}’s phone, ${percent}%` }
+    return {
+      ...card,
+      share,
+      line: `Coming from ${singer}’s phone, ${percent}%`,
+    }
   }
   if (item.arrival === 'missing') {
     const isIn = party.guests.some(
       (guest) => guest.id === item.guestId && guest.online,
     )
-    const help = isIn ? '' : 'Open the party page on it.'
+    const help = isIn ? `${singer} may have to pick the song again.` : OPEN_PAGE
     return { ...card, line: `Waiting for ${singer}’s phone`, help }
   }
-  const trouble = songs.trouble(item.id)
+  const trouble = songs.trouble(item)
   if (trouble === null)
     return { ...card, line: `Coming from ${singer}’s phone` }
-  return {
-    ...card,
-    line: troubleLine(trouble, singer),
-    help: trouble === 'broken' ? '' : SAME_NETWORK,
-    isStuck: true,
-  }
+  const [line, help] = wordsFor(trouble, singer)
+  return { ...card, line, help, isStuck: true }
 }

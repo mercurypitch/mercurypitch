@@ -699,15 +699,14 @@ p {
   font-weight: 600;
   line-height: 1.25;
 }
+/* Room for two lines, so the name stays put when there is something to say. */
 .waiting-help {
   max-width: 52vw;
+  min-height: 2.7em;
   margin-top: 0.7vw;
   font-size: 1.7vw;
   line-height: 1.35;
   color: var(--ink-2);
-}
-.waiting-help:empty {
-  display: none;
 }
 
 .now {
@@ -1009,7 +1008,7 @@ p {
     transform: none;
   }
   .trip-way::after {
-    animation: none;
+    display: none;
   }
 }
 

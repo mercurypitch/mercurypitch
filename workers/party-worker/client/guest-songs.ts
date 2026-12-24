@@ -6,6 +6,7 @@ import type { PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
 import { isMine, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
+import type { Trouble } from './song-link'
 
 const PROBLEM_TEXT = {
   not_a_song: 'That file isn’t a MercuryPitch song.',
@@ -16,13 +17,22 @@ const PROBLEM_TEXT = {
   not_loaded: 'Can’t read songs right now. Try again in a second.',
 } as const
 
-/** What this page knows of a song on its way: how far it is, or that the TV
- * couldn't be reached. */
+/** What this page knows of a song on its way: how far it is, or why it didn't
+ * get to the TV. */
 type Trip =
   | { state: 'sending'; ratio: number }
-  | { state: 'failed'; isApart: boolean }
+  | { state: 'failed'; trouble: Trouble }
 
-const SAME_NETWORK = 'Put both on the same Wi-Fi, without a VPN.'
+const TROUBLE_TEXT: Record<Trouble, string> = {
+  quiet: 'The TV didn’t answer.',
+  apart:
+    'This phone and the TV are on different networks. Put both on the same one, without a VPN.',
+  fenced:
+    'This network keeps the phone and the TV apart, as guest Wi-Fi often does. Try another one.',
+  unreached:
+    'The TV can’t reach this phone. Put both on the same network, without a VPN.',
+  broken: 'The song broke off on its way. Keep this page open.',
+}
 
 let reader: Promise<PhoneSongsModule> | null = null
 let songs: PhoneSongsModule | null = null
@@ -184,19 +194,20 @@ export function tripText(item: PublicItem): string {
   const ready = readiness(item.media.id)
   if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
   if (item.arrival === 'missing') return 'No longer open on this phone'
-  if (trip === undefined) return 'Waiting for the TV'
-  if (trip.state === 'sending')
-    return `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
-  return trip.isApart
-    ? `This phone and the TV are on different networks. ${SAME_NETWORK}`
-    : `The TV can’t reach this phone. ${SAME_NETWORK}`
+  if (trip === undefined || !isTvOn()) return 'Waiting for the TV'
+  return trip.state === 'sending'
+    ? `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
+    : TROUBLE_TEXT[trip.trouble]
+}
+
+/** Without a TV in the party, nothing is wrong with this phone. */
+function isTvOn(): boolean {
+  return phone.party !== null && phone.party.tvOnline
 }
 
 export function isStranded(item: PublicItem): boolean {
-  const trip = trips[item.id]
-  return (
-    item.arrival === 'coming' && trip !== undefined && trip.state === 'failed'
-  )
+  const isFailed = trips[item.id]?.state === 'failed'
+  return item.arrival === 'coming' && isFailed && isTvOn()
 }
 
 export function retry(itemId: string): void {
@@ -237,8 +248,8 @@ export function onWant(itemId: string, songId: string): void {
       delete trips[itemId]
       over()
     },
-    onFailed: (isApart) => {
-      trips[itemId] = { state: 'failed', isApart }
+    onFailed: (trouble) => {
+      trips[itemId] = { state: 'failed', trouble }
       over()
     },
   })
