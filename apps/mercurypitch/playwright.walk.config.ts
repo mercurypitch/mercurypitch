@@ -6,7 +6,7 @@
 //
 //   pnpm walk
 //
-// It serves `dist` as it is and opens it at a phone's size, five short walks
+// It serves `dist` as it is and opens it at a phone's size, six short walks
 // (walk/first-screens.walk.ts). PR Gate runs it over the store contents on
 // every pull request that can change the app (pr-gate.yml, "Mercury Pitch
 // browser"). MERCURYPITCH_WALK_DIST names another build to walk, and
@@ -14,7 +14,7 @@
 //
 // scripts/probe-bundle.mjs is the long walk, by hand, before a release: every
 // screen measured, on seven phones. This one asks early: do the first screens
-// draw, does the app hear a voice, does a song play?
+// draw, does the app hear a voice, does a song play, and is it scored?
 
 import { defineConfig } from '@playwright/test'
 import { createHash } from 'node:crypto'

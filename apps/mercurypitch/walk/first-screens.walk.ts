@@ -204,6 +204,55 @@ test('Karaoke plays one of its three songs', async ({
   await drawn(page, "Karaoke's songs")
 })
 
+// "Play the next song automatically" is on until the singer turns it off, and
+// the next song takes the score card with it. A room that starts it too early
+// never shows a score, and nothing on the screen says that one was due.
+test('Karaoke scores a song sung to its end, and then plays the next', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await more(page, 'karaoke')
+  const stage = byId(page, 'karaoke-mobile-stage')
+  const songline = byId(page, 'karaoke-songline')
+  const play = stage.locator('button[aria-label="Play"]')
+  const pause = stage.locator('button[aria-label="Pause"]')
+  await expect(play).toBeEnabled()
+  const sung = (await songline.innerText()).split('\n')[0]
+
+  const mic = stage.locator('button[aria-label="Toggle your microphone"]')
+  await mic.tap()
+  await expect(mic).toHaveAttribute('aria-pressed', 'true')
+  await play.tap()
+  await expect(pause).toBeVisible()
+
+  // Some of the song is sung, or there is nothing to score.
+  const bar = stage.getByRole('slider', { name: 'Playback position' })
+  const at = async (): Promise<number> =>
+    Number(await bar.getAttribute('aria-valuenow'))
+  await byId(page, 'karaoke-lyrics').locator('p').nth(2).tap()
+  await expect.poll(at).toBeGreaterThan(5)
+  const from = await at()
+  await expect.poll(at).toBeGreaterThan(from + 6)
+
+  // The last few seconds, by the bar, as a finger gets there.
+  const box = await bar.boundingBox()
+  if (box === null) throw new Error("The song's bar has no box.")
+  await page.touchscreen.tap(box.x + box.width - 6, box.y + box.height / 2)
+
+  const card = page.getByRole('dialog', { name: 'Karaoke score' })
+  await expect(card).toBeVisible()
+  await expect(songline).toContainText(sung)
+  await drawn(page, 'the score')
+  // The app has no page that plays a kept take, so its card offers none.
+  await expect(card.getByRole('button')).toHaveCount(2)
+
+  await card.getByRole('button', { name: 'Close', exact: true }).tap()
+  await expect(card).toHaveCount(0)
+  await expect(songline).not.toContainText(sung)
+  await expect(pause).toBeVisible()
+})
+
 test('Progress, More, Settings and About', async ({
   page,
   errors: _errors,
