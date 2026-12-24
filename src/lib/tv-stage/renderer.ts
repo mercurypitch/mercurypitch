@@ -67,6 +67,21 @@ export const LYRIC_ROW_PITCH = 1.2
 /** What the stage keeps from frame to frame: its sprites, painted once per size. */
 export interface TvStageView {
   readonly sprites: SpriteCache
+  /**
+   * Draws between the notes and the words, for a page that adds to the stage.
+   * The next line, in the middle at the bottom, is `nextWidth` wide, 0 while
+   * there is none.
+   */
+  readonly behindWords?: (
+    ctx: CanvasRenderingContext2D,
+    size: TvStageSize,
+    nextWidth: number,
+  ) => void
+  /**
+   * How much of the lyrics' width the next line may take, for a page that
+   * draws beside it. All of it otherwise.
+   */
+  readonly nextLineShare?: () => number
 }
 
 /** A view for the stage page, its sprites on canvases from `factory`. */
@@ -291,14 +306,14 @@ function drawWrapped(
 
 /**
  * The line being sung, each word filling as it is sung, the fill running on
- * from one row into the next. Says the size it was drawn at.
+ * from one row into the next.
  */
 function drawSungLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   segment: LyricWindowSegment,
   at: { readonly position: number; readonly y: number },
-): number {
+): void {
   const fill = (word: number): number => {
     const timing = segment.words[word]
     return timing === undefined ? 0 : wordFill(timing, at.position)
@@ -314,7 +329,6 @@ function drawSungLine(
   const paint = { weight: SUNG_WEIGHT, color: TV_STAGE_COLORS.unsung, fill }
   const view = lyricRowsInView(wrap, sweeping)
   drawWrapped(ctx, layout, { wrap, view }, { y: at.y, paint })
-  return wrap.px
 }
 
 /** In a rest, the line coming next, quiet, waiting where it will be sung. */
@@ -335,56 +349,64 @@ function drawWaitingLine(
   drawWrapped(ctx, layout, { wrap, view }, { y, paint })
 }
 
+/** The next line as it fits: its words, their size, and how wide they are. */
+interface NextLine {
+  readonly text: string
+  readonly px: number
+  readonly width: number
+}
+
 /**
- * The next line, dim, on one row: shrunk to fit the width, but not under the
- * floor, and past that cut short. It is a preview; it is shown whole once
- * it is the line being sung. Never bigger than the line being sung, drawn
- * at `sungPx`, which may have shrunk to fit its two rows.
+ * The next line while one is sung, for one row: shrunk to fit `room`, but not
+ * under the floor, and past that cut short. It is a preview; it is shown whole
+ * once it is the line being sung. Never bigger than the line being sung, which
+ * may have shrunk to fit its two rows.
  */
+function nextLineOf(
+  ctx: CanvasRenderingContext2D,
+  layout: TvStageLayout,
+  segment: LyricWindowSegment | undefined,
+  room: number,
+): NextLine | null {
+  if (segment === undefined || segment.current.length === 0) return null
+  if (segment.next === null) return null
+  const sungPx = wrapOf(ctx, layout, segment).px
+  const largest = Math.min(NEXT_LINE_PX * layout.unit, sungPx)
+  ctx.font = font(PLAIN_WEIGHT, largest)
+  const natural = ctx.measureText(segment.next).width
+  const fitting =
+    natural > room ? Math.floor((largest * room) / natural) : largest
+  const px = Math.max(lyricFloorPx(layout), fitting)
+  ctx.font = font(PLAIN_WEIGHT, px)
+  const text = fitText(ctx, segment.next, room)
+  return { text, px, width: ctx.measureText(text).width }
+}
+
 function drawNextLine(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
-  text: string,
-  at: { readonly y: number; readonly sungPx: number },
+  { text, px }: NextLine,
 ): void {
-  const width = layout.lyrics.w
-  const largest = Math.min(NEXT_LINE_PX * layout.unit, at.sungPx)
-  ctx.font = font(PLAIN_WEIGHT, largest)
-  const natural = ctx.measureText(text).width
-  const fitting =
-    natural > width ? Math.floor((largest * width) / natural) : largest
-  ctx.font = font(PLAIN_WEIGHT, Math.max(lyricFloorPx(layout), fitting))
+  ctx.font = font(PLAIN_WEIGHT, px)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = TV_STAGE_COLORS.next
-  ctx.fillText(fitText(ctx, text, width), layout.width / 2, at.y)
+  ctx.fillText(text, layout.width / 2, lyricSpots(layout).next)
 }
 
 function drawLyrics(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
-  lyrics: readonly LyricWindowSegment[],
+  segment: LyricWindowSegment,
   position: number,
 ): void {
-  const segment = lyrics[segmentAt(lyrics, position)] as
-    | LyricWindowSegment
-    | undefined
-  if (segment === undefined) return
-  const spots = lyricSpots(layout)
-  if (segment.current.length === 0) {
-    // A rest or the intro: what comes next, waiting where it will be sung.
-    if (segment.next !== null) {
-      drawWaitingLine(ctx, layout, segment, spots.current)
-    }
+  const y = lyricSpots(layout).current
+  if (segment.current.length > 0) {
+    drawSungLine(ctx, layout, segment, { position, y })
     return
   }
-  const sungPx = drawSungLine(ctx, layout, segment, {
-    position,
-    y: spots.current,
-  })
-  if (segment.next !== null) {
-    drawNextLine(ctx, layout, segment.next, { y: spots.next, sungPx })
-  }
+  // A rest or the intro: what comes next, waiting where it will be sung.
+  if (segment.next !== null) drawWaitingLine(ctx, layout, segment, y)
 }
 
 /** One frame of the stage, at `nowMs` on the wall clock. */
@@ -414,6 +436,13 @@ export function drawTvStage(
   const paused = pauseScreenOf(state, nowMs)?.shown ?? 0
   drawHeader(ctx, layout, song.title, state, 1 - paused)
   drawLane(ctx, layout, state, position, view.sprites)
-  drawLyrics(ctx, layout, song.lyrics, position)
+  const segment = song.lyrics[segmentAt(song.lyrics, position)] as
+    | LyricWindowSegment
+    | undefined
+  const room = layout.lyrics.w * (view.nextLineShare?.() ?? 1)
+  const next = nextLineOf(ctx, layout, segment, room)
+  view.behindWords?.(ctx, size, next?.width ?? 0)
+  if (segment !== undefined) drawLyrics(ctx, layout, segment, position)
+  if (next !== null) drawNextLine(ctx, layout, next)
   drawPauseScreen(ctx, layout, state, { nowMs, sprites: view.sprites })
 }

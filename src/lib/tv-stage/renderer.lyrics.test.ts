@@ -293,6 +293,34 @@ describe('the next line', () => {
     expect(next?.px).toBe(36)
   })
 
+  it('leaves room beside it for a page that draws there, and says how wide it is', () => {
+    const { ctx, texts } = recordingContext()
+    const widths: number[] = []
+    const view = {
+      ...VIEW,
+      nextLineShare: () => 0.6,
+      behindWords: (_: unknown, __: unknown, nextWidth: number): void => {
+        widths.push(nextWidth)
+      },
+    }
+    const draw = (segment: LyricWindowSegment, position: number): void => {
+      drawTvStage(ctx, lyricState([segment], position), 0, LAYOUT, view)
+    }
+
+    draw(sungSegment(10, 'Sing it slow', NEXT), 10)
+    draw(sungSegment(10, 'Sing it slow', RUN_ON), 10)
+    // Before the first line, in a rest, and at the end of the song.
+    draw(sungSegment(10, 'Sing it slow', NEXT), 5)
+    draw({ at: 10, current: [], next: NEXT, words: [] }, 10)
+    draw(sungSegment(10, 'Sing it slow', null), 10)
+
+    const next = texts.filter((piece) => piece.color === TV_STAGE_COLORS.next)
+    expect(next.map((piece) => widthOf(piece))).toEqual(widths.slice(0, 2))
+    expect(Math.max(...widths)).toBeLessThanOrEqual(0.6 * LAYOUT.lyrics.w)
+    expect(Math.min(...widths.slice(0, 2))).toBeGreaterThan(0)
+    expect(widths.slice(2)).toEqual([0, 0, 0])
+  })
+
   it('is never bigger than the line being sung', () => {
     const { ctx, texts } = recordingContext()
     const segment = sungSegment(10, RUN_ON, 'Sing it slow')
