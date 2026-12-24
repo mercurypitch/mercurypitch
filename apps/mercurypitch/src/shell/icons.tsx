@@ -32,6 +32,9 @@ const base = (props: ShellIconProps): JSX.SvgSVGAttributes<SVGSVGElement> => ({
   get class() {
     return props.class
   },
+  // The size asked for is the size drawn. Beside a line that wraps, a flex row
+  // takes room from everything that may give any, an icon included.
+  style: { 'flex-shrink': 0 },
   fill: 'none',
   stroke: 'currentColor',
   'stroke-width': '1.8',
