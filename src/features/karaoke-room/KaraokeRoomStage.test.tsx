@@ -806,8 +806,9 @@ describe('behind another app', () => {
     expect(device.holds()).toBe(1)
     sendAppAway(true)
 
+    const goOn = current().hosted.onEnded()
     current().setPlaying(false)
-    current().hosted.onEnded()
+    goOn?.()
     await vi.waitFor(() => {
       expect(current().sessionId).toBe(JOSEPHINE.sessionId)
     })
@@ -1609,8 +1610,9 @@ describe('the next song', () => {
     current().setPlaying(true)
     const first = current()
 
+    const goOn = first.hosted.onEnded()
     first.setPlaying(false)
-    first.hosted.onEnded()
+    goOn?.()
     await vi.waitFor(() => {
       expect(current().sessionId).toBe(JOSEPHINE.sessionId)
     })
@@ -1623,16 +1625,47 @@ describe('the next song', () => {
     expect(controls().isPlaying()).toBe(true)
   })
 
+  it("waits for the mixer, which shows the singer's score first", async () => {
+    await mountRoom()
+    current().setLoading(false)
+    current().setPlaying(true)
+
+    const goOn = current().hosted.onEnded()
+    current().setPlaying(false)
+    await Promise.resolve()
+
+    expect(goOn).toBeTypeOf('function')
+    expect(current().sessionId).toBe(GOODBYE.sessionId)
+    // The run is paused behind the card, not over.
+    expect(controls().isPaused()).toBe(true)
+  })
+
+  it('does not start once the run was stopped behind the card', async () => {
+    await mountRoom()
+    current().setLoading(false)
+    current().setPlaying(true)
+    const goOn = current().hosted.onEnded()
+    current().setPlaying(false)
+
+    controls().stop()
+    goOn?.()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(current().sessionId).toBe(GOODBYE.sessionId)
+  })
+
   it('stays at the end when the setting is off, and the run is over', async () => {
     setKaraokePlayNext(false)
     await mountRoom()
     current().setLoading(false)
     current().setPlaying(true)
 
+    const goOn = current().hosted.onEnded()
     current().setPlaying(false)
-    current().hosted.onEnded()
     await Promise.resolve()
 
+    expect(goOn).toBeUndefined()
     expect(current().sessionId).toBe(GOODBYE.sessionId)
     expect(controls().isPlaying()).toBe(false)
     expect(controls().isPaused()).toBe(false)

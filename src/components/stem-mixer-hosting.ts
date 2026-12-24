@@ -179,8 +179,13 @@ export interface StemMixerHosting {
   readonly hasNext: () => boolean
   readonly onPrev: () => void
   readonly onNext: () => void
-  /** The song reached its end by itself (not a stop). */
-  readonly onEnded: () => void
+  /**
+   * The song reached its end by itself (not a stop). What comes back starts
+   * the one the room plays next; where none follows, nothing does. The next
+   * song takes this mixer with it, so the mixer starts it at once only when
+   * nobody sang. Otherwise the singer closes their score first.
+   */
+  readonly onEnded: () => (() => void) | undefined
   /**
    * The room keeps the song playing behind another app: "Keep playing in
    * the background", or the lyrics window.

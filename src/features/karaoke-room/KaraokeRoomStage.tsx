@@ -305,15 +305,19 @@ export const KaraokeRoomStage: Component = () => {
     void cueSong(target, { autoPlay: isPlaying() })
   }
 
-  const songEnded = (entry: Cue): void => {
+  /** What follows a song that ran out: the mixer starts it (onEnded). */
+  const songEnded = (entry: Cue): (() => void) | undefined => {
     const index = indexOf(entry)
     const next =
       karaokePlayNext() && index >= 0 ? library()[index + 1] : undefined
     if (next === undefined) {
       setRunOn(false)
-      return
+      return undefined
     }
-    void cueSong(next, { autoPlay: true })
+    return () => {
+      // The system's Stop can end the run while the score is still up.
+      if (runOn()) void cueSong(next, { autoPlay: true })
+    }
   }
 
   const hostingFor = (entry: Cue): StemMixerHosting => ({
@@ -352,9 +356,7 @@ export const KaraokeRoomStage: Component = () => {
     onNext: () => {
       step(entry, 1)
     },
-    onEnded: () => {
-      songEnded(entry)
-    },
+    onEnded: () => songEnded(entry),
   })
 
   // Where the song is: the mixer's clock once it has loaded, and until then
