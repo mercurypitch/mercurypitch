@@ -40,12 +40,14 @@
 
 /* ── The room's interface ───────────────────────────────────── */
 
-/* The chip, or the result's numbers: centred under the bar. */
+/* The chip, or the result's numbers: centred under the bar. The room under
+   the chip is the song's, so its words keep to one line on a phone 320 px
+   wide. */
 .head {
   position: absolute;
   top: var(--pushed-top, 0px);
-  left: 64px;
-  right: 64px;
+  left: 48px;
+  right: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -212,12 +214,14 @@
 }
 
 /* The song and its credit, under the chip, while a run plays: the licence
-   asks for the credit wherever the song is shown. */
+   asks for the credit wherever the song is shown. As wide as the room, so
+   the example songs' titles take one line on every phone: with two, the
+   countdown's bar (StageScene.module.css) ran through the credit. */
 .song {
   position: absolute;
   top: calc(var(--pushed-top, 0px) + 56px);
-  left: 64px;
-  right: 64px;
+  left: 16px;
+  right: 16px;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -227,9 +231,22 @@
   pointer-events: none;
 }
 
+/* A singer's own song may be called anything: two lines of it at most, and
+   it carries no credit under them. The padding is its shadow's room, none
+   of it below, where a third line would show. */
 .songTitle {
+  display: -webkit-box;
+  box-sizing: border-box;
+  max-width: calc(100% + 16px);
+  margin: -8px -8px 0;
+  padding: 8px 8px 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   color: var(--text-primary);
   font: 600 15px/1.25 var(--font-body, sans-serif);
+  overflow-wrap: anywhere;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
 }
 
@@ -294,8 +311,9 @@
     bottom: calc(var(--pushed-bottom, 0px) + 16px);
   }
 
+  /* Under the demo's Skip, which ends at 50 px. */
   .song {
-    top: calc(var(--pushed-top, 0px) + 48px);
+    top: calc(var(--pushed-top, 0px) + 52px);
   }
 }
 

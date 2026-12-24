@@ -497,6 +497,11 @@
   gap: 8px;
 }
 
+/* What stands at the right of its card stays there on a second line. */
+.mp-prog-card__head .mp-prog-meta {
+  text-align: right;
+}
+
 .mp-prog-eyebrow {
   font: 600 13px/1.2 var(--font-body, sans-serif);
   letter-spacing: 0.06em;

@@ -29,17 +29,19 @@
   border-bottom: none;
 }
 
+/* The words give way, never the control: beside a long label on a phone
+   320 px wide a switch shrank until its knob hung out of it. */
 .rowLabel {
-  flex: none;
+  min-width: 0;
   color: var(--text-primary, inherit);
 }
 
 .rowControl {
+  flex: none;
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
   color: var(--text-secondary, inherit);
 }
 

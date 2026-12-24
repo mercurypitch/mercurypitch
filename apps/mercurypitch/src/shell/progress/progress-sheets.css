@@ -194,8 +194,11 @@
 
 /* ---------- notes ---------- */
 
+/* A button with a long word goes under the words, at the right, before it
+   leaves them a column of three words a line. */
 .mp-prog-note {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 10px;
   padding: 14px;
@@ -210,7 +213,7 @@
 }
 
 .mp-prog-note__text {
-  flex: 1 1 auto;
+  flex: 1 1 10em;
   min-width: 0;
   font: 400 14px/1.4 var(--font-body, sans-serif);
   color: var(--prog-text-2);
@@ -224,6 +227,7 @@
 
 .mp-prog-note__action {
   flex: 0 0 auto;
+  margin-left: auto;
   min-width: 64px;
   min-height: 44px;
   padding: 0 14px;
@@ -510,13 +514,25 @@
   --border: var(--prog-glass-line);
   --radius-md: 12px;
 
+  position: relative;
   padding-bottom: 12px;
   line-height: 1.45;
 }
 
+/* The × stands beside the title alone. The guide is a flex column, which
+   keeps clear of a float over its whole height: with the × floated, every
+   line down to the last lost 56 px. */
 .mp-prog-counts .mp-prog-sheet__top {
-  float: right;
-  margin: 0 0 4px 12px;
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.mp-prog-counts #mp-prog-counts-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 56px;
 }
 
 /* The cabinet: every badge and achievement. */

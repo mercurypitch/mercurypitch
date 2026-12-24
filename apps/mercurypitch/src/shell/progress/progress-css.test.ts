@@ -115,6 +115,62 @@ describe('the top line of a moment', () => {
   })
 })
 
+describe('a hint at the right of a card', () => {
+  it('stays there on a second line', () => {
+    expect(value(ALL, '.mp-prog-card__head .mp-prog-meta', 'text-align')).toBe(
+      'right',
+    )
+  })
+})
+
+describe('what counts, in its sheet', () => {
+  // The guide is a flex column, and such a box keeps clear of a float over
+  // its whole height: the × took 56 px of every line.
+  it('gives the guide the whole width, and the × a place beside its title', () => {
+    const close = '.mp-prog-counts .mp-prog-sheet__top'
+    const title = '.mp-prog-counts #mp-prog-counts-title'
+    expect(rule(ALL, close)).not.toMatch(/float\s*:/u)
+    expect(value(ALL, close, 'position')).toBe('absolute')
+    expect(value(ALL, '.mp-prog-counts', 'position')).toBe('relative')
+    expect(value(ALL, title, 'min-height')).toBe(
+      value(PAGE, '.mp-prog-round', 'height'),
+    )
+    expect(parseFloat(value(ALL, title, 'padding-right'))).toBeGreaterThan(
+      parseFloat(value(PAGE, '.mp-prog-round', 'width')),
+    )
+  })
+})
+
+describe('a note with a button', () => {
+  // Inter 600 at 14 px: 69.7 px of "Reintentar", 36.2 of "Retry". The note
+  // stands 16 px off both sides of the phone.
+  it.each([
+    ['es', 69.7, 320, 'under'],
+    ['es', 69.7, 360, 'beside'],
+    ['es', 69.7, 390, 'beside'],
+    ['en', 36.2, 320, 'beside'],
+    ['en', 36.2, 390, 'beside'],
+  ])(
+    'leaves its words a column to be read in (%s, %f px, on %i px)',
+    (_, word, phone, stands) => {
+      const px = (selector: string, property: string): number =>
+        parseFloat(value(ALL, selector, property))
+      const inside = phone - 32 - 2 - 2 * px('.mp-prog-note', 'padding')
+      const [, basis] =
+        /1 1 (\d+)em/u.exec(value(ALL, '.mp-prog-note__text', 'flex')) ?? []
+      const least = Number(basis) * 14
+      const button = Math.max(
+        px('.mp-prog-note__action', 'min-width'),
+        word + 2 * 14 + 2,
+      )
+      const left = inside - 20 - 2 * px('.mp-prog-note', 'gap') - button
+      expect(value(ALL, '.mp-prog-note', 'flex-wrap')).toBe('wrap')
+      expect(left >= least ? 'beside' : 'under').toBe(stands)
+      expect(least).toBeGreaterThanOrEqual(140)
+    },
+  )
+})
+
 describe('a row of the history that leads somewhere', () => {
   // A link where its address opens the place, a button where the phone
   // opens the place itself: a button sets its own font, centred.

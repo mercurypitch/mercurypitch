@@ -22,6 +22,7 @@
   margin-top: 10px;
 }
 
+/* Its words on one line; a longer line on a narrow phone in two even ones. */
 .chip {
   display: inline-block;
   padding: 7px 15px;
@@ -30,6 +31,8 @@
   background: rgba(155, 120, 255, 0.16);
   color: #ece4ff;
   font: 600 14px/1.2 var(--font-body, sans-serif);
+  text-align: center;
+  text-wrap: balance;
 }
 
 .result {
