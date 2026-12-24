@@ -15,6 +15,7 @@ import { byId, connectParty, randomHex } from './common'
 import { scoreMs } from './score-show'
 import type { Trouble } from './song-link'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { createReceiver } from './tv-receiver'
 import type { RemoteAction } from './tv-remote'
@@ -35,8 +36,6 @@ const INTRO_MS = 6000
 const LATE_START_MS = 700
 const SKIP_CONFIRM_MS = 3000
 const STALL_MS = 12000
-/** The player's answer to a quick pause and play has come by then. */
-const BY_HAND_MS = 500
 const NOTICE_MS = 8000
 /** In full screen the buttons step aside this long after the last press. */
 const CONTROLS_MS = 4000
@@ -71,14 +70,6 @@ const PAGE = randomHex(8)
 let hasMoved = false
 /** Somebody wants it back here, and the room has yet to answer. */
 let comesBack = false
-/** This page is behind another one, as far as the browser said. */
-let isBehind = document.visibilityState === 'hidden'
-/** It paused the party because of that, and lets it go on afterwards. */
-let holdsPause = false
-/** What this page asked for, a pause or its end, until the room says so too:
- * an older word of the room mustn't undo it. */
-let asked: { paused: boolean; itemId: string } | null = null
-
 /** The song a player has, once its intro is over. */
 let loadedId: string | null = null
 let player: StagePlayer | null = null
@@ -99,9 +90,6 @@ const prints: Record<string, VoicePrint | undefined> = {}
 let mic = false
 let scoreTimer = 0
 let stuck = false
-/** What the page last told the player. */
-let lastPaused = false
-let byHandTimer = 0
 let probeTimer = 0
 
 /** The first press on skip: which song it was for, and how long it counts. */
@@ -153,6 +141,11 @@ const songs = createSongPlayer(
   receiver,
 )
 
+const pause = createPause(
+  (message) => connection?.send(message),
+  document.visibilityState === 'hidden',
+)
+
 const voice = createTvVoice({
   send: (message) => connection?.send(message),
   onPitch: songs.hear,
@@ -185,11 +178,6 @@ function waiting(): WaitingCard | null {
     progress: receiver.progress,
     trouble: troubleOf,
   })
-}
-
-function isPaused(): boolean {
-  if (asked !== null) return asked.paused
-  return party !== null && party.paused
 }
 
 function screen(): Screen {
@@ -244,7 +232,7 @@ function onOpen(): void {
     tvToken,
     page: PAGE,
     ready: started,
-    behind: isBehind,
+    behind: pause.isBehind(),
     receives: receiver.receives,
     songIds: receiver.songIds(),
   })
@@ -272,8 +260,7 @@ function onMessage(message: ServerMessage): void {
   hasMoved = false
   comesBack = false
   party = message.s
-  settle()
-  letGoOn()
+  pause.follow(party)
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()
@@ -285,10 +272,9 @@ function onMessage(message: ServerMessage): void {
 function stepAside(): void {
   hasMoved = true
   comesBack = false
-  holdsPause = false
-  asked = null
   party = null
   clearScore()
+  pause.follow(null)
   receiver.follow(null)
   voice.follow(null)
   follow()
@@ -334,28 +320,17 @@ function takeNotice(): void {
 
 // ── Song ─────────────────────────────────────────────────────
 
-/** Follows the party state: a new song gets an intro card, a pause pauses. */
+/** Follows the party state: a new song gets an intro card. */
 function follow(): void {
   const current = currentItem()
   if (current === null) {
     introId = null
     stopIntro()
     unload()
-  } else if (loadedId === current.id) {
-    // A phone's Resume starts nothing that nobody sees.
-    if (isBehind && !isPaused()) holdsPause = askPaused(true)
-    else if (isPaused() !== lastPaused) command(isPaused() ? 'pause' : 'play')
-  } else {
+  } else if (loadedId !== current.id) {
     unload()
     if (introId !== current.id) startIntro(current)
   }
-}
-
-function command(what: 'play' | 'pause'): void {
-  lastPaused = what === 'pause'
-  window.clearTimeout(byHandTimer)
-  if (what === 'pause') player?.pause()
-  else player?.play()
 }
 
 function unload(): void {
@@ -363,7 +338,7 @@ function unload(): void {
   probe(`unload | ${describe()}`)
   window.clearInterval(probeTimer)
   window.clearTimeout(stallTimer)
-  window.clearTimeout(byHandTimer)
+  pause.ended()
   stuck = false
   outcome = null
   loadedId = null
@@ -399,7 +374,7 @@ function tickIntro(): void {
   render()
   if (Date.now() < introEndsAt || !started) return
   // The host paused before the song began, or nobody sees it: hold the card.
-  if (isPaused() || isBehind) return
+  if (pause.isPaused() || pause.isBehind()) return
   const next = playerFor(current)
   if (!next.isReady(current)) return
   stopIntro()
@@ -408,7 +383,7 @@ function tickIntro(): void {
   introId = null
   loadedId = current.id
   player = next
-  lastPaused = false
+  pause.began(next, current.id)
   // The clip that keeps the TV awake lets go of the media pipeline first.
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
@@ -421,7 +396,7 @@ function tickIntro(): void {
 function introLine(): string {
   const current = currentItem()
   if (current === null) return ''
-  if (isPaused()) return 'Paused. Press OK to start'
+  if (pause.isPaused()) return 'Paused. Press OK to start'
   const left = Math.ceil((introEndsAt - Date.now()) / 1000)
   if (left > 0) return String(left)
   return !isSong() && youtube.isMissing()
@@ -446,28 +421,13 @@ function onStuck(): void {
 function onPlaying(): void {
   stuck = false
   window.clearTimeout(stallTimer)
-  noticeHand()
+  pause.onPlayer()
   render()
 }
 
 function onPaused(): void {
-  noticeHand()
+  pause.onPlayer()
   render()
-}
-
-/** Somebody may have used the player's own buttons, with a TV's pointer on
- * YouTube say. But the player also answers this page's orders, and late: only
- * what it still does a moment later was somebody's press. */
-function noticeHand(): void {
-  window.clearTimeout(byHandTimer)
-  byHandTimer = window.setTimeout(() => {
-    if (player === null || outcome !== null) return
-    const standsStill = player.isPaused()
-    if (standsStill === isPaused()) return
-    // Nothing plays that nobody sees.
-    if (isBehind) command('pause')
-    else askPaused(standsStill)
-  }, BY_HAND_MS)
 }
 
 function onEnded(): void {
@@ -475,6 +435,7 @@ function onEnded(): void {
   if (loadedId === null || outcome !== null) return
   const score = player === null ? null : player.score()
   outcome = { t: 'ended', itemId: loadedId }
+  pause.ended()
   if (score !== null && item !== null) {
     outcome.score = score
     prints[item.id] = player?.print(voice.face()) ?? undefined
@@ -499,6 +460,7 @@ function clearScore(): void {
 function onFailed(code: number): void {
   if (loadedId === null || outcome !== null) return
   outcome = { t: 'failed', itemId: loadedId, code }
+  pause.ended()
   connection?.send(outcome)
 }
 
@@ -533,30 +495,6 @@ function start(): void {
   tickIntro()
 }
 
-function askPaused(paused: boolean): boolean {
-  const current = currentItem()
-  if (current === null) return false
-  holdsPause = false
-  asked = { paused, itemId: current.id }
-  if (loadedId === current.id) command(paused ? 'pause' : 'play')
-  tellPaused(paused)
-  return true
-}
-
-function tellPaused(paused: boolean): void {
-  connection?.send({ t: paused ? 'pause' : 'resume' })
-}
-
-/** The room's word counts again once it says what this page asked for, or has
- * another song on. Until then the page asks again each time: the connection
- * may have been dead when it asked. */
-function settle(): void {
-  if (asked === null || party === null) return
-  const isOn = party.current !== null && party.current.id === asked.itemId
-  if (!isOn || party.paused === asked.paused) asked = null
-  else tellPaused(asked.paused)
-}
-
 function newParty(): void {
   forgetSession(session)
   window.location.reload()
@@ -571,15 +509,15 @@ function onOk(): void {
   else if (now === 'waiting') tryNow()
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
-    if (isPaused()) askPaused(false)
+    if (pause.isPaused()) pause.ask(false)
     introEndsAt = 0
     tickIntro()
   } else if (stuck) {
     stuck = false
-    command('play')
+    player?.play()
     render()
   } else if (Date.now() - startedItselfAt > LATE_START_MS)
-    askPaused(!isPaused())
+    pause.ask(!pause.isPaused())
 }
 
 /** OK on the card of a song that isn't here yet. */
@@ -662,11 +600,11 @@ function onAction(action: RemoteAction): boolean {
       setWide(false)
       return true
     case 'play':
-      return askPaused(false)
+      return pause.ask(false)
     case 'pause':
-      return askPaused(true)
+      return pause.ask(true)
     case 'toggle':
-      return askPaused(!isPaused())
+      return pause.ask(!pause.isPaused())
     default:
       return false
   }
@@ -674,11 +612,7 @@ function onAction(action: RemoteAction): boolean {
 
 /** The buttons come back with any press, and step aside again after it. */
 function onTouch(): void {
-  // Whoever presses something sees this page, whatever the browser says.
-  if (isBehind) {
-    isBehind = false
-    tellBehind()
-  }
+  pause.seen()
   const wereAway = Date.now() >= controlsUntil
   controlsUntil = Date.now() + CONTROLS_MS
   window.clearTimeout(controlsTimer)
@@ -722,32 +656,18 @@ function onPopState(): void {
   setWide(false)
 }
 
-/** The phones say it when nobody can see this page. */
-function tellBehind(): void {
-  connection?.send({ t: 'behind', is: isBehind })
-}
-
-/** In front again, the party goes on, unless somebody had paused it before. */
-function letGoOn(): void {
-  if (holdsPause && !isBehind) askPaused(false)
-}
-
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
  * party until it's in front again. A song called up meanwhile waits. */
 function onVisibility(): void {
   probe(`page ${document.visibilityState}`)
-  isBehind = document.visibilityState === 'hidden'
-  if (isBehind) {
-    // Whoever leaves this tab before the room has answered wants another one.
-    comesBack = false
-    if (!isPaused()) holdsPause = askPaused(true)
-  } else {
-    letGoOn()
+  const isHidden = document.visibilityState === 'hidden'
+  pause.turn(isHidden)
+  // Whoever leaves this tab before the room has answered wants another one.
+  if (isHidden) comesBack = false
+  else {
     countAnew()
     if (started && keepAwakeWanted) holdScreen()
   }
-  // Last, so that no word from the room still has the old pause in it.
-  tellBehind()
 }
 
 // ── Page ─────────────────────────────────────────────────────
@@ -779,7 +699,10 @@ function render(): void {
     wide: isWide(),
     song: isSong(),
     bare:
-      !isPaused() && !stuck && noticeText === '' && Date.now() >= controlsUntil,
+      !pause.isPaused() &&
+      !stuck &&
+      noticeText === '' &&
+      Date.now() >= controlsUntil,
     hostCode,
     skipArmed: isSkipArmed(),
     stuck,
