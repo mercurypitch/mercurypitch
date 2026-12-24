@@ -93,6 +93,9 @@ const BUDGETS = {
 export const SAVED_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:saved-names',
   EN,
-  { es: () => import('./saved-names.messages.es') },
+  {
+    es: () => import('./saved-names.messages.es'),
+    de: () => import('./saved-names.messages.de'),
+  },
   { budgets: BUDGETS },
 )
