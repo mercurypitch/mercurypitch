@@ -11,7 +11,7 @@ import { plural, registerCatalog, select } from '@/lib/i18n/copy'
 import type { DevicesMessages } from './devices.messages'
 
 export const MESSAGES = registerCatalog('i18n:devices.de', {
-  signedInOn: 'Angemeldet auf',
+  signedInOn: 'Angemeldete Geräte',
   thisDevice: select({
     phone: 'Dieses Handy',
     iPad: 'Dieses iPad',

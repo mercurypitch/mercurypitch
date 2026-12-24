@@ -103,16 +103,16 @@ export const MESSAGES = registerCatalog(
       tablet: 'Dieses Tablet',
     }),
     devicesPhone: plural({
-      one: 'Dieses Handy und {n} weiteres',
-      other: 'Dieses Handy und {n} weitere',
+      one: 'Dieses Handy und {n} weiteres Gerät',
+      other: 'Dieses Handy und {n} weitere Geräte',
     }),
     devicesIpad: plural({
-      one: 'Dieses iPad und {n} weiteres',
-      other: 'Dieses iPad und {n} weitere',
+      one: 'Dieses iPad und {n} weiteres Gerät',
+      other: 'Dieses iPad und {n} weitere Geräte',
     }),
     devicesTablet: plural({
-      one: 'Dieses Tablet und {n} weiteres',
-      other: 'Dieses Tablet und {n} weitere',
+      one: 'Dieses Tablet und {n} weiteres Gerät',
+      other: 'Dieses Tablet und {n} weitere Geräte',
     }),
     blocked: 'Blockierte Personen',
     news: 'Neuigkeiten per E-Mail',
@@ -130,10 +130,10 @@ export const MESSAGES = registerCatalog(
     signOutTitle: 'Abmelden?',
     signOutText: select({
       phone:
-        'Was du geübt hast, bleibt auf diesem Handy. Melde dich jederzeit wieder an, um den Verlauf deines Kontos zu sehen.',
-      iPad: 'Was du geübt hast, bleibt auf diesem iPad. Melde dich jederzeit wieder an, um den Verlauf deines Kontos zu sehen.',
+        'Was du geübt hast, bleibt auf diesem Handy. Du kannst dich jederzeit wieder anmelden und siehst dann den Verlauf deines Kontos.',
+      iPad: 'Was du geübt hast, bleibt auf diesem iPad. Du kannst dich jederzeit wieder anmelden und siehst dann den Verlauf deines Kontos.',
       tablet:
-        'Was du geübt hast, bleibt auf diesem Tablet. Melde dich jederzeit wieder an, um den Verlauf deines Kontos zu sehen.',
+        'Was du geübt hast, bleibt auf diesem Tablet. Du kannst dich jederzeit wieder anmelden und siehst dann den Verlauf deines Kontos.',
     }),
     signOutConfirm: 'Abmelden',
     signedOut: 'Abgemeldet',

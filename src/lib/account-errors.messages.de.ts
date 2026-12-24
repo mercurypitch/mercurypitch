@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.de', {
   noAnswer:
     'Mercury Pitch antwortet nicht. Prüfe deine Verbindung und versuch es noch mal.',
   unreachable:
-    'Aus diesem Netz ist Mercury Pitch nicht erreichbar. Aufnahmen bleiben auf diesem Gerät, aber deine Serie zählt nicht weiter.',
+    'Aus diesem Netz ist Mercury Pitch nicht erreichbar. Dieses Gerät speichert Aufnahmen weiter, aber deine Serie wächst nicht.',
 
   // ── The session on this device ──
   suspended:

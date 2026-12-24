@@ -23,7 +23,7 @@ export const MESSAGES = registerCatalog('i18n:device-link.de', {
     'Erlaubt. Das andere Gerät meldet sich gerade an. Das hier kannst du schließen.',
   done: 'Fertig',
   signInFirst:
-    'Melde dich zuerst auf diesem Gerät an und erlaube dann die Anfrage.',
+    'Melde dich zuerst auf diesem Gerät an und erlaube dann die Anmeldung auf dem anderen.',
   signIn: 'Anmelden',
   used: 'Dieser Code wurde schon benutzt. Hol dir auf dem anderen Gerät einen neuen.',
   expired:

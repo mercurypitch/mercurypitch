@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog(
     disconnect: 'Verbindung trennen',
     close: 'Schließen',
     previewBuild:
-      'Das ist eine Testversion ohne den Server, über den sich Geräte finden, deshalb klappt es hier nicht. In der echten App funktioniert die Synchronisierung, wenn beide Geräte im selben WLAN sind.',
+      'Das ist eine Vorabversion ohne den Server, über den sich Geräte finden, deshalb klappt es hier nicht. In der echten App funktioniert die Synchronisierung, wenn beide Geräte im selben WLAN sind.',
 
     // ── The two big buttons ──
     receiveName: 'Songs auf diesem Gerät empfangen',

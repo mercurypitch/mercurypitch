@@ -22,5 +22,5 @@ export const MESSAGES = registerCatalog('i18n:tv-stage.de', {
     iPad: 'Wähle einen Song auf deinem iPad',
     tablet: 'Wähle einen Song auf deinem Tablet',
   }),
-  sing: 'Sing mit und sammle Punkte',
+  sing: 'Sing mit für dein Ergebnis',
 } satisfies Translation<TvStageMessages>)

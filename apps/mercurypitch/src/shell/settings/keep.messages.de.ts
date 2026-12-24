@@ -17,9 +17,9 @@ export const MESSAGES = registerCatalog('i18n:keep.de', {
   everywhere: 'Dein Fortschritt auf all deinen Geräten und im Web',
   findRange: 'Finde zuerst deinen Stimmumfang. Etwa 20 Sekunden.',
   fact: select({
-    phone: 'Ohne Konto gibt es deinen Fortschritt nur auf diesem Handy.',
-    iPad: 'Ohne Konto gibt es deinen Fortschritt nur auf diesem iPad.',
-    tablet: 'Ohne Konto gibt es deinen Fortschritt nur auf diesem Tablet.',
+    phone: 'Ohne Konto siehst du deinen Fortschritt nur auf diesem Handy.',
+    iPad: 'Ohne Konto siehst du deinen Fortschritt nur auf diesem iPad.',
+    tablet: 'Ohne Konto siehst du deinen Fortschritt nur auf diesem Tablet.',
   }),
   email: 'E-Mail verwenden',
 } satisfies Translation<KeepMessages>)

@@ -16,16 +16,16 @@ export const MESSAGES = registerCatalog('i18n:tv.de', {
   notNow: 'Nicht jetzt',
   recommended: 'Empfohlen',
   connected: select({
-    phone: '{tv} ist verbunden. Dein Handy bleibt der Raum und das Mikrofon.',
-    iPad: '{tv} ist verbunden. Dein iPad bleibt der Raum und das Mikrofon.',
-    tablet: '{tv} ist verbunden. Dein Tablet bleibt der Raum und das Mikrofon.',
+    phone: '{tv} ist verbunden. Raum und Mikrofon bleiben auf deinem Handy.',
+    iPad: '{tv} ist verbunden. Raum und Mikrofon bleiben auf deinem iPad.',
+    tablet: '{tv} ist verbunden. Raum und Mikrofon bleiben auf deinem Tablet.',
   }),
   connectedUnnamed: select({
     phone:
-      'Ein Fernseher ist verbunden. Dein Handy bleibt der Raum und das Mikrofon.',
-    iPad: 'Ein Fernseher ist verbunden. Dein iPad bleibt der Raum und das Mikrofon.',
+      'Ein Fernseher ist verbunden. Raum und Mikrofon bleiben auf deinem Handy.',
+    iPad: 'Ein Fernseher ist verbunden. Raum und Mikrofon bleiben auf deinem iPad.',
     tablet:
-      'Ein Fernseher ist verbunden. Dein Tablet bleibt der Raum und das Mikrofon.',
+      'Ein Fernseher ist verbunden. Raum und Mikrofon bleiben auf deinem Tablet.',
   }),
   choices: 'Was der Fernseher zeigt',
   remember: 'Für {tv} merken',
@@ -58,7 +58,7 @@ export const MESSAGES = registerCatalog('i18n:tv.de', {
       'Wenn ein Fernseher dieses Tablet spiegelt, wählst du, was er zeigt: die Bühne, den Text oder dein Tablet.',
   }),
   unnamed: 'Fernseher ohne Namen',
-  forget: 'Vergessen',
-  forgetTv: '{tv} vergessen',
+  forget: 'Entfernen',
+  forgetTv: '{tv} entfernen',
   showsTv: '{tv}: was zu sehen ist',
 } satisfies Translation<TvMessages>)

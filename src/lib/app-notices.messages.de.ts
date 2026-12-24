@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:app-notices.de', {
 
   // ── What could not be saved ──
   runNotSaved:
-    'Deine Runde wurde gewertet, aber nicht in deinem Konto gespeichert. Prüfe deine Verbindung und sing noch eine.',
+    'Deine Runde wurde gewertet, aber nicht in deinem Konto gespeichert. Prüfe deine Verbindung und starte eine neue.',
   melodiesFull:
     'Der Speicher ist voll: Deine letzten Änderungen an Melodien sind nicht gespeichert. Mach Platz, um sie zu behalten.',
   melodiesNotSaved:
