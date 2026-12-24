@@ -464,27 +464,28 @@ export function KaraokeNightApp() {
     }
   }
 
-  // Zen the page switched on for an example song, by itself. It goes with the
-  // stage: a song of the visitor's own opens in the mixer, as it always has.
-  let zenForExample = false
+  // Zen the page switched on for a song, by itself: an example, or one its
+  // address brings back in it. It goes with the stage: a song of the visitor's
+  // own opens in the mixer, as it always has.
+  let zenForSong = false
   // Set for a change of view that is the page's, and no choice of theirs.
   let pageTurnsView = false
   const turnZen = (zen: boolean): void => {
     if (untrack(karaokeZen) === zen) return
-    zenForExample = zen
+    zenForSong = zen
     pageTurnsView = true
     setKaraokeZen(zen)
   }
   createEffect(
     on(activeSong, (song) => {
-      if (song === null && zenForExample) turnZen(false)
+      if (song === null && zenForSong) turnZen(false)
     }),
   )
   /** The view of the address a song comes back from. One the visitor put on
    *  themselves stays. */
   const followAddress = (zen: boolean): void => {
     if (untrack(isPhoneStage)) return
-    if (zen || zenForExample) turnZen(zen)
+    if (zen || zenForSong) turnZen(zen)
   }
 
   // Leaving zen takes `zen=1` out of the URL, so the address shared after
@@ -496,7 +497,7 @@ export function KaraokeNightApp() {
       (zen, wasZen) => {
         const theirs = !pageTurnsView
         pageTurnsView = false
-        if (!zen) zenForExample = false
+        if (!zen) zenForSong = false
         if (wasZen === true && !zen)
           replaceSearch((params) => params.delete('zen'))
         if (theirs && untrack(activeSong) !== null && !untrack(isPhoneStage))
@@ -573,11 +574,12 @@ export function KaraokeNightApp() {
     // there it changes nothing. The param stays in the URL while zen is on
     // (a refresh, or a copy of the address, keeps it) and goes when the
     // visitor leaves zen (the `karaokeZen` effect above).
-    // For an example it goes with the stage, as when the page opens it.
+    // With a song in the address it goes with the stage, as when the page
+    // opens an example.
     const exampleLink =
       songLink !== null || (hasSession && isDemoSessionId(initialSession))
     if (launch.zen && !isNarrow()) {
-      if (exampleLink) turnZen(true)
+      if (songLink !== null || hasSession) turnZen(true)
       else setKaraokeZen(true)
     }
 
@@ -633,6 +635,16 @@ export function KaraokeNightApp() {
     window.addEventListener('popstate', handlePopState)
     onCleanup(() => window.removeEventListener('popstate', handlePopState))
   })
+
+  /** A song from the visitor's own list. Zen that waits for the one in the
+   *  address is not for this one. */
+  const singOwn = (song: KaraokeSong): void => {
+    batch(() => {
+      const waiting = untrack(activeSong) === null && zenForSong
+      setSongWithUrl(song, true)
+      if (waiting) turnZen(false)
+    })
+  }
 
   const singDemo = async (md: DemoSongManifest): Promise<void> => {
     if (!demoIsPlayable(md)) return
@@ -1083,7 +1095,7 @@ export function KaraokeNightApp() {
                 }
               >
                 <KaraokeRailPanels
-                  onSing={(s) => setSongWithUrl(s, true)}
+                  onSing={singOwn}
                   stageBusy={() => activeSong() !== null}
                   activeSessionId={() => activeSong()?.sessionId ?? null}
                   takeScannedSyncCode={() => {
