@@ -27,9 +27,11 @@
 // plays out with the mic off (a wide screen, a short demo), or Back takes
 // the stage away mid-song. Either brings the last stop, nothing sent by hand.
 //
-// A tablet held upright has its songs above the page, and folded they are the
-// one button that brings them back: the first stop is scrolled wholly into the
-// window there, and the last one rings that button, then Add a song.
+// A tablet held upright has its songs above the page, and under the stage once
+// a song is on it; folded, they are the one button that brings them back. The
+// first stop is scrolled wholly into the window there, and the last one rings
+// that button, clear of the voice button, then Add a song: whether Back led to
+// the songs or, for a singer who went to zen from the mixer, to the mixer.
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
@@ -421,52 +423,65 @@ test('Back during the wait through the song brings the last stop at once, at 390
   expect(errors).toEqual([])
 })
 
-test('on a tablet held upright, with its songs folded away, every stop rings something on the screen, at 820x1180 @smoke', async ({
-  page,
-}) => {
-  test.setTimeout(60_000)
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  const screen = { width: 820, height: 1180 }
-  const frame = { x: 0, y: 0, ...screen }
-  await page.setViewportSize(screen)
-  await localKaraokeDemo(page)
-  await page.goto('/karaoke-night')
-  await page
-    .getByTestId('tour-chip')
-    .getByRole('button', { name: 'Sing the demo with Merc' })
-    .click()
-  await expect(heading(page, 'Start with the demo')).toBeVisible({
-    timeout: 15_000,
-  })
-  const rungInTheWindow = async (target: Locator): Promise<void> => {
-    await expect
-      .poll(async () => inside(await boxOf(target), frame), {
-        message: 'the target is scrolled into the window',
+const UPRIGHT_TABLET = [
+  { way: 'back at the songs', mixer: false, tag: ' @smoke' },
+  { way: 'back at the mixer', mixer: true, tag: '' },
+] as const
+
+for (const { way, mixer, tag } of UPRIGHT_TABLET) {
+  test(`on a tablet held upright, its songs folded away, every stop rings something on the screen, ${way}, at 820x1180${tag}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const screen = { width: 820, height: 1180 }
+    const frame = { x: 0, y: 0, ...screen }
+    await page.setViewportSize(screen)
+    await localKaraokeDemo(page)
+    if (mixer) {
+      await page.addInitScript(() => {
+        localStorage.setItem('pitchperfect_kn_view', 'mixer')
       })
-      .toBe(true)
-    await ringsTarget(page, target, screen)
-  }
+    }
+    await page.goto('/karaoke-night')
+    await page
+      .getByTestId('tour-chip')
+      .getByRole('button', { name: 'Sing the demo with Merc' })
+      .click()
+    await expect(heading(page, 'Start with the demo')).toBeVisible({
+      timeout: 15_000,
+    })
+    const rungInTheWindow = async (target: Locator): Promise<void> => {
+      await expect
+        .poll(async () => inside(await boxOf(target), frame), {
+          message: 'the target is scrolled into the window',
+        })
+        .toBe(true)
+      await ringsTarget(page, target, screen)
+    }
 
-  const demo = page.locator('[data-tour="karaoke.demo"]')
-  await rungInTheWindow(demo)
-  await page.getByRole('button', { name: 'Hide panel' }).click()
-  await rungInTheWindow(demo)
-  await listenToTheDemo(page)
+    const demo = page.locator('[data-tour="karaoke.demo"]')
+    await rungInTheWindow(demo)
+    await page.getByRole('button', { name: 'Hide panel' }).click()
+    await rungInTheWindow(demo)
+    await listenToTheDemo(page)
+    if (mixer) await page.getByRole('button', { name: 'Zen' }).click()
 
-  await singerDid(page, 'score-closed')
-  await expect(heading(page, 'Bring your own song')).toBeVisible()
-  const back = page.locator('[data-tour="karaoke.stage-back"]')
-  await rungInTheWindow(back)
-  await back.click()
-  const show = page.getByRole('button', { name: 'Show panel' })
-  await rungInTheWindow(show)
-  await expect(bubble(page)).toContainText('Add any song.')
+    await singerDid(page, 'score-closed')
+    await expect(heading(page, 'Bring your own song')).toBeVisible()
+    const back = page.locator('[data-tour="karaoke.stage-back"]')
+    await rungInTheWindow(back)
+    await back.click()
+    const show = page.getByRole('button', { name: 'Show panel' })
+    await rungInTheWindow(show)
+    await expect(bubble(page)).toContainText('Add any song.')
 
-  await show.click()
-  await rungInTheWindow(page.locator('section[data-tour="karaoke.own-song"]'))
-  expect(errors).toEqual([])
-})
+    await show.click()
+    await rungInTheWindow(page.locator('section[data-tour="karaoke.own-song"]'))
+    expect(errors).toEqual([])
+  })
+}
 
 test('the vocal remover keeps its page to itself @smoke', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

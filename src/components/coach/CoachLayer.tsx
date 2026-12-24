@@ -90,6 +90,8 @@ import { ToneStop } from './ToneStop'
 
 /** A target taller than this share of the window gets no ring: it would ring the page. */
 export const RING_MAX_SHARE = 0.7
+/** A target this far past the window's edge is all on the screen: a rounding. */
+const ROUNDING_PX = 1
 /** How often a showing step looks for its target again, in ms. */
 export const TRACK_MS = 300
 const GAP = 12
@@ -148,8 +150,8 @@ interface Sighting {
 /**
  * The target of `step`, else its stand-in, and the box to ring; 'tall' for
  * one taller than RING_MAX_SHARE of the window, which is not ringed; null for
- * none. Scrolls each one into view that has its middle outside it, once
- * (`scrolled`): a button half off the window is not one to be pointed at.
+ * none. Scrolls to each one that is not all in the window, once (`scrolled`):
+ * at the foot, what is left of a button lies under the voice button.
  */
 function sight(step: CoachStep, scrolled: Set<HTMLElement>): Sighting | null {
   const own = step.target === undefined ? null : findTarget(step.target)
@@ -163,13 +165,9 @@ function sight(step: CoachStep, scrolled: Set<HTMLElement>): Sighting | null {
   if (r.height > window.innerHeight * RING_MAX_SHARE) {
     return { el, box: 'tall', standIn: standIn !== null }
   }
-  const middle = r.top + r.height / 2
-  const outOfView = middle < 0 || middle > window.innerHeight
-  if (
-    outOfView &&
-    !scrolled.has(el) &&
-    typeof el.scrollIntoView === 'function'
-  ) {
+  const cutOff =
+    r.top < -ROUNDING_PX || r.bottom > window.innerHeight + ROUNDING_PX
+  if (cutOff && !scrolled.has(el) && typeof el.scrollIntoView === 'function') {
     scrolled.add(el)
     el.scrollIntoView({
       block: 'center',

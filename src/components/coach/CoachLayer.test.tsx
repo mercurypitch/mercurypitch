@@ -524,12 +524,14 @@ describe('CoachLayer', () => {
     },
   )
 
-  // Karaoke Night on a tablet held upright: the first stop's button, 39 px
-  // tall, began 10 px above the foot of the window.
+  // Karaoke Night on a tablet held upright: the first stop's button began 10 px
+  // above the foot of the window, and the last one's ended 11 px under it, with
+  // the voice button over what was left.
   it.each([
-    ['scrolls to a target with its middle past the foot', 790, 1],
-    ['scrolls to one with its middle past the top', -30, 1],
-    ['leaves one be that is mostly on screen', 770, 0],
+    ['scrolls to a target cut off at the foot', 772, 1],
+    ['scrolls to one cut off at the top', -11, 1],
+    ['leaves one be that ends at the foot', 761, 0],
+    ['leaves one be that a rounding takes past it', 761.6, 0],
   ])('%s', (_what, top, times) => {
     vi.stubGlobal('innerHeight', 800)
     const target = addTarget({ top, left: 20, width: 240, height: 39 })
