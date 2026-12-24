@@ -842,6 +842,26 @@ textarea {
   color: #ff9a9a;
 }
 
+/* What a song of the singer's own falls under, below Choose a song. */
+.kn-upload-legal {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #b79ae0;
+}
+
+.kn-upload-legal a {
+  color: #cdbde6;
+  text-decoration: underline;
+  text-decoration-color: rgba(205, 189, 230, 0.45);
+  text-underline-offset: 2px;
+}
+
+.kn-upload-legal a:hover {
+  color: #f4ecff;
+  text-decoration-color: currentColor;
+}
+
 .kn-chip {
   display: inline-block;
   margin-left: 0.4rem;
