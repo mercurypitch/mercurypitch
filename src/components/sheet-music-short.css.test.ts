@@ -38,6 +38,13 @@ describe('the score in a host lower than its floor', () => {
     expect(bodyAfter(short, '.header')).toMatch(/display:\s*none;/)
   })
 
+  it("keeps the lines that stand in the staff's place whole", () => {
+    expect(bodyAfter(short, '.emptyState')).toMatch(/min-height:\s*0;/)
+    expect(bodyAfter(short, '.emptyMark')).toMatch(/display:\s*none;/)
+    // The sheet behind them is taller than what is seen of it.
+    expect(bodyAfter(short, '.errorState')).toMatch(/height:\s*calc\(100cqh/)
+  })
+
   it("hears of the height from the Piano's surface", () => {
     const surface = bodyAfter(APP, '\n.practice-sheet-surface {')
     expect(surface).toMatch(/container-type:\s*size;/)

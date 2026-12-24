@@ -258,6 +258,24 @@
   .sheetScroll {
     padding-block: 4px;
   }
+
+  /* The lines that stand in the staff's place, whole: their floor of 210 px
+     is more than there is, and the mark above them is the first to go. The
+     sheet they lie on is 200 px tall before it is drawn, so they stand in the
+     middle of what is seen and not of the sheet. */
+  .emptyState {
+    min-height: 0;
+    padding: 6px 12px;
+  }
+
+  .errorState {
+    bottom: auto;
+    height: calc(100cqh - 8px);
+  }
+
+  .emptyMark {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

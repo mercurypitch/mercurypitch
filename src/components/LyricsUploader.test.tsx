@@ -89,11 +89,12 @@ for (const words of WORDS) {
   })
 }
 
-describe('why it could not be used', () => {
-  const seen = vi.fn()
+const seen = vi.fn()
+
+/** jsdom has no scrollIntoView: here is one that says who was shown. */
+function watchScrolls(): void {
   beforeEach(() => {
     seen.mockClear()
-    // jsdom has no scrollIntoView: here is one that says who was shown.
     Object.defineProperty(Element.prototype, 'scrollIntoView', {
       configurable: true,
       value(this: Element, options: ScrollIntoViewOptions) {
@@ -104,6 +105,27 @@ describe('why it could not be used', () => {
   afterEach(() => {
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
+}
+
+describe('the paste box', () => {
+  watchScrolls()
+
+  it('opens down to its buttons, each time', async () => {
+    render(() => <LyricsUploader onUpload={vi.fn()} />)
+    expect(seen).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTitle('Paste lyrics'))
+    fireEvent.click(await screen.findByText('Cancel'))
+    fireEvent.click(await screen.findByTitle('Paste lyrics'))
+    await screen.findByText('Use these lyrics')
+
+    const buttons = ['CancelUse these lyrics', { block: 'nearest' }]
+    expect(seen.mock.calls).toEqual([buttons, buttons])
+  })
+})
+
+describe('why it could not be used', () => {
+  watchScrolls()
 
   it('comes into view each time, and is said', () => {
     const { container } = render(() => <LyricsUploader onUpload={vi.fn()} />)
@@ -129,6 +151,7 @@ describe('why it could not be used', () => {
     render(() => <LyricsUploader onUpload={vi.fn()} />)
     fireEvent.click(screen.getByTitle('Paste lyrics'))
     const read = await screen.findByTitle('Read from clipboard')
+    seen.mockClear()
 
     fireEvent.click(read)
     await waitFor(() => expect(seen).toHaveBeenCalledTimes(1))
