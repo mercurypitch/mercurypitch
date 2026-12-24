@@ -99,7 +99,7 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
     one: '{n} Song im Monat gehört dir.',
     other: '{n} Songs im Monat gehören dir.',
   }),
-  songsComing: 'Deine Songs sind unterwegs. In einem Moment sind die Songs da.',
+  songsComing: 'Deine Songs sind unterwegs und gleich da.',
   songsLate: 'Deine Songs kommen innerhalb weniger Minuten.',
   keepWithAccount: select({
     phone:

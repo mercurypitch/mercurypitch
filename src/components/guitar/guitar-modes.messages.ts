@@ -231,7 +231,7 @@ export type GuitarModesMessages = typeof EN
  *   Note quiz     findAll 500 at 12.8 px (6.37), timeLeft 700 at 13.12
  *                 (6.72), found 400 at 11.52 (5.66), score 600 at 11.52
  *                 (5.78). German's "10/12 gefunden" is 89 px, and its row
- *                 344
+ *                 346 with a score of four digits
  *   Ear training  whatNote 600 at 13.12 px (6.58), streak 600 at 11.52
  *                 (5.78), the share of right answers, `correct` and
  *                 `tryAgain` 700 at 12.48 (6.31). Over them `difficulty`, in
