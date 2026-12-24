@@ -764,9 +764,14 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   }
 
   const toggleMic = (): void => {
-    // Turning the mic on with no analyzed notes yet: the ribbon needs
-    // targets, so kick off the same denoised analysis the glyphs use.
-    if (!micOn() && (props.ribbonNotes?.() ?? []).length === 0) {
+    // The app's room asks for the notes the ribbon needs with the tap itself.
+    // On the website the mixer has them read once the microphone is on, so
+    // that one that was refused costs nothing (REQ-SKL-017).
+    if (
+      hosting !== undefined &&
+      !micOn() &&
+      (props.ribbonNotes?.() ?? []).length === 0
+    ) {
       props.onEnsureNotes?.()
     }
     props.onToggleMic?.()
