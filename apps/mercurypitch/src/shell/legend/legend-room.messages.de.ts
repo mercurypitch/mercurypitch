@@ -6,10 +6,9 @@
 // Legend and Founder are names, with no article and no gender: where a line
 // needs a noun for this one Legend, it is `diese Melodie`.
 //
-// A lit note `leuchtet`. The plural goes by the melody's notes, `{n}`, and not
-// by the lit ones, so a single lit note takes the verb of many ("1 von 9
-// leuchten") for as long as the code counts that way. A missed one is `nicht
-// getroffen`.
+// A lit note is `getroffen`, and a missed one `nicht getroffen`. The plural goes
+// by the melody's notes, `{n}`, and not by the lit ones, so a verb would be
+// wrong beside a single lit note ("1 von 9 leuchten").
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog, select } from '@/lib/i18n/copy'
@@ -108,16 +107,16 @@ export const MESSAGES = registerCatalog('i18n:legend-room.de', {
     practice: 'Übung · Mach dich bereit',
   }),
   rankedLit: plural({
-    one: 'Bestenliste · {lit} von {n} leuchtet',
-    other: 'Bestenliste · {lit} von {n} leuchten',
+    one: 'Bestenliste · {lit} von {n} getroffen',
+    other: 'Bestenliste · {lit} von {n} getroffen',
   }),
   practiceLit: plural({
-    one: 'Übung · {lit} von {n} leuchtet',
-    other: 'Übung · {lit} von {n} leuchten',
+    one: 'Übung · {lit} von {n} getroffen',
+    other: 'Übung · {lit} von {n} getroffen',
   }),
   lit: plural({
-    one: '{lit} von {n} leuchtet',
-    other: '{lit} von {n} leuchten',
+    one: '{lit} von {n} getroffen',
+    other: '{lit} von {n} getroffen',
   }),
   stage: '{title}: {lit}',
   stageNoTitle: 'Legend: {lit}',
