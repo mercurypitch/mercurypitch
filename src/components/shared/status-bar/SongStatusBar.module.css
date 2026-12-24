@@ -524,13 +524,13 @@
 
 /* ── Import status line ────────────────────────────────────── */
 
+/* On as many rows as it takes: why a file did not load, or does not play,
+   stands at the line's end. */
 .statusLine {
   flex-basis: 100%;
   font-size: 0.68rem;
   color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* ── Drag-and-drop overlay (rendered on the canvas container) ─ */
@@ -611,6 +611,14 @@
   .scrub {
     order: 3;
     flex-basis: 100%;
+  }
+  /* Under the song here too. Without a place in this order they came first,
+     and the list of tracks pushed the button that opens it down. */
+  .trackDock {
+    order: 4;
+  }
+  .statusLine {
+    order: 5;
   }
   .chipIcon {
     display: inline-flex;

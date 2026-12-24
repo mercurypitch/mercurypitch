@@ -55,12 +55,6 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.es', {
     many: '{n} de pistas de batería conservadas',
     other: '{n} pistas de batería conservadas',
   }),
-  drumsOnly: plural({
-    one: 'Importada: {song}. {n} pista de batería conservada, que aquí no suena',
-    many: 'Importada: {song}. {n} pistas de batería conservadas, que aquí no suenan',
-    other:
-      'Importada: {song}. {n} pistas de batería conservadas, que aquí no suenan',
-  }),
   noTracks: 'Esta tablatura no tiene pistas que se puedan tocar.',
   failedBecause: 'No se ha cargado: {reason}',
   failed: 'No se ha podido cargar la tablatura',

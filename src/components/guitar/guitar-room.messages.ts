@@ -61,6 +61,8 @@ const EN = {
   open: 'Open',
 
   // ── The line under the song bar, for a Guitar Pro file ──
+  // What this room adds to the song bar's own line (midi-picker-status
+  // .messages.ts), which says it all of a tab that has only drums.
   // While the file is read, with the file's name.
   loading: 'Loading {file}…',
   // The tab is open, by the song's name. `{pitched}` is one of the
@@ -73,12 +75,6 @@ const EN = {
   drumParts: plural({
     one: '{n} drum part preserved',
     other: '{n} drum parts preserved',
-  }),
-  // The tab has no part this room can play, only drums. `{n}` counts them.
-  drumsOnly: plural({
-    one: 'Imported {song}: {n} drum part preserved; this pitch view cannot play it',
-    other:
-      'Imported {song}: {n} drum parts preserved; this pitch view cannot play them',
   }),
   // The file did not load: no part in it has a note; or its reader said why,
   // in its own words, which are English ones; or it gave no reason.
@@ -130,16 +126,14 @@ export type GuitarRoomMessages = typeof EN
  *                 row's label, Inter 400 at 14.72 px (7.27), and its button,
  *                 Inter 600 at 11.84 px with 18 px of padding, split what a
  *                 12 px gap leaves
- *   the line      under the song bar, Inter 400 at 10.88 px (5.37), cut off
- *                 at its end: 336 px upright, 62 drawn, and 728 px sideways
- *                 between the insets of a phone with a notch, 135 drawn. The
- *                 name of a file or a song takes 30 of them. `loaded` and
- *                 `pitchedParts` end upright together. The drums end the line
- *                 where the cut falls first and have what still ends
- *                 sideways, and `drumsOnly`, which upright cuts off in English
- *                 too, has that English's length, no more. A reason is cut
- *                 off in any language, so the words before it have half of
- *                 the line upright (`failedBecause`)
+ *   the line      under the song bar, Inter 400 at 10.88 px (5.37), which
+ *                 wraps: a row is 336 px upright, 62 drawn, and 728 px
+ *                 sideways between the insets of a phone with a notch, 135
+ *                 drawn. Each row more takes 14 px from the view below. The
+ *                 name of a file or a song takes 30 letters. `loaded` and
+ *                 `pitchedParts` end upright on one row, with the drums on
+ *                 two and sideways on one. The words before a reason have
+ *                 half a row (`failedBecause`)
  *   dropToLoad    318 px of Inter 700 at 13.76 px (6.96), on one line. Past
  *                 that it goes on two
  *   playAgain, close
@@ -179,7 +173,6 @@ const BUDGETS = {
   loadedWithDrums: 37,
   pitchedParts: 20,
   drumParts: 72,
-  drumsOnly: 75,
   noTracks: 62,
   failedBecause: 39,
   failed: 62,

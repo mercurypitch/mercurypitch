@@ -95,44 +95,6 @@ vi.mock('@/lib/use-midi-song-picker', () => ({
   }),
 }))
 
-// A Guitar Pro file that holds only percussion: the parser's answer is the
-// one thing the import status is built from.
-vi.mock('@/lib/tab/gp-import', () => ({
-  GP_FILE_EXTENSIONS: '.gp',
-  parseGuitarProFile: async () =>
-    Promise.resolve({
-      name: 'Drum Study',
-      song: {
-        name: 'Drum Study',
-        bpm: 120,
-        tracks: [
-          {
-            id: 'd1',
-            kind: 'percussion',
-            name: 'Kit',
-            notes: [],
-            noteCount: 0,
-          },
-          {
-            id: 'd2',
-            kind: 'percussion',
-            name: 'Toms',
-            notes: [],
-            noteCount: 0,
-          },
-        ],
-      },
-    }),
-}))
-vi.mock('@/stores/saved-midi-songs-store', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  saveMidiSong: (name: string, song: unknown) => ({
-    id: 'saved-1',
-    name,
-    song,
-  }),
-}))
-
 function page(build: { native: boolean; narrow: boolean }): HTMLElement {
   env.native = build.native
   env.narrow = build.narrow
@@ -243,25 +205,6 @@ describe('the Guitar page in a native build', () => {
     expect(bar.querySelector('a')).toBeNull()
     expect(document.body.textContent).not.toMatch(/Guitar Night/u)
     expect(links()).toEqual([])
-  })
-})
-
-describe('importing a Guitar Pro file with only drums in it', () => {
-  it('says how many drum parts were kept and that this view cannot play them', async () => {
-    const bar = page({ native: false, narrow: false })
-    const input = document.querySelector('input[type="file"][accept=".gp"]')
-    expect(input).not.toBeNull()
-    Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: [new File(['gp'], 'drum-study.gp')],
-    })
-    fireEvent.change(input as HTMLInputElement)
-
-    await vi.waitFor(() =>
-      expect(bar.textContent).toContain(
-        'Imported Drum Study: 2 drum parts preserved; this pitch view cannot play them',
-      ),
-    )
   })
 })
 

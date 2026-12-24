@@ -18,8 +18,8 @@
 //     track          part has none
 //   a pitch lane   the row a note falls or runs in, one for each pitch
 //
-// The line never wraps: what does not fit is cut off at its end, on a phone
-// held upright after some sixty letters, so what matters most comes first.
+// The line wraps. A phone held upright draws some sixty letters on a row, and
+// each row more takes its height from the notes below.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 
@@ -66,18 +66,17 @@ export type MidiPickerStatusMessages = typeof EN
  *
  *   selectSong   the song's button is 240 px at most: 202 px of Inter 700 at
  *                13.12 px (6.64 px a character)
- *   the line     Inter 400 at 10.88 px (5.37), cut off at its end: 336 px
- *                upright, 62 drawn, and 728 px sideways between the insets
- *                of a phone with a notch, 135 drawn
+ *   the line     Inter 400 at 10.88 px (5.37), which wraps: a row is 336 px
+ *                upright, 62 drawn, and 728 px sideways between the insets of
+ *                a phone with a notch, 135 drawn
  *
- * Upright, a song's name of thirty letters already cuts the English off, so
- * `loaded`, `loadedWithBacking` and `drumsOnly` have its own length, no more.
- * The two counts end the line, where the cut falls first, and have what still
- * ends sideways: 12 drawn and 32, beside a song's name of 30, a track's of 20
- * and numbers of four digits. A reason is cut off in any language, so the
- * words before it have half of the line upright (`importFailed`). Only the
- * Piano room says `trackNotSaved`, sideways, before 88 of a reason: a sentence
- * of piano-project-import.messages.ts.
+ * Upright, a song's name of thirty letters already takes the English to a
+ * second row, so `loaded`, `loadedWithBacking` and `drumsOnly` have its own
+ * length, no more. The two counts have what still ends on one row sideways:
+ * 12 drawn and 32, beside a song's name of 30, a track's of 20 and numbers of
+ * four digits. The words before a reason have half a row upright
+ * (`importFailed`). Only the Piano room says `trackNotSaved`, sideways, before
+ * 88 of a reason: a sentence of piano-project-import.messages.ts.
  */
 const BUDGETS = {
   selectSong: 30,

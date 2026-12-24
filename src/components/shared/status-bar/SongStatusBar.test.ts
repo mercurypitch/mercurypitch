@@ -32,4 +32,24 @@ describe('the song bar', () => {
       expect(later).not.toMatch(/\bflex(?:-shrink)?:/u)
     }
   })
+
+  it('keeps the open tracks and the lines under the song on a phone', () => {
+    const placeOf = (name: string): number =>
+      Number(
+        new RegExp(`\\.${name} \\{[^}]*\\border: (\\d+);`, 'u').exec(css)?.[1],
+      )
+    expect(
+      ['songBtn', 'actions', 'scrub', 'trackDock', 'statusLine'].map(placeOf),
+    ).toEqual([1, 2, 3, 4, 5])
+  })
+
+  // On a phone held upright "Imported: Drum Study. Drum parts are preserved,
+  // but this pitch vi…" ended before it said that the song does not play.
+  it('writes the whole line about an imported file', () => {
+    const lines = [...css.matchAll(/^\s*\.statusLine \{([^}]*)\}/gmu)].map(
+      ([, body]) => body,
+    )
+    expect(lines[0]).toMatch(/^\s*overflow-wrap: anywhere;$/mu)
+    expect(lines.join('')).not.toMatch(/nowrap|ellipsis|hidden|line-clamp/u)
+  })
 })

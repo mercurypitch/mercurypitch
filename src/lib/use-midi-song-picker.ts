@@ -201,6 +201,7 @@ export function useMidiSongPicker<T>(
   const loadMelody = (id: string) => {
     const melody = melodies().find((m) => m.id === id)
     if (!melody) return
+    say(() => '')
     opts.onSongLoaded(
       opts.fromMelodyItems(melody.items),
       melody.name,
