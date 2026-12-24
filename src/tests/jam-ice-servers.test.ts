@@ -4,7 +4,7 @@
 // for most people and no room works for nobody.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FALLBACK_ICE_SERVERS, getIceServers, resetIceServers, } from '@/lib/jam/ice-servers'
+import { FALLBACK_ICE_SERVERS, getIceServers, isRelayOut, resetIceServers, } from '@/lib/jam/ice-servers'
 
 const ok = (body: unknown) =>
   ({ ok: true, json: async () => body }) as unknown as Response
@@ -137,5 +137,22 @@ describe('getIceServers', () => {
     const servers = await getIceServers(undefined, fetchImpl)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
     expect(servers).toEqual([{ urls: ['turn:y'] }])
+  })
+
+  it('knows when the relay is out, until there is one or we leave', async () => {
+    const stun = { iceServers: [{ urls: ['stun:x'] }], source: 'stun' }
+    const ask = (body: unknown) =>
+      getIceServers('ABCDEFGH', vi.fn().mockResolvedValue(ok(body)))
+    // The room isn't live yet: that says nothing about the relay.
+    await ask(stun)
+    expect(isRelayOut()).toBe(false)
+    expect(await ask({ ...stun, isRelayOut: true })).toEqual(stun.iceServers)
+    expect(isRelayOut()).toBe(true)
+    resetIceServers()
+    expect(isRelayOut()).toBe(false)
+
+    await ask({ ...stun, isRelayOut: true })
+    await ask({ iceServers: [{ urls: ['turn:y'] }], source: 'turn' })
+    expect(isRelayOut()).toBe(false)
   })
 })

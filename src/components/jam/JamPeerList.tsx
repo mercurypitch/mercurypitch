@@ -3,6 +3,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { isRelayOut } from '@/lib/jam/ice-servers'
 import type { JamPeer } from '@/lib/jam/types'
 import styles from './Jam.module.css'
 
@@ -63,8 +64,9 @@ export const JamPeerList: Component<JamPeerListProps> = (props) => {
         </For>
         <Show when={props.peers.some((p) => p.connectionState === 'failed')}>
           <p class={styles.peerFailedHint} data-testid="jam-peer-failed-hint">
-            A firewall on either side can block the audio link. Trying another
-            network, such as a phone hotspot, shows which side it is.
+            {isRelayOut()
+              ? "A firewall on either side can block the audio link, and the relay that gets past one isn't available right now. Another network, such as a phone hotspot, can help."
+              : 'A firewall on either side can block the audio link. Trying another network, such as a phone hotspot, shows which side it is.'}
           </p>
         </Show>
       </Show>
