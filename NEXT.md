@@ -9363,3 +9363,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The glossary, #1630**: rebased onto cea4dcd59 locally (0ef36e486, not pushed yet); the eight answers and the rows of `glossary-next.md` go in now with `$S/i18n-de/tools/glossary-rows-3.py`.
 - **Queue**: #1699, #1630, the code needs (task 63), the five parts (task 64), the walk (task 65), and the small feature of answer 1 (one line about the note B).
 - **The hourly check is on again** (trig_01JGQdH9F56vCzkd9UvFFRJv) with a new prompt.
+
+## 24 Dec, 17:03 UTC
+
+- **#1699** (the subscription line, e8e4ee9cc) and **#1630** (the German glossary, 1f7f84284) are merged and cleaned up. **#1680** (Spanish release, draft) stands on e8e4ee9cc: head f8f87c0149c6967511777deb5a5f579efb2435b3, all six gates 0, the app's suite 4,106 of 4,109 (the three known ones). Its mobile run 51620155360: Android and iOS success.
+- **#1702** "feat(i18n): Give German's longer words and its numbers their place", branch feat/german-needs, head e1a94406f (task #63): tab bar by need, four digits in German, units as signs, Leap's capital, the station's rows. Website built with all seven size checks 0. Subscribed; waiter bqpftfbu4. Merge on green, clean up, make `i18n-de/glossary-flat.md` again.
+- **The line about the note B** (task #66): `/home/user/wt/german-note-b`, feat/german-note-b, local wip commit 219d87e0c on 1f7f84284, plus an uncommitted line in the glossary (section 11, answer 1). Code: `src/lib/note-b.ts` (`saysHForB`, `wroteNoteB(canvas)`), `src/lib/note-b.messages{,.es,.de}.ts`, `src/components/NoteBLine.tsx`, `apps/mercurypitch/src/shell/note-b-notice.ts` (once, `mp_note_b_said`, after 1.5 s of a page at rest; waits for mic, run, demo, onboarding, notice), places: First note's help, the Ear Lab's HelpSheet, the demo's end card when asked for (`ExerciseDemo.asked`), the Language screen. PR text: `note-b/PR-BODY.md` (CHECKS to fill). Tools: `note-b/tools/{names,more,rest}.mjs` (walks of the rooms at rest against a German build).
+- Then: the five German parts (task #64), the walk (task #65).
+- Watch main for the audio fix: when it is there, rebase feat/spanish-release (unless it has been tagged).
