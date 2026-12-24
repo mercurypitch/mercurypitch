@@ -48,7 +48,9 @@ and the voiceprint the app keeps in that browser.
   the video plays.
 - `client/tv.ts` runs the stage; `tv-view.ts` draws it and `tv-remote.ts` reads
   the remote. Two players share one interface: `tv-youtube.ts` wraps YouTube's,
-  `tv-song.ts` plays a song of ours.
+  `tv-song.ts` plays a song of ours. `tv-pause.ts` knows who paused the song and
+  when it goes on. Room and player answer late, so it never lets an older word
+  undo what was pressed since.
 - `stage/`: the app's own TV stage (`src/lib/tv-stage`) as a script the TV loads
   with the first song that needs it, and the converter that turns lyrics and
   notes into what it draws. The three example songs are written to
