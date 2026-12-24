@@ -9267,3 +9267,16 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - New: `$S/drafts/store-subscription.md`, the subscription's Spanish (and German) for App Store Connect (description, 45) and the Play Console (four benefits, 40 each). The name stays "Mercury Pitch Cloud".
   Play's own "description" is never shown to customers. `open-points.md` and #1680's list say so now; the owner no longer has to send the English unless theirs says something else.
 - In flight: German part 5 ((builder)).
+
+## 24 December, 09:56 UTC
+
+- **All five German parts are written**: 5,711 texts (1,172 + 982 + 1,456 + 1,201 + 900), 225 of 226 English files (the last, `pseudo-row.messages.ts`, gets its German with the release). All pushed.
+  Heads: part 1 960f88310, 2 dc965343f, 3 b0d753f83, 4 9609c97c2, 5 23cb5dc92, all on the glossary d7c339104.
+- **Part 5** checked: identity, trailers 0, scan `{}`, layers 0 new, index, one budget; i18n, the app's catalogs, `pr:validate`, both type checks 0 on 55970b70e. My commit 23cb5dc92 on top (three catalogs, words only: `getroffen` for lit
+  notes, `an diesen Tagen` for a week's sheet); its two catalog tests pass, prettier clean.
+- `$S/i18n-de/glossary-next.md`: every glossary row the five parts propose, with my decisions; it goes in after the second readers, with the owner's eight answers. `$S/i18n-de/CODE-NEEDS.md` has parts 4's and 5's needs.
+- **Second reader of part 1 runs** (agent (builder), xhigh; hand-back `$S/i18n-de-reader-1/{FINDINGS.md,findings.json}`). Then readers 2, 4, 5, one at a time: their lists `$S/i18n-de-reader-{2,4,5}/list.md` are made and their
+  messages `sent-de-reader-{2,4,5}.txt` are up to date (start each with the prompt of reader 1, numbers changed).
+- Applying findings: `$S/i18n-de/tools/apply-de.py <worktree> <findings.json> [--write]`, then prettier, the two catalog tests, a commit, a push, and `side.md` again.
+- Then nothing of the German is left before the owner: turn the hourly check off once the readers are done and nothing else runs.
+- Retired agents, never to resume: (builder) (part 4), (builder) (part 5), (builder) and (builder) (web pages).
