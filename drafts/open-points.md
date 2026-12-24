@@ -2,60 +2,49 @@
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
-## Decisions
+## Decisions still open
 
-1. **German: eight word choices.** They are on a page that shows each one the way the app would:
-   https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6 (the recommended choice is first). The German itself is written, about
-   5,700 texts, each part has had a second reader, and all of it builds as one app. It goes in once these words are chosen, and
-   ships only after Spanish and after you have read it. So far only the new first start has been looked at on a screen, all 16
-   steps in one picture: `/tmp/claude-0/s/005646870485/scratchpad/drafts/first-start/german-first-start.png`
-
-2. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. I
+1. **Piano and Guitar in the store listing.** December's text names three rooms, but the store build opens all five. I
    recommend yes, if both rooms stay open in the build that goes to the stores. The texts are ready in English and Spanish:
    `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
 
-3. **Two lines I added to the Spanish listing.** "Habla en inglés, con subtítulos en español." after the sentence that
-   introduces Merc, and "(en inglés)" on the two legal links. I recommend keeping both: they save a Spanish singer a surprise.
-   The listing: `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-es.md`
-
-4. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
+2. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
    Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
 
-5. **"Keep in Hear Yourself" on the phone.** The Karaoke score card offers it, but nothing in the phone app opens Hear
-   Yourself, so a kept take cannot be played again there. I recommend taking the button off the phone's card until the app has
-   that screen.
-
-6. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
+3. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
    recommend one in the Piano room's list of songs, where imported songs are already shown.
 
-7. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
+4. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
    readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
 
-8. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
+5. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
    after texts move into message files. For several moves it said "not the same" although the English is the same: the old code
    put those words together while it ran, or read them from data, and the script cannot follow that. Tests hold the English
    there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
    not change it without your word.
 
-9. **One line after the purchase can be read as more than you give.** To somebody who buys without an account the sheet says
-   "20 songs a month are yours. Keep them with an account, so your subscription and your songs follow you to a new phone." The
-   subscription does, and so do the songs still left of the month. The songs they have already imported do not: their sound stays
-   on the phone that took them, and the Karaoke list on the new phone says so. I recommend, in English "With an account you keep
-   your subscription on a new phone, and the songs you have left." and in Spanish "Con una cuenta conservas la suscripción en un
-   teléfono nuevo, y las canciones que te queden." The German draft already says it so. It is about what people pay for, so I
-   leave it until you say yes.
+## Answered on 24 December
+
+You wrote "use recommended for all Spanish/german". This is how I read it:
+
+- **The eight German words** are as recommended on the page, and in the app's code.
+- **The two lines in the Spanish listing** ("Habla en inglés, con subtítulos en español." and "(en inglés)" on the legal
+  links) stay.
+- **The line after a purchase without an account** now says, in all three languages, that an account keeps the subscription and
+  the songs that are left (#1699).
+- The five decisions above are about neither language, so I left them open.
+- "Keep in Hear Yourself" on the phone was settled by another session: the app no longer offers it.
 
 ## Before Spanish can go to the stores
 
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
-- Read the Spanish in a test build. The trial build of the release branch passed on both platforms, the signed iPhone archive
-  included, so nothing stands in the way of either. The branch stands on main as of 24 December, 11:30 UTC, and so has the new
-  first start (#1582):
+- Read the Spanish in a test build. The release branch passed on both platforms:
 
-  1. **On an iPhone, with one tag on the branch.** It puts the app on TestFlight, which takes builds from tags only. TestFlight
-     0.8.63 is a build of main and in English alone, so Spanish needs the next number:
+  1. **On an iPhone**, with your tag, once the audio fix is on main. I then put the release branch on top of it, so one tag on
+     that branch gives you both. TestFlight takes builds from tags only, and a tag on main has no Spanish. Look at the newest
+     tag before you name one: 0.8.63 was the last on 24 December.
 
      ```
      git fetch origin feat/spanish-release
@@ -63,12 +52,10 @@ It is not merged before you have read the Spanish. What is left, most of it your
      git push origin mp-v0.8.64
      ```
 
-  2. **On an Android phone.** Open https://github.com/mercurypitch/mercurypitch/actions/runs/51537117773 , scroll to Artifacts
-     and take `mercurypitch-debug-apk` (kept until 23 January). It still has the older first start, and a few lines that
-     were corrected since. It installs over an earlier test APK and keeps what that one holds. Over the app from Google Play it
-     does not install, and removing that one deletes its recordings. For one with the new first start, tell me to run the
-     "Mercury Pitch Mobile" workflow on the branch again. That first start in Spanish, all 16 steps in one picture:
-     `/tmp/claude-0/s/005646870485/scratchpad/drafts/first-start/spanish-first-start.png`
+  2. **On an Android phone**, with the APK of 24 December, kept until 23 January:
+     https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier
+     test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes
+     its recordings. It has the new first start, but not yet the corrected line after a purchase.
 
   A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
   singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the

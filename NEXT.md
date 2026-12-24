@@ -9395,3 +9395,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Part 5: all gates 0 on ff28a2cc6 (i18n, appcat, validate, tsc, app, a build of every content).
 - german-fits (local): eleven corrections so far; the newest: a number stays with its unit in Merc's bubble (merc/hold-units.ts), Drift's pads, three short lines on the station sheets. The Ear Lab's 1,349 tests pass.
 - The walk at 320 px: function, progress, constellation, wild, color, time, marks, left looked at.
+
+## 24 Dec 2026, 18:27 UTC
+
+- origin/main 30c61d02b: #1705 (German part 2) and #1703 (the line about the note B) merged at 18:09; their worktrees and branches removed.
+- #1708 (German part 4, feat/native-v1-i18n-de-4, 92b4bb5ab) open since 18:13, checks running. Merge on green, then part 5: worktree i18n-de-5, head 2551490ae on local/stage-4 (c0c1c0f90); rebase-onto.sh with that old base, tsc and app, push with the lease fb7529327, text $S/i18n-de-5/PR-BODY.md.
+- The walk of the German screens at 320 px: guitar about done, then split.sh walks share, studio, shape, room-options, room-find, room-closest, notices and tools from the corrected build 470aed4a7 (port 4393, pid in locks/servers.txt). Ports 4391 (fa99bdee7) and 4392 (9ec5060c4) are to be stopped once the guitar is done.
+- german-fits (local, never pushed): commit 470aed4a7 on 8aa68898f plus uncommitted: .confirmActions by need (the exit question's "Weitermachen" at 2 px), Guitar "Welcher Ton?", bench "Alle drei fertig. Tag ansehen". New since 9ec5060c4: the Settings rows (label keeps its longest word, value's words take a second line; settings.css, settings-row-css.test.ts), soft hyphens (Erscheinungsbild, Stimmabdrücke; NO_ROOM counts U+00AD out; CONVENTIONS, glossary), "Zu LRCLIB", "Text verwenden". Gates on 470aed4a7: build, tsc, app exit 0; i18n 187 of 187; settings and css tests 871 of 871.
+- Tool: node $S/german-walk/tools/settings-rows.mjs <base> <outDir> <langs,> <widths,> [css]: every Settings row with a value, measured.
+- "5 notes" in the day's plate is the walk's own sample text, not the app's.

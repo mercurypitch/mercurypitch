@@ -27,7 +27,7 @@ riff's notes were found, and the line about an answer from LRCLIB.
 | Gate | Result |
 | --- | --- |
 | The catalog tests of the app and of the shared code | pass |
-| Both type checks, and the app's `pnpm check` | pass |
+| "Validate changed files", both type checks, and the app's `pnpm check` | pass |
 
 ## Left for later
 
