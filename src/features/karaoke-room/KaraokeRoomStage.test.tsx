@@ -299,6 +299,7 @@ const library = vi.hoisted(() => ({
   rows: [] as Array<{
     sessionId: string
     title: string
+    savedTitle?: string
     artist: string | null
     durationSec: number | null
     credit: string | null
