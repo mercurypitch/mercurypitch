@@ -39,7 +39,7 @@ let reader: Promise<PhoneSongsModule> | null = null
 let songs: PhoneSongsModule | null = null
 /** By item. */
 const trips: Record<string, Trip> = {}
-let sending: { itemId: string; link: Sending } | null = null
+let sending: { itemId: string; n?: number; link: Sending } | null = null
 /** The app's songs in this browser, empty anywhere but on its own address. */
 let library: LibrarySong[] = []
 /** Those in the owner's Google Drive. */
@@ -246,6 +246,7 @@ export function onWant(
   itemId: string,
   songId: string,
   relay: IceServer[] | null = null,
+  n?: number,
 ): void {
   if (songs === null) return
   if (sending !== null) sending.link.stop()
@@ -257,7 +258,7 @@ export function onWant(
   const link = songs.send(
     songId,
     {
-      onSignal: (sdp) => phone.send({ t: 'signal', itemId, sdp }),
+      onSignal: (sdp) => phone.send({ t: 'signal', itemId, n, sdp }),
       onProgress: (ratio) => {
         trips[itemId] = { state: 'sending', ratio }
         onChange()
@@ -278,15 +279,17 @@ export function onWant(
     relay,
   )
   if (link === null) return
-  sending = { itemId, link }
+  sending = { itemId, n, link }
   // After a failure that stays up while the TV tries again, until it works.
   if (trips[itemId]?.state !== 'failed')
     trips[itemId] = { state: 'sending', ratio: 0 }
   onChange()
 }
 
-export function onAnswer(itemId: string, sdp: string): void {
-  if (sending !== null && sending.itemId === itemId) sending.link.onAnswer(sdp)
+/** The TV's answer to the offer that was made for its try `n`. */
+export function onAnswer(itemId: string, sdp: string, n?: number): void {
+  if (sending === null || sending.itemId !== itemId) return
+  if (n === undefined || n === sending.n) sending.link.onAnswer(sdp)
 }
 
 export function bindSongs(changed: () => void): void {

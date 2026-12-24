@@ -82,10 +82,18 @@ const party = (...queue: PublicItem[]): PublicState =>
   ({ current: null, queue }) as unknown as PublicState
 
 function setUp() {
+  /** What it told the room, and the number each try went by. */
   const sent: ClientMessage[] = []
+  const tries: (number | undefined)[] = []
   const notes: string[] = []
   const receiver = createReceiver({
-    send: (message) => sent.push(message),
+    send(message) {
+      if (message.t === 'want' || message.t === 'signal') {
+        const { n, ...rest } = message
+        tries.push(n)
+        sent.push(rest)
+      } else sent.push(message)
+    },
     onChange: () => undefined,
     onNote: (note) => notes.push(note),
   })
@@ -97,7 +105,7 @@ function setUp() {
         ids.push(message.itemId)
     return ids
   }
-  return { receiver, sent, notes, wanted }
+  return { receiver, sent, tries, notes, wanted }
 }
 
 /** The phone connects and sends a song of `audio` bytes. */
@@ -307,6 +315,25 @@ describe('the TV’s receiver', () => {
     // The third one was for the relay, and so is this.
     expect(asked).toHaveLength(4)
     expect(asked[3]).toEqual({ t: 'want', itemId: 'a', relay: true })
+  })
+
+  it('takes no answer that was meant for an earlier try', async () => {
+    const { receiver, sent, tries } = setUp()
+    receiver.follow(party(item('a')))
+    await vi.advanceTimersByTimeAsync(5_000)
+    // The phone was in a pocket. Back in front, it asks for another try, and
+    // its answer to the first one comes right after that.
+    receiver.onRetry('a')
+    expect(tries).toEqual([1, 2])
+    FakeLink.last = null
+    receiver.onSignal('a', 'offer', 1)
+    receiver.onRelay('a', RELAY, 1)
+    expect(FakeLink.last).toBeNull()
+    receiver.onSignal('a', 'offer', 2)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(FakeLink.last).not.toBeNull()
+    expect(sent[sent.length - 1]).toMatchObject({ t: 'signal', itemId: 'a' })
+    expect(tries).toEqual([1, 2, 2])
   })
 
   it('knows that a phone it can’t reach has no way for its other songs either', async () => {
