@@ -6,8 +6,9 @@
 // score card included. The website waited for the card to be closed; the
 // app's Karaoke room did not, so with "Play the next song automatically" on,
 // which it is until the singer turns it off, only the last song of the list
-// ever showed its score. Both wait now. A song nobody sang to has no card,
-// and the next one starts at once.
+// ever showed its score. Both wait now, for the card that says why there is no
+// score as well. A song nobody sang to has no card, and the next one starts at
+// once.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
@@ -24,6 +25,8 @@ vi.mock('@/lib/use-viewport', async (importOriginal) => ({
 const run = vi.hoisted(() => ({
   /** The song was sung with the microphone on. */
   sung: true,
+  /** The judge heard a singer in it. */
+  scored: true,
   /** The song runs out, as the audio controller's own clock reads it. */
   end: (): void => undefined,
   played: 0,
@@ -68,34 +71,40 @@ vi.mock(
   '@/features/stem-mixer/useStemMixerMicController',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      useStemMixerMicController: (deps: unknown) => object
+      useStemMixerMicController: (deps: unknown) => { judgeRun: () => unknown }
     }>()
+    const score = {
+      totalNotes: 100,
+      matchedNotes: 80,
+      accuracyPct: 80,
+      avgCentsOff: 14,
+      grade: 'A',
+      notesTotal: 12,
+      notesHit: 10,
+    }
     return {
       ...actual,
-      useStemMixerMicController: (deps: unknown) => ({
-        ...actual.useStemMixerMicController(deps),
-        micActive: () => run.sung,
-        comparisonData: () => (run.sung ? [{}] : []),
-        computeScore: () => ({
-          totalNotes: 100,
-          matchedNotes: 80,
-          accuracyPct: 80,
-          avgCentsOff: 14,
-          grade: 'A',
-          notesTotal: 12,
-          notesHit: 10,
-        }),
-      }),
+      useStemMixerMicController: (deps: unknown) => {
+        const mic = actual.useStemMixerMicController(deps)
+        return {
+          ...mic,
+          micActive: () => run.sung,
+          comparisonData: () => (run.sung ? [{}] : []),
+          judgeRun: () => (run.scored ? score : mic.judgeRun()),
+        }
+      },
     }
   },
 )
 
 import { StemMixer } from '@/components/StemMixer'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { mountHosted, stubMixerBrowser } from './hosted-mixer.fixture'
 
 beforeEach(() => {
   stubMixerBrowser()
   run.sung = true
+  run.scored = true
   run.played = 0
 })
 
@@ -125,7 +134,23 @@ describe("the app's Karaoke room", () => {
 
     run.end()
 
-    expect(card()).toBeInTheDocument()
+    expect(card()).toHaveTextContent('80')
+    expect(next).not.toHaveBeenCalled()
+
+    closeCard()
+
+    expect(card()).toBeNull()
+    expect(next).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits the same for the card that says why there is no score', () => {
+    run.scored = false
+    const next = vi.fn()
+    room(next)
+
+    run.end()
+
+    expect(card()).toHaveTextContent(KARAOKE_SCORE.noScore)
     expect(next).not.toHaveBeenCalled()
 
     closeCard()
@@ -201,7 +226,7 @@ describe('the website, with autoplay on', () => {
 
     run.end()
 
-    expect(card()).toBeInTheDocument()
+    expect(card()).toHaveTextContent('80')
     expect(onPickSession).not.toHaveBeenCalled()
 
     closeCard()
