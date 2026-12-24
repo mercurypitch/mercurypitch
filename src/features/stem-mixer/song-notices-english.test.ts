@@ -73,7 +73,7 @@ describe('a song the device cannot hold', () => {
 
 describe('a song in the mixer', () => {
   const LOST =
-    'Stems could not be loaded. Audio data may have been lost after a page reload.'
+    'Stems could not be loaded. The audio may no longer be on this device.'
   const SAID: Record<Happened, string[]> = {
     'its stems did not come': [LOST, LOST],
     'its loader stopped and said why': [

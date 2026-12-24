@@ -71,7 +71,7 @@ const EN = {
   }),
   // The same for a longer path, its place in digits. The path has eleven
   // orbs, so no screen draws this today.
-  orbLitMany: 'Orb {place} orb lit: {orb}.',
+  orbLitMany: 'Orb {place} lit: {orb}.',
 
   // ── The morning reminder, on a phone ──
   // The switch. Half past eight in the morning, each day from tomorrow.

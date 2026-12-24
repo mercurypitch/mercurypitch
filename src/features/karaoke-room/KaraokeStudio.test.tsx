@@ -387,18 +387,23 @@ describe('songs of your own (Stage 2)', () => {
     expect(why('This song could not be sent. Nothing was used.')).toEqual(
       again('This song could not be sent. Nothing was used.'),
     )
+    // Money, here and below: the list says it over its own button. The server
+    // still has these two, and trying again only fetches them.
     expect(why('Your storage is full.', 'job-1')).toEqual(
-      again('Not enough space on this phone. Free up about 20 MB.'),
+      again(
+        'Not enough space on this phone. Free up about 20 MB. The server keeps it for about a day, and trying again uses no song.',
+      ),
     )
     expect(why('It broke as it was stored.', 'job-1')).toEqual(
-      again('The song could not be saved to this phone.'),
+      again(
+        'The song could not be saved to this phone. The server keeps it for about a day, and trying again uses no song.',
+      ),
     )
     for (const error of ['CUDA out of memory', undefined]) {
       expect(why(error)).toEqual(
         again('This song could not be separated. It was given back.'),
       )
     }
-    // Money: the list says it over its own button.
     expect(why('Job expired')).toEqual(
       again(
         'This song expired on the server before it reached your phone. Separating it again uses a song.',

@@ -138,9 +138,9 @@ const EN = {
   // Under the two buttons, naming both: say `singIt` as the button does.
   buttonsNote:
     'Sing it puts one take on the board; practice is never recorded.',
-  // Over them after the singer agrees to the board, below. "Sing it" is the
-  // button.
-  nowOnBoard: 'You are on the board now. Tap Sing it to start.',
+  // Over them after the singer agrees to the board, below, and before any take
+  // is on it. "Sing it" is the button.
+  nowOnBoard: 'You have joined the board. Tap Sing it to start.',
   // Over them while the take before is still being saved.
   savingLast: 'Saving your last take',
 

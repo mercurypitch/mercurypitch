@@ -109,6 +109,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.es', {
   // ── What can be done about it ──
   // MONEY.
   againUses: 'Separarla otra vez usa una canción.',
+  againFree:
+    'Nuestro servidor la guarda cerca de un día, y reintentarlo no usa ninguna canción.',
   separateAgain: 'Separar otra vez',
   askSupport: 'Pedir ayuda',
   tryAgain: 'Reintentar',

@@ -159,8 +159,8 @@ describe('KaraokeMobileStage load overlay', () => {
 // ============================================================
 //
 // A phone that locks its screen mid-download comes back to a torn-down
-// fetch and "Stems could not be loaded. Audio data may have been lost
-// after a page reload." Until now that message was the entire screen: the
+// fetch and "Stems could not be loaded. The audio may no longer be on this
+// device." Until now that message was the entire screen: the
 // header's back chevron sits UNDER this overlay's blur, so the only doors
 // left were the browser's reload and its system back gesture. The desktop
 // mixer has had a Retry button beside the same message all along; this is

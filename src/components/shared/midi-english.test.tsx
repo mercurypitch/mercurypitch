@@ -245,7 +245,7 @@ describe("the track dock's tooltips, word for word", () => {
       'Show track notes',
       'Unmute track audio',
       'Drum track preserved; this pitch view cannot score it',
-      'Drum hits are preserved outside this pitch view',
+      'Drum hits preserved; this pitch view does not show them',
       'Drum playback is not available in this pitch view',
     ])
   })

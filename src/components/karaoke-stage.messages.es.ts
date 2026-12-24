@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-stage.es', {
   tryAgain: 'Reintentar',
   chooseSong: 'Elegir otra canción',
   stemsLost:
-    'No se han podido cargar las pistas. Puede que el audio se haya perdido al recargar la página.',
+    'No se han podido cargar las pistas. Puede que el audio ya no esté en este dispositivo.',
   loadFailed: 'No se han podido cargar las pistas',
   loadFailedWhy: 'Error al cargar las pistas: {reason}',
   tooBig: select({

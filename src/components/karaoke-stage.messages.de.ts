@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog(
     tryAgain: 'Noch mal',
     chooseSong: 'Anderen Song wählen',
     stemsLost:
-      'Die Spuren konnten nicht geladen werden. Vielleicht sind die Audiodaten beim Neuladen der Seite verloren gegangen.',
+      'Die Spuren konnten nicht geladen werden. Vielleicht sind die Audiodaten nicht mehr auf diesem Gerät.',
     loadFailed: 'Die Spuren konnten nicht geladen werden',
     loadFailedWhy: 'Die Spuren konnten nicht geladen werden: {reason}',
     tooBig: select({

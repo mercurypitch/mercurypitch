@@ -56,7 +56,7 @@ const EN = {
   chooseSong: 'Choose another song',
   // The reasons. The song's sound files did not come; also a notice.
   stemsLost:
-    'Stems could not be loaded. Audio data may have been lost after a page reload.',
+    'Stems could not be loaded. The audio may no longer be on this device.',
   // Something else went wrong and did not say what.
   loadFailed: 'Failed to load stems',
   // The notice over the card, with what went wrong.
