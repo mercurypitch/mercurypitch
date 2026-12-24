@@ -525,7 +525,7 @@ function onOk(): void {
   else if (now === 'ended') newParty()
   else if (now === 'moved') comeBack()
   else if (now === 'idle') sendAgain()
-  else if (now === 'waiting') receiver.askAgain()
+  else if (now === 'waiting') tryNow()
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
     if (isPaused()) askPaused(false)
@@ -539,6 +539,12 @@ function onOk(): void {
     render()
   } else if (Date.now() - startedItselfAt > LATE_START_MS)
     askPaused(!isPaused())
+}
+
+/** OK on the card of a song that isn't here yet. */
+function tryNow(): void {
+  const card = waiting()
+  if (card !== null) receiver.askAgain(card.item.id)
 }
 
 /** OK on an empty stage brings back the last song, so a skip is never a dead end. */
@@ -676,6 +682,8 @@ function onVisibility(): void {
   probe(`page ${document.visibilityState}`)
   isBehind = document.visibilityState === 'hidden'
   if (isBehind) {
+    // Whoever leaves this tab before the room has answered wants another one.
+    comesBack = false
     if (!isPaused()) askPaused(true)
     return
   }

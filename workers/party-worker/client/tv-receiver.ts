@@ -2,14 +2,15 @@
 // Party TV receiver — takes songs straight from the singers' phones
 // ============================================================
 //
-// One song at a time, in the order of the queue. The TV asks (`want`), the
-// phone offers a connection, and the song comes over it. Songs stay in this
+// One song at a time (whose phone is next: tv-turns.ts). The TV asks (`want`),
+// the phone offers a connection, and the song comes over it. Songs stay in this
 // page's memory only; a reloaded TV asks for them again.
 
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
 import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader, Trouble } from './song-link'
 import { answerTo, GOT_IT, openLink, troubleBetween, waysOf } from './song-link'
+import { createTurns } from './tv-turns'
 
 /** Sound kept for songs that wait or played: about 16 of four minutes. */
 const MAX_KEPT_BYTES = 96 * 1024 * 1024
@@ -21,12 +22,8 @@ const CONNECT_MS = 15000
 const HANGS_MS = 4000
 /** Without a byte for this long, the phone is gone. */
 const STALL_MS = 8000
-/** So many tries come quickly, one after the other. */
-const TRIES = 3
+/** From a try that failed to the next one. */
 const RETRY_MS = 3000
-/** After those it rests this long before each: the phone may have joined the
- * Wi-Fi by then, and the room sleeps in between. */
-const REST_MS = 20000
 
 export interface ReceivedSong {
   /** The lane and the lyrics, as the stage takes them. */
@@ -56,8 +53,8 @@ export interface SongReceiver {
   onSignal(itemId: string, sdp: string): void
   /** The singer wants another go at a song that didn't come. */
   onRetry(itemId: string): void
-  /** Someone at the TV wants another go at all of them. */
-  askAgain(): void
+  /** Someone at the TV wants another go at the song they see there. */
+  askAgain(itemId: string): void
   /** This TV was away, which no phone can help: they all start afresh. */
   onWelcome(): void
 }
@@ -102,39 +99,29 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   let kept: { id: string; song: ReceivedSong }[] = []
   /** Phone songs in the queue or on stage, in the order they are sung. */
   let waiting: PublicItem[] = []
-  /** Failed tries, and why the last one failed: by song, or by guest when the
-   * phone couldn't be reached, which goes for all its songs. */
-  let tries: Record<string, number> = {}
+  const turns = createTurns()
+  /** Why the last try failed: by song, or by guest when the phone couldn't be
+   * reached, which goes for all its songs. */
   let troubles: Record<string, Trouble | undefined> = {}
   /** The phones that had left when the room last said. */
   let away: string[] = []
-  /** No phone that failed often is asked before this. */
-  let restUntil = 0
   let incoming: Incoming | null = null
   let retryTimer = 0
   let currentId: string | null = null
 
   const songIds = (): string[] => kept.map((entry) => entry.id)
-  const failuresOf = (item: PublicItem): number =>
-    (tries[item.id] ?? 0) + (tries[item.guestId] ?? 0)
 
   function askNext(): void {
     if (incoming !== null || !receives) return
     window.clearTimeout(retryTimer)
     const have = songIds()
-    let item: PublicItem | null = null
-    // A phone or a song that failed lets the others go first.
-    for (const each of waiting)
-      if (
-        each.arrival === 'coming' &&
-        have.indexOf(each.media.id) === -1 &&
-        (item === null || failuresOf(each) < failuresOf(item))
-      )
-        item = each
-    if (item === null) return
-    const rest = restUntil - Date.now()
-    if (failuresOf(item) >= TRIES && rest > 0) {
-      retryTimer = window.setTimeout(askNext, rest)
+    const songs = waiting.filter(
+      (item) => item.arrival === 'coming' && have.indexOf(item.media.id) === -1,
+    )
+    if (songs.length === 0) return
+    const item = turns.take(songs)
+    if (item === null) {
+      retryTimer = window.setTimeout(askNext, turns.restLeft(songs))
       return
     }
     const asking: Incoming = {
@@ -161,10 +148,16 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     from.timer = window.setTimeout(() => fail(from, 'no answer'), ms)
   }
 
-  /** A fresh start for a song, or for a guest's phone. */
-  function forget(id: string): void {
-    delete tries[id]
-    delete troubles[id]
+  /** There may be a way now that no try knows: what went wrong with a song and
+   * its phone counts no more. */
+  function forgive(itemId: string): void {
+    waiting
+      .filter((item) => item.id === itemId)
+      .forEach(({ id, guestId }) => {
+        turns.hasNews(id, guestId)
+        delete troubles[id]
+        delete troubles[guestId]
+      })
   }
 
   function letGo(of: Incoming): void {
@@ -172,8 +165,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     if (incoming === of) incoming = null
   }
 
-  /** Somebody asks again, so there may be a way now that this try doesn't
-   * know: it makes room for a new one as soon as it hangs. */
+  /** Somebody asks again: this try makes room for a new one as soon as it
+   * hangs. */
   function startOver(from: Incoming): void {
     if (incoming !== from || from.header !== null) return
     window.clearTimeout(from.timer)
@@ -184,6 +177,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     }
     letGo(from)
     if (from.link !== null) from.link.close()
+    turns.cutShort(from.guestId)
     askNext()
   }
 
@@ -192,11 +186,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     letGo(from)
     if (from.link !== null) from.link.close()
     delete troubles[from.itemId]
-    const id = from.trouble === 'broken' ? from.itemId : from.guestId
-    tries[id] = (tries[id] ?? 0) + 1
-    troubles[id] = from.trouble
-    restUntil = Date.now() + REST_MS
-    events.onNote(`phone song failed: ${why}, ${from.ways} (try ${tries[id]})`)
+    const isSong = from.trouble === 'broken'
+    troubles[isSong ? from.itemId : from.guestId] = from.trouble
+    const count = turns.failed(from.itemId, from.guestId, isSong)
+    events.onNote(`phone song failed: ${why}, ${from.ways} (try ${count})`)
     events.onChange()
     retryTimer = window.setTimeout(askNext, RETRY_MS)
   }
@@ -221,7 +214,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     if (incoming !== from) return
     if (from.header === null) {
       from.trouble = 'broken'
-      forget(from.guestId)
+      turns.reached(from.guestId)
+      delete troubles[from.guestId]
       from.header = readHeader(data, from.songId)
       if (from.header === null) fail(from, 'not a song')
       else if (!makeRoom(from.header.audioBytes)) fail(from, 'no room')
@@ -251,7 +245,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         // The phone hangs up when it has read that.
         window.setTimeout(() => from.link?.close(), RETRY_MS)
         letGo(from)
-        forget(from.itemId)
+        delete troubles[from.itemId]
         events.onNote(`phone song here: ${whole.size} bytes`)
         events.send({ t: 'have', songIds: songIds() })
         events.onChange()
@@ -284,15 +278,12 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       // With every new singer, a phone that couldn't be reached gets its
       // tries back: it may have joined the Wi-Fi by now.
       const nowOn = current === null ? null : current.id
-      if (nowOn !== currentId) tries = {}
+      if (nowOn !== currentId) turns.startAfresh()
       currentId = nowOn
       const isAway = (item: PublicItem): boolean => item.arrival === 'missing'
       waiting
         .filter((item) => !isAway(item) && away.indexOf(item.id) !== -1)
-        .forEach((item) => {
-          forget(item.id)
-          forget(item.guestId)
-        })
+        .forEach((item) => forgive(item.id))
       away = waiting.filter(isAway).map((item) => item.id)
       const from = incoming
       if (from !== null && !waiting.some((item) => item.id === from.itemId)) {
@@ -326,26 +317,32 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         .catch((error: unknown) => fail(from, String(error)))
     },
     onRetry(itemId) {
-      forget(itemId)
-      waiting
-        .filter((item) => item.id === itemId)
-        .forEach(({ guestId }) => {
-          forget(guestId)
-          if (incoming !== null && incoming.guestId === guestId)
-            startOver(incoming)
-        })
+      forgive(itemId)
+      const item = waiting.filter((each) => each.id === itemId)[0]
+      // It says nothing about the way to another phone.
+      if (incoming !== null && incoming.guestId === item?.guestId)
+        startOver(incoming)
       askNext()
       events.onChange()
     },
-    askAgain() {
-      tries = {}
-      troubles = {}
-      if (incoming !== null) startOver(incoming)
+    askAgain(itemId) {
+      forgive(itemId)
+      turns.endRest()
+      const from = incoming
+      // A phone that hasn't answered yet says so itself when it's back. And no
+      // phone is cut short twice in a row, or a slow one never gets there while
+      // someone keeps pressing.
+      if (
+        from !== null &&
+        from.link !== null &&
+        !turns.wasCutShort(from.guestId)
+      )
+        startOver(from)
       askNext()
       events.onChange()
     },
     onWelcome() {
-      tries = {}
+      turns.startAfresh()
       troubles = {}
       // Its phone's answer went nowhere.
       if (incoming !== null && incoming.link === null) letGo(incoming)
