@@ -12,12 +12,14 @@
 // where it sits, in the words Lesson 15 uses for the staff.
 
 import type { Component, JSX } from 'solid-js'
-import { createEffect, For, onCleanup, onMount, Show, untrack } from 'solid-js'
+import { createEffect, For, onCleanup, onMount, Show, untrack, useContext, } from 'solid-js'
 import { IconStaff } from '@/components/exercise-icons'
+import { EngineContext } from '@/contexts/EngineContext'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchDifficulty } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToFrequency } from '@/lib/frequency-to-note'
+import { soundMayStand } from '@/lib/sound-start'
 import { createPersistedSignal } from '@/lib/storage'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { VocalRangePreset } from '@/stores/settings-store'
@@ -138,8 +140,15 @@ const NoteReadingExercise: Component<NoteReadingExerciseProps> = (props) => {
 
   const level = () => launchDifficulty(EXERCISE_NOTE_READING)
 
+  // useContext (not useEngines) so the drill still renders without an
+  // EngineProvider, as in its tests.
+  const practiceEngine = useContext(EngineContext)?.practiceEngine
+
   const handleStart = (): void => {
     quiz.start({ clef: clef(), difficulty: level() })
+    // On an iPhone's browser the sound is started beside the run, which does
+    // not wait for it: its first note comes with the first answer.
+    if (soundMayStand()) void practiceEngine?.startSound()
   }
 
   onCleanup(() => quiz.reset())

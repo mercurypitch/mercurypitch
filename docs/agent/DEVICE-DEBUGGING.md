@@ -285,6 +285,26 @@ then starts by itself. A clock whose time does not change from line to line
 makes no sound, whatever its `state` says
 ([ios-audio-handoff.md](../plans/mobile-native/ios-audio-handoff.md)).
 
+## No sound in an exercise on the website (iPhone, iPad)
+
+In a browser there an exercise starts its sound once more before the first
+note, in the order that is heard
+([`sound-start.ts`](../../src/lib/sound-start.ts)). On a preview or a
+development build, turn on "Developer Console Log" in Settings, start the
+exercise that was silent, then tap Console and copy. Its `[audio]` lines with
+`start` tell what each start found:
+
+- `started over`: `was` is what the clock did until then, `moving` or
+  `standing`, and `now` what it does since. `element` says whether the moment
+  of silence that goes first was `heard`, and `elementMs` after how long.
+- `moves`: a start before it went well, and since then the clock has run on
+  and the mic has neither opened nor closed.
+- `still stands`: two tries did not bring it back, which the page says too.
+
+Silence with `element=heard` and `now=moving` is another matter: the sound was
+started as it should be. iOS keeps a volume of its own for while the
+microphone is on: press volume up while Merc sings.
+
 ## A song that sticks with its sound on a TV (AirPlay)
 
 The owner's case (1 to 3 Nov 2026, an iPhone 13 Pro and an LG C2): AirPlay
