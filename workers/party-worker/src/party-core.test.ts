@@ -228,6 +228,14 @@ describe('who may do what', () => {
       `Skipped “${blocked?.title}”: YouTube wouldn’t play it here (error 150).`,
     )
     expect(party.current?.id).not.toBe(blocked?.id)
+
+    // The notice stands under the picture, and must never reach into it.
+    const next = party.current
+    if (next !== null) next.title = 'A long title that goes on '.repeat(5)
+    songFailed(party, TV, next?.id ?? '', 150)
+    expect(party.notice?.text).toBe(
+      'Skipped “A long title that goes on A long title that goe…”: YouTube wouldn’t play it here (error 150).',
+    )
   })
 
   it('ends the party for the host and then refuses new guests', () => {

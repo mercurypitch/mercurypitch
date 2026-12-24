@@ -212,10 +212,10 @@ function renderScored(state: PublicState): void {
 /** The line at the top. Quiet while your own song is on stage. */
 function myTurnText(firstMine: number, onStage: boolean): string {
   if (firstMine === -1) return ''
-  if (firstMine > 0)
-    return firstMine === 1
-      ? 'One song before yours'
-      : `${firstMine} songs before yours`
+  if (firstMine > 0) {
+    const others = firstMine === 1 ? 'One song' : `${firstMine} songs`
+    return `${others} before ${onStage ? 'your next one' : 'yours'}`
+  }
   return onStage ? 'Your next song comes right after this one' : 'You’re next'
 }
 
@@ -265,11 +265,15 @@ function songText(item: PublicItem, note: string): string {
   )
 }
 
-/** YouTube plays nothing on the TV: its next singer or a host can try again. */
+/** YouTube plays nothing on the TV. Whoever waits for it, or a host, can have
+ * the TV try again. */
 function videosRow(item: PublicItem): string {
-  if (item.arrival !== 'refused' || !(isMine(item) || isHost())) return ''
-  return '<div class="trip"><span>YouTube won’t play on the TV right now</span><button type="button" data-act="videos">Try again</button></div>'
+  if (!mayTryVideos(item)) return ''
+  return '<div class="trip"><span>YouTube won’t play on the TV right now. MercuryPitch songs still play.</span><button type="button" data-act="videos">Try again</button></div>'
 }
+
+const mayTryVideos = (item: PublicItem): boolean =>
+  item.arrival === 'refused' && (isMine(item) || isHost())
 
 /** A song that can't play yet: what the others see beside the name. */
 function arrivalNote(item: PublicItem): string {
@@ -291,10 +295,16 @@ function tripRow(item: PublicItem): string {
   return `<div class="trip"><span>${tripText(item)}</span>${button}</div>`
 }
 
-function queueRow(item: PublicItem, index: number, count: number): string {
+function queueRow(
+  item: PublicItem,
+  index: number,
+  queue: PublicItem[],
+): string {
   const mine = isMine(item)
-  // The next song's stands at the top of the page, beside "You're next".
-  const trip = index === 0 ? '' : tripRow(item)
+  // My next song's stands at the top of the page, beside "You're next".
+  const isOnTop = index === 0 && mine
+  const isFirst = queue.filter(mayTryVideos)[0] === item
+  const trip = isOnTop ? '' : tripRow(item) + (isFirst ? videosRow(item) : '')
   const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
   const mayChange = mine || isHost()
   const isOpen = mayChange && openRow === item.id
@@ -303,7 +313,7 @@ function queueRow(item: PublicItem, index: number, count: number): string {
     : `<div class="row">${text}</div>`
   return (
     `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}` +
-    `${isOpen ? rowActions(item, index, count) : ''}</li>`
+    `${isOpen ? rowActions(item, index, queue.length) : ''}</li>`
   )
 }
 
@@ -313,7 +323,7 @@ function renderQueue(state: PublicState): void {
     'queue',
     queue.length === 0
       ? '<li class="empty">No songs waiting</li>'
-      : queue.map((item, i) => queueRow(item, i, queue.length)).join(''),
+      : queue.map(queueRow).join(''),
   )
 }
 
