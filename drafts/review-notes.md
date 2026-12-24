@@ -96,11 +96,11 @@ Settings, Account (the row says "Sign in" while signed out) leads to the same Ac
    and an Apple reviewer often uses it. If they do, make the account again before the next
    submission. If you want a second account just for that, Apple's page says to put details of extra
    accounts in Notes; this draft leaves that out because it would put a password in the notes.
-8. **Possible question under guideline 2.1, not covered in the notes.** The Rooms screen has three
-   doors marked "Coming soon" (Piano, Drums, Guitar: `apps/mercurypitch/src/alley/alley-plate.ts`, the
-   doors with `tab: null`; `alley-copy.ts:34`), while More still lists Piano and Guitar rows that open
-   their tabs (`apps/mercurypitch/src/shell/MoreSheet.tsx:191-204`). The listing leaves Piano and Guitar
-   out. If a reviewer asks, the plain answer is that those rooms come in a later version.
+8. **Piano and Guitar (brought up to date on 24 December).** The store build leaves both rooms out for
+   now (#1716), as the listing does. Rooms has three doors: Ear Lab, Karaoke and Sing. The picture still
+   paints a piano, a guitar and a drum kit, and a tap on them does nothing. More lists Karaoke alone
+   under Rooms, and nothing says "Coming soon" any more. If a reviewer asks, the plain answer is that
+   those rooms come in a later version.
 
 ### What I could not check
 

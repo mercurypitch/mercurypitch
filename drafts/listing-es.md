@@ -19,7 +19,7 @@ Two additions of mine that the glossary does not ask for. Say so if you do not w
   language, and a buyer should read that before the download rather than hear it after.
 - **`(en inglés)`** on the two links, as in the app's own About screen: both pages are in English.
 
-Piano and Guitar are still left out, as in English: `listing-piano-guitar.md` has the paragraph and the question.
+Piano and Guitar are left out, as in English: since 24 December the store build does not open them (#1716).
 The numbers are the app's own on main: 20 songs a month, up to 50, 12 minutes a file, nine exercises, three examples.
 
 Decisions of 15 December, applied:

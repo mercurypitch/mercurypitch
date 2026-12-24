@@ -9508,7 +9508,7 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - #1718 (another session) is about the website's Settings only.
 - Servers: 4395 (23605), 4391 (13922), 4396 (13930) both on `$S/mic-look/bundles/all-74c581911`, 4397 (32141) on `$S/chips-row/bundles/all`.
 
-## 24 Dec, 21:58 UTC
+## 24 Dec, 21:55 UTC
 
 - **#1680 pushed again at 21:54 as f176b8adb** (on 486a0b5ca, the audio fix in it; gates and the app's suite: 4,141 of 4,144 in 373 files, the container's three). Its text has the new numbers. Waiter `bg23xckg6`. The next push only after #1719 and #1720 (and #1716, if it merges).
 - **#1720 open** (`feat/sing-chips-row` = 714fe8f93 on 486a0b5ca, waiter `bts2k5obo`): both new cases seen to fail over main's stylesheet; 296 tests of the room, the app's suite 4,116 of 4,119. **#1719 open** (e2e7a9f0e, waiter `bf9vgqv94`).
@@ -9516,3 +9516,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The microphone's new look is through in the walks: Spanish and German at 320 and 390 px, every word whole; the only find was the chips' row (#1720). The first start runs (`bmuwptw7c`, out `$S/first-start/out/mic-{es,de}-{390,320}`).
 - **The store pictures wait for #1716**: take the Spanish set of all six devices once, after it (runner `$S/store-shots/run.sh`), since #1709 changed the microphone and #1716 the rooms.
 - `open-points.md` still says that the audio fix is not merged: bring it up to date with the pictures' state.
+
+## 24 Dec, 22:07 UTC
+
+- **#1716 merged at about 21:59** (its session): origin/main = bacce9d82 ("Show More's lines whole on a phone held sideways" on 1f0d756f3 "Leave Piano and Guitar out of the store build for now"). Decision 1 of `open-points.md` is settled by it; `drafts/{review-notes,listing-es,listing-piano-guitar}.md` say so.
+- **The Spanish store pictures were taken again (46, `$S/store-shots/out/es-rooms-off`) from a tree equal to main bacce9d82 + the Spanish branch, packed and SENT to the owner at 22:05**: `$S/store-shots/pack/{overview.png,spanish-phones.zip,spanish-tablets.zip}`; the morning's set is in `$S/store-shots/pack-morning`. Task #71 is done.
+- **`$S/drafts/open-points-new.md`** is the next version of `open-points.md` (audio fix in the branch, four decisions, new pictures, #1720). Put it in place (`cp` over the old one) once #1719 and #1720 are merged and the Spanish branch is pushed again; read it once more then.
+- **Task #73, squeezed icons**: the voiceprint in the keep card (`apps/mercurypitch/src/shell/settings/{AccountOffer.tsx,settings.css:1171}`) goes from 24 to 15 px beside a wrapped line. Probe `$S/keep-icon/icons.cjs` (squeezed parts of flex rows, icons in wrong proportions, round things gone oval), runner `$S/keep-icon/run.sh <url> <lang> <width> <jobs> [steps]`, finds `node $S/keep-icon/finds.mjs $S/keep-icon/out/<lang>-<width>.jsonl`. Then one small pull request with a test.
+- Waiting for the checks of #1719 (`bf9vgqv94`), #1720 (`bts2k5obo`) and #1680 (`bg23xckg6`); the build machines are slow tonight.

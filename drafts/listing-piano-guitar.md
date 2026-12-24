@@ -1,5 +1,8 @@
 # Piano and Guitar in the store listing: yes or no?
 
+**Not needed for now.** Since 24 December the store build leaves both rooms out (#1716), so the listing stays without them. Keep this for
+the release that brings them back.
+
 December's draft names three rooms, because the doors of Piano and Guitar still said "Coming soon" then. On main both doors
 are open, in the store build too, and the alley says so: "Open tonight: Sing, Karaoke, Ear Lab, Piano and Guitar." A singer who
 reads the listing would not learn that the app has them. These are the texts to add, in the two languages that are closest to
