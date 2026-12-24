@@ -75,7 +75,10 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
   // Mirror of the rail's singSession: verify + re-mint blob URLs before
   // staging (stored object URLs die with the page that minted them).
   let picking = false
-  const pickSession = async (sessionId: string): Promise<void> => {
+  const pickSession = async (
+    sessionId: string,
+    byItself: boolean,
+  ): Promise<void> => {
     // Hydration takes a moment — rapid re-taps must not race each other
     // onto the stage.
     if (picking) return
@@ -107,8 +110,10 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
         stems: { vocal: outputs?.vocal, instrumental: outputs?.instrumental },
         // Sheet picks are explicit taps — start singing right away.
         autoPlay: true,
-        // As the page's own example songs: a singer goes on singing.
-        askMic: example && !IS_NATIVE_BUILD,
+        // As the page's own example songs: a singer goes on singing. One that
+        // comes by itself, with nobody there to answer, only plays.
+        askMic:
+          example && !IS_NATIVE_BUILD && (!byItself || micAnswer() === 'sing'),
       })
     } finally {
       picking = false
@@ -251,7 +256,7 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       onScorecardClosed={() => emitCoachEvent('score-closed')}
       onStoppedUnscored={() => emitCoachEvent('song-unscored')}
       onBack={leave}
-      onPickSession={(id) => void pickSession(id)}
+      onPickSession={(id, byItself) => void pickSession(id, byItself === true)}
     />
   )
 }

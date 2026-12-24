@@ -231,7 +231,8 @@ describe('the website, with autoplay on', () => {
 
     closeCard()
 
-    expect(onPickSession).toHaveBeenCalledExactlyOnceWith('song-c')
+    // By itself, and not by a tap: the page asks no question over it.
+    expect(onPickSession).toHaveBeenCalledExactlyOnceWith('song-c', true)
   })
 
   it('goes on at once from a song nobody sang to', () => {
@@ -240,6 +241,6 @@ describe('the website, with autoplay on', () => {
 
     run.end()
 
-    expect(onPickSession).toHaveBeenCalledExactlyOnceWith('song-c')
+    expect(onPickSession).toHaveBeenCalledExactlyOnceWith('song-c', true)
   })
 })
