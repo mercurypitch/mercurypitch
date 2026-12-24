@@ -88,6 +88,11 @@ and the voiceprint the app keeps in that browser.
   (`src/cheers.ts`) and passes each tap on to the TV, where it goes up as a light
   in that guest's colour (`client/tv-cheers.ts`). `client/tv-after.ts` decides
   when a song gets a card for its score or its cheers, and how long that stands.
+- Singers can move their own song to another key (`client/guest-key.ts`). Their
+  phone works the whole song out with the app's own shifter
+  (`stage/song-in-key.ts`) and sends it like any other; its id says which key it
+  is in (`src/song-key.ts`). The room keeps the old version until the TV has the
+  new one, and `client/tv-song.ts` goes on in it from where everybody is by then.
 - `stage/legend-faces.ts` picks the portraits: the singer's own first, if this
   phone's browser holds a voiceprint made in the app (`own-voiceprint.ts`).
   `scripts/melt-faces.mjs` gets them ready in every build, with two small files
@@ -117,6 +122,7 @@ node workers/party-worker/scripts/cheer-check.mjs [out-dir]
 node workers/party-worker/scripts/one-phone-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
+node workers/party-worker/scripts/key-check.mjs [out-dir]   # needs Chrome installed
 ```
 
 Run no more than a few at once: one address may start 10 parties a minute, and

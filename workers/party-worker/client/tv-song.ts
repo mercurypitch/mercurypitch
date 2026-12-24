@@ -213,8 +213,8 @@ export function createSongPlayer(
     events.onPlaying()
   })
   audio.addEventListener('pause', () => {
-    // The end of a song, a stop and a change of key pause it too, and are no
-    // one's pause.
+    // The end of a song and a stop pause it too, and are no one's pause. Nor is
+    // whatever a TV may say while the sound changes.
     if (loaded && change === null && !audio.ended) events.onPaused()
   })
   audio.addEventListener('ended', () => events.onEnded())
