@@ -25,4 +25,5 @@ export type TurnstileMessages = typeof EN
 
 export const TURNSTILE = /* @__PURE__ */ defineCopy('i18n:turnstile', EN, {
   es: () => import('./turnstile.messages.es'),
+  de: () => import('./turnstile.messages.de'),
 })

@@ -198,6 +198,9 @@ const BUDGETS = {
 export const SYNC_DEVICES = /* @__PURE__ */ defineCopy(
   'i18n:sync-devices',
   EN,
-  { es: () => import('./sync-devices.messages.es') },
+  {
+    es: () => import('./sync-devices.messages.es'),
+    de: () => import('./sync-devices.messages.de'),
+  },
   { budgets: BUDGETS },
 )

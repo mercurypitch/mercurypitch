@@ -17,4 +17,5 @@ export type SingerMoreMessages = typeof EN
 
 export const SINGER_MORE = /* @__PURE__ */ defineCopy('i18n:singer-more', EN, {
   es: () => import('./singer-more.messages.es'),
+  de: () => import('./singer-more.messages.de'),
 })
