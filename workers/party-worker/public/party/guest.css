@@ -446,21 +446,25 @@ button.link {
   margin-left: 0.5rem;
 }
 .my-turn {
-  margin-top: 1rem;
+  margin: 1rem 0 0;
   font-size: 0.9375rem;
   font-weight: 600;
   text-align: center;
   color: var(--warm);
 }
-.my-turn.is-next {
+.my-turn:empty {
+  display: none;
+}
+.my-next.is-next {
+  margin-top: 1rem;
   padding: 0.75rem 1rem;
   border: 1px solid rgba(255, 217, 160, 0.35);
   border-radius: 14px;
   background: rgba(255, 217, 160, 0.1);
-  font-size: 1.125rem;
 }
-.my-turn:empty {
-  display: none;
+.my-next.is-next .my-turn {
+  margin: 0;
+  font-size: 1.125rem;
 }
 
 .section-title {
@@ -749,6 +753,13 @@ button.row:active {
 }
 .trip button {
   flex: none;
+}
+/* The next song's stands under "You're next", above the list of songs. */
+.my-next .trip {
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.25rem 0 0;
+  text-align: center;
 }
 
 /* ── After the party ──────────────────────────────────────────── */

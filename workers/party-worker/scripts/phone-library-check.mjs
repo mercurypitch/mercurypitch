@@ -249,7 +249,7 @@ try {
   await ana.waitForFunction(
     () =>
       /Paper Boats/.test(document.getElementById('queue').innerText) &&
-      /Waiting for the TV/.test(document.getElementById('queue').innerText),
+      /Waiting for the TV/.test(document.getElementById('my-next').innerText),
     null,
     { timeout: 40000 },
   )
@@ -259,7 +259,7 @@ try {
   await tv.keyboard.press('Enter')
   await singing()
   await ana.waitForFunction(
-    () => document.querySelector('#queue .trip') === null,
+    () => document.querySelector('.trip') === null,
     null,
     { timeout: 25000 },
   )
