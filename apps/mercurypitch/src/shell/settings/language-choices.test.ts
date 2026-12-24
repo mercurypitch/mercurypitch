@@ -40,7 +40,7 @@ describe('the Language row', () => {
 })
 
 describe('the rows of the Language screen', () => {
-  it('mark a language of the column being translated as in progress', () => {
+  it('mark the languages of the column being translated as in progress', () => {
     const rows = languageRows('en', shipped('all', true), complete())
 
     expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
@@ -49,6 +49,11 @@ describe('the rows of the Language screen', () => {
       [
         'es',
         'Español',
+        'Translation in progress. Some screens are still in English.',
+      ],
+      [
+        'de',
+        'Deutsch',
         'Translation in progress. Some screens are still in English.',
       ],
     ])

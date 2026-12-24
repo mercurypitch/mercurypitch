@@ -272,8 +272,8 @@ describe('the line that names a build', () => {
 describe('the languages a native build offers', () => {
   const columns = LOCALES as Readonly<Record<'store' | 'all', string[]>>
 
-  it('are English alone in the store column, and Spanish besides in all', () => {
-    expect(columns).toEqual({ store: ['en'], all: ['en', 'es'] })
+  it('are English alone in the store column, and Spanish and German besides in all', () => {
+    expect(columns).toEqual({ store: ['en'], all: ['en', 'es', 'de'] })
   })
 
   it('carry in all every language the store column carries', () => {
@@ -300,7 +300,12 @@ describe('the languages a native build offers', () => {
       shippedLocales('store', true),
       shippedLocales('all', false),
       shippedLocales('all', true),
-    ]).toEqual([['en'], ['en', 'en-XA'], ['en', 'es'], ['en', 'es', 'en-XA']])
+    ]).toEqual([
+      ['en'],
+      ['en', 'en-XA'],
+      ['en', 'es', 'de'],
+      ['en', 'es', 'de', 'en-XA'],
+    ])
   })
 
   it('are complete in the store column alone, whichever column a build carries', () => {

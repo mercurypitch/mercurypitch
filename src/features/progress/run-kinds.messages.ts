@@ -86,6 +86,9 @@ const BUDGETS = { pill: 9, run: 37, group: 23 } as const
 export const RUN_KIND_WORDS = /* @__PURE__ */ defineCopy(
   'i18n:run-kinds',
   EN,
-  { es: () => import('./run-kinds.messages.es') },
+  {
+    es: () => import('./run-kinds.messages.es'),
+    de: () => import('./run-kinds.messages.de'),
+  },
   { budgets: BUDGETS },
 )

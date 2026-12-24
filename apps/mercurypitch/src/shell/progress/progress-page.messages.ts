@@ -213,7 +213,10 @@ export type ProgressPageMessages = typeof EN
  *                 500 at 13 px (6.48). Each pair is a split of its row, not
  *                 each the row less the other's English. `voice` has what
  *                 the record's `voiceMapped` leaves it, which stands across
- *                 from it once there is a voiceprint
+ *                 from it once there is a voiceprint, and two more for
+ *                 German: its "Deine Stimme" is 103.6 px, and beside the gap
+ *                 of 8 that leaves 200.4 px, of which German's longest line
+ *                 across from it takes 198.6
  *   weekDays, weekAttempts
  *                 the words under a number on a week's tiles: 141.3 px of
  *                 the same as the lines
@@ -235,7 +238,7 @@ const BUDGETS = {
   weekAttempts: 21,
   threads: 17,
   likeWithLike: 25,
-  voice: 10,
+  voice: 12,
   notMapped: 34,
   milestones: 14,
   earnedNotEstimated: 29,
@@ -248,6 +251,9 @@ const BUDGETS = {
 export const PROGRESS_PAGE = /* @__PURE__ */ defineCopy(
   'i18n:progress-page',
   EN,
-  { es: () => import('./progress-page.messages.es') },
+  {
+    es: () => import('./progress-page.messages.es'),
+    de: () => import('./progress-page.messages.de'),
+  },
   { budgets: BUDGETS },
 )

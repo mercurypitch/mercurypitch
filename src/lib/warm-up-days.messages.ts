@@ -25,5 +25,8 @@ export type WarmUpDaysMessages = typeof EN
 export const WARM_UP_DAYS = /* @__PURE__ */ defineCopy(
   'i18n:warm-up-days',
   EN,
-  { es: () => import('./warm-up-days.messages.es') },
+  {
+    es: () => import('./warm-up-days.messages.es'),
+    de: () => import('./warm-up-days.messages.de'),
+  },
 )

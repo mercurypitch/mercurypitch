@@ -76,6 +76,9 @@ const BUDGETS = {
 export const UNLOCKS = /* @__PURE__ */ defineCopy(
   'i18n:unlocks',
   EN,
-  { es: () => import('./unlocks.messages.es') },
+  {
+    es: () => import('./unlocks.messages.es'),
+    de: () => import('./unlocks.messages.de'),
+  },
   { budgets: BUDGETS },
 )
