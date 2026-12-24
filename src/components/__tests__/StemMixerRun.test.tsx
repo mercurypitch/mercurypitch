@@ -56,7 +56,23 @@ vi.mock(
   }),
 )
 
+// jsdom records nothing: a tape that takes whatever it is given.
+vi.mock('@/lib/voice-capture', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  createTakeRecorder: () => ({
+    start: () => true,
+    pause: async () => Promise.resolve(true),
+    resume: async () => Promise.resolve(true),
+    stop: async () => Promise.resolve(new Blob(['a verse'])),
+    discard: () => undefined,
+    dispose: () => undefined,
+  }),
+  inspectVoiceTake: async () =>
+    Promise.resolve({ durationMs: 30_000, peaks: [] }),
+}))
+
 import { StemMixer } from '@/components/StemMixer'
+import { micManager } from '@/lib/mic-manager'
 import { resetNotifications } from '@/stores/notifications-store'
 import { activeTab, setActiveTab, setKaraokeZen } from '@/stores/ui-store'
 
@@ -137,6 +153,9 @@ function mountWithRun() {
 }
 
 const playing = (): boolean => screen.queryByLabelText(/^Pause/u) !== null
+/** Every promise that waits for nothing more has been answered. */
+const settled = async (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0))
 const zenStage = (): HTMLElement | null =>
   screen.queryByTestId('karaoke-mobile-stage')
 const mark = (): HTMLElement | null => screen.queryByTestId('scrubber-mark')
@@ -178,6 +197,41 @@ describe('a song held for the page', () => {
     expect(spokenPlay()).toBe(true)
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' })
     await waitFor(() => expect(playing()).toBe(true))
+  })
+})
+
+// A tab left for twenty seconds gives its microphone back (mic-manager.ts), and
+// one can be unplugged. The recording went with it, and Keep this take off the
+// card without a word.
+describe('the recording, when the microphone goes off by itself', () => {
+  async function singing() {
+    const { run, setOpen } = mountWithRun()
+    await waitFor(() => expect(playing()).toBe(true))
+    expect(await run().openMic()).toBe(true)
+    await waitFor(() => expect(run().recording()).toBe('recording'))
+    return { run, setOpen }
+  }
+
+  it('ends under the card, for the singer to keep', async () => {
+    const { run, setOpen } = await singing()
+    setOpen(true)
+    run().hold()
+    await waitFor(() => expect(run().recording()).toBe('paused'))
+
+    await micManager.forceReleaseAll()
+
+    await waitFor(() => expect(run().micOn()).toBe(false))
+    await waitFor(() => expect(run().recording()).toBe('ready'))
+  })
+
+  it('is dropped while the song plays, whose score starts again as well', async () => {
+    const { run } = await singing()
+
+    await micManager.forceReleaseAll()
+
+    await waitFor(() => expect(run().micOn()).toBe(false))
+    await settled()
+    expect(run().recording()).toBe('idle')
   })
 })
 

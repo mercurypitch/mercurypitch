@@ -111,35 +111,116 @@ describe('the delay it settles on', () => {
 })
 
 describe('a song taken back or forward', () => {
-  /** What the mixer sends for a seek: the new place, with nothing heard. */
-  const seek = (time: number): HeardFrame => ({ time, ref: 0, mic: 0 })
+  /**
+   * The song as it is played, one stretch of it after the other, to a singer
+   * who is never off and always `late`: what the microphone hears just after a
+   * jump is the note they sang before it.
+   */
+  function played(
+    stretches: [from: number, to: number][],
+    late: number,
+  ): HeardFrame[] {
+    const places = stretches.map(([from, to]) =>
+      Array.from({ length: Math.round((to - from) * FPS) }, (_, i) => ({
+        time: from + i / FPS,
+        jump: i === 0,
+      })),
+    )
+    const all = places.flat()
+    const behind = Math.round(late * FPS)
+    return all.flatMap(({ time, jump }, i) => {
+      const then = all[i - behind]
+      const mic = then === undefined ? 0 : songAt(then.time)
+      const heard = { time, ref: songAt(time), mic }
+      // What the mixer sends for a seek: the new place, with nothing heard.
+      return jump && i > 0 ? [{ time, ref: 0, mic: 0 }, heard] : [heard]
+    })
+  }
 
-  it('never judges a voice against the part it left', () => {
-    const frames = sung(0.2)
-    const at = (sec: number): number => Math.round(sec * FPS)
-    const jumped = [
-      ...frames.slice(0, at(9)),
-      seek(4),
-      ...frames.slice(at(4), at(6)),
-      seek(15),
-      ...frames.slice(at(15), at(18)),
-    ]
-    const { points } = pushAll(jumped, 0.2)
-    const stretches = points.reduce<number[][]>((all, { time }) => {
-      const last = all.at(-1)?.at(-1)
-      if (last === undefined || time < last || time > last + 5) all.push([])
-      all.at(-1)?.push(time)
-      return all
-    }, [])
-    expect(stretches).toHaveLength(3)
-    // A frame of the new place needs the song from before it: the first 0.2 s
-    // after each jump have none, and neither end reaches into the other part.
-    const [, back, forward] = stretches
-    expect(back[0]).toBeGreaterThanOrEqual(4)
-    expect(back[back.length - 1]).toBeLessThan(5.9)
-    expect(forward[0]).toBeGreaterThanOrEqual(15)
-    expect(forward[forward.length - 1]).toBeLessThan(17.9)
-    expect(computeScore(points).accuracyPct).toBeGreaterThan(97)
+  // Each leaves in the middle of a note, and lands in the middle of a line.
+  it.each<[string, [number, number][]]>([
+    [
+      'back',
+      [
+        [2, 7.6],
+        [5.2, 11],
+      ],
+    ],
+    [
+      'forward',
+      [
+        [2, 5.2],
+        [14.8, 21],
+      ],
+    ],
+  ])(
+    'never judges a voice against the part it left, going %s',
+    (_, stretches) => {
+      const { points } = pushAll(played(stretches, 0.5), 0.5)
+      expect(points.length).toBeGreaterThan(80)
+      expect(points.filter(({ inTolerance }) => !inTolerance)).toEqual([])
+      // Nor against a part that was not played.
+      const heard = points.filter(({ time }) =>
+        stretches.some(([from, to]) => time >= from - 0.01 && time <= to),
+      )
+      expect(heard).toHaveLength(points.length)
+    },
+  )
+})
+
+describe('a run in parts', () => {
+  const frames = sung(0.2)
+  const half = Math.floor(frames.length / 2)
+
+  it('is one until a part of it has begun', () => {
+    expect(pushAll(frames).run.judgePart(0.2)).toBeNull()
+  })
+
+  it('judges the part under way by what was sung since, and the run by it all', () => {
+    const { run } = pushAll(frames.slice(0, half))
+    run.startPart()
+    for (const frame of frames.slice(half)) run.push(frame, 0)
+
+    const part = run.judgePart(0.2) ?? []
+    const whole = run.rejudge(0.2)
+    expect(part.length).toBeGreaterThan(100)
+    expect(part[0].time).toBeGreaterThanOrEqual(frames[half].time - 0.2)
+    expect(whole.length).toBeGreaterThan(part.length + 100)
+    expect(whole.slice(-10)).toEqual(part.slice(-10))
+    // Asked again, it says the same, and the run's own notes are untouched.
+    const notes = run.noteStats()
+    expect(run.judgePart(0.2)).toEqual(part)
+    expect(run.noteStats()).toEqual(notes)
+  })
+
+  // The place is in the run and not in the song: a singer who goes back to the
+  // start has sung all of it since.
+  it('counts what is sung again of the song before it', () => {
+    const { run } = pushAll(frames)
+    run.startPart()
+    run.push({ time: 0, ref: 0, mic: 0 }, 0)
+    for (const frame of frames) run.push(frame, 0)
+
+    expect(run.judgePart(0.2)).toHaveLength(pushAll(frames, 0.2).points.length)
+  })
+
+  it('is one again once it starts over', () => {
+    const { run } = pushAll(frames)
+    run.startPart()
+    run.reset()
+    expect(run.judgePart(0.2)).toBeNull()
+  })
+
+  it('keeps its place in a song so long that its beginning is dropped', () => {
+    const run = createHeardRun({ toleranceCents: 50 })
+    const long = Array.from({ length: 46 }, () => frames).flat()
+    // More than 30,000 moments, and a part of the last 660 of them.
+    long.forEach((frame, i) => {
+      if (i === long.length - frames.length) run.startPart()
+      run.push(frame, 0)
+    })
+    expect(long.length).toBeGreaterThan(30_000)
+    expect(run.judgePart(0.2)).toHaveLength(pushAll(frames, 0.2).points.length)
   })
 })
 

@@ -59,6 +59,11 @@ function mixer(cents = [120, 30, 30], rests = 0) {
         restsHeard: () => rests,
         clearComparisonData: () => did.push('clear'),
         computeScore: () => SCORE,
+        partScore: (whole) => {
+          did.push('score of the part')
+          return whole
+        },
+        startPart: () => did.push('new part'),
       },
       capture: {
         state,
@@ -124,38 +129,34 @@ describe('createStageRun', () => {
 
   // Kept after the verse, the song goes on, and what follows is a recording of
   // its own: the score of the whole song is not of what is on it.
-  it('ends the recording after a kept one with the score of what is on it', () => {
-    const { run } = mixer()
-    expect(run.endRun(SCORE)).toBe(SCORE)
-
-    // Ninety verdicts from 28 s on, two in three of them right: the first
-    // sixty are of the verse that was kept at 30 s.
-    run.score(28, 31)
+  it('begins a new part of the run where a recording ends', () => {
+    const { run, did } = mixer()
     run.keepRecording()
-
-    expect(run.endRun(SCORE)).toMatchObject({ totalNotes: 29, accuracyPct: 69 })
-    // The next run of the song has nothing kept in it.
-    expect(run.endRun(SCORE)).toBe(SCORE)
+    expect(did).toEqual(['score of the part', 'new part'])
   })
 
-  it('has no score for it with nothing sung after the kept one', () => {
-    const { run } = mixer()
-    run.score(10, 30)
-    run.keepRecording()
-    expect(run.endRun(SCORE)).toBeNull()
+  // As the microphone goes off under the page's card: nothing is kept until
+  // the singer says so, and what they sing after it is another recording.
+  it('ends the recording without keeping it', () => {
+    const { run, keep, finish, setState } = mixer()
 
-    run.score(10, 30)
+    run.endRecording()
+    setState('ready')
+
+    expect(finish).toHaveBeenCalledExactlyOnceWith(SCORE)
+    expect(keep).not.toHaveBeenCalled()
     run.keepRecording()
-    expect(run.endRun(null)).toBeNull()
-    expect(run.endRun(SCORE)).toBe(SCORE)
+    expect(keep).toHaveBeenCalledTimes(1)
   })
 
-  it('is judged whole when it starts over', () => {
-    const { run } = mixer()
-    run.score(28, 31)
-    run.keepRecording()
-    run.startOver()
-    expect(run.endRun(SCORE)).toBe(SCORE)
+  it('has none to end where nothing is being recorded', () => {
+    const { run, did, finish, setState } = mixer()
+    setState('saved')
+
+    run.endRecording()
+
+    expect(finish).not.toHaveBeenCalled()
+    expect(did).toEqual([])
   })
 
   it('keeps nothing of a recording that could not be written', () => {

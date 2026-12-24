@@ -184,6 +184,62 @@ describe('useStemMixerMicController', () => {
       dispose()
     })
 
+    // A singer keeps the recording of a verse and goes on: the next recording
+    // begins there, and is scored by what is on it.
+    describe('with a recording kept on the way', () => {
+      /** This run, a recording kept there, and then this one. */
+      const inTwo = (
+        first: readonly HeardFrame[],
+        then: readonly HeardFrame[],
+      ) => {
+        const root = after(first)
+        root.controller.startPart()
+        for (const { time, ref, mic } of then)
+          root.controller.pushComparison(time, ref, mic)
+        return root
+      }
+      const offKey = SUNG.map((frame) => ({ ...frame, mic: frame.mic * 1.08 }))
+
+      it('scores the next one alone, the song sung from its start again', () => {
+        const { controller, dispose } = inTwo(offKey, SUNG)
+        const whole = controller.judgeRun()
+        expect(whole?.accuracyPct).toBeCloseTo(50, 0)
+        expect(controller.partScore(whole)).toMatchObject({
+          accuracyPct: 100,
+          grade: 'S',
+        })
+        dispose()
+      })
+
+      it('has no score for one with hardly any singing on it', () => {
+        const { controller, dispose } = inTwo(SUNG, HARDLY_SUNG)
+        const whole = controller.judgeRun()
+        expect(whole).not.toBeNull()
+        expect(controller.partScore(whole)).toBeNull()
+        dispose()
+      })
+
+      it('has none for one with the song itself on it', () => {
+        const { controller, dispose } = inTwo(SUNG, FROM_THE_SPEAKERS)
+        expect(controller.partScore(controller.computeScore())).toBeNull()
+        dispose()
+      })
+
+      it('scores the only one by the whole run, and one of a run without a score not at all', () => {
+        const { controller, dispose } = after(SUNG)
+        const whole = controller.judgeRun()
+        expect(controller.partScore(whole)).toBe(whole)
+        controller.startPart()
+        for (const { time, ref, mic } of SUNG)
+          controller.pushComparison(time, ref, mic)
+        expect(controller.partScore(null)).toBeNull()
+
+        controller.clearComparisonData()
+        expect(controller.partScore(whole)).toBe(whole)
+        dispose()
+      })
+    })
+
     it('leaves the next run nothing of why this one had none', () => {
       const { controller, dispose } = after(FROM_THE_SPEAKERS)
       controller.judgeRun()

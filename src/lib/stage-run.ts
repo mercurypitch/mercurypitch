@@ -13,7 +13,6 @@
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createSignal } from 'solid-js'
 import type { ComparisonPoint, MicScore } from './mic-scoring'
-import { computeScore } from './mic-scoring'
 import { asPlaybackCause } from './playback-cause'
 import type { FirstSungLine } from './stage-opening'
 import type { KaraokeVoiceCaptureController, KaraokeVoiceCaptureState, } from './use-karaoke-voice-capture-controller'
@@ -75,6 +74,9 @@ export interface StageRunDeps {
     restsHeard: () => number
     clearComparisonData: () => void
     computeScore: () => MicScore
+    /** The score of the recording under way, from the run's. */
+    partScore: (whole: MicScore) => MicScore | null
+    startPart: () => void
   }
   capture: Pick<
     KaraokeVoiceCaptureController,
@@ -85,25 +87,32 @@ export interface StageRunDeps {
   openMic: () => Promise<boolean>
 }
 
-/** The run as the mixer has it, which ends the recordings it did not keep. */
+/** The run as the mixer has it, which ends the recordings nobody kept yet. */
 export interface MixerStageRun extends StageRun {
-  /** The run is over, with this score. Returns its recording's: one that began
-      after a kept one has only what was sung since, and none if nothing was. */
-  endRun: (score: MicScore | null) => MicScore | null
+  /** Ends the recording here, for the singer to keep. What they sing after it
+      is another one, with a score of its own. */
+  endRecording: () => void
 }
 
 /** Runs inside the mixer: the wait for a recording to be kept ends with it. */
 export function createStageRun(deps: StageRunDeps): MixerStageRun {
   // A recording is written out before it can be kept, so a yes waits for that.
   const [keepWhenReady, setKeepWhenReady] = createSignal(false)
-  /** How far into the song a kept recording goes; null when none was kept. */
-  let keptTo: number | null = null
   createEffect(() => {
     const state = deps.capture.state()
     if (!keepWhenReady() || state === 'processing') return
     setKeepWhenReady(false)
     if (state === 'ready') void deps.capture.keep()
   })
+
+  const endRecording = (): void => {
+    const state = deps.capture.state()
+    if (state !== 'recording' && state !== 'paused') return
+    deps.capture.finishScoredPlayback(
+      deps.mic.partScore(deps.mic.computeScore()),
+    )
+    deps.mic.startPart()
+  }
 
   return {
     playing: deps.audio.playing,
@@ -128,27 +137,16 @@ export function createStageRun(deps: StageRunDeps): MixerStageRun {
       asPlaybackCause('button', deps.audio.handlePlay)
     },
     startOver: () => {
-      keptTo = null
       deps.mic.clearComparisonData()
       deps.capture.dismiss()
     },
 
     recording: deps.capture.state,
     recordingNote: deps.capture.message,
+    endRecording,
     keepRecording: () => {
-      const state = deps.capture.state()
-      if (state === 'recording' || state === 'paused') {
-        keptTo = deps.audio.elapsed()
-        deps.capture.finishScoredPlayback(deps.mic.computeScore())
-      }
+      endRecording()
       setKeepWhenReady(true)
-    },
-    endRun: (score) => {
-      const from = keptTo
-      keptTo = null
-      if (score === null || from === null) return score
-      const since = deps.mic.comparisonData().filter(({ time }) => time > from)
-      return since.length === 0 ? null : computeScore(since)
     },
   }
 }

@@ -706,7 +706,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     onPlaybackStarted: karaokeVoiceCapture.startPlayback,
     onPlaybackPaused: karaokeVoiceCapture.pausePlayback,
     onPlaybackStopped: (score) => {
-      karaokeVoiceCapture.finishScoredPlayback(stageRun.endRun(score))
+      karaokeVoiceCapture.finishScoredPlayback(mic.partScore(score))
       if (!scoreModalOpen()) props.onStoppedUnscored?.()
     },
     onPlaybackDiscarded: karaokeVoiceCapture.dismiss,
@@ -749,9 +749,14 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   // Join that run at the moment the mic becomes live. Disabling the mic ends
   // the current score window, so discard its matching replay too; re-enabling
   // during playback starts one fresh score-and-audio window.
+  //
+  // Under the page's card nobody can turn it off: it was unplugged, or given
+  // back by a tab left for a while. The take is still there to be kept.
   createEffect(
     on(mic.micActive, (active) => {
-      syncKaraokeCaptureWithMic(karaokeVoiceCapture, active, audio.playing())
+      if (!active && props.run?.open() === true) stageRun.endRecording()
+      else
+        syncKaraokeCaptureWithMic(karaokeVoiceCapture, active, audio.playing())
     }),
   )
 
