@@ -9333,3 +9333,10 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - No answers on the German page and no comment there (11:49).
 - Cleaned up: the builds of the last branches, `$S/base/*` (make them again with `base-build`), the preview server.
 - **What is left waits for the owner**: read the Spanish in a test build (tag commands in `open-points.md`), the eight German words, decision 9. Once #1680's checks are green: the closing message, and the hourly check off (trig_01JGQdH9F56vCzkd9UvFFRJv).
+
+## 24 December, 11:56 UTC
+
+- **#1680 is green on 9b3914403**: 13 checks passed, 5 skipped, `clean`, still a draft. Nothing more to do there before the owner has read the Spanish; if main moves before they tag it, rebase it again.
+- The page "German word choices" said I look at it every hour and that the German is written afterwards. Corrected (version 1798113271-c600): the German is written, Done, then a word in the session. The live copy equals `$S/gloss-page-de/index.html`.
+- **The hourly check is off** (trig_01JGQdH9F56vCzkd9UvFFRJv, `enabled: false`): everything left waits for the owner. Turn it on again when work starts. Reviews, checks and pushes on #1680 still wake this session, and so does a comment sent to Claude on the page.
+- Told the owner at the end of this stretch: Spanish to read (tag or Android build), the eight words, the line after a purchase; asked whether to run the "Mercury Pitch Mobile" test build on the Spanish branch again for Android.
