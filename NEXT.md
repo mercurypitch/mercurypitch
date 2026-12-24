@@ -8955,3 +8955,21 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Numbers part 2** ((builder)): seven commits on 097829997, the code of all of them read by me: nothing to correct. After its
   hand-back: `git rebase --onto origin/main 097829997 feat/native-v1-i18n-numbers-2`.
 - **The owner has not had the German page's link yet** ("German word choices", https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6).
+
+## 24 December, 01:16 UTC
+
+- **The week's limit was hit on 23 December at 04:33 and reset on the 24th at 01:00.** The owner's word to use the allowance up held until that
+  reset. Since then: finish what is in flight, start no new large part (German 4 and 5, second readers beyond part 3, the website's
+  planner, a sweep of the whole app beyond the release branch's) until the owner has said the pace they want. The hourly check-in's text says so.
+- origin/main is `6bcc2217e`: about 160 commits of the owner's other work (a karaoke party, the phone's update screen, store switches for
+  Piano/Guitar and the portraits). Its new surfaces (`update-screen`, `alley-three-doors`) came with their Spanish.
+- **#1672, small phones, second pass** (task #44): `/home/user/wt/small-phones-2`, `feat/small-phones-2`, 7c8517f2d, four commits; the fourth holds the
+  day still in `room-english.test.tsx`, which **fails on main one day in 17, 24 December among them**. In its checks; merge when green.
+- `days/tools/days.sh <from> <to> <paths>` runs tests with the clock moved by n days (in `/home/user/wt/base`, which stands on main now);
+  results `days/logs/days.txt`. A run over 0 to 15 days of the Ear Lab and the stores is going.
+- In flight, resumed at 01:06: **(builder)** (numbers part 2, base 097829997), **(builder)** (second reader of German part 3),
+  **(builder)** (German part 1, `/home/user/wt/i18n-de-1`, base commit b905d50d3).
+- **German part 2 is written** ((builder) retired): 6a5f134ab, 47 surfaces, 979 texts, hand-back `i18n-de-2/HANDBACK.md`. No second reader yet.
+- The servers at 5476 and 5477 are gone with the restart. The Spanish sweep at 320 px stopped after `constellation`: walk the release
+  branch's own build instead, once numbers part 2 is in it.
+- No German answers yet (01:12).
