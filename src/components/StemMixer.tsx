@@ -2799,6 +2799,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   }
 
   // ── The page's opening ───────────────────────────────────────
+  // The visitor has gone on without the microphone since it was asked for.
+  let withoutMic = false
   const stageOpening: StageOpening = {
     ready: () =>
       !audio.loading() && !audio.midiGenerating() && audio.loadError() === '',
@@ -2811,11 +2813,16 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     micOn: mic.micActive,
     micLevel: mic.micLevel,
     openMic: async () => {
+      withoutMic = false
       audio.ensureAudioCtx()
       if (!mic.micActive()) await mic.toggleMic()
+      if (withoutMic && mic.micActive()) await mic.toggleMic()
       return mic.micActive()
     },
-    wake: () => void audio.ensureAudioCtx(),
+    wake: () => {
+      withoutMic = true
+      audio.ensureAudioCtx()
+    },
   }
   const openingCard = (): JSX.Element => (
     <Show when={props.opening}>{(card) => card()(stageOpening)}</Show>
