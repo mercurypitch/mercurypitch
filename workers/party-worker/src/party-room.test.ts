@@ -51,6 +51,63 @@ describe('party room', () => {
     expect(ana.state().queue).toEqual([])
   })
 
+  it('sends cheers to the TV at once, and the count to everybody a little later', async () => {
+    answerLookups()
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'add', text: freshLink(), req: 1 })
+    const { id: itemId } = tv.state().current!
+    const states = ben.got('state').length
+    await party.say(ben, { t: 'cheer', itemId, n: 2 })
+    await party.say(ben, { t: 'cheer', itemId, n: 1 })
+    expect(tv.got('cheer')).toEqual([
+      { t: 'cheer', itemId, guestId: 'g2', n: 2, total: 2 },
+      { t: 'cheer', itemId, guestId: 'g2', n: 1, total: 3 },
+    ])
+    expect(ben.got('cheer')).toEqual([])
+    // A crowd sends several a second.
+    expect(ben.got('state')).toHaveLength(states)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(ben.got('state')).toHaveLength(states + 1)
+    expect(ben.state().current?.cheers).toEqual({ g2: 3 })
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ben.got('state')).toHaveLength(states + 1)
+    // And so do the next ones.
+    await party.say(ben, { t: 'cheer', itemId, n: 1 })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(ben.state().current?.cheers).toEqual({ g2: 4 })
+  })
+
+  it('has the count in its storage before it may go to sleep', async () => {
+    answerLookups()
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'add', text: freshLink(), req: 1 })
+    const { id: itemId } = tv.state().current!
+    await party.say(ben, { t: 'cheer', itemId, n: 4 })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(party.saved()).toMatchObject({ current: { cheers: { g2: 4 } } })
+  })
+
+  it('takes no cheers from a singer, a TV or for a song that is not on', async () => {
+    answerLookups()
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'add', text: freshLink(), req: 1 })
+    const { id: itemId } = tv.state().current!
+    await party.say(ana, { t: 'cheer', itemId, n: 1 })
+    await party.say(tv, { t: 'cheer', itemId, n: 1 })
+    await party.say(ben, { t: 'cheer', itemId: 'i9', n: 1 })
+    expect(tv.got('cheer')).toEqual([])
+    expect(tv.state().current?.cheers).toBeUndefined()
+  })
+
   it('passes the TV’s log to host phones only', async () => {
     const party = await openRoom()
     const tv = await party.tv()
