@@ -899,6 +899,11 @@ test.describe('the mixer tour starting at 1440x900', () => {
         () => (window as unknown as { __menusOpened: number }).__menusOpened,
       ),
     ).toBe(0)
+
+    // The singer's own layout is back when it ends.
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[class*="walkthroughOverlay"]')).toHaveCount(0)
+    await expect(layout).toHaveAttribute('title', 'Layout: Single column')
   })
 })
 

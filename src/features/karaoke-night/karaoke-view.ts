@@ -1,5 +1,5 @@
 // ============================================================
-// Which view a wide screen opens an example song in: the lyrics or the mixer
+// Which view a wide screen opens a song in: the lyrics or the mixer
 // ============================================================
 //
 // A phone always gets the zen stage: the lyrics, the melody and a few big
@@ -7,6 +7,10 @@
 // visit, so an example song opens in zen there too, and the mixer is a button
 // away. Whoever goes to the mixer has said which they want: their next example
 // opens there, until they press Zen.
+//
+// On a tablet the same goes for every song, the singer's own too: the mixer is
+// a computer's screen, and held in the hands it is the words one looks for. On
+// a computer a song of their own opens in the mixer.
 //
 // Read from localStorage as the page's other choices are (RAIL_KEY in
 // KaraokeNightApp): this is on the page's first paint.

@@ -1412,8 +1412,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
     // the tour standardizes on that layout up front. The mixer switches to
     // it itself as this tour starts (its tourRunning prop): the tour used to
     // open the header's Layout menu and pick the row, and the menu flashed
-    // open over this step. The choice persists after the tour like any
-    // manual layout switch.
+    // open over this step. The singer's own layout is back when it ends.
   },
   {
     title: 'Transport & seek',

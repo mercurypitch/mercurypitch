@@ -5,8 +5,9 @@
 import type { Component, JSX } from 'solid-js'
 import type { Accessor, Setter } from 'solid-js'
 import { Show } from 'solid-js'
+import './StemMixerFixedWorkspace.css'
 import type { MicInsight } from '@/features/mic-feedback/useMicInsights'
-import type { WorkspaceLayout } from '@/features/stem-mixer/useStemMixerLayoutController'
+import type { FixedPanelId, WorkspaceLayout, } from '@/features/stem-mixer/useStemMixerLayoutController'
 import type { LyricsAlign } from '@/features/stem-mixer/useStemMixerLyricsController'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import type { AlignmentResult } from '@/lib/pitch-word-alignment'
@@ -27,7 +28,8 @@ import { StemMixerStemControls, StemStripViewToggle, } from './StemMixerStemCont
 interface StemMixerFixedWorkspaceProps {
   // Layout
   workspaceLayout: Accessor<WorkspaceLayout>
-  fixedPanelHeights: Accessor<Record<string, number>>
+  /** A panel's height, or null for one that fills its column. */
+  fixedPanelHeight: (id: FixedPanelId) => number | null
   handleFixedResizeStart: (id: string, e: PointerEvent) => void
   sidebarHidden: Accessor<boolean>
 
@@ -122,6 +124,10 @@ export const StemMixerFixedWorkspace: Component<
   StemMixerFixedWorkspaceProps
 > = (props) => {
   const lp = () => props.lyricsPanel
+  const heightOf = (id: FixedPanelId): JSX.CSSProperties => {
+    const height = props.fixedPanelHeight(id)
+    return height === null ? {} : { height: `${height}px` }
+  }
   return (
     <Show when={props.workspaceLayout() === 'fixed-2col'}>
       <div class="sm-fixed-layout">
@@ -131,7 +137,7 @@ export const StemMixerFixedWorkspace: Component<
             <Show when={!karaokeFocus() || props.showWaveform()}>
               <div
                 class="sm-workspace-panel"
-                style={{ height: `${props.fixedPanelHeights().overview}px` }}
+                style={heightOf('overview')}
                 data-fixed-panel="overview"
               >
                 <div class="sm-panel-header">Waveform Overview</div>
@@ -154,11 +160,12 @@ export const StemMixerFixedWorkspace: Component<
               </div>
             </Show>
             <Show when={!karaokeFocus() || props.showLyrics()}>
-              {/* `sm-panel-fill` carries what used to be an inline
-                  `flex: 1; min-height: 0`. Inline styles outrank every
-                  stylesheet rule, so while that lived here no CSS could give
-                  the panel a floor — and on a short window it collapsed to a
-                  couple of pixels, taking the lyrics search results with it. */}
+              {/* `sm-panel-fill`, not an inline `flex: 1; min-height: 0`:
+                  inline styles outrank every stylesheet rule, so while that
+                  lived here nothing could give the panel a floor
+                  (StemMixerFixedWorkspace.css has it), and on a short window
+                  it collapsed to a couple of pixels, taking the lyrics
+                  search results with it. */}
               <div
                 class="sm-workspace-panel sm-panel-fill"
                 data-tour="mixer.lyrics"
@@ -565,7 +572,7 @@ export const StemMixerFixedWorkspace: Component<
             <Show when={!karaokeFocus() || props.showWaveform()}>
               <div
                 class="sm-workspace-panel"
-                style={{ height: `${props.fixedPanelHeights().live}px` }}
+                style={heightOf('live')}
                 data-fixed-panel="live"
               >
                 <div class="sm-panel-header">Live Waveform</div>
@@ -584,7 +591,10 @@ export const StemMixerFixedWorkspace: Component<
             <Show when={!karaokeFocus() || props.showPitch()}>
               <div
                 class="sm-workspace-panel"
-                style={{ height: `${props.fixedPanelHeights().pitch}px` }}
+                classList={{
+                  'sm-panel-fill': props.fixedPanelHeight('pitch') === null,
+                }}
+                style={heightOf('pitch')}
                 data-fixed-panel="pitch"
                 data-tour="mixer.pitch"
               >
@@ -710,7 +720,7 @@ export const StemMixerFixedWorkspace: Component<
             <Show when={props.showMidi()}>
               <div
                 class="sm-workspace-panel"
-                style={{ height: `${props.fixedPanelHeights().midi}px` }}
+                style={heightOf('midi')}
                 data-fixed-panel="midi"
               >
                 <div class="sm-panel-header">

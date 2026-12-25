@@ -10,7 +10,7 @@
 
 import { cleanup, fireEvent, render, waitFor, within, } from '@solidjs/testing-library'
 import { onCleanup } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as ViewportModule from '@/lib/use-viewport'
 import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
 import { chosenView, rememberView } from './karaoke-view'
@@ -23,12 +23,13 @@ interface StageGiven {
   onSong: (song: KaraokeSong) => void
 }
 
-const viewport = vi.hoisted(() => ({ phone: false }))
+const viewport = vi.hoisted(() => ({ phone: false, touch: false }))
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<typeof ViewportModule>()),
   // A phone on its side is not narrow, and draws the phone's stage.
   isNarrow: () => false,
   isPhoneStage: () => viewport.phone,
+  isCoarsePointer: () => viewport.touch,
 }))
 
 /** What a test holds back: the list, an example's lyrics, the store of own
@@ -201,6 +202,7 @@ afterEach(() => {
   window.history.replaceState({}, '', '/')
   setKaraokeZen(false)
   viewport.phone = false
+  viewport.touch = false
   waits.held.clear()
   waits.reached.clear()
   rail.pick = null
@@ -363,6 +365,29 @@ describe('the view a song comes back in', () => {
     expect(stage.up?.song.zenFirst).toBe(true)
   })
 
+  it("leads Back to the mixer for one picked after they had been there, as the example's own does", async () => {
+    const page = open('/karaoke-night')
+    await tapEncore(page)
+    setKaraokeZen(false)
+    setKaraokeZen(true)
+
+    stage.up?.onSong(MINE)
+    await staged('mine')
+
+    expect(stage.up?.song.zenFirst).toBe(false)
+  })
+
+  it("leads Back to the mixer on a computer for a playlist's song that follows an example", async () => {
+    const page = open('/karaoke-night')
+    await tapEncore(page)
+
+    playlist.sing!(MINE)
+    await staged('mine')
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(false)
+  })
+
   it('goes with an own song that a refresh brought back in it', async () => {
     open('/karaoke-night?session=another-of-mine&zen=1')
     await staged('another-of-mine')
@@ -425,5 +450,103 @@ describe('the view a song comes back in', () => {
     await staged('demo:opener')
     expect(karaokeZen()).toBe(false)
     expect(stage.up?.song.zenFirst).toBe(false)
+  })
+})
+
+// A tablet: a touch screen too big for the phone's stage. Every song opens in
+// the lyrics there, a visitor's own too, until they have gone to the mixer.
+describe('a tablet, and what a song opens in', () => {
+  beforeEach(() => {
+    viewport.touch = true
+  })
+
+  it('is the lyrics for a song of their own, whose Back leads to the songs', async () => {
+    open('/karaoke-night')
+    await pickMine()
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+    // A refresh, or a copy of the address, keeps the view.
+    expect(window.location.search).toBe('?session=mine&zen=1')
+    expect(chosenView()).toBe('zen')
+
+    stage.up?.onExit()
+    await staged(undefined)
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
+  })
+
+  it('is the mixer once they have gone to it, for whatever they sing next', async () => {
+    const page = open('/karaoke-night')
+    await pickMine()
+    setKaraokeZen(false)
+    expect(window.location.search).toBe('?session=mine')
+    stage.up?.onExit()
+    await staged(undefined)
+
+    await pickMine()
+    expect(karaokeZen()).toBe(false)
+    expect(stage.up?.song.zenFirst).toBe(false)
+    stage.up?.onExit()
+    await staged(undefined)
+    await tapEncore(page)
+    expect(karaokeZen()).toBe(false)
+  })
+
+  it.each(['?session=mine', '?session=demo%3Aopener', '?song=opener'])(
+    'is the lyrics for a link that names no view: %s',
+    async (search) => {
+      open(`/karaoke-night${search}`)
+      await waitFor(() => expect(stage.up).not.toBeNull())
+
+      expect(karaokeZen()).toBe(true)
+      expect(stage.up?.song.zenFirst).toBe(true)
+      expect(chosenView()).toBe('zen')
+    },
+  )
+
+  it('is the mixer for a refresh of a song they took there', async () => {
+    rememberView('mixer')
+    open('/karaoke-night?session=mine')
+    await staged('mine')
+
+    expect(karaokeZen()).toBe(false)
+    expect(stage.up?.song.zenFirst).toBe(false)
+  })
+
+  it("stays the lyrics for a playlist's next song, whose Back leads to the songs too", async () => {
+    open('/karaoke-night')
+    await waitFor(() => expect(playlist.sing).not.toBeNull())
+    playlist.sing!(MINE)
+    await staged('mine')
+    expect(karaokeZen()).toBe(true)
+
+    playlist.sing!({ ...MINE, sessionId: 'mine-too' })
+    await staged('mine-too')
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+  })
+
+  it("leads a playlist's next song Back to the mixer once they have been there", async () => {
+    open('/karaoke-night')
+    await waitFor(() => expect(playlist.sing).not.toBeNull())
+    playlist.sing!(MINE)
+    await staged('mine')
+    setKaraokeZen(false)
+    setKaraokeZen(true)
+
+    playlist.sing!({ ...MINE, sessionId: 'mine-too' })
+    await staged('mine-too')
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(false)
+  })
+
+  it('is no business of an empty stage: a link with no song leaves the view alone', () => {
+    open('/karaoke-night')
+
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
   })
 })

@@ -355,6 +355,29 @@
   color: var(--nickel);
 }
 
+/* With its bar, to outrank the shell's reset of every button's font. */
+.sessionActions .addMusic {
+  height: 48px;
+  min-width: 48px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: inherit;
+  background: #15191e;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.sessionActions .addMusic:hover {
+  border-color: var(--line-strong);
+  background: #1a2026;
+}
+
+.addMusic > svg {
+  color: var(--nickel);
+}
+
 .signalDot {
   width: 6px;
   height: 6px;
@@ -3245,6 +3268,12 @@
   .inputChip {
     display: flex;
     width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .sessionActions .addMusic {
+    width: 44px;
+    min-width: 0;
     height: 44px;
     padding: 0;
   }

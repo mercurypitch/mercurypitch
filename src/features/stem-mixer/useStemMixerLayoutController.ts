@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { Accessor, Setter } from 'solid-js'
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect, createMemo, createSignal, on } from 'solid-js'
 import type { MixerViewControlsProps } from '@/components/stem-mixer/MixerViewControls'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -40,16 +40,22 @@ export interface StemMixerLayoutDeps {
   /** Layout to open with when this prefs store has nothing saved yet
    *  (default 'fixed-2col'). */
   defaultLayout?: WorkspaceLayout
+  /** True while the mixer's tour runs: its stops are in the fixed two columns,
+   *  so they are on screen until it ends, and the singer's own layout, which
+   *  is never touched, is back after it. */
+  tourRunning?: () => boolean
+  /** How many stems the waveforms draw, one lane each: the two columns give
+   *  them their height by it. */
+  laneCount?: () => number
 }
 
 export interface StemMixerLayoutController {
   // Signals
+  /** The layout on screen: the singer's, or the tour's while it runs. */
   workspaceLayout: Accessor<WorkspaceLayout>
   setWorkspaceLayout: Setter<WorkspaceLayout>
   sidebarHidden: Accessor<boolean>
   setSidebarHidden: Setter<boolean>
-  fixedPanelHeights: Accessor<Record<string, number>>
-  setFixedPanelHeights: Setter<Record<string, number>>
   panels: Accessor<WorkspacePanel[]>
   /**
    * The layout switch and the sidebar toggle, read live: the mixer header
@@ -61,6 +67,8 @@ export interface StemMixerLayoutController {
   // Helpers
   getPanel: (id: string) => WorkspacePanel
   panelStyle: (id: string) => { order: number; height?: string }
+  /** A fixed-2col panel's height, or null for one that fills its column. */
+  fixedPanelHeight: (id: FixedPanelId) => number | null
   reorderPanels: (fromId: string, toOrder: number) => void
 
   // Drag-to-reorder
@@ -81,6 +89,8 @@ export interface StemMixerLayoutController {
   handleFixedResizeStart: (panelId: string, e: PointerEvent) => void
   handleFixedResizeMove: (e: PointerEvent) => void
   handleFixedResizeEnd: (e: PointerEvent) => void
+  /** A pinch on a fixed-2col canvas, up or down by this much. */
+  pinchFixedPanel: (panelId: string, deltaY: number) => void
 
   // Document-level event wiring (for onMount)
   docResizeMove: (e: PointerEvent) => void
@@ -100,6 +110,74 @@ const defaultPanels: WorkspacePanel[] = [
   { id: 'lyrics', label: 'Lyrics', order: 5, height: null },
 ]
 
+// ── The fixed two columns' heights ─────────────────────────────
+
+export type FixedPanelId = 'overview' | 'live' | 'pitch' | 'midi'
+type DraggedHeights = Partial<Record<FixedPanelId, number>>
+
+interface SavedPrefs {
+  layout?: WorkspaceLayout
+  sidebarHidden?: boolean
+  dragged?: unknown
+  heights?: unknown
+}
+
+/** Up to 0.9.37 every mixer saved all four heights, dragged or not. One of
+ *  these was where a panel started (the chart at 260 until June 2026), so it
+ *  is no choice of the singer's. */
+const STARTED_AT: Record<FixedPanelId, readonly number[]> = {
+  overview: [180],
+  live: [180],
+  pitch: [260, 450],
+  midi: [200],
+}
+/** And no panel was drawn lower than this, whatever was saved for it. */
+const DRAWN_AT_LEAST = 120
+
+const MIDI_HEIGHT = 200
+/** A waveform panel is its heading and a lane for each stem. */
+const WAVE_HEADING = 26
+const WAVE_LANE = 40
+/** Two lanes' room for a song of one stem; past this, lanes get thinner. */
+const WAVE_MIN = WAVE_HEADING + 2 * WAVE_LANE
+const WAVE_MAX = 180
+
+/** How low each can be dragged. The stylesheet holds the same floors
+ *  (StemMixerFixedWorkspace.css). */
+const DRAG_FLOOR: Record<FixedPanelId, number> = {
+  overview: 72,
+  live: 72,
+  pitch: 120,
+  midi: 120,
+}
+
+const isFixedPanel = (id: string): id is FixedPanelId =>
+  Object.hasOwn(STARTED_AT, id)
+
+/** The heights a singer has dragged, out of what is saved: `dragged`, or the
+ *  `heights` of a mixer that has not saved since 0.9.37. */
+function draggedHeights(prefs: SavedPrefs | null): DraggedHeights {
+  const before = prefs?.dragged === undefined
+  const saved = before ? prefs?.heights : prefs.dragged
+  const dragged: DraggedHeights = {}
+  if (typeof saved !== 'object' || saved === null) return dragged
+  for (const [id, height] of Object.entries(saved)) {
+    if (!isFixedPanel(id) || typeof height !== 'number') continue
+    if (!before) dragged[id] = height
+    else if (!STARTED_AT[id].includes(height))
+      dragged[id] = Math.max(DRAWN_AT_LEAST, height)
+  }
+  return dragged
+}
+
+/** How tall the waveforms stand for this many stems. */
+export function waveformHeight(lanes: number): number {
+  return Math.min(
+    WAVE_MAX,
+    Math.max(WAVE_MIN, WAVE_HEADING + lanes * WAVE_LANE),
+  )
+}
+
 // ── Controller ─────────────────────────────────────────────────
 
 export const useStemMixerLayoutController = (
@@ -107,10 +185,10 @@ export const useStemMixerLayoutController = (
 ): StemMixerLayoutController => {
   // ── Persistent prefs ──────────────────────────────────────────
   const prefsKey = deps.prefsKey ?? WORKSPACE_STORE_KEY
-  const savedPrefs = (() => {
+  const savedPrefs = ((): SavedPrefs | null => {
     try {
       const raw = localStorage.getItem(prefsKey)
-      if (raw !== null) return JSON.parse(raw)
+      if (raw !== null) return JSON.parse(raw) as SavedPrefs | null
     } catch {
       /* localStorage not available */
     }
@@ -118,33 +196,34 @@ export const useStemMixerLayoutController = (
   })()
 
   // ── Signals ───────────────────────────────────────────────────
-  const [workspaceLayout, setWorkspaceLayout] = createSignal<WorkspaceLayout>(
-    (savedPrefs?.layout as WorkspaceLayout) ??
-      deps.defaultLayout ??
-      'fixed-2col',
+  // The singer's own layout, the one that is saved.
+  const [ownLayout, setWorkspaceLayout] = createSignal<WorkspaceLayout>(
+    savedPrefs?.layout ?? deps.defaultLayout ?? 'fixed-2col',
   )
   const [sidebarHidden, setSidebarHidden] = createSignal<boolean>(
-    (savedPrefs?.sidebarHidden as boolean | undefined) ?? false,
+    savedPrefs?.sidebarHidden ?? false,
   )
-  const [fixedPanelHeights, setFixedPanelHeights] = createSignal<
-    Record<string, number>
-  >({
-    overview: savedPrefs?.heights?.overview ?? 180,
-    live: savedPrefs?.heights?.live ?? 180,
-    pitch: savedPrefs?.heights?.pitch ?? 450,
-    midi: savedPrefs?.heights?.midi ?? 200,
-  })
+  const [dragged, setDragged] = createSignal<DraggedHeights>(
+    draggedHeights(savedPrefs),
+  )
   const [panels, setPanels] = createSignal<WorkspacePanel[]>(defaultPanels)
+
+  const workspaceLayout = createMemo<WorkspaceLayout>(() =>
+    deps.tourRunning?.() === true ? 'fixed-2col' : ownLayout(),
+  )
+  createEffect(
+    on(workspaceLayout, () => deps.canvas.queueCanvasRedraw(), { defer: true }),
+  )
 
   // Persist workspace prefs whenever they change
   createEffect(() => {
-    const layout = workspaceLayout()
+    const layout = ownLayout()
     const hidden = sidebarHidden()
-    const heights = fixedPanelHeights()
+    const heights = dragged()
     try {
       localStorage.setItem(
         prefsKey,
-        JSON.stringify({ layout, sidebarHidden: hidden, heights }),
+        JSON.stringify({ layout, sidebarHidden: hidden, dragged: heights }),
       )
     } catch {
       /* storage full */
@@ -160,6 +239,39 @@ export const useStemMixerLayoutController = (
       order: p.order,
       ...(p.height !== null ? { height: `${p.height}px` } : {}),
     }
+  }
+
+  // The two waveforms stand side by side, so they are one row: while a singer
+  // has dragged one of them, the other goes with it. Dragged both, each keeps
+  // its own. The pitch chart fills what is left, as the lyrics beside it do.
+  const fixedPanelHeight = (id: FixedPanelId): number | null => {
+    const own = dragged()
+    if (id === 'pitch') return own.pitch ?? null
+    if (id === 'midi') return own.midi ?? MIDI_HEIGHT
+    const beside = id === 'overview' ? own.live : own.overview
+    return own[id] ?? beside ?? waveformHeight(deps.laneCount?.() ?? 0)
+  }
+
+  const dragFixedPanel = (id: FixedPanelId, height: number): void => {
+    setDragged((prev) => ({
+      ...prev,
+      [id]: Math.max(DRAG_FLOOR[id], height),
+    }))
+  }
+
+  /** As tall as it is drawn: one that fills its column has no height set. */
+  const drawnHeight = (id: FixedPanelId): number => {
+    const drawn = document
+      .querySelector(`[data-fixed-panel="${id}"]`)
+      ?.getBoundingClientRect().height
+    return drawn !== undefined && drawn > 0
+      ? drawn
+      : (fixedPanelHeight(id) ?? DRAG_FLOOR[id])
+  }
+
+  const pinchFixedPanel = (panelId: string, deltaY: number): void => {
+    if (workspaceLayout() !== 'fixed-2col' || !isFixedPanel(panelId)) return
+    dragFixedPanel(panelId, drawnHeight(panelId) + deltaY)
   }
 
   const reorderPanels = (fromId: string, toOrder: number) => {
@@ -209,9 +321,10 @@ export const useStemMixerLayoutController = (
   let resizeStartHeight = 0
 
   // Fixed-2col resize state
-  let fixedResizePanelId: string | null = null
+  let fixedResizePanelId: FixedPanelId | null = null
   let fixedResizeStartY = 0
   let fixedResizeStartHeight = 0
+  let fixedResizeMoved = false
 
   // ── Drag-to-reorder ──────────────────────────────────────────
   const handlePanelDragStart = (
@@ -306,16 +419,14 @@ export const useStemMixerLayoutController = (
   const handleFixedResizeStart = (panelId: string, e: PointerEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (!isFixedPanel(panelId)) return
     const panelEl = document.querySelector(
       `[data-fixed-panel="${panelId}"]`,
     ) as HTMLElement | null
     fixedResizePanelId = panelId
     fixedResizeStartY = e.clientY
-    const cur = fixedPanelHeights()
-    fixedResizeStartHeight =
-      (cur as Record<string, number>)[panelId] ??
-      panelEl?.getBoundingClientRect().height ??
-      200
+    fixedResizeStartHeight = drawnHeight(panelId)
+    fixedResizeMoved = false
     const canvasEl = panelEl?.querySelector('canvas') as HTMLElement | null
     if (canvasEl) canvasEl.style.pointerEvents = 'none'
     ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
@@ -324,12 +435,11 @@ export const useStemMixerLayoutController = (
   const handleFixedResizeMove = (e: PointerEvent) => {
     if (fixedResizePanelId === null) return
     e.preventDefault()
-    const delta = e.clientY - fixedResizeStartY
-    const newHeight = Math.max(40, fixedResizeStartHeight + delta)
-    setFixedPanelHeights((prev) => ({
-      ...prev,
-      [fixedResizePanelId!]: newHeight,
-    }))
+    fixedResizeMoved = true
+    dragFixedPanel(
+      fixedResizePanelId,
+      fixedResizeStartHeight + e.clientY - fixedResizeStartY,
+    )
     redrawCanvasesDeferred()
   }
 
@@ -340,6 +450,10 @@ export const useStemMixerLayoutController = (
     )
     const canvasEl = panelEl?.querySelector('canvas') as HTMLElement | null
     if (canvasEl) canvasEl.style.pointerEvents = ''
+    // Pulled further than its column has room for: as tall as it got, not a
+    // height that would show on the next taller window.
+    if (fixedResizeMoved)
+      dragFixedPanel(fixedResizePanelId, drawnHeight(fixedResizePanelId))
     fixedResizePanelId = null
     redrawCanvases()
   }
@@ -359,10 +473,7 @@ export const useStemMixerLayoutController = (
     get layout() {
       return workspaceLayout()
     },
-    onLayoutChange: (next) => {
-      setWorkspaceLayout(next)
-      deps.canvas.queueCanvasRedraw()
-    },
+    onLayoutChange: (next) => setWorkspaceLayout(next),
     get sidebarHidden() {
       return sidebarHidden()
     },
@@ -374,12 +485,11 @@ export const useStemMixerLayoutController = (
     setWorkspaceLayout,
     sidebarHidden,
     setSidebarHidden,
-    fixedPanelHeights,
-    setFixedPanelHeights,
     panels,
     viewControls,
     getPanel,
     panelStyle,
+    fixedPanelHeight,
     reorderPanels,
     handlePanelDragStart,
     handlePanelDragMove,
@@ -390,6 +500,7 @@ export const useStemMixerLayoutController = (
     handleFixedResizeStart,
     handleFixedResizeMove,
     handleFixedResizeEnd,
+    pinchFixedPanel,
     docResizeMove,
     docResizeEnd,
   }

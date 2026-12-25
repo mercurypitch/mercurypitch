@@ -4,7 +4,10 @@
 
    Sizes follow the rail's: 28 px controls on a mouse, 44 px on a coarse
    pointer, 8 and 12 px corners, 2 and 4 px between neighbours. The stage
-   is dark in every theme, so its tints are plain rgba. */
+   is dark in every theme, so its tints are plain rgba.
+
+   A page short of height gives the row less air: --mixer-header-top above
+   it (8px) and --mixer-header-air around its buttons (16px). */
 
 .header {
   --hdr-size: 28px;
@@ -16,14 +19,14 @@
   position: relative;
   z-index: 6;
   flex-shrink: 0;
-  padding: 8px 16px 0;
+  padding: var(--mixer-header-top, 8px) 16px 0;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: calc(var(--hdr-size) + 16px);
+  height: calc(var(--hdr-size) + var(--mixer-header-air, 16px));
   min-width: 0;
 }
 
