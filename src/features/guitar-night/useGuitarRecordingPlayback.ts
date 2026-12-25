@@ -37,6 +37,7 @@ interface AuditionPlayer {
   seek(seconds: number): void
   dispose(): void
   readonly currentTime: number
+  readonly moving: boolean
 }
 
 const RELEASE_MS = ENVELOPE_DEFAULTS.releaseMs + 60
@@ -123,8 +124,8 @@ export function useGuitarRecordingPlayback(
     }
     previous.pause()
     previousDrums?.pause()
-    // PreviewPlayer disposal is intentionally immediate. Let its final-output
-    // envelope retire first, including amp tails, before releasing the graph.
+    // Let the player's final-output envelope retire first, including amp tails,
+    // before releasing the graph.
     retireUntil = performance.now() + RELEASE_MS
     setTimeout(() => {
       previous.dispose()
@@ -252,6 +253,9 @@ export function useGuitarRecordingPlayback(
             get currentTime() {
               return media.currentTime
             },
+            get moving() {
+              return media.moving
+            },
           }
         } else {
           const melodyPlayer = createRecordingNotePlayer({
@@ -280,6 +284,7 @@ export function useGuitarRecordingPlayback(
             get currentTime() {
               return melodyPlayer.currentTime
             },
+            moving: false,
           }
         }
         if (draft.drumTrack !== undefined) {
@@ -288,6 +293,7 @@ export function useGuitarRecordingPlayback(
             destination: graph.drumsDestination,
             track: draft.drumTrack,
             getPosition: () => player?.currentTime ?? position(),
+            isMoving: () => player?.moving === true,
           })
           drumPlayer.setMuted(drumsMuted())
           drumPlayer.setLevel(drumLevel())

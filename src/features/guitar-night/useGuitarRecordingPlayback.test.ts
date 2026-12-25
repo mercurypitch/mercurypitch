@@ -62,6 +62,7 @@ const players: {
     >
   >
   readonly currentTime: number
+  moving: boolean
 }[] = []
 
 function fakePlayer(options: PreviewPlayerOptions) {
@@ -90,6 +91,7 @@ function fakePlayer(options: PreviewPlayerOptions) {
     get currentTime() {
       return audio.time
     },
+    moving: false,
   }
   players.push(result)
   return result
@@ -254,6 +256,19 @@ describe('recording audition', () => {
     expect(audio.drumPause).toHaveBeenCalled()
     replay.stop()
     expect(audio.drumStop).toHaveBeenCalledOnce()
+  })
+
+  it('tells the drums while a scrubbed take is still on its way', async () => {
+    const { replay } = setup(draftWithDrums())
+    await replay.toggle()
+    const [{ isMoving }] = audio.drumFactory.mock.calls[0] as [
+      { isMoving: () => boolean },
+    ]
+
+    players[0].moving = true
+    expect(isMoving()).toBe(true)
+    players[0].moving = false
+    expect(isMoving()).toBe(false)
   })
 
   it('exports only an explicit offline mix and follows the replay drum mute', async () => {

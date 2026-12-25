@@ -19,13 +19,18 @@
 //   start:  exponential rise from the silence floor   (~90 ms default)
 //   stop:   setTargetAtTime exponential decay, then pause the transport
 //           only after the tail is below audibility    (~180 ms default)
-//   seek:   short LINEAR dip around the jump           (~15 ms default)
-//           — linear is fine here: the material is continuous on both
-//           sides, which masks the ramp completely.
+//   seek:   short LINEAR dip before the jump           (~15 ms default)
+//           — linear is fine here: the material before it masks the ramp.
+//           The new place swells in as a start does.
+//   other source: the same dip, then the swap, then a start.
+//
+// The jump waits for the AUDIO clock to pass the dip, not for a timer: that
+// clock moves a hardware buffer at a time, and a jump made 20 ms after the dip
+// was asked for could still land in the middle of it (25 Dec 2026).
 //
 // Same family as the synth envelopes in audio-engine.ts
-// (setTargetAtTime release) and tone-player.ts (exponential ramps); the
-// stem-mixer transport uses the shorter linear pair for its own fades.
+// (setTargetAtTime release) and tone-player.ts (exponential ramps). The stem
+// mixer has shorter fades of its own (stem-gain.ts): 30 ms in, 50 ms out.
 //
 // This module wraps one media element + gain graph behind an imperative
 // API so one-shot players (stem previews, sample auditioning) get the
@@ -35,6 +40,7 @@
 // a usable AudioContext (jsdom) degrade to direct element control.
 
 import { showNotification } from '@/stores/notifications-store'
+import { PRESS_LEAD_SECS } from './audio-press-lead'
 import { keepMediaLocal } from './local-media'
 
 export const ENVELOPE_DEFAULTS = {
@@ -42,7 +48,7 @@ export const ENVELOPE_DEFAULTS = {
   attackMs: 90,
   /** Exponential decay before the transport pauses. */
   releaseMs: 180,
-  /** Linear dip either side of a seek while playing. */
+  /** Linear dip before a seek while playing. */
   seekFadeMs: 15,
 } as const
 
@@ -51,6 +57,16 @@ export const ENVELOPE_DEFAULTS = {
 const SILENCE_FLOOR = 0.0001
 /** Wall-clock headroom after a release before the transport stops. */
 const RAMP_SLACK_MS = 60
+/** How often a clock is looked at while something is waited for. */
+const LOOK_MS = 5
+/** An audio clock that stands still plays nothing: it gets this much longer. */
+const CLOCK_PATIENCE_MS = 100
+/** Firefox's sound came within 96 ms of `seeked`; past this it is not waited for. */
+const SOUND_PATIENCE_MS = 250
+
+/** Its `seeked` fires, and play() resolves, 21 to 96 ms before the new sound
+ *  comes (Firefox 150). In Chromium and WebKitGTK the sound is there by then. */
+const isFirefox = (): boolean => /Firefox\//.test(navigator.userAgent)
 
 /** Open a gain envelope: exponential rise from the silence floor to 1.
  *  Perceptually even (constant dB/s), so starts swell instead of snap.
@@ -63,9 +79,19 @@ export function openEnvelope(
   at: number = ctx.currentTime,
 ): void {
   const from = Math.max(at, ctx.currentTime)
+  // Read before the cancel. In Firefox a cancel takes a level written in the
+  // same block away with it, and a first play then opened at full level.
+  const level = gain.gain.value
   gain.gain.cancelScheduledValues(from)
-  gain.gain.setValueAtTime(Math.max(gain.gain.value, SILENCE_FLOOR), from)
+  gain.gain.setValueAtTime(Math.max(level, SILENCE_FLOOR), from)
   gain.gain.exponentialRampToValueAtTime(1, from + seconds)
+}
+
+/** Holds a gain at its level, read before the cancel (see openEnvelope). */
+function holdLevel(gain: AudioParam, now: number): void {
+  const level = gain.value
+  gain.cancelScheduledValues(now)
+  gain.setValueAtTime(level, now)
 }
 
 /** Close a gain envelope: exponential decay toward 0. After `seconds`
@@ -77,8 +103,7 @@ export function closeEnvelope(
   seconds: number,
 ): void {
   const now = ctx.currentTime
-  gain.gain.cancelScheduledValues(now)
-  gain.gain.setValueAtTime(gain.gain.value, now)
+  holdLevel(gain.gain, now)
   // Time-constant τ = seconds/5: five time-constants ≈ fully settled.
   gain.gain.setTargetAtTime(0, now, seconds / 5)
 }
@@ -91,8 +116,7 @@ export function dipEnvelope(
   target: number,
 ): void {
   const now = ctx.currentTime
-  gain.gain.cancelScheduledValues(now)
-  gain.gain.setValueAtTime(gain.gain.value, now)
+  holdLevel(gain.gain, now)
   gain.gain.linearRampToValueAtTime(target, now + seconds)
 }
 
@@ -137,6 +161,9 @@ export interface PreviewPlayer {
   /** Logical state: true from play() until pause()/stop()/ended — the
    *  element itself keeps running slightly longer to finish the fade. */
   readonly playing: boolean
+  /** It plays, but its sound is still on the way to the place asked for:
+   *  what follows it waits. */
+  readonly moving: boolean
   dispose(): void
 }
 
@@ -205,19 +232,27 @@ export function createPreviewPlayer(
   let playIntent = 0
   let disposed = false
   let currentUrl: string | null = null
+  /** The source last asked for: not loaded yet while the old one goes quiet. */
+  let askedUrl: string | null = null
   let pauseTimer: ReturnType<typeof setTimeout> | undefined
-  let seekTimer: ReturnType<typeof setTimeout> | undefined
   // A queued position is logical immediately, but is only applied after the
   // output is silent. In particular, Pause still has an audible release tail.
   let queuedPosition: number | null = null
   let starting = false
   let seekRevision = 0
   let cancelTransition: (() => void) | null = null
+  // What the envelope was last told: open, and all the way from `openedAt` on,
+  // or closed, and silent from `quietAt` on. The gain itself is never asked: a
+  // change is heard a little after it is made (audio-press-lead.ts), and a
+  // level that moves is another one by then.
+  let open = false
+  let openedAt = 0
+  let quietAt = 0
+  // What a close still has to play. Opened before that, it would close last.
+  let reopensFrom = 0
 
   const cancelSeek = () => {
     seekRevision++
-    clearTimeout(seekTimer)
-    seekTimer = undefined
     cancelTransition?.()
   }
 
@@ -252,17 +287,86 @@ export function createPreviewPlayer(
     })
   }
 
-  const waitForDip = (): Promise<boolean> =>
+  /** Resolves once `there()`, or after `patienceMs` without it. False when a
+   *  newer press cancels the wait. */
+  const waitUntil = (
+    there: () => boolean,
+    patienceMs: number,
+  ): Promise<boolean> =>
     new Promise((resolve) => {
+      const giveUpAt = performance.now() + patienceMs
       const finish = (completed: boolean) => {
         clearTimeout(timer)
         if (cancelTransition === cancel) cancelTransition = null
         resolve(completed)
       }
       const cancel = () => finish(false)
-      const timer = setTimeout(() => finish(true), seekFadeS * 1000 + 5)
+      const look = () => {
+        if (there() || performance.now() >= giveUpAt) finish(true)
+        else timer = setTimeout(look, LOOK_MS)
+      }
+      let timer = setTimeout(look, LOOK_MS)
       cancelTransition = cancel
     })
+
+  /** Nothing is heard: a hard zero, for the next start to rise from. */
+  const silence = (): void => {
+    if (ctx === null || gain === null) return
+    gain.gain.cancelScheduledValues(ctx.currentTime)
+    gain.gain.value = 0
+    open = false
+    quietAt = ctx.currentTime
+  }
+
+  /** Swells in from silence, or comes back up from wherever a release is. */
+  const openUp = (): void => {
+    if (!enveloped || ctx === null || gain === null || open) return
+    if (ctx.currentTime >= quietAt) {
+      // What is left of a release would rise faster than it may be heard late.
+      silence()
+      openedAt = ctx.currentTime + attackS
+      openEnvelope(gain, ctx, attackS)
+    } else {
+      const from = Math.max(ctx.currentTime + PRESS_LEAD_SECS, reopensFrom)
+      // A release taken back before it has begun leaves the gain all the way
+      // open. Counted as a swell, a held key would push each press further on.
+      const neverClosed = from === reopensFrom && from < quietAt
+      openedAt = neverClosed ? from : from + attackS
+      gain.gain.setTargetAtTime(1, from, attackS / 7)
+    }
+    open = true
+  }
+
+  /** When an open envelope may start to close: once it is all the way open. */
+  const closesFrom = (context: BaseAudioContext): number =>
+    Math.max(context.currentTime + PRESS_LEAD_SECS, openedAt)
+
+  /** Dips to silence, or lets a release run out. Resolves once that has been
+   *  played, false when a newer press took over. */
+  const goQuiet = (): Promise<boolean> => {
+    const context = ctx
+    if (!enveloped || context === null || gain === null)
+      return Promise.resolve(true)
+    if (open) {
+      const from = closesFrom(context)
+      open = false
+      quietAt = from + seekFadeS
+      reopensFrom = quietAt
+      gain.gain.setValueAtTime(1, from)
+      gain.gain.linearRampToValueAtTime(0, quietAt)
+    }
+    return waitUntil(
+      () => context.currentTime >= quietAt,
+      (quietAt - context.currentTime) * 1000 + CLOCK_PATIENCE_MS,
+    )
+  }
+
+  /** For Firefox, which says an element plays before it is heard: resolves
+   *  once the element's own clock moves. */
+  const waitForSound = (element: HTMLAudioElement): Promise<boolean> => {
+    const place = element.currentTime
+    return waitUntil(() => element.currentTime !== place, SOUND_PATIENCE_MS)
+  }
 
   const applyPosition = (element: HTMLAudioElement, seconds: number) => {
     element.currentTime = Number.isFinite(element.duration)
@@ -281,6 +385,9 @@ export function createPreviewPlayer(
     ctx = null
     ownsContext = false
     enveloped = false
+    open = false
+    quietAt = 0
+    reopensFrom = 0
   }
 
   const ensureGraph = (): HTMLAudioElement => {
@@ -291,6 +398,7 @@ export function createPreviewPlayer(
       el.onended = null
       el = null
       currentUrl = null
+      askedUrl = null
     }
     if (el) return el
     // Local: its sound is the envelope's, and an element AirPlay took would
@@ -298,11 +406,16 @@ export function createPreviewPlayer(
     el = keepMediaLocal(new Audio())
     el.preload = 'auto'
     el.onended = () => {
+      // The end of a source that is making way for the next ends nothing.
+      if (askedUrl !== currentUrl) return
       playIntent++
       cancelSeek()
       starting = false
-      queuedPosition = null
+      // A place asked for after a pause or a stop outlives the end.
+      if (wantPlaying) queuedPosition = null
       wantPlaying = false
+      // The envelope stays open, so the processing (an amp) can ring out. The
+      // next play closes it first.
       options.onEnded?.()
     }
     try {
@@ -334,11 +447,76 @@ export function createPreviewPlayer(
     return el
   }
 
+  /** Takes the place of the source before it, which must not bleed one full-
+   *  scale frame meanwhile. */
+  const load = (element: HTMLAudioElement, url: string): void => {
+    silence()
+    applyCrossOrigin(element, url)
+    element.src = url
+    currentUrl = url
+  }
+
+  /** What a pause or a stop leaves behind: the source last asked for, which can
+   *  still have been on its way, at its place. */
+  const park = (element: HTMLAudioElement): void => {
+    element.pause()
+    if (askedUrl !== null && askedUrl !== currentUrl) load(element, askedUrl)
+    if (queuedPosition !== null) applyPosition(element, queuedPosition)
+    queuedPosition = null
+  }
+
+  /** Goes quiet before a start, also when a scrub ends the wait meanwhile.
+   *  False when a newer press took over. */
+  const quietFirst = async (current: () => boolean): Promise<boolean> => {
+    while (!(await goQuiet())) if (!current()) return false
+    return current()
+  }
+
+  /** The source that is heard goes quiet, for the next one to be loaded. False
+   *  when a newer press took over. */
+  const makeWay = async (
+    fromTheTop: boolean,
+    current: () => boolean,
+  ): Promise<boolean> => {
+    // The place shown is the next source's from here on.
+    if (fromTheTop) queuedPosition = 0
+    if (!(await quietFirst(current))) return false
+    // Still 0: nobody scrubbed the next one in the meantime.
+    if (fromTheTop && queuedPosition === 0) queuedPosition = null
+    return true
+  }
+
+  /** Takes a started element to the place asked for, which can change while it
+   *  moves, and waits until it is heard. */
+  const reachPlace = async (
+    element: HTMLAudioElement,
+    freshSource: boolean,
+    current: () => boolean,
+  ): Promise<void> => {
+    while (current()) {
+      const target = queuedPosition
+      if (target === null) {
+        if (!isFirefox() || (await waitForSound(element))) return
+        continue
+      }
+      // A resumed element can still be in its old release. Do not jump
+      // across that audible tail, even when Play follows Stop immediately.
+      if (!freshSource && !(await goQuiet())) continue
+      if (!current() || queuedPosition !== target) continue
+      applyPosition(element, target)
+      if (!(await waitForSeek(element)) || !current()) continue
+      if (queuedPosition === target) queuedPosition = null
+    }
+  }
+
+  /** The envelope lets a source through, or what still echoes of it. */
+  const isHeard = (): boolean =>
+    enveloped && (open || (ctx?.currentTime ?? 0) < quietAt)
+
   const clearTimers = () => {
     clearTimeout(pauseTimer)
     cancelSeek()
     pauseTimer = undefined
-    seekTimer = undefined
   }
 
   /** Fade out and run `after` once the tail is inaudible. */
@@ -347,19 +525,30 @@ export function createPreviewPlayer(
       after()
       return
     }
-    closeEnvelope(gain, ctx, releaseS)
+    if (open) {
+      const from = closesFrom(ctx)
+      open = false
+      quietAt = from + releaseS
+      reopensFrom = from
+      gain.gain.setTargetAtTime(0, from, releaseS / 5)
+    }
+    const context = ctx
+    // The slack covers the lead as well.
+    const leftS = Math.max(0, quietAt - ctx.currentTime - PRESS_LEAD_SECS)
+    const waitMs = leftS * 1000 + RAMP_SLACK_MS
+    const giveUpAt = performance.now() + waitMs + CLOCK_PATIENCE_MS
+    const look = () => {
+      // Some outputs move their clock in steps longer than that slack.
+      if (context.currentTime < quietAt && performance.now() < giveUpAt) {
+        pauseTimer = setTimeout(look, LOOK_MS)
+        return
+      }
+      pauseTimer = undefined
+      silence()
+      after()
+    }
     clearTimeout(pauseTimer)
-    pauseTimer = setTimeout(
-      () => {
-        pauseTimer = undefined
-        // The tail sits ≤ −43 dB now; a hard zero is inaudible and gives
-        // the next attack a clean floor.
-        gain?.gain.cancelScheduledValues(ctx?.currentTime ?? 0)
-        if (gain) gain.gain.value = 0
-        after()
-      },
-      releaseS * 1000 + RAMP_SLACK_MS,
-    )
+    pauseTimer = setTimeout(look, waitMs)
   }
 
   /**
@@ -398,47 +587,29 @@ export function createPreviewPlayer(
     clearTimeout(pauseTimer)
     pauseTimer = undefined
     wantPlaying = true
-    if (ctx && ctx.state === 'suspended') void ctx.resume()
+    // A place asked for belongs to its source: of two, only an explicit
+    // startup offset goes with the next one.
     const changedSource = url !== currentUrl
+    const fromTheTop = url !== askedUrl && !Number.isFinite(startSeconds)
+    if (fromTheTop) queuedPosition = changedSource ? null : 0
+    askedUrl = url
+    if (ctx && ctx.state === 'suspended') void ctx.resume()
+    const current = () =>
+      !disposed && intent === playIntent && wantPlaying && element === el
     if (changedSource) {
-      // A pending seek belongs to its source; an explicit startup offset is
-      // the only position carried across a URL replacement.
-      if (!Number.isFinite(startOptions?.startSeconds)) queuedPosition = null
-      // Silence the swap itself: the old signal must not bleed one full-
-      // scale frame while the new source loads.
-      if (enveloped && gain && ctx) {
-        gain.gain.cancelScheduledValues(ctx.currentTime)
-        gain.gain.value = 0
-      }
-      applyCrossOrigin(element, url)
-      element.src = url
-      currentUrl = url
+      // Only a source that is heard waits here: a first play has to stay
+      // inside its press.
+      if (isHeard() && !(await makeWay(fromTheTop, current))) return false
+      load(element, url)
+    } else if (element.paused && isHeard() && !(await quietFirst(current))) {
+      // It ran out, or the system paused it, and its envelope is not shut yet.
+      return false
     }
     // Gain sits at (or is ramping toward) 0 here; start the transport
     // first, then open the envelope — the swell begins from real silence.
     try {
       await element.play()
-      while (
-        !disposed &&
-        intent === playIntent &&
-        wantPlaying &&
-        element === el &&
-        queuedPosition !== null
-      ) {
-        const target = queuedPosition
-        // A resumed element can still be in its old release. Do not jump
-        // across that audible tail, even when Play follows Stop immediately.
-        if (!changedSource && enveloped && ctx && gain) {
-          dipEnvelope(gain, ctx, seekFadeS, 0)
-          if (!(await waitForDip())) continue
-        }
-        if (disposed || intent !== playIntent || !wantPlaying) return false
-        if (queuedPosition !== target) continue
-        applyPosition(element, target)
-        if (!(await waitForSeek(element))) continue
-        if (disposed || intent !== playIntent || !wantPlaying) return false
-        if (queuedPosition === target) queuedPosition = null
-      }
+      await reachPlace(element, changedSource, current)
     } catch (err) {
       if (disposed || intent !== playIntent || element !== el) return false
       wantPlaying = false
@@ -446,6 +617,7 @@ export function createPreviewPlayer(
       fadeOutThen(() => element.pause())
       // Forget the failed source so a retry re-assigns src cleanly.
       currentUrl = null
+      askedUrl = null
       const aborted = err instanceof DOMException && err.name === 'AbortError'
       // AbortError is a play() interrupted by our own pause/new-load —
       // routine, not worth a toast.
@@ -460,42 +632,62 @@ export function createPreviewPlayer(
     }
     // A permission/load promise may settle after Pause, disposal, or another
     // Play. Only its own still-current intent may open this graph's envelope.
-    if (disposed || intent !== playIntent || !wantPlaying || element !== el)
-      return false
+    if (!current()) return false
     starting = false
-    if (enveloped && ctx && gain) openEnvelope(gain, ctx, attackS)
+    openUp()
     return true
   }
 
   const pause = () => {
+    if (disposed) return
     playIntent++
     cancelSeek()
     starting = false
     if (!el) return
     wantPlaying = false
-    fadeOutThen(() => {
-      el?.pause()
-      if (el && queuedPosition !== null) {
-        applyPosition(el, queuedPosition)
-        queuedPosition = null
-      }
-    })
+    fadeOutThen(() => el && park(el))
   }
 
   const stop = () => {
+    if (disposed) return
     playIntent++
     cancelSeek()
     starting = false
     queuedPosition = 0
     if (!el) return
     wantPlaying = false
-    fadeOutThen(() => {
-      if (el) {
-        el.pause()
-        applyPosition(el, queuedPosition ?? 0)
-        queuedPosition = null
-      }
-    })
+    fadeOutThen(() => el && park(el))
+  }
+
+  /** Moves a playing element: quiet first, then the new place in as a start. */
+  const moveQuietly = async (
+    element: HTMLAudioElement,
+    target: number,
+  ): Promise<void> => {
+    const intent = playIntent
+    const revision = seekRevision
+    const current = () =>
+      !disposed &&
+      intent === playIntent &&
+      revision === seekRevision &&
+      wantPlaying &&
+      queuedPosition === target
+    try {
+      if (!(await goQuiet()) || !current()) return
+      applyPosition(element, target)
+      if (!(await waitForSeek(element)) || !current()) return
+      if (isFirefox() && !(await waitForSound(element))) return
+      if (!current()) return
+      queuedPosition = null
+      openUp()
+    } catch {
+      if (disposed || intent !== playIntent || revision !== seekRevision) return
+      pause()
+      showNotification(
+        options.errorMessage ?? "Couldn't seek this audio. Try Play again.",
+        'error',
+      )
+    }
   }
 
   const seekToFraction = (fraction: number) => {
@@ -515,51 +707,14 @@ export function createPreviewPlayer(
       queuedPosition = null
       return
     }
-    // Dip around the jump: down, move, back up. Re-scrubbing mid-dip just
-    // restarts the sequence.
-    const intent = playIntent
-    const revision = seekRevision
-    dipEnvelope(gain, ctx, seekFadeS, 0)
-    seekTimer = setTimeout(
-      () => {
-        seekTimer = undefined
-        const element = el
-        if (!element || !ctx || !gain || !wantPlaying) return
-        applyPosition(element, target)
-        void waitForSeek(element)
-          .then((ready) => {
-            if (
-              !ready ||
-              disposed ||
-              intent !== playIntent ||
-              revision !== seekRevision ||
-              !wantPlaying ||
-              queuedPosition !== target ||
-              !ctx ||
-              !gain
-            )
-              return
-            queuedPosition = null
-            dipEnvelope(gain, ctx, seekFadeS, 1)
-          })
-          .catch(() => {
-            if (disposed || intent !== playIntent || revision !== seekRevision)
-              return
-            pause()
-            showNotification(
-              options.errorMessage ??
-                "Couldn't seek this audio. Try Play again.",
-              'error',
-            )
-          })
-      },
-      seekFadeS * 1000 + 5,
-    )
+    // Down, move, and swell back in. Re-scrubbing mid-dip just restarts the
+    // sequence.
+    void moveQuietly(el, target)
   }
 
-  // Immediate, envelope-free teardown — dispose() and the module's HMR
-  // guard both land here. Detaching src tears down the element's fetch/
-  // decode pipeline so nothing can keep producing audio.
+  // Immediate, envelope-free teardown: the module's HMR guard lands here, and
+  // dispose() once nothing is heard any more. Detaching src tears down the
+  // element's fetch/decode pipeline so nothing can keep producing audio.
   const hardStop = () => {
     disposed = true
     playIntent++
@@ -594,9 +749,27 @@ export function createPreviewPlayer(
     get playing() {
       return wantPlaying
     },
+    get moving() {
+      return wantPlaying && (starting || queuedPosition !== null)
+    },
     dispose() {
-      livePlayers.delete(hardStop)
-      hardStop()
+      const letGo = () => {
+        livePlayers.delete(hardStop)
+        hardStop()
+      }
+      if (disposed) return
+      if (!isHeard()) {
+        letGo()
+        return
+      }
+      // The page goes while a preview plays: it fades as at a pause.
+      disposed = true
+      playIntent++
+      cancelSeek()
+      wantPlaying = false
+      starting = false
+      if (el) el.onended = null
+      fadeOutThen(letGo)
     },
   }
 }

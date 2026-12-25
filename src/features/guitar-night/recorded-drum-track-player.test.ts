@@ -8,6 +8,7 @@ function fixture() {
   vi.useFakeTimers()
   let contextTime = 0
   let position = 0
+  let moving = false
   const gains: Array<{
     value: number
     cancelAndHoldAtTime: ReturnType<typeof vi.fn>
@@ -93,6 +94,7 @@ function fixture() {
     destination: {} as AudioNode,
     track,
     getPosition: () => position,
+    isMoving: () => moving,
     createPlayer,
   })
   return {
@@ -104,6 +106,17 @@ function fixture() {
     setClock(next: number) {
       contextTime = next
       position = next
+    },
+    /** The take says at once where a scrub sends it, and gets there later. */
+    scrub(to: number) {
+      moving = true
+      position = to
+      player.seek(to)
+    },
+    arrive(at: number, clock: number) {
+      moving = false
+      position = at
+      contextTime = clock
     },
   }
 }
@@ -147,6 +160,26 @@ describe('recorded drummer track replay', () => {
     expect(
       f.players.every((entry) => entry.dispose.mock.calls.length === 1),
     ).toBe(true)
+  })
+
+  it('waits for a scrubbed take to be there before it plays a hit', async () => {
+    const f = fixture()
+    await f.player.play(0)
+    f.setClock(1)
+    await vi.advanceTimersByTimeAsync(25)
+    const [kick] = f.players
+    kick!.trigger.mockClear()
+
+    f.scrub(0.04)
+    await vi.advanceTimersByTimeAsync(60)
+    expect(kick!.trigger).not.toHaveBeenCalled()
+
+    // The hit at 0.1 s is 50 ms on from where the guitar is heard.
+    f.arrive(0.05, 1.07)
+    await vi.advanceTimersByTimeAsync(25)
+    expect(kick!.trigger.mock.calls[0]![0].gmKey).toBe(36)
+    expect(kick!.trigger.mock.calls[0]![0].atContextTime).toBeCloseTo(1.12)
+    await f.player.dispose()
   })
 
   it('changes only the separate bus gain when muted or leveled', async () => {
