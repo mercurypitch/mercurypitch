@@ -9765,3 +9765,19 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Then: fill GATES in `/tmp/claude-0/s/005646870485/scratchpad/german-side/PR-BODY.md`, push, open the pull request, subscribe, wait-checks, merge on green, clean up.
 - Left alone, judged: "Closed" behind the row after a miss in Span with four rows (16 px German 740x360, 1 px English 667x375); the guide's icon box 20 of 32
   (its drawing is whole); the notices over a title; the sync dialog's cut note; everything of the Sing room (#1727).
+
+## 05:46 UTC, 25 Dec: #1738 is open and nearly green; the Spanish tried on top of it; a small find on the website
+
+- **#1738** (`feat/german-sideways`, c212dd6d6, on 17911e3f4) was opened at 05:32. Its text is `$S/german-side/PR-BODY.md`. The website draws
+  Merc's Ear Lab too (`WEB_ROOMS`, since 15 Nov), so its build was looked at as well: `$S/german-side/web/{build.sh,look.mjs}`,
+  `$S/german-side/look/web-side.png`, whole.
+- **The Spanish on top of it is tried**: `german-all` at 1704f8cef (main + #1738 + the Spanish branch, no conflict). build, i18n, appcat,
+  validate, tsc, app exit 0; the app's suite 4,235 of 4,238 (the three are the store upload script's, HOME); the last look at
+  `spanish-release/next/bundles/store-1704f8cef` (96 pictures, `last-look/1704f8cef`): whole. After #1738's merge: `rebase-main`, compare
+  `HEAD^{tree}` with `1704f8cef^{tree}`; equal trees make all of this count.
+- **Task #80, a pull request of its own**: worktree `/home/user/wt/mic-words`, branch `feat/web-mic-words` (stands on c212dd6d6, to be put on
+  main after the merge with `rebase-onto.sh`). On the website a refused microphone named the phone's "Settings" in the Ear Lab's four sung
+  drills and in Merc's singing rooms. The build decides now: `MicRefused.tsx` asks `IS_NATIVE_BUILD && EAR_LAB_WITH_MERC`;
+  `micRefusedWords()` in `room-kit/mic-start-words.ts`. #1726 (another session) changes the line above in `RoomControls.tsx`, so mine
+  touches one line only and keeps clear of theirs.
+- Servers: 4392 (pid 6484) serves store-1704f8cef; 4398 (pids 3137, 3151, 3152) the website of `german-side`.
