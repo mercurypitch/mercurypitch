@@ -852,7 +852,7 @@ export const KARAOKE_STAGE_2 = [
   // the two room chips, which lead to the web's performance rooms and are in
   // no phone build.
   carriedWith('PIANO_GUITAR'),
-  ['piano-fall', "the Piano room's falling notes"],
+  ['piano-octave-down', "the Piano room's step buttons"],
   ['piano-range', "the Piano room's keys"],
   ['guitar-neck', "the Guitar room's neck"],
   ['i18n:instrument-rooms', "the two rooms' words"],
