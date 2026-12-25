@@ -94,11 +94,9 @@ Measured on 24 and 25 Dec with the real key, over dev's relay:
   shows a mark of the busiest names, to compare with one that was just in use.
 - Cloudflare answers a question it had before with the answer from then, still
   after 18 minutes. So every question ends at its own second.
-- A connection that is running ends when its access is taken back: 62.5 and 62.2
-  minutes after its room was left, while the one beside it went on.
-- An access that was taken back still opens new connections. Cloudflare cuts
-  each after two to three minutes and counts nothing of what they send, so the
-  desk doesn't go after them. Its FAQ says as much of one that has run out.
+- A connection ends about an hour after its room is left, when the desk takes its
+  access back. Those beside it go on. What comes after that isn't counted, so it
+  costs us nothing.
 
 ## 3. What you need to do in Cloudflare
 
