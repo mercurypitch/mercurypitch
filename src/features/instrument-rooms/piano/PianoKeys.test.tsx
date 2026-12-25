@@ -58,6 +58,7 @@ function draw() {
       clientY: 90,
     })
     Object.defineProperty(event, 'pointerId', { value: pointerId })
+    Object.defineProperty(event, 'pointerType', { value: 'touch' })
     fireEvent(board, event)
   }
   return { down, finger }
@@ -75,6 +76,16 @@ describe('fingers', () => {
     expect(down()).toEqual([64])
     finger('pointercancel', 2, 110)
     expect(down()).toEqual([])
+  })
+
+  it('are not taken by iOS to select text while they hold a key', () => {
+    const { down, finger } = draw()
+    finger('pointerdown', 1, 10)
+    const touch = new Event('touchstart', { bubbles: true, cancelable: true })
+    screen.getByRole('button', { name: 'C4' }).dispatchEvent(touch)
+
+    expect(touch.defaultPrevented).toBe(true)
+    expect(down()).toEqual([60])
   })
 
   it('let go of what they hold when the keys leave the screen', () => {

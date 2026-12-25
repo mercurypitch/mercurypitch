@@ -18,6 +18,10 @@
   justify-content: space-between;
   gap: 8px;
   color: #f3f5f8;
+  /* As the app says it for its whole document (shell.css). */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .icon {
