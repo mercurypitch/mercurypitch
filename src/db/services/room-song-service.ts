@@ -31,7 +31,10 @@ export type RoomSongResult<T> =
 
 /** What may change about a song that is kept. */
 export type RoomSongChange = Partial<
-  Pick<RoomSong, 'openedAt' | 'scoreTrackId' | 'backingTrackIds' | 'leftAt'>
+  Pick<
+    RoomSong,
+    'openedAt' | 'scoreTrackId' | 'backingTrackIds' | 'leftAt' | 'hands'
+  >
 >
 
 export interface RoomSongService {
@@ -111,6 +114,7 @@ export function createRoomSongService(
       song: tune,
       ...choiceWithin(tune, song.scoreTrackId, song.backingTrackIds),
       leftAt: null,
+      hands: 'both',
     }
   }
 

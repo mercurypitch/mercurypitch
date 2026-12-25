@@ -91,20 +91,21 @@ function barThatCaught(bars: readonly BarTally[]): BarTally | null {
 
 /** The clean stretch with the most notes. A bar of rest does not end one. */
 function cleanestStretch(bars: readonly BarTally[]): CleanStretch | null {
-  let best: CleanStretch | null = null
-  let open: CleanStretch | null = null
+  let best = null as CleanStretch | null
+  let open = null as CleanStretch | null
   for (const bar of bars) {
     if (bar.landed < bar.asked) {
       open = null
       continue
     }
-    open = {
-      fromBar: open?.fromBar ?? bar.bar,
+    const grown: CleanStretch = {
+      fromBar: open === null ? bar.bar : open.fromBar,
       toBar: bar.bar,
-      notes: (open?.notes ?? 0) + bar.asked,
+      notes: (open === null ? 0 : open.notes) + bar.asked,
     }
-    const long = open.toBar - open.fromBar + 1 >= CLEAN_BARS
-    if (long && (best === null || open.notes > best.notes)) best = open
+    open = grown
+    const long = grown.toBar - grown.fromBar + 1 >= CLEAN_BARS
+    if (long && (best === null || grown.notes > best.notes)) best = grown
   }
   return best
 }
