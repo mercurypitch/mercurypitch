@@ -9801,3 +9801,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Both tried together on main as b0189b71b in `german-all` (i18n, tsc exit 0; related and app run); its bundle on port 4392.
 - After both merges: rebase the Spanish branch (`rebase-main`), build, gates, last look, push; then the message to the owner (draft: the summary's section 9)
   and the hourly check off.
+
+## 06:35 UTC, 25 Dec: #1740 and #1741 open, the release tried on top of both
+
+- **#1740** (feat/ear-mic-why, cac3611ee, task #81) and **#1741** (feat/password-hint, c535fcee2, task #82), both on dcfdb3289; subscribed, two wait-checks run. Merge each on 14 success and 5 skipped, clean, 0 threads. After the first merge the second one's base is older: its files do not overlap; look at the merged tree (trial be6435f29) and merge.
+- **Trial tree d821500b7** in german-all: main dcfdb3289 + #1740 + #1741 + the Spanish branch, INDEX.md up to date. Store build, i18n, appcat, validate, tsc, app: exit 0. App's suite and last look (port 4395, spanish-release/last-look/d821500b7) run. If main's tree after both merges plus the Spanish branch equals this tree, everything counts for #1680.
+- Looked at: #1740 in three languages at 390 x 844 and 320 x 568, German on the final build at 390 and 360, on its side at five sizes (busy: de, es, en; refused: de), the website. #1741: the reset page at 360 and 320 px in three languages, the website's sign-up form at 390, 360, 320, 1280 px.
+- open-points.md has its entries for #1739, #1740, #1741 ("the last fourteen entries").
+- **To do:** merge both, clean up (worktrees mic-why and password-hint, servers 4391, 4392, 4398, 4399, bundles all-b0189b71b, all-cac3611ee, web/dist), rebase #1680, PATCH its text, then the full message to the owner (draft in the summary's section 9), then the hourly check off.
