@@ -28,7 +28,7 @@ import { PausePlate } from './PausePlate'
 import { ReadingCard } from './ReadingCard'
 import styles from './room-ui.module.css'
 import { RoomDoor } from './RoomDoor'
-import { RunResult, speedKey,SPEEDS } from './RunResult'
+import { RunResult, speedKey, SPEEDS } from './RunResult'
 import { SongSheet } from './SongSheet'
 
 export interface RoomWords {
@@ -51,8 +51,6 @@ interface InstrumentRoomFrameProps {
   partOf: (song: RoomSong) => string
   partsOf: (song: RoomSong) => readonly MidiSongPitchedTrack[]
   handsOf: (song: RoomSong) => HandPair | null
-  /** Said on the result, where the player chose it. */
-  resultPart: () => string | null
   resultMore?: JSX.Element
   /** The room's own rows among the options. */
   options: JSX.Element
@@ -204,7 +202,6 @@ export const InstrumentRoomFrame: Component<InstrumentRoomFrameProps> = (
           {(result) => (
             <RunResult
               result={result()}
-              part={props.resultPart()}
               unmarked={props.words().unmarked}
               onPlayBar={(bar) => room.again(bar)}
               onAgain={() => room.again()}

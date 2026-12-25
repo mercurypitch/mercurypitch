@@ -25,6 +25,7 @@ import { InstrumentRoomFrame } from '../ui/InstrumentRoomFrame'
 import type { HandParts } from './piano-hands'
 import { askedOf, handParts } from './piano-hands'
 import { createPianoMarks } from './piano-marks'
+import { pianoPieces } from './piano-pieces'
 import type { PianoPlayer } from './piano-player'
 import { createPianoPlayer } from './piano-player'
 import { PianoStage } from './PianoStage'
@@ -41,7 +42,7 @@ const handed = (song: RoomSong): HandParts =>
 
 const HAND_WORDS = {
   left: () => ROOMS.leftHand,
-  both: () => ROOMS.handLanded('both'),
+  both: () => ROOMS.bothHands,
   right: () => ROOMS.rightHand,
 }
 const partOf = (song: RoomSong): string => {
@@ -51,12 +52,12 @@ const partOf = (song: RoomSong): string => {
 }
 
 interface PianoRoomProps {
-  /** Songs that come with the room. */
+  /** The songs that come with the room; the room's own unless a test says. */
   bundled?: readonly RoomSong[]
 }
 
 export const PianoRoom: Component<PianoRoomProps> = (props) => {
-  const bundled = props.bundled ?? []
+  const bundled = props.bundled ?? pianoPieces()
   let player: PianoPlayer | null = null
   let room: InstrumentRoom | null = null
   const lease = useRoomAudio(
@@ -137,12 +138,6 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
       partOf={partOf}
       partsOf={partsOf}
       handsOf={(song) => handed(song).hands}
-      resultPart={() => {
-        const song = made.song()
-        return song !== null && pair() !== null
-          ? ROOMS.handLanded(song.hands)
-          : null
-      }}
       resultMore={
         <Show when={otherHand()}>
           {(hand) => (

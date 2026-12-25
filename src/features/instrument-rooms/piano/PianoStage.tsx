@@ -227,6 +227,7 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
       <RoomTransport
         seconds={seconds()}
         playing={sounding()}
+        quiet={run.phase() === 'paused'}
         onPlay={() => room.play()}
         onPause={() => room.pause()}
         onStop={() => room.stop()}
