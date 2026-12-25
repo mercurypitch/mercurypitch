@@ -36,8 +36,9 @@ const EN = {
   requestNew: 'Request a new link',
   almost: 'Almost there. Pick a new password for your account.',
   newPassword: 'New password',
-  // In the empty field: what a password needs.
-  passwordHint: '8+ characters, a letter and a number',
+  // In the empty field: the first of a password's three rules. All three
+  // stand right under it (password-rules.messages.ts).
+  passwordHint: 'At least 8 characters',
   // The button that shows or hides what was typed.
   hide: 'Hide password',
   show: 'Show password',
@@ -69,7 +70,8 @@ export type ResetPasswordMessages = typeof EN
  * 700 at 20 px (10.13 px a character), a field's label 308 px of Inter 600
  * at 11 px in capitals (7.12), and a button 278 px of Inter 700 at 14 px
  * (7.09). What the empty password field says has 255 px of Inter 400 at
- * 14 px (6.82), beside the button that shows the password.
+ * 14 px (6.82), beside the button that shows the password. It cannot wrap,
+ * so its budget is a phone's of 320 px, where it has 185.
  */
 const BUDGETS = {
   backToApp: 39,
@@ -79,7 +81,7 @@ const BUDGETS = {
   titleInbox: 30,
   requestNew: 39,
   newPassword: 43,
-  passwordHint: 37,
+  passwordHint: 27,
   confirmLabel: 43,
   saving: 39,
   setPassword: 39,

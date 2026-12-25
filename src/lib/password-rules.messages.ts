@@ -7,8 +7,8 @@
 // "a number". Each turns green once what is typed has it. They read as one
 // list, so write them as its parts and not as sentences.
 //
-// The page's own hint in the empty field says the same three in one line
-// (`passwordHint`, reset-password.messages.ts): use its words.
+// The empty field itself says the first of the three in words
+// (`passwordHint`, reset-password.messages.ts).
 
 import { defineCopy } from '@/lib/i18n/copy'
 
