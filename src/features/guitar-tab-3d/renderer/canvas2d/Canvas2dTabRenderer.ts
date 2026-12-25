@@ -26,7 +26,7 @@ import type { TabRenderer, TabScene, TabSceneEvent, TabSceneNote, } from '../Tab
 import { colorForString, labelInk, lighten, withAlpha } from './color'
 import { cellKey, cellNoteName, isDoubleFretMarker, isFretMarker, } from './FretboardStrip'
 import { TAB_FLOOR_DEPTH as FLOOR_DEPTH, TAB_LANE_HEIGHT as LANE_HEIGHT, TAB_WALL_BOTTOM as Y_BOTTOM, TAB_WALL_TOP as WALL_TOP, tabConvergedX, tabFlightPoint, tabFretStringY, tabFretX, tabLoopDepthRange, tabStringLaneX, tabTransverseWorldSpan, } from './highway-geometry'
-import { highwayPalette } from './highway-palette'
+import { highwayPalette, HIT_COLORS } from './highway-palette'
 import { drawRecordingHistoryRail } from './recording-history-rail'
 
 // ── Scene constants (world units) ──────────────────────────
@@ -1361,6 +1361,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
     maxFret: number,
   ): void {
     if (scene.hits.length === 0) return
+    const { landed } = highwayPalette(scene.display.theme)
     const now = Date.now()
     ctx.save()
     if (!this.reducedEffects(scene)) ctx.globalCompositeOperation = 'lighter'
@@ -1378,12 +1379,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       )
       const p = this.project(x, y, z)
       if (p.w <= NEAR) continue
-      const color =
-        h.timing === 'perfect'
-          ? '#22c55e'
-          : h.timing === 'great'
-            ? '#4ade80'
-            : '#eab308'
+      const color = landed ?? HIT_COLORS[h.timing]
       const uncappedRadius = Math.max(
         7,
         this.targetSpanPx(scene, h.stringIndex, h.fret, 0, n, maxFret) * 0.5,
@@ -1401,6 +1397,8 @@ export class Canvas2dTabRenderer implements TabRenderer {
       ctx.arc(p.x, p.y, baseR * 0.55, 0, Math.PI * 2)
       ctx.fillStyle = withAlpha(color, 0.5 * k)
       ctx.fill()
+      // A surface that says landed or not has no accuracy to show.
+      if (landed !== null) continue
       // Accuracy is also encoded by one, two, or three crown ticks so the
       // result never depends on the green/amber palette alone.
       const tickCount =

@@ -4,6 +4,7 @@
 import type { Accessor } from 'solid-js'
 import type { GuitarPerformanceStageSource } from '@/features/guitar/runtime/guitar-performance-contract'
 import { GuitarTab3DView } from '@/features/guitar-tab-3d/GuitarTab3DView'
+import type { TabSceneFeedback } from '@/features/guitar-tab-3d/renderer/build-tab-scene'
 import type { CameraState } from '@/features/guitar-tab-3d/renderer/camera'
 import type { TabPresentation, TabScene, TabSceneLoopSpan, } from '@/features/guitar-tab-3d/renderer/TabRenderer'
 import type { Tab3DControls } from '@/features/guitar-tab-3d/ui/Tab3DHud'
@@ -30,6 +31,8 @@ export interface Guitar3DStageProps {
   cameraAutoFollow?: Accessor<boolean>
   reducedMotion?: Accessor<boolean>
   reducedEffects?: Accessor<boolean>
+  /** What was heard, where the stage shows no controls of its own. */
+  feedback?: Accessor<TabSceneFeedback>
   /** The instrument the notes sit on. Absent leaves the neck inferred. */
   tuning?: Accessor<{
     stringCount: number
@@ -61,6 +64,7 @@ export function Guitar3DStage(props: Guitar3DStageProps) {
       cameraAutoFollow={props.cameraAutoFollow}
       reducedMotion={props.reducedMotion}
       reducedEffects={props.reducedEffects}
+      feedback={props.feedback}
       tuning={props.tuning}
     />
   )

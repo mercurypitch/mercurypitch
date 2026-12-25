@@ -67,6 +67,8 @@ export interface InstrumentRoomOptions {
   /** Names the part or the hands, so a run is held against its like. */
   readonly laneOf: (song: RoomSong) => string
   readonly createMarker: (ledger: RunLedger) => RunMarker | null
+  /** What a song waits for before it plays, the microphone; or null. */
+  readonly beforePlay?: (run: RoomRun) => Promise<unknown> | null
   /** Whether a song leaves the player anything to choose before it plays. */
   readonly asks: (song: RoomSong) => boolean
   /** A song as this room can play it: the part it stands on, put right. */
@@ -286,6 +288,7 @@ export function createInstrumentRoom(
     })
     const current = untrack(score)
     if (current === null) return
+    starts += 1
     ledger.clear()
     fromBar = barIndexAtBeat(current.bars, place)
     loaded = current
@@ -293,16 +296,28 @@ export function createInstrumentRoom(
     followBar()
   }
 
+  /** A start that something later has overtaken gives up. */
+  let starts = 0
   const start = (atBeat: number): void => {
     rest()
     playedFrom = atBeat
-    void run.play(atBeat)
     followBar()
+    starts += 1
+    const own = starts
+    const waits = options.beforePlay?.(run) ?? null
+    if (waits === null) {
+      void run.play(atBeat)
+      return
+    }
+    void waits.then(() => {
+      if (alive && own === starts) void run.play(atBeat)
+    })
   }
 
   const park = (): void => {
     const one = untrack(song)
     if (one === null || untrack(view) !== 'stage') return
+    starts += 1
     rest()
     run.pause()
     const beat = run.beat()
@@ -535,12 +550,14 @@ export function createInstrumentRoom(
     },
 
     pause() {
+      starts += 1
       rest()
       run.pause()
       followBar()
     },
 
     stop() {
+      starts += 1
       rest()
       run.stop()
       void finish()

@@ -57,6 +57,8 @@ export interface RoomRun {
   readonly piano: PianoInstrumentPort
   /** Open the sound inside a tap, before anything has to sound. */
   wake(): Promise<boolean>
+  /** The clock it plays on, once there is one. */
+  context(): AudioContext | null
   /** The song fades before the clock stops; how long it takes, in ms. */
   prepareToSuspend(): number
 }
@@ -322,6 +324,7 @@ export function createRoomRun(options: RoomRunOptions): RoomRun {
     },
 
     wake: () => transport.activate(),
+    context: () => transport.getAudioContext(),
 
     prepareToSuspend() {
       const context = transport.getAudioContext()

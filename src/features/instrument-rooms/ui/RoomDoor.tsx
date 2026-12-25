@@ -13,6 +13,8 @@ import styles from './room-ui.module.css'
 
 interface RoomDoorProps {
   name: string
+  /** The instrument: the name is its picture's. */
+  kind: string
   promise: string
   /** What it takes in, or null where it only plays. */
   reads: string | null
@@ -25,6 +27,7 @@ interface RoomDoorProps {
 export const RoomDoor: Component<RoomDoorProps> = (props) => (
   <div class={styles.door} data-testid="room-door">
     <h1 class={styles.doorName}>{props.name}</h1>
+    <p class={styles.doorKind}>{props.kind}</p>
     <p class={styles.doorPromise}>{props.promise}</p>
     <ul class={styles.doorFacts}>
       <Show when={props.reads}>{(reads) => <li>{reads()}</li>}</Show>

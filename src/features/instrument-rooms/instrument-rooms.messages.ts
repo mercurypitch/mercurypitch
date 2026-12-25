@@ -30,13 +30,16 @@ const EN = {
   guitar: 'Guitar',
   pianoPromise:
     'Open a song and play it as the notes come down. One hand or both.',
-  guitarPromise: 'Open a tab and watch it come down the neck, bar by bar.',
+  guitarPromise:
+    'Open a tab and play it bar by bar. The room listens and marks what landed.',
   // Two lines on what the room takes in and what it sends away.
   // The second where the phone can take a keyboard on a cable.
   pianoReads: select({
-    keys: 'Reads: the keys here.',
-    cable: 'Reads: the keys here, or your own on a cable.',
+    keys: 'Reads: the keys here, or your piano through the microphone.',
+    cable:
+      'Reads: the keys here, your own on a cable, or your piano through the microphone.',
   }),
+  guitarReads: 'Reads: your guitar, through the microphone.',
   sends: select({
     phone: 'Sends: nothing. The file stays on the phone.',
     iPad: 'Sends: nothing. The file stays on the iPad.',
@@ -138,6 +141,28 @@ const EN = {
   keyRange: '{from} to {to}',
   keys: 'Piano keys',
   noSound: 'The phone gave no sound. Press play again.',
+  // The microphone's button: on, a tap stops it; off, a tap starts it.
+  stopListening: 'Stop listening',
+  listen: 'Listen to me play',
+  // Beside the count, while the room listens and the sound comes out of the
+  // phone: what is still heard of the other parts.
+  speaker: select({
+    drums: 'Speaker: drums only',
+    none: 'Speaker: off',
+  }),
+  // The microphone was refused, or another app has it. After either comes
+  // what still works, then `settings`, a button to the phone's own settings.
+  notListening: 'Not listening.',
+  micBusy: 'The microphone is in use elsewhere.',
+  guitarStill: 'The song plays and nothing is marked.',
+  pianoStill: 'Play on the keys below and they still mark.',
+  settings: 'Settings',
+  // It cannot tell notes apart that are held over each other: with both
+  // hands on, or in one part that does the same.
+  followsOnly: select({
+    hands: 'The microphone follows one hand at a time.',
+    part: 'Too many notes overlap here for the microphone to follow.',
+  }),
   turnIt: 'Turn the phone sideways and the neck fills the screen.',
 
   // ── Paused: a plate over the stage ──
@@ -177,12 +202,18 @@ const EN = {
   // A run nothing marked.
   nothingMarked: 'Nothing was marked',
   pianoUnmarked: 'No key was pressed, here or on a keyboard.',
-  guitarUnmarked: 'This room does not listen yet, so nothing is counted.',
+  guitarUnmarked: select({
+    heard: 'No note reached the microphone.',
+    shut: 'The room was not listening.',
+  }),
 
   // ── The options: a sheet behind the gear ──
   practice: 'Practice',
   songSpeed: 'Speed',
   hearMine: 'Hear my part',
+  // Under it, where the switch does nothing: the room listens and would hear
+  // the phone's own playing.
+  onlyInEars: 'In headphones, while the room listens',
   hands: 'Hands',
   part: 'Part',
   change: 'Change',

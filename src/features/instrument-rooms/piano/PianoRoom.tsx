@@ -7,19 +7,23 @@
 // screen, or on a keyboard joined by a cable where the phone takes one.
 
 import type { Component } from 'solid-js'
-import { createMemo, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import { RoomButton } from '@/components/room-stage/RoomControls'
 import { RoomOptionRow, RoomSwitch } from '@/components/room-stage/RoomSheet'
 import { TAB_PIANO } from '@/features/tabs/constants'
 import type { MidiSongPitchedTrack } from '@/lib/midi-song'
 import { isPitchedMidiSongTrack } from '@/lib/midi-song'
 import type { RoomSong } from '@/lib/room-songs/room-song'
+import { alone, canFollow } from '../ear/answerable'
+import { createEitherMarks } from '../ear/either-marks'
+import { createMicMarks } from '../ear/mic-marks'
+import { createRoomListening, delayOf } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
 import { createInstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
-import { hearMine, noteNames, setHearMine, setNoteNames } from '../room-choices'
+import { hearMine, noteNames, pianoListens, setHearMine, setNoteNames, setPianoListens, } from '../room-choices'
 import { useRoomAudio } from '../room-host'
-import { trackOf } from '../song-facts'
+import { drumsAmong, trackOf } from '../song-facts'
 import { partName } from '../ui/ChooseSheet'
 import { InstrumentRoomFrame } from '../ui/InstrumentRoomFrame'
 import type { HandParts } from './piano-hands'
@@ -60,6 +64,15 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
   const bundled = props.bundled ?? pianoPieces()
   let player: PianoPlayer | null = null
   let room: InstrumentRoom | null = null
+  const [onStage, setOnStage] = createSignal(false)
+  /** The hand or part that is on is one the microphone can follow. */
+  const [follows, setFollows] = createSignal(false)
+  const listening = createRoomListening({
+    id: AUDIO_OWNER,
+    wanted: [pianoListens, setPianoListens],
+    onStage,
+    follows,
+  })
   const lease = useRoomAudio(
     AUDIO_OWNER,
     () => room?.run.prepareToSuspend() ?? 0,
@@ -76,12 +89,13 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
         parts.hands === null
           ? asked
           : [parts.hands.left.id, parts.hands.right.id]
+      const all = [
+        ...own.filter((id) => hearMine() || !asked.includes(id)),
+        ...parts.underneath.filter((id) => song.backingTrackIds.includes(id)),
+      ]
       return {
         askedOf: asked,
-        heard: [
-          ...own.filter((id) => hearMine() || !asked.includes(id)),
-          ...parts.underneath.filter((id) => song.backingTrackIds.includes(id)),
-        ],
+        heard: listening.drumsOnly() ? drumsAmong(song.song, all) : all,
       }
     },
     laneOf: (song) =>
@@ -101,10 +115,24 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
         },
       })
       player = own
-      return createPianoMarks(own.input, ledger)
+      return createEitherMarks({
+        ledger,
+        listening: listening.listening,
+        keys: (into) => createPianoMarks(own.input, into),
+        mic: (into) =>
+          createMicMarks({
+            ear: listening.ear.open,
+            ledger: into,
+            within: alone,
+            delay: delayOf,
+          }),
+      })
     },
+    beforePlay: listening.beforePlay,
   })
   room = made
+  createEffect(() => setOnStage(made.view() === 'stage'))
+  createEffect(() => setFollows(canFollow(made.score()?.asked ?? [])))
   const keys = player as PianoPlayer | null
 
   const pair = createMemo(() => {
@@ -163,7 +191,10 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
               onToggle={() => setNoteNames((on) => !on)}
             />
           </RoomOptionRow>
-          <RoomOptionRow label={ROOMS.hearMine}>
+          <RoomOptionRow
+            label={ROOMS.hearMine}
+            sub={listening.drumsOnly() ? ROOMS.onlyInEars : undefined}
+          >
             <RoomSwitch
               label={ROOMS.hearMine}
               on={hearMine()}
@@ -193,6 +224,8 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
     >
       <PianoStage
         room={made}
+        listening={listening}
+        follows={follows()}
         player={keys!}
         hands={pair() === null ? null : (made.song()?.hands ?? null)}
         leftTrackId={pair()?.left.id ?? null}

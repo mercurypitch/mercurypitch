@@ -66,6 +66,22 @@ export const RightGlyph = (): JSX.Element => (
   </Line>
 )
 
+/** The room listens. */
+export const MicGlyph = (): JSX.Element => (
+  <Line>
+    <rect x="9" y="3.500" width="6" height="11" rx="3" />
+    <path d="M5.8 11.500a6.200 6.200 0 0 0 12.400 0M12 17.700v2.800" />
+  </Line>
+)
+
+/** The room does not listen. */
+export const MicOffGlyph = (): JSX.Element => (
+  <Line>
+    <path d="M15 9.500v-3a3 3 0 0 0-5.700-1.300M9 9.500v2a3 3 0 0 0 4.500 2.600" />
+    <path d="M5.8 11.500a6.200 6.200 0 0 0 9.700 5.100M18.2 11.500c0 .9-.2 1.700-.5 2.500M12 17.700v2.800M4.500 4.500l15 15" />
+  </Line>
+)
+
 export const FileGlyph = (): JSX.Element => (
   <Line>
     <path d="M12 5.500v13M5.5 12h13" />
