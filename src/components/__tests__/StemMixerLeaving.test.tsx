@@ -124,9 +124,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The stems' fade and its slack (useStemMixerAudioController RELEASE_MS);
-// jsdom has no AudioWorklet, so no key shifter adds its tail here.
-const FADE_MS = 80
+// The stems' fade as it is at its longest: the clock here stands where the
+// song started, so they set off (40 ms) and get in (30) before they go out
+// (50, and 30 of slack). See stem-gain.ts. jsdom has no AudioWorklet, so no key
+// shifter adds its tail here.
+const FADE_MS = 150
 
 function mount(onPickSession = vi.fn()): {
   onPickSession: ReturnType<typeof vi.fn>

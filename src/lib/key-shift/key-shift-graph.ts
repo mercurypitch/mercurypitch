@@ -26,18 +26,20 @@
 //
 // De-click. A re-route while playing ramps the output to 0 over 15 ms,
 // switches, holds it silent for the shifter latency, then ramps back over
-// 15 ms. Just after a pause the song is still heard (the stems' fade, then
-// the shifter's latency), so a re-route then dips too. The hold matters even when paused: a worklet that was disconnected
-// may not have been pulled since (browsers differ) and can still hold its
-// last L seconds of old audio, which would otherwise come out first. A guide
-// vocal that returns is held the same way on its own bus gain, so the rest
-// of the mix keeps playing.
+// 15 ms, each due a little ahead of now (audio-press-lead.ts). Just after a
+// pause the song is still heard (the stems' fade, then the shifter's latency),
+// so a re-route then dips too. The hold matters even when paused: a worklet
+// that was disconnected may not have been pulled since (browsers differ) and
+// can still hold its last L seconds of old audio, which would otherwise come
+// out first. A guide vocal that returns is held the same way on its own bus
+// gain, so the rest of the mix keeps playing.
 //
 // Moving the shift while already shifted goes straight to the engine: its
 // overlap-add already crossfades between frames, and a dip there would drop
 // the whole mix for 150 ms on every key press.
 
 import { createStereoHold } from '@/lib/audio/stereo-hold'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
 import type { PitchShifter, PitchShiftPreset } from './pitch-shift-node'
 import { canShiftPitch, createPitchShifter } from './pitch-shift-node'
 
@@ -78,10 +80,11 @@ export interface KeyShiftGraphOptions {
 const DIP_SEC = 0.015
 /**
  * How long the stems take to fall silent after a pause, upstream of the
- * shifter: their 50 ms fade and its slack (useStemMixerAudioController),
- * rounded up. The shifter's latency comes on top.
+ * shifter (useStemMixerAudioController): the press's lead, what is left of a
+ * fade in, their 50 ms fade out and its slack. The shifter's latency comes on
+ * top.
  */
-const STOP_TAIL_SEC = 0.1
+const STOP_TAIL_SEC = PRESS_LEAD_SECS + 0.11
 // setTimeout runs on the main thread's clock, not the audio clock.
 const SWITCH_SLACK_MS = 10
 const MAX_DELAY_SEC = 1
@@ -240,27 +243,42 @@ export function createKeyShiftGraph(
     vocalEdges = on
   }
 
-  // Silent now, silent for `holdSec`, then up over 15 ms.
+  // When each gain was last told to come up, and when it is there. Everything
+  // here is due a little ahead, because it is heard late (audio-press-lead.ts),
+  // and no gain is read back: one that moves is somewhere else by then.
+  const openings = new Map<AudioParam, { from: number; to: number }>()
+
+  // Silent now, silent until what goes in from here on has been through
+  // (`holdSec`), then up over 15 ms.
   function holdThenOpen(param: AudioParam, holdSec: number): void {
     const now = ctx.currentTime
+    const from = now + PRESS_LEAD_SECS + holdSec
     param.cancelScheduledValues(now)
     param.setValueAtTime(0, now)
-    param.setValueAtTime(0, now + holdSec)
-    param.linearRampToValueAtTime(1, now + holdSec + DIP_SEC)
+    param.setValueAtTime(0, from)
+    param.linearRampToValueAtTime(1, from + DIP_SEC)
+    openings.set(param, { from, to: from + DIP_SEC })
   }
 
+  /** Down over 15 ms, once a gain on its way up is there. */
   async function fadeOut(param: AudioParam): Promise<void> {
-    const now = ctx.currentTime
-    param.cancelScheduledValues(now)
-    param.setValueAtTime(param.value, now)
-    param.linearRampToValueAtTime(0, now + DIP_SEC)
-    await waitForContextTime(now + DIP_SEC)
+    const due = ctx.currentTime + PRESS_LEAD_SECS
+    const opening = openings.get(param)
+    if (opening !== undefined && due <= opening.from) {
+      // Not coming up yet: it stays down.
+      param.cancelScheduledValues(due)
+      return
+    }
+    const from = Math.max(due, opening?.to ?? 0)
+    param.setValueAtTime(1, from)
+    param.linearRampToValueAtTime(0, from + DIP_SEC)
+    await waitForContextTime(from + DIP_SEC)
   }
 
   // `atContextTime` is when the change should be HEARD. Audio entering the
   // shifter now comes out L later, so a change scheduled at now + L lands on
-  // the audio that was played after it — after a speed change, the first
-  // audio at the new rate.
+  // the audio that was played after it. After a speed change that is the first
+  // audio at the new rate, whose sources set off PRESS_LEAD_SECS from the press.
   function setSemitones(
     set: Shifters,
     semitones: number,
@@ -296,7 +314,9 @@ export function createKeyShiftGraph(
       setDrumEdges(next.drums.path, set)
       setVocalEdges(next.vocal, set)
       set.vocalOut.gain.cancelScheduledValues(ctx.currentTime)
-      set.vocalOut.gain.setValueAtTime(1, ctx.currentTime)
+      // Shut while the vocal is off: it is connected before it is let in.
+      set.vocalOut.gain.setValueAtTime(next.vocal ? 1 : 0, ctx.currentTime)
+      openings.delete(set.vocalOut.gain)
       setBypassEdges(false)
       route = next
       holdThenOpen(output.gain, set.latencySec)
@@ -322,7 +342,7 @@ export function createKeyShiftGraph(
         await reroute(next, playing)
         return
       }
-      const at = ctx.currentTime + set.latencySec
+      const at = ctx.currentTime + PRESS_LEAD_SECS + set.latencySec
       if (from.semitones !== next.semitones)
         setSemitones(set, next.semitones, at)
       if (

@@ -18,6 +18,7 @@
 // worth having, nothing changes.
 
 import { createRoot, createSignal } from 'solid-js'
+import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as DeviceTier from '@/lib/device-tier'
 import type { DeviceClass } from '@/lib/device-tier'
@@ -116,6 +117,7 @@ vi.mock('./stem-stream-source', () => ({
 }))
 
 import { audioDiagnosticEntries, resetAudioDiagnosticsForTests, } from '@/lib/audio-diagnostics'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
 import { HIDDEN_TICK_MS } from './hidden-clock'
 import { readLastSongPath, resetSongPathForTests } from './stem-load-path'
 import type { StemMixerAudioDeps } from './useStemMixerAudioController'
@@ -410,6 +412,28 @@ describe('opening a song on a phone', () => {
 
     expect(h.vocal().stream).not.toBeNull()
     expect(h.instrumental().stream).not.toBeNull()
+    h.dispose()
+  })
+
+  it('starts every stem where the song is counted from, with none of it lost', async () => {
+    deviceClass = 'mobile'
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const h = harness()
+    await h.controller.loadStems()
+
+    h.controller.handlePlay()
+    const { createBufferSource } = lastContext as unknown as {
+      createBufferSource: Mock<() => { start: Mock }>
+    }
+    await vi.waitFor(() => {
+      expect(createBufferSource.mock.results.length).toBeGreaterThan(1)
+    })
+
+    // A window that missed its time starts part-way in: a second argument.
+    const starts = createBufferSource.mock.results
+      .map((made) => (made.value as { start: Mock }).start.mock.calls[0])
+      .filter(([when]) => when < 1)
+    expect(starts).toEqual([[PRESS_LEAD_SECS], [PRESS_LEAD_SECS]])
     h.dispose()
   })
 

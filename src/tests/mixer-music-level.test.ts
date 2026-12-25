@@ -31,9 +31,7 @@ describe('the master gain', () => {
     // Two sites: the initial build and the restore after a track change. A
     // fix that misses either leaves the level snapping back to 0.7 mid-song.
     expect(controller).toContain('mainGain.gain.value = musicLevel()')
-    expect(controller).toContain(
-      'mainGain.gain.linearRampToValueAtTime(musicLevel(), now + 0.01)',
-    )
+    expect(controller).toContain('moveGain(mainGain.gain, now, musicLevel())')
   })
 
   it('has no hardcoded 0.7 left on it', () => {
@@ -44,16 +42,6 @@ describe('the master gain', () => {
     for (const line of masterLines) {
       expect(line).not.toMatch(/\b0\.7\b/)
     }
-  })
-
-  it('ramps when the slider moves, never steps', () => {
-    // A step on a live bus is a click, and this bus is carrying the song.
-    const setter = controller.slice(
-      controller.indexOf('const setMusicLevel'),
-      controller.indexOf('const setMusicLevel') + 700,
-    )
-    expect(setter).toContain('linearRampToValueAtTime')
-    expect(setter).toContain('cancelScheduledValues')
   })
 
   it('stores the value before trusting it', () => {

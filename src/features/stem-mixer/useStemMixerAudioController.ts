@@ -9,6 +9,7 @@ import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import type { AudioContextLease } from '@/lib/audio-context-lease'
 import { audioReporter, describeAudioError } from '@/lib/audio-diagnostics'
 import { stripAudioExtension } from '@/lib/audio-file-name'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
 import { installAudioUnlock, unlockForPlayback } from '@/lib/audio-unlock'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
 import { analysisFps, deviceClass as sessionDeviceClass, presentationFps, readDeviceProbe, recordAnimationFrame, } from '@/lib/device-tier'
@@ -44,6 +45,7 @@ import type { StemMixerPerformanceSnapshot } from './performance-diagnostics'
 import { createStemMixerPerformanceDiagnostics, hasStemMixerPerformanceActivity, selectLatestActivePerformanceSnapshot, } from './performance-diagnostics'
 import type { EditableNote } from './pitch-edit-model'
 import { START_CHECK_MS, watchClockMoves, watchPlaybackReturn, } from './playback-return-watch'
+import { closeStemGains, moveGain, openStemGain } from './stem-gain'
 import { createStemKeyControl } from './stem-key-control'
 import { audibleSongTime as songTimeHeard, shiftDetectedPitch, } from './stem-key-timing'
 import type { SongPathLog } from './stem-load-path'
@@ -321,6 +323,8 @@ export interface StemMixerAudioController {
   musicLevel: Accessor<number>
   /** Sets and stores the music level, ramping the live bus. Returns what stuck. */
   setMusicLevel: (value: number) => number
+  /** Take a playing stem to `level`, for mute, solo and the faders. */
+  moveStemLevel: (stem: GainNode, level: number) => void
   /** The slider's own bounds, so the control cannot disagree with the store. */
   musicLevelRange: {
     min: number
@@ -448,36 +452,11 @@ export const ENTERING_BACKGROUND_MS = 1500
 export const LEAVE_WAIT_MS = 700
 /** Slack after the fade before a source may stop (tail below -40 dB). */
 export const STEM_STOP_SLACK_SECS = 0.03
-/**
- * A fade out and its slack, by the wall clock: what a stopping clock waits,
- * before the key shifter's own latency is added (disconnectSources).
- */
-const releaseMs = (fadeMs: number): number =>
-  Math.round(fadeMs + STEM_STOP_SLACK_SECS * 1000)
+/** Faded nodes are let go this long after the last of them has stopped. */
+const LET_GO_MS = 100
 /** A pause the song makes by itself, for a card: the music goes, not stops. */
 const SLOW_FADE_OUT_MS = 1200
 
-/**
- * Close one stem's gain with the documented release shape
- * (docs/agent/MISTAKES.md, pop-free audio): anchor, then asymptotic decay —
- * the 50 ms LINEAR fade this replaced is the "squeezed pop" at a silence
- * boundary. Tolerates nodes whose context is already gone. Exported for
- * tests: jsdom cannot host the whole controller, and this arithmetic is
- * what regressions attack.
- */
-export function closeStemGain(
-  gain: AudioParam,
-  now: number,
-  fadeOutSecs: number,
-): void {
-  try {
-    gain.cancelScheduledValues(now)
-    gain.setValueAtTime(gain.value, now)
-    gain.setTargetAtTime(0, now, fadeOutSecs / 5)
-  } catch (_) {
-    /* already disconnected */
-  }
-}
 /** Ceiling for pitch detection and scoring. The device tier lowers it. */
 const MAX_ANALYSIS_FRAMES_PER_SECOND = 30
 const PERFORMANCE_LOG_INTERVAL_MS = 2000
@@ -569,20 +548,15 @@ export const useStemMixerAudioController = (
   // live mic drops the whole page's output and nothing in the app can undo
   // that; this is the singer's way to take the level back.
   const [musicLevel, setMusicLevelLocal] = createSignal(loadMusicLevel())
+  const moveStemLevel = (stem: GainNode, level: number): void => {
+    if (audioCtx) moveGain(stem.gain, audioCtx.currentTime, level)
+  }
 
   const setMusicLevel = (value: number): number => {
     const stored = persistMusicLevel(value)
     setMusicLevelLocal(stored)
     if (mainGain && audioCtx) {
-      const now = audioCtx.currentTime
-      try {
-        mainGain.gain.cancelScheduledValues(now)
-        mainGain.gain.setValueAtTime(mainGain.gain.value, now)
-        // A ramp, not a write: a step on a live bus is a click.
-        mainGain.gain.linearRampToValueAtTime(stored, now + 0.05)
-      } catch {
-        mainGain.gain.value = stored
-      }
+      moveGain(mainGain.gain, audioCtx.currentTime, stored)
     }
     return stored
   }
@@ -613,6 +587,9 @@ export const useStemMixerAudioController = (
   let wallPlayStart = 0
   let bufferPlayStart = 0
   let playbackSpeed = 1.0
+  /** Where the song is at `now` on the audio clock. It waits for its sources. */
+  const songPlace = (now: number): number =>
+    bufferPlayStart + Math.max(0, now - wallPlayStart) * playbackSpeed
   let pauseOffset = 0
   let pitchHistory: PitchNote[] = []
   let mappingWasActive = false
@@ -1537,8 +1514,8 @@ export const useStemMixerAudioController = (
    * Add ONE more stem to a running mix — the in-place path behind the
    * "Add stem" pills. Unlike loadStems this is incremental: no loading
    * overlay, nothing refetched, and if playback is running the new
-   * track joins IN SYNC via a seek to the current position (which
-   * rebuilds every source with the house fade dips, so no pop).
+   * track joins IN SYNC: every source is rebuilt from where the song is,
+   * through the house fades, so no pop.
    */
   const addExtraStem = async (input: {
     label: string
@@ -1576,18 +1553,15 @@ export const useStemMixerAudioController = (
         },
       ])
       if (addedDuration > duration()) setDuration(addedDuration)
-      if (playing()) {
-        seekTo(elapsed())
-      } else {
-        // The source graph is rebuilt by Play, but stopped canvases have no
-        // RAF loop. Redraw now so the new lane and monitor count do not stay
-        // stuck on the pre-add mix until playback begins.
-        requestAnimationFrame(() => {
-          deps.canvas.syncCanvasSizes()
-          deps.canvas.drawWaveformOverview()
-          deps.canvas.drawLiveWaveform()
-        })
-      }
+      // A stopped song's source graph is rebuilt by Play.
+      if (playing()) restartSources(placeToGoOnFrom())
+      // Stopped canvases have no RAF loop. Redraw now so the new lane and
+      // monitor count do not stay stuck on the pre-add mix.
+      requestAnimationFrame(() => {
+        deps.canvas.syncCanvasSizes()
+        deps.canvas.drawWaveformOverview()
+        deps.canvas.drawLiveWaveform()
+      })
       return true
     } catch (err) {
       console.warn('[StemMixer] add stem failed:', err)
@@ -1599,16 +1573,12 @@ export const useStemMixerAudioController = (
   const createSources = (offset: number) => {
     const ctx = audioCtx!
     const now = ctx.currentTime
+    // Every source and its gain set off here, and the song's place with them.
+    const startAt = now + PRESS_LEAD_SECS
+    wallPlayStart = startAt
+    bufferPlayStart = offset
 
-    if (mainGain) {
-      try {
-        mainGain.gain.cancelScheduledValues(now)
-        mainGain.gain.setValueAtTime(mainGain.gain.value, now)
-        mainGain.gain.linearRampToValueAtTime(musicLevel(), now + 0.01)
-      } catch (_) {
-        mainGain.gain.value = musicLevel()
-      }
-    }
+    if (mainGain) moveGain(mainGain.gain, now, musicLevel())
 
     for (const track of deps.tracks()) {
       if (!track.buffer) continue
@@ -1621,9 +1591,11 @@ export const useStemMixerAudioController = (
       const isVocal = track.label === 'Vocal'
 
       const gain = ctx.createGain()
-      const targetGain = isAudible ? sliderToGain(track.volume) : 0
-      gain.gain.setValueAtTime(0, now)
-      gain.gain.linearRampToValueAtTime(targetGain, now + 0.03)
+      openStemGain(
+        gain.gain,
+        startAt,
+        isAudible ? sliderToGain(track.volume) : 0,
+      )
 
       const analyser = ctx.createAnalyser()
       analyser.fftSize = FFT_SIZE
@@ -1649,7 +1621,7 @@ export const useStemMixerAudioController = (
           context: ctx,
           destination: gain,
           open: (fromSeconds) => stream.chunks(fromSeconds),
-          atContextTime: now,
+          atContextTime: startAt,
           sourceOffsetSeconds: offset,
           playbackRate: playbackSpeed,
           onWindow:
@@ -1705,7 +1677,7 @@ export const useStemMixerAudioController = (
           gain.connect(vocalAnalyser)
         }
 
-        src.start(now, offset)
+        src.start(startAt, offset)
         src.playbackRate.value = playbackSpeed
         src.onended = () => {
           try {
@@ -1754,21 +1726,27 @@ export const useStemMixerAudioController = (
       analyserNode: track.analyserNode,
     }))
 
+    /** The fade and its slack: how long the old nodes still sound. */
+    let releaseMs = 0
     if (ctx) {
       const now = ctx.currentTime
       const fadeOutSecs = fadeOutMs / 1000
-      const stopTime = now + fadeOutSecs + STEM_STOP_SLACK_SECS
+      const gains = nodesToDisconnect.flatMap((node) => node.gainNode ?? [])
+      const stopTime =
+        closeStemGains(
+          gains.map((node) => node.gain),
+          now,
+          fadeOutSecs,
+        ) + STEM_STOP_SLACK_SECS
+      releaseMs = Math.round((stopTime - now) * 1000)
       if (playing()) {
         // The fade is on the stem gains, upstream of the key shifter, which
         // plays on for its own latency after they shut: waiting for the stems
         // alone stops the clock with the shifter's output still at level.
         const shifterTailMs = Math.ceil(keyControl.latencySec() * 1000)
-        releaseUntil = Date.now() + releaseMs(fadeOutMs) + shifterTailMs
+        releaseUntil = Date.now() + releaseMs + shifterTailMs
       }
       for (const nodes of nodesToDisconnect) {
-        if (nodes.gainNode) {
-          closeStemGain(nodes.gainNode.gain, now, fadeOutSecs)
-        }
         if (nodes.sourceNode) {
           try {
             nodes.sourceNode.stop(stopTime)
@@ -1836,26 +1814,48 @@ export const useStemMixerAudioController = (
           /* */
         }
       }
-    }, fadeOutMs + 50)
+    }, releaseMs + LET_GO_MS)
   }
 
-  /** New sources from the playhead, through the transport's own fades. */
-  const restartSourcesAtPlayhead = () => {
-    const currentElapsed = elapsed()
+  /**
+   * The canvases again, on the next frame. Not in the press: Firefox holds the
+   * press's fades back until its task is over, and drawing is the long part.
+   */
+  const redrawSoon = (): void => {
+    requestAnimationFrame(() => {
+      const { canvas } = deps
+      canvas.syncCanvasSizes()
+      canvas.drawWaveformOverview()
+      canvas.drawPitchCanvas()
+      canvas.drawMidiCanvas()
+      canvas.drawLiveWaveform()
+    })
+  }
+
+  /**
+   * New sources from where the song is, through the transport's own fades. The
+   * old ones play on until the new ones set off, so that is where these start:
+   * from the playhead's last frame the song would step back.
+   */
+  const placeToGoOnFrom = (): number =>
+    audioCtx === null
+      ? elapsed()
+      : Math.min(songPlace(audioCtx.currentTime + PRESS_LEAD_SECS), duration())
+  const restartSources = (place: number) => {
     disconnectSources()
-    createSources(currentElapsed)
-    wallPlayStart = audioCtx!.currentTime
-    bufferPlayStart = currentElapsed
+    createSources(place)
   }
 
   // ── Speed ────────────────────────────────────────────────────
   const setSpeed = (newSpeed: number) => {
     const clamped = Math.max(0.25, Math.min(2.0, newSpeed))
     if (clamped === playbackSpeed) return
+    // At the old speed, which is heard until then.
+    const place = placeToGoOnFrom()
     playbackSpeed = clamped
     setSpeedLocal(clamped)
 
-    if (playing()) restartSourcesAtPlayhead()
+    if (playing()) restartSources(place)
   }
 
   // "Leave drums unshifted" picks the key-graph bus a Drums source joins, and
@@ -1867,7 +1867,7 @@ export const useStemMixerAudioController = (
       () => {
         if (!playing()) return
         if (deps.tracks().some((track) => track.label === 'Drums')) {
-          restartSourcesAtPlayhead()
+          restartSources(placeToGoOnFrom())
         }
       },
       { defer: true },
@@ -1972,22 +1972,27 @@ export const useStemMixerAudioController = (
   // stream's state (never a port's name, which can name a person), and
   // asked back once; a new route starts the watch's window over, since
   // AirPlay picked mid-song takes a moment to set up.
-  const songPlace = (ctx: BaseAudioContext): number =>
-    bufferPlayStart + (ctx.currentTime - wallPlayStart) * playbackSpeed
   const stallFacts = (): Record<string, unknown> => {
     const ctx = audioCtx
     return {
       state: ctx === null ? 'none' : String(ctx.state),
       route: audioRoute() ?? 'unknown',
       ...streamFeed(deps.tracks().flatMap((track) => track.streamVoice ?? [])),
-      position: ctx === null ? null : Math.round(songPlace(ctx) * 1000) / 1000,
+      position:
+        ctx === null
+          ? null
+          : Math.round(songPlace(ctx.currentTime) * 1000) / 1000,
       clock: ctx === null ? null : Math.round(ctx.currentTime * 1000) / 1000,
     }
   }
   const songShouldSound = (): boolean => {
     const ctx = audioCtx
     const length = duration()
-    return playing() && ctx !== null && (length <= 0 || songPlace(ctx) < length)
+    return (
+      playing() &&
+      ctx !== null &&
+      (length <= 0 || songPlace(ctx.currentTime) < length)
+    )
   }
   if (deps.followEndWhileHidden === true) {
     createEffect(
@@ -2023,8 +2028,6 @@ export const useStemMixerAudioController = (
     setStalled(false)
     disconnectSources()
     createSources(pauseOffset)
-    wallPlayStart = audioCtx!.currentTime
-    bufferPlayStart = pauseOffset
     setPlayingLocal(true)
     pitchHistory = []
     deps.resetMicPitchHistory()
@@ -2048,7 +2051,7 @@ export const useStemMixerAudioController = (
   const catchUpClocks = (): void => {
     if (!audioCtx || !playing()) return
     const now = audioCtx.currentTime
-    const elapsedTime = bufferPlayStart + (now - wallPlayStart) * playbackSpeed
+    const elapsedTime = songPlace(now)
     setElapsed(Math.min(elapsedTime, duration()))
     setAudibleElapsed(audibleSongTime(audioCtx, now))
   }
@@ -2079,12 +2082,7 @@ export const useStemMixerAudioController = (
     disconnectSources(fadeOutMs)
     setPlayingLocal(false)
     cancelAnimationFrame(rafId)
-    const { canvas } = deps
-    canvas.syncCanvasSizes()
-    canvas.drawWaveformOverview()
-    canvas.drawPitchCanvas()
-    canvas.drawMidiCanvas()
-    canvas.drawLiveWaveform()
+    redrawSoon()
     deps.onPlaybackPaused?.()
   }
   const handlePause = () => pauseOver(FADE_OUT_MS)
@@ -2146,12 +2144,7 @@ export const useStemMixerAudioController = (
     deps.setUserScrolled(false)
     setWindowStart(0)
     cancelAnimationFrame(rafId)
-    const { canvas } = deps
-    canvas.syncCanvasSizes()
-    canvas.drawWaveformOverview()
-    canvas.drawPitchCanvas()
-    canvas.drawMidiCanvas()
-    canvas.drawLiveWaveform()
+    redrawSoon()
   }
   // The mixer going with its song playing: the room changed the song
   // ('song-change') or closed, and its sound stops with the sources.
@@ -2176,11 +2169,7 @@ export const useStemMixerAudioController = (
     deps.setUserScrolled(false)
     setWindowStart(0)
     cancelAnimationFrame(rafId)
-    const { canvas } = deps
-    canvas.drawWaveformOverview()
-    canvas.drawPitchCanvas()
-    canvas.drawMidiCanvas()
-    canvas.drawLiveWaveform()
+    redrawSoon()
     handlePlay()
   }
 
@@ -2204,8 +2193,6 @@ export const useStemMixerAudioController = (
     if (playing()) {
       disconnectSources()
       createSources(pauseOffset)
-      wallPlayStart = audioCtx!.currentTime
-      bufferPlayStart = pauseOffset
       pitchHistory = []
       pitchDetector?.resetHistory()
       resetSmoothers()
@@ -2342,8 +2329,7 @@ export const useStemMixerAudioController = (
       // honest place to notice a device that cannot keep up and demote it.
       recordAnimationFrame(rafTimestampMs)
       const now = audioCtx.currentTime
-      const elapsedTime =
-        bufferPlayStart + (now - wallPlayStart) * playbackSpeed
+      const elapsedTime = songPlace(now)
       // Use the RAF clock for cadence decisions. Firefox's AudioContext clock
       // advances in render quanta, so comparing it with a 30 Hz interval can
       // accidentally produce a visibly uneven ~20–25 Hz analysis cadence.
@@ -2451,8 +2437,11 @@ export const useStemMixerAudioController = (
 
     // A span too short to play is no loop at all: wrapping it would seek
     // back to A on every frame and hold the song there.
+    // The turn is due a little after it is asked for (PRESS_LEAD_SECS), so it is
+    // asked for that much before the loop's end: the loop keeps its length.
     const span = activeLoop()
-    const endTime = span?.end ?? duration()
+    const endTime =
+      span === null ? duration() : span.end - PRESS_LEAD_SECS * playbackSpeed
 
     // If playback re-entered the loop region, clear the escape flag
     if (
@@ -2508,7 +2497,7 @@ export const useStemMixerAudioController = (
   const hiddenTick = (): void => {
     if (!audioCtx) return
     const now = audioCtx.currentTime
-    const elapsedTime = bufferPlayStart + (now - wallPlayStart) * playbackSpeed
+    const elapsedTime = songPlace(now)
     setElapsed(Math.min(elapsedTime, duration()))
     // The lyrics' clock as well: nothing draws it back here, but the system's
     // media controls read it, and a pause pressed in the notification would
@@ -2619,6 +2608,7 @@ export const useStemMixerAudioController = (
   return {
     musicLevel,
     setMusicLevel,
+    moveStemLevel,
     musicLevelRange: MUSIC_LEVEL.spec,
     loading,
     streamsStems: streamStems,

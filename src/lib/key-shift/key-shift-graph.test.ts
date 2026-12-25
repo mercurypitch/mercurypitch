@@ -1,6 +1,9 @@
 // The key shift graph routes each bus through the shifter, or straight past it.
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
+import { PlayedGain } from '@/tests/helpers/played-gain'
+import { seeded } from '@/tests/helpers/seeded'
 import type { KeyShiftGraph, KeyShiftState } from './key-shift-graph'
 import { createKeyShiftGraph } from './key-shift-graph'
 import type { PitchShifter, PitchShifterOptions } from './pitch-shift-node'
@@ -105,6 +108,8 @@ interface FakeShifter extends PitchShifter {
 }
 
 const LATENCY = 0.12
+/** The end of 15 ms down or up that a press at `at` asked for. */
+const dippedAt = (at: number) => at + PRESS_LEAD_SECS + 0.015
 
 function fakeFactory() {
   const made: FakeShifter[] = []
@@ -311,10 +316,10 @@ describe('stem key graph', () => {
 
     // Still on the old route while the gain ramps down.
     expect(bus('pitched').outputs.has(output())).toBe(true)
-    expect(output().gain.events).toContainEqual(['ramp', 0, 10.015])
+    expect(output().gain.events).toContainEqual(['ramp', 0, dippedAt(10)])
 
-    ctx.currentTime = 10.03
-    await vi.advanceTimersByTimeAsync(30)
+    ctx.currentTime = 10.07
+    await vi.advanceTimersByTimeAsync(70)
     await applied
 
     expect(bus('pitched').outputs.has(output())).toBe(false)
@@ -322,7 +327,7 @@ describe('stem key graph', () => {
     expect(last?.[0]).toBe('ramp')
     expect(last?.[1]).toBe(1)
     // Held silent until the shifter's first fresh output, then 15 ms up.
-    expect(last?.[2]).toBeCloseTo(10.03 + LATENCY + 0.015, 6)
+    expect(last?.[2]).toBeCloseTo(dippedAt(10.07) + LATENCY, 6)
     expect(output().gain.settled()).toBe(1)
   })
 
@@ -331,6 +336,7 @@ describe('stem key graph', () => {
   // after Pause, or a playlist's next entry) cut the tail off at its level.
   it('still dips a re-route that comes straight after a pause', async () => {
     await graph.apply({ semitones: 2, vocalAudible: true, playing: true })
+    ctx.currentTime = 11
     await graph.apply(still(2))
     vi.useFakeTimers()
 
@@ -338,10 +344,10 @@ describe('stem key graph', () => {
     await vi.advanceTimersByTimeAsync(0)
     // Still shifted while the gain ramps down.
     expect(bus('pitched').outputs.has(output())).toBe(false)
-    expect(output().gain.events.at(-1)).toEqual(['ramp', 0, 10.015])
+    expect(output().gain.events.at(-1)).toEqual(['ramp', 0, dippedAt(11)])
 
-    ctx.currentTime = 10.03
-    await vi.advanceTimersByTimeAsync(30)
+    ctx.currentTime = 11.07
+    await vi.advanceTimersByTimeAsync(70)
     await applied
 
     expect(bus('pitched').outputs).toEqual(new Set([output()]))
@@ -356,7 +362,7 @@ describe('stem key graph', () => {
     await graph.apply(still(0))
 
     expect(bus('pitched').outputs).toEqual(new Set([output()]))
-    expect(output().gain.events).not.toContainEqual(['ramp', 0, 11.015])
+    expect(output().gain.events).not.toContainEqual(['ramp', 0, dippedAt(11)])
   })
 
   it('holds a returning guide vocal silent until the shifter has flushed', async () => {
@@ -369,11 +375,9 @@ describe('stem key graph', () => {
     expect(passesThrough(bus('vocal'), vocal.fakeNode, output())).toBe(true)
     const vocalOut = [...vocal.fakeNode.outputs][0] as FakeGain
     expect(vocalOut.gain.events).toContainEqual(['set', 0, 20])
-    expect(vocalOut.gain.events.at(-1)).toEqual([
-      'ramp',
-      1,
-      20 + LATENCY + 0.015,
-    ])
+    const [kind, level, at] = vocalOut.gain.events.at(-1)!
+    expect([kind, level]).toEqual(['ramp', 1])
+    expect(at).toBeCloseTo(dippedAt(20) + LATENCY, 6)
   })
 
   it('keeps the original key when the engine will not load, and says so once', async () => {
@@ -489,23 +493,24 @@ describe('stem key graph', () => {
 
   it('dips the output while the drums change their path during play', async () => {
     await graph.apply(atSpeed(SLOWER, SLOWER))
+    ctx.currentTime = 11
     vi.useFakeTimers()
 
     const applied = graph.apply(atSpeed(2 + SLOWER, SLOWER, true))
     await vi.advanceTimersByTimeAsync(0)
     // Still on the old path while the gain ramps down.
     expect(reaches(bus('unpitched'), factory.pitched().fakeNode)).toBe(true)
-    expect(output().gain.events).toContainEqual(['ramp', 0, 10.015])
+    expect(output().gain.events).toContainEqual(['ramp', 0, dippedAt(11)])
 
-    ctx.currentTime = 10.03
-    await vi.advanceTimersByTimeAsync(30)
+    ctx.currentTime = 11.07
+    await vi.advanceTimersByTimeAsync(70)
     await applied
 
     expect(passesThrough(bus('unpitched'), drums().fakeNode, output())).toBe(
       true,
     )
     expect(output().gain.events.at(-1)?.[2]).toBeCloseTo(
-      10.03 + LATENCY + 0.015,
+      dippedAt(11.07) + LATENCY,
       6,
     )
     expect(output().gain.settled()).toBe(1)
@@ -583,5 +588,179 @@ describe('stem key graph', () => {
     for (const shifter of factory.made)
       expect(shifter.dispose).toHaveBeenCalledTimes(1)
     expect(out.outputs.size).toBe(0)
+  })
+})
+
+// ── Heard, not scheduled ──
+
+// What a press asks for is heard at once, a buffer later, or in Firefox when
+// the press's work is done (audio-press-lead.ts). So each is played at all three.
+describe.each([
+  ['at once', 0],
+  ['a buffer of 512 frames later', 512 / 48_000],
+  ['after 35 ms of work', 0.035],
+])('a change of key heard %s', (_when, lateBy) => {
+  // 15 ms down or up moves a gain by 0.0014 a sample.
+  const STEP = 0.003
+  let clock = 10
+  let graph: KeyShiftGraph
+  let output: PlayedGain
+  let vocalOut: PlayedGain
+  /** When sound was last sent another way. */
+  let rerouted = 0
+  let told: [number, number | undefined][] = []
+
+  const run = async (ms: number) => {
+    for (let i = 0; i < ms; i++) {
+      await vi.advanceTimersByTimeAsync(1)
+      clock += 0.001
+    }
+  }
+  const press = (semitones: number, vocalAudible = true) => {
+    void graph.apply({ semitones, vocalAudible, playing: true })
+    return clock
+  }
+
+  beforeEach(async () => {
+    vi.stubGlobal('AudioWorkletNode', vi.fn())
+    vi.useFakeTimers()
+    clock = 10
+    told = []
+    const gains: PlayedGain[] = []
+    const node = () => ({
+      connect: () => {
+        rerouted = clock
+      },
+      disconnect: () => undefined,
+    })
+    const ctx = {
+      get currentTime() {
+        return clock
+      },
+      audioWorklet: { addModule: () => Promise.resolve() },
+      createGain: () => {
+        const gain = new PlayedGain(() => clock, lateBy)
+        gains.push(gain)
+        return { gain, ...node() }
+      },
+      createDelay: () => ({ delayTime: { value: 0 }, ...node() }),
+    }
+    graph = createKeyShiftGraph(
+      ctx as unknown as AudioContext,
+      node() as unknown as AudioNode,
+      {
+        preset: 'default',
+        createShifter: () =>
+          Promise.resolve({
+            node: node(),
+            latencySec: LATENCY,
+            setSemitones: (value: number, at?: number) =>
+              told.push([value, at]),
+            dispose: () => undefined,
+          } as unknown as PitchShifter),
+      },
+    )
+    press(2)
+    await run(400)
+    // The three buses and the output, and the vocal's own as the engine loads.
+    output = gains[3]
+    vocalOut = gains[4]
+    expect(output.level(clock)).toBe(1)
+  })
+
+  afterEach(() => {
+    graph.dispose()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('a vocal turned off and on again makes no step', async () => {
+    const off = press(2, false)
+    await run(200)
+    expect(vocalOut.largestStep(off, 1)).toBeLessThan(STEP)
+    expect(vocalOut.level(clock)).toBe(0)
+
+    const on = press(2, true)
+    await run(200)
+    expect(vocalOut.largestStep(on, 0)).toBeLessThan(STEP)
+    expect(vocalOut.level(clock)).toBe(1)
+  })
+
+  it.each<[string, number[], number]>([
+    ['back to the original', [0], 0],
+    ['back and up again before it is there', [0, 3], 30],
+    ['back and up again as it comes in', [0, 3], 90],
+  ])('the key %s makes no step', async (_name, keys, apart) => {
+    const at = clock
+    for (const key of keys) {
+      press(key)
+      await run(apart)
+    }
+    const last = clock
+    await run(400)
+
+    expect(output.largestStep(at, 1)).toBeLessThan(STEP)
+    expect(output.largestStep(last)).toBeLessThan(STEP)
+    expect(output.level(clock)).toBe(1)
+  })
+
+  it('a row of quick presses makes no jump and ends as the last one asks', async () => {
+    const random = seeded(25)
+    const start = clock
+    for (let row = 0; row < 40; row++) {
+      let key = 0
+      let vocalAudible = true
+      for (let left = 2 + Math.floor(random() * 4); left > 0; left--) {
+        key = [0, 2, 3][Math.floor(random() * 3)]
+        vocalAudible = random() < 0.6
+        press(key, vocalAudible)
+        await run(Math.round(5 + random() * random() * 200))
+      }
+      await run(400)
+
+      expect(output.level(clock), `row ${row}`).toBe(1)
+      // In the original key the vocal does not pass through here.
+      if (key !== 0)
+        expect(vocalOut.level(clock), `row ${row}`).toBe(vocalAudible ? 1 : 0)
+    }
+    expect(output.largestJump(start)).toBeLessThan(0.01)
+    expect(vocalOut.largestJump(start, output)).toBeLessThan(0.01)
+  })
+
+  it('two changes of key in a row are one silence, with no blip between', async () => {
+    const at = press(0)
+    await run(30)
+    press(3)
+    await run(400)
+
+    const between = Array.from({ length: 120 }, (_, i) =>
+      output.level(at + 0.06 + lateBy + i / 1000),
+    )
+    expect(Math.max(...between)).toBe(0)
+    expect(output.level(clock)).toBe(1)
+  })
+
+  it('opens again only when the new way is heard', async () => {
+    press(0)
+    await run(400)
+    expect(output.level(rerouted + lateBy)).toBeLessThan(0.01)
+
+    press(2)
+    await run(400)
+    // The shifter's first sound comes its latency after the first that went in.
+    expect(output.level(rerouted + lateBy + LATENCY)).toBeLessThan(0.01)
+    expect(output.level(clock)).toBe(1)
+  })
+
+  it('corrects the pitch as the sources of the new speed set off', async () => {
+    told = []
+    const at = press(-3)
+    await run(100)
+
+    // The mixer's new sources start PRESS_LEAD_SECS after the press.
+    expect(told.map(([, when]) => when)).toEqual([
+      at + PRESS_LEAD_SECS + LATENCY,
+      at + PRESS_LEAD_SECS + LATENCY,
+    ])
   })
 })

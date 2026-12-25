@@ -11,6 +11,7 @@
 // So the wait is the fade plus whatever the shifter still has to say.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
 import type { AudioHarness } from '@/tests/helpers/stem-mixer-audio-harness'
 import { createAudioHarness } from '@/tests/helpers/stem-mixer-audio-harness'
 
@@ -36,6 +37,9 @@ vi.mock('@/lib/key-shift/key-shift-graph', () => ({
     dispose: () => undefined,
   }),
 }))
+
+/** A press is due this long after it, and its fade runs from there. */
+const LEAD_MS = PRESS_LEAD_SECS * 1000
 
 let active: AudioHarness | null = null
 
@@ -67,13 +71,13 @@ describe('the fade a stopping song leaves behind', () => {
     const { audio } = await playingSong()
 
     // The stems' fade and slack are 80 ms; the shifter's 120 ms comes after.
-    expect(audio.prepareToSuspend()).toBe(200)
+    expect(audio.prepareToSuspend()).toBe(LEAD_MS + 200)
   })
 
   it('asks no more than its own fade of a song that is not shifted', async () => {
     const { audio } = await playingSong()
 
-    expect(audio.prepareToSuspend()).toBe(80)
+    expect(audio.prepareToSuspend()).toBe(LEAD_MS + 80)
   })
 
   it('tells the room how much of the shifter is left to wait for, as time passes', async () => {
@@ -83,8 +87,8 @@ describe('the fade a stopping song leaves behind', () => {
     const { audio } = await playingSong()
     audio.handlePause()
 
-    expect(audio.releaseLeft()).toBe(200)
-    vi.advanceTimersByTime(150)
+    expect(audio.releaseLeft()).toBe(LEAD_MS + 200)
+    vi.advanceTimersByTime(LEAD_MS + 150)
     expect(audio.releaseLeft()).toBe(50)
     vi.advanceTimersByTime(50)
     expect(audio.releaseLeft()).toBe(0)

@@ -401,7 +401,9 @@ describe('a song left while it plays', () => {
 
     unmount()
     const duringTheFade = letGo(graph)
-    vi.advanceTimersByTime(80)
+    // The clock stands where the song started: 40 ms until the stems set off,
+    // 30 in, 50 out, 30 of slack (stem-gain.ts).
+    vi.advanceTimersByTime(150)
 
     expect({ duringTheFade, afterIt: letGo(graph) }).toEqual({
       duringTheFade: [false, false, false, false],

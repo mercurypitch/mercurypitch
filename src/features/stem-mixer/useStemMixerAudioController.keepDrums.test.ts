@@ -88,6 +88,25 @@ describe('leave drums unshifted, changed mid-song', () => {
     expect(audio.elapsed()).toBeLessThan(before + 0.2)
   })
 
+  it('goes on from where the song is heard, not from the last frame', async () => {
+    const [keepDrums, setKeepDrums] = createSignal(true)
+    const { context } = await startPlaying(
+      createAudioHarness({ extraTracks: drums(), keepDrums }),
+    )
+    const lastStart = () =>
+      context.createBufferSource.mock.results.at(-1)?.value.start.mock
+        .calls[0] as [number, number]
+    const [began, from] = lastStart()
+    // The press lands between two frames.
+    context.currentTime += 0.008
+
+    setKeepDrums(false)
+
+    const [when, place] = lastStart()
+    expect(when).toBeGreaterThan(began)
+    expect(place).toBeCloseTo(from + when - began, 9)
+  })
+
   it('takes the drums back out when it is turned on again', async () => {
     const [keepDrums, setKeepDrums] = createSignal(false)
     await startPlaying(createAudioHarness({ extraTracks: drums(), keepDrums }))
