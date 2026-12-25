@@ -25,9 +25,9 @@
  * and inside the allowlisted app chunk the word rule below would not see
  * them either.
  *
- * "Made, not uploaded" is a status and not a reassurance: the owner's Lessons
- * screen says it of a film. It passes only as a string's own first words, so
- * a sentence about a singer's take is still caught.
+ * ONE STATUS PASSES. "Made, not uploaded" on the owner's Lessons screen says
+ * where a film is. Only as a string's opening words: a second denial after
+ * them is still caught, but a singer's sentence that opens this way is not.
  */
 export const UPLOAD_DENIAL =
   /\b(?:nothing|no audio|no recording|none of it)\b[^<>{};]{0,40}?\bupload(?:ed|s|ing)?\b|\bnever\s+upload(?:ed|s)?\b|(?<!(?:^|["'`])Made,\s)\bnot\s+upload|\bno\s+uploads?\b/giu
