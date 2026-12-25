@@ -152,8 +152,9 @@ from a production bundle.
 
 ### Verifying on a device
 
-Sideload the `beside-cue-debug-apk` artifact from a Beside Cue Mobile run. Every
-push to main that touches the app builds one, and
+Sideload the debug APK from a Beside Cue Mobile run. Its artifact is the APK
+itself, `beside-cue-debug-<version>.apk`, so a phone can install it right after
+the download. Every push to main that touches the app builds one, and
 `gh workflow run beside-cue-mobile.yml --ref <branch>` builds one for a branch
 and puts its link in the comment of the branch's pull request; pull requests do
 not run the workflow. It is built against the Test Store, so
@@ -223,7 +224,7 @@ than the `v*` tags that deploy the web app.
 
 | Trigger                       | Produces                                                                                              |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Push to main touching the app | `beside-cue-debug-apk`, lint and unit test reports, and an iOS archive that is not uploaded           |
+| Push to main touching the app | The debug APK, lint and unit test reports, and an iOS archive that is not uploaded                    |
 | Dispatch on a branch          | The same, plus an iOS simulator build                                                                 |
 | `bc-v*` tag                   | The above, plus a release AAB and APK, a TestFlight upload, and an IPA when Apple secrets are present |
 

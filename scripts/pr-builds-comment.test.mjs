@@ -2,11 +2,14 @@
 // it, each after a build of its own, in any order: what one wrote must be there
 // after the other. The callers' permissions are held here too, because a
 // reusable workflow's job that asks for more than its caller grants stops the
-// whole run before it starts, on main and on a release tag as well.
+// whole run before it starts, on main and on a release tag as well. And the
+// build names the APK's file, which is how the comment finds it.
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
@@ -39,7 +42,7 @@ const pull = {
 }
 const apk = (id, more = {}) => ({
   id,
-  name: 'mercurypitch-debug-apk',
+  name: 'mercurypitch-debug-0.0.0-feat-on-a-phone-run2061.apk',
   expired: false,
   created_at: '2026-12-25T11:15:14Z',
   expires_at: '2027-01-24T11:15:10Z',
@@ -70,12 +73,11 @@ function fakeGithub({ comments = [], runs = {}, pulls = [pull] } = {}) {
           github.asked.push({ workflow_id, branch, event })
           return { data: { workflow_runs: runs[workflow_id] ?? [] } }
         },
-        listWorkflowRunArtifacts: async ({ run_id, name }) => ({
+        listWorkflowRunArtifacts: async ({ run_id }) => ({
           data: {
             artifacts: Object.values(runs)
               .flat()
-              .find((run) => run.id === run_id)
-              .artifacts.filter((each) => each.name === name),
+              .find((run) => run.id === run_id).artifacts,
           },
         }),
       },
@@ -215,6 +217,36 @@ test('the newest APK that GitHub still keeps is the one that is linked', async (
   assert.match(rows[0][3], /runs\/501\/artifacts\/9007\)/u)
 })
 
+test('an APK in a zip, as older branches still build it, is linked and called one', async () => {
+  const zip = apk(9001, { name: 'mercurypitch-debug-apk' })
+  const github = fakeGithub({
+    runs: { [MERCURY]: [{ ...RUN, artifacts: [zip] }] },
+  })
+  await afterApk(github)
+  assert.equal(
+    rowsOf(github.comments[0])[0][3],
+    `[Download the APK](${APK_ADDRESS})<br>in a zip, kept until 24 Jan 2027`,
+  )
+})
+
+test('nothing else that a run keeps is linked as its APK', async () => {
+  const others = [
+    'mercurypitch-android-reports',
+    'mercurypitch-ios-simulator',
+    'mercurypitch-android-release',
+    'mercurypitch-android-native-testing-apk',
+    'mercurypitch-debug-0.0.0-feat-on-a-phone-run2061.txt',
+    'beside-cue-debug-0.0.0-feat-on-a-phone-run2061.apk',
+  ].map((name, index) => apk(9500 + index, { name }))
+  const github = fakeGithub({
+    runs: { [MERCURY]: [{ ...RUN, artifacts: [...others, apk(9001)] }] },
+  })
+  await afterApk(github)
+  const rows = rowsOf(github.comments[0])
+  assert.equal(rows.length, 1)
+  assert.match(rows[0][3], /artifacts\/9001\)/u)
+})
+
 test('each app has its own row, and only builds asked for on the branch count', async () => {
   const github = fakeGithub({
     runs: {
@@ -223,7 +255,7 @@ test('each app has its own row, and only builds asked for on the branch count', 
         {
           id: 601,
           head_sha: 'dddddddddd',
-          artifacts: [apk(9100, { name: 'beside-cue-debug-apk' })],
+          artifacts: [apk(9100, { name: 'beside-cue-debug-0.0.0-x-run9.apk' })],
         },
       ],
     },
@@ -285,6 +317,66 @@ test('a branch without an open pull request writes nothing', async () => {
   const github = fakeGithub({ runs: { [MERCURY]: [RUN] }, pulls: [] })
   await afterApk(github)
   assert.deepEqual(github.comments, [])
+})
+
+test('a build puts the APK itself up, under a name that the comment finds', async () => {
+  const { steps } = workflow('capacitor-app.yml').jobs.android
+  const naming = steps.find(({ id }) => id === 'debug-apk')
+  const upload = steps[steps.indexOf(naming) + 1]
+  assert.equal(upload.name, 'Upload debug APK')
+  // Version 4 of the action knows no `archive`: it would warn and make a zip.
+  assert.equal(upload.uses, 'actions/upload-artifact@v7')
+  assert.equal(upload.with.archive, false)
+  assert.equal(upload.with.path, '${{ steps.debug-apk.outputs.path }}')
+  assert.equal(
+    naming.env.VERSION_NAME,
+    '${{ steps.version.outputs.debug-name }}',
+  )
+
+  const apps = {
+    'mercurypitch-mobile.yml': 'Mercury Pitch for Android',
+    'beside-cue-mobile.yml': 'Beside Cue for Android',
+  }
+  for (const [caller, app] of Object.entries(apps)) {
+    const slug = workflow(caller).jobs.build.with['app-slug']
+    const temp = mkdtempSync(join(tmpdir(), 'debug-apk-'))
+    try {
+      const built = 'app/android/app/build/outputs/apk/debug/app-debug.apk'
+      mkdirSync(join(temp, dirname(built)), { recursive: true })
+      writeFileSync(join(temp, built), 'the APK')
+      const output = join(temp, 'output')
+      execFileSync('bash', ['-c', naming.run], {
+        cwd: temp,
+        env: {
+          PATH: process.env.PATH,
+          APP_DIR: 'app',
+          APP_SLUG: slug,
+          GITHUB_OUTPUT: output,
+          RUNNER_TEMP: temp,
+          VERSION_NAME: '0.0.0-feat-on-a-phone+run2061',
+        },
+      })
+      const file = readFileSync(output, 'utf8')
+        .trim()
+        .replace(/^path=/u, '')
+      assert.equal(readFileSync(file, 'utf8'), 'the APK')
+      const name = basename(file)
+      assert.equal(name, `${slug}-debug-0.0.0-feat-on-a-phone-run2061.apk`)
+
+      const github = fakeGithub({
+        runs: { [caller]: [{ ...RUN, artifacts: [apk(9001, { name })] }] },
+      })
+      await afterApk(github)
+      const [[, found, , link]] = rowsOf(github.comments[0])
+      assert.equal(found, app)
+      assert.equal(
+        link,
+        `[Download the APK](${APK_ADDRESS})<br>kept until 24 Jan 2027`,
+      )
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
+  }
 })
 
 test('the callers grant the link job what it asks for, and no other job writes', () => {

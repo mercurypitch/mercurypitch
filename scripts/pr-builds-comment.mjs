@@ -16,19 +16,25 @@ const OLD_HEADING = '### Deploying with Cloudflare Workers'
 const PREVIEW_LINK = '[Preview URL]('
 const APK_LINK = '[Download the APK]('
 
-/** The native apps: the workflow that builds each, and the artifact its APK is. */
+/** The native apps: the workflow that builds each, and its `app-slug` there. */
 const APPS = [
   {
     name: 'Mercury Pitch for Android',
     workflow: 'mercurypitch-mobile.yml',
-    artifact: 'mercurypitch-debug-apk',
+    slug: 'mercurypitch',
   },
   {
     name: 'Beside Cue for Android',
     workflow: 'beside-cue-mobile.yml',
-    artifact: 'beside-cue-debug-apk',
+    slug: 'beside-cue',
   },
 ]
+
+/** The APK itself, named for its build: `mercurypitch-debug-0.0.0-….apk`. */
+const isApk = (slug, name) =>
+  name.startsWith(`${slug}-debug-`) && name.endsWith('.apk')
+/** A zip with the APK inside, as every build had it until December 2026. */
+const isZippedApk = (slug, name) => name === `${slug}-debug-apk`
 
 const row = (...cells) => `| ${cells.join(' | ')} |`
 
@@ -81,21 +87,25 @@ async function apkRows({ github, context, branch }) {
         {
           ...context.repo,
           run_id: run.id,
-          name: app.artifact,
+          per_page: 100,
         },
       )
       // A run that was started again keeps the APK of every attempt.
       const [apk] = kept.artifacts
-        .filter(({ expired }) => !expired)
+        .filter(
+          ({ name, expired }) =>
+            !expired && (isApk(app.slug, name) || isZippedApk(app.slug, name)),
+        )
         .sort((a, b) => b.id - a.id)
       if (apk === undefined) continue
+      const zipped = isZippedApk(app.slug, apk.name) ? 'in a zip, ' : ''
       const until = new Date(apk.expires_at).toUTCString().slice(5, 16)
       rows.push(
         row(
           `Build successful!<br>${at.logs(run.id)}`,
           app.name,
           at.commit(run.head_sha),
-          `${APK_LINK}${at.artifact(run.id, apk.id)})<br>kept until ${until}`,
+          `${APK_LINK}${at.artifact(run.id, apk.id)})<br>${zipped}kept until ${until}`,
           new Date(apk.created_at).toUTCString(),
         ),
       )
