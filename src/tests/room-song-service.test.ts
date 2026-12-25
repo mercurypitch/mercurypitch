@@ -8,9 +8,9 @@ import { DexieAdapter } from '@/db/adapters/dexie-adapter'
 import type { RoomRunRecord, RoomSongRecord } from '@/db/entities'
 import type { RoomSongResult, RoomSongService, } from '@/db/services/room-song-service'
 import { createRoomSongService } from '@/db/services/room-song-service'
+import type { MidiSong } from '@/lib/midi-song'
 import type { NewRoomSong } from '@/lib/room-songs/room-song'
 import { fileSourceKey } from '@/lib/room-songs/room-song'
-import type { MidiSong } from '@/lib/midi-song'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 
 /** Two guitar parts and a kit; the second guitar has the more notes. */
