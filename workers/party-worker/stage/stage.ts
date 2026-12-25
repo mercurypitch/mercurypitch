@@ -21,6 +21,7 @@ import { NEXT_LINE_SHARE } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
 import { legendFaces } from './legend-faces'
 import { drawParty } from './party-paint'
+import { stageClock } from './stage-clock'
 import { createVoiceJudge } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
@@ -84,6 +85,8 @@ async function start(
     },
   })
   let last: TvStageFrame | null = null
+  /** The song runs, so what the singer sings belongs to it. */
+  let isHeard = false
   return {
     song(message, sungBy, inkOfSinger) {
       const song = readTvStageValue(message)
@@ -97,16 +100,17 @@ async function start(
       loop.receive({ ...song, words: WORDS })
       return true
     },
-    frame(position, playing) {
+    frame(position, playing, waits = false) {
+      isHeard = playing
       const heard = { singer: judge.takeTrail(), score: null }
       last = tvStageFrame(
-        { at: Date.now(), position, playing, rate: 1, ...heard },
+        { ...stageClock(Date.now(), position, playing, waits), ...heard },
         last,
       )
       loop.receive(last)
     },
     hear(at, midi) {
-      if (last === null || !last.playing) return
+      if (last === null || !isHeard) return
       judge.hear(last.position + (at - last.at) / 1000, midi)
     },
     listen(isOn) {
