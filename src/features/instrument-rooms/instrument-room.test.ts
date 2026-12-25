@@ -315,6 +315,19 @@ describe('a file', () => {
     expect(room.songs().map(({ name }) => name)).toEqual(['Harbour'])
   })
 
+  it('leaves the song that was on at its bar', async () => {
+    kept = [madeUp()]
+    const room = open({ read: () => Promise.resolve(readable) })
+    await room.refresh()
+    room.pick(room.songs()[0]!)
+    await pass(room, 2.2 + 5)
+    const opening = room.openFile(file('harbour.mid'))
+    await vi.advanceTimersByTimeAsync(900)
+    await opening
+    expect(room.song()?.name).toBe('Harbour')
+    expect(kept.find(({ id }) => id === 'one')?.leftAt).toBeGreaterThan(8)
+  })
+
   it('says what was wrong with one that stayed shut', async () => {
     const room = open({
       read: () =>
