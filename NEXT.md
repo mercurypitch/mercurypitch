@@ -9862,3 +9862,9 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **First red run of #1680 (e53f00cef)**: that test, and "Unit tests (1/2)" stopped at 25 minutes because its checkout took 20. Commented once on the PR.
 - The comment "Preview and app builds" works: #1680 shows this morning's APK "in a zip".
 - **Still open with the owner** (asked 18:47): a new Android build of the Spanish branch?
+
+## 19:57 UTC, 25 Dec: #1756 merged, #1680 green
+
+- **#1756 merged at 19:54** (main f8521d2d3). Worktree, branch and trial files are gone; the tools stay in word-poll/tools.
+- **#1680, head 5d951c526, all checks green** (14 success, 6 skipped), clean, no threads. It is two commits behind main (fedb0f0fd relay of the party, f8521d2d3 = #1756, whose commit it carries as a guest). Rebase before the next build, tag or merge; the guest commit drops out by itself.
+- **Nothing is running.** Waiting for the owner: a yes for a new Android build of the Spanish branch, their marks in the checklist (collection answers was empty at 18:43), the four decisions.
