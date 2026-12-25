@@ -131,24 +131,35 @@ test.describe('a song mapped word by word', () => {
     await page.keyboard.press('Space')
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
 
-    // Into the first line: its first word fills while the rest wait.
-    await expect
-      .poll(async () => (await currentLine(page))?.states.join(','), {
-        timeout: 8000,
-      })
-      .toMatch(/^(active|sung),ahead,ahead,ahead$/)
+    // Ten looks a second. Left to itself, `expect.poll` slows down to one a
+    // second plus the time a look takes, and a line's first word stands alone
+    // for exactly one second: two looks can fall just before and just after.
+    const often = { timeout: 8000, intervals: [100] }
+    const seen = { line: -1 }
+    const words = async (): Promise<string> => {
+      const now = await currentLine(page)
+      seen.line = now?.line ?? -1
+      return now?.states.join(',') ?? ''
+    }
 
-    // ...and a couple of seconds on, the song has moved along the line.
+    // Into a line: its first word fills while the rest wait. The first line,
+    // or the next one where a busy machine was slow to start the song.
+    await expect.poll(words, often).toMatch(/^(active|sung),ahead,ahead,ahead$/)
+    const line = seen.line
+
+    // ...and a couple of seconds on, the song has moved along the same line,
+    // the one its own clock is on.
     await expect
-      .poll(async () => (await currentLine(page))?.states.join(','), {
-        timeout: 8000,
-      })
+      .poll(words, often)
       .toMatch(/^sung,sung,(active|sung|ahead),ahead$/)
+    expect(seen.line).toBe(line)
+    const songSec = await page.evaluate(
+      () => document.querySelector('audio')?.currentTime ?? 0,
+    )
+    expect(line).toBe(Math.floor((songSec - 1) / LINE_SEC))
 
-    const seen = await currentLine(page)
-    expect(seen?.line).toBe(0)
     // Only the line being sung is ever split into words.
-    expect(seen?.splitElsewhere).toBe(0)
+    expect((await currentLine(page))?.splitElsewhere).toBe(0)
   })
 
   test('fills the word being sung from the left, and the fill moves', async ({
