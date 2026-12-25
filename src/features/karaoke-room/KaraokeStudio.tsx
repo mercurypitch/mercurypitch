@@ -29,6 +29,8 @@ import { ChevronDown, Settings } from '@/components/icons'
 import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { Sheet } from '@/components/mobile/Sheet'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { RoomSheetHead } from '@/components/room-stage/RoomSheet'
 import { SessionGroupTabs } from '@/components/SessionGroupTabs'
 import type { UvrStudioControls, UvrStudioHosting, UvrStudioView, } from '@/components/uvr-studio-hosting'
 import { UvrPanel } from '@/components/UvrPanel'
@@ -180,9 +182,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
         ariaLabel={KARAOKE_STUDIO.group}
       >
         <div class={styles.groupSheet}>
-          <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.group}</h2>
-          </div>
+          <RoomSheetHead title={KARAOKE_STUDIO.group} />
           <SessionGroupTabs
             rows
             activeGroupId={karaokeActiveGroupId()}
@@ -199,10 +199,8 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
         close={() => setOptionsOpen(false)}
         ariaLabel={KARAOKE_STUDIO.options}
       >
-        <div class={styles.options} data-testid="karaoke-studio-options">
-          <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.options}</h2>
-          </div>
+        <div class={roomSheet.options} data-testid="karaoke-studio-options">
+          <RoomSheetHead title={KARAOKE_STUDIO.options} />
           <OptionSection label={KARAOKE_STUDIO.view}>
             <span
               class={styles.segments}

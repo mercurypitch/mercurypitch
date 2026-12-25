@@ -33,7 +33,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
-import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { RoomSheetHead } from '@/components/room-stage/RoomSheet'
 import { accountHeld, hasUpgradedAccount, hasValidToken, } from '@/db/services/auth-service'
 import { trackEvent } from '@/lib/analytics'
 import { deviceNoun } from '@/lib/device-noun'
@@ -95,19 +95,6 @@ const PlusGlyph: Component = () => (
     aria-hidden="true"
   >
     <path d="M12 5.5v13M5.5 12h13" />
-  </svg>
-)
-
-const CloseGlyph: Component = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    aria-hidden="true"
-  >
-    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
   </svg>
 )
 
@@ -264,20 +251,6 @@ export const KaraokeImport: Component = () => {
     }
   }
 
-  const SheetHead: Component<{ title: string }> = (head) => (
-    <div class={styles.sheetHead}>
-      <h2 class={styles.sheetTitle}>{head.title}</h2>
-      <button
-        type="button"
-        class={styles.sheetClose}
-        aria-label={ROOM_KIT.close}
-        onClick={close}
-      >
-        <CloseGlyph />
-      </button>
-    </div>
-  )
-
   const confirming = () => {
     const open = sheet()
     return open?.kind === 'confirm' ? open : null
@@ -363,7 +336,10 @@ export const KaraokeImport: Component = () => {
                   open().files.reduce((sum, file) => sum + file.size, 0)
                 return (
                   <>
-                    <SheetHead title={confirmTitle(count())} />
+                    <RoomSheetHead
+                      title={confirmTitle(count())}
+                      onClose={close}
+                    />
                     <ul class={styles.sheetList}>
                       <For each={open().files}>
                         {(file) => <li>{songTitleOf(file)}</li>}
@@ -417,7 +393,7 @@ export const KaraokeImport: Component = () => {
             <Match when={refusing()}>
               {(open) => (
                 <>
-                  <SheetHead title={open().refusal.title} />
+                  <RoomSheetHead title={open().refusal.title} onClose={close} />
                   <p class={styles.sheetText}>{open().refusal.body}</p>
                   <div class={styles.sheetActions}>
                     <button
@@ -432,7 +408,7 @@ export const KaraokeImport: Component = () => {
               )}
             </Match>
             <Match when={sheet()?.kind === 'no-songs'}>
-              <SheetHead title={SONG_IMPORT.usedUp} />
+              <RoomSheetHead title={SONG_IMPORT.usedUp} onClose={close} />
               <p class={styles.sheetText}>{noSongsLeftLine(karaokeSongs())}</p>
               <p class={styles.sheetText}>
                 {SONG_IMPORT.stillPlay(deviceNoun())}

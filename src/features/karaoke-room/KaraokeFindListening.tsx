@@ -25,13 +25,14 @@
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createMemo, For, Index, onCleanup, Show } from 'solid-js'
 import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { NoteGlyph } from '@/components/room-stage/room-sheet-glyphs'
 import { createMercurySingEngine } from '@/features/mercury-sing/mercury-sing-engine'
 import { KARAOKE_FIND } from './karaoke-find.messages'
 import { karaokeNotesHold, karaokeNotesState } from './karaoke-notes-reader'
 import styles from './karaoke-room.module.css'
 import type { FingerprintMiss, MercurySingCandidateView, MercurySingHost, MercurySingLibraryEntry, } from './karaoke-room-find'
 import { FIND_STATUS, holdsMic, notReadyWords } from './karaoke-room-find'
-import { NoteGlyph } from './karaoke-room-glyphs'
 
 /** The trail's span, MIDI: E2 to C6, every voice's. */
 const TRAIL_LOW = 40
@@ -100,11 +101,11 @@ function MatchRow(props: MatchRowProps): JSX.Element {
     props.pick(sessionId)
   }
   return (
-    <li class={styles.songItem}>
+    <li class={roomSheet.songItem}>
       <button
         type="button"
-        class={styles.songRow}
-        classList={{ [styles.songRowCurrent]: props.leading }}
+        class={roomSheet.songRow}
+        classList={{ [roomSheet.songRowCurrent]: props.leading }}
         onPointerDown={() => {
           pressed = props.candidate().sessionId
         }}
@@ -115,11 +116,11 @@ function MatchRow(props: MatchRowProps): JSX.Element {
         onClick={open}
         data-testid="karaoke-find-match"
       >
-        <span class={styles.songArt} aria-hidden="true">
+        <span class={roomSheet.songArt} aria-hidden="true">
           <NoteGlyph />
         </span>
-        <span class={styles.songText}>
-          <span class={styles.songTitle}>{props.candidate().name}</span>
+        <span class={roomSheet.songText}>
+          <span class={roomSheet.songTitle}>{props.candidate().name}</span>
           <span class={styles.findMeter} aria-hidden="true">
             <span
               class={styles.findMeterFill}
@@ -129,7 +130,7 @@ function MatchRow(props: MatchRowProps): JSX.Element {
             />
           </span>
         </span>
-        <span class={styles.songLength}>
+        <span class={roomSheet.songLength}>
           {props.leading && props.arming
             ? KARAOKE_FIND.thisOne
             : KARAOKE_STAGE.play}
@@ -215,25 +216,25 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
         when={hasMatches()}
         fallback={
           <Show when={roster().length > 0 && engine.status() !== 'launching'}>
-            <section class={styles.group}>
-              <h3 class={styles.groupTitle}>{KARAOKE_FIND.listeningFor}</h3>
-              <ul class={styles.songList}>
+            <section class={roomSheet.group}>
+              <h3 class={roomSheet.groupTitle}>{KARAOKE_FIND.listeningFor}</h3>
+              <ul class={roomSheet.songList}>
                 <For each={roster()}>
                   {(song) => (
-                    <li class={styles.songItem}>
+                    <li class={roomSheet.songItem}>
                       <button
                         type="button"
-                        class={styles.songRow}
+                        class={roomSheet.songRow}
                         onClick={() => engine.openFromLibrary(song.sessionId)}
                         data-testid="karaoke-find-song"
                       >
-                        <span class={styles.songArt} aria-hidden="true">
+                        <span class={roomSheet.songArt} aria-hidden="true">
                           <NoteGlyph />
                         </span>
-                        <span class={styles.songText}>
-                          <span class={styles.songTitle}>{song.name}</span>
+                        <span class={roomSheet.songText}>
+                          <span class={roomSheet.songTitle}>{song.name}</span>
                           <Show when={!song.ready}>
-                            <span class={styles.songSub}>
+                            <span class={roomSheet.songSub}>
                               {notReady(song.sessionId)}
                             </span>
                           </Show>
@@ -243,14 +244,14 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
                   )}
                 </For>
               </ul>
-              <p class={styles.groupNote}>{KARAOKE_FIND.fromTheTop}</p>
+              <p class={roomSheet.groupNote}>{KARAOKE_FIND.fromTheTop}</p>
             </section>
           </Show>
         }
       >
-        <section class={styles.group}>
-          <h3 class={styles.groupTitle}>{KARAOKE_FIND.closest}</h3>
-          <ul class={styles.songList}>
+        <section class={roomSheet.group}>
+          <h3 class={roomSheet.groupTitle}>{KARAOKE_FIND.closest}</h3>
+          <ul class={roomSheet.songList}>
             <Index each={engine.candidates()}>
               {(candidate) => (
                 <MatchRow
@@ -262,7 +263,7 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
               )}
             </Index>
           </ul>
-          <p class={styles.groupNote}>{KARAOKE_FIND.fromWhereYouAre}</p>
+          <p class={roomSheet.groupNote}>{KARAOKE_FIND.fromWhereYouAre}</p>
         </section>
       </Show>
     </>

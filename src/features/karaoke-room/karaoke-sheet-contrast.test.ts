@@ -19,7 +19,10 @@ const source = (path: string): string =>
   readFileSync(resolve(process.cwd(), path), 'utf8')
 
 const APP_CSS = source('src/styles/app.css')
-const ROOM_CSS = source('src/features/karaoke-room/karaoke-room.module.css')
+// The room's own rules, and the song rows every room's sheets share.
+const ROOM_CSS =
+  source('src/features/karaoke-room/karaoke-room.module.css') +
+  source('src/components/room-stage/room-sheet.module.css')
 
 type Rgb = readonly [number, number, number]
 type Theme = ReadonlyMap<string, string>
