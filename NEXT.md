@@ -9835,3 +9835,4 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - open-points.md: the Android paragraph names this APK; the Mac paragraph names main's build of 7:03, which got none (14b1b84fb, "not acquired by Runner"); "MercuryPitch" in one word in About noted under the small things (a mark: the owner's call).
 - The one-time look of 11:10 was deleted (done by hand: main unmoved, no tag, #1680 clean).
 - **Waits for the owner:** the reading of the Spanish, then #1680 is merged.
+- 11:41: run 51775637527 ended: Android and "iOS" (simulator, the app opens on an iPad) success; "iOS Release" cancelled after 15 minutes, no Mac (it uploads nothing anyway). #1680's text names this run; open-points.md names the build of 11:10 among those without a Mac.
