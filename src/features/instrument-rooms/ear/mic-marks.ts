@@ -27,6 +27,8 @@ import type { RunLedger } from '../run/run-ledger'
 import type { RunMarker } from '../run/run-marker'
 import type { ChordMarks } from './chord-marks'
 import { createChordMarks } from './chord-marks'
+import type { LitNotes } from './lit-notes'
+import { createLitNotes } from './lit-notes'
 import type { EarReading, EarStrike, OpenEar } from './room-ear'
 import { strokesOf } from './strokes'
 
@@ -70,14 +72,11 @@ interface Stretch {
   readonly recorder: GuitarTakeRecorder
   readonly engine: GuitarLiveScoreEngine
   readonly chords: ChordMarks
+  readonly lights: LitNotes
   readonly notes: ReadonlyMap<string, ScoreNote>
   readonly order: readonly ScoreNote[]
   readonly secondsOf: (beat: number) => number
 }
-
-/** The same note in any octave. */
-const sameName = (left: number, right: number): boolean =>
-  (left - right) % 12 === 0
 
 export function createMicMarks(options: MicMarksOptions): RunMarker {
   const { ledger } = options
@@ -94,8 +93,6 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
   let level = 0.008
   let lastStrikeAt = -1
   let readAt = 0
-  /** The first note of the stretch a strike now could still be for. */
-  let within = 0
   /** Nothing has been asked for yet since play was pressed. */
   let isStart = false
   /** Nor has anything been listened to. */
@@ -133,7 +130,6 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
         pitches.reduce((low, midi) => Math.min(low, midi)),
         pitches.reduce((high, midi) => Math.max(high, midi)),
       )
-    within = 0
     readAt = 0
     return {
       ear,
@@ -160,6 +156,14 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
           activeDeviceLabel: null,
         },
         attackTimingSource: ear.exact ? 'audio-clock' : 'frame-loop',
+      }),
+      lights: createLitNotes({
+        order,
+        secondsOf,
+        early: tuning.matchToleranceMs / 1000,
+        late: tuning.lateToleranceMs / 1000,
+        lit,
+        onLight: (note) => options.onHeard?.([note]),
       }),
       chords: createChordMarks({
         chords: strokes.filter(({ notes }) => notes.length > 1),
@@ -209,27 +213,7 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
 
   /** Says at once that a note was heard; the count waits for its window. */
   const light = (now: Stretch, pitch: GuitarInputPitch, at: number): void => {
-    if (options.onHeard === undefined || pitch.clarity < CLEAR) return
-    let nearest: ScoreNote | null = null
-    let least = Number.POSITIVE_INFINITY
-    for (let index = within; index < now.order.length; index += 1) {
-      const note = now.order[index]!
-      const late = at - now.startsAt - now.secondsOf(note.startBeat)
-      if (late < -tuning.matchToleranceMs / 1000) break
-      if (late > tuning.lateToleranceMs / 1000) {
-        within = index + 1
-        continue
-      }
-      if (lit.has(note.id)) continue
-      const apart = Math.abs(pitch.midi - note.midi)
-      if (apart > 12 || !sameName(pitch.midi, note.midi)) continue
-      if (Math.abs(late) >= least) continue
-      least = Math.abs(late)
-      nearest = note
-    }
-    if (nearest === null) return
-    lit.add(nearest.id)
-    options.onHeard([nearest])
+    if (pitch.clarity >= CLEAR) now.lights.heard(pitch, at - now.startsAt)
   }
 
   const hearPitch = (
