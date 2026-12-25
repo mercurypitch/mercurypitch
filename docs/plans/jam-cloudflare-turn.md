@@ -60,6 +60,7 @@ them early, the busiest first, and lends none until there is room again.
 | Sent in a day (UTC)                    | 100 GB                   | One bad day must not use up the month                       |
 | Sent by one access in a day            | 40 GB                    | Eleven cameras send one person 35 GB in four hours          |
 | Accesses at the same time              | 300, and 60 for one home | Leaves some for everybody else                              |
+| Of them for all parties                | 150                      | Leaves at least as many for Jam                             |
 | Accesses for one room in a day         | 60                       | Twelve people who come back four times                      |
 | Requests from one address              | 30 a minute              | Twelve people behind one router who join at once            |
 | How long a Jam's access is good        | 4 hours                  | The page asks once and never renews it, so it has to last   |
@@ -156,7 +157,8 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
   (section 2), or no access from Cloudflare within 5 seconds. The caller goes
   on without.
 - `user` becomes Cloudflare's `customIdentifier`, which tells that product's
-  traffic apart in the usage figures. Jam's own is `jam`.
+  traffic apart in the usage figures. Jam's own is `jam`. A product with a share
+  of its own (section 2) is found by it too.
 - Who gets access is up to the caller. How much there is, for all of us
   together, is the desk's.
 

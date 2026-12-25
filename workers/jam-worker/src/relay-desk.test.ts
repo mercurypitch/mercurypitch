@@ -8,7 +8,7 @@ import type { Env } from './env'
 import type { RelayDesk } from './relay-desk'
 import { borrowRelay } from './relay-desk'
 import type { Book } from './relay-rules'
-import { DAY_BYTES, HOME_LOGINS, LOGIN_BYTES, MOST_LOGINS, ROOM_LOGINS, } from './relay-rules'
+import { DAY_BYTES, HOME_LOGINS, LOGIN_BYTES, MOST_LOGINS, ROOM_LOGINS, SHARES, } from './relay-rules'
 
 const GB = 1e9
 const MINUTE = 60_000
@@ -109,6 +109,22 @@ describe('lending', () => {
       Array.from({ length: MOST_LOGINS + 200 }, (_, n) => lend(n)),
     )
     expect(answers.filter((each) => each !== null)).toHaveLength(MOST_LOGINS)
+  })
+
+  it('keeps some for Jam, however many parties ask at once', async () => {
+    const parties = await Promise.all(
+      Array.from({ length: MOST_LOGINS }, () =>
+        desk.lend('party', { seconds: 600 }),
+      ),
+    )
+    expect(parties.filter((each) => each !== null)).toHaveLength(SHARES.party)
+    expect(await lend()).not.toBe(null)
+    // A desk that starts anew still knows whose they are.
+    desk = await openDesk(env, storage)
+    expect(await desk.lend('party', { seconds: 600 })).toBe(null)
+    // The songs are over: their accesses are free again.
+    await pass(11 * MINUTE)
+    expect(await desk.lend('party', { seconds: 600 })).not.toBe(null)
   })
 
   it('leaves some for others, whoever asks for how much', async () => {
