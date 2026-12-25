@@ -3606,7 +3606,7 @@ async function walkAlley(browser, args, frame) {
         name: 'Piano · Nocturne Studio',
         line: 'Falling notes. Play along.',
         hash: '#/piano',
-        ready: '[data-testid="piano-mobile-stage"]:visible',
+        ready: '[data-testid="piano-room"]:visible',
       },
       {
         key: 'guitar',

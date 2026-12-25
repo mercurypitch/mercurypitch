@@ -111,6 +111,16 @@ const NativeKaraokeRoom: Component = IS_NATIVE_BUILD
       })),
     )
   : () => null
+// The phone's Piano tab is a room too, where a build carries it at all. The
+// web keeps its page, below.
+const NativePianoRoom: Component =
+  IS_NATIVE_BUILD && PIANO_GUITAR
+    ? lazy(async () =>
+        import('@/features/instrument-rooms/piano/PianoRoom').then((m) => ({
+          default: m.PianoRoom,
+        })),
+      )
+    : () => null
 type LazyFirstLight = ReturnType<typeof lazy<typeof FirstLightFlow>>
 const FirstLight: LazyFirstLight = IS_NATIVE_BUILD
   ? (Object.assign(() => null, {
@@ -4606,25 +4616,29 @@ const AppShell: Component<AppProps> = (props) => {
                 <>
                   <Show when={activeTab() === TAB_PIANO}>
                     <TabErrorBoundary tabName={tabLabel(TAB_PIANO)}>
-                      <PianoPage
-                        fallingNotes={fallingNotes}
-                        performance={pianoPerformance}
-                        volume={savedVol}
-                        onVolumeChange={(vol) => {
-                          setSavedVol(vol)
-                          audioEngine?.setVolume(vol / 100)
-                        }}
-                        loopEnabled={loopEnabled}
-                        loopA={loopA}
-                        loopB={loopB}
-                        onSetLoopA={handleSetLoopA}
-                        onSetLoopB={handleSetLoopB}
-                        onToggleLoop={handleToggleLoop}
-                        onClearLoop={handleClearLoop}
-                        onMoveLoopA={handleMoveLoopA}
-                        onMoveLoopB={handleMoveLoopB}
-                        onSeek={handleLoopSeek}
-                      />
+                      {IS_NATIVE_BUILD ? (
+                        <NativePianoRoom />
+                      ) : (
+                        <PianoPage
+                          fallingNotes={fallingNotes}
+                          performance={pianoPerformance}
+                          volume={savedVol}
+                          onVolumeChange={(vol) => {
+                            setSavedVol(vol)
+                            audioEngine?.setVolume(vol / 100)
+                          }}
+                          loopEnabled={loopEnabled}
+                          loopA={loopA}
+                          loopB={loopB}
+                          onSetLoopA={handleSetLoopA}
+                          onSetLoopB={handleSetLoopB}
+                          onToggleLoop={handleToggleLoop}
+                          onClearLoop={handleClearLoop}
+                          onMoveLoopA={handleMoveLoopA}
+                          onMoveLoopB={handleMoveLoopB}
+                          onSeek={handleLoopSeek}
+                        />
+                      )}
                     </TabErrorBoundary>
                   </Show>
                   <Show when={activeTab() === TAB_GUITAR}>

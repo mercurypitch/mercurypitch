@@ -714,12 +714,8 @@ async function signedOut(browser, args, frame, kit, results) {
         [
           'Piano and Guitar, in a build with them',
           async () => {
-            // Piano is its phone stage upright and the desk's toolbar on its side.
             const instruments = [
-              [
-                'piano',
-                '[data-testid="piano-mobile-stage"]:visible, [data-testid="practice-view-toolbar"]:visible',
-              ],
+              ['piano', '[data-testid="piano-room"]:visible'],
               ['guitar', '[data-testid="gp-song-status-bar"]:visible'],
             ]
             for (const [item, ready] of kit.pianoGuitar ? instruments : []) {

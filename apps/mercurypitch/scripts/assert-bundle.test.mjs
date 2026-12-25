@@ -267,7 +267,7 @@ describe('the switch checks on a bundle', () => {
     expect(left.map(({ label }) => label)).toEqual([
       'dist: the store build carries the Piano and Guitar rooms, which PIANO_GUITAR=off holds back',
     ])
-    expect(left[0].fix).toContain('piano-mobile-chips')
+    expect(left[0].fix).toContain('piano-fall')
     expect(left[0].fix).toContain('i18n:guitar-tools')
     expect(
       checked(true, carryingFor(held(false))).map(({ label }) => label),

@@ -120,6 +120,8 @@ const EN = {
   landed: plural({ other: '{n} landed' }),
   // The song's name in the header, with the part beside it.
   songAndPart: '{song} · {part}',
+  // That button to a screen reader: `{songAndPart}` is what it shows.
+  chipToSongs: '{songAndPart}. Tap to choose another song',
   options: 'Room options',
   pause: 'Pause',
   stop: 'Stop and see the run',

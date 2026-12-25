@@ -26,7 +26,7 @@ import type { Component } from 'solid-js'
 import { createEffect, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { PinnedRoomToggle } from '@/stores/native-shell-store'
-import { AutoplayIcon, BackIcon, GearIcon, MicIcon, NoteGlyphIcon, TextSizeIcon, } from './icons'
+import { AutoplayIcon, BackIcon, GearIcon, GuitarIcon, MicIcon, NoteGlyphIcon, PianoIcon, TextSizeIcon, } from './icons'
 import { SHELL } from './shell.messages'
 
 const PINNED_ICONS: Record<PinnedRoomToggle['icon'], Component> = {
@@ -35,8 +35,14 @@ const PINNED_ICONS: Record<PinnedRoomToggle['icon'], Component> = {
   'play-next': AutoplayIcon,
 }
 
+const CHIP_ICONS = { piano: PianoIcon, guitar: GuitarIcon }
+
 export interface RoomHeaderProps {
   title: () => string
+  /** The instrument on the chip. Absent means the microphone. */
+  chipIcon?: 'piano' | 'guitar'
+  /** The chip's name to a screen reader, where the room has its own. */
+  chipLabel?: string
   onBack: () => void
   onGear?: () => void
   /**
@@ -71,6 +77,8 @@ const pressedState = (
 
 export const RoomHeader: Component<RoomHeaderProps> = (props) => {
   const on = (): boolean => props.visible?.() !== false
+  const chipIcon = (): Component =>
+    props.chipIcon === undefined ? MicIcon : CHIP_ICONS[props.chipIcon]
   const hasPinned = (): boolean => Boolean(props.pinned?.())
   let root: HTMLDivElement | undefined
 
@@ -105,7 +113,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
         when={props.onChip}
         fallback={
           <span class="mp-room-chip" data-testid="shell-room-chip">
-            <MicIcon />
+            <Dynamic component={chipIcon()} />
             <span class="mp-room-chip__name">{props.title()}</span>
           </span>
         }
@@ -114,11 +122,13 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
           <button
             type="button"
             class="mp-room-chip mp-room-chip--button"
-            aria-label={SHELL.roomChip({ room: props.title() })}
+            aria-label={
+              props.chipLabel ?? SHELL.roomChip({ room: props.title() })
+            }
             data-testid="shell-room-chip"
             onClick={() => chip()()}
           >
-            <MicIcon />
+            <Dynamic component={chipIcon()} />
             <span class="mp-room-chip__name">{props.title()}</span>
           </button>
         )}

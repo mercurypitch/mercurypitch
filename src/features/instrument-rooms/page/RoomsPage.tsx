@@ -57,6 +57,7 @@ export const RoomsPage: Component = () => {
               type="button"
               class={styles.chip}
               data-testid="shell-room-chip"
+              aria-label={controls().chipLabel}
               onClick={() => controls().openRoomPicker?.()}
             >
               {controls().roomLabel}

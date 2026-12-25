@@ -27,7 +27,6 @@ export interface FallScene {
 const TONES = {
   right: '#58a6ff',
   left: '#7ee0c3',
-  ink: '#f3f5f8',
   lane: 'rgb(243 245 248 / 9%)',
   line: 'rgb(243 245 248 / 46%)',
 }
@@ -35,26 +34,40 @@ const BLACK = new Set([1, 3, 6, 8, 10])
 /** The longest a note still on the keys may have started before. */
 const LOOK_BACK_BEATS = 16
 
-export function drawFall(
-  context: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  scene: FallScene,
-): void {
-  context.clearRect(0, 0, width, height)
-  const { keys, beat, beatsAhead } = scene
-  const line = height - 2
-  const perBeat = line / beatsAhead
+/** Where everything stands in a picture of this size. */
+interface Plan {
+  readonly context: CanvasRenderingContext2D
+  readonly width: number
+  /** The line the notes land on. */
+  readonly line: number
+  readonly perBeat: number
+  readonly whites: number
+}
+
+/** One note's place in the picture, top to bottom, and its tone. */
+interface Block {
+  readonly note: ScoreNote
+  readonly top: number
+  readonly bottom: number
+  readonly tone: string
+  readonly sounding: boolean
+}
+
+const isBlack = (midi: number): boolean => BLACK.has(midi % 12)
+
+function whiteKeys(keys: PianoKeyWindow): number {
   let whites = 0
   for (let midi = keys.startMidi; midi <= keys.endMidi; midi += 1)
-    if (!BLACK.has(midi % 12)) whites += 1
-  const whiteWidth = width / whites
+    if (!isBlack(midi)) whites += 1
+  return whites
+}
 
-  context.strokeStyle = TONES.lane
+function drawLanes({ context, width, line, whites }: Plan): void {
   context.lineWidth = 1.25
+  context.strokeStyle = TONES.lane
   context.beginPath()
   for (let lane = 1; lane < whites; lane += 1) {
-    const x = lane * whiteWidth
+    const x = (lane * width) / whites
     context.moveTo(x, 0)
     context.lineTo(x, line)
   }
@@ -64,57 +77,107 @@ export function drawFall(
   context.moveTo(0, line)
   context.lineTo(width, line)
   context.stroke()
+}
 
+/** The notes of this moment: those on their way, and those still held. */
+function blocksOf(scene: FallScene, plan: Plan): Block[] {
+  const { beat, beatsAhead, isLeft } = scene
+  const { line, perBeat } = plan
+  const blocks: Block[] = []
   for (const note of scene.notes) {
     if (note.startBeat > beat + beatsAhead) break
-    if (note.startBeat < beat - LOOK_BACK_BEATS) continue
     const end = note.startBeat + note.duration
-    if (end <= beat) continue
+    if (note.startBeat < beat - LOOK_BACK_BEATS || end <= beat) continue
     const bottom = line - Math.max(0, note.startBeat - beat) * perBeat
-    const top = Math.min(bottom - 6, line - (end - beat) * perBeat)
-    const tone = scene.isLeft(note) ? TONES.left : TONES.right
-    if (!isInKeyWindow(note.midi, keys)) {
-      // Off the screen's keys: a mark at the side it lies on.
-      const low = note.midi < keys.startMidi
-      context.fillStyle = tone
-      context.globalAlpha = 0.7
-      context.fillRect(low ? 0 : width - 4, top, 4, bottom - top)
-      context.globalAlpha = 1
-      continue
-    }
-    const centre = ((keyCenterPercent(note.midi, keys) ?? 0) / 100) * width
-    const wide = whiteWidth * (BLACK.has(note.midi % 12) ? 0.54 : 0.74)
-    const mark = scene.markOf(note.id)
-    context.beginPath()
-    context.roundRect(
-      centre - wide / 2,
-      top,
-      wide,
-      bottom - top,
-      Math.min(6, wide / 3),
-    )
-    if (mark === 'missed') {
-      context.strokeStyle = tone
-      context.globalAlpha = 0.6
-      context.lineWidth = 1.25
-      context.stroke()
-      context.globalAlpha = 1
-      continue
-    }
+    blocks.push({
+      note,
+      bottom,
+      top: Math.min(bottom - 6, line - (end - beat) * perBeat),
+      tone: isLeft(note) ? TONES.left : TONES.right,
+      sounding: note.startBeat <= beat,
+    })
+  }
+  return blocks
+}
+
+/** Off the screen's keys: a mark at the side the note lies on. */
+function drawBeside(plan: Plan, block: Block, low: boolean): void {
+  const { context, width } = plan
+  context.fillStyle = block.tone
+  context.globalAlpha = 0.7
+  context.fillRect(low ? 0 : width - 4, block.top, 4, block.bottom - block.top)
+  context.globalAlpha = 1
+}
+
+function drawTick(
+  context: CanvasRenderingContext2D,
+  centre: number,
+  y: number,
+  size: number,
+): void {
+  context.strokeStyle = '#0d1117'
+  context.lineWidth = 2
+  context.beginPath()
+  context.moveTo(centre - size / 2, y)
+  context.lineTo(centre - size / 8, y + size / 3)
+  context.lineTo(centre + size / 2, y - size / 3)
+  context.stroke()
+}
+
+function drawNote(
+  plan: Plan,
+  block: Block,
+  keys: PianoKeyWindow,
+  mark: NoteMark | undefined,
+): void {
+  const { context, width, whites } = plan
+  const { note, top, bottom, tone } = block
+  const centre = ((keyCenterPercent(note.midi, keys) ?? 0) / 100) * width
+  const wide = (width / whites) * (isBlack(note.midi) ? 0.54 : 0.74)
+  context.beginPath()
+  context.roundRect(
+    centre - wide / 2,
+    top,
+    wide,
+    bottom - top,
+    Math.min(6, wide / 3),
+  )
+  if (mark === 'missed') {
+    context.strokeStyle = tone
+    context.lineWidth = 1.25
+    context.globalAlpha = 0.6
+    context.stroke()
+  } else {
     context.fillStyle = tone
-    context.globalAlpha = note.startBeat <= beat || mark === 'landed' ? 1 : 0.82
+    context.globalAlpha = block.sounding || mark === 'landed' ? 1 : 0.82
     context.fill()
-    context.globalAlpha = 1
-    if (mark === 'landed' && bottom - top >= 14) {
-      const size = Math.min(10, wide * 0.5)
-      const y = bottom - 9
-      context.strokeStyle = '#0d1117'
-      context.lineWidth = 2
-      context.beginPath()
-      context.moveTo(centre - size / 2, y)
-      context.lineTo(centre - size / 8, y + size / 3)
-      context.lineTo(centre + size / 2, y - size / 3)
-      context.stroke()
-    }
+  }
+  context.globalAlpha = 1
+  if (mark === 'landed' && bottom - top >= 14)
+    drawTick(context, centre, bottom - 9, Math.min(10, wide * 0.5))
+}
+
+export function drawFall(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scene: FallScene,
+): void {
+  const { keys } = scene
+  const line = height - 2
+  const plan: Plan = {
+    context,
+    width,
+    line,
+    perBeat: line / scene.beatsAhead,
+    whites: whiteKeys(keys),
+  }
+  context.clearRect(0, 0, width, height)
+  drawLanes(plan)
+  for (const block of blocksOf(scene, plan)) {
+    const { note } = block
+    if (isInKeyWindow(note.midi, keys))
+      drawNote(plan, block, keys, scene.markOf(note.id))
+    else drawBeside(plan, block, note.midi < keys.startMidi)
   }
 }
