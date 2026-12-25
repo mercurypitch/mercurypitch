@@ -1006,9 +1006,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                         type={showPassword() ? 'text' : 'password'}
                         name="password"
                         placeholder={
-                          pane() === 'register'
-                            ? '8+ characters, a letter and a number'
-                            : ' '
+                          pane() === 'register' ? 'At least 8 characters' : ' '
                         }
                         autocomplete={
                           pane() === 'register'

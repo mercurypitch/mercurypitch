@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:reset-password.de', {
   requestNew: 'Neuen Link anfordern',
   almost: 'Fast geschafft. Wähle ein neues Passwort für dein Konto.',
   newPassword: 'Neues Passwort',
-  passwordHint: '8+ Zeichen mit Buchstabe und Zahl',
+  passwordHint: 'Mindestens 8 Zeichen',
   hide: 'Passwort verbergen',
   show: 'Passwort anzeigen',
   confirmLabel: 'Neues Passwort bestätigen',
