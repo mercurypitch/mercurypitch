@@ -455,6 +455,7 @@
   "src/tests/vocal-analyzer.test.ts",
   "src/tests/vocal-range-fit.test.ts",
   "src/tests/vocal-separator-lifecycle.test.ts",
+  "src/tests/vocal-separator-timing.test.ts",
   "src/tests/voice-take-waveform.test.ts",
   "src/tests/volume-curve.test.ts",
   "src/tests/walkthrough-progress.test.ts",
