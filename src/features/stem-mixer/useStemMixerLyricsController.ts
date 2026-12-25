@@ -16,9 +16,10 @@ import type { LyricsData } from '@/db/services/lyrics-db-service'
 import { deleteLyricsFromDb, loadLyricsFromDb, saveLyricsToDb, } from '@/db/services/lyrics-db-service'
 import { songTagsOf } from '@/db/services/song-tags-service'
 import { isDemoSessionId, seedDemoLyricsForSession, } from '@/features/karaoke-night/demo-song'
+import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { RepeatRange } from '@/lib/canonical-lrc'
 import { applyRepeatBlocks, buildCanonicalEntries } from '@/lib/canonical-lrc'
-import { buildLrcTextFromCanonical, buildWordLevelLrc, formatTimeLrc, } from '@/lib/lrc-generator'
+import { buildEnhancedLrc, buildLrcTextFromCanonical, buildWordLevelLrc, enhancedLrcEntriesFromPlainLines, formatTimeLrc, } from '@/lib/lrc-generator'
 import { parseLrcTimingMetadata, withLrcTimingMetadata, } from '@/lib/lrc-timing-metadata'
 import { fetchLyricsByIdOutcome, lyricsFromMatch, lyricsPickFailureMessage, } from '@/lib/lrclib-record'
 import { lyricLineAt } from '@/lib/lyric-line-at'
@@ -288,6 +289,8 @@ export interface StemMixerLyricsController {
   applyAutoWordSync: (onsets: number[]) => { linesSynced: number }
   handleLrcGenReset: () => void
   handleDownloadLrc: () => void
+  /** Export as Enhanced LRC for music players — see buildEnhancedLrc. */
+  handleDownloadEnhancedLrc: () => void
   /** Export as lyricsfile 1.0 — see src/lib/lyricsfile.ts. */
   handleDownloadLyricsfile: () => void
   getGenLines: () => string[]
@@ -1601,6 +1604,23 @@ export function useStemMixerLyricsController(
     })
   })
 
+  /** Hand `text` to the browser as a download named `name`. */
+  const saveTextFile = (text: string, name: string, type: string) => {
+    const blob = new Blob([text], { type })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  /** The loaded lyrics' file name without its extension. */
+  const lyricsBaseName = () =>
+    (loadPersistedLyrics()?.filename ?? 'lyrics').replace(/\.[^.]+$/, '')
+
   const handleDownloadLrc = () => {
     let lrcText = ''
     const filename = loadPersistedLyrics()?.filename ?? 'lyrics.lrc'
@@ -1620,17 +1640,53 @@ export function useStemMixerLyricsController(
       wordSweepTimings: wordSweepTimings(),
     })
 
-    const blob = new Blob([lrcText], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename.endsWith('.lrc')
-      ? filename
-      : `${filename.replace(/\.[^.]+$/, '')}.lrc`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    saveTextFile(
+      lrcText,
+      filename.endsWith('.lrc')
+        ? filename
+        : `${filename.replace(/\.[^.]+$/, '')}.lrc`,
+      'text/plain;charset=utf-8',
+    )
+  }
+
+  /**
+   * Download the lyrics as Enhanced LRC for music players.
+   *
+   * The same timings as the MercuryPitch LRC above, in the form other players
+   * read: angle-bracket word stamps, bare stamps for rests and line ends, and
+   * none of this app's own tags. The stored times need no correction: the
+   * mapper's reaction time is taken off each tap as it is recorded, an applied
+   * global shift is written into the stores, and an imported `[offset:]` tag
+   * is applied to the line and word starts as the file is parsed. So no
+   * `[offset:]` tag is written.
+   */
+  const handleDownloadEnhancedLrc = () => {
+    const rows = canonicalLrcLines()
+    const plainLines =
+      rawLyricsText() !== '' ? rawLyricsText().split('\n') : lyricsLines()
+    const title = stripAudioExtension(deps.songTitle ?? '')
+
+    const text = buildEnhancedLrc(
+      rows.length > 0
+        ? rows
+        : enhancedLrcEntriesFromPlainLines(plainLines, wordTimings()),
+      {
+        wordTimings: wordTimings(),
+        wordEndTimings: wordEndTimings(),
+        // A block counts the rows the panel showed when it was marked: with
+        // the app's own rests in timed lyrics, without them in untimed ones.
+        // Which of the two isn't saved, so both lines go without an end.
+        sungAgain: new Set(
+          repeatRanges().flatMap(({ endLrc }) => [
+            endLrc - 1,
+            rows[endLrc - 1]?.lrcIndex ?? -1,
+          ]),
+        ),
+        title: title === 'Unknown' ? undefined : title,
+      },
+    )
+    if (text === '') return
+    saveTextFile(text, `${lyricsBaseName()}.lrc`, 'text/plain;charset=utf-8')
   }
 
   /**
@@ -1671,19 +1727,11 @@ export function useStemMixerLyricsController(
       },
     })
 
-    const base = (loadPersistedLyrics()?.filename ?? 'lyrics').replace(
-      /\.[^.]+$/,
-      '',
+    saveTextFile(
+      text,
+      `${lyricsBaseName()}.lyricsfile`,
+      'text/yaml;charset=utf-8',
     )
-    const blob = new Blob([text], { type: 'text/yaml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${base}.lyricsfile`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
   }
 
   const scroll = useLyricsScrollController({
@@ -1698,11 +1746,8 @@ export function useStemMixerLyricsController(
 
   // ── Memos ────────────────────────────────────────────────────────
 
-  const canonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
-    const lrc = lrcLines()
-    if (lrc.length === 0) return []
-    const base = buildCanonicalEntries(lrc, deps.duration())
-    // Delay rests that follow a repeated block until all passes are sung.
+  /** Where the blocks stand that are sung several times and written once. */
+  const repeatRanges = createMemo<RepeatRange[]>(() => {
     const bl = blocks()
     const bi = blockInstances()
     const ranges: RepeatRange[] = []
@@ -1719,7 +1764,15 @@ export function useStemMixerLyricsController(
         })
       }
     }
-    return applyRepeatBlocks(base, lrc, ranges)
+    return ranges
+  })
+
+  const canonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
+    const lrc = lrcLines()
+    if (lrc.length === 0) return []
+    const base = buildCanonicalEntries(lrc, deps.duration())
+    // Delay rests that follow a repeated block until all passes are sung.
+    return applyRepeatBlocks(base, lrc, repeatRanges())
   })
 
   const stableParsedLyrics = createMemo(() => {
@@ -2141,6 +2194,7 @@ export function useStemMixerLyricsController(
     applyAutoWordSync,
     handleLrcGenReset,
     handleDownloadLrc,
+    handleDownloadEnhancedLrc,
     handleDownloadLyricsfile,
     getGenLines,
 

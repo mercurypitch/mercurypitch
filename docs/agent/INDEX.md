@@ -221,6 +221,7 @@ These are the rules that break things when ignored.
 | [use-midi-song-picker.ts](../../src/lib/use-midi-song-picker.ts) | 500 | useMidiSongPicker — shared song-picker state + MIDI import flow Used by the guitar + piano (falling-notes) song pickers. |
 | [uvr-stem-split.ts](../../src/lib/uvr-stem-split.ts) | 500 | Stem split — break a session's instrumental into its parts Second separation pass over the ALREADY-SEPARATED instrumental: the server (de... |
 | [audio-unlock.ts](../../src/lib/audio-unlock.ts) | 450 | audio-unlock — make WebAudio actually audible on iOS Safari Two separate iOS behaviours conspire to keep WebAudio silent even though "the... |
+| [lrc-generator.ts](../../src/lib/lrc-generator.ts) | 450 | LRC Generator — pure functions for building LRC-formatted text Tests: src/tests/lrc-generator.test.ts |
 | [lyricsfile.ts](../../src/lib/lyricsfile.ts) | 450 | lyricsfile 1.0 — serialising a mapping to the interchange format Enhanced LRC is what the app has always exported, and it is lossy in way... |
 | [mic-latency-route.ts](../../src/lib/mic-latency-route.ts) | 450 | mic-latency-route — the round trip on a route with a delay of its own Measures the round trip on a TV over AirPlay or HDMI, or on a Bluet... |
 | [midi-generator.ts](../../src/lib/midi-generator.ts) | 450 | MIDI Generator — pitch-detect vocal audio → Standard MIDI File |

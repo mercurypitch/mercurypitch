@@ -1483,7 +1483,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Organize & export',
     description:
-      'Download the finished .lrc file (use the list icon beside it to mark repeat blocks like chorus/verse and reuse their timings).',
+      'Download the finished .lrc file. The note beside it makes one for music players. The list icon marks repeat blocks like chorus/verse and reuses their timings.',
     targetSelector: '[data-tour="mixer.lyric-export"]',
     placement: 'bottom',
     requiredTab: TAB_KARAOKE,

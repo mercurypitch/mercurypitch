@@ -93,8 +93,9 @@ export function parseLrcOffsetTag(content: string): number {
  *
  * Two alternatives rather than one class of brackets, so that a stamp's
  * brackets have to match. Groups 1-3 are the square spelling, 4-6 the angle.
- * Everything that reads a word stamp reads it through this one pattern; the
- * app only ever WRITES the square spelling, and no writer comes through here.
+ * Everything that reads a word stamp reads it through this one pattern. The
+ * app's own LRC writes the square spelling and the music-player export
+ * (`buildEnhancedLrc`) the angle one; no writer comes through here.
  */
 const LRC_TS_GLOBAL =
   /\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\]|<(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?>/g
