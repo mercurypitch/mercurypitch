@@ -373,6 +373,63 @@ describe("the Legend's room on a small phone", () => {
     )
   })
 
+  it('sets its two buttons side by side on a phone held sideways', () => {
+    // Signed out they stand one over the other, for their longer words. On
+    // its side a phone has the width for both, and not the height: at
+    // 740x360 the two rows covered most of the melody.
+    const pair = ".mp-legend-pair[data-stack='true']"
+    const columns = 'grid-template-columns'
+    expect(declaration(pair, columns, LEGEND)).toBe('minmax(0, 1fr)')
+    expect(
+      declaration(
+        pair,
+        columns,
+        media('orientation: landscape) and (max-height: 500px', LEGEND),
+      ),
+    ).toBe('repeat(2, minmax(0, 1fr))')
+  })
+
+  it('sets the mic beside the melody on a phone held sideways', () => {
+    // Under it the mic left the lane 72 px at 740x360 and 102 at 844x390. It
+    // keeps 48 free over its highest row and 48 under its lowest, so A3, B3,
+    // C4 and E4 all stood on one line.
+    const side = media('orientation: landscape) and (max-height: 500px', LEGEND)
+    const take = '.mp-legend-take:has(> .mp-legend-take__dock)'
+    expect(declaration(take, 'display', side)).toBe('grid')
+    const [chip, stage, hint] = [
+      ...(declaration(take, 'grid-template', side) ?? '').matchAll(
+        /'(\w+) (\w+)'/gu,
+      ),
+    ]
+    expect(chip?.slice(1)).toEqual(['chip', 'dock'])
+    expect(stage?.slice(1)).toEqual(['stage', 'dock'])
+    expect(hint?.slice(1)).toEqual(['hint', 'dock'])
+    for (const [part, area] of [
+      ['.mp-legend-take > .mp-legend-chip', 'chip'],
+      ['.mp-legend-take__stage', 'stage'],
+      ['.mp-legend-take__hint', 'hint'],
+      ['.mp-legend-take__dock', 'dock'],
+    ] as const) {
+      expect(declaration(part, 'grid-area', side), part).toBe(area)
+    }
+  })
+
+  it('counts in under the lowest note there, and in one row', () => {
+    const side = media('orientation: landscape) and (max-height: 500px', LEGEND)
+    // On the hint's line: its 21 px and the 6 over it.
+    const hint = '.mp-legend-take__hint'
+    const line =
+      Number.parseFloat(declaration(hint, 'min-height', LEGEND) ?? '') +
+      Number.parseFloat(declaration(hint, 'margin', LEGEND) ?? '')
+    expect(declaration('.mp-legend-merc', 'bottom', side)).toBe(`-${line}px`)
+    // German's line is the longest: 510 px, with 28 at its ends and an edge.
+    expect(
+      Number.parseFloat(
+        declaration('.mp-legend-bubble', 'max-width', side) ?? '',
+      ),
+    ).toBeGreaterThanOrEqual(510 + 28 + 2)
+  })
+
   it('starts a note over the buttons where the ground is solid', () => {
     const dock = '.mp-legend-dock'
     const top = Number.parseFloat(

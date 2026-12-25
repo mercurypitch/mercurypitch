@@ -204,6 +204,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* But not a phone's on its side, which has the width for both and no height
+   to give away: one over the other they covered most of the melody. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mp-legend-pair[data-stack='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Alone in the row a button takes all of it: "Back to the Legend" ran out
    of half a row on a phone 320 px wide. */
 .mp-legend-pair > :only-child {
@@ -872,6 +880,62 @@
 .mp-legend-take__dock-label {
   font: 600 13px/1 var(--legend-sans);
   color: #e6dfff;
+}
+
+/* A phone on its side has the width for the mic beside the melody and no
+   height for it below: at 740x360 that left the lane 72px, less than it keeps
+   free over and under its rows, and every note stood on one line. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mp-legend-take:has(> .mp-legend-take__dock) {
+    display: grid;
+    grid-template:
+      'chip dock' auto
+      'stage dock' minmax(0, 1fr)
+      'hint dock' auto / minmax(0, 1fr) auto;
+    padding-right: var(--safe-right, 0px);
+    padding-left: var(--safe-left, 0px);
+  }
+
+  .mp-legend-take > .mp-legend-chip {
+    grid-area: chip;
+  }
+
+  .mp-legend-take__stage {
+    grid-area: stage;
+  }
+
+  .mp-legend-take__hint {
+    grid-area: hint;
+  }
+
+  /* Room for the circles the mic sends out, which a short word under it
+     ("Stop") does not ask for. */
+  .mp-legend-take__dock {
+    grid-area: dock;
+    justify-content: center;
+    min-width: 150px;
+  }
+
+  /* The chip needs none of the room over the highest row, and Merc has use
+     for more of it under the lowest. A note comes out of the dark beside the
+     mic, not out of an edge. */
+  .mp-legend-lane {
+    inset: -16px 0 16px;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
+    mask-image: linear-gradient(to left, transparent, #000 32px);
+  }
+
+  /* He counts in on the hint's line, which is empty until he is done, and
+     says it in one row (510px in German): under the mic there is room. */
+  .mp-legend-merc {
+    right: -124px;
+    bottom: -27px;
+  }
+
+  .mp-legend-bubble {
+    max-width: 544px;
+    margin-bottom: 6px;
+  }
 }
 
 /* ---------- the result ---------- */

@@ -922,6 +922,35 @@
     max(16px, var(--safe-left, 0px));
 }
 
+/* A phone on its side has about 35 px left between the import and the tab bar,
+   and the songs scrolled in that strip, inside two scrollers of the panel's
+   own (uvr.css makes them one up to 600 px of width). The studio is one page
+   there, and its head goes up with the songs. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .studio {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .studioImport {
+    flex: none;
+  }
+
+  .studio :global(.uvr-panel),
+  .studio :global(.uvr-panel-inner),
+  .studio :global(.panel-content) {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .studio :global(.history-list) {
+    flex: none;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 .sheetRowButton .optionValue {
   margin-left: auto;
   padding-left: 12px;
