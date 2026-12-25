@@ -122,9 +122,14 @@ carries neither room.
   hands as one and no choice.
 - **PG-PIANO-9**: The room shall mark notes played on its own keys and, where the
   phone has Web MIDI, on a connected keyboard, without a microphone.
-- **PG-PIANO-10**: WHERE the microphone is on, the room shall mark single notes
-  heard through it and shall not mark notes that sound together as missed for
-  not having heard each of them.
+- **PG-PIANO-10**: WHERE the microphone is on, the room shall mark through it what
+  is struck while no other note is held, a chord as one, and shall not mark a
+  note as missed that it cannot answer for. The keys shall mark as before, and a
+  note lands when either says so.
+- **PG-PIANO-12**: IF less than half of what is asked for is struck alone, as with
+  both hands, THEN the room shall not listen and shall say why in one line.
+- **PG-PIANO-13**: The Piano room shall ask for the microphone only after the
+  player has turned it on, and keep that choice.
 - **PG-PIANO-11**: WHEN a run of one hand ends and the song has the other, the
   result shall offer to add it.
 
@@ -150,6 +155,23 @@ carries neither room.
 - **PG-GUITAR-10**: IF the microphone is refused, THEN the song shall play with
   nothing marked, one line shall say so with the way to change it, and the room
   shall not ask again during the song.
+
+## Listening, in both rooms (`PG-EAR-*`)
+
+- **PG-EAR-1**: A note shall land when it is heard within the time Guitar Night
+  allows, in its own octave or the next.
+- **PG-EAR-2**: Notes struck together shall land or be missed as one: when what
+  rings after the strum is the chord that was asked for.
+- **PG-EAR-3**: WHILE the room listens and the sound comes out of the phone's
+  speaker, no part with a pitch shall sound, the player's own included. Drums
+  shall sound. The stage shall say so. In headphones every part shall sound.
+- **PG-EAR-4**: Where nobody can say where the sound goes, as on the web, it shall
+  be taken for the speaker.
+- **PG-EAR-5**: The microphone's button shall stop and start the listening without
+  stopping the song, and what was marked before shall stand.
+- **PG-EAR-6**: The microphone shall be let go when the stage is left.
+- **PG-EAR-7**: The neck shall flash a note as it is heard; the count may follow
+  when its time is over.
 
 ## Later, on purpose
 

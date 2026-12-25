@@ -15,6 +15,7 @@ import { createAdaptiveFrameRateLimiter } from '@/lib/frame-rate-limiter'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { GUITAR_3D } from './guitar-3d.messages'
 import styles from './GuitarTab3DView.module.css'
+import type { TabSceneFeedback } from './renderer/build-tab-scene'
 import { buildTabScene } from './renderer/build-tab-scene'
 import type { CameraState } from './renderer/camera'
 import { cameraBasis, clampCamera, DEFAULT_CAMERA, PITCH_MAX, sameCamera, } from './renderer/camera'
@@ -66,6 +67,8 @@ export interface GuitarTab3DViewProps {
   reducedMotion?: Accessor<boolean>
   /** Host-resolved rendering policy used to cap the canvas pixel budget. */
   reducedEffects?: Accessor<boolean>
+  /** What was heard, for a host without the view's own controls. */
+  feedback?: Accessor<TabSceneFeedback>
   /** The instrument the notes sit on. Absent leaves the neck inferred. */
   tuning?: Accessor<{
     stringCount: number
@@ -364,7 +367,7 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       tuning: props.tuning?.(),
       feedback:
         ctrls === undefined
-          ? undefined
+          ? props.feedback?.()
           : {
               hitResults: ctrls.hitResults(),
               detectedMidi: ctrls.detectedMidi(),
@@ -494,6 +497,7 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       props.presentation?.()
       props.loopSpan?.()
       props.tuning?.()
+      props.feedback?.()
       props.controls?.hitResults()
       props.controls?.detectedMidi()
       props.controls?.detectedClarity()

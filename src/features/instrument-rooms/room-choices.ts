@@ -19,3 +19,17 @@ export const [hearMine, setHearMine] = createPersistedSignal(
   true,
   { validator: isFlag },
 )
+
+/** The Guitar room listens: nothing else tells it what was played. */
+export const [guitarListens, setGuitarListens] = createPersistedSignal(
+  'mercurypitch.rooms.guitarListens',
+  true,
+  { validator: isFlag },
+)
+
+/** The Piano room listens as well; its keys mark without that. */
+export const [pianoListens, setPianoListens] = createPersistedSignal(
+  'mercurypitch.rooms.pianoListens',
+  false,
+  { validator: isFlag },
+)

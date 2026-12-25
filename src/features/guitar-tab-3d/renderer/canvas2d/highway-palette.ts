@@ -24,6 +24,8 @@ export interface HighwayPalette {
   readonly fretMarker: string
   /** The strings' names under that line; null for each string's colour. */
   readonly stringName: string | null
+  /** A note that landed flashes in this; null grades it by its timing. */
+  readonly landed: string | null
   /** The plate a chord's name stands on, and a technique's mark. */
   readonly plateLine: string
   readonly markLine: string
@@ -44,6 +46,7 @@ const MIDNIGHT: HighwayPalette = {
   next: null,
   fretMarker: 'rgba(120,170,255,0.9)',
   stringName: null,
+  landed: null,
   plateLine: 'rgba(242,201,143,0.42)',
   markLine: 'rgba(242,201,143,0.72)',
 }
@@ -66,6 +69,7 @@ const VELVET: HighwayPalette = {
   next: '#f2c98f',
   fretMarker: 'rgba(242,201,143,0.9)',
   stringName: null,
+  landed: null,
   plateLine: MIDNIGHT.plateLine,
   markLine: MIDNIGHT.markLine,
 }
@@ -83,9 +87,17 @@ const CLEAR: HighwayPalette = {
   next: '#56d364',
   fretMarker: 'rgba(230,237,243,0.9)',
   stringName: 'rgba(230,237,243,0.66)',
+  landed: '#f3f5f8',
   plateLine: 'rgba(230,237,243,0.32)',
   markLine: 'rgba(230,237,243,0.72)',
 }
+
+/** A note that landed, by how close it was, where the palette grades it. */
+export const HIT_COLORS = {
+  perfect: '#22c55e',
+  great: '#4ade80',
+  good: '#eab308',
+} as const
 
 export const HIGHWAY_PALETTES = {
   midnight: MIDNIGHT,

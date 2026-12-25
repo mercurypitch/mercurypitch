@@ -53,6 +53,15 @@ export const trackOf = (
   return track !== undefined && isPitchedMidiSongTrack(track) ? track : null
 }
 
+/** Of these parts, the drums: all a room that listens plays out loud. */
+export const drumsAmong = (
+  song: MidiSong,
+  ids: readonly string[],
+): readonly string[] =>
+  song.tracks
+    .filter((track) => ids.includes(track.id) && !isPitchedMidiSongTrack(track))
+    .map(({ id }) => id)
+
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 
 export const pitchLetter = (midi: number): string => NAMES[midi % 12]!

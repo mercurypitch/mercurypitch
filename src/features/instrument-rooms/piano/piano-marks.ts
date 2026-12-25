@@ -16,7 +16,7 @@ import type { RunMarker } from '../run/run-marker'
 
 export function createPianoMarks(
   input: PianoInputState,
-  ledger: RunLedger,
+  ledger: Pick<RunLedger, 'mark'>,
   now: () => number = () => performance.now(),
 ): RunMarker {
   let engine: PianoPerformanceScoringEngine | null = null

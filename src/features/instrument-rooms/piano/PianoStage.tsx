@@ -6,11 +6,13 @@ import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, Show, untrack, } from 'solid-js'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { Hands } from '@/lib/room-songs/room-song'
+import type { RoomListening } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
 import { firstFrom } from '../run/room-score'
 import { HandsTrack } from '../ui/ChooseSheet'
 import { LeftGlyph, NamesGlyph, RightGlyph } from '../ui/glyphs'
+import { MicButton, NotListening, SpeakerFact } from '../ui/Listening'
 import ui from '../ui/room-ui.module.css'
 import { RoomTransport } from '../ui/RoomTransport'
 import { fitCanvas, useStageLoop } from '../ui/stage-loop'
@@ -23,6 +25,9 @@ import { PianoKeys } from './PianoKeys'
 
 interface PianoStageProps {
   room: InstrumentRoom
+  listening: RoomListening
+  /** The microphone can follow what is asked for. */
+  follows: boolean
   player: PianoPlayer
   /** Whether the song has two hands to choose from. */
   hands: Hands | null
@@ -144,11 +149,14 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
       data-testid="piano-stage"
     >
       <div class={ui.facts}>
-        <span class={ui.fact}>
-          {ROOMS.barOf({
-            bar: room.bar() + 1,
-            bars: room.score()?.bars.length ?? 0,
-          })}
+        <span class={ui.where}>
+          <span class={ui.fact}>
+            {ROOMS.barOf({
+              bar: room.bar() + 1,
+              bars: room.score()?.bars.length ?? 0,
+            })}
+          </span>
+          <SpeakerFact listening={props.listening} song={room.song()} />
         </span>
         <Show when={ledger.landed() > 0}>
           <span class={ui.fact} data-testid="room-landed">
@@ -225,7 +233,14 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
           {ROOMS.noSound}
         </p>
       </Show>
+      <NotListening listening={props.listening} still={ROOMS.pianoStill} />
+      <Show when={props.listening.wanted() && !props.follows}>
+        <p class={ui.note} data-testid="piano-one-hand">
+          {ROOMS.followsOnly(props.hands === null ? 'part' : 'hands')}
+        </p>
+      </Show>
       <RoomTransport
+        before={<MicButton room={room} listening={props.listening} />}
         seconds={seconds()}
         playing={sounding()}
         quiet={run.phase() === 'paused'}

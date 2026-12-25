@@ -178,6 +178,7 @@ export const InstrumentRoomFrame: Component<InstrumentRoomFrameProps> = (
         <Match when={room.view() === 'door'}>
           <RoomDoor
             name={name()}
+            kind={props.kind === 'piano' ? ROOMS.piano : ROOMS.guitar}
             promise={props.words().promise}
             reads={props.words().reads}
             sends={ROOMS.sends(deviceNoun())}

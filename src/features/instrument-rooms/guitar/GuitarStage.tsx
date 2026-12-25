@@ -8,14 +8,17 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
 import { Guitar3DStage } from '@/features/guitar/ui/Guitar3DStage'
 import type { TabPresentation } from '@/features/guitar-tab-3d/renderer/TabRenderer'
 import { CLEAR_DISPLAY } from '@/features/guitar-tab-3d/renderer/TabRenderer'
 import { deviceNoun } from '@/lib/device-noun'
 import { deviceTier } from '@/lib/device-tier'
 import type { MidiSongPitchedTrack } from '@/lib/midi-song'
+import type { RoomListening } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
+import { MicButton, NotListening, SpeakerFact } from '../ui/Listening'
 import ui from '../ui/room-ui.module.css'
 import { RoomTransport } from '../ui/RoomTransport'
 import { SpeedButton } from '../ui/SpeedButton'
@@ -29,6 +32,9 @@ interface GuitarStageProps {
   room: InstrumentRoom
   /** The part on the neck. */
   part: MidiSongPitchedTrack
+  listening: RoomListening
+  /** The notes just heard, for the neck to flash. */
+  heard: readonly GuitarHitResult[]
 }
 
 /** Two bars of four, as Guitar Night shows of a tab. */
@@ -94,11 +100,14 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
       data-testid="guitar-stage"
     >
       <div class={ui.facts}>
-        <span class={ui.fact}>
-          {ROOMS.barOf({
-            bar: room.bar() + 1,
-            bars: room.score()?.bars.length ?? 0,
-          })}
+        <span class={ui.where}>
+          <span class={ui.fact}>
+            {ROOMS.barOf({
+              bar: room.bar() + 1,
+              bars: room.score()?.bars.length ?? 0,
+            })}
+          </span>
+          <SpeakerFact listening={props.listening} song={room.song()} />
         </span>
         <Show when={ledger.landed() > 0}>
           <span class={ui.fact} data-testid="room-landed">
@@ -132,6 +141,12 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
             borderRadius={() => '0'}
             cameraPreset={camera}
             reducedEffects={reduced}
+            feedback={() => ({
+              hitResults: props.heard,
+              detectedMidi: null,
+              detectedClarity: 0,
+              showUserNotes: false,
+            })}
           />
         </div>
         <Show when={run.count()}>
@@ -153,7 +168,9 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
           {ROOMS.noSound}
         </p>
       </Show>
+      <NotListening listening={props.listening} still={ROOMS.guitarStill} />
       <RoomTransport
+        before={<MicButton room={room} listening={props.listening} />}
         seconds={seconds()}
         playing={sounding()}
         quiet={run.phase() === 'paused'}

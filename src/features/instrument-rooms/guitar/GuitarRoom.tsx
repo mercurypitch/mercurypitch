@@ -8,21 +8,24 @@
 // the song coming down the neck while the others sound underneath.
 
 import type { Component } from 'solid-js'
-import { createMemo, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import { RoomOptionRow, RoomSwitch } from '@/components/room-stage/RoomSheet'
+import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { RoomSong } from '@/lib/room-songs/room-song'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
+import { createMicMarks } from '../ear/mic-marks'
+import { createRoomListening, delayOf } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
 import { createInstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
 import { namesStrings } from '../reading/song-file'
-import { hearMine, setHearMine } from '../room-choices'
+import { guitarListens, hearMine, setGuitarListens, setHearMine, } from '../room-choices'
 import { useRoomAudio, useSideways } from '../room-host'
-import { trackOf } from '../song-facts'
+import { drumsAmong, trackOf } from '../song-facts'
 import { partName } from '../ui/ChooseSheet'
 import { InstrumentRoomFrame } from '../ui/InstrumentRoomFrame'
-import { onStrings, partsOnStrings } from './guitar-frets'
+import { landedOn, onStrings, partsOnStrings } from './guitar-frets'
 import { guitarPieces } from './guitar-pieces'
 import { GuitarStage } from './GuitarStage'
 
@@ -41,6 +44,14 @@ interface GuitarRoomProps {
 export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
   const bundled = props.bundled ?? guitarPieces()
   let room: InstrumentRoom | null = null
+  const [heard, setHeard] = createSignal<readonly GuitarHitResult[]>([])
+  const [onStage, setOnStage] = createSignal(false)
+  const listening = createRoomListening({
+    id: AUDIO_OWNER,
+    wanted: [guitarListens, setGuitarListens],
+    onStage,
+    follows: () => true,
+  })
   const lease = useRoomAudio(
     AUDIO_OWNER,
     () => room?.run.prepareToSuspend() ?? 0,
@@ -49,11 +60,12 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
     room: 'guitar',
     lease,
     bundled,
-    choiceOf: ({ scoreTrackId, backingTrackIds }) => {
+    choiceOf: ({ song, scoreTrackId, backingTrackIds }) => {
       const own = scoreTrackId === null ? [] : [scoreTrackId]
+      const all = hearMine() ? [...own, ...backingTrackIds] : backingTrackIds
       return {
         askedOf: own,
-        heard: hearMine() ? [...own, ...backingTrackIds] : backingTrackIds,
+        heard: listening.drumsOnly() ? drumsAmong(song, all) : all,
       }
     },
     laneOf: (song) => song.scoreTrackId ?? '',
@@ -62,11 +74,28 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
     // The web page's list, read and left as it is.
     takeOver: (songs) =>
       songs.takeOver(savedMidiSongs(), (old) => old.tracks.some(namesStrings)),
-    // Nothing listens yet.
-    createMarker: () => null,
+    createMarker: (ledger) =>
+      createMicMarks({
+        ear: listening.ear.open,
+        ledger,
+        delay: delayOf,
+        onHeard: (notes) =>
+          setHeard((before) => [
+            ...before.slice(-7),
+            ...notes.map((note) => landedOn(note)),
+          ]),
+      }),
+    beforePlay: listening.beforePlay,
   })
   room = made
-  useSideways(() => made.view() === 'stage')
+  createEffect(() => setOnStage(made.view() === 'stage'))
+  useSideways(onStage)
+
+  /** The room listened to the run that is over, for its result to say. */
+  const [listenedLast, setListenedLast] = createSignal(false)
+  createEffect(() => {
+    if (made.run.phase() === 'playing') setListenedLast(listening.listening())
+  })
 
   const part = createMemo(() => {
     const song = made.song()
@@ -74,10 +103,10 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
   })
   const words = () => ({
     promise: ROOMS.guitarPromise,
-    reads: null,
+    reads: ROOMS.guitarReads,
     opens: ROOMS.guitarOpens,
     filesHint: ROOMS.guitarFiles,
-    unmarked: ROOMS.guitarUnmarked,
+    unmarked: ROOMS.guitarUnmarked(listenedLast() ? 'heard' : 'shut'),
   })
 
   return (
@@ -93,7 +122,10 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
       partsOf={(song) => partsOnStrings(song.song)}
       handsOf={() => null}
       options={
-        <RoomOptionRow label={ROOMS.hearMine}>
+        <RoomOptionRow
+          label={ROOMS.hearMine}
+          sub={listening.drumsOnly() ? ROOMS.onlyInEars : undefined}
+        >
           <RoomSwitch
             label={ROOMS.hearMine}
             on={hearMine()}
@@ -103,7 +135,14 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
       }
     >
       <Show when={part()}>
-        {(track) => <GuitarStage room={made} part={track()} />}
+        {(track) => (
+          <GuitarStage
+            room={made}
+            part={track()}
+            listening={listening}
+            heard={heard()}
+          />
+        )}
       </Show>
     </InstrumentRoomFrame>
   )

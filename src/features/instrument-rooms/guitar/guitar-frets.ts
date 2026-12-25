@@ -2,6 +2,7 @@
 // Guitar frets: a song's part as the highway and the fret strip read it
 // ============================================================
 
+import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
 import { midiToFrequency } from '@/lib/frequency-to-note'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import type { MidiSong, MidiSongPitchedTrack } from '@/lib/midi-song'
@@ -10,6 +11,7 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { RoomSong } from '@/lib/room-songs/room-song'
 import { choiceWithin } from '@/lib/room-songs/room-song'
 import { namesStrings } from '../reading/song-file'
+import type { ScoreNote } from '../run/room-score'
 import { firstFrom } from '../run/room-score'
 
 /** The parts the highway can draw, in the file's order. */
@@ -53,6 +55,20 @@ export const highwayNotes = (track: MidiSongPitchedTrack): GuitarNote[] =>
     ...(note.velocity === undefined ? {} : { velocity: note.velocity }),
     ...(note.notation === undefined ? {} : { notation: note.notation }),
   }))
+
+/** A note that was heard, as the highway flashes it; `at` is now. */
+export const landedOn = (
+  note: ScoreNote,
+  at: number = Date.now(),
+): GuitarHitResult => ({
+  itemIndex: note.id,
+  midiNote: note.midi,
+  noteName: midiToNoteNameOctave(note.midi),
+  stringIndex: note.stringIndex ?? 0,
+  timing: 'good',
+  score: 0,
+  timestamp: at,
+})
 
 export interface Neck {
   readonly stringCount: number

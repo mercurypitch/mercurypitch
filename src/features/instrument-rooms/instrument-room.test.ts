@@ -419,3 +419,35 @@ describe('the phrase before a bar', () => {
     expect(phraseBefore(0)).toBeNull()
   })
 })
+
+describe('a song that waits for the microphone', () => {
+  const waiting = () => {
+    let answer = (): void => undefined
+    const room = open({
+      bundled: [madeUp()],
+      beforePlay: () => new Promise<void>((resolve) => (answer = resolve)),
+    })
+    room.pick(madeUp())
+    return { room, answer: () => answer() }
+  }
+
+  it('starts its count once there is an answer', async () => {
+    const { room, answer } = waiting()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(room.run.phase()).toBe('ready')
+    answer()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(room.run.phase()).toBe('counting')
+  })
+
+  it.each([
+    ['it was stopped', (room: InstrumentRoom) => room.stop()],
+    ['the stage was left', (room: InstrumentRoom) => room.toDoor()],
+  ])('does not start when %s meanwhile', async (_, leave) => {
+    const { room, answer } = waiting()
+    leave(room)
+    answer()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(['counting', 'playing']).not.toContain(room.run.phase())
+  })
+})
