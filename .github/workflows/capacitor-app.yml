@@ -1717,7 +1717,10 @@ jobs:
       - name: Open the simulator app on an iPad
         if: inputs.ios-open-on-ipad
         shell: bash
-        timeout-minutes: 12
+        # Longer than the script's own limits together, 26 minutes. The script
+        # ends a slow Mac as a warning and an app that draws nothing as a
+        # failure; a step that ends before it makes a failure of both.
+        timeout-minutes: 28
         env:
           BUNDLE_ID: ${{ inputs.bundle-id }}
         run: |

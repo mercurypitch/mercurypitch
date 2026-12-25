@@ -17,8 +17,9 @@
 # picture (899 KB, iPad Air 11, iOS 27.2). Whether it looks right is for a
 # person to judge, from the picture.
 #
-# A runner with no iPad, or one whose simulator will not start or gives no
-# picture, has shown nothing about the app. That is a warning, never a failure.
+# A runner with no iPad, or one whose simulator will not start, never opens the
+# app or gives no picture, has shown nothing about the app. That is a warning,
+# never a failure.
 #
 # Called from the iOS job of .github/workflows/capacitor-app.yml. Uses only
 # what a macOS runner ships: xcrun, sips and jq. Written for bash 3.2, the
@@ -35,10 +36,14 @@ app="$1"
 bundle="$2"
 picture="$3"
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
-# Both are generous on purpose. On GitHub's Macs the first screen has taken 70 s
-# on one run and 210 s on another, and a slow Mac is no fault of the app.
-boot_seconds="${IPAD_BOOT_SECONDS:-600}"
+# The simulator's time to start, take the app and open it, and the app's to draw
+# its first screen. Both are generous on purpose: GitHub's Macs have taken 3 to 9
+# minutes for the first and 1 to 5 for the second, and a slow Mac is no fault of
+# the app. The third is one picture's. The step that runs this has to allow for
+# all three together: one that ends first makes a failure of a slow Mac.
+ready_seconds="${IPAD_READY_SECONDS:-900}"
 draw_seconds="${IPAD_DRAW_SECONDS:-600}"
+picture_seconds="${IPAD_PICTURE_SECONDS:-60}"
 look_every="${IPAD_LOOK_EVERY:-3}"
 drawn_bytes="${IPAD_DRAWN_BYTES:-200000}"
 
@@ -46,6 +51,31 @@ not_shown() {
   echo "::warning::The app was not opened on an iPad: $1"
   echo "The app was not opened on an iPad: $1" >> "$summary"
   exit 0
+}
+
+# Waits for the background command $1 until $SECONDS reaches $2, and answers
+# with the command's own status. One still running by then is stopped: 124.
+# simctl has no limit of its own: on a slow Mac any of its commands can wait
+# for the simulator until the job ends.
+done_by() {
+  while kill -0 "$1" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$2" ]; then
+      kill "$1" 2>/dev/null || true
+      return 124
+    fi
+    sleep "$look_every"
+  done
+  wait "$1"
+}
+
+# The same for the simulator's own part: $2 is what it did not do in time.
+ready() {
+  local status=0
+  done_by "$1" "$ready_seconds" || status=$?
+  if [ "$status" -eq 124 ]; then
+    not_shown "the $name simulator did not $2 in $ready_seconds s."
+  fi
+  return "$status"
 }
 
 # "<udid> <name>, iOS <version>": the newest iOS first, then an iPad Air.
@@ -64,33 +94,33 @@ udid="${ipad%% *}"
 name="${ipad#* }"
 echo "Opening $bundle on $name"
 
-# Boots it, and returns once it has booted.
-xcrun simctl bootstatus "$udid" -b &
-boot=$!
-started=$SECONDS
-while kill -0 "$boot" 2>/dev/null; do
-  if [ $((SECONDS - started)) -ge "$boot_seconds" ]; then
-    kill "$boot" 2>/dev/null || true
-    not_shown "the $name simulator did not start in $boot_seconds s."
-  fi
-  sleep "$look_every"
-done
-wait "$boot" || not_shown "the $name simulator did not start."
-
-xcrun simctl install "$udid" "$app"
-# "com.example.app: 1234". A simulator runs the app as a process of the Mac.
-pid="$(xcrun simctl launch "$udid" "$bundle" | sed 's/.*: *//')"
-
 # The middle of the picture, 600 pixels wide and 1200 high: inside the app's
 # window, which is 800 by 2200 on an iPad Air 11.
 middle="${picture%.png}-middle.png"
-trap 'rm -f "$middle"' EXIT
+launched="${picture%.png}-launched.txt"
+trap 'rm -f "$middle" "$launched"' EXIT
+
+# Boots it, and returns once it has booted.
+xcrun simctl bootstatus "$udid" -b &
+ready $! 'start' || not_shown "the $name simulator did not start."
+
+echo "Putting the app on it, $SECONDS s after the start"
+xcrun simctl install "$udid" "$app" &
+ready $! 'take the app'
+
+echo "Opening the app, $SECONDS s after the start"
+xcrun simctl launch "$udid" "$bundle" > "$launched" &
+ready $! 'open the app'
+# "com.example.app: 1234". A simulator runs the app as a process of the Mac.
+pid="$(sed 's/.*: *//' "$launched")"
 
 looked=$SECONDS
-bytes=0
 while :; do
   sleep "$look_every"
-  if xcrun simctl io "$udid" screenshot "$picture" >/dev/null 2>&1 &&
+  # Every look counts by itself: an older picture says nothing about now.
+  bytes=0
+  xcrun simctl io "$udid" screenshot "$picture" >/dev/null 2>&1 &
+  if done_by $! $((SECONDS + picture_seconds)) &&
     sips -c 1200 600 "$picture" --out "$middle" >/dev/null 2>&1; then
     bytes="$(wc -c < "$middle" | tr -d ' ')"
   fi
@@ -106,4 +136,4 @@ while :; do
   fi
 done
 
-echo "Opened on $name: the first screen drew in $((SECONDS - looked)) s (the middle of the picture is $bytes bytes). The picture is in the run's artifacts." | tee -a "$summary"
+echo "Opened on $name: the simulator was ready in $looked s and the first screen drew in $((SECONDS - looked)) s (the middle of the picture is $bytes bytes). The picture is in the run's artifacts." | tee -a "$summary"
