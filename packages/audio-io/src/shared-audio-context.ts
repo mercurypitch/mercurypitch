@@ -123,9 +123,9 @@ function cancelPendingSuspension(): void {
 }
 
 /**
- * How long the last lease out leaves the clock running: a fade its owner
- * started on the way out (a song left while it played, 50 ms and the stop
- * after it) plays to the end. Stopped mid-fade, the sound clicks.
+ * How long the last lease out leaves the clock running, for a short fade its
+ * owner started on the way out. Stopped mid-fade, the sound clicks. An owner
+ * that fades for longer keeps its lease until it has.
  */
 export const RELEASE_GRACE_MS = 120
 

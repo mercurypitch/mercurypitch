@@ -2537,6 +2537,21 @@ describe('the device', () => {
     expect(device.lease.release).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the clock until a song left while it plays has faded', async () => {
+    const unmount = await mountRoom()
+    current().setLoading(false)
+    current().setPlaying(true)
+    vi.useFakeTimers()
+
+    unmount()
+    // The mixer's fade takes 80 ms here (prepareToSuspend).
+    vi.advanceTimersByTime(79)
+    expect(device.lease.release).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(device.lease.release).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it('pauses a playing song with its fade before the clock stops', async () => {
     await mountRoom()
     current().setLoading(false)
