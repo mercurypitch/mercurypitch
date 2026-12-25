@@ -44,7 +44,7 @@ pages, the text for support and the Developer screen.
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last seven entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last eight entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -175,6 +175,9 @@ These were in the English app too.
 - **The bar over a room on a small phone** (#1724): with an option pinned beside the gear in the Karaoke room, Back was squeezed and
   the room's icon was gone. My own fix #1722 then kept the icon but cost "Broadway Theater" its last letter for about an hour.
   Now the name is whole and Back is round, and a name too long for the bar ends in "…" instead of in the middle of a letter.
+- **Long note's note picker on narrow phones** (#1725): in Spanish the words "Cualquier nota cómoda" broke into two tight lines on
+  phones 360 px wide, a common size on Android, and the round minus and plus beside them were drawn oval. Now they stand on one line
+  there and the buttons are round.
 
 ## Left as they are, small
 
