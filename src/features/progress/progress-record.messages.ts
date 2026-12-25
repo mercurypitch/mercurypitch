@@ -370,10 +370,11 @@ const EN = {
   // Under a run's name, what is known of it, with " · " between.
   runScore: '{percent} score',
   runAccuracy: '{percent} accuracy',
-  // The notes hit, of the `{n}` there were.
+  // The notes hit, of the `{n}` there were. The row takes two lines on a
+  // phone, and this stays on one of them.
   runNotes: plural({
-    one: '{hit} of {n} note',
-    other: '{hit} of {n} notes',
+    one: '{hit}\u00a0of\u00a0{n}\u00a0note',
+    other: '{hit}\u00a0of\u00a0{n}\u00a0notes',
   }),
   // How long was sung: "59s measured", "3m measured", "1m 15s measured".
   // `{n}` counts the seconds in the first and the minutes in the others.

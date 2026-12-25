@@ -563,7 +563,9 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 4px 8px;
-  padding: 8px 18px;
+  /* 16 px at the ends: on a phone 320 px wide the triangle then stands beside
+     "Empezar con Por un pelo" (218.1 of 222 px), not alone above it. */
+  padding: 8px 16px;
   box-sizing: border-box;
   border: 0;
   border-radius: 26px;
@@ -574,9 +576,23 @@
   cursor: pointer;
 }
 
+/* The dot after the drill's name hangs in the gap beside it. It takes no
+   room of its own: where the rest needs a second line, the dot ends the
+   first and never begins that one, and both stand in the middle. */
+.primary span {
+  position: relative;
+}
+
+.primary span::after {
+  content: '·';
+  position: absolute;
+  margin-left: 4px;
+}
+
 /* White, as the label is, and quieter by its weight and size alone: at 80%
-   on the violet it read 3.7:1 ("· about a minute"); white is 4.8:1. */
+   on the violet it read 3.7:1 ("about a minute"); white is 4.8:1. */
 .primary small {
+  margin-inline: 4px;
   font: 500 14px/1.1 var(--room-sans);
   color: #fff;
 }

@@ -357,6 +357,7 @@
   font: 700 26px/1.2 var(--font-body, sans-serif);
   letter-spacing: -0.01em;
   color: var(--prog-ink);
+  text-wrap: pretty;
 }
 
 .mp-prog-empty__text,

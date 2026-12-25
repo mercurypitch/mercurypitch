@@ -84,7 +84,7 @@ describe('the note chip', () => {
     const chip = screen.getByTestId('sing-note-chip')
     expect(chip.textContent).toContain('A')
     expect(chip.querySelector('sub')?.textContent).toBe('3')
-    expect(chip.textContent).toContain('+2 cents')
+    expect(chip.textContent).toContain('+2\u00a0cents')
   })
 
   it('shows no percentage anywhere — numbers come at the end', () => {
@@ -117,7 +117,7 @@ describe('the note chip', () => {
     const box = screen.getByTestId('sing-note-chip-box')
     expect(box.parentElement).toBe(screen.getByTestId('sing-note-chip'))
     expect(box.textContent).toContain('A')
-    expect(box.textContent).toContain('+2 cents')
+    expect(box.textContent).toContain('+2\u00a0cents')
   })
 
   it('opens Your takes on a tap, and says so', () => {
@@ -133,9 +133,9 @@ describe('the note chip', () => {
     // already opens with them — and that is the prescribed shape: the name
     // has to LEAD with what is printed, and the spoken line has to stay
     // whole behind it.
-    expect(label).toBe('A3, +2 cents. A3, in tune. Tap for your takes')
+    expect(label).toBe('A3, +2\u00a0cents. A3, in tune. Tap for your takes')
     const box = screen.getByTestId('sing-note-chip-box')
-    for (const word of ['A', '3', '+2 cents']) {
+    for (const word of ['A', '3', '+2\u00a0cents']) {
       expect(box.textContent).toContain(word)
       expect(label).toContain(word)
     }

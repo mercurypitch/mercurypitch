@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:sing-take.de', {
   heldWithin: 'Abweichung',
   takes: plural({ one: '{n}', other: '{n}' }),
   range: '{low} bis {high}',
-  cents: plural({ one: '{n} Cent', other: '{n} Cent' }),
+  cents: plural({ one: '{n}\u00a0Cent', other: '{n}\u00a0Cent' }),
   sentence:
     '{duration} · Durchgänge: {takes} · {low} bis {high} · höchstens {cents} neben dem Ton',
   sentenceNoRange:

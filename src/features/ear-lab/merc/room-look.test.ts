@@ -514,6 +514,97 @@ describe('a width asked by a container query', () => {
   })
 })
 
+describe('the row after a run: Calibrate, Run again and Done', () => {
+  const plate = rules(css(SHEETS.plate))
+  const bodyOf = (head: string): string =>
+    plate.find((rule) => rule.head === head)?.body ?? ''
+  const px = (body: string, property: string): number =>
+    parseFloat(
+      new RegExp(`\\s${property}: (?:0 |)([\\d.]+)px`, 'u').exec(body)?.[1] ??
+        '',
+    )
+
+  // The three labels in Inter 600 at 16 px, measured in a browser.
+  it.each([
+    ['English', 69.7, 76.4, 40.5],
+    ['Spanish', 61.1, 82.1, 50.3],
+    ['German', 84.1, 72.8, 44.8],
+  ])('keeps each label on one line from 340 px up (%s)', (_, ...labels) => {
+    const oneLine = rules(bodyOf('@media (min-width: 340px)')).find(
+      (rule) => rule.head === '.pair > *',
+    )
+    expect(oneLine?.body).toMatch(/\swhite-space: nowrap;/u)
+    // And the row holds them, so no button is pushed off its end.
+    const ends =
+      2 * (px(bodyOf('.plain'), 'padding') + px(bodyOf('.plain'), 'border'))
+    const needs = labels.reduce((sum, label) => sum + label + ends, 0)
+    expect(needs + 2 * px(bodyOf('.pair'), 'gap')).toBeLessThan(340 - 32)
+  })
+})
+
+describe("the lines under a run's number", () => {
+  it('never leave their last word alone: "más alto, / más seguridad"', () => {
+    const lines = rules(css(SHEETS.plate)).find(
+      (rule) =>
+        rule.head.includes('.direction') && rule.head.includes('.stats'),
+    )
+    expect(lines?.body).toMatch(/\stext-wrap: pretty;/u)
+  })
+})
+
+describe('the big pair of pads on a phone 360 px wide', () => {
+  const room = rules(css(SHEETS.room))
+  const bodyOf = (sheet: typeof room, head: string): string =>
+    sheet.find((rule) => rule.head === head)?.body ?? ''
+  const narrow = rules(
+    bodyOf(room, '@container merc-console (max-width: 21rem)'),
+  )
+
+  it.each(['picked-right', 'truth', 'picked-wrong'])(
+    'has "The second" on one line, also once the answer is out (%s)',
+    (look) => {
+      // Inter 600 at 23 px, the letters 1% closer, measured in a browser.
+      const words = 128.4
+      const ends = /\spadding-inline: ([\d.]+)px;/u.exec(
+        bodyOf(narrow, ".pads[data-shape='two']:not([data-centred]) .pad"),
+      )?.[1]
+      const edge = /\sborder: ([\d.]+)px/u.exec(
+        bodyOf(room, `.pad[data-look='${look}']`),
+      )?.[1]
+      const gap = /\sgap: ([\d.]+)px;/u.exec(bodyOf(room, '.pads'))?.[1]
+      const pad = (360 - 2 * 16 - Number(gap)) / 2
+      expect(pad - 2 * (Number(ends) + Number(edge))).toBeGreaterThan(words)
+    },
+  )
+})
+
+describe("the start button's two parts", () => {
+  const bench = rules(css(SHEETS.bench))
+  const bodyOf = (head: string): string =>
+    bench.find((rule) => rule.head === head)?.body ?? ''
+
+  it('the dot between them ends the first line, and takes no room there', () => {
+    const dot = bodyOf('.primary span::after')
+    expect(dot).toMatch(/\scontent: '·';/u)
+    expect(dot).toMatch(/\sposition: absolute;/u)
+    // It scrolls with the name it follows.
+    expect(bodyOf('.primary span')).toMatch(/\sposition: relative;/u)
+    // The rest may stand under the name, in the middle as the name is.
+    expect(bodyOf('.primary')).toMatch(/\sflex-wrap: wrap;/u)
+    expect(bodyOf('.primary small')).toMatch(/\smargin-inline: 4px;/u)
+  })
+
+  it('keeps the triangle beside the name on a phone 320 px wide', () => {
+    const ends = Number(
+      /\spadding: 8px (\d+)px;/u.exec(bodyOf('.primary'))?.[1] ?? Number.NaN,
+    )
+    // The card takes 66 px of the screen. The triangle is 18 px, the gap 8,
+    // and a newcomer's first drill is always Hairline: "Empezar con Por un
+    // pelo" is 192.1 px of Inter 600 at 16 px, its longest name.
+    expect(320 - 66 - 2 * ends).toBeGreaterThanOrEqual(18 + 8 + 192.1)
+  })
+})
+
 describe('the bench on a phone 320 px wide', () => {
   const bench = rules(css(SHEETS.bench))
   const bodyOf = (head: string): string =>

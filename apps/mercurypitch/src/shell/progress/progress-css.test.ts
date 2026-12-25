@@ -105,6 +105,55 @@ describe("the Progress page's type", () => {
   })
 })
 
+describe('a large line of the page', () => {
+  it('leaves no short word alone on its last line', () => {
+    for (const selector of [
+      '.mp-prog-moment__title',
+      '.mp-prog-card__lead',
+      '.mp-prog-empty__title,\n.mp-prog-failure__title',
+    ]) {
+      expect(value(ALL, selector, 'text-wrap'), selector).toBe('pretty')
+    }
+  })
+})
+
+describe("a moment's button, beside Share", () => {
+  /** What the narrow phones' rule says over the button's own. */
+  const NARROW = ALL.slice(
+    ALL.search(/@media \(max-width: 374px\) \{\s*\.mp-prog-moment__go/u),
+  )
+  const ends = (phone: number): number => {
+    const own = value(ALL, '.mp-prog-button', 'padding')
+    const narrow = /\.mp-prog-moment__go \{\s*padding: ([^;]+);/u.exec(
+      NARROW,
+    )?.[1]
+    return parseFloat((phone <= 374 ? (narrow ?? own) : own).split(' ')[1])
+  }
+
+  // The label in Inter 600 at 15 px, measured in a browser, after its icon
+  // of 20 px. The page leaves 16 px at each side, the card has its line.
+  it.each([
+    ['Explorar la constelación', 173.3, 360],
+    ['Explorar la constelación', 173.3, 375],
+    ['Explore constellation', 151.6, 340],
+    ['Sternbild erkunden', 138.8, 340],
+  ])('keeps "%s" (%f px) on one line at %i px', (_, word, phone) => {
+    const px = (selector: string, property: string): number =>
+      parseFloat(value(ALL, selector, property).split(' ')[1] ?? '')
+    const only = (selector: string, property: string): number =>
+      parseFloat(value(ALL, selector, property))
+    const room =
+      phone -
+      32 -
+      2 -
+      2 * px('.mp-prog-moment', 'padding') -
+      only('.mp-prog-moment__actions', 'gap') -
+      only('.mp-prog-round--48', 'width')
+    const needs = 20 + only('.mp-prog-button', 'gap') + word + 2 * ends(phone)
+    expect(needs).toBeLessThanOrEqual(room)
+  })
+})
+
 describe('the top line of a moment', () => {
   it('keeps its kind on one line, and the period beside it wraps', () => {
     expect(value(ALL, '.mp-prog-chip', 'white-space')).toBe('nowrap')

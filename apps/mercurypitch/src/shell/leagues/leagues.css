@@ -67,6 +67,8 @@
   font: 400 15px/20px var(--font-body, sans-serif);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  /* Two lines on most phones: "13th of 14 this week, / 36 points". */
+  text-wrap: pretty;
 }
 
 /* ---------- signed out ---------- */
@@ -97,6 +99,8 @@
   margin: 4px 0 0;
   font: 600 17px/22px var(--font-body, sans-serif);
   color: var(--text-primary);
+  /* German takes two lines up to 360 px: "eine / Sprosse höher". */
+  text-wrap: pretty;
 }
 
 .mp-league-invite__body {

@@ -45,8 +45,9 @@ const EN = {
   // How far off the note: the number over "Held within", `{cents}` in the
   // lines below, and in the room's pitch pill, where the app puts the sign
   // before the number ("+12 cents"). English says "cents" at every number, so
-  // this has one form. Give yours the forms it needs.
-  cents: plural({ other: '{n} cents' }),
+  // this has one form. Give yours the forms it needs. The no-break space
+  // keeps the number and the word on one line.
+  cents: plural({ other: '{n}\u00a0cents' }),
   // The four numbers as one line, in the same order. A take that held no
   // note long enough has no range, and its line leaves it out.
   sentence:

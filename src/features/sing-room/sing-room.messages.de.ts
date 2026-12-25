@@ -10,13 +10,13 @@ import type { SingRoomMessages } from './sing-room.messages'
 
 export const MESSAGES = registerCatalog('i18n:sing-room.de', {
   // ── The room at rest ──
-  restTitle: 'Summ. Die Linie bist\u00a0du.',
+  restTitle: 'Summ. Die\u00a0Linie\u00a0bist\u00a0du.',
   restBody: 'Das Mikrofon bleibt aus, bis du tippst.',
   singNote: 'Einen Ton singen',
   continueMelody: 'Weiter',
 
   // ── Before the microphone is asked for ──
-  primingTitle: 'Deine Stimme als Linie',
+  primingTitle: 'Deine Stimme als\u00a0Linie',
   primingBody:
     'Mercury Pitch hört zu, während du singst, und zeichnet deine Tonhöhe auf den Bildschirm. Nur du kannst dich hören.',
   primingContinue: 'Weiter',
@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.de', {
 
   // ── The microphone refused ──
   deniedTitle:
-    'Das Mikrofon ist aus, deshalb ist das eine Demo-Linie und nicht deine.',
+    'Das Mikrofon ist aus, deshalb ist das eine Demo-Linie und\u00a0nicht\u00a0deine.',
   deniedBody:
     'Schalte das Mikrofon in den Einstellungen ein, dann ist es deine Linie. Auch ohne Mikrofon öffnet sich jeder Raum.',
   openSettings: 'Einstellungen öffnen',

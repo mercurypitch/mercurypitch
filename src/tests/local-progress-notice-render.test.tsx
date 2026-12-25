@@ -5,6 +5,7 @@
 // both closes it and makes it stay closed.
 
 import { cleanup, render } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ids = { device: 'device-a', account: 'account-b' }
@@ -109,6 +110,16 @@ describe('LocalProgressNotice', () => {
     // It leaves the app, so it must not take the tab with it.
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('leaves no word alone on the second line of its title', () => {
+    // jsdom draws no lines: this reads what the stylesheet asks for.
+    const css = readFileSync(
+      'src/components/account/LocalProgressNotice.module.css',
+      'utf8',
+    )
+    const title = css.slice(css.indexOf('\n.title {'))
+    expect(title.slice(0, title.indexOf('}'))).toMatch(/\stext-wrap: pretty;/u)
   })
 
   it('closes on Got it and does not come back', () => {

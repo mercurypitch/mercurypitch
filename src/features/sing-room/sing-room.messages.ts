@@ -28,6 +28,11 @@
 // melody's title, as it is.
 //
 // "Mercury Pitch" in `primingBody` is the app's name and stays as it is.
+//
+// The three headings, `restTitle`, `primingTitle` and `deniedTitle`, are
+// large. A no-break space (`\u00a0`) before the last word keeps it from
+// standing alone on a line, and the second sentence of `restTitle` has no
+// other kind.
 
 import { defineCopy, select } from '@/lib/i18n/copy'
 
@@ -35,7 +40,7 @@ const EN = {
   // ── The room at rest ──
   // Over the photograph before the first run, while the microphone has
   // never been asked for.
-  restTitle: 'Hum. The line is you.',
+  restTitle: 'Hum. The\u00a0line\u00a0is\u00a0you.',
   restBody: 'The microphone stays off until you tap.',
   // The one button under it: to start, and to go on with a melody loaded.
   singNote: 'Sing a note',
@@ -43,7 +48,7 @@ const EN = {
 
   // ── Before the microphone is asked for ──
   // One full screen, then the device's own question.
-  primingTitle: 'Hear your voice as a line',
+  primingTitle: 'Hear your voice as\u00a0a\u00a0line',
   primingBody:
     'Mercury Pitch listens while you sing and draws your pitch on screen. Only you can hear you.',
   primingContinue: 'Continue',
@@ -52,7 +57,7 @@ const EN = {
     'Illustration: a dotted gray line wakes into a colored pitch line that rises to the right',
 
   // ── The microphone refused ──
-  deniedTitle: 'The microphone is off, so this is a demo line, not yours.',
+  deniedTitle: 'The microphone is off, so this is a demo line, not\u00a0yours.',
   deniedBody:
     'Turn on the microphone in Settings and the line becomes yours. Every room still opens without it.',
   // "Settings" is the device's own settings, where the microphone is allowed.

@@ -264,7 +264,7 @@ describe('the end card’s words', () => {
       heldWithinCents: 12,
     }
     expect(takeSentence(summary)).toBe(
-      '3 min · 2 takes · D3 to A4 touched · held within 12 cents',
+      '3 min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
     )
   })
 
@@ -276,7 +276,7 @@ describe('the end card’s words', () => {
       range: null,
       heldWithinCents: 20,
     })
-    expect(sentence).toBe('3 min · 1 take · held within 20 cents')
+    expect(sentence).toBe('3 min · 1 take · held within 20\u00a0cents')
     expect(formatRange(null)).toBe('--')
   })
 

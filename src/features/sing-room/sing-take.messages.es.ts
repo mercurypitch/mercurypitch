@@ -25,7 +25,11 @@ export const MESSAGES = registerCatalog(
     heldWithin: 'Margen',
     takes: plural({ one: '{n} toma', many: '{n} tomas', other: '{n} tomas' }),
     range: '{low}-{high}',
-    cents: plural({ one: '{n} cent', many: '{n} cents', other: '{n} cents' }),
+    cents: plural({
+      one: '{n}\u00a0cent',
+      many: '{n}\u00a0cents',
+      other: '{n}\u00a0cents',
+    }),
     sentence:
       '{duration} · {takes} · de {low} a {high} · a menos de {cents} de la nota',
     sentenceNoRange: '{duration} · {takes} · a menos de {cents} de la nota',

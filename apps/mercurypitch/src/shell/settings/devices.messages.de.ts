@@ -23,10 +23,17 @@ export const MESSAGES = registerCatalog('i18n:devices.de', {
   lastUsed: 'Zuletzt {when}',
   today: 'heute',
   yesterday: 'gestern',
-  daysAgo: plural({ one: 'vor {n} Tag', other: 'vor {n} Tagen' }),
-  aMonthAgo: 'vor einem Monat',
-  monthsAgo: plural({ one: 'vor {n} Monat', other: 'vor {n} Monaten' }),
-  recently: 'vor Kurzem',
+  daysAgo: plural({
+    one: 'vor\u00a0{n}\u00a0Tag',
+    other: 'vor\u00a0{n}\u00a0Tagen',
+  }),
+  // Whole it would be 95 px, more than the row is sure to have.
+  aMonthAgo: 'vor einem\u00a0Monat',
+  monthsAgo: plural({
+    one: 'vor\u00a0{n}\u00a0Monat',
+    other: 'vor\u00a0{n}\u00a0Monaten',
+  }),
+  recently: 'vor\u00a0Kurzem',
   signOut: 'Abmelden',
   signingOut: 'Abmelden\u00a0…',
   signedOut: 'Abgemeldet: {device}.',

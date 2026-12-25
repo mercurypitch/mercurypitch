@@ -46,7 +46,7 @@ export const MESSAGES = registerCatalog(
     orbLitMany: 'Luz {place} encendida: {orb}.',
 
     // ── The morning reminder, on a phone ──
-    remind: 'Recordármelo mañana a las 8:30',
+    remind: 'Recordármelo mañana a\u00a0las\u00a08:30',
     reminderTitle: 'Merc',
     reminder: 'Las tres de hoy te esperan en la sala Ear Lab.',
     refused:

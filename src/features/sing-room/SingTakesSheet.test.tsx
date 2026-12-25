@@ -67,7 +67,7 @@ describe('the takes sheet', () => {
     expect(text).toContain('2 September 2026, 9:41')
     expect(text).toContain('3 min')
     expect(text).toContain('D3 to A4')
-    expect(text).toContain('held within 12 cents')
+    expect(text).toContain('held within 12\u00a0cents')
   })
 
   it('removes the row it was pressed on, by the store id', () => {

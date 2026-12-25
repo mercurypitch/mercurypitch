@@ -58,10 +58,13 @@ import { mercStill } from './stills'
 import { leaveBench, returnToBench } from './tab-scroll'
 import { TodayDone } from './TodayDone'
 
+/** How long a drill of the day is, "8 rounds", which stay on one line. */
 function segmentLength(segment: SprintSegment): string {
-  return segment.kind === 'identification'
-    ? IDENTIFICATION_DRILL.rounds(segment.rounds)
-    : MERC_LINES.turns(segment.reversals)
+  const length =
+    segment.kind === 'identification'
+      ? IDENTIFICATION_DRILL.rounds(segment.rounds)
+      : MERC_LINES.turns(segment.reversals)
+  return length.replace(' ', '\u00a0')
 }
 
 export interface MercBenchProps {
@@ -465,8 +468,8 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                     onClick={() => startToday(next().segment)}
                   >
                     <IconPlay size={18} />
-                    {next().label}
-                    <small>· {next().sub}</small>
+                    <span>{next().label}</span>
+                    <small>{next().sub}</small>
                   </button>
                 )}
               </Show>

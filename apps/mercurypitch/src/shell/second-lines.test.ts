@@ -1,0 +1,26 @@
+// ============================================================
+// Lines of the shell that take a second row on a phone
+// ============================================================
+//
+// "13th of 14 this week, 36 points" on the league's card and "Your best 74%,
+// in the top 28% of 18" under the Legend's board left one word, or a number,
+// alone on their second row. The browser now moves the word before it down
+// too. (jsdom draws no lines: the rows are measured in a browser.)
+
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+describe('a second row that holds more than one word', () => {
+  it.each([
+    ["the league's card", 'leagues/leagues.css', '.mp-league-hero__place'],
+    ['its invitation', 'leagues/leagues.css', '.mp-league-invite__title'],
+    ['your line on the Legend', 'legend/legend.css', '.mp-legend-you'],
+  ])('is asked for by %s', (_, sheet, head) => {
+    const css = readFileSync(`src/shell/${sheet}`, 'utf8')
+    const from = css.indexOf(`\n${head} {`)
+    expect(from).toBeGreaterThan(0)
+    expect(css.slice(from, css.indexOf('}', from))).toMatch(
+      /\stext-wrap: pretty;/u,
+    )
+  })
+})

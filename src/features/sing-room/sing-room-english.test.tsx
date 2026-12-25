@@ -56,22 +56,22 @@ function hud(over: Partial<Parameters<typeof SingRoomHud>[0]> = {}): void {
 describe('the pitch pill', () => {
   it('says how far sharp, shown and spoken', () => {
     const signal = noteChipSignal(pitch(40))
-    expect(signal.cents).toBe('+40 cents')
-    expect(signal.announce).toBe('A3, 40 cents sharp')
+    expect(signal.cents).toBe('+40\u00a0cents')
+    expect(signal.announce).toBe('A3, 40\u00a0cents sharp')
     hud({ note: () => signal })
     expect(
       screen.getByTestId('sing-note-chip').getAttribute('aria-label'),
-    ).toBe('A3, +40 cents. A3, 40 cents sharp. Tap for your takes')
+    ).toBe('A3, +40\u00a0cents. A3, 40\u00a0cents sharp. Tap for your takes')
   })
 
   it('says how far flat, shown and spoken', () => {
     const signal = noteChipSignal(pitch(-23.6))
-    expect(signal.cents).toBe('-24 cents')
-    expect(signal.announce).toBe('A3, 24 cents flat')
+    expect(signal.cents).toBe('-24\u00a0cents')
+    expect(signal.announce).toBe('A3, 24\u00a0cents flat')
     hud({ note: () => signal })
     expect(
       screen.getByTestId('sing-note-chip').getAttribute('aria-label'),
-    ).toBe('A3, -24 cents. A3, 24 cents flat. Tap for your takes')
+    ).toBe('A3, -24\u00a0cents. A3, 24\u00a0cents flat. Tap for your takes')
   })
 
   it('says No voice when nothing is heard, shown and spoken', () => {

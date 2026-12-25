@@ -132,17 +132,24 @@ export function DeskView(props: DeskViewProps): JSX.Element {
     }
   }
 
+  // On a narrow phone a tile's line takes two rows, and they part before the
+  // reading, not in it: "3.3 dB", "rating 1012".
+  const whole = (reading: string): string => reading.replaceAll(' ', '\u00a0')
   const readingWord = (id: string): string => {
     const reading = latestThresholdReading(id)
-    return reading
-      ? `${readingText(id, reading.value)} ${EAR_DRILLS.shortDecibels}`
-      : DESK_VIEW.unmeasured
+    return whole(
+      reading
+        ? `${readingText(id, reading.value)} ${EAR_DRILLS.shortDecibels}`
+        : DESK_VIEW.unmeasured,
+    )
   }
   const ratingWord = (): string => {
     const { attempts, rating } = earPlayerRating('desk-critique')
-    return attempts > 0
-      ? FIELD_BOOK.rated({ rating: Math.round(rating) })
-      : FIELD_BOOK.unrated
+    return whole(
+      attempts > 0
+        ? FIELD_BOOK.rated({ rating: Math.round(rating) })
+        : FIELD_BOOK.unrated,
+    )
   }
   const open = (kind: DeskKind) => {
     if (state().status === 'ready') setDrill(kind)

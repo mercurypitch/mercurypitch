@@ -162,6 +162,16 @@ describe("the Cloud offer's line on what stays free", () => {
   })
 })
 
+describe('a line of the offer that needs two rows', () => {
+  // "up to 12 / minutes" and "comes on 1 / November" on the narrow phones.
+  it.each(['.stepDetail', '.freeLine'])(
+    'leaves no lone word on the second (%s)',
+    (selector) => {
+      expect(value(rule(selector), 'text-wrap')).toBe('pretty')
+    },
+  )
+})
+
 describe('the three steps of the offer', () => {
   it('begin 4 px closer to their numbers on the narrowest phones, for a name to keep to its line', () => {
     const gap = (step: string) => Number.parseInt(value(step, 'column-gap'), 10)

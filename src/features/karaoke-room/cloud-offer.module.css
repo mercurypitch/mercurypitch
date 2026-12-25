@@ -250,6 +250,8 @@
 .stepDetail {
   color: var(--cloud-muted);
   font: 400 13.5px/18px var(--font-body, sans-serif);
+  /* "up to 12 minutes" stays together where the line needs two. */
+  text-wrap: pretty;
 }
 
 .deal {
@@ -274,6 +276,7 @@
   margin: 0 0 10px;
   color: var(--cloud-text);
   font: 500 14px/20px var(--font-body, sans-serif);
+  text-wrap: pretty;
 }
 
 .plan {

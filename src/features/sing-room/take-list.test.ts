@@ -26,7 +26,7 @@ describe('a take row', () => {
     expect(row.when).toBe('2 September 2026, 9:41')
     expect(row.duration).toBe('3 min')
     expect(row.range).toBe('D3 to A4')
-    expect(row.held).toBe('12 cents')
+    expect(row.held).toBe('12\u00a0cents')
   })
 
   it('says a dash for a take that held nothing long enough', () => {
@@ -35,7 +35,7 @@ describe('a take row', () => {
     // …and the spoken line simply leaves the clause out rather than reading
     // an em dash aloud.
     expect(row.announce).toBe(
-      '2 September 2026, 9:41, 3 min, held within 12 cents',
+      '2 September 2026, 9:41, 3 min, held within 12\u00a0cents',
     )
   })
 
