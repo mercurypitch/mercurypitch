@@ -15,6 +15,7 @@ import { CLEAR_DISPLAY } from '@/features/guitar-tab-3d/renderer/TabRenderer'
 import { deviceNoun } from '@/lib/device-noun'
 import { deviceTier } from '@/lib/device-tier'
 import type { MidiSongPitchedTrack } from '@/lib/midi-song'
+import { ownTouch } from '@/lib/own-touch'
 import type { RoomListening } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
@@ -115,7 +116,7 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
           </span>
         </Show>
       </div>
-      <div class={ui.music}>
+      <div class={ui.music} ref={(element) => ownTouch(element)}>
         <div ref={neckBox} class={styles.neck} data-testid="guitar-neck">
           <Guitar3DStage
             source={{

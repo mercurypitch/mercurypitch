@@ -13,8 +13,9 @@
   background: #0d1117;
   color: var(--rs-ink);
   font: 400 15px/21px var(--rs-font);
-  user-select: none;
   -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 
   --room-top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 56px);
   --room-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
@@ -486,6 +487,18 @@
   color: inherit;
   font: 500 16px/22px var(--rs-font);
   text-align: left;
+}
+
+/* What a person may want to copy: how a run went, and the name of a file that
+   stayed shut with what is wrong with it. The buttons beside it stay off. */
+.result h1,
+.result p,
+.result li.lineRow,
+.plate[role='alertdialog'] .plateTitle,
+.plate[role='alertdialog'] .plateText {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 button.lineRow {

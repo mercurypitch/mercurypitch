@@ -13,6 +13,7 @@ import type { TouchPianoInputPort } from '@/features/piano/input/touch-piano-inp
 import type { PianoKey, PianoKeyWindow, } from '@/features/piano-night/piano-key-window'
 import { isInKeyWindow, keyCenterPercent, PIANO_KEYS, } from '@/features/piano-night/piano-key-window'
 import { midiToNoteName, midiToNoteNameOctave } from '@/lib/note-utils'
+import { ownTouch } from '@/lib/own-touch'
 import { ROOMS } from '../instrument-rooms.messages'
 import styles from './piano-room.module.css'
 
@@ -77,7 +78,7 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
     if (event.button !== 0) return
     const midi = under(event)
     if (midi === null) return
-    // No long press, no scroll and no ghost click after it.
+    // No mouse events after it: the press is heard once.
     event.preventDefault()
     board.setPointerCapture(event.pointerId)
     props.touch.press(event.pointerId, midi)
@@ -111,7 +112,10 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
 
   return (
     <div
-      ref={board}
+      ref={(element) => {
+        board = element
+        ownTouch(element)
+      }}
       class={styles.keys}
       style={{ '--whites': whites(), '--black-width': BLACK_WIDTH }}
       role="group"

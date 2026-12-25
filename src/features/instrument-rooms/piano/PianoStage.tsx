@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onMount, Show, untrack, } from 'solid-js'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { ownTouch } from '@/lib/own-touch'
 import type { Hands } from '@/lib/room-songs/room-song'
 import type { RoomListening } from '../ear/room-listening'
 import type { InstrumentRoom } from '../instrument-room'
@@ -168,7 +169,7 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
           </span>
         </Show>
       </div>
-      <div class={ui.music}>
+      <div class={ui.music} ref={(element) => ownTouch(element)}>
         <canvas ref={canvas} aria-hidden="true" data-testid="piano-fall" />
         <Show when={run.count()}>
           {(count) => (

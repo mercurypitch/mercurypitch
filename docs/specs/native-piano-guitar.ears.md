@@ -53,6 +53,10 @@ carries neither room.
   landed.
 - **PG-ROOM-10**: WHERE the phone asks for less motion, the rooms shall not
   animate their controls, sheets or result.
+- **PG-ROOM-11**: WHILE a finger is held on the keys, the falling notes or the
+  neck, the phone shall select no text and open no menu, and a held key shall
+  sound until the finger is lifted. The result's text, and the name of a file
+  that stayed shut with what is wrong with it, shall be selectable.
 
 ## Shared: songs (`PG-SONG-*`)
 
