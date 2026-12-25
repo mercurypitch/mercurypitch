@@ -1,9 +1,11 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // Karaoke party (docs/plans/karaoke-party.md). The top level is the home
-  // network's (`pnpm dev:party`), `env.dev` the dev site's. There is no
-  // production environment until maff has settled the TV's address.
-  "name": "mercury-pitch-party",
+  // network's (`pnpm dev:party`), `env.dev` the dev site's and `env.prod` the
+  // live site's. A named environment inherits no bindings, so each stands in
+  // all three (scripts/party-deploy.test.mjs compares them). Its name is no
+  // site's, so a deploy that forgets --env can't land on one.
+  "name": "mercury-pitch-party-home",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-30",
   // Bundles client/*.ts and stage/*.ts into public/party/build/ for old TV
@@ -52,9 +54,7 @@
   "vars": { "APP_API": "" },
   "observability": { "enabled": false },
   "env": {
-    // Deployed by .github/workflows/deploy-party.yml when main moves. A named
-    // environment inherits no bindings, so each stands here again
-    // (scripts/party-deploy.test.mjs compares them).
+    // Deployed by .github/workflows/deploy-party.yml when main moves.
     "dev": {
       "name": "mercury-pitch-party-dev",
       // The app's own address, so a phone's page finds the songs the app keeps
@@ -121,6 +121,73 @@
         "enabled": false,
         // Only the lines a TV opened with ?debug=1 sends. A line per request
         // would hold the request's address, and with it a host's key.
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "invocation_logs": false,
+        },
+      },
+    },
+    // Deployed by the same workflow, only as part of a release
+    // (.github/workflows/build.yml, deploy-party-prod). What differs from dev:
+    // the addresses, the app's server, Jam's worker and the counters.
+    "prod": {
+      "name": "mercury-pitch-party",
+      // The TV's page is last: should wrangler set these one by one and stop
+      // halfway, nobody finds the page before what stands behind it.
+      "routes": [
+        {
+          "pattern": "mercurypitch.com/api/party*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "mercurypitch.com/party*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "mercurypitch.com/P/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "mercurypitch.com/H/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "mercurypitch.com/tv*",
+          "zone_name": "mercurypitch.com",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
+      "ratelimits": [
+        {
+          "name": "PARTY_CREATE_LIMIT",
+          "namespace_id": "4207",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "PARTY_JOIN_LIMIT",
+          "namespace_id": "4208",
+          "simple": { "limit": 120, "period": 60 },
+        },
+        {
+          "name": "PARTY_RELAY_LIMIT",
+          "namespace_id": "4209",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
+      "services": [
+        {
+          "binding": "RELAY",
+          "service": "mercury-pitch-jam",
+          "entrypoint": "RelayAccess",
+        },
+      ],
+      "vars": { "APP_API": "https://api.mercurypitch.com" },
+      "observability": {
+        "enabled": false,
         "logs": {
           "enabled": true,
           "head_sampling_rate": 1,

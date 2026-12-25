@@ -3,7 +3,8 @@
 One TV is the stage, friends' phones are the queue. The plan, the rules it
 keeps and why are in [docs/plans/karaoke-party.md](../../docs/plans/karaoke-party.md).
 A merge to `main` deploys it to [dev.mercurypitch.com/tv](https://dev.mercurypitch.com/tv)
-(`.github/workflows/deploy-party.yml`). There is no production deploy yet.
+(`.github/workflows/deploy-party.yml`). A release (`v*` tag) deploys it to
+mercurypitch.com/tv, after the app and Jam: [In a release](#in-a-release).
 
 ## Run it
 
@@ -27,8 +28,8 @@ screen with the picture, and in the lobby shows the host code. A pointer's
 click works on every button. A reloaded TV rejoins its party.
 
 Everything else the party serves is under `/party/`, so it can share an address
-with the app, as it does on the dev site: `env.dev` in `wrangler.jsonc` routes
-the party's paths to this worker, and `public/_headers` says which scripts may
+with the app, as it does on both sites: `env.dev` and `env.prod` in
+`wrangler.jsonc` route the party's paths to this worker, and `public/_headers` says which scripts may
 run on a page that shares the app's sign-in. Try that at home with `pnpm dev`
 beside `pnpm dev:party`: the app's dev server passes the party's paths on, and
 `/tv` works on its address too. Only there does a phone's page find the songs
@@ -104,6 +105,29 @@ and the voiceprint the app keeps in that browser.
   by hand after changing it, and commit what it writes to `public/party/orb/`.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
+
+## In a release
+
+`build.yml` deploys the app, and Jam with the database, then the party
+(`deploy-party-prod`). Nothing waits for the party. When its deploy fails, the
+rest is out as released, and the party goes on with the version it had. Only
+when the routes are what failed, the last step, is it the new one already.
+Before the first release its addresses answer with the site's 404 page.
+
+**Re-run failed jobs** on the tag's run finishes it, as long as that is the
+newest release. It runs the same commit again, so a mistake in it needs a new
+release. There is no deploy to production by hand.
+
+Look at these on mercurypitch.com afterwards:
+
+1. `/tv`, `/party/terms` and `/party/privacy` answer 200.
+2. One party with two phones: both get in, one adds a song, the TV plays it.
+3. `dev.mercurypitch.com/tv` starts a party of its own, and its code is unknown
+   on mercurypitch.com.
+
+A phone that hasn't opened the app since before 0.9.38 gets the app for the
+party's addresses until the app has updated itself. Its offline worker leaves
+them alone since then (`src/lib/sw-runtime.ts`).
 
 ## Checks in a browser
 

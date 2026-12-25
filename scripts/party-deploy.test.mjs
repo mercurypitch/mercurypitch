@@ -1,9 +1,11 @@
-// The karaoke party on the dev site: a Worker of its own that shares the app's
-// address by routes. A named wrangler environment inherits no bindings, and a
-// path without a route goes to the app without a word, so both are held here.
+// The karaoke party on the dev site and on the live one: a Worker of its own
+// that shares the app's address by routes. A named wrangler environment
+// inherits no bindings, and a path without a route goes to the app without a
+// word, so both are held here. So is the way onto the live site: only behind a
+// release tag, after the app and Jam, and from the tag's own commit.
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -20,31 +22,67 @@ function wranglerConfig(worker) {
   return config
 }
 
+const workflow = (name) => parse(read(`.github/workflows/${name}`))
+
 const party = wranglerConfig('party-worker')
-const dev = party.env.dev
-const HOST = 'dev.mercurypitch.com'
+const jam = wranglerConfig('jam-worker')
+const db = wranglerConfig('db-worker')
+const SITES = [
+  { env: 'dev', host: 'dev.mercurypitch.com' },
+  { env: 'prod', host: 'mercurypitch.com' },
+]
 
 /** Whether a route takes the address, matched with its query, as Cloudflare
  * does. */
-const isRouted = (address) =>
-  dev.routes.some(({ pattern }) =>
+const isRouted = ({ routes }, address) =>
+  routes.some(({ pattern }) =>
     pattern.endsWith('*')
       ? address.startsWith(pattern.slice(0, -1))
       : address === pattern,
   )
 
-test('the dev party has every binding the worker reads', () => {
-  const names = (config) => ({
-    objects: config.durable_objects.bindings.map((each) => each.name),
-    limits: config.ratelimits.map((each) => each.name),
+test('each site’s party has every binding the worker reads', () => {
+  const bindings = (config) => ({
+    objects: config.durable_objects.bindings,
+    migrations: config.migrations,
+    limits: config.ratelimits.map(({ name, simple }) => ({ name, simple })),
     vars: Object.keys(config.vars),
   })
-  assert.deepEqual(names(dev), names(party))
-  assert.deepEqual(dev.migrations, party.migrations)
+  for (const { env } of SITES)
+    assert.deepEqual(bindings(party.env[env]), bindings(party), env)
+})
+
+test('each site’s party asks that site’s own server', () => {
+  for (const { env } of SITES)
+    assert.equal(
+      party.env[env].vars.APP_API,
+      db.env[env].vars.PUBLIC_API_ORIGIN,
+      env,
+    )
+})
+
+test('the two sites’ parties are two Workers, and a home’s is neither', () => {
+  const names = SITES.map(({ env }) => party.env[env].name)
+  assert.deepEqual(names, ['mercury-pitch-party-dev', 'mercury-pitch-party'])
+  assert.ok(!names.includes(party.name))
+})
+
+test('the two sites’ parties are set up alike', () => {
+  const [dev, prod] = SITES.map(({ env, host }) => {
+    const { routes, ...rest } = party.env[env]
+    for (const { zone_name } of routes)
+      assert.equal(zone_name, 'mercurypitch.com', env)
+    return {
+      settings: Object.keys(rest).sort(),
+      observability: rest.observability,
+      paths: routes.map(({ pattern }) => pattern.replace(host, '')).sort(),
+    }
+  })
+  assert.deepEqual(prod, dev)
 })
 
 test('Jam’s worker has the same on every address', () => {
-  const { env, ...home } = wranglerConfig('jam-worker')
+  const { env, ...home } = jam
   const bindings = ({ durable_objects, migrations, ratelimits }) => ({
     durable_objects,
     migrations,
@@ -62,16 +100,17 @@ test('Jam’s worker has the same on every address', () => {
   )
 })
 
-test('the relay is lent by Jam’s dev worker, which exports it', () => {
-  const jam = wranglerConfig('jam-worker')
-  const [relay, ...others] = dev.services
-  assert.deepEqual(others, [])
-  assert.equal(relay.binding, 'RELAY')
-  assert.equal(relay.service, jam.env.dev.name)
-  assert.match(
-    read('workers/jam-worker/src/index.ts'),
-    new RegExp(`^export \\{[^}]*\\b${relay.entrypoint}\\b`, 'm'),
-  )
+test('the relay is lent by the same site’s Jam worker, which exports it', () => {
+  for (const { env } of SITES) {
+    const [relay, ...others] = party.env[env].services
+    assert.deepEqual(others, [])
+    assert.equal(relay.binding, 'RELAY')
+    assert.equal(relay.service, jam.env[env].name)
+    assert.match(
+      read('workers/jam-worker/src/index.ts'),
+      new RegExp(`^export \\{[^}]*\\b${relay.entrypoint}\\b`, 'm'),
+    )
+  }
   // A home network has no such worker, and needs none.
   assert.equal(party.services, undefined)
 })
@@ -81,14 +120,13 @@ test('no two rate limits share a counter', () => {
     [config, ...Object.values(config.env ?? {})].flatMap(
       (each) => each.ratelimits ?? [],
     )
-  const ids = ['party-worker', 'db-worker', 'jam-worker']
-    .map(wranglerConfig)
+  const ids = [party, db, jam]
     .flatMap(limitsOf)
     .map((each) => each.namespace_id)
   assert.deepEqual([...new Set(ids)], ids)
 })
 
-test('every address of the party reaches it on the dev site', () => {
+test('every address of the party reaches it on both sites', () => {
   // `/` stays the app's. The party answers it only on an address of its own.
   const own = party.assets.run_worker_first
     .filter((path) => path !== '/')
@@ -104,28 +142,104 @@ test('every address of the party reaches it on the dev site', () => {
     '/api/party',
     '/api/party/ABCD2345/ws?k=1',
   ].filter((path) => path !== '/api/')
-  for (const path of addresses)
-    assert.ok(isRouted(`${HOST}${path}`), `${path} goes to the app`)
-  for (const path of ['/', '/api/share', '/api/jam', '/karaoke'])
-    assert.ok(!isRouted(`${HOST}${path}`), `${path} goes to the party`)
+  for (const { env, host } of SITES) {
+    const site = party.env[env]
+    for (const path of addresses)
+      assert.ok(
+        isRouted(site, `${host}${path}`),
+        `${env}: ${path} is the app’s`,
+      )
+    for (const path of ['/', '/api/share', '/api/jam', '/karaoke'])
+      assert.ok(!isRouted(site, `${host}${path}`), `${env}: ${path} is taken`)
+    // And nothing of the other site's.
+    for (const { pattern } of site.routes)
+      assert.ok(pattern.startsWith(`${host}/`), `${env}: ${pattern}`)
+  }
 })
 
-test('the dev logs keep no address, which can hold a host key', () => {
-  const { enabled, logs } = dev.observability
-  assert.equal(enabled, false)
-  assert.equal(logs.invocation_logs, false)
+test('nobody finds the TV’s page before what stands behind it', () => {
+  // wrangler may set the routes one by one, in this order.
+  assert.equal(party.env.prod.routes.at(-1).pattern, 'mercurypitch.com/tv*')
+})
+
+test('the logs keep no address, which can hold a host key', () => {
+  for (const { env } of SITES) {
+    const { enabled, logs } = party.env[env].observability
+    assert.equal(enabled, false, env)
+    assert.equal(logs.invocation_logs, false, env)
+  }
 })
 
 test('a merge deploys the newest main to dev, one run at a time', () => {
-  const workflow = parse(read('.github/workflows/deploy-party.yml'))
-  assert.equal(workflow.concurrency['cancel-in-progress'], false)
+  const { on, concurrency, jobs } = workflow('deploy-party.yml')
+  assert.deepEqual(on.push.branches, ['main'])
+  assert.equal(on.push.tags, undefined)
+  assert.equal(concurrency['cancel-in-progress'], false)
   // The relay's entrypoint has to be there before a binding to it.
-  const jam = workflow.jobs['deploy-jam-worker']
-  assert.equal(jam.uses, './.github/workflows/deploy-jam.yml')
-  assert.equal(jam.with.environment, 'dev')
-  const { needs, steps } = workflow.jobs['deploy-party-worker']
+  const prerequisite = jobs['deploy-jam-worker']
+  assert.equal(prerequisite.uses, './.github/workflows/deploy-jam.yml')
+  assert.equal(prerequisite.with.environment, 'dev')
+  const { needs, env, steps } = jobs['deploy-party-worker']
   assert.equal(needs, 'deploy-jam-worker')
+  // Without an input, as on a merge or by hand, everything is dev.
+  assert.equal(env.DEPLOY_ENV, "${{ inputs.environment || 'dev' }}")
+  assert.equal(
+    concurrency.group,
+    "deploy-party-${{ inputs.environment || 'dev' }}",
+  )
   const step = (name) => steps.find((each) => each.name === name)
-  assert.match(step('Checkout code').with.ref, /'push' && 'main'/)
-  assert.equal(step('Deploy worker').with.command, 'deploy --env dev')
+  // A branch or a tag by name is its newest commit, not the run's. In a
+  // release `github` is the tag's push, and this must not become main.
+  assert.equal(step('Checkout code').with.ref, '${{ github.ref }}')
+  assert.equal(
+    step('Deploy worker').with.command,
+    'deploy --env ${{ env.DEPLOY_ENV }}',
+  )
+})
+
+test('only a release puts the party on the live site, after the app and Jam', () => {
+  // By hand there is no production to choose.
+  const { on, jobs } = workflow('deploy-party.yml')
+  assert.equal(on.workflow_dispatch, null)
+  assert.deepEqual(Object.keys(on.workflow_call.inputs), ['environment'])
+
+  const callers = readdirSync(join(ROOT, '.github/workflows'))
+    .filter((name) => /\.ya?ml$/.test(name))
+    .flatMap((name) =>
+      Object.entries(workflow(name).jobs)
+        .filter(([, { uses }]) => uses?.includes('deploy-party.yml'))
+        .map(([job]) => `${name} ${job}`),
+    )
+  assert.deepEqual(callers, ['build.yml deploy-party-prod'])
+
+  const build = workflow('build.yml')
+  const release = build.jobs['deploy-party-prod']
+  assert.equal(
+    release.if,
+    "startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'",
+  )
+  assert.deepEqual(release.with, { environment: 'prod' })
+  assert.equal(release.secrets, 'inherit')
+  // `if` without always() or the like also waits for both to have worked.
+  assert.deepEqual(release.needs, ['deploy-db-prod', 'build-and-deploy'])
+  assert.equal(build.jobs['deploy-db-prod'].with.environment, 'prod')
+  // And nothing in the release waits for the party.
+  for (const [name, { needs = [] }] of Object.entries(build.jobs))
+    assert.ok(![needs].flat().includes('deploy-party-prod'), name)
+
+  // Jam went out with the release. A second time would restart its rooms.
+  assert.equal(jobs['deploy-jam-worker'].if, "inputs.environment != 'prod'")
+  assert.equal(
+    jobs['deploy-party-worker'].if.replace(/\s+/g, ' ').trim(),
+    "${{ !cancelled() && (needs.deploy-jam-worker.result == 'success' || (inputs.environment == 'prod' && needs.deploy-jam-worker.result == 'skipped')) }}",
+  )
+})
+
+test('the terms and the privacy page are no drafts', () => {
+  for (const page of ['terms', 'privacy'])
+    assert.doesNotMatch(
+      read(`workers/party-worker/public/party/${page}.html`),
+      /draft|not yet in force/i,
+      page,
+    )
 })

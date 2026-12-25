@@ -7,7 +7,7 @@
 
 ## Where it stands (23 Dec 2026)
 
-maff said yes to merging and to the dev site on 23 Dec. It's on `https://dev.mercurypitch.com/tv` since that evening (pull request 1669), and every merge to `main` that touches the party updates it (`.github/workflows/deploy-party.yml`). Production waits for the decisions at the end of this page. YouTube songs were tried on maff's LG C2 (webOS) and Samsung (Tizen) on 19 Dec. On 24 Dec maff tried an evening on the dev site: going on to the next song, our own lyrics and the pitch tracking worked. On which screen isn't noted, so everything added since the 19th still counts as untried on both TVs. It was tried in browsers on the PC, Chromium 87 (the C2's age) and 68 among them: see [What to try on the TVs](#what-to-try-on-the-tvs).
+maff said yes to merging and to the dev site on 23 Dec. It's on `https://dev.mercurypitch.com/tv` since that evening (pull request 1669), and every merge to `main` that touches the party updates it (`.github/workflows/deploy-party.yml`). maff's yes to production came on 25 Dec: the party goes live with the next website release. YouTube songs were tried on maff's LG C2 (webOS) and Samsung (Tizen) on 19 Dec. On 24 Dec maff tried an evening on the dev site: going on to the next song, our own lyrics and the pitch tracking worked. On which screen isn't noted, so everything added since the 19th still counts as untried on both TVs. It was tried in browsers on the PC, Chromium 87 (the C2's age) and 68 among them: see [What to try on the TVs](#what-to-try-on-the-tvs).
 
 - **Getting in:** one QR code. The first phone in hosts, and a host can make anyone else a host. ↓ on the remote shows a host code when it's needed.
 - **Three kinds of song in one queue:** YouTube links, our three example songs, and songs from a guest's phone. Fair rounds, so a newcomer sings before anyone's third song.
@@ -86,7 +86,7 @@ What an account keeps today (audited 23 Dec): a list. Title, file hash, length a
 Each is tested and committed on its own.
 
 1. **Simplify.** Done. The cuts above, plus the polish list from a fresh look at every screen.
-2. **Launch blockers that need nobody.** Done. Debug flag, rate limits, party tests in CI, source link, drafts of terms and privacy.
+2. **Launch blockers that need nobody.** Done. Debug flag, rate limits, party tests in CI, source link, terms and privacy.
 3. **An example song on the Zen stage.** Done. It plays with sound in Chrome, and the stage draws at 50 to 60 frames a second in Chromium 87 and 68 on the PC.
 4. **A guest's song file,** phone to TV, direct. Done. It survives a TV reload, and the queue passes over it while its phone is away.
 5. **Songs on this phone.** Done, on the app's address. One tap took 4 seconds on the PC, packing included.
@@ -163,7 +163,7 @@ Small things found on the way, not done yet:
 | The microphone opens on a tap, for one song, and closes by itself                                                                                                                                                                                                                         | A phone must never listen because of a queue                                                                                                                                                                                                                                               | -                                                                                        |
 | The same song sung by two people stays in the list twice                                                                                                                                                                                                                                  | It vanished for the first of them, score and all                                                                                                                                                                                                                                           | -                                                                                        |
 | No compatibility code for parties stored by an older build                                                                                                                                                                                                                                | A party lives six hours                                                                                                                                                                                                                                                                    | The first production deploy                                                              |
-| On the dev site the party is a Worker of its own on the app's address: `/tv`, `/P/`, `/H/`, `/party` and `/api/party` go to it, everything else to the app                                                                                                                                | A phone's page finds the songs the app keeps only there. It decides nothing about production                                                                                                                                                                                               | Production's own address                                                                 |
+| The party is a Worker of its own on the app's address: `/tv`, `/P/`, `/H/`, `/party` and `/api/party` go to it, everything else to the app                                                                                                                                                | A phone's page finds the songs the app keeps only there. maff settled the live site's address on 24 Dec                                                                                                                                                                                    | An address of the party's own                                                            |
 | Its pages run this site's scripts and YouTube's player, and nothing else                                                                                                                                                                                                                  | On the app's address, a script that slipped in could read a guest's sign-in                                                                                                                                                                                                                | A page that needs another script                                                         |
 | The address to type is always the site and `/party`                                                                                                                                                                                                                                       | On the app's address the bare site is the app                                                                                                                                                                                                                                              | An address of the party's own                                                            |
 | Each merge deploys `main` as it is at that moment, one run at a time                                                                                                                                                                                                                      | A run that waited can't put an older party over a newer one                                                                                                                                                                                                                                | -                                                                                        |
@@ -205,13 +205,13 @@ The same list to tick on the phone, with room for notes: [Karaoke party on the T
 
 These block a launch. Each is small.
 
-1. **Terms and a privacy policy.** Drafted: `/party/terms` and `/party/privacy`, linked from the name screen and the TV's lobby. They need maff's approval, the promise to delete within seven days of a request included.
+1. **Terms and a privacy policy.** Done: `/party/terms` and `/party/privacy`, linked from the name screen and the TV's lobby. Approved by maff on 25 Dec as they were, the promise to answer within seven days included.
 2. **The spike's logging behind a flag.** Done: only with `?debug=1`.
 3. **A short address for the TV.** Settled by maff on 24 Dec: `mercurypitch.com/tv`, on the app's own domain, where guests' songs from the app show up by themselves.
-   - The offline worker's new rule must reach people's phones first, so it goes out in an app release before the party does. The dev site has both from the same merge, so there a phone that has the dev app opens it once first.
+   - The offline worker's new rule is in the app since 0.9.38, released before the party. A phone that hasn't opened the app since gets the app instead of the party until the app has updated itself.
 4. **Rate limits.** Done. Codes are 8 characters from 32 symbols, so guessing one isn't practical.
 5. **A source link.** Done, on the phone page.
-6. **Deployment.** Dev: done, on the app's own dev address, with every merge to `main`. Production: open. It needs an environment of its own in `workers/party-worker/wrangler.jsonc` with `APP_API` set to the production server, and a place in the release order after the app. Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
+6. **Deployment.** Done. Dev with every merge to `main`, production with every website release, after the app and Jam (`workers/party-worker/README.md`, "In a release"). Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
 7. **CI.** Done: the PR gate runs the party's types, tests and page build.
 
 ## YouTube rules that shape the product
@@ -260,6 +260,8 @@ When the queue runs out, the TV offers the last song again. Press OK, or add ano
 
 ## Demo video (30 to 40 seconds)
 
+**Music, first version:** "Nothing in the Dark" by [Josh Woodward](https://www.joshwoodward.com/song/NothingInTheDark), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited in the video and its description. It is one of our example songs, so the video shows our own stage and no YouTube picture. What follows is for a version with a song of maff's.
+
 **Music:** maff's own song, uploaded to maff's channel as a separate karaoke version (backing track plus lyrics). Before the song is registered with a distributor's Content ID, put the channel on its allowlist, or Content ID will claim the demo. Every title visible in the queue should be maff's own songs or public-domain songs too, since the queue rail is in shot.
 
 | Time       | Picture                                                   | On-screen text                             |
@@ -291,6 +293,6 @@ Film the real app on the LG C2 with screen recordings of the phones. A recording
 
 ## Decisions for maff
 
-1. When the party goes live on `mercurypitch.com/tv`. An app release with the offline worker's rule has to be out first, or phones with the app get the app instead of the party.
-2. Approval of the terms and privacy drafts, the seven days to delete on request included.
-3. Which of maff's songs to use in the demo.
+1. Settled on 25 Dec: the party goes live on `mercurypitch.com/tv` with the next website release. maff tries it on the real TV first, on the dev site.
+2. Settled on 25 Dec: the terms and the privacy page stay as they are.
+3. The demo's song. maff's idea of 25 Dec: "Nothing in the Dark" by Josh Woodward (CC BY 4.0) to start with, songs of maff's own later. Whether the finished video goes out is open.

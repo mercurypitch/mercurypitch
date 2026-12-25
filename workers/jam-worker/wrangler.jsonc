@@ -28,7 +28,7 @@
   ],
   // Counted by Cloudflare per address and location, approximately. Leaves room
   // for a full room behind one address. Each environment needs a namespace id
-  // of its own; the db worker holds 4101 to 4104, the party 4201 to 4206.
+  // of its own; the db worker holds 4101 to 4104, the party 4201 to 4209.
   "ratelimits": [
     {
       "name": "JAM_ICE_LIMIT",

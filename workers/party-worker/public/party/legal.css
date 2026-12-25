@@ -36,6 +36,6 @@ a {
   align-items: center;
   font-weight: 700;
 }
-.draft {
-  color: var(--warm);
+.dated {
+  color: var(--ink-2);
 }
