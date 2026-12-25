@@ -18,21 +18,14 @@ import { deleteLyricsFromDb, loadLyricsFromDb, saveLyricsToDb, } from '@/db/serv
 import type { DemoSongManifest } from '@/features/karaoke-night/demo-song'
 import { DEMO_SESSION_ID, demoLyricsFilename, demoSessionId, seedDemoLyrics, seedDemoLyricsForSession, } from '@/features/karaoke-night/demo-song'
 import { useStemMixerLyricsController } from '@/features/stem-mixer/useStemMixerLyricsController'
-import type * as LyricsService from '@/lib/lyrics-service'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 
-const searchLyricsMulti =
+const askLrclib =
   vi.fn<(q: string, signal?: AbortSignal) => Promise<LyricsSearchMatch[]>>()
 
-vi.mock('@/lib/lyrics-service', async (importOriginal) => {
-  const actual = await importOriginal<typeof LyricsService>()
-  return {
-    ...actual,
-    searchLyricsMulti: (q: string, signal?: AbortSignal) =>
-      searchLyricsMulti(q, signal),
-    searchLyrics: () => Promise.resolve(null),
-  }
-})
+vi.mock('@/lib/song-name/ask-lrclib', () => ({
+  askLrclib: (q: string, signal?: AbortSignal) => askLrclib(q, signal),
+}))
 
 const LYRICS_URL = 'https://r2.test/demo/example/lyrics.lrc'
 const AUTHORED = '[00:01.00] Lantern [00:01.60] under\n[00:07.00] Paper boats'
@@ -116,8 +109,8 @@ beforeEach(() => {
   EXAMPLE = { ...BASE, slug: `paper-boats-${songNumber}` }
   SESSION = demoSessionId(EXAMPLE.slug)
   STAMP_KEY = `mercurypitch.demoLyricsSeed.v1.${SESSION}`
-  searchLyricsMulti.mockReset()
-  searchLyricsMulti.mockResolvedValue([])
+  askLrclib.mockReset()
+  askLrclib.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -136,7 +129,7 @@ describe('an example opened by its row', () => {
       expect(controller.lyricsSource()).toBe('upload')
       expect(controller.lyricsLoading()).toBe(false)
       expect(controller.showSongPicker()).toBe(false)
-      expect(searchLyricsMulti).not.toHaveBeenCalled()
+      expect(askLrclib).not.toHaveBeenCalled()
       dispose()
     })
 
@@ -158,14 +151,14 @@ describe('an example opened by its row', () => {
       const loading = controller.loadLyrics()
 
       await vi.waitFor(() => expect(controller.lyricsLoading()).toBe(true))
-      expect(searchLyricsMulti).not.toHaveBeenCalled()
+      expect(askLrclib).not.toHaveBeenCalled()
 
       file.resolve(AUTHORED)
       await loading
 
       expect(controller.lrcLines()).toHaveLength(2)
       expect(controller.lyricsLoading()).toBe(false)
-      expect(searchLyricsMulti).not.toHaveBeenCalled()
+      expect(askLrclib).not.toHaveBeenCalled()
       dispose()
     })
   })
@@ -178,7 +171,7 @@ describe('an example opened by its row', () => {
       const controller = controllerFor(SESSION, 40)
       await controller.loadLyrics()
 
-      expect(searchLyricsMulti).toHaveBeenCalledTimes(1)
+      expect(askLrclib).toHaveBeenCalled()
       expect(controller.lyricsSource()).toBe('none')
       expect(controller.lyricsLoading()).toBe(false)
       dispose()
@@ -200,7 +193,7 @@ describe('an example opened by its row', () => {
       await loading
 
       expect(controller.lyricsLoading()).toBe(false)
-      expect(searchLyricsMulti).not.toHaveBeenCalled()
+      expect(askLrclib).not.toHaveBeenCalled()
       dispose()
     })
   })
@@ -212,7 +205,7 @@ describe('an example opened by its row', () => {
       const controller = controllerFor(SESSION)
       await controller.loadLyrics()
 
-      expect(searchLyricsMulti).toHaveBeenCalledTimes(1)
+      expect(askLrclib).toHaveBeenCalled()
       expect(controller.lyricsLoading()).toBe(false)
       dispose()
     })
@@ -226,7 +219,7 @@ describe('an example opened by its row', () => {
       await controller.loadLyrics()
 
       expect(requested).toEqual([])
-      expect(searchLyricsMulti).toHaveBeenCalledTimes(1)
+      expect(askLrclib).toHaveBeenCalled()
       dispose()
     })
   })

@@ -33,6 +33,7 @@ import { TAB_KARAOKE } from '@/features/tabs/constants'
 import { deviceNoun } from '@/lib/device-noun'
 import { computeFileHash } from '@/lib/file-hash'
 import { formatPercent } from '@/lib/i18n/format'
+import { readAudioTags } from '@/lib/song-name/audio-tags'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import { showActionNotification } from '@/stores/notifications-store'
@@ -404,6 +405,8 @@ export async function enqueueImports(
     // Hashed before the copy is kept and later deleted: the hash is how the
     // song is sent to another device and backed up (song-identity-service).
     const hash = await computeFileHash(file)
+    // And its tags, which find the song's lyrics whatever the file is called.
+    const tags = await readAudioTags(file)
     const sessionId = startUvrSession(
       file.name,
       file.size,
@@ -412,6 +415,8 @@ export async function enqueueImports(
       'server',
       hash,
       false,
+      false,
+      tags,
     )
     const kept = await saveStemBlobDurable(
       sessionId,

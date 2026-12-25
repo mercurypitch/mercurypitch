@@ -651,6 +651,9 @@ export interface UvrSessionRecord extends DbEntity {
   originalFileName: string
   originalFileSize: number
   originalFileType: string
+  /** The artist and title inside the original file, kept where the file
+   *  itself is not (the phone deletes it once the song is separated). */
+  originalFileTags?: { artist?: string; title?: string }
   processingMode: string // 'server' | 'local'
   provider?: string
   numChunks?: number

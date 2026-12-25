@@ -2,9 +2,9 @@
 // Fills the empty half of a song room: find the words, or paste them.
 //
 // Sits where the lyrics would be, because that is where somebody notices
-// they are missing. Search is prefilled with the song's title, so the
-// common case -- a separated track whose filename is roughly "artist -
-// title" -- is one tap.
+// they are missing. It has already looked by the time it is seen: by the
+// song file's own tags and its name, however the file is called
+// (find-song.ts), and by what is typed after that.
 //
 // Deliberately thin. It searches, it takes a match, it saves. Everything
 // the stem mixer's lyrics panel does beyond that (block marking, tap
@@ -12,10 +12,16 @@
 // where someone else is driving playback is not one.
 
 import type { Component } from 'solid-js'
-import { createSignal, For, onMount, Show } from 'solid-js'
+import { createSignal, For, onMount, Show, untrack } from 'solid-js'
+import { ClosestSongRow } from '@/components/ClosestSongRow'
+import { songTagsOf } from '@/db/services/song-tags-service'
 import { canAttachLyrics, linesFromLrc, persistSongLyrics, sessionIdOfSong, } from '@/lib/jam/jam-lyrics-attach'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
-import { fetchLyricsById, searchLyricsMulti } from '@/lib/lyrics-service'
+import { fetchLyricsById } from '@/lib/lyrics-service'
+import { askLrclib } from '@/lib/song-name/ask-lrclib'
+import type { FoundSong } from '@/lib/song-name/find-song'
+import { findSong } from '@/lib/song-name/find-song'
+import { songNames } from '@/lib/song-name/song-names'
 import { attachJamSongLyrics, jamSong } from '@/stores/jam-store'
 import styles from './JamLyricsFinder.module.css'
 
@@ -29,17 +35,26 @@ import styles from './JamLyricsFinder.module.css'
  * twice; and a remount that skipped the search but kept an empty list
  * would put back the blank panel this exists to prevent.
  */
-let lastSearch: { title: string; results: LyricsSearchMatch[] } | null = null
+let lastSearch: { song: string; found: FoundSong } | null = null
 
-export const JamLyricsFinder: Component = () => {
-  const title = (jamSong()?.title ?? '').trim()
+/** A finder of its own for each song: the host may pick another while a
+ *  search runs, and what it finds is not that one's. */
+export const JamLyricsFinder: Component = () => (
+  <Show when={jamSong()?.id} keyed>
+    {(id) => <SongLyricsFinder song={id} />}
+  </Show>
+)
+
+const SongLyricsFinder: Component<{ song: string }> = (props) => {
+  // Keyed above: a finder's song never changes.
+  const { song } = untrack(() => ({ song: props.song }))
+  const title = untrack(() => (jamSong()?.title ?? '').trim())
   /** What is already known about this song, if this is not the first mount. */
-  const known = lastSearch?.title === title && title !== '' ? lastSearch : null
+  const known = lastSearch?.song === song ? lastSearch : null
 
-  const [query, setQuery] = createSignal(jamSong()?.title ?? '')
-  const [results, setResults] = createSignal<LyricsSearchMatch[]>(
-    known?.results ?? [],
-  )
+  const [query, setQuery] = createSignal(known?.found.query ?? title)
+  const [found, setFound] = createSignal<FoundSong | null>(known?.found ?? null)
+  const results = () => found()?.matches ?? []
   const [searching, setSearching] = createSignal(false)
   // Seeded true alongside restored results, so a song that genuinely has
   // no matches says so on a remount instead of showing an empty panel.
@@ -48,18 +63,27 @@ export const JamLyricsFinder: Component = () => {
   const [paste, setPaste] = createSignal('')
   const [error, setError] = createSignal<string | null>(null)
 
-  const search = async () => {
-    const q = query().trim()
+  /** By what was typed, or else by the song's file: its tags and its name. */
+  const search = async (typed?: string) => {
+    const before = query()
+    const q = (typed ?? before).trim()
     if (q === '' || searching()) return
+    const sessionId = sessionIdOfSong(jamSong())
     setSearching(true)
     setError(null)
     try {
-      const found = await searchLyricsMulti(q)
-      setResults(found)
+      const names =
+        typed === undefined
+          ? songNames(q, sessionId === null ? {} : await songTagsOf(sessionId))
+          : [q]
+      const answer = await findSong(names, askLrclib, typed)
+      setFound(answer)
       setSearched(true)
+      // The field says what was looked for, unless it is being written in.
+      if (typed === undefined && query() === before) setQuery(answer.query)
       // A refined query counts too: whatever is on screen when the panel
       // goes away is what comes back when it returns.
-      lastSearch = { title: q, results: found }
+      lastSearch = { song, found: answer }
     } catch {
       setError('Could not reach the lyrics service. Try again, or paste them.')
     } finally {
@@ -188,7 +212,7 @@ export const JamLyricsFinder: Component = () => {
             class={styles.row}
             onSubmit={(e) => {
               e.preventDefault()
-              void search()
+              void search(query())
             }}
           >
             <input
@@ -207,7 +231,26 @@ export const JamLyricsFinder: Component = () => {
             </button>
           </form>
 
-          <Show when={searched() && results().length === 0 && !searching()}>
+          <Show when={!searching() && found()?.closest}>
+            {(song) => (
+              <ClosestSongRow
+                song={song()}
+                onSearch={(q) => {
+                  setQuery(q)
+                  void search(q)
+                }}
+              />
+            )}
+          </Show>
+
+          <Show
+            when={
+              searched() &&
+              results().length === 0 &&
+              !found()?.closest &&
+              !searching()
+            }
+          >
             <p class={styles.none}>
               Nothing found. Try just the title, or paste the words.
             </p>

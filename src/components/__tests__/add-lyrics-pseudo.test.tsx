@@ -62,6 +62,7 @@ const STATES: Readonly<
   'a search that has found nothing yet': () => searchLyrics([]),
   'a search with one match': () => searchLyrics(MATCHES.slice(0, 1)),
   'a search with two': () => searchLyrics(MATCHES),
+  'a search with the closest song': () => searchLyrics([], MATCHES[0]),
   'a file to choose': () => addYourOwn(),
   'a file being read': () => {
     stubFileReader()

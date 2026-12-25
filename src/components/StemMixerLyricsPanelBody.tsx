@@ -12,6 +12,7 @@ import type { LyricsAlign } from '@/features/stem-mixer/useStemMixerLyricsContro
 import { noteForWord } from '@/features/stem-mixer/zen-note-glyphs'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import type { AlignmentResult } from '@/lib/pitch-word-alignment'
+import type { ClosestSong } from '@/lib/song-name/find-song'
 import type { LyricsEditRow } from '@/lib/whisper-lyrics'
 import { insertedLineTime, stripInlineWordStamps } from '@/lib/whisper-lyrics'
 import { LeadInCue } from './LeadInCue'
@@ -42,6 +43,7 @@ export interface StemMixerLyricsPanelBodyProps {
   songPickerQuery: Accessor<string>
   setSongPickerQuery: Setter<string>
   songMatches: Accessor<LyricsSearchMatch[]>
+  songClosest: Accessor<ClosestSong | null>
   lyricsFontSize: Accessor<number>
   setLyricsFontSize: Setter<number>
   lyricsColumns: Accessor<1 | 2>
@@ -1291,6 +1293,7 @@ export const StemMixerLyricsPanelBody: Component<
             variant="panel"
             autoFocus
             matches={props.songMatches()}
+            closest={props.songClosest()}
             query={props.songPickerQuery()}
             onQueryChange={props.setSongPickerQuery}
             onPick={(m) => {

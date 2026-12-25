@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStemMixerLyricsController } from '@/features/stem-mixer/useStemMixerLyricsController'
 import type * as LrclibRecord from '@/lib/lrclib-record'
 import type { LyricsByIdOutcome } from '@/lib/lrclib-record'
-import type * as LyricsService from '@/lib/lyrics-service'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 
 const byId = vi.fn<(id: number) => Promise<LyricsByIdOutcome>>()
@@ -25,14 +24,9 @@ vi.mock('@/lib/lrclib-record', async (importOriginal) => ({
   fetchLyricsByIdOutcome: (id: number) => byId(id),
 }))
 
-vi.mock('@/lib/lyrics-service', async (importOriginal) => {
-  const actual = await importOriginal<typeof LyricsService>()
-  return {
-    ...actual,
-    searchLyricsMulti: () => searchMulti(),
-    searchLyrics: () => Promise.resolve(null),
-  }
-})
+vi.mock('@/lib/song-name/ask-lrclib', () => ({
+  askLrclib: () => searchMulti(),
+}))
 
 vi.mock('@/stores/notifications-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

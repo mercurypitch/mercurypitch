@@ -5,11 +5,16 @@
 import type { Accessor, Setter } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup, untrack, } from 'solid-js'
 import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import { askLrclib } from '@/lib/song-name/ask-lrclib'
+import type { AskLrclib, ClosestSong, FoundSong, } from '@/lib/song-name/find-song'
+import { findSong } from '@/lib/song-name/find-song'
+import { songNames } from '@/lib/song-name/song-names'
 import { createPersistedSignal } from '@/lib/storage'
 
 export type LyricsAlign = 'left' | 'center' | 'right'
 import type { LyricsData } from '@/db/services/lyrics-db-service'
 import { deleteLyricsFromDb, loadLyricsFromDb, saveLyricsToDb, } from '@/db/services/lyrics-db-service'
+import { songTagsOf } from '@/db/services/song-tags-service'
 import { isDemoSessionId, seedDemoLyricsForSession, } from '@/features/karaoke-night/demo-song'
 import type { RepeatRange } from '@/lib/canonical-lrc'
 import { applyRepeatBlocks, buildCanonicalEntries } from '@/lib/canonical-lrc'
@@ -22,7 +27,7 @@ import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-en
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
-import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, searchLyrics, searchLyricsMulti, } from '@/lib/lyrics-service'
+import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import { findVersion, removeVersion, synthesizeVersions, upsertVersion, } from '@/lib/lyrics-versions'
 import { lyricsfileInputFromCanonical, lyricsfileToStoredLrc, parseLyricsfile, serialiseLyricsfile, } from '@/lib/lyricsfile'
@@ -90,6 +95,8 @@ export interface StemMixerLyricsController {
   lyricsSource: () => LyricsSource
   lyricsLoading: () => boolean
   songMatches: () => LyricsSearchMatch[]
+  /** The song the file's name comes closest to, when none is it for sure. */
+  songClosest: () => ClosestSong | null
   showSongPicker: () => boolean
   setShowSongPicker: Setter<boolean>
   songPickerQuery: () => string
@@ -362,6 +369,12 @@ export function useStemMixerLyricsController(
   deps: StemMixerLyricsDeps,
 ): StemMixerLyricsController {
   let abortRef: AbortController | null = null
+  // A song that is left asks LRCLIB nothing more.
+  let left = false
+  onCleanup(() => {
+    left = true
+    abortRef?.abort()
+  })
 
   // ── Signals ────────────────────────────────────────────────────
   const [lyricsLines, setLyricsLines] = createSignal<string[]>([])
@@ -371,6 +384,7 @@ export function useStemMixerLyricsController(
   const [lyricsSource, setLyricsSource] = createSignal<LyricsSource>('none')
   const [lyricsLoading, setLyricsLoading] = createSignal(false)
   const [songMatches, setSongMatches] = createSignal<LyricsSearchMatch[]>([])
+  const [songClosest, setSongClosest] = createSignal<ClosestSong | null>(null)
   const [showSongPicker, setShowSongPicker] = createSignal(false)
   const [songPickerQuery, setSongPickerQuery] = createSignal('')
   const [lyricsFontSize, setLyricsFontSize] = createSignal(
@@ -666,6 +680,7 @@ export function useStemMixerLyricsController(
     setCurrentLineIdx(-1)
     setShowSongPicker(false)
     setSongMatches([])
+    setSongClosest(null)
     const title = extractTitle(deps.songTitle ?? deps.sessionId ?? '')
     setSongPickerQuery(title && title !== 'Unknown' ? title : '')
     setLyricsSource('none')
@@ -789,18 +804,56 @@ export function useStemMixerLyricsController(
     }
   }
 
+  /**
+   * Look for the song on LRCLIB: by what the singer typed, or else by its
+   * file's own tags and name. The finder shows what came back; null when a
+   * later search has taken over.
+   */
+  let lookUps = 0
+  const lookUp = async (
+    typed?: string,
+    signal?: AbortSignal,
+  ): Promise<FoundSong | null> => {
+    const mine = ++lookUps
+    const over = (): boolean =>
+      left || mine !== lookUps || signal?.aborted === true
+    const name = deps.songTitle ?? deps.sessionId ?? ''
+    const names =
+      typed === undefined
+        ? songNames(name, await songTagsOf(deps.sessionId))
+        : [typed]
+    const ask: AskLrclib = (question) =>
+      over() ? Promise.resolve(null) : askLrclib(question, signal)
+    const found = await findSong(names, ask, typed)
+    if (over()) return null
+    setSongMatches([...found.matches])
+    setSongClosest(found.closest)
+    return found
+  }
+
+  /** One search at a time: it ends the one before, and the spinner is its own
+   *  until it is done, cancelled or followed by another. */
+  const searching = async (
+    search: (signal: AbortSignal) => Promise<unknown>,
+  ): Promise<void> => {
+    abortRef?.abort()
+    const controller = new AbortController()
+    abortRef = controller
+    setLyricsLoading(true)
+    try {
+      await search(controller.signal)
+    } finally {
+      if (abortRef === controller) {
+        setLyricsLoading(false)
+        abortRef = null
+      }
+    }
+  }
+
   const handleSongPickerRefine = async () => {
     const q = songPickerQuery().trim()
     if (!q) return
-    setLyricsLoading(true)
-    try {
-      const results = await searchLyricsMulti(q)
-      setSongMatches(results)
-    } catch {
-      /* keep existing results */
-    } finally {
-      setLyricsLoading(false)
-    }
+    await searching((signal) => lookUp(q, signal))
   }
 
   let preSearchSource: LyricsSource = 'none'
@@ -823,15 +876,23 @@ export function useStemMixerLyricsController(
     // pre-seeded with the song title so it starts from a useful query.
     cancelSearch()
     setSongMatches([])
+    setSongClosest(null)
     const forced = extractTitle(deps.songTitle ?? deps.sessionId ?? '')
     const seed = forced && forced !== 'Unknown' ? forced : ''
     setSongPickerQuery(seed)
     setShowSongPicker(true)
-    // Open with answers rather than an empty box. The seeded query is the
-    // one the singer would have typed anyway -- the old finder made them
-    // press Search to ask it, which read as "we found nothing" when in
+    if (seed === '') return
+    // Open with answers rather than an empty box: the old finder made the
+    // singer press Search to ask, which read as "we found nothing" when in
     // fact nobody had looked yet. Refining and searching again still works.
-    if (seed !== '') await handleSongPickerRefine()
+    // eslint-disable-next-line solid/reactivity -- run at once, not tracked
+    await searching(async (signal) => {
+      const found = await lookUp(undefined, signal)
+      // The field says what was looked for, unless it is being written in.
+      if (found !== null && songPickerQuery() === seed) {
+        setSongPickerQuery(found.query)
+      }
+    })
   }
 
   /**
@@ -937,49 +998,33 @@ export function useStemMixerLyricsController(
     // start from the song's title even when the auto-search returns nothing.
     setSongPickerQuery(title)
 
-    // Create new abort controller for this search session
-    abortRef = new AbortController()
-    const signal = abortRef.signal
-
-    setLyricsLoading(true)
-    try {
-      const multiResults = await searchLyricsMulti(title, signal)
-      if (multiResults.length === 1) {
-        const match = multiResults[0]
-        // The search's own copy when it has one: no second request.
+    // eslint-disable-next-line solid/reactivity -- run at once, not tracked
+    await searching(async (signal) => {
+      const found = await lookUp(undefined, signal)
+      // Cancelled, or the singer is searching for themselves: the panel is
+      // theirs, and so is its spinner.
+      if (found === null) return
+      if (songPickerQuery() === title) setSongPickerQuery(found.query)
+      const [only, ...others] = found.matches
+      if (found.sure && others.length === 0) {
+        // One record, and its band and title are the file's. The search's
+        // own copy of the lyrics when it has one: no second request.
         const lyrics =
-          lyricsFromMatch(match) ?? (await fetchLyricsById(match.id, signal))
+          lyricsFromMatch(only) ?? (await fetchLyricsById(only.id, signal))
+        if (signal.aborted) return
         if (lyrics) {
+          setSongMatches([])
           applyLyricsResult(lyrics, title)
-          setLyricsLoading(false)
           return
         }
-      } else if (multiResults.length > 1) {
-        setSongMatches(multiResults)
-        setSongPickerQuery(title)
+      }
+      // Anything less is the singer's to choose, never put on by itself.
+      if (found.matches.length > 0 || found.closest !== null) {
         setShowSongPicker(true)
-        setLyricsLoading(false)
-        return
-      }
-
-      const result = await searchLyrics(title, signal)
-      if (result) {
-        applyLyricsResult(result, title)
-        setLyricsSource('api')
       } else {
         setLyricsSource('none')
       }
-    } catch {
-      // If aborted intentionally, show the uploader instead of "none"
-      if (signal.aborted) {
-        setLyricsSource('none')
-      } else {
-        setLyricsSource('none')
-      }
-    } finally {
-      setLyricsLoading(false)
-      abortRef = null
-    }
+    })
   }
 
   const handleLyricsUpload = (result: LyricsUploadResult) => {
@@ -1946,6 +1991,7 @@ export function useStemMixerLyricsController(
     lyricsSource,
     lyricsLoading,
     songMatches,
+    songClosest,
     showSongPicker,
     setShowSongPicker,
     songPickerQuery,

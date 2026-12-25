@@ -4,7 +4,7 @@
 
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { extractTitle, parseArtistTitle, parseLrcFile, parseLrcOffsetTag, parseLrcWordTimings, } from '@/lib/lyrics-service'
+import { extractTitle, parseLrcFile, parseLrcOffsetTag, parseLrcWordTimings, } from '@/lib/lyrics-service'
 
 describe('Property-Based Tests: Lyrics Service & LRC Parsing', () => {
   it('never throws on arbitrary fuzzed text inputs for parseLrcFile', () => {
@@ -67,17 +67,13 @@ describe('Property-Based Tests: Lyrics Service & LRC Parsing', () => {
     )
   })
 
-  it('never throws on arbitrary strings for extractTitle and parseArtistTitle', () => {
+  it('never throws on arbitrary strings for extractTitle', () => {
     fc.assert(
       fc.property(fc.string(), (fuzzFilename) => {
         expect(() => {
           const title = extractTitle(fuzzFilename)
           expect(typeof title).toBe('string')
           expect(title.length).toBeGreaterThan(0)
-
-          const parsed = parseArtistTitle(fuzzFilename)
-          expect(typeof parsed.artist).toBe('string')
-          expect(typeof parsed.title).toBe('string')
         }).not.toThrow()
       }),
       { numRuns: 500 },

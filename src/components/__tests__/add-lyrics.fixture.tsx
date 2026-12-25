@@ -12,13 +12,18 @@ import { vi } from 'vitest'
 import { LyricsSongPicker } from '@/components/LyricsSongPicker'
 import { LyricsUploader } from '@/components/LyricsUploader'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
+import type { ClosestSong } from '@/lib/song-name/find-song'
 
-/** The search, with what it found. */
-export function searchLyrics(matches: LyricsSearchMatch[]): HTMLElement {
+/** The search, with what it found, or the song the name comes closest to. */
+export function searchLyrics(
+  matches: LyricsSearchMatch[],
+  closest?: ClosestSong,
+): HTMLElement {
   return render(() => (
     <LyricsSongPicker
       variant="inline"
       matches={matches}
+      closest={closest}
       query=""
       onQueryChange={vi.fn()}
       onPick={vi.fn()}

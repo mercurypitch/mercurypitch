@@ -15,11 +15,15 @@ import { For, onCleanup, onMount, Show } from 'solid-js'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { shownArtistName, shownSongName } from '@/lib/saved-names'
+import type { ClosestSong } from '@/lib/song-name/find-song'
 import { ADD_LYRICS } from './add-lyrics.messages'
+import { ClosestSongRow } from './ClosestSongRow'
 import { MagnifyingGlass } from './icons'
 
 export interface LyricsSongPickerProps {
   matches: LyricsSearchMatch[]
+  /** Offered when no match is the song for certain. */
+  closest?: ClosestSong | null
   query: string
   onQueryChange: (v: string) => void
   onPick: (match: LyricsSearchMatch) => void
@@ -130,10 +134,22 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
         </Show>
       </div>
 
+      <Show when={props.closest}>
+        {(song) => (
+          <ClosestSongRow
+            song={song()}
+            onSearch={(query) => {
+              props.onQueryChange(query)
+              props.onRefine()
+            }}
+          />
+        )}
+      </Show>
+
       <Show
         when={props.matches.length > 0}
         fallback={
-          <Show when={!inline()}>
+          <Show when={!inline() && !props.closest}>
             <div class="sm-song-picker-no-results">
               <span class="sm-song-picker-no-results-title">
                 No matches yet

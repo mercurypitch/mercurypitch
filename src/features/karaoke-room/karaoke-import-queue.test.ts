@@ -13,6 +13,7 @@
 // what is under test is the queue's order, its words and its recoveries.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AudioTags } from '@/lib/song-name/audio-tags'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import type { UvrSession } from '@/stores/uvr-store'
 
@@ -36,6 +37,11 @@ const fake = vi.hoisted(() => ({
   setSessions: null as null | ((next: UvrSession[]) => void),
   sessions: null as null | (() => UvrSession[]),
   deleted: [] as string[],
+}))
+
+// jsdom's files cannot be read by parts; the reader has its own tests.
+vi.mock('@/lib/song-name/audio-tags', () => ({
+  readAudioTags: () => Promise.resolve({ artist: 'Ada Lane' }),
 }))
 
 vi.mock('@/stores/uvr-store', async () => {
@@ -66,6 +72,9 @@ vi.mock('@/stores/uvr-store', async () => {
       _mode: string,
       _processingMode: string,
       fileHash?: string,
+      _resume?: boolean,
+      _bandSplit?: boolean,
+      tags?: AudioTags,
     ) => {
       minted += 1
       const sessionId = `uvr-session-${minted}`
@@ -75,7 +84,7 @@ vi.mock('@/stores/uvr-store', async () => {
         progress: 0,
         processingMode: 'server',
         ...(fileHash === undefined ? {} : { fileHash }),
-        originalFile: { name, size, mimeType },
+        originalFile: { name, size, mimeType, tags },
         createdAt: minted,
       })
       return sessionId
@@ -306,6 +315,13 @@ describe('songs picked', () => {
     expect(fake.sessions?.().find((s) => s.sessionId === id)?.fileHash).toBe(
       'sha-of-Harbour Lights.mp3',
     )
+  })
+
+  it("keeps a song's tags, which outlive its file on a phone", async () => {
+    await enqueueImports([song('track01.mp3')])
+    expect(fake.sessions?.()[0].originalFile?.tags).toEqual({
+      artist: 'Ada Lane',
+    })
   })
 
   it('are sent one at a time, the next as soon as the server has the last', async () => {

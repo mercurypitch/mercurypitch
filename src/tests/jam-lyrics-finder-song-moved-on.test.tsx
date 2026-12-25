@@ -16,17 +16,20 @@ vi.mock('@/lib/lyrics-service', async (importOriginal) => {
   const actual = await importOriginal<typeof LyricsService>()
   return {
     ...actual,
-    searchLyricsMulti: async () => [
-      {
-        id: 7,
-        title: 'Ghosts',
-        artist: 'Tester',
-        syncedLyrics: '[00:01.00]A line',
-      },
-    ],
     fetchLyricsById: (id: number) => fetchLyricsById(id),
   }
 })
+
+vi.mock('@/lib/song-name/ask-lrclib', () => ({
+  askLrclib: async () => [
+    {
+      id: 7,
+      title: 'Ghosts',
+      artist: 'Tester',
+      syncedLyrics: '[00:01.00]A line',
+    },
+  ],
+}))
 
 const saveLyricsToDb = vi.hoisted(() =>
   vi.fn<(sessionId: string, data: unknown) => Promise<void>>(async () => {}),
