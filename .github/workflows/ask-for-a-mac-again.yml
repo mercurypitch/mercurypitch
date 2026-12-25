@@ -1,0 +1,54 @@
+name: Ask for a Mac again
+
+# GitHub gives up a job that no Mac has taken after 15 minutes, and its run
+# ends red with nothing built. Until 25 Dec 2026 a release tag then waited
+# for somebody to press "Re-run failed jobs", up to twice before TestFlight
+# got the build. This presses it.
+#
+# Which jobs count as such, and how often it asks, is in
+# scripts/ask-for-a-mac-again.mjs. A job that ran and failed is left alone.
+#
+# Not for main. A run there that starts again waits in the group of main's
+# runs, where it would throw out the run of a newer commit that waits.
+#
+# GitHub reads this file from main, whatever tag or branch the phone build is
+# of, and starts it each time a run of the phone build ends, a repeated one
+# included.
+
+on:
+  workflow_run:
+    # By its name, which scripts/ci-tiers.test.mjs holds this to.
+    workflows: [Mercury Pitch Mobile]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  ask:
+    name: Start the jobs without a Mac again
+    # A run that a person stopped ends as `cancelled`, and stays so.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ask-for-a-mac-again.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Ask again
+        uses: actions/github-script@v7
+        with:
+          # GitHub's API answers with an error now and then, and one of those
+          # would end the asking.
+          retries: 3
+          script: |
+            const { askAgain } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/ask-for-a-mac-again.mjs`
+            );
+            await askAgain({ github, context, core });

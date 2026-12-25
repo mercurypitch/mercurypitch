@@ -12,15 +12,18 @@ name: Capacitor app
 #   push to main      What does the merged app do? The Android build and a
 #                     signed iOS archive of the merge commit, which is not the
 #                     code any PR tested. This is the build to trust when a
-#                     report says "on main". It uploads to TestFlight only for
-#                     a caller that sets testflight-upload-from to
+#                     report says "on main". A caller can keep the archive for
+#                     the pushes that change what Xcode builds
+#                     (ios-changed-paths-regex). It uploads to TestFlight only
+#                     for a caller that sets testflight-upload-from to
 #                     main-and-tags, and no caller does (see below).
 #   release tag       The release. The TestFlight upload with the tag's
 #                     version as the marketing version, plus the store
 #                     artifacts.
 #   dispatch          A build of any branch on demand: the installable Android
-#                     APK, the iOS simulator app, and the archive that proves
-#                     the branch still builds for the store.
+#                     APK, the archive that proves the branch still builds for
+#                     the store, and the iOS simulator app, unless the caller
+#                     leaves that out (run-ios-adhoc).
 #   pull request      No caller runs on one since 30 Oct 2026 (maff's
 #                     decision): PR Gate's Linux jobs check what a pull request
 #                     can break, and a dispatch builds a branch for a phone.
@@ -49,8 +52,16 @@ name: Capacitor app
 # same builds nobody installs: in the week to 30 Oct Beside Cue uploaded 15
 # builds from main, five of them for web version bumps that changed nothing in
 # the app. testflight-upload-from defaults to "tags" and both callers use it,
-# so TestFlight builds come from release tags only. Every push to main that
-# touches an app still archives it.
+# so TestFlight builds come from release tags only. A push to main that
+# touches an app still archives it, or, for a caller that names what Xcode
+# builds, one that touches that.
+#
+# WHY A RUN SHOULD ASK FOR FEW MACS (2026-12-25). GitHub does not always
+# have one. It gives up a job that no Mac has taken after 15 minutes, and the
+# run goes red with nothing built: 90 of the 201 Mac jobs this file asked for
+# in the week to 25 Dec ended that way. So a caller turns off the iOS job a run
+# can do without, and .github/workflows/ask-for-a-mac-again.yml starts a job
+# that got no Mac again.
 #
 # Android is untouched. Its release artifact is an APK attached to the run —
 # nothing is published to a store, so there is no quota to spend.
@@ -110,6 +121,16 @@ on:
         description: 'ERE matched against changed files to decide whether a push to main is worth a native build'
         required: true
         type: string
+      ios-changed-paths-regex:
+        description: >-
+          The same for the iOS archive alone: an ERE for the files that Xcode
+          builds, a part of changed-paths-regex. A push to main that changes
+          none of them builds Android and asks for no Mac. Tags, dispatches and
+          pull requests always archive. Empty means every push that builds the
+          app archives it.
+        required: false
+        type: string
+        default: ''
       # A store reviewer cannot buy the paid tier on Play, and an app with no
       # login has no account to hand them. The SHA-256 of that app's review
       # unlock code is compiled in here; the code itself never touches this
@@ -142,7 +163,7 @@ on:
       testflight-upload-from:
         description: >-
           Which refs actually upload to App Store Connect: "tags", the default
-          since 2026-10-30, or "main-and-tags". Every ref still ARCHIVES —
+          since 2026-10-30, or "main-and-tags". The other refs still ARCHIVE:
           that is what proves the app compiles, signs, and matches its profile.
           App Store Connect meters uploads per app per day and answers a run
           over the line with error 90382 AFTER the archive is built, so an app
@@ -328,10 +349,15 @@ on:
         type: boolean
         default: true
       run-ios-testflight:
+        description: 'The "iOS Release" job: the archive, and its upload to TestFlight'
         required: false
         type: boolean
         default: true
       run-ios-adhoc:
+        description: >-
+          The "iOS" job, a second Mac: the simulator app and its look on an
+          iPad (ios-open-on-ipad), and on a release tag an archive that proves
+          the ad-hoc profile still signs. Nothing of it reaches TestFlight.
         required: false
         type: boolean
         default: true
@@ -410,12 +436,16 @@ jobs:
   # has to be told apart from the one before it by hand.
   #
   # One ubuntu minute to decide, against ten macOS minutes to not.
+  #
+  # `app` is whether to build at all, `ios` whether to archive for iOS too.
+  # They differ only for a caller that names the files Xcode builds.
   changes:
     name: Changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      ios: ${{ steps.filter.outputs.ios }}
     steps:
       # Full history: the comparison reaches back to the previous tip of main,
       # which a shallow clone does not contain.
@@ -462,12 +492,15 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           PATTERN: ${{ inputs.changed-paths-regex }}
+          IOS_PATTERN: ${{ inputs.ios-changed-paths-regex }}
           APP_NAME: ${{ inputs.app-name }}
         run: |
           set -euo pipefail
 
+          ios=true
           yes_it_did () {
             echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "ios=$ios" >> "$GITHUB_OUTPUT"
             echo "Building $APP_NAME: $1" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           }
@@ -483,11 +516,18 @@ jobs:
             yes_it_did "no usable previous commit"
           fi
 
-          if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq "$PATTERN"; then
-            yes_it_did "$(git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Ec "$PATTERN") changed file(s) under the app"
+          changed="$(git diff --name-only "$BEFORE" "$GITHUB_SHA")"
+          if grep -Eq "$PATTERN" <<< "$changed"; then
+            # An empty pattern matches every file.
+            if ! grep -Eq "$IOS_PATTERN" <<< "$changed"; then
+              ios=false
+              echo "No iOS archive: nothing that Xcode builds changed in this push." >> "$GITHUB_STEP_SUMMARY"
+            fi
+            yes_it_did "$(grep -Ec "$PATTERN" <<< "$changed") changed file(s) under the app"
           fi
 
           echo "app=false" >> "$GITHUB_OUTPUT"
+          echo "ios=false" >> "$GITHUB_OUTPUT"
           echo "No $APP_NAME files changed in this push; native builds skipped." >> "$GITHUB_STEP_SUMMARY"
 
   android:
@@ -947,8 +987,8 @@ jobs:
             );
             await writeApkToPulls({ github, context, core });
 
-  # A signed release archive on every run, and an upload on the runs that
-  # mean it: the refs testflight-upload-from names, release tags by default
+  # A signed release archive, and an upload on the runs that mean it: the
+  # refs testflight-upload-from names, release tags by default
   # (see the header for why neither a pull request nor main uploads). The
   # simulator artifact below cannot run on hardware, so this upload is still
   # the only way to hold a build on an iPhone; internal TestFlight testers
@@ -959,15 +999,15 @@ jobs:
   ios-testflight:
     name: iOS Release
     needs: changes
-    if: inputs.run-ios-testflight && needs.changes.outputs.app == 'true'
+    if: inputs.run-ios-testflight && needs.changes.outputs.ios == 'true'
     runs-on: ${{ inputs.ios-runner }}
     timeout-minutes: 60
     env:
       HAS_ASC: ${{ secrets.apple-asc-key-id != '' && secrets.apple-asc-issuer-id != '' && secrets.apple-asc-key-p8 != '' && secrets.apple-team-id != '' && secrets.appstore-profile-base64 != '' }}
       IS_RELEASE: ${{ startsWith(github.ref, format('refs/tags/{0}', inputs.tag-prefix)) }}
       USE_NATIVE_TEST_PROFILE: ${{ !startsWith(github.ref, format('refs/tags/{0}', inputs.tag-prefix)) && inputs.native-test-profile-script != '' }}
-      # Every run archives. Which ones also upload is the caller's call —
-      # see the testflight-upload-from input. A pull request never uploads.
+      # This job always archives. Which runs also upload is the caller's call,
+      # testflight-upload-from. A pull request never uploads.
       UPLOAD: ${{ github.event_name != 'pull_request' && (inputs.testflight-upload-from == 'main-and-tags' || github.ref_type == 'tag') }}
       # Mocks are app-owned, not RevenueCat Test Store. Tags always use StoreKit.
       PURCHASE_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'store' || inputs.testflight-purchase-mode }}
@@ -1347,11 +1387,10 @@ jobs:
   ios:
     name: iOS
     needs: changes
-    # Skipped on a push to main, and only there. This job's product is a
-    # simulator build, and on main the iOS Release archive above already
-    # proves the merge commit compiles and signs. A tag still needs it,
-    # because the release IPA is exported here, and a dispatch runs it for
-    # the simulator app.
+    # Never on a push to main: this job's product is a simulator build, and
+    # on main the iOS Release archive above already proves the merge commit
+    # compiles and signs. Which tags and dispatches are worth a second Mac is
+    # the caller's call (run-ios-adhoc).
     if: inputs.run-ios-adhoc && needs.changes.outputs.app == 'true' && (github.event_name != 'push' || github.ref_type == 'tag')
     runs-on: ${{ inputs.ios-runner }}
     timeout-minutes: 60

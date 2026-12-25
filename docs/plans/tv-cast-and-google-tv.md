@@ -618,8 +618,9 @@ Delivery: since 30 Oct 2026 (the owner's decision) no pull request compiles
 the iOS code or builds an APK. PR Gate's Mercury Pitch job checks, tests and
 builds the app's bundle on Linux and asserts it; the native builds
 (`.github/workflows/mercurypitch-mobile.yml`) run only on a push to main,
-which builds Android and archives iOS without uploading, on an `mp-v*` tag,
-and on a dispatch, which is how a branch gets an installable APK. Only a tag
+which builds Android, and archives iOS without uploading when what Xcode
+builds has changed, on an `mp-v*` tag, and on a dispatch, which is how a
+branch gets an installable APK. Only a tag
 uploads to TestFlight: the iPhone gets a build from an `mp-v*` tag
 (annotated, on main by convention, pushed on the owner's word) or from
 Xcode. The latest is mp-v0.8.52 of 2026-11-03, which carries #1175 and

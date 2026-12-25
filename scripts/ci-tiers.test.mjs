@@ -12,6 +12,10 @@
 //   suite is built, and the required `PR Gate` job waits for it.
 // - No native workflow runs on a pull request, and no native app uploads to
 //   TestFlight from main.
+// - A Mercury Pitch run asks for a Mac only where nothing else will do, since
+//   GitHub often has none (25 Dec 2026): a release tag for its upload alone,
+//   main only when what Xcode builds has changed. A tag's or a branch's run
+//   that got no Mac is started again.
 // - A pull request's scope is its own diff against current main: the first
 //   parent of GitHub's test merge, not pull_request.base.sha, which can be
 //   older than main (PR 1174 ran the adventure matrix for a skills change that
@@ -21,9 +25,9 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
@@ -37,6 +41,7 @@ const CAPACITOR = '.github/workflows/capacitor-app.yml'
 const MERCURYPITCH = '.github/workflows/mercurypitch-mobile.yml'
 const BESIDE_CUE = '.github/workflows/beside-cue-mobile.yml'
 const GAMES = '.github/workflows/beside-cue-games-native.yml'
+const ASK_AGAIN = '.github/workflows/ask-for-a-mac-again.yml'
 const HEAVY = ['e2e', 'beside-cue-browser', 'beside-cue-adventure-browser']
 
 const readYaml = (path) => parse(readFileSync(join(ROOT, path), 'utf8'))
@@ -502,6 +507,9 @@ function runStep(path, jobId, stepName, dir, context) {
         ...process.env,
         ...GIT_ENV,
         ...env,
+        GITHUB_EVENT_NAME: context.github.event_name,
+        GITHUB_REF_TYPE: context.github.ref_type ?? 'branch',
+        GITHUB_REF_NAME: context.github.ref_name ?? 'main',
         GITHUB_SHA: context.github.sha,
         GITHUB_OUTPUT: output,
         GITHUB_STEP_SUMMARY: join(scratch, 'summary'),
@@ -600,6 +608,224 @@ for (const path of [
     )
   })
 }
+
+/** What a mobile workflow passes to the shared one, and its defaults. */
+function inputsOf(path, github, asked = {}) {
+  const declared = readYaml(CAPACITOR).on.workflow_call.inputs
+  const given = readYaml(path).jobs.build.with
+  return Object.fromEntries(
+    ['run-ios-testflight', 'run-ios-adhoc'].map((name) => {
+      const value = given[name] ?? declared[name].default
+      return [
+        name,
+        typeof value === 'string'
+          ? evaluate(value, { github, inputs: asked })
+          : value,
+      ]
+    }),
+  )
+}
+
+/** The shared workflow's jobs that a mobile workflow's run starts on a Mac. */
+function macJobs(path, event, { tag = false, asked, ios = 'true' } = {}) {
+  const github = { event_name: event, ref_type: tag ? 'tag' : 'branch' }
+  const context = {
+    github,
+    inputs: inputsOf(path, github, asked),
+    needs: { changes: { outputs: { app: 'true', ios } } },
+  }
+  return Object.entries(readYaml(CAPACITOR).jobs)
+    .filter(([, job]) => job['runs-on'] === '${{ inputs.ios-runner }}')
+    .filter(([, job]) => runsOn(job, context))
+    .map(([id]) => id)
+}
+
+test('a Mercury Pitch release tag asks for one Mac, the one that uploads', () => {
+  assert.deepEqual(macJobs(MERCURYPITCH, 'push', { tag: true }), [
+    'ios-testflight',
+  ])
+})
+
+test('a push to main asks for a Mac only when what Xcode builds has changed', () => {
+  assert.deepEqual(macJobs(MERCURYPITCH, 'push', { ios: 'false' }), [])
+  assert.deepEqual(macJobs(MERCURYPITCH, 'push'), ['ios-testflight'])
+})
+
+test('a dispatch asks for the iPad check, and a store binary always has it', () => {
+  const dispatch = (asked) =>
+    macJobs(MERCURYPITCH, 'workflow_dispatch', {
+      tag: asked['api-target'] === 'production',
+      asked,
+    })
+  const { inputs } = triggersOf(MERCURYPITCH).workflow_dispatch
+  assert.equal(inputs['ipad-check'].type, 'boolean')
+  assert.equal(inputs['ipad-check'].default, false)
+
+  assert.deepEqual(dispatch({ 'api-target': 'dev', 'ipad-check': false }), [
+    'ios-testflight',
+  ])
+  const both = ['ios-testflight', 'ios']
+  assert.deepEqual(dispatch({ 'api-target': 'dev', 'ipad-check': true }), both)
+  assert.deepEqual(
+    dispatch({ 'api-target': 'production', 'ipad-check': false }),
+    both,
+  )
+})
+
+test("Beside Cue's runs ask for the Macs they always did", () => {
+  assert.deepEqual(macJobs(BESIDE_CUE, 'push'), ['ios-testflight'])
+  for (const [event, tag] of [
+    ['push', true],
+    ['workflow_dispatch', false],
+  ])
+    assert.deepEqual(macJobs(BESIDE_CUE, event, { tag }), [
+      'ios-testflight',
+      'ios',
+    ])
+})
+
+/**
+ * What the shared workflow decides to build for a push of `files`, or for the
+ * event that `github` makes of it: the outputs its other jobs read.
+ */
+function buildsFor(path, files, github = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-tiers-repo-'))
+  try {
+    git(dir, 'init', '-q', '-b', 'main')
+    const before = commit(dir, BASE_FILES, 'base')
+    const changes = files.map((file) => [file, 'changed\n'])
+    const sha = commit(dir, Object.fromEntries(changes), 'pushed')
+    const outputs = runStep(
+      CAPACITOR,
+      'changes',
+      'Decide whether the app changed',
+      dir,
+      {
+        github: {
+          event_name: 'push',
+          ref_type: 'branch',
+          sha,
+          event: { before },
+          ...github,
+        },
+        inputs: {
+          'ios-changed-paths-regex': '',
+          ...readYaml(path).jobs.build.with,
+        },
+      },
+    )
+    return Object.fromEntries(
+      Object.entries(readYaml(CAPACITOR).jobs.changes.outputs).map(
+        ([name, value]) => [
+          name,
+          evaluate(value, { steps: { filter: { outputs } } }),
+        ],
+      ),
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const NOTHING = { app: 'false', ios: 'false' }
+const ANDROID_ALONE = { app: 'true', ios: 'false' }
+const BOTH = { app: 'true', ios: 'true' }
+
+test('a push to main builds Android for a change of the app, and iOS too for one of the iPhone project', () => {
+  const swift = 'apps/mercurypitch/ios/App/App/AppDelegate.swift'
+  for (const [files, builds] of [
+    [['docs/guide.md'], NOTHING],
+    [['src/app.ts'], ANDROID_ALONE],
+    [['apps/mercurypitch/src/shell/Shell.tsx'], ANDROID_ALONE],
+    [['apps/mercurypitch/android/app/build.gradle'], ANDROID_ALONE],
+    [[swift], BOTH],
+    [['docs/guide.md', 'src/app.ts', swift], BOTH],
+    [['apps/mercurypitch/package.json'], BOTH],
+    [['pnpm-lock.yaml'], BOTH],
+  ])
+    assert.deepEqual(buildsFor(MERCURYPITCH, files), builds, files.join())
+})
+
+test('a tag, a dispatch and a push without a known start build both', () => {
+  for (const github of [
+    { ref_type: 'tag', ref_name: 'mp-v1.2.3' },
+    { event_name: 'workflow_dispatch' },
+    { event: { before: '0'.repeat(40) } },
+    { event: { before: 'c0ffee'.padEnd(40, '0') } },
+  ])
+    assert.deepEqual(
+      buildsFor(MERCURYPITCH, ['docs/guide.md'], github),
+      BOTH,
+      JSON.stringify(github),
+    )
+})
+
+test('without a rule of its own for iOS, an app is built for both or for none', () => {
+  assert.equal(
+    readYaml(BESIDE_CUE).jobs.build.with['ios-changed-paths-regex'],
+    undefined,
+  )
+  assert.deepEqual(buildsFor(BESIDE_CUE, ['docs/guide.md']), NOTHING)
+  assert.deepEqual(buildsFor(BESIDE_CUE, ['apps/beside-cue/src/a.ts']), BOTH)
+})
+
+test('all that Xcode builds of Mercury Pitch is archived when it changes on main', () => {
+  const given = readYaml(MERCURYPITCH).jobs.build.with
+  const app = new RegExp(given['changed-paths-regex'])
+  const ios = new RegExp(given['ios-changed-paths-regex'])
+
+  // The project, and the Swift packages of this repository it takes in.
+  const project = 'apps/mercurypitch/ios/App'
+  const packages = [
+    ...readFileSync(
+      join(ROOT, project, 'App.xcodeproj/project.pbxproj'),
+      'utf8',
+    ).matchAll(/relativePath = "?([^";]+)"?;/gu),
+  ].map(([, path]) => posix.join(project, path))
+  assert.ok(packages.includes('packages/ios-audio-session'), packages.join())
+  for (const folder of ['apps/mercurypitch/ios', ...packages])
+    assert.match(`${folder}/Sources/New.swift`, ios)
+
+  // Only a push that builds the app gets as far as the iOS rule.
+  const files = git(ROOT, 'ls-files').split('\n')
+  const archived = files.filter((file) => ios.test(file))
+  assert.ok(archived.length > 30, `only ${archived.length} files`)
+  assert.deepEqual(
+    archived.filter((file) => !app.test(file)),
+    [],
+  )
+})
+
+test("a tag's or a branch's run that failed is looked at again, and main's is not", () => {
+  const { on, permissions, jobs } = readYaml(ASK_AGAIN)
+  assert.deepEqual(Object.keys(on), ['workflow_run'])
+  assert.deepEqual(on.workflow_run, {
+    workflows: [readYaml(MERCURYPITCH).name],
+    types: ['completed'],
+  })
+
+  const asks = (conclusion, head_branch) =>
+    runsOn(jobs.ask, {
+      github: { event: { workflow_run: { conclusion, head_branch } } },
+    })
+  assert.equal(asks('failure', 'mp-v0.8.65'), true)
+  assert.equal(asks('failure', 'feat/on-a-phone'), true)
+  assert.equal(asks('failure', 'main'), false)
+  assert.equal(asks('success', 'mp-v0.8.65'), false)
+  assert.equal(asks('cancelled', 'mp-v0.8.65'), false)
+
+  // It may start runs, so it does nothing else, and runs main's own script:
+  // never one from the tag or the branch whose build failed.
+  assert.deepEqual(permissions, {})
+  assert.deepEqual(jobs.ask.permissions, { contents: 'read', actions: 'write' })
+  assert.equal(jobs.ask['runs-on'], 'ubuntu-latest')
+  const [checkout, script, ...rest] = jobs.ask.steps
+  assert.deepEqual(rest, [])
+  assert.equal(checkout.with.ref, undefined)
+  assert.equal(checkout.with['persist-credentials'], false)
+  assert.ok(existsSync(join(ROOT, checkout.with['sparse-checkout'])))
+  assert.ok(script.with.script.includes(checkout.with['sparse-checkout']))
+})
 
 // deploy-party.yml puts the party on the dev site when one of these changes on
 // main, and runs no tests itself.
