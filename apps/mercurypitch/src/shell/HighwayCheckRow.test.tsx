@@ -2,9 +2,14 @@
 // frame-rate screen over the shell, and its Close brings Developer back.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { HighwayCheckRow } from './HighwayCheckRow'
 
+// The row loads its screen when it is pressed. Read here first, so a busy
+// machine's slow read is not taken for a screen that does not open.
+beforeAll(async () => {
+  await import('@/features/guitar-tab-3d/highway-check/HighwayCheck')
+}, 60_000)
 afterEach(cleanup)
 
 describe('the Time the 3D highway row', () => {
