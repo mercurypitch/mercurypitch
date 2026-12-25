@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installAudioUnlock, keepUnlockClipQuiet, soundAnElement, standUnlockClipAside, unlockForPlayback, } from '@/lib/audio-unlock'
 import type { FakeClock, FakePhone } from '@/lib/ios-sound.fixture'
 import { PHONE_TIMERS, usePhone } from '@/lib/ios-sound.fixture'
+import type { ElementEnd } from '@/lib/output-keeper'
 import { keepOutputAlive } from '@/lib/output-keeper'
 
 let phone: FakePhone
@@ -22,9 +23,12 @@ const pass = async (ms: number): Promise<void> => {
   await vi.advanceTimersByTimeAsync(ms)
 }
 
-async function answer(heard: Promise<boolean>, ms = 50): Promise<boolean> {
+async function answer(
+  element: Promise<ElementEnd>,
+  ms = 50,
+): Promise<ElementEnd> {
   await pass(ms)
-  return heard
+  return element
 }
 
 beforeEach(() => {
@@ -37,7 +41,9 @@ beforeEach(() => {
     return play(element, seconds)
   })
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
-  stops.push(keepOutputAlive({ element: async () => false, held: () => false }))
+  stops.push(
+    keepOutputAlive({ element: async () => 'refused', held: () => false }),
+  )
 })
 
 afterEach(() => {
@@ -52,7 +58,7 @@ afterEach(() => {
 
 describe('what is heard before the output starts', () => {
   it('is the clip, and it goes on beside the clocks', async () => {
-    await expect(answer(soundAnElement(false))).resolves.toBe(true)
+    await expect(answer(soundAnElement(false))).resolves.toBe('heard')
 
     await pass(400)
     expect(clip?.muted).toBe(false)
@@ -62,14 +68,14 @@ describe('what is heard before the output starts', () => {
   it('is the carrier while a song plays, and the clip stays aside', async () => {
     standUnlockClipAside(true, undefined, async () => true)
 
-    await expect(answer(soundAnElement(false))).resolves.toBe(true)
+    await expect(answer(soundAnElement(false))).resolves.toBe('heard')
     expect(phone.played).toEqual([])
   })
 
   it('is the clip with a song at rest, quiet again a moment later', async () => {
     standUnlockClipAside(true, undefined, async () => false)
 
-    await expect(answer(soundAnElement(false))).resolves.toBe(true)
+    await expect(answer(soundAnElement(false))).resolves.toBe('heard')
     expect(clip?.muted).toBe(false)
 
     await pass(200)
@@ -89,10 +95,10 @@ describe('what is heard before the output starts', () => {
 
   it('is nothing on AirPlay alone at first, then the clip by itself, silent before the clocks', async () => {
     keepUnlockClipQuiet(true)
-    await expect(answer(soundAnElement(false))).resolves.toBe(false)
+    await expect(answer(soundAnElement(false))).resolves.toBe('alone')
     expect(phone.played).toEqual([])
 
-    await expect(answer(soundAnElement(true), 300)).resolves.toBe(true)
+    await expect(answer(soundAnElement(true), 300)).resolves.toBe('heard')
     expect(phone.played).toHaveLength(1)
     expect(clip?.muted).toBe(true)
   })
@@ -102,7 +108,7 @@ describe('what is heard before the output starts', () => {
       new DOMException('no', 'NotAllowedError'),
     )
 
-    await expect(answer(soundAnElement(false))).resolves.toBe(false)
+    await expect(answer(soundAnElement(false))).resolves.toBe('refused')
   })
 })
 

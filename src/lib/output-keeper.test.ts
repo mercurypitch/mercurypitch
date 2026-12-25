@@ -7,9 +7,13 @@
 // Karaoke song whose "Play again" did not help, until the app was closed and
 // opened again. The clocks all said 'running', and none of them moved.
 //
-// Here the app's own modules run on a phone that goes silent the same way
-// (ios-sound.fixture.ts). The first test holds that phone against the
-// record; the others are what the singer does after a trip. The rooms'
+// A day later one start was silent with clocks that moved: iOS took 0.87 s to
+// turn the audio session on, and the clocks came in with the moment of silence
+// instead of after it.
+//
+// Here the app's own modules run on a phone that goes silent the same ways
+// (ios-sound.fixture.ts). The first tests hold that phone against the
+// records; the others are what the singer does after a trip. The rooms'
 // shared clock and the app's own wiring are in
 // apps/mercurypitch/src/shell/keep-output.test.ts, and Karaoke in
 // apps/mercurypitch/src/shell/keep-output-karaoke.test.ts.
@@ -19,7 +23,7 @@ import { AudioEngine } from './audio-engine'
 import { activateAudioPlayback, checkBeforeEachStart, installAudioUnlock, keepUnlockClipQuiet, soundAnElement, standUnlockClipAside, } from './audio-unlock'
 import type { FakeClock, FakePhone } from './ios-sound.fixture'
 import { PHONE_TIMERS, TAIL_MS, usePhone } from './ios-sound.fixture'
-import { keepOutputAlive, outputKept, outputStarting, pressedPlay, restartOutput, } from './output-keeper'
+import { hearOutput, keepOutputAlive, outputKept, outputStarting, pressedPlay, restartOutput, } from './output-keeper'
 
 let phone: FakePhone
 let stops: (() => void)[] = []
@@ -179,6 +183,33 @@ describe('the phone the record shows', () => {
     ])
   })
 
+  it('answers the starts of 25 Dec as the owner’s did: the one let in with the clip runs, unheard', async () => {
+    /** A return and its start: the clip, then a clock after so long. */
+    const start = async (sessionTakes: number, clockAfter: number) => {
+      const of = clock()
+      void of.suspend()
+      phone.leave()
+      await pass(60_000)
+      phone.sessionTakes = sessionTakes
+      phone.comeBack()
+      void clip()
+      await pass(clockAfter)
+      void of.resume()
+      await pass(1500)
+      const answer = [await moves(of), of.heard]
+      await done(of.close(), 100)
+      return answer
+    }
+
+    // 07:33:16: the session on at once, the clock 0.14 s after the clip.
+    expect(await start(0, 140)).toEqual([true, true])
+    // 09:30:01: iOS takes 0.87 s to turn it on, and the clock was asked for
+    // at 0.8 s.
+    expect(await start(870, 800)).toEqual([true, false])
+    // The same, had the clock waited for the clip.
+    expect(await start(870, 990)).toEqual([true, true])
+  })
+
   it('stays silent for every clock that joins an output started dead', async () => {
     const dead = clock()
     void dead.resume()
@@ -275,6 +306,283 @@ describe('after half a minute in another app', () => {
       expect(await moves(clock), `after ${away} ms away`).toBe(true)
       await pass(20_000)
     }
+  })
+})
+
+describe('a phone slow to turn the sound on for the singer who comes back', () => {
+  /** Back from half a minute away: the record's 0.87 s for the session. */
+  async function comeBack() {
+    phone.leave()
+    await pass(30_000)
+    phone.sessionTakes = 870
+    phone.comeBack()
+    await pass(1000)
+    reports.length = 0
+  }
+  const starts = () => said('start').map(({ detail }) => detail)
+
+  /** How often `clock` stops from here on: a cut in what it plays. */
+  function cutsOf(clock: FakeClock): () => number {
+    let cuts = 0
+    clock.addEventListener('statechange', () => {
+      if (clock.state === 'suspended') cuts += 1
+    })
+    return () => cuts
+  }
+
+  const refuse = () =>
+    vi
+      .spyOn(phone, 'play')
+      .mockRejectedValue(new DOMException('no', 'NotAllowedError'))
+
+  it('is heard from the first tap: the clocks wait for the clip', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+
+    phone.tap()
+    await pass(1500)
+
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
+    expect(starts()).toEqual([
+      expect.objectContaining({ element: 'heard', attempt: 1, end: 'sounds' }),
+    ])
+  })
+
+  it('is heard with no other touch when iOS takes longer than a start waits', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    phone.sessionTakes = 5000
+
+    phone.tap()
+    await pass(8000)
+
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
+    expect(starts().at(0)).toMatchObject({ element: 'late' })
+    expect(starts().at(-1)).toMatchObject({
+      attempt: 2,
+      element: 'heard',
+      end: 'sounds',
+    })
+    expect(said('element').at(0)?.detail).toMatchObject({ end: 'heard' })
+  })
+
+  it('is made again once, and no more, when the clip is heard as the start ends', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    // Let in between the start's giving up on the clip and its look.
+    phone.sessionTakes = 3050
+
+    phone.tap()
+    await pass(8000)
+
+    expect(clock.heard).toBe(true)
+    expect(starts().map((detail) => detail?.end)).toEqual(['unheard', 'sounds'])
+  })
+
+  it('has whoever asks for the sound wait until it is heard, and is not cut after', async () => {
+    const { engine, clock } = await openTheApp()
+    await comeBack()
+    phone.sessionTakes = 5000
+    phone.tap()
+    let cuts = () => -1
+    const heard = engine.resume().then(() => {
+      cuts = cutsOf(clock)
+      return clock.heard
+    })
+
+    await pass(10_000)
+
+    expect(await heard).toBe(true)
+    expect(cuts()).toBe(0)
+  })
+
+  it('is heard at the next press of play in Karaoke, where iOS refused the clip', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    const refused = refuse()
+    phone.tap()
+    await pass(2000)
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(false)
+    expect(starts().at(-1)).toMatchObject({
+      element: 'refused',
+      end: 'unheard',
+    })
+
+    refused.mockRestore()
+    phone.tap()
+    await done(hearOutput(), 1000)
+
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
+  })
+
+  it('is never cut by a touch, which may be in the middle of a take', async () => {
+    const { clock } = await openTheApp()
+    // Another room's clock, at rest: every touch asks for that one as well.
+    const other = new AudioContext()
+    stops.push(installAudioUnlock(() => other))
+    await done(other.suspend(), 100)
+    await comeBack()
+    const refused = refuse()
+    phone.tap()
+    await pass(2000)
+    refused.mockRestore()
+    const cuts = cutsOf(clock)
+
+    for (let n = 0; n < 10; n += 1) {
+      await done(other.suspend(), 100)
+      phone.tap()
+      await pass(1000)
+    }
+
+    expect(cuts()).toBe(0)
+    expect(await moves(clock)).toBe(true)
+  })
+
+  it('is not cut by one press of play after another while the clip stays refused', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    refuse()
+    phone.tap()
+    await pass(2000)
+    const cuts = cutsOf(clock)
+
+    for (let n = 0; n < 5; n += 1) {
+      phone.tap()
+      await done(hearOutput(), 1000)
+    }
+
+    expect(cuts()).toBe(0)
+    expect(await moves(clock)).toBe(true)
+  })
+
+  it('waits for a clip that is neither heard nor refused, and plays without it', async () => {
+    const { engine, clock } = await openTheApp()
+    await comeBack()
+    const pending = vi
+      .spyOn(phone, 'play')
+      .mockReturnValue(new Promise(() => undefined))
+    phone.tap()
+    await done(engine.resume(), 6000)
+    expect([await moves(clock), clock.heard]).toEqual([true, false])
+
+    pending.mockRestore()
+    phone.tap()
+    await done(hearOutput(), 1000)
+
+    expect(clock.heard).toBe(true)
+  })
+
+  it('is made again with a song on the lock screen by its press of play, and no mere touch', async () => {
+    stops.push(
+      keepOutputAlive({
+        element: soundAnElement,
+        held: () => false,
+        pressOnly: () => true,
+        report: (event, detail) => {
+          reports.push({ event, detail })
+        },
+      }),
+    )
+    const song = new AudioContext() as unknown as FakeClock
+    await comeBack()
+    const refused = refuse()
+    pressedPlay()
+    void song.resume()
+    await pass(2000)
+    expect([await moves(song), song.heard]).toEqual([true, false])
+    refused.mockRestore()
+    const cuts = cutsOf(song)
+
+    phone.tap()
+    await pass(1000)
+    expect([cuts(), song.heard]).toEqual([0, false])
+
+    pressedPlay()
+    await done(hearOutput(), 1000)
+    expect([cuts(), song.heard]).toEqual([1, true])
+  })
+
+  it('leaves a start that was heard alone, touch after touch', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    phone.tap()
+    await pass(1500)
+    const cuts = cutsOf(clock)
+
+    for (let n = 0; n < 5; n += 1) {
+      phone.tap()
+      await pass(1000)
+    }
+
+    expect(cuts()).toBe(0)
+  })
+
+  it('is asked for nothing on the way back: another app may be playing', async () => {
+    await openTheApp()
+    await comeBack()
+    await pass(10_000)
+
+    // Turned on, it would take that app's sound.
+    expect(phone.sessionTakes).toBe(870)
+    expect(starts()).toEqual([])
+  })
+
+  it('makes no start again for a singer who went before the clip was heard', async () => {
+    const { clock } = await openTheApp()
+    await comeBack()
+    phone.sessionTakes = 5000
+    phone.tap()
+    await pass(3500)
+    phone.leave()
+    await pass(5000)
+
+    expect(clock.state).not.toBe('running')
+    expect(starts().filter((detail) => detail?.why === 'heard')).toEqual([])
+    phone.comeBack()
+    await pass(500)
+    phone.tap()
+    await pass(1500)
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
+  })
+
+  it('is heard by a singer who left while it waited and came straight back', async () => {
+    const { engine, clock } = await openTheApp()
+    await comeBack()
+    phone.sessionTakes = 5000
+    phone.tap()
+    void engine.resume()
+    await pass(1000)
+    phone.leave()
+    await pass(500)
+    phone.comeBack()
+    await pass(100)
+
+    phone.tap()
+    await done(engine.resume(), 8000)
+
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
+    expect(starts().at(-1)).toMatchObject({ end: 'sounds' })
+  })
+
+  it('is heard, too, when the app was back within the same moment', async () => {
+    const { engine, clock } = await openTheApp()
+    await comeBack()
+    phone.tap()
+    void engine.resume()
+    await pass(300)
+    phone.leave()
+    phone.comeBack()
+    phone.tap()
+    await done(engine.resume(), 3000)
+
+    expect(await moves(clock)).toBe(true)
+    expect(clock.heard).toBe(true)
   })
 })
 

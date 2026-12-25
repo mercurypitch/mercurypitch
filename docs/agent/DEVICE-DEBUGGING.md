@@ -270,16 +270,19 @@ store build carries none of it (`assert-no-portable-console.mjs
 ## No sound after another app (iPhone)
 
 Leave the app for half a minute, come back, start an exercise and then a
-Karaoke song, and copy the audio report (Developer, Audio, Copy). Its
-`keeper` lines tell what the app's one output did: `parked` as the app went,
-then `start` at the first tap or press, with `end=sounds` when a clock moved.
-`end=stands` means that iOS took the start and nothing ran; the next line is
-the second attempt, and `built-new` after it means that every AudioContext
-was closed for a new output. `end=refused` means that no context ran in time:
-a call or another app has the sound, which the next press of play takes, or a
-Bluetooth speaker was slow to wake, whose clock then starts by itself. A
-clock whose time does not change from line to line makes no sound, whatever
-its `state` says
+Karaoke song, and copy the audio report (Developer, Audio, Copy). Its `keeper`
+lines tell what the app's one output did: `parked` as the app went, then
+`start` at the first tap or press, with `end=sounds` when a clock moved after
+an element was heard. `end=unheard` means that clocks move and no element was
+heard before them, so they may be silent: `element` says whether iOS refused it
+or was `late` with it. The next line is then the second attempt, unless iOS let
+no element be heard at all. `end=stands` means that iOS took the start and
+nothing ran; the next line is the second attempt, and `built-new` after it
+means that every AudioContext was closed for a new output. `end=refused` means
+that no context ran in time: a call or another app has the sound, which the
+next press of play takes, or a Bluetooth speaker was slow to wake, whose clock
+then starts by itself. A clock whose time does not change from line to line
+makes no sound, whatever its `state` says
 ([ios-audio-handoff.md](../plans/mobile-native/ios-audio-handoff.md)).
 
 ## A song that sticks with its sound on a TV (AirPlay)

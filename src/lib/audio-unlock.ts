@@ -41,6 +41,7 @@
 // (`soundAnElement`), and the way back into the app starts nothing.
 
 import { keepMediaLocal } from './local-media'
+import type { ElementEnd } from './output-keeper'
 import { outputKept, pressedPlay, wakeOutput } from './output-keeper'
 
 let silentEl: HTMLAudioElement | null = null
@@ -311,29 +312,33 @@ const heardAlone = async (): Promise<void> =>
   })
 
 /**
- * The element iOS has to hear before the output starts (output-keeper.ts):
- * true once one is heard. The lock screen's carrier where the song has it
+ * The element iOS has to hear before the output starts (output-keeper.ts),
+ * and what came of it. The lock screen's carrier where the song has it
  * playing, or a press of play just did, and else the clip, which goes quiet
  * again a moment later while the carrier holds the session for a song at
  * rest.
+ *
+ * The answer takes as long as iOS does to turn the page's audio session on,
+ * which was 0.87 s once (25 Dec 2026).
  *
  * On AirPlay alone nothing may play beside the clocks: they start alone, as
  * every start there does. `again`, after a start that left them standing,
  * has the clip heard first and silenced before they come in.
  */
-export async function soundAnElement(again: boolean): Promise<boolean> {
+export async function soundAnElement(again: boolean): Promise<ElementEnd> {
   if (quietForAirPlay || !mayPlayBeside('tap')) {
-    if (!again || !(await playClip())) return false
+    if (!again) return 'alone'
+    if (!(await playClip())) return 'refused'
     await heardAlone()
     silentEl?.pause()
     if (silentEl !== null) silentEl.muted = true
-    return true
+    return 'heard'
   }
-  if (!standingAside) return playClip()
-  if ((await takerSounds?.()) === true) return true
-  const heard = await playClip()
-  if (heard) void heardAlone().then(quietClip)
-  return heard
+  if (standingAside && (await takerSounds?.()) === true) return 'heard'
+  const aside = standingAside
+  if (!(await playClip())) return 'refused'
+  if (aside) void heardAlone().then(quietClip)
+  return 'heard'
 }
 
 /**

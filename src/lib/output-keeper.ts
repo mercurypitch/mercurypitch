@@ -35,6 +35,16 @@
 //     whole start made again. Standing after two, every context is closed,
 //     those at rest too: WebKit lets the output go with the last of them, and
 //     builds another for the next. If that one stands as well, the app says so;
+//   - a clock that moves is not yet a sound. iOS turns the page's audio
+//     session on first, and WebKit then lets in all that waits at once. Clocks
+//     let in with the element, and not after it was heard, ran for minutes and
+//     nobody heard them (the owner's record, 25 Dec 2026: the session took
+//     0.87 s, where a start gave the element 0.8; why iOS did so is not
+//     known). So a start waits for its element for as long as iOS may take,
+//     and one that had none heard is made a second time, before whoever asked
+//     for sound hears that it is there. With none heard then either, the
+//     clocks run on: only Karaoke's press of play has it tried again
+//     (`hearOutput`), as other rooms end a take whose clock stops;
 //   - every touch of the screen looks at the clocks that run, so an output
 //     that died in any other way comes back with the next tap or two. A clock
 //     that stands while the sound moves to another output is given its time.
@@ -52,13 +62,17 @@
 
 import type { AudioReport } from './audio-diagnostics'
 
+/** What came of the element a start wants heard: it is heard, iOS refused it,
+ *  or the clocks are to start alone (AirPlay). */
+export type ElementEnd = 'heard' | 'refused' | 'alone'
+
 export interface OutputKeeperOptions {
   /**
-   * Has something the page plays be heard, silence too, and resolves true
-   * once it is. `again` is the second try, after a start that left the
-   * clocks standing.
+   * Has something the page plays be heard, silence too, and resolves once it
+   * is, or is not to be. `again` is the second try, after a start that left
+   * the clocks standing.
    */
-  readonly element: (again: boolean) => Promise<boolean>
+  readonly element: (again: boolean) => Promise<ElementEnd>
   /** Whether the singer keeps the sound playing behind another app. */
   readonly held: () => boolean
   /** Whether a press of play alone may start the output, and no mere touch:
@@ -75,8 +89,12 @@ export interface OutputKeeperOptions {
 
 /** How a start of the output ended. */
 type End =
-  /** The clocks move. */
+  /** The clocks move, and came in after the element was heard, or alone on
+   *  AirPlay. */
   | 'sounds'
+  /** The clocks move, and no element was heard before them: they may be
+   *  silent, and nothing on the page can tell. */
+  | 'unheard'
   /** None would run: a call or another app has the sound. */
   | 'refused'
   /** They say that they run, and stand. */
@@ -92,6 +110,8 @@ interface Keeper {
   readonly pressed: () => void
   readonly wake: () => Promise<void>
   readonly restart: (why: string) => Promise<void>
+  /** Has an output that was started with nothing heard started again. */
+  readonly hear: () => Promise<void>
 }
 
 /** A context the keeper has, and what it knows of it. */
@@ -132,8 +152,13 @@ const PRESS_MS = 1500
  *  sound: WebKit takes it ten seconds after the last sound, which can have
  *  been a while before the last context stopped. */
 const RESTED_MS = 5000
-/** The longest wait for an element to be heard. */
-const ELEMENT_MS = 800
+/** The longest wait for an element to be heard. iOS turns the audio session on
+ *  first, 0.87 s in the record, and no clock comes in before that either. */
+const ELEMENT_MS = 3000
+/** The same with clocks running, so with the audio session on. */
+const HEARD_MS = 500
+/** How much longer the clocks may take where the element was late. */
+const LATE_MS = 5000
 /** From an element heard to iOS letting the page make sound. */
 const GRANT_MS = 100
 /** The longest wait for the contexts to stop, for the first to start, and for
@@ -195,9 +220,25 @@ function createKeeper(options: OutputKeeperOptions): {
   /** Goes up as the app goes: a start under way hears it by that. */
   let departures = 0
   let starting: Promise<End> | null = null
+  /** The departures there had been as that start began. */
+  let startedIn = 0
+  /** Settles as the app goes, for a start that waits. */
+  let gone: Promise<'late'>
+  let goes = (): void => undefined
+  const awaitDeparture = (): void => {
+    gone = new Promise((resolve) => {
+      goes = () => {
+        resolve('late')
+      }
+    })
+  }
+  awaitDeparture()
   let looking = false
   /** Every context was closed for a new output, and none has moved since. */
   let builtNew = false
+  /** Whether the output was started with no element heard: it may be silent,
+   *  though its clocks move. */
+  let unheard = false
 
   const pressedNow = (): boolean => now() - pressedAt < PRESS_MS
   const moving = (): boolean => options.moving?.() === true
@@ -229,7 +270,8 @@ function createKeeper(options: OutputKeeperOptions): {
 
   /** Whether the next start has to be a whole one. */
   const doubtful = (): boolean =>
-    inDoubt || (running().length === 0 && now() - restingSince > RESTED_MS)
+    inDoubt ||
+    (running().length === 0 && (unheard || now() - restingSince > RESTED_MS))
 
   /** Whether a start of its own may take the sound for `context` now. */
   const mayStart = (context: AudioContext): boolean =>
@@ -260,9 +302,13 @@ function createKeeper(options: OutputKeeperOptions): {
   }
 
   /** Whether every clock that runs moves, `ms` at the longest, once one of
-   *  them does run. */
-  const look = async (ms: number, departure: number): Promise<End> => {
-    const runsBy = now() + ms
+   *  them does run, which may take `longer`. */
+  const look = async (
+    ms: number,
+    departure: number,
+    longer = 0,
+  ): Promise<End> => {
+    const runsBy = now() + ms + longer
     while (running().length === 0) {
       if (now() >= runsBy && !moving()) return 'refused'
       await wait(LOOK_EVERY_MS)
@@ -297,8 +343,21 @@ function createKeeper(options: OutputKeeperOptions): {
     return out
   }
 
+  const ask = async (again: boolean): Promise<ElementEnd> =>
+    options.element(again).catch(() => 'refused')
+
+  /** Whether an element is heard beside clocks that move. Stopped without
+   *  that, they would only be started dead. */
+  const hearsNow = async (): Promise<boolean> =>
+    (await within(ask(false), HEARD_MS, 'refused')) === 'heard'
+
   /** One start of the output, from nothing: all out, one heard, all in. */
-  const startOnce = async (asked: Asked, again: boolean): Promise<End> => {
+  const startOnce = async (
+    asked: Asked,
+    attempt: number,
+    after: End | null,
+  ): Promise<End> => {
+    const again = after === 'stands'
     const left = (): boolean => asked.departure !== departures
     const since = now()
     // Out before anything is heard: on AirPlay alone no element may play
@@ -307,11 +366,23 @@ function createKeeper(options: OutputKeeperOptions): {
     if (again && !left()) await wait(REST_MS)
     if (left()) return 'left'
 
-    const heard = await within(options.element(again), ELEMENT_MS, false)
-    if (heard && !left()) await wait(GRANT_MS)
+    const asks = now()
+    const took = (): number => Math.round(now() - asks)
+    const sounding = ask(again)
+    const element = await within<ElementEnd | 'late'>(
+      Promise.race([sounding, gone]),
+      after === 'unheard' ? HEARD_MS : ELEMENT_MS,
+      'late',
+    )
+    const elementMs = took()
+    if (element === 'heard' && !left()) await wait(GRANT_MS)
     // One made meanwhile has been started by WebKit, too early.
     const early = await allOut()
     if (left()) return 'left'
+    unheard = element === 'late' || element === 'refused'
+    if (element === 'late') {
+      void sounding.then((end) => report('element', { end, ms: took() }))
+    }
 
     // The first to run is enough to look at: the rest join it, and one that
     // a call keeps interrupted holds nobody up.
@@ -326,21 +397,26 @@ function createKeeper(options: OutputKeeperOptions): {
     )
     if (left()) return 'left'
 
-    const end = await look(
+    // Late with the element, iOS is late with the clocks as well.
+    const held = into.some(({ context }) => interrupted(context))
+    const moved = await look(
       again ? LAST_LOOK_MS : FIRST_LOOK_MS,
       asked.departure,
+      element === 'late' && !held ? LATE_MS : 0,
     )
+    const end = unheard && moved === 'sounds' ? 'unheard' : moved
     report(
       'start',
       {
         why: asked.why,
-        attempt: again ? 2 : 1,
-        element: heard,
+        attempt,
+        element,
+        elementMs,
         clocks: into.length,
         end,
         ms: Math.round(now() - since),
       },
-      end === 'stands',
+      end === 'stands' || end === 'unheard',
     )
     return end
   }
@@ -366,6 +442,7 @@ function createKeeper(options: OutputKeeperOptions): {
     report('built-new', { clocks: kept().length, before: builtNew }, true)
     if (builtNew) options.onStuck?.()
     builtNew = true
+    unheard = false
     // One made meanwhile has joined the old output as well: another round.
     for (let done = true; done; ) {
       for (const { of, context } of kept()) {
@@ -396,9 +473,15 @@ function createKeeper(options: OutputKeeperOptions): {
       departure: departures,
       pressed: pressedNow(),
     }
-    let end = await startOnce(asked, false)
-    if (end === 'stands') end = await startOnce(asked, true)
-    if (end === 'sounds') {
+    let attempts = 1
+    let end = await startOnce(asked, attempts, null)
+    // Once more, now that the session is on. Whoever asked for sound waits for
+    // this start, so nothing they play is cut.
+    if (end === 'unheard' && (await hearsNow())) {
+      end = await startOnce(asked, ++attempts, end)
+    }
+    if (end === 'stands') end = await startOnce(asked, ++attempts, end)
+    if (end === 'sounds' || end === 'unheard') {
       alive()
       return end
     }
@@ -410,9 +493,14 @@ function createKeeper(options: OutputKeeperOptions): {
 
   /** Starts the output, or joins the start that is under way. */
   const start = async (why: string): Promise<End> => {
-    starting ??= run(why).finally(() => {
-      starting = null
-    })
+    // One that the app left is only on its way out, and brings nothing in.
+    while (starting !== null && startedIn !== departures) await starting
+    if (starting === null) {
+      startedIn = departures
+      starting = run(why).finally(() => {
+        starting = null
+      })
+    }
     return starting
   }
 
@@ -471,8 +559,12 @@ function createKeeper(options: OutputKeeperOptions): {
       return
     }
     const departure = departures
-    if (starting !== null) await starting
-    else if (doubtful() && mayStart(context)) await bringIn('asked')
+    if (starting !== null) {
+      if (startedIn === departures) await starting
+      else if (mayStart(context)) await start('asked')
+    } else if (doubtful()) {
+      if (mayStart(context)) await bringIn('asked')
+    }
     // The app went meanwhile, and may be back: the next start has it.
     if (departure !== departures || hidden()) return
     // Parked again, or closed for a new output, which its owner builds. Said
@@ -550,6 +642,9 @@ function createKeeper(options: OutputKeeperOptions): {
       if (hidden()) {
         if (options.held()) return
         departures += 1
+        goes()
+        awaitDeparture()
+        unheard = false
         // The last touch in the app is no press of play behind another one.
         pressedAt = Number.NEGATIVE_INFINITY
         playedAt = Number.NEGATIVE_INFINITY
@@ -567,6 +662,11 @@ function createKeeper(options: OutputKeeperOptions): {
       pressed: () => {
         playedAt = now()
         press()
+      },
+      hear: async () => {
+        if (!unheard || running().length === 0 || hidden()) return
+        if (starting !== null) return
+        if ((await hearsNow()) && unheard && !hidden()) await start('unheard')
       },
       wake: async () => {
         // The press itself looks at what runs.
@@ -594,6 +694,15 @@ export const outputStarting = (): boolean => current?.starting() ?? false
 /** A press of play that the page did not feel: the lock screen's. */
 export function pressedPlay(): void {
   current?.pressed()
+}
+
+/**
+ * For a press of play. An output started with nothing heard may be silent: it
+ * is started again, once an element is heard. That stops every clock for a
+ * moment, so it is for an owner whose sound goes on after one (Karaoke's).
+ */
+export async function hearOutput(): Promise<void> {
+  await current?.hear()
 }
 
 /** A tap: what ran before a trip to another app comes back with it. */
