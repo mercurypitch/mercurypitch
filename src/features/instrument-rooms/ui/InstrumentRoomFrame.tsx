@@ -115,15 +115,21 @@ export const InstrumentRoomFrame: Component<InstrumentRoomFrameProps> = (
     return top !== undefined
   }
 
+  const title = (): string => {
+    const song = room.song()
+    return room.view() === 'door' || song === null
+      ? name()
+      : ROOMS.songAndPart({ song: song.name, part: props.partOf(song) })
+  }
   useRoomShell({
     tab: props.tab,
     room,
-    title: () => {
-      const song = room.song()
-      return room.view() === 'door' || song === null
-        ? name()
-        : ROOMS.songAndPart({ song: song.name, part: props.partOf(song) })
-    },
+    title,
+    chipIcon: props.kind,
+    chipLabel: () =>
+      room.view() === 'door'
+        ? undefined
+        : ROOMS.chipToSongs({ songAndPart: title() }),
     optionsLabel: () => ROOMS.options,
     openOptions: () => {
       if (room.view() === 'stage') room.pause()

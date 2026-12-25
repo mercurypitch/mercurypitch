@@ -36,6 +36,9 @@ export interface RoomShellOptions {
   readonly openOptions: () => void
   /** The chip in the header: the picture at the door, the songs on stage. */
   readonly openChip: () => void
+  /** Its name to a screen reader while it opens the songs; else undefined. */
+  readonly chipLabel: () => string | undefined
+  readonly chipIcon: 'piano' | 'guitar'
   /** Closes a sheet or a card of the room's, and says whether one was open. */
   readonly closeSheet: () => boolean
 }
@@ -66,6 +69,10 @@ export function useRoomShell(options: RoomShellOptions): void {
         park: room.toDoor,
         openOptions: options.openOptions,
         openRoomPicker: options.openChip,
+        get chipLabel() {
+          return options.chipLabel()
+        },
+        chipIcon: options.chipIcon,
         closeRoomOverlay: () => {
           if (options.closeSheet()) return true
           if (room.view() === 'door') return false

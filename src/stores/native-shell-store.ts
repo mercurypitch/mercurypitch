@@ -99,6 +99,14 @@ export interface NativeRunControls {
    */
   openRoomPicker?: () => void
   /**
+   * What the chip says to a screen reader, whole, where its tap opens
+   * something else than the room's picture: an instrument's room opens its
+   * songs there while one is on. Absent means the shell's own words.
+   */
+  readonly chipLabel?: string
+  /** The instrument on the chip. Absent means the microphone. */
+  readonly chipIcon?: 'piano' | 'guitar'
+  /**
    * Close the topmost thing the ROOM has over its own stage, if there is
    * one, and say whether anything closed.
    *

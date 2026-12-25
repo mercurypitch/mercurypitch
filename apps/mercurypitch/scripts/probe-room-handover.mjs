@@ -642,7 +642,7 @@ async function pillEverywhere(browser, args, frame, kit) {
             [
               'Piano',
               () => go.more('piano'),
-              '[data-testid="piano-mobile-stage"]:visible, [data-testid="practice-view-toolbar"]:visible',
+              '[data-testid="piano-room"]:visible',
             ],
             [
               'Guitar',

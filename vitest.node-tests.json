@@ -49,6 +49,7 @@
   "src/features/guitar-tab-3d/highway-check/frame-readings.test.ts",
   "src/features/guitar-tab-3d/highway-check/highway-report.test.ts",
   "src/features/guitar-tab-3d/highway-check/made-up-tab.test.ts",
+  "src/features/instrument-rooms/piano/fall-drawing.test.ts",
   "src/features/instrument-rooms/piano/piano-hands.test.ts",
   "src/features/instrument-rooms/piano/piano-marks.test.ts",
   "src/features/instrument-rooms/piano/piano-octave.test.ts",

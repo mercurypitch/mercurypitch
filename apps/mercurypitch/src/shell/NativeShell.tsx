@@ -541,6 +541,8 @@ export const NativeShell: Component = () => {
             {(controls) => (
               <RoomHeader
                 title={() => controls().roomLabel}
+                chipIcon={controls().chipIcon}
+                chipLabel={controls().chipLabel}
                 visible={roomHeaderVisible}
                 onBack={() => {
                   performBack(shellBackHost())
