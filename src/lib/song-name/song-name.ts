@@ -144,13 +144,47 @@ const KEY_NAME = /^[A-H](?:b|#|♭|♯)?m?$/
 // ── Cleaning the text ────────────────────────────────────────
 
 const SITE_ENDINGS =
-  'com|net|org|cc|io|info|app|tv|co|ru|biz|xyz|site|online|pro|fm|club|top|link|live|download'
+  'com|net|org|cc|io|info|app|tv|co|nu|ru|ws|pw|biz|mobi|xyz|site|online|pro|fm|club|top|link|live|download'
 /** Endings that are words as well: a site only as "name.is", one dot. */
 const WORD_ENDINGS = 'is|to|me|it|in|la|so|be|us'
 const SITE = new RegExp(
-  `(?<![\\p{L}\\p{N}.])(?:www\\.[\\p{L}\\p{N}.-]+|(?:[a-z0-9-]+\\.)+(?:${SITE_ENDINGS})|[a-z0-9-]+\\.(?:${WORD_ENDINGS}))(?![\\p{L}\\p{N}.])`,
+  `(?<![\\p{L}\\p{N}.])(?:www\\.(?:[\\p{L}\\p{N}-]+\\.)+\\p{L}{2,}|(?:[a-z0-9-]+\\.)+(?:${SITE_ENDINGS})|[a-z0-9-]+\\.(?:${WORD_ENDINGS}))(?![\\p{L}\\p{N}.])`,
   'giu',
 )
+
+/** What sites of this kind are called, a word at a time: "youtube-to-mp3". */
+const SITE_WORDS = words(`
+  mp3 mp3s mp4 free youtube yt to my download downloader converter convert
+  online tube
+`)
+
+/** Text without the sites in it. Download sites glue their own name to both
+ *  ends: "site.cc_band-and-title-site.org" is one word up to its dot. */
+function withoutSites(text: string): string {
+  return text.replace(SITE, (site: string, at: number) => {
+    const pieces = site.slice(0, site.indexOf('.')).split('-')
+    if (pieces.length === 1) return ' '
+    const after = text.slice(at + site.length).replace(SITE, ' ')
+    const opens = !/[\p{L}\p{N}]/u.test(text.slice(0, at))
+    if (opens && hasOwnWords(after)) return ' '
+    let from = pieces.length - 1
+    if (SITE_WORDS.has(foldWord(pieces[from]))) {
+      while (from > 0 && SITE_WORDS.has(foldWord(pieces[from - 1]))) from--
+    }
+    return `${pieces.slice(0, from).join('-')} `
+  })
+}
+
+const hasOwnWords = (text: string): boolean =>
+  text.split(/[^\p{L}\p{N}]+/u).some((word) => {
+    const folded = foldWord(word)
+    return (
+      /\p{L}{2}/u.test(word) &&
+      !ALWAYS.has(folded) &&
+      !AT_THE_END.has(folded) &&
+      !isMark(word)
+    )
+  })
 
 const IN_THE_STYLE_OF =
   /[\s_]*\b(?:in[\s_]the[\s_]style[\s_]of|(?:as[\s_])?made[\s_]famous[\s_]by|(?:originally|as)[\s_]performed[\s_]by|im[\s_]stil[\s_]von|al[\s_]estilo[\s_]de|u[\s_]stilu)\b[\s_]*/giu
@@ -168,11 +202,13 @@ const DATE_OR_TIME =
 const TRACK_NUMBER =
   /^\s*(?![1-9]\d{0,2}\s+-\s)(?:\d{1,2}-\d{2}(?=[\s._-])|0\d{1,2}(?=[\s._-])|\d{1,3}(?=\s*[.)_-]\s*\D)|[A-D]\d{1,2}(?=\.))[\s._)-]*/
 
+/** `left` of a text, unless that is nothing. */
+const orAll = (left: string, text: string): string =>
+  /[\p{L}\p{N}]/u.test(left) ? left : text
+
 /** Text with `pattern` taken out, unless that takes out everything. */
-function without(text: string, pattern: RegExp): string {
-  const left = text.replace(pattern, ' ')
-  return /[\p{L}\p{N}]/u.test(left) ? left : text
-}
+const without = (text: string, pattern: RegExp): string =>
+  orAll(text.replace(pattern, ' '), text)
 
 function decoded(text: string): string {
   if (!/%[0-9a-f]{2}/i.test(text)) return text
@@ -191,7 +227,7 @@ function cleaned(raw: string): string {
   if (!/\s/.test(text)) text = text.replace(/\+/g, ' ')
   // NFKC: a full-width bar is a bar, and a Mac's split accents are joined.
   text = text.normalize('NFKC').replace(/_/g, ' ')
-  text = without(text, SITE)
+  text = orAll(withoutSites(text), text)
   text = without(text, VIDEO_ID)
   text = without(text, DATE_OR_TIME)
   text = without(text, TRACK_NUMBER)
@@ -276,6 +312,18 @@ interface Cut {
 /** A track's place in front of a later part: "Band - 03 Title". */
 const PLACE = /^0\d$/
 
+/** What a number counts, or a bit rate with nothing after it: "-2 key",
+ *  "320 kbps". Any other may be the title: "505 lyrics". */
+const UNITS = words(
+  'key keys tone tones semitone semitones kbps kbit khz hz bpm bit fps',
+)
+const BIT_RATE = /^(?:64|96|128|160|192|256|320)$/
+
+const mayBeTheTitle = (found: readonly Cut[], i: number): boolean =>
+  /^[1-9]\d{0,2}$/.test(found[i].text) &&
+  !BIT_RATE.test(found[i].text) &&
+  !(i + 1 < found.length && UNITS.has(found[i + 1].folded))
+
 /** Which of a part's words are filler wherever they stand. */
 function fillerAnywhere(found: readonly Cut[], part: RawPart): boolean[] {
   const sure = found.map(
@@ -300,7 +348,9 @@ function doubtfulIn(
   for (let i = filler.lastIndexOf(false) + 1; i < found.length; i++) {
     const { folded, label } = found[i]
     const more = i + 1 < found.length
-    if (label || ALWAYS.has(folded) || !ENDS_TITLES.has(folded)) break
+    const number = mayBeTheTitle(found, i)
+    if (label || ALWAYS.has(folded)) break
+    if (!number && !ENDS_TITLES.has(folded)) break
     if (more && SETTLED_BY_NEXT.has(folded)) break
     doubtful.add(i)
   }
@@ -385,19 +435,25 @@ export function readSongName(raw: string): SongName {
     parts.push({ words: found, aside, guests })
   }
   const read = parts
-    .map((part, i) => (i === 0 ? numbered(part, parts) : part))
+    .map((part) => numbered(part, parts))
     .map((part) => labelled(part, parts))
   return { parts: read, tight: !gaps || mostlyJoined(read) }
 }
 
-/** "22 - Taylor Swift", "12 - Wonderwall": the song or a track's place, so
- *  filler that song-match.ts still takes for a title. */
+/** "22 - Taylor Swift", "12 - Wonderwall", "Oasis - 12 - Wonderwall": the song
+ *  or a track's place, so filler that song-match.ts still takes for a title.
+ *  "Prince - 7" has no other title: that one is the song's. */
 function numbered(part: NamePart, parts: readonly NamePart[]): NamePart {
   const [first, ...more] = part.words
-  if (parts.length < 2 || more.length > 0 || !/^\d{1,3}$/.test(first.text)) {
-    return part
-  }
-  return { ...part, words: [{ ...first, filler: true }] }
+  if (more.length > 0 || !/^\d{1,3}$/.test(first.text)) return part
+  const others = parts.filter(
+    (other) =>
+      other !== part &&
+      !other.aside &&
+      other.words.some((word) => !word.filler),
+  )
+  const place = part === parts[0] ? others.length > 0 : others.length > 1
+  return place ? { ...part, words: [{ ...first, filler: true }] } : part
 }
 
 /** A part that starts and ends in filler is a maker's label, whoever it

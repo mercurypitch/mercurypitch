@@ -42,6 +42,7 @@ describe('one record against a file name', () => {
     ['Ada Lane - Love Song.mp3', 'Ada Lane', 'Love Song'],
     ['Ada Lane - North Road radio edit.mp3', 'Ada Lane', 'North Road'],
     ['22 - Ada Lane.mp3', 'Ada Lane', '22'],
+    ['Ada Lane 505 lyrics.mp3', 'Ada Lane', '505'],
     // No gaps and no capitals: both inside one long word.
     ['audioslavelikeastone.mp3', 'Audioslave', 'Like a Stone'],
   ])('%s is surely %s, %s', (file, artist, title) => {

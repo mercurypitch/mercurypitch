@@ -189,7 +189,57 @@
     ["band practice garage jam.mp3", "none", ""],
     ["Neue Aufnahme 7.m4a", "none", ""],
     ["Grabación 23.m4a", "none", ""],
-    ["lesson with teacher scales.mp3", "none", ""]
+    ["lesson with teacher scales.mp3", "none", ""],
+    [
+      "ytmp3cloud.cc_adele-rolling-in-the-deep-official-music-video-mp3convertfree.org.mp3",
+      "sure",
+      "Adele - Adele - Rolling in the Deep"
+    ],
+    [
+      "y2save.io_linkin-park-numb-official-music-video-ytconverter.net.mp3",
+      "sure",
+      "Linkin Park - Linkin Park - Numb"
+    ],
+    [
+      "savetube.app_bruno-mars-grenade-lyrics-savetube.app.mp3",
+      "sure",
+      "Bruno Mars - Bruno Mars - Grenade"
+    ],
+    [
+      "tubemp3.nu_the-weeknd-save-your-tears-audio-tubemp3.nu.mp3",
+      "sure",
+      "The Weeknd - The Weeknd - Save Your Tears"
+    ],
+    [
+      "free-mp3-download.net_arctic-monkeys-505-lyrics-youtube-to-mp3.org.mp3",
+      "sure",
+      "505 - Arctic Monkeys"
+    ],
+    [
+      "songgrab.cc_queen-i-want-to-break-free-official-video-ytmp3grab.com.mp3",
+      "sure",
+      "Queen - I Want to Break Free"
+    ],
+    [
+      "abba-thank-you-for-the-music-mp3juicebox.cc.mp3",
+      "sure",
+      "ABBA - Thank you for the Music"
+    ],
+    [
+      "www.mp3lagu.co_ed-sheeran-perfect-karaoke-my-free-mp3.com.mp3",
+      "sure",
+      "Ed Sheeran - Ed Sheeran - Perfect"
+    ],
+    [
+      "ytdown.to_dua_lipa_levitating_official_audio_ytdown.to.mp3",
+      "sure",
+      "Dua Lipa - Dua Lipa - Levitating (Official Lyrics Video)"
+    ],
+    [
+      "mp3grab.cc_juanes-a-dios-le-pido-video-oficial-mp3grab.cc.m4a",
+      "sure",
+      "Juanes - A Dios Le Pido"
+    ]
   ],
   "answers": {
     "Foo Fighters Everlong": [
@@ -760,6 +810,96 @@
       [12603218, "Keenan Te • yaeow", "favorite lesson (with Keenan Te)", 2],
       [11906005, "Keenan Te & yaeow", "favorite lesson (with Keenan Te)", 2],
       [9626804, "Keenan Te", "favorite lesson (with Keenan Te)", 2]
+    ],
+    "adele rolling in the deep": [
+      [33538839, "Adele", "Adele - Rolling in the Deep", 2],
+      [25367324, "Adele - Topic", "Adele - Rolling In The Deep", 0],
+      [37978823, "Adele", "Rolling In The Deep (Adele Cover)", 2],
+      [10894361, "Adele", "Rolling in the Deep (Adele Cover)", 2],
+      [3204968, "Adele", "Rolling in the Deep", 2]
+    ],
+    "linkin park numb": [
+      [33961260, "Linkin Park", "Numb  - Linkin Park", 2],
+      [33960705, "Linkin Park", "Numb   – Linkin Park", 2],
+      [37195518, "Linkin Park", "Linkin Park - Numb", 2],
+      [
+        11603848,
+        "Linkin Park",
+        "Numb / Encore (Instrumental) - Linkin Park / JAY-Z",
+        0
+      ],
+      [14314618, "Linkin Park", "Numb [Official Music Video] - Linkin Park", 2]
+    ],
+    "bruno mars grenade": [
+      [33432581, "Bruno Mars", "Bruno Mars - Grenade", 2],
+      [15462814, "bruno mars", "bruno mars - grenade", 2],
+      [3201520, "Bruno Mars", "Bruno Mars - Grenade (Official Music Video)", 2],
+      [8302945, "Bruno Mars", "Bruno Mars - Grenade (Official Music Video)", 2],
+      [9207603, "Bruno Mars", "Bruno Mars - Grenade (Official Music Video)", 2]
+    ],
+    "the weeknd save your tears": [
+      [31733239, "The Weeknd", "The Weeknd - Save Your Tears", 2],
+      [37930702, "The Weeknd", "The Weeknd - Save Your Tears", 2],
+      [
+        41233002,
+        "The Weeknd - Save Your Tears (Official Music Video)",
+        "The Weeknd - Save Your Tears (Official Music Video)",
+        1
+      ],
+      [42342166, "The Weeknd", "Save Your Tears", 2],
+      [
+        37710495,
+        "The Weeknd",
+        "The Weeknd & Ariana Grande - Save Your Tears",
+        2
+      ]
+    ],
+    "arctic monkeys 505": [
+      [36778841, "505", "Arctic Monkeys", 2],
+      [38005474, "AIIthatgIitters2l", "505 - Arctic Monkeys", 2],
+      [41455556, "Arctic Monkeys", "505", 2],
+      [13613275, "Arctic Monkeys", "505 lyrics - Arctic Monkeys", 2],
+      [32623352, "Vibe Music", "Arctic Monkeys - 505 (Lyrics)", 2]
+    ],
+    "queen i want to break free": [
+      [4486558, "Queen", "I Want to Break Free", 2],
+      [6833524, "Queen", "I Want To Break Free", 2],
+      [831395, "Queen", "I Want to Break Free", 2],
+      [32924568, "Queen", "I Want to Break Free", 2],
+      [31212596, "Queen", "I Want to Break Free", 2]
+    ],
+    "abba thank you for the music": [
+      [25785715, "ABBA", "0244. ABBA - Thank You For The Music", 2],
+      [36494181, "Thank You for the Music", "Thank You For The Music", 2],
+      [29292127, "ABBA", "Thank you for the Music", 2],
+      [3587903, "Abba", "Thank You For The Music", 2],
+      [1913864, "ABBA", "Thank You For The Music", 2]
+    ],
+    "ed sheeran perfect": [
+      [33614444, "Ed Sheeran", "Ed Sheeran - Perfect", 2],
+      [38879092, "Ed Sheeran", "Ed Sheeran-Perfect", 2],
+      [19853882, "Ed Sheeran", "Ed Sheeran - Perfect", 2],
+      [34327379, "Ed Sheeran", "Ed Sheeran - Perfect [Official]", 2],
+      [6587279, "Ed Sheeran", "Ed Sheeran - Perfect", 2]
+    ],
+    "dua lipa levitating": [
+      [9955136, "Dua Lipa", "Dua Lipa - Levitating (Official Lyrics Video)", 2],
+      [40769674, "Dua Lipa", "Dua Lipa - Levitating (Live From Mexico)", 1],
+      [
+        9241486,
+        "Dua Lipa",
+        "Dua Lipa - Levitating Featuring DaBaby (Official Music Video)",
+        2
+      ],
+      [36557799, "Cakes & Eclairs", "Dua Lipa - Levitating (Lyrics)", 2],
+      [33899627, "Dua Lipa", "Levitating", 2]
+    ],
+    "juanes a dios le pido": [
+      [8400823, "Juanes", "A Dios Le Pido", 2],
+      [16369352, "Juanes", "A Dios le pido", 2],
+      [15798590, "Juanes", "A Dios Le Pido", 2],
+      [38745082, "Juanes", "A Dios Le Pido", 2],
+      [10738333, "Juanes", "A Dios Le Pido", 2]
     ]
   }
 }
