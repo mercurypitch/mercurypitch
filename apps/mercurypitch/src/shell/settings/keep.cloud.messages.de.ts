@@ -9,7 +9,7 @@ import { plural, registerCatalog } from '@/lib/i18n/copy'
 import type { KeepCloudMessages } from './keep.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:keep-cloud.de', {
-  freeSong: 'Jeden Monat 1 kostenloser Karaoke-Song',
+  freeSong: 'Jeden Monat 1\u00a0kostenloser Karaoke-Song',
   freeSongEmail:
     'Den kostenlosen Song bekommst du, sobald deine E-\u2060Mail-Adresse bestätigt ist.',
   gift: 'Geschenk zum Start für neue Konten: {songs}',

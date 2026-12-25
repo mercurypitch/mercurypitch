@@ -18,8 +18,9 @@
 // a name that paraphrased the pill would leave it unspeakable.
 //
 // Its second line is the exercise's best, or for the Warm-up "Warmed up
-// today" and this week's seven dots (pw-mark "dots"). The words may
-// ellipsize on a narrow phone; the dots keep their size.
+// today" and this week's seven dots (pw-mark "dots"). On a narrow phone the
+// glyph leaves its room to the two of them; on the narrowest the words may
+// still ellipsize, and the dots keep their size.
 //
 // Until the room has arrived (Sing is the tab on screen) the row is drawn
 // but takes no tap, as the capsule does, and it shows: it dims to half (the
@@ -71,6 +72,12 @@ function pillName(exercise: PremiumExercise): string {
   return `${shown}. ${said}${EXERCISES.openLast}`
 }
 
+/** Words and the week's dots together, the widest second line there is. */
+function wordsBesideDots(exercise: PremiumExercise): 'true' | undefined {
+  const dots = exercise.week?.() ?? null
+  return exercise.progress() !== null && dots !== null ? 'true' : undefined
+}
+
 export function ExerciseRow(props: ExerciseRowProps): JSX.Element {
   const last = (): PremiumExercise | null => {
     const id = lastExercise()
@@ -110,6 +117,7 @@ export function ExerciseRow(props: ExerciseRowProps): JSX.Element {
               }}
               data-testid="sing-exercise-pill"
               data-exercise={exercise().id}
+              data-words-beside-dots={wordsBesideDots(exercise())}
             >
               <span class={styles.glyph} aria-hidden="true">
                 <Dynamic component={exercise().Glyph} />

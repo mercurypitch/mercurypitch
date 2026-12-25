@@ -135,6 +135,18 @@
   white-space: nowrap;
 }
 
+/* "Warmed up today" is 100 px wide and has 81 beside the dots at 360 px. The
+   glyph leaves it its room: the name over the words says the same. */
+@media (max-width: 379px) {
+  .pill[data-words-beside-dots] {
+    padding-left: 16px;
+  }
+
+  .pill[data-words-beside-dots] .glyph {
+    display: none;
+  }
+}
+
 /* The session pill's button: a 32 px disc in a 44 px target, and the
    negative margins keep the pill 44 tall. */
 .play {

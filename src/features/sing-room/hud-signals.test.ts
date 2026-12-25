@@ -24,7 +24,7 @@ describe('the note chip', () => {
     const signal = noteChipSignal(pitch())
     expect(signal.note).toBe('A')
     expect(signal.octave).toBe('3')
-    expect(signal.cents).toBe('+2 cents')
+    expect(signal.cents).toBe('+2\u00a0cents')
     expect(signal.variant).toBe('in')
   })
 
@@ -41,15 +41,15 @@ describe('the note chip', () => {
 
   it('announces the note in words, not in punctuation', () => {
     expect(noteChipSignal(pitch({ cents: -40 })).announce).toBe(
-      'A3, 40 cents flat',
+      'A3, 40\u00a0cents flat',
     )
     expect(noteChipSignal(pitch()).announce).toBe('A3, in tune')
   })
 
   it('always signs the cents, zero included', () => {
-    expect(formatCents(0)).toBe('0 cents')
-    expect(formatCents(2.4)).toBe('+2 cents')
-    expect(formatCents(-2.4)).toBe('-2 cents')
+    expect(formatCents(0)).toBe('0\u00a0cents')
+    expect(formatCents(2.4)).toBe('+2\u00a0cents')
+    expect(formatCents(-2.4)).toBe('-2\u00a0cents')
   })
 })
 

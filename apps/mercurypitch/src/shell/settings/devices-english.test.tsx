@@ -138,10 +138,10 @@ describe('when every other device was last used, word for word', () => {
       ['This phone', 'Safari on iPhone, in use now'],
       ['Chrome on Mac', 'Last used today'],
       ['Firefox on Linux', 'Last used yesterday'],
-      ['Edge on Windows', 'Last used 3 days ago'],
-      ['Chrome on Android', 'Last used 29 days ago'],
-      ['Safari on iPad', 'Last used a month ago'],
-      ['Chrome on ChromeOS', 'Last used 3 months ago'],
+      ['Edge on Windows', 'Last used 3\u00a0days\u00a0ago'],
+      ['Chrome on Android', 'Last used 29\u00a0days\u00a0ago'],
+      ['Safari on iPad', 'Last used a\u00a0month\u00a0ago'],
+      ['Chrome on ChromeOS', 'Last used 3\u00a0months\u00a0ago'],
       ['Unknown device', 'Last used recently'],
       ['iPhone', 'Last used today'],
     ])
@@ -151,11 +151,15 @@ describe('when every other device was last used, word for word', () => {
     expect(lastUsed('2026-09-21T08:00:00Z', NOW)).toBe('today')
     expect(lastUsed('2026-09-20T11:59:00Z', NOW)).toBe('today')
     expect(lastUsed('2026-09-19T11:00:00Z', NOW)).toBe('yesterday')
-    expect(lastUsed('2026-09-18T11:00:00Z', NOW)).toBe('2 days ago')
-    expect(lastUsed('2026-08-22T11:00:00Z', NOW)).toBe('29 days ago')
-    expect(lastUsed('2026-08-21T12:00:00+00:00', NOW)).toBe('a month ago')
-    expect(lastUsed('2026-07-22 12:00:00', NOW)).toBe('2 months ago')
-    expect(lastUsed('2025-09-20T12:00:00Z', NOW)).toBe('12 months ago')
+    expect(lastUsed('2026-09-18T11:00:00Z', NOW)).toBe('2\u00a0days\u00a0ago')
+    expect(lastUsed('2026-08-22T11:00:00Z', NOW)).toBe('29\u00a0days\u00a0ago')
+    expect(lastUsed('2026-08-21T12:00:00+00:00', NOW)).toBe(
+      'a\u00a0month\u00a0ago',
+    )
+    expect(lastUsed('2026-07-22 12:00:00', NOW)).toBe('2\u00a0months\u00a0ago')
+    expect(lastUsed('2025-09-20T12:00:00Z', NOW)).toBe(
+      '12\u00a0months\u00a0ago',
+    )
     expect(lastUsed('', NOW)).toBe('recently')
   })
 })

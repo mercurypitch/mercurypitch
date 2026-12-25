@@ -11,7 +11,10 @@
 // The first row is named for the device in hand, one name for each: a
 // phone, an iPad or a tablet. Under every other row, `lastUsed` takes one
 // of the phrases that follow it, from `today` to `recently`, in its
-// {when}: write them to fit there.
+// {when}: write them to fit there. Beside the button the line is narrow, so
+// a phrase holds together with no-break spaces, and the line breaks before
+// it. Up to 90 px, that is: a row gives its name no less, and a longer
+// phrase would break inside a word.
 
 import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
@@ -34,11 +37,11 @@ const EN = {
   lastUsed: 'Last used {when}',
   today: 'today',
   yesterday: 'yesterday',
-  daysAgo: plural({ other: '{n} days ago' }),
+  daysAgo: plural({ other: '{n}\u00a0days\u00a0ago' }),
   // From 30 days to 44.
-  aMonthAgo: 'a month ago',
+  aMonthAgo: 'a\u00a0month\u00a0ago',
   // From 45 days on, in whole months.
-  monthsAgo: plural({ other: '{n} months ago' }),
+  monthsAgo: plural({ other: '{n}\u00a0months\u00a0ago' }),
   // The server's time for it could not be read.
   recently: 'recently',
   signOut: 'Sign out',

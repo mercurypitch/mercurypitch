@@ -206,7 +206,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
         onDiscard={nothing}
       />
     ),
-    says: ['42 s · 2 tomas', '7 cents'],
+    says: ['42 s · 2 tomas', '7\u00a0cents'],
   },
   "the Sing room's cents, one and more": {
     draw: () => (
@@ -215,7 +215,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
         <p>{formatCents(-12)}</p>
       </>
     ),
-    says: ['+1 cent\n', '-12 cents'],
+    says: ['+1\u00a0cent\n', '-12\u00a0cents'],
   },
 }
 

@@ -304,8 +304,8 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   runScore: 'Ergebnis {percent}',
   runAccuracy: 'Genauigkeit {percent}',
   runNotes: plural({
-    one: '{hit} von {n} Ton',
-    other: '{hit} von {n} Tönen',
+    one: '{hit}\u00a0von\u00a0{n}\u00a0Ton',
+    other: '{hit}\u00a0von\u00a0{n}\u00a0Tönen',
   }),
   runSeconds: plural({
     one: '{n}\u00a0s gemessen',

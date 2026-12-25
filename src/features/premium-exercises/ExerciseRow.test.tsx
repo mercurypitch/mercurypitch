@@ -195,6 +195,10 @@ describe('with the Warm-up as the last exercise', () => {
     expect(pillName()).toBe(
       'Warm-up. Warmed up today. Warmed up this week: Monday and today. Open your last exercise',
     )
+    // The stylesheet takes the glyph's room for the two of them.
+    expect(
+      screen.getByTestId('sing-exercise-pill').dataset.wordsBesideDots,
+    ).toBe('true')
   })
 
   it('draws the dots alone before today is warmed up', async () => {
@@ -205,6 +209,9 @@ describe('with the Warm-up as the last exercise', () => {
     expect(pillName()).toBe(
       'Warm-up. Warmed up this week: Monday. Open your last exercise',
     )
+    expect(
+      screen.getByTestId('sing-exercise-pill').dataset.wordsBesideDots,
+    ).toBeUndefined()
   })
 
   it('has no second line before a day of the week is warmed up', async () => {

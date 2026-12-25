@@ -66,6 +66,8 @@
   font: 600 20px/26px var(--font-body, sans-serif);
   letter-spacing: -0.01em;
   color: var(--text-primary, #e6edf3);
+  /* No short word alone on the second line. */
+  text-wrap: pretty;
 }
 
 /* The glyph sits at the button's right edge, on the sheet's content edge,
@@ -699,6 +701,8 @@
   font: 400 13px/18px var(--font-body, sans-serif);
   color: var(--text-secondary, #a8b3bf);
   overflow-wrap: anywhere;
+  /* "up to / 12 minutes.", never "minutes." alone. */
+  text-wrap: pretty;
 }
 
 .importSheet {

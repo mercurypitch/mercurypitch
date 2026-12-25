@@ -331,7 +331,7 @@ describe('the chips in the pseudo-language', () => {
       />
     ))
 
-    expect(signal.cents).toMatch(/^⟦\+40 .+⟧$/u)
+    expect(signal.cents).toMatch(/^⟦\+40\u00a0.+⟧$/u)
     expect(plainEnglish(document.body, { names: [SONG] })).toEqual([])
   })
 

@@ -153,6 +153,7 @@
   font-weight: 610;
   letter-spacing: -0.035em;
   line-height: 1.08;
+  text-wrap: pretty;
 }
 
 .close {

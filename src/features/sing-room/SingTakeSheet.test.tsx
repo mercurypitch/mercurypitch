@@ -62,13 +62,15 @@ describe('the four counts', () => {
     expect(screen.getByTestId('sing-stat-duration').textContent).toBe('3 min')
     expect(screen.getByTestId('sing-stat-takes').textContent).toBe('2 takes')
     expect(screen.getByTestId('sing-stat-range').textContent).toBe('D3 to A4')
-    expect(screen.getByTestId('sing-stat-cents').textContent).toBe('12 cents')
+    expect(screen.getByTestId('sing-stat-cents').textContent).toBe(
+      '12\u00a0cents',
+    )
   })
 
   it('repeats them as the one sentence, in the mock’s own words', () => {
     mount()
     expect(screen.getByTestId('sing-take-sentence').textContent).toBe(
-      '3 min · 2 takes · D3 to A4 touched · held within 12 cents',
+      '3 min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
     )
   })
 
@@ -95,13 +97,13 @@ describe('against your own history', () => {
   it('reads the last kept take once there is one', () => {
     mount({ previous: PREVIOUS })
     expect(screen.getByTestId('sing-take-history').textContent).toBe(
-      'Against your own history: on 25 August 2026 you touched D3 to G4 and held within 18 cents.',
+      'Against your own history: on 25 August 2026 you touched D3 to G4 and held within 18\u00a0cents.',
     )
   })
 
   it('drops the range clause when the earlier take had none', () => {
     expect(historyLine({ ...PREVIOUS, lowNote: null, highNote: null })).toBe(
-      'Against your own history: on 25 August 2026 you held within 18 cents.',
+      'Against your own history: on 25 August 2026 you held within 18\u00a0cents.',
     )
   })
 

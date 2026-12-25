@@ -87,19 +87,19 @@ describe('the end card', () => {
 
   it('says the range, and two hyphens for a take that held none', () => {
     expect(formatRange(SUMMARY.range)).toBe('D3 to A4')
-    expect(formatCentsValue(7)).toBe('7 cents')
-    expect(formatCentsValue(1)).toBe('1 cents')
+    expect(formatCentsValue(7)).toBe('7\u00a0cents')
+    expect(formatCentsValue(1)).toBe('1\u00a0cents')
     card({ ...SUMMARY, range: null })
     expect(screen.getByTestId('sing-stat-range').textContent).toBe('--')
   })
 
   it('says the sentence for a first take in seconds', () => {
     expect(takeSentence(SUMMARY)).toBe(
-      '42 sec · 1 take · D3 to A4 touched · held within 7 cents',
+      '42 sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
     )
     card()
     expect(screen.getByTestId('sing-take-sentence').textContent).toBe(
-      '42 sec · 1 take · D3 to A4 touched · held within 7 cents',
+      '42 sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
     )
   })
 
@@ -144,9 +144,9 @@ describe('the takes list', () => {
   it('says a row with a range, seen and heard', () => {
     list([take()])
     expect(lines()).toEqual([
-      '2 September 2026, 9:41, 3 min, D3 to A4 touched, held within 12 cents',
+      '2 September 2026, 9:41, 3 min, D3 to A4 touched, held within 12\u00a0cents',
       '2 September 2026, 9:41',
-      '3 min · D3 to A4 · held within 12 cents',
+      '3 min · D3 to A4 · held within 12\u00a0cents',
     ])
     expect(
       screen.getByTestId('sing-takes-remove').getAttribute('aria-label'),
@@ -157,24 +157,26 @@ describe('the takes list', () => {
   it('says a row with no range: two hyphens seen, the clause left out heard', () => {
     list([take({ lowNote: null, highNote: null })])
     expect(lines()).toEqual([
-      '2 September 2026, 9:41, 3 min, held within 12 cents',
+      '2 September 2026, 9:41, 3 min, held within 12\u00a0cents',
       '2 September 2026, 9:41',
-      '3 min · -- · held within 12 cents',
+      '3 min · -- · held within 12\u00a0cents',
     ])
   })
 
   it('reads a broken timestamp as nothing, and the rest of the line as it was', () => {
     const row = singTakeRow(take({ endedAt: Number.NaN }))
-    expect(row.announce).toBe(', 3 min, D3 to A4 touched, held within 12 cents')
+    expect(row.announce).toBe(
+      ', 3 min, D3 to A4 touched, held within 12\u00a0cents',
+    )
     expect(
       singTakeRow(take({ endedAt: Number.NaN, lowNote: null })).announce,
-    ).toBe(', 3 min, held within 12 cents')
+    ).toBe(', 3 min, held within 12\u00a0cents')
   })
 
   it('says a row of seconds', () => {
     const row = singTakeRow(take({ durationMs: 42_000, heldWithinCents: 7 }))
     expect(row.announce).toBe(
-      '2 September 2026, 9:41, 42 sec, D3 to A4 touched, held within 7 cents',
+      '2 September 2026, 9:41, 42 sec, D3 to A4 touched, held within 7\u00a0cents',
     )
   })
 })

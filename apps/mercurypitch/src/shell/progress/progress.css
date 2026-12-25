@@ -514,6 +514,8 @@
   font: 600 18px/1.25 var(--font-body, sans-serif);
   color: var(--prog-ink);
   overflow-wrap: anywhere;
+  /* No short word, or the last number, alone on the last line. */
+  text-wrap: pretty;
 }
 
 .mp-prog-card__text {

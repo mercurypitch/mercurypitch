@@ -12,13 +12,13 @@ import type { SingRoomMessages } from './sing-room.messages'
 
 export const MESSAGES = registerCatalog('i18n:sing-room.es', {
   // ── The room at rest ──
-  restTitle: 'Tararea. La línea eres tú.',
+  restTitle: 'Tararea. La\u00a0línea\u00a0eres\u00a0tú.',
   restBody: 'El micrófono solo se activa si tocas el botón.',
   singNote: 'Cantar una nota',
   continueMelody: 'Continuar',
 
   // ── Before the microphone is asked for ──
-  primingTitle: 'Tu voz, dibujada como una línea',
+  primingTitle: 'Tu voz, dibujada como\u00a0una\u00a0línea',
   primingBody:
     'Mercury Pitch escucha mientras cantas y dibuja tu tono en la pantalla. Solo tú puedes oírte.',
   primingContinue: 'Continuar',
@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.es', {
 
   // ── The microphone refused ──
   deniedTitle:
-    'El micrófono está desactivado, así que esta línea es una demo, no la tuya.',
+    'El micrófono está desactivado, así que esta línea es una demo, no\u00a0la\u00a0tuya.',
   deniedBody:
     'Activa el micrófono en Ajustes y la línea será la tuya. Todas las salas se abren también sin él.',
   openSettings: 'Abrir Ajustes',

@@ -82,3 +82,12 @@ describe('a change of language', () => {
     expect(phone.schedule).not.toHaveBeenCalled()
   })
 })
+
+describe('the switch on a narrow phone, where its label needs two lines', () => {
+  it('keeps the time in one piece, in Spanish and in German', async () => {
+    const spanish = await import('./day-done.messages.es')
+    const german = await import('./day-done.messages.de')
+    expect(spanish.MESSAGES.remind).toMatch(/ a\u00a0las\u00a08:30$/u)
+    expect(german.MESSAGES.remind).toMatch(/ um\u00a08:30\u00a0Uhr /u)
+  })
+})

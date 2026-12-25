@@ -965,10 +965,10 @@ describe('the history', () => {
       .items[0]
 
   it.each([
-    [{ notesHit: 0, notesTotal: 1 }, '0 of 1 note'],
-    [{ notesHit: 1, notesTotal: 1 }, '1 of 1 note'],
-    [{ notesHit: 1, notesTotal: 2 }, '1 of 2 notes'],
-    [{ notesHit: 9, notesTotal: 10 }, '9 of 10 notes'],
+    [{ notesHit: 0, notesTotal: 1 }, '0\u00a0of\u00a01\u00a0note'],
+    [{ notesHit: 1, notesTotal: 1 }, '1\u00a0of\u00a01\u00a0note'],
+    [{ notesHit: 1, notesTotal: 2 }, '1\u00a0of\u00a02\u00a0notes'],
+    [{ notesHit: 9, notesTotal: 10 }, '9\u00a0of\u00a010\u00a0notes'],
   ])('says the notes of %j', (notes, said) => {
     expect(itemOf(notes).facts).toEqual(['82% score', '80% accuracy', said])
   })

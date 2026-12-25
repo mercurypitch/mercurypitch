@@ -116,6 +116,8 @@
   margin: 6px 0 0;
   font: 500 13px/1.35 var(--room-sans);
   color: var(--room-text-3);
+  /* Spanish: "más alto, / más seguridad", never the last word alone. */
+  text-wrap: pretty;
 }
 
 .direction {
@@ -321,6 +323,14 @@
 .pair > * {
   flex: 1 1 0;
   min-width: min-content;
+}
+
+/* From 340 px up there is room for each label on one line, in every
+   language (room-look.test.ts holds the widths). */
+@media (min-width: 340px) {
+  .pair > * {
+    white-space: nowrap;
+  }
 }
 
 .plain {

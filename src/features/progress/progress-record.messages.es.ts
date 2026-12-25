@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   momentStreak: plural({
     one: 'Has practicado {n} día.',
     many: 'Has practicado {n} de días seguidos.',
-    other: 'Has practicado {n} días seguidos.',
+    other: 'Has practicado {n}\u00a0días seguidos.',
   }),
   momentStreakUncounted: 'Tu ritmo de práctica sigue activo.',
   momentCompleted: 'Has completado {name}.',

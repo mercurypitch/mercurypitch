@@ -43,4 +43,16 @@ describe('the sheet that asks before a song is separated', () => {
       /--sheet-max-h: calc\(100dvh - var\(--safe-top, 0px\) - 8px\);/u,
     )
   })
+
+  it('leaves no short word of its title alone on the second line', () => {
+    const rule = /\.sheetTitle \{([^}]*)\}/u.exec(onEveryScreen(CSS))?.[1]
+    expect(rule).toMatch(/\stext-wrap: pretty;/u)
+  })
+})
+
+describe('the line under Import a song: what a file may be', () => {
+  it('leaves its last word beside the number before it', () => {
+    const rule = /\.importLine \{([^}]*)\}/u.exec(onEveryScreen(CSS))?.[1]
+    expect(rule).toMatch(/\stext-wrap: pretty;/u)
+  })
 })

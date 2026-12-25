@@ -86,6 +86,26 @@ function measured(): void {
 }
 
 describe('the bench, in English', () => {
+  it('keeps the length of a drill of the day on one line', () => {
+    open()
+    const rows = screen.getAllByTestId('merc-today-row')
+    expect(rows.map((row) => row.lastElementChild?.textContent)).toEqual([
+      'Which tone is higher · 4\u00a0turns',
+      'Name the degree · 8\u00a0rounds',
+      'Name the interval · 8\u00a0rounds',
+    ])
+  })
+
+  it('names the drill on its start button, and beside or under it how long', () => {
+    open()
+    const start = screen.getByTestId('merc-today-start')
+    // The dot between the two is the stylesheet's (room-look.test.ts).
+    expect([...start.children].slice(1).map((p) => p.textContent)).toEqual([
+      'Start with Hairline',
+      'about a minute',
+    ])
+  })
+
   it('before anything is measured', () => {
     expect(wordsIn(open())).toEqual([
       'Ear Lab',
@@ -111,7 +131,8 @@ describe('the bench, in English', () => {
       'Name the degree · 8 rounds',
       'Leap',
       'Name the interval · 8 rounds',
-      'Start with Hairline· about a minute',
+      'Start with Hairline',
+      'about a minute',
       'Stations',
       '19 instruments',
       '[Resolution: Hairline, Beat Hunt. Unmeasured.]',
@@ -185,7 +206,8 @@ describe('the bench, in English', () => {
       'Up, down or level · 8 rounds',
       'Leap',
       'Name the interval · 8 rounds',
-      'Start Contour· short run',
+      'Start Contour',
+      'short run',
       'Stations',
       '19 instruments',
       '[Resolution: Hairline, Beat Hunt. 9.4 ¢, practice. lower is finer.]',
@@ -251,7 +273,8 @@ describe('the bench, in English', () => {
       '1477',
       'Leap',
       'Name the interval · 8 rounds',
-      'Start Leap· short run',
+      'Start Leap',
+      'short run',
     ])
     cleanup()
 

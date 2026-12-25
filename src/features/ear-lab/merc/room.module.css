@@ -1458,6 +1458,12 @@
     column-gap: 3px;
   }
 
+  /* A pad's edge takes 2 px once the answer is out, and "The second" had
+     not one to spare: it broke in two there, on the big pair. */
+  .pads[data-shape='two']:not([data-centred]) .pad {
+    padding-inline: 12px;
+  }
+
   /* Critique's six, a name alone on each: the longest a language has
      there broke in two, and pushed "Your pick" out of the pad. */
   .pads[data-shape='three']:has(> :nth-child(4)):not(:has(.padSub)) .padLabel {

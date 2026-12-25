@@ -248,9 +248,9 @@ describe("the Desk's page", () => {
     open(desk)
 
     expect(leads()).toEqual([
-      'Colorwhich band was boosted · 3.3 dB',
-      'Weightwhich render is heavier · 12.0 dB',
-      expect.stringMatching(/^Critiquename the fault · rating 13\d\d$/u),
+      'Colorwhich band was boosted · 3.3\u00a0dB',
+      'Weightwhich render is heavier · 12.0\u00a0dB',
+      expect.stringMatching(/^Critiquename the fault · rating\u00a013\d\d$/u),
     ])
   })
 
