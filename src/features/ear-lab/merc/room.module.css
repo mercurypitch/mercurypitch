@@ -1962,11 +1962,21 @@
     max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* What is scrolled to keeps the console's foot under it. */
+    scroll-padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
     padding-right: max(16px, var(--safe-right, 0px));
 
     --console-gap: 10px;
 
     gap: var(--console-gap);
+  }
+
+  /* A sheet over the room may take its height, as the app's other sheets do
+     on a phone on its side (Sheet.module.css): all but a strip. */
+  .sheet {
+    max-height: calc(
+      100% - var(--safe-top, 0px) - 8px - var(--consent-banner-space, 0px)
+    );
   }
 
   /* What the console has no height for it scrolls, but not this row: after a
@@ -2009,6 +2019,29 @@
     padding-block: 2px 6px;
   }
 
+  /* And on one line each: at 13 px German's "gr. Sekunde" took a second on a
+     phone 740 px wide, which put the names of the last four half under the
+     row. */
+  @container merc-console (max-width: 22rem) {
+    .pads[data-shape='grid34'] .padSub {
+      font-size: 12px;
+    }
+  }
+
+  /* The word under a sung answer's mic stands clear of the row too when
+     Merc's line over it takes three, as German's does in Echo with songs:
+     its foot was behind. A smaller disc sends its circles less far, so the
+     space round it goes down with it. */
+  .micHost {
+    gap: 20px;
+    padding: 10px 0 0;
+  }
+
+  .micHost > button {
+    --mic-size: 44px;
+    --mic-icon: 18px;
+  }
+
   /* The ladder is two rows in a console this narrow (the smallest iPhone on
      its side, 667 px), and from the third note on the strip over it takes a
      second line, for the way to take one back. The names of the lower keys
@@ -2033,6 +2066,10 @@
     .pads[data-shape='ladder'] .padMark :global(svg) {
       width: 16px;
       height: 16px;
+    }
+
+    .pads[data-shape='grid34'] .padSub {
+      letter-spacing: -0.02em;
     }
 
     /* The row keeps its 44 px while the console scrolls, and what it says

@@ -8,7 +8,7 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { Show } from 'solid-js'
+import { onMount, Show } from 'solid-js'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { nativeShellApi } from '@/stores/native-shell-store'
@@ -26,6 +26,14 @@ const refusedLine = (): string =>
     : 'The microphone is not available, so nothing started. Allow microphone access in the browser and start again, or answer by tapping.'
 
 export function MicRefused(props: { onUseTap: () => void }): JSX.Element {
+  // It comes in under the start button, and on a phone on its side the last
+  // way on stood past the edge, with nothing to say that the console scrolls.
+  let last: HTMLButtonElement | undefined
+  onMount(() => {
+    // Optional call: jsdom has no scrollIntoView.
+    last?.scrollIntoView?.({ block: 'nearest' })
+  })
+
   return (
     <>
       <ConsoleWarning>{refusedLine()}</ConsoleWarning>
@@ -38,7 +46,12 @@ export function MicRefused(props: { onUseTap: () => void }): JSX.Element {
           )}
         </Show>
       ) : null}
-      <ConsoleLink onClick={() => props.onUseTap()}>
+      <ConsoleLink
+        ref={(link) => {
+          last = link
+        }}
+        onClick={() => props.onUseTap()}
+      >
         {EAR_STAGE.useTap}
       </ConsoleLink>
     </>

@@ -7,6 +7,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { REACH } from '@/components/mic/mic-waves'
 import { STATION_ORDER } from './stations'
 
 const SHEETS = {
@@ -514,6 +515,33 @@ describe('a width asked by a container query', () => {
   })
 })
 
+describe("a sung answer's mic", () => {
+  const all = rules(css(SHEETS.room))
+  const inside = (head: string): ReturnType<typeof rules> =>
+    rules(all.find((rule) => rule.head === head)?.body ?? '')
+
+  it.each([
+    ['a phone over 700 px high', all],
+    ['a phone up to 700 px high', inside('@media (max-height: 700px)')],
+    [
+      'a phone on its side up to 400',
+      inside('@media (orientation: landscape) and (max-height: 400px)'),
+    ],
+  ])('has the word under it past its circles: %s', (_, sheet) => {
+    const px = (head: string, property: string): number =>
+      parseFloat(
+        new RegExp(`\\s${property}: ([\\d.]+)px;`, 'u').exec(
+          sheet.find((rule) => rule.head === head)?.body ?? '',
+        )?.[1] ?? '',
+      )
+    // Where a circle sent in the quiet is gone, past the disc's edge. To the
+    // pixel: the last of it is all but unseen.
+    const disc = px('.micHost > button', '--mic-size')
+    const reach = (disc / 2) * (REACH.quiet - 1)
+    expect(px('.micHost', 'gap')).toBeGreaterThan(reach - 1)
+  })
+})
+
 describe('the row after a run: Calibrate, Run again and Done', () => {
   const plate = rules(css(SHEETS.plate))
   const bodyOf = (head: string): string =>
@@ -685,6 +713,29 @@ describe('the drill room on a phone on its side', () => {
     expect(ground.replace(/\s+/gu, ' ')).toContain(
       `inset: calc(-1 * var(--console-gap)) -16px calc(-1 * ${foot});`,
     )
+    // What the room scrolls to itself keeps that foot under it too: the last
+    // way on where the microphone is refused (MicRefused.tsx).
+    expect(bodyOf('.console')).toContain(` scroll-padding-bottom: ${foot};`)
+  })
+
+  it("lets its sheets take the height, as the app's other sheets do", () => {
+    // Sheet.module.css has the same rule for the rest of the app.
+    const whole =
+      /\smax-height: calc\(\s*100% - var\(--safe-top, 0px\) - 8px - var\(--consent-banner-space, 0px\)\s*\);/u
+    expect(bodyOf('.sheet')).toMatch(whole)
+    const bench = rules(
+      rules(css(SHEETS.bench)).find(
+        (rule) =>
+          rule.head ===
+          '@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px)',
+      )?.body ?? '',
+    )
+    // The station's, where 64 px went to the bench behind it.
+    expect(bench.find((rule) => rule.head === '.sheet')?.body).toMatch(whole)
+    // Its "?" stands clear of the Index's pill, which comes right under it.
+    expect(bench.find((rule) => rule.head === '.topBar')?.body).toMatch(
+      /\smargin-bottom: 8px;/u,
+    )
   })
 
   it("leaves Leap's twelve answers whole over that row on a small one", () => {
@@ -705,6 +756,46 @@ describe('the drill room on a phone on its side', () => {
     expect(said(".pads[data-shape='grid34'] .pad")).toMatch(
       /\spadding-block: 2px 6px;/u,
     )
+  })
+
+  it("keeps the name under each of Leap's answers on one line there", () => {
+    // Measured in a browser: "gr. Sekunde", the longest German has, is 74 px
+    // wide at 13 px and 68 at 12. A pad has 72 px for it on a phone 740 px
+    // wide, and 68 on one of 667, where an answered pad's thicker edge takes
+    // two of them. A second line made its row 16 px higher, and the names of
+    // the last four stood half under the pinned row.
+    const small = rules(
+      rules(css(SHEETS.room)).find(
+        (rule) =>
+          rule.head ===
+          '@media (orientation: landscape) and (max-height: 400px)',
+      )?.body ?? '',
+    )
+    const name = (query: string): string =>
+      rules(
+        small.find((rule) => rule.head === `@container merc-console ${query}`)
+          ?.body ?? '',
+      ).find((rule) => rule.head === ".pads[data-shape='grid34'] .padSub")
+        ?.body ?? ''
+    expect(name('(max-width: 22rem)')).toMatch(/\sfont-size: 12px;/u)
+    expect(name('(max-width: 20rem)')).toMatch(/\sletter-spacing: -0\.02em;/u)
+  })
+
+  it("keeps the word under a sung answer's mic clear of it", () => {
+    // Measured in a browser: with Merc's line on three rows, as German's is
+    // in Echo with songs, the word stood 5 px under the row on a phone 360 px
+    // high.
+    const small = rules(
+      rules(css(SHEETS.room)).find(
+        (rule) =>
+          rule.head ===
+          '@media (orientation: landscape) and (max-height: 400px)',
+      )?.body ?? '',
+    )
+    const said = (head: string): string =>
+      small.find((rule) => rule.head === head)?.body ?? ''
+    expect(said('.micHost')).toMatch(/\spadding: 10px 0 0;/u)
+    expect(said('.micHost > button')).toMatch(/\s--mic-size: 44px;/u)
   })
 
   it('leaves both rows of the ladder over it in a narrow console', () => {
