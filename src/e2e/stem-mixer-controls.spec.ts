@@ -699,6 +699,25 @@ test('activates Pitch Studio from light with complete dark ownership @smoke', as
   await expect(mixer).toHaveCSS('color-scheme', 'dark')
   await expect(page.getByText('Pitch Studio', { exact: true })).toBeVisible()
 
+  // The studio lifts the chart out of its column, over the page. A container
+  // contains layout too in Safari before 18.4, so one above the chart would
+  // hold it in there; each gets that here, as those browsers have it.
+  const chart = await page
+    .locator('[data-fixed-panel="pitch"]')
+    .evaluate((panel) => {
+      for (let up = panel.parentElement; up !== null; up = up.parentElement)
+        if (getComputedStyle(up).containerType !== 'normal')
+          up.style.contain = 'layout'
+      const { left, top, right, bottom } = panel.getBoundingClientRect()
+      return {
+        left,
+        top,
+        right: innerWidth - right,
+        under: innerHeight - bottom,
+      }
+    })
+  expect(chart).toEqual({ left: 16, top: 88, right: 290, under: 108 })
+
   const palette = await mixer.evaluate((element) => {
     const style = getComputedStyle(element)
     return {
@@ -1435,6 +1454,32 @@ const midiView = (page: Page, view: 'Roll' | 'Notes'): Locator =>
   page
     .getByRole('group', { name: 'MIDI Melody view' })
     .getByRole('button', { name: view, exact: true })
+
+test('keeps the pitch chart as tall as it is pulled, over the MIDI melody @smoke', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openWithMidiTrack(page, SESSION_ID)
+  await expect(page.locator('[data-fixed-panel="midi"]')).toBeVisible({
+    timeout: 15_000,
+  })
+  const chart = page.locator('[data-fixed-panel="pitch"]')
+  const height = async (): Promise<number> =>
+    (await chart.boundingBox())!.height
+  const start = await height()
+  const edge = (await chart.locator('> .sm-resize-handle').boundingBox())!
+
+  const x = edge.x + edge.width / 2
+  const y = edge.y + edge.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 60, { steps: 4 })
+  const held = await height()
+  await page.mouse.up()
+
+  expect(await height()).toBeCloseTo(held, 0)
+  expect(held).toBeGreaterThan(start + 50)
+})
 
 test('reads the vocal melody as notes and follows the transport @smoke', async ({
   page,

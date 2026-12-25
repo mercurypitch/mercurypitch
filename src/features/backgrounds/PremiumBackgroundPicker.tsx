@@ -23,6 +23,8 @@ interface PremiumBackgroundPickerProps {
   controller: BackgroundSurfaceController
   label?: string
   class?: string
+  /** The host's own button look, on top of the trigger's. */
+  triggerClass?: string
   iconOnly?: boolean
   /** Render only the reusable gallery body inside an owning drawer/panel. */
   embedded?: boolean
@@ -501,7 +503,7 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
         <button
           ref={trigger}
           type="button"
-          class={styles.trigger}
+          class={`${styles.trigger} ${props.triggerClass ?? ''}`}
           classList={{
             [styles.triggerOpen]: open(),
             [styles.triggerIconOnly]: props.iconOnly === true,

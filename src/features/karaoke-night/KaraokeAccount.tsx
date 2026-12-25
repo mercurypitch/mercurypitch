@@ -144,7 +144,10 @@ export function KaraokeAccount() {
       <Show
         when={signedIn()}
         fallback={
-          <button class="kn-account-chip" onClick={() => setModalOpen(true)}>
+          <button
+            class="kn-bar-btn kn-account-chip"
+            onClick={() => setModalOpen(true)}
+          >
             <svg viewBox="0 0 24 24" width="14" height="14">
               <path
                 fill="currentColor"
@@ -157,7 +160,7 @@ export function KaraokeAccount() {
       >
         <div class="kn-account-menu-wrap">
           <button
-            class="kn-account-chip kn-account-chip--in"
+            class="kn-bar-btn kn-account-chip kn-account-chip--in"
             onClick={() => setMenuOpen((v) => !v)}
             title={fullEmail() !== '' ? fullEmail() : undefined}
           >

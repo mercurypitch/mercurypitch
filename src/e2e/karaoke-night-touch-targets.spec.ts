@@ -4,8 +4,8 @@
 // At 390 px the bar's controls took a press only as big as they drew,
 // smaller than a thumb: the logo 22x22, App 31 px tall, Sign in 29, and the
 // rail's Hide panel under the bar 28. Each takes one at least 44 px each way
-// now, from invisible boxes, while the bar keeps its 63 px and every control
-// still owns its own drawn box. The account chip clips its own overflow, so
+// now, from invisible boxes, while the bar's buttons draw 34 px tall, the bar
+// is 54 px, and every control still owns its own drawn box. The account chip clips its own overflow, so
 // its box is placed outside it; the test is what says that worked.
 // Measured by hit-testing (helpers/hit-area.ts).
 
@@ -34,6 +34,8 @@ test('gives the top bar and Hide panel a 44 px press on a phone', async ({
   const bar = page.locator('header.kn-topbar')
   const named = {
     logo: bar.getByRole('link', { name: 'MercuryPitch', exact: true }),
+    addMusic: bar.getByRole('button', { name: 'Add music' }),
+    stage: bar.getByRole('button', { name: 'Choose karaoke stage background' }),
     app: bar.getByRole('link', { name: 'Open the full MercuryPitch app' }),
     signIn: bar.getByRole('button', { name: 'Sign in' }),
     hidePanel: page.getByRole('button', { name: 'Hide panel' }),
@@ -68,5 +70,5 @@ test('gives the top bar and Hide panel a 44 px press on a phone', async ({
   for (let i = 0; i < neighbours.length; i++)
     for (let j = i + 1; j < neighbours.length; j++)
       expect(sharePress(neighbours[i].rect, neighbours[j].rect)).toBe(false)
-  expect(barHeight).toBeLessThanOrEqual(63.5)
+  expect(barHeight).toBeLessThanOrEqual(54)
 })

@@ -1,0 +1,84 @@
+/* StemMixerFixedWorkspace: the mixer's fixed two columns.
+ *
+ * The base rules of the panels and columns are in the StemMixerStyles string
+ * (StemMixer.tsx), which the page injects whenever it likes, so every rule
+ * here names the column too, to win whichever sheet comes first. Global class
+ * names, as there.
+ *
+ * Each column is a row of the same two things: a waveform on top, and what
+ * the singer reads under it, which takes the rest. The waveforms keep their
+ * height whatever the column holds, but for the room the panels under them
+ * need, the same in both columns. They used to give way on the right only,
+ * where the pitch chart asked for 450 px, and the lyrics on the left started
+ * 60 px lower than the chart beside them.
+ */
+
+.sm-fixed-main {
+  /* The lyrics' and the chart's floor, and the gap above them. */
+  --sm-under-waves: calc(180px + 0.5rem);
+}
+
+/* The MIDI melody stands under the chart, 120 px tall at the least. */
+.sm-fixed-main:has(> .sm-fixed-col > [data-fixed-panel='midi']) {
+  --sm-under-waves: calc(300px + 1rem);
+}
+
+.sm-fixed-col > [data-fixed-panel='overview'],
+.sm-fixed-col > [data-fixed-panel='live'] {
+  flex: none;
+  /* DRAG_FLOOR in useStemMixerLayoutController.ts. */
+  min-height: 72px;
+  /* Dragged taller, or on a taller window: past this the chart went under
+     the column's end, where a finger could not scroll to it. */
+  max-height: calc(100% - var(--sm-under-waves));
+}
+
+/* It gives way before a chart the singer pulls taller. With both of them
+   shrinking, the chart lost part of every pull and sprang back when let go. */
+.sm-fixed-col > [data-fixed-panel='midi'] {
+  flex-shrink: 1000;
+}
+
+/* On a window too short for both, the column scrolls. The lyrics search has
+   a higher floor of its own. */
+.sm-fixed-col > .sm-panel-fill:not(:has(> .sm-song-picker)) {
+  min-height: 180px;
+}
+
+/* A heading that runs out of width takes a second line: what stood at its
+   end was cut off by the panel's edge, with nothing to say so. */
+.sm-fixed-col > .sm-workspace-panel > .sm-panel-header {
+  flex-wrap: wrap;
+  row-gap: 0.3rem;
+}
+
+/* The chart's switches say what they are while there is room for the words;
+   short of it, their icons do, and the words stay in their titles.
+
+   The heading is what is asked for its width, never the column or the panel:
+   Pitch Studio lifts the chart out of its column with position: fixed, and in
+   a browser whose containers still contain layout (Safari before 18.4) a
+   container above it would keep it in there. The studio hides the heading. */
+.sm-fixed-col > [data-fixed-panel='pitch'] > .sm-panel-header {
+  container: sm-pitch-heading / inline-size;
+}
+
+@container sm-pitch-heading (max-width: 36.7rem) {
+  .sm-fixed-col .pitch-canvas-toolbar {
+    gap: 0.35rem;
+  }
+
+  .sm-fixed-col .pitch-canvas-toggle {
+    justify-content: center;
+    min-width: 1.75rem;
+    min-height: 1.15rem;
+  }
+
+  .sm-fixed-col .pitch-canvas-toggle > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

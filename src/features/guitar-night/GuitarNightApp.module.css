@@ -468,6 +468,11 @@
   text-transform: uppercase;
 }
 
+.addMusic {
+  min-width: var(--touch-target);
+}
+
+.addMusic,
 .studioLink,
 .accountChip {
   min-height: var(--touch-target);
@@ -482,6 +487,7 @@
   cursor: pointer;
 }
 
+.addMusic:hover,
 .studioLink:hover,
 .accountChip:hover {
   border-color: rgba(224, 164, 93, 0.44);

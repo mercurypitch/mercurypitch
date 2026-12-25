@@ -42,7 +42,9 @@
   align-items: center;
   column-gap: 12px;
   row-gap: 2px;
-  padding: 6px 8px;
+  /* A page short of height sets less (Karaoke Night, on a tablet held
+     sideways). */
+  padding: var(--mixer-rail-pad, 6px) 8px;
 }
 
 .rail[data-bare='true'] .grid {

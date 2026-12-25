@@ -11,13 +11,15 @@ const ActionSheet = lazy(async () => {
 
 export function NightMusicImportButton(props: {
   onClick: () => void
-  class?: string
+  /** The room's own button look: this one brings no box of its own, so it
+   *  stands in a room's bar as one of that room's buttons. */
+  class: string
   iconOnly?: boolean
 }) {
   return (
     <button
       type="button"
-      class={props.class ?? styles.trigger}
+      class={`${styles.trigger} ${props.class}`}
       classList={{ [styles.iconOnly]: props.iconOnly }}
       aria-label="Add music"
       aria-haspopup="dialog"

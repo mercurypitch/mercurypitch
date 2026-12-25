@@ -1473,7 +1473,10 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
         />
 
         <div ref={venueMenuContainer} class={styles.topbarActions}>
-          <NightMusicImportButton onClick={musicImport.open} />
+          <NightMusicImportButton
+            class={styles.addMusic}
+            onClick={musicImport.open}
+          />
           <button
             ref={venueMenuButton}
             type="button"

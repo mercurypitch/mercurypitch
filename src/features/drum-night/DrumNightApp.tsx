@@ -3832,7 +3832,10 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
             </span>
           </div>
           <div class={styles.sessionActions}>
-            <NightMusicImportButton onClick={musicImport.open} />
+            <NightMusicImportButton
+              class={styles.addMusic}
+              onClick={musicImport.open}
+            />
             <button
               ref={inputButtonRef}
               class={styles.inputChip}

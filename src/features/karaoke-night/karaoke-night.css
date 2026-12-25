@@ -97,7 +97,7 @@ textarea {
      chips and a range slider, and baseline alignment staggers them. */
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.5rem;
+  padding: 0.6rem 1.5rem;
 }
 
 .kn-brand {
@@ -127,40 +127,89 @@ textarea {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 0.75rem;
 }
 
-.kn-topbar-links a {
-  color: #cdbde6;
-  text-decoration: none;
-  font-size: 0.9rem;
-}
-
-.kn-topbar-links a:hover {
-  color: #ffffff;
-}
-
-/* The way back to the rest of the app. A chip rather than a bare link:
-   it is the only navigation on this page, and on a phone a text link in a
-   crowded bar is a coin-toss tap target. */
-.kn-studio-link {
+/* Every button in the bar: one height, one shape, one ink. Named with the bar
+   to outrank the looks that Add music and Stage bring from the parts they
+   share with other rooms, whatever order the sheets load in. */
+.kn-topbar-links .kn-bar-btn {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
-  padding: 0.35rem 0.8rem;
+  box-sizing: border-box;
+  height: 34px;
+  min-width: 34px;
+  min-height: 0;
+  padding: 0 0.85rem;
   border: 1px solid rgba(183, 154, 224, 0.35);
   border-radius: 999px;
   background: rgba(183, 154, 224, 0.1);
+  color: #e8dcfa;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.kn-topbar-links .kn-studio-link:hover {
-  background: rgba(183, 154, 224, 0.18);
+.kn-topbar-links .kn-bar-btn svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.kn-topbar-links .kn-bar-btn:hover,
+.kn-topbar-links .kn-bar-btn[aria-expanded='true'] {
+  border-color: rgba(183, 154, 224, 0.55);
+  background: rgba(183, 154, 224, 0.2);
   color: #ffffff;
 }
 
-.kn-studio-link svg {
-  flex: none;
+.kn-topbar-links .kn-bar-btn:focus-visible {
+  outline: 2px solid #e0c9ff;
+  outline-offset: 2px;
+}
+
+.kn-topbar-links .kn-bar-btn--icon {
+  width: 34px;
+  padding: 0;
+}
+
+/* Add music is what a singer without a song comes for: the bar's one filled
+   button, and no bigger than the rest. */
+.kn-topbar-links .kn-bar-btn--main {
+  border-color: transparent;
+  background: #e8dcfa;
+  color: #1a0b2e;
+  font-weight: 600;
+}
+
+.kn-topbar-links .kn-bar-btn--main:hover {
+  border-color: transparent;
+  background: #ffffff;
+  color: #1a0b2e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-topbar-links .kn-bar-btn {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Its word is hidden here (NightMusicImport.module.css). */
+  .kn-topbar-links .kn-bar-btn--main {
+    width: 34px;
+    padding: 0;
+  }
 }
 
 .kn-studio-label--short {
@@ -175,25 +224,11 @@ textarea {
   min-width: 0;
 }
 
-.kn-account-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid rgba(183, 154, 224, 0.35);
-  border-radius: 999px;
-  background: rgba(183, 154, 224, 0.1);
-  color: #e8dcfa;
-  font-size: 0.85rem;
-  cursor: pointer;
+/* The one bar button whose words are a person's: it gives way, they clip. */
+.kn-topbar-links .kn-account-chip {
+  flex: 0 1 auto;
   max-width: 15rem;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.kn-account-chip:hover {
-  background: rgba(183, 154, 224, 0.18);
 }
 
 /* The identity text is a flex child, so text-overflow on the chip itself
@@ -544,36 +579,11 @@ textarea {
   accent-color: #ff9ad5;
 }
 
-/* Focus-mode toggle — sits beside the transparency slider; account-chip
-   styling with the slider's pink as its active accent. */
-.kn-focus-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  flex: none;
-  border: 1px solid rgba(183, 154, 224, 0.35);
-  border-radius: 999px;
-  background: rgba(183, 154, 224, 0.1);
-  color: #cdbde6;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.kn-focus-toggle:hover {
-  background: rgba(183, 154, 224, 0.2);
-  color: #ffffff;
-}
-
-.kn-focus-toggle--active {
-  color: #ff9ad5;
+/* Focus mode, on: the slider's pink. */
+.kn-topbar-links .kn-focus-toggle[aria-pressed='true'] {
   border-color: rgba(255, 154, 213, 0.55);
   background: rgba(255, 154, 213, 0.14);
+  color: #ff9ad5;
 }
 
 /* ── Body: rail + stage ──────────────────────────────────── */
@@ -587,7 +597,7 @@ textarea {
      the title truncates instead. */
   grid-template-columns: 320px minmax(0, 1fr);
   gap: 1.25rem;
-  padding: 0.5rem 1.5rem 1.25rem;
+  padding: 0.35rem 1.5rem 1.25rem;
   align-items: start;
   min-height: 0;
   min-width: 0;
@@ -1227,8 +1237,44 @@ textarea {
    is built for a constrained parent (.sm-workspace scrolls internally), so
    long lyrics must never grow the page. */
 .kn-body--staged .kn-stage {
-  height: calc(100dvh - 8.75rem);
+  height: calc(100dvh - var(--kn-around-stage));
   min-height: 0;
+}
+
+/* What stands above and below that stage: the bar (34 px and its padding), the
+   body's padding and the footer's line, so all of it is on one screen with
+   nothing to scroll. */
+.kn-body--staged {
+  --kn-around-stage: calc(34px + 1.2rem + 0.35rem + 0.5rem + 2.75rem);
+
+  padding-bottom: 0.5rem;
+}
+
+@media (min-width: 561px) {
+  /* Clear of the voice pill, which floats in the window's bottom left corner
+     and lay on the music credit there. */
+  .kn-app .kn-footer {
+    padding-left: 4.25rem;
+  }
+}
+
+@media (min-width: 901px) {
+  .kn-body--staged ~ .kn-footer {
+    min-height: 2.75rem;
+    padding-block: 0.25rem 0.5rem;
+  }
+}
+
+/* A tablet held sideways, or a low window: the frame around the mixer and the
+   air in its two rows of controls go to what the singer reads. */
+@media (min-width: 901px) and (max-height: 800px) {
+  .kn-app .kn-stage-panel {
+    --mixer-header-top: 0px;
+    --mixer-header-air: 6px;
+    --mixer-rail-pad: 3px;
+
+    padding: 0.35rem;
+  }
 }
 
 .kn-hero {
@@ -1603,16 +1649,16 @@ textarea {
     display: inline;
   }
 
-  .kn-studio-link {
-    padding: 0.35rem 0.65rem;
+  .kn-topbar-links .kn-bar-btn:not(.kn-bar-btn--icon, .kn-bar-btn--main) {
+    padding-inline: 0.7rem;
   }
 
   .kn-glass,
-  .kn-focus-toggle {
+  .kn-topbar-links .kn-focus-toggle {
     display: none;
   }
 
-  .kn-account-chip {
+  .kn-topbar-links .kn-account-chip {
     max-width: 10rem;
   }
 
@@ -1650,7 +1696,7 @@ textarea {
   .kn-body--staged .kn-stage {
     order: -1;
     width: 100%;
-    height: calc(100dvh - 8rem);
+    height: calc(100dvh - 7.4rem);
   }
 
   .kn-steps {
@@ -1694,7 +1740,7 @@ textarea {
     display: block;
   }
 
-  .kn-account-chip {
+  .kn-topbar-links .kn-account-chip {
     max-width: 7.5rem;
   }
 
@@ -1707,13 +1753,12 @@ textarea {
    Under a finger every control in the top bar, and the rail's Hide panel,
    takes a press at least 44 px each way while drawing exactly as it did:
    an invisible box centred on each, as large as the control or 44 px,
-   whichever is more. At 390 px each took a press only as big as it drew:
-   22x22 for the logo, and 31 and 29 px tall for App and Sign in. The logo's
-   box also grows sideways, into the empty space beside it, and Hide panel's
-   6 px every way, inside its card's padding; the others are wider than 44
-   and grow up and down only, inside the bar's 63 px, so none takes a
-   neighbour's press. Put away, the rail is a strip of icons with nothing
-   beside them, and those draw at 44 px.
+   whichever is more. The bar's buttons are 34 px tall and at least 44 wide
+   here, so their boxes grow up and down only, inside the bar, and none takes
+   a neighbour's press. The logo's box also grows sideways, into the empty
+   space beside it, and Hide panel's 6 px every way, inside its card's
+   padding. Put away, the rail is a strip of icons with nothing beside them,
+   and those draw at 44 px.
 
    The account chip clips its own overflow, which would clip a box hung on
    the chip itself, so the chip stays unpositioned and its box hangs on the
@@ -1722,14 +1767,13 @@ textarea {
    between it and the box it is placed in. */
 @media (pointer: coarse) {
   .kn-brand,
-  .kn-studio-link {
+  .kn-bar-btn:not(.kn-account-chip) {
     position: relative;
   }
 
   .kn-brand::after,
-  .kn-studio-link::after,
-  .kn-rail-hide::after,
-  .kn-account-chip::after {
+  .kn-bar-btn::after,
+  .kn-rail-hide::after {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -1737,6 +1781,10 @@ textarea {
     height: max(100%, 44px);
     content: '';
     transform: translate(-50%, -50%);
+  }
+
+  .kn-topbar-links .kn-bar-btn {
+    min-width: 44px;
   }
 
   .kn-rail-icons {

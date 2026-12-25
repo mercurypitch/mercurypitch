@@ -52,7 +52,7 @@ function harness(
     })
     return (
       <>
-        <NightMusicImportButton onClick={controller.open} />
+        <NightMusicImportButton class="room-button" onClick={controller.open} />
         <NightMusicImport controller={controller} />
       </>
     )

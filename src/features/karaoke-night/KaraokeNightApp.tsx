@@ -35,7 +35,7 @@ import { eventBus } from '@/lib/event-bus'
 import type { KaraokeNightLaunchParams } from '@/lib/karaoke-night-link'
 import { normalizeSongSlug, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
+import { isCoarsePointer, isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { karaokeFocus, karaokeZen, setKaraokeFocus, setKaraokeZen, } from '@/stores/ui-store'
 import type { DemoSongManifest } from './demo-song'
 import { demoIsPlayable, demoSessionId, isDemoSessionId, loadDemoSongs, seedDemoLyrics, } from './demo-song'
@@ -196,7 +196,7 @@ export function KaraokeNightApp() {
                     'The vocals or backing are missing on this device. Prepare the song again.',
                   )
                 playlist.stopPlaylist()
-                setSongWithUrl({
+                singOwn({
                   sessionId: id,
                   title: song.originalFile?.name ?? file.name,
                   stems: {
@@ -464,9 +464,9 @@ export function KaraokeNightApp() {
     }
   }
 
-  // Zen the page switched on for a song, by itself: an example, or one its
-  // address brings back in it. It goes with the stage: a song of the visitor's
-  // own opens in the mixer, as it always has.
+  // Zen the page switched on for a song, by itself: an example, one its
+  // address brings back in it, or on a touch screen any song. It goes with the
+  // stage: on a computer a song of the visitor's own opens in the mixer.
   let zenForSong = false
   // Set for a change of view that is the page's, and no choice of theirs.
   let pageTurnsView = false
@@ -476,11 +476,19 @@ export function KaraokeNightApp() {
     pageTurnsView = true
     setKaraokeZen(zen)
   }
+  // The mixer has been on screen with the song on stage, as StemMixer keeps
+  // for itself: from then on it is what the lyrics' Back leads to.
+  let mixerShown = false
   createEffect(
     on(activeSong, (song) => {
+      mixerShown = false
       if (song === null && zenForSong) turnZen(false)
     }),
   )
+  /** For a song that follows this one on stage: its Back leads where this
+   *  one's does, to the page or to the mixer. */
+  const pageBehindStage = (): boolean =>
+    untrack(activeSong)?.zenFirst === true && !mixerShown
   /** The view of the address a song comes back from. One the visitor put on
    *  themselves stays. */
   const followAddress = (zen: boolean): void => {
@@ -497,7 +505,10 @@ export function KaraokeNightApp() {
       (zen, wasZen) => {
         const theirs = !pageTurnsView
         pageTurnsView = false
-        if (!zen) zenForSong = false
+        if (!zen) {
+          zenForSong = false
+          mixerShown = true
+        }
         if (wasZen === true && !zen)
           replaceSearch((params) => params.delete('zen'))
         if (theirs && untrack(activeSong) !== null && !untrack(isPhoneStage))
@@ -517,6 +528,14 @@ export function KaraokeNightApp() {
     turnZen(true)
     return true
   }
+
+  /**
+   * A tablet: a touch screen too big for the phone's stage. There a song
+   * opens in the lyrics whoever it belongs to and whichever way it comes,
+   * until its singer has gone to the mixer (karaoke-view.ts).
+   */
+  const touchOpensLyrics = (): boolean =>
+    untrack(isCoarsePointer) && !untrack(isPhoneStage) && chosenView() === 'zen'
 
   /** No tour over a song that went on stage before Merc was there, and over
    *  the microphone question it opens with. */
@@ -571,6 +590,8 @@ export function KaraokeNightApp() {
     // `session` wins over `song`: an old link keeps meaning what it meant.
     const songLink = hasSession ? null : launch.song
     songLinkPending = songLink !== null
+    const bringsSong = songLink !== null || hasSession
+    const zen = launch.zen || (bringsSong && touchOpensLyrics())
 
     // `zen=1` opens the zen stage on a desktop. A phone gets it anyway, so
     // there it changes nothing. The param stays in the URL while zen is on
@@ -580,8 +601,8 @@ export function KaraokeNightApp() {
     // opens an example.
     const exampleLink =
       songLink !== null || (hasSession && isDemoSessionId(initialSession))
-    if (launch.zen && !isNarrow()) {
-      if (songLink !== null || hasSession) turnZen(true)
+    if (zen && !isNarrow()) {
+      if (bringsSong) turnZen(true)
       else setKaraokeZen(true)
     }
 
@@ -601,7 +622,7 @@ export function KaraokeNightApp() {
         // A song the visitor picked before the list came stays on.
         if (lastAsked !== 0) return
         if (hasSession) {
-          await restoreFromUrl(initialSession, launch.zen, list, launch)
+          await restoreFromUrl(initialSession, zen, list, launch)
         } else if (songLink !== null) {
           await stageSongLink(songLink, list, launch)
         } else if (launch.sing) {
@@ -616,12 +637,9 @@ export function KaraokeNightApp() {
     })
 
     if (hasSession && !exampleLink) {
-      void restoreFromUrl(
-        initialSession,
-        launch.zen,
-        undefined,
-        launch,
-      ).finally(linkArrived)
+      void restoreFromUrl(initialSession, zen, undefined, launch).finally(
+        linkArrived,
+      )
     }
 
     const handlePopState = () => {
@@ -630,7 +648,7 @@ export function KaraokeNightApp() {
       const sessionInUrl = params.get('session') ?? songParamSessionId(params)
       if (sessionInUrl !== (activeSong()?.sessionId ?? null)) {
         const { zen } = parseKaraokeNightLaunch(params)
-        void restoreFromUrl(sessionInUrl, zen, demos())
+        void restoreFromUrl(sessionInUrl, zen || touchOpensLyrics(), demos())
       }
     }
 
@@ -638,13 +656,27 @@ export function KaraokeNightApp() {
     onCleanup(() => window.removeEventListener('popstate', handlePopState))
   })
 
-  /** A song from the visitor's own list, or a playlist's. Zen that waits for
-   *  the one in the address is not for this one. */
+  /** A song from the visitor's own list, or a playlist's. The first on an
+   *  empty stage opens in the lyrics on a tablet and in the mixer on a
+   *  computer, where zen that waits for the song in the address is not for
+   *  this one. One that follows another stays in the view on screen, and on a
+   *  tablet its Back leads where that song's does. */
   const singOwn = (song: KaraokeSong): void => {
     batch(() => {
-      const waiting = untrack(activeSong) === null && zenForSong
-      setSongWithUrl(song, true)
-      if (waiting) turnZen(false)
+      const before = untrack(activeSong)
+      const opensLyrics =
+        before === null && touchOpensLyrics() && openChosenView()
+      setSongWithUrl(
+        {
+          ...song,
+          zenFirst:
+            opensLyrics ||
+            (touchOpensLyrics() && onZenStage() && pageBehindStage()),
+        },
+        true,
+      )
+      if (opensLyrics) replaceSearch((params) => params.set('zen', '1'))
+      else if (before === null && zenForSong) turnZen(false)
     })
   }
 
@@ -777,7 +809,10 @@ export function KaraokeNightApp() {
         </a>
         <span class="kn-topbar-title">Karaoke Night</span>
         <nav class="kn-topbar-links">
-          <NightMusicImportButton onClick={musicImport.open} />
+          <NightMusicImportButton
+            class="kn-bar-btn kn-bar-btn--main"
+            onClick={musicImport.open}
+          />
           <Show when={activeSong()}>
             <label class="kn-glass" title="Stage transparency">
               <svg viewBox="0 0 24 24" width="14" height="14">
@@ -798,8 +833,7 @@ export function KaraokeNightApp() {
               />
             </label>
             <button
-              class="kn-focus-toggle"
-              classList={{ 'kn-focus-toggle--active': karaokeFocus() }}
+              class="kn-bar-btn kn-bar-btn--icon kn-focus-toggle"
               title="Focus mode: just the stage and a floating control bar (Esc exits)"
               aria-label="Toggle focus mode"
               aria-pressed={karaokeFocus()}
@@ -828,6 +862,7 @@ export function KaraokeNightApp() {
           <PremiumBackgroundPicker
             controller={background}
             label="Stage"
+            triggerClass={`kn-bar-btn ${isNarrow() ? 'kn-bar-btn--icon' : ''}`}
             iconOnly={isNarrow()}
           />
           {/* Named for where it goes, not for what it is: this page is a
@@ -836,7 +871,7 @@ export function KaraokeNightApp() {
               label shortens on a phone rather than disappearing, which is
               what it used to do. */}
           <a
-            class="kn-studio-link"
+            class="kn-bar-btn kn-studio-link"
             href={studioSessionUrl(
               // The demo/opener isn't a real library session, so a session
               // deep-link would open an empty studio. Send it to the studio
@@ -1145,7 +1180,10 @@ export function KaraokeNightApp() {
                       // Picked on the stage, so its Back leads where this
                       // song's does.
                       onSong={(s) =>
-                        setSongWithUrl({ ...s, zenFirst: song.zenFirst }, true)
+                        setSongWithUrl(
+                          { ...s, zenFirst: pageBehindStage() },
+                          true,
+                        )
                       }
                     />
                   </Suspense>

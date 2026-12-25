@@ -1894,14 +1894,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     loopEnd: audio.loopEnd,
     setLoopStart: audio.setLoopStart,
     setLoopEnd: audio.setLoopEnd,
-    onCanvasVerticalPinch: (canvasId: string, deltaY: number) => {
-      if (layout.workspaceLayout() !== 'fixed-2col') return
-      const cur = layout.fixedPanelHeights()
-      const current = (cur as Record<string, number>)[canvasId] ?? 180
-      layout.setFixedPanelHeights({
-        ...cur,
-        [canvasId]: Math.max(40, current + deltaY),
-      })
+    onCanvasVerticalPinch: (canvasId, deltaY) => {
+      // Pitch Studio's chart fills the screen: no height of its panel's.
+      if (!pitchAnalysis.editMode()) layout.pinchFixedPanel(canvasId, deltaY)
     },
     // Pitch edit mode
     editMode: pitchAnalysis.editMode,
@@ -2025,19 +2020,10 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           defaultLayout: 'performance' as const,
         }
       : {}),
+    tourRunning: () => props.tourRunning?.() === true,
+    laneCount: () => tracks().filter((track) => track.buffer).length,
   })
-  // The tour's targets live in the fixed two-column layout, so the mixer
-  // goes there itself as its tour starts. The tour used to open the Layout
-  // menu and pick the row, and the menu flashed open over its first step.
-  createEffect(
-    on(
-      () => props.tourRunning?.() === true,
-      (running) => {
-        if (running) layout.viewControls.onLayoutChange('fixed-2col')
-      },
-    ),
-  )
-  // Its first step points at the stem controls, which live in the sidebar,
+  // The tour's first step points at the stem controls, which live in the sidebar,
   // so the sidebar shows while the tour runs even if the singer hid it.
   // Hidden, the step had no target and spotlighted nothing. Derived, not
   // written: the saved choice is never touched, so the sidebar is hidden
@@ -3385,7 +3371,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           <StemMixerFixedWorkspace
             onCanvasContextMenu={openLoopMenu}
             workspaceLayout={layout.workspaceLayout}
-            fixedPanelHeights={layout.fixedPanelHeights}
+            fixedPanelHeight={layout.fixedPanelHeight}
             handleFixedResizeStart={layout.handleFixedResizeStart}
             sidebarHidden={sidebarHidden}
             setCanvasRef={canvas.setCanvasRef}
