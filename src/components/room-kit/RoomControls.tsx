@@ -22,6 +22,8 @@
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
 import { MicFace } from '@/components/mic/MicFace'
+import { micManager } from '@/lib/mic-manager'
+import { SOUND_STANDS, soundPastHelp } from '@/lib/sound-start'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { onAppReturn } from './app-leave'
 import { micRefusedWords } from './mic-start-words'
@@ -145,6 +147,12 @@ export interface MicBlockedProps {
 export function MicBlocked(props: MicBlockedProps): JSX.Element {
   const settings = () =>
     props.block === 'denied' ? nativeShellApi()?.openAppSettings : undefined
+  /** On an iPhone's browser it can be the sound that would not start, once
+   *  the mic had opened (sound-start.ts). */
+  const failed = () =>
+    soundPastHelp() && micManager.getError() === null
+      ? SOUND_STANDS
+      : ROOM_KIT.micFailed
   /** Settings would not open: the app is not leaving, so nothing comes back. */
   const [stuck, setStuck] = createSignal(false)
   /** The app has left since the notice came up: to Settings, or anywhere. */
@@ -185,7 +193,7 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
             second tap: the app looks again by itself. */}
         <p class={styles.blocked} role="alert">
           {props.block !== 'denied'
-            ? ROOM_KIT.micFailed
+            ? failed()
             : settings() === undefined || stuck()
               ? micRefusedWords()
               : ROOM_KIT.micRefusedSettings}

@@ -34,6 +34,7 @@ import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voic
 import { initGlobalErrorHandlers } from '@/lib/global-error-handler'
 import { installPwaInstallListeners } from '@/lib/pwa-install'
 import { registerServiceWorker } from '@/lib/pwa-service-worker'
+import { knowEveryClock } from '@/lib/sound-start'
 import { showActionNotification } from '@/stores/notifications-store'
 import { experimentalFeatureOn, experimentalFeaturesPending, loadExperimentalFeatures, } from '@/stores/experimental-features-store'
 import { stepAsideForLesson } from '@/stores/onboarding-store'
@@ -51,6 +52,9 @@ initTheme()
 // Publish the device tier on <html> before the first paint, so nothing ever
 // renders a frame of full-quality glass on a television and then downgrades.
 initDeviceTier()
+// Before anything makes an AudioContext: on an iPhone's browser the sound is
+// started over with every clock of the page, whoever made it.
+knowEveryClock()
 
 // Voice control and the on-device console are per DOCUMENT, and several rooms
 // here are separate documents — walking into Karaoke Night is a full page

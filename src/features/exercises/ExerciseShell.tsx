@@ -26,6 +26,7 @@ import { holdMicForRoutine, releaseRoutineMicHold, } from '@/features/routines/r
 import { RoutineRibbon } from '@/features/routines/RoutineRibbon'
 import { segmentRunsExercise, useDailyRoutine, } from '@/features/routines/use-daily-routine'
 import { haptics } from '@/lib/haptics'
+import { soundMayStand } from '@/lib/sound-start'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { getExerciseStats } from '@/stores/exercise-history-store'
 import { EXERCISE_HELP } from './exercise-help'
@@ -44,6 +45,7 @@ import { useStageNotices } from './stage/useStageNotices'
 import { useTakeNotice } from './stage/useTakeNotice'
 import { activeTimerSeconds, CUSTOM_MAX_SEC, CUSTOM_MIN_SEC, CUSTOM_STEP_SEC, customTimerSeconds, pinTimerForRun, releaseTimerPin, setCustomTimerSeconds, setTimerMode, TIMER_PRESETS, timerMode, } from './timer-preference'
 import type { ExerciseStatus, ExerciseType, GuidedPracticeLaunchConfig, } from './types'
+import { useUnheardHint } from './unheard-hint'
 import type { ExerciseVoiceCaptureController } from './use-base-exercise'
 
 export interface AutoTimerConfig {
@@ -306,6 +308,10 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
   // card (grade, personal-best delta, the exercise's metric summary) makes
   // the payoff moment explicit before the next attempt.
   const isIdleLike = () => status() === 'idle' || status() === 'complete'
+  // useContext (not useEngines) so the shell still renders without an
+  // EngineProvider, e.g. in unit tests — the mic button is simply omitted then.
+  const engines = useContext(EngineContext)
+  const practiceEngine = engines?.practiceEngine ?? null
   // "Hear it first" (props.demo): `demoPlaying` while the example sounds,
   // `demoLineUp` while its line is in Merc's bubble, which is for at least
   // DEMO_LINE_MIN_MS: some examples are over sooner than their line can be
@@ -324,6 +330,12 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
     setDemoPlaying(true)
     setDemoLineUp(true)
     try {
+      // On an iPhone's browser the sound is started first, so that it is
+      // heard. Anywhere else the first note is struck here, inside the tap.
+      if (soundMayStand() && practiceEngine !== null) {
+        const runs = await practiceEngine.startSound()
+        if (!runs || run !== demoRun) return
+      }
       await demo.play()
     } finally {
       if (run === demoRun) {
@@ -445,6 +457,7 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
       if (s === 'active') setRunTrace(null)
     }),
   )
+  useUnheardHint({ type: () => props.type, status, stoppedEarly })
   const isNewBest = () => {
     if (props.guidedPractice !== undefined || stoppedEarly()) return false
     const score = props.resultScore()
@@ -537,10 +550,6 @@ export const ExerciseShell: Component<ExerciseShellProps> = (props) => {
   // lets the singer turn it on early to check input (the button shows it
   // hears them) and off when done. Reads the shared engine so no per-exercise
   // wiring is needed; the exercise reuses an already-on mic when it starts.
-  // useContext (not useEngines) so the shell still renders without an
-  // EngineProvider, e.g. in unit tests — the mic button is simply omitted then.
-  const engines = useContext(EngineContext)
-  const practiceEngine = engines?.practiceEngine ?? null
   const [micOn, setMicOn] = createSignal(practiceEngine?.isMicActive() ?? false)
   const [micOpening, setMicOpening] = createSignal(false)
   onMount(() => {

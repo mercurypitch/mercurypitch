@@ -14,6 +14,7 @@ import type { PitchAlgorithm } from './pitch-detector'
 import { PitchDetector } from './pitch-detector'
 import type { ScoreMode } from './score-window'
 import { scoreWindow } from './score-window'
+import { pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from './sound-start'
 
 // Accuracy constants (cents deviation thresholds)
 const CENTS_PERFECT = 10
@@ -238,6 +239,7 @@ export class PracticeEngine {
 
   async startMic(): Promise<boolean> {
     try {
+      this.pressSound()
       await this.audioEngine.init()
       await this.audioEngine.resume()
       this._resumeFailedNotified = false
@@ -277,6 +279,11 @@ export class PracticeEngine {
         this.detector.resetHistory()
         console.info('[PracticeEngine] Mic started successfully')
         this.emit('onMicStateChange', true)
+        // On an iPhone's browser the tap let the sound in too early to be
+        // heard, and the mic is on the same clock. It is started once more
+        // beside whatever the caller does next; one that plays a note first
+        // waits for it (`soundReady`).
+        if (soundMayStand()) void this.soundReady()
         return true
       }
       const fault = micManager.getError()
@@ -302,6 +309,38 @@ export class PracticeEngine {
     this.audioEngine.stopMic(PRACTICE_MIC_OWNER)
     this.micActive = false
     this.emit('onMicStateChange', false)
+  }
+
+  /**
+   * For a tap that plays something and opens no mic ("Hear it first", a drill
+   * that only listens): the sound started and looked at, on an iPhone's
+   * browser. False when it cannot be brought to run, which is said here. A
+   * caller asks `soundMayStand` first: anywhere else there is nothing to wait
+   * for, and its first note belongs inside the tap.
+   */
+  startSound(): Promise<boolean> {
+    this.pressSound()
+    return this.soundReady()
+  }
+
+  /**
+   * The sound started so that it is heard, and looked at (sound-start.ts): for
+   * a run that plays a note, once its mic is open. It shares a start under way.
+   * False when the sound cannot be brought to run, which is said here.
+   */
+  async soundReady(): Promise<boolean> {
+    const runs = await soundRuns(this.audioEngine.getAudioContext())
+    if (!runs) showNotification(SOUND_STANDS, 'error', { channel: 'sound' })
+    return runs
+  }
+
+  /** On an iPhone's browser the page's audio session comes before its clock,
+   *  both inside the tap that asked (sound-start.ts). */
+  private pressSound(): void {
+    pressStart(() => {
+      void this.audioEngine.init().catch(() => undefined)
+      return this.audioEngine.getAudioContext()
+    })
   }
 
   isMicActive(): boolean {
@@ -376,6 +415,20 @@ export class PracticeEngine {
     }
   }
 
+  /** Keeps the clock running while the mic is on, and has one that stands
+   *  started over (sound-start.ts). */
+  private checkTheClock(): void {
+    this.audioEngine.resume().catch((err) => {
+      console.warn('AudioContext resume failed during mic health check:', err)
+      if (!this._resumeFailedNotified) {
+        this._resumeFailedNotified = true
+        showNotification(APP_NOTICES.audioInterrupted, 'warning')
+      }
+    })
+    if (!soundMayStand()) return
+    if (soundStands(this.audioEngine.getAudioContext())) void this.soundReady()
+  }
+
   // ── Note Tracking ────────────────────────────────────────
 
   /** Call this every animation frame while playing */
@@ -400,13 +453,7 @@ export class PracticeEngine {
     this.micHealthCounter++
     if (this.micHealthCounter >= PracticeEngine.MIC_HEALTH_INTERVAL) {
       this.micHealthCounter = 0
-      this.audioEngine.resume().catch((err) => {
-        console.warn('AudioContext resume failed during mic health check:', err)
-        if (!this._resumeFailedNotified) {
-          this._resumeFailedNotified = true
-          showNotification(APP_NOTICES.audioInterrupted, 'warning')
-        }
-      })
+      this.checkTheClock()
     }
 
     // Frames arriving now answer whatever note was running one round trip

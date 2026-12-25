@@ -158,6 +158,7 @@ const ArpeggioJumperExercise: Component<ArpeggioJumperExerciseProps> = (
       status={() => base.state().status}
       currentScore={() => base.state().currentScore}
       resultScore={() => scoredRun()?.score ?? null}
+      resultStoppedEarly={() => arpeggioRunStopped(base.result()?.metrics)}
       voiceCapture={base.voiceCapture}
       error={() => base.error()}
       onBack={() => props.onBack?.()}

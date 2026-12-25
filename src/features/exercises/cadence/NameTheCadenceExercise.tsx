@@ -11,12 +11,14 @@
 // what they do, and the cadence plays once more under its name.
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
+import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, useContext, } from 'solid-js'
 import { IconCadence } from '@/components/exercise-icons'
+import { EngineContext } from '@/contexts/EngineContext'
 import { updateDifficultyFromEma } from '@/features/practice-intelligence/difficulty-store'
 import { launchDifficulty } from '@/features/practice-intelligence/launch-override'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { midiToFrequency } from '@/lib/frequency-to-note'
+import { soundMayStand } from '@/lib/sound-start'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { ExerciseShell } from '../ExerciseShell'
 import { EXERCISE_CADENCE, runStoppedEarly } from '../types'
@@ -48,11 +50,32 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
   const level = () => launchDifficulty(EXERCISE_CADENCE)
   const types = () => typesFor(level())
 
-  const handleStart = (): void => {
-    quiz.start({ difficulty: level() })
+  // useContext (not useEngines) so the drill still renders without an
+  // EngineProvider, as in its tests.
+  const practiceEngine = useContext(EngineContext)?.practiceEngine
+  /** How many starts were asked for or given up: only the last one begins. */
+  let starts = 0
+
+  // A run strikes a chord as it begins. On an iPhone's browser the sound is
+  // started first, so that it is heard, and a sound past help, which the
+  // engine has said, begins nothing. Anywhere else this is all inside the tap.
+  const handleStart = async (): Promise<void> => {
+    starts += 1
+    const start = starts
+    const difficulty = level()
+    if (soundMayStand() && practiceEngine !== undefined) {
+      const runs = await practiceEngine.startSound()
+      if (!runs || start !== starts) return
+    }
+    quiz.start({ difficulty })
   }
 
-  onCleanup(() => quiz.reset())
+  const reset = (): void => {
+    starts += 1
+    quiz.reset()
+  }
+
+  onCleanup(reset)
 
   // "Hear it first": Merc plays one cadence and names it before a run. The
   // setup screen shows that cadence as a round's figure: each tile lights as
@@ -75,7 +98,9 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
   onCleanup(() => demo.stop())
 
   onMount(() => {
-    if (props.autoStart === true && quiz.status() === 'idle') handleStart()
+    if (props.autoStart === true && quiz.status() === 'idle') {
+      void handleStart()
+    }
   })
 
   createEffect(() => {
@@ -151,7 +176,7 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
           </p>
         </div>
       }
-      onStart={handleStart}
+      onStart={() => void handleStart()}
       stopLabel="Stop"
       onStop={() => quiz.stop()}
       activePhase={
@@ -246,10 +271,10 @@ const NameTheCadenceExercise: Component<NameTheCadenceExerciseProps> = (
         </>
       }
       onTryAgain={() => {
-        quiz.reset()
-        handleStart()
+        reset()
+        void handleStart()
       }}
-      onChangeTarget={() => quiz.reset()}
+      onChangeTarget={reset}
     />
   )
 }

@@ -2,6 +2,7 @@ import { batch, createSignal, onCleanup } from 'solid-js'
 import type { AudioEngine } from '@/lib/audio-engine'
 import type { ExerciseSessionVoiceTake, ExerciseVoiceCaptureController, ExerciseVoiceCaptureOutcome, ExerciseVoiceCaptureState, } from '@/lib/domain/exercise-voice-capture'
 import type { PracticeEngine } from '@/lib/practice-engine'
+import { soundMayStand } from '@/lib/sound-start'
 import type { TakeRecorder } from '@/lib/voice-capture'
 import { createTakeRecorder, inspectVoiceTake } from '@/lib/voice-capture'
 import type { VoiceAtlasRawFrame } from '@/lib/voice-contour'
@@ -172,6 +173,23 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
       options.onLeadInProgress?.(durationMs)
     })
   }
+
+  /**
+   * Whether the sound runs, started before the run's first note: on an
+   * iPhone's browser the tap let it in too early to be heard (sound-start.ts).
+   * False at once for a start given up meanwhile, which must not end with the
+   * next one's under way.
+   */
+  const waitForSound = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      const settle = (runs: boolean): void => {
+        if (cancelLeadInWait === cancel) cancelLeadInWait = null
+        resolve(runs)
+      }
+      const cancel = (): void => settle(false)
+      cancelLeadInWait = cancel
+      void practiceEngine.soundReady().then(settle)
+    })
 
   function finishVoiceContourCapture(): VoiceAtlasRawFrame[] {
     voiceContourRecording = false
@@ -363,6 +381,15 @@ export function useBaseExercise(deps: BaseExerciseDeps) {
     // would leave the mic on that reset() just released.
     if (state().status !== 'count-in') {
       if (!micWasActive) practiceEngine.stopMic()
+      startDepth--
+      return false
+    }
+
+    // A sound past help fails the start, as a mic that will not open does.
+    // The engine has said so.
+    if (soundMayStand() && !(await waitForSound())) {
+      if (!micWasActive) practiceEngine.stopMic()
+      setState((s) => ({ ...s, status: 'idle' }))
       startDepth--
       return false
     }

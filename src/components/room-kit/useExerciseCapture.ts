@@ -42,6 +42,12 @@
 // Center. So the clock is held through every opening (`holdAudioInBackground`):
 // a park asked for meanwhile is not made, and the take goes on once the
 // singer answers.
+//
+// In a browser on an iPhone a tap alone lets the room's clock in too early to
+// be heard (sound-start.ts), and the mic is heard on the same clock. So there
+// the sound is started once more when the mic is open, or before the first
+// sound of the room's own, and looked at for as long as the mic is held. A
+// clock that stands all the same counts as one that will not start.
 
 import { onCleanup, untrack } from 'solid-js'
 import type { MicError } from '@/lib/mic-manager'
@@ -49,7 +55,9 @@ import { micManager } from '@/lib/mic-manager'
 import type { F0Stream, PitchFrame } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import type { ReferenceTone } from '@/lib/reference-tone'
+import { pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from '@/lib/sound-start'
 import { nativeDeviceApi } from '@/stores/native-shell-store'
+import { showNotification } from '@/stores/notifications-store'
 import { announceAppLeave } from './app-leave'
 import type { RoomStage } from './room-output'
 import { openRoomStage } from './room-output'
@@ -63,6 +71,10 @@ import { startRoomTone } from './room-tones'
  * 250 ms the shared clock grants a park.
  */
 export const ROOM_TAIL_MS = 250
+
+/** How often the clock is looked at while the mic is held, on an iPhone's
+ *  browser, ms. */
+const LOOK_EVERY_MS = 200
 
 export type CaptureFailure = 'denied' | 'unavailable'
 
@@ -122,6 +134,8 @@ export function useExerciseCapture(
 ): ExerciseCapture {
   /** The room's own notes still sounding (`playTone`). */
   const tones = new Set<ReferenceTone>()
+  /** How many were asked for: the last one alone waits for its sound. */
+  let asked = 0
   let disposed = false
   /** Once the screen is gone: when its tail is over, wall clock ms. */
   let tailEnds = 0
@@ -181,6 +195,8 @@ export function useExerciseCapture(
   let f0: F0Stream | null = null
   /** The clock `f0` was made on. */
   let heardOn: AudioContext | null = null
+  /** Looks at that clock while the mic is held (`bringTheSound`). */
+  let looking: ReturnType<typeof setInterval> | undefined
   /** The acquisition in flight, and the release count it began under. */
   let acquiring: { generation: number; done: Promise<void> } | null = null
   let generation = 0
@@ -210,9 +226,25 @@ export function useExerciseCapture(
       staged = ctx
     }
     if (lease !== undefined) return (await lease.unlock()) ? ctx : null
+    // On an iPhone's browser the page's audio session first (sound-start.ts).
+    if (ctx.state !== 'running') pressStart(() => ctx)
     if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined)
     return ctx.state === 'running' ? ctx : null
   }
+
+  /** The clock, with its sound started so that it is heard (sound-start.ts);
+   *  null, and said, when that does not bring it to run. */
+  const bringTheSound = async (
+    ctx: AudioContext | null,
+  ): Promise<AudioContext | null> => {
+    if (await soundRuns(ctx)) return ctx
+    showNotification(SOUND_STANDS, 'error', { channel: 'sound' })
+    return null
+  }
+
+  /** `unlock`, for a sound of the room's own. */
+  const unlockForSound = (): Promise<AudioContext | null> =>
+    soundMayStand() ? unlock().then(bringTheSound) : unlock()
 
   /** Whether the mic is held on a clock that was closed for a new output
    *  (output-keeper.ts), where it hears nothing. */
@@ -221,6 +253,7 @@ export function useExerciseCapture(
   const release = (): void => {
     generation += 1
     letGoOfTheClock()
+    clearInterval(looking)
     f0?.dispose()
     f0 = null
     micManager.release(owner)
@@ -272,6 +305,16 @@ export function useExerciseCapture(
       micManager.release(owner)
       throw new CaptureError('unavailable', room)
     }
+    if (!soundMayStand()) return
+    looking = setInterval(() => {
+      if (soundStands(ctx)) void bringTheSound(ctx)
+    }, LOOK_EVERY_MS)
+    // Opening the mic can leave the sound standing: before the take. Past
+    // help, it plays nothing and hears nothing, and the room says why
+    // (MicBlocked, RoomControls.tsx).
+    if ((await soundRuns(ctx)) || mine !== generation) return
+    release()
+    throw new CaptureError('unavailable', room)
   }
 
   onCleanup(() => {
@@ -297,10 +340,11 @@ export function useExerciseCapture(
   return {
     acquire: () => {
       if (deaf()) release()
-      if (disposed || f0 !== null) return Promise.resolve()
+      if (disposed) return Promise.resolve()
       // A second tap shares the opening under way, unless a release gave
       // that one up: it will open nothing, so this tap needs its own.
       if (acquiring?.generation === generation) return acquiring.done
+      if (f0 !== null) return Promise.resolve()
       const before = acquiring?.done.catch(() => undefined) ?? Promise.resolve()
       const entry = { generation, done: open(generation, before) }
       acquiring = entry
@@ -317,17 +361,22 @@ export function useExerciseCapture(
     takeFrames: () => f0?.takeFrames() ?? [],
     playTone: async (midi, seconds = 1.1) => {
       const mine = generation
-      const ctx = await unlock()
+      asked += 1
+      const note = asked
+      const ctx = await unlockForSound()
       // Released while the clock unlocked (a start given up, or the room
       // left): no note.
       if (ctx === null || mine !== generation) return
+      // Tapped again while an iPhone's sound started, which takes a moment:
+      // all of them would sound at once.
+      if (soundMayStand() && note !== asked) return
       const tone = startRoomTone(ctx, midi, seconds)
       if (tone === null) return
       tones.add(tone)
       await tone.done
       tones.delete(tone)
     },
-    audio: () => (disposed ? Promise.resolve(null) : unlock()),
+    audio: () => (disposed ? Promise.resolve(null) : unlockForSound()),
     runningAudio: () => {
       if (disposed) return null
       const ctx = lease !== undefined ? lease.ensure() : ownContext
