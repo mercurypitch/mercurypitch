@@ -4104,6 +4104,20 @@ export const StemMixerStyles: string = `
   cursor: grabbing;
 }
 
+/* The lyrics heading holds more buttons than a narrow panel has room for: a
+   second line, as every heading in the fixed layout takes, instead of a cut
+   at the panel's edge. */
+.sm-workspace > [data-panel-id='lyrics'] > .sm-panel-header {
+  flex-wrap: wrap;
+  row-gap: 0.3rem;
+}
+
+/* The fixed layout's floor as well: at the common 120px, the heading's second
+   line came out of the lyrics. The search has a higher floor of its own. */
+.sm-workspace > [data-panel-id='lyrics']:not(:has(> .sm-song-picker)) {
+  min-height: 180px;
+}
+
 /* Live mic input-level "fill" meter in the Vocal Pitch header. */
 .sm-mic-meter {
   width: 48px;
