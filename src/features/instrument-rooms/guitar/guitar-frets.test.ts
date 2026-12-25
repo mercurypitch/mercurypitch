@@ -65,6 +65,21 @@ describe('the part on the neck', () => {
     })
   })
 
+  it('lets a string ring until it is struck again, whatever is written', () => {
+    const on = (stringIndex: number, startBeat: number, duration: number) => ({
+      midi: 60,
+      startBeat,
+      duration,
+      stringIndex,
+      fret: 1,
+    })
+    const lasts = highwayNotes({
+      ...guitar,
+      notes: [on(0, 0, 8), on(1, 0, 8), on(0, 2, 0.5), on(0, 4, 1)],
+    }).map(({ duration }) => duration)
+    expect(lasts).toEqual([2, 8, 0.5, 1])
+  })
+
   it('has the tuning and the capo of the file', () => {
     expect(
       neckOf({

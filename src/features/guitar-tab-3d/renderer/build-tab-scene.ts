@@ -31,6 +31,7 @@ export interface BuildTabSceneOptions {
   /** Optional read-only rehearsal range on the same beat clock as the notes. */
   loopSpan?: TabSceneLoopSpan | null
   feedback?: TabSceneFeedback
+  strokeOf?: TabScene['strokeOf']
   /**
    * The instrument the notes were placed on, when the host knows it. Without
    * it the neck is inferred from the notes, which cannot tell a four-string
@@ -142,5 +143,6 @@ export function buildTabScene(options: BuildTabSceneOptions): TabScene {
     display: options.display ?? DEFAULT_DISPLAY,
     presentation: options.presentation ?? 'fret-axis',
     ...(loopSpan === undefined ? {} : { loopSpan }),
+    ...(options.strokeOf === undefined ? {} : { strokeOf: options.strokeOf }),
   }
 }

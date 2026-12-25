@@ -14,20 +14,22 @@
 // Coordinates: +X right, +Y up, +Z toward viewer (depth into screen = −Z).
 
 import { mat4 } from 'wgpu-matrix'
-import type { GuitarBendType, GuitarSlideType, } from '@/lib/guitar/guitar-notation'
-import { formatFixed } from '@/lib/i18n/format'
 import { GUITAR_3D } from '../../guitar-3d.messages'
 import type { CameraState } from '../camera'
 import { cameraEye, DEFAULT_CAMERA } from '../camera'
 import { nextTabEvent, visibleTabEvents, visibleTabNotes, } from '../compile-tab-notes'
 import { beatsToDepth } from '../projection'
 import { RECORDING_NOW_DEPTH, recordingNoteDepth } from '../recording-history'
+import { struckNotes } from '../struck-notes'
 import type { TabRenderer, TabScene, TabSceneEvent, TabSceneNote, } from '../TabRenderer'
 import { colorForString, labelInk, lighten, withAlpha } from './color'
+import { drawStruckNote, struckHeight } from './draw-struck-note'
 import { cellKey, cellNoteName, isDoubleFretMarker, isFretMarker, } from './FretboardStrip'
 import { TAB_FLOOR_DEPTH as FLOOR_DEPTH, TAB_LANE_HEIGHT as LANE_HEIGHT, TAB_WALL_BOTTOM as Y_BOTTOM, TAB_WALL_TOP as WALL_TOP, tabConvergedX, tabFlightPoint, tabFretStringY, tabFretX, tabLoopDepthRange, tabStringLaneX, tabTransverseWorldSpan, } from './highway-geometry'
 import { highwayPalette, HIT_COLORS } from './highway-palette'
 import { drawRecordingHistoryRail } from './recording-history-rail'
+import { roundRect } from './round-rect'
+import { bendAmountLabel, bendVisualMotion, linkedTechniqueTargetFret, slideInSourceFret, slideMarkLabel, slideOutTargetFret, } from './technique-facts'
 
 // ── Scene constants (world units) ──────────────────────────
 
@@ -44,62 +46,6 @@ const FLASH_OUT = 0.3 // and fades out this many beats after
 const BEATS_PER_BAR = 4 // for downbeat emphasis (assume 4/4)
 const HIT_FLASH_MS = 500 // scored-hit ring fade duration
 const PORTRAIT_HIGHWAY_FAR_SCALE = 0.45
-
-export function bendAmountLabel(semitones: number): string {
-  const amount = Math.abs(semitones)
-  if (Math.abs(amount - 0.5) < 0.05) return '¼'
-  if (Math.abs(amount - 1) < 0.05) return '½'
-  if (Math.abs(amount - 2) < 0.05) return GUITAR_3D.fullBend
-  return GUITAR_3D.semitones(amount, { n: formatFixed(amount, 1) })
-}
-
-export type BendVisualMotion = 'up' | 'down' | 'up-down' | 'hold'
-
-export function bendVisualMotion(bendType: GuitarBendType): BendVisualMotion {
-  if (bendType === 'release' || bendType === 'prebend-release') return 'down'
-  if (bendType === 'bend-release') return 'up-down'
-  if (bendType === 'hold') return 'hold'
-  return 'up'
-}
-
-export function linkedTechniqueTargetFret(
-  authoredFret: number | undefined,
-  resolvedTargetFret: number | undefined,
-): number | undefined {
-  return resolvedTargetFret ?? authoredFret
-}
-
-export function slideInSourceFret(
-  slideType: GuitarSlideType,
-  currentFret: number,
-  maxFret: number,
-): number | undefined {
-  if (slideType === 'into-from-below') return Math.max(0, currentFret - 2)
-  if (slideType === 'into-from-above') {
-    return Math.min(maxFret, currentFret + 2)
-  }
-  return undefined
-}
-
-export function slideOutTargetFret(
-  slideType: GuitarSlideType,
-  currentFret: number,
-  maxFret: number,
-): number | undefined {
-  if (slideType === 'out-up' || slideType === 'pick-slide-up') {
-    return Math.min(maxFret, currentFret + 2)
-  }
-  if (slideType === 'out-down' || slideType === 'pick-slide-down') {
-    return Math.max(0, currentFret - 2)
-  }
-  return undefined
-}
-
-export function slideMarkLabel(slideType: GuitarSlideType): string {
-  return slideType === 'pick-slide-up' || slideType === 'pick-slide-down'
-    ? 'P.S.'
-    : 'SL'
-}
 
 interface Projected {
   x: number
@@ -337,7 +283,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
     this.drawHighway(ctx, scene, N, maxFret)
     if (scene.showFretboard) {
       if (scene.presentation === 'string-highway') {
-        this.drawStringLanding(ctx, scene, N)
+        this.drawStringLanding(ctx, scene, N, maxFret)
       } else {
         this.drawFretboard(ctx, scene, N, maxFret, upcomingCells)
       }
@@ -384,12 +330,23 @@ export class Canvas2dTabRenderer implements TabRenderer {
     if (scene.recordingHistory !== true)
       this.drawChordSpines(ctx, scene, visibleTabEvents(scene), N, maxFret)
 
+    // Beneath the notes to come, so no long one lies over the next stroke.
+    const { strokeOf } = scene
+    if (strokeOf !== undefined)
+      this.drawStruckNotes(ctx, scene, visible, strokeOf, N, maxFret)
     for (const { note, t0, t1 } of visible) {
+      if (strokeOf !== undefined && t0 < 0 && !note.isBacking) continue
       const isNext = !note.isBacking && nextNoteIds.has(note.id)
       this.drawNote(ctx, scene, note, t0, t1, N, maxFret, beatWindow, isNext)
     }
     if (scene.recordingHistory !== true)
-      this.drawTechniqueMarks(ctx, scene, visible, N, maxFret)
+      this.drawTechniqueMarks(
+        ctx,
+        scene,
+        strokeOf === undefined ? visible : visible.filter(({ t1 }) => t1 > 0),
+        N,
+        maxFret,
+      )
   }
 
   private drawBackground(ctx: CanvasRenderingContext2D, scene: TabScene): void {
@@ -761,6 +718,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
     ctx: CanvasRenderingContext2D,
     scene: TabScene,
     n: number,
+    maxFret: number,
   ): void {
     const { stringName } = highwayPalette(scene.display.theme)
     for (let stringIndex = 0; stringIndex < n; stringIndex += 1) {
@@ -775,9 +733,26 @@ export class Canvas2dTabRenderer implements TabRenderer {
       ctx.fillText(
         cellNoteName(scene.openMidi[stringIndex] ?? 40, 0),
         p.x,
-        p.y + 9,
+        // Clear of the notes that rest on the line.
+        p.y +
+          (scene.strokeOf === undefined
+            ? 9
+            : struckHeight(this.struckWidth(scene, stringIndex, n, maxFret)) /
+                2 +
+              4),
       )
     }
+  }
+
+  /** As wide as a note is when it lands. */
+  private struckWidth(
+    scene: TabScene,
+    stringIndex: number,
+    n: number,
+    maxFret: number,
+  ): number {
+    const cell = this.targetSpanPx(scene, stringIndex, 0, 0, n, maxFret)
+    return this.stringHighwayTargetWidth(cell, 1, true)
   }
 
   /** Shared next-note and strike feedback follows whichever geometry is active. */
@@ -963,7 +938,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       scene.display.stringColors,
       note.stringIndex,
     )
-    const { next, numberAlpha } = highwayPalette(scene.display.theme)
+    const { next } = highwayPalette(scene.display.theme)
     const color = isNext && next !== null ? next : stringColor
     const headT = Math.max(t0, scene.recordingHistory === true ? 0 : -0.03)
     const [hx, hy, hz] = this.notePos(
@@ -1102,11 +1077,49 @@ export class Canvas2dTabRenderer implements TabRenderer {
       ctx.textBaseline = 'middle'
       ctx.strokeStyle = withAlpha(luminanceInkInverse(color), 0.5)
       ctx.lineWidth = 2
-      ctx.globalAlpha = numberAlpha(alpha)
       ctx.strokeText(label, head.x, head.y)
       ctx.fillStyle = labelInk(color)
       ctx.fillText(label, head.x, head.y)
-      ctx.globalAlpha = 1
+    }
+  }
+
+  /** What rings rests on the line, over its string, until it ends. */
+  private drawStruckNotes(
+    ctx: CanvasRenderingContext2D,
+    scene: TabScene,
+    visible: readonly { note: TabSceneNote; t0: number }[],
+    strokeOf: NonNullable<TabScene['strokeOf']>,
+    n: number,
+    maxFret: number,
+  ): void {
+    for (const { note, endsInBeats } of struckNotes(
+      visible,
+      scene.playheadBeat,
+    )) {
+      const at = (depth: number) =>
+        this.project(
+          ...this.notePos(
+            scene,
+            note.stringIndex,
+            note.fret,
+            depth,
+            n,
+            maxFret,
+          ),
+        )
+      const head = at(0)
+      if (head.w <= NEAR) continue
+      drawStruckNote(ctx, {
+        head,
+        tail: at(
+          Math.min(1, beatsToDepth(endsInBeats, scene.visibleBeatWindow)),
+        ),
+        width: this.struckWidth(scene, note.stringIndex, n, maxFret),
+        endsInBeats,
+        label: scene.showNoteLabels ? note.noteName : String(note.fret),
+        color: colorForString(scene.display.stringColors, note.stringIndex),
+        mark: strokeOf(note.id),
+      })
     }
   }
 
@@ -1129,7 +1142,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
     for (const entry of visible) {
       const techniques = entry.note.notation?.techniques
       if (entry.note.isBacking || techniques === undefined) continue
-      const headT = Math.max(entry.t0, -0.03)
+      const headT = Math.max(entry.t0, scene.strokeOf === undefined ? -0.03 : 0)
       const [hx, hy, hz] = this.notePos(
         scene,
         entry.note.stringIndex,
@@ -1478,21 +1491,4 @@ export class Canvas2dTabRenderer implements TabRenderer {
 /** Halo colour: the opposite of the readable ink, for a thin outline. */
 function luminanceInkInverse(bg: string): string {
   return labelInk(bg) === '#ffffff' ? '#000000' : '#ffffff'
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
 }

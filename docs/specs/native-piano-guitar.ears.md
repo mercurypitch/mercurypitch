@@ -156,6 +156,10 @@ carries neither room.
   nothing marked, one line shall say so with the way to change it, and the room
   shall not ask again during the song.
 
+- **PG-GUITAR-11**: A struck note shall rest on the line with its number until
+  it ends or its string is struck again, and then fade, beneath the notes still
+  to come. What landed shall be filled and ticked, what was missed an empty box.
+
 ## Listening, in both rooms (`PG-EAR-*`)
 
 - **PG-EAR-1**: A note shall land when it is heard within the time Guitar Night

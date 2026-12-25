@@ -7,7 +7,8 @@ import type { GuitarNoteNotation } from '@/lib/guitar/guitar-notation'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { buildTabScene } from '../build-tab-scene'
 import { CLEAR_DISPLAY, VELVET_DISPLAY } from '../TabRenderer'
-import { bendAmountLabel, bendVisualMotion, Canvas2dTabRenderer, linkedTechniqueTargetFret, slideInSourceFret, slideMarkLabel, slideOutTargetFret, } from './Canvas2dTabRenderer'
+import { Canvas2dTabRenderer } from './Canvas2dTabRenderer'
+import { bendAmountLabel, bendVisualMotion, linkedTechniqueTargetFret, slideInSourceFret, slideMarkLabel, slideOutTargetFret, } from './technique-facts'
 
 function note(id: string, overrides: Partial<GuitarNote> = {}): GuitarNote {
   return {
@@ -154,36 +155,6 @@ describe('Canvas2dTabRenderer notation', () => {
       paintsOver: true,
       lowIsLeft: false,
     })
-  })
-
-  it.each([
-    ['goes with its note in the clear theme', CLEAR_DISPLAY, false],
-    ['stays at full strength elsewhere', VELVET_DISPLAY, true],
-  ])('a played number %s', (_name, display, stays) => {
-    const fake = fakeCanvas()
-    const strengths: unknown[] = []
-    fake.fillText.mockImplementation((label: string) => {
-      if (label === '7') strengths.push(fake.context.globalAlpha)
-    })
-    const renderer = new Canvas2dTabRenderer()
-    renderer.mount(fake.canvas)
-    renderer.resize(960, 600, 1)
-    renderer.render(
-      buildTabScene({
-        // Half gone by, on a way eight beats long.
-        notes: [note('gone', { startBeat: 4, duration: 1, fret: 7 })],
-        playheadBeat: 4.24,
-        visibleBeatWindow: 8,
-        recordingHistory: false,
-        showNoteLabels: false,
-        showFretboard: true,
-        display,
-        presentation: 'string-highway',
-      }),
-    )
-    expect(strengths).toHaveLength(1)
-    if (stays) expect(strengths[0]).toBe(1)
-    else expect(strengths[0]).toBeCloseTo(0.5)
   })
 
   it.each([

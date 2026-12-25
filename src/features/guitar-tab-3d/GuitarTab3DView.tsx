@@ -69,6 +69,8 @@ export interface GuitarTab3DViewProps {
   reducedEffects?: Accessor<boolean>
   /** What was heard, for a host without the view's own controls. */
   feedback?: Accessor<TabSceneFeedback>
+  /** With it, struck notes stay on the line until they end (TabScene). */
+  strokeOf?: TabScene['strokeOf']
   /** The instrument the notes sit on. Absent leaves the neck inferred. */
   tuning?: Accessor<{
     stringCount: number
@@ -365,6 +367,7 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       presentation: props.presentation?.(),
       ...(loopSpan === null || loopSpan === undefined ? {} : { loopSpan }),
       tuning: props.tuning?.(),
+      strokeOf: props.strokeOf,
       feedback:
         ctrls === undefined
           ? props.feedback?.()

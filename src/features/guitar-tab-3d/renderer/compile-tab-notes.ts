@@ -4,6 +4,7 @@
 import { chordLabelForMidis } from '@/lib/guitar/chord-naming'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { STRUCK_FADE_BEATS } from './struck-notes'
 import type { TabNoteIntervalIndex, TabScene, TabSceneEvent, TabSceneNote, } from './TabRenderer'
 
 const EVENT_TOLERANCE_BEATS = 0.0625
@@ -190,7 +191,9 @@ export function visibleTabNotes(scene: TabScene): readonly TabSceneNote[] {
       scene.playheadBeat - scene.visibleBeatWindow,
       scene.playheadBeat,
     )
-  const start = scene.playheadBeat - 0.05
+  const start =
+    scene.playheadBeat -
+    (scene.strokeOf === undefined ? 0.05 : STRUCK_FADE_BEATS)
   const end = scene.playheadBeat + scene.visibleBeatWindow * 1.04
   return overlappingTabNotes(scene, start, end)
 }

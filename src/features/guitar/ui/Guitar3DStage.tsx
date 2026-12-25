@@ -33,6 +33,8 @@ export interface Guitar3DStageProps {
   reducedEffects?: Accessor<boolean>
   /** What was heard, where the stage shows no controls of its own. */
   feedback?: Accessor<TabSceneFeedback>
+  /** With it, struck notes stay on the line until they end (TabScene). */
+  strokeOf?: TabScene['strokeOf']
   /** The instrument the notes sit on. Absent leaves the neck inferred. */
   tuning?: Accessor<{
     stringCount: number
@@ -56,6 +58,7 @@ export function Guitar3DStage(props: Guitar3DStageProps) {
       display={props.display}
       presentation={props.presentation}
       loopSpan={props.loopSpan}
+      strokeOf={props.strokeOf}
       showGizmo={props.showGizmo}
       ariaLabel={props.ariaLabel}
       fallbackText={props.fallbackText}

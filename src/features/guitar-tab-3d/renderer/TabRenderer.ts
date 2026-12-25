@@ -11,6 +11,7 @@ import type { GuitarNoteNotation } from '@/lib/guitar/guitar-notation'
 import type { CameraState } from './camera'
 import { Canvas2dTabRenderer } from './canvas2d/Canvas2dTabRenderer'
 import type { HighwayTheme } from './canvas2d/highway-palette'
+import type { TabStroke } from './struck-notes'
 
 /** Per-string colours, high-e (index 0) to low-E (index 5). */
 export const DEFAULT_STRING_COLORS: readonly string[] = [
@@ -163,6 +164,12 @@ export interface TabScene {
   presentation: TabPresentation
   /** Read-only rehearsal context; renderers never edit or schedule the loop. */
   loopSpan?: TabSceneLoopSpan
+  /**
+   * What became of a note once it was struck; undefined while that is open.
+   * With it, a struck note stays on the line until it ends. Absent, notes fade
+   * as they pass the line.
+   */
+  strokeOf?: (noteId: string) => TabStroke | undefined
 }
 
 export interface TabRenderer {
