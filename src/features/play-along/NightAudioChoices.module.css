@@ -1,108 +1,159 @@
-/* Audio-only choices load with the import dialog, not the room's first paint. */
+/* Audio-only choices load with the dialog, not the room's first paint. */
 .audioChoices {
-  margin-top: 1rem;
+  margin-top: 0.9rem;
+  container-type: inline-size;
 }
+
+/* Two words and one plate, which slides to the one that is chosen. */
 .method {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  padding: 3px;
+  border: 1px solid var(--import-line);
+  border-radius: var(--import-row);
 }
-.audioChoices .method button {
+
+.method::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px 50% 3px 3px;
+  border-radius: calc(var(--import-row) - 3px);
+  background: var(--import-plate);
+  transition: transform 260ms var(--import-ease);
+}
+
+.method[data-mode='server']::before {
+  transform: translateX(100%);
+}
+
+.method button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
-  text-align: left;
-  padding: 0.5rem 0.65rem;
   min-width: 0;
+  min-height: 52px;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--import-row) - 3px);
+  background: transparent;
+  color: var(--import-muted);
+  text-align: left;
+  transition: color 200ms ease;
 }
+
+.method button[aria-pressed='true'] {
+  color: var(--import-ink);
+}
+
+@media (hover: hover) {
+  .method button:hover {
+    color: var(--import-ink);
+  }
+}
+
 .method svg {
   flex: none;
   width: 20px;
   height: 20px;
 }
+
 .method span {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.05rem;
   min-width: 0;
 }
+
+.method strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
 .method small {
   color: var(--import-muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
-.audioChoices .method button[aria-pressed='true'] {
-  border-color: var(--import-accent);
-  background: #382d21;
-  box-shadow: inset 0 0 0 1px var(--import-accent);
-}
-.methodNote,
-.accessNote,
-.autoChoice p {
-  font-size: 0.8rem;
+
+.methodNote {
+  margin: 0.55rem 0 0;
+  color: var(--import-muted);
+  font-size: 0.82rem;
   line-height: 1.5;
-  color: var(--import-muted);
-  margin: 0.4rem 0;
 }
-.audioActions {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.audioAction {
+
+/* Why the chosen way cannot run yet, and the one press that changes it. */
+.access {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-}
-.audioChoices .audioAction > button:first-child {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-  width: 100%;
-  text-align: left;
-  padding: 0.65rem 0.75rem;
-}
-.audioAction strong {
-  color: var(--import-accent);
-}
-.audioAction button span {
-  font-size: 0.8rem;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
   line-height: 1.5;
-  color: var(--import-muted);
 }
-.audioChoices .audioAction > button:disabled {
-  opacity: 1;
-  border-color: #433a2e;
-  background: transparent;
+
+.access > span {
+  flex: 1 1 12rem;
 }
-.audioAction button:disabled strong {
-  color: var(--import-muted);
+
+.access > button {
+  flex: 0 0 auto;
 }
-.accessNote {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+
+.failure {
+  color: var(--import-error);
 }
-.audioChoices .recovery {
-  flex: none;
-  padding: 0.4rem 0.5rem;
-  font-size: 0.8rem;
-  color: var(--import-accent);
-  border-color: transparent;
-  background: transparent;
-}
+
+/* The product's own checkbox (MercuryCheckbox), its line and words in the
+   room's colours. */
 .autoChoice {
-  padding-top: 0.75rem;
-  font-size: 0.84rem;
+  --border: var(--import-line-strong);
+  --text-secondary: var(--import-muted);
+
+  margin-top: 0.45rem;
+  font-size: 0.9rem;
 }
+
 .autoChoice > label {
   min-height: 44px;
 }
-.autoChoice p {
-  margin-top: 0;
-  padding-left: 2rem;
-}
+
 @media (max-width: 360px) {
   .method svg {
     display: none;
+  }
+}
+
+/* With large text on a phone the two stand one above the other. */
+@container (max-width: 16rem) {
+  .method {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+  }
+  .method::before {
+    inset: 3px 3px 50%;
+  }
+  .method[data-mode='server']::before {
+    transform: translateY(100%);
+  }
+}
+
+/* The plate is a shade, which not everyone can tell and forced colours leave
+   out: there the chosen one has a line round it. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .method button[aria-pressed='true'] {
+    border: 2px solid var(--import-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method::before,
+  .method button {
+    transition: none;
   }
 }

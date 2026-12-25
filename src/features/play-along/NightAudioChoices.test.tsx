@@ -6,6 +6,7 @@ import { setUvrProcessingMode } from '@/stores/uvr-store'
 import { nightAudioActions } from './night-audio-actions'
 import { readNightAudioPreferences } from './night-audio-preferences'
 import { NightMusicImport } from './NightMusicImport'
+import styles from './NightMusicImport.module.css'
 import type { NightMusicImportController } from './useNightMusicImport'
 import { useNightMusicImport } from './useNightMusicImport'
 
@@ -18,6 +19,9 @@ const port = vi.hoisted(() => ({
   prices: { roformer: 2, 'demucs-6s': 4 } as Record<string, number> | null,
   parts: [] as string[],
   sessionId: null as string | null,
+  /** What the saved record says of that song, and what this tab knows of it. */
+  saved: 'completed',
+  known: undefined as string | undefined,
   prepare: vi.fn(),
   openSong: vi.fn(),
   separateBand: vi.fn(),
@@ -60,7 +64,7 @@ vi.mock('@/db/services/uvr-service', () => ({
     await port.inspect()
     return port.sessionId === null
       ? null
-      : { sessionId: port.sessionId, status: 'completed' }
+      : { sessionId: port.sessionId, status: port.saved }
   },
 }))
 vi.mock('@/db/services/uvr-read-service', () => ({
@@ -79,7 +83,10 @@ vi.mock('@/stores/uvr-store', async () => {
     uvrProcessingModeKnown: known,
     setUvrProcessingMode: setMode,
     refreshUvrSessionFromDb: async () => true,
-    getUvrSession: () => ({ stemMeta: { instrumental: { duration: 180 } } }),
+    getUvrSession: () => ({
+      status: port.known,
+      stemMeta: { instrumental: { duration: 180 } },
+    }),
   }
 })
 
@@ -112,6 +119,11 @@ function setup(options: { blockedReason?: () => string | null } = {}) {
 const vocals = () => screen.getByRole('button', { name: /^Prepare vocals/ })
 const band = () => screen.getByRole('button', { name: /^Separate guitar/ })
 const cloud = () => screen.getByRole('button', { name: /^Cloud/ })
+/** What is drawn filled: the one press that leads on from here. */
+const filled = () =>
+  [...screen.getByRole('dialog').querySelectorAll(`.${styles.main}`)].map(
+    (button) => button.textContent,
+  )
 
 beforeEach(() => {
   localStorage.clear()
@@ -123,6 +135,8 @@ beforeEach(() => {
     prices: { roformer: 2, 'demucs-6s': 4 },
     parts: [],
     sessionId: null,
+    saved: 'completed',
+    known: undefined,
     asked: [],
   })
   port.inspect.mockResolvedValue(undefined)
@@ -135,6 +149,41 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Night audio choices', () => {
+  it('fills the first choice that can run, or else the press that opens the way to one', async () => {
+    setup()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    expect(filled()).toEqual(['Prepare vocals + backing'])
+    fireEvent.click(cloud())
+    expect(filled()).toEqual(['Sign in'])
+    port.signedIn = true
+    port.bumpAuth()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    expect(filled()).toEqual(['Prepare vocals + backing'])
+  })
+  it('leaves Choose a file the filled one while no file is picked', async () => {
+    port.parts = ['instrumental']
+    let controller!: NightMusicImportController
+    render(() => {
+      controller = useNightMusicImport({
+        room: 'guitar',
+        currentTitle: () => 'Old song',
+        sourceKey: () => 'old',
+        actions: () => [
+          {
+            id: 'separate-current',
+            audio: { source: 'on-stage', target: 'guitar' },
+            label: 'Separate guitar from this song',
+            detail: '',
+            run: async () => undefined,
+          },
+        ],
+      })
+      return <NightMusicImport controller={controller} />
+    })
+    controller.open()
+    await screen.findByRole('button', { name: 'Use Cloud' })
+    expect(filled()).toEqual(['Choose a file'])
+  })
   it('queues first, explains the local/cloud boundary and offers sign-in before any work', async () => {
     const { controller } = setup()
     await waitFor(() => expect(vocals()).toBeEnabled())
@@ -261,6 +310,29 @@ describe('Night audio choices', () => {
     expect(port.prepare).toHaveBeenLastCalledWith(
       expect.any(File),
       expect.objectContaining({ mode: 'local' }),
+    )
+  })
+  it('says that a song is being prepared, but not of one that has just been cancelled', async () => {
+    Object.assign(port, { sessionId: 'one', saved: 'processing' })
+    port.known = 'processing'
+    const { controller } = setup()
+    expect(await screen.findByText(/already being prepared/)).toBeVisible()
+    expect(vocals()).toBeDisabled()
+    // Cancelled in this tab: the saved record says so only a moment later.
+    controller.close()
+    port.known = 'cancelled'
+    controller.open()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    expect(screen.queryByText(/already being prepared/)).toBeNull()
+  })
+  it('says in the tick itself that new songs then go to the cloud', async () => {
+    setup()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    const tick = screen.getByRole('checkbox')
+    expect(tick).toHaveAccessibleName('Automatically separate new songs')
+    fireEvent.click(cloud())
+    expect(tick).toHaveAccessibleName(
+      'Automatically separate new songs in the cloud',
     )
   })
   it('leaves an unavailable automatic preference queued, including after sign-in and reopening', async () => {

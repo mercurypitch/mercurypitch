@@ -1,267 +1,700 @@
-/* Shared stage-import surface uses an explicit portal skin, never a room's inherited sheet styles. */
-.scrim,
-.veil,
-.panel,
-.panel * {
-  box-sizing: border-box;
-}
-
+/* The Add music dialog and the veil a dragged file brings up. Both stand in a
+   portal, outside their room, so each room's own ground, lines, type and main
+   button are named here once, and everything below is drawn from those names. */
 .scrim,
 .veil {
-  --import-accent: #edbb78;
+  /* Guitar Night: ivory and amber on tobacco. */
+  --import-ground: #171512;
+  --import-raise: rgb(244 234 219 / 9%);
+  --import-plate: rgb(244 234 219 / 15%);
+  --import-line: rgb(244 234 219 / 16%);
+  --import-line-strong: rgb(244 234 219 / 32%);
   --import-ink: #f4eadb;
-  --import-muted: #c4b7a4;
+  --import-muted: #c6b8a1;
+  --import-accent: #f0bd78;
+  --import-main: #f0bd78;
+  --import-main-hover: #ffd08f;
+  --import-on-main: #21150c;
+  --import-error: #ffbaad;
+  --import-dim: rgb(5 5 5 / 74%);
+  --import-veil: rgb(23 21 18 / 94%);
+  --import-radius: 16px;
+  --import-row: 12px;
+  --import-pill: 999px;
+  --import-heading: 500 1.45rem / 1.2 Georgia, 'Times New Roman', serif;
+  /* The one curve of the dialog's movements; the script that opens and folds
+     it has the same (add-music-motion.ts). */
+  --import-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   position: fixed;
   inset: 0;
   z-index: 18000;
+  box-sizing: border-box;
   color: var(--import-ink);
   font-family: var(--font-body, system-ui, sans-serif);
 }
-.scrim[data-room='piano'],
-.veil[data-room='piano'] {
-  --import-accent: #bfbbf4;
-}
+
+/* Karaoke Night: its sign-in dialog's plum and lavender, and the peach to pink
+   of Sing this song. */
 .scrim[data-room='karaoke'],
 .veil[data-room='karaoke'] {
-  --import-accent: #f2a7b9;
+  --import-ground: #180c28;
+  --import-raise: rgb(183 154 224 / 12%);
+  --import-plate: rgb(183 154 224 / 26%);
+  --import-line: rgb(183 154 224 / 26%);
+  --import-line-strong: rgb(183 154 224 / 45%);
+  --import-ink: #f4ecff;
+  --import-muted: #cdbde6;
+  --import-accent: #e0c9ff;
+  --import-main: linear-gradient(120deg, #ffd9a0, #ff9ad5);
+  --import-main-hover: linear-gradient(120deg, #ffe3b8, #ffb1e0);
+  --import-on-main: #1a0b2e;
+  --import-error: #ff9a9a;
+  --import-dim: rgb(9 4 16 / 72%);
+  --import-veil: rgb(24 12 40 / 94%);
+  --import-heading:
+    700 1.3rem / 1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
+
+/* Drum Night: vellum and amber on slate, with its squarer corners. */
 .scrim[data-room='drums'],
 .veil[data-room='drums'] {
-  --import-accent: #90d5c7;
+  --import-ground: #13171b;
+  --import-raise: rgb(238 231 219 / 7%);
+  --import-plate: rgb(238 231 219 / 14%);
+  --import-line: rgb(238 231 219 / 15%);
+  --import-line-strong: rgb(238 231 219 / 30%);
+  --import-ink: #eee7db;
+  --import-muted: #b8b2a8;
+  --import-accent: #e7ad52;
+  --import-main: #e7ad52;
+  --import-main-hover: #f3bf6b;
+  --import-on-main: #14100a;
+  --import-dim: rgb(4 5 7 / 76%);
+  --import-veil: rgb(19 23 27 / 94%);
+  --import-radius: 14px;
+  --import-row: 10px;
+  --import-pill: 11px;
+  --import-heading:
+    500 1.45rem / 1.2 'Iowan Old Style', 'Palatino Linotype', Baskerville,
+    Georgia, serif;
 }
+
+/* Piano Night: ivory and brass on black. */
+.scrim[data-room='piano'],
+.veil[data-room='piano'] {
+  --import-ground: #0b0e12;
+  --import-raise: rgb(224 207 180 / 8%);
+  --import-plate: rgb(224 207 180 / 15%);
+  --import-line: rgb(224 207 180 / 18%);
+  --import-line-strong: rgb(224 207 180 / 34%);
+  --import-ink: #eee7da;
+  --import-muted: #b9b0a3;
+  --import-accent: #d6b778;
+  --import-main: #d6b778;
+  --import-main-hover: #e6cb93;
+  --import-on-main: #050709;
+  --import-dim: rgb(3 4 6 / 76%);
+  --import-veil: rgb(9 11 14 / 95%);
+  --import-pill: 12px;
+}
+
+/* No blur behind it: one over the whole page is drawn again with every frame
+   of a playing song, 17 to 83 ms a frame on a slowed processor
+   (src/tests/backdrop-filter-css.test.ts). */
 .scrim {
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(5 7 8 / 76%);
-  backdrop-filter: blur(8px);
+  background: var(--import-dim);
+  animation: import-dim 200ms ease-out;
 }
+
+.panel,
+.panel *,
+.skin {
+  box-sizing: border-box;
+}
+
+.panel,
+.skin {
+  border: 1px solid var(--import-line);
+  border-radius: var(--import-radius);
+  background: var(--import-ground);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 55%);
+}
+
+/* The dialog's empty shape, on its way out of the button and back. */
+.skin {
+  position: fixed;
+  pointer-events: none;
+}
+
 .panel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  width: min(35rem, 100%);
+  width: min(29rem, 100%);
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
-  padding: 1.25rem;
-  background: #171512;
-  border: 1px solid #65523b;
-  border-radius: 1rem;
-  box-shadow: 0 24px 80px rgb(0 0 0 / 55%);
+  padding: 1.1rem 1.25rem 1.25rem;
   color-scheme: dark;
+  /* A long word in large text breaks before it is cut off. */
+  overflow-wrap: anywhere;
+  /* Each press is answered by what it moves; a phone's blue flash lay over it. */
+  -webkit-tap-highlight-color: transparent;
 }
-.body {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--import-accent) transparent;
-  overscroll-behavior: contain;
-  /* Keep focus rings inside the scrollport without narrowing the content. */
-  padding: 4px;
-  margin: -4px;
+
+.panel:focus {
+  outline: none;
 }
-.panel button {
-  font: inherit;
-  cursor: pointer;
-}
-.panel button {
-  color: var(--import-ink);
-  min-height: 44px;
-  border: 1px solid #65523b;
-  border-radius: 0.5rem;
-  background: #24211c;
-  padding: 0.6rem 0.85rem;
-}
-.panel button:hover:not(:disabled) {
-  border-color: var(--import-accent);
-  background: #30291f;
-}
-.panel button:focus-visible {
-  outline: 2px solid var(--import-accent, #edbb78);
-  outline-offset: 3px;
-}
-.panel button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
+
 .heading {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.7rem;
 }
-.room {
-  text-transform: capitalize;
-  font-size: 0.8rem;
-  color: var(--import-accent);
-}
+
 .heading h2 {
-  font-family: var(--font-display, Georgia, serif);
-  font-size: 1.6rem;
-  line-height: 1.15;
-  margin: 0.2rem 0 0;
+  margin: 0;
+  font: var(--import-heading);
 }
-.panel .close {
+
+.panel button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.panel button:focus-visible {
+  outline: 2px solid var(--import-accent);
+  outline-offset: 2px;
+}
+
+.panel button:disabled {
+  cursor: not-allowed;
+}
+
+/* On the panel's own edge, so its cross stands over the panel's corner. */
+.close {
   display: grid;
   place-items: center;
   width: 44px;
+  height: 44px;
+  margin: -0.4rem -0.7rem -0.4rem 0;
   padding: 0;
-  border-color: transparent;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
-}
-.current {
-  display: flex;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.4;
   color: var(--import-muted);
-  margin: 0.5rem 0 0;
+  transition: color 160ms ease;
 }
-.current span {
-  flex: none;
+
+.body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--import-line-strong) transparent;
+  overscroll-behavior: contain;
+  /* Room for focus rings inside the scrollport, without a narrower content. */
+  padding: 5px;
+  margin: -5px;
 }
-.current strong {
-  min-width: 0;
-  font-weight: 400;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+
+/* While it grows, what it holds is taller than it for a moment. */
+.panel[data-growing] .body {
+  scrollbar-width: none;
 }
-.panel .file {
-  width: 100%;
+
+/* ── The file: a field to drop on, then the song's own row ─── */
+.file {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.85rem;
-  text-align: left;
-  padding: 0.75rem;
-  border-style: dashed;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 1.6rem 1rem 1.4rem;
+  border: 1.5px dashed var(--import-line-strong);
+  border-radius: var(--import-row);
   background: transparent;
+  color: inherit;
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
-.file svg {
-  flex-shrink: 0;
+
+.file > svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
   color: var(--import-accent);
 }
-.file span {
-  min-width: 0;
+
+.fileText {
   display: grid;
-  gap: 0.2rem;
+  justify-items: center;
+  gap: 0.7rem;
+  min-width: 0;
 }
-.file strong {
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-.file small,
-.progress small {
+
+.file small {
   color: var(--import-muted);
-  line-height: 1.5;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
+
+.chosen {
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  gap: 0.1rem 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--import-line);
+  background: var(--import-raise);
+  text-align: left;
+}
+
+.chosen > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Large text sends Change below, not the name into a corner. */
+.chosen .fileText {
+  flex: 1 1 5rem;
+  justify-items: start;
+  gap: 0.1rem;
+}
+
+.chosen strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.change {
+  flex: none;
+  margin-left: auto;
+  color: var(--import-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chosen:disabled .change {
+  height: 0;
+  visibility: hidden;
+}
+
+/* ── Buttons: one filled at a time, the rest thin lines ────── */
+.pill {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 1.25rem;
+  border: 1px solid var(--import-line-strong);
+  border-radius: var(--import-pill);
+  background: transparent;
+  color: var(--import-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transition:
+    transform 160ms var(--import-ease),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 200ms ease;
+}
+
+.pill:active:not(:disabled),
+.file:active:not(:disabled) .main {
+  transform: scale(0.98);
+}
+
+.pill:disabled {
+  opacity: 0.5;
+}
+
+/* A gradient cannot fade, so it lies in a layer that can. */
+.main::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--import-main);
+}
+
+.main {
+  border-color: transparent;
+  color: var(--import-on-main);
+}
+
 .actions {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.9rem;
   margin-top: 1rem;
 }
+
 .actions:empty {
   display: none;
 }
-.panel .actions button {
-  text-align: left;
+
+.action {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.65rem 0.75rem;
+  gap: 0.35rem;
 }
-.actions strong {
-  color: var(--import-accent);
-}
-.actions span {
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: var(--import-muted);
-}
-.error,
-.notice {
-  font-size: 0.88rem;
-  line-height: 1.5;
-  margin: 1rem 0;
-}
-.error {
-  color: #ffbaad;
-}
-.notice {
-  color: var(--import-accent);
-}
-.progress {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1.4rem 0;
-}
-.progress progress {
-  width: 100%;
-  accent-color: var(--import-accent);
-}
-.footer {
+
+.noteLine {
   display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-/* The button in a room's bar. Its box, height, ink and focus ring are the
-   room's (the class it is given), so nothing here weighs against them. */
-:where(.trigger) {
-  display: inline-flex;
-  box-sizing: border-box;
-  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  cursor: pointer;
-  white-space: nowrap;
+  gap: 0 0.6rem;
 }
-.trigger > svg {
-  flex: none;
-}
-.iconOnly .triggerLabel {
+
+.noteLine:empty {
   display: none;
 }
-@media (max-width: 720px) {
-  .triggerLabel {
-    display: none;
+
+/* A second way on, as type alone. */
+.link {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--import-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.noteLine p,
+.current {
+  margin: 0;
+  color: var(--import-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.noteLine p {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.current {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.current span {
+  flex: none;
+}
+
+.current strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--import-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Words ─────────────────────────────────────────────────── */
+.notice,
+.error {
+  margin: 0.8rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.notice {
+  color: var(--import-muted);
+}
+
+.warning {
+  color: var(--import-accent);
+}
+
+.error {
+  color: var(--import-error);
+}
+
+.recover {
+  margin-top: 0.8rem;
+}
+
+/* What comes into the dialog arrives; what is only waited for shows up once
+   the wait is long enough to be noticed, and takes no room until then. */
+.arrive {
+  animation: import-arrive 260ms var(--import-ease) 60ms backwards;
+}
+
+.late {
+  overflow: hidden;
+  animation: import-late 200ms ease-out 600ms backwards;
+}
+
+/* ── While it works ────────────────────────────────────────── */
+.progress {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.8rem;
+}
+
+/* One line, down to the narrowest phone; large text breaks it. */
+.progressLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.progressLine strong {
+  flex: 1 1 6rem;
+  font-weight: 600;
+}
+
+.progressLine span {
+  flex: none;
+  color: var(--import-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressLine button {
+  flex: none;
+  margin-left: auto;
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+}
+
+/* Until there is a number: the browser's own bar, which runs to and fro. */
+.progress progress:not([value]) {
+  accent-color: var(--import-accent);
+}
+
+.progress progress[value] {
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--import-raise);
+  appearance: none;
+}
+
+.progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--import-main);
+  transition: width 400ms var(--import-ease);
+}
+
+/* With a number only: styled without one, older Firefox shows it full and still. */
+.progress progress[value]::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--import-main);
+}
+
+/* The dialog's edge is lit for as long as it works, and where a browser can
+   draw it, one light goes round it. */
+.edge {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--import-accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@supports (offset-path: rect(0 auto auto 0 round 1rem)) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :global(:root:not([data-perf-tier='low'])) .edge {
+      overflow: hidden;
+      padding: 1.5px;
+      border: 0;
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+
+    :global(:root:not([data-perf-tier='low'])) .edge::before {
+      content: '';
+      position: absolute;
+      width: 8rem;
+      aspect-ratio: 1;
+      background: radial-gradient(
+        closest-side,
+        #fff,
+        var(--import-accent) 35%,
+        transparent
+      );
+      offset-path: rect(0 auto auto 0 round 1rem);
+      animation: import-edge 4.5s linear infinite;
+    }
+
+    /* The light says that it works. The bar is then for a screen reader only,
+       until it has a number to show. */
+    :global(:root:not([data-perf-tier='low'])) .progress progress:not([value]) {
+      position: absolute;
+      width: 1px;
+      appearance: none;
+      clip-path: inset(50%);
+    }
   }
 }
+
+/* ── The veil under a dragged file ─────────────────────────── */
 .veil {
   z-index: 18001;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.9rem;
-  background: rgb(15 14 12 / 94%);
-  outline: 2px dashed var(--import-accent);
-  outline-offset: -1.5rem;
-  pointer-events: none;
-  padding: 2rem;
+  gap: 0.8rem;
+  padding: 2.5rem;
+  background: var(--import-veil);
   text-align: center;
+  pointer-events: none;
+  animation: import-fade 160ms ease-out;
 }
-.veil strong {
-  font-family: Georgia, serif;
-  font-size: clamp(1.6rem, 5vw, 2.5rem);
+
+.veil::before {
+  content: '';
+  position: absolute;
+  inset: 1.25rem;
+  border: 2px dashed var(--import-line-strong);
+  border-radius: calc(var(--import-radius) + 4px);
+}
+
+.veil svg {
+  width: 36px;
+  height: 36px;
   color: var(--import-accent);
 }
+
+.veil strong {
+  font: var(--import-heading);
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+}
+
+.veil span {
+  color: var(--import-muted);
+}
+
+@keyframes import-dim {
+  from {
+    background-color: transparent;
+  }
+}
+
+@keyframes import-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes import-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes import-late {
+  from {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 6rem;
+  }
+}
+
+@keyframes import-edge {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* For a pointer only: a finger would leave these behind where it tapped. */
+@media (hover: hover) {
+  .close:hover {
+    color: var(--import-ink);
+  }
+  .file:hover:not(:disabled) {
+    border-color: var(--import-accent);
+  }
+  .pill:hover:not(:disabled, .main) {
+    border-color: var(--import-accent);
+    background-color: var(--import-raise);
+  }
+  .main:hover:not(:disabled)::before,
+  .file:hover:not(:disabled) .main::before {
+    background: var(--import-main-hover);
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* On a phone it is a sheet, within the thumb's reach. */
 @media (max-width: 36rem) {
   .scrim {
     align-items: end;
     padding: 0.5rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
   .panel {
-    padding: 1rem;
     max-height: calc(100dvh - 1rem);
+    padding: 0.9rem 1rem 1rem;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .veil,
+  .arrive {
+    animation: none;
+  }
+  .late {
+    animation-duration: 1ms;
+  }
+  .pill,
+  .file,
+  .close,
+  .progress progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
 @media (prefers-contrast: more) {
   .panel,
-  .panel button {
+  .pill,
+  .file {
     border-color: currentColor;
   }
 }

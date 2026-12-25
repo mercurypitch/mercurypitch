@@ -55,7 +55,7 @@ export interface KaraokeHeroProps {
   /** Null for somebody who has no score here yet. */
   back?: VerseBack | null
   onSingAgain?: () => void
-  onAddSong?: () => void
+  onAddSong?: (press: MouseEvent) => void
 }
 
 /** There is nothing over 100 to go for. */
@@ -94,7 +94,7 @@ function BackHero(props: KaraokeHeroProps & { verse: VerseBack }): JSX.Element {
           Sing it again
         </button>
       </div>
-      <button class="kn-btn" onClick={() => props.onAddSong?.()}>
+      <button class="kn-btn" onClick={(press) => props.onAddSong?.(press)}>
         Add my own song
       </button>
     </div>

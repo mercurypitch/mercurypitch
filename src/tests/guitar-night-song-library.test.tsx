@@ -800,9 +800,9 @@ describe('GuitarNightApp prepared songs', () => {
     const progress = screen.getByRole('progressbar', {
       name: 'Music preparation',
     })
-    expect(progress.closest('[role="status"]')).toHaveTextContent(
-      'Separating vocals and backing on this device',
-    )
+    expect(
+      within(screen.getByTestId('night-music-import')).getByRole('status'),
+    ).toHaveTextContent('Separating vocals and backing on this device')
     expect(progress).toHaveAttribute('max', '1')
     expect(progress).toHaveAttribute('value', '0.42')
 
@@ -935,7 +935,7 @@ describe('GuitarNightApp prepared songs', () => {
     await prepareQueuedAudio()
 
     await waitFor(() => expect(preparationSignal).not.toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel preparation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect((preparationSignal as AbortSignal | null)?.aborted).toBe(true)
     expect(
@@ -982,7 +982,7 @@ describe('GuitarNightApp prepared songs', () => {
     await prepareQueuedAudio()
 
     await waitFor(() => expect(openingSignal).not.toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel preparation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect((openingSignal as AbortSignal | null)?.aborted).toBe(true)
 
     opening.resolve(mixedBackingResult('session-opening', release))

@@ -1237,6 +1237,8 @@ describe('GuitarNightRoom', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Attach a tab' }))
     expect(onAttachTab).toHaveBeenCalledTimes(1)
+    // The press goes with it: the Add music dialog comes out of this button.
+    expect(onAttachTab.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
   })
 
   it('closes the note, and remembers that it was closed', () => {

@@ -1,12 +1,13 @@
 // Shared night import tests cover explicit intent, file rejection, cancellation and modal ownership.
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { activeVoiceCommands, registerVoiceCommands, } from '@/features/voice-control/voice-command-registry'
 import { NightMusicImportButton } from './DeferredNightMusicImport'
 import type { NightMusicAction, NightMusicRoom } from './night-music-import'
 import { NightMusicActionError, performanceTakeImportBlocker, validateNightMusicFiles, } from './night-music-import'
 import { NightMusicImport } from './NightMusicImport'
+import styles from './NightMusicImport.module.css'
 import { SONG_REFERENCE_FILE_ACCEPT } from './song-import'
 import type { NightMusicImportController } from './useNightMusicImport'
 import { useNightMusicImport } from './useNightMusicImport'
@@ -28,6 +29,8 @@ function harness(
     run?: NightMusicAction['run']
     blocked?: () => string | null
     key?: () => string
+    /** The room can do something with the song on stage as well. */
+    onStage?: boolean
   } = {},
 ) {
   let controller!: NightMusicImportController
@@ -39,7 +42,7 @@ function harness(
       currentTitle: () => 'The existing song',
       blockedReason: options.blocked,
       actions: (file) =>
-        file
+        file || options.onStage === true
           ? [
               {
                 id: 'load',
@@ -59,6 +62,12 @@ function harness(
   })
   return { controller, run, ...view }
 }
+
+/** What is drawn filled: the one press that leads on from here. */
+const filled = () =>
+  [...screen.getByRole('dialog').querySelectorAll(`.${styles.main}`)].map(
+    (button) => button.textContent,
+  )
 
 afterEach(cleanup)
 
@@ -122,6 +131,120 @@ describe('night music file contract', () => {
 })
 
 describe('NightMusicImport', () => {
+  it('fills one button in each step, and none while it works', async () => {
+    const pending = deferred()
+    const { controller } = harness({
+      run: async (task) => {
+        await pending.promise
+        task.warn?.('Kept on this device only.')
+      },
+    })
+    controller.open()
+    expect(filled()).toEqual(['Choose a file'])
+    controller.receive([midi()])
+    expect(filled()).toEqual(['Load this score'])
+    fireEvent.click(screen.getByRole('button', { name: 'Load this score' }))
+    expect(filled()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    pending.resolve()
+    await waitFor(() => expect(filled()).toEqual(['Done']))
+  })
+  it('fills what clears the way after a refusal, not the button that was refused', async () => {
+    const { controller } = harness({
+      run: async () => {
+        throw new NightMusicActionError('Sign in first.', {
+          label: 'Sign in',
+          run: () => undefined,
+        })
+      },
+    })
+    controller.receive([midi()])
+    fireEvent.click(screen.getByRole('button', { name: 'Load this score' }))
+    await waitFor(() => expect(filled()).toEqual(['Sign in']))
+    expect(
+      screen.getByRole('button', { name: 'Load this score' }),
+    ).toBeEnabled()
+  })
+  it('fills what clears the way for the song on stage, and not Choose a file beside it', async () => {
+    const { controller } = harness({
+      onStage: true,
+      run: async () => {
+        throw new NightMusicActionError('No credits left.', {
+          label: 'Get credits',
+          run: () => undefined,
+        })
+      },
+    })
+    controller.open()
+    expect(filled()).toEqual(['Choose a file'])
+    fireEvent.click(screen.getByRole('button', { name: 'Load this score' }))
+    await waitFor(() => expect(filled()).toEqual(['Get credits']))
+    expect(screen.getByRole('button', { name: /Choose a file/ })).toBeEnabled()
+  })
+  it('neither cancels nor closes at the second of two quick presses', async () => {
+    const pending = deferred()
+    const { controller } = harness({ run: () => pending.promise })
+    controller.receive([midi()])
+    const press = (element: Element, clientX: number) => {
+      document.elementFromPoint = () => element
+      fireEvent.click(element, { detail: 1, clientX, clientY: 480 })
+    }
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'elementFromPoint')
+    })
+    press(screen.getByRole('button', { name: 'Load this score' }), 300)
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    press(cancel, 310)
+    press(screen.getByRole('dialog').parentElement!, 305)
+    expect(controller.running()).toBe(true)
+    expect(controller.isOpen()).toBe(true)
+    press(cancel, 420)
+    expect(controller.running()).toBe(false)
+    expect(controller.isOpen()).toBe(true)
+  })
+  it('has a bar for a screen reader before there is a number to show', async () => {
+    const pending = deferred()
+    let report!: (message: string, value?: number) => void
+    const { controller } = harness({
+      run: (task) => {
+        report = task.report
+        return pending.promise
+      },
+    })
+    controller.receive([midi()])
+    fireEvent.click(screen.getByRole('button', { name: 'Load this score' }))
+    const bar = () =>
+      screen.getByRole('progressbar', { name: 'Music preparation' })
+    expect(bar()).not.toHaveAttribute('value')
+    await waitFor(() => expect(report).toBeDefined())
+    report('Separating vocals…', 0.34)
+    expect(bar()).toHaveValue(0.34)
+    expect(screen.getByText('34%')).toBeInTheDocument()
+  })
+  it('has the whole name of a file that is cut short', () => {
+    const { controller } = harness()
+    controller.receive([midi()])
+    expect(screen.getByText('melody.mid')).toHaveAttribute(
+      'title',
+      'melody.mid',
+    )
+  })
+  it('says under a button what its press replaces, and not in its name', () => {
+    const { controller } = harness()
+    controller.receive([midi()])
+    expect(
+      screen.getByRole('button', { name: 'Load this score' }),
+    ).toHaveAccessibleDescription('Replace the score, not its saved source.')
+  })
+  it('comes out of the button pressed for it, not one that merely has the focus', () => {
+    const { controller } = harness()
+    const add = screen.getByRole('button', { name: 'Add music' })
+    fireEvent.click(add)
+    expect(controller.openedBy()?.target).toBe(add)
+    controller.close()
+    controller.receive([midi()])
+    expect(controller.openedBy()).toBeUndefined()
+  })
   it('drops automatic intent when closed before lazy audio controls can claim it', () => {
     const { controller } = harness()
     controller.receive([audio()])
@@ -154,6 +277,24 @@ describe('NightMusicImport', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
+  it('says that storage runs low while there is time to free some', async () => {
+    const pending = deferred()
+    const { controller } = harness({
+      run: async (task) => {
+        task.warn?.('Storage is running low.')
+        task.report('Separating vocals…', 0.1)
+        await pending.promise
+      },
+    })
+    controller.receive([audio()])
+    fireEvent.click(screen.getByRole('button', { name: /Load this score/ }))
+    expect(await screen.findByText('Storage is running low.')).toHaveAttribute(
+      'role',
+      'status',
+    )
+    expect(controller.running()).toBe(true)
+    expect(screen.getByText('Separating vocals…')).toBeInTheDocument()
+  })
   it('retains storage warnings after success until the player returns', async () => {
     const { controller } = harness({
       run: async (task) => {
@@ -169,8 +310,15 @@ describe('NightMusicImport', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText(/Cloud backup is unavailable/)).toBeInTheDocument()
     expect(controller.file()).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to session' }))
+    // The song is in: what is left to do is to read that and go.
+    expect(screen.queryByRole('button', { name: /Choose a file/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+    controller.open()
+    expect(screen.queryByText(/Cloud backup is unavailable/)).toBeNull()
+    expect(
+      screen.getByRole('button', { name: /Choose a file/ }),
+    ).toBeInTheDocument()
   })
   it('choosing a file opens options without running them; explicit action is required', async () => {
     const { controller, run } = harness()

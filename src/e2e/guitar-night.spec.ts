@@ -1600,7 +1600,7 @@ test('keeps the beginner preview and local song choice honest @smoke', async ({
           .__guitarNightAudioContexts,
     ),
   ).toBe(1)
-  await dialog.getByRole('button', { name: 'Back to session' }).click()
+  await dialog.getByRole('button', { name: 'Close Add music' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page).toHaveURL(/\/guitar-night$/)
 

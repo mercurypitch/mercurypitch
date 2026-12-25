@@ -4491,7 +4491,7 @@ describe('DrumNightApp', () => {
       ),
     )
     fireEvent.click(
-      within(importDialog).getByRole('button', { name: 'Back to session' }),
+      within(importDialog).getByRole('button', { name: 'Close Add music' }),
     )
     expect(onReadySessionChange).toHaveBeenLastCalledWith(ready.document)
     expect(screen.getByTestId('drum-night-shell')).toHaveAttribute(

@@ -232,7 +232,7 @@ it('does not replace a rehearsal when a cancelled import finishes later', async 
 
   fireEvent.click(
     within(screen.getByTestId('night-music-import')).getByRole('button', {
-      name: 'Cancel and return',
+      name: 'Cancel import and close',
     }),
   )
   finish(summary(songs[1]))

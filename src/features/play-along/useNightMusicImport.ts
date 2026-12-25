@@ -1,5 +1,5 @@
 // Night music import coordinates explicit intent, cancellation and route-wide external drops.
-import { batch, createSignal, onCleanup, onMount, untrack } from 'solid-js'
+import { batch, createSignal, onCleanup, onMount } from 'solid-js'
 import { registerVoiceCommandBlocker } from '@/features/voice-control/voice-command-blockers'
 import type { NightMusicAction, NightMusicRoom } from './night-music-import'
 import { isExternalFileDrag, NightMusicActionError, validateNightMusicFiles, } from './night-music-import'
@@ -31,6 +31,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
   const [status, setStatus] = createSignal('')
   const [progress, setProgress] = createSignal<number | undefined>()
   const [warnings, setWarnings] = createSignal<string[]>([])
+  const [opening, setOpening] = createSignal(false)
   // The registry reads this accessor per utterance, without stopping input.
   // eslint-disable-next-line solid/reactivity
   onCleanup(registerVoiceCommandBlocker(() => isOpen()))
@@ -39,6 +40,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
   let active: AbortController | null = null
   let disposed = false
   let autoImportPending = false
+  let openedBy: Event | undefined
   const [actions, setActions] = createSignal<NightMusicActions>(
     options.actions ?? (() => []),
   )
@@ -46,7 +48,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
   let actionsReady = !options.loadActions
   const ensureActions = () => {
     if (actionsReady || loadingActions || !options.loadActions) return
-    setStatus('Opening music options…')
+    setOpening(true)
     loadingActions = options
       .loadActions()
       .then((loaded) => {
@@ -54,7 +56,6 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
         actionsReady = true
         // Store the factory itself; the sheet invokes it in its tracked render.
         setActions(() => loaded)
-        if (!untrack(running)) setStatus('')
       })
       .catch(() => {
         if (!disposed)
@@ -64,6 +65,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
       })
       .finally(() => {
         loadingActions = null
+        if (!disposed) setOpening(false)
       })
   }
 
@@ -87,6 +89,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
   }
   const receive = (files: readonly File[]) => {
     resetDrag()
+    if (!isOpen()) openedBy = undefined
     if (running()) {
       setIsOpen(true)
       return // Do not supersede a running job with an accidental second drop.
@@ -152,10 +155,7 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
       if (!isCurrent()) return
       setFile(null)
       setKind(null)
-      if (warnings().length)
-        setStatus(
-          'Your music is ready. Please review the storage notice before returning.',
-        )
+      if (warnings().length) setStatus('Your music is ready.')
       else setIsOpen(false)
     } catch (caught) {
       if (isCurrent()) {
@@ -237,6 +237,8 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
     blockedReason: () => options.blockedReason?.() ?? null,
     actions: () => actions()(file(), kind()),
     isOpen,
+    /** The press that asked for it: the dialog comes out of its button. */
+    openedBy: () => openedBy,
     dragging,
     file,
     resolveAccess,
@@ -260,11 +262,18 @@ export function useNightMusicImport(options: NightMusicImportOptions) {
     status,
     progress,
     warnings,
+    /** The room's choices are still on their way. */
+    opening,
+    /** With a file picked and nothing else to press first, one of the choices
+     *  is the filled button; without a file it is Choose a file. */
+    leads: () => file() !== null && recovery() === undefined,
     reportError: (message: string) => setError(message),
-    open: () => {
+    open: (press?: Event) => {
+      openedBy = press
       if (!file()) {
         setError(null)
         setRecovery(undefined)
+        setWarnings([])
         setStatus('')
       }
       setIsOpen(true)

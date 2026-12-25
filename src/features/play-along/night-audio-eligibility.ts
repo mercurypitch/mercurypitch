@@ -48,11 +48,8 @@ export function nightAudioEligibility(
     )
   if (mode === 'local') {
     if (band) return blocked('Full-band separation needs Cloud.', 'cloud')
-    return {
-      available: true,
-      cost: 0,
-      message: 'Original instruments stay together in the backing.',
-    }
+    // Nothing to add: what it makes stands under its button (action.detail).
+    return { available: true, cost: 0, message: '' }
   }
   if (!facts.signedIn)
     return blocked(
