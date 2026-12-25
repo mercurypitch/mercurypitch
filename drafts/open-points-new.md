@@ -12,9 +12,12 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## What waits for you
 
-1. The Spanish, read in a test build. How: the next section.
+1. The Spanish, read in a test build. **The checklist** has every point to look at and every line to read, for the Android APK
+   and for 0.8.65 on your iPhone. It keeps your marks and notes, and I read them from here:
+   https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . How to get the build: the next section.
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
+   They stand in the checklist too, as "Four small questions".
 4. Later: the German, read in a test build. A run of "Mercury Pitch Mobile" with contents `all` offers it under Settings,
    Language. Tell me when you want one and I start it.
 
@@ -24,32 +27,34 @@ A phone set to Spanish starts in Spanish. On any other, choose Español under Se
 singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
 pages, the text for support and the Developer screen.
 
-- **On an iPhone**, with a tag on the release branch. TestFlight takes builds from tags only, and a tag on main has no Spanish:
-  0.8.63 and 0.8.64 both stand on main and are in English alone. (0.8.64, with the audio fix #1713, arrived in TestFlight on
-  25 December at 00:36 UTC.) The release branch holds everything 0.8.64 holds, and the Spanish. Look at the newest tag before
-  you name one: 0.8.64 was the last at the start of 25 December.
+- **On an Android phone**, with the APK of 25 December, kept until 24 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51775637527/artifacts/17844708880 . The page asks for a GitHub
+  sign-in and gives a zip; the APK is inside. Piano and Guitar are out, as in the store build. It installs over an earlier test
+  APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
+  recordings.
+
+  It was built on the morning of 25 December. What came to main after it is not in it: what 0.8.65 has on top of 0.8.64, and
+  the Legend's title and line in Spanish. A new build would have both, and would come as the APK itself, without a zip (#1750).
+  Say the word and I start one.
+
+- **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
+  0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
+  tag on the release branch, because TestFlight takes builds from tags only. The next free name was `mp-v0.8.66` on the evening
+  of 25 December. Look at the newest tag before you name one.
 
   ```
   git fetch origin feat/spanish-release
-  git tag -a mp-v0.8.65 FETCH_HEAD -m "TestFlight 0.8.65: the Spanish release draft (#1680)"
-  git push origin mp-v0.8.65
+  git tag -a mp-v0.8.66 FETCH_HEAD -m "TestFlight 0.8.66: the Spanish release draft (#1680)"
+  git push origin mp-v0.8.66
   ```
 
-  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 at first, late on
-  24 December; run a second time it passed: https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day
-  22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. On 25 December the three between 2:30 and 4:30 UTC got
-  none, the next three, between 5:50 and 6:50, got one, and those at 7:03 and 11:10 none again. So no hour is safe, and trying
-  again helps. A build without a Mac is dropped after 15 to 19 minutes of waiting; every build that got one passed. Open your
-  tag's run and press "Re-run failed jobs", or tell me and I do it.
+  **If a build does not arrive in TestFlight**, GitHub most likely had no Mac for it. It is dropped then after 15 to 19 minutes
+  of waiting. Open the tag's run and press "Re-run failed jobs", or tell me and I do it. On 24 December 22 of 25 builds got a
+  Mac before 14:00 UTC, and only 6 of 22 after it. Every build that got one passed.
 
-- **On an Android phone**, with the APK of 25 December, kept until 24 January:
-  https://github.com/mercurypitch/mercurypitch/actions/runs/51775637527/artifacts/17844708880 . It is the release branch as it
-  stands: everything below is in it, and Piano and Guitar are out, as in the store build. The page asks for a GitHub sign-in and
-  gives a zip; the APK is inside. It installs over an earlier test APK and keeps what that one holds. Over the app from Google
-  Play it does not install, and removing that one deletes its recordings.
-
-Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
-reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
+groups. For 178 of them a second reader's verdict stands in
+`/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
 
 ## Before Spanish can go to the stores
 
@@ -223,8 +228,8 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 ## Things I told you that were not right
 
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
-- I gave you the tag names mp-v0.8.63 and then mp-v0.8.64 for the Spanish. Both were taken by tags on main, so both are in
-  English alone. The next free one was mp-v0.8.65.
+- I gave you the tag names mp-v0.8.63, mp-v0.8.64 and mp-v0.8.65 for the Spanish. All three were taken by tags on main, so all
+  three are in English alone. The next free one was mp-v0.8.66.
 - I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
   three builds in a row got none, and then three got one.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It

@@ -9836,3 +9836,13 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The one-time look of 11:10 was deleted (done by hand: main unmoved, no tag, #1680 clean).
 - **Waits for the owner:** the reading of the Spanish, then #1680 is merged.
 - 11:41: run 51775637527 ended: Android and "iOS" (simulator, the app opens on an iPad) success; "iOS Release" cancelled after 15 minutes, no Mac (it uploads nothing anyway). #1680's text names this run; open-points.md names the build of 11:10 among those without a Mac.
+
+## 18:16 UTC, 25 Dec: the tag stood on main, the checklist, the APK's link, the Legend's words
+
+- **mp-v0.8.65 was tagged on main (634a73dad), not on the Spanish branch**: the iPhone build is English only. The owner reads the Spanish on Android with the APK of run 51775637527 ("can we use apk then"). No tag is needed; the next free name would be mp-v0.8.66 (look first).
+- **The checklist for the owner:** https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR (slug 4f2e5bc8-b42d-4afc-bcb6-5986f169cd5a, live version 1798222298-51e8, private to them). Sources in checklist/ (index.src.html, groups.mjs, build.mjs, try.mjs). Answers: db_list, collection "answers" (empty at 18:11). Its point "The phone on its side" leaves the Sing room out for the APK: #1727 is newer than the APK (seen side by side: at 740 x 360 the button lies half under the tabs there).
+- **#1750 merged as c5ea966ae** ("I always have to look for the apk link", "remove zip yes"): the comment with the preview link has a row per phone build, and a build's artifact is the APK itself. Main's run 51826409044 checked: mercurypitch-debug-0.0.0-main-run2118.apk, 129,682,836 bytes, the APK itself, whole, the shared certificate (c0208e7f...). Not run yet: the job "APK link", which only a dispatch on a branch starts. A branch older than #1750 still builds the zip.
+- spanish-release/apk-tools/{unpack.py,cert.py} take a raw APK as well as the zip.
+- **The Legend's title and line in Spanish and German**: /home/user/wt/legend-words, feat/i18n-legend-words (627d799af, then amended: app-language.test.tsx stands in for the table and needed legendText). PR text in legend-words/PR-BODY.md. Walk tool legend-words/tools/legends.mjs, faults tools/mutants.py (19) and two on the card's wrap: 21 of 21 caught.
+- **#1680 locally on 9046bd408 (dec40688c), not pushed**: gates, suite and look passed; once more after the Legend's words are in.
+- **To do:** merge the Legend's words; rebase and push #1680 with its text corrected (the run was on an older main); the checklist's Legend line; ask the owner whether to start a new Android build of the Spanish branch.
