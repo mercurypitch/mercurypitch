@@ -896,6 +896,39 @@ jobs:
             echo "No upload keystore secret for ${PREFIX}: release artifacts are UNSIGNED and cannot be uploaded to Play." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # Puts the APK's link into the comment of the branch's pull request, beside
+  # the preview's link, so nobody has to look for it among the runs (maff,
+  # 25 Dec 2026). It waits for the Android job alone: the iOS jobs take longer
+  # and change nothing about the APK. A comment that could not be written says
+  # nothing about the build, so it does not fail the run.
+  apk-link:
+    name: APK link
+    needs: android
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/pr-builds-comment.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Put the link on the pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { writeApkToPulls } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/pr-builds-comment.mjs`
+            );
+            await writeApkToPulls({ github, context, core });
+
   # A signed release archive on every run, and an upload on the runs that
   # mean it: the refs testflight-upload-from names, release tags by default
   # (see the header for why neither a pull request nor main uploads). The

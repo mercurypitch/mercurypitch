@@ -55,6 +55,10 @@ jobs:
     uses: ./.github/workflows/capacitor-app.yml
     permissions:
       contents: read
+      # For the APK's link on the pull request (the reusable workflow's
+      # apk-link job). Its other jobs keep contents: read.
+      actions: read
+      pull-requests: write
     with:
       app-name: Beside Cue
       app-slug: beside-cue

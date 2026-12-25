@@ -30,7 +30,7 @@ on:
       - '.env'
       - '.gitattributes'
       - '.github/workflows/build.yml'
-      - '.github/workflows/pr-deployment-table.md'
+      - 'scripts/pr-builds-comment.mjs'
   push:
     branches:
       - main
@@ -50,6 +50,8 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # To look up the branch's APK for the comment.
+  actions: read
 
 concurrency:
   group: build-deploy-${{ github.event.pull_request.number || github.ref }}
@@ -125,7 +127,7 @@ jobs:
                   pnpm-lock.yaml|pnpm-workspace.yaml)
                     shared_manifest=true
                     ;;
-                  .github/workflows/build.yml|.github/workflows/pr-deployment-table.md)
+                  .github/workflows/build.yml)
                     deploy=true
                     ;;
                   .github/workflows/*)
@@ -618,58 +620,26 @@ jobs:
           echo "db-preview-url=$db_preview_url" >> "$GITHUB_OUTPUT"
           echo "Preview URL: $url"
 
-      # Post or update PR comment with preview link from template
+      # The preview's row in the pull request's comment, beside the link to
+      # the newest APK of the branch when one was built
+      # (scripts/pr-builds-comment.mjs).
       - name: Post Preview Link
         if: github.event_name == 'pull_request' && steps.deploy-preview.outputs.deployment-url != ''
         uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.deploy-preview.outputs.deployment-url }}
         with:
           script: |
-            const fs = require('fs');
-            const path = require('path');
-
-            const templatePath = path.join(process.env.GITHUB_WORKSPACE, '.github/workflows/pr-deployment-table.md');
-            let body = fs.readFileSync(templatePath, 'utf8');
-
-            const url = '${{ steps.deploy-preview.outputs.deployment-url }}';
-            const commit = context.sha.substring(0, 7);
-            // Context uses camelCase; `server_url` is undefined and rendered
-            // literal "undefined/..." links in the PR comment.
-            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${context.sha}`;
-            const logsUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const updated = new Date().toUTCString();
-
-            body = body
-              .replace('LOGS_URL', logsUrl)
-              .replace('COMMIT_SHA', commit)
-              .replace('COMMIT_URL', commitUrl)
-              .replace('PREVIEW_URL', url)
-              .replace('UPDATED_TIME', updated);
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-
-            const botComment = comments.find(comment => 
-              comment.user.type === 'Bot' && comment.body.includes('Deploying with Cloudflare Workers')
+            const { writeBuildsComment } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/pr-builds-comment.mjs`
             );
-
-            if (botComment) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: botComment.id,
-                body: body
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: body
-              });
-            }
+            await writeBuildsComment({
+              github,
+              context,
+              core,
+              pull: context.payload.pull_request,
+              previewUrl: process.env.PREVIEW_URL,
+            });
 
       # Deploys to mercurypitch.com when pushing a tag starting with 'v'
       - name: Deploy to Production Environment

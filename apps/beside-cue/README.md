@@ -154,8 +154,9 @@ from a production bundle.
 
 Sideload the `beside-cue-debug-apk` artifact from a Beside Cue Mobile run. Every
 push to main that touches the app builds one, and
-`gh workflow run beside-cue-mobile.yml --ref <branch>` builds one for a branch;
-pull requests do not run the workflow. It is built against the Test Store, so
+`gh workflow run beside-cue-mobile.yml --ref <branch>` builds one for a branch
+and puts its link in the comment of the branch's pull request; pull requests do
+not run the workflow. It is built against the Test Store, so
 the whole loop works on a phone with no Play products and no Play installation:
 check that the paywall presents, a purchase flips Deluxe on, Customer Center
 opens, **Restore purchases** works, and the entitlement survives a force-quit.
