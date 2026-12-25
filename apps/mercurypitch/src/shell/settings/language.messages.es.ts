@@ -9,7 +9,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { LanguageMessages } from './language.messages'
 
 export const MESSAGES = registerCatalog('i18n:language.es', {
-  title: 'Idioma',
+  title: 'Idioma (Language)',
   matchPhone: 'Usar el de este teléfono ({language})',
   matchIPad: 'Usar el de este iPad ({language})',
   matchTablet: 'Usar el de esta tableta ({language})',
