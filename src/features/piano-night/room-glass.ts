@@ -24,9 +24,10 @@
 // first, on a steeper curve that reaches zero, and only then does the key
 // itself have nothing left to thin through.
 
-import { createClampedPreference } from '@/lib/clamped-preference'
+import type { RoomGlassStop } from '@/lib/room-glass'
+import { createRoomGlass } from '@/lib/room-glass'
 
-const preference = createClampedPreference({
+const glass = createRoomGlass({
   storageKey: 'pitchperfect_pn_room_glass',
   // Not 0, for Guitar Night's reason: a control nobody discovers is a control
   // nobody has, and a first visit should already show that the room is a room.
@@ -34,38 +35,32 @@ const preference = createClampedPreference({
   // the keys are worth being careful with — at this default they are still
   // 81% solid.
   defaultValue: 0.45,
-  min: 0,
-  max: 1,
-  step: 0.025,
 })
 
-export const PIANO_NIGHT_GLASS = preference.spec
+export const PIANO_NIGHT_GLASS = glass.spec
 
-export const loadPianoNightGlass = preference.load
+export const loadPianoNightGlass = glass.load
 
-export const persistPianoNightGlass = preference.persist
+export const persistPianoNightGlass = glass.persist
 
 /** The custom property the whole stylesheet reads. */
 export const PIANO_NIGHT_GLASS_VAR = '--pn-glass'
 
 export type PianoNightGlassLabel = 'Focused' | 'Soft' | 'Clear' | 'Open'
 
-function clampPianoNightGlass(value: number): number {
-  if (!Number.isFinite(value)) return PIANO_NIGHT_GLASS.defaultValue
-  return Math.min(PIANO_NIGHT_GLASS.max, Math.max(PIANO_NIGHT_GLASS.min, value))
+const LABELS: Record<RoomGlassStop, PianoNightGlassLabel> = {
+  focused: 'Focused',
+  soft: 'Soft',
+  clear: 'Clear',
+  open: 'Open',
 }
 
 /** A short, useful description for the visual room-clarity stop. */
 export function pianoNightGlassLabel(value: number): PianoNightGlassLabel {
-  const clamped = clampPianoNightGlass(value)
-  if (clamped <= 0.2) return 'Focused'
-  if (clamped <= 0.45) return 'Soft'
-  if (clamped <= 0.7) return 'Clear'
-  return 'Open'
+  return LABELS[glass.stop(value)]
 }
 
 /** Keeps the otherwise visual slider understandable without seeing the room. */
 export function formatPianoNightGlassValue(value: number): string {
-  const clamped = clampPianoNightGlass(value)
-  return `${pianoNightGlassLabel(clamped)} · ${Math.round(clamped * 100)}% room visibility`
+  return `${pianoNightGlassLabel(value)} · ${glass.percent(value)}% room visibility`
 }
