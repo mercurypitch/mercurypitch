@@ -28,6 +28,6 @@ describe('the upload-denial tripwire', () => {
 
   it('self-tests clean, as the probe runs it', () => {
     expect(uploadDenialMisses()).toEqual({ missed: [], caught: [] })
-    expect(selfTestUploadDenial()).toMatch(/^tripwire self-test: 7 denials/u)
+    expect(selfTestUploadDenial()).toMatch(/^tripwire self-test: 8 denials/u)
   })
 })
