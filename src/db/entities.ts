@@ -575,6 +575,27 @@ export interface PianoProjectMigrationRecord extends DbEntity {
   completedAt: string
 }
 
+// ── Room songs (device-local songs of the phone's Piano and Guitar rooms) ──
+
+/** One song of one room. `sourceKey` says which file it came from. */
+export interface RoomSongRecord<TSong = unknown> extends DbEntity {
+  room: string
+  sourceKey: string
+  openedAt: string
+  song: TSong
+}
+
+/** One song of the Guitar page's old list that a room has taken over. */
+export type RoomSongTakenRecord = DbEntity
+
+/** One finished run. `lane` is the part and the hands it was played with. */
+export interface RoomRunRecord<TRun = unknown> extends DbEntity {
+  songId: string
+  lane: string
+  endedAt: string
+  run: TRun
+}
+
 // ── Drum Projects (device-local authored state and take summaries) ────────
 
 /** Indexed wrapper around one validated, portable Drum Night project. */

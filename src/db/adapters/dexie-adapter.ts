@@ -150,6 +150,14 @@ class DexieDatabase extends DexieDB {
       studioTakeNotes: null,
       studioProjectSnapshots: 'id, projectId',
     })
+    // v17: the songs of the phone's Piano and Guitar rooms in one store, the
+    // songs already taken over from the Guitar page's list, and the finished
+    // runs. Device-only; never cloud entities.
+    this.version(17).stores({
+      roomSongs: 'id, room, &[room+sourceKey]',
+      roomSongsTaken: 'id',
+      roomRuns: 'id, songId, [songId+lane+endedAt]',
+    })
     // Two tabs on one origin disagree about the schema after every deploy that
     // raises it. Dexie's own defaults yield and then let this tab reopen at the
     // old version, which deadlocks the upgrading tab rather than delaying it.

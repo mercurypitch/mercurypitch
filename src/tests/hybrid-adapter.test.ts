@@ -59,6 +59,9 @@ describe('HybridAdapter', () => {
       'pianoProjectMigrations',
       'drumProjects',
       'drumTakeSummaries',
+      'roomSongs',
+      'roomSongsTaken',
+      'roomRuns',
       // The worker's TABLES allowlist no longer exposes this entity (the
       // leaderboard is server-derived from sessionRecords) — it must stay
       // local-only or every access silently 404s against the cloud worker.
@@ -83,6 +86,12 @@ describe('HybridAdapter', () => {
   it('keeps Drum projects and scalar take summaries device-local', () => {
     expect(CLOUD_ENTITIES.has('drumProjects')).toBe(false)
     expect(CLOUD_ENTITIES.has('drumTakeSummaries')).toBe(false)
+  })
+
+  it("keeps the phone rooms' songs and runs device-local", () => {
+    expect(CLOUD_ENTITIES.has('roomSongs')).toBe(false)
+    expect(CLOUD_ENTITIES.has('roomSongsTaken')).toBe(false)
+    expect(CLOUD_ENTITIES.has('roomRuns')).toBe(false)
   })
 
   it('delegates local-only transactions to the local adapter', async () => {
