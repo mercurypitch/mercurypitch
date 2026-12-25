@@ -1569,11 +1569,13 @@
       max(12px, var(--safe-left, 0px));
   }
 
+  /* The Index comes right under it here, and its pill touched the "?". */
   .topBar {
     position: static;
     grid-column: 2;
     grid-row: 1;
     margin-top: 4px;
+    margin-bottom: 8px;
   }
 
   /* Drawn to its own width, as on the desk: the painting, Merc and his
@@ -1593,6 +1595,15 @@
     grid-column: 2;
     grid-row: 2;
     padding: 0;
+  }
+
+  /* All of the height but a strip, as the app's other sheets take on a phone
+     on its side (Sheet.module.css): 64 px of 360 went to the bench behind,
+     and a station's first drill was cut at its name. */
+  .sheet {
+    max-height: calc(
+      100% - var(--safe-top, 0px) - 8px - var(--consent-banner-space, 0px)
+    );
   }
 
   /* Its top fades into the night as its sides do, as on the desk. */

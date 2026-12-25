@@ -705,9 +705,11 @@ function BenchTapPad(props: TapPadProps): JSX.Element {
 export function ConsoleLink(props: {
   onClick: () => void
   children: JSX.Element
+  ref?: (link: HTMLButtonElement) => void
 }): JSX.Element {
   return (
     <button
+      ref={(link) => props.ref?.(link)}
       type="button"
       class={styles.consoleLink}
       onClick={() => props.onClick()}
