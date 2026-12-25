@@ -38,9 +38,9 @@ pages, the text for support and the Developer screen.
   **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 at first, late on
   24 December; run a second time it passed: https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day
   22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. On 25 December the three between 2:30 and 4:30 UTC got
-  none and the next two, at 5:51 and 6:21, got one, so no hour is safe, and trying again helps. A build without a Mac is dropped
-  after 15 to 19 minutes of waiting; every build that got one passed. Open your tag's run and press "Re-run failed jobs", or tell
-  me and I do it.
+  none and the next three, between 5:50 and 6:50, got one, so no hour is safe, and trying again helps. A build without a Mac is
+  dropped after 15 to 19 minutes of waiting; every build that got one passed. Open your tag's run and press "Re-run failed jobs",
+  or tell me and I do it.
 
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
@@ -226,7 +226,7 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 - I gave you the tag names mp-v0.8.63 and then mp-v0.8.64 for the Spanish. Both were taken by tags on main, so both are in
   English alone. The next free one was mp-v0.8.65.
 - I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
-  three builds in a row got none, and then two got one.
+  three builds in a row got none, and then three got one.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
   would have been a semitone and a half.
 - The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no

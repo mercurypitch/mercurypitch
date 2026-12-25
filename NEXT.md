@@ -9817,3 +9817,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Kept: bundles/store-d821500b7, last-look/d821500b7. Nothing is served.
 - **Main's phone builds got their Macs again**: 05:51 (a29b95988, after 10 minutes) and 06:21 (dcfdb3289, at once), both green. open-points.md says so, and lists my wrong advice about the night hours.
 - **To do:** when #1680 is green: the full message to the owner (the Spanish is ready to read; tag mp-v0.8.65 on feat/spanish-release, look at the newest tag right before; correction about the Macs; what was mended; the question about a new Android test build), then turn the hourly check off, since all that is left waits for the owner.
+
+## 07:08 UTC, 25 Dec: everything waits for the owner
+
+- **#1680 (Spanish, draft) is green on f3a46fc30** (on main's 14b1b84fb): 14 success, 5 skipped, clean, 0 threads. No tag stands on it; the newest tag is mp-v0.8.64, so mp-v0.8.65 is free.
+- No other pull request of this session is open. No agent, server or gate runs. Worktrees left: base, german-all (trial d821500b7), spanish-release.
+- **The full message went to the owner** with: the tag commands (mp-v0.8.65 on feat/spanish-release), the correction about the Macs, what was mended since 22:45, open-points.md, and the question about a new Android test build.
+- **Waiting for them:** (1) reading the Spanish, then #1680 is merged; (2) a yes to a new Android test build: dispatch "Mercury Pitch Mobile" on feat/spanish-release (api-target dev, contents store), wait-apk, check the APK, send the link, update open-points.md; (3) the four decisions of open-points.md; (4) the store entries.
+- **The hourly check is OFF.** One single look is set for about 11:10 UTC (send_later): does #1680 still merge cleanly, has a tag come. Turn the hourly check on again when work starts.
+- If the owner tags and no build arrives: no Mac; a re-run only on their word. If main has moved a lot: rebase #1680 as before (rebase-main, trial build, gates, last look), unless it has been tagged.
