@@ -9826,3 +9826,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Waiting for them:** (1) reading the Spanish, then #1680 is merged; (2) a yes to a new Android test build: dispatch "Mercury Pitch Mobile" on feat/spanish-release (api-target dev, contents store), wait-apk, check the APK, send the link, update open-points.md; (3) the four decisions of open-points.md; (4) the store entries.
 - **The hourly check is OFF.** One single look is set for about 11:10 UTC (send_later): does #1680 still merge cleanly, has a tag come. Turn the hourly check on again when work starts.
 - If the owner tags and no build arrives: no Mac; a re-run only on their word. If main has moved a lot: rebase #1680 as before (rebase-main, trial build, gates, last look), unless it has been tagged.
+
+## 11:20 UTC, 25 Dec: the new Android test build is done, the link goes to the owner
+
+- The owner wrote at about 11:09: "Yeah do the new android build". Dispatched at 11:10 on feat/spanish-release f3a46fc30 (dev, contents store): **run 51775637527**, Android green at 11:19.
+- **APK:** https://github.com/mercurypitch/mercurypitch/actions/runs/51775637527/artifacts/17844708880 (mercurypitch-debug-apk, 99 MB, until 24 Jan 2027). Checked: archives whole; signed with the same certificate as yesterday's (installs over it), versionName 0.0.0-feat-spanish-release+run2103, versionCode 1; its web part has the same contents as my store-d821500b7 in every file but the minified names of index.js; es-ES and es-MX start in Spanish, en-US and de-DE in English, no page errors; three doors, no Piano and Guitar; the Language row is there.
+- Tools for the next one: spanish-release/apk-tools/{unpack.py,cert.py,same.py,start.mjs}.
+- open-points.md: the Android paragraph names this APK; the Mac paragraph names main's build of 7:03, which got none (14b1b84fb, "not acquired by Runner"); "MercuryPitch" in one word in About noted under the small things (a mark: the owner's call).
+- The one-time look of 11:10 was deleted (done by hand: main unmoved, no tag, #1680 clean).
+- **Waits for the owner:** the reading of the Spanish, then #1680 is merged.

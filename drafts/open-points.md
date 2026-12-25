@@ -38,16 +38,15 @@ pages, the text for support and the Developer screen.
   **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 at first, late on
   24 December; run a second time it passed: https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day
   22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. On 25 December the three between 2:30 and 4:30 UTC got
-  none and the next three, between 5:50 and 6:50, got one, so no hour is safe, and trying again helps. A build without a Mac is
-  dropped after 15 to 19 minutes of waiting; every build that got one passed. Open your tag's run and press "Re-run failed jobs",
-  or tell me and I do it.
+  none, the next three, between 5:50 and 6:50, got one, and the one at 7:03 none again. So no hour is safe, and trying again
+  helps. A build without a Mac is dropped after 15 to 19 minutes of waiting; every build that got one passed. Open your tag's
+  run and press "Re-run failed jobs", or tell me and I do it.
 
-- **On an Android phone**, with the APK of 24 December, kept until 23 January:
-  https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
-  APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
-  recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last fourteen entries of the list of faults below. Tell me when you want a newer one
-  and I start it.
+- **On an Android phone**, with the APK of 25 December, kept until 24 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51775637527/artifacts/17844708880 . It is the release branch as it
+  stands: everything below is in it, and Piano and Guitar are out, as in the store build. The page asks for a GitHub sign-in and
+  gives a zip; the APK is inside. It installs over an earlier test APK and keeps what that one holds. Over the app from Google
+  Play it does not install, and removing that one deletes its recordings.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
 reader's verdict: `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
@@ -211,6 +210,7 @@ These were in the English app too.
 - After a miss, six drills of the Ear Lab say "The gap widens." or the like. That is not true once the level is at its easiest.
   The right answers no longer say what the next level does (#1691).
 - Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
+- Settings, About calls the app "MercuryPitch", in one word. Under its icon on the phone it is "Mercury Pitch".
 - In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
   chord. In English they stand whole.
 
