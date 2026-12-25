@@ -1,0 +1,110 @@
+/* ============================================================
+   The Piano room's own: the keyboard and the row over it
+   ============================================================ */
+
+.keys {
+  position: relative;
+  flex: none;
+  height: clamp(118px, 21vh, 190px);
+  margin-top: 0;
+  overflow: hidden;
+  background: #0b0e13;
+  touch-action: none;
+}
+
+.white,
+.black {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 0 7px;
+  border: 0;
+  border-radius: 0 0 6px 6px;
+  font: 600 13px/16px var(--rs-font);
+  transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+.white {
+  width: calc(100% / var(--whites));
+  height: 100%;
+  border: var(--rs-line) solid #0b0e13;
+  border-top: 0;
+  background: #eef1f5;
+  color: #48505a;
+}
+
+.black {
+  z-index: 1;
+  width: calc(100% / var(--whites) * var(--black-width));
+  height: 60%;
+  background: #161b22;
+  box-shadow: inset 0 0 0 var(--rs-line) #2b323c;
+  color: transparent;
+}
+
+/* The key the song asks for now: a bar along its foot, not a colour alone. */
+.asked::after {
+  position: absolute;
+  right: 18%;
+  bottom: 26px;
+  left: 18%;
+  height: 5px;
+  border-radius: 3px;
+  background: #1f6fd1;
+  content: '';
+}
+
+.black.asked::after {
+  bottom: 8px;
+  background: #58a6ff;
+}
+
+.white.down {
+  background: #a9cdf8;
+}
+
+.black.down {
+  background: #2f6fb8;
+}
+
+.white:focus-visible,
+.black:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--rs-accent);
+  outline-offset: -3px;
+}
+
+/* Hands and octave in one row under the keys. */
+.under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px var(--room-right) 6px var(--room-left);
+}
+
+.octave {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  color: var(--rs-ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-height: 700px) {
+  .keys {
+    height: clamp(96px, 21vh, 132px);
+  }
+
+  .under {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
