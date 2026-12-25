@@ -333,6 +333,9 @@ export const useStemMixerLayoutController = (
     e: PointerEvent,
   ) => {
     if (!(e.target instanceof HTMLElement)) return
+    // A captured pointer's click goes to the heading. The control under it
+    // would never hear of the press.
+    if (e.target.closest('button, select, input, label, a') !== null) return
     const header = e.target.closest('.sm-panel-header') as HTMLElement | null
     if (!header) return
     e.preventDefault()

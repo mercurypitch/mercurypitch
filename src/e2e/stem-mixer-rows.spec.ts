@@ -14,7 +14,7 @@
 // they wait in words on screen. At 1440 px it also opens the song in
 // Karaoke Night, paused where the singer was, and the mixer's tour lands
 // every step at 1440 and 1024. Last, the lyrics panel's own buttons in the
-// two auto layouts: in reach, and not at the lyrics' cost.
+// two auto layouts: in reach, not at the lyrics' cost, and pressed anywhere.
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
@@ -1035,4 +1035,26 @@ test.describe('the lyrics heading in the auto layouts', () => {
       expect(room).toBeGreaterThan(100)
     })
   }
+
+  test('takes a press anywhere on a button, not only on its icon @smoke', async ({
+    page,
+  }) => {
+    const heading = await headingOf(page, 'auto-2col', {
+      width: 1440,
+      height: 900,
+    })
+    const lines = page.locator('[data-panel-id="lyrics"] .sm-lyrics-lines')
+    const textSize = () =>
+      lines.evaluate((element) => parseFloat(element.style.fontSize))
+    const before = await textSize()
+
+    await heading.getByTitle('Larger text').click()
+    await expect.poll(textSize).toBeGreaterThan(before)
+
+    const download = page.waitForEvent('download')
+    await heading
+      .getByTitle('Download LRC for music players')
+      .click({ position: { x: 2, y: 2 } })
+    expect((await download).suggestedFilename()).toMatch(/\.lrc$/)
+  })
 })
