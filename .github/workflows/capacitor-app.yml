@@ -707,11 +707,29 @@ jobs:
             "$profile_argument" ./gradlew test lint assembleDebug \
             :app:assembleDebugAndroidTest --no-daemon
 
+      # The APK goes up as the file itself and not in a zip, so that a phone
+      # can install what it has downloaded (maff, 25 Dec 2026). Such an
+      # artifact is called what its file is called. The file is therefore
+      # named for the app and for the version that the phone shows once it is
+      # installed. The plus sign in that version becomes a hyphen: in an
+      # address it can mean a space.
+      - name: Name the debug APK
+        id: debug-apk
+        shell: bash
+        env:
+          APP_SLUG: ${{ inputs.app-slug }}
+          VERSION_NAME: ${{ steps.version.outputs.debug-name }}
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/$APP_SLUG-debug-${VERSION_NAME//+/-}.apk"
+          cp "$APP_DIR/android/app/build/outputs/apk/debug/app-debug.apk" "$apk"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.app-slug }}-debug-apk
-          path: ${{ inputs.app-dir }}/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.debug-apk.outputs.path }}
+          archive: false
           if-no-files-found: error
           retention-days: 30
 
@@ -895,6 +913,39 @@ jobs:
           else
             echo "No upload keystore secret for ${PREFIX}: release artifacts are UNSIGNED and cannot be uploaded to Play." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  # Puts the APK's link into the comment of the branch's pull request, beside
+  # the preview's link, so nobody has to look for it among the runs (maff,
+  # 25 Dec 2026). It waits for the Android job alone: the iOS jobs take longer
+  # and change nothing about the APK. A comment that could not be written says
+  # nothing about the build, so it does not fail the run.
+  apk-link:
+    name: APK link
+    needs: android
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/pr-builds-comment.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Put the link on the pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { writeApkToPulls } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/pr-builds-comment.mjs`
+            );
+            await writeApkToPulls({ github, context, core });
 
   # A signed release archive on every run, and an upload on the runs that
   # mean it: the refs testflight-upload-from names, release tags by default

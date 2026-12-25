@@ -15,7 +15,8 @@ name: Mercury Pitch Mobile
 #   without Cloud or the singers' portraits on the dev worker, and the
 #   store binary on the production one. A push to main builds
 #   Android and archives iOS here; for an installable APK from a branch,
-#   dispatch this workflow on it.
+#   dispatch this workflow on it. The link to it is then in the comment of
+#   the branch's pull request, beside the preview's.
 #
 #   The path filter (changed-paths-regex below) is wide. `apps/mercurypitch`
 #   aliases `@` to the web app's own `src/`, so the native app IS the web app
@@ -166,6 +167,10 @@ jobs:
     uses: ./.github/workflows/capacitor-app.yml
     permissions:
       contents: read
+      # For the APK's link on the pull request (the reusable workflow's
+      # apk-link job). Its other jobs keep contents: read.
+      actions: read
+      pull-requests: write
     with:
       app-name: Mercury Pitch
       app-slug: mercurypitch

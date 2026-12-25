@@ -2,8 +2,8 @@
 
 V2.5 is the product's only first-run onboarding. Debug, release, and store
 candidate builds all use the same timeline and media pack; there is no separate
-V1/basic build or V2 preview artifact. Pull requests publish one Android
-artifact named `beside-cue-debug-apk`.
+V1/basic build or V2 preview artifact. A Beside Cue Mobile run publishes one
+debug APK.
 
 ## Picture and interaction scope
 
@@ -64,7 +64,8 @@ different APK.
 
 ## Android review
 
-Install `beside-cue-debug-apk` on a test device and exercise at least:
+Install the debug APK of a Beside Cue Mobile run on a test device and exercise
+at least:
 
 - clear app storage or uninstall first when testing true first-run persistence;
 - use **Settings → Replay introduction** for repeatable, write-free visual
