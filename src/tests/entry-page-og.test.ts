@@ -39,6 +39,9 @@ const pages = readdirSync(repo)
   // Nor the Cast receiver: a Cast device loads it, nobody shares it, and it
   // is kept out of search (src/lib/cast-receiver/receiver-headers.ts).
   .filter((name) => name !== 'cast-receiver.html')
+  // Nor the frame-rate reading of the 3D highway: a tester's page, in no
+  // production build (highway-check-page.test.ts).
+  .filter((name) => name !== 'highway-check.html')
   .sort()
 
 function read(name: string): string {

@@ -1,0 +1,141 @@
+/* The frame-rate screen (HighwayCheck.tsx): the highway edge to edge while it
+   runs, then the numbers over the empty stage. Colours of its own, because
+   the page on the website loads none of the app's themes. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 1000);
+  overflow: hidden;
+  background: #0b0d12;
+  color: #f2f4f7;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  overflow-y: auto;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(242, 244, 247, 0.14);
+}
+
+.result dt {
+  font-size: 15px;
+}
+
+.result dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.report {
+  margin: 0;
+  font:
+    400 12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: rgba(242, 244, 247, 0.78);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.main,
+.second {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.main {
+  border: 0;
+  background: #f2f4f7;
+  color: #0b0d12;
+}
+
+.second {
+  border: 1px solid rgba(242, 244, 247, 0.4);
+  background: rgba(11, 13, 18, 0.72);
+  color: #f2f4f7;
+}
+
+.main:focus-visible,
+.second:focus-visible {
+  outline: 2px solid #f2f4f7;
+  outline-offset: 3px;
+}
+
+.running {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  left: max(20px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+}
