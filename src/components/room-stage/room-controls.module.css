@@ -1,0 +1,134 @@
+/* ============================================================
+   The controls of the phone's rooms, and the one set of measures
+   ============================================================
+   Every timing, curve, line and corner the rooms draw with is named here
+   once, on the room's own box: a sheet is moved out of the room and takes
+   these with it (Sheet.tsx). Nothing here moves by itself; what moves
+   answers a touch. */
+
+.room {
+  --rs-slide: 0.42s cubic-bezier(0.3, 0.9, 0.3, 1);
+  --rs-press: 0.14s ease-out;
+  --rs-fade: 0.22s ease-out;
+  --rs-line: 1.25px;
+  --rs-corner: 14px;
+  --rs-touch: 44px;
+  --rs-font: var(--font-body, system-ui, sans-serif);
+  --rs-accent: var(--accent, #58a6ff);
+  /* The stage is dark whatever the phone's theme is. */
+  --rs-ink: #f3f5f8;
+  --rs-ink-2: rgb(243 245 248 / 74%);
+  --rs-ink-3: rgb(243 245 248 / 56%);
+  --rs-hair: rgb(243 245 248 / 26%);
+  --rs-glass: rgb(13 17 23 / 62%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    --rs-slide: 0s linear;
+    --rs-press: 0s linear;
+    --rs-fade: 0s linear;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--rs-touch, 44px);
+  min-height: var(--rs-touch, 44px);
+  padding: 0 18px;
+  border: var(--rs-line, 1.25px) solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: 600 15px/20px var(--rs-font, inherit);
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color var(--rs-press),
+    border-color var(--rs-press),
+    opacity var(--rs-press);
+}
+
+.button:focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--rs-accent, #58a6ff);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The one filled button of a screen: light, with dark ink, in either theme.
+   On a light sheet the line is what draws its edge. */
+.main {
+  border-color: color-mix(in srgb, var(--text-primary, #f3f5f8) 22%, #ffffff);
+  background: #ffffff;
+  color: #14181d;
+}
+
+.main:active {
+  background: #dfe4ea;
+}
+
+.line {
+  border-color: color-mix(in srgb, currentcolor 34%, transparent);
+}
+
+.line:active,
+.word:active {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+/* ── Two or three words, one of them lit ──
+   One track in equal parts and one light that slides under the choice. */
+
+.track {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-width: calc(var(--rs-count) * 58px);
+  min-height: var(--rs-touch, 44px);
+  border: var(--rs-line, 1.25px) solid
+    color-mix(in srgb, currentcolor 26%, transparent);
+  border-radius: 999px;
+}
+
+.light {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--rs-count));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rs-accent, #58a6ff) 26%, transparent);
+  box-shadow: inset 0 0 0 var(--rs-line, 1.25px)
+    color-mix(in srgb, var(--rs-accent, #58a6ff) 78%, transparent);
+  transform: translateX(calc(var(--rs-chosen) * 100%));
+  transition: transform var(--rs-slide);
+}
+
+.choice {
+  position: relative;
+  min-width: 0;
+  min-height: 41px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: 600 14px/18px var(--rs-font, inherit);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.choice[aria-checked='false'] {
+  color: color-mix(in srgb, currentcolor 74%, transparent);
+}
