@@ -5,6 +5,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, Match, on, onCleanup, onMount, Switch } from 'solid-js'
 import { installAudioUnlock } from '@/lib/audio-unlock'
+import { markQuizPlayed } from '@/lib/ear/quiz-offer'
 import styles from './ear-quiz.module.css'
 import { trackEarQuiz } from './funnel'
 import { createQuizPlayer } from './quiz-audio'
@@ -29,6 +30,7 @@ export function EarQuizApp(): JSX.Element {
     },
     onResult: (quiz) => {
       keepQuiz(quiz)
+      markQuizPlayed()
       trackEarQuiz('ear_quiz_result', { ...quizEar(quiz) })
     },
     finished: keptQuiz(),

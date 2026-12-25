@@ -10,6 +10,8 @@ import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Defaults from '@/lib/defaults'
 import { GRID_IOI_S } from '@/lib/ear/grid-pattern'
+import { QUIZ_OFFER_KEY } from '@/lib/ear/quiz-offer'
+import { QUIZ_OFFER } from '@/lib/ear/quiz-offer.messages'
 import type { SoundScore } from '@/lib/ear/quiz-questions'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
@@ -215,6 +217,15 @@ describe('the Ear Quiz', () => {
     )
     // The three came out level, so none of them was the hardest.
     expect(wayOn()).toBe('Start with pitch')
+  })
+
+  it('opens under the question the app offers it with, and ends the offer', async () => {
+    open()
+    expect(heading()).toBe(QUIZ_OFFER.ask)
+
+    await playAll()
+
+    expect(localStorage.getItem(QUIZ_OFFER_KEY)).toBe('played')
   })
 
   it('shows a miss for what it was, and offers it once more', async () => {

@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHUNK_RELOAD_COOLDOWN_MS, CHUNK_RELOAD_STORAGE_KEY, installChunkLoadRecovery, } from './chunk-load-recovery'
 import { isStaleBuildError } from './global-error-handler'
+import { forgetLeaving, LEAVING_MS } from './page-leave'
 
 class MemoryStorage {
   private readonly values = new Map<string, string>()
@@ -183,5 +184,151 @@ describe('what the app sees after a preload failure', () => {
 
     expect(caught).toBeInstanceOf(TypeError)
     expect(isStaleBuildError(caught)).toBe(false)
+  })
+})
+
+describe('a page on its way to another one', () => {
+  // WebKit drops the loads under way the moment a link is followed, and Vite
+  // reports them as it does a missing file. A reload then cancels the link.
+  let now: number
+  let reload: ReturnType<typeof vi.fn<() => void>>
+  let dispose: () => void
+  const stay = (event: Event): void => event.preventDefault()
+
+  beforeEach(() => {
+    now = 10_000
+    reload = vi.fn<() => void>()
+    dispose = installChunkLoadRecovery({
+      storage: new MemoryStorage(),
+      reload,
+      now: () => now,
+    })
+    // jsdom has no other pages. After the recovery's own listener, so the
+    // press reaches it as a browser would follow it.
+    window.addEventListener('click', stay)
+  })
+  afterEach(() => {
+    dispose()
+    forgetLeaving()
+    window.removeEventListener('click', stay)
+    document.body.replaceChildren()
+  })
+
+  function press(html: string, init: MouseEventInit = {}): void {
+    document.body.innerHTML = html
+    document.body
+      .querySelector('span')!
+      .dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, ...init }),
+      )
+  }
+  const loadFails = (): void => {
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+  }
+  const shown = (persisted: boolean): void => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }))
+  }
+  const QUIZ = '<a href="/ear-quiz"><span>Ear Quiz</span></a>'
+
+  it('is not reloaded for what the browser dropped', () => {
+    press(QUIZ)
+    now += 5
+    loadFails()
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('makes up for it when Back brings the page as it was left', () => {
+    press(QUIZ)
+    loadFails()
+
+    shown(false)
+    expect(reload).not.toHaveBeenCalled()
+    shown(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+    now += CHUNK_RELOAD_COOLDOWN_MS
+    shown(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes up only for what this leave dropped, not for one stopped long ago', () => {
+    press(QUIZ)
+    loadFails()
+    now += 60 * 60_000
+    press(QUIZ)
+    shown(true)
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('is not taken for leaving for ever when the clock is set back', () => {
+    press(QUIZ)
+    now -= 60 * 60_000
+    loadFails()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not reloaded on the way back when nothing was dropped', () => {
+    press(QUIZ)
+    shown(true)
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('recovers as ever once the link has had its time', () => {
+    press(QUIZ)
+    now += LEAVING_MS
+    loadFails()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('recovers again at once after Back, not only when the time is up', () => {
+    press(QUIZ)
+    shown(true)
+    loadFails()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('still recovers when the app itself called the press off', () => {
+    // A room that asks first: its handler keeps the link from being followed.
+    const ask = (event: Event): void => event.preventDefault()
+    document.addEventListener('click', ask)
+    press(QUIZ)
+    document.removeEventListener('click', ask)
+    loadFails()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('is off for a moment only when the person stops the page from loading', () => {
+    press(QUIZ)
+    loadFails()
+    expect(reload).not.toHaveBeenCalled()
+
+    // Still here: the next missing file is a missing file.
+    now += LEAVING_MS
+    loadFails()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['a place on the same page', '<a href="#/home"><span>Home</span></a>', {}],
+    ['a tab of its own', QUIZ, { ctrlKey: true }],
+    [
+      'a tab of its own by its target',
+      '<a href="/ear-quiz" target="_blank"><span>Ear Quiz</span></a>',
+      {},
+    ],
+    ['a download', '<a href="/x.mid" download><span>MIDI</span></a>', {}],
+    ['a mail', '<a href="mailto:x@example.com"><span>Mail</span></a>', {}],
+    ['no link at all', '<button><span>Play</span></button>', {}],
+  ])('still recovers after a press on %s', (_, html, init) => {
+    press(html, init)
+    loadFails()
+
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })

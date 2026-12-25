@@ -19,6 +19,7 @@ import type { Beat, FlowState, OnboardingTrack, } from '@/features/onboarding/fl
 import { beatProgress, firstBeat, nextBeat, walkedBeats, } from '@/features/onboarding/flow'
 import { lessonFromSearch } from '@/lib/lesson-marker'
 import type { MirrorResult } from '@/lib/mirror/metrics'
+import { onShownAgain } from '@/lib/page-leave'
 import { createPersistedSignal } from '@/lib/storage'
 import { exposeForE2E } from '@/lib/test-utils'
 // One-way: ui-store knows nothing about onboarding, so this is not a cycle.
@@ -259,6 +260,13 @@ export function advanceBeat(): Beat | null {
 export function finishOnboarding(): void {
   batch(() => {
     setFlowOpen(false)
+    spendOnboarding()
+  })
+}
+
+/** The first run is over for this device, whatever is drawn. */
+function spendOnboarding(): void {
+  batch(() => {
     setOnboardingDone('1')
     // A finished flow has nothing to resume; a leftover marker would
     // otherwise sit in localStorage until some later replayed boot.
@@ -276,6 +284,17 @@ export function finishOnboarding(): void {
  */
 export function closeOnboarding(): void {
   setFlowOpen(false)
+}
+
+/**
+ * Left by a link to a page of its own. The first run is over for this device
+ * at once, so a Back that loads the app anew finds the app; it is taken off
+ * the screen only when Back brings this page as it was left, and stays drawn
+ * until the link has answered (lib/page-leave.ts says why).
+ */
+export function leaveOnboardingByLink(replay: boolean): void {
+  if (!replay) spendOnboarding()
+  onShownAgain(closeOnboarding)
 }
 
 // ── A lesson's practise link ────────────────────────────────────

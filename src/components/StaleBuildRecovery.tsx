@@ -12,9 +12,15 @@
 // the worker's cache. It fires automatically once; if the page lands here
 // again within the cooldown the automatic path clearly is not sticking, so it
 // asks instead of looping.
+//
+// A page on its way to another document is not stale: the browser dropped the
+// load, and a reload would cancel the way there (lib/page-leave.ts). It turns
+// a spinner until that page is here, and reloads if Back shows this one again.
+// If the link comes to nothing, the person decides.
 
 import type { Component } from 'solid-js'
-import { createSignal, onMount, Show } from 'solid-js'
+import { createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js'
+import { isLeaving, LEAVING_MS, onShownAgain } from '@/lib/page-leave'
 import { reloadToLatest, requestUpdateCheck } from '@/lib/pwa-service-worker'
 import { Spinner } from './shared/Spinner'
 import styles from './StaleBuildRecovery.module.css'
@@ -28,6 +34,8 @@ export const STALE_RELOAD_STAMP_KEY = 'mp-stale-reload-at'
  */
 const AUTO_RELOAD_COOLDOWN_MS = 60_000
 
+const NEW_VERSION = 'A new version of Mercury Pitch is ready'
+
 export interface StaleBuildRecoveryProps {
   /** Test seam: defaults to `reloadToLatest`. */
   reload?: () => Promise<void>
@@ -40,12 +48,16 @@ export interface StaleBuildRecoveryProps {
 export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
   props,
 ) => {
-  const [auto, setAuto] = createSignal(false)
+  const now = (): number => (props.now ?? Date.now)()
+  const [state, setState] = createSignal<
+    'ask' | 'updating' | 'leaving' | 'stayed'
+  >(isLeaving(now()) ? 'leaving' : 'ask')
   const reload = (): void => {
     void (props.reload ?? reloadToLatest)()
   }
 
-  onMount(() => {
+  /** Reloads by itself, unless that was tried a moment ago. */
+  const recover = (): void => {
     // Whatever happens next, ask for the new worker now — the prompt flow is a
     // second rescue path and the check is throttled internally.
     requestUpdateCheck()
@@ -62,19 +74,31 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
     } catch {
       storage = undefined
     }
-    const now = (props.now ?? Date.now)()
+    const at = now()
     if (
       Number.isFinite(lastAttempt) &&
-      now - lastAttempt < AUTO_RELOAD_COOLDOWN_MS
-    )
+      at - lastAttempt < AUTO_RELOAD_COOLDOWN_MS
+    ) {
+      setState('ask')
       return
+    }
     try {
-      storage?.setItem(STALE_RELOAD_STAMP_KEY, String(now))
+      storage?.setItem(STALE_RELOAD_STAMP_KEY, String(at))
     } catch {
       // The attempt still proceeds; only loop detection is lost.
     }
-    setAuto(true)
+    setState('updating')
     reload()
+  }
+
+  onMount(() => {
+    if (state() !== 'leaving') {
+      recover()
+      return
+    }
+    const stayed = setTimeout(() => setState('stayed'), LEAVING_MS)
+    onCleanup(() => clearTimeout(stayed))
+    onCleanup(onShownAgain(recover))
   })
 
   return (
@@ -83,25 +107,33 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
         {/* The one spinner. This used to rotate the refresh glyph, whose
             arrowhead the eye tracks all the way round — it read as a
             tumbling object, not as progress. */}
-        <Spinner class={styles.icon} size={32} />
-        <h2 class={styles.title}>A new version of Mercury Pitch is ready</h2>
-        <Show
-          when={auto()}
-          fallback={
-            <>
-              <p class={styles.detail}>
-                This page is running a build the server has already replaced,
-                and the automatic update did not stick. Reload to fetch the
-                latest version.
-              </p>
-              <button class={styles.reloadBtn} onClick={reload}>
-                Reload now
-              </button>
-            </>
-          }
-        >
-          <p class={styles.detail}>Updating to the latest version…</p>
+        <Show when={state() !== 'stayed'}>
+          <Spinner class={styles.icon} size={32} />
         </Show>
+        <Switch>
+          <Match when={state() === 'updating'}>
+            <h2 class={styles.title}>{NEW_VERSION}</h2>
+            <p class={styles.detail}>Updating to the latest version…</p>
+          </Match>
+          <Match when={state() === 'ask'}>
+            <h2 class={styles.title}>{NEW_VERSION}</h2>
+            <p class={styles.detail}>
+              This page is running a build the server has already replaced, and
+              the automatic update did not stick. Reload to fetch the latest
+              version.
+            </p>
+            <button class={styles.reloadBtn} onClick={reload}>
+              Reload now
+            </button>
+          </Match>
+          <Match when={state() === 'stayed'}>
+            <h2 class={styles.title}>Part of this page didn't load</h2>
+            <p class={styles.detail}>Reload to get the rest.</p>
+            <button class={styles.reloadBtn} onClick={reload}>
+              Reload now
+            </button>
+          </Match>
+        </Switch>
       </div>
     </div>
   )

@@ -53,7 +53,8 @@ export function isNetworkError(reason: unknown): boolean {
  *
  * - it 404s, or the import simply fails → "failed to fetch dynamically imported
  *   module" (Chrome), "error loading dynamically imported module" (Firefox),
- *   "Importing a module script failed" (Safari);
+ *   "Importing a module script failed" (Safari), "Unable to preload CSS for"
+ *   (Vite, for the stylesheet a chunk needs);
  * - `not_found_handling: "single-page-application"` answers with index.html and
  *   a 200 → the browser parses HTML as JavaScript and throws a SyntaxError
  *   naming the `<`.
@@ -67,7 +68,7 @@ export function isNetworkError(reason: unknown): boolean {
  * update" is the right call for it as well.
  */
 export function isStaleBuildError(reason: unknown): boolean {
-  return /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unexpected token '<'|unexpected token: '<'|expected expression, got '<'/i.test(
+  return /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css for|unexpected token '<'|unexpected token: '<'|expected expression, got '<'/i.test(
     messageOf(reason),
   )
 }

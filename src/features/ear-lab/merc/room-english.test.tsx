@@ -9,6 +9,7 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MicPad, PlayPad } from '@/features/ear-lab/EarStage'
 import type { StageRoom, TracePoint } from '@/features/ear-lab/stage-room'
+import { resetQuizOffer } from '@/lib/ear/quiz-offer'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { resetEarLabStore } from '@/stores/ear-lab-store'
 import { setMicLatencyMs } from '@/stores/mic-latency-store'
@@ -33,6 +34,7 @@ const NOW = Date.UTC(2026, 10, 4, 12)
 
 beforeEach(() => {
   localStorage.clear()
+  resetQuizOffer()
   resetEarLabStore()
   setMicLatencyMs(0)
   setRoomOrigin({ kind: 'bench' })
@@ -139,6 +141,9 @@ describe('the drill room in English', () => {
       'How surely you name the distance between two notes.',
       'Up 19 from 1184',
       '4 rounds · 2 named · no replays',
+      'How sharp is your ear?',
+      'Ear Quiz · about 3 min',
+      '[Close the Ear Quiz offer]',
       '[Done, back to the bench]',
       'Leap',
       'practice run',

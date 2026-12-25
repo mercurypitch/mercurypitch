@@ -95,10 +95,14 @@ const FLOW_NAMES = [
   'showcase_skipped',
 ]
 
-/** The catalog's plan names: everything in the guide list that is not a tour or a first value. */
+/** The catalog's plan names: everything in the guide list that is not a tour,
+ *  a first value or the Ear Quiz's offer. */
 const planNamesInCatalog = (): string[] =>
   GUIDE_FUNNEL_EVENTS.filter(
-    (e) => !e.startsWith('tour_') && !e.startsWith('first_value_'),
+    (e) =>
+      !e.startsWith('tour_') &&
+      !e.startsWith('first_value_') &&
+      !e.startsWith('quiz_offer_'),
   )
 
 describe('a finished plan', () => {

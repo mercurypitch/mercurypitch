@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { forgetLeaving, LEAVING_MS, noteLeaving } from '@/lib/page-leave'
 import { requestUpdateCheck } from '@/lib/pwa-service-worker'
 import { STALE_RELOAD_STAMP_KEY, StaleBuildRecovery, } from '../StaleBuildRecovery'
 
@@ -92,6 +93,72 @@ describe('StaleBuildRecovery', () => {
     ))
 
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
+
+// A load the browser dropped because the page is being left looks like a
+// missing file. The reload would cancel the way to the link (page-leave.ts).
+describe('StaleBuildRecovery on a page that is being left', () => {
+  const shown = (persisted: boolean): void => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }))
+  }
+  const reload = vi.fn(async () => Promise.resolve())
+  const leave = (): ReturnType<typeof render> => {
+    noteLeaving(NOW)
+    return render(() => (
+      <StaleBuildRecovery
+        reload={reload}
+        storage={fakeStorage()}
+        now={() => NOW + 20}
+      />
+    ))
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.clearAllMocks()
+    forgetLeaving()
+  })
+
+  it('does not reload, and speaks of no new version', () => {
+    const { container } = leave()
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(container).toHaveTextContent('')
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+
+  it('offers the reload, and does not take it, once the link has had its time', () => {
+    const { getByText, queryByText } = leave()
+
+    vi.advanceTimersByTime(LEAVING_MS)
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(queryByText(/new version/i)).toBeNull()
+    fireEvent.click(getByText('Reload now'))
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads when Back brings the page as it was left', () => {
+    leave()
+
+    shown(false)
+    expect(reload).not.toHaveBeenCalled()
+    shown(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves nothing behind when it is taken off the screen', () => {
+    const { unmount } = leave()
+    unmount()
+
+    shown(true)
+    vi.advanceTimersByTime(LEAVING_MS)
+    expect(reload).not.toHaveBeenCalled()
   })
 })
 

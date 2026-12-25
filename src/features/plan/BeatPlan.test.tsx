@@ -119,14 +119,16 @@ interface Host {
   onHome: Mock<() => void>
   onRooms: Mock<() => void>
   onEnterStop: Mock<(stop: PlanStop) => void>
+  onLeaveByLink: Mock<() => void>
 }
 
-/** The beat on its first question, with First Light's three hand-overs faked, and no gift on offer. */
+/** The beat on its first question, with First Light's hand-overs faked, and no gift on offer. */
 function open(props: Partial<BeatPlanProps> = {}): Host {
   const host: Host = {
     onHome: vi.fn<() => void>(),
     onRooms: vi.fn<() => void>(),
     onEnterStop: vi.fn<(stop: PlanStop) => void>(),
+    onLeaveByLink: vi.fn<() => void>(),
   }
   render(() => (
     <BeatPlan voiceprint={() => null} gift={() => null} {...props} {...host} />
@@ -473,6 +475,17 @@ describe('the ways out', () => {
       }[]
     ).map((entry) => entry.event)
     expect(sent).toContain('plan_stop_start')
+  })
+
+  it("says that First Light was left by a link when the Ear Quiz's is followed", () => {
+    const host = open()
+    toTheAuditionPlan()
+    const link = screen.getByTestId('plan-ear-quiz')
+    link.addEventListener('click', (event) => event.preventDefault())
+
+    fireEvent.click(link)
+
+    expect(handed(host)).toEqual([['onLeaveByLink', 1]])
   })
 
   it('runs the showcase with the plan, then leaves First Light, from Show me around', () => {

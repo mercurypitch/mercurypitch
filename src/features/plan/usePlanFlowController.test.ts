@@ -1030,6 +1030,28 @@ describe('See every room', () => {
   })
 })
 
+describe('the Ear Quiz beside the plan', () => {
+  it('is counted, and hands the host over to the quiz', () => {
+    const { c, exits } = start('new')
+    c.done(AUDITION, NO_TEXTS, NO_PILLS)
+
+    c.openEarQuiz(new MouseEvent('click'))
+
+    expect(sent().at(-1)).toBe('quiz_offer_plan')
+    expect(exits.map((e) => e.exit)).toEqual([{ to: 'quiz' }])
+  })
+
+  it('counts the quiz opened in a tab beside it, and stays on the plan', () => {
+    const { c, exits } = start('new')
+    c.done(AUDITION, NO_TEXTS, NO_PILLS)
+
+    c.openEarQuiz(new MouseEvent('click', { ctrlKey: true }))
+
+    expect(sent().at(-1)).toBe('quiz_offer_plan')
+    expect(exits).toEqual([])
+  })
+})
+
 describe('Not now on the plan', () => {
   it('says so, keeps the answers, and exits Home', () => {
     const { c, exits } = start('new')

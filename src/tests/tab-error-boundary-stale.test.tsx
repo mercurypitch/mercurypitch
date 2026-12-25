@@ -10,11 +10,13 @@
 // the same distinction the app boundary makes: a missing chunk is an
 // update, not a crash.
 
-import { cleanup, render } from '@solidjs/testing-library'
+import { cleanup, render, waitFor } from '@solidjs/testing-library'
 import type { Component } from 'solid-js'
+import { lazy, Suspense } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STALE_RELOAD_STAMP_KEY } from '@/components/StaleBuildRecovery'
 import { TabErrorBoundary } from '@/components/TabErrorBoundary'
+import { forgetLeaving, noteLeaving } from '@/lib/page-leave'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { setAppError } from '@/stores/app-store'
 
@@ -42,6 +44,7 @@ describe('TabErrorBoundary', () => {
   afterEach(() => {
     cleanup()
     setAppError(null)
+    forgetLeaving()
   })
   beforeEach(() => {
     vi.clearAllMocks()
@@ -65,6 +68,36 @@ describe('TabErrorBoundary', () => {
     expect(reloadToLatest).toHaveBeenCalledTimes(1)
 
     errSpy.mockRestore()
+    warnSpy.mockRestore()
+  })
+
+  it('reloads nothing for a part the browser dropped on the way to a link', async () => {
+    // The Ear Lab with its rooms still loading, and the Ear Quiz's link
+    // pressed: WebKit drops the load, and a reload would cancel the link.
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let drop: (why: Error) => void = () => {}
+    const Rooms = lazy(
+      () =>
+        new Promise<{ default: Component }>((_, reject) => {
+          drop = reject
+        }),
+    )
+    const { container, queryByText } = render(() => (
+      <TabErrorBoundary tabName="Ear Lab">
+        <p>Today</p>
+        <Suspense>
+          <Rooms />
+        </Suspense>
+      </TabErrorBoundary>
+    ))
+
+    noteLeaving()
+    drop(new TypeError('Importing a module script failed.'))
+
+    await waitFor(() => expect(queryByText('Today')).toBeNull())
+    expect(container).toHaveTextContent('')
+    expect(reloadToLatest).not.toHaveBeenCalled()
+
     warnSpy.mockRestore()
   })
 

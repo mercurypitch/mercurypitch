@@ -9,6 +9,7 @@ import { daysAgo, NOW, rated, reading, seal, } from '@/features/ear-lab/ear-reco
 import type * as EarPathModule from '@/features/ear-lab/EarPath'
 import type { FacultyId } from '@/lib/ear/drills'
 import type { PathMilestone } from '@/lib/ear/path'
+import { resetQuizOffer } from '@/lib/ear/quiz-offer'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { markSprintSegmentDone, resetEarLabStore, todaysSprint, } from '@/stores/ear-lab-store'
 import { wordsIn } from '@/tests/helpers/words-in'
@@ -46,6 +47,7 @@ vi.mock('@/lib/merc/gpu-gate', async (importOriginal) => ({
 
 beforeEach(() => {
   localStorage.clear()
+  resetQuizOffer()
   resetEarLabStore()
   kept.songs = 0
   kept.pathDone = false
@@ -133,6 +135,9 @@ describe('the bench, in English', () => {
       'Name the interval · 8 rounds',
       'Start with Hairline',
       'about a minute',
+      'How sharp is your ear?',
+      'Ear Quiz · about 3 min',
+      '[Close the Ear Quiz offer]',
       'Stations',
       '19 instruments',
       '[Resolution: Hairline, Beat Hunt. Unmeasured.]',

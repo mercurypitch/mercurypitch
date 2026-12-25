@@ -44,10 +44,16 @@
 //   whole (`data-cover`), where a room's cover is cropped to the card's
 //   shape. The stylesheet says how at each width.
 //
+// The Ear Quiz is offered beside an exercise, on this screen and never as a
+// step of its own (lib/ear/quiz-offer.ts says to whom): a card after the
+// stops where the plan holds an ear exercise, one quiet line under them where
+// it holds a voice exercise. It is no stop: it is not in the plan's record,
+// and Home's card does not list it.
+//
 // What the host sees: onOpenStop with the card's own stop, from the card or
 // the main button; onScopeChange with what the switch should now be (it is
-// the host's to keep); onShowMeAround, onSeeEveryRoom, onChangeAnswers and
-// onNotNow with nothing.
+// the host's to keep); onShowMeAround, onSeeEveryRoom, onEarQuiz,
+// onChangeAnswers and onNotNow with nothing.
 
 import type { JSX } from 'solid-js'
 import { createMemo, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
@@ -55,12 +61,17 @@ import { CreditCoin } from '@/components/billing/CreditCoin'
 import { GiftIcon } from '@/components/billing/GiftIcon'
 import type { CreditsLine } from '@/components/billing/plan-credits'
 import { ChevronLeft } from '@/components/icons'
+import { EAR_QUIZ_PAGE, quizOffered } from '@/lib/ear/quiz-offer'
+import { QUIZ_OFFER } from '@/lib/ear/quiz-offer.messages'
 import type { MercState } from '@/lib/merc/constants'
 import { canRunLiveMerc } from '@/lib/merc/gpu-gate'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { latestCalibration } from '@/stores/ear-lab-store'
 import type { Plan, PlanStop, ScopeOffer } from './build-plan'
-import { coverHasWords, PLAN_DESTS, planStops } from './build-plan'
+import { coverHasWords, exerciseIn, PLAN_DESTS, planStops } from './build-plan'
 import { flyChips } from './fly-chips'
 import { KICKER, PLAN_PLACES } from './plan-copy'
+import { stillFor } from './plan-merc'
 import { warmPlanShowcase } from './plan-showcase'
 import { PlanExits } from './PlanExits'
 import styles from './PlanScreen.module.css'
@@ -92,6 +103,8 @@ export interface PlanScreenProps {
   onShowMeAround: () => void
   onOpenStop: (stop: PlanStop) => void
   onSeeEveryRoom: () => void
+  /** The link to the quiz was pressed; the link itself goes there. */
+  onEarQuiz: (event: MouseEvent) => void
   /**
    * Back to the questions, on the answers given. Given only where an answered
    * plan is looked at again (the layer's review): then "Change my answers"
@@ -201,6 +214,34 @@ function StopCard(props: StopCardProps): JSX.Element {
   )
 }
 
+// ── The Ear Quiz ────────────────────────────────────────────────────────
+
+/** The quiz as a card of its own, beside an ear exercise. A link, where a
+ *  stop is a button: it is a page of its own, and a link can be opened in a
+ *  tab beside the plan. */
+function QuizCard(props: { onOpen: (event: MouseEvent) => void }): JSX.Element {
+  return (
+    <a
+      class={styles.stop}
+      href={EAR_QUIZ_PAGE}
+      data-kind="quiz"
+      data-testid="plan-ear-quiz"
+      onClick={(event) => props.onOpen(event)}
+    >
+      <span class={styles.cover}>
+        <img src={stillFor('listen')} alt="" draggable={false} />
+      </span>
+      <span class={styles.body}>
+        <span class={styles.kicker}>
+          <span class={styles.dot} aria-hidden="true" />
+          <span>{QUIZ_OFFER.what}</span>
+        </span>
+        <span class={styles.title}>{QUIZ_OFFER.ask}</span>
+      </span>
+    </a>
+  )
+}
+
 // ── The menu switch ─────────────────────────────────────────────────────
 
 interface ScopeSwitchProps {
@@ -248,7 +289,14 @@ export function PlanScreen(props: PlanScreenProps): JSX.Element {
   const headingId = createUniqueId()
   // Start here is the big card; the rest, and the switch, stand beside or under it.
   const others = createMemo(() => planStops(props.plan).slice(1))
-  const alone = () => others().length === 0 && props.plan.scope === null
+  /** The exercise the quiz is offered beside, for an ear not measured yet. */
+  const quizBeside = createMemo(() =>
+    !IS_NATIVE_BUILD && quizOffered() && latestCalibration() === null
+      ? exerciseIn(props.plan)
+      : null,
+  )
+  const alone = () =>
+    others().length === 0 && props.plan.scope === null && quizBeside() !== 'ear'
 
   let root: HTMLDivElement | undefined
   let heading: HTMLHeadingElement | undefined
@@ -294,6 +342,9 @@ export function PlanScreen(props: PlanScreenProps): JSX.Element {
                   <StopCard stop={stop} credits={props.credits} onOpen={open} />
                 )}
               </For>
+              <Show when={quizBeside() === 'ear'}>
+                <QuizCard onOpen={(event) => props.onEarQuiz(event)} />
+              </Show>
               <Show when={props.plan.scope}>
                 {(offer) => (
                   <ScopeSwitch
@@ -306,6 +357,16 @@ export function PlanScreen(props: PlanScreenProps): JSX.Element {
             </div>
           </Show>
         </div>
+        <Show when={quizBeside() === 'voice'}>
+          <a
+            class={styles.mention}
+            href={EAR_QUIZ_PAGE}
+            data-testid="plan-ear-quiz"
+            onClick={(event) => props.onEarQuiz(event)}
+          >
+            {QUIZ_OFFER.mention}
+          </a>
+        </Show>
         <Show when={props.onChangeAnswers !== undefined}>
           <button
             type="button"

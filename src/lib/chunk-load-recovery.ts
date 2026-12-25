@@ -27,8 +27,17 @@
  * imported module", `isStaleBuildError` matches it, and the boundary renders
  * `StaleBuildRecovery` — which is the honest thing to show while the new
  * build is fetched.
+ *
+ * A page on its way to another document is not a stale one. WebKit drops the
+ * loads that are still under way the moment a link is followed, Vite reports
+ * them like missing files, and a reload then cancels the way to the link: on
+ * a slow network the Ear Quiz's link in the first run led to Home instead
+ * (maff, 25 Dec 2026). So nothing is reloaded for a moment after such a
+ * press, and what was dropped is made up for if Back brings the page as it
+ * was left.
  */
 
+import { forgetLeaving, isLeaving, lastLeave, leavesThePage, noteLeaving, } from './page-leave'
 import { reloadToLatest } from './pwa-service-worker'
 
 export const CHUNK_RELOAD_STORAGE_KEY = 'mercurypitch:chunk-reload-at'
@@ -108,7 +117,10 @@ export function installChunkLoadRecovery(
     })
   const now = options.now ?? Date.now
 
-  const handlePreloadError: EventListener = () => {
+  /** The leave that dropped a load, if one did. */
+  let droppedBy: number | null = null
+
+  const recover = (): void => {
     const timestamp = now()
     const lastReload = readLastReload(storage)
     if (!lastReload.available) return
@@ -128,8 +140,30 @@ export function installChunkLoadRecovery(
     reload()
   }
 
+  const handlePreloadError: EventListener = () => {
+    if (isLeaving(now())) {
+      droppedBy = lastLeave()
+      return
+    }
+    recover()
+  }
+  const handleClick: EventListener = (event) => {
+    if (leavesThePage(event as MouseEvent)) noteLeaving(now())
+  }
+  const handleShown: EventListener = (event) => {
+    if (!(event as PageTransitionEvent).persisted) return
+    const dropped = droppedBy !== null && droppedBy === lastLeave()
+    droppedBy = null
+    forgetLeaving()
+    if (dropped) recover()
+  }
+
   target.addEventListener('vite:preloadError', handlePreloadError)
+  target.addEventListener('click', handleClick)
+  target.addEventListener('pageshow', handleShown)
   return () => {
     target.removeEventListener('vite:preloadError', handlePreloadError)
+    target.removeEventListener('click', handleClick)
+    target.removeEventListener('pageshow', handleShown)
   }
 }
