@@ -455,8 +455,11 @@ async function processChunk(
     hopLength: HOP_LENGTH,
   }
   return {
-    instrumental: stftInverse({ data: instrumental, ...stftParams }),
-    vocals: stftInverse({ data: vocals, ...stftParams }),
+    instrumental: stftInverse(
+      { data: instrumental, ...stftParams },
+      audioChunk.length,
+    ),
+    vocals: stftInverse({ data: vocals, ...stftParams }, audioChunk.length),
   }
 }
 

@@ -323,11 +323,12 @@ export function stftForward(
  *               center=True)
  *
  * @param stft     StftResult from stftForward (or compatible structure)
- * @param origLen  Optional: length of original audio (before center padding).
- *                 If omitted, returns the full reconstructed signal.
+ * @param origLen  Length of the original audio, before center padding. The
+ *                 result starts where that audio started, so sample n of it
+ *                 is sample n of the original.
  * @returns Reconstructed mono audio (Float32Array)
  */
-export function stftInverse(stft: StftResult, origLen?: number): Float32Array {
+export function stftInverse(stft: StftResult, origLen: number): Float32Array {
   const { data, nFreq, nFrames, nFft, hopLength } = stft
   const window = periodicHannWindow(nFft)
   const padSize = nFft / 2
@@ -365,16 +366,11 @@ export function stftInverse(stft: StftResult, origLen?: number): Float32Array {
     }
   }
 
-  // Normalize by window overlap weights
-  const totalLen = origLen ?? sigLen - nFft // strip center padding by default
-  const output = new Float32Array(totalLen)
-  const start = origLen !== undefined ? padSize : 0
-  const end = origLen !== undefined ? padSize + totalLen : totalLen
-
-  for (let i = start; i < end && i - start < totalLen; i++) {
-    if (weights[i] > 1e-10) {
-      output[i - start] = accum[i] / weights[i]
-    }
+  // Normalize by window overlap weights, and leave the center padding behind
+  const output = new Float32Array(origLen)
+  for (let i = 0; i < origLen; i++) {
+    const weight = weights[padSize + i]
+    if (weight > 1e-10) output[i] = accum[padSize + i] / weight
   }
 
   return output
