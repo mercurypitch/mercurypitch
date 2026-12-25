@@ -94,7 +94,7 @@ interface GuitarNightRoomProps {
   /** Open the tab room, where an authored tab does play. */
   onRehearseTab?(): void
   /** Go back for a tab; the lobby owns the picker and the file drop. */
-  onAttachTab?(): void
+  onAttachTab?(press?: Event): void
   /**
    * Hanging a written part on this recording by hand.
    *
@@ -1101,7 +1101,7 @@ export function GuitarNightRoom(props: GuitarNightRoomProps) {
                   <button
                     class={styles.stageInvitationAction}
                     type="button"
-                    onClick={() => attach()()}
+                    onClick={(event) => attach()(event)}
                   >
                     Attach a tab
                   </button>

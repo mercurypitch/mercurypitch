@@ -85,7 +85,9 @@ export async function loadNightAudioFacts(
         : GUITAR_PLAY_ALONG_POLICY,
     ),
     ...(match &&
-    (match.status === 'processing' || match.status === 'finalizing')
+    (match.status === 'processing' || match.status === 'finalizing') &&
+    // A job stopped in this tab is known here first; its record follows.
+    getUvrSession(match.sessionId)?.status !== 'cancelled'
       ? {
           issue:
             'This song is already being prepared. Open the saved result from your library when it finishes.',

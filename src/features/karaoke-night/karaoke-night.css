@@ -205,7 +205,7 @@ textarea {
 }
 
 @media (max-width: 720px) {
-  /* Its word is hidden here (NightMusicImport.module.css). */
+  /* Its word is hidden here (NightMusicImportButton.module.css). */
   .kn-topbar-links .kn-bar-btn--main {
     width: 34px;
     padding: 0;

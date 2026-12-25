@@ -4,10 +4,13 @@ Shared in-session import for Guitar, Drum, Piano and Karaoke Night. Room-specifi
 adapters keep the existing players, parsers, storage and score clocks.
 
 **Source:** `src/features/play-along/useNightMusicImport.ts`,
-`src/features/play-along/NightMusicImport.tsx`, room `*-music-actions.ts` adapters.
-**Tests:** `NightMusicImport.test.tsx`, `night-music-preparation.test.ts`,
-`useSongController.test.tsx`, room/controller tests and
-`src/e2e/night-music-import.spec.ts`.
+`NightMusicImport.tsx`, `NightMusicSheet.tsx`, `NightAudioChoices.tsx`,
+`add-music-motion.ts` and `second-press.ts` beside it, room `*-music-actions.ts`
+adapters.
+**Tests:** `NightMusicImport.test.tsx`, `NightAudioChoices.test.tsx`,
+`add-music-motion.test.ts`, `second-press.test.ts`,
+`night-music-preparation.test.ts`, `useSongController.test.tsx`, room/controller
+tests, `src/e2e/night-music-import.spec.ts` and `src/e2e/add-music-dialog.spec.ts`.
 
 ## Intent and access — `NIGHT-IMPORT-*`
 
@@ -30,6 +33,17 @@ adapters keep the existing players, parsers, storage and score clocks.
   appear in one compact secondary line. Processing and action choices shall not
   repeat general reassurance or separate every group with a divider. Shared
   access reasons shall appear once, with recovery still visible before starting.
+
+- **NIGHT-IMPORT-21** — The sheet and the drop veil shall have the ground, lines,
+  type and main button of the room they open in, not only its accent.
+- **NIGHT-IMPORT-22** — Each step shall have one filled button at most: Choose a
+  file, then the first action that can run or the press that clears its way, then
+  Done. While preparation runs there shall be none.
+- **NIGHT-IMPORT-23** — The sheet shall open out of the pressed button and fold
+  back into it, or the room's Add music where that button is gone; on a phone it
+  shall rise from the bottom and sink back. It shall change its height in one
+  movement. With reduced motion, on a low-power device or without
+  `element.animate` nothing shall travel.
 
 ## Safety and lifecycle
 
@@ -54,6 +68,11 @@ adapters keep the existing players, parsers, storage and score clocks.
   remain visible rather than being overwritten by routine progress.
 - **NIGHT-IMPORT-12** — Closing/unmounting during preparation shall cancel its
   intent. Cancellation shall not claim to erase an already durable library item.
+- **NIGHT-IMPORT-24** — A second press in the same place within 0.6 seconds, where
+  the button pressed first no longer stands, shall do nothing: it shall neither
+  cancel the preparation just started, nor close the sheet, nor press another
+  button. From 0.6 seconds on every press shall count, and those from a keyboard or
+  a screen reader always.
 - **NIGHT-IMPORT-13** — Parsers, preparation engines and import-only UI shall
   remain lazy; the existing room startup bundle budgets shall not increase.
 
@@ -84,6 +103,7 @@ adapters keep the existing players, parsers, storage and score clocks.
   last selected output. An unavailable preferred action shall leave the song
   queued. Reopening, changing a preference, signing in, topping up, or clearing a
   capture blocker shall never retry automatically. Pending files remain in memory.
+  WHILE Cloud is chosen, the preference's label shall say that new songs go there.
 - **NIGHT-IMPORT-20** — A valid replacement selection shall clear prior validation
   errors. Reopening an empty sheet shall not retain an unsupported-file warning.
 

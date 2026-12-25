@@ -106,7 +106,7 @@ test('a stopped separation can be put down @smoke', async ({ page }) => {
   await openTheLobby(page, `stopped-remove-${Date.now()}`)
   await chooseAudioThatStops(page)
 
-  await page.getByRole('button', { name: 'Back to session' }).click()
+  await page.getByRole('button', { name: 'Close Add music' }).click()
 
   // A failed preparation no longer holds the lobby hostage. Keep the file
   // available for an explicit retry, but never retry just by reopening it.
@@ -130,7 +130,7 @@ test('the tab a stopped separation was blocking is still reachable', async ({
   await chooseAudioThatStops(page)
 
   // This is the whole report: the tab was attached and unreachable.
-  await page.getByRole('button', { name: 'Back to session' }).click()
+  await page.getByRole('button', { name: 'Close Add music' }).click()
   await page.getByRole('button', { name: 'Practice with tab' }).click()
   await expect(page.getByTestId('guitar-night-score-room')).toBeVisible()
 })

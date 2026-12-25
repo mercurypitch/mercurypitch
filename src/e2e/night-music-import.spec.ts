@@ -73,6 +73,14 @@ async function nativeFileDrop(page: Page, path: string) {
   await cdp.detach()
 }
 
+/** Each room's own: until 0.9.38 all four stood on Guitar Night's brown. */
+const GROUNDS: Record<string, string> = {
+  guitar: 'rgb(23, 21, 18)',
+  drum: 'rgb(19, 23, 27)',
+  piano: 'rgb(11, 14, 18)',
+  karaoke: 'rgb(24, 12, 40)',
+}
+
 for (const room of ['guitar', 'drum', 'piano', 'karaoke']) {
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -111,7 +119,7 @@ for (const room of ['guitar', 'drum', 'piano', 'karaoke']) {
       await expect(dialog).toHaveAccessibleName('Add music')
       await expect(dialog.locator('..')).toHaveCSS('position', 'fixed')
       await expect(dialog.locator('..')).toHaveCSS('z-index', '18000')
-      await expect(dialog).toHaveCSS('background-color', 'rgb(23, 21, 18)')
+      await expect(dialog).toHaveCSS('background-color', GROUNDS[room])
       await expect(
         dialog.getByRole('button', { name: /Choose a file/ }),
       ).toBeVisible()
@@ -137,7 +145,7 @@ for (const room of ['guitar', 'drum', 'piano', 'karaoke']) {
       await expect(page).toHaveURL(new RegExp(`/${room}-night`))
       await expect(page.getByTestId('night-music-drop-veil')).not.toBeVisible()
       await expect(
-        dialog.getByRole('button', { name: 'Back to session' }),
+        dialog.getByRole('button', { name: 'Close Add music' }),
       ).toBeInViewport()
       expect(errors).toEqual([])
     })
@@ -371,7 +379,7 @@ test('guitar entry audio picker queues the file instead of starting separation @
   await expect(
     dialog.getByRole('checkbox', { name: 'Automatically separate new songs' }),
   ).not.toBeChecked()
-  await dialog.getByRole('button', { name: 'Back to session' }).click()
+  await dialog.getByRole('button', { name: 'Close Add music' }).click()
   await expect(dialog).not.toBeVisible()
   expect(work).toEqual([])
 })
@@ -579,7 +587,7 @@ for (const room of ['guitar', 'drum', 'karaoke']) {
       )
       .toBe(true)
     await expect(
-      dialog.getByRole('button', { name: 'Back to session' }),
+      dialog.getByRole('button', { name: 'Close Add music' }),
     ).toBeInViewport()
     await page.screenshot({
       path: testInfo.outputPath('queued-local-phone.png'),
@@ -604,7 +612,7 @@ test('piano clears stale file errors and can stop paused practice from the impor
   await nativeFileDrop(page, invalid)
   const dialog = page.getByTestId('night-music-import')
   await expect(dialog.getByRole('alert')).toContainText('Choose MIDI')
-  await dialog.getByRole('button', { name: 'Back to session' }).click()
+  await dialog.getByRole('button', { name: 'Close Add music' }).click()
   await page
     .getByTestId('night-add-music')
     .filter({ visible: true })
@@ -621,7 +629,9 @@ test('piano clears stale file errors and can stop paused practice from the impor
     name: /^Stop practice and import MIDI/,
   })
   await expect(replace).toBeEnabled()
-  await expect(replace).toContainText('dismiss the unfinished take')
+  await expect(replace).toHaveAccessibleDescription(
+    /dismiss the unfinished take/,
+  )
   await replace.click()
   await expect(page.getByTestId('piano-night-stage')).toContainText(
     'paused-import',

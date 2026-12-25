@@ -12,6 +12,7 @@ import { nightAudioEligibility } from './night-audio-eligibility'
 import { readNightAudioPreferences, saveNightAudioPreferences, } from './night-audio-preferences'
 import type { NightMusicAction } from './night-music-import'
 import styles from './NightAudioChoices.module.css'
+import { NightMusicActionButton } from './NightMusicActionButton'
 import shared from './NightMusicImport.module.css'
 import type { NightMusicImportController } from './useNightMusicImport'
 
@@ -95,13 +96,15 @@ export function NightAudioChoices(props: {
       action.audio.target,
     )
   }
+  /** One word on all of them, said once above them. A lone choice has it
+   *  under its own button, unless there is something to press about it. */
   const sharedAccess = createMemo(() => {
     const choices = actions().map((action) =>
       action.unavailable === undefined ? access(action) : null,
     )
     const first = choices[0]
-    return choices.length > 1 &&
-      first &&
+    return first &&
+      (choices.length > 1 || first.recovery !== undefined) &&
       choices.every(
         (choice) =>
           choice?.message === first.message &&
@@ -163,9 +166,32 @@ export function NightAudioChoices(props: {
       setPreferenceNotice('Auto-separation unavailable. Choose another option.')
   })
 
+  const checking = () => facts() === undefined && failure() === ''
+  /** The filled button: the first choice that can run, or will once the check
+   *  is back. With none, it is the press that opens the way to one. */
+  const main = createMemo(() =>
+    props.controller.leads()
+      ? actions().find(
+          (action) =>
+            action.unavailable === undefined &&
+            (checking() || access(action)?.available === true),
+        )
+      : undefined,
+  )
+  const opens = () => props.controller.leads() && main() === undefined
+  const note = (action: NightMusicAction): string => {
+    const own = sharedAccess() ? '' : (access(action)?.message ?? '')
+    return action.unavailable ?? (own === '' ? action.detail : own)
+  }
+
   return (
     <section class={styles.audioChoices} aria-label="Audio preparation options">
-      <div class={styles.method} role="group" aria-label="Processing method">
+      <div
+        class={styles.method}
+        data-mode={uvrProcessingMode()}
+        role="group"
+        aria-label="Processing method"
+      >
         <button
           type="button"
           aria-pressed={uvrProcessingMode() === 'local'}
@@ -197,60 +223,37 @@ export function NightAudioChoices(props: {
           : 'Audio uploads to our cloud GPU for processing.'}
       </p>
       <Show when={failure()}>
-        <p class={shared.error} role="alert">
-          {failure()}{' '}
-          <button type="button" onClick={checkAgain}>
+        <div class={styles.access} role="alert">
+          <span class={styles.failure}>{failure()}</span>
+          <button
+            class={shared.pill}
+            classList={{ [shared.main]: opens() }}
+            type="button"
+            onClick={checkAgain}
+          >
             Retry check
           </button>
-        </p>
+        </div>
       </Show>
-      <Show when={!facts() && !failure()}>
-        <p class={shared.notice} role="status">
+      <Show when={checking()}>
+        <p class={`${shared.notice} ${shared.late}`} role="status">
           Checking saved parts and preparation options…
         </p>
       </Show>
-      <Show when={sharedAccess()}>
-        {(choice) => (
-          <div class={styles.accessNote} role="status">
-            <span>{choice().message}</span>
-            <Show when={choice().recovery}>
-              {(recovery) => (
-                <RecoveryButton recovery={recovery()} onRecover={recover} />
-              )}
-            </Show>
-          </div>
-        )}
+      <Show when={sharedAccess()?.message}>
+        <div class={styles.access} role="status">
+          <span>{sharedAccess()!.message}</span>
+          <Show when={sharedAccess()!.recovery}>
+            {(recovery) => (
+              <RecoveryButton
+                recovery={recovery()}
+                main={opens()}
+                onRecover={recover}
+              />
+            )}
+          </Show>
+        </div>
       </Show>
-      <div class={styles.audioActions}>
-        <For each={actions()}>
-          {(action) => (
-            <div class={styles.audioAction}>
-              <button
-                type="button"
-                disabled={
-                  access(action)?.available !== true ||
-                  action.unavailable !== undefined ||
-                  props.controller.blockedReason() !== null
-                }
-                onClick={() => run(action)}
-              >
-                <strong>{action.label}</strong>
-                <span>
-                  {action.unavailable ??
-                    (sharedAccess()
-                      ? action.detail
-                      : (access(action)?.message ?? action.detail))}
-                </span>
-              </button>
-              <Show when={!sharedAccess() && access(action)?.recovery}>
-                {(recovery) => (
-                  <RecoveryButton recovery={recovery()} onRecover={recover} />
-                )}
-              </Show>
-            </div>
-          )}
-        </For>
-      </div>
       <Show when={props.controller.file()}>
         <div class={styles.autoChoice}>
           <MercuryCheckbox
@@ -260,9 +263,11 @@ export function NightAudioChoices(props: {
               remember({ ...preferences(), auto: checked })
             }}
           >
-            Automatically separate new songs
+            {/* Ticked, it uploads and spends credits with no further press. */}
+            {uvrProcessingMode() === 'local'
+              ? 'Automatically separate new songs'
+              : 'Automatically separate new songs in the cloud'}
           </MercuryCheckbox>
-          <p>Reuse this method and separation choice.</p>
         </div>
       </Show>
       <Show when={preferenceNotice()}>
@@ -270,17 +275,46 @@ export function NightAudioChoices(props: {
           {preferenceNotice()}
         </p>
       </Show>
+      <div class={shared.actions}>
+        <For each={actions()}>
+          {(action, index) => (
+            <NightMusicActionButton
+              label={action.label}
+              note={note(action)}
+              main={main()?.id === action.id}
+              disabled={
+                access(action)?.available !== true ||
+                action.unavailable !== undefined ||
+                props.controller.blockedReason() !== null
+              }
+              onPress={() => run(action)}
+            >
+              <Show when={!sharedAccess() && access(action)?.recovery}>
+                {(recovery) => (
+                  <RecoveryButton
+                    recovery={recovery()}
+                    main={opens() && index() === 0}
+                    onRecover={recover}
+                  />
+                )}
+              </Show>
+            </NightMusicActionButton>
+          )}
+        </For>
+      </div>
     </section>
   )
 }
 
 function RecoveryButton(props: {
   recovery: NonNullable<NightAudioEligibility['recovery']>
+  /** Filled, where it is the only press that leads on. */
+  main: boolean
   onRecover: (recovery: NonNullable<NightAudioEligibility['recovery']>) => void
 }) {
   return (
     <button
-      class={styles.recovery}
+      class={props.main ? `${shared.pill} ${shared.main}` : shared.link}
       type="button"
       onClick={() => props.onRecover(props.recovery)}
     >
