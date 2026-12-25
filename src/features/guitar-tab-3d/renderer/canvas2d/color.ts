@@ -32,11 +32,15 @@ export function luminance(hex: string): number {
   return 0.299 * r + 0.587 * g + 0.114 * b
 }
 
-/** Move a colour toward white by `amt` (0–1); returns rgb(...). */
+/** Move a colour toward white by `amt` (0–1); `#rrggbb`, as `withAlpha` reads. */
 export function lighten(hex: string, amt: number): string {
-  const [r, g, b] = parseHex(hex)
   const k = Math.min(1, Math.max(0, amt))
-  return `rgb(${Math.round(r + (255 - r) * k)}, ${Math.round(g + (255 - g) * k)}, ${Math.round(b + (255 - b) * k)})`
+  const channels = parseHex(hex).map((channel) =>
+    Math.round(channel + (255 - channel) * k)
+      .toString(16)
+      .padStart(2, '0'),
+  )
+  return `#${channels.join('')}`
 }
 
 /** Readable label colour for text drawn on top of `bg`. */

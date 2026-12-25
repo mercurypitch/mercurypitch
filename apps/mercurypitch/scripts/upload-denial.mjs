@@ -24,9 +24,13 @@
  * alternation as well (review N5): none of them is in the repository today,
  * and inside the allowlisted app chunk the word rule below would not see
  * them either.
+ *
+ * "Made, not uploaded" is a status and not a reassurance: the owner's Lessons
+ * screen says it of a film. It passes only as a string's own first words, so
+ * a sentence about a singer's take is still caught.
  */
 export const UPLOAD_DENIAL =
-  /\b(?:nothing|no audio|no recording|none of it)\b[^<>{};]{0,40}?\bupload(?:ed|s|ing)?\b|\bnever\s+upload(?:ed|s)?\b|\bnot\s+upload|\bno\s+uploads?\b/giu
+  /\b(?:nothing|no audio|no recording|none of it)\b[^<>{};]{0,40}?\bupload(?:ed|s|ing)?\b|\bnever\s+upload(?:ed|s)?\b|(?<!(?:^|["'`])Made,\s)\bnot\s+upload|\bno\s+uploads?\b/giu
 
 /** Every sentence the rule exists for. Each must be caught. */
 export const DENIAL_POSITIVES = [
@@ -39,6 +43,8 @@ export const DENIAL_POSITIVES = [
   'Nothing is uploaded.',
   'No audio is ever uploaded.',
   'Your recordings are never uploaded.',
+  // A take is not a film on the owner's list (DENIAL_NEGATIVES).
+  'Your take was made, not uploaded.',
 ]
 
 /** Real upload copy a feature may use: none of it may be caught. */
@@ -52,6 +58,9 @@ export const DENIAL_NEGATIVES = [
   'Keep stores it on this phone.',
   'Only you can hear you.',
   'elecUpload',
+  // The owner's Lessons screen: where a lesson's film is, in a list.
+  'Made, not uploaded',
+  'film==="production"?"Made, not uploaded":"None"',
 ]
 
 /** Which positives slipped through and which negatives were caught. */
