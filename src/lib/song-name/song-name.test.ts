@@ -43,6 +43,20 @@ describe('a file name read as a song', () => {
     ['Ada Lane - North Road (-2 key) karaoke.mp3', 'Ada Lane | North Road'],
     ['Ada Lane - North Road-dQw4w9WgXcQ.mp3', 'Ada Lane | North Road'],
     ['y2mate.is - Ada Lane - North Road.mp3', 'Ada Lane | North Road'],
+    // Download sites glue their own name to both ends.
+    [
+      'songsite.cc_ada-lane-north-road-official-video-mp3songsite.org.mp3',
+      'ada lane north road',
+    ],
+    ['ada-lane-north-road-lyrics-songsite.nu.mp3', 'ada lane north road'],
+    ['Ada Lane - North Road-songsite.cc.mp3', 'Ada Lane | North Road'],
+    ['my-song-site.com_ada-lane-north-road.mp3', 'ada lane north road'],
+    [
+      'ada-lane-north-road-youtube-to-mp3.org (320kbps).mp3',
+      'ada lane north road',
+    ],
+    ['www.songsite.co_ada_lane_north_road.mp3', 'ada lane north road'],
+    ['www.songsite.co-ada-lane-north-road.mp3', 'ada lane north road'],
     ['Ada%20Lane%20-%20North%20Road.mp3', 'Ada Lane | North Road'],
     ['Ada+Lane+-+North+Road.mp3', 'Ada Lane | North Road'],
     ['Ada Lane｜North Road｜Karaoke.mp3', 'Ada Lane | North Road'],

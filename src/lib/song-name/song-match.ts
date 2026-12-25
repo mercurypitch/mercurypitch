@@ -233,12 +233,16 @@ function readings(record: LyricsSearchMatch): Reading[] {
 
 // ── Judging ──────────────────────────────────────────────────
 
-/** Filler names a song only as a whole part: "Live - Lightning Crashes". */
+/** Filler names a song only as a whole part: "Live - Lightning Crashes". A
+ *  number that may be the title does anywhere: "Arctic Monkeys 505 lyrics". */
 function onlyFiller(laid: Laid, place: Place): boolean {
   const held = laid.words.filter(
     (w) => w.start < place.end && w.end > place.start,
   )
-  if (!held.every((w) => w.word.filler)) return false
+  const filler = held.every(
+    ({ word }) => word.filler && !(word.doubtful && /^\d+$/.test(word.text)),
+  )
+  if (!filler) return false
   const [first] = held
   const last = held[held.length - 1]
   const part = laid.words.filter((w) => w.part === first.part)
