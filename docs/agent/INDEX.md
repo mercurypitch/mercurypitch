@@ -162,13 +162,13 @@ These are the rules that break things when ignored.
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.6k | Voice Mirror — pure metrics over F0 frame streams. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
 | `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 2.2k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
+| `song-name` | [song-name.ts](../../src/lib/song-name/song-name.ts) | 2.2k | A song file's name, read into the words that name the song A song is saved under the name of the file it came from, and a downloaded file... |
 | `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.2k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `shazam` | [melody-matcher.ts](../../src/lib/shazam/melody-matcher.ts) | 2.1k | Melody Matcher — Multi-feature DTW scoring against fingerprints Phase 3 of Shazam Sing Takes a LivePitchContour (from the live pitch buff... |
 | `pitch-algorithms` | [index.ts](../../src/lib/pitch-algorithms/index.ts) | 2.0k | Pitch Algorithms Library Export |
 | `glide` | [glide-engine.ts](../../src/lib/glide/glide-engine.ts) | 1.9k | Glide engine — a voice following a moving target: the lit share of each arch Ng slides' engine, and Lip roll's. |
 | `sequence` | [sequence-engine.ts](../../src/lib/sequence/sequence-engine.ts) | 1.9k | Sequence engine — a phrase sung back note by note: each lands or misses Echo's engine, and later Note runner's and the onboarding's sung... |
 | `hold` | [hold-engine.ts](../../src/lib/hold/hold-engine.ts) | 1.7k | Hold engine — one held note: lock, breaks, the lantern's fill and the end A pure tick on a state object, the shape of `tickPhysics` in `s... |
-| `song-name` | [song-name.ts](../../src/lib/song-name/song-name.ts) | 1.7k | A song file's name, read into the words that name the song A song is saved under the name of the file it came from, and a downloaded file... |
 | `audio-input` | [mic-roster.ts](../../src/lib/audio-input/mic-roster.ts) | 1.2k | Mic roster — every connected input, and which one is in charge `enumerateDevices()` answers "what is plugged in" in two dialects. |
 | `domain` | [performance-take.ts](../../src/lib/domain/performance-take.ts) | 1.2k | Performance Take — local replay and scored-result contract Hear Yourself still uses its original VoiceTake stores internally, but a kept... |
 | `cast-receiver` | [receiver.ts](../../src/lib/cast-receiver/receiver.ts) | 1.1k | Cast receiver — the stage on a Cast device, run by its senders REQ-TV-110: on a Google Cast device the stage is a Custom Web Receiver tha... |

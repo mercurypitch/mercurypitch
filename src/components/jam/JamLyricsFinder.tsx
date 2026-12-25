@@ -12,7 +12,7 @@
 // where someone else is driving playback is not one.
 
 import type { Component } from 'solid-js'
-import { createSignal, For, onMount, Show, untrack } from 'solid-js'
+import { createSignal, For, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { ClosestSongRow } from '@/components/ClosestSongRow'
 import { songTagsOf } from '@/db/services/song-tags-service'
 import { canAttachLyrics, linesFromLrc, persistSongLyrics, sessionIdOfSong, } from '@/lib/jam/jam-lyrics-attach'
@@ -63,6 +63,10 @@ const SongLyricsFinder: Component<{ song: string }> = (props) => {
   const [paste, setPaste] = createSignal('')
   const [error, setError] = createSignal<string | null>(null)
 
+  // A song that is left asks LRCLIB nothing more.
+  const asking = new AbortController()
+  onCleanup(() => asking.abort())
+
   /** By what was typed, or else by the song's file: its tags and its name. */
   const search = async (typed?: string) => {
     const before = query()
@@ -76,7 +80,15 @@ const SongLyricsFinder: Component<{ song: string }> = (props) => {
         typed === undefined
           ? songNames(q, sessionId === null ? {} : await songTagsOf(sessionId))
           : [q]
-      const answer = await findSong(names, askLrclib, typed)
+      const answer = await findSong(
+        names,
+        (question) => askLrclib(question, asking.signal),
+        typed,
+      )
+      if (asking.signal.aborted) return
+      const nothing = answer.matches.length === 0 && answer.closest === null
+      // No answer is not "Nothing found", and the next visit asks again.
+      if (nothing && !answer.answered) throw new Error('LRCLIB did not answer')
       setFound(answer)
       setSearched(true)
       // The field says what was looked for, unless it is being written in.
@@ -85,6 +97,7 @@ const SongLyricsFinder: Component<{ song: string }> = (props) => {
       // goes away is what comes back when it returns.
       lastSearch = { song, found: answer }
     } catch {
+      if (asking.signal.aborted) return
       setError('Could not reach the lyrics service. Try again, or paste them.')
     } finally {
       setSearching(false)

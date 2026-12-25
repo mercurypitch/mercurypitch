@@ -21,7 +21,9 @@ describe('songNames', () => {
     { artist: 'Unknown Artist', title: 'Track 1' },
     { artist: '<unknown>', title: 'Titel 03' },
     { artist: 'Various Artists', title: '07' },
-    { artist: 'Artista desconocido', title: 'Audio Track' },
+    { artist: 'Artista desconocido', title: 'Pista 1' },
+    { artist: 'Artiste inconnu', title: 'Piste 2' },
+    { artist: 'Artista sconosciuto', title: 'Traccia 03' },
   ])('leaves out what a program wrote: $artist, $title', (tags) => {
     expect(songNames(FILE, tags)).toEqual([FILE])
   })

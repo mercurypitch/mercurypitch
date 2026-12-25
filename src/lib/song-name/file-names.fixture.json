@@ -239,7 +239,50 @@
       "mp3grab.cc_juanes-a-dios-le-pido-video-oficial-mp3grab.cc.m4a",
       "sure",
       "Juanes - A Dios Le Pido"
-    ]
+    ],
+    ["R. Kelly - Ignition.mp3", "sure", "R. Kelly - Ignition"],
+    [
+      "R. Kelly - Ignition (Remix).mp3",
+      "sure",
+      "R Kelly - r kelly - ignition remix"
+    ],
+    [
+      "BTS - Blood Sweat & Tears (Japanese Version Lyrics).mp3",
+      "sure",
+      "BTS - Blood Sweat & Tears (Japanese version)"
+    ],
+    [
+      "Enrique Iglesias - Bailando (Official English Version).mp3",
+      "sure",
+      "Enrique Iglesias - Enrique Iglesias - Bailando (English) ft. Sean Paul, Descemer Bueno & Gente De Zona"
+    ],
+    [
+      "The Strokes - 12：51.mp3",
+      "sure",
+      "The Strokes - The Strokes - 12:51 (Official HD Video)"
+    ],
+    ["JAY-Z - 4：44.mp3", "sure", "JAY-Z - 4:44"],
+    [
+      "Metallica - Master of Puppets - 01 - Battery.flac",
+      "sure",
+      "Metallica - Battery (Remastered)"
+    ],
+    [
+      "Metallica - Master of Puppets - Battery.flac",
+      "offered",
+      "Metallica - Battery"
+    ],
+    [
+      "50-cent-in-da-club-official-video.mp3",
+      "sure",
+      "50 Cent - 50 Cent - In Da Club"
+    ],
+    [
+      "3-doors-down-kryptonite-lyrics.mp3",
+      "sure",
+      "3doorsdown - 3 Doors Down - Kryptonite"
+    ],
+    ["12-adele-hello.mp3", "offered", "Adele - Hello"]
   ],
   "answers": {
     "Foo Fighters Everlong": [
@@ -900,6 +943,126 @@
       [15798590, "Juanes", "A Dios Le Pido", 2],
       [38745082, "Juanes", "A Dios Le Pido", 2],
       [10738333, "Juanes", "A Dios Le Pido", 2]
+    ],
+    "R Kelly Ignition": [
+      [40803556, "R Kelly", "r kelly - ignition remix", 2],
+      [36335311, "R. Kelly", "R. Kelly - Ignition", 1],
+      [12294129, "R.Kelly", "Ignition (Remix)", 2],
+      [38216075, "R. Kelly", "Ignition", 2],
+      [21498542, "R. Kelly", "Ignition", 2]
+    ],
+    "R Kelly Ignition Remix": [
+      [40803556, "R Kelly", "r kelly - ignition remix", 2],
+      [23474463, "R. Kelly", "Ignition (Remix)", 2],
+      [9888694, "R. Kelly", "Ignition (Remix)", 2],
+      [12294129, "R.Kelly", "Ignition (Remix)", 2],
+      [18286454, "R. Kelly", "Ignition Remix (Cds01)", 2]
+    ],
+    "BTS Blood Sweat Tears Japanese": [
+      [5292174, "BTS", "Blood Sweat & Tears (Japanese ver.)", 2],
+      [5582294, "BTS", "Blood Sweat & Tears (Japanese ver.)", 2],
+      [10310312, "BTS", "Blood Sweat & Tears (Japanese version)", 2],
+      [
+        39826002,
+        "Bangtan Boys (BTS)",
+        "Blood, Sweat & Tears (Japanese Version)",
+        2
+      ],
+      [4057817, "BTS", "Blood Sweat & Tears (Japanese Version)", 2]
+    ],
+    "Enrique Iglesias Bailando English": [
+      [
+        18039480,
+        "Enrique Iglesias",
+        "Enrique Iglesias - Bailando (English) ft. Sean Paul, Descemer Bueno & Gente De Zona",
+        2
+      ],
+      [11225186, "Enrique Iglesias", "Bailando (English Version)", 2],
+      [13451971, "Enrique Iglesias", "Bailando English Version", 2],
+      [
+        27519938,
+        "Enrique Iglesias",
+        "Bailando (English Version) (feat. Sean Paul, Descemer Bueno & Gente De Zona)",
+        2
+      ],
+      [
+        30843633,
+        "Enrique Iglesias; Gente de Zona; Descemer Bueno; Sean Paul",
+        "Bailando (English version)",
+        2
+      ]
+    ],
+    "The Strokes 12 51": [
+      [11236888, "The Strokes", "The Strokes - 12:51 (Official HD Video)", 2],
+      [5709897, "The Strokes", "12:51", 2],
+      [17652208, "The Strokes", "12:51", 2],
+      [26617855, "The Strokes", "12:51", 2],
+      [39698582, "The Strokes", "12:51", 2]
+    ],
+    "JAY Z 4 44": [
+      [31341721, "Jay Z", "05 - Jay-Z - 4_44", 2],
+      [23355069, "Jay Z", "05 - Jay-Z - 4_44", 2],
+      [17355959, "JAY-Z", "4:44", 2],
+      [41774771, "JAY-Z", "4:44", 2],
+      [39686366, "JAY-Z", "4:44", 2]
+    ],
+    "Metallica Battery": [
+      [34036807, "Metallica", "Battery (Remastered)", 2],
+      [6641739, "Metallica", "Battery", 2],
+      [33262049, "Metallica", "Battery", 2],
+      [16813806, "Metallica", "Battery", 2],
+      [34953754, "Metallica", "Battery", 2]
+    ],
+    "Metallica Master of Puppets": [
+      [33765446, "Metallica", "Metallica: Master of Puppets", 2],
+      [17867629, "Metallica", "Metallica / Master Of Puppets", 2],
+      [20643978, "Metallica", "Metallica - Master Of Puppets", 2],
+      [33380983, "Metallica", "Metallica - Master of Puppets", 2],
+      [27992095, "Metallica", "Master Of Puppets", 2]
+    ],
+    "Master of Puppets Battery": [
+      [35279549, "Metallica", "Battery", 2],
+      [3175150, "Dream Theater", "Battery", 2],
+      [1025970, "Metallica", "Battery", 2],
+      [9246855, "Metallica", "Battery", 2],
+      [19879569, "Dream Theater", "Battery", 2]
+    ],
+    "Master of Puppets": [
+      [
+        31906796,
+        "Metallica",
+        "Master of Puppets - Master of Puppets - 02 - Master of Puppets",
+        2
+      ],
+      [3181739, "Dream Theater", "Master Of Puppets", 2],
+      [2622180, "RichaadEB", "Master of Puppets", 2],
+      [879651, "Metallica", "Master Of Puppets", 2],
+      [30398824, "Metallica", "Master of Puppets", 2]
+    ],
+    "50 cent in da club": [
+      [31404240, "50 Cent", "50 Cent - In Da Club", 2],
+      [36333802, "50 Cent", "50 Cent - In Da Club", 2],
+      [33738434, "50 Cent", "50 Cent - In Da Club (Official Music Video)", 2],
+      [9619895, "50 Cent", "50 Cent - In Da Club (Official Music Video)", 2],
+      [35791723, "50 Cent", "In Da Club", 2]
+    ],
+    "3 doors down kryptonite": [
+      [29217289, "Kryptonite - 3 Doors Down", "Kryptonite - 3 Doors Down", 2],
+      [33920864, "3doorsdown", "3 Doors Down - Kryptonite", 2],
+      [30653985, "Kryptonite", "3 Doors Down", 2],
+      [1121761, "3 Doors down", "Kryptonite", 2],
+      [32034557, "3 Doors Down", "Kryptonite", 2]
+    ],
+    "12 adele hello": [
+      [33039117, "Adele", "Hello", 2],
+      [26186008, "Adele", "Hello", 2]
+    ],
+    "adele hello": [
+      [35538591, "adele", "hello   adele", 2],
+      [38877000, "Adele", "Adele - Hello", 2],
+      [15064980, "Adele", "Hello", 2],
+      [16531428, "Adele", "Hello - Adele", 2],
+      [3199494, "Adele", "Adele - Hello (Official Music Video)", 2]
     ]
   }
 }

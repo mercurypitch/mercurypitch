@@ -170,9 +170,36 @@ describe('readAudioTags', () => {
       (await readAudioTags(file(id3(3, frame3('TIT2', [0, ...bytes])))))?.title
     // "Кино" as Windows wrote it in Russia, "Marić" as in Croatia.
     expect(await title([0xca, 0xe8, 0xed, 0xee])).toBe('Кино')
+    expect(await title([0xcc, 0xfb])).toBe('Мы')
+    expect(await title([0xdf, 0x20, 0xe8, 0x20, 0xf2, 0xfb])).toBe('Я и ты')
     expect(await title([...latin('Mari'), 0xe6])).toBe('Marić')
     expect(await title([...latin('M'), 0xe4, ...latin('nner')])).toBe('Männer')
     expect(await title(utf8('Männer'))).toBe('Männer')
+  })
+
+  it('reads two-byte letters either way round', async () => {
+    const swapped = [
+      0xfe,
+      0xff,
+      ...[...'Queen'].flatMap((c) => [0, c.charCodeAt(0)]),
+    ]
+    const both = [
+      ...frame3('TIT2', [1, ...swapped]),
+      ...frame3('TPE1', [1, ...utf16('Ada')]),
+    ]
+    expect(await readAudioTags(file(id3(3, both)))).toEqual({
+      artist: 'Ada',
+      title: 'Queen',
+    })
+  })
+
+  it('leaves alone a frame whose bytes are not the text', async () => {
+    const spread = [...frame4('TIT2', [3, ...latin('North Road')])]
+    spread[9] = 0x02
+    const frames = [...spread, ...frame4('TPE1', [3, ...latin('Ada Lane')])]
+    expect(await readAudioTags(file(id3(4, frames)))).toEqual({
+      artist: 'Ada Lane',
+    })
   })
 
   it('leaves alone a tag whose bytes were spread apart', async () => {

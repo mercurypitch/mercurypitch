@@ -9,6 +9,7 @@
 import { createRoot } from 'solid-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LyricsSearchMatch } from '@/lib/lrclib-record'
+import type * as LyricsService from '@/lib/lyrics-service'
 import type { AudioTags } from '@/lib/song-name/audio-tags'
 import type { StemMixerLyricsController } from './useStemMixerLyricsController'
 import { useStemMixerLyricsController } from './useStemMixerLyricsController'
@@ -17,12 +18,21 @@ const answers = vi.hoisted(() => ({
   lrclib: {} as Record<string, unknown[]>,
   asked: [] as string[],
   tags: {} as object,
+  /** Questions that wait until the test lets them go. */
+  held: {} as Record<string, Promise<void>>,
+  byId: vi.fn(),
+}))
+
+vi.mock('@/lib/lyrics-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof LyricsService>()),
+  fetchLyricsById: answers.byId,
 }))
 
 vi.mock('@/lib/song-name/ask-lrclib', () => ({
-  askLrclib: (question: string) => {
+  askLrclib: async (question: string) => {
     answers.asked.push(question)
-    return Promise.resolve(answers.lrclib[question] ?? [])
+    await answers.held[question]
+    return answers.lrclib[question] ?? []
   },
 }))
 vi.mock('@/db/services/song-tags-service', () => ({
@@ -65,7 +75,47 @@ async function opened(
   })
 }
 
-beforeEach(() => localStorage.clear())
+/** A song whose own search is under way, held until `letGo`. */
+async function searching(
+  run: (
+    controller: StemMixerLyricsController,
+    letGo: () => Promise<void>,
+  ) => Promise<void>,
+  found: LyricsSearchMatch = record(6, 'Ada Lane', 'North Road'),
+): Promise<void> {
+  let release = (): void => undefined
+  const question = 'Ada Lane North Road'
+  Object.assign(answers, {
+    lrclib: { [question]: [found], typed: [record(7, 'Bo Reed', 'Typed')] },
+    tags: {},
+    asked: [],
+    held: { [question]: new Promise<void>((go) => (release = go)) },
+  })
+  await createRoot(async (dispose) => {
+    const controller = useStemMixerLyricsController({
+      sessionId: `find-song-${++songs}`,
+      songTitle: 'Ada Lane - North Road.mp3',
+      duration: () => 200,
+      playing: () => false,
+      elapsed: () => 0,
+      seekToWithWindow: () => {},
+    })
+    const loading = controller.loadLyrics()
+    await vi.waitFor(() => expect(answers.asked).toEqual([question]))
+    expect(controller.lyricsLoading()).toBe(true)
+    await run(controller, async () => {
+      release()
+      await loading
+    })
+    dispose()
+  })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  answers.held = {}
+  answers.byId.mockReset()
+})
 
 describe('a song opened for the first time', () => {
   it('gets the lyrics of the one record that is the song', async () => {
@@ -101,6 +151,19 @@ describe('a song opened for the first time', () => {
       (controller) => {
         expect(controller.lrcLines()).toEqual([])
         expect(controller.showSongPicker()).toBe(true)
+      },
+    )
+  })
+
+  it('lists the only record while the name says something more', async () => {
+    const song = record(10, 'Ada Lane', 'Sea')
+    await opened(
+      'Ada Lane - Sea (Karaoke by Bo Reed).mp3',
+      { 'Ada Lane Sea': [song] },
+      (controller) => {
+        expect(controller.lrcLines()).toEqual([])
+        expect(controller.showSongPicker()).toBe(true)
+        expect(controller.songMatches()).toEqual([song])
       },
     )
   })
@@ -162,5 +225,104 @@ describe('a song opened for the first time', () => {
       await loading
     })
     expect(answers.asked).toEqual([])
+  })
+})
+
+describe("a song's own search, overtaken", () => {
+  it("does not land on the singer's own search", async () => {
+    await searching(async (controller, letGo) => {
+      controller.setSongPickerQuery('typed')
+      await controller.handleSongPickerRefine()
+      expect(controller.lyricsLoading()).toBe(false)
+      await letGo()
+      expect(controller.songMatches().map((m) => m.title)).toEqual(['Typed'])
+      expect(controller.lrcLines()).toEqual([])
+      expect(controller.songPickerQuery()).toBe('typed')
+    })
+  })
+
+  it("leaves the singer's search its spinner", async () => {
+    await searching(async (controller, letGo) => {
+      let release = (): void => undefined
+      answers.held.typed = new Promise<void>((go) => (release = go))
+      controller.setSongPickerQuery('typed')
+      const typed = controller.handleSongPickerRefine()
+      await letGo()
+      expect(controller.lyricsLoading()).toBe(true)
+      release()
+      await typed
+      expect(controller.lyricsLoading()).toBe(false)
+    })
+  })
+
+  it('puts nothing on after a cancel, not even mid-download', async () => {
+    let release = (): void => undefined
+    const download = new Promise<void>((go) => (release = go))
+    answers.byId.mockImplementation(async () => {
+      await download
+      return { text: '[00:01.00]Late', format: 'lrc' }
+    })
+    const bare = { id: 8, artist: 'Ada Lane', title: 'North Road' }
+    await searching(async (controller, letGo) => {
+      const done = letGo()
+      await vi.waitFor(() => expect(answers.byId).toHaveBeenCalled())
+      controller.cancelSearch()
+      release()
+      await done
+      expect(controller.lrcLines()).toEqual([])
+      expect(controller.showSongPicker()).toBe(false)
+    }, bare)
+  })
+
+  it('drops a download once the singer searches', async () => {
+    let release = (): void => undefined
+    const download = new Promise<void>((go) => (release = go))
+    answers.byId.mockImplementation(async () => {
+      await download
+      return { text: '[00:01.00]Late', format: 'lrc' }
+    })
+    const bare = { id: 8, artist: 'Ada Lane', title: 'North Road' }
+    await searching(async (controller, letGo) => {
+      const done = letGo()
+      await vi.waitFor(() => expect(answers.byId).toHaveBeenCalled())
+      controller.setSongPickerQuery('typed')
+      await controller.handleSongPickerRefine()
+      release()
+      await done
+      expect(controller.lrcLines()).toEqual([])
+      expect(controller.songMatches().map((m) => m.title)).toEqual(['Typed'])
+    }, bare)
+  })
+
+  it("never puts others over the singer's own lyrics", async () => {
+    await searching(async (controller, letGo) => {
+      controller.handleLyricsUpload({
+        text: '[00:02.00]My own',
+        format: 'lrc',
+        filename: 'mine.lrc',
+      })
+      expect(controller.lyricsLoading()).toBe(false)
+      await letGo()
+      expect(controller.lrcLines().map((l) => l.text)).toEqual(['My own'])
+      expect(controller.lyricsSource()).toBe('upload')
+    })
+  })
+
+  it('puts nothing over a song that was picked, or words that were heard', async () => {
+    await searching(async (controller, letGo) => {
+      await controller.handleSongPick({
+        ...record(9, 'Bo Reed', 'Picked'),
+        syncedLyrics: '[00:02.00]Picked by the singer',
+      })
+      await letGo()
+      expect(controller.lrcLines().map((l) => l.text)).toEqual([
+        'Picked by the singer',
+      ])
+    })
+    await searching(async (controller, letGo) => {
+      controller.importWhisperLyrics([{ timestamp: [1, 2], text: 'Heard' }])
+      await letGo()
+      expect(controller.lrcLines().map((l) => l.text)).toEqual(['Heard'])
+    })
   })
 })
