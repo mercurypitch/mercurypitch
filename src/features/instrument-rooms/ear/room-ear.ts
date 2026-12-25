@@ -229,7 +229,16 @@ export function createRoomEar(id: string): RoomEar {
       micManager.release(hold)
       return false
     }
-    const wired = await wire(context, stream)
+    let wired: Awaited<ReturnType<typeof wire>>
+    try {
+      wired = await wire(context, stream)
+    } catch {
+      micManager.release(hold)
+      if (own !== attempt) return false
+      setWhy('unknown')
+      setState('shut')
+      return false
+    }
     const putBack = (): void => {
       wired.dispose()
       micManager.release(hold)
@@ -238,9 +247,11 @@ export function createRoomEar(id: string): RoomEar {
       putBack()
       return false
     }
-    // Another tab, or the app away for a while, takes the microphone back.
+    // Another tab, or the app away for a while, takes the microphone back; one
+    // that was unplugged is still held and hears nothing.
     const unsubscribe = micManager.subscribe((now) => {
-      if (open() !== null && !now.consumers.includes(hold)) hush()
+      if (open() !== null && !(now.active && now.consumers.includes(hold)))
+        hush()
     })
     letGo = () => {
       unsubscribe()

@@ -323,7 +323,12 @@ export function createRoomRun(options: RoomRunOptions): RoomRun {
       if (phase() === 'counting') void run.play()
     },
 
-    wake: () => transport.activate(),
+    async wake() {
+      const open = await transport.activate()
+      // It was faded out when the app was left, and a key may sound first.
+      if (open && !disposed) openSound()
+      return open
+    },
     context: () => transport.getAudioContext(),
 
     prepareToSuspend() {

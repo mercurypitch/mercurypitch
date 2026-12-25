@@ -99,6 +99,8 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
   }
   onCleanup(() => {
     for (const timer of timers) clearTimeout(timer)
+    // A finger that is down as the keys go is never seen to lift.
+    props.touch.releaseAll()
   })
 
   const label = (key: PianoKey): string => {

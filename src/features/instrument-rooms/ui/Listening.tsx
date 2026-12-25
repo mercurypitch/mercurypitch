@@ -21,17 +21,18 @@ interface ListeningProps {
 /** Gone where the microphone stays shut: a dead button says nothing. */
 export const MicButton: Component<ListeningProps> = (props) => {
   const { listening } = props
+  const isOn = () => listening.isOn(props.room.run)
   return (
     <Show when={listening.ear.state() !== 'shut'}>
       <button
         type="button"
         class={ui.round}
-        aria-label={listening.wanted() ? ROOMS.stopListening : ROOMS.listen}
-        aria-pressed={listening.wanted()}
+        aria-label={isOn() ? ROOMS.stopListening : ROOMS.listen}
+        aria-pressed={isOn()}
         data-testid="room-mic"
         onClick={() => listening.toggle(props.room.run)}
       >
-        {listening.wanted() ? <MicGlyph /> : <MicOffGlyph />}
+        {isOn() ? <MicGlyph /> : <MicOffGlyph />}
       </button>
     </Show>
   )
