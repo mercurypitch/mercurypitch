@@ -9914,3 +9914,21 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   "Idioma (Language)", "Sprache (Language)"; a test asks it of every catalog.
 - After both and #1759: rebase #1680 onto main BEFORE the owner tags `mp-v0.8.66` (a tag uses its own
   branch's workflow files).
+
+## 25 Dec, 22:32 UTC: #1759 merged, #1760 closed, #1762 open, the first caption nearly ready
+
+- **#1759 is merged** (22:14, squash ca41fc1ba): a tag asks for one Mac, main archives for iPhone only when the
+  iPhone project's own files changed, a tag or branch run without a Mac starts again by itself (not proven yet:
+  that needs the first such run). **#1760 is closed**, its change came in with #1759. Main's first run with the new
+  workflow is 51855905915: Android passed, the second Mac job was skipped as planned, "iOS Release" got its Mac
+  at 22:28.
+- **#92, the language row: https://github.com/mercurypitch/mercurypitch/pull/1762** (branch feat/language-row-english,
+  bbeda5a91). Four deliberate mistakes caught; app suite fine but for the container's three known failures.
+- **#91, the first caption**: branch feat/merc-first-line-stays, commit 583625093, text in
+  `first-line/PR-BODY.md`. All gates exit 0, app suite fine; measured in the final build: English 4.4 to 6.8 s,
+  Spanish on a tablet 4.8 to 6.6 s, German 4.6 to 8.0 s (before: 1.2 s everywhere, and he did not say it).
+  "Watch me first" stands 1.6 s in all eight rooms (was 0.9 s in seven). The level list left open for 9 s holds the
+  demonstration back in Echo, Harmony and Long note; a level picked gives the line its time again. A later visit:
+  the line stays, he says it, no demonstration. Left: lint, related, the website's exercise-room-return spec, push, PR.
+- The checklist page was read again at 22:32: 17 answers, all "good", the one note is the known one; no comments.
+- After both are merged: #1680 onto main, then one message to the owner that asks whether it may be merged.
