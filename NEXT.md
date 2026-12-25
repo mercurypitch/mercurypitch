@@ -9781,3 +9781,23 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   `micRefusedWords()` in `room-kit/mic-start-words.ts`. #1726 (another session) changes the line above in `RoomControls.tsx`, so mine
   touches one line only and keeps clear of theirs.
 - Servers: 4392 (pid 6484) serves store-1704f8cef; 4398 (pids 3137, 3151, 3152) the website of `german-side`.
+
+## 06:22 UTC, 25 Dec: #1738 and #1739 merged, #1680 green on its new head, two last small things in hand
+
+- **Merged**: #1738 (a29b95988, 05:51) and **#1739** (dcfdb3289, 06:22; task #80: the website's own words for a refused microphone). main's tree
+  equals what was tested. Worktree `mic-words` and its branch are gone, 4399 and 4391 stopped.
+- **#1680 (Spanish, draft)**: rebased at 05:52, head `b0e37574e` on a29b95988, **14 passed, 5 skipped, clean, 0 threads** (06:14). Its text names
+  #1736 and #1738. It stays a draft until the owner has read the Spanish. #1739 changes nothing in the app.
+- **GitHub's Macs**: the builds of main at 02:32, 03:52 and 04:28 UTC on 25 Dec got none, so the advice "the night hours are good" does not hold.
+  Stands in `/tmp/claude-0/s/005646870485/scratchpad/drafts/open-points.md`; to be said in the next message to the owner.
+- **#81, branch `feat/ear-mic-why`** (worktree mic-why, commit cac3611ee on dcfdb3289, NOT PUSHED yet): the Ear Lab's four sung drills said
+  "The microphone is off for Mercury Pitch" whatever kept it shut (a call, another app). `useSungStart` hands on why (`failure()`: 'denied' |
+  'unavailable' | null, `isMicDenied` in `src/lib/mic-errors.ts`); `MicRefused` takes `why`: a refusal keeps its line and Open Settings, anything
+  else says `ROOM_KIT.micFailed` (already there in three languages) and offers tapping alone. `.warn` in EarStage.module.css takes
+  `text-wrap: pretty` ("mal." stood alone in German at 390 px). Tools: `/tmp/claude-0/s/005646870485/scratchpad/ear-mic/tools/{fail-mic.cjs,upright.sh}`, texts `/tmp/claude-0/s/005646870485/scratchpad/ear-mic/`.
+- **#82, branch `feat/password-hint`** (worktree password-hint, commit 75b6d8dd6 on dcfdb3289, NOT PUSHED yet): the empty field for a new password
+  says "At least 8 characters" / "Al menos 8 caracteres" / "Mindestens 8 Zeichen"; the old line was cut at 360 px in every language. The
+  website's sign-up form says it too. Texts `/tmp/claude-0/s/005646870485/scratchpad/password-hint/`.
+- Both tried together on main as b0189b71b in `german-all` (i18n, tsc exit 0; related and app run); its bundle on port 4392.
+- After both merges: rebase the Spanish branch (`rebase-main`), build, gates, last look, push; then the message to the owner (draft: the summary's section 9)
+  and the hourly check off.

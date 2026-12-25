@@ -37,15 +37,15 @@ pages, the text for support and the Developer screen.
 
   **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 at first, late on
   24 December; run a second time it passed: https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day
-  22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. The rest were dropped after 15 to 19 minutes of waiting.
-  Every build that got a Mac passed, and between 1:00 and 8:00 UTC all twelve got one. Open your tag's run and press "Re-run
-  failed jobs", or tell me and I do it.
+  22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. On 25 December the three between 2:30 and 4:30 UTC got
+  none, so no hour is safe. A build without a Mac is dropped after 15 to 19 minutes of waiting; every build that got one passed.
+  Open your tag's run and press "Re-run failed jobs", or tell me and I do it.
 
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last eleven entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last twelve entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -191,6 +191,9 @@ These were in the English app too.
   screen's edge after a wrong answer; it stays in sight now. In Manage songs the songs had a strip about as high as one line of
   text; the screen scrolls as one page now. The sheet after a purchase cut its second button in half; sheets may use the whole
   height now. The Sing room on its side is in another session's pull request (#1727).
+- **The Ear Lab on a phone held sideways, the rest** (#1738), found on the German walk. After a refused microphone the link that
+  lets you answer by tapping was past the screen's edge, in every language; it comes into view now. The stations' sheets began so
+  low that their first exercise was cut. In German the small names of Leap's last answers were half under the row with "Next".
 
 ## Left as they are, small
 
