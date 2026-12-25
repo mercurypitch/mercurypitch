@@ -9,53 +9,33 @@
 // photograph and nothing else. The floor is deliberate: even at 1 the
 // Regulator and the dials keep enough contrast to be read.
 
-import { createClampedPreference } from '@/lib/clamped-preference'
 import { formatHundredths } from '@/lib/i18n/format'
+import { createRoomGlass } from '@/lib/room-glass'
 import { EAR_ROOM } from './ear-room.messages'
 
-const preference = createClampedPreference({
+const glass = createRoomGlass({
   storageKey: 'pitchperfect_ear_room_glass',
   defaultValue: 0.55,
-  min: 0,
-  max: 1,
-  step: 0.025,
 })
 
-export const EAR_GLASS = preference.spec
+export const EAR_GLASS = glass.spec
 
-export const loadEarGlass = preference.load
+export const loadEarGlass = glass.load
 
-export const persistEarGlass = preference.persist
+export const persistEarGlass = glass.persist
 
 /** The custom property the whole stylesheet reads. */
 export const EAR_GLASS_VAR = '--ear-glass'
 
-/** The room-clarity stops, from the most hidden to the most open. */
-type EarGlassStop = 'focused' | 'soft' | 'clear' | 'open'
-
-function clampEarGlass(value: number): number {
-  if (!Number.isFinite(value)) return EAR_GLASS.defaultValue
-  return Math.min(EAR_GLASS.max, Math.max(EAR_GLASS.min, value))
-}
-
-function earGlassStop(value: number): EarGlassStop {
-  const clamped = clampEarGlass(value)
-  if (clamped <= 0.2) return 'focused'
-  if (clamped <= 0.45) return 'soft'
-  if (clamped <= 0.7) return 'clear'
-  return 'open'
-}
-
 /** A short, useful description for the visual room-clarity stop. */
 export function earGlassLabel(value: number): string {
-  return EAR_ROOM.glass(earGlassStop(value))
+  return EAR_ROOM.glass(glass.stop(value))
 }
 
 /** Keeps the otherwise visual slider understandable without seeing the room. */
 export function formatEarGlassValue(value: number): string {
-  const clamped = clampEarGlass(value)
   return EAR_ROOM.glassValue({
-    stop: earGlassLabel(clamped),
-    percent: formatHundredths(Math.round(clamped * 100)),
+    stop: earGlassLabel(value),
+    percent: formatHundredths(glass.percent(value)),
   })
 }
