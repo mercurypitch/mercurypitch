@@ -1418,6 +1418,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     applyAutoWordSync,
     handleLrcGenReset,
     handleDownloadLrc,
+    handleDownloadEnhancedLrc,
     handleDownloadLyricsfile,
     getGenLines,
 
@@ -3331,6 +3332,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             generatingFromVocal={generatingFromVocal}
             generatingLabel={generatingLabel}
             handleDownloadLrc={handleDownloadLrc}
+            handleDownloadEnhancedLrc={handleDownloadEnhancedLrc}
             handleDownloadLyricsfile={handleDownloadLyricsfile}
             lyricsFileInputRef={(el) => {
               lyricsFileInputRef = el
@@ -3400,6 +3402,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             generatingFromVocal={generatingFromVocal}
             generatingLabel={generatingLabel}
             handleDownloadLrc={handleDownloadLrc}
+            handleDownloadEnhancedLrc={handleDownloadEnhancedLrc}
             handleDownloadLyricsfile={handleDownloadLyricsfile}
             lyricsFileInputRef={(el) => {
               lyricsFileInputRef = el

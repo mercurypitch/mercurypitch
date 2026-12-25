@@ -102,11 +102,12 @@ Document all requirements for the lyrics panel in StemMixer: lyrics loading (API
 
 ### Edit Mode & LRC Download
 
-| ID         | Description                                                                     | Priority |
-| ---------- | ------------------------------------------------------------------------------- | -------- |
-| REQ-UV-050 | System SHALL provide an edit mode for adjusting word timestamps inline          | Medium   |
-| REQ-UV-051 | System SHALL support downloading lyrics as .lrc file with word-level timestamps | Low      |
-| REQ-UV-052 | System SHALL persist lyrics to localStorage after edits and LRC gen             | High     |
+| ID          | Description                                                                                                                                                                                                                                                                               | Priority |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| REQ-UV-050  | System SHALL provide an edit mode for adjusting word timestamps inline                                                                                                                                                                                                                    | Medium   |
+| REQ-UV-051  | System SHALL support downloading lyrics as .lrc file with word-level timestamps                                                                                                                                                                                                           | Low      |
+| REQ-LYR-017 | System SHALL also offer an Enhanced LRC download for music players, with `<mm:ss.xx>` word stamps, a bare stamp where a line is over and a second or more of silence follows, line starts that never run backwards, plain text for lyrics nobody has timed, and no MercuryPitch-only tags | Medium   |
+| REQ-UV-052  | System SHALL persist lyrics to localStorage after edits and LRC gen                                                                                                                                                                                                                       | High     |
 
 ### Playback & Display
 
@@ -166,7 +167,7 @@ Document all requirements for the lyrics panel in StemMixer: lyrics loading (API
 | Test File                                   | Tests | REQs Covered                                                                                                           |
 | ------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------- |
 | `src/tests/lyrics-service.test.ts`          | 82    | REQ-UV-029, REQ-UV-030, REQ-UV-033                                                                                     |
-| `src/tests/lrc-generator.test.ts`           | 30    | REQ-UV-042, REQ-UV-043                                                                                                 |
+| `src/tests/lrc-generator.test.ts`           | 58    | REQ-UV-042, REQ-UV-043, REQ-LYR-017                                                                                    |
 | `src/tests/canonical-lrc-gen.test.ts`       | 34    | REQ-UV-028, REQ-UV-031, REQ-UV-032, REQ-UV-034, REQ-UV-035, REQ-UV-039, REQ-UV-040, REQ-UV-042, REQ-UV-043, REQ-UV-045 |
 | `src/tests/lyrics-scroll.test.ts`           | 10    | REQ-UV-053, REQ-UV-054, REQ-UV-055                                                                                     |
 | `src/tests/lyric-sweep.test.ts`             | 6     | REQ-LYR-002, REQ-LYR-005, REQ-LYR-008, REQ-LYR-011                                                                     |

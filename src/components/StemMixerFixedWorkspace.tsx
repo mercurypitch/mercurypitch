@@ -18,6 +18,7 @@ import { MicInsightHint } from './MicInsightHint'
 import { PitchCanvasToolbar } from './PitchCanvasToolbar'
 import type { MidiMelodyView } from './stem-mixer/MidiMelodyViewToggle'
 import { MidiMelodyViewToggle } from './stem-mixer/MidiMelodyViewToggle'
+import { PlayerLrcButton } from './stem-mixer/PlayerLrcButton'
 import type { StemMixerLyricsPanelBodyProps } from './StemMixerLyricsPanelBody'
 import { StemMixerLyricsPanelBody } from './StemMixerLyricsPanelBody'
 import type { StemMixerMicMonitorProps } from './StemMixerMicMonitor'
@@ -67,6 +68,7 @@ interface StemMixerFixedWorkspaceProps {
   generatingFromVocal: Accessor<boolean>
   generatingLabel: Accessor<string>
   handleDownloadLrc: () => void
+  handleDownloadEnhancedLrc: () => void
   handleDownloadLyricsfile: () => void
   lyricsFileInputRef: (el: HTMLInputElement) => void
   handleLyricsChange: (e: Event) => void
@@ -349,6 +351,7 @@ export const StemMixerFixedWorkspace: Component<
                         />
                       </svg>
                     </button>
+                    <PlayerLrcButton onSave={props.handleDownloadEnhancedLrc} />
                   </Show>
                   <Show
                     when={lp().lyricsSource() !== 'none' && !lp().editMode()}

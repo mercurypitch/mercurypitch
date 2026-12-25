@@ -150,7 +150,7 @@ The lyrics panel scrolls and highlights in time. Its tools let you:
 
 - **Get lyrics in**: search online, upload an .lrc/.txt file, or paste from the clipboard.
 - **Sync the timing**: edit word timings by hand, or generate an LRC live by tapping along.
-- **Organize & export**: mark repeat blocks (chorus/verse) and download a finished .lrc.
+- **Organize & export**: mark repeat blocks (chorus/verse) and download a finished .lrc, for MercuryPitch or for music players.
 
 ## Sing & score
 
