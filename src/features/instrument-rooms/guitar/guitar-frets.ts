@@ -14,6 +14,9 @@ import { namesStrings } from '../reading/song-file'
 import type { ScoreNote } from '../run/room-score'
 import { firstFrom } from '../run/room-score'
 
+/** Two notes this close are one stroke. */
+const TOGETHER_BEATS = 0.02
+
 /** The parts the highway can draw, in the file's order. */
 export const partsOnStrings = (song: MidiSong): MidiSongPitchedTrack[] =>
   song.tracks.filter(
@@ -41,20 +44,44 @@ export function onStrings(one: RoomSong): RoomSong {
   }
 }
 
+/**
+ * How long each note rings: a string sounds until it ends or is struck again,
+ * whatever the file writes. In the order of the notes.
+ */
+function ringing(notes: MidiSongPitchedTrack['notes']): number[] {
+  const lasts = notes.map(({ duration }) => duration)
+  const before = new Map<number, number>()
+  const inTime = notes
+    .map((_, index) => index)
+    .sort((a, b) => notes[a]!.startBeat - notes[b]!.startBeat)
+  for (const index of inTime) {
+    const { stringIndex = 0, startBeat } = notes[index]!
+    const last = before.get(stringIndex)
+    if (last !== undefined) {
+      const until = startBeat - notes[last]!.startBeat
+      if (until >= TOGETHER_BEATS) lasts[last] = Math.min(lasts[last]!, until)
+    }
+    before.set(stringIndex, index)
+  }
+  return lasts
+}
+
 /** The part as the highway draws it; the ids are the score's own. */
-export const highwayNotes = (track: MidiSongPitchedTrack): GuitarNote[] =>
-  track.notes.map((note, index) => ({
+export function highwayNotes(track: MidiSongPitchedTrack): GuitarNote[] {
+  const lasts = ringing(track.notes)
+  return track.notes.map((note, index) => ({
     id: `${track.id}/${index}`,
     midi: note.midi,
     noteName: midiToNoteNameOctave(note.midi),
     stringIndex: note.stringIndex ?? 0,
     fret: note.fret ?? 0,
     startBeat: note.startBeat,
-    duration: note.duration,
+    duration: lasts[index]!,
     targetFreq: midiToFrequency(note.midi),
     ...(note.velocity === undefined ? {} : { velocity: note.velocity }),
     ...(note.notation === undefined ? {} : { notation: note.notation }),
   }))
+}
 
 /** A note that was heard, as the highway flashes it; `at` is now. */
 export const landedOn = (
@@ -102,9 +129,6 @@ interface Fretted {
   readonly duration: number
   readonly fret?: number
 }
-
-/** Two notes this close are one stroke. */
-const TOGETHER_BEATS = 0.02
 
 /** Where the hand is: the frets of the stroke that sounds, or of the next. */
 export function fretsAt(notes: readonly Fretted[], beat: number): number[] {

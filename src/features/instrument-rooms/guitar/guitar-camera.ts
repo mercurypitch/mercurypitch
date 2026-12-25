@@ -4,23 +4,24 @@
 //
 // Guitar Night frames its highway for a desk and lets a player turn it. Here
 // it has to fill whatever a phone gives it: the line the notes land on takes
-// most of the width, low enough for the strings' names under it, and the far
-// end stops below the header. Those three were solved for each shape of screen
-// below, and a shape between two of them stands between their cameras.
+// most of the width, high enough for a held note and the strings' names under
+// it, and the far end stops below the header. Those three were solved for each
+// shape of screen below, and a shape between two of them stands between their
+// cameras.
 
 import type { CameraState } from '@/features/guitar-tab-3d/renderer/camera'
 
 /** Width over height, then the camera's pitch, distance and height. */
 const FITS: readonly (readonly [number, number, number, number])[] = [
-  [0.5, 0.694, 28.03, 6.01],
-  [0.65, 0.601, 24.34, 3.65],
-  [0.9, 0.516, 20.4, 1.77],
-  [1.3, 0.459, 17.41, 0.58],
-  [1.8, 0.419, 15.22, -0.2],
-  [2.2, 0.4, 14.17, -0.55],
-  [2.6, 0.387, 13.44, -0.79],
-  [3, 0.378, 12.91, -0.96],
-  [3.4, 0.37, 12.44, -1.11],
+  [0.5, 0.675, 28.81, 5.05],
+  [0.65, 0.587, 24.81, 2.99],
+  [0.9, 0.506, 20.66, 1.33],
+  [1.3, 0.452, 17.57, 0.27],
+  [1.8, 0.414, 15.32, -0.42],
+  [2.2, 0.396, 14.25, -0.73],
+  [2.6, 0.383, 13.51, -0.95],
+  [3, 0.375, 12.97, -1.1],
+  [3.4, 0.367, 12.49, -1.24],
 ]
 
 export function neckCamera(aspect: number): CameraState {

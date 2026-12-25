@@ -21,8 +21,6 @@ export interface HighwayPalette {
   readonly landing: { readonly line: string; readonly word: boolean } | null
   /** The next notes to play stand out, in this colour and larger. */
   readonly next: string | null
-  /** A played note's number goes with it; else it stays till it leaves. */
-  readonly numberAlpha: (noteAlpha: number) => number
   readonly fretMarker: string
   /** The strings' names under that line; null for each string's colour. */
   readonly stringName: string | null
@@ -46,7 +44,6 @@ const MIDNIGHT: HighwayPalette = {
   beat: 'rgba(120,150,220,0.07)',
   landing: null,
   next: null,
-  numberAlpha: () => 1,
   fretMarker: 'rgba(120,170,255,0.9)',
   stringName: null,
   landed: null,
@@ -70,7 +67,6 @@ const VELVET: HighwayPalette = {
   beat: 'rgba(224,164,93,0.1)',
   landing: { line: 'rgba(242,201,143,0.86)', word: true },
   next: '#f2c98f',
-  numberAlpha: () => 1,
   fretMarker: 'rgba(242,201,143,0.9)',
   stringName: null,
   landed: null,
@@ -89,7 +85,6 @@ const CLEAR: HighwayPalette = {
   beat: 'rgba(230,237,243,0.08)',
   landing: { line: 'rgba(230,237,243,0.72)', word: false },
   next: '#56d364',
-  numberAlpha: (noteAlpha) => noteAlpha,
   fretMarker: 'rgba(230,237,243,0.9)',
   stringName: 'rgba(230,237,243,0.66)',
   landed: '#f3f5f8',

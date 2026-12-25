@@ -141,6 +141,8 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
             borderRadius={() => '0'}
             cameraPreset={camera}
             reducedEffects={reduced}
+            // Somebody who only watches has missed nothing.
+            strokeOf={(id) => (ledger.played() ? ledger.markOf(id) : undefined)}
             feedback={() => ({
               hitResults: props.heard,
               detectedMidi: null,
