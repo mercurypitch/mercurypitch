@@ -9679,3 +9679,17 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Walks running: German at 360 px (4391 pid 3799, log look-360/logs/de-360.txt; waiter b3evsg0na); **Spanish on a phone on its side, 740 x 360** (new: look-360/{sideways.cjs,run-side.sh}, TAG=-side, port 4392 pid 3004, log look-360/logs/es-390-side.txt, pictures look-360/walk-side/es-390, sheets with words-together/tools/side-sheets.py). Seen sideways so far: Settings, account, takes, Ear Lab: whole. The Sing room sideways has its button under the tab bar: another session's open #1727 mends exactly that; left to them.
 - German sheets at 360 px looked at: part1, part3, ear1, ear2, rooms, runs, time, stage, constellation, function, leagues, progress, bench, studio, share, guitar: whole.
 - For after the Spanish release (thoughts): a range such as C3-A4 may break at its hyphen in running text; Intl writes a plain hyphen for minus on the share card ("-2 HT") where other places write "−".
+
+## 25 Dec, 03:11 UTC
+
+**origin/main is still 8e444e488.** #1680 (Spanish release, draft) stands at 125b27720 on it: 15 checks passed, 5 skipped, clean. The last look at its build is done and whole. It waits for the owner's reading; never merge before.
+
+**The German walk at 360 px is through** (1,576 pictures, 0 page errors, every sheet looked at but de-left-1 and de-failed-1).
+
+**In hand, both small pull requests of their own, nothing committed yet:**
+- **#78, phones held sideways**: /home/user/wt/sideways, feat/sideways-next-step, four files (room.module.css, room-look.test.ts, legend.css, shell-css.test.ts). Seen in build try2, right at five sizes. Left: read the -next walk (waiter bgmr5bgss, log look-360/logs/es-390-next.txt), prettier, commit, gates, app suite, PR.
+- **#77, the German walk's last finds**: /home/user/wt/german-lines, feat/german-second-lines, 21 files. formatBytes and the sync dialog hold a size beside its unit (no-break space), "the browser allows" is gone from the sync dialog in three languages, "Danach übrig: 0." holds its number, Cloud's step titles and the sign-in sheet take text-wrap: pretty, the notice's second button is centered. **Narrowed on purpose**: storage-facts.ts, UvrLibraryElsewhere.tsx and UvrSessionResult.tsx stay as on main (their sizes stand on short lines and were never seen parted, and they would have moved 34 more tests). Pins are done; left: the wide test run, a build, a look in German at 360 px, gates, app suite, PR.
+
+**Walks running:** Spanish on its side over main's build (4392, run-side.sh, log es-390-side.txt), Spanish on its side over #78's build (4395, log es-390-next.txt).
+
+**Servers:** 4391 pid 3799 (walk over, stop it), 4392 pid 3004, 4395 pid 20041.
