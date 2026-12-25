@@ -190,7 +190,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
         else controller.practise(mode, pair)
       },
     )
-    if (!begin.refused()) return
+    if (begin.failure() === null) return
     refusedPair = pair
     // A start from the plate (Practise, Run again) leaves it for the
     // bench, where the refusal and the way to tap are: no console is
@@ -626,8 +626,8 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
                 <Show when={begin.waiting()}>
                   <ConsoleNote>{HOME_DRILL.micWaiting}</ConsoleNote>
                 </Show>
-                <Show when={begin.refused()}>
-                  <MicRefused onUseTap={useTapInstead} />
+                <Show when={begin.failure()}>
+                  {(why) => <MicRefused why={why()} onUseTap={useTapInstead} />}
                 </Show>
               </ConsoleStack>
             </>

@@ -79,7 +79,7 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
 vi.mock('@/lib/mic-manager', () => ({
   micManager: {
     acquire: async () => {
-      if (mic.refused) throw new Error('refused')
+      if (mic.refused) return Promise.reject({ kind: 'permission-denied' })
       return {} as MediaStream
     },
     release: () => undefined,

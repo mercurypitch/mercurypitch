@@ -5,14 +5,18 @@
 
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { classifyError } from '@/lib/mic-errors'
 import type { SungStartHandle } from './use-sung-start'
 import { useSungStart } from './use-sung-start'
 
 /** The permission prompt, answered when the test says so. */
 const prompt = {
   allow: (): void => undefined,
-  refuse: (): void => undefined,
+  /** Fail as the microphone manager does, for what the browser threw. */
+  fail: (_thrown: Error): void => undefined,
 }
+const REFUSED = new DOMException('Permission denied', 'NotAllowedError')
+const IN_USE = new DOMException('Could not start', 'NotReadableError')
 /** The drill's microphone. */
 let open = false
 const capture = {
@@ -23,8 +27,7 @@ const capture = {
           open = true
           resolve()
         }
-        prompt.refuse = () =>
-          reject(new DOMException('Permission denied', 'NotAllowedError'))
+        prompt.fail = (thrown) => reject(classifyError(thrown))
       }),
   ),
   release: vi.fn(() => {
@@ -74,7 +77,7 @@ describe('useSungStart', () => {
     await started
     expect(run.mock.calls).toEqual([[true]])
     expect(begin.waiting()).toBe(false)
-    expect(begin.refused()).toBe(false)
+    expect(begin.failure()).toBeNull()
   })
 
   it('sings on inside the tap where the last run left the microphone open', () => {
@@ -88,19 +91,33 @@ describe('useSungStart', () => {
 
   it('starts nothing where the microphone is refused, and says so until the next start', async () => {
     const started = begin.start(sings, run)
-    prompt.refuse()
+    prompt.fail(REFUSED)
     await started
 
     expect(run).not.toHaveBeenCalled()
-    expect(begin.refused()).toBe(true)
+    expect(begin.failure()).toBe('denied')
     expect(begin.waiting()).toBe(false)
     // The device goes back: another room may ask for it.
     expect(capture.release).toHaveBeenCalledTimes(1)
 
     choice = 'tap'
     await begin.start(sings, run)
-    expect(begin.refused()).toBe(false)
+    expect(begin.failure()).toBeNull()
     expect(run.mock.calls).toEqual([[false]])
+  })
+
+  it('tells a microphone that would not open from a refused one', async () => {
+    const started = begin.start(sings, run)
+    prompt.fail(IN_USE)
+    await started
+    expect(begin.failure()).toBe('unavailable')
+    expect(run).not.toHaveBeenCalled()
+
+    // Not the microphone at all: the clock it is heard on would not start.
+    capture.acquire.mockRejectedValueOnce(new Error('no context'))
+    await begin.start(sings, run)
+    expect(begin.failure()).toBe('unavailable')
+    expect(run).not.toHaveBeenCalled()
   })
 
   it('takes one start while the prompt is open', async () => {

@@ -4,6 +4,9 @@
 //
 // The website and the app draw the same Ear Lab, and a refused microphone is
 // allowed in another place on each: the browser, and the phone's Settings.
+// One that is allowed and would not open, as during a call, is neither's: the
+// app used to say that it was off, and sent the singer to Settings, where it
+// stood on.
 //
 // On a phone on its side the console scrolls, and the last way on stood past
 // its edge at most sizes, in every language. jsdom lays nothing out and has
@@ -12,6 +15,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal, Show } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import type * as NativeBuild from '@/lib/native-build'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { MicRefused } from './MicRefused'
@@ -29,10 +33,10 @@ vi.mock('@/lib/native-build', async (importOriginal) => {
   }
 })
 
-describe('what a refused microphone says', () => {
+describe('what a microphone that did not open says', () => {
   /** The line and the ways on under it, in the order they stand. */
-  function lines(): (string | null)[] {
-    const view = render(() => <MicRefused onUseTap={() => {}} />)
+  function lines(why: CaptureFailure): (string | null)[] {
+    const view = render(() => <MicRefused why={why} onUseTap={() => {}} />)
     return Array.from(view.container.children, (child) => child.textContent)
   }
 
@@ -41,14 +45,14 @@ describe('what a refused microphone says', () => {
     cleanup()
   })
 
-  it('names the browser on the website', () => {
-    expect(lines()).toEqual([
+  it('names the browser on the website where it was refused', () => {
+    expect(lines('denied')).toEqual([
       'The microphone is not available, so nothing started. Allow microphone access in the browser and start again, or answer by tapping.',
       'Use Tap instead',
     ])
   })
 
-  it("names the phone's Settings in the app, and opens them", () => {
+  it("names the phone's Settings in the app where it was refused, and opens them", () => {
     build.native = true
     const openAppSettings = vi.fn(async () => Promise.resolve(true))
     const unregister = registerShellApi({
@@ -56,13 +60,32 @@ describe('what a refused microphone says', () => {
       openAppSettings,
     })
     try {
-      expect(lines()).toEqual([
+      expect(lines('denied')).toEqual([
         'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.',
         'Open Settings',
         'Use Tap instead',
       ])
       fireEvent.click(screen.getByText('Open Settings'))
       expect(openAppSettings).toHaveBeenCalledTimes(1)
+    } finally {
+      unregister()
+    }
+  })
+
+  it('sends nobody to settings where it is allowed and would not open', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: vi.fn(async () => Promise.resolve(true)),
+    })
+    try {
+      for (const native of [true, false]) {
+        build.native = native
+        expect(lines('unavailable')).toEqual([
+          'The microphone did not open. Check that no other app is using it, then try again.',
+          'Use Tap instead',
+        ])
+        cleanup()
+      }
     } finally {
       unregister()
     }
@@ -89,7 +112,7 @@ describe('a refused microphone', () => {
     const [refused, setRefused] = createSignal(false)
     render(() => (
       <Show when={refused()}>
-        <MicRefused onUseTap={() => {}} />
+        <MicRefused why="denied" onUseTap={() => {}} />
       </Show>
     ))
     expect(asked).not.toHaveBeenCalled()
@@ -108,7 +131,7 @@ describe('a refused microphone', () => {
   it('comes in where nothing can be scrolled, and its way on works', () => {
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     const onUseTap = vi.fn()
-    render(() => <MicRefused onUseTap={onUseTap} />)
+    render(() => <MicRefused why="denied" onUseTap={onUseTap} />)
     fireEvent.click(screen.getByText('Use Tap instead'))
     expect(onUseTap).toHaveBeenCalledTimes(1)
   })

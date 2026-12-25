@@ -258,8 +258,8 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{SPAN_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={begin.refused()}>
-            <MicRefused onUseTap={tapInstead} />
+          <Show when={begin.failure()}>
+            {(why) => <MicRefused why={why()} onUseTap={tapInstead} />}
           </Show>
         </ConsoleStack>
       }

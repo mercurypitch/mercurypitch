@@ -254,8 +254,8 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{IN_THE_WILD.echoSingNote}</ConsoleNote>
           </Show>
-          <Show when={begin.refused()}>
-            <MicRefused onUseTap={tapInstead} />
+          <Show when={begin.failure()}>
+            {(why) => <MicRefused why={why()} onUseTap={tapInstead} />}
           </Show>
         </ConsoleStack>
       }

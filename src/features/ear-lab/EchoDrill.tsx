@@ -298,8 +298,8 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
           <Show when={answerMode() === 'mic'}>
             <ConsoleNote>{ECHO_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={begin.refused()}>
-            <MicRefused onUseTap={tapInstead} />
+          <Show when={begin.failure()}>
+            {(why) => <MicRefused why={why()} onUseTap={tapInstead} />}
           </Show>
         </ConsoleStack>
       }

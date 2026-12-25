@@ -112,9 +112,7 @@ vi.mock('@/lib/mic-manager', () => ({
   micManager: {
     acquire: () =>
       mic.refuse
-        ? Promise.reject(
-            new DOMException('Permission denied', 'NotAllowedError'),
-          )
+        ? Promise.reject({ kind: 'permission-denied', message: 'refused' })
         : Promise.resolve({} as MediaStream),
     release: () => undefined,
   },
