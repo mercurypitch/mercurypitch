@@ -225,6 +225,8 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
 - I gave you the tag names mp-v0.8.63 and then mp-v0.8.64 for the Spanish. Both were taken by tags on main, so both are in
   English alone. The next free one was mp-v0.8.65.
+- I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
+  three builds in a row got none, and then two got one.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
   would have been a semitone and a half.
 - The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no

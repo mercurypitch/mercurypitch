@@ -9809,3 +9809,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Looked at: #1740 in three languages at 390 x 844 and 320 x 568, German on the final build at 390 and 360, on its side at five sizes (busy: de, es, en; refused: de), the website. #1741: the reset page at 360 and 320 px in three languages, the website's sign-up form at 390, 360, 320, 1280 px.
 - open-points.md has its entries for #1739, #1740, #1741 ("the last fourteen entries").
 - **To do:** merge both, clean up (worktrees mic-why and password-hint, servers 4391, 4392, 4398, 4399, bundles all-b0189b71b, all-cac3611ee, web/dist), rebase #1680, PATCH its text, then the full message to the owner (draft in the summary's section 9), then the hourly check off.
+
+## 06:49 UTC, 25 Dec: #1740 and #1741 merged, #1680 on the new main
+
+- **#1740 merged as fa4404441, #1741 as 14b1b84fb.** Main's tree is the tried one (5fccea03c). Worktrees mic-why and password-hint, their branches, all servers and builds of theirs are gone. Tasks #81, #82 done.
+- **#1680 (Spanish, draft): head f3a46fc30ca83f39e24ff23c6b7bbe1fffd38de4 on 14b1b84fb**, pushed with the lease at 06:49; range-diff: both commits unchanged; its tree equals the trial d821500b7, so everything run there counts: store build with its assert, i18n (187 in 9), appcat, validate, tsc, app: exit 0; the app's suite 4,235 of 4,238 (the three HOME ones); last look of 96 pictures (first start 390 and 360, five kits at 390 and 320): whole. Its text needed no change. wait-checks runs.
+- Kept: bundles/store-d821500b7, last-look/d821500b7. Nothing is served.
+- **Main's phone builds got their Macs again**: 05:51 (a29b95988, after 10 minutes) and 06:21 (dcfdb3289, at once), both green. open-points.md says so, and lists my wrong advice about the night hours.
+- **To do:** when #1680 is green: the full message to the owner (the Spanish is ready to read; tag mp-v0.8.65 on feat/spanish-release, look at the newest tag right before; correction about the Macs; what was mended; the question about a new Android test build), then turn the hourly check off, since all that is left waits for the owner.
