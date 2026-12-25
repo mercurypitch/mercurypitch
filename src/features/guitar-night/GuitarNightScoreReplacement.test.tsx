@@ -37,10 +37,14 @@ const summary = (
   trackCount: song.tracks.length,
 })
 
-// The room imports its score view lazily, and on a loaded machine the first
-// import can outlast the 1,000 ms that `findByRole` waits. It is paid for here.
+// The room imports its score view and the Add music dialog lazily, and on a
+// loaded machine a first import can outlast the 1,000 ms that `findByRole`
+// waits. Both are paid for here.
 beforeAll(async () => {
-  await import('./GuitarNightScoreRoom')
+  await Promise.all([
+    import('./GuitarNightScoreRoom'),
+    import('@/features/play-along/NightMusicImport'),
+  ])
 }, 30_000)
 
 afterEach(() => {
