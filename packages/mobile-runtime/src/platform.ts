@@ -167,6 +167,16 @@ export async function keepAwake(on: boolean): Promise<void> {
   })
 }
 
+/** Lock the screen one way up, or let it turn with the device. */
+async function hold(orientation: 'portrait' | 'landscape' | null) {
+  await attempt(async () => {
+    const { ScreenOrientation } = await import('@capacitor/screen-orientation')
+    await (orientation === null
+      ? ScreenOrientation.unlock()
+      : ScreenOrientation.lock({ orientation }))
+  })
+}
+
 /**
  * Hold the screen upright, or let it turn with the device again.
  *
@@ -177,28 +187,15 @@ export async function keepAwake(on: boolean): Promise<void> {
  * own view; an iPad that allows split screens cannot be locked at all.
  */
 export async function holdPortrait(on: boolean): Promise<void> {
-  await attempt(async () => {
-    const { ScreenOrientation } = await import('@capacitor/screen-orientation')
-    await (on
-      ? ScreenOrientation.lock({ orientation: 'portrait' })
-      : ScreenOrientation.unlock())
-  })
+  await hold(on ? 'portrait' : null)
 }
 
 /**
- * Hold the screen sideways, or let it turn with the device again.
- *
- * For the Guitar room, whose neck runs across the wide side of the phone
- * while a song is open on it. The same switch as holdPortrait: one at a time,
- * and either lets go of the other.
+ * The same sideways, for the Guitar room's neck. One switch with holdPortrait:
+ * either lets go of the other.
  */
 export async function holdLandscape(on: boolean): Promise<void> {
-  await attempt(async () => {
-    const { ScreenOrientation } = await import('@capacitor/screen-orientation')
-    await (on
-      ? ScreenOrientation.lock({ orientation: 'landscape' })
-      : ScreenOrientation.unlock())
-  })
+  await hold(on ? 'landscape' : null)
 }
 
 /**
