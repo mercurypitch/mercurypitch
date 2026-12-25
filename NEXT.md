@@ -9706,3 +9706,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The sideways walk of main in Spanish is through**: 1,281 pictures, every sheet looked at; nothing left but what #1736 mends or its text names (the guide with three lines, Cancel below in the import's question, the Sing room of #1727).
 
 **Servers:** 4392 pid 3004 (main's old build, no longer needed), 4395 pid 22724 (try6, the probe chain), 4396 pid 21470 (try3, no longer needed), 4397 pid 27006 (all-8dd870319).
+
+## 25 Dec, 04:09 UTC (#1736 has a new head: the two-row ladder at 667 x 375)
+
+- **#1736**, head **aab0f98f5a4a6ccd158df03149b50134be873d99** (one commit on 3d54027ea, 8 files, 14 new cases). New since 25de24392: on a console up to 20rem wide and a phone up to 400 px high the ladder's keys (Echo, Bassline) are 48 px high, 6 px under the strip, and the pinned row's note is 12 px and centered (German ran 12 px past the screen). Gates on it: build, tsc, validate exit 0; 1,876 tests in 137 files (merc, mobile, karaoke-room, styles). App suite (4,222 of 4,225) ran on 8dd870319, the app's files are the same since. **On green: merge** (squash, this sha).
+- Measured again over the final build (try9, port 4396): tools/chain-9.sh writes out/nine-*-{es,de}.jsonl, ends with "chain done" in logs/chain-9.txt; read with hid.py. If a place contradicts the text ("While you choose, the answers stand clear of it"), correct the text.
+- Tools new: ear-at.sh (Ear Lab pictures at one sideways size), row-kit.sh with row-probe.cjs (where the row, its note and its button stand).
+- **After the merge:** open-points entry (both copies, "the last eleven entries"), clean up (worktree sideways, branch, bundles try6, try9, all-8dd870319, all-25de24392, all-aab0f98f5, servers 4392, 4395, 4396, 4397), then #1680's rebase onto main with all gates, app suite (count for its text), push with lease 125b27720cde240a7902a2d41533e989ce7a40c3, last look (last-look.sh), then a closing message to the owner and the hourly check off.
+- Usage at 04:09: "allowed", five-hour window resets 07:00 UTC.
