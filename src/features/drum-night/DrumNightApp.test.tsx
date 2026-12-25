@@ -12,10 +12,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished,
 vi.setConfig({ testTimeout: 20000 })
 
 // The room loads its drawers' panels, its stage views, its toasts, its account
-// chip and the shared AuthModal lazily (DrumNightApp.tsx), each the first time
-// a case opens it. A first import builds the part's module graph inside the case's
-// wait for it: for the AuthModal, the Projects library and the room picker
-// that took most of the wait's second, and failed it on a busy machine.
+// chip, the shared AuthModal (DrumNightApp.tsx) and the shared Add music dialog
+// (DeferredNightMusicImport.tsx) lazily, each the first time a case opens it.
+// A first import builds the part's module graph inside the case's wait for it:
+// for the AuthModal, the Projects library, the room picker and Add music that
+// took most of the wait's second, and failed it on a busy machine.
 // Import them all once before the cases, so each wait measures the room, not
 // that build. The imports are work the cases did, so they keep the cases' 20 s.
 beforeAll(async () => {
@@ -23,6 +24,7 @@ beforeAll(async () => {
     import('@/components/account/AuthModal'),
     import('@/components/Notifications'),
     import('@/features/backgrounds/PremiumBackgroundPicker'),
+    import('@/features/play-along/NightMusicImport'),
     import('./DrumKitWorkspace'),
     import('./DrumNightAccount'),
     import('./groove/DrumGrooveEditor'),
