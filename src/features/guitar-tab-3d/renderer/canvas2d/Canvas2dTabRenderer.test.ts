@@ -157,6 +157,36 @@ describe('Canvas2dTabRenderer notation', () => {
   })
 
   it.each([
+    ['goes with its note in the clear theme', CLEAR_DISPLAY, false],
+    ['stays at full strength elsewhere', VELVET_DISPLAY, true],
+  ])('a played number %s', (_name, display, stays) => {
+    const fake = fakeCanvas()
+    const strengths: unknown[] = []
+    fake.fillText.mockImplementation((label: string) => {
+      if (label === '7') strengths.push(fake.context.globalAlpha)
+    })
+    const renderer = new Canvas2dTabRenderer()
+    renderer.mount(fake.canvas)
+    renderer.resize(960, 600, 1)
+    renderer.render(
+      buildTabScene({
+        // Half gone by, on a way eight beats long.
+        notes: [note('gone', { startBeat: 4, duration: 1, fret: 7 })],
+        playheadBeat: 4.24,
+        visibleBeatWindow: 8,
+        recordingHistory: false,
+        showNoteLabels: false,
+        showFretboard: true,
+        display,
+        presentation: 'string-highway',
+      }),
+    )
+    expect(strengths).toHaveLength(1)
+    if (stays) expect(strengths[0]).toBe(1)
+    else expect(strengths[0]).toBeCloseTo(0.5)
+  })
+
+  it.each([
     ['every fourth beat', undefined, 3],
     ['where the song has its bars, a waltz among them', [0, 3, 6], 3],
     ['where the song has its bars', [0, 7.5], 2],

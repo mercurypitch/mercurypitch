@@ -202,7 +202,10 @@ const EN = {
   }),
   // A run nothing marked.
   nothingMarked: 'Nothing was marked',
-  pianoUnmarked: 'No key was pressed, here or on a keyboard.',
+  pianoUnmarked: select({
+    heard: 'No key was pressed, and no note reached the microphone.',
+    shut: 'No key was pressed, here or on a keyboard.',
+  }),
   guitarUnmarked: select({
     heard: 'No note reached the microphone.',
     shut: 'The room was not listening.',

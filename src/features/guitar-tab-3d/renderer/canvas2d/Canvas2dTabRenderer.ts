@@ -963,7 +963,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       scene.display.stringColors,
       note.stringIndex,
     )
-    const { next } = highwayPalette(scene.display.theme)
+    const { next, numberFades } = highwayPalette(scene.display.theme)
     const color = isNext && next !== null ? next : stringColor
     const headT = Math.max(t0, scene.recordingHistory === true ? 0 : -0.03)
     const [hx, hy, hz] = this.notePos(
@@ -1102,9 +1102,11 @@ export class Canvas2dTabRenderer implements TabRenderer {
       ctx.textBaseline = 'middle'
       ctx.strokeStyle = withAlpha(luminanceInkInverse(color), 0.5)
       ctx.lineWidth = 2
+      ctx.globalAlpha = numberFades ? alpha : 1
       ctx.strokeText(label, head.x, head.y)
       ctx.fillStyle = labelInk(color)
       ctx.fillText(label, head.x, head.y)
+      ctx.globalAlpha = 1
     }
   }
 

@@ -14,7 +14,7 @@
 // for the speaker.
 
 import type { Accessor, Setter } from 'solid-js'
-import { createEffect, createMemo, on, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, untrack } from 'solid-js'
 import { audioRoute } from '@/stores/audio-route-store'
 import { micLatencyMsForDevice } from '@/stores/mic-latency-store'
 import type { RoomRun } from '../run/room-run'
@@ -32,6 +32,8 @@ export interface RoomListening {
   /** Opens the microphone for a song about to start; null where it is. */
   beforePlay(run: RoomRun): Promise<unknown> | null
   toggle(run: RoomRun): void
+  /** Whether it listened as the last run played, for the result to say. */
+  during(run: RoomRun): Accessor<boolean>
 }
 
 export interface RoomListeningOptions {
@@ -116,6 +118,13 @@ export function createRoomListening(
       setWanted(next)
       if (next) void beforePlay(run)
       else ear.hush()
+    },
+    during(run) {
+      const [listened, setListened] = createSignal(false)
+      createEffect(() => {
+        if (run.phase() === 'playing') setListened(listening())
+      })
+      return listened
     },
   }
 }

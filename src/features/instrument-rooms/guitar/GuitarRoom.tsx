@@ -91,11 +91,7 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
   createEffect(() => setOnStage(made.view() === 'stage'))
   useSideways(onStage)
 
-  /** The room listened to the run that is over, for its result to say. */
-  const [listenedLast, setListenedLast] = createSignal(false)
-  createEffect(() => {
-    if (made.run.phase() === 'playing') setListenedLast(listening.listening())
-  })
+  const listened = listening.during(made.run)
 
   const part = createMemo(() => {
     const song = made.song()
@@ -106,7 +102,7 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
     reads: ROOMS.guitarReads,
     opens: ROOMS.guitarOpens,
     filesHint: ROOMS.guitarFiles,
-    unmarked: ROOMS.guitarUnmarked(listenedLast() ? 'heard' : 'shut'),
+    unmarked: ROOMS.guitarUnmarked(listened() ? 'heard' : 'shut'),
   })
 
   return (

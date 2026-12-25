@@ -133,6 +133,7 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
   room = made
   createEffect(() => setOnStage(made.view() === 'stage'))
   createEffect(() => setFollows(canFollow(made.score()?.asked ?? [])))
+  const listened = listening.during(made.run)
   const keys = player as PianoPlayer | null
 
   const pair = createMemo(() => {
@@ -144,7 +145,7 @@ export const PianoRoom: Component<PianoRoomProps> = (props) => {
     reads: ROOMS.pianoReads(keys?.cable === null ? 'keys' : 'cable'),
     opens: ROOMS.pianoOpens,
     filesHint: ROOMS.pianoFiles,
-    unmarked: ROOMS.pianoUnmarked,
+    unmarked: ROOMS.pianoUnmarked(listened() ? 'heard' : 'shut'),
   })
 
   /** After a run of one hand, the other joins it. */

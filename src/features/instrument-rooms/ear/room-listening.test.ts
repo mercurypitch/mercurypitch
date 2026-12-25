@@ -158,6 +158,27 @@ describe('the microphone', () => {
   })
 })
 
+describe('what the result says of a run', () => {
+  it('is whether the room listened while it played', async () => {
+    const [phase, setPhase] = createSignal('ready')
+    const played = { ...run, phase } as unknown as RoomRun
+    let listened = (): boolean => false
+    createRoot((dispose) => {
+      listened = listening.during(played)
+      close = ((before) => () => {
+        dispose()
+        before()
+      })(close)
+    })
+    await listening.beforePlay(played)
+    setPhase('playing')
+    expect(listened()).toBe(true)
+    setPhase('ended')
+    setOnStage(false)
+    expect(listened()).toBe(true)
+  })
+})
+
 describe('what the speaker plays', () => {
   it('is everything while nobody listens', () => {
     expect(listening.drumsOnly()).toBe(false)
