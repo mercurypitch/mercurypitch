@@ -9749,3 +9749,19 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   914 of 914 tests in 78 files; 4 new cases fail over main. Next: the rest of the walk's kits, then commit, gates, pull request.
 - The Cloud offer on its side: button and renewal terms in view in all three languages; the row of links ends 0 to 21 px
   under the edge (scrolls): left.
+
+## Fri 25 Dec 2026, 05:25 UTC: German on its side walked to the end (#79), committed
+
+- **The walk of German at 740x360 is over** (05:19): 1,645 pictures, 0 page errors, every kit looked at. What it found stands in the Ear Lab
+  alone, **five places**, all mended in branch `feat/german-sideways` (worktree german-side, commit c212dd6d6 on main 17911e3f4, NOT PUSHED yet):
+  Leap's small names; the microphone of a sung answer; the Ear Lab's own sheets; 8 px between "?" and the Index's pill; and new:
+  **a refused microphone** (Echo, Span, Home, Echo with songs): "Use Tap instead" lay 13 to 73 px past the edge on its side in every language;
+  `MicRefused.tsx` now brings its last way on into view as it comes in (`scrollIntoView({ block: 'nearest' })`, `scroll-padding-bottom` on the console,
+  a `ref` on `ConsoleLink` in `EarStage.tsx`). Built as `/tmp/claude-0/s/005646870485/scratchpad/german-side/bundles/try4` (port 4395): 60 of 60 measurements whole
+  (`side-steps/out/refused5-{de,en,es}.jsonl`), upright 320x568 the same to the pixel, Span's microphone `mic4-span-*.jsonl`.
+- Tests: the Ear Lab's folders 1,541 of 1,541 (157 files); 8 new cases, over main 6 fail (one of them an old case with one more line).
+- The ratchet caught a presence-only test of mine (`tests.presenceOnlyBlocks` +1): the case now presses the way on. **Read metrics-cheap before every push.**
+- Gates run since 05:25: `/tmp/claude-0/s/005646870485/scratchpad/german-side/logs/exits.txt` (tsc validate app related), the app's suite `/tmp/claude-0/s/005646870485/scratchpad/german-side/logs/suite/suite.txt`.
+- Then: fill GATES in `/tmp/claude-0/s/005646870485/scratchpad/german-side/PR-BODY.md`, push, open the pull request, subscribe, wait-checks, merge on green, clean up.
+- Left alone, judged: "Closed" behind the row after a miss in Span with four rows (16 px German 740x360, 1 px English 667x375); the guide's icon box 20 of 32
+  (its drawing is whole); the notices over a title; the sync dialog's cut note; everything of the Sing room (#1727).
