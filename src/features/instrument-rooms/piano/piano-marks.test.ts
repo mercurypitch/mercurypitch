@@ -56,6 +56,30 @@ describe('the keys', () => {
     expect(ledger.landed()).toBe(4)
   })
 
+  it('land the first note pressed just before the song, and no warming up', () => {
+    const touch = createTouchPianoInputPort({
+      input,
+      sourceId: 'test',
+      now: () => clock,
+    })
+    const start = (earlyMs: number): void => {
+      touch.releaseAll(clock)
+      ledger.clear()
+      touch.press(1, 72, 0.8, clock)
+      clock += earlyMs
+      marks.begin(score, 0)
+      for (let beat = 0.03; beat < 1.5; beat += FRAME_MS / 500) {
+        marks.frame(beat, 1)
+        clock += FRAME_MS
+      }
+    }
+    start(80)
+    expect(ledger.markOf('right/0')).toBe('landed')
+    expect(ledger.played()).toBe(true)
+    start(600)
+    expect(ledger.markOf('right/0')).toBe('missed')
+  })
+
   it('miss with the wrong key', () => {
     marks.begin(score, 0)
     play({ 0.05: 73, 1.05: 74 }, 0, 3.5)
