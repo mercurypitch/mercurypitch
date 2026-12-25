@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GuitarProvider } from '@/contexts/GuitarContext'
 import { GUITAR_NIGHT_PATH } from '@/features/guitar-night/route'
 import type * as NativeBuild from '@/lib/native-build'
+import type * as GpImport from '@/lib/tab/gp-import'
 import { GuitarPage } from './GuitarPage'
 
 /** The build and the width: the web on a desk, until a case says otherwise. */
@@ -82,6 +83,16 @@ vi.mock('@/components/guitar/DrumMachinePanel', () => ({
 vi.mock('@/components/shared/control-bar/ControlOverlay', () => ({
   ControlOverlay: () => null,
 }))
+/** What each kind of file went to, once it was picked. */
+const opened = vi.hoisted(() => ({ midi: [] as string[], tab: [] as string[] }))
+
+vi.mock('@/lib/tab/gp-import', async (importOriginal) => ({
+  ...(await importOriginal<typeof GpImport>()),
+  parseGuitarProFile: (file: File) => {
+    opened.tab.push(file.name)
+    return Promise.reject(new Error('a double reads no tab'))
+  },
+}))
 vi.mock('@/lib/use-midi-song-picker', () => ({
   useMidiSongPicker: () => ({
     isModalOpen: () => false,
@@ -90,7 +101,10 @@ vi.mock('@/lib/use-midi-song-picker', () => ({
     currentMelodyName: () => 'Twinkle',
     importStatus: () => '',
     importMidi: () => undefined,
-    importMidiFile: async () => Promise.resolve(),
+    importMidiFile: (file: File) => {
+      opened.midi.push(file.name)
+      return Promise.resolve()
+    },
     loadSavedSong: () => undefined,
   }),
 }))
@@ -129,14 +143,42 @@ const links = (): string[] =>
     (link) => link.getAttribute('href') ?? '',
   )
 
+/** The hidden file input behind Guitar Pro tab. */
+const picker = (): HTMLInputElement =>
+  document.querySelector<HTMLInputElement>(
+    '#guitar-practice-panel input[type="file"]',
+  )!
+
+/** Opens the page in a browser that says it is this device. */
+function pickerOn(device: Partial<Navigator>): HTMLInputElement {
+  for (const [key, value] of Object.entries(device))
+    vi.spyOn(navigator, key as 'userAgent', 'get').mockReturnValue(
+      value as string,
+    )
+  page({ native: false, narrow: true })
+  return picker()
+}
+
+const pick = (name: string, type = ''): void => {
+  const input = picker()
+  Object.defineProperty(input, 'files', {
+    configurable: true,
+    value: [new File(['x'], name, { type })],
+  })
+  fireEvent.change(input)
+}
+
 beforeEach(() => {
   localStorage.clear()
+  opened.midi = []
+  opened.tab = []
 })
 
 afterEach(() => {
   cleanup()
   env.native = false
   env.narrow = false
+  vi.restoreAllMocks()
 })
 
 describe('the Guitar page on the web', () => {
@@ -232,5 +274,77 @@ describe('the box that holds the neck, the tuner or the riff tracker', () => {
 
     show('3D')
     expect(box().className).toBe('')
+  })
+})
+
+describe('the Guitar page opening a tab', () => {
+  it('filters nothing on an iPhone, which greys Guitar Pro files out', () => {
+    const input = pickerOn({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
+    })
+    expect(input.hasAttribute('accept')).toBe(false)
+  })
+
+  it.each([
+    ['an Android phone', 'Mozilla/5.0 (Linux; Android 15)', 'Linux armv81'],
+    ['a computer', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32'],
+  ])('asks for Guitar Pro files on %s', (_, userAgent, platform) => {
+    const input = pickerOn({ userAgent, platform })
+    expect(input.getAttribute('accept')).toBe('.gp,.gp3,.gp4,.gp5,.gpx')
+  })
+
+  it('opens each file it can read as what it is', () => {
+    page({ native: false, narrow: true })
+    pick('Ridge.gp5')
+    pick('Ferry.mid')
+
+    expect(opened).toEqual({ tab: ['Ridge.gp5'], midi: ['Ferry.mid'] })
+  })
+
+  it('lets the reader try a tab whose name does not say it is one', () => {
+    page({ native: false, narrow: true })
+    pick('Ridge')
+
+    expect(opened).toEqual({ tab: ['Ridge'], midi: [] })
+  })
+
+  it.each([
+    ['Holiday.mp4', 'video/mp4'],
+    ['Voice 3.m4a', 'audio/x-m4a'],
+    ['Cat.heic', 'image/heic'],
+  ])('says so of %s without reading it', (name, type) => {
+    page({ native: false, narrow: true })
+    pick(name, type)
+
+    expect(opened).toEqual({ tab: [], midi: [] })
+    expect(screen.getByText(/^That file is not a tab\./u)).toBeTruthy()
+  })
+
+  it('reads a tab whatever kind the phone calls it', () => {
+    page({ native: false, narrow: true })
+    pick('Ridge.gp', 'audio/x-gp')
+
+    expect(opened.tab).toEqual(['Ridge.gp'])
+  })
+
+  it('says of a file that is no tab that it is none, and of a broken tab why', async () => {
+    page({ native: false, narrow: true })
+    pick('Holiday.pdf')
+    expect(await screen.findByText(/^That file is not a tab\./u)).toBeTruthy()
+
+    pick('Ridge.gp5')
+    expect(
+      await screen.findByText('Failed to load tab: a double reads no tab'),
+    ).toBeTruthy()
+    expect(screen.queryByText(/^That file is not a tab\./u)).toBeNull()
+  })
+
+  it('takes its line about the last file away when a MIDI file is opened', async () => {
+    page({ native: false, narrow: true })
+    pick('Holiday.pdf')
+    await screen.findByText(/^That file is not a tab\./u)
+
+    pick('Ferry.mid')
+    expect(screen.queryByText(/^That file is not a tab\./u)).toBeNull()
   })
 })

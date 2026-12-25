@@ -128,10 +128,11 @@ async function lineChanged(
   line: string,
   read: () => unknown,
   bytes?: () => Promise<ArrayBuffer>,
+  name = 'canon.gp',
 ): Promise<string> {
   env.read = read
   const input = page().querySelector('input[type="file"][accept^=".gp"]')!
-  Object.defineProperty(input, 'files', { value: [picked('canon.gp', bytes)] })
+  Object.defineProperty(input, 'files', { value: [picked(name, bytes)] })
   fireEvent.change(input)
   await vi.waitFor(() => {
     expect(saidIn(songBar()).at(-1)).toBe(line)
@@ -227,6 +228,19 @@ describe('the Guitar page in the pseudo-language', () => {
     expect([said.includes('canon.gp'), holdsPlain(said, ['canon.gp'])]).toEqual(
       [true, false],
     )
+  })
+
+  it('changes the line of a file that is no tab', async () => {
+    const said = await lineChanged(
+      'That file is not a tab. Open a Guitar Pro or MIDI (.mid) file.',
+      () => {
+        throw new Error('Unsupported format')
+      },
+      undefined,
+      'canon.pdf',
+    )
+
+    expect(holdsPlain(said)).toBe(false)
   })
 
   it("leaves a reader's own reason in the reader's words, behind the app's", async () => {

@@ -14,28 +14,34 @@ export const UNIFIED_SONG_IMPORT_ACCEPT = [
   SONG_REFERENCE_FILE_ACCEPT,
 ].join(',')
 
-/**
- * The accept list for this device's picker. iOS and iPadOS match `accept`
- * against known document types and grey out everything else, and Guitar Pro
- * files have no registered type there, so the picker refused the very tabs
- * it was opened for. Those devices get no filter; the import path still
- * checks the file after the pick.
- */
-export function songImportAcceptForDevice(
-  nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints' | 'platform'> = navigator,
-): string | undefined {
-  return isAppleTouchDevice(nav) ? undefined : UNIFIED_SONG_IMPORT_ACCEPT
-}
+type PickerDevice = Pick<Navigator, 'userAgent' | 'maxTouchPoints' | 'platform'>
 
 /**
- * The same rule for a picker that takes authored scores only — Drum Night's,
- * which offers MIDI and Guitar Pro. Same reason: on an Apple touch device an
- * `accept` list greys out the Guitar Pro files the picker exists to open.
+ * A picker's accept list, as this device should get it. iOS and iPadOS match
+ * `accept` against known document types and grey out everything else, and
+ * Guitar Pro files have no registered type there, so the picker refused the
+ * very tabs it was opened for. Those devices get no filter; the import path
+ * still checks the file after the pick.
  */
-export function referenceAcceptForDevice(
-  nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints' | 'platform'> = navigator,
+export function acceptForDevice(
+  accept: string,
+  nav: PickerDevice = navigator,
 ): string | undefined {
-  return isAppleTouchDevice(nav) ? undefined : SONG_REFERENCE_FILE_ACCEPT
+  return isAppleTouchDevice(nav) ? undefined : accept
+}
+
+/** Audio, MIDI and Guitar Pro, for the picker that takes any song. */
+export function songImportAcceptForDevice(
+  nav: PickerDevice = navigator,
+): string | undefined {
+  return acceptForDevice(UNIFIED_SONG_IMPORT_ACCEPT, nav)
+}
+
+/** Authored scores only, for Drum Night's picker: MIDI and Guitar Pro. */
+export function referenceAcceptForDevice(
+  nav: PickerDevice = navigator,
+): string | undefined {
+  return acceptForDevice(SONG_REFERENCE_FILE_ACCEPT, nav)
 }
 
 export function isMidiSongFile(fileName: string): boolean {

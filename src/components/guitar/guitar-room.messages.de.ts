@@ -54,6 +54,8 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.de', {
   noTracks: 'In dieser Tabulatur gibt es keine spielbaren Spuren.',
   failedBecause: 'Tabulatur nicht geladen: {reason}',
   failed: 'Die Tabulatur konnte nicht geladen werden',
+  pickedOther:
+    'Das ist keine Tabulatur. Öffne eine Datei von Guitar Pro oder eine MIDI-Datei (.mid).',
 
   // ── A file dragged onto the view ──
   dropToLoad: 'MIDI oder Guitar Pro hier ablegen',

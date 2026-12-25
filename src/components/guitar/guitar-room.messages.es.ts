@@ -58,6 +58,8 @@ export const MESSAGES = registerCatalog('i18n:guitar-room.es', {
   noTracks: 'Esta tablatura no tiene pistas que se puedan tocar.',
   failedBecause: 'No se ha cargado: {reason}',
   failed: 'No se ha podido cargar la tablatura',
+  pickedOther:
+    'Ese archivo no es una tablatura. Abre uno de Guitar Pro o MIDI (.mid).',
 
   // ── A file dragged onto the view ──
   dropToLoad: 'Suelta el archivo MIDI o de Guitar Pro',
