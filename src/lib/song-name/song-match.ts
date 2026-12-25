@@ -18,7 +18,7 @@
 
 import type { LyricsSearchMatch } from '../lrclib-record'
 import type { NameWord, SongName } from './song-name'
-import { foldWord, isAlwaysFiller, readSongName } from './song-name'
+import { detailsIn, foldWord, isAlwaysFiller, isHarmless, readSongName, versionIn, } from './song-name'
 
 export interface SongMatch {
   readonly record: LyricsSearchMatch
@@ -26,10 +26,16 @@ export interface SongMatch {
   readonly artist: string
   readonly title: string
   readonly sure: boolean
+  /** Sure, and the name has no word left that could mean another song: this
+   *  one may be put on unasked. */
+  readonly certain: boolean
   /** The share of the name's own letters the two explain, 0 to 1. */
   readonly explained: number
   /** By the record's own band, not one its title names as well. */
   readonly direct: boolean
+  /** Its title is the last of three parts or more, where files put it:
+   *  "Band - Album - Title". */
+  readonly last: boolean
 }
 
 /** How much of the name must be explained to be sure, and to be offered. */
@@ -51,7 +57,7 @@ interface Laid {
     /** The word's part, and whether that part stands aside. */
     part: number
     aside: boolean
-    /** Guests, or a label in brackets: no part of the title. */
+    /** Guests, the album, or who made it: no part of the title. */
     apart: boolean
   }>
 }
@@ -66,6 +72,7 @@ function layOut(name: SongName): Laid {
       part.words.some(
         ({ folded }) => isAlwaysFiller(folded) || folded === 'cover',
       )
+    const details = label || part.extra !== false ? detailsIn(part) : null
     for (const word of part.words) {
       const start = text.length
       text += word.folded
@@ -75,7 +82,7 @@ function layOut(name: SongName): Laid {
         end: text.length,
         part: index,
         aside: part.aside,
-        apart: part.guests || label,
+        apart: details?.has(word) === true,
       })
     }
   })
@@ -205,9 +212,14 @@ function besides(title: string): string[] {
   const [, ...afterDash] = title.replace(/[([{【][^)\]}】]*/g, '').split(' - ')
   const cut = afterDash.filter((text) => plainTitle(`a - ${text}`) === 'a')
   return [...inBrackets.map((text) => text.slice(1)), ...cut]
-    .filter((text) => !/^\s*(?:feat|ft|featuring|with)\b/i.test(text))
-    .flatMap((text) => readSongName(text).parts)
-    .flatMap((part) => part.words)
+    .flatMap((text) => {
+      const guests = /^\s*(?:feat|ft|featuring|with)\b\.?(.*)/i.exec(text)
+      if (guests === null) {
+        return readSongName(text).parts.flatMap((part) => part.words)
+      }
+      // Of "(feat. Justin Bieber Remix)" only the last word tells.
+      return readSongName(`- (ft ${guests[1]})`).parts.flatMap(versionIn)
+    })
     .filter((word) => !word.filler && !/^(?:19|20)\d\d$/.test(word.text))
     .map((word) => word.folded)
 }
@@ -275,6 +287,29 @@ function shareOf(laid: Laid, places: readonly Place[]): number {
   return all === 0 ? 0 : covered / all
 }
 
+/** The name's letters with those that `places` cover blanked out. */
+function without(laid: Laid, places: readonly Place[]): string {
+  let text = laid.text
+  for (const { start, end } of places) {
+    text = text.slice(0, start) + ' '.repeat(end - start) + text.slice(end)
+  }
+  return text
+}
+
+/** Whether the name has this word too, alone or in what `places` leave of a
+ *  joined one. */
+function says(laid: Laid, places: readonly Place[], wanted: string): boolean {
+  if (laid.words.some(({ word }) => word.folded === wanted)) return true
+  if (wanted.length < INSIDE_FROM) return false
+  const left = without(laid, places)
+  const chunks = new Map<number, string>()
+  for (const { word, start, end } of laid.words) {
+    const before = chunks.get(word.joined) ?? ''
+    chunks.set(word.joined, before + left.slice(start, end))
+  }
+  return [...chunks.values()].some((chunk) => chunk.includes(wanted))
+}
+
 /** Left over beside a band's name, they make no other song. */
 const SMALL = new Set(
   ['the', 'die', 'and', 'und', 'y', 'by', 'von'].map(foldWord),
@@ -287,21 +322,70 @@ function leavesOut(
   places: readonly Place[],
   others: ReadonlySet<string>,
 ): boolean {
-  return laid.words.some(({ word, start, end, apart }) => {
-    if (apart || (word.filler && !word.doubtful)) return false
-    if (SMALL.has(word.folded) || others.has(word.folded)) return false
-    let left = laid.text.slice(start, end)
-    for (const place of places) {
-      const from = Math.max(start, place.start) - start
-      const to = Math.min(end, place.end) - start
-      if (to > from) {
-        left = left.slice(0, from) + ' '.repeat(to - from) + left.slice(to)
-      }
+  const text = without(laid, places)
+  // An album's or a maker's words don't count, unless the song is one of them.
+  const held = new Set(
+    laid.words
+      .filter((w) => places.some((p) => w.start < p.end && w.end > p.start))
+      .map((w) => w.part),
+  )
+  // "Adele - Hello (Karaoke in the Style of Adele)" names her twice.
+  const twice = new Set(
+    laid.words
+      .filter((w) => places.some((p) => p.start <= w.start && p.end >= w.end))
+      .map((w) => w.word.folded),
+  )
+  return laid.words.some(({ word, start, end, part, aside, apart }) => {
+    if (aside && twice.has(word.folded)) return false
+    if ((apart && !held.has(part)) || (word.filler && !word.doubtful)) {
+      return false
     }
-    return left
+    if (SMALL.has(word.folded) || others.has(word.folded)) return false
+    return text
+      .slice(start, end)
       .split(/\s+/)
       .some((rest) => rest !== '' && !isAlwaysFiller(rest))
   })
+}
+
+/** Whether all that `places` leave of the name is harmless. It looks at every
+ *  word there is, whatever its part was taken for: a guest, an album, a
+ *  label. */
+function saysNoMore(laid: Laid, places: readonly Place[]): boolean {
+  const text = without(laid, places)
+  return laid.words.every(({ word, start, end, part }, i) => {
+    const left = text.slice(start, end).trim()
+    if (left === '') return true
+    const next = laid.words.at(i + 1)
+    const follows = next?.part === part ? next.word.text : undefined
+    const rest = left === word.folded ? word.text : left
+    return rest.split(/\s+/).every((piece) => isHarmless(piece, follows))
+  })
+}
+
+/** Whether a name without the band has no word but the record's own and
+ *  harmless ones: "02 North Road", but not "North Road (Swedish Version)". */
+export function namesNoOther(
+  name: SongName,
+  record: LyricsSearchMatch,
+): boolean {
+  const laid = layOut(name)
+  const own = readings(record)
+    .flatMap(({ artist, title }) => [foldAll(title), ...bandForms(artist)])
+    .flatMap((form) => placesOf(laid, form))
+    .filter((place) => place.exact)
+  return saysNoMore(laid, merged(own))
+}
+
+/** Where the last part stands in a name of three or more. */
+function lastOfThree(laid: Laid): Pick<Place, 'start' | 'end'> | null {
+  const main = laid.words.filter(
+    ({ word, aside }) => !aside && (!word.filler || word.doubtful),
+  )
+  if (new Set(main.map((w) => w.part)).size < 3) return null
+  const { part, end } = main[main.length - 1]
+  const [{ start }] = main.filter((w) => w.part === part)
+  return { start, end }
 }
 
 /** One reading of a record against the name, at its best place there. */
@@ -314,7 +398,7 @@ function matchReading(
     placesOf(laid, wanted).filter((place) => !onlyFiller(laid, place))
   const bands = bandForms(reading.artist).map(standing)
   const others = besides(record.title)
-  const strange = others.some((word) => !laid.text.includes(word))
+  const lastPart = lastOfThree(laid)
   let best: SongMatch | null = null
   for (const title of standing(foldAll(reading.title))) {
     // Every band of "Santana, Rob Thomas" that stands there explains more.
@@ -325,14 +409,17 @@ function matchReading(
     if (held.length === 0) continue
     const places = merged([title, ...held])
     const explained = shareOf(laid, places)
-    if (explained < CLOSE) continue
+    const last = title.start === lastPart?.start && title.end === lastPart.end
+    // A long album's name between them takes nothing from a short title.
+    if (explained < CLOSE && !last) continue
     const sure =
       title.exact &&
       held.some((place) => place.exact) &&
       explained >= SURE &&
-      !strange &&
+      others.every((word) => says(laid, places, word)) &&
       !leavesOut(laid, places, new Set(others))
-    const match = { record, ...reading, sure, explained }
+    const certain = sure && saysNoMore(laid, places)
+    const match = { record, ...reading, sure, certain, explained, last }
     if (best === null || surer(match, best) < 0) best = match
   }
   return best
@@ -340,7 +427,9 @@ function matchReading(
 
 /** Orders matches, the surest first. */
 const surer = (a: SongMatch, b: SongMatch): number =>
-  Number(b.sure) - Number(a.sure) || b.explained - a.explained
+  Number(b.sure) - Number(a.sure) ||
+  Number(b.certain) - Number(a.certain) ||
+  b.explained - a.explained
 
 /** One record against the name, or null when band and title do not both
  *  stand in it. */

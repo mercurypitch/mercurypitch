@@ -112,6 +112,13 @@ describe('a file name read as a song', () => {
     'videoplayback.mp4',
     'Karaoke.mp3',
     'Unknown Artist - Track 1.mp3',
+    '07.mp3',
+    'with lyrics.mp3',
+    'Karaoke Version HQ.mp3',
+    'Demo 505.mp3',
+    'Zoom meeting 2024-03-12.m4a',
+    'WhatsApp Audio 2023-11-04 at 18.22.51.m4a',
+    'Recording 18.22.05.m4a',
     '',
   ])('finds no song in "%s"', (raw) => {
     expect(namesASong(readSongName(raw))).toBe(false)

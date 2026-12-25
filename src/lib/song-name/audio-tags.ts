@@ -51,7 +51,11 @@ function anyLetters(bytes: Uint8Array): string {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
     const western = new TextDecoder('windows-1252').decode(bytes)
-    const real = /[\u00C0-\u00FF]{3}/.test(western)
+    const letters = (western.match(/\p{L}/gu) ?? []).join('')
+    const cyrillic =
+      /[\u00C0-\u00FF]{3}/.test(western) ||
+      /^[\u00C0-\u00FF]{2,}$/.test(letters)
+    const real = cyrillic
       ? 'windows-1251'
       : /i\u00E6(?!\p{L})/iu.test(western)
         ? 'windows-1250'
@@ -70,9 +74,11 @@ function textOf(
   const end = Math.min(view.byteLength, at + length)
   if (end <= at) return ''
   const bytes = new Uint8Array(view.buffer, view.byteOffset + at, end - at)
-  return encoding === undefined
-    ? anyLetters(bytes)
-    : new TextDecoder(encoding).decode(bytes)
+  if (encoding === undefined) return anyLetters(bytes)
+  // "utf-16" may be either way round, and its first two bytes say which.
+  const swapped =
+    encoding === 'utf-16' && bytes[0] === 0xfe && bytes[1] === 0xff
+  return new TextDecoder(swapped ? 'utf-16be' : encoding).decode(bytes)
 }
 
 /** The first value of a field, without the marks that end or pad it. */
@@ -134,17 +140,19 @@ async function id3At(file: Blob, from: number): Promise<Id3 | null> {
   return { version, at, end: from + 10 + syncsafe(head, 6) }
 }
 
-/** A frame's name and size, at the start of `frame`. */
+/** A frame's name and size, at the start of `frame`, and whether its bytes
+ *  are the text as it is: not packed, locked or spread apart. */
 function id3Frame(
   frame: DataView,
   version: number,
-): { id: string; size: number } {
+): { id: string; size: number; asItIs: boolean } {
   if (version === 2) {
     const size = (frame.getUint8(3) << 16) | frame.getUint16(4)
-    return { id: ascii(frame, 0, 3), size }
+    return { id: ascii(frame, 0, 3), size, asItIs: true }
   }
   const size = version === 4 ? syncsafe(frame, 4) : frame.getUint32(4)
-  return { id: ascii(frame, 0, 4), size }
+  const asItIs = (frame.getUint8(9) & (version === 4 ? 0x0f : 0xc0)) === 0
+  return { id: ascii(frame, 0, 4), size, asItIs }
 }
 
 async function id3v2(file: Blob, from: number): Promise<Found> {
@@ -156,10 +164,11 @@ async function id3v2(file: Blob, from: number): Promise<Found> {
   for (let step = 0; step < MOST_STEPS && at + header < tag.end; step++) {
     const head = await bytesAt(file, at, header)
     if (head.byteLength < header) break
-    const { id, size } = id3Frame(head, tag.version)
+    const { id, size, asItIs } = id3Frame(head, tag.version)
     if (!/^[A-Z0-9]+$/.test(id)) break
     const field = ID3_FIELDS[id] as keyof Found | undefined
-    if (field !== undefined && size > 1 && size <= LONGEST_FIELD) {
+    const fits = size > 1 && size <= LONGEST_FIELD
+    if (field !== undefined && asItIs && fits) {
       const body = await bytesAt(file, at + header, size)
       const encoding = ID3_ENCODINGS[body.getUint8(0)] as string | undefined
       keep(found, field, textOf(body, 1, size - 1, encoding))

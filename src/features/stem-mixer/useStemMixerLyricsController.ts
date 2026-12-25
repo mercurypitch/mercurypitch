@@ -554,6 +554,8 @@ export function useStemMixerLyricsController(
     Object.keys(version.wordTimings ?? {}).length > 0
   /** Load a saved version's text + timings into the live lyric state. */
   const applyVersionToLive = (version: LyricsVersion) => {
+    // Picked, written or heard: a search must not put others over it.
+    endSearch()
     const isLrc = LRC_LINE_RE.test(version.text)
     setRawLyricsText(version.text)
     if (isLrc) {
@@ -766,6 +768,13 @@ export function useStemMixerLyricsController(
     setLyricsSource('api')
   }
 
+  /** A search that runs has nothing more to say. */
+  const endSearch = () => {
+    abortRef?.abort()
+    abortRef = null
+    setLyricsLoading(false)
+  }
+
   // A pick from LRCLIB's list. It used to close the list first and, when
   // the record brought no lyrics, go back to the search box without a word
   // (owner, mp-v0.8.41): nothing said whether LRCLIB had none, was busy, or
@@ -774,6 +783,7 @@ export function useStemMixerLyricsController(
   // request to fail), the list stays until a pick works, and a pick that
   // brings nothing says why, to the singer and to the console.
   const handleSongPick = async (match: LyricsSearchMatch) => {
+    endSearch()
     const title = `${match.artist} - ${match.title}`
     const inHand = lyricsFromMatch(match)
     if (inHand !== null) {
@@ -859,11 +869,7 @@ export function useStemMixerLyricsController(
   let preSearchSource: LyricsSource = 'none'
 
   const cancelSearch = () => {
-    if (abortRef) {
-      abortRef.abort()
-      abortRef = null
-    }
-    setLyricsLoading(false)
+    endSearch()
     setShowSongPicker(false)
     // Restore the source that was active before the search started
     setLyricsSource(preSearchSource)
@@ -1005,8 +1011,8 @@ export function useStemMixerLyricsController(
       // theirs, and so is its spinner.
       if (found === null) return
       if (songPickerQuery() === title) setSongPickerQuery(found.query)
-      const [only, ...others] = found.matches
-      if (found.sure && others.length === 0) {
+      if (found.certain) {
+        const [only] = found.matches
         // One record, and its band and title are the file's. The search's
         // own copy of the lyrics when it has one: no second request.
         const lyrics =
@@ -1028,6 +1034,8 @@ export function useStemMixerLyricsController(
   }
 
   const handleLyricsUpload = (result: LyricsUploadResult) => {
+    // The singer's own lyrics: a search must not put others over them.
+    endSearch()
     clearLrcGenProgress()
     setBlocks([])
     setBlockInstances({})

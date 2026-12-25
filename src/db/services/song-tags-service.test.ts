@@ -50,6 +50,16 @@ describe('songTagsOf', () => {
     expect(original.read).not.toHaveBeenCalled()
   })
 
+  it('has them again after the app was closed', async () => {
+    const tags = { artist: 'Ana Žarić' }
+    const id = start(tags)
+    await vi.waitFor(async () => expect(await songTagsOf(id)).toEqual(tags))
+    vi.resetModules()
+    const store = await import('@/stores/uvr-store')
+    await store.initSessionStore()
+    expect(store.getUvrSession(id)?.originalFile?.tags).toEqual(tags)
+  })
+
   it('reads them from the file where it is kept', async () => {
     const id = start()
     original.file = new File(['x'], 'a.mp3')
