@@ -26,6 +26,9 @@ export interface RecordedDrumTrackPlayerOptions {
   readonly destination: AudioNode
   readonly track: GuitarRecordingDrumTrack
   readonly getPosition: () => number
+  /** The take is on its way to where a scrub sent it. It goes quiet first, so
+   *  hits placed from the press would come before the guitar. */
+  readonly isMoving?: () => boolean
   readonly createPlayer?: typeof createLazyGuitarRoomDrumPlayer
 }
 
@@ -123,7 +126,7 @@ export function createRecordedDrumTrackPlayer(
     return preparation
   }
   const schedule = (): void => {
-    if (!active || disposed) return
+    if (!active || disposed || options.isMoving?.() === true) return
     const position = options.getPosition()
     const horizon = position + LOOKAHEAD_SECONDS
     while (cursor < hits.length && hits[cursor]!.offsetSeconds <= horizon) {
