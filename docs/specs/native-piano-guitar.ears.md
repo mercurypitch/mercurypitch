@@ -9,6 +9,11 @@ way A of "The result screen, three ways" for the result. Its "First version"
 lists are the ceiling of this spec.
 **Switch:** `PIANO_GUITAR` (`apps/mercurypitch/store-contents.mjs`). Off, a build
 carries neither room.
+**Source:** `src/features/instrument-rooms/`, `src/components/room-stage/`,
+`src/lib/room-songs/`, `src/db/services/room-song-service.ts` and
+`room-run-service.ts`. Their tests stand beside them, and
+`src/tests/room-song-service.test.ts` holds the store.
+**To try it:** `/instrument-rooms` on a pull request's preview or the dev site.
 
 ## Step 0: the highway's frame rate (`PG-FPS-*`)
 
@@ -65,8 +70,8 @@ carries neither room.
 - **PG-SONG-6**: Both rooms shall keep their songs in one store on the phone,
   with no cap on their number.
 - **PG-SONG-7**: WHEN the store is first opened, it shall take over the songs of
-  the Guitar page's old list. It shall never delete or change that list, and
-  taking it over twice shall add nothing.
+  the Guitar page's old list that have a part on strings. It shall never delete
+  or change that list, and taking it over twice shall add nothing.
 - **PG-SONG-8**: IF the phone has no room for a song, THEN the room shall say so
   and play the song without keeping it.
 - **PG-SONG-9**: Only songs made by us or free of rights shall come with a room.

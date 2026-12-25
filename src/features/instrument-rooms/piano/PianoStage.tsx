@@ -30,8 +30,8 @@ interface PianoStageProps {
   onNames: () => void
 }
 
-/** Two bars of four, about as far as eyes read ahead. */
-const BEATS_AHEAD = 6
+/** Two bars of four: the second is on its way while the first is played. */
+const BEATS_AHEAD = 8
 /** Middle C, where the keys are before a song says otherwise. */
 const HOME = 60
 

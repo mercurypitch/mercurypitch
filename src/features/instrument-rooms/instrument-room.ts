@@ -467,6 +467,7 @@ export function createInstrumentRoom(
               ...all.filter((row) => row.id !== opened.id),
             ])
         })
+        park()
         openSong(opened)
       } catch (error) {
         if (own.signal.aborted || !alive) return
