@@ -52,15 +52,23 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
   const [state, setState] = createSignal<
     'ask' | 'updating' | 'leaving' | 'stayed'
   >(isLeaving(now()) ? 'leaving' : 'ask')
-  const reload = (): void => {
-    void (props.reload ?? reloadToLatest)()
+  let waiting: ReturnType<typeof setTimeout> | undefined
+  /** What the card says if the page is still here once it had its time. */
+  const orElse = (next: 'ask' | 'stayed'): void => {
+    clearTimeout(waiting)
+    waiting = setTimeout(() => setState(next), LEAVING_MS)
   }
+  onCleanup(() => clearTimeout(waiting))
 
-  let stayed: ReturnType<typeof setTimeout> | undefined
+  /** A reload can be called off: "Leave site?", answered with Stay. */
+  const reload = (): void => {
+    setState('updating')
+    void (props.reload ?? reloadToLatest)().finally(() => orElse('ask'))
+  }
 
   /** Reloads by itself, unless that was tried a moment ago. */
   const recover = (): void => {
-    clearTimeout(stayed)
+    clearTimeout(waiting)
     // Whatever happens next, ask for the new worker now — the prompt flow is a
     // second rescue path and the check is throttled internally.
     requestUpdateCheck()
@@ -90,7 +98,6 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
     } catch {
       // The attempt still proceeds; only loop detection is lost.
     }
-    setState('updating')
     reload()
   }
 
@@ -99,8 +106,7 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
       recover()
       return
     }
-    stayed = setTimeout(() => setState('stayed'), LEAVING_MS)
-    onCleanup(() => clearTimeout(stayed))
+    orElse('stayed')
     onCleanup(onShownAgain(recover))
   })
 
@@ -110,7 +116,7 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
         {/* The one spinner. This used to rotate the refresh glyph, whose
             arrowhead the eye tracks all the way round — it read as a
             tumbling object, not as progress. */}
-        <Show when={state() !== 'stayed'}>
+        <Show when={state() === 'updating' || state() === 'leaving'}>
           <Spinner class={styles.icon} size={32} />
         </Show>
         <Switch>

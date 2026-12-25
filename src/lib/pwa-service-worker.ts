@@ -22,6 +22,7 @@
 // the single reload that swaps both halves at once.
 
 import { COMMIT_SHA } from './defaults'
+import { LEAVING_MS } from './page-leave'
 import { BUILD_ID_MESSAGE, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
 
 /** Where vite-plugin-pwa emits the built worker (dist/sw.js, root scope). */
@@ -73,6 +74,23 @@ export interface RegisterServiceWorkerOptions {
 /** True once *this* tab's user has accepted an update. */
 let updateAccepted = false
 let reloading = false
+
+/**
+ * Takes the page away, once. A page that is still here after `LEAVING_MS` is
+ * taken to have outlived its reload: the browser asked "Leave site?" (an upload
+ * is running) and the person stayed. It is then as if nothing had been asked
+ * for, so the next reload is not refused, and another tab's update does not
+ * take this page. An origin that is only slow looks the same; asked again, the
+ * reload starts over.
+ */
+function takePageAway(reload: () => void): void {
+  reloading = true
+  reload()
+  setTimeout(() => {
+    reloading = false
+    updateAccepted = false
+  }, LEAVING_MS)
+}
 /** Set once registration resolves, so a page-side failure can ask for a check. */
 let activeRegistration: ServiceWorkerRegistration | null = null
 /** Seeded at registration: the poll is a heartbeat, not a reaction. */
@@ -191,13 +209,12 @@ export async function reloadToLatest(
     })
   const doReload = (rung: string): void => {
     if (reloading) return
-    reloading = true
     // Which rung of the ladder took the page away. Same reason as
     // chunk-load-recovery's line: a silent self-reload cannot be told apart
     // from an iOS content process being killed, and the two need different
     // fixes.
     console.warn(`[sw-reload] ${rung}`)
-    reload()
+    takePageAway(reload)
   }
   // Unlike registerServiceWorker this only ever runs inside a page — from a
   // recovery screen or the crash modal — so `navigator` itself always exists.
@@ -245,18 +262,18 @@ export async function reloadToLatest(
   // both share the `reloading` guard.
   updateAccepted = true
   await new Promise<void>((resolve) => {
+    const adopted = (): void => {
+      clearTimeout(timer)
+      doReload('adopted the waiting worker, reloading into it')
+      resolve()
+    }
     const timer = setTimeout(() => {
+      // A worker that takes over later finds a page that has moved on, or one
+      // whose person chose to stay: it reloads neither.
+      container.removeEventListener('controllerchange', adopted)
       void unregisterAndReload().then(resolve)
     }, CONTROLLER_CHANGE_TIMEOUT_MS)
-    container.addEventListener(
-      'controllerchange',
-      () => {
-        clearTimeout(timer)
-        doReload('adopted the waiting worker, reloading into it')
-        resolve()
-      },
-      { once: true },
-    )
+    container.addEventListener('controllerchange', adopted, { once: true })
     waiting.postMessage({ type: SKIP_WAITING_MESSAGE })
   })
 }
@@ -270,8 +287,7 @@ function watchForUpdate(
 ): void {
   const reloadOnce = (): void => {
     if (reloading) return
-    reloading = true
-    reload()
+    takePageAway(reload)
   }
 
   const applyUpdate = (): void => {

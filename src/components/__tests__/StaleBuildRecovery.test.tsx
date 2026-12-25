@@ -96,6 +96,44 @@ describe('StaleBuildRecovery', () => {
   })
 })
 
+// "Leave site?" answered with Stay: the page is still here, and so is the card.
+describe('StaleBuildRecovery whose reload is called off', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
+
+  it('asks, after it has waited, and says that it updates once pressed', async () => {
+    const reload = vi.fn(async () => Promise.resolve())
+    const { container, getByText, queryByText } = render(() => (
+      <StaleBuildRecovery
+        reload={reload}
+        storage={fakeStorage()}
+        now={() => NOW}
+      />
+    ))
+    expect(queryByText('Reload now')).toBeNull()
+    await vi.advanceTimersByTimeAsync(LEAVING_MS - 1)
+    expect(queryByText('Reload now')).toBeNull()
+    expect(container.querySelector('svg')).not.toBeNull()
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(getByText(/did not stick/i)).toBeDefined()
+    expect(container.querySelector('svg')).toBeNull()
+    fireEvent.click(getByText('Reload now'))
+
+    expect(reload).toHaveBeenCalledTimes(2)
+    expect(getByText(/updating to the latest version/i)).toBeDefined()
+    expect(queryByText('Reload now')).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(LEAVING_MS)
+    expect(getByText('Reload now')).toBeDefined()
+  })
+})
+
 // A load the browser dropped because the page is being left looks like a
 // missing file. The reload would cancel the way to the link (page-leave.ts).
 describe('StaleBuildRecovery on a page that is being left', () => {

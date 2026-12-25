@@ -14,8 +14,10 @@
 //   it loading (Home's tour chip was), only to have it dropped. It is closed
 //   when the page is shown again, because Back can bring it as it was left.
 
-/** How long after a press a failed load is put down to leaving. The browser
- *  drops them at once; a link that never answers gets no longer. */
+/** How long a page may take to leave: a failed load is put down to leaving for
+ *  no longer than this, and a page still here after it is not leaving. The
+ *  browser drops its loads at once; this is for a link that never answers and
+ *  a reload that is called off. */
 export const LEAVING_MS = 10_000
 
 let leftAt: number | null = null
