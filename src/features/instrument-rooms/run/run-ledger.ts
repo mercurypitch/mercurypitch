@@ -43,8 +43,10 @@ export function createRunLedger(): RunLedger {
       const before = marks.get(note.id)?.mark
       marks.set(note.id, { beat: note.startBeat, mark })
       if (before === mark) return
-      if (mark === 'landed') setLanded((sum) => sum + 1)
-      else if (before === 'landed') setLanded((sum) => sum - 1)
+      if (mark === 'landed') {
+        setPlayed(true)
+        setLanded((sum) => sum + 1)
+      } else if (before === 'landed') setLanded((sum) => sum - 1)
     },
     markOf: (noteId) => marks.get(noteId)?.mark,
     strikeFrom(beat) {

@@ -67,6 +67,41 @@ describe('what the microphone hears', () => {
     expect(ledger.played()).toBe(true)
   })
 
+  it('lands the first note struck just before the song, and no warming up', () => {
+    // The count goes by, and the first frame comes a moment into the song.
+    ear.strike(ear.now() + 0.4, 72)
+    ear.pass(0.51)
+    pass(0.02, 2)
+    expect(ledger.markOf('right/0')).toBe('landed')
+    ledger.clear()
+    ear.strike(ear.now() + 0.1, 72)
+    ear.pass(0.6)
+    marks.begin(score, 0)
+    pass(0.02, 2)
+    expect(ledger.markOf('right/0')).toBe('missed')
+  })
+
+  it('takes a strike for one note alone, though the speed changes under it', () => {
+    // The same key twice, half a beat apart, and struck once.
+    const song = handsSong()
+    const [hand, ...others] = song.tracks
+    const notes: MidiSongNote[] = [0, 0.5].map((startBeat) => ({
+      midi: 72,
+      startBeat,
+      duration: 0.4,
+      velocity: 90,
+    }))
+    score = right({
+      ...song,
+      tracks: [{ ...hand!, notes } as typeof hand & object, ...others],
+    })
+    marks.begin(score, 0)
+    strikes({ 0.1: 72 })
+    pass(0, 0.3)
+    pass(0.3, 3, 0.75)
+    expect(ledger.landed()).toBeLessThanOrEqual(1)
+  })
+
   it('flashes a note as it is heard, before it is counted', () => {
     strikes({ 0.1: 72 })
     pass(0, 0.5)

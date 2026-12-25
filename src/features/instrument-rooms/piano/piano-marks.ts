@@ -6,9 +6,9 @@
 // time (piano-performance-scoring.ts). It is asked on every frame and its
 // verdicts go into the run's ledger; its own points are not read.
 
-import type { PianoInputState } from '@/features/piano/input/piano-input-state'
+import type { PianoInputSnapshot, PianoInputState, } from '@/features/piano/input/piano-input-state'
 import type { PianoPerformanceScoringEngine, PianoPerformanceScoringUpdate, } from '@/features/piano/runtime/piano-performance-scoring'
-import { createPianoPerformanceScoringEngine } from '@/features/piano/runtime/piano-performance-scoring'
+import { createPianoPerformanceScoringEngine, PIANO_PERFORMANCE_TIMING_WINDOWS_MS, } from '@/features/piano/runtime/piano-performance-scoring'
 import { pianoTempoBeatToSeconds } from '@/features/piano/runtime/piano-tempo-map'
 import type { ScoreNote } from '../run/room-score'
 import type { RunLedger } from '../run/run-ledger'
@@ -30,10 +30,26 @@ export function createPianoMarks(
     }
   }
 
+  /**
+   * The keys that were down already and are nobody's answer. One pressed just
+   * before the first beat is: a player comes in a little early, and the first
+   * frame comes a little late.
+   */
+  const heldBefore = (): PianoInputSnapshot => {
+    const snapshot = input.snapshot()
+    const early = now() - PIANO_PERFORMANCE_TIMING_WINDOWS_MS.good
+    return {
+      ...snapshot,
+      soundingNotes: snapshot.soundingNotes.filter(
+        ({ startedAtMs }) => startedAtMs < early,
+      ),
+    }
+  }
+
   return {
     begin(score, beat) {
       notes = new Map(score.asked.map((note) => [note.id, note]))
-      const position = { playheadBeat: beat, input: input.snapshot() }
+      const position = { playheadBeat: beat, input: heldBefore() }
       // A new engine for each stretch: it holds nothing the ledger lacks.
       engine = createPianoPerformanceScoringEngine(
         {

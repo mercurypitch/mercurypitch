@@ -27,7 +27,7 @@ import type { RunLedger } from '../run/run-ledger'
 import type { RunMarker } from '../run/run-marker'
 import type { ChordMarks } from './chord-marks'
 import { createChordMarks } from './chord-marks'
-import type { EarReading, OpenEar } from './room-ear'
+import type { EarReading, EarStrike, OpenEar } from './room-ear'
 import { strokesOf } from './strokes'
 
 export interface MicMarksOptions {
@@ -63,8 +63,10 @@ interface Stretch {
   readonly speed: number
   /** What was heard was played this many seconds before. */
   readonly delay: number
-  /** Audio clock seconds of its first beat. */
+  /** Audio clock seconds it opens at, a little before its first beat. */
   readonly startsAt: number
+  /** Struck since then and before it was made: the player came in early. */
+  readonly early: EarStrike[]
   readonly recorder: GuitarTakeRecorder
   readonly engine: GuitarLiveScoreEngine
   readonly chords: ChordMarks
@@ -80,6 +82,8 @@ const sameName = (left: number, right: number): boolean =>
 export function createMicMarks(options: MicMarksOptions): RunMarker {
   const { ledger } = options
   const tuning = guitarScoreEngineTuning(SOURCE)
+  /** As early as a note may be. */
+  const lead = tuning.matchToleranceMs / 1000
   let score: RoomScore | null = null
   /** The beat the next stretch begins at. */
   let from = 0
@@ -92,6 +96,10 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
   let readAt = 0
   /** The first note of the stretch a strike now could still be for. */
   let within = 0
+  /** Nothing has been asked for yet since play was pressed. */
+  let isStart = false
+  /** Nor has anything been listened to. */
+  let isFirst = false
   let entered = new Set<string>()
   let lit = new Set<string>()
 
@@ -100,7 +108,7 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
     const map = score.tempoMap
     const origin = pianoTempoBeatToSeconds(map, from)
     const secondsOf = (at: number): number =>
-      (pianoTempoBeatToSeconds(map, at) - origin) / speed
+      lead + (pianoTempoBeatToSeconds(map, at) - origin) / speed
     const answers = options.within?.(score.asked) ?? score.asked
     const asked = answers.slice(firstFrom(answers, from))
     const strokes = strokesOf(asked)
@@ -110,7 +118,15 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
     stretches += 1
     const startsAt = Math.max(0, ear.now() - secondsOf(beat))
     const delay = Math.max(0, options.delay(ear.deviceId))
-    ear.strikes()
+    // What was struck before a song starts is for its first note, if it is as
+    // near to it as a note may be. Taken up midway, it was for the last one.
+    const early = ear
+      .strikes()
+      .filter(
+        ({ atFrame }) =>
+          isStart && atFrame / ear.sampleRate - delay >= startsAt,
+      )
+    isStart = false
     const pitches = asked.map(({ midi }) => midi)
     if (pitches.length > 0)
       ear.reach(
@@ -124,6 +140,7 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
       speed,
       delay,
       startsAt,
+      early,
       order,
       secondsOf,
       notes: new Map(order.map((note) => [note.id, note])),
@@ -162,10 +179,11 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
         source: {
           referenceId: 'room',
           trackId: 'room',
-          range: { startBeat: from, endBeat: score.totalBeats },
+          // It counts from its first beat, which here is where the lead starts.
+          range: { startBeat: from - 1, endBeat: score.totalBeats },
         },
         sampleRate: ear.sampleRate,
-        beatToSeconds: secondsOf,
+        beatToSeconds: (at) => (at < from ? 0 : secondsOf(at)),
         targets: order,
         inputKind: SOURCE,
         ...tuning,
@@ -254,6 +272,9 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
       if (named !== undefined) recorder.replace(named.id, named)
       held = pitch.midi
       light(now, pitch, named?.at ?? at)
+    } else if (isFirst && ear.exact) {
+      // It rang before the song did, and answers for nothing in it.
+      held = pitch.midi
     } else if (held !== pitch.midi) {
       // A hammer-on, a slide, or a strike too soft to be found.
       held = pitch.midi
@@ -268,7 +289,8 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
 
   const hear = (now: Stretch): void => {
     const { ear, recorder, chords } = now
-    for (const { atFrame, level: struck } of ear.strikes()) {
+    const strikes = [...now.early.splice(0), ...ear.strikes()]
+    for (const { atFrame, level: struck } of strikes) {
       chords.struck(playedAt(now, atFrame / ear.sampleRate))
       recorder.append({
         kind: 'attack',
@@ -293,6 +315,7 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
       quiet = 0
       hearPitch(now, heard, heard.pitch)
     }
+    isFirst = false
     level = level * 0.9 + heard.level * 0.1
   }
 
@@ -306,6 +329,8 @@ export function createMicMarks(options: MicMarksOptions): RunMarker {
       score = next
       from = beat
       stretch = null
+      isStart = true
+      isFirst = true
       held = null
       quiet = 0
       entered = new Set()
