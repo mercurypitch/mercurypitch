@@ -11,12 +11,18 @@
 //   markLine(name, line)  under the name: "Complete a basics challenge"
 //   markHow(name, how)    beside the lock: "Complete any basics challenge"
 //
+// A LEGEND'S TITLE AND LINE COME THE SAME WAY, and are drawn through two of
+// their own. The board, a saved run and a take go by the server's:
+//
+//   legendTitle(title)              "Hold the Night"
+//   legendDescription(title, line)  under the title: "The first line of ..."
+//
 // IN ENGLISH EACH IS THE SERVER'S TEXT, as it came, and nothing is loaded.
-// The table of the 78 marks (mark-table.ts) is 8 KB that says what the
-// server has just said, and most of the website's pages can announce a badge
-// from their first paint. So the table is a chunk of its own, and whoever
-// loads another language loads it first (`loadMarkWords`), as the phone's
-// app does before its first frame
+// The table of the 78 marks and the Legends (mark-table.ts) is 11 KB that
+// says what the server has just said, and most of the website's pages can
+// announce a badge from their first paint. So the table is a chunk of its
+// own, and whoever loads another language loads it first (`loadMarkWords`),
+// as the phone's app does before its first frame
 // (apps/mercurypitch/src/shell/app-language.ts). A read never asks for it:
 // a build with English alone, as the website's, then has neither the table
 // nor the code that fetches one. Without it a mark reads as the server sent
@@ -24,27 +30,30 @@
 
 import { createSignal } from 'solid-js'
 import { appLocale } from '@/lib/i18n/locale'
-import type { MarkPart, markText } from './mark-table'
+import type { legendText, MarkPart, markText } from './mark-table'
 
-const [table, setTable] = createSignal<typeof markText>()
+const [table, setTable] = createSignal<{
+  markText: typeof markText
+  legendText: typeof legendText
+}>()
 
 let loading: Promise<void> | undefined
 
 /**
- * Load the table of the marks, for a language other than English and before
- * that language's catalogs: a catalog comes for the messages that are here
- * already (copy.ts `loadLocale`), and the table brings two modules of them.
- * It never rejects: a table that does not arrive leaves the marks in
- * English, and says so once, as a catalog does.
+ * Load the table of the marks and the Legends, for a language other than
+ * English and before that language's catalogs: a catalog comes for the
+ * messages that are here already (copy.ts `loadLocale`), and the table
+ * brings three modules of them. It never rejects: a table that does not
+ * arrive leaves them in English, and says so once, as a catalog does.
  */
 export function loadMarkWords(): Promise<void> {
   loading ??= import('./mark-table').then(
-    (module) => {
-      setTable(() => module.markText)
+    ({ markText, legendText }) => {
+      setTable({ markText, legendText })
     },
     (error: unknown) => {
       console.warn(
-        '[i18n] the names of the badges and achievements did not load; they stay in English',
+        '[i18n] the names of the badges, achievements and Legends did not load; they stay in English',
         error,
       )
     },
@@ -54,7 +63,7 @@ export function loadMarkWords(): Promise<void> {
 
 function inLanguage(name: string, part: MarkPart, text: string): string {
   if (appLocale() === 'en') return text
-  return table()?.(name, part, text) ?? text
+  return table()?.markText(name, part, text) ?? text
 }
 
 /** The name of a badge or an achievement, which the server sent as `name`. */
@@ -70,4 +79,23 @@ export function markLine(name: string, line: string): string {
 /** How that badge is earned, which the server sent as `how`. */
 export function markHow(name: string, how: string): string {
   return inLanguage(name, ': how', how)
+}
+
+function legendInLanguage(
+  title: string,
+  part: '' | ': line',
+  text: string,
+): string {
+  if (appLocale() === 'en') return text
+  return table()?.legendText(title, part, text) ?? text
+}
+
+/** The title of a Legend, which the server sent as `title`. */
+export function legendTitle(title: string): string {
+  return legendInLanguage(title, '', title)
+}
+
+/** The line under that Legend's title, which the server sent as `line`. */
+export function legendDescription(title: string, line: string): string {
+  return legendInLanguage(title, ': line', line)
 }

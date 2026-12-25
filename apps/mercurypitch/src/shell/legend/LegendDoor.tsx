@@ -28,6 +28,7 @@ import { challengeToZenExercise } from '@/features/challenges/challenge-stage-mo
 import type { ArchivedWeeklyChallenge, WeeklyBoard, WeeklyChallenge, } from '@/features/challenges/weekly-service'
 import { podiumOf } from '@/features/challenges/weekly-service'
 import { formatPlain, percentSign } from '@/lib/i18n/format'
+import { legendDescription, legendTitle } from '@/lib/mark-words'
 import { singerOfEntry, withoutBlocked } from '@/lib/singer-rows'
 import { getComfortableMidiRange } from '@/lib/vocal-range'
 import { blockedSingerIds } from '@/stores/blocked-singers-store'
@@ -166,9 +167,15 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                 <CalendarIcon size={16} />
                 <span>{closesLine(picked().endsAt, props.now())}</span>
               </p>
-              <h2 class="mp-legend-door__title">{picked().title}</h2>
+              <h2 class="mp-legend-door__title">
+                {legendTitle(picked().title)}
+              </h2>
               <Show when={picked().description}>
-                <p class="mp-legend-door__body">{picked().description}</p>
+                {(line) => (
+                  <p class="mp-legend-door__body">
+                    {legendDescription(picked().title, line())}
+                  </p>
+                )}
               </Show>
             </div>
             <div class="mp-legend-hear">
@@ -310,7 +317,9 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                 <li class="mp-legend-past__row" data-legend-past={past.id}>
                   <div class="mp-legend-past__head">
                     <div class="mp-legend-past__text">
-                      <span class="mp-legend-past__title">{past.title}</span>
+                      <span class="mp-legend-past__title">
+                        {legendTitle(past.title)}
+                      </span>
                       <span class="mp-legend-past__sub">{endedLine(past)}</span>
                     </div>
                     <button
@@ -348,7 +357,9 @@ function PastPodium(props: {
     <Show when={places().length > 0}>
       <ol
         class="mp-legend-past__podium"
-        aria-label={LEGEND_ROOM.podium({ title: props.past.title })}
+        aria-label={LEGEND_ROOM.podium({
+          title: legendTitle(props.past.title),
+        })}
       >
         <For each={places()}>
           {(place) => (

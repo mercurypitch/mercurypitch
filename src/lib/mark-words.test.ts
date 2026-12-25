@@ -14,8 +14,14 @@ async function started() {
   const { setAppLocale } = await import('./i18n/locale')
   const { registerCatalog } = await import('./i18n/copy')
   const { PSEUDO_LANGUAGE } = await import('./i18n/pseudo')
-  const { loadMarkWords, markHow, markLine, markName } =
-    await import('./mark-words')
+  const {
+    legendDescription,
+    legendTitle,
+    loadMarkWords,
+    markHow,
+    markLine,
+    markName,
+  } = await import('./mark-words')
   return {
     loadMarkWords,
     registerCatalog,
@@ -30,9 +36,27 @@ async function started() {
       ])
       return texts
     }),
+    /** The Run's two, dash and all, as the Legend room has them. */
+    legend: createRoot(() => {
+      const texts = createMemo(() => [
+        legendTitle('The Run'),
+        legendDescription('The Run', RUN_LINE),
+      ])
+      return texts
+    }),
+    legendTitle,
     markLine,
     markName,
   }
+}
+
+/** The line of a Legend, as the server has it. */
+const RUN_LINE =
+  'Greensleeves\u2019 stepwise fall, sung as one connected line. Every step lands on its own pitch \u2014 no scooping between them.'
+
+const TABLE = {
+  markText: () => 'from the table',
+  legendText: () => 'from the table',
 }
 
 const ENGLISH = [
@@ -48,13 +72,14 @@ afterEach(() => {
 
 describe('in English', () => {
   it("says the server's own text, with a table in as well", async () => {
-    vi.doMock(MARK_TABLE, () => ({ markText: () => 'from the table' }))
+    vi.doMock(MARK_TABLE, () => TABLE)
     const app = await started()
     expect(app.drawn()).toEqual(ENGLISH)
 
     await app.loadMarkWords()
 
     expect(app.drawn()).toEqual(ENGLISH)
+    expect(app.legend()).toEqual(['The Run', RUN_LINE])
     expect(app.markLine('Ninety Nights', 'Practice on ninety nights.')).toBe(
       'Practice on ninety nights.',
     )
@@ -78,7 +103,7 @@ describe('in another language', () => {
     const asked = vi.fn()
     vi.doMock(MARK_TABLE, () => {
       asked()
-      return { markText: () => 'from the table' }
+      return TABLE
     })
     const app = await started()
     app.show('en-XA')
@@ -110,6 +135,20 @@ describe('in another language', () => {
 
     expect(app.drawn()).toEqual(['NAME', 'Complete a basics challenge', 'HOW'])
     expect(app.markName('Ninety Nights')).toBe('Ninety Nights')
+  })
+
+  it("reads a Legend's title and line, and leaves one it does not know", async () => {
+    const app = await started()
+    app.show('de')
+    await app.loadMarkWords()
+
+    app.registerCatalog('i18n:legends.de', {
+      'The Run': 'TITLE',
+      'The Run: line': 'LINE',
+    })
+
+    expect(app.legend()).toEqual(['TITLE', 'LINE'])
+    expect(app.legendTitle('Ode to Joy')).toBe('Ode to Joy')
   })
 
   it('goes on in English when the table does not come, and says so once', async () => {

@@ -415,7 +415,10 @@ describe("the names of the singer's badges, before the first frame", () => {
           }),
         },
       )
-      return { markText: () => MARKS.victory }
+      return {
+        markText: () => MARKS.victory,
+        legendText: () => MARKS.victory,
+      }
     })
 
     expect(frame).toEqual({ name: 'NAME', asked: true })

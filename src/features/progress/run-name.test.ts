@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_VIBRATO, EXERCISE_WARM_UP_PATH, } from '@/features/exercises/types'
 import { withLocale } from '@/lib/i18n/testing'
+import { loadMarkWords } from '@/lib/mark-words'
 import type { ExerciseHistoryEntry } from '@/stores/exercise-history-store'
 import { exerciseSessionPayload } from '@/stores/exercise-history-store'
 import { registerShellApi } from '@/stores/native-shell-store'
@@ -78,7 +79,13 @@ describe('any other run', () => {
       'Challenge: Hold the line',
       'Reto: Hold the line',
     ],
-    // A name in every language.
+    // "Legend" is a name in every language, and a title reads as its room has
+    // it, where the app knows it.
+    [
+      'Legend: Hold the Night',
+      'Legend: Hold the Night',
+      'Legend: La noche más larga',
+    ],
     ['Legend: Ode to Joy', 'Legend: Ode to Joy', 'Legend: Ode to Joy'],
     // One of the app's own scales, and what a singer named.
     ['C Major Scale', 'C Major Scale', 'Escala de C mayor'],
@@ -93,6 +100,8 @@ describe('any other run', () => {
   })
 
   it("says what it was in the app's language", async () => {
+    await loadMarkWords()
+    await import('@/lib/legends.messages.es')
     await import('@/lib/saved-names.messages.es')
     expect(withLocale('es', shown)).toEqual(
       SHOWN.map(([, , spanish]) => spanish),

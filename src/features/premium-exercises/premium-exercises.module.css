@@ -310,6 +310,14 @@
   box-shadow: 0 0 18px rgb(154 135 240 / 35%);
 }
 
+/* A Legend's title and its end are longer than an exercise's name and level.
+   Where they do not fit side by side the end stands under the title: beside it
+   a phone 320 px wide broke the title inside its words. */
+.cardLegend .cardHead {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 .cardArt svg {
   width: 24px;
   height: 24px;

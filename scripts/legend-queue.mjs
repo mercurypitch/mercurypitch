@@ -19,6 +19,10 @@
 // seed-weekly-rotation.mjs), so every line is placed inside G3-C5, one beat
 // per note at the stage's 60 BPM, a repeated note being a held one.
 //
+// The phone app draws a title and a description in the singer's language, from
+// `src/lib/legends.messages.ts`: a row added or reworded here needs its words
+// there too, in every language, and `src/lib/mark-table.test.ts` asks for them.
+//
 // Left for the owner, per row: `hearItUrl` (an official upload) and
 // `founderScore` (the owner's own take). Both may stay null at seed time
 // and be filled in from #/admin/weekly afterwards.
