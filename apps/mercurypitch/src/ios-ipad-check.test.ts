@@ -60,6 +60,23 @@ describe('the iOS job opens the app on an iPad', () => {
     }
   })
 
+  // GitHub's Macs are slow: the script waits for them, and says with a
+  // warning when one never opened the app. A step that ends before the script
+  // turns that run red.
+  it('and leaves the script the time it gives itself', () => {
+    const script = readFileSync(SCRIPT, 'utf8')
+    const limits = ['READY', 'DRAW', 'PICTURE'].map((part) =>
+      Number(script.match(`IPAD_${part}_SECONDS:-(\\d+)`)?.[1]),
+    )
+    const minutes = Number(
+      step('Open the simulator app on an iPad').text.match(
+        /timeout-minutes: (\d+)/u,
+      )?.[1],
+    )
+
+    expect(minutes * 60).toBeGreaterThan(limits.reduce((a, b) => a + b, 0) + 60)
+  })
+
   it('and keeps the picture, of a failed run above all', () => {
     const keep = step('Upload the iPad picture')
 
@@ -95,11 +112,20 @@ interface Simulator {
   alive?: boolean
   /**
    * The bytes the app's own window takes up in each picture, the last one
-   * repeating. The iPad's wallpaper around it always adds 2 MB.
+   * repeating. The iPad's wallpaper around it always adds 2 MB. A stuck one
+   * never comes.
    */
-  pictures?: readonly number[]
-  /** A simulator that never finishes booting. */
-  stuck?: boolean
+  pictures?: readonly (number | 'stuck')[]
+  /** The simctl command that never comes back. */
+  stuck?: 'bootstatus' | 'install' | 'launch'
+  /** The simctl command that fails. */
+  failing?: 'install' | 'launch'
+  /**
+   * The seconds of each of the script's limits. Bash counts whole ones: a
+   * limit of two can pass in little more than one, so it is for the runs that
+   * wait it out.
+   */
+  limit?: number
 }
 
 /** Runs the script against a simulator that behaves as told. */
@@ -107,7 +133,9 @@ function open({
   devices = IPADS,
   alive = true,
   pictures = [900_000],
-  stuck = false,
+  stuck,
+  failing,
+  limit = 20,
 }: Simulator = {}): {
   status: number | null
   stdout: string
@@ -130,14 +158,16 @@ function open({
       join(bin, 'xcrun'),
       `#!/usr/bin/env bash
 echo "$*" >> "$FAKE/asked"
+[ "$2" = "$STUCK" ] && exec sleep 30
+[ "$2" = "$FAILING" ] && exit 1
 case "$2" in
   list) cat "$FAKE/devices.json" ;;
-  bootstatus) [ "$STUCK" = true ] && exec sleep 30; true ;;
   launch) echo "com.example.app: $APP_PID" ;;
   io)
     bytes=$(head -n 1 "$FAKE/pictures")
     [ -n "$bytes" ] || exit 1
     [ "$(wc -l < "$FAKE/pictures")" -gt 1 ] && sed -i.bak 1d "$FAKE/pictures"
+    [ "$bytes" = stuck ] && exec sleep 30
     { echo "$bytes"; head -c 2000000 /dev/zero; } > "\${@: -1}" ;;
 esac
 `,
@@ -160,12 +190,13 @@ head -c "$(head -n 1 "$4")" /dev/zero > "$6"
         env: {
           PATH: `${bin}:${process.env.PATH ?? ''}`,
           FAKE: dir,
-          STUCK: String(stuck),
+          STUCK: stuck ?? '',
+          FAILING: failing ?? '',
           APP_PID: String(appPid),
           GITHUB_STEP_SUMMARY: summary,
-          // Bash counts whole seconds: a limit of one can pass in a moment.
-          IPAD_BOOT_SECONDS: '2',
-          IPAD_DRAW_SECONDS: '2',
+          IPAD_READY_SECONDS: String(limit),
+          IPAD_DRAW_SECONDS: String(limit),
+          IPAD_PICTURE_SECONDS: String(limit),
           IPAD_LOOK_EVERY: '0.1',
         },
         encoding: 'utf8',
@@ -231,15 +262,29 @@ describe('open-on-ipad-simulator.sh', () => {
   // The iPad shows a phone app in a window over its own wallpaper, and the
   // wallpaper alone is a picture of megabytes.
   it('fails an app that never drew its first screen, and keeps the picture', () => {
-    const run = open({ pictures: [40_000] })
+    const run = open({ pictures: [40_000], limit: 2 })
 
     expect(run.status).toBe(1)
     expect(run.stdout).toContain('::error::The app drew nothing on the iPad')
     expect(run.picture).toBe(true)
   })
 
-  // A runner without an iPad, or one whose simulator will not start, says
-  // nothing about the app, so neither turns a release red.
+  it.each([
+    ['take', 'install', 'launch'],
+    ['open', 'launch', 'screenshot'],
+  ] as const)(
+    'fails an app that the simulator will not %s',
+    (_, failing, next) => {
+      const run = open({ failing })
+
+      expect(run.status).toBe(1)
+      expect(run.asked).toContain(failing)
+      expect(run.asked).not.toContain(next)
+    },
+  )
+
+  // A runner without an iPad, or one too slow to open the app, says nothing
+  // about the app, so neither turns a release red.
   it('warns when the image has no iPad simulator', () => {
     const run = open({ devices: { devices: {} } })
 
@@ -249,18 +294,36 @@ describe('open-on-ipad-simulator.sh', () => {
   })
 
   it('warns when no picture can be taken', () => {
-    const run = open({ pictures: [] })
+    const run = open({ pictures: [], limit: 2 })
 
     expect(run.status).toBe(0)
     expect(run.stdout).toContain('::warning::')
     expect(run.stdout).not.toContain('::error::')
   })
 
-  it('warns when the simulator does not start in time', () => {
-    const run = open({ stuck: true })
+  // The pictures before it showed the launch screen: the first screen may
+  // have been drawn since.
+  it('warns when the pictures stop coming', () => {
+    const run = open({ pictures: [40_000, 'stuck'], limit: 2 })
 
     expect(run.status).toBe(0)
     expect(run.stdout).toContain('::warning::')
-    expect(run.asked).not.toContain('launch')
+    expect(run.stdout).not.toContain('::error::')
   })
+
+  it.each([
+    ['start', 'bootstatus', 'install'],
+    ['take the app', 'install', 'launch'],
+    ['open the app', 'launch', 'screenshot'],
+  ] as const)(
+    'warns when the simulator does not %s in time',
+    (what, stuck, next) => {
+      const run = open({ stuck, limit: 2 })
+
+      expect(run.status).toBe(0)
+      expect(run.stdout).toMatch(/::warning::.* simulator did not /u)
+      expect(run.summary).toContain(`simulator did not ${what} in 2 s.`)
+      expect(run.asked).not.toContain(next)
+    },
+  )
 })
