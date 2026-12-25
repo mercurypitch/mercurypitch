@@ -233,6 +233,30 @@ tail net in `audio-engine.test.ts` ("every scheduled stop lands below
 audibility") replays the automation and fails any truncation — never weaken it.
 **See:** `src/lib/audio-engine.ts` (`_releaseParam`), `src/lib/preview-player.ts`
 
+### Measure a fade where it is heard, not where it is scheduled
+
+**Symptom:** with every documented fade in the code, mute, solo and the faders
+clicked in every browser, Firefox clicked on 31 of 51 plays, pauses, seeks, stops
+and loop turns too, in Chromium the two stems set off up to 10.7 ms apart in 8 of
+129 starts, a phone dropped a sample at some window seams, and most preview seeks
+clicked.
+**Cause:** a level written in one step; a press scheduled for "now", which is
+past by the time it is heard; a cancel that took the level it was about to read
+back with it; a jump timed by `setTimeout` while the audio clock moves a buffer
+at a time; buffer sources butted together, which browsers round to whole
+samples; a new gain that stands at 1 until its first event, a frame after its
+source. Tests that recorded the calls passed through all of it.
+**Rule:** move a gain with `moveGain`, never `gain.value =`, on a sound that
+plays, and never read back one that moves. Make a press's sources and fades due
+`PRESS_LEAD_SECS` from now, and what trails them too (the key graph's pitch, the
+clock's lease). Write 0 to a new gain before its first event. Wait on
+`currentTime` rather than a timer, overlap consecutive sources, shape a buffer
+before a source gets it, and test pairs of quick presses with `PlayedGain`,
+which says how loud the gain is at the moment of the jump.
+**See:** [.claude/memory/audio-pop-free-playback.md](../../.claude/memory/audio-pop-free-playback.md),
+`src/features/stem-mixer/stem-gain.ts`, `src/lib/audio-press-lead.ts`,
+`src/tests/helpers/played-gain.ts`
+
 ### Treat media play as permission, not buffered readiness
 
 **Symptom:** streamed stems waited on Android but started and stuttered immediately on iOS, especially after a forward seek.
