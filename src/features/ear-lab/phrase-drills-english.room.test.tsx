@@ -43,6 +43,9 @@ const phrase = vi.hoisted(() => ({ next: [] as number[] }))
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
   EAR_LAB_WITH_MERC: true,
+  // The app, not the website, which draws the same room: the line of a
+  // refused microphone names the phone's Settings.
+  IS_NATIVE_BUILD: true,
 }))
 vi.mock('@/features/exercises/feedback', () => ({ playTierSfx: vi.fn() }))
 vi.mock('@/lib/audio-unlock', () => ({

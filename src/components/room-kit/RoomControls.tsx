@@ -24,6 +24,7 @@ import { createSignal, onCleanup, Show } from 'solid-js'
 import { MicFace } from '@/components/mic/MicFace'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { onAppReturn } from './app-leave'
+import { micRefusedWords } from './mic-start-words'
 import type { MicState } from './mic-state'
 import { ROOM_KIT } from './room-kit.messages'
 import styles from './RoomControls.module.css'
@@ -186,7 +187,7 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
           {props.block !== 'denied'
             ? ROOM_KIT.micFailed
             : settings() === undefined || stuck()
-              ? ROOM_KIT.micRefused
+              ? micRefusedWords()
               : ROOM_KIT.micRefusedSettings}
         </p>
       </Show>

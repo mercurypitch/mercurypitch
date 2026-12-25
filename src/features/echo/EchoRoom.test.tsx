@@ -758,7 +758,7 @@ describe('a run that stops', () => {
 
     expect(phase()).toBe('blocked')
     expect(screen.getByRole('alert').textContent).toContain(
-      'Allow it in Settings',
+      "Allow it in your browser's site settings",
     )
 
     fake.acquireError = null

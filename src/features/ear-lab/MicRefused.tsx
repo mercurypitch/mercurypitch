@@ -10,18 +10,18 @@
 import type { JSX } from 'solid-js'
 import { onMount, Show } from 'solid-js'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
-import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
+import { EAR_LAB_WITH_MERC, IS_NATIVE_BUILD } from '@/lib/native-build'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { EAR_STAGE } from './ear-stage.messages'
 import { ConsoleLink, ConsoleWarning } from './EarStage'
 import { EAR_MIC_REFUSED } from './mic-refused.messages'
 
-/** Said for where the singer is: the phone's Settings in the native
- *  room, the browser's everywhere else. Read where it is drawn: the
- *  room's line is a module that leaves a build without the room, with
- *  this branch. */
+/** Said for where the singer is: the phone's Settings in the app, the
+ *  browser on the website, whose Ear Lab is the same room. Read where it is
+ *  drawn: the app's line is a module that leaves a build without the room,
+ *  and the website, with this branch. */
 const refusedLine = (): string =>
-  EAR_LAB_WITH_MERC
+  IS_NATIVE_BUILD && EAR_LAB_WITH_MERC
     ? EAR_MIC_REFUSED.refused
     : 'The microphone is not available, so nothing started. Allow microphone access in the browser and start again, or answer by tapping.'
 

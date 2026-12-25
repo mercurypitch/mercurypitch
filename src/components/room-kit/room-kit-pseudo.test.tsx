@@ -12,7 +12,7 @@
 // level sheet, which are the room's.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import { DemoLayer } from '@/components/demo-kit/DemoLayer'
 import { DemoTakePill } from '@/components/demo-kit/DemoTakePill'
@@ -20,6 +20,7 @@ import type { ExerciseDemo } from '@/components/demo-kit/useExerciseDemo'
 import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
 import { defineCopy } from '@/lib/i18n/copy'
 import { setAppLocale } from '@/lib/i18n/locale'
+import type * as NativeBuild from '@/lib/native-build'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
@@ -28,6 +29,12 @@ import { LevelControl } from './LevelControl'
 import { micLabel } from './mic-state'
 import { MicBlocked, ResultActions } from './RoomControls'
 import { ROUTINE_WORDS, routineChip } from './routine-stop'
+
+// The app: the website's line for a refused microphone is English only.
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeBuild>()),
+  IS_NATIVE_BUILD: true,
+}))
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
