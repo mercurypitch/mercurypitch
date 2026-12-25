@@ -89,6 +89,12 @@ const DELETE_ACCOUNT_PATH = '/delete-account'
 // (STANDALONE_DOCUMENT_PATHS).
 const CAST_RECEIVER_PAGE_PATH = '/cast-receiver'
 
+// The 3D highway's frame-rate screen (highway-check.html): a tester's page,
+// in development mode alone (`pnpm dev`, `build:dev`: the dev deploy and PR
+// previews), so a phone's browser can read a number before there is a test
+// build of the app. The production build has no such document.
+const HIGHWAY_CHECK_PATH = '/highway-check'
+
 // The web lessons (Find Your Pitch, docs/plans/find-your-pitch/): each lesson
 // is its own hand-written document under learn/, like delete-account.html,
 // with the whole lesson in its markup and a module that adds the sound and
@@ -160,6 +166,9 @@ function standaloneEntryRewritePlugin(lessonPaths: readonly string[]) {
         }
         if (path === CAST_RECEIVER_PAGE_PATH) {
           req.url = `${CAST_RECEIVER_PAGE_PATH}.html${search}`
+        }
+        if (path === HIGHWAY_CHECK_PATH) {
+          req.url = `${HIGHWAY_CHECK_PATH}.html${search}`
         }
         if (lessons.has(path)) {
           req.url = `${path}.html${search}`
@@ -541,6 +550,10 @@ export default defineConfig(({ command, mode }) => {
           // The Cast receiver: the stage on a Cast device, loading nothing
           // of the app (src/cast-receiver/main.ts).
           castReceiver: resolve(__dirname, 'cast-receiver.html'),
+          // The highway's frame-rate screen, on dev and previews alone.
+          ...(mode === 'development'
+            ? { highwayCheck: resolve(__dirname, 'highway-check.html') }
+            : {}),
           // Find Your Pitch's lesson pages, learn/NN.html at /learn/NN
           // (lesson01, lesson02, lesson03): every one, in every mode, the
           // lessons still waiting on a sign-off included. Whether one is

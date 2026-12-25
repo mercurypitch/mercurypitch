@@ -374,6 +374,17 @@ if (import.meta.env.VITE_PORTABLE_CONSOLE === 'true') {
       render: () => <Row />,
     })
   })
+  // How many frames a second the 3D highway makes on this phone, which the
+  // Guitar room will stand on (src/features/guitar-tab-3d/highway-check). Same gate, same
+  // reason.
+  void import('./shell/HighwayCheckRow').then((module) => {
+    const Row = module.HighwayCheckRow
+    registerDeveloperSection({
+      id: 'highway-check',
+      title: '3D highway',
+      render: () => <Row />,
+    })
+  })
   // The console's own off switch: minimised it still leaves its dot on every
   // screen, which is in the shot when a test build is recorded for a store
   // (owner, 3 Oct). Same gate, same reason.

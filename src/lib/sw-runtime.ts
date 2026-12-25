@@ -263,6 +263,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   // would be the whole studio on a TV with no way to use it.
   '/cast-receiver',
   '/cast-receiver.html',
+  // The 3D highway's frame-rate screen, on the dev site and previews alone.
+  '/highway-check',
+  '/highway-check.html',
   // Find Your Pitch's hub (learn/index.html), a plain document like the one
   // above: the shell in its place would be the studio where the season's
   // map should be. /learn is its address in dev and preview, and a redirect
