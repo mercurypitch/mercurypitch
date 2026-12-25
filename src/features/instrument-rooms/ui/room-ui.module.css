@@ -42,8 +42,8 @@
 .veil {
   background: linear-gradient(
     180deg,
-    rgb(8 11 16 / 46%) 0%,
-    rgb(8 11 16 / 12%) 34%,
+    rgb(8 11 16 / 40%) 0%,
+    rgb(8 11 16 / 4%) 34%,
     rgb(8 11 16 / 88%) 100%
   );
   transition: background-color var(--rs-fade);
@@ -266,6 +266,13 @@
 
 .primary:active {
   background: #dfe4ea;
+}
+
+/* Paused: the plate over the stage has the filled button. */
+.primary[data-quiet='true'] {
+  box-shadow: inset 0 0 0 var(--rs-line) var(--rs-hair);
+  background: none;
+  color: var(--rs-ink);
 }
 
 .primary svg {

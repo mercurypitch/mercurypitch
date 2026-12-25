@@ -110,6 +110,7 @@ const EN = {
   both: 'Both',
   right: 'Right',
   leftHand: 'Left hand',
+  bothHands: 'Both hands',
   rightHand: 'Right hand',
   // Under a hand: the part of the file it was taken from, and its notes.
   handLine: '{part}, {notes}',
@@ -150,11 +151,6 @@ const EN = {
     '1': 'notes landed',
     '0.75': 'notes landed, at three quarter speed',
     '0.5': 'notes landed, at half speed',
-  }),
-  handLanded: select({
-    left: 'Left hand',
-    both: 'Both hands',
-    right: 'Right hand',
   }),
   // Against the last run like it. `{by}` carries its sign: "+14".
   since: '{by} on your run of {date}',

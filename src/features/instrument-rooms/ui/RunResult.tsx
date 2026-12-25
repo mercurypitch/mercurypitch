@@ -22,8 +22,6 @@ export const speedKey = (speed: number): SpeedKey =>
 
 interface RunResultProps {
   result: RoomResult
-  /** "Right hand", where the player chose one; else null. */
-  part: string | null
   /** Why nothing was counted, for a run nothing marked. */
   unmarked: string
   onPlayBar: (barIndex: number) => void
@@ -136,7 +134,6 @@ export const RunResult: Component<RunResultProps> = (props) => {
             })}
           </h1>
           <p class={styles.of}>
-            <Show when={props.part}>{(part) => <>{part()}, </>}</Show>
             {ROOMS.notesLanded(speedKey(props.result.speed))}
           </p>
           <Show when={changeLine(props.result)}>

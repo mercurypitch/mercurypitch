@@ -10,6 +10,8 @@ import styles from './room-ui.module.css'
 interface RoomTransportProps {
   seconds: number
   playing: boolean
+  /** A plate over the stage holds the filled button. */
+  quiet: boolean
   onPlay: () => void
   onPause: () => void
   onStop: () => void
@@ -32,6 +34,7 @@ export const RoomTransport: Component<RoomTransportProps> = (props) => (
     <button
       type="button"
       class={`${styles.round} ${styles.primary}`}
+      data-quiet={props.quiet}
       aria-label={props.playing ? ROOMS.pause : ROOMS.play}
       data-testid="room-play"
       onClick={() => (props.playing ? props.onPause() : props.onPlay())}

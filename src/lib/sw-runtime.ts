@@ -266,6 +266,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   // The 3D highway's frame-rate screen, on the dev site and previews alone.
   '/highway-check',
   '/highway-check.html',
+  // The phone app's Piano and Guitar rooms, there alone as well.
+  '/instrument-rooms',
+  '/instrument-rooms.html',
   // Find Your Pitch's hub (learn/index.html), a plain document like the one
   // above: the shell in its place would be the studio where the season's
   // map should be. /learn is its address in dev and preview, and a redirect

@@ -42,6 +42,9 @@ const pages = readdirSync(repo)
   // Nor the frame-rate reading of the 3D highway: a tester's page, in no
   // production build (highway-check-page.test.ts).
   .filter((name) => name !== 'highway-check.html')
+  // Nor the phone app's two rooms, a tester's page the same way
+  // (instrument-rooms-page.test.ts).
+  .filter((name) => name !== 'instrument-rooms.html')
   .sort()
 
 function read(name: string): string {

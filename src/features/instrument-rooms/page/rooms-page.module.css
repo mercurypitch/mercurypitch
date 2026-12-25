@@ -1,0 +1,70 @@
+/* The app's own face: its shell names it on the document (shell.css). */
+:global(:root) {
+  --font-body:
+    var(--app-font, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* The stand-in for the app's header, at its place and its size
+   (apps/mercurypitch/src/shell/shell.css, .mp-room-header). */
+.header {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  right: max(8px, env(safe-area-inset-right, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
+  z-index: 460;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f3f5f8;
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(13 17 23 / 55%);
+  color: inherit;
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.chip {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(13 17 23 / 55%);
+  color: inherit;
+  font: 600 14px/20px var(--font-body, system-ui, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice {
+  display: grid;
+  gap: 12px;
+  padding: 64px 24px;
+}
+
+.choice h1 {
+  font: 650 20px/26px var(--font-body, system-ui, sans-serif);
+}
+
+.choice a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font: 600 18px/24px var(--font-body, system-ui, sans-serif);
+}

@@ -52,6 +52,15 @@ export function partLine(track: MidiSongPitchedTrack): string {
     : ROOMS.partLine({ tuning, notes })
 }
 
+/** The part a hand was taken from, unless the file calls it the same. */
+const handLine = (hand: string, track: MidiSongPitchedTrack): string => {
+  const notes = ROOMS.notes(track.notes.length)
+  const part = partName(track)
+  return part.toLowerCase() === hand.toLowerCase()
+    ? notes
+    : ROOMS.handLine({ part, notes })
+}
+
 const handChoices = (): { value: Hands; word: string }[] => [
   { value: 'left', word: ROOMS.left },
   { value: 'both', word: ROOMS.both },
@@ -135,10 +144,7 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
                   {(row) => (
                     <RoomOptionRow
                       label={row.hand}
-                      sub={ROOMS.handLine({
-                        part: partName(row.track),
-                        notes: ROOMS.notes(row.track.notes.length),
-                      })}
+                      sub={handLine(row.hand, row.track)}
                     >
                       {null}
                     </RoomOptionRow>
