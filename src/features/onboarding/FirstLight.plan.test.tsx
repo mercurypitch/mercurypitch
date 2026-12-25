@@ -58,7 +58,7 @@ import type { MirrorResult } from '@/lib/mirror/metrics'
 import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import { applyPersistedValue } from '@/lib/storage'
 import { currentBeat, flowOpen, onboardingBeads, openBeat, recordVoiceprint, resetOnboarding, savedVoiceprints, } from '@/stores/onboarding-store'
-import { activeTab, pendingDrill, setActiveTab, setPendingDrill, } from '@/stores/ui-store'
+import { activeTab, pendingDrill, setActiveTab, setPendingDrill, showWelcome, } from '@/stores/ui-store'
 import * as COPY from './copy'
 import { pickFirstStop } from './first-stop'
 import { FirstLight } from './FirstLight'
@@ -420,7 +420,7 @@ describe('the four questions and the plan in the flow', () => {
     expect(planEvents()).toContain('plan_stop_start')
   })
 
-  it('opens a page stop by closing First Light and going to the page', async () => {
+  it('goes to a page stop with First Light still drawn, and closed once Back shows the app', async () => {
     // Arrange: a singer working toward an audition gets Karaoke Night, which
     // is a page of its own. jsdom cannot navigate.
     const location = { href: '' }
@@ -434,8 +434,15 @@ describe('the four questions and the plan in the flow', () => {
 
     // Assert
     expect(location.href).toBe('/karaoke-night')
-    expect(flowOpen()).toBe(false)
     expect(planEvents()).toContain('plan_stop_play')
+    // Closed first, it would set the tour chip loading as the page leaves. It is over
+    // for this device all the same, so a Back that loads anew finds the app.
+    expect(flowOpen()).toBe(true)
+    expect(showWelcome()).toBe(false)
+    window.dispatchEvent(
+      new PageTransitionEvent('pageshow', { persisted: true }),
+    )
+    expect(flowOpen()).toBe(false)
   })
 
   it("walks on to the questions after the account ask's Not now", async () => {

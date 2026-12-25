@@ -287,10 +287,11 @@ export function closeOnboarding(): void {
 }
 
 /**
- * Left by a link to a page of its own. The first run is over for this device
- * at once, so a Back that loads the app anew finds the app; it is taken off
- * the screen only when Back brings this page as it was left, and stays drawn
- * until the link has answered (lib/page-leave.ts says why).
+ * Left for a page of its own, by a link or a room's button. The first run is
+ * over for this device at once, so a Back that loads the app anew finds the
+ * app; it is taken off the screen only when Back brings this page as it was
+ * left, and stays drawn until that page has answered (lib/page-leave.ts says
+ * why).
  */
 export function leaveOnboardingByLink(replay: boolean): void {
   if (!replay) spendOnboarding()

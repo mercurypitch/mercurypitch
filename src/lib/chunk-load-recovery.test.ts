@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHUNK_RELOAD_COOLDOWN_MS, CHUNK_RELOAD_STORAGE_KEY, installChunkLoadRecovery, } from './chunk-load-recovery'
 import { isStaleBuildError } from './global-error-handler'
-import { forgetLeaving, LEAVING_MS } from './page-leave'
+import { forgetLeaving, leaveFor, LEAVING_MS } from './page-leave'
 
 class MemoryStorage {
   private readonly values = new Map<string, string>()
@@ -238,6 +238,19 @@ describe('a page on its way to another one', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('is not reloaded either when a button goes there', () => {
+    const location = { href: '' }
+    vi.stubGlobal('location', location)
+    leaveFor('/karaoke-night')
+    vi.unstubAllGlobals()
+    // Read after it, for it reads the clock by itself.
+    now = Date.now()
+    loadFails()
+
+    expect(location.href).toBe('/karaoke-night')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('makes up for it when Back brings the page as it was left', () => {
     press(QUIZ)
     loadFails()
@@ -249,6 +262,26 @@ describe('a page on its way to another one', () => {
     now += CHUNK_RELOAD_COOLDOWN_MS
     shown(true)
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes up for it after an impatient second press as well', () => {
+    press(QUIZ)
+    loadFails()
+    now += 2_000
+    press(QUIZ)
+    shown(true)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives a second press its own ten seconds', () => {
+    press(QUIZ)
+    now += LEAVING_MS - 1
+    press(QUIZ)
+    now += LEAVING_MS - 1
+    loadFails()
+
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('makes up only for what this leave dropped, not for one stopped long ago', () => {

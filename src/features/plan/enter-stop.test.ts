@@ -26,6 +26,7 @@ import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constant
 import { hasRoomTour, startRoomTour } from '@/features/tours/room-tour'
 import { coachActive, setCoachActive } from '@/lib/coach-state'
 import type { CoachTour } from '@/lib/coach-types'
+import { forgetLeaving, isLeaving } from '@/lib/page-leave'
 import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import type * as AppStoreModule from '@/stores/app-store'
 import type * as NotificationsStoreModule from '@/stores/notifications-store'
@@ -216,6 +217,15 @@ describe('a stop that is a tab', () => {
 // ── A stop that is a page ──────────────────────────────────────────────
 
 describe('a stop that is a page', () => {
+  it('is left for as a page is, so nothing dropped on the way reloads the app', () => {
+    forgetLeaving()
+
+    enterStop(stopAt(PAGES[0][0]))
+
+    expect(isLeaving()).toBe(true)
+    forgetLeaving()
+  })
+
   it.each(PAGES)('goes to the page of %s', (dest, room) => {
     const target = room.target as { kind: 'page'; href: string }
 
