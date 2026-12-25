@@ -660,7 +660,8 @@ function findStep(path, jobId, stepName) {
   return step
 }
 
-function runDevFreshnessGuard(path, jobId, { stale }) {
+/** With `newer`, a commit that changes this file is on main already. */
+function runDevFreshnessGuard(path, jobId, newer) {
   const root = mkdtempSync(join(tmpdir(), 'ci-dev-freshness-'))
   try {
     const origin = join(root, 'origin.git')
@@ -670,8 +671,8 @@ function runDevFreshnessGuard(path, jobId, { stale }) {
     git(root, 'clone', '-q', origin, work)
     const first = commit(work, BASE_FILES, 'first on main')
     git(work, 'push', '-q', 'origin', 'main')
-    if (stale) {
-      commit(work, { 'README.md': 'newer main\n' }, 'second on main')
+    if (newer !== undefined) {
+      commit(work, { [newer]: 'newer main\n' }, 'second on main')
       git(work, 'push', '-q', 'origin', 'main')
       git(work, 'checkout', '-q', '--detach', first)
     }
@@ -685,20 +686,39 @@ function runDevFreshnessGuard(path, jobId, { stale }) {
 }
 
 test('dev deploy freshness guard skips stale main pushes across app, DB, and Jam workflows', () => {
-  for (const [path, jobId] of [
-    [BUILD, 'build-and-deploy'],
-    [DEPLOY_DB, 'deploy-db-worker'],
-    [DEPLOY_JAM, 'deploy-jam-worker'],
+  for (const [path, jobId, file] of [
+    [BUILD, 'build-and-deploy', 'README.md'],
+    [DEPLOY_DB, 'deploy-db-worker', 'workers/db-worker/src/index.ts'],
+    [DEPLOY_DB, 'deploy-db-worker', 'src/lib/app-version.ts'],
+    [DEPLOY_JAM, 'deploy-jam-worker', 'workers/jam-worker/src/index.ts'],
   ]) {
     assert.equal(
-      runDevFreshnessGuard(path, jobId, { stale: false }).deploy,
+      runDevFreshnessGuard(path, jobId).deploy,
       'true',
       `${path} skipped an up-to-date push to main`,
     )
     assert.equal(
-      runDevFreshnessGuard(path, jobId, { stale: true }).deploy,
+      runDevFreshnessGuard(path, jobId, file).deploy,
       'false',
       `${path} allowed a stale push to overwrite dev`,
+    )
+  }
+})
+
+test('a Worker reaches dev although main has moved on without touching it', () => {
+  for (const [path, jobId] of [
+    [DEPLOY_DB, 'deploy-db-worker'],
+    [DEPLOY_JAM, 'deploy-jam-worker'],
+  ]) {
+    assert.equal(
+      runDevFreshnessGuard(path, jobId, 'README.md').deploy,
+      'true',
+      `${path} left it to a push that starts no deploy`,
+    )
+    const { env } = findStep(path, jobId, 'Guard against stale dev deploy')
+    assert.deepEqual(
+      env.WATCHED.trim().split('\n'),
+      readYaml(path).on.push.paths,
     )
   }
 })
