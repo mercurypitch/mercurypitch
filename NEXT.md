@@ -9693,3 +9693,16 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 **Walks running:** Spanish on its side over main's build (4392, run-side.sh, log es-390-side.txt), Spanish on its side over #78's build (4395, log es-390-next.txt).
 
 **Servers:** 4391 pid 3799 (walk over, stop it), 4392 pid 3004, 4395 pid 20041.
+
+## 25 Dec, 03:53 UTC (#1735 merged as 3d54027ea; phones held sideways are pull request #1736)
+
+**origin/main = 3d54027ea** (my #1735). #1680 (Spanish release, draft) still stands at 125b27720 on 8e444e488, green: **one more rebase after #1736 is merged** (and #1727, if it comes first), unless the owner has tagged the branch.
+
+- **#1735 is merged** (03:52): worktree, branch, build and server gone; its entry stands in both copies of open-points.md ("the last ten entries").
+- **#1736** "fix(native): Give phones held sideways their melody, their songs and Next", head **25de24392626df59f9175e74bf58ed82de99ff85**, one commit on 3d54027ea, 8 files, branch feat/sideways-next-step, worktree /home/user/wt/sideways. Subscribed; wait-checks runs (task bk2h2763s). **On green: merge** (squash, full sha), clean up, open-points entry ("the last eleven entries").
+  - What it does, all under (orientation: landscape) and (max-height: 500px): the Legend's take has the microphone beside the lane (72 -> 229 px at 740x360; before, all four notes stood on one line), the door's two buttons side by side, the Ear Lab's last row pinned (--console-gap; Leap's pads 48 px up to 400 px of height), Manage songs one page, the shared sheet up to the whole height.
+  - Checked: gates all 0 on 8dd870319 (same change on 8e444e488); app suite 4,222 of 4,225 (the container's three); root folders 1,757 of 1,757; 13 new cases fail over main. Text: /tmp/claude-0/s/005646870485/scratchpad/side-steps/PR-BODY.md.
+  - Tools of this part in /tmp/claude-0/s/005646870485/scratchpad/side-steps/tools: probe-kit.sh + hid.py (answer pads and last row out of sight at five sizes), take.sh (a take of the Legend with lane and microphone in view), lane.sh + lane-probe.cjs (its measures), chain-6.sh (all drills; writes out/six-*.jsonl, ends with "chain done" in logs/chain-6.txt).
+- **The sideways walk of main in Spanish is through**: 1,281 pictures, every sheet looked at; nothing left but what #1736 mends or its text names (the guide with three lines, Cancel below in the import's question, the Sing room of #1727).
+
+**Servers:** 4392 pid 3004 (main's old build, no longer needed), 4395 pid 22724 (try6, the probe chain), 4396 pid 21470 (try3, no longer needed), 4397 pid 27006 (all-8dd870319).

@@ -45,7 +45,7 @@ pages, the text for support and the Developer screen.
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last nine entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last ten entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -183,6 +183,9 @@ These were in the English app too.
   alone under a heading, a number parted from its word ("8 / cents", "13.5 / dB"), a second line that began with a dot on the Ear
   Lab's start button, and in Spanish two buttons on two lines ("Otra ronda", "Explorar la constelación"). And once the day's
   warm-up was sung, the Sing screen said "Warmed up …" and no more. No word changed.
+- **A size or a number cut from its word** (#1735), found on the German walk: in the sync dialog "1486,0 / MB frei", in the sign-in
+  sheet "in 10 / Minuten". Both could happen in every language. The dialog's line on this phone's own room also spoke of what "the
+  browser allows", in an app that has none. In German a few titles no longer end in one short word.
 
 ## Left as they are, small
 
