@@ -545,6 +545,57 @@ describe('what is kept of a run', () => {
     expect(runs).toEqual([])
   })
 
+  it('is there though the player goes back as the last note rings', async () => {
+    kept = [madeUp()]
+    plays = () => true
+    const room = open()
+    await room.refresh()
+    room.pick(room.songs()[0]!)
+    while (room.run.phase() !== 'over') await pass(room, 0.05)
+    room.toDoor()
+    await pass(room, 1)
+    expect(room.view()).toBe('door')
+    expect(room.parked()).toBeNull()
+    expect(runs.map(({ run }) => run.landed)).toEqual([48])
+  })
+
+  it('is kept once, and the door stays, when Back overtakes the result', async () => {
+    kept = [madeUp()]
+    plays = () => true
+    const slow: RoomRunService = {
+      ...history,
+      earlier: async (...asked) => {
+        await new Promise((done) => setTimeout(done, 200))
+        return history.earlier(...asked)
+      },
+    }
+    const room = open({ runs: slow })
+    await room.refresh()
+    room.pick(room.songs()[0]!)
+    while (room.run.phase() !== 'over') await pass(room, 0.05)
+    await pass(room, 0.7)
+    expect(room.view()).toBe('stage')
+    room.toDoor()
+    await pass(room, 1)
+    expect(room.view()).toBe('door')
+    expect(runs).toHaveLength(1)
+  })
+
+  it('is of its own song when another is looked at as it ends', async () => {
+    const other = madeUp({ id: 'two', sourceKey: 'file:2', name: 'Harbour' })
+    plays = () => true
+    const room = open({ asks: (one) => one.id === 'two' })
+    room.pick(madeUp())
+    while (room.run.phase() !== 'over') await pass(room, 0.05)
+    room.pick(other)
+    await pass(room, 1)
+    room.stopChoosing()
+    expect(room.song()?.id).toBe('one')
+    expect(room.view()).toBe('result')
+    expect(room.result()?.tally.landed).toBe(48)
+    expect(runs.map(({ songId }) => songId)).toEqual(['one'])
+  })
+
   it('comes up though play is pressed as the last note rings', async () => {
     plays = () => true
     const room = open()

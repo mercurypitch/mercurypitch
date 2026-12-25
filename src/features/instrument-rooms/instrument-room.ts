@@ -19,7 +19,7 @@ import type { RoomSongChange, RoomSongService, } from '@/db/services/room-song-s
 import { createRoomSongService } from '@/db/services/room-song-service'
 import type { AudioContextLease } from '@/lib/audio-context-lease'
 import { barIndexAtBeat } from '@/lib/midi-bars'
-import type { RunChange } from '@/lib/room-songs/room-run'
+import type { RoomRunFacts, RunChange } from '@/lib/room-songs/room-run'
 import { changeSince } from '@/lib/room-songs/room-run'
 import type { NewRoomSong, RoomSong, SongRoom, } from '@/lib/room-songs/room-song'
 import { choiceWithin } from '@/lib/room-songs/room-song'
@@ -55,6 +55,12 @@ export interface RoomResult {
   readonly change: RunChange | null
   /** Something was heard or pressed; without that nothing is counted. */
   readonly marked: boolean
+}
+
+/** A run that reached its end, before its result is up. */
+interface RunEnd extends Pick<RoomResult, 'tally' | 'bars' | 'marked'> {
+  readonly one: RoomSong
+  readonly facts: RoomRunFacts
 }
 
 export interface InstrumentRoomOptions {
@@ -325,6 +331,12 @@ export function createInstrumentRoom(
   const park = (): void => {
     const one = untrack(song)
     if (one === null || untrack(view) !== 'stage' || untrack(choosing)) return
+    // The last note was still ringing: the run is whole, and is kept now.
+    const end = endOfRun()
+    if (end !== null) {
+      close(end, [])
+      return
+    }
     starts += 1
     rest()
     run.pause()
@@ -333,10 +345,25 @@ export function createInstrumentRoom(
   }
 
   const finish = async (): Promise<void> => {
+    const end = endOfRun()
+    if (end === null) return
+    const { one, facts, marked } = end
+    const earlier = marked ? await runs.earlier(one.id, facts.lane) : []
+    // Left meanwhile, it was kept there; and another song is another run.
+    if (untrack(song)?.id === one.id && hasEnded()) close(end, earlier)
+  }
+
+  /** The song on the stage ran out, and its result is not up yet. */
+  const hasEnded = (): boolean =>
+    alive &&
+    untrack(view) === 'stage' &&
+    !untrack(choosing) &&
+    untrack(run.phase) === 'over'
+
+  const endOfRun = (): RunEnd | null => {
     const one = untrack(song)
     const current = untrack(score)
-    if (!alive || one === null || current === null) return
-    if (untrack(view) !== 'stage' || untrack(run.phase) !== 'over') return
+    if (one === null || current === null || !hasEnded()) return null
     const notes = ledger.notes()
     const tally = tallyRun(notes, current.bars)
     const bars = tallyBars(notes, current.bars)
@@ -349,8 +376,12 @@ export function createInstrumentRoom(
       weakestBar: tally.caughtBy?.bar ?? null,
       endedAt: now().toISOString(),
     }
-    const earlier = marked ? await runs.earlier(one.id, facts.lane) : []
-    if (!alive || untrack(song)?.id !== one.id) return
+    return { one, tally, bars, marked, facts }
+  }
+
+  /** Puts the result up and the run away. */
+  const close = (end: RunEnd, earlier: readonly RoomRunFacts[]): void => {
+    const { one, tally, bars, marked, facts } = end
     batch(() => {
       setResult({
         tally,

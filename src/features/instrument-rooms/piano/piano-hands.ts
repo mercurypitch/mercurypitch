@@ -23,8 +23,8 @@ export interface HandParts {
   readonly underneath: readonly string[]
 }
 
-const LEFT = /\b(?:left|lh|l\.h\.|bass clef|links|izquierda)\b/iu
-const RIGHT = /\b(?:right|rh|r\.h\.|treble|rechts|derecha)\b/iu
+const LEFT = /\b(?:left|lh|l\.\s?h|bass clef|links|izquierda)\b/iu
+const RIGHT = /\b(?:right|rh|r\.\s?h|treble|rechts|derecha)\b/iu
 /** General MIDI's pianos and other keyboards. */
 const isKeyboard = (track: MidiSongPitchedTrack): boolean =>
   track.sourceProgram === undefined

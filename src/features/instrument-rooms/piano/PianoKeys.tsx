@@ -4,8 +4,8 @@
 //
 // One surface takes every finger and works out the key under it, so a finger
 // can slide from key to key and two can hold a chord. The keys themselves are
-// buttons for a screen reader's double tap, which arrives as a click and
-// plays the key for a moment.
+// buttons for a screen reader. Its double tap arrives as a click, or as a
+// pointer that goes down and up at once, and plays the key for a moment.
 
 import type { Component } from 'solid-js'
 import { createMemo, For, onCleanup } from 'solid-js'
@@ -23,6 +23,8 @@ const BLACK_HEIGHT = 0.6
 export const BLACK_WIDTH = 0.62
 /** How long a key a screen reader plays stays down. */
 const TAPPED_MS = 320
+/** A finger takes longer than this to come down and lift. */
+const AT_ONCE_MS = 16
 /** An id no finger has. */
 const TAPPED_POINTER = -100
 
@@ -59,7 +61,10 @@ export function keyAt(
 
 export const PianoKeys: Component<PianoKeysProps> = (props) => {
   let board!: HTMLDivElement
-  const timers = new Set<ReturnType<typeof setTimeout>>()
+  /** When each finger was down and its key heard. */
+  const since = new Map<number, number>()
+  /** Pointers that are gone, whose key stays down a moment longer. */
+  const resting = new Map<number, ReturnType<typeof setTimeout>>()
   const shown = createMemo(() =>
     PIANO_KEYS.filter(({ midi }) => isInKeyWindow(midi, props.keys)),
   )
@@ -74,32 +79,55 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
       props.keys,
     )
   }
+  const letGo = (pointer: number): void => {
+    clearTimeout(resting.get(pointer))
+    resting.delete(pointer)
+    props.touch.release(pointer)
+  }
+  const letGoSoon = (pointer: number): void => {
+    clearTimeout(resting.get(pointer))
+    resting.set(
+      pointer,
+      setTimeout(() => letGo(pointer), TAPPED_MS),
+    )
+  }
   const press = (event: PointerEvent): void => {
     if (event.button !== 0) return
     const midi = under(event)
     if (midi === null) return
+    if (resting.has(event.pointerId)) letGo(event.pointerId)
     // No mouse events after it: the press is heard once.
     event.preventDefault()
     board.setPointerCapture(event.pointerId)
     props.touch.press(event.pointerId, midi)
+    // From here, not from the event: the first press also opens the sound,
+    // and a screen reader's lift is made only when all that is done.
+    since.set(event.pointerId, performance.now())
+  }
+  const lift = (event: PointerEvent): void => {
+    const pressed = since.get(event.pointerId)
+    if (pressed === undefined) return
+    since.delete(event.pointerId)
+    if (event.timeStamp - pressed < AT_ONCE_MS) letGoSoon(event.pointerId)
+    else letGo(event.pointerId)
   }
   const slide = (event: PointerEvent): void => {
+    if (!since.has(event.pointerId)) return
     const midi = under(event)
     if (midi !== null) props.touch.move(event.pointerId, midi)
   }
   const tapped = (event: MouseEvent, key: PianoKey): void => {
-    // A finger was already heard on the way down.
+    // A finger was already heard on the way down, and so was a screen
+    // reader's tap that came as a pointer first.
     if (event.detail !== 0) return
+    if (props.touch.activePointers().some(({ midi }) => midi === key.midi))
+      return
     const pointer = TAPPED_POINTER - key.midi
     props.touch.press(pointer, key.midi)
-    const timer = setTimeout(() => {
-      timers.delete(timer)
-      props.touch.release(pointer)
-    }, TAPPED_MS)
-    timers.add(timer)
+    letGoSoon(pointer)
   }
   onCleanup(() => {
-    for (const timer of timers) clearTimeout(timer)
+    for (const timer of resting.values()) clearTimeout(timer)
     // A finger that is down as the keys go is never seen to lift.
     props.touch.releaseAll()
   })
@@ -123,8 +151,11 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
       data-testid="piano-keys"
       onPointerDown={press}
       onPointerMove={slide}
-      onPointerUp={(event) => props.touch.release(event.pointerId)}
-      onPointerCancel={(event) => props.touch.cancel(event.pointerId)}
+      onPointerUp={lift}
+      onPointerCancel={(event) => {
+        since.delete(event.pointerId)
+        props.touch.cancel(event.pointerId)
+      }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <For each={shown()}>

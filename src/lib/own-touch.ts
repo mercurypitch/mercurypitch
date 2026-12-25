@@ -9,28 +9,33 @@
 // pointerdown does not do it.
 //
 // For what is held or slid on: keys, strings, faders. Not for a surface with
-// buttons in it (a cancelled touch makes no click), and not for one a finger
-// scrolls.
+// buttons in it, and not for one a finger scrolls: a cancelled touch makes no
+// click. VoiceOver's double tap makes none either then. It comes as a pointer
+// that goes down and up in one moment, so what it plays has to last from that
+// (WebKit, AccessibilityObject::press, Dec 2026).
 
 /** Keeps every finger that lands on `surface` for the page alone. */
 export function ownTouch(surface: HTMLElement): void {
-  let finger = false
+  const down = new Set<number>()
   surface.addEventListener(
     'pointerdown',
     (event) => {
-      finger = event.pointerType === 'touch'
+      if (event.pointerType !== 'mouse') down.add(event.pointerId)
     },
     { capture: true },
   )
+  const lifted = (event: PointerEvent): void => {
+    down.delete(event.pointerId)
+  }
+  surface.addEventListener('pointerup', lifted, { capture: true })
+  surface.addEventListener('pointercancel', lifted, { capture: true })
   // Not delegated: a browser makes a touchstart listener on the document
   // passive, and a passive one cancels nothing.
   surface.addEventListener(
     'touchstart',
     (event) => {
-      // A screen reader's press may come as a touch with no pointer before
-      // it, and has to stay a click.
-      if (finger && event.cancelable) event.preventDefault()
-      finger = false
+      // A touch with no pointer is no finger, and may become a click.
+      if (down.size > 0 && event.cancelable) event.preventDefault()
     },
     { passive: false },
   )

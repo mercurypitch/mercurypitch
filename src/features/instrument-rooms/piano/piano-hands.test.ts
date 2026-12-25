@@ -30,6 +30,15 @@ describe('the hands of a song', () => {
     expect(parts.underneath).toEqual(['kit'])
   })
 
+  it.each([
+    ['Piano L.H.', 'Piano R.H.'],
+    ['L. H. (melody)', 'R. H.'],
+  ])('go by the names %s and %s, whichever lies higher', (higher, lower) => {
+    const parts = handParts(renamed({ right: higher, left: lower }), null)
+    expect(parts.hands?.left.id).toBe('right')
+    expect(parts.hands?.right.id).toBe('left')
+  })
+
   it('are not made up for a band', () => {
     const parts = handParts(bandSong(), 'lead')
     expect(parts.hands).toBeNull()
