@@ -9637,3 +9637,14 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Servers: 4391 pid 29942 (all-171e7a45e, second walk), 4392 pid 13550 (all-93b3f2cd8, first walk), 4393 pid 17050 (all-16c4b2762).
 - Other sessions' new karaoke score card "No score this time" stands whole in Spanish and German at 320 and 390 px ($S/no-score/sheet.png).
 - Main moved by four commits of the party worker (2f13c0953): nothing for the app.
+- **`mp-v0.8.64` IS in TestFlight**: run 51686788255, attempt 2, "build / iOS Release" success 00:24 to 00:36 UTC on 25 Dec (re-run from the owner's account). The question about re-running it is settled; one question is left: a new Android test build of the Spanish branch.
+- Open pull requests of other sessions at 01:07: #1731 (3D highway), #1730 (Guitar Pro on iPhone), #1727 (Sing room held sideways), #1726 (Merc's sound in an iPhone's browser), #1700 (draft 0.9.38). None touches a file of `feat/words-kept-together`.
+- An English walk at 360 px runs since 01:03 on 4393 (`look-360/logs/en-360.txt`, most kits but the drills); its finds of this kind go into the same pull request if it ends by about 02:30.
+
+## 25 Dec, 01:23 UTC (words kept together: 4020945af; both Spanish walks at 360 px are through; German at 360 px runs)
+
+- Both Spanish walks at 360 px are done: 1,588 and 477 pictures, 0 page errors. Finds of this kind all in `feat/words-kept-together` (**4020945af**, one commit, not pushed, 51 files). New since 01:01: the import sheet's titles and the offer's bold line and the reminder's "8:30" (79cf4f7c4), then the **devices list** (phrases held, German only "einem Monat"), the **Sing screen's pill** ("Warmed up …" cut below 380 px: the glyph gives way while words stand beside the week's dots, `data-words-beside-dots`), the **mixing desk's** tiles (reading held in `DeskView.tsx`), the **history's** "9 of 10 notes" (en, de; Spanish had it), the **league's card** (`text-wrap: pretty`).
+- Gates so far on b1911d69d (without the last two): build, i18n, appcat, validate exit 0. **To do on the final commit**: build, i18n, appcat, validate, tsc, app, related, the app's suite (new cases: 5 in progress-css, 2 in devices-together, 1 in leagues-css), then push, PR.
+- The piano step `side-not-kept` still to be run again (`ONLY=side-not-kept`).
+- Servers: 4391 = all-b1911d69d (the **German walk at 360 px**, started 01:22, log look-360/logs/de-360.txt, no waiter yet), 4393 pid 17050 = all-16c4b2762 (English walk; waiter bf367h9fw prints its finds). 4392 and 4394 are stopped.
+- Tools: `look-360/try-warm.mjs` (the pill), `words-together/tools/rows-diff.mjs <pairs.json>` (rows of plain and held texts at every width 320 to 430), `words-together/{pairs,desk,league}.json`.

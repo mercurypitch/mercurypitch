@@ -25,9 +25,9 @@ singer would get, on the dev server, so Piano and Guitar are not in it (#1716). 
 pages, the text for support and the Developer screen.
 
 - **On an iPhone**, with a tag on the release branch. TestFlight takes builds from tags only, and a tag on main has no Spanish:
-  0.8.63 and 0.8.64 both stand on main and are in English alone. The release branch holds everything 0.8.64 holds, the audio fix
-  (#1713) with it, so one tag there gives you both. Look at the newest tag before you name one: 0.8.64 was the last at the start
-  of 25 December.
+  0.8.63 and 0.8.64 both stand on main and are in English alone. (0.8.64, with the audio fix #1713, arrived in TestFlight on
+  25 December at 00:36 UTC.) The release branch holds everything 0.8.64 holds, and the Spanish. Look at the newest tag before
+  you name one: 0.8.64 was the last at the start of 25 December.
 
   ```
   git fetch origin feat/spanish-release
@@ -35,10 +35,11 @@ pages, the text for support and the Developer screen.
   git push origin mp-v0.8.65
   ```
 
-  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 on the night of 24 December:
-  https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day 22 of 25 builds got a Mac before 14:00 UTC, and
-  only 6 of 22 after it. The rest were dropped after 15 to 19 minutes of waiting. Every build that got a Mac passed, and between
-  1:00 and 8:00 UTC all twelve got one. Open your tag's run and press "Re-run failed jobs", or tell me and I do it.
+  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 at first, late on
+  24 December; run a second time it passed: https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day
+  22 of 25 builds got a Mac before 14:00 UTC, and only 6 of 22 after it. The rest were dropped after 15 to 19 minutes of waiting.
+  Every build that got a Mac passed, and between 1:00 and 8:00 UTC all twelve got one. Open your tag's run and press "Re-run
+  failed jobs", or tell me and I do it.
 
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
