@@ -9627,3 +9627,13 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The walk at 360 px goes on (log look-360/logs/es-360.txt). New probes in tall.cjs since 00:24: parted.cjs (a number at a line's end, its word on the next), widows.cjs with the other widths worked out (sim-*). Read them with: python3 -I look-360/finds.py parted|sim|widows es. Since 00:36 tall.cjs also hides scrollers with a scrollbar-width of their own (they stole 11 px from the layout; a phone has none).
 - Steps to walk again with the new probes: part1, rooms-, runs-, part3, ear1, ear2, leagues (and piano's step side-not-kept, which timed out on the file chooser).
 - try-progress.mjs, try-bench.mjs, try-takes.mjs, try-sing.mjs in look-360: measure one screen in several languages and widths.
+
+## 25 Dec, 01:01 UTC (words kept together: two buttons, the offer, the reminder; both Spanish walks at 360 px go on)
+
+- Branch `feat/words-kept-together` (worktree /home/user/wt/words-together), rebased onto main 2f13c0953 as 16c4b2762 (one commit), NOT pushed; on top of it uncommitted: `.freeLine` text-wrap pretty (cloud-offer.module.css), the reminder's label with no-break spaces in Spanish and German (day-done.messages.{es,de}.ts), their two tests, prettier on two test files. To do: the rest of both walks' finds, amend, build, measure, gates (validate must be run again: it failed on formatting only), app-suite, related, PR-BODY.md, push, PR, merge on green.
+- New in it since the last entry: the row after a stopped drill keeps each label on one line from 340 px up (plate.module.css; the test in room-look.test.ts works out the room for all nine labels); the moment's button 14 px at its ends below 375 px (progress-cards.css, test in progress-css.test.ts); the Cloud offer's detail lines `text-wrap: pretty` ("up to 12 / minutes").
+- Left on purpose: English "Remind me tomorrow at / 8:30" at 320 px (its words are pinned in three tests and in assert-bundle.mjs); `text-wrap: pretty` for the whole app (one inherited rule on the shell's root would do it for every text and language): a thought for after the Spanish release, Safari's algorithm differs from Chrome's, and every picture would change before the owner's reading.
+- Tools: `look-360/run-tag.sh` with TAG=-b (second walk, own folders), `try-moment.mjs`, `try-buttons.mjs`; `finds.py` takes the width "360-b".
+- Servers: 4391 pid 29942 (all-171e7a45e, second walk), 4392 pid 13550 (all-93b3f2cd8, first walk), 4393 pid 17050 (all-16c4b2762).
+- Other sessions' new karaoke score card "No score this time" stands whole in Spanish and German at 320 and 390 px ($S/no-score/sheet.png).
+- Main moved by four commits of the party worker (2f13c0953): nothing for the app.
