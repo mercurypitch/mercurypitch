@@ -5,10 +5,12 @@
 // Instead of decoding a whole stem into one AudioBuffer, this voice reads
 // consecutive windows of frames off the Blob (lazy slices — see
 // wav-blob-window.ts) and schedules each as its own AudioBufferSourceNode at
-// the exact context time where the previous window ends. Sample positions
-// are byte-exact in WAV, and consecutive sources started at exact times on
-// one clock are gapless, so the seams are inaudible. Resident audio memory
-// is bounded by the lookahead (a few windows), not the song length.
+// the context time where the previous window ends. Sample positions are
+// byte-exact in WAV, so a seam is gapless where the file and the output run at
+// one rate. At two rates browsers round a start to a whole sample and can drop
+// one: the Karaoke stems overlap their windows for that (streaming-stem-voice.ts
+// in stem-mixer). Resident audio memory is bounded by the lookahead (a few
+// windows), not the song length.
 //
 // The engine treats one of these like a single voice: it applies its fades
 // to `envelope`, calls `stop(at)` where it would stop a source, and gets
