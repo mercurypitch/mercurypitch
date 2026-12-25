@@ -13,8 +13,10 @@ export interface PartyStage {
   /** Takes a song's notes and lyrics, and its singer's name with the colour
    * that is written in. False if they can't be read. */
   song(message: unknown, singer: string, ink: string): boolean
-  /** Where the song is now, in seconds, and whether it runs. */
-  frame(position: number, playing: boolean): void
+  /** Where the song is now, in seconds, and whether it runs. One that `waits`
+   * was told to play and has no sound yet: it stands there, and nobody paused
+   * it. */
+  frame(position: number, playing: boolean, waits?: boolean): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
    * heard, on this page's clock. */
   hear(at: number, midi: number): void

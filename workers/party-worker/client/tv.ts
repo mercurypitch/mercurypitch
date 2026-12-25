@@ -19,6 +19,7 @@ import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } f
 import { stageIsHere } from './tv-on-phone'
 import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
+import { STALL_MS } from './tv-player'
 import { createReceiver } from './tv-receiver'
 import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
@@ -38,7 +39,6 @@ const INTRO_MS = 6000
 /** OK this soon after the countdown ran out was meant to start the song. */
 const LATE_START_MS = 700
 const SKIP_CONFIRM_MS = 3000
-const STALL_MS = 12000
 const NOTICE_MS = 8000
 /** In full screen the buttons step aside this long after the last press. */
 const CONTROLS_MS = 4000

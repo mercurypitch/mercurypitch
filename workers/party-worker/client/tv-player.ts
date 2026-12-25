@@ -9,6 +9,9 @@
 import type { PublicItem } from '../src/protocol'
 import type { VoicePrint } from './voice-print'
 
+/** So long without a sound, a song that was told to play is stuck. */
+export const STALL_MS = 12000
+
 export interface StagePlayer {
   /** The song is being called up: fetch what it needs. */
   prepare(item: PublicItem): void

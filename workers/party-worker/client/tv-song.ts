@@ -14,6 +14,7 @@ import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
 import type { PaintBehind, PartyStage } from './stage-api'
 import type { PlayerEvents, StagePlayer } from './tv-player'
+import { STALL_MS } from './tv-player'
 import type { SongReceiver } from './tv-receiver'
 
 /** How often the stage hears where the song is; it runs on in between. */
@@ -51,6 +52,8 @@ export function createSongPlayer(
   let blobUrl = ''
   /** The browser wouldn't start the sound without a press. */
   let refused = false
+  /** When it last sounded, or was told to. */
+  let soundedAt = 0
 
   function loadStage(tries: number): void {
     loadScript('/party/build/stage.js')
@@ -101,13 +104,17 @@ export function createSongPlayer(
   }
 
   function sendFrame(): void {
-    const running = !audio.paused && !audio.ended && audio.readyState >= 3
-    const position = clock.read(audio.currentTime, Date.now(), running)
-    stage?.frame(position, running)
+    const now = Date.now()
+    const isOn = !audio.paused && !audio.ended
+    const running = isOn && audio.readyState >= 3
+    if (running) soundedAt = now
+    const waits = isOn && !running && !refused && now - soundedAt < STALL_MS
+    stage?.frame(clock.read(audio.currentTime, now, running), running, waits)
   }
 
   function startSound(): void {
     refused = false
+    soundedAt = Date.now()
     const playing = audio.play() as Promise<void> | undefined
     if (playing === undefined) return
     playing.catch((error: { name?: string }) => {
@@ -169,9 +176,9 @@ export function createSongPlayer(
         return
       }
       clock = createSongClock()
-      stage.frame(0, false)
       audio.src = soundOf(item)
       startSound()
+      sendFrame()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
     play: startSound,
