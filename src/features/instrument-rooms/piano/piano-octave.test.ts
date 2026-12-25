@@ -1,7 +1,8 @@
 // The octave on the screen: where it starts, and when it may move.
 import { describe, expect, it } from 'vitest'
 import type { ScoreNote } from '../run/room-score'
-import { bestStart, firstFrom, keysFrom, restsAt, spanFor, } from './piano-octave'
+import { firstFrom } from '../run/room-score'
+import { bestStart, keysFrom, restsAt, spanFor } from './piano-octave'
 
 const note = (midi: number, startBeat: number, duration = 1): ScoreNote =>
   ({ id: `${midi}@${startBeat}`, midi, startBeat, duration }) as ScoreNote

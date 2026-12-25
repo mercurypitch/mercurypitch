@@ -111,13 +111,21 @@ const NativeKaraokeRoom: Component = IS_NATIVE_BUILD
       })),
     )
   : () => null
-// The phone's Piano tab is a room too, where a build carries it at all. The
-// web keeps its page, below.
+// The phone's Piano and Guitar tabs are rooms too, where a build carries them
+// at all. The web keeps its pages, below.
 const NativePianoRoom: Component =
   IS_NATIVE_BUILD && PIANO_GUITAR
     ? lazy(async () =>
         import('@/features/instrument-rooms/piano/PianoRoom').then((m) => ({
           default: m.PianoRoom,
+        })),
+      )
+    : () => null
+const NativeGuitarRoom: Component =
+  IS_NATIVE_BUILD && PIANO_GUITAR
+    ? lazy(async () =>
+        import('@/features/instrument-rooms/guitar/GuitarRoom').then((m) => ({
+          default: m.GuitarRoom,
         })),
       )
     : () => null
@@ -4643,7 +4651,11 @@ const AppShell: Component<AppProps> = (props) => {
                   </Show>
                   <Show when={activeTab() === TAB_GUITAR}>
                     <TabErrorBoundary tabName={tabLabel(TAB_GUITAR)}>
-                      <GuitarPage volume={savedVol} setVolume={setSavedVol} />
+                      {IS_NATIVE_BUILD ? (
+                        <NativeGuitarRoom />
+                      ) : (
+                        <GuitarPage volume={savedVol} setVolume={setSavedVol} />
+                      )}
                     </TabErrorBoundary>
                   </Show>
                 </>

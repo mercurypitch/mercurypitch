@@ -264,6 +264,12 @@
   height: 22px;
 }
 
+/* The speed, as a number: 1 and the two fractions. */
+.speed {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The way on: the filled one. */
 .primary {
   width: 56px;

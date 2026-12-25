@@ -223,6 +223,8 @@ export interface NativeDeviceApi {
   ) => NativeAudioLease
   /** Keep the screen on while a song plays, and let it sleep after. */
   keepAwake: (on: boolean) => void
+  /** Hold a phone sideways, or let it turn again. An iPad always turns. */
+  holdSideways?: (on: boolean) => void
   /**
    * Keep the AudioContext running behind another app. Returns the release.
    * Taking it does not start anything; it stops the app leaving the

@@ -11,6 +11,7 @@
 import type { PianoKeyWindow } from '@/features/piano-night/piano-key-window'
 import { PIANO_FIRST_MIDI, PIANO_LAST_MIDI, } from '@/features/piano-night/piano-key-window'
 import type { ScoreNote } from '../run/room-score'
+import { firstFrom } from '../run/room-score'
 
 /** Semitones from the first key on the screen to the last. */
 export type KeySpan = 12 | 24 | 48
@@ -38,18 +39,6 @@ const within = (start: number, span: KeySpan): number =>
 export const keysFrom = (start: number, span: KeySpan): PianoKeyWindow => {
   const startMidi = within(start, span)
   return { startMidi, endMidi: startMidi + span }
-}
-
-/** The first note at or after this beat; notes are in order of their beats. */
-export function firstFrom(notes: readonly ScoreNote[], beat: number): number {
-  let low = 0
-  let high = notes.length
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (notes[middle]!.startBeat < beat) low = middle + 1
-    else high = middle
-  }
-  return low
 }
 
 /**

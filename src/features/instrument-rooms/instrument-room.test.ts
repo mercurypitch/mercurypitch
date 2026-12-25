@@ -149,6 +149,23 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('the songs', () => {
+  it('are read once those from before are taken over, as the room can play them', async () => {
+    const room = open({
+      takeOver: () => {
+        kept.push(madeUp())
+        return Promise.resolve()
+      },
+      settle: (one) => ({ ...one, hands: 'left' }),
+    })
+    await room.refresh()
+    await room.refresh()
+    expect(room.songs().map(({ id, hands }) => [id, hands])).toEqual([
+      ['one', 'left'],
+    ])
+  })
+})
+
 describe('a song from the list', () => {
   it('plays to its end and says how many notes landed', async () => {
     plays = (note) => !(note.startBeat >= 8 && note.startBeat < 12)

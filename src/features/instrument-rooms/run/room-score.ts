@@ -131,3 +131,18 @@ export function roomScore(song: MidiSong, choice: ScoreChoice): RoomScore {
     totalBeats: end + TAIL_BEATS,
   }
 }
+
+/** Where the notes that start at `beat` or later begin. */
+export function firstFrom(
+  notes: readonly { readonly startBeat: number }[],
+  beat: number,
+): number {
+  let low = 0
+  let high = notes.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (notes[middle]!.startBeat < beat) low = middle + 1
+    else high = middle
+  }
+  return low
+}

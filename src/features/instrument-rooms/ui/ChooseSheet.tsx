@@ -162,7 +162,8 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
                   <RoomOptionRow
                     label={partName(track)}
                     sub={
-                      isPitchedMidiSongTrack(track)
+                      isPitchedMidiSongTrack(track) ||
+                      track.instrumentName === partName(track)
                         ? undefined
                         : track.instrumentName
                     }
