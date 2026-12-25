@@ -26,6 +26,7 @@ import { openMercurySing } from '@/features/mercury-sing/mercury-sing-store'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { TAB_EAR_LAB, TAB_PROGRESS, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
 import { navigateTo } from '@/lib/hash-router'
+import { leaveFor } from '@/lib/page-leave'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
 
 /**
@@ -35,7 +36,7 @@ import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
  * reader who has to go hunting for it mostly does not.
  */
 function openNightRoom(path: string): void {
-  window.location.assign(path)
+  leaveFor(path)
 }
 
 export interface ReleaseHighlight {

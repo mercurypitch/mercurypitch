@@ -239,7 +239,7 @@ describe('a page on its way to another one', () => {
   })
 
   it('is not reloaded either when a button goes there', () => {
-    const location = { href: '' }
+    const location = { assign: vi.fn() }
     vi.stubGlobal('location', location)
     leaveFor('/karaoke-night')
     vi.unstubAllGlobals()
@@ -247,7 +247,7 @@ describe('a page on its way to another one', () => {
     now = Date.now()
     loadFails()
 
-    expect(location.href).toBe('/karaoke-night')
+    expect(location.assign).toHaveBeenCalledWith('/karaoke-night')
     expect(reload).not.toHaveBeenCalled()
   })
 

@@ -12,6 +12,7 @@ import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { consumeGoogleRedirect, restoreAuth } from '@/db/services/auth-service'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initDeviceTier } from '@/lib/device-tier'
+import { hearLinks } from '@/lib/page-leave'
 import { adoptAfterRoomGoogleSignup } from '@/lib/room-google-return'
 import { GuitarNightApp } from './GuitarNightApp'
 
@@ -64,6 +65,9 @@ void adoptAfterRoomGoogleSignup()
 // must not mint an identity, and the paid paths call requireAuth themselves.
 // A no-op when no backend is configured (e2e and tour builds).
 void restoreAuth()
+
+// A link followed while a part of this page is still loading.
+hearLinks()
 
 const root = document.getElementById('root')
 if (root) {

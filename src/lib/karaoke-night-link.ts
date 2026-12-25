@@ -4,6 +4,7 @@
 
 import { DEMO_SESSION_ID, isDemoSessionId, LEGACY_SLUG, } from '@/lib/example-session'
 import { parseSyncLinkHash } from '@/lib/room-code'
+import { leaveFor } from './page-leave'
 
 export const KARAOKE_NIGHT_PATH = '/karaoke-night'
 
@@ -20,7 +21,7 @@ export const KARAOKE_VERSE_HREF = `${KARAOKE_NIGHT_PATH}?sing=1`
  * Warm-up ends on it ("Sing a song", src/pages/ExercisesPage.tsx).
  */
 export function openKaraokeNight(): void {
-  window.location.assign(KARAOKE_NIGHT_PATH)
+  leaveFor(KARAOKE_NIGHT_PATH)
 }
 
 /** Deep-link that opens Karaoke Night with this playlist armed (the page

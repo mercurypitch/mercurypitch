@@ -14,6 +14,7 @@ import { FILE_PICKER_UNAVAILABLE_MESSAGE, openFilePicker, } from '@/lib/file-pic
 import { CONTENT_POLICY_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
+import { leaveFor } from '@/lib/page-leave'
 import { credits, offer, refreshCredits, signedIn, } from '@/lib/standalone-account'
 import { getPlaylistsReactive, initKaraokePlaylistStore, isPlaylistActive, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
@@ -433,7 +434,7 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
 
   // The launch offer, where a build can sell the packs it points at.
   const launchOffer = () => (CAN_TAKE_PAYMENT && signedIn() ? offer() : null)
-  const seePacks = (): void => window.location.assign('/#/settings/credits')
+  const seePacks = (): void => leaveFor('/#/settings/credits')
 
   return (
     <>

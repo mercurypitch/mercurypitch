@@ -9,6 +9,7 @@ import type { KaraokePlaylistRecord } from '@/db'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { leaveFor } from '@/lib/page-leave'
 import { createPersistedSignal } from '@/lib/storage'
 import { createPlaylist, deletePlaylist, getPlaylistsReactive, playlistSongCount, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -197,9 +198,7 @@ export const KaraokePlaylistGallery: Component = () => {
                                 title={KARAOKE_NIGHT_PLAYLIST_TITLE}
                                 disabled={playlistSongCount(pl) === 0}
                                 onClick={() =>
-                                  window.location.assign(
-                                    karaokeNightPlaylistUrl(pl.id),
-                                  )
+                                  leaveFor(karaokeNightPlaylistUrl(pl.id))
                                 }
                               >
                                 <StageCurtains size={13} />

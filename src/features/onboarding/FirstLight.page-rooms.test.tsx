@@ -34,7 +34,7 @@ import { flowOpen, openBeat, resetOnboarding } from '@/stores/onboarding-store'
 import { setShowWelcome, showWelcome } from '@/stores/ui-store'
 import { FirstLight } from './FirstLight'
 
-let browser: { href: string }
+let browser: { href: string; assign: (to: string) => void }
 
 async function onTheMap(replay: boolean): Promise<HTMLElement> {
   render(() => <FirstLight replay={replay} />)
@@ -42,7 +42,7 @@ async function onTheMap(replay: boolean): Promise<HTMLElement> {
   const map = (): HTMLElement | null =>
     document.querySelector<HTMLElement>('[data-beat="map"]')
   await waitFor(() => expect(map()).not.toBeNull())
-  browser = { href: '' }
+  browser = { href: '', assign: (to) => void (browser.href = to) }
   vi.stubGlobal('location', browser)
   return map() as HTMLElement
 }

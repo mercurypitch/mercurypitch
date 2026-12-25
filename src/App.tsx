@@ -43,6 +43,7 @@ import { syncPlanForAccount } from '@/features/plan/sync-for-account'
 import type { SingRoomCanvasOptions } from '@/features/sing-room/SingRoomStage'
 import { SingRoomStage } from '@/features/sing-room/SingRoomStage'
 import { IS_NATIVE_BUILD, NATIVE_PROGRESS, PIANO_GUITAR, } from '@/lib/native-build'
+import { leaveFor } from '@/lib/page-leave'
 import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/native-shell-store'
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
@@ -1379,8 +1380,8 @@ const AppShell: Component<AppProps> = (props) => {
     return null
   }
 
-  const nightPathOf = (instrument: RoomInstrument): string =>
-    instrument === 'piano' ? PIANO_NIGHT_PATH : GUITAR_NIGHT_PATH
+  const openNight = (instrument: RoomInstrument): void =>
+    leaveFor(instrument === 'piano' ? PIANO_NIGHT_PATH : GUITAR_NIGHT_PATH)
 
   /**
    * Piano and Guitar each open two rooms, so the tab asks once which one.
@@ -1415,13 +1416,13 @@ const AppShell: Component<AppProps> = (props) => {
     // workspace is a desktop surface — so it never asks. BottomTabBar routes
     // there directly; this covers every other way a narrow viewport gets here.
     if (isNarrow()) {
-      window.location.assign(nightPathOf(instrument))
+      openNight(instrument)
       onResolved?.(false)
       return true
     }
     const choice = roomChoice(instrument)
     if (choice === 'night') {
-      window.location.assign(nightPathOf(instrument))
+      openNight(instrument)
       onResolved?.(false)
       return true
     }
@@ -5097,11 +5098,8 @@ const AppShell: Component<AppProps> = (props) => {
                 // answer that most needs the veto.
                 requestActiveTabChange(tab, (accepted) => {
                   if (!accepted) return
-                  if (choice === 'night') {
-                    window.location.assign(nightPathOf(instrument))
-                    return
-                  }
-                  setActiveTab(tab)
+                  if (choice === 'night') openNight(instrument)
+                  else setActiveTab(tab)
                 })
               }}
             />

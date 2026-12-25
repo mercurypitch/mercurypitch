@@ -13,6 +13,7 @@
 import { getStemBlobUrl } from '@/db/services/uvr-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { karaokeNightSessionUrl } from '@/lib/karaoke-night-link'
+import { leaveFor } from '@/lib/page-leave'
 import { extractStemFingerprint } from '@/lib/shazam/stem-fingerprinter'
 import type { MelodyFingerprint } from '@/lib/shazam/types'
 import { showNotification } from '@/stores/notifications-store'
@@ -113,7 +114,7 @@ export function webMercurySingHost(): MercurySingHost {
           : `Mercury Sing: "${song.name}", from the top`,
         'success',
       )
-      window.location.assign(
+      leaveFor(
         karaokeNightSessionUrl(song.sessionId, {
           startAtSec,
           autoplay: true,

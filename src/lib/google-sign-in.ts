@@ -22,6 +22,7 @@ import { createSignal } from 'solid-js'
 import { googleSignInUrl } from '@/db/services/auth-service'
 import type { SignupContext } from '@/db/services/signup-context'
 import { IS_PR_PREVIEW } from '@/lib/defaults'
+import { leaveFor } from './page-leave'
 
 /** Shown when the consent URL could not be fetched. */
 export const GOOGLE_SIGN_IN_UNREACHABLE =
@@ -107,7 +108,7 @@ export async function startGoogleSignIn(
   try {
     rollbackRedirect = options.prepareRedirect?.() ?? undefined
     const url = await googleSignInUrl(options.signup)
-    window.location.assign(url)
+    leaveFor(url)
     return null
   } catch {
     rollbackRedirect?.()

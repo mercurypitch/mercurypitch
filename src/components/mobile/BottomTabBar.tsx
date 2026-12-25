@@ -34,6 +34,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { mobileBarTabs, TAB_EXERCISES, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, tabGroupOf, visibleTabOrder, } from '@/features/tabs/constants'
 import { publishFootSpace } from '@/lib/foot-space'
 import { haptics } from '@/lib/haptics'
+import { leaveFor } from '@/lib/page-leave'
 import { isNarrow } from '@/lib/use-viewport'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import type { ActiveTab } from '@/types'
@@ -142,7 +143,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
     // desktop and landscape (wider than the breakpoint) still reach the
     // in-app Karaoke tab via the top nav.
     if (tab === TAB_KARAOKE) {
-      window.location.assign('/karaoke-night')
+      leaveFor('/karaoke-night')
       return
     }
     // Same rule for the two instruments that now have two rooms: on a phone
@@ -150,11 +151,11 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
     // surface, so there is no question worth asking here. The desktop door
     // (features/instrument-room) never renders on this viewport.
     if (tab === TAB_PIANO) {
-      window.location.assign(PIANO_NIGHT_PATH)
+      leaveFor(PIANO_NIGHT_PATH)
       return
     }
     if (tab === TAB_GUITAR) {
-      window.location.assign(GUITAR_NIGHT_PATH)
+      leaveFor(GUITAR_NIGHT_PATH)
       return
     }
     props.handleTabChange(tab)

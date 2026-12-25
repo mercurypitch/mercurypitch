@@ -108,3 +108,19 @@ it('adopts nothing after a returning Google sign-in', async () => {
   expect(entry.adopt).not.toHaveBeenCalled()
   expect(entry.voiceprintLoads).toBe(0)
 })
+
+// Its lazy parts can show the card that reloads by itself, which would cancel
+// the way to the link (lib/page-leave.ts).
+it('knows that a link followed here leaves the page', async () => {
+  await import('./main')
+  const { isLeaving } = await import('@/lib/page-leave')
+  document.body.innerHTML = '<a href="/karaoke-night">Karaoke Night</a>'
+  // jsdom follows no link; this only keeps it from saying so.
+  window.addEventListener('click', (event) => event.preventDefault(), {
+    once: true,
+  })
+
+  document.querySelector('a')!.click()
+
+  expect(isLeaving()).toBe(true)
+})

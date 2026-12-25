@@ -20,6 +20,7 @@ import { trackEvent } from '@/lib/analytics'
 import { GITHUB_SPONSORS_URL, KOFI_URL, SPONSORS_LIVE, } from '@/lib/contact-links'
 import { colorTokenVars } from '@/lib/css-color-token'
 import { failureLine } from '@/lib/no-answer-copy'
+import { leaveFor } from '@/lib/page-leave'
 import { balanceVersion } from '@/stores/billing-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openAuthModal } from '@/stores/ui-store'
@@ -95,7 +96,7 @@ export const DonatePanel: Component = () => {
     try {
       const url = await startCheckout(plan.id)
       trackEvent('donate_start')
-      window.location.assign(url)
+      leaveFor(url)
     } catch (err) {
       showNotification(
         failureLine(err, 'Could not start the donation'),
