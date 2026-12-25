@@ -54,7 +54,7 @@ const EN = {
   // never scores a take as a percentage.
   earLine: 'Cents and milliseconds, never a percent.',
   pianoLine: 'Falling notes. Play along.',
-  guitarLine: 'Tuner, fretboard and tab.',
+  guitarLine: 'Your tabs, bar by bar.',
   // The Karaoke room with the songs that come with the app.
   karaokeLine: 'Sing along with the words.',
 
@@ -78,17 +78,17 @@ export type AlleyMessages = typeof EN
  * average advance in its font. A door's name shares the card's first line,
  * 202 px of Outfit 600 at 15 px (6.91 px a character), with " · " and its
  * own venue, so each door has what its venue leaves: 125 px beside
- * Workshop, 84 beside Nocturne Studio, 66 beside Broadway Theater, 58
- * beside Retro Analog Studio, 105 beside Alpine Lodge. A door's line has
+ * Workshop, 77 beside Afterglow Studio, 66 beside Broadway Theater, 58
+ * beside Retro Analog Studio, 75 beside Velvet Rehearsal. A door's line has
  * two lines of 202 px of Inter 400 at 13 px (6.42), less one character a
  * line for the break; Enter's capsule 192 px of Inter 600 at 17 px (8.45).
  */
 const BUDGETS = {
   ear: 18,
-  piano: 12,
+  piano: 11,
   karaoke: 9,
   sing: 8,
-  guitar: 15,
+  guitar: 10,
   singLine: 60,
   earLine: 60,
   pianoLine: 60,

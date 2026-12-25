@@ -45,7 +45,6 @@ vi.mock('./settings/account-state', () => ({
   accountProviderLine: () => 'Signed in with Apple',
 }))
 
-import { setGameState, setSelectedSongName } from '@/stores/falling-notes-store'
 import { MoreSheet } from './MoreSheet'
 import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
@@ -95,8 +94,6 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   view = null
-  setGameState('idle')
-  setSelectedSongName('')
 })
 
 describe('the Karaoke row', () => {
@@ -137,13 +134,12 @@ describe('the Karaoke row', () => {
   })
 })
 
-describe('the Piano row', () => {
-  it('names the song left paused', () => {
-    setSelectedSongName('Clair de Lune')
-    setGameState('paused')
+describe('the Piano and Guitar rows', () => {
+  it('say what each room is for, whatever the web pages left behind', () => {
     openSheet()
 
-    expect(line('piano')).toBe('Paused: Clair de Lune')
+    expect(line('piano')).toBe('Play along with falling notes')
+    expect(line('guitar')).toBe('Your tabs, bar by bar')
   })
 })
 

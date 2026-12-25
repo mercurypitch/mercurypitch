@@ -647,7 +647,7 @@ async function pillEverywhere(browser, args, frame, kit) {
             [
               'Guitar',
               () => go.more('guitar'),
-              '[data-testid="gp-song-status-bar"]:visible',
+              '[data-testid="guitar-room"]:visible',
             ],
           ]
         : []),

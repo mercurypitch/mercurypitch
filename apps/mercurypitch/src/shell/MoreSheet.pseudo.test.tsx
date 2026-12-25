@@ -53,10 +53,8 @@ vi.mock('./settings/account-state', () => ({
 }))
 
 import { setAppLocale } from '@/lib/i18n/locale'
-import { setGameState, setSelectedSongName } from '@/stores/falling-notes-store'
-import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
-import { communityLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
+import { communityLine, karaokeLine, leaguesLine, legendLine, settingsLine, } from './more-lines'
 import { MoreSheet } from './MoreSheet'
 import type { RenderedShell } from './render-for-test'
 import { renderShell } from './render-for-test'
@@ -121,8 +119,6 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   view = null
-  setGameState('idle')
-  setSelectedSongName('')
 })
 
 describe('the More sheet in the pseudo-language', () => {
@@ -151,20 +147,6 @@ describe('the More sheet in the pseudo-language', () => {
     expect(left).toHaveLength(2)
   })
 
-  it("names a scale the library starts with in the layer's words, and a song as the player did", () => {
-    const piano = (): string =>
-      document.querySelector('[data-more-item="piano"] .mp-more-row__state')
-        ?.textContent ?? ''
-    openSheet()
-    setGameState('paused')
-    setSelectedSongName('Clair de Lune')
-    expect(piano()).toContain('Clair de Lune')
-
-    setSelectedSongName('G Major Scale (G2)')
-    expect(piano()).toContain('G2')
-    expect(holdsPlain(piano())).toBe(false)
-  })
-
   it("says the Account row's line in the layer's words, signed in or not", () => {
     held.signedIn = true
     let sheet = openSheet()
@@ -189,11 +171,6 @@ describe("the More sheet's lines in the pseudo-language", () => {
       karaokeLine({ separating: 0, unsung: 1, ready: 0 }),
       karaokeLine({ separating: 0, unsung: 0, ready: 3 }),
       karaokeLine({ separating: 0, unsung: 0, ready: 0 }),
-      pianoLine(true, 'Clair de Lune'),
-      pianoLine(false, ''),
-      guitarLine(0),
-      guitarLine(1),
-      guitarLine(21),
       leaguesLine({ signedIn: false, me: null, thisWeek: true }),
       leaguesLine({ signedIn: true, me: null, thisWeek: true }),
       leaguesLine({ signedIn: true, me: league(1, 0), thisWeek: true }),

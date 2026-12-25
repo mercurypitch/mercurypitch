@@ -49,16 +49,10 @@ export const MESSAGES = registerCatalog(
     karaokeIdle: 'Canta siguiendo la letra',
 
     // ── Piano's line ──
-    pianoPaused: 'En pausa: {song}',
-    pianoIdle: 'Toca con las notas que caen',
+    pianoLine: 'Toca con las notas que caen',
 
     // ── Guitar's line ──
-    guitarSongs: plural({
-      one: '{n} canción tuya',
-      many: '{n} de canciones tuyas',
-      other: '{n} canciones tuyas',
-    }),
-    guitarIdle: 'Afinador, acordes y canciones',
+    guitarLine: 'Tus tablaturas, compás a compás',
 
     // ── Account's line ──
     accountSignedIn: 'Sesión de {name}',

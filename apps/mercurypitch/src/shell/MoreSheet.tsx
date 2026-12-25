@@ -44,16 +44,13 @@ import { roomLibrary } from '@/features/karaoke-room/karaoke-room-library'
 import { TAB_GUITAR, TAB_KARAOKE, TAB_PIANO } from '@/features/tabs/constants'
 import { API_BASE_URL, COMMIT_SHA } from '@/lib/defaults'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, PIANO_GUITAR, } from '@/lib/native-build'
-import { shownMelodyName } from '@/lib/saved-names'
-import { gameState, selectedSongName } from '@/stores/falling-notes-store'
-import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { communityCounts } from './community/community-store'
 import { AccountIcon, CalendarIcon, ChevronIcon, ConsoleIcon, GearIcon, GuitarIcon, KaraokeIcon, PeopleIcon, PianoIcon, TrophyIcon, } from './icons'
 import { leagueCard, leagueReadThisWeek } from './leagues/league-store'
 import { legendCard, legendStanding } from './legend/legend-store'
 import { MORE } from './more.messages'
 import { MORE_COMMUNITY } from './more-community.messages'
-import { accountLine, communityLine, developerLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
+import { accountLine, communityLine, developerLine, karaokeLine, leaguesLine, legendLine, settingsLine, } from './more-lines'
 import { accountCard, accountProviderLine, accountSignedIn, } from './settings/account-state'
 import { knownInput } from './settings/level-check'
 import { goToTab } from './shell-navigation'
@@ -198,17 +195,14 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
                 id="piano"
                 icon={<PianoIcon />}
                 name={MORE.piano}
-                line={pianoLine(
-                  gameState() === 'paused',
-                  shownMelodyName(selectedSongName()),
-                )}
+                line={MORE.pianoLine}
                 onPress={() => leaveTo(() => goToTab(TAB_PIANO))}
               />
               <MoreRow
                 id="guitar"
                 icon={<GuitarIcon />}
                 name={MORE.guitar}
-                line={guitarLine(savedMidiSongs().length)}
+                line={MORE.guitarLine}
                 onPress={() => leaveTo(() => goToTab(TAB_GUITAR))}
               />
             </>

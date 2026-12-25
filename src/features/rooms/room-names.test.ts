@@ -20,8 +20,8 @@ describe('room names', () => {
     expect(ROOM_NAMES).toEqual({
       sing: 'Retro Analog Studio',
       karaoke: 'Broadway Theater',
-      piano: 'Nocturne Studio',
-      guitar: 'Alpine Lodge',
+      piano: 'Afterglow Studio',
+      guitar: 'Velvet Rehearsal',
       drums: 'Pocket Console',
       'ear-lab': 'Workshop',
       jam: 'Indie Loft',

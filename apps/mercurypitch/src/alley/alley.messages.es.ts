@@ -35,7 +35,7 @@ export const MESSAGES = registerCatalog(
     singLine: 'Un escenario en vivo para tu voz.',
     earLine: 'Cents y milisegundos, nunca un porcentaje.',
     pianoLine: 'Notas que caen. Toca con ellas.',
-    guitarLine: 'Afinador, mástil y tablatura.',
+    guitarLine: 'Tus tablaturas, compás a compás.',
     karaokeLine: 'Canta siguiendo la letra.',
 
     // ── The card under a picked door ──

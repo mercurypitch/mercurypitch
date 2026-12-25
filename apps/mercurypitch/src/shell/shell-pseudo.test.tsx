@@ -119,7 +119,7 @@ import { Transport } from './Transport'
 const PSEUDO = /^⟦.*⟧$/su
 
 /** A room's venue: a name, kept in English in every language. */
-const VENUE = 'Nocturne Studio'
+const VENUE = 'Afterglow Studio'
 
 /** What an Android tablet's web view says it is: Android, and no "Mobile". */
 const ANDROID_TABLET =

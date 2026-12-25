@@ -355,7 +355,7 @@ describe('RoomHeader', () => {
     const onGear = vi.fn()
     const rendered = renderShell(() => (
       <RoomHeader
-        title={() => 'Nocturne Studio'}
+        title={() => 'Afterglow Studio'}
         onBack={onBack}
         onGear={onGear}
       />

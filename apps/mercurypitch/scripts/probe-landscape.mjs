@@ -1149,13 +1149,10 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await back('[data-testid="shell-developer"]')
 
     // ── Piano and Guitar, from More, in a build with them ──
-    // The studio's own rooms, shared with the web app. A phone on its side
-    // is wider than the web's phone rule, so each draws its wide layout: the
-    // song status bar over Piano and Guitar, and Piano's practice-view
-    // toolbar.
+    // Rooms of the phone's own, each at its door.
     const instruments = [
-      ['piano', '[data-testid="practice-view-toolbar"]'],
-      ['guitar', '[data-testid="gp-song-status-bar"]'],
+      ['piano', '[data-testid="piano-room"]'],
+      ['guitar', '[data-testid="guitar-room"]'],
     ]
     for (const [item, ready] of kit.pianoGuitar ? instruments : []) {
       at = `on the way to ${item}`

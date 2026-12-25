@@ -33,8 +33,8 @@ export type NamedRoomId = RoomId | 'jam'
 export const ROOM_NAMES: Record<NamedRoomId, string> = {
   sing: 'Retro Analog Studio',
   karaoke: 'Broadway Theater',
-  piano: 'Nocturne Studio',
-  guitar: 'Alpine Lodge',
+  piano: 'Afterglow Studio',
+  guitar: 'Velvet Rehearsal',
   drums: 'Pocket Console',
   'ear-lab': 'Workshop',
   jam: 'Indie Loft',
