@@ -88,9 +88,15 @@ export interface DemoCue<C extends string, E extends string, T extends string> {
   readonly target: T
 }
 
+/**
+ * How long "Watch me first" stands in Merc's bubble before take 1, wall
+ * seconds: every language's words can be read in it.
+ */
+export const WATCH_SECONDS = 1.6
+
 /** The beats between the takes, wall seconds. */
 export interface DemoBeats {
-  /** The room's note, before take 1. */
+  /** "Watch me first" and the room's note, before take 1. */
   readonly intro: number
   /** From a take's start to its clock's zero: the sound's head start. */
   readonly lead: number

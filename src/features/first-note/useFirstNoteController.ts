@@ -57,7 +57,6 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
-import { firstNoteDemoAutoPlays } from '@/stores/first-note-store'
 import { FIRST_NOTE } from './first-note.messages'
 import type { Countdown, FirstNoteController, FirstNoteControllerOptions, TrailSink, } from './first-note-controller-contract'
 import type { FirstNoteEvent, FirstNoteState, RoundOutcome, } from './first-note-machine'
@@ -640,9 +639,8 @@ export function useFirstNoteController(
 
   // ── The screen's life ──────────────────────────────────────
   onMount(() => {
-    // A first visit opens on the demo, which says it all: his line waits.
-    // A Warm-up stop never opens on it.
-    sayIntro(options.routine === true || !firstNoteDemoAutoPlays())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
@@ -714,6 +712,7 @@ export function useFirstNoteController(
   return {
     state,
     line,
+    speaking: speech.speaking,
     chip,
     summary,
     resultLevel,

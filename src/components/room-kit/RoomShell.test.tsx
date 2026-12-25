@@ -32,11 +32,13 @@ const STYLES = {
 /** "How it works", as a room's demo hands it over, steered by the test. */
 function fakeDemo() {
   const [mode, setMode] = createSignal<DemoMode>('idle')
+  const [due, setDue] = createSignal(false)
   const [take, setTake] = createSignal<DemoTakeId | null>(null)
   const [canAsk, setCanAsk] = createSignal(true)
   const calls = { ask: 0, skip: 0 }
   const demo: ExerciseDemo<'cue', 'spot'> = {
     mode,
+    due,
     take,
     canAsk,
     tip: () => null,
@@ -55,7 +57,7 @@ function fakeDemo() {
     },
     tryIt: () => undefined,
   }
-  return { demo, setMode, setTake, setCanAsk, calls }
+  return { demo, setMode, setDue, setTake, setCanAsk, calls }
 }
 
 /** A room's run as the shell reads it, counting what the shell asks of it. */
@@ -177,6 +179,28 @@ describe('RoomShell', () => {
     expect(root.lastElementChild?.getAttribute('data-testid')).toBe('room-demo')
     fake.setMode('playing')
     expect(root.dataset.demo).toBe('playing')
+  })
+
+  it("marks a first visit's room for as long as its demo is due", () => {
+    const fake = fakeDemo()
+    render(() => (
+      <RoomShell
+        shell={shellFor(() => 'intro', fake.demo)}
+        class="room"
+        testId="room-root"
+        said=""
+        aim={() => null}
+      >
+        <p>The world</p>
+      </RoomShell>
+    ))
+
+    const root = screen.getByTestId('room-root')
+    expect(root.matches('[data-demo-due]')).toBe(false)
+    fake.setDue(true)
+    expect(root.matches('[data-demo-due]')).toBe(true)
+    fake.setDue(false)
+    expect(root.matches('[data-demo-due]')).toBe(false)
   })
 
   it('hands focus to Again when the result takes the focused mic away', () => {

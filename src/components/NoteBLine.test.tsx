@@ -22,6 +22,7 @@ function endCard(asked: boolean): JSX.Element {
     <DemoLayer
       demo={{
         mode: () => 'end',
+        due: () => false,
         take: () => null,
         tip: () => null,
         fast: () => false,

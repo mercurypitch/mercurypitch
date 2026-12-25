@@ -56,6 +56,8 @@ export function useFirstNoteDemo(
       noteName: () => midiToNoteNameOctave(demoEntry().midi),
       ownNote: () => true,
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: () => planFirstNoteDemo(),
     cues: DEMO_CUES,

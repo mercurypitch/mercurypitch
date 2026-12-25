@@ -58,7 +58,7 @@ import type { EchoLevelId, SequenceEvent, SequenceState, } from '@/lib/sequence/
 import { createSequenceState, ECHO_LEVELS, RESPONSE_GATE_SECONDS, tickSequence, } from '@/lib/sequence/sequence-engine'
 import type { PhraseTake } from '@/lib/sequence/sequence-metrics'
 import { sequenceMetrics } from '@/lib/sequence/sequence-metrics'
-import { echoDemoAutoPlays, rememberedEchoRoot } from '@/stores/echo-store'
+import { rememberedEchoRoot } from '@/stores/echo-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { vocalRangePreset } from '@/stores/settings-store'
 import type { CallNote, EarlyWatch } from './early-singing'
@@ -151,10 +151,6 @@ export function useEchoController(
     if (knownWindow().source === 'preset') say('introAny', undefined, aloud)
     else say(options.routine === true ? 'routine' : 'intro', undefined, aloud)
   }
-  // A first visit opens on the demo, outside the Warm-up: Merc leaves the
-  // opening to it rather than be cut off by it.
-  const demoOpens = (): boolean =>
-    options.routine !== true && echoDemoAutoPlays()
 
   // ── Timers that belong to the screen ───────────────────────
   // The screen's life (room-kit room-life.ts): its timers from here, its
@@ -688,7 +684,8 @@ export function useEchoController(
   onMount(() => {
     // Merc's voice loads as the singer comes in, before the first call.
     if (options.voice === undefined) void preloadMercVoice()
-    sayIntro(!demoOpens())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
@@ -774,6 +771,7 @@ export function useEchoController(
     state,
     scene,
     line,
+    speaking: speech.speaking,
     chip: () => (yourTurn() ? ROOM_KIT.yourTurn : null),
     summary,
     mercState: merc.state,

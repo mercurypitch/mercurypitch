@@ -47,7 +47,6 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseFocus } from '@/stores/native-shell-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { createChipFollower } from './chip-follower'
-import { longNoteDemoAutoPlays } from './demo/demo-auto-play'
 import { createLanternEase } from './lantern-ease'
 import { fillLevel } from './lantern-geometry'
 import type { LongNoteController, LongNoteRunSummary, } from './long-note-controller-types'
@@ -128,10 +127,6 @@ export function useLongNoteController(
     if (untrack(state).targetMidi === null) say('introAny', aloud)
     else say(options.routine === true ? 'routine' : 'intro', aloud)
   }
-  // A first visit opens on the demo, outside the Warm-up: Merc leaves the
-  // opening to it rather than be cut off by it.
-  const demoOpens = (): boolean =>
-    options.routine !== true && longNoteDemoAutoPlays()
 
   // ── Timers that belong to the screen ───────────────────────
   // The screen's life (room-kit room-life.ts): its timers from here, its
@@ -595,7 +590,8 @@ export function useLongNoteController(
 
   // ── The screen's life ──────────────────────────────────────
   onMount(() => {
-    sayIntro(!demoOpens())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
@@ -753,6 +749,7 @@ export function useLongNoteController(
     hold,
     summary,
     line,
+    speaking: speech.speaking,
     chip,
     mercState: merc.state,
     mercPlace: merc.place,

@@ -10,7 +10,7 @@
 // each tooltip waits for, what it points at and what it says.
 
 import type { DemoCue, DemoTakeId, DemoTakeShape, DemoTimeline, } from '@/components/demo-kit/demo-plan'
-import { planDemo } from '@/components/demo-kit/demo-plan'
+import { planDemo, WATCH_SECONDS } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import type { GlideDemoMark } from './glide-room-contract'
 
@@ -20,7 +20,7 @@ export const GLIDE_TIP_READ_SECONDS = 1.8
 /** The beats between the takes, wall seconds. */
 export const GLIDE_DEMO_BEATS = {
   /** Merc's "Watch me first", before take 1. */
-  intro: 0.9,
+  intro: WATCH_SECONDS,
   /** From a take's start to its clock's zero: the sound's head start. */
   lead: 0.12,
   /** Take 1's end to the reset: the dark arch, and the break's read. */

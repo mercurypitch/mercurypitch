@@ -229,6 +229,7 @@ export function RoomShell<C extends string, T extends string>(
       classList={props.classList}
       data-phase={shell.phase()}
       data-demo={shell.mode()}
+      data-demo-due={shell.demo?.due() === true ? '' : undefined}
       onFocusIn={(event) => focus.noteFocus(event)}
     >
       {props.children}

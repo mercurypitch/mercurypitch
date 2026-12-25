@@ -278,8 +278,6 @@ export interface GlideRoomSetup<R extends GlideRoomTypes> {
   }
   /** The Warm-up's stop, when the room is one (routine-stop.ts). */
   readonly options?: RoutineRunOptions
-  /** A first visit opens on the demo (the room's store). */
-  readonly demoAutoPlays: () => boolean
 }
 
 /** What the room's screen gets: its room, its demo and its fixture name it. */
@@ -287,6 +285,8 @@ export interface GlideRoomController<R extends GlideRoomTypes> {
   state: Accessor<GlideRoomState>
   /** Merc's line in his bubble; '' for none. */
   line: Accessor<string>
+  /** He is saying it aloud (room-kit merc-speech.ts). */
+  speaking: () => boolean
   /** "Wave 2 of 3" during a run; null for none. */
   chip: Accessor<string | null>
   /**

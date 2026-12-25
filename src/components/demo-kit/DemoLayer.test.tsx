@@ -23,6 +23,7 @@ const TIP = {
 /** A room whose demo shows one tooltip, over a point in the middle. */
 const demo: ExerciseDemo<'hint', 'middle'> = {
   mode: () => 'playing',
+  due: () => false,
   take: () => null,
   tip: () => TIP,
   fast: () => false,

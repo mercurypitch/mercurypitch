@@ -49,6 +49,8 @@ export interface HarmonyController extends ShellRun {
   readonly state: Accessor<HarmonyState>
   /** Merc's line, in his bubble; '' for none. */
   readonly line: Accessor<string>
+  /** He is saying it aloud (room-kit merc-speech.ts). */
+  readonly speaking: () => boolean
   /** The chip under the bar; null for none. */
   readonly chip: Accessor<string | null>
   /** The task under the chip: a third above his line or below it; null for none. */

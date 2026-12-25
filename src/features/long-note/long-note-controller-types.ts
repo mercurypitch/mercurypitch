@@ -36,6 +36,8 @@ export interface LongNoteController {
   hold: Accessor<HoldState>
   summary: Accessor<LongNoteRunSummary | null>
   line: Accessor<string>
+  /** He is saying that line aloud (room-kit merc-speech.ts). */
+  speaking: () => boolean
   chip: Accessor<string | null>
   mercState: Accessor<MercState>
   mercPlace: Accessor<MercPlace>

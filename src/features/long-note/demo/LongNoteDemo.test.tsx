@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { openingMs } from '@/components/demo-kit/useExerciseDemo'
 import mic from '@/components/mic/MicFace.module.css'
 import { sequence, silence, tone } from '@/lib/glass/test-frames'
 import { LANTERN_LEVELS } from '@/lib/hold/hold-engine'
@@ -265,6 +266,11 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
 const room = (): HTMLElement => partThere('long-note-room')
 const demoMode = (): string | undefined => room().dataset.demo
 
+/** Read Merc's opening line: a first visit's demo starts once it has had its time. */
+async function readLine(): Promise<void> {
+  await run(openingMs(partThere('long-note-line').textContent ?? ''))
+}
+
 /** A phone's keep-awake switch, and each flip of it in order. */
 function phoneScreen(): { calls: () => boolean[]; unregister: () => void } {
   const keepAwake = vi.fn()
@@ -334,7 +340,8 @@ describe('the Long note demo', () => {
       screen.getByTestId('long-note-band').style.height,
     )
 
-    const log = await run(1300)
+    await readLine()
+    const log = await run(100)
     expect(demoMode()).toBe('playing')
     expect(sound.tones).toEqual([57])
 
@@ -408,7 +415,8 @@ describe('the Long note demo', () => {
     const screenOn = phoneScreen()
     try {
       render(() => <LongNoteRoom onDone={() => undefined} />)
-      await run(4000)
+      await readLine()
+      await run(2800)
       expect(demoMode()).toBe('playing')
       expect(screenOn.calls()).toEqual([true])
 
@@ -431,7 +439,8 @@ describe('the Long note demo', () => {
     const screenOn = phoneScreen()
     try {
       render(() => <LongNoteRoom onDone={() => undefined} />)
-      await run(4000)
+      await readLine()
+      await run(2800)
       expect(screenOn.calls()).toEqual([true])
 
       fireEvent.click(screen.getByTestId('long-note-demo-skip'))
@@ -447,7 +456,8 @@ describe('the Long note demo', () => {
     const screenOn = phoneScreen()
     try {
       render(() => <LongNoteRoom onDone={() => undefined} />)
-      await run(4000)
+      await readLine()
+      await run(2800)
       expect(screenOn.calls()).toEqual([true])
 
       cleanup()
@@ -461,7 +471,8 @@ describe('the Long note demo', () => {
     const screenOn = phoneScreen()
     try {
       render(() => <LongNoteRoom onDone={() => undefined} />)
-      await run(4000)
+      await readLine()
+      await run(2800)
       expect(screenOn.calls()).toEqual([true])
 
       vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
@@ -476,7 +487,8 @@ describe('the Long note demo', () => {
 
   it('hands over to the singer on Try it, and the mic opens on its tap', async () => {
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(22_500)
+    await readLine()
+    await run(21_300)
     expect(demoMode()).toBe('end')
 
     fireEvent.click(screen.getByTestId('long-note-demo-try'))
@@ -500,8 +512,9 @@ describe('the Long note demo', () => {
 
   it('neither opens the mic nor cuts a take when the mic is tapped mid-demo', async () => {
     render(() => <LongNoteRoom onDone={() => undefined} />)
+    await readLine()
     // The intro: the room is at its start, as for a singer's first tap.
-    await run(1500)
+    await run(300)
     expect(demoMode()).toBe('playing')
     expect(room().dataset.phase).toBe('intro')
     fireEvent.click(screen.getByTestId('long-note-mic'))
@@ -538,6 +551,7 @@ describe('the Long note demo', () => {
         }}
       />
     ))
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -552,6 +566,7 @@ describe('the Long note demo', () => {
   it('waits for "?" on a second visit, and Skip goes to the end card', async () => {
     seen.value = true
     render(() => <LongNoteRoom onDone={() => undefined} />)
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -572,7 +587,8 @@ describe('the Long note demo', () => {
 
   it('stops its sound when the singer leaves mid-demo, and plays next time', async () => {
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(4000)
+    await readLine()
+    await run(2800)
     expect(demoMode()).toBe('playing')
     cleanup()
     expect(sound.stops).toBe(1)
@@ -581,7 +597,8 @@ describe('the Long note demo', () => {
 
   it('stops where it is when the app goes to the background', async () => {
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(4000)
+    await readLine()
+    await run(2800)
     expect(demoMode()).toBe('playing')
 
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
@@ -601,7 +618,8 @@ describe('the Long note demo', () => {
       answer = resolve
     })
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(1300)
+    await readLine()
+    await run(100)
     expect(demoMode()).toBe('idle')
 
     const visibility = vi
@@ -617,10 +635,10 @@ describe('the Long note demo', () => {
     expect(room().dataset.phase).toBe('intro')
     expect(seen.value).toBe(false)
 
-    // Back: it starts as a first visit's does, AUTO_PLAY_MS later.
+    // Back: it starts as a first visit's does, his line read again.
     visibility.mockReturnValue('visible')
     document.dispatchEvent(new Event('visibilitychange'))
-    await run(1100)
+    await run(openingMs(partThere('long-note-line').textContent ?? '') - 100)
     expect(demoMode()).toBe('idle')
     await run(200)
     expect(demoMode()).toBe('playing')
@@ -650,7 +668,8 @@ describe('the Long note demo', () => {
   it('offers its play card when the audio cannot start without a tap', async () => {
     fake.audio = 'never'
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(2000)
+    await readLine()
+    await run(800)
     expect(demoMode()).toBe('card')
     expect(sound.made).toBe(0)
 
@@ -667,7 +686,8 @@ describe('the Long note demo', () => {
     // it back, so it fell to the page when the card went.
     fake.audio = 'never'
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(2000)
+    await readLine()
+    await run(800)
     expect(demoMode()).toBe('card')
     expect(document.activeElement).toBe(
       screen.getByTestId('long-note-demo-watch'),
@@ -697,7 +717,8 @@ describe('the Long note demo', () => {
   it('takes no for an answer on its play card', async () => {
     fake.audio = 'none'
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    await run(2000)
+    await readLine()
+    await run(800)
     expect(demoMode()).toBe('card')
     fireEvent.click(screen.getByTestId('long-note-demo-not-now'))
     await run(50)
@@ -708,6 +729,7 @@ describe('the Long note demo', () => {
   it('plays nothing by itself for a singer who has held a note before', async () => {
     kept.note = 57
     render(() => <LongNoteRoom onDone={() => undefined} />)
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -762,7 +784,8 @@ describe('the Long note demo', () => {
       removeEventListener: () => undefined,
     }))
     render(() => <LongNoteRoom onDone={() => undefined} />)
-    const log = await run(22_500)
+    await readLine()
+    const log = await run(21_300)
     expect(log.tips).toEqual([
       'line',
       'stops',

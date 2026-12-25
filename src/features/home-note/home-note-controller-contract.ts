@@ -41,6 +41,8 @@ export interface HomeNoteController extends ShellRun {
   readonly state: Accessor<HomeNoteState>
   /** Merc's line, in his bubble between rounds; '' for none. */
   readonly line: Accessor<string>
+  /** He is saying it aloud (room-kit merc-speech.ts). */
+  readonly speaking: () => boolean
   /** The chip under the bar; null for none. */
   readonly chip: Accessor<string | null>
   /** The run's numbers, at its result; null before. */

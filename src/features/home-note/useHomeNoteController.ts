@@ -59,7 +59,6 @@ import type { Phrase, SequenceEvent, SequenceState, } from '@/lib/sequence/seque
 import { createSequenceState, RESPONSE_GATE_SECONDS, tickSequence, } from '@/lib/sequence/sequence-engine'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
-import { homeNoteDemoAutoPlays } from '@/stores/home-note-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { HOME_NOTE } from './home-note.messages'
 import type { BandSound } from './home-note-band'
@@ -650,8 +649,8 @@ export function useHomeNoteController(
 
   // ── The screen's life ──────────────────────────────────────
   onMount(() => {
-    // A first visit opens on the demo, which says it all: his line waits.
-    sayIntro(!homeNoteDemoAutoPlays())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
@@ -735,6 +734,7 @@ export function useHomeNoteController(
   return {
     state,
     line,
+    speaking: speech.speaking,
     chip,
     summary,
     resultLevel,

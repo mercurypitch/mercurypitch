@@ -13,10 +13,19 @@
 // background. Sound needs a running audio clock: a first visit that cannot
 // start one without a tap opens on a play card instead of a silent demo.
 //
+// A FIRST VISIT LEAVES MERC'S OPENING LINE THE TIME IT NEEDS. He says in a
+// sentence or two what the room is about, and the demo's words then take his
+// bubble. The demo once came 1.2 s after the room, long before that line
+// could be read. So it waits for as long as the line takes to read, in the
+// app's language (openingMs), and until Merc has said it, with a breath
+// after it. The wait begins again with another line (a level picked at rest)
+// and once a sheet over the room is closed. The mic, a new note and "?" cut
+// it short.
+//
 // A first visit's demo that has not started when the app goes (Control
 // Center, the lock screen, the app switcher) is held, the room left as it
-// was: no card, no hint, no clock. It starts AUTO_PLAY_MS after the singer
-// is back, the app active and the page showing, if the room is still at its
+// was: no card, no hint, no clock. Its wait begins again when the singer is
+// back, the app active and the page showing, if the room is still at its
 // intro. One that had started ends on its card, and nothing plays by itself
 // on the way back. Nor on the way back to a room by the web's Exercises
 // tab: the room is made anew there, but it is the same visit
@@ -91,6 +100,10 @@ export interface DemoRoom<S> {
   ownNote: Accessor<boolean>
   /** Changes whenever the singer moves first: a take starts, a new note. */
   moment: Accessor<string>
+  /** Merc's line in his bubble: at the intro, his opening line. */
+  line: Accessor<string>
+  /** He is saying it aloud (room-kit merc-speech.ts). */
+  speaking: () => boolean
 }
 
 /** What a room asks of its demo's hook (useLipDemo and the others). */
@@ -147,6 +160,8 @@ export interface ExerciseDemoConfig<
 export interface ExerciseDemo<C extends string, T extends string> {
   /** Off, offering itself (play card), playing, or on its end card. */
   mode: Accessor<DemoMode>
+  /** A first visit's demo is about to start by itself: Merc's line first. */
+  due: Accessor<boolean>
   /** The take on the pill; null outside the takes. */
   take: Accessor<DemoTakeId | null>
   /** The tooltip showing: one of the takes', or the mic hint at rest. */
@@ -173,17 +188,39 @@ export interface ExerciseDemo<C extends string, T extends string> {
   tryIt: () => void
 }
 
-/**
- * A first visit waits for Merc to land before the demo starts, and a demo
- * the app's leaving held back waits as long once the singer is back.
- */
+/** The least a first visit waits before the demo starts: Merc lands. */
 const AUTO_PLAY_MS = 1200
+/** Reading his line: the eye finds the bubble, then this many letters a second. */
+const READ_LEAD_MS = 1000
+export const READ_LETTERS_PER_SECOND = 15
+/** From his last word to the demo's first. */
+const BREATH_MS = 600
+/**
+ * The longest the demo waits for him to finish a line that has been read: a
+ * recording can load late, and a clock a call has stopped ends no line.
+ */
+const SPEECH_WAIT_MS = 3000
+/** How often the wait looks at the room. */
+const LOOK_MS = 200
 /** How long a first visit waits for sound before the play card. */
 const AUDIO_WAIT_MS = 700
 /** The longest a demo waits for its sound to be ready (DemoScript.ready). */
 export const READY_WAIT_MS = 3000
 /** The mic's nudge after Try it, seconds. */
 const HINT_SECONDS = 3.2
+
+/**
+ * How long a first visit leaves Merc's opening line to the singer before the
+ * demo takes its place, ms: the time to read it, in whole looks (LOOK_MS).
+ */
+export function openingMs(line: string): number {
+  const read = READ_LEAD_MS + (line.length / READ_LETTERS_PER_SECOND) * 1000
+  return Math.ceil(Math.max(AUTO_PLAY_MS, read) / LOOK_MS) * LOOK_MS
+}
+
+/** The singer is in a sheet over the room: the level, the songs. */
+const inSheet = (): boolean =>
+  document.activeElement?.closest('[aria-modal="true"]') != null
 
 export function useExerciseDemo<
   C extends string,
@@ -235,6 +272,8 @@ export function useExerciseDemo<
   let appAway = false
   /** A first visit's demo the app or the page took away before it started. */
   let held = false
+  /** A first visit's wait: its next look at the room. */
+  let autoTimer: ReturnType<typeof setTimeout> | undefined
   let sound: DemoSoundtrack<Take> | null = null
   let plan: ReturnType<typeof config.plan> | null = null
   /** The tooltips already cued this run: each shows once. */
@@ -388,8 +427,9 @@ export function useExerciseDemo<
   }
 
   const ask = (): void => {
-    // A tap: the singer is here.
+    // A tap: the singer is here, and has the demo a first visit waits for.
     away = false
+    clearTimeout(autoTimer)
     setAsked(true)
     const mine = ++request
     void soundNow().then(
@@ -403,7 +443,6 @@ export function useExerciseDemo<
   }
 
   // ── A first visit ──────────────────────────────────────────
-  let autoTimer: ReturnType<typeof setTimeout> | undefined
   let audioWait: ReturnType<typeof setTimeout> | undefined
   /** The room is free for a demo it was not asked for. */
   const idleIntro = (): boolean =>
@@ -412,7 +451,6 @@ export function useExerciseDemo<
     untrack(room.phase) === 'intro'
 
   const autoPlay = (): void => {
-    autoTimer = undefined
     if (!idleIntro()) {
       setAutoPending(false)
       return
@@ -441,16 +479,36 @@ export function useExerciseDemo<
   }
 
   const cancelAuto = (): void => {
-    if (autoTimer !== undefined) clearTimeout(autoTimer)
-    autoTimer = undefined
+    clearTimeout(autoTimer)
     held = false
     setAutoPending(false)
   }
 
+  /** Merc's opening line has its time, then the demo starts. */
   const armAuto = (): void => {
+    clearTimeout(autoTimer)
     setAutoPending(true)
-    autoTimer = setTimeout(autoPlay, AUTO_PLAY_MS)
-    tellDemoAuto({ step: 'waiting', ms: AUTO_PLAY_MS })
+    let line = untrack(room.line)
+    /** How long the singer has had it, and up to when Merc was saying it, ms. */
+    let had = 0
+    let said = 0
+    const look = (): void => {
+      const now = untrack(room.line)
+      if (now !== line || inSheet()) {
+        line = now
+        had = 0
+        said = 0
+      } else {
+        had += LOOK_MS
+        if (room.speaking()) said = had
+        const over = had - openingMs(line)
+        const heard = had - said >= BREATH_MS || over >= SPEECH_WAIT_MS
+        if (over >= 0 && heard) return autoPlay()
+      }
+      autoTimer = setTimeout(look, LOOK_MS)
+    }
+    autoTimer = setTimeout(look, LOOK_MS)
+    tellDemoAuto({ step: 'waiting', ms: openingMs(line) })
   }
 
   onMount(() => {
@@ -483,8 +541,7 @@ export function useExerciseDemo<
   const leaveWithTheApp = (): void => {
     const playing = untrack(mode) === 'playing'
     if (!playing && untrack(autoPending)) {
-      if (autoTimer !== undefined) clearTimeout(autoTimer)
-      autoTimer = undefined
+      clearTimeout(autoTimer)
       clearTimeout(audioWait)
       request += 1
       if (!held) tellDemoAuto({ step: 'held' })
@@ -538,6 +595,7 @@ export function useExerciseDemo<
 
   return {
     mode,
+    due: autoPending,
     take,
     tip: shownTip,
     fast,

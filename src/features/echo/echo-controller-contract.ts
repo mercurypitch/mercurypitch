@@ -46,6 +46,8 @@ export interface EchoController {
   scene: Accessor<SkyScene>
   /** Merc's line in his bubble; '' for none. */
   line: Accessor<string>
+  /** He is saying it aloud (room-kit merc-speech.ts). */
+  speaking: () => boolean
   /**
    * The chip at the top while the phrase is sung, the room kit's "Your
    * turn" in the app's language; null for none.

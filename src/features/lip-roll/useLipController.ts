@@ -17,7 +17,7 @@ import type { RoutineRunOptions } from '@/components/room-kit/routine-stop'
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
 import { LIP_ROLL_LEVELS } from '@/lib/glide/glide-presets'
 import { fitLipRoll } from '@/lib/glide/glide-targets'
-import { lipDemoAutoPlays, rememberedLipNote } from '@/stores/lip-roll-store'
+import { rememberedLipNote } from '@/stores/lip-roll-store'
 import { preloadLipResult } from './bay-art'
 import { PLAYHEAD_X, WAVE } from './bay-geometry'
 import { pitchY } from './bay-layout'
@@ -103,7 +103,6 @@ export function useLipController(
       demoDrawsTake: true,
     },
     options,
-    demoAutoPlays: lipDemoAutoPlays,
   })
 
   return {
