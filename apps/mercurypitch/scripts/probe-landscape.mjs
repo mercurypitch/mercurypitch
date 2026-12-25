@@ -719,16 +719,16 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     // 2.1). The kit the picture paints between Piano and Karaoke is scenery,
     // as is the piano itself in a build without that room: a tap there
     // selects nothing. Then one door and its Enter. Piano's card stands in the
-    // headline's column, and its Enter opens the Piano tab at once: the tab
-    // draws no room picture, so nothing grows. A build without Piano takes
-    // Karaoke's door: that one grows into its room, and has to leave neither
-    // the clone nor its hold behind.
+    // headline's column, and its Enter opens the Piano room at once, without
+    // growing into it. A build without Piano takes Karaoke's door: that one
+    // grows into its room, and has to leave neither the clone nor its hold
+    // behind.
     at = 'the alley doors'
     const taken = kit.pianoGuitar
       ? {
           key: 'piano',
           name: 'Piano',
-          ready: '[data-testid="practice-view-toolbar"]',
+          ready: '[data-testid="piano-room"]',
           grows: false,
         }
       : {
