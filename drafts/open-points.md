@@ -33,9 +33,10 @@ pages, the text for support and the Developer screen.
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings.
 
-  It was built on the morning of 25 December. What came to main after it is not in it: what 0.8.65 has on top of 0.8.64, and
-  the Legend's title and line in Spanish. A new build would have both, and would come as the APK itself, without a zip (#1750).
-  Say the word and I start one.
+  It was built on the morning of 25 December. Three things for a phone came to main after it: the Sing room fits a phone held
+  sideways (#1727), Karaoke finds the lyrics of a badly named song file (#1742), and the Legend's title and line are in Spanish
+  (#1752). A new build would have all three, and would come as the APK itself, without a zip (#1750). Say the word and I start
+  one.
 
 - **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
   0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
@@ -202,6 +203,8 @@ These were in the English app too.
 - **The microphone, when it does not open** (#1739, #1740). On the website a refused microphone sent people to "Settings", which is
   the phone's; it names the browser now. In the Ear Lab the app said "The microphone is off for Mercury Pitch" also when another
   app held it, and sent you to Settings, where it stood on; now it says that it did not open and what to check.
+- **The Legend's card in the Sing room** (#1752): on phones 320 px wide a long title broke inside a word, "Amazin / g Grace", because
+  the end of the Legend beside it never gives way. The end goes under such a title now.
 - **The hint for a new password** (#1741) was cut at "a letter and a numb", and on the website's sign-up form at every width. It
   says "At least 8 characters" now; the three rules stand under the field as before.
 
