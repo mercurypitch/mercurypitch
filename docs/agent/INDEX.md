@@ -89,7 +89,7 @@ These are the rules that break things when ignored.
 | `first-note` | [first-note-own-songs.ts](../../src/features/first-note/first-note-own-songs.ts) | 9.4k | First note's own songs — which the phone has read, and a run's songs A song the singer imported and split in the Karaoke room is a song o... |
 | `piano-night` | [piano-night-music-source.ts](../../src/features/piano-night/piano-night-music-source.ts) | 8.5k | Piano Night music source — lazy, failure-bearing local catalogue boundary Piano Night discovers canonical projects and lightweight compos... |
 | `mirror` | [MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 7.8k | Voice Mirror — the guided 3-task flow (spec §2). |
-| `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 7.5k | Rooms page: a header like the app's, and a room under it |
+| `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 7.6k | Rooms page: a header like the app's, and a room under it |
 | `plan` | [PlanQuestions.tsx](../../src/features/plan/PlanQuestions.tsx) | 7.0k | PlanQuestions — the four question screens What Merc asks after First Light: the instrument (Q1), what the person is working toward (Q2),... |
 | `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 6.8k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
 | `karaoke-night` | [KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 6.3k | KaraokeNightApp — the standalone Karaoke Night shell A separate entry surface from the in-app Karaoke tab: its own stage, song rails and... |
