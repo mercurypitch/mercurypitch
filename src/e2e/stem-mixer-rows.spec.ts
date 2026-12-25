@@ -13,9 +13,10 @@
 // while the singer uses the rail, and that Loop and Hear my voice say why
 // they wait in words on screen. At 1440 px it also opens the song in
 // Karaoke Night, paused where the singer was, and the mixer's tour lands
-// every step at 1440 and 1024.
+// every step at 1440 and 1024. Last, the lyrics panel's own buttons in the
+// two auto layouts: in reach, and not at the lyrics' cost.
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { HEADER_WORDS_PX, headerFolds, } from '../components/stem-mixer/header/header-fold'
 import { keyFolds, restartFolds, speedFolds, TIMELINE_OWN_LINE_COARSE_PX, TIMELINE_OWN_LINE_PX, } from '../components/stem-mixer/rail/rail-fold'
@@ -962,4 +963,76 @@ test.describe('the mixer tour with the stem sidebar hidden', () => {
     await expect(sidebar).toHaveClass(/sm-sidebar-hidden/)
     expect(await savedSidebarHidden(page)).toBe(true)
   })
+})
+
+/** Three lines, each of their words timed. */
+const LYRICS = [
+  '[00:02.00] copper [00:02.60] kites',
+  '[00:06.00] velvet [00:06.50] moth',
+  '[00:15.00] pickled [00:15.40] thunder',
+].join('\n')
+
+test.describe('the lyrics heading in the auto layouts', () => {
+  // A service worker's own requests would pass the route below by.
+  test.use({ serviceWorkers: 'block' })
+
+  /** The seeded song in this layout, with the three lines loaded. */
+  async function headingOf(
+    page: Page,
+    layout: string,
+    size: Size,
+  ): Promise<Locator> {
+    // This server only. The mixer first asks lrclib.net for lyrics, and has
+    // no file input until that search has ended. Refused, it ends at once.
+    await page.route(
+      (url) => url.hostname !== '127.0.0.1' && url.hostname !== 'localhost',
+      (route) => route.abort(),
+    )
+    await page.addInitScript(
+      (prefs) => localStorage.setItem('pitchperfect_workspace_prefs', prefs),
+      JSON.stringify({ layout }),
+    )
+    await openSeededSong(page, size)
+    await page
+      .locator('input[type="file"][accept=".txt,.lrc"]')
+      .first()
+      .setInputFiles({
+        name: 'three-lines.lrc',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(LYRICS, 'utf8'),
+      })
+    const heading = page.locator('[data-panel-id="lyrics"] > .sm-panel-header')
+    await expect(heading.getByTitle('Download LRC file')).toBeAttached()
+    return heading
+  }
+
+  for (const { layout, size } of [
+    { layout: 'auto-2col', size: { width: 1440, height: 900 } },
+    { layout: 'auto-2col', size: { width: 1024, height: 768 } },
+    { layout: 'auto-1col', size: { width: 769, height: 600 } },
+  ]) {
+    test(`keeps every button in reach, and the lyrics their room, in ${layout} at ${size.width}x${size.height}`, async ({
+      page,
+    }) => {
+      const heading = await headingOf(page, layout, size)
+
+      const { cut, room } = await heading.evaluate((element) => {
+        const own = element.getBoundingClientRect()
+        const panel = element.parentElement!.getBoundingClientRect()
+        return {
+          cut: [...element.querySelectorAll('button, select')]
+            .filter(
+              (control) => control.getBoundingClientRect().right > own.right,
+            )
+            .map(
+              (control) => control.getAttribute('title') ?? control.className,
+            ),
+          room: panel.bottom - own.bottom,
+        }
+      })
+
+      expect(cut).toEqual([])
+      expect(room).toBeGreaterThan(100)
+    })
+  }
 })
