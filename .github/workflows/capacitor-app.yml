@@ -641,12 +641,23 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 
+      # The key is the app's own Gradle files: capacitor.settings.gradle names
+      # each plugin with its exact version. By default it is every Gradle file
+      # in the checkout, so the apps here had one cache between them. A saved
+      # cache is never written again, and on 29 Oct 2026 the first build to
+      # finish was one of Beside Cue's, without the libraries of Mercury
+      # Pitch's sign-in plugin. Every Mercury Pitch build after it fetched them
+      # from Maven Central, which at times answers a runner with 429, too many
+      # requests: five red runs between 18 and 25 Dec.
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
+          cache-dependency-path: |
+            ${{ inputs.app-dir }}/android/**/*.gradle
+            ${{ inputs.app-dir }}/android/**/gradle-wrapper.properties
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3

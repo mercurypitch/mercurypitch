@@ -796,6 +796,40 @@ test('all that Xcode builds of Mercury Pitch is archived when it changes on main
   )
 })
 
+test('each app keeps a Gradle cache of its own, under a new key when its libraries change', () => {
+  const { with: java } = readYaml(CAPACITOR).jobs.android.steps.find((step) =>
+    step.uses?.startsWith('actions/setup-java@'),
+  )
+  assert.equal(java.cache, 'gradle')
+  const files = git(ROOT, 'ls-files').split('\n')
+  for (const path of [MERCURYPITCH, BESIDE_CUE]) {
+    const app = readYaml(path).jobs.build.with['app-dir']
+    const globs = java['cache-dependency-path']
+      .replaceAll('${{ inputs.app-dir }}', app)
+      .trim()
+      .split('\n')
+    assert.deepEqual(
+      files.filter((file) => globs.some((g) => posix.matchesGlob(file, g))),
+      files.filter(
+        (file) =>
+          file.startsWith(`${app}/android/`) &&
+          /(\.gradle|\/gradle-wrapper\.properties)$/u.test(file),
+      ),
+    )
+
+    // A plugin's new version is a new path in one of them.
+    const plugins = [
+      ...readFileSync(
+        join(ROOT, app, 'android/capacitor.settings.gradle'),
+        'utf8',
+      ).matchAll(/new File\('([^']+)'\)/gu),
+    ].map(([, dir]) => dir)
+    assert.ok(plugins.length > 4, plugins.join())
+    for (const dir of plugins)
+      assert.match(dir, /\/\.pnpm\/[^/]+@\d+\.\d+\.\d+[^/]*\//u)
+  }
+})
+
 test("a tag's or a branch's run that failed is looked at again, and main's is not", () => {
   const { on, permissions, jobs } = readYaml(ASK_AGAIN)
   assert.deepEqual(Object.keys(on), ['workflow_run'])
