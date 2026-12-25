@@ -610,6 +610,14 @@ Without YouTube:
 - Why iOS runs an output in silence when its clocks come in with the element,
   what ends that, and why the audio session once took 0.87 s to come on
   (25 Dec 2026).
+- A press of play that iOS refuses the element, with the session on already:
+  pause and play again 1 to 3 s after it is not heard, only the first press
+  after those 3 s (the simulated phone, 25 Dec 2026). It joins the keeper's
+  second try, which has had its element refused. Left so until a report of
+  0.8.65 or later has a `start` with `element=refused` and `end=stands`; then a
+  press during a failing try gets a start of its own.
+- After two such presses in a row the app says to close it and open it again
+  (`soundStuck`), though the next press is heard once iOS takes the element.
 - A play from behind the app after another app interrupted the song,
   with that app paused but still holding its session (YouTube): iOS does
   not let the clock start, and the lyrics run with no sound until the app
