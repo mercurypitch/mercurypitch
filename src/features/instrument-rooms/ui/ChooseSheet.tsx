@@ -52,11 +52,14 @@ export function partLine(track: MidiSongPitchedTrack): string {
     : ROOMS.partLine({ tuning, notes })
 }
 
+/** What many files call the parts of a piano. */
+const NAMES_A_HAND = /^(?:left|right) hand$/iu
+
 /** The part a hand was taken from, unless the file calls it the same. */
 const handLine = (hand: string, track: MidiSongPitchedTrack): string => {
   const notes = ROOMS.notes(track.notes.length)
   const part = partName(track)
-  return part.toLowerCase() === hand.toLowerCase()
+  return part.toLowerCase() === hand.toLowerCase() || NAMES_A_HAND.test(part)
     ? notes
     : ROOMS.handLine({ part, notes })
 }

@@ -186,7 +186,16 @@
 /* Where the song is, and what the speaker leaves out of it. */
 .where {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  max-width: 62%;
+}
+
+/* Sideways the neck is in the middle: two lines, where one would reach it. */
+@media (orientation: landscape) {
+  .where {
+    max-width: 34%;
+  }
 }
 
 .fact b {

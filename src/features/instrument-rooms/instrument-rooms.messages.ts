@@ -55,8 +55,8 @@ const EN = {
   inTheRoom: 'In the room',
   yourFiles: 'Your files',
   openFile: 'Open a file',
-  guitarFiles: 'Guitar Pro, from anywhere on the phone',
-  pianoFiles: 'MIDI or Guitar Pro, from anywhere on the phone',
+  guitarFiles: 'A Guitar Pro file',
+  pianoFiles: 'A MIDI or Guitar Pro file',
   // Under a song: where it was left, how long it is, what a file holds.
   leftAt: '{part}, bar {bar} of {bars}',
   bars: plural({ one: '{n} bar', other: '{n} bars' }),
@@ -67,7 +67,7 @@ const EN = {
   // The dots beside a song of the player's own, to a screen reader, and what
   // they offer.
   moreFor: 'More for {song}',
-  remove: 'Remove from this phone',
+  remove: 'Remove from the room',
 
   // ── Reading a file: a card over the room ──
   reading: 'Reading {file}',
@@ -109,6 +109,7 @@ const EN = {
   play: 'Play',
   playPart: 'Play {part}',
   whichHands: 'Which hands?',
+  // The hands on a track of three, beside the octave's steps.
   left: 'Left',
   both: 'Both',
   right: 'Right',
@@ -140,7 +141,7 @@ const EN = {
   // The keys on the screen, first and last: "C4 to C5".
   keyRange: '{from} to {to}',
   keys: 'Piano keys',
-  noSound: 'The phone gave no sound. Press play again.',
+  noSound: 'No sound came out. Press play again.',
   // The microphone's button: on, a tap stops it; off, a tap starts it.
   stopListening: 'Stop listening',
   listen: 'Listen to me play',
@@ -163,7 +164,7 @@ const EN = {
     hands: 'The microphone follows one hand at a time.',
     part: 'Too many notes overlap here for the microphone to follow.',
   }),
-  turnIt: 'Turn the phone sideways and the neck fills the screen.',
+  turnIt: 'Turned sideways, the neck fills the screen.',
 
   // ── Paused: a plate over the stage ──
   pausedAt: 'Paused at bar {bar}',
@@ -230,4 +231,31 @@ const EN = {
 
 export type InstrumentRoomsMessages = typeof EN
 
-export const ROOMS = /* @__PURE__ */ defineCopy('i18n:instrument-rooms', EN)
+/**
+ * Characters each of these may have, measured on a phone 360 px wide.
+ *
+ *   left, both, right   a third of 174 px each, beside the octave's steps
+ *   speaker             a second line under the bar, clear of the neck, on a
+ *                       phone held sideways
+ *   pausedAt            the plate's one line
+ *   playFrom, playBar   a button beside another
+ */
+const BUDGETS = {
+  left: 6,
+  both: 6,
+  right: 6,
+  speaker: 28,
+  pausedAt: 26,
+  playFrom: 22,
+  playBar: 22,
+} as const
+
+export const ROOMS = /* @__PURE__ */ defineCopy(
+  'i18n:instrument-rooms',
+  EN,
+  {
+    es: () => import('./instrument-rooms.messages.es'),
+    de: () => import('./instrument-rooms.messages.de'),
+  },
+  { budgets: BUDGETS },
+)
