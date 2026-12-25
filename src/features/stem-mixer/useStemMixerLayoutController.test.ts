@@ -398,8 +398,9 @@ describe('a press on the heading of a panel in the auto layouts', () => {
   function dragTakes(selector: string): boolean {
     const layout = mount({ defaultLayout: 'auto-2col' })
     document.body.innerHTML =
-      '<div class="sm-panel-header"><b>Lyrics</b>' +
-      '<button>A+ <i>larger</i></button><select></select></div>'
+      '<div class="sm-panel-header"><svg><path /></svg><b>Lyrics</b>' +
+      '<button>A+ <i>larger</i><svg><path /></svg></button>' +
+      '<select></select><a href="#lyrics">Lyrics</a></div>'
     const heading = document.querySelector<HTMLElement>('.sm-panel-header')!
     const capture = vi.fn()
     heading.setPointerCapture = capture
@@ -417,11 +418,17 @@ describe('a press on the heading of a panel in the auto layouts', () => {
     return capture.mock.calls.length === 1
   }
 
-  it.each(['.sm-panel-header', 'b'])('starts a drag from %s', (selector) => {
+  // The grip is an icon, and an SVG is no HTMLElement.
+  it.each([
+    '.sm-panel-header',
+    'b',
+    '.sm-panel-header > svg',
+    '.sm-panel-header > svg > path',
+  ])('starts a drag from %s', (selector) => {
     expect(dragTakes(selector)).toBe(true)
   })
 
-  it.each(['button', 'button > i', 'select'])(
+  it.each(['button', 'button > i', 'button path', 'select', 'a'])(
     'leaves a press on %s to that control',
     (selector) => {
       expect(dragTakes(selector)).toBe(false)
