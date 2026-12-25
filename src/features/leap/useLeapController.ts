@@ -59,7 +59,6 @@ import { createSequenceState, RESPONSE_GATE_SECONDS, tickSequence, } from '@/lib
 import { singerWindow } from '@/lib/sequence/sung-window'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
-import { leapDemoAutoPlays } from '@/stores/leap-store'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { LEAP } from './leap.messages'
 import type { LeapController, LeapControllerOptions, LeapLampView, TrailSink, } from './leap-controller-contract'
@@ -649,8 +648,8 @@ export function useLeapController(
 
   // ── The screen's life ──────────────────────────────────────
   onMount(() => {
-    // A first visit opens on the demo, which says it all: his line waits.
-    sayIntro(!leapDemoAutoPlays())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
@@ -736,6 +735,7 @@ export function useLeapController(
   return {
     state,
     line,
+    speaking: speech.speaking,
     chip,
     lamp,
     summary,

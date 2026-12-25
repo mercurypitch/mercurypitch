@@ -11,7 +11,7 @@
 // replay, which is what the tests check and what the progress bar runs on.
 
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
-import { demoMarkAt, planDemo } from '@/components/demo-kit/demo-plan'
+import { demoMarkAt, planDemo, WATCH_SECONDS, } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import type { HoldEventType } from '@/lib/hold/hold-engine'
 import { LONG_NOTE_DEMO } from './demo-cues.messages'
@@ -93,8 +93,8 @@ export const DEMO_CUES: readonly DemoCue[] = [
 
 /** The beats between the takes, wall seconds. */
 export const DEMO_BEATS = {
-  /** The line and its note, before take 1. */
-  intro: 1.6,
+  /** Merc's "Watch me first", the line and its note, before take 1. */
+  intro: WATCH_SECONDS,
   /** From a take's start to its clock's zero: the sound's head start. */
   lead: 0.12,
   /** Take 1's end to the reset. */

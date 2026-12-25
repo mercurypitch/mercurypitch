@@ -36,6 +36,8 @@ export function useLongNoteDemo(
       noteName: () => room.noteName(),
       ownNote: () => room.state().targetMidi !== null,
       moment: () => `${room.state().phase}:${room.state().targetMidi}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: planLongNoteDemo,
     cues: DEMO_CUES,

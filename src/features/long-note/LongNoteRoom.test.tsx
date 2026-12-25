@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { openingMs } from '@/components/demo-kit/useExerciseDemo'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import { recordingContext, ribbonColours, } from '@/components/room-kit/ribbon-test-context'
 import type { RoutineStop, StopResult, } from '@/components/room-kit/routine-stop'
@@ -147,7 +148,12 @@ vi.mock('./demo/demo-auto-play', () => ({
 
 // ── Merc's spoken lines, as calls the test can read ───────────
 
-const spoken = vi.hoisted(() => ({ said: [] as string[], hushed: 0 }))
+const spoken = vi.hoisted(() => ({
+  said: [] as string[],
+  hushed: 0,
+  /** He is saying a line. */
+  speaking: false,
+}))
 vi.mock('@/components/room-kit/merc-speech', async () => ({
   ...(await vi.importActual<typeof SpeechModule>(
     '@/components/room-kit/merc-speech',
@@ -159,7 +165,7 @@ vi.mock('@/components/room-kit/merc-speech', async () => ({
     hush: () => {
       spoken.hushed += 1
     },
-    speaking: () => false,
+    speaking: () => spoken.speaking,
     dispose: () => {
       spoken.hushed += 1
     },
@@ -464,6 +470,7 @@ describe('LongNoteRoom', () => {
     demo.autoPlays = false
     spoken.said = []
     spoken.hushed = 0
+    spoken.speaking = false
     merc.states = []
     merc.options = []
     recorded.calls = []
@@ -506,13 +513,29 @@ describe('LongNoteRoom', () => {
     expect(['any-easy', 'any-follow']).toContain(spoken.said[0])
   })
 
-  it('leaves the opening to the demo on a first visit', () => {
-    demo.autoPlays = true
-    render(() => <LongNoteRoom onDone={() => undefined} />)
-    expect(
-      says('intro', screen.getByTestId('long-note-line').textContent),
-    ).toBe(true)
-    expect(spoken.said).toEqual([])
+  it('says his opening line on a first visit too, and the demo waits until he has', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      demo.autoPlays = true
+      const { container } = render(() => (
+        <LongNoteRoom onDone={() => undefined} />
+      ))
+      const line = screen.getByTestId('long-note-line').textContent
+      expect(says('intro', line)).toBe(true)
+      expect(spoken.said).toHaveLength(1)
+
+      // Read by now, and he is still saying it.
+      const due = (): boolean =>
+        container.querySelector('[data-demo-due]') !== null
+      spoken.speaking = true
+      await vi.advanceTimersByTimeAsync(openingMs(line ?? '') + 1000)
+      expect(due()).toBe(true)
+      spoken.speaking = false
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(due()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('stops talking for the note a tap asks for, the arrows or the tag, and keeps his line', async () => {

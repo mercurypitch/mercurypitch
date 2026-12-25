@@ -137,6 +137,7 @@ export function roomFixtureController(frame: Frame): EchoController {
     }),
     scene: () => frame.scene,
     line: () => frame.line,
+    speaking: () => false,
     chip: () => null,
     summary: () => frame.summary,
     mercState: () => frame.merc,

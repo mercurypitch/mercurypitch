@@ -32,6 +32,8 @@ export function useLeapDemo(room: LeapController): LeapDemo {
       noteName: () => midiToNoteNameOctave(room.script.note()),
       ownNote: () => true,
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: planLeapDemo,
     cues: DEMO_CUES,

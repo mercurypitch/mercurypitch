@@ -17,8 +17,9 @@
 // while a singer looks at one.
 //
 // WHEN IT WAITS. Never while a voice is being heard or a run is on, while a
-// demo plays, over the onboarding, or beside another notice: it looks again
-// until the singer is free to read it.
+// demo plays or is about to (a first visit reads Merc's line, and then his
+// demo starts by itself), over the onboarding, or beside another notice: it
+// looks again until the singer is free to read it.
 
 import { createEffect, on, onCleanup } from 'solid-js'
 import { micManager } from '@/lib/mic-manager'
@@ -33,11 +34,7 @@ import { runOwner } from './run-shell-store'
 /** `true` once it has been said on this phone, until its settings are reset. */
 export const NOTE_B_SAID_KEY = 'mp_note_b_said'
 
-/**
- * How long the page has to be at rest. Longer than a premium room waits
- * before its first visit's demo (useExerciseDemo.ts AUTO_PLAY_MS), so the
- * line never comes just before one.
- */
+/** How long the page has to be at rest. */
 export const SETTLE_MS = 1500
 
 /** How long the notice stays: two sentences, read without hurry. */
@@ -89,7 +86,7 @@ function free(): boolean {
     !micManager.isCapturing() &&
     runOwner() === null &&
     notifications().length === 0 &&
-    document.querySelector('[data-demo="playing"]') === null
+    document.querySelector('[data-demo="playing"], [data-demo-due]') === null
   )
 }
 

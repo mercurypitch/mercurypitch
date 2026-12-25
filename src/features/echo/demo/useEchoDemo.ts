@@ -37,6 +37,8 @@ export function useEchoDemo(
       noteName: () => midiToNoteNameOctave(room.script.note()),
       ownNote: () => true,
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: planEchoDemo,
     cues: DEMO_CUES,

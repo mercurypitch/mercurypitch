@@ -6,8 +6,9 @@
 // (native-shell.ts), the one shared clock (packages/audio-io), a room's
 // lease on it (room-kit useExerciseCapture.ts) and the demo kit
 // (useExerciseDemo.ts). Only the platform's app-state event and the
-// AudioContext are stand-ins, and the clocks are fake: a first visit's
-// demo starts AUTO_PLAY_MS (1200 ms) after the room opens.
+// AudioContext are stand-ins, and the clocks are fake. The room has no line
+// in Merc's bubble, so a first visit's demo starts AUTO_PLAY_MS (1200 ms)
+// after the room opens: the least it waits.
 //
 // The gap this pins (found by #1044's review, 17 Oct): on a first visit
 // the clock does not exist yet when Control Center comes down, so the
@@ -147,6 +148,8 @@ function openRoom(firstVisit = true): Visit {
         noteName: () => 'A3',
         ownNote: () => false,
         moment,
+        line: () => '',
+        speaking: () => false,
       },
       plan: (note) => ({
         note,

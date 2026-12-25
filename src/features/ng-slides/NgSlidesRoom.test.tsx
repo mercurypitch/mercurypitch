@@ -11,6 +11,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { openingMs } from '@/components/demo-kit/useExerciseDemo'
 import mic from '@/components/mic/MicFace.module.css'
 import { CREST_NOTE } from '@/components/room-kit/CrestNote'
 import type { LitStrip } from '@/components/room-kit/glide-reveal'
@@ -44,6 +45,8 @@ import type * as CaptureModule from './useNgCapture'
 const fake = vi.hoisted(() => ({
   frames: [] as PitchFrame[],
   acquireError: null as Error | null,
+  /** A running audio clock answers; without one the demo offers its card. */
+  clock: true,
   windows: 0,
   windowAt: 0,
   released: 0,
@@ -80,7 +83,7 @@ vi.mock('./useNgCapture', async () => {
         return taken
       },
       playTone: () => Promise.resolve(),
-      audio: () => Promise.resolve(ctx),
+      audio: () => Promise.resolve(fake.clock ? ctx : null),
       runningAudio: () => ctx,
     }),
   }
@@ -88,7 +91,12 @@ vi.mock('./useNgCapture', async () => {
 
 // ── Merc's spoken lines, as calls the test can read ───────────
 
-const spoken = vi.hoisted(() => ({ said: [] as string[], hushed: 0 }))
+const spoken = vi.hoisted(() => ({
+  said: [] as string[],
+  hushed: 0,
+  /** He is saying a line. */
+  speaking: false,
+}))
 vi.mock('@/components/room-kit/merc-speech', async () => ({
   ...(await vi.importActual<typeof SpeechModule>(
     '@/components/room-kit/merc-speech',
@@ -100,7 +108,7 @@ vi.mock('@/components/room-kit/merc-speech', async () => ({
     hush: () => {
       spoken.hushed += 1
     },
-    speaking: () => false,
+    speaking: () => spoken.speaking,
     dispose: () => {
       spoken.hushed += 1
     },
@@ -424,6 +432,7 @@ beforeEach(() => {
   setExerciseLevel('learning')
   fake.frames = []
   fake.acquireError = null
+  fake.clock = true
   fake.windows = 0
   fake.windowAt = 0
   fake.released = 0
@@ -439,6 +448,7 @@ beforeEach(() => {
   kept.demoAutoPlays = false
   spoken.said = []
   spoken.hushed = 0
+  spoken.speaking = false
   felt.taps = 0
   felt.successes = 0
   done = 0
@@ -941,12 +951,28 @@ describe("Merc's spoken lines", () => {
     expect(spoken.said).toEqual(['any-build'])
   })
 
-  it('leaves the opening to the demo on a first visit', () => {
+  it('says his opening line on a first visit too, and the demo waits until he has', async () => {
     kept.demoAutoPlays = true
-    render(() => <NgSlidesRoom onDone={() => undefined} />)
+    fake.clock = false
+    const { container } = render(() => (
+      <NgSlidesRoom onDone={() => undefined} />
+    ))
 
     expect(said(bubble() ?? '', 'intro')).toBe(true)
-    expect(spoken.said).toEqual([])
+    expect(spoken.said).toHaveLength(1)
+
+    // Read by now, and he is still saying it.
+    const due = (): boolean =>
+      container.querySelector('[data-demo-due]') !== null
+    spoken.speaking = true
+    await vi.advanceTimersByTimeAsync(
+      openingMs(screen.getByTestId('ng-bubble').textContent ?? '') + 1000,
+    )
+    expect(due()).toBe(true)
+    spoken.speaking = false
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(due()).toBe(false)
+    expect(container.querySelector('[data-demo="card"]')).not.toBeNull()
   })
 
   it('hushes Merc as the run starts, and he says his opening line again after a stop', async () => {

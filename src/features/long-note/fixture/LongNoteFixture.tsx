@@ -72,6 +72,7 @@ export function fixtureController(
     hold: () => hold,
     summary: () => scene.summary,
     line: () => scene.line,
+    speaking: () => false,
     chip: () => scene.chip,
     mercState: () => scene.mercState,
     mercPlace: () => scene.mercPlace,

@@ -163,10 +163,6 @@ export function useGlideRoom<R extends GlideRoomTypes>(
     )
     say(moment, fields, aloud)
   }
-  // A first visit opens on the demo, outside the Warm-up: Merc leaves the
-  // opening to it rather than be cut off by it.
-  const demoOpens = (): boolean =>
-    options.routine !== true && setup.demoAutoPlays()
 
   // ── Timers that belong to the screen ───────────────────────
   // The screen's life (room-kit room-life.ts): its timers from here, its
@@ -630,7 +626,8 @@ export function useGlideRoom<R extends GlideRoomTypes>(
 
   // ── The screen's life ──────────────────────────────────────
   onMount(() => {
-    sayIntro(!demoOpens())
+    // On a first visit too: its demo lets him finish (useExerciseDemo).
+    sayIntro()
     // He drops in, then sings at the first root on his own.
     life.later(1100, () => {
       if (untrack(merc.state) === 'drop' && moment === 'intro') {
@@ -736,6 +733,7 @@ export function useGlideRoom<R extends GlideRoomTypes>(
   return {
     state,
     line,
+    speaking: speech.speaking,
     chip,
     singing,
     micLevel: () => loudness,

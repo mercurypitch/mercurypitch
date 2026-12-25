@@ -131,6 +131,10 @@ describe('a German singer', () => {
     expect(await rest()).toEqual([])
     onboarding.open = false
 
+    // A first visit's room, its line being read, and then its demo.
+    document.body.dataset.demoDue = ''
+    expect(await rest()).toEqual([])
+    delete document.body.dataset.demoDue
     document.body.dataset.demo = 'playing'
     expect(await rest()).toEqual([])
     delete document.body.dataset.demo

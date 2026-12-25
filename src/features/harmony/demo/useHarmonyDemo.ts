@@ -33,6 +33,8 @@ export function useHarmonyDemo(room: HarmonyController): HarmonyDemo {
       noteName: () => midiToNoteNameOctave(room.script.note()),
       ownNote: () => true,
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: planHarmonyDemo,
     cues: DEMO_CUES,

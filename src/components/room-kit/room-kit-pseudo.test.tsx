@@ -188,6 +188,7 @@ describe("the demo's words in the pseudo-language", () => {
   function demoOn(mode: 'card' | 'end'): ExerciseDemo<string, string> {
     return {
       mode: () => mode,
+      due: () => false,
       take: () => null,
       tip: () => null,
       fast: () => false,

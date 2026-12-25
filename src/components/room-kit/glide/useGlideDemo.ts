@@ -26,6 +26,8 @@ import type { GlideRoomState } from './glide-room-machine'
 export interface GlideDemoRoom<S> {
   readonly script: DemoScript<S>
   state: Accessor<GlideRoomState>
+  line: Accessor<string>
+  speaking: () => boolean
 }
 
 /** What a glide room's demo brings: everything that is its own. */
@@ -67,6 +69,8 @@ export function useGlideDemo<
       noteName: () => midiToNoteNameOctave(room.script.note()),
       ownNote: () => setup.ownNote(),
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: setup.plan,
     cues: setup.cues,

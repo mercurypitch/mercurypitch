@@ -14,7 +14,8 @@
 import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
-  // To a screen reader, as the demo starts.
+  // Merc's line in his bubble as the demo starts, and what a screen reader
+  // hears then. It stands for 1.6 seconds, so keep it short.
   watch: 'Watch me first.',
   // The pill over the stage during each take, and what a screen reader
   // hears as it starts: the wrong way, then the right way.

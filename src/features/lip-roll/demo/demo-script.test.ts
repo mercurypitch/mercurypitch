@@ -335,10 +335,10 @@ describe("the demo's rules, clocks and voice", () => {
     expect(turnOff).toBeGreaterThan(wall(plan.takeStart.on, on, wave.topEnd))
   })
 
-  it('lasts about 22 s, every tooltip inside its take, in order', () => {
+  it('lasts about 23 s, every tooltip inside its take, in order', () => {
     const plan = planLipDemo(50)
-    expect(plan.total).toBeGreaterThan(22)
-    expect(plan.total).toBeLessThan(22.6)
+    expect(plan.total).toBeGreaterThan(22.7)
+    expect(plan.total).toBeLessThan(23.3)
     const order = plan.cues.map((cue) => cue.id)
     expect(order).toEqual(DEMO_CUES.map((cue) => cue.id))
     const ats = plan.cues.map((cue) => cue.at)

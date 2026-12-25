@@ -24,8 +24,8 @@
 // the room opens (room-kit merc-speech.ts), through the app's one
 // AudioContext, which iOS starts only inside a tap. The room opens a frame
 // or more after the tap that opened it, so the tap starts the clock
-// (room-clock.ts). Echo's first visit opens on its demo instead, which
-// finds the clock running.
+// (room-clock.ts). A first visit's demo comes after that line, and finds the
+// clock running too.
 //
 // A build without the premium exercises (their row of
 // apps/mercurypitch/store-contents.mjs turned off) gets nothing.

@@ -13,6 +13,7 @@
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
+import { openingMs } from '@/components/demo-kit/useExerciseDemo'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
@@ -113,7 +114,12 @@ vi.mock('@/components/demo-kit/demo-plan', async () => {
 
 // ── Merc's lines aloud, what a run keeps, and what a phone feels ──
 
-const spoken = vi.hoisted(() => ({ said: [] as string[], hushed: 0 }))
+const spoken = vi.hoisted(() => ({
+  said: [] as string[],
+  hushed: 0,
+  /** He is saying a line. */
+  speaking: false,
+}))
 vi.mock('@/components/room-kit/merc-speech', async () => ({
   ...(await vi.importActual<typeof SpeechModule>(
     '@/components/room-kit/merc-speech',
@@ -125,7 +131,7 @@ vi.mock('@/components/room-kit/merc-speech', async () => ({
     hush: () => {
       spoken.hushed += 1
     },
-    speaking: () => false,
+    speaking: () => spoken.speaking,
     dispose: () => undefined,
   }),
 }))
@@ -271,10 +277,15 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   return log
 }
 
-/** Open the room; the demo starts by itself on a first visit. */
+/** Open the room, Merc's opening line in his bubble. */
 async function open(): Promise<void> {
   render(() => <HarmonyRoom onDone={() => undefined} />)
   await run(50)
+}
+
+/** Read Merc's opening line: a first visit's demo starts once it has had its time. */
+async function readLine(): Promise<void> {
+  await run(openingMs(partThere('harmony-bubble').textContent ?? ''))
 }
 
 /** The ids of Merc's opening lines, said aloud. */
@@ -319,6 +330,7 @@ describe('the Harmony demo', () => {
     marks.list = []
     spoken.said = []
     spoken.hushed = 0
+    spoken.speaking = false
     seen.value = false
     localStorage.clear()
   })
@@ -333,9 +345,11 @@ describe('the Harmony demo', () => {
   it('plays by itself on a first visit: every moment once and in order, each tooltip on its own, nothing kept', async () => {
     await open()
     expect(demoMode()).toBe('idle')
-    // The demo says it all: his opening line waits, unsaid.
-    expect(spoken.said).toEqual([])
+    // His opening line, aloud, and the demo waits for it.
+    expect(spoken.said).toHaveLength(1)
+    expect(OPENING).toContain(spoken.said[0])
 
+    await readLine()
     const log = await run(WHOLE)
 
     // The room reported each moment exactly once, in the order it sang.
@@ -391,11 +405,23 @@ describe('the Harmony demo', () => {
     expect(seen.value).toBe(true)
     expect([fake.acquired, fake.windows]).toEqual([0, 0])
     expect(kept).toEqual({ history: 0, bests: 0, haptics: 0 })
-    expect(spoken.said).toEqual([])
+    expect(spoken.said).toHaveLength(1)
   })
 
-  it('Try it leaves the room at rest, his line shown and unsaid, the mic ready', async () => {
+  it('waits for him to say his opening line to its end', async () => {
     await open()
+    spoken.speaking = true
+    await readLine()
+    await run(1000)
+    expect(demoMode()).toBe('idle')
+    spoken.speaking = false
+    await run(1000)
+    expect(demoMode()).toBe('playing')
+  })
+
+  it('Try it leaves the room at rest, his line shown and not said again, the mic ready', async () => {
+    await open()
+    await readLine()
     await run(WHOLE)
     expect(demoMode()).toBe('end')
     fireEvent.click(partThere('harmony-demo-try'))
@@ -404,7 +430,7 @@ describe('the Harmony demo', () => {
     expect(phase()).toBe('intro')
     expect(lampStates()).toEqual(['waiting', 'waiting', 'waiting', 'waiting'])
     expect(partThere('harmony-bubble').textContent).not.toBe('')
-    expect(spoken.said).toEqual([])
+    expect(spoken.said).toHaveLength(1)
     expect(partThere('harmony-mic').getAttribute('aria-label')).toBe(
       'Start: Merc sings his line, then it is your turn',
     )
@@ -412,7 +438,8 @@ describe('the Harmony demo', () => {
 
   it('stops on Skip, its sound with it, and is seen', async () => {
     await open()
-    await run(1200 + 5000)
+    await readLine()
+    await run(5700)
     expect(demoMode()).toBe('playing')
     expect(phase()).toBe('sing')
     fireEvent.click(partThere('harmony-demo-skip'))
@@ -425,7 +452,8 @@ describe('the Harmony demo', () => {
 
   it('stops when the app goes away and offers itself again, unseen', async () => {
     await open()
-    await run(1200 + 5000)
+    await readLine()
+    await run(5700)
     expect(demoMode()).toBe('playing')
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     document.dispatchEvent(new Event('visibilitychange'))
@@ -434,13 +462,14 @@ describe('the Harmony demo', () => {
     expect(phase()).toBe('intro')
     expect(sound.stops).toBe(1)
     expect(seen.value).toBe(false)
-    expect(spoken.said).toEqual([])
+    expect(spoken.said).toHaveLength(1)
   })
 
   it('leaves a run to the singer once seen: his line aloud, and "?" plays it again', async () => {
     seen.value = true
     await open()
     expect(OPENING).toContain(spoken.said[0])
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     fireEvent.click(partThere('harmony-ask'))
@@ -452,7 +481,8 @@ describe('the Harmony demo', () => {
 
   it('keeps the mic shut while it plays: a tap on it starts no run', async () => {
     await open()
-    await run(1200 + 5000)
+    await readLine()
+    await run(5700)
     expect(demoMode()).toBe('playing')
     fireEvent.click(partThere('harmony-mic'))
     await run(200)
@@ -465,7 +495,8 @@ describe('the Harmony demo', () => {
   it('offers a play card when the clock cannot start without a tap', async () => {
     fake.audio = 'none'
     await open()
-    await run(3000)
+    await readLine()
+    await run(1800)
     expect(demoMode()).toBe('card')
     expect(sound.made).toBe(0)
   })

@@ -33,6 +33,8 @@ export function useHomeNoteDemo(room: HomeNoteController): HomeNoteDemo {
       noteName: () => midiToNoteNameOctave(room.script.note()),
       ownNote: () => true,
       moment: () => `${room.state().phase}:${room.state().run}`,
+      line: room.line,
+      speaking: room.speaking,
     },
     plan: planHomeNoteDemo,
     cues: DEMO_CUES,

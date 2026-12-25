@@ -350,10 +350,10 @@ describe("the demo's rules, clocks and voice", () => {
     }
   })
 
-  it('lasts about 19 s, every tooltip inside its take, in order', () => {
+  it('lasts about 20 s, every tooltip inside its take, in order', () => {
     const plan = planNgDemo(50)
-    expect(plan.total).toBeGreaterThan(18.5)
-    expect(plan.total).toBeLessThan(19.2)
+    expect(plan.total).toBeGreaterThan(19.2)
+    expect(plan.total).toBeLessThan(19.9)
     const order = plan.cues.map((cue) => cue.id)
     expect(order).toEqual(DEMO_CUES.map((cue) => cue.id))
     const ats = plan.cues.map((cue) => cue.at)

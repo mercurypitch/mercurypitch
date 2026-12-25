@@ -13,7 +13,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
-import { READY_WAIT_MS } from '@/components/demo-kit/useExerciseDemo'
+import { openingMs, READY_WAIT_MS } from '@/components/demo-kit/useExerciseDemo'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { part, partsWith, partThere, readFrame, } from '@/tests/helpers/frame-parts'
 import type * as CallModule from '../merc-call'
@@ -332,10 +332,15 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   return log
 }
 
-/** Open the room; the demo starts by itself on a first visit. */
+/** Open the room, Merc's opening line in his bubble. */
 async function open(): Promise<void> {
   render(() => <EchoRoom onDone={() => undefined} />)
   await run(50)
+}
+
+/** Read Merc's opening line: a first visit's demo starts once it has had its time. */
+async function readLine(): Promise<void> {
+  await run(openingMs(partThere('echo-bubble').textContent ?? ''))
 }
 
 describe('the Echo demo', () => {
@@ -387,7 +392,8 @@ describe('the Echo demo', () => {
   it("waits for Merc's recorded voice before its first call", async () => {
     voice.instant = false
     await open()
-    await run(3000)
+    await readLine()
+    await run(1800)
     // The clock is running, the voice is still loading: no demo yet.
     expect(voice.loads).toBeGreaterThan(0)
     expect(demoMode()).toBe('idle')
@@ -396,14 +402,15 @@ describe('the Echo demo', () => {
     voice.done?.()
     await run(50)
     expect(demoMode()).toBe('playing')
-    await run(1500)
+    await run(2200)
     expect(sound.sung).toEqual(['off'])
   })
 
   it('starts without the recorded voice once READY_WAIT_MS has passed', async () => {
     voice.instant = false
     await open()
-    await run(1200 + READY_WAIT_MS - 300)
+    await readLine()
+    await run(READY_WAIT_MS - 300)
     expect(demoMode()).toBe('idle')
     await run(600)
     expect(demoMode()).toBe('playing')
@@ -413,6 +420,7 @@ describe('the Echo demo', () => {
     await open()
     expect(demoMode()).toBe('idle')
 
+    await readLine()
     const log = await run(22000)
 
     // The room reported each moment exactly once, in the order it sang.
@@ -511,9 +519,9 @@ describe('the Echo demo', () => {
     ])
   })
 
-  it('reaches its end card in about 19 s, nothing played fast', async () => {
+  it('reaches its end card in about 20 s, nothing played fast', async () => {
     await open()
-    await run(1200)
+    await readLine()
     expect(demoMode()).toBe('playing')
     const from = performance.now()
     while (demoMode() === 'playing' && performance.now() - from < 30000) {
@@ -521,8 +529,8 @@ describe('the Echo demo', () => {
     }
     expect(demoMode()).toBe('end')
     const seconds = (performance.now() - from) / 1000
-    expect(seconds).toBeGreaterThan(18.5)
-    expect(seconds).toBeLessThan(19.7)
+    expect(seconds).toBeGreaterThan(19.2)
+    expect(seconds).toBeLessThan(20.4)
     // Each moment came as far after its take's call as the script dates
     // it: the room played both takes at their own speed.
     const plan = planEchoDemo(57)
@@ -540,7 +548,8 @@ describe('the Echo demo', () => {
 
   it('Skip ends it on the end card, with every sound off, and counts it seen', async () => {
     await open()
-    await run(4000)
+    await readLine()
+    await run(3500)
     expect(demoMode()).toBe('playing')
 
     fireEvent.click(screen.getByTestId('echo-demo-skip'))
@@ -555,7 +564,8 @@ describe('the Echo demo', () => {
 
   it('Watch again plays it from the start', async () => {
     await open()
-    await run(4000)
+    await readLine()
+    await run(3500)
     fireEvent.click(screen.getByTestId('echo-demo-skip'))
     await run(50)
     marks.list = []
@@ -573,6 +583,7 @@ describe('the Echo demo', () => {
 
   it('Try it hands the room back: the mic is pointed out, and a tap on it starts a run', async () => {
     await open()
+    await readLine()
     await run(22000)
     expect(demoMode()).toBe('end')
 
@@ -608,6 +619,7 @@ describe('the Echo demo', () => {
         }}
       />
     ))
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -622,6 +634,7 @@ describe('the Echo demo', () => {
   it('plays by itself only until it is seen; then "?" plays it', async () => {
     seen.value = true
     await open()
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -649,7 +662,8 @@ describe('the Echo demo', () => {
   it('a cold first visit with no running audio clock offers the play card', async () => {
     fake.audio = 'none'
     await open()
-    await run(2500)
+    await readLine()
+    await run(1300)
 
     expect(demoMode()).toBe('card')
     expect(sound.made).toBe(0)
@@ -667,7 +681,8 @@ describe('the Echo demo', () => {
   it('plays from the play card once its Watch is tapped', async () => {
     fake.audio = 'none'
     await open()
-    await run(2500)
+    await readLine()
+    await run(1300)
     expect(demoMode()).toBe('card')
 
     fake.audio = 'running'
@@ -680,7 +695,8 @@ describe('the Echo demo', () => {
 
   it('stops when the app goes to the background, unseen, and offers itself again', async () => {
     await open()
-    await run(5000)
+    await readLine()
+    await run(4500)
     expect(demoMode()).toBe('playing')
 
     const visibility = vi
@@ -699,7 +715,8 @@ describe('the Echo demo', () => {
 
   it('stops its sound when the room goes', async () => {
     await open()
-    await run(5000)
+    await readLine()
+    await run(4500)
     expect(sound.stops).toBe(0)
 
     cleanup()
@@ -710,6 +727,7 @@ describe('the Echo demo', () => {
   it('moves Merc without a hop or a cheer with reduced motion', async () => {
     motion.reduced = true
     await open()
+    await readLine()
     await run(22000)
 
     expect(demoMode()).toBe('end')

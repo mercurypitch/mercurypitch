@@ -16,7 +16,7 @@
 // which is what the tests check and what the progress bar runs on.
 
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
-import { planDemo } from '@/components/demo-kit/demo-plan'
+import { planDemo, WATCH_SECONDS } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import { HOME_NOTE_DEMO } from './demo-cues.messages'
 import type { HomeNoteDemoMark, HomeNoteDemoTake } from './demo-script'
@@ -72,7 +72,7 @@ export const DEMO_CUES: readonly DemoCue[] = [
 /** The beats between the takes, wall seconds. */
 export const DEMO_BEATS = {
   /** Merc's "Watch me first", before take 1. */
-  intro: 0.9,
+  intro: WATCH_SECONDS,
   /** From a take's start to its clock's zero: the sound's head start. */
   lead: 0.12,
   /**

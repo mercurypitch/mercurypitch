@@ -95,6 +95,7 @@ export function glideFixtureController<
   return {
     state: () => ({ phase: scene.phase, run: 0, block: null }),
     line: () => scene.line,
+    speaking: () => false,
     chip: () => scene.chip,
     // A pinned arch is being sung, and the mic's circles hold at the pinned
     // voice's loudness.

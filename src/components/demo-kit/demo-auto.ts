@@ -2,14 +2,16 @@
 // A first visit's demo, before it starts: told to whoever records it
 // ============================================================
 //
-// A premium room's first visit opens on its demo a moment after the room
-// does (useExerciseDemo's AUTO_PLAY_MS). The demo's own turns show on the
-// room's `data-demo`; the wait before it does not, and neither does a wait
-// the app going away held back. A test build's audio record words each
-// step (apps/mercurypitch shell/audio-record.ts):
+// A premium room's first visit opens on Merc's line, and once that has been
+// read, on its demo (useExerciseDemo's openingMs). The demo's own turns show
+// on the room's `data-demo`; the wait before it is `data-demo-due` alone,
+// and so is a wait the app going away held back. A test build's audio record
+// words each step (apps/mercurypitch shell/audio-record.ts):
 //
-//   waiting   the demo starts by itself in `ms`: on the room's first
-//             visit, or once the singer is back from a pull that held it
+//   waiting   the demo starts by itself in `ms` at the soonest: on the
+//             room's first visit, or once the singer is back from a pull
+//             that held it. Merc still speaking, another line or an open
+//             sheet makes it later
 //   held      the app or the page went before it started; it waits for
 //             the singer to be back, the room as it was
 //   starting  the wait is over and it asks for the audio clock; what the

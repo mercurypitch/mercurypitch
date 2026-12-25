@@ -14,7 +14,7 @@ import type { RoutineRunOptions } from '@/components/room-kit/routine-stop'
 import { EXERCISE_NG_SLIDES_BRIDGE } from '@/lib/domain/exercise-contracts'
 import { NG_SLIDES_LEVELS } from '@/lib/glide/glide-presets'
 import { fitNgSlides } from '@/lib/glide/glide-targets'
-import { ngDemoAutoPlays, rememberedNgNote } from '@/stores/ng-slides-store'
+import { rememberedNgNote } from '@/stores/ng-slides-store'
 import { preloadNgResult } from './bridge-art'
 import { ARCH, PLAYHEAD_X } from './bridge-geometry'
 import { pitchY } from './bridge-layout'
@@ -81,6 +81,5 @@ export function useNgController(options: RoutineRunOptions = {}): NgController {
       demoDrawsTake: false,
     },
     options,
-    demoAutoPlays: ngDemoAutoPlays,
   })
 }

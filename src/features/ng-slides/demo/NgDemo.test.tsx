@@ -13,6 +13,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
+import { openingMs } from '@/components/demo-kit/useExerciseDemo'
 import type { LitStrip } from '@/components/room-kit/glide-reveal'
 import { part, partThere, readFrame } from '@/tests/helpers/frame-parts'
 import type * as GlassModule from '../bridge-glass'
@@ -304,10 +305,15 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   return log
 }
 
-/** Open the room; the demo starts by itself on a first visit. */
+/** Open the room, Merc's opening line in his bubble. */
 async function open(): Promise<void> {
   render(() => <NgSlidesRoom onDone={() => undefined} />)
   await run(50)
+}
+
+/** Read Merc's opening line: a first visit's demo starts once it has had its time. */
+async function readLine(): Promise<void> {
+  await run(openingMs(partThere('ng-bubble').textContent ?? ''))
 }
 
 /** The events a tooltip can wait for, without the on and off of the light. */
@@ -367,6 +373,7 @@ describe('the Ng slides demo', () => {
     await open()
     expect(demoMode()).toBe('idle')
 
+    await readLine()
     const log = await run(22000)
 
     // The room reported each event a tooltip waits for, in the order hummed.
@@ -421,9 +428,9 @@ describe('the Ng slides demo', () => {
     expect(litShare()).toBeGreaterThan(0.98)
   })
 
-  it('reaches its end card in about 19 s, nothing played fast, every event when the script dates it', async () => {
+  it('reaches its end card in about 20 s, nothing played fast, every event when the script dates it', async () => {
     await open()
-    await run(1200)
+    await readLine()
     expect(demoMode()).toBe('playing')
     const from = performance.now()
     while (demoMode() === 'playing' && performance.now() - from < 30000) {
@@ -452,6 +459,7 @@ describe('the Ng slides demo', () => {
 
   it('keeps every tooltip up long enough to read', async () => {
     await open()
+    await readLine()
     const log = await run(22000)
 
     for (const tip of ['jump', 'break', 'lights', 'turn', 'score']) {
@@ -462,7 +470,8 @@ describe('the Ng slides demo', () => {
 
   it('Skip ends it on the end card, with every sound off, and counts it seen', async () => {
     await open()
-    await run(4000)
+    await readLine()
+    await run(3500)
     expect(demoMode()).toBe('playing')
 
     fireEvent.click(screen.getByTestId('ng-demo-skip'))
@@ -477,7 +486,8 @@ describe('the Ng slides demo', () => {
 
   it('Watch again plays it from the start', async () => {
     await open()
-    await run(4000)
+    await readLine()
+    await run(3500)
     fireEvent.click(screen.getByTestId('ng-demo-skip'))
     await run(50)
     marks.list = []
@@ -495,6 +505,7 @@ describe('the Ng slides demo', () => {
 
   it('Try it hands the room back: the mic is pointed out, and a tap on it starts a run', async () => {
     await open()
+    await readLine()
     await run(22000)
     expect(demoMode()).toBe('end')
 
@@ -529,6 +540,7 @@ describe('the Ng slides demo', () => {
         }}
       />
     ))
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -543,6 +555,7 @@ describe('the Ng slides demo', () => {
   it('plays by itself only until it is seen; then "?" plays it', async () => {
     seen.value = true
     await open()
+    await readLine()
     await run(3000)
     expect(demoMode()).toBe('idle')
     expect(sound.made).toBe(0)
@@ -558,6 +571,7 @@ describe('the Ng slides demo', () => {
   it('plays by itself only on a first visit: not once a note is kept', async () => {
     kept.note = 57
     await open()
+    await readLine()
     await run(3000)
 
     expect(demoMode()).toBe('idle')
@@ -579,7 +593,8 @@ describe('the Ng slides demo', () => {
   it('a cold first visit with no running audio clock offers the play card', async () => {
     fake.audio = 'none'
     await open()
-    await run(2500)
+    await readLine()
+    await run(1300)
 
     expect(demoMode()).toBe('card')
     expect(sound.made).toBe(0)
@@ -597,7 +612,8 @@ describe('the Ng slides demo', () => {
   it('plays from the play card once its Watch is tapped', async () => {
     fake.audio = 'none'
     await open()
-    await run(2500)
+    await readLine()
+    await run(1300)
     expect(demoMode()).toBe('card')
 
     fake.audio = 'running'
@@ -610,7 +626,8 @@ describe('the Ng slides demo', () => {
 
   it('stops when the app goes to the background, unseen, and offers itself again', async () => {
     await open()
-    await run(5000)
+    await readLine()
+    await run(4500)
     expect(demoMode()).toBe('playing')
 
     const visibility = vi
@@ -629,7 +646,8 @@ describe('the Ng slides demo', () => {
 
   it('stops its sound when the room goes', async () => {
     await open()
-    await run(5000)
+    await readLine()
+    await run(4500)
     expect(sound.stops).toBe(0)
 
     cleanup()
@@ -640,6 +658,7 @@ describe('the Ng slides demo', () => {
   it('moves Merc without a hop or a cheer with reduced motion', async () => {
     motion.reduced = true
     await open()
+    await readLine()
     await run(22000)
 
     expect(demoMode()).toBe('end')
