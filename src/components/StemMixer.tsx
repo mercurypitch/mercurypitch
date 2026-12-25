@@ -2290,8 +2290,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     batch(() => {
       for (const next of nextTracks) {
         if (next.gainNode) {
-          next.gainNode.gain.value = sliderToGain(
-            stemTrackOutputLevel(next, hasSolo),
+          audio.moveStemLevel(
+            next.gainNode,
+            sliderToGain(stemTrackOutputLevel(next, hasSolo)),
           )
         }
         setTrackByLabel(next.label, (prev) => ({

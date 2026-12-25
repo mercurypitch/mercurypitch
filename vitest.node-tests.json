@@ -95,6 +95,7 @@
   "src/features/stem-mixer/karaoke-voice-take.test.ts",
   "src/features/stem-mixer/live-waveform-visuals.test.ts",
   "src/features/stem-mixer/play-along.test.ts",
+  "src/features/stem-mixer/stem-gain.test.ts",
   "src/features/stem-mixer/stem-mix-state.test.ts",
   "src/features/stem-mixer/stem-mixer-voice-commands.test.ts",
   "src/features/stem-mixer/useStemMixerAudioController.test.ts",
