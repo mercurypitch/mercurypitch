@@ -37,7 +37,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
     'En el dispositivo que tiene tus canciones, abre la sala Karaoke, toca el botón de sincronizar, elige «Enviar canciones» y escribe este código.',
   ownRoom: 'Este dispositivo tiene {free} libres para canciones.',
   ownRoomOf:
-    'Este dispositivo tiene {free} libres para canciones (de los {quota} que permite el navegador).',
+    'Este dispositivo tiene {free} libres para canciones (de {quota}).',
   ownRoomLow:
     'No es mucho: la mayoría de las canciones necesitan de 5 a 15\u00a0MB, y una larga, más.',
 

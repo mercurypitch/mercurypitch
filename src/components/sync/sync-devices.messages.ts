@@ -50,10 +50,9 @@ const EN = {
   receiveHint:
     'On the device with your songs, open Karaoke, press the sync button, choose “Send songs”, and enter this code.',
   // The receiving device's own room for songs: what is free on it, then
-  // (when the browser says) the most it allows.
+  // (when it says) the most it allows the app.
   ownRoom: 'This device has {free} free for songs.',
-  ownRoomOf:
-    'This device has {free} free for songs (of {quota} the browser allows).',
+  ownRoomOf: 'This device has {free} free for songs (out of {quota}).',
   // After the line above, when little is free.
   ownRoomLow: 'That is not much: most songs need 5-15 MB, and a long one more.',
 

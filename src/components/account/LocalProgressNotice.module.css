@@ -141,6 +141,9 @@
   color: var(--text-secondary, #8b949e);
   font-size: 13px;
   font-weight: 600;
+  /* A link, so two lines of it would stand to the left: a button centers its
+     own. "An Mercury Pitch / schreiben" in German on a phone. */
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   transition:

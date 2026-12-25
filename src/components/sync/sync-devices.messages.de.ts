@@ -38,8 +38,7 @@ export const MESSAGES = registerCatalog(
     receiveHint:
       'Öffne auf dem Gerät mit deinen Songs den Karaoke-Raum, tippe auf den Knopf zum Synchronisieren, wähle „Songs von diesem Gerät senden“ und gib diesen Code ein.',
     ownRoom: 'Auf diesem Gerät sind {free} für Songs frei.',
-    ownRoomOf:
-      'Auf diesem Gerät sind {free} für Songs frei (von {quota}, die der Browser erlaubt).',
+    ownRoomOf: 'Auf diesem Gerät sind {free} für Songs frei (von {quota}).',
     ownRoomLow:
       'Das ist nicht viel: Die meisten Songs brauchen 5 bis 15\u00a0MB, ein langer noch mehr.',
 

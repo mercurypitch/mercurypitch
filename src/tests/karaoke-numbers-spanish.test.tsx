@@ -106,7 +106,7 @@ const SCREENS: Record<string, { open: () => unknown; says: string[] }> = {
         loadedBytes: () => 4_200_000,
         totalBytes: () => 10_000_000,
       }),
-    says: ['4,0 MB de 9,5 MB', 'value: 4,0 MB de 9,5 MB'],
+    says: ['4,0\u00a0MB de 9,5\u00a0MB', 'value: 4,0\u00a0MB de 9,5\u00a0MB'],
   },
   'the music level as it is set': {
     open: () => {

@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The code ──
     codeSent:
-      'Un código de seis cifras va de camino a {email}. Caduca en 10 minutos.',
+      'Un código de seis cifras va de camino a {email}. Caduca en 10\u00a0minutos.',
     codeLabel: 'Código del correo',
     checking: 'Comprobando…',
     signIn: 'Iniciar sesión',

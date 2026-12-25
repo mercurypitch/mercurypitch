@@ -114,8 +114,8 @@ describe('a device in another language', () => {
         '{device} has about {free} free and this song needs {needs}.',
       )
         .replace('{device}', pseudoLocalize('TV'))
-        .replace('{free}', '1٫5 MB')
-        .replace('{needs}', '9٫2 MB'),
+        .replace('{free}', '1٫5\u00a0MB')
+        .replace('{needs}', '9٫2\u00a0MB'),
     )
   })
 

@@ -426,11 +426,14 @@ a.mp-set-button {
   height: 44px;
 }
 
+/* German left one short word in the middle of the last line, here and in the
+   line below: "Sieh in deinem Postfach / nach", "in 10 Minuten / ab." */
 .mp-signin__title {
   margin: 0;
   text-align: center;
   font: 600 17px/22px var(--font-body, sans-serif);
   color: var(--text-primary);
+  text-wrap: pretty;
 }
 
 .mp-signin__lead {
@@ -438,6 +441,7 @@ a.mp-set-button {
   text-align: center;
   font: 400 15px/21px var(--font-body, sans-serif);
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 .mp-signin__lead strong {

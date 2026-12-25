@@ -222,7 +222,7 @@ describe('SyncDevicesModal send list', () => {
       'A Song.wav, about 5.0 MB, too big for that device',
     )
     expect(screen.getByText(/Connected: The other one/).textContent).toBe(
-      'Connected: The other one, 1 KB free',
+      'Connected: The other one, 1\u00a0KB free',
     )
   })
 

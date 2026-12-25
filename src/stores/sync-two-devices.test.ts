@@ -197,10 +197,11 @@ function line(
   }
 }
 
-/** A size as each of the two writes it. */
+/** A size as each of the two writes it: English as it goes over the wire, any
+ *  other language with its own mark, the unit held beside the number. */
 const size = (english: string): Line => ({
   en: english,
-  'en-XA': english.replace('.', '٫'),
+  'en-XA': english.replace('.', '٫').replace(' ', '\u00a0'),
 })
 
 const VOCAL = new Uint8Array(100)
@@ -262,12 +263,12 @@ interface Flow {
 
 const NO_ROOM = line(
   'This device has about {free} free for the app (out of {quota}), and the song needs {needs}.',
-  { free: '50 B', quota: size('20.0 MB'), needs: '100 B' },
+  { free: size('50 B'), quota: size('20.0 MB'), needs: size('100 B') },
 )
 /** The same, as the sending device says it: of the other one. */
 const NO_ROOM_THERE = line(
   '{device} has about {free} free and this song needs {needs}.',
-  { device: line('Computer'), free: '50 B', needs: '100 B' },
+  { device: line('Computer'), free: size('50 B'), needs: size('100 B') },
 )
 const RAN_OUT = line(
   'There is no room on this device for the vocal part. This device allows {quota} for the app and {used} is already used. Free some space, or remove a song you no longer need, and try again.',
