@@ -71,8 +71,8 @@ tests, `src/e2e/night-music-import.spec.ts` and `src/e2e/add-music-dialog.spec.t
 - **NIGHT-IMPORT-24** — A second press in the same place within 0.6 seconds, where
   the button pressed first no longer stands, shall do nothing: it shall neither
   cancel the preparation just started, nor close the sheet, nor press another
-  button. From 0.6 seconds on every press shall count, and those from a keyboard or
-  a screen reader always.
+  button. From 0.6 seconds on every press shall count, and those from a keyboard
+  always.
 - **NIGHT-IMPORT-13** — Parsers, preparation engines and import-only UI shall
   remain lazy; the existing room startup bundle budgets shall not increase.
 

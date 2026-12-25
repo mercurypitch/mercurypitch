@@ -153,6 +153,8 @@ describe('OverflowMenu', () => {
     fireEvent.click(screen.getByTestId('overflow-send'))
 
     expect(send).toHaveBeenCalledTimes(1)
+    // With the press: a dialog the row opens may need to know of it.
+    expect(send.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 

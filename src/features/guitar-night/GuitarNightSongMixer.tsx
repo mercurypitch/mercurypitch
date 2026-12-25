@@ -22,7 +22,7 @@ interface GuitarNightSongMixerProps {
   >
   isOpen: boolean
   onClose(): void
-  onSeparateGuitar?(): void
+  onSeparateGuitar?(press?: Event): void
 }
 
 export function GuitarNightSongMixer(props: GuitarNightSongMixerProps) {
@@ -180,7 +180,10 @@ export function GuitarNightSongMixer(props: GuitarNightSongMixerProps) {
             Create a separate guitar track for independent control. Runs on a
             cloud GPU and uses credits.
           </p>
-          <button type="button" onClick={() => props.onSeparateGuitar?.()}>
+          <button
+            type="button"
+            onClick={(press) => props.onSeparateGuitar?.(press)}
+          >
             Separate guitar
           </button>
         </div>

@@ -187,6 +187,11 @@ const tapEncore = async (page: HTMLElement): Promise<void> => {
   fireEvent.click(await within(songs).findByRole('button', { name: /Encore/u }))
   await staged('demo:encore')
 }
+/** The device's own screen, whatever the page gets of it. */
+const screenOf = (width: number, height: number): void => {
+  vi.spyOn(window.screen, 'width', 'get').mockReturnValue(width)
+  vi.spyOn(window.screen, 'height', 'get').mockReturnValue(height)
+}
 /** The browser's Back, once the page has heard of it. */
 const browserBack = async (): Promise<void> => {
   const heard = new Promise((resolve) =>
@@ -198,6 +203,7 @@ const browserBack = async (): Promise<void> => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   localStorage.clear()
   window.history.replaceState({}, '', '/')
   setKaraokeZen(false)
@@ -434,6 +440,8 @@ describe('the view a song comes back in', () => {
 
   it('is left alone on a phone, which has the one', async () => {
     viewport.phone = true
+    viewport.touch = true
+    screenOf(390, 844)
     const page = open('/karaoke-night')
     await tapEncore(page)
     expect(karaokeZen()).toBe(false)
@@ -448,6 +456,18 @@ describe('the view a song comes back in', () => {
     await browserBack()
 
     await staged('demo:opener')
+    expect(karaokeZen()).toBe(false)
+    expect(stage.up?.song.zenFirst).toBe(false)
+  })
+
+  it('is left alone by an address with zen=1 on a phone held on its side', async () => {
+    viewport.phone = true
+    viewport.touch = true
+    screenOf(844, 390)
+
+    open('/karaoke-night?song=opener&zen=1')
+    await staged('demo:opener')
+
     expect(karaokeZen()).toBe(false)
     expect(stage.up?.song.zenFirst).toBe(false)
   })
@@ -548,5 +568,78 @@ describe('a tablet, and what a song opens in', () => {
 
     expect(karaokeZen()).toBe(false)
     expect(window.location.search).toBe('')
+  })
+})
+
+// Held upright it is as narrow as a phone and has the phone's stage, but a turn
+// on its side takes that away. So its songs open as on any other tablet, and
+// the lyrics are there before the turn: put up in answer to it they would come
+// a moment late, with the mixer on screen in between.
+describe('a small tablet held upright, and what a song opens in', () => {
+  beforeEach(() => {
+    viewport.phone = true
+    viewport.touch = true
+    screenOf(744, 1133)
+  })
+
+  it('is the lyrics for a song of their own, whose Back leads to the songs', async () => {
+    open('/karaoke-night')
+    await pickMine()
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+    expect(window.location.search).toBe('?session=mine&zen=1')
+    // The page's doing, and no choice of theirs.
+    expect(chosenView()).toBe('zen')
+
+    stage.up?.onExit()
+    await staged(undefined)
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
+  })
+
+  it('is the lyrics for an example, and for one that follows it', async () => {
+    const page = open('/karaoke-night')
+    await tapEncore(page)
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+
+    await pickMine()
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+  })
+
+  it.each(['?session=mine', '?session=demo%3Aopener&zen=1', '?song=opener'])(
+    'is the lyrics for a link: %s',
+    async (search) => {
+      open(`/karaoke-night${search}`)
+      await waitFor(() => expect(stage.up).not.toBeNull())
+
+      expect(karaokeZen()).toBe(true)
+      expect(stage.up?.song.zenFirst).toBe(true)
+    },
+  )
+
+  it("is the lyrics when the browser's Back brings the song again", async () => {
+    open('/karaoke-night')
+    await pickMine()
+    stage.up?.onExit()
+    await staged(undefined)
+    expect(karaokeZen()).toBe(false)
+
+    await browserBack()
+    await staged('mine')
+
+    expect(karaokeZen()).toBe(true)
+    expect(stage.up?.song.zenFirst).toBe(true)
+  })
+
+  it('is the mixer once they have gone to it on its side', async () => {
+    rememberView('mixer')
+    open('/karaoke-night')
+    await pickMine()
+
+    expect(karaokeZen()).toBe(false)
+    expect(stage.up?.song.zenFirst).toBe(false)
   })
 })

@@ -102,8 +102,8 @@ function drawn(dialog: Locator) {
   })
 }
 
-/** Large text, as a visitor sets it in the browser, in a font that is wider
- *  than any a system has for its own words. */
+/** Large text, as a visitor sets it in the browser, in a font that is much
+ *  the same width on every machine. */
 async function doubleText(page: Page): Promise<void> {
   await page.addStyleTag({
     content: `
@@ -255,6 +255,57 @@ test('a double click on Add music opens it for good @smoke', async ({
   await expect(dialog).toHaveCount(0)
 })
 
+// Under the menu's row the second click finds the ground beside the dialog on a
+// computer, and Choose a file on a phone.
+for (const viewport of [
+  { width: 1315, height: 697 },
+  { width: 390, height: 844 },
+])
+  test(`a double click on Guitar Night's Attach a tab opens it for good at ${viewport.width}px @smoke`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize(viewport)
+    await page.route('https://**/*', (route) => route.abort())
+    await page.goto('/guitar-night')
+    await dismissOverlays(page)
+    await page.getByRole('button', { name: 'Load a song', exact: true }).click()
+    await page.getByRole('button', { name: 'Free play', exact: true }).click()
+    const menu = page.getByRole('button', {
+      name: 'Recorder options',
+      exact: true,
+    })
+    const attach = page.getByTestId('overflow-attach-tab')
+    const dialog = page.getByTestId('night-music-import')
+    await menu.click()
+    await attach.click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    // Its code is here now, so it opens with the first click, under the second.
+    // The file picker opens through a click on an input.
+    await page.evaluate(() => {
+      const presses = { picker: 0 }
+      Object.assign(window, { presses })
+      document.addEventListener(
+        'click',
+        ({ target }) => {
+          if (target instanceof HTMLInputElement) presses.picker += 1
+        },
+        true,
+      )
+    })
+    await menu.click()
+    await attach.dblclick()
+    await expect(dialog).toBeVisible()
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { presses: { picker: number } }).presses.picker,
+      ),
+    ).toBe(0)
+  })
+
 for (const width of [320, 390])
   test(`nothing is cut off with text at 200% on a phone ${width}px wide @smoke`, async ({
     page,
@@ -283,6 +334,32 @@ for (const width of [320, 390])
       sideways: [],
     })
   })
+
+test('a check that failed keeps its way on inside a phone 320px wide at 200% @smoke', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 844 })
+  await (await karaoke(page)).click()
+  // A song that cannot be read: nothing is known of what it needs.
+  await page.evaluate(() => {
+    crypto.subtle.digest = () =>
+      Promise.reject(new Error('This song could not be read.'))
+  })
+  await page.getByTestId('night-music-file').setInputFiles(SONG)
+  const dialog = page.getByTestId('night-music-import')
+  await expect(
+    dialog.getByRole('button', { name: 'Retry check' }),
+  ).toBeVisible()
+  await doubleText(page)
+  // Taller than the phone at this size: what is below is a scroll away.
+  expect(await drawn(dialog)).toMatchObject({
+    filled: ['Retry check'],
+    small: [],
+    onScreen: true,
+    sideways: [],
+  })
+})
 
 test('a light goes round the dialog while it works, or a bar runs for who wants less motion @smoke', async ({
   page,

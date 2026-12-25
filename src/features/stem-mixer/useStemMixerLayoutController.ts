@@ -47,6 +47,8 @@ export interface StemMixerLayoutDeps {
   /** How many stems the waveforms draw, one lane each: the two columns give
    *  them their height by it. */
   laneCount?: () => number
+  /** Whether the MIDI melody stands under the pitch chart. */
+  midiShown?: () => boolean
 }
 
 export interface StemMixerLayoutController {
@@ -150,6 +152,8 @@ const DRAG_FLOOR: Record<FixedPanelId, number> = {
   pitch: 120,
   midi: 120,
 }
+/** And how low the chart gets while it fills its column. */
+const FILL_FLOOR = 180
 
 const isFixedPanel = (id: string): id is FixedPanelId =>
   Object.hasOwn(STARTED_AT, id)
@@ -241,12 +245,16 @@ export const useStemMixerLayoutController = (
     }
   }
 
+  const midiShown = (): boolean => deps.midiShown?.() === true
+
   // The two waveforms stand side by side, so they are one row: while a singer
   // has dragged one of them, the other goes with it. Dragged both, each keeps
-  // its own. The pitch chart fills what is left, as the lyrics beside it do.
+  // its own. The pitch chart fills what is left, as the lyrics beside it do,
+  // unless a singer has pulled it up. Over the MIDI melody it always does:
+  // two heights would leave a gap under the melody, or no room for its edge.
   const fixedPanelHeight = (id: FixedPanelId): number | null => {
     const own = dragged()
-    if (id === 'pitch') return own.pitch ?? null
+    if (id === 'pitch') return midiShown() ? null : (own.pitch ?? null)
     if (id === 'midi') return own.midi ?? MIDI_HEIGHT
     const beside = id === 'overview' ? own.live : own.overview
     return own[id] ?? beside ?? waveformHeight(deps.laneCount?.() ?? 0)
@@ -269,9 +277,29 @@ export const useStemMixerLayoutController = (
       : (fixedPanelHeight(id) ?? DRAG_FLOOR[id])
   }
 
+  /** Whose height a pull on this panel's lower edge sets, and which way. The
+   *  chart's is the upper edge of the melody under it, which loses what the
+   *  chart gains. */
+  const sizedBy = (id: FixedPanelId): { id: FixedPanelId; way: 1 | -1 } =>
+    id === 'pitch' && midiShown() ? { id: 'midi', way: -1 } : { id, way: 1 }
+
+  /** A chart pulled to the end of its column fills it again. With a height it
+   *  would stop short of the lyrics beside it on a taller window. */
+  const fillFromTheEnd = (): void => {
+    const chart = document.querySelector('[data-fixed-panel="pitch"]')
+    const column = chart?.parentElement
+    if (!chart || !column) return
+    const { bottom, height } = chart.getBoundingClientRect()
+    if (height < FILL_FLOOR) return
+    if (bottom < column.getBoundingClientRect().bottom - 1) return
+    setDragged((prev) => ({ ...prev, pitch: undefined }))
+  }
+
   const pinchFixedPanel = (panelId: string, deltaY: number): void => {
     if (workspaceLayout() !== 'fixed-2col' || !isFixedPanel(panelId)) return
-    dragFixedPanel(panelId, drawnHeight(panelId) + deltaY)
+    const { id, way } = sizedBy(panelId)
+    dragFixedPanel(id, drawnHeight(id) + way * deltaY)
+    if (id === 'pitch' && deltaY > 0) fillFromTheEnd()
   }
 
   const reorderPanels = (fromId: string, toOrder: number) => {
@@ -322,6 +350,7 @@ export const useStemMixerLayoutController = (
 
   // Fixed-2col resize state
   let fixedResizePanelId: FixedPanelId | null = null
+  let fixedResizeWay: 1 | -1 = 1
   let fixedResizeStartY = 0
   let fixedResizeStartHeight = 0
   let fixedResizeMoved = false
@@ -423,12 +452,14 @@ export const useStemMixerLayoutController = (
     e.preventDefault()
     e.stopPropagation()
     if (!isFixedPanel(panelId)) return
+    const { id, way } = sizedBy(panelId)
     const panelEl = document.querySelector(
-      `[data-fixed-panel="${panelId}"]`,
+      `[data-fixed-panel="${id}"]`,
     ) as HTMLElement | null
-    fixedResizePanelId = panelId
+    fixedResizePanelId = id
+    fixedResizeWay = way
     fixedResizeStartY = e.clientY
-    fixedResizeStartHeight = drawnHeight(panelId)
+    fixedResizeStartHeight = drawnHeight(id)
     fixedResizeMoved = false
     const canvasEl = panelEl?.querySelector('canvas') as HTMLElement | null
     if (canvasEl) canvasEl.style.pointerEvents = 'none'
@@ -441,7 +472,7 @@ export const useStemMixerLayoutController = (
     fixedResizeMoved = true
     dragFixedPanel(
       fixedResizePanelId,
-      fixedResizeStartHeight + e.clientY - fixedResizeStartY,
+      fixedResizeStartHeight + fixedResizeWay * (e.clientY - fixedResizeStartY),
     )
     redrawCanvasesDeferred()
   }
@@ -455,8 +486,10 @@ export const useStemMixerLayoutController = (
     if (canvasEl) canvasEl.style.pointerEvents = ''
     // Pulled further than its column has room for: as tall as it got, not a
     // height that would show on the next taller window.
-    if (fixedResizeMoved)
+    if (fixedResizeMoved) {
       dragFixedPanel(fixedResizePanelId, drawnHeight(fixedResizePanelId))
+      if (fixedResizePanelId === 'pitch') fillFromTheEnd()
+    }
     fixedResizePanelId = null
     redrawCanvases()
   }

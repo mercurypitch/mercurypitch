@@ -15,6 +15,9 @@
 // Read from localStorage as the page's other choices are (RAIL_KEY in
 // KaraokeNightApp): this is on the page's first paint.
 
+import { untrack } from 'solid-js'
+import { isCoarsePointer, isPhoneStage, SHORT_LANDSCAPE_MAX_HEIGHT, } from '@/lib/use-viewport'
+
 export type KaraokeView = 'zen' | 'mixer'
 
 const VIEW_KEY = 'pitchperfect_kn_view'
@@ -26,6 +29,22 @@ export function chosenView(): KaraokeView {
   } catch {
     return 'zen'
   }
+}
+
+/**
+ * A phone, or a computer's window as narrow as one: the lyrics are all its
+ * stage has, whatever is chosen. A small tablet held upright is as narrow and
+ * has that stage too, until it is turned on its side. Its songs open as on any
+ * other tablet, so the lyrics stay through the turn. Told apart by the screen,
+ * which is the same when the page has only half of it.
+ */
+export function onPhone(): boolean {
+  if (!untrack(isPhoneStage)) return false
+  const { width, height } = window.screen
+  return (
+    !untrack(isCoarsePointer) ||
+    Math.min(width, height) <= SHORT_LANDSCAPE_MAX_HEIGHT
+  )
 }
 
 export function rememberView(view: KaraokeView): void {

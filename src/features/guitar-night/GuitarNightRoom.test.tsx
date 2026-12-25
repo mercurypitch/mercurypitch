@@ -285,6 +285,7 @@ describe('GuitarNightRoom', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Recorder options' }))
     fireEvent.click(screen.getByTestId('overflow-attach-tab'))
     expect(onAttachTab).toHaveBeenCalledTimes(1)
+    expect(onAttachTab.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
   })
 
   it('registers free-form voice controls and reports empty playback without starting input', () => {
@@ -1239,6 +1240,38 @@ describe('GuitarNightRoom', () => {
     expect(onAttachTab).toHaveBeenCalledTimes(1)
     // The press goes with it: the Add music dialog comes out of this button.
     expect(onAttachTab.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
+  })
+
+  it('closes the mixer for Separate guitar, and hands its press on', () => {
+    const onSeparateGuitar = vi.fn()
+    render(() => (
+      <GuitarNightRoom
+        backing={{
+          ...BACKING,
+          defaultMix: {
+            kind: 'mixed-instrumental',
+            audible: ['instrumental'],
+            muted: [],
+          },
+        }}
+        transport={createTransport()}
+        onSongs={vi.fn()}
+        onSeparateGuitar={onSeparateGuitar}
+      />
+    ))
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Open track mixer for Pocket Groove',
+      }),
+    )
+    const separate = screen.getByRole('button', { name: 'Separate guitar' })
+
+    fireEvent.click(separate)
+
+    expect(onSeparateGuitar).toHaveBeenCalledTimes(1)
+    // Add music opens on it, and drops a second click that comes right after.
+    expect(onSeparateGuitar.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
+    expect(separate).not.toBeInTheDocument()
   })
 
   it('closes the note, and remembers that it was closed', () => {

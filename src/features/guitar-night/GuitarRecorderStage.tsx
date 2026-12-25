@@ -15,7 +15,7 @@ export function GuitarRecorderStage(props: {
   playback: GuitarRecordingPlayback
   liveNotes: boolean
   onLiveNotes(enabled: boolean): void
-  onAttachTab?(): void
+  onAttachTab?(press?: Event): void
   disabled: boolean
   allowRecordDuringPlayback?: boolean
   liveMode?: boolean
@@ -180,7 +180,7 @@ export function GuitarRecorderStage(props: {
                   label: 'Attach a tab',
                   note: 'Open a score in tab rehearsal',
                   disabled: props.disabled || props.recorder.busy(),
-                  onSelect: () => props.onAttachTab?.(),
+                  onSelect: (press?: Event) => props.onAttachTab?.(press),
                 },
               ]),
         ]}
