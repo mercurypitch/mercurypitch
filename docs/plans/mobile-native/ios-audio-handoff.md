@@ -406,6 +406,88 @@ press that is for it, not with a tap elsewhere, and the element comes before
 the clocks. On AirPlay alone the clocks start by themselves, and only a second
 try has the clip heard, with every clock stopped.
 
+## Silent with the clocks running (mp-v0.8.64, 25 Dec 2026)
+
+What the phone showed (iPhone 13 Pro, iOS 27.3): back in the app after 1 h
+55 min, a Karaoke song played in silence. The volume was up, the clocks ran at
+real time and the app noticed nothing. After a few trips between Karaoke and
+Settings the sound was there.
+
+What the audio record said: six whole starts of the output, all with
+`end=sounds`. Five were heard. The sixth, the silent one, had `element=false`:
+the moment of silence was not heard within the 0.8 s a start gave it. From the
+page's audio session coming on (the `session state` line) to the first clock
+running (`census context-state`), the six took:
+
+| Start    | Session on, after | First clock, after that | Heard |
+| -------- | ----------------- | ----------------------- | ----- |
+| 07:25:04 | 115 ms            | 240 ms                  | yes   |
+| 07:27:26 | 70 ms             | 176 ms                  | yes   |
+| 07:30:18 | 84 ms             | 102 ms                  | yes   |
+| 07:31:02 | 29 ms             | 104 ms                  | yes   |
+| 07:33:16 | 40 ms             | 103 ms                  | yes   |
+| 09:30:01 | 874 ms            | 1 ms                    | no    |
+
+Why:
+
+- The start gave up on the element 75 ms before the session came on, and asked
+  for the clocks. WebKit has one line for whatever wants to play
+  (`MediaSessionManagerInterface::sessionWillBeginPlayback`, each behind the
+  last in `m_currentPlaybackAdmission`), and the first in it waits for the
+  session (`startSessionAdmission`). So the clocks were let in right behind the
+  clip, before it was heard: the start the keeper is there to prevent. Read in
+  safari-7626-branch, 6 Nov 2026.
+- Why the session took that long is not known. Before the app had started
+  anything, the phone said `otherAudioPlaying=true`, for 1.1 s at least, and
+  `false` just before the session came on. No other return before a whole start
+  had that. But the owner knew of no app playing. It was not our page either, as
+  far as WebKit says: its session went off at 07:34:32 and changed again only at
+  09:30:01.285.
+- A clock moved, so the start counted as good, and nothing looked again. The
+  practice engine's clock kept that output in until the end of the record.
+
+What is not known: why iOS runs such an output without a sound, where the
+starts of 24 Dec stood still, and what brought the sound back. The app did not
+start the output again before it was heard. The microphone closed at 09:32:03
+and opened at 09:32:45, and either may have done it. The simulated phone keeps
+such an output silent until the next start.
+
+Three other causes were looked at and don't fit. An update of the app while it
+was open: the record has one launch, at 07:24:57, after the build was made and
+with the keeper's own lines from the first start on, and the five starts that
+were heard came from that same page. A page without an element
+playing is muted by the ring switch, but such a page mixes with other apps, and
+the phone's `silenceHint` was on all along, which only a session that doesn't
+mix sets. And an output in WebKit's GPU process that falls behind by more than
+its buffer of 2.7 s stays silent for good (`RemoteAudioDestination::render`),
+but only until every AudioContext is closed, and two of them lived from 07:25
+to the end.
+
+What changed, in `src/lib/output-keeper.ts`:
+
+- A start waits up to 3 s for its element (`ELEMENT_MS`). Where the session is
+  what takes that long, nothing is lost: WebKit lets no clock in before it
+  either. The wait ends as the app goes, and a singer who comes straight back
+  gets a new start, not what is left of the old one.
+- Without its element by then, a start asks for the clocks all the same, and
+  gives them up to 5 s more (`LATE_MS`) unless iOS has them interrupted.
+- A start whose element was refused or late ends as `unheard`, not `sounds`. An
+  element is then asked for once more, beside the clocks that run. Heard, the
+  whole start is made a second time. Whoever awaits their clock's `resume()`
+  waits for all of it, so nothing they play is cut. A room that starts to play
+  meanwhile without waiting can be, as before by the second try after a dead
+  start.
+- With none heard then either, the clocks run on, and may be silent. The next
+  whole start (after the app was left, or once no clock runs) is one with an
+  element again, and so is Karaoke's next press of play (`hearOutput`), whose
+  song goes on over a clock that stops for a moment. The microphone's clock
+  stops with it, so the pitch line has a gap there. No touch and no other room
+  does it: Studio, the guitar recording and the exercises end a take whose clock
+  stops.
+
+That a second start brings the sound back is so on the simulated phone, and not
+yet seen on a real one.
+
 ## Where it lives
 
 | File                                                                  | What it does                                                                                                                                             |
@@ -437,10 +519,17 @@ The portable console in a TestFlight build has all of it:
   (with `hidden`), `background-resume` (with `hiddenForMs`), `suspend-fade`,
   `clock-stuck` (with `attempt`), `clock-restart`.
 - `keeper` lines in the audio record (Developer, Audio, Copy): `parked` as the
-  app goes, `start` (with `attempt`, whether an `element` was heard, how many
-  `clocks` came in, and its `end`: `sounds`, `stands`, `refused` when none ran
-  in time, or `left`), `stands` for a dead clock found on the way, and
-  `built-new`.
+  app goes, `start` (with `attempt`, what came of its `element`: `heard`,
+  `late`, `refused` or `alone` on AirPlay, and after how many `elementMs`; how
+  many `clocks` came in, and its `end`: `sounds`, `unheard` when clocks move
+  that no element was heard before, `stands`, `refused` when none ran in time,
+  or `left`), `element` when a late one is settled, `stands` for a dead clock
+  found on the way, and `built-new`. After an `unheard` start the next
+  `attempt` is the same start made again, and `why=unheard` is Karaoke's press
+  of play that does so.
+- Silent, though a start says `sounds`: compare the `session state` line of that
+  start with the first `census context-state` line that says `running`. The
+  starts that were heard have 100 ms and more between them (25 Dec 2026).
 - `[now playing]` lines from the carrier, including "play pressed: the
   carrier takes the sound first", where the bar was put on each report, a
   press dropped because it waited while the app slept, and whether a play
@@ -482,6 +571,9 @@ After half a minute in another app, and once by way of Import a song:
 - A Karaoke song plays at the first press.
 - With a song from another app playing meanwhile, that one goes on until the
   first tap in ours.
+- After an hour or more away, a Karaoke song and then an exercise are heard at
+  the first press, within about two seconds. Once more with a song from another
+  app still playing: that one stops, and ours is heard.
 - Bluetooth headphones put on in the middle of a song: it goes on there, and
   no notice says that the sound stopped. The same with a TV over AirPlay.
 
@@ -515,6 +607,9 @@ Without YouTube:
 
 ## Open
 
+- Why iOS runs an output in silence when its clocks come in with the element,
+  what ends that, and why the audio session once took 0.87 s to come on
+  (25 Dec 2026).
 - A play from behind the app after another app interrupted the song,
   with that app paused but still holding its session (YouTube): iOS does
   not let the clock start, and the lyrics run with no sound until the app

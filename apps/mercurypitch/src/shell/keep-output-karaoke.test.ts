@@ -190,6 +190,77 @@ describe('a song from the file picker', () => {
   })
 })
 
+describe('a song pressed on a phone slow to turn the sound on', () => {
+  it('is heard once the audio session is on, and nothing says that the sound stopped', async () => {
+    const h = await karaoke()
+    // Away for most of two hours, and 0.87 s for the audio session (the
+    // owner's record, 25 Dec 2026).
+    phone.leave()
+    await pass(6_900_000)
+    phone.sessionTakes = 870
+    phone.comeBack()
+    await pass(1500)
+
+    h.play()
+    await pass(2500)
+
+    expect(await h.plays()).toBe(true)
+    expect(h.clock().heard).toBe(true)
+    expect(h.engine.heard).toBe(true)
+    expect(h.controller.stalled()).toBe(false)
+    expect(recorded('clock-stuck')).toEqual([])
+  })
+
+  it('is heard, and goes on from its place, when that takes longer than a start waits', async () => {
+    const h = await karaoke()
+    h.play()
+    await pass(4000)
+    h.controller.handlePause()
+    phone.leave()
+    await pass(60_000)
+    phone.sessionTakes = 4500
+    phone.comeBack()
+    await pass(1500)
+    const place = h.controller.elapsed()
+
+    h.play()
+    await pass(9000)
+
+    expect(await h.plays()).toBe(true)
+    expect(h.clock().heard).toBe(true)
+    // From where it was, by no more than there was time for: a pause says it.
+    h.controller.handlePause()
+    expect(place).toBeGreaterThan(3)
+    expect(h.controller.elapsed()).toBeGreaterThan(place + 1)
+    expect(h.controller.elapsed()).toBeLessThan(place + 10 - 4.5 + 0.2)
+    expect(h.controller.stalled()).toBe(false)
+    expect(recorded('clock-stall-stop')).toEqual([])
+  })
+
+  it('is heard from the second press of play, where iOS refused the clip at the first', async () => {
+    const h = await karaoke()
+    phone.leave()
+    await pass(60_000)
+    phone.sessionTakes = 870
+    phone.comeBack()
+    await pass(1500)
+    const refused = vi
+      .spyOn(phone, 'play')
+      .mockRejectedValue(new DOMException('no', 'NotAllowedError'))
+    h.play()
+    await pass(4000)
+    expect([await h.plays(), h.clock().heard]).toEqual([true, false])
+
+    refused.mockRestore()
+    h.controller.handlePause()
+    h.play()
+    await pass(1000)
+
+    expect([await h.plays(), h.clock().heard]).toEqual([true, true])
+    expect(h.controller.stalled()).toBe(false)
+  })
+})
+
 describe('a song at rest on the lock screen', () => {
   it('has a touch start nothing after a trip: what plays meanwhile plays on until its own press', async () => {
     const h = await karaoke()

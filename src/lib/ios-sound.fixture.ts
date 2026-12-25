@@ -19,13 +19,21 @@
 //     another app as soon as it may not;
 //   - started without that, the output says it runs and does not: its clocks
 //     are 'running', and their time stands, whatever joins them later;
+//   - the page's first sound waits until iOS turns its audio session on,
+//     which can take a second, and everything asked for meanwhile waits in the
+//     same line. Clocks let in from it as the page's element is, and not after
+//     it was heard, run and are not heard: their time moves, in silence (the
+//     record of 25 Dec 2026, 1 ms after the session came on, where the starts
+//     that were heard came 100 ms after it and more);
 //   - WebKit starts a clock by itself, a moment after it is made;
 //   - WebKit stops a page's clocks behind another app ('interrupted'), and
 //     starts them again on the way back, unless the page itself had them
 //     rest.
 //
-// The record's ten real starts of the output are the first test of
+// The records' real starts of the output are the first tests of
 // output-keeper.test.ts: this phone answers each of them as the owner's did.
+// What ends that silence on a real phone is not known. Here only another
+// start of the output does.
 // Time is Vitest's fake timers', `performance` included.
 
 import { vi } from 'vitest'
@@ -38,10 +46,12 @@ const GRANT_MS = 20
 const ELEMENT_START_MS = 20
 /** A clock's resume or suspend, asked, to its state. */
 const CONTROL_MS = 5
-
 interface Output {
   readonly clocks: Set<FakeClock>
+  /** Its clocks' time moves. */
   alive: boolean
+  /** And what they play is heard. */
+  heard: boolean
   /** Past help: it stands however it is started. */
   broken: boolean
 }
@@ -131,6 +141,11 @@ export class FakeClock extends EventTarget {
     return this.joinedAt !== null && this.phone.output(this.sampleRate).alive
   }
 
+  /** Whether the owner hears what it plays, which its time does not say. */
+  get heard(): boolean {
+    return this.sounds && this.phone.output(this.sampleRate).heard
+  }
+
   resume(): Promise<void> {
     if (this.state === 'closed') {
       return Promise.reject(new DOMException('closed', 'InvalidStateError'))
@@ -145,7 +160,7 @@ export class FakeClock extends EventTarget {
       if (this.byPage || this.state === 'running') return
       if (!this.phone.visible && !this.phone.playsBehind) return
       this.comeIn()
-    }, this.phone.startsIn)
+    }, this.starts(this.phone.startsIn))
   }
 
   suspend(): Promise<void> {
@@ -163,10 +178,13 @@ export class FakeClock extends EventTarget {
     if (this.state === 'closed') {
       return Promise.reject(new DOMException('closed', 'InvalidStateError'))
     }
-    return this.control(() => {
-      if (this.state !== 'closed') this.goOut('closed')
-      this.phone.letGo(this.sampleRate)
-    }, this.phone.closesIn)
+    return this.control(
+      () => {
+        if (this.state !== 'closed') this.goOut('closed')
+        this.phone.letGo(this.sampleRate)
+      },
+      async () => later(this.phone.closesIn),
+    )
   }
 
   // The first node starts it at once, where nothing has yet.
@@ -236,7 +254,7 @@ export class FakeClock extends EventTarget {
       if (!this.byPage && this.state === 'suspended' && this.phone.visible) {
         this.comeIn()
       }
-    })
+    }, this.starts())
   }
 
   private sinceJoined(): number {
@@ -263,9 +281,20 @@ export class FakeClock extends EventTarget {
     this.dispatchEvent(new Event('statechange'))
   }
 
+  /** What a start waits for: a moment, and the audio session. */
+  private starts(ms = CONTROL_MS): () => Promise<void> {
+    return async () => {
+      await later(ms)
+      await this.phone.sessionOn()
+    }
+  }
+
   /** Asked one after the other, each a moment later, as WebKit answers. */
-  private control(run: () => void, ms = CONTROL_MS): Promise<void> {
-    const done = this.queue.then(async () => later(ms)).then(run)
+  private control(
+    run: () => void,
+    waits: () => Promise<void> = async () => later(CONTROL_MS),
+  ): Promise<void> {
+    const done = this.queue.then(waits).then(run)
     this.queue = done.catch(() => undefined)
     return done
   }
@@ -279,6 +308,8 @@ export class FakePhone {
   startsIn = CONTROL_MS
   /** A clock's close(), asked, to its state. */
   closesIn = CONTROL_MS
+  /** What iOS takes to turn the page's audio session on, the next time. */
+  sessionTakes = 0
   readonly clocks: FakeClock[] = []
   /** Every element played, by its source, for what a test asks of it. */
   readonly played: string[] = []
@@ -287,6 +318,10 @@ export class FakePhone {
   private mayFrom: number | null = null
   private lastHeard = Number.NEGATIVE_INFINITY
   private sleep: ReturnType<typeof setTimeout> | undefined
+  /** Each element's last play(), until a pause() takes it back. */
+  private readonly plays = new Map<Sounding, symbol>()
+  private turningOn: Promise<void> | null = null
+  private sessionOnAt = Number.NEGATIVE_INFINITY
 
   /** Whether iOS lets the page make sound, now. */
   get may(): boolean {
@@ -298,16 +333,33 @@ export class FakePhone {
   output(rate: number): Output {
     let output = this.outputs.get(rate)
     if (output === undefined) {
-      output = { clocks: new Set(), alive: false, broken: false }
+      output = { clocks: new Set(), alive: false, heard: false, broken: false }
       this.outputs.set(rate, output)
     }
     return output
   }
 
+  /** iOS turns the audio session on: whatever is to start waits for it, and
+   *  all of it is let in at once. */
+  async sessionOn(): Promise<void> {
+    if (this.sessionTakes === 0) return
+    this.turningOn ??= later(this.sessionTakes).then(() => {
+      this.sessionTakes = 0
+      this.turningOn = null
+      this.sessionOnAt = performance.now()
+    })
+    return this.turningOn
+  }
+
   join(clock: FakeClock): void {
     const output = this.output(clock.sampleRate)
     // The one moment that decides it, for every clock to come.
-    if (output.clocks.size === 0) output.alive = this.may && !output.broken
+    if (output.clocks.size === 0) {
+      const justOn =
+        performance.now() - this.sessionOnAt < ELEMENT_START_MS + GRANT_MS
+      output.heard = this.may && !output.broken
+      output.alive = output.heard || (justOn && !output.broken)
+    }
     output.clocks.add(clock)
     if (clock.loud && output.alive) this.begin(clock)
   }
@@ -361,7 +413,15 @@ export class FakePhone {
 
   /** An element's play(), for `seconds`. */
   async play(element: Sounding, seconds: number): Promise<void> {
+    const mine = Symbol('play')
+    this.plays.set(element, mine)
+    await this.sessionOn()
     await later(ELEMENT_START_MS)
+    if (this.plays.get(element) !== mine) {
+      // Paused before it was heard, or played once more.
+      if (this.plays.has(element)) return
+      throw new DOMException('Paused before it played.', 'AbortError')
+    }
     if (element.muted === true) return
     this.begin(element)
     setTimeout(() => {
@@ -370,6 +430,12 @@ export class FakePhone {
         element.dispatchEvent(new Event('ended'))
       }
     }, seconds * 1000)
+  }
+
+  /** And its pause(), which a play() not heard yet hears of. */
+  pause(element: Sounding): void {
+    this.plays.delete(element)
+    this.end(element)
   }
 
   /** The app goes behind another one. */
@@ -455,7 +521,7 @@ export function usePhone(): FakePhone {
   )
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(
     function pause(this: HTMLMediaElement) {
-      phone.end(this)
+      phone.pause(this)
     },
   )
   Object.defineProperty(document, 'visibilityState', {

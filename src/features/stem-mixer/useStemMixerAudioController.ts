@@ -20,7 +20,7 @@ import { hasJudgedComparisons } from '@/lib/mic-scoring'
 import type { MidiNoteEvent } from '@/lib/midi-generator'
 import { buildMidiFile, DEFAULT_BPM, detectNotes, MIDI_NOTE_RANGE, PITCH_DETECTOR_DEFAULTS, synthesizeMidiBuffer, } from '@/lib/midi-generator'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { outputKept, outputStarting, restartOutput } from '@/lib/output-keeper'
+import { hearOutput, outputKept, outputStarting, restartOutput, } from '@/lib/output-keeper'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { freqToMidiFloat } from '@/lib/pitch-pipeline/log-pitch'
@@ -2018,6 +2018,7 @@ export const useStemMixerAudioController = (
     // sound back from another app.
     const clockWas = audioCtx === null ? 'none' : String(audioCtx.state)
     unlockForPlayback(ensureAudioCtx)
+    void hearOutput()
     setInterrupted(false)
     setStalled(false)
     disconnectSources()
