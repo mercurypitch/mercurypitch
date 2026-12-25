@@ -30,7 +30,11 @@ import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CreditCoin } from '@/components/billing/CreditCoin'
 import type { CreditsLine } from '@/components/billing/plan-credits'
+import { seal } from '@/features/ear-lab/ear-record.fixture'
+import { EAR_QUIZ_PAGE, resetQuizOffer } from '@/lib/ear/quiz-offer'
+import { QUIZ_OFFER } from '@/lib/ear/quiz-offer.messages'
 import type { MercState } from '@/lib/merc/constants'
+import { resetEarLabStore } from '@/stores/ear-lab-store'
 import type { Plan, PlanStop } from './build-plan'
 import { buildPlan, PLAN_DESTS } from './build-plan'
 import { KICKER } from './plan-copy'
@@ -89,6 +93,7 @@ interface Host {
   onShowMeAround: Mock<() => void>
   onOpenStop: Mock<(stop: PlanStop) => void>
   onSeeEveryRoom: Mock<() => void>
+  onEarQuiz: Mock<() => void>
   onNotNow: Mock<() => void>
 }
 
@@ -99,6 +104,7 @@ function open(props: Partial<PlanScreenProps> = {}): Host {
     onShowMeAround: vi.fn<() => void>(),
     onOpenStop: vi.fn<(stop: PlanStop) => void>(),
     onSeeEveryRoom: vi.fn<() => void>(),
+    onEarQuiz: vi.fn<() => void>(),
     onNotNow: vi.fn<() => void>(),
   }
   render(() => (
@@ -155,6 +161,63 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   delete (Element.prototype as { animate?: unknown }).animate
+})
+
+describe('the Ear Quiz beside an exercise', () => {
+  const EAR = buildPlan({ q1: 'ear', q2: 'curious', q3: [], q4: [] })
+  const GUITAR = buildPlan({ q1: 'guitar', q2: 'song', q3: ['time'], q4: [] })
+  const quiz = (): HTMLElement | null => screen.queryByTestId('plan-ear-quiz')
+  /** A press on the link, short of the page itself (jsdom has no other pages). */
+  const press = (link: HTMLElement): void => {
+    link.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(link)
+  }
+
+  beforeEach(() => resetQuizOffer())
+  afterEach(() => {
+    resetQuizOffer()
+    resetEarLabStore()
+  })
+
+  it('is a card after the stops of a plan with an ear exercise, and a link to the quiz', () => {
+    const host = open({ plan: EAR })
+
+    expect(cards().map((el) => el.dataset.kind)).toEqual(['start', 'quiz'])
+    expect(quiz()).toHaveAttribute('href', EAR_QUIZ_PAGE)
+    press(quiz()!)
+    expect(host.onEarQuiz).toHaveBeenCalledTimes(1)
+    expect(host.onOpenStop).not.toHaveBeenCalled()
+  })
+
+  it('is one line, and no card, where the plan holds a voice exercise', () => {
+    const host = open()
+
+    expect(cards().map((el) => el.dataset.kind)).not.toContain('quiz')
+    expect(textOf(quiz())).toBe(QUIZ_OFFER.mention)
+    expect(quiz()).toHaveAttribute('href', EAR_QUIZ_PAGE)
+    press(quiz()!)
+    expect(host.onEarQuiz).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not on a plan with neither', () => {
+    open({ plan: GUITAR })
+
+    expect(quiz()).toBeNull()
+  })
+
+  it.each(['closed', 'played'] as const)('is gone once it was %s', (word) => {
+    resetQuizOffer(word)
+    open({ plan: EAR })
+
+    expect(quiz()).toBeNull()
+  })
+
+  it('is gone once the ear has a calibration', () => {
+    seal(12)
+    open({ plan: EAR })
+
+    expect(quiz()).toBeNull()
+  })
 })
 
 describe('what the plan says', () => {
@@ -513,10 +576,13 @@ describe('the ways on', () => {
   it('puts the way out after the answers, so Tab meets the plan first', () => {
     open()
 
-    const order = screen.getAllByRole('button')
+    const order = [
+      ...document.querySelectorAll<HTMLElement>('button:not([role]), a[href]'),
+    ]
     expect(order.at(-1)).toBe(button('Not now'))
-    // The ways on follow the plan, the main button first among them.
+    // The ways on follow the plan and the quiz's line, the main button first.
     expect(order.slice(order.indexOf(card('play')) + 1)).toEqual([
+      screen.getByTestId('plan-ear-quiz'),
       button(START_HERE),
       button(SHOW_ME_AROUND),
       button('See every room'),

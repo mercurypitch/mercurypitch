@@ -79,6 +79,8 @@ export interface BeatPlanProps {
   onHome: () => void
   /** See every room: the Map's grid. */
   onRooms: () => void
+  /** The Ear Quiz's link was followed: First Light is over, and stays drawn until that page is here. */
+  onLeaveByLink: () => void
   /** A card's stop was opened. */
   onEnterStop: (stop: PlanStop) => void
   /** First Light asks before a question's Not now turns the plan down
@@ -97,6 +99,8 @@ export function BeatPlan(props: BeatPlanProps): JSX.Element {
       // and draws once First Light has gone.
       runPlanShowcase(exit.plan, exit.begin)
       props.onHome()
+    } else if (exit.to === 'quiz') {
+      props.onLeaveByLink()
     } else props.onEnterStop(exit.stop)
   }
 
@@ -154,6 +158,7 @@ export function BeatPlan(props: BeatPlanProps): JSX.Element {
                 onShowMeAround={c.showMeAround}
                 onOpenStop={c.openStop}
                 onSeeEveryRoom={c.seeEveryRoom}
+                onEarQuiz={c.openEarQuiz}
                 onNotNow={c.notNow}
               />
             )}

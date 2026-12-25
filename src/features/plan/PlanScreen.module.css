@@ -129,6 +129,7 @@
   color: var(--pc-ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -140,6 +141,10 @@
 
 .stop[data-kind='play'] {
   --pl-k: var(--pl-gold);
+}
+
+.stop[data-kind='quiz'] {
+  --pl-k: var(--pc-teal);
 }
 
 .stop:not([data-kind='start']) {
@@ -184,6 +189,19 @@
   aspect-ratio: 1200 / 630;
   margin: 12px 0 0 12px;
   border-radius: 10px;
+}
+
+/* The quiz's cover: Merc listening, whole, on a night of his own. */
+.stop[data-kind='quiz'] .cover {
+  background: radial-gradient(circle at 50% 40%, #24406b, #10192b 75%);
+}
+
+.stop[data-kind='quiz'] .cover img {
+  object-fit: contain;
+}
+
+.stop[data-kind='quiz'] .body {
+  justify-content: center;
 }
 
 .body {
@@ -482,6 +500,14 @@
   composes: skip;
 }
 
+/* The Ear Quiz beside a voice exercise: the same quiet link, under the
+   cards. A link and not a button, so it says how its words sit. */
+.mention {
+  composes: skip;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* ── Hover, only where there is a pointer to move away ─────────── */
 
 @media (hover: hover) {
@@ -569,6 +595,38 @@
     width: auto;
     margin: 0;
     border-radius: 17px 17px 0 0;
+  }
+
+  /* The quiz under a lesson is a row, as on a phone: as tall as its picture
+     would be, it ran under the ways on of a landscape tablet. Alone in the
+     column it is a card like Start here, the picture over the words. */
+  .side > .stop[data-kind='quiz'] {
+    flex: none;
+  }
+
+  .stop[data-kind='quiz'] .cover {
+    width: 100px;
+  }
+
+  .side > .stop[data-kind='quiz']:only-child {
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .side > .stop[data-kind='quiz']:only-child .cover {
+    position: relative;
+    flex: 1 1 180px;
+    width: auto;
+    border-radius: 17px 17px 0 0;
+  }
+
+  .side > .stop[data-kind='quiz']:only-child .cover img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .side > .stop[data-kind='quiz']:only-child .body {
+    flex: none;
   }
 
   /* When that column runs taller than Start here, Start here keeps its own

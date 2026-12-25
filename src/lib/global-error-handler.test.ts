@@ -51,6 +51,7 @@ describe('isStaleBuildError', () => {
     'Failed to fetch dynamically imported module: /assets/Exercises-D3adB33f.js',
     'error loading dynamically imported module: /assets/Exercises-D3adB33f.js',
     'Importing a module script failed.',
+    'Unable to preload CSS for /assets/TourChip-Chw-NDLN.css',
     "Unexpected token '<'",
     "expected expression, got '<'",
     "Unexpected token: '<'",

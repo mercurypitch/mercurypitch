@@ -222,7 +222,7 @@ decide whether to buy traffic for it.
 - `/tone-deaf-test`. It keeps leading to `/mirror`, and the quiz's page never
   uses the word (settled 23 Dec 2026). A three-minute game diagnoses nothing,
   and its questions say so.
-- The native app and the landing site.
+- The native app.
 
 ## 7. Settled on 23 December 2026
 
@@ -238,3 +238,37 @@ decide whether to buy traffic for it.
 Smaller choices made while building, open to change at any time: three rounds of
 12, 8 and 6 questions, and "Hear it again" once before the answer and once after
 a miss.
+
+## 8. Offered inside the app (25 December 2026)
+
+maff asked for the quiz to be offered in the Ear Lab and to people whose plan
+holds an ear or a voice exercise. Three places, all on the web alone (the phone
+app has no quiz, and gets no link out of itself):
+
+| Where                | What                                                | Until                                        |
+| -------------------- | --------------------------------------------------- | -------------------------------------------- |
+| The Ear Lab's bench  | A row under Today                                   | A calibration, the quiz played, or its Close |
+| The plan             | A card beside an ear exercise, a line under a voice | The same; the plan has no Close of its own   |
+| A finished run's end | The bench's row, under the reading                  | It has come once on this device              |
+
+- An ear exercise is the Ear Lab's stop. A voice exercise is Sing, a drill in
+  Exercises or today's session. The Ascent is a course and not an exercise, and
+  a guitarist's or a pianist's plan gets nothing.
+- The plan's is an offer on a screen that was there: the questions are four, as
+  before. It is no stop, so Home's card does not list it.
+- After a run it waits for a moment with nothing next: never between two of
+  today's three, and not after a run that left no reading.
+- The word only moves on, from shown to closed to played, and every open tab
+  follows it: the quiz is a link, so it can be played in a tab of its own.
+- Every offer is a real link, and what it is on stays drawn until the quiz is
+  there. The first build closed the first run before it left, and the link
+  landed on Home (maff, 25 December). Reproduced in WebKit: it drops the loads
+  under way as a page is left, and the app took that for a stale build and
+  reloaded. Both reloads the app makes by itself now ask `src/lib/page-leave.ts`
+  first (`chunk-load-recovery.ts` and `StaleBuildRecovery`). Back is the app,
+  not the plan.
+- The device keeps one word (`mercurypitch_ear_quiz_offer`: shown, closed or
+  played) and no result. The privacy notice covers it: "which tips and offers
+  you've seen".
+- Each place counts its taps by a name of its own: `quiz_offer_lab`,
+  `quiz_offer_plan`, `quiz_offer_run`.

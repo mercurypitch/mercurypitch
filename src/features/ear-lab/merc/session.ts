@@ -61,6 +61,13 @@ export interface TodayMove {
   caption: MoveCaption
 }
 
+/** Whether a finished run left a number: a pair practice never does, nor
+ *  does a run that was over before it measured anything. */
+export function leftNumber(plate: RoomPlate): boolean {
+  if (plate.kind === 'practice') return false
+  return plate.kind === 'rating' ? plate.rounds > 0 : plate.value !== null
+}
+
 /** What a finished run moved, from its plate: a rating from and to, or
  *  a staircase's reading before and after, each in its unit. Null when
  *  the run measured nothing, as a pair practice never does. The day keeps

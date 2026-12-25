@@ -832,6 +832,47 @@
   color: var(--room-text-3);
 }
 
+/* The Ear Quiz's offer, on the bench and under a run's plate: a link of its
+   own, and its Close beside it, a full target in the card's own padding. */
+.quizOffer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  text-align: left;
+}
+
+/* Under a plate it is as wide as the plate's own card (`.slips`). */
+.quizOffer[data-from='quiz_offer_run'] {
+  width: min(100%, 342px);
+}
+
+.quizOffer .link {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.quizOffer .link svg:first-child {
+  color: var(--room-lit-pale);
+}
+
+.quizClose {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--room-text-3);
+  cursor: pointer;
+}
+
 /* The chevron drawn for "more" points down; to the report it points on. */
 .onward {
   transform: rotate(-90deg);

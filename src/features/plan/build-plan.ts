@@ -657,6 +657,23 @@ export function planStops(p: Plan): PlanStop[] {
   )
 }
 
+/** The stops that are a voice exercise: a note, a drill, today's workout. */
+const VOICE_EXERCISES: ReadonlySet<PlanDest> = new Set<PlanDest>([
+  'sing',
+  'exercises',
+  'homeSession',
+])
+
+/**
+ * The exercise a plan holds, for the Ear Quiz offered beside it: an ear
+ * exercise's before a voice exercise's, and null for a plan with neither.
+ */
+export function exerciseIn(p: Plan): 'ear' | 'voice' | null {
+  const dests = planStops(p).map((stop) => stop.dest)
+  if (dests.includes('earLab')) return 'ear'
+  return dests.some((dest) => VOICE_EXERCISES.has(dest)) ? 'voice' : null
+}
+
 /**
  * Turns the answers into a plan: Start here, which is a song for a singer who
  * wants one, and a Then, a Learn and a Play card when the answers ask for them.

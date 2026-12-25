@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { RatingPlate, ThresholdPlate } from '@/features/ear-lab/stage-room'
-import { recordTodayMove, todayMoveOf, todayMoves } from './session'
+import { leftNumber, recordTodayMove, todayMoveOf, todayMoves } from './session'
 
 const threshold = (over: Partial<ThresholdPlate>): ThresholdPlate => ({
   kind: 'threshold',
@@ -97,5 +97,15 @@ describe("a run's move, from its plate", () => {
     })
     expect(todayMoveOf('leap', rating({ rounds: 0 }))).toBeNull()
     expect(todayMoveOf('hairline', threshold({ value: null }))).toBeNull()
+  })
+
+  it.each([
+    ['a reading', threshold({}), true],
+    ['no reading', threshold({ value: null }), false],
+    ['a rating', rating({}), true],
+    ['a rated run with no rounds', rating({ rounds: 0 }), false],
+  ])('left a number exactly when it has a move: %s', (_, plate, left) => {
+    expect(leftNumber(plate)).toBe(left)
+    expect(todayMoveOf('hairline', plate) !== null).toBe(left)
   })
 })

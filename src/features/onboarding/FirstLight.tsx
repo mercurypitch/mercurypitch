@@ -31,7 +31,7 @@ import { cleanRange, singerForRange } from '@/lib/mirror/singer-match'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
@@ -706,6 +706,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               onHome={leave}
               askBeforeDecline={(...args) => skip.ask('plan', ...args)}
               onRooms={() => openBeat('map')}
+              onLeaveByLink={() => leaveOnboardingByLink(props.replay === true)}
               // A card's stop: the plan counted it, so it is no Map room.
               onEnterStop={(stop) => goTo(stopTarget(stop))}
             />

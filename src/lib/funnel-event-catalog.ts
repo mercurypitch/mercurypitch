@@ -537,6 +537,11 @@ export const GUIDE_FUNNEL_EVENTS = [
    *  starts: seen to its end, or skipped. */
   'showcase_done',
   'showcase_skipped',
+  /** The Ear Quiz, opened from its offer in the app: the Ear Lab's row, the
+   *  plan, and the one after an ear exercise. `ear_quiz_view` follows. */
+  'quiz_offer_lab',
+  'quiz_offer_plan',
+  'quiz_offer_run',
 ] as const
 
 /**

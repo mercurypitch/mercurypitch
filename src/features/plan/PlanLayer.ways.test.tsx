@@ -12,7 +12,7 @@
 // plan-showcase.test.ts have cases of their own), and so are the promo store
 // and the GPU gate, as in PlanLayer.test.tsx, whose fixture this file shares.
 
-import { fireEvent } from '@solidjs/testing-library'
+import { fireEvent, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { activeTab } from '@/stores/ui-store'
@@ -75,6 +75,16 @@ function open(mode: PlanLayerProps['mode']): Host {
     })
   })
   return openLayer(mode, onClose)
+}
+
+/** Follows the link, short of the page itself (jsdom has no other pages). */
+function follow(link: HTMLElement): void {
+  link.addEventListener('click', (event) => event.preventDefault())
+  fireEvent.click(link)
+}
+/** Back brings the page as it was left. */
+const shownAgain = (): void => {
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
 }
 
 beforeEach(() => {
@@ -148,6 +158,24 @@ describe('the ways out', () => {
       expect.objectContaining({ kind: 'start', dest: start }),
     )
     expect(mocks.runPlanShowcase).not.toHaveBeenCalled()
+  })
+
+  it("stays drawn when the Ear Quiz's link is followed, and Back is the app and not the plan", () => {
+    answered()
+    const host = open('review')
+    const link = screen.getByTestId('plan-ear-quiz')
+    expect(link).toHaveAttribute('href', '/ear-quiz')
+
+    follow(link)
+
+    // Closed first, the app behind it would load as the page leaves.
+    expect(host.onClose).not.toHaveBeenCalled()
+    // A Back that loads the page anew finds the tab's address, not the plan's.
+    expect(window.location.hash).toBe('#/singing')
+    expect(planRecord()?.status).toBe('answered')
+
+    shownAgain()
+    expect(host.onClose).toHaveBeenCalledTimes(1)
   })
 
   it('asks for the showcase, closes the layer, and enters nothing yet, from Show me around', () => {

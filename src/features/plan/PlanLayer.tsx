@@ -74,10 +74,11 @@ import type { JSX } from 'solid-js'
 import { Match, Show, Switch, untrack } from 'solid-js'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { TAB_HOME } from '@/features/tabs/constants'
-import { navigateTo } from '@/lib/hash-router'
+import { navigateTo, replaceHash } from '@/lib/hash-router'
 import { isolateKeys } from '@/lib/keyboard-isolation'
+import { onShownAgain } from '@/lib/page-leave'
 import { useFocusTrap } from '@/lib/use-focus-trap'
-import { setActiveTab } from '@/stores/ui-store'
+import { activeTab, setActiveTab } from '@/stores/ui-store'
 import { enterStop } from './enter-stop'
 import { createMercSize, stillFor } from './plan-merc'
 import { runPlanShowcase } from './plan-showcase'
@@ -108,6 +109,13 @@ export function PlanLayer(props: PlanLayerProps): JSX.Element {
   })
 
   const hand = (exit: PlanExit): void => {
+    if (exit.to === 'quiz') {
+      // Its card is a link, and the link is what leaves. Back is the app and
+      // not the plan, whether it loads this address or shows the page again.
+      replaceHash({ type: 'tab', tab: activeTab() })
+      onShownAgain(props.onClose)
+      return
+    }
     // The showcase holds the app's offers before the close lets them go; it
     // draws once the layer is gone (its code loads a microtask later at the
     // soonest).
@@ -179,6 +187,7 @@ export function PlanLayer(props: PlanLayerProps): JSX.Element {
                   onShowMeAround={c.showMeAround}
                   onOpenStop={c.openStop}
                   onSeeEveryRoom={c.seeEveryRoom}
+                  onEarQuiz={c.openEarQuiz}
                   onChangeAnswers={review ? c.changeAnswers : undefined}
                   onNotNow={c.notNow}
                 />

@@ -36,6 +36,7 @@ import { nextOnPath, pathCount } from '@/lib/ear/path'
 import { EAR_PATH } from '@/lib/ear/path.messages'
 import type { SprintSegment } from '@/lib/ear/sprint'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { armSprintSegment, calibrationHistory, completeSprint, earToday, isSprintComplete, latestCalibration, sprintHistory, sprintProgress, todaysSprint, } from '@/stores/ear-lab-store'
 import { registerRoomBack } from '@/stores/native-shell-store'
 import { useWakeAudio } from './audio-wake'
@@ -47,6 +48,7 @@ import { benchDays, benchLine, FIRST_RUN_HEADLINE, glassCaption, startLabel, TAS
 import { MERC_LINES } from './merc-lines.messages'
 import { MERCURY_INDEX } from './mercury-index.messages'
 import { PathOrbs } from './PathOrbs'
+import { QuizOffer } from './QuizOffer'
 import { renewReminders } from './reminder'
 import roomStyles from './room.module.css'
 import { litAtOpen, setRoomOrigin, takeReturn } from './session'
@@ -474,6 +476,8 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                 )}
               </Show>
             </section>
+
+            {!IS_NATIVE_BUILD && <QuizOffer from="quiz_offer_lab" />}
           </div>
 
           {props.rooms}

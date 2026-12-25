@@ -65,6 +65,7 @@ import { trackGuide } from '@/lib/guide-funnel'
 import { askHomeForTodaysSession } from '@/lib/home-session-ask'
 import type { MercState } from '@/lib/merc/constants'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
+import { opensHere } from '@/lib/page-leave'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { practiceScope, setPracticeScope, uiMode, } from '@/stores/settings-store'
 import type { Plan, PlanStop, VoiceprintStop } from './build-plan'
@@ -91,12 +92,15 @@ export type PlanFlowMode = 'new' | 'existing' | 'skipper' | 'review'
  * host closes and runs Merc's showcase (plan-showcase.ts), and as the
  * showcase hands over it calls `begin`, which starts Start here as its card
  * does (counted, marked opened, the menu made whole), before opening it.
+ * `quiz` is the Ear Quiz, a page of its own and no stop of the plan: the host
+ * closes first, so that Back from it does not land inside the plan.
  */
 export type PlanExit =
   | { to: 'home' }
   | { to: 'rooms' }
   | { to: 'stop'; stop: PlanStop }
   | { to: 'showcase'; plan: Plan; begin: () => void }
+  | { to: 'quiz' }
 
 export type PlanPhase = 'questions' | 'plan'
 
@@ -147,6 +151,8 @@ export interface PlanFlowController {
   openStop: (stop: PlanStop) => void
   showMeAround: () => void
   seeEveryRoom: () => void
+  /** The link to the Ear Quiz was pressed: counted, and the plan is left when it opens here. */
+  openEarQuiz: (event: MouseEvent) => void
   notNow: () => void
 }
 
@@ -390,6 +396,11 @@ export function usePlanFlowController(o: PlanFlowOptions): PlanFlowController {
     exit({ to: 'rooms' })
   }
 
+  const openEarQuiz = (event: MouseEvent): void => {
+    send(['quiz_offer_plan'])
+    if (opensHere(event)) exit({ to: 'quiz' })
+  }
+
   const notNow = (): void => {
     send(['plan_skipped_plan'])
     exit({ to: 'home' })
@@ -413,6 +424,7 @@ export function usePlanFlowController(o: PlanFlowOptions): PlanFlowController {
     openStop,
     showMeAround,
     seeEveryRoom,
+    openEarQuiz,
     notNow,
   }
 }

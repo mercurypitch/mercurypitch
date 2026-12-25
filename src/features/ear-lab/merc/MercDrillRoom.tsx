@@ -67,6 +67,7 @@ import { PlateNext, PlateOnDesk } from './MercPlate'
 import { markMoreBelow } from './more-below'
 import { PinnedRow } from './PinnedRow'
 import plateStyles from './plate.module.css'
+import { QuizOfferAfterRun } from './QuizOffer'
 import styles from './room.module.css'
 import type { RoomState } from './room-context'
 import { RoomContext } from './room-context'
@@ -545,6 +546,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                         start()
                       }}
                     />
+                    <QuizOfferAfterRun plate={plate()} next={action()} />
                   </div>
                 }
               >
