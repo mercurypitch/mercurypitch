@@ -77,6 +77,14 @@ describe('fingers', () => {
     expect(down()).toEqual([])
   })
 
+  it('let go of what they hold when the keys leave the screen', () => {
+    const { down, finger } = draw()
+    finger('pointerdown', 1, 10)
+    expect(down()).toEqual([60])
+    cleanup()
+    expect(down()).toEqual([])
+  })
+
   it("play a key a screen reader's double tap names, for a moment", () => {
     vi.useFakeTimers()
     const { down } = draw()

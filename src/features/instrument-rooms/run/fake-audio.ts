@@ -14,10 +14,12 @@ export interface StartedSource {
 
 class FakeParam {
   value = 1
-  setValueAtTime(): this {
+  setValueAtTime(value: number): this {
+    this.value = value
     return this
   }
-  linearRampToValueAtTime(): this {
+  linearRampToValueAtTime(value: number): this {
+    this.value = value
     return this
   }
   exponentialRampToValueAtTime(): this {
@@ -81,7 +83,13 @@ export class FakeAudio {
     return node
   }
 
-  createGain = (): unknown => this.node()
+  /** The gains made, in order: a run's own comes first. */
+  readonly gains: { readonly gain: { value: number } }[] = []
+  createGain = (): unknown => {
+    const node = this.node()
+    this.gains.push(node as unknown as (typeof this.gains)[number])
+    return node
+  }
   createBiquadFilter = (): unknown => this.node()
   createStereoPanner = (): unknown => this.node()
   createDynamicsCompressor = (): unknown => this.node()

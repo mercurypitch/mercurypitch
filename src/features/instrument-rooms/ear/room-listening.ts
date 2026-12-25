@@ -31,6 +31,8 @@ export interface RoomListening {
   drumsOnly: Accessor<boolean>
   /** Opens the microphone for a song about to start; null where it is. */
   beforePlay(run: RoomRun): Promise<unknown> | null
+  /** What its button shows. Lost in the middle of a song, it is off. */
+  isOn(run: RoomRun): boolean
   toggle(run: RoomRun): void
   /** Whether it listened as the last run played, for the result to say. */
   during(run: RoomRun): Accessor<boolean>
@@ -64,28 +66,47 @@ export function createRoomListening(
     () => listening() && !IN_EARS.has(audioRoute() ?? 'speaker'),
   )
   let opening: Promise<unknown> | null = null
+  /** It was shut again while it was opening. */
+  let overtaken = false
   let last: RoomRun | null = null
 
   const calledFor = (): boolean =>
     untrack(() => wanted() && options.follows() && options.onStage())
 
-  const open = async (run: RoomRun): Promise<void> => {
-    // Inside the tap that asked for it, so the sound may start afterwards.
-    if (!(await run.wake())) return
-    const context = run.context()
-    // The stage may have been left by now, and nobody listens at the door.
-    if (context !== null && calledFor()) await ear.listen(context)
+  const shut = (): void => {
+    overtaken = true
+    ear.hush()
   }
+
+  const open = async (run: RoomRun): Promise<void> => {
+    do {
+      overtaken = false
+      // Inside the tap that asked for it, so the sound may start afterwards.
+      if (!(await run.wake())) return
+      const context = run.context()
+      // The stage may have been left by now, and nobody listens at the door.
+      if (context !== null && calledFor()) await ear.listen(context)
+      // Off and on again meanwhile: what was opening is not what was asked.
+    } while (overtaken && calledFor())
+  }
+
+  const isOn = (run: RoomRun): boolean =>
+    wanted() && !(ear.state() === 'off' && isSounding(run) && options.follows())
 
   const beforePlay = (run: RoomRun): Promise<unknown> | null => {
     last = run
     if (opening !== null) return opening
     return untrack(() => {
       if (!calledFor() || ear.state() === 'shut') return null
-      const now = ear.open()
-      if (now !== null && now.context === run.context()) return null
+      const context = ear.open()?.context ?? null
+      if (
+        context !== null &&
+        context === run.context() &&
+        context.state !== 'closed'
+      )
+        return null
       // The output changed and the app plays on a new clock.
-      if (now !== null) ear.hush()
+      if (context !== null) ear.hush()
       opening = open(run).finally(() => {
         opening = null
       })
@@ -96,13 +117,13 @@ export function createRoomListening(
   createEffect(
     on(options.onStage, (up) => {
       if (up) return
-      ear.hush()
+      shut()
       ear.forgive()
     }),
   )
   createEffect(
     on(options.follows, (follows) => {
-      if (!follows) ear.hush()
+      if (!follows) shut()
       else if (last !== null && isSounding(last)) void beforePlay(last)
     }),
   )
@@ -113,11 +134,12 @@ export function createRoomListening(
     listening,
     drumsOnly,
     beforePlay,
+    isOn,
     toggle(run) {
-      const next = !untrack(wanted)
+      const next = !untrack(() => isOn(run))
       setWanted(next)
       if (next) void beforePlay(run)
-      else ear.hush()
+      else shut()
     },
     during(run) {
       const [listened, setListened] = createSignal(false)

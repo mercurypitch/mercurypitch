@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, on, Show, untrack, } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onMount, Show, untrack, } from 'solid-js'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { Hands } from '@/lib/room-songs/room-song'
 import type { RoomListening } from '../ear/room-listening'
@@ -59,6 +59,10 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
   let steppedAt: number | null = null
   /** A finger has been on the keys. */
   let touched = false
+
+  onMount(() =>
+    fitCanvas(canvas, (width, height) => setSize({ width, height })),
+  )
 
   const span = createMemo<KeySpan>(() => spanFor(playsHere(), size().width))
   const keys = createMemo(() => keysFrom(start(), span()))
@@ -165,16 +169,7 @@ export const PianoStage: Component<PianoStageProps> = (props) => {
         </Show>
       </div>
       <div class={ui.music}>
-        <canvas
-          ref={(element) => {
-            canvas = element
-            queueMicrotask(() =>
-              fitCanvas(element, (width, height) => setSize({ width, height })),
-            )
-          }}
-          aria-hidden="true"
-          data-testid="piano-fall"
-        />
+        <canvas ref={canvas} aria-hidden="true" data-testid="piano-fall" />
         <Show when={run.count()}>
           {(count) => (
             <span class={ui.count} aria-hidden="true" data-testid="room-count">

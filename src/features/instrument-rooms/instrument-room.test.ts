@@ -1,6 +1,6 @@
 // The way through a room: a song or a file, the stage, and what is said of
 // the run. The keys themselves are in piano/piano-marks.test.ts.
-import { createRoot } from 'solid-js'
+import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RoomRunService } from '@/db/services/room-run-service'
 import type { RoomSongService } from '@/db/services/room-song-service'
@@ -370,6 +370,9 @@ describe('a file', () => {
     await opening
     expect(room.unkept()).toBe(true)
     expect(room.view()).toBe('stage')
+    // It is said of that song, and of no other.
+    room.pick(madeUp())
+    expect(room.unkept()).toBe(false)
   })
 
   it('gives way to the file picked after it', async () => {
@@ -449,5 +452,107 @@ describe('a song that waits for the microphone', () => {
     answer()
     await vi.advanceTimersByTimeAsync(500)
     expect(['counting', 'playing']).not.toContain(room.run.phase())
+  })
+})
+
+describe('a room that listens', () => {
+  it('asks for every note from the top, though its parts fall silent as it starts', async () => {
+    const [quiet, setQuiet] = createSignal(false)
+    const room = open({
+      choiceOf: (one) => ({
+        askedOf: ['right', 'left'],
+        heard: quiet() ? ['kit'] : ['right', 'left', ...one.backingTrackIds],
+      }),
+      beforePlay: () => {
+        setQuiet(true)
+        return Promise.resolve()
+      },
+    })
+    room.carryOn(madeUp({ leftAt: 16 }))
+    room.playFromBar(0)
+    await pass(room, WHOLE_SONG_S)
+    expect(room.result()?.tally.asked).toBe(48)
+  })
+
+  it('plays on when the microphone could not be opened at all', async () => {
+    const room = open({ beforePlay: () => Promise.reject(new Error('gone')) })
+    room.pick(madeUp())
+    await vi.advanceTimersByTimeAsync(100)
+    expect(room.run.phase()).toBe('counting')
+  })
+})
+
+describe('another song, looked at and left', () => {
+  const other = madeUp({ id: 'two', sourceKey: 'file:2', name: 'Harbour' })
+  const asks = (one: RoomSong): boolean => one.id === 'two'
+
+  it('leaves the one on the stage as it was, marks and all', async () => {
+    kept = [madeUp(), other]
+    plays = () => true
+    const room = open({ asks })
+    await room.refresh()
+    room.pick(room.songs()[0]!)
+    await pass(room, 2.2 + 5)
+    const landed = room.ledger.landed()
+    expect(landed).toBeGreaterThan(0)
+
+    room.pick(room.songs().find(({ id }) => id === 'two')!)
+    expect(room.choosing()).toBe(true)
+    room.change({ hands: 'left' })
+    room.stopChoosing()
+
+    expect(room.song()?.id).toBe('one')
+    expect(room.view()).toBe('stage')
+    expect(room.ledger.landed()).toBe(landed)
+    expect(room.bar()).toBe(2)
+    room.toDoor()
+    expect(kept.find(({ id }) => id === 'one')?.leftAt).toBeGreaterThan(8)
+    expect(kept.find(({ id }) => id === 'two')?.leftAt).toBeNull()
+  })
+
+  it('leaves a result to the song it is of', async () => {
+    const room = open({ asks })
+    room.pick(madeUp())
+    await pass(room, WHOLE_SONG_S)
+    room.pick(other)
+    room.stopChoosing()
+    expect(room.view()).toBe('result')
+    room.again()
+    expect(room.song()?.id).toBe('one')
+  })
+})
+
+describe('what is kept of a run', () => {
+  it('is a whole run once it went back to the top', async () => {
+    plays = () => true
+    const room = open()
+    room.carryOn(madeUp({ leftAt: 16 }))
+    room.playFromBar(0)
+    await pass(room, WHOLE_SONG_S)
+    expect(runs.at(-1)?.run).toMatchObject({ lane: 'both/0', asked: 48 })
+  })
+
+  it('is nothing of a song removed while it was on', async () => {
+    kept = [madeUp()]
+    plays = () => true
+    const room = open()
+    await room.refresh()
+    room.pick(room.songs()[0]!)
+    await pass(room, 6)
+    await room.remove(room.song()!)
+    await pass(room, WHOLE_SONG_S)
+    expect(room.view()).toBe('result')
+    expect(runs).toEqual([])
+  })
+
+  it('comes up though play is pressed as the last note rings', async () => {
+    plays = () => true
+    const room = open()
+    room.pick(madeUp())
+    while (room.run.phase() !== 'over') await pass(room, 0.05)
+    room.play()
+    await pass(room, 1)
+    expect(room.view()).toBe('result')
+    expect(room.result()?.tally.landed).toBe(48)
   })
 })

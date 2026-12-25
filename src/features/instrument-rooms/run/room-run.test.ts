@@ -163,4 +163,16 @@ describe('a run', () => {
     expect(run.silent()).toBe(true)
     expect(run.phase()).toBe('ready')
   })
+
+  it('sounds again after the app was left, before it plays', async () => {
+    const run = open(roomScore(handsSong(), both))
+    void run.play()
+    await pass(3000)
+    run.prepareToSuspend()
+    const own = audio.gains[0]!.gain
+    expect(own.value).toBe(0)
+    await run.wake()
+    expect(run.phase()).toBe('paused')
+    expect(own.value).toBe(1)
+  })
 })

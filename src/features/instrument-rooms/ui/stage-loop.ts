@@ -24,7 +24,9 @@ export function useStageLoop(
       return
     }
     if (limiter.shouldRun(now / 1000)) untrack(draw)
-    frame = requestAnimationFrame(tick)
+    // What was drawn may have moved the song a bar on, and with it the effect
+    // below, which has asked for the next frame already.
+    if (frame === 0) frame = requestAnimationFrame(tick)
   }
   createEffect(() => {
     follows()

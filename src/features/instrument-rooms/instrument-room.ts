@@ -96,6 +96,9 @@ export function phraseBefore(barIndex: number): number | null {
   return Math.floor((barIndex - 1) / PHRASE_BARS) * PHRASE_BARS
 }
 
+/** A song the phone had no room for: it is played, and then it is gone. */
+const UNKEPT = 'unkept/'
+
 const sameList = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((id, at) => id === right[at])
 
@@ -163,7 +166,7 @@ export function createInstrumentRoom(
   const [songs, setSongs] = createSignal<readonly RoomSong[]>([])
   const [reading, setReading] = createSignal<Reading | null>(null)
   const [choosing, setChoosing] = createSignal(false)
-  const [unkept, setUnkept] = createSignal(false)
+  const unkept = (): boolean => song()?.id.startsWith(UNKEPT) ?? false
   const [result, setResult] = createSignal<RoomResult | null>(null)
   const [bar, setBar] = createSignal(0)
   const ledger = createRunLedger()
@@ -240,6 +243,9 @@ export function createInstrumentRoom(
     void kept.change(one.id, change)
   }
 
+  /** Songs that are gone: a run of one that was still on is not kept. */
+  const removed = new Set<string>()
+
   let taken = false
   const refresh = async (): Promise<void> => {
     if (!taken) {
@@ -309,14 +315,16 @@ export function createInstrumentRoom(
       void run.play(atBeat)
       return
     }
-    void waits.then(() => {
+    const go = (): void => {
       if (alive && own === starts) void run.play(atBeat)
-    })
+    }
+    // It plays whatever came of the waiting.
+    void waits.then(go, go)
   }
 
   const park = (): void => {
     const one = untrack(song)
-    if (one === null || untrack(view) !== 'stage') return
+    if (one === null || untrack(view) !== 'stage' || untrack(choosing)) return
     starts += 1
     rest()
     run.pause()
@@ -354,11 +362,14 @@ export function createInstrumentRoom(
       setView('result')
     })
     save(one, { leftAt: null, openedAt: facts.endedAt })
-    if (marked) void runs.keep(one.id, facts)
+    if (marked && !removed.has(one.id)) void runs.keep(one.id, facts)
   }
 
+  /** The song that was on, while another one's part is being chosen. */
+  let before: RoomSong | null = null
   const openSong = (one: RoomSong): void => {
     if (options.asks(one)) {
+      if (!untrack(choosing)) before = untrack(song)
       batch(() => {
         setSong(one)
         setChoosing(true)
@@ -391,7 +402,10 @@ export function createInstrumentRoom(
   const play = (): void => {
     const one = untrack(song)
     if (one === null) return
-    if (untrack(view) !== 'stage') stage(one, 0)
+    const onStage = untrack(view) === 'stage'
+    // The last note is still ringing, and the result comes after it.
+    if (onStage && untrack(run.phase) === 'over') return
+    if (!onStage) stage(one, 0)
     start(run.beat())
     void keepBundled(one)
   }
@@ -400,7 +414,8 @@ export function createInstrumentRoom(
   createEffect(
     on(score, (next) => {
       if (next === null || loaded === null || next === loaded) return
-      if (untrack(view) !== 'stage') return
+      // Nor for a song that is only looked at: the last one may come back.
+      if (untrack(view) !== 'stage' || untrack(choosing)) return
       rest()
       // Other notes are asked for from here on: what landed of the last ones
       // is no part of this run.
@@ -413,7 +428,8 @@ export function createInstrumentRoom(
         fromBar = barIndexAtBeat(next.bars, run.beat())
       }
       loaded = next
-      playedFrom = run.beat()
+      // A song about to start somewhere else is not there yet.
+      if (untrack(run.phase) === 'playing') playedFrom = run.beat()
       run.replaceScore(next)
     }),
   )
@@ -453,7 +469,6 @@ export function createInstrumentRoom(
       const own = new AbortController()
       reader = own
       batch(() => {
-        setUnkept(false)
         setReading({ file: file.name, found: null })
       })
       try {
@@ -477,7 +492,7 @@ export function createInstrumentRoom(
             ? added.value
             : {
                 ...fresh,
-                id: `unkept/${found.sourceKey}`,
+                id: `${UNKEPT}${found.sourceKey}`,
                 addedAt: at,
                 openedAt: at,
                 ...choiceWithin(found.song, null, undefined),
@@ -486,7 +501,6 @@ export function createInstrumentRoom(
               },
         )
         batch(() => {
-          setUnkept(!added.ok)
           setReading(null)
           if (added.ok)
             setSongs((all) => [
@@ -523,7 +537,18 @@ export function createInstrumentRoom(
       play()
     },
 
-    stopChoosing: () => setChoosing(false),
+    stopChoosing() {
+      if (!untrack(choosing)) return
+      const last = before
+      // The list has it as it was left, and under the id it is kept by.
+      const same = untrack(songs).find(
+        ({ sourceKey }) => sourceKey === last?.sourceKey,
+      )
+      batch(() => {
+        setChoosing(false)
+        setSong(same ?? last)
+      })
+    },
 
     change(change) {
       const one = untrack(song)
@@ -535,6 +560,7 @@ export function createInstrumentRoom(
 
     playFromBar(index) {
       ledger.strikeFrom(barStart(index))
+      fromBar = Math.min(fromBar, index)
       start(barStart(index))
     },
 
@@ -574,7 +600,9 @@ export function createInstrumentRoom(
 
     async remove(one) {
       const done = await kept.remove(one.id)
-      if (!done.ok || !alive) return
+      if (!done.ok) return
+      removed.add(one.id)
+      if (!alive) return
       if (untrack(song)?.id === one.id && untrack(view) === 'door')
         setSong(null)
       await refresh()

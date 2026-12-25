@@ -4,11 +4,13 @@ import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as MicManagerModule from '@/lib/mic-manager'
 
+type Listener = (state: { active: boolean; consumers: string[] }) => void
+
 const mic = vi.hoisted(() => ({
   refuses: false,
   holds: [] as string[],
   asked: 0,
-  listeners: new Set<(state: { consumers: string[] }) => void>(),
+  listeners: new Set<Listener>(),
 }))
 vi.mock('@/lib/mic-manager', async (importOriginal) => ({
   ...(await importOriginal<typeof MicManagerModule>()),
@@ -25,7 +27,7 @@ vi.mock('@/lib/mic-manager', async (importOriginal) => ({
     release: (id: string) => {
       mic.holds = mic.holds.filter((one) => one !== id)
     },
-    subscribe: (listener: (state: { consumers: string[] }) => void) => {
+    subscribe: (listener: Listener) => {
       mic.listeners.add(listener)
       return () => mic.listeners.delete(listener)
     },
@@ -143,10 +145,51 @@ describe('the microphone', () => {
     expect(mic.holds).toHaveLength(1)
   })
 
-  it('is given up when another tab takes it', async () => {
+  it('is given up when another tab takes it, and its button says so', async () => {
     await listening.beforePlay(run)
-    for (const tell of mic.listeners) tell({ consumers: [] })
+    expect(listening.isOn(run)).toBe(true)
+    for (const tell of mic.listeners) tell({ active: true, consumers: [] })
     expect(listening.listening()).toBe(false)
+    expect(listening.isOn(run)).toBe(false)
+    // One press has it back.
+    listening.toggle(run)
+    await vi.waitFor(() => expect(listening.listening()).toBe(true))
+  })
+
+  it('is given up when it is unplugged', async () => {
+    await listening.beforePlay(run)
+    for (const tell of mic.listeners)
+      tell({ active: false, consumers: [...mic.holds] })
+    expect(listening.listening()).toBe(false)
+    expect(mic.holds).toEqual([])
+  })
+
+  it('opens though it was stopped and started again while it was opening', async () => {
+    const opening = listening.beforePlay(run)
+    await Promise.resolve()
+    listening.toggle(run)
+    listening.toggle(run)
+    await opening
+    expect(listening.listening()).toBe(true)
+    expect(mic.holds).toHaveLength(1)
+  })
+
+  it('is not held when the sound cannot take it in', async () => {
+    context.createMediaStreamSource = () => {
+      throw new Error('closed')
+    }
+    await listening.beforePlay(run)
+    expect(listening.ear.state()).toBe('shut')
+    expect(mic.holds).toEqual([])
+  })
+
+  it('opens anew where its clock was closed', async () => {
+    await listening.beforePlay(run)
+    Object.assign(context, { state: 'closed' })
+    const reopening = listening.beforePlay(run)
+    expect(reopening).not.toBeNull()
+    await reopening
+    expect(mic.asked).toBe(2)
   })
 
   it('lets go of what opened after the stage was left', async () => {
