@@ -92,7 +92,7 @@ function dialog(
 const SCREENS: Record<string, { open: () => void; says: string[] }> = {
   'the device that receives songs': {
     open: () => dialog('receive'),
-    says: ['12,5 MB', '16,5 MB'],
+    says: ['12,5\u00a0MB', '16,5\u00a0MB'],
   },
   'the songs to send': {
     open: () => {
@@ -103,7 +103,7 @@ const SCREENS: Record<string, { open: () => void; says: string[] }> = {
           .querySelector('input[type="checkbox"]')!,
       )
     },
-    says: ['8,5 MB', 'unos 30,5 MB', '(5,3 MB)'],
+    says: ['8,5\u00a0MB', 'unos 30,5\u00a0MB', '(5,3\u00a0MB)'],
   },
   'the songs that went over': {
     open: () =>
@@ -120,7 +120,12 @@ const SCREENS: Record<string, { open: () => void; says: string[] }> = {
           }),
         }),
       ]),
-    says: ['40\u00a0%', '5,3 MB en 4,8 s (2,3 MB/s)', '1,5 MB', '9,2 MB'],
+    says: [
+      '40\u00a0%',
+      '5,3\u00a0MB en 4,8\u00a0s (2,3\u00a0MB/s)',
+      '1,5\u00a0MB',
+      '9,2\u00a0MB',
+    ],
   },
   'the chip': {
     open: () => {

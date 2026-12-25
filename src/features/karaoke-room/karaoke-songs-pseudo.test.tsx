@@ -165,6 +165,16 @@ describe("the month's songs, turned while they are on screen", () => {
   })
 })
 
+describe('what a song costs, in German', () => {
+  // "Danach übrig: / 0." was two lines of the import's sheet at 360 px.
+  it('keeps the number that is left beside its words', async () => {
+    await import('./karaoke-songs.cloud.messages.de')
+    expect(withLocale('de', () => confirmCostLine(none(1), 1))).toBe(
+      'Verbraucht 1 von deinen Songs. Danach übrig:\u00a00.',
+    )
+  })
+})
+
 describe("the days, in the app's language", () => {
   it('are written as Spanish says a day, in their own time zones', () => {
     // The first minute and the last of the device's own day, and the 1st of

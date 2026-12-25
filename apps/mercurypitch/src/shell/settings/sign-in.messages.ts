@@ -73,7 +73,7 @@ const EN = {
   // ── The code ──
   // `{email}` is the address the code went to, in bold.
   codeSent:
-    'A six-digit code is on its way to {email}. It expires in 10 minutes.',
+    'A six-digit code is on its way to {email}. It expires in 10\u00a0minutes.',
   // The six boxes the code is typed into, to a screen reader.
   codeLabel: 'Code from the email',
   checking: 'Checking…',

@@ -98,11 +98,11 @@ describe('the card while a song loads', () => {
   it('counts the bytes: of how many, or as they climb', () => {
     expect(card('downloading', 4_200_000, 10_000_000)).toEqual([
       'Raising the curtain…',
-      '4.0 MB of 9.5 MB',
+      '4.0\u00a0MB of 9.5\u00a0MB',
       'Loading the song',
-      '4.0 MB of 9.5 MB',
+      '4.0\u00a0MB of 9.5\u00a0MB',
     ])
-    expect(card('downloading', 2_500_000)[1]).toBe('2.4 MB')
+    expect(card('downloading', 2_500_000)[1]).toBe('2.4\u00a0MB')
     expect(card('downloading')[1]).toBe('Downloading')
   })
 })

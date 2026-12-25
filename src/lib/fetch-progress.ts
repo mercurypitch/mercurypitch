@@ -154,9 +154,13 @@ export function bytesInEnglish(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** The same in the app language's marks: "11.8 MB", and "11,8 MB" in Spanish. */
+/**
+ * The same in the app language's marks: "11.8 MB", and "11,8 MB" in Spanish.
+ * The space is a no-break one, so a line never ends in the number and leaves
+ * its unit to the next.
+ */
 export function formatBytes(bytes: number): string {
-  return localizeFigures(bytesInEnglish(bytes))
+  return localizeFigures(bytesInEnglish(bytes)).replace(' ', '\u00a0')
 }
 
 /**

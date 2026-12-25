@@ -245,6 +245,7 @@
 .stepTitle {
   color: var(--cloud-text);
   font: 600 16px/21px var(--font-body, sans-serif);
+  text-wrap: pretty;
 }
 
 .stepDetail {

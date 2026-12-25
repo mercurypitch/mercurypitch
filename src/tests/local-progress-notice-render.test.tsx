@@ -32,6 +32,17 @@ const aSession = (completedAt: number) => ({
   completedAt,
 })
 
+/** One rule of the stylesheet: jsdom draws no lines, so two cases read what
+ *  the notice asks for. */
+function styleOf(selector: string): string {
+  const css = readFileSync(
+    'src/components/account/LocalProgressNotice.module.css',
+    'utf8',
+  )
+  const rule = css.slice(css.indexOf(`\n${selector} {`))
+  return rule.slice(0, rule.indexOf('}'))
+}
+
 describe('LocalProgressNotice', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -113,13 +124,11 @@ describe('LocalProgressNotice', () => {
   })
 
   it('leaves no word alone on the second line of its title', () => {
-    // jsdom draws no lines: this reads what the stylesheet asks for.
-    const css = readFileSync(
-      'src/components/account/LocalProgressNotice.module.css',
-      'utf8',
-    )
-    const title = css.slice(css.indexOf('\n.title {'))
-    expect(title.slice(0, title.indexOf('}'))).toMatch(/\stext-wrap: pretty;/u)
+    expect(styleOf('.title')).toMatch(/\stext-wrap: pretty;/u)
+  })
+
+  it('centers the words of its second button, which is a link', () => {
+    expect(styleOf('.secondary')).toMatch(/\stext-align: center;/u)
   })
 
   it('closes on Got it and does not come back', () => {

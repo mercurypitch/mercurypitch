@@ -151,7 +151,7 @@ describe('the code pane', () => {
     )
 
     expect(lead?.textContent).toBe(
-      'A six-digit code is on its way to singer@example.test. It expires in 10 minutes.',
+      'A six-digit code is on its way to singer@example.test. It expires in 10\u00a0minutes.',
     )
     expect(lead?.querySelector('strong')?.textContent).toBe(
       'singer@example.test',

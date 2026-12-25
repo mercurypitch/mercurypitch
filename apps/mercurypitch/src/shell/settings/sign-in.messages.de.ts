@@ -51,7 +51,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The code ──
     codeSent:
-      'Ein sechsstelliger Code ist unterwegs an {email}. Er läuft in 10 Minuten ab.',
+      'Ein sechsstelliger Code ist unterwegs an {email}. Er läuft in 10\u00a0Minuten ab.',
     codeLabel: 'Code aus der E-\u2060Mail',
     checking: 'Wird geprüft\u00a0…',
     signIn: 'Anmelden',

@@ -45,9 +45,10 @@ interface SyncDevicesModalProps {
   onClose: () => void
 }
 
+/** A size, a time and a speed keep their unit on their line (no-break space). */
 function mb(bytes: number): string {
   const value = bytes / (1024 * 1024)
-  return value >= 10 ? `${Math.round(value)} MB` : `${formatFixed(value, 1)} MB`
+  return `${value >= 10 ? Math.round(value) : formatFixed(value, 1)}\u00a0MB`
 }
 
 /** A song's name as its row shows it, or undefined for one with none. */
@@ -103,14 +104,14 @@ function transferNumbers(t: SyncTransfer): string | null {
   const speed = formatFixed(t.mbps ?? 0, 1)
   return SYNC_DEVICES.numbers({
     size: mb(t.bytes),
-    time: `${seconds} s`,
-    speed: `${speed} MB/s`,
+    time: `${seconds}\u00a0s`,
+    speed: `${speed}\u00a0MB/s`,
   })
 }
 
 /**
  * The receiving device's own room for songs, in one run of text: what is
- * free, the browser's allowance when it says one, and a word when that is
+ * free, the most it allows the app when it says so, and a word when that is
  * little.
  */
 function ownRoomLine(room: { freeBytes: number; quota: number }): string {

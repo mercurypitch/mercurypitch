@@ -165,35 +165,35 @@ describe('the receiving device’s own room, word for word', () => {
     state.syncState = 'waiting'
   })
 
-  it('says what is free, with what the browser allows', () => {
+  it('says what is free, with what the device allows', () => {
     state.ownRoom = { freeBytes: 500 * MB, quota: 1024 * MB }
     open()
     expect(lines('This device has')).toEqual([
-      'This device has 500.0 MB free for songs (of 1024.0 MB the browser allows).',
+      'This device has 500.0\u00a0MB free for songs (out of 1024.0\u00a0MB).',
     ])
   })
 
-  it('says what is free, where the browser says no allowance', () => {
+  it('says what is free, where the device says no allowance', () => {
     state.ownRoom = { freeBytes: 500 * MB, quota: 0 }
     open()
     expect(lines('This device has')).toEqual([
-      'This device has 500.0 MB free for songs.',
+      'This device has 500.0\u00a0MB free for songs.',
     ])
   })
 
-  it('says that little is free, with what the browser allows', () => {
+  it('says that little is free, with what the device allows', () => {
     state.ownRoom = { freeBytes: 12 * MB, quota: 16 * MB }
     open()
     expect(lines('This device has')).toEqual([
-      'This device has 12.0 MB free for songs (of 16.0 MB the browser allows). That is not much: most songs need 5-15 MB, and a long one more.',
+      'This device has 12.0\u00a0MB free for songs (out of 16.0\u00a0MB). That is not much: most songs need 5-15 MB, and a long one more.',
     ])
   })
 
-  it('says that little is free, where the browser says no allowance', () => {
+  it('says that little is free, where the device says no allowance', () => {
     state.ownRoom = { freeBytes: 12 * MB, quota: 0 }
     open()
     expect(lines('This device has')).toEqual([
-      'This device has 12.0 MB free for songs. That is not much: most songs need 5-15 MB, and a long one more.',
+      'This device has 12.0\u00a0MB free for songs. That is not much: most songs need 5-15 MB, and a long one more.',
     ])
   })
 })
@@ -214,14 +214,16 @@ describe('who the dialog is connected to, word for word', () => {
     state.role = 'send'
     state.peerRoom = { freeBytes: 1024, quota: 0 }
     open()
-    expect(lines('Connected:')).toEqual(['Connected: The other one, 1 KB free'])
+    expect(lines('Connected:')).toEqual([
+      'Connected: The other one, 1\u00a0KB free',
+    ])
     cleanup()
 
     state.peerLabel = null
     state.peerRoom = { freeBytes: 500 * MB, quota: 0 }
     open()
     expect(lines('Connected:')).toEqual([
-      'Connected: another device, 500.0 MB free',
+      'Connected: another device, 500.0\u00a0MB free',
     ])
     cleanup()
 
@@ -268,7 +270,11 @@ describe('each song’s row, word for word', () => {
       ['Send fits.wav', 'fits.wav', ' Send'],
       ['Send this song', 'Untitled song', ' Send'],
       ['Send held.wav', 'held.wav, already on that device', ' Send'],
-      [undefined, 'big.wav, about 30.0 MB, too big for that device', ' Send'],
+      [
+        undefined,
+        'big.wav, about 30.0\u00a0MB, too big for that device',
+        ' Send',
+      ],
       [undefined, 'naming.wav, getting it ready to send…', ' Send'],
       [
         undefined,
@@ -331,12 +337,12 @@ describe('sending what is ticked, word for word', () => {
     open()
     tick(0)
     expect(screen.getByTestId('sync-send-picked').textContent).toBe(
-      ' Send 1 song (5.0 MB)',
+      ' Send 1 song (5.0\u00a0MB)',
     )
 
     tick(1)
     expect(screen.getByTestId('sync-send-picked').textContent).toBe(
-      ' Send 2 songs (10.0 MB)',
+      ' Send 2 songs (10.0\u00a0MB)',
     )
   })
 
@@ -408,8 +414,8 @@ describe('each transfer, word for word', () => {
       ['Being prepared. This can take a minute', null],
       ['Sending 25%', null],
       ['Receiving 67%', null],
-      ['Sent', '11 MB in 4.8 s, 2.3 MB/s'],
-      ['In your library', '5.0 MB in 2.0 s, 2.5 MB/s'],
+      ['Sent', '11\u00a0MB in 4.8\u00a0s, 2.3\u00a0MB/s'],
+      ['In your library', '5.0\u00a0MB in 2.0\u00a0s, 2.5\u00a0MB/s'],
       ['Already on that device', null],
       ['Already in this library', null],
       ['Did not finish', 'The other device went away.'],

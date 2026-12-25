@@ -233,15 +233,17 @@ describe('aggregateProgress', () => {
 })
 
 describe('formatBytes', () => {
-  it('reads as a person would say it', () => {
-    expect(formatBytes(0)).toBe('0 MB')
-    expect(formatBytes(512)).toBe('512 B')
-    expect(formatBytes(4096)).toBe('4 KB')
-    expect(formatBytes(11.8 * 1024 * 1024)).toBe('11.8 MB')
+  // The space is a no-break one: "1486.0 / MB free" was two lines of the sync
+  // dialog in German on a phone 360 px wide.
+  it('reads as a person would say it, the unit beside its number', () => {
+    expect(formatBytes(0)).toBe('0\u00a0MB')
+    expect(formatBytes(512)).toBe('512\u00a0B')
+    expect(formatBytes(4096)).toBe('4\u00a0KB')
+    expect(formatBytes(11.8 * 1024 * 1024)).toBe('11.8\u00a0MB')
   })
 
   it('does not print NaN for a missing size', () => {
-    expect(formatBytes(Number.NaN)).toBe('0 MB')
-    expect(formatBytes(-1)).toBe('0 MB')
+    expect(formatBytes(Number.NaN)).toBe('0\u00a0MB')
+    expect(formatBytes(-1)).toBe('0\u00a0MB')
   })
 })
