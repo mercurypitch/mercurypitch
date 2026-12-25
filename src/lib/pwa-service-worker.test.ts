@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LEAVING_MS } from './page-leave'
 import type * as PwaServiceWorker from './pwa-service-worker'
 import { BUILD_ID_MESSAGE, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, UNKNOWN_BUILD_ID, } from './sw-runtime'
 
@@ -808,6 +809,82 @@ describe('after the update is accepted', () => {
     await settle()
 
     expect(onUpdateReady).toHaveBeenCalledTimes(1)
+  })
+})
+
+// "Leave site?" answered with Stay, while an upload is running: the reload never
+// came, and a guard that stayed shut would have refused every later one.
+describe('a reload that is called off', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('can be asked for again once the page has outlived it', async () => {
+    const module = await freshModule()
+    const container = new FakeContainer()
+    const reload = vi.fn()
+    const ask = async (): Promise<void> =>
+      module.reloadToLatest({ container: asContainer(container), reload })
+
+    await ask()
+    await vi.advanceTimersByTimeAsync(LEAVING_MS - 1)
+    await ask()
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(1)
+    await ask()
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('is not taken up by a worker that takes over late', async () => {
+    const module = await freshModule()
+    const container = new FakeContainer()
+    container.registration.waiting = new FakeWorker()
+    const reload = vi.fn()
+
+    // Nothing takes over in time, so it reloads without; the person stays.
+    void module.reloadToLatest({ container: asContainer(container), reload })
+    await vi.advanceTimersByTimeAsync(LEAVING_MS)
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(LEAVING_MS)
+    container.dispatchEvent(new Event('controllerchange'))
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves this tab alone when another tab's update takes over later", async () => {
+    const module = await freshModule()
+    const container = new FakeContainer()
+    const reload = vi.fn()
+    let accept: () => void = () => {}
+    container.controller = new FakeWorker()
+    container.registration.waiting = new FakeWorker()
+    module.registerServiceWorker({
+      enabled: true,
+      container: asContainer(container),
+      reload,
+      onUpdateReady: (apply) => {
+        accept = apply
+      },
+    })
+    await vi.advanceTimersByTimeAsync(LEAVING_MS)
+    accept()
+    container.dispatchEvent(new Event('controllerchange'))
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(LEAVING_MS)
+    container.dispatchEvent(new Event('controllerchange'))
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    // And the update can still be accepted here.
+    accept()
+    container.dispatchEvent(new Event('controllerchange'))
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 })
 
