@@ -7,13 +7,18 @@ name: Deploy Party Worker
 #   (build-client.mjs) → dev (mercury-pitch-party-dev, routed at
 #   dev.mercurypitch.com/tv, /P/*, /H/*, /party* and /api/party*)
 # - Manual dispatch → dev
-# - Every path deploys the Jam Worker first, because the Party Worker binds its
-#   RelayAccess named entrypoint.
+# - workflow_call from build.yml on a v* release tag → prod
+#   (mercury-pitch-party, the same paths on mercurypitch.com)
+# - A dev deploy brings the Jam Worker first, because the Party Worker binds
+#   its RelayAccess named entrypoint. In a release Jam is out already
+#   (build.yml, deploy-db-prod), and a second deploy would restart its rooms.
 #
-# Dev only. Production waits for maff's decision on the TV's address
-# (docs/plans/karaoke-party.md), and then needs an environment in
-# wrangler.jsonc and a place in the release order, after the app's own deploy:
-# phones need the app's new offline worker before the party shares its address.
+# There is no way to production by hand: a release whose party failed is
+# finished with "Re-run failed jobs" on the tag's own run, as long as it is
+# the newest release. That runs the same commit again, so a mistake in it needs
+# a new release. Until then the site and Jam are out as released, and the
+# party goes on with the version it had. Before its first release its
+# addresses answer with the site's 404 page.
 #
 # A deploy restarts the rooms. The TV and the phones reconnect by themselves
 # and the party goes on from what its room stored.
@@ -32,17 +37,25 @@ on:
       - 'public/legends/**'
       - '.github/workflows/deploy-party.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+# One line for each environment: a merge must not push a waiting release out.
 concurrency:
-  group: deploy-party-dev
+  group: deploy-party-${{ inputs.environment || 'dev' }}
   cancel-in-progress: false
 
 jobs:
   deploy-jam-worker:
     name: Deploy Jam Worker prerequisite
+    if: inputs.environment != 'prod'
     uses: ./.github/workflows/deploy-jam.yml
     with:
       environment: dev
@@ -51,16 +64,37 @@ jobs:
   deploy-party-worker:
     name: Deploy Party Worker
     needs: deploy-jam-worker
+    # A skipped job would skip this one too.
+    if: >-
+      ${{ !cancelled() && (needs.deploy-jam-worker.result == 'success' ||
+      (inputs.environment == 'prod' && needs.deploy-jam-worker.result == 'skipped')) }}
     runs-on: ubuntu-latest
+    env:
+      # Only a call has an input; a merge and a dispatch are dev.
+      DEPLOY_ENV: ${{ inputs.environment || 'dev' }}
 
     steps:
-      # A push deploys main as it is now, not the commit that started the run:
+      # A merge deploys main as it is now, not the commit that started the run:
       # with one run at a time, nothing older can land on top of something
-      # newer, and a run that waited brings what came in the meantime.
+      # newer, and a run that waited brings what came in the meantime. In a
+      # release this is the tag.
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'push' && 'main' || github.ref }}
+          ref: ${{ github.ref }}
+
+      # A re-run keeps its old tag, and would put that party over a newer one.
+      - name: Check that this is the newest release
+        if: env.DEPLOY_ENV == 'prod'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tags="$(git ls-remote --refs --sort=version:refname origin 'refs/tags/v*')"
+          newest="${tags##*refs/tags/}"
+          if [[ "$GITHUB_REF" != "refs/tags/$newest" ]]; then
+            echo "::error::The newest release is $newest. The party comes with that one."
+            exit 1
+          fi
 
       - uses: pnpm/action-setup@v4
         with:
@@ -85,5 +119,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/party-worker
-          command: deploy --env dev
+          command: deploy --env ${{ env.DEPLOY_ENV }}
           packageManager: 'pnpm'

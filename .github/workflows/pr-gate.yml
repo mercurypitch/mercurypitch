@@ -591,9 +591,11 @@ jobs:
         if: needs.scope.outputs.party == 'true'
         run: pnpm run test:party
 
-      # Runs with the repository's scripts whenever root=true.
-      - name: Test the party's place on the dev site
-        if: needs.scope.outputs.party == 'true' && needs.scope.outputs.root != 'true'
+      # Runs with the repository's scripts whenever root=true. For the other
+      # two Workers as well: the party binds an entrypoint of Jam's, asks the
+      # DB Worker's address and shares neither's counters.
+      - name: Test the party's place on both sites and in a release
+        if: needs.scope.outputs.root != 'true'
         run: node --test scripts/party-deploy.test.mjs
 
       # The pages bundle the app's TV stage for old browsers, which neither
