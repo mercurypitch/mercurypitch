@@ -8,8 +8,9 @@
 // with the close and the best from legend-card.messages.ts, a result's
 // headline from challenge-result.messages.ts and a few of the room kit's
 // own), and is read again as the language changes, so none is left in plain
-// English. What still reads the same is named below: each Legend's title and
-// description, the singers' names, and the words of another surface. A
+// English. What still reads the same is named below: the title and the line of
+// a Legend the app has no message for, as these two are (legend-words.test.tsx
+// reads one it has), the singers' names, and the words of another surface. A
 // message inside another's placeholder (the time left, the notes lit, a
 // voice type) is bracketed twice, so the sweep is the one that reads it so.
 

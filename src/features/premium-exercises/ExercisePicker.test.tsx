@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OWNER_ROUTINE } from '@/features/warm-up/warm-up-plan'
 import { localDayString } from '@/lib/local-day'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { addShippedCss, removeShippedCss } from './shipped-css.fixture'
 
 interface Seed {
   last?: string
@@ -42,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  removeShippedCss()
 })
 
 async function openPicker(seed: Seed = {}) {
@@ -578,6 +580,15 @@ describe('the Legend', () => {
     expect(legend.textContent).toContain('The Evening Bell')
     expect(legend.textContent).toContain('Ends in 3 days')
     expect(legend.textContent).toContain('Your best 74%')
+  })
+
+  it('lets the end go under a title that has no room beside it', async () => {
+    addShippedCss()
+    await openWithLegend(WORDS, true)
+
+    const row = screen.getByText('Ends in 3 days').parentElement!
+    expect(row.textContent).toBe('The Evening BellEnds in 3 days')
+    expect(window.getComputedStyle(row).flexWrap).toBe('wrap')
   })
 
   it('closes the sheet, then opens the Legend, once', async () => {

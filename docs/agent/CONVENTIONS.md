@@ -815,8 +815,8 @@ and a lazy room both say.**
   (`entry.isFounder` in `LegendDoor.tsx`) and the ladder's last rung, which
   arrives as "???" (`rung.isMystery` in `league-lines.ts`). The row's flag
   picks the message, never the name it came with, and the pin draws the row
-  with the name the server sends today. A singer's name, a Legend's title
-  and the six rungs' names stay as they are sent.
+  with the name the server sends today. A singer's name and the six rungs'
+  names stay as they are sent.
 - A badge and an achievement come with their English name and lines, seeded
   from `src/db/seed-data.json`, and are drawn through `markName`, `markLine`
   and `markHow` (`src/lib/mark-words.ts`), which find the message by that
@@ -831,6 +831,14 @@ and a lazy room both say.**
   was sent. Reword the seed and the message together: `mark-table.test.ts`
   holds one to the other, and is the pin of the strings the English diff
   lists for these two modules, since the script reads no JSON.
+- A Legend comes the same way: its title and its line are drawn through
+  `legendTitle` and `legendDescription` beside those three, from
+  `src/lib/legends.messages.ts`, by the English title it is sent with. The
+  board, a take and a saved run keep the server's, and the website's own
+  Legend stays in English until its words move. So a row added to
+  `scripts/legend-queue.mjs` needs its two messages in every language, which
+  `mark-table.test.ts` asks for, before it is posted: a build without them
+  draws that Legend in English.
 - A room that loads on demand, and what speaks of it outside the room (the
   More sheet's row, a card in the Sing room), take a messages module each:
   `legend-card.messages.ts` loads with the app, and

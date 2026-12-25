@@ -12,6 +12,7 @@
 // nothing. Behind NATIVE_LEAGUES, on in every build since 3 Nov 2026: a
 // build with it off registers none, and the picker draws no card.
 
+import { legendTitle } from '@/lib/mark-words'
 import { NATIVE_LEAGUES } from '@/lib/native-build'
 import type { LegendCardWords, NativeShellApi, } from '@/stores/native-shell-store'
 import { pushScreen } from '../run-shell-store'
@@ -35,7 +36,7 @@ export function legendCardWords(nowMs: number): LegendCardWords | null {
   // The store keeps a best for the account and the Legend it was read for.
   const standing = legendStanding()
   return {
-    title: card.title,
+    title: legendTitle(card.title),
     when,
     line: LEGEND_CARD.line,
     best:

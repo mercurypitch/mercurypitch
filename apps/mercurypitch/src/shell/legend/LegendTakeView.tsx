@@ -22,6 +22,7 @@ import { challengeTargetHighlights } from '@/features/challenges/challenge-stage
 import type { WeeklyBoard } from '@/features/challenges/weekly-service'
 import type { ZenTargetHighlight } from '@/features/zen/types'
 import { percentSign } from '@/lib/i18n/format'
+import { legendTitle } from '@/lib/mark-words'
 import type { MercState } from '@/lib/merc/constants'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { SCREEN_TITLES } from '../screen-titles.messages'
@@ -92,7 +93,7 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
     const notes = litLine(lit(), targets().length)
     return title === null
       ? LEGEND_ROOM.stageNoTitle({ lit: notes })
-      : LEGEND_ROOM.stage({ title, lit: notes })
+      : LEGEND_ROOM.stage({ title: legendTitle(title), lit: notes })
   }
   const dot = (index: number): 'done' | 'now' | undefined => {
     const target = targets()[index]
