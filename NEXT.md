@@ -9932,3 +9932,23 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   the line stays, he says it, no demonstration. Left: lint, related, the website's exercise-room-return spec, push, PR.
 - The checklist page was read again at 22:32: 17 answers, all "good", the one note is the known one; no comments.
 - After both are merged: #1680 onto main, then one message to the owner that asks whether it may be merged.
+
+## 25 Dec, 22:56 UTC: #1762 merged, #1763 and #1764 open, the trial of the Spanish release
+
+- **#1762 (language row) is merged** (732966a6e). Its worktree and builds are gone.
+- **#1763 (task #91, Merc's first line)** head 583625093, checks running, no threads. Merge when green (squash, full sha), then
+  clean up: worktree /home/user/wt/first-line, branch, $S/first-line/{bundles,mut,before-mutants.diff,suite,web}, server pid 8472.
+- **#1764 (task #94, Long note held sideways: Skip beside the note's name)** head a4205af00 on 732966a6e, checks running.
+  Gates, the app's suite, lint, layers, scan all fine. Measured: 29 px between Skip and the name at every sideways size from
+  640 x 360, none of the demo's seven tips touches Skip, the name or the timer. Clean up later: /home/user/wt/skip-side,
+  $S/skip-side/bundles, server pid 14637.
+- **Main's phone runs with the new workflow**: ca41fc1ba (workflow files changed): one Mac, 10 min 21 s, green. 1c089209a: no app
+  change, nothing built. 732966a6e: Android alone, no Mac. As planned.
+- **Main moved to 5fe1d6a38** (another session's Ear Quiz offer, website only). No file shared with my three branches; all three
+  still merge cleanly. Its new messages (src/lib/ear/quiz-offer.messages.ts) belong to the website's phase of the translation.
+- **Trial of the release branch**: /home/user/wt/german-all holds 732966a6e + #1763 + #1764 + the two commits of #1680
+  (fe2661480, detached). Store build and its assert exit 0, appcat, i18n and app exit 0; tsc, validate and the suite still running
+  (b7nk70fkp). Served on 4646 (pid 22894). The language row reads "Idioma (Language)" and Merc's first line stands 4.8 to 6.6 s in
+  Spanish at 360 px in all eight rooms. Remove $S/spanish-release/trial/bundles when done.
+- **Prepared, not run**: $S/drafts/edit-open-points-2.py (rewrites the owner's list once #1763 and #1764 are merged and #1680 is
+  rebased). Run once.
