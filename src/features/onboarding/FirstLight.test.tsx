@@ -388,6 +388,10 @@ describe('"Make another voiceprint" for a returning singer (owner decision V12)'
       // Assert
       expect(tracked()).toContain('onboarding_another_voiceprint')
       expect(location.href).toBe('/mirror')
+      expect(flowOpen()).toBe(true)
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      )
       expect(flowOpen()).toBe(false)
       expect(ONBOARDING_FUNNEL_EVENTS).toEqual(
         expect.arrayContaining(tracked()),

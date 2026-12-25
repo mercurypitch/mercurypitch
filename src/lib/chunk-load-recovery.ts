@@ -152,7 +152,7 @@ export function installChunkLoadRecovery(
   }
   const handleShown: EventListener = (event) => {
     if (!(event as PageTransitionEvent).persisted) return
-    const dropped = droppedBy !== null && droppedBy === lastLeave()
+    const dropped = droppedBy === lastLeave()
     droppedBy = null
     forgetLeaving()
     if (dropped) recover()

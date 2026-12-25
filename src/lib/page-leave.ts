@@ -19,9 +19,12 @@
 export const LEAVING_MS = 10_000
 
 let leftAt: number | null = null
+let leave = 0
 
-/** The page is on its way to another document. */
+/** The page is on its way to another document. A second press on the way out
+ *  is the same leave, and its time begins again. */
 export function noteLeaving(at: number = Date.now()): void {
+  if (!isLeaving(at)) leave += 1
   leftAt = at
 }
 
@@ -30,8 +33,8 @@ export function forgetLeaving(): void {
   leftAt = null
 }
 
-/** When the page was last left, for telling one leave from another. */
-export const lastLeave = (): number | null => leftAt
+/** Which leave was the last one, for telling one from another. */
+export const lastLeave = (): number => leave
 
 export function isLeaving(at: number = Date.now()): boolean {
   return leftAt !== null && at >= leftAt && at - leftAt < LEAVING_MS
@@ -58,6 +61,12 @@ export function leavesThePage(event: MouseEvent): boolean {
   if (link.target !== '' && link.target !== '_self') return false
   if (!/^https?:$/u.test(link.protocol)) return false
   return link.href.split('#')[0] !== window.location.href.split('#')[0]
+}
+
+/** Goes to another document from code. What can be a link is one instead. */
+export function leaveFor(href: string): void {
+  noteLeaving()
+  window.location.href = href
 }
 
 /** Calls `act` once, when Back brings this page as it was left. A page that

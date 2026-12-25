@@ -28,6 +28,7 @@
 
 import { untrack } from 'solid-js'
 import { isTabVisible } from '@/features/tabs/constants'
+import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { showNotification } from '@/stores/notifications-store'
 import { practiceScope, setPracticeScope, uiMode, } from '@/stores/settings-store'
@@ -73,9 +74,7 @@ export function enterStop(stop: PlanStop, tour = false): void {
     : stopTarget(stop)
   if (target.kind === 'page') {
     const toured = tour && stop.dest === 'karaokeNight'
-    window.location.href = toured
-      ? `${target.href}${KARAOKE_TOUR_SEARCH}`
-      : target.href
+    leaveFor(toured ? `${target.href}${KARAOKE_TOUR_SEARCH}` : target.href)
     return
   }
   if (target.drill !== undefined) {

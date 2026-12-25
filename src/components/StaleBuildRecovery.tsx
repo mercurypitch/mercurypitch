@@ -56,8 +56,11 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
     void (props.reload ?? reloadToLatest)()
   }
 
+  let stayed: ReturnType<typeof setTimeout> | undefined
+
   /** Reloads by itself, unless that was tried a moment ago. */
   const recover = (): void => {
+    clearTimeout(stayed)
     // Whatever happens next, ask for the new worker now — the prompt flow is a
     // second rescue path and the check is throttled internally.
     requestUpdateCheck()
@@ -96,7 +99,7 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
       recover()
       return
     }
-    const stayed = setTimeout(() => setState('stayed'), LEAVING_MS)
+    stayed = setTimeout(() => setState('stayed'), LEAVING_MS)
     onCleanup(() => clearTimeout(stayed))
     onCleanup(onShownAgain(recover))
   })

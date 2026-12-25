@@ -28,6 +28,7 @@ import { giftOfferLine } from '@/lib/launch-gift-copy'
 import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
 import { summarize } from '@/lib/mirror/metrics'
 import { cleanRange, singerForRange } from '@/lib/mirror/singer-match'
+import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
@@ -270,8 +271,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
    *  is made outside the flow (owner decision V12). */
   const handleAnotherVoiceprint = () => {
     trackOnboarding('onboarding_another_voiceprint')
-    leave()
-    window.location.href = '/mirror'
+    leaveForPage('/mirror')
   }
 
   const latestSaved = () => savedVoiceprints()[0] ?? null
@@ -398,6 +398,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     else finishOnboarding()
   }
 
+  const leaveByLink = () => leaveOnboardingByLink(props.replay === true)
+
+  /** To a room with a page of its own (Karaoke Night, the Mirror, a lesson).
+   *  The flow is over at once and stays drawn until that page is here. */
+  const leaveForPage = (href: string) => {
+    leaveByLink()
+    leaveFor(href)
+  }
+
   const handleSkip = () => {
     trackOnboarding('onboarding_skipped')
     // The intro was met and skipped, and that is the visitor's answer: the
@@ -477,11 +486,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       leave()
       return
     }
-    // A page target is a real navigation (Karaoke, Mirror, Glass) —
-    // close the flow first so returning via Back doesn't land back
-    // inside onboarding.
-    leave()
-    window.location.href = target.href
+    leaveForPage(target.href)
   }
 
   const handleEnterRoom = (target: RoomTarget, roomId: EnteredRoomId) => {
@@ -706,7 +711,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               onHome={leave}
               askBeforeDecline={(...args) => skip.ask('plan', ...args)}
               onRooms={() => openBeat('map')}
-              onLeaveByLink={() => leaveOnboardingByLink(props.replay === true)}
+              onLeaveByLink={leaveByLink}
               // A card's stop: the plan counted it, so it is no Map room.
               onEnterStop={(stop) => goTo(stopTarget(stop))}
             />

@@ -103,12 +103,12 @@ describe('StaleBuildRecovery on a page that is being left', () => {
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }))
   }
   const reload = vi.fn(async () => Promise.resolve())
-  const leave = (): ReturnType<typeof render> => {
+  const leave = (stamp?: number): ReturnType<typeof render> => {
     noteLeaving(NOW)
     return render(() => (
       <StaleBuildRecovery
         reload={reload}
-        storage={fakeStorage()}
+        storage={fakeStorage(stamp)}
         now={() => NOW + 20}
       />
     ))
@@ -149,6 +149,26 @@ describe('StaleBuildRecovery on a page that is being left', () => {
     shown(false)
     expect(reload).not.toHaveBeenCalled()
     shown(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps saying that it updates while that reload is under way', () => {
+    const { getByText, queryByText } = leave()
+
+    shown(true)
+    vi.advanceTimersByTime(LEAVING_MS)
+
+    expect(getByText(/updating to the latest version/i)).toBeDefined()
+    expect(queryByText('Reload now')).toBeNull()
+  })
+
+  it('asks at once when Back comes moments after a reload that did not help', () => {
+    const { getByText } = leave(NOW - 5_000)
+
+    shown(true)
+
+    expect(reload).not.toHaveBeenCalled()
+    fireEvent.click(getByText('Reload now'))
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
