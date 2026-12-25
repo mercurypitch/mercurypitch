@@ -27,16 +27,14 @@ A phone set to Spanish starts in Spanish. On any other, choose Español under Se
 singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
 pages, the text for support and the Developer screen.
 
-- **On an Android phone**, with the APK of 25 December, kept until 24 January:
-  https://github.com/mercurypitch/mercurypitch/actions/runs/51775637527/artifacts/17844708880 . The page asks for a GitHub
-  sign-in and gives a zip; the APK is inside. Piano and Guitar are out, as in the store build. It installs over an earlier test
-  APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
+- **On an Android phone**, with the APK of 25 December, 20:15 UTC, kept until 24 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51840423335/artifacts/17870272645 . The page asks for a GitHub
+  sign-in and gives the APK itself, 130 MB, no zip. Piano and Guitar are out, as in the store build. It installs over an earlier
+  test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings.
 
-  It was built on the morning of 25 December. Three things for a phone came to main after it: the Sing room fits a phone held
-  sideways (#1727), Karaoke finds the lyrics of a badly named song file (#1742), and the Legend's title and line are in Spanish
-  (#1752). A new build would have all three, and would come as the APK itself, without a zip (#1750). Say the word and I start
-  one.
+  New in it since the APK of that morning: the Sing room fits a phone held sideways (#1727), Karaoke finds the lyrics of a badly
+  named song file (#1742), and the Legend's title and line are in Spanish (#1752).
 
 - **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
   0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
