@@ -157,7 +157,12 @@ export const KaraokeRoomStage: Component = () => {
     prepareToSuspend: () => mixer()?.prepareToSuspend() ?? 0,
   })
   onCleanup(() => {
-    lease?.release()
+    // The mixer went first, and a song left while it played still fades, the
+    // key change's tail after it. Let go now, the last lease out parks the
+    // clock under that fade (docs/agent/MISTAKES.md).
+    const fading = mixer()?.prepareToSuspend() ?? 0
+    if (fading > 0) setTimeout(() => lease?.release(), fading)
+    else lease?.release()
   })
 
   // A song the shell parked on the way out: this arrival is its return.
