@@ -12,10 +12,15 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(
-  resolve(process.cwd(), 'src/features/karaoke-room/karaoke-room.module.css'),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//gu, '')
+const read = (path: string): string =>
+  readFileSync(resolve(process.cwd(), path), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//gu,
+    '',
+  )
+
+const CSS = read('src/features/karaoke-room/karaoke-room.module.css')
+/** A sheet's head and title, the same in every room. */
+const SHEET_CSS = read('src/components/room-stage/room-sheet.module.css')
 
 /** The stylesheet without its at-rules: what holds on every screen. */
 function onEveryScreen(css: string): string {
@@ -45,7 +50,7 @@ describe('the sheet that asks before a song is separated', () => {
   })
 
   it('leaves no short word of its title alone on the second line', () => {
-    const rule = /\.sheetTitle \{([^}]*)\}/u.exec(onEveryScreen(CSS))?.[1]
+    const rule = /\.sheetTitle \{([^}]*)\}/u.exec(onEveryScreen(SHEET_CSS))?.[1]
     expect(rule).toMatch(/\stext-wrap: pretty;/u)
   })
 })

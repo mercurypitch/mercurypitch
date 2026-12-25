@@ -18,12 +18,13 @@
 import type { JSX } from 'solid-js'
 import { createSignal, lazy, Show, Suspense } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
-import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { RoomSheetHead } from '@/components/room-stage/RoomSheet'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import styles from './karaoke-room.module.css'
 import type { FingerprintMiss, MercurySingHost } from './karaoke-room-find'
 import { FIND_STATUS } from './karaoke-room-find'
-import { CloseGlyph, SingFindGlyph } from './karaoke-room-glyphs'
+import { SingFindGlyph } from './karaoke-room-glyphs'
 
 /** The listening itself, loaded when the sheet first opens. */
 const Listening = lazy(() =>
@@ -55,24 +56,19 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
       close={() => props.close()}
       ariaLabel={KARAOKE_SONG_CARD.mercurySing}
     >
-      <div class={styles.library} data-testid="karaoke-find">
-        <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>
-            <span class={styles.findTitleGlyph} aria-hidden="true">
-              <SingFindGlyph />
-            </span>
-            {KARAOKE_SONG_CARD.mercurySing}
-          </h2>
-          <button
-            type="button"
-            class={styles.sheetClose}
-            aria-label={ROOM_KIT.close}
-            onClick={() => props.close()}
-            data-testid="karaoke-find-close"
-          >
-            <CloseGlyph />
-          </button>
-        </div>
+      <div class={roomSheet.sheet} data-testid="karaoke-find">
+        <RoomSheetHead
+          title={
+            <>
+              <span class={styles.findTitleGlyph} aria-hidden="true">
+                <SingFindGlyph />
+              </span>
+              {KARAOKE_SONG_CARD.mercurySing}
+            </>
+          }
+          onClose={() => props.close()}
+          closeTestId="karaoke-find-close"
+        />
         <Show when={props.isOpen && round()} keyed>
           {(listening) => (
             <Suspense

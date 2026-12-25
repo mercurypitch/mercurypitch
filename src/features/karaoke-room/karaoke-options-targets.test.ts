@@ -13,10 +13,14 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(
-  resolve(process.cwd(), 'src/features/karaoke-room/karaoke-room.module.css'),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//gu, '')
+/** The room's own rules, and those every room's sheets share: the switch. */
+const CSS = [
+  'src/features/karaoke-room/karaoke-room.module.css',
+  'src/components/room-stage/room-sheet.module.css',
+]
+  .map((path) => readFileSync(resolve(process.cwd(), path), 'utf8'))
+  .join('\n')
+  .replace(/\/\*[\s\S]*?\*\//gu, '')
 
 /** A property's value in the last rule naming the selector. */
 function declared(selector: string, property: string): string | null {

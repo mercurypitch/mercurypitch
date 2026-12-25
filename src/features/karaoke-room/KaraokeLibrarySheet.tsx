@@ -39,15 +39,15 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { KARAOKE_ROOM_CLOUD } from '@/components/karaoke-room.cloud.messages'
 import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { Sheet } from '@/components/mobile/Sheet'
-import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { RoomSheetHead, SongGroup, SongRow, } from '@/components/room-stage/RoomSheet'
 import { deviceNoun } from '@/lib/device-noun'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { warnUnlessDeleted } from '@/lib/uvr-delete'
 import { removeOwnSong } from './karaoke-imported-songs'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
-import styles from './karaoke-room.module.css'
-import { CloseGlyph, NoteGlyph, SingFindGlyph } from './karaoke-room-glyphs'
+import { SingFindGlyph } from './karaoke-room-glyphs'
 import type { RoomSong } from './karaoke-room-library'
 import { LibraryImportHead, libraryQueueLength, LibraryQueueRows, SongNewMark, } from './KaraokeLibraryImports'
 import { OwnSongMenu } from './KaraokeSongMenu'
@@ -59,20 +59,6 @@ export function formatSongDuration(seconds: number | null): string | null {
   const minutes = Math.floor(whole / 60)
   return `${minutes}:${String(whole % 60).padStart(2, '0')}`
 }
-
-/** Three bars: the song on the stage. */
-const OnStageGlyph: Component = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    aria-hidden="true"
-  >
-    <path d="M6 9v6M10 5v14M14 8v8M18 10.5v3" />
-  </svg>
-)
 
 const ImportHead: Component = () =>
   KARAOKE_IMPORT ? <LibraryImportHead /> : null
@@ -88,7 +74,7 @@ const NewMark: Component<{ sessionId: string }> = (props) =>
 /** Where imported songs go, while there are none. */
 const ImportNote: Component = () =>
   KARAOKE_IMPORT ? (
-    <p class={styles.groupNote}>{KARAOKE_ROOM_CLOUD.importsAppear}</p>
+    <p class={roomSheet.groupNote}>{KARAOKE_ROOM_CLOUD.importsAppear}</p>
   ) : null
 
 interface KaraokeLibrarySheetProps {
@@ -127,34 +113,16 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
     const sub = (): string | null => row.song.credit ?? row.song.artist
     const menuOpen = (): boolean => menuFor() === row.song.sessionId
     return (
-      <li class={styles.songItem}>
-        <button
-          type="button"
-          class={styles.songRow}
-          classList={{ [styles.songRowCurrent]: current() }}
-          aria-current={current() ? 'true' : undefined}
-          data-testid="karaoke-library-row"
-          data-session={row.song.sessionId}
-          onClick={() => props.onPick(row.song)}
-        >
-          <span class={styles.songArt} aria-hidden="true">
-            <Show when={current()} fallback={<NoteGlyph />}>
-              <OnStageGlyph />
-            </Show>
-          </span>
-          <span class={styles.songText}>
-            <span class={styles.songTitle}>
-              {row.song.title}
-              <NewMark sessionId={row.song.sessionId} />
-            </span>
-            <Show when={sub()}>
-              {(line) => <span class={styles.songSub}>{line()}</span>}
-            </Show>
-          </span>
-          <Show when={formatSongDuration(row.song.durationSec)}>
-            {(length) => <span class={styles.songLength}>{length()}</span>}
-          </Show>
-        </button>
+      <SongRow
+        title={row.song.title}
+        mark={<NewMark sessionId={row.song.sessionId} />}
+        sub={sub()}
+        length={formatSongDuration(row.song.durationSec)}
+        current={current()}
+        onPick={() => props.onPick(row.song)}
+        testId="karaoke-library-row"
+        songId={row.song.sessionId}
+      >
         <Show when={row.song.kind === 'yours'}>
           <OwnSongMenu
             song={row.song}
@@ -164,7 +132,7 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
             onRemove={() => setAsked(row.song)}
           />
         </Show>
-      </li>
+      </SongRow>
     )
   }
 
@@ -175,35 +143,28 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
         close={() => props.close()}
         ariaLabel={KARAOKE_STUDIO.viewSongs}
       >
-        <div class={styles.library} data-testid="karaoke-library">
-          <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.viewSongs}</h2>
-            <button
-              type="button"
-              class={styles.sheetClose}
-              aria-label={ROOM_KIT.close}
-              onClick={() => props.close()}
-            >
-              <CloseGlyph />
-            </button>
-          </div>
+        <div class={roomSheet.sheet} data-testid="karaoke-library">
+          <RoomSheetHead
+            title={KARAOKE_STUDIO.viewSongs}
+            onClose={() => props.close()}
+          />
 
           <Show when={props.onFind}>
             {(find) => (
               <button
                 type="button"
-                class={`${styles.songRow} ${styles.findRow}`}
+                class={`${roomSheet.songRow} ${roomSheet.songRowLead}`}
                 onClick={() => find()()}
                 data-testid="karaoke-find-open"
               >
-                <span class={styles.songArt} aria-hidden="true">
+                <span class={roomSheet.songArt} aria-hidden="true">
                   <SingFindGlyph />
                 </span>
-                <span class={styles.songText}>
-                  <span class={styles.songTitle}>
+                <span class={roomSheet.songText}>
+                  <span class={roomSheet.songTitle}>
                     {KARAOKE_ROOM.findBySinging}
                   </span>
-                  <span class={styles.songSub}>
+                  <span class={roomSheet.songSub}>
                     {KARAOKE_ROOM.findBySingingHint}
                   </span>
                 </span>
@@ -214,28 +175,30 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
           <ImportHead />
 
           <Show when={KARAOKE_IMPORT || yours().length > 0}>
-            <section class={styles.group}>
-              <h3 class={styles.groupTitle}>{KARAOKE_STUDIO.yourSongs}</h3>
-              <ul class={styles.songList}>
-                <QueueRows />
-                <For each={yours()}>{(song) => <Row song={song} />}</For>
-              </ul>
-              <Show when={queueLength() === 0 && yours().length === 0}>
-                <ImportNote />
-              </Show>
-            </section>
+            <SongGroup
+              title={KARAOKE_STUDIO.yourSongs}
+              foot={
+                <Show when={queueLength() === 0 && yours().length === 0}>
+                  <ImportNote />
+                </Show>
+              }
+            >
+              <QueueRows />
+              <For each={yours()}>{(song) => <Row song={song} />}</For>
+            </SongGroup>
           </Show>
 
           <Show when={examples().length > 0}>
-            <section class={styles.group}>
-              <h3 class={styles.groupTitle}>{KARAOKE_ROOM.examples}</h3>
-              <ul class={styles.songList}>
-                <For each={examples()}>{(song) => <Row song={song} />}</For>
-              </ul>
-              <p class={styles.groupNote}>
-                {KARAOKE_ROOM.examplesNote(deviceNoun())}
-              </p>
-            </section>
+            <SongGroup
+              title={KARAOKE_ROOM.examples}
+              foot={
+                <p class={roomSheet.groupNote}>
+                  {KARAOKE_ROOM.examplesNote(deviceNoun())}
+                </p>
+              }
+            >
+              <For each={examples()}>{(song) => <Row song={song} />}</For>
+            </SongGroup>
           </Show>
         </div>
       </Sheet>

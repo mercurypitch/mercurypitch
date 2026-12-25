@@ -21,7 +21,7 @@
 //            Settings, Karaoke; Manage songs, which pushes the studio (D8
 //            A); and All settings, which pushes Settings as Sing's does.
 
-import type { Component, JSX } from 'solid-js'
+import type { Component } from 'solid-js'
 import { createEffect, For, onCleanup, Show, untrack } from 'solid-js'
 import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
@@ -29,6 +29,8 @@ import { KEY_SHIFT } from '@/components/key-shift/key-shift.messages'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { KeyShiftControl } from '@/components/key-shift/KeyShiftControl'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { RoomOptionRow, RoomSheetHead, RoomSwitch, } from '@/components/room-stage/RoomSheet'
 import { ZEN_LYRICS_SIZES } from '@/features/stem-mixer/zen-navigation'
 import { formatHundredths } from '@/lib/i18n/format'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
@@ -46,39 +48,6 @@ const PINNED_CHOICES: readonly KaraokePinned[] = [
 
 const isPinnedChoice = (value: string): value is KaraokePinned =>
   PINNED_CHOICES.some((choice) => choice === value)
-
-const Switch: Component<{
-  on: boolean
-  label: string
-  onToggle: () => void
-}> = (props) => (
-  <button
-    type="button"
-    classList={{ [styles.switch]: true, [styles.switchOn]: props.on }}
-    role="switch"
-    aria-checked={props.on}
-    aria-label={props.label}
-    onClick={() => props.onToggle()}
-  >
-    <i />
-  </button>
-)
-
-const Row: Component<{
-  label: string
-  sub?: string
-  children: JSX.Element
-}> = (props) => (
-  <div class={styles.optionRow}>
-    <span class={styles.optionText}>
-      <span class={styles.optionLabel}>{props.label}</span>
-      <Show when={props.sub}>
-        {(sub) => <span class={styles.optionSub}>{sub()}</span>}
-      </Show>
-    </span>
-    <span class={styles.optionControl}>{props.children}</span>
-  </div>
-)
 
 /** The notes over the lyrics, as the room has them for the song on stage. */
 export interface KaraokeNotesOption {
@@ -145,13 +114,11 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
       close={() => props.close()}
       ariaLabel={KARAOKE_ROOM.options}
     >
-      <div class={styles.options} data-testid="karaoke-options">
-        <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>{KARAOKE_ROOM.options}</h2>
-        </div>
+      <div class={roomSheet.options} data-testid="karaoke-options">
+        <RoomSheetHead title={KARAOKE_ROOM.options} />
 
         <OptionSection label={KARAOKE_ROOM.lyrics}>
-          <Row label={KARAOKE_ROOM.textSize}>
+          <RoomOptionRow label={KARAOKE_ROOM.textSize}>
             <span
               class={styles.segments}
               role="group"
@@ -173,32 +140,37 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 )}
               </For>
             </span>
-          </Row>
+          </RoomOptionRow>
           <Show when={props.notes.offered()}>
-            <Row label={KARAOKE_ROOM.showNotes} sub={notesRowSub(props.notes)}>
-              <Switch
+            <RoomOptionRow
+              label={KARAOKE_ROOM.showNotes}
+              sub={notesRowSub(props.notes)}
+            >
+              <RoomSwitch
                 on={props.notes.on()}
                 label={KARAOKE_ROOM.showNotes}
                 onToggle={() => props.notes.toggle()}
               />
-            </Row>
+            </RoomOptionRow>
           </Show>
         </OptionSection>
 
         <OptionSection label={KARAOKE_ROOM.playing}>
-          <Row label={KARAOKE_ROOM.playNext}>
-            <Switch
+          <RoomOptionRow label={KARAOKE_ROOM.playNext}>
+            <RoomSwitch
               on={karaokePlayNext()}
               label={KARAOKE_ROOM.playNext}
               onToggle={() => setKaraokePlayNext(!karaokePlayNext())}
             />
-          </Row>
+          </RoomOptionRow>
           <Show when={props.keyControl?.()}>
             {(key) => (
               <div class={styles.keyRow}>
-                <span class={styles.optionText}>
-                  <span class={styles.optionLabel}>{KEY_SHIFT.key}</span>
-                  <span class={styles.optionSub}>{KARAOKE_ROOM.keyHint}</span>
+                <span class={roomSheet.optionText}>
+                  <span class={roomSheet.optionLabel}>{KEY_SHIFT.key}</span>
+                  <span class={roomSheet.optionSub}>
+                    {KARAOKE_ROOM.keyHint}
+                  </span>
                 </span>
                 <KeyShiftControl
                   value={key().value()}
@@ -221,7 +193,7 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
           </Show>
           <Show when={props.musicPercent()}>
             {(percent) => (
-              <Row
+              <RoomOptionRow
                 label={KARAOKE_STAGE.musicLevel}
                 sub={KARAOKE_ROOM.musicLevelHint}
               >
@@ -237,13 +209,13 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 >
                   {KARAOKE_ROOM.reset}
                 </button>
-              </Row>
+              </RoomOptionRow>
             )}
           </Show>
         </OptionSection>
 
         <OptionSection label={KARAOKE_STUDIO.more}>
-          <Row
+          <RoomOptionRow
             label={KARAOKE_ROOM.besideGear}
             sub={KARAOKE_ROOM.besideGearHint}
           >
@@ -262,10 +234,10 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 )}
               </For>
             </select>
-          </Row>
+          </RoomOptionRow>
           <Show when={props.songsRow?.()}>
             {(songs) => (
-              <Row label={songs().label}>
+              <RoomOptionRow label={songs().label}>
                 <button
                   type="button"
                   class={styles.optionButton}
@@ -277,11 +249,11 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 >
                   {songs().value}
                 </button>
-              </Row>
+              </RoomOptionRow>
             )}
           </Show>
           <Show when={props.onManageSongs !== undefined}>
-            <Row
+            <RoomOptionRow
               label={KARAOKE_ROOM.manageSongs}
               sub={KARAOKE_ROOM.manageSongsHint}
             >
@@ -296,9 +268,9 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
               >
                 {KARAOKE_ROOM.open}
               </button>
-            </Row>
+            </RoomOptionRow>
           </Show>
-          <Row label={KARAOKE_ROOM.allSettings}>
+          <RoomOptionRow label={KARAOKE_ROOM.allSettings}>
             <button
               type="button"
               class={styles.optionButton}
@@ -310,7 +282,7 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
             >
               {KARAOKE_ROOM.open}
             </button>
-          </Row>
+          </RoomOptionRow>
         </OptionSection>
       </div>
     </OptionsSheet>

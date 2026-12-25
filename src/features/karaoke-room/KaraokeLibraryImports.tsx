@@ -15,6 +15,8 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import roomSheet from '@/components/room-stage/room-sheet.module.css'
+import { NoteGlyph } from '@/components/room-stage/room-sheet-glyphs'
 import { contactFormUrl } from '@/lib/contact-links'
 import { deviceNoun } from '@/lib/device-noun'
 import { againLine } from './karaoke-import-failure'
@@ -22,7 +24,6 @@ import type { ImportRow, ImportRowState } from './karaoke-import-queue'
 import { importRowLine, importRows, karaokeNewSongs, removeImport, retryImport, sendingTitle, showImportGate, } from './karaoke-import-queue'
 import { KARAOKE_QUEUE } from './karaoke-queue.cloud.messages'
 import styles from './karaoke-room.module.css'
-import { NoteGlyph } from './karaoke-room-glyphs'
 import { KaraokeImport } from './KaraokeImport'
 
 /** The share a row's bar shows, or null for a row without one. */
@@ -73,12 +74,12 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
       data-testid="karaoke-queue-row"
       data-state={state().kind}
     >
-      <span class={styles.songArt} aria-hidden="true">
+      <span class={roomSheet.songArt} aria-hidden="true">
         <NoteGlyph />
       </span>
-      <span class={styles.songText}>
-        <span class={styles.songTitle}>{props.row.title}</span>
-        <span class={styles.songSub}>{importRowLine(state())}</span>
+      <span class={roomSheet.songText}>
+        <span class={roomSheet.songTitle}>{props.row.title}</span>
+        <span class={roomSheet.songSub}>{importRowLine(state())}</span>
         <Show when={barOf(state())}>
           {(share) => (
             <span
@@ -94,7 +95,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
           )}
         </Show>
         <Show when={againLine(failed())}>
-          {(line) => <span class={styles.songSub}>{line()}</span>}
+          {(line) => <span class={roomSheet.songSub}>{line()}</span>}
         </Show>
         <Show when={failed() !== null || REMOVABLE_WAITING.has(state().kind)}>
           <span class={styles.queueActions}>
@@ -180,7 +181,7 @@ export function libraryQueueLength(): number {
 export const SongNewMark: Component<{ sessionId: string }> = (props) => (
   <Show when={karaokeNewSongs().includes(props.sessionId)}>
     <span class={styles.newDot}>
-      <span class={styles.srOnly}> {KARAOKE_QUEUE.newSong}</span>
+      <span class={roomSheet.srOnly}> {KARAOKE_QUEUE.newSong}</span>
     </span>
   </Show>
 )
