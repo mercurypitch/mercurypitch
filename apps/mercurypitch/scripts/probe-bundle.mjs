@@ -5121,6 +5121,10 @@ const UPLOAD_CHUNKS = [
     "the owner's studio: managed uploads of demo audio, and the states of one in flight.",
   ],
   [
+    'StudioPage',
+    '"Upload audio", the name of the hidden file input on the web\'s Studio tab, which the native rail, alley and More sheet never open.',
+  ],
+  [
     'ShazamListen',
     'the link from the Sing view to the songs view: its test id, `shazam-upload-link`, is an id and not copy. A build with Cloud reads "Import a song instead" there, and a build without draws no link.',
   ],
