@@ -26,6 +26,7 @@ import type { TabRenderer, TabScene, TabSceneEvent, TabSceneNote, } from '../Tab
 import { colorForString, labelInk, lighten, withAlpha } from './color'
 import { cellKey, cellNoteName, isDoubleFretMarker, isFretMarker, } from './FretboardStrip'
 import { TAB_FLOOR_DEPTH as FLOOR_DEPTH, TAB_LANE_HEIGHT as LANE_HEIGHT, TAB_WALL_BOTTOM as Y_BOTTOM, TAB_WALL_TOP as WALL_TOP, tabConvergedX, tabFlightPoint, tabFretStringY, tabFretX, tabLoopDepthRange, tabStringLaneX, tabTransverseWorldSpan, } from './highway-geometry'
+import { highwayPalette } from './highway-palette'
 import { drawRecordingHistoryRail } from './recording-history-rail'
 
 // ── Scene constants (world units) ──────────────────────────
@@ -108,6 +109,10 @@ interface Projected {
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+
+/** Whether the theme draws the next notes larger and in their own colour. */
+const showsNext = (scene: TabScene): boolean =>
+  highwayPalette(scene.display.theme).next !== null
 
 export class Canvas2dTabRenderer implements TabRenderer {
   private canvas: HTMLCanvasElement | null = null
@@ -391,22 +396,15 @@ export class Canvas2dTabRenderer implements TabRenderer {
     const W = this.cssWidth
     const H = this.cssHeight
     ctx.clearRect(0, 0, W, H)
+    const { background } = highwayPalette(scene.display.theme)
+    if (background === null) return
     const key = `${H}|${scene.display.theme}`
     if (
       this.backgroundGradient === null ||
       this.backgroundGradientKey !== key
     ) {
       const grad = ctx.createLinearGradient(0, 0, 0, H)
-      if (scene.display.theme === 'velvet') {
-        // The room owns the photographic world. Keep the highway legible while
-        // allowing that environment to breathe through the canvas.
-        grad.addColorStop(0, 'rgba(9, 8, 6, 0.18)')
-        grad.addColorStop(0.62, 'rgba(23, 17, 13, 0.3)')
-        grad.addColorStop(1, 'rgba(13, 11, 9, 0.5)')
-      } else {
-        grad.addColorStop(0, '#05050a')
-        grad.addColorStop(1, '#0e0e17')
-      }
+      for (const [at, color] of background) grad.addColorStop(at, color)
       this.backgroundGradient = grad
       this.backgroundGradientKey = key
     }
@@ -492,8 +490,8 @@ export class Canvas2dTabRenderer implements TabRenderer {
     n: number,
     maxFret: number,
   ): void {
-    const velvet = scene.display.theme === 'velvet'
-    const laneColor = velvet ? 'rgba(224,164,93,0.16)' : 'rgba(120,150,220,0.1)'
+    const palette = highwayPalette(scene.display.theme)
+    const laneColor = palette.lane
     const isStringHighway = scene.presentation === 'string-highway'
     const floorY = isStringHighway ? LANE_HEIGHT : Y_BOTTOM
     const left = isStringHighway
@@ -522,11 +520,11 @@ export class Canvas2dTabRenderer implements TabRenderer {
           (point) => point.w > NEAR,
         )
       ) {
-        let runway: string | CanvasGradient = 'rgba(31, 24, 19, 0.34)'
+        let runway: string | CanvasGradient = palette.flatRunway
         if (!this.reducedEffects(scene)) {
           // Keyed on the two ends it is drawn between, so a still camera
           // reuses one gradient across the whole passage.
-          const runwayKey = `${farLeft.y}|${nearLeft.y}`
+          const runwayKey = `${farLeft.y}|${nearLeft.y}|${scene.display.theme}`
           if (
             this.runwayGradient === null ||
             this.runwayGradientKey !== runwayKey
@@ -537,8 +535,8 @@ export class Canvas2dTabRenderer implements TabRenderer {
               0,
               nearLeft.y,
             )
-            gradient.addColorStop(0, 'rgba(26, 22, 18, 0.08)')
-            gradient.addColorStop(1, 'rgba(31, 24, 19, 0.54)')
+            gradient.addColorStop(0, palette.runway[0])
+            gradient.addColorStop(1, palette.runway[1])
             this.runwayGradient = gradient
             this.runwayGradientKey = runwayKey
           }
@@ -575,7 +573,9 @@ export class Canvas2dTabRenderer implements TabRenderer {
           this.depthAdjustedX(scene, x, 1),
           floorY,
           -FLOOR_DEPTH,
-          velvet ? withAlpha(lighten(stringColor, 0.56), 0.38) : laneColor,
+          palette.lanesByString
+            ? withAlpha(lighten(stringColor, 0.56), 0.38)
+            : laneColor,
           1 + ((n - 1 - stringIndex) / Math.max(1, n - 1)) * 0.85,
         )
       }
@@ -596,56 +596,49 @@ export class Canvas2dTabRenderer implements TabRenderer {
       })
       return
     }
-    const startBeat = Math.ceil(scene.playheadBeat)
-    for (
-      let beat = startBeat;
-      beat <= scene.playheadBeat + beatWindow;
-      beat++
-    ) {
+    const lastBeat = scene.playheadBeat + beatWindow
+    const beatLine = (beat: number, downbeat: boolean): void => {
       const t = beatsToDepth(beat - scene.playheadBeat, beatWindow)
-      if (t < 0 || t > 1) continue
+      if (t < 0 || t > 1) return
       const z = -t * FLOOR_DEPTH
-      const beatLeft = this.depthAdjustedX(scene, left, t)
-      const beatRight = this.depthAdjustedX(scene, right, t)
-      const downbeat =
-        ((beat % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR === 0
       this.line(
         ctx,
-        beatLeft,
+        this.depthAdjustedX(scene, left, t),
         floorY,
         z,
-        beatRight,
+        this.depthAdjustedX(scene, right, t),
         floorY,
         z,
-        downbeat
-          ? velvet
-            ? 'rgba(106,202,189,0.32)'
-            : 'rgba(140,170,235,0.22)'
-          : velvet
-            ? 'rgba(224,164,93,0.1)'
-            : 'rgba(120,150,220,0.07)',
+        downbeat ? palette.downbeat : palette.beat,
         downbeat ? 2 : 1,
       )
     }
-
-    if (velvet) {
-      this.line(
-        ctx,
-        left,
-        floorY,
-        0,
-        right,
-        floorY,
-        0,
-        'rgba(242,201,143,0.86)',
-        3,
+    const { barStarts } = scene
+    for (
+      let beat = Math.ceil(scene.playheadBeat);
+      beat <= lastBeat;
+      beat += 1
+    ) {
+      beatLine(
+        beat,
+        barStarts === undefined &&
+          ((beat % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR === 0,
       )
+    }
+    for (const start of barStarts ?? []) {
+      if (start > lastBeat) break
+      beatLine(start, true)
+    }
+
+    const { landing } = palette
+    if (landing !== null) {
+      this.line(ctx, left, floorY, 0, right, floorY, 0, landing.line, 3)
       const now = this.project(
         isStringHighway ? (left + right) / 2 : right,
         floorY,
         0,
       )
-      if (now.w > NEAR) {
+      if (landing.word && now.w > NEAR) {
         ctx.font = '700 10px ui-sans-serif, system-ui, sans-serif'
         ctx.textAlign = isStringHighway ? 'center' : 'right'
         ctx.textBaseline = 'bottom'
@@ -756,9 +749,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       )
       if (p.w <= NEAR) continue
       ctx.fillStyle = isFretMarker(f)
-        ? scene.display.theme === 'velvet'
-          ? 'rgba(242,201,143,0.9)'
-          : 'rgba(120,170,255,0.9)'
+        ? highwayPalette(scene.display.theme).fretMarker
         : 'rgba(255,255,255,0.4)'
       ctx.font = `${isFretMarker(f) ? '600 ' : ''}11px ui-sans-serif, system-ui, sans-serif`
       ctx.fillText(String(f), p.x, p.y)
@@ -771,15 +762,16 @@ export class Canvas2dTabRenderer implements TabRenderer {
     scene: TabScene,
     n: number,
   ): void {
+    const { stringName } = highwayPalette(scene.display.theme)
     for (let stringIndex = 0; stringIndex < n; stringIndex += 1) {
       const x = tabStringLaneX(stringIndex, n, scene.display.leftHanded)
       const p = this.project(x, LANE_HEIGHT, 0)
       if (p.w <= NEAR) continue
       const color = colorForString(scene.display.stringColors, stringIndex)
-      ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif'
+      ctx.font = `600 ${stringName === null ? 10 : 13}px ui-sans-serif, system-ui, sans-serif`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
-      ctx.fillStyle = withAlpha(lighten(color, 0.46), 0.78)
+      ctx.fillStyle = stringName ?? withAlpha(lighten(color, 0.46), 0.78)
       ctx.fillText(
         cellNoteName(scene.openMidi[stringIndex] ?? 40, 0),
         p.x,
@@ -821,8 +813,8 @@ export class Canvas2dTabRenderer implements TabRenderer {
           maxFret,
         )
         const uncappedRadius = Math.max(
-          scene.display.theme === 'velvet' ? 18 : 5,
-          span * (scene.display.theme === 'velvet' ? 0.38 : 0.3),
+          showsNext(scene) ? 18 : 5,
+          span * (showsNext(scene) ? 0.38 : 0.3),
         )
         const r =
           scene.presentation === 'string-highway'
@@ -947,7 +939,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
           ? 'rgba(23,17,13,0.92)'
           : 'rgba(23,17,13,0.78)'
         ctx.fill()
-        ctx.strokeStyle = 'rgba(242,201,143,0.42)'
+        ctx.strokeStyle = highwayPalette(scene.display.theme).plateLine
         ctx.lineWidth = 1
         ctx.stroke()
         ctx.fillStyle = 'rgba(253,243,228,0.9)'
@@ -971,8 +963,8 @@ export class Canvas2dTabRenderer implements TabRenderer {
       scene.display.stringColors,
       note.stringIndex,
     )
-    const color =
-      scene.display.theme === 'velvet' && isNext ? '#f2c98f' : stringColor
+    const { next } = highwayPalette(scene.display.theme)
+    const color = isNext && next !== null ? next : stringColor
     const headT = Math.max(t0, scene.recordingHistory === true ? 0 : -0.03)
     const [hx, hy, hz] = this.notePos(
       scene,
@@ -1065,7 +1057,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       scene.presentation === 'string-highway'
         ? this.stringHighwayTargetWidth(cell, near, isNext)
         : Math.max(
-            scene.display.theme === 'velvet' && isNext
+            next !== null && isNext
               ? Math.min(42, Math.max(34, this.cssWidth * 0.065))
               : 5,
             cell * 0.82 * (1 + near * 0.12) * (isNext ? 1.12 : 1),
@@ -1098,7 +1090,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
 
     const fontPx = Math.max(
       7,
-      Math.min(scene.display.theme === 'velvet' && isNext ? 16 : 13, w * 0.5),
+      Math.min(next !== null && isNext ? 16 : 13, w * 0.5),
     )
     if (fontPx >= 8 && far === 0) {
       const label =
@@ -1147,7 +1139,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
       const head = this.project(hx, hy, hz)
       if (head.w <= NEAR) continue
       const ink = 'rgba(253,243,228,0.84)'
-      const line = 'rgba(242,201,143,0.72)'
+      const line = highwayPalette(scene.display.theme).markLine
       let textRow = 0
 
       for (const technique of techniques) {

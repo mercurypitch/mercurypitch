@@ -10,6 +10,7 @@ import { isWebGpuSupported } from '@/lib/gpu/webgpu-device'
 import type { GuitarNoteNotation } from '@/lib/guitar/guitar-notation'
 import type { CameraState } from './camera'
 import { Canvas2dTabRenderer } from './canvas2d/Canvas2dTabRenderer'
+import type { HighwayTheme } from './canvas2d/highway-palette'
 
 /** Per-string colours, high-e (index 0) to low-E (index 5). */
 export const DEFAULT_STRING_COLORS: readonly string[] = [
@@ -27,7 +28,7 @@ export interface DisplaySettings {
   /** Mirror the board for left-handed players. */
   leftHanded: boolean
   /** Surface palette; standalone rooms can reuse the renderer without its legacy blue world. */
-  theme?: 'midnight' | 'velvet'
+  theme?: HighwayTheme
   /** Motion policy is resolved by the host, never queried in the render loop. */
   motion?: 'full' | 'reduced'
   /** Reduced effects preserve notation while dropping expensive glow/compositing. */
@@ -56,6 +57,18 @@ export const VELVET_DISPLAY: DisplaySettings = {
   ],
   leftHanded: false,
   theme: 'velvet',
+  motion: 'full',
+  effects: 'full',
+}
+
+/**
+ * The phone app's Guitar room: one blue for the notes, over the picture, and
+ * the low string on the left, as a chord diagram has it.
+ */
+export const CLEAR_DISPLAY: DisplaySettings = {
+  stringColors: Array.from({ length: 6 }, () => '#58a6ff'),
+  leftHanded: true,
+  theme: 'clear',
   motion: 'full',
   effects: 'full',
 }
@@ -129,6 +142,8 @@ export interface TabScene {
   playheadBeat: number
   /** How many beats ahead are visible (depth of the highway). */
   visibleBeatWindow: number
+  /** The beats the song's bars start on. Absent, every fourth beat is one. */
+  barStarts?: readonly number[]
   /** Window looks backward from actual capture time; no target/hit semantics. */
   recordingHistory?: boolean
   stringCount: number

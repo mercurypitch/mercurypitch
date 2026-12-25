@@ -34,6 +34,8 @@ export interface GuitarTab3DViewProps {
   fallingNotes: Accessor<readonly GuitarNote[]>
   playheadBeat: Accessor<number>
   visibleBeatWindow: Accessor<number>
+  /** The beats the song's bars start on. Absent, every fourth beat is one. */
+  barStarts?: Accessor<readonly number[]>
   /** Draw recorded evidence behind NOW instead of future practice targets. */
   recordingHistory?: Accessor<boolean>
   showNoteLabels: Accessor<boolean>
@@ -352,6 +354,7 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       notes: props.fallingNotes(),
       playheadBeat: props.playheadBeat(),
       visibleBeatWindow: props.visibleBeatWindow(),
+      barStarts: props.barStarts?.(),
       recordingHistory: props.recordingHistory?.() ?? false,
       showNoteLabels: props.showNoteLabels(),
       showFretboard: props.showFretboard(),
@@ -480,6 +483,7 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       props.fallingNotes()
       props.playheadBeat()
       props.visibleBeatWindow()
+      props.barStarts?.()
       props.recordingHistory?.()
       props.showNoteLabels()
       props.showFretboard()

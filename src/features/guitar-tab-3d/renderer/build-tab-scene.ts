@@ -25,6 +25,7 @@ export interface BuildTabSceneOptions {
   showNoteLabels: boolean
   showFretboard: boolean
   display?: TabScene['display']
+  barStarts?: readonly number[]
   /** Visual projection only; timing, score, input, and feedback stay shared. */
   presentation?: TabPresentation
   /** Optional read-only rehearsal range on the same beat clock as the notes. */
@@ -127,6 +128,9 @@ export function buildTabScene(options: BuildTabSceneOptions): TabScene {
     maxNoteDurationBeats: compiled.maxNoteDurationBeats,
     playheadBeat: options.playheadBeat,
     visibleBeatWindow: Math.max(1, options.visibleBeatWindow),
+    ...(options.barStarts === undefined
+      ? {}
+      : { barStarts: options.barStarts }),
     recordingHistory: options.recordingHistory ?? false,
     stringCount,
     openMidi,
