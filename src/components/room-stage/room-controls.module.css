@@ -91,6 +91,8 @@
 .track {
   position: relative;
   display: inline-grid;
+  /* Its parts are as wide as its longest word, and never less. */
+  flex: none;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   min-width: calc(var(--rs-count) * 58px);
@@ -127,6 +129,13 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+@media (max-width: 380px) {
+  .choice {
+    padding: 0 7px;
+    font-size: 13px;
+  }
 }
 
 .choice[aria-checked='false'] {
