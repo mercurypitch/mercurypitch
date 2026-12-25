@@ -180,6 +180,49 @@
   flex: 1 1 0;
 }
 
+/* A song that can be removed keeps its row button and gains a menu button
+   beside it; the menu opens under the row, in the list. */
+.songMore {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary, #a8b3bf);
+  cursor: pointer;
+}
+
+.songMore svg {
+  width: 20px;
+  height: 20px;
+}
+
+.songMenu {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--border, #30363d) 70%, transparent);
+  border-radius: 12px;
+  background: var(--bg-secondary, #161b22);
+}
+
+.songMenuItem {
+  min-height: var(--touch-target, 44px);
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary, #e6edf3);
+  font: 500 15px/20px var(--font-body, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
 .options {
   display: flex;
   flex-direction: column;
