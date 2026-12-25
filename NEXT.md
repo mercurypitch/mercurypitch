@@ -9887,3 +9887,30 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **#1758** (branch feat/ci-ipad-check-slow-mac, head 6750c8b98, worktree /home/user/wt/ipad-check, subscribed): .github/scripts/open-on-ipad-simulator.sh has one limit for all the simulator does (900 s), one for a picture (60 s); past them the script's warning; the step's limit 12 to 28 minutes, held by a test. Checked: 17 tests (6 new), 7 mistakes caught, six runs under load, the app's suite, app, validate. Merge it when green (standing word of 13 Dec).
 - One comment on #1680 says so (issuecomment-8075998317), its text names the new build and what the iPhone part did not show. **After #1758 is merged: rebase #1680 onto main**, which brings the fix and a head without the red check.
 - #1755 (Ear Quiz, another session's) is for the website alone: nothing new to translate for the phone.
+
+## 25 Dec 22:03 UTC: the owner's tablet marks, the TestFlight run, Merc's first line, the language row
+
+- **The owner tested the tablet's APK** (run 2124): all 17 points of the Android part "good", one note on
+  Merc's nine exercises. Two wishes in it: (1) his first caption in a room goes away after a second, before
+  anyone can read it; (2) the language row should say "Language" in English too. Reading part, iPhone part and
+  the four questions have no marks yet. This is NOT yet the word to merge #1680: ask once.
+- **#1758 merged** (a slow Mac is a warning).
+- **"We need to fix the TestFlight run, make it less compute intensive"** (about 20:52). Measured for a week:
+  201 Mac jobs asked for, 85 of ours given up by GitHub after 15 minutes without a Mac; main archived for
+  iPhone on every push (148 asked, 753 minutes, 83 of 83 passed), and a tag asked for two Macs (38 minutes).
+  **#1759**: a tag asks for one Mac (about 11 minutes), main only when the iPhone project's own files change
+  (14 of 426 commits), the iPad look only by hand or for a store run, and "Ask for a Mac again" starts a run
+  again by itself while GitHub has none (up to 16 tries). First proof only at the first such run after the
+  merge. Tools and numbers: `testflight-run/`. Its first round had one red test that is not its own.
+- **#1760**: that test. The "Add music" dialog of Drum Night and Guitar Night loads on demand since 25 Dec and
+  ate the case's one second; both test files load it before their cases now. Same change ported into #1759.
+- **Task #91, Merc's first line** (worktree `wt/first-line`, branch `feat/merc-first-line-stays`): a first
+  visit's demonstration started 1.2 s after the room in all eight rooms, and he said nothing. Now he says his
+  opening line aloud, the line stands for its reading time (a second and 15 letters a second: 3.2 to 8.0 s),
+  and until he has finished, plus 0.6 s; another line or an open sheet starts the wait again; the mic, a new
+  note and "?" end it. The driver is `src/components/demo-kit/useExerciseDemo.ts` (`openingMs`, `armAuto`).
+  Rooms carry `data-demo-due` while it waits (the note-B notice reads it).
+- **Task #92, the language row** (worktree `wt/lang-row`, branch `feat/language-row-english`): the title is
+  "Idioma (Language)", "Sprache (Language)"; a test asks it of every catalog.
+- After both and #1759: rebase #1680 onto main BEFORE the owner tags `mp-v0.8.66` (a tag uses its own
+  branch's workflow files).

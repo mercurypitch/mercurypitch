@@ -27,7 +27,7 @@ A phone set to Spanish starts in Spanish. On any other, choose Español under Se
 singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
 pages, the text for support and the Developer screen.
 
-- **On an Android phone**, with the APK of 25 December, 20:15 UTC, kept until 24 January:
+- **On an Android phone**, with the APK of 25 December, 20:10 UTC, kept until 24 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51840423335/artifacts/17870272645 . The page asks for a GitHub
   sign-in and gives the APK itself, 130 MB, no zip. Piano and Guitar are out, as in the store build. It installs over an earlier
   test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
