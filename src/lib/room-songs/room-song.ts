@@ -11,6 +11,8 @@ import type { MidiSong } from '@/lib/midi-song'
 import { defaultScoreTrack, isPitchedMidiSongTrack, normalizeMidiSong, } from '@/lib/midi-song'
 
 export type SongRoom = 'guitar' | 'piano'
+/** What a piano player practises. */
+export type Hands = 'left' | 'both' | 'right'
 
 export interface RoomSong {
   readonly id: string
@@ -28,6 +30,8 @@ export interface RoomSong {
   readonly backingTrackIds: readonly string[]
   /** The beat the player left at, or null when the song is not under way. */
   readonly leftAt: number | null
+  /** The Piano room's choice; a song of one hand keeps it and never asks. */
+  readonly hands: Hands
 }
 
 /** What a reader hands over; the store adds the rest. */
@@ -67,6 +71,9 @@ export function choiceWithin(
   }
 }
 
+const handsOf = (value: unknown): Hands =>
+  value === 'left' || value === 'right' ? value : 'both'
+
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
 }
@@ -102,6 +109,7 @@ export function readRoomSong(stored: unknown): RoomSong | null {
         typeof leftAt === 'number' && Number.isFinite(leftAt) && leftAt > 0
           ? leftAt
           : null,
+      hands: handsOf(row.hands),
     }
   } catch {
     return null
