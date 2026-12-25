@@ -126,7 +126,7 @@ describe("This phone's title, word for word", () => {
 
 describe("the parked run's pill, word for word", () => {
   it('says the room, its state, and what a tap does', () => {
-    for (const room of ['Nocturne Studio', 'Alpine Lodge']) {
+    for (const room of ['Afterglow Studio', 'Velvet Rehearsal']) {
       const rendered = renderShell(() => (
         <SessionPill label={() => room} onReturn={() => {}} />
       ))
@@ -147,7 +147,7 @@ describe("the room chip's name, word for word", () => {
   it('says the room and what a tap does', () => {
     const rendered = renderShell(() => (
       <RoomHeader
-        title={() => 'Nocturne Studio'}
+        title={() => 'Afterglow Studio'}
         onBack={() => {}}
         onChip={() => {}}
       />
@@ -158,7 +158,7 @@ describe("the room chip's name, word for word", () => {
       rendered.container
         .querySelector('[data-testid="shell-room-chip"]')
         ?.getAttribute('aria-label'),
-    ).toBe('Nocturne Studio. Tap to choose the room')
+    ).toBe('Afterglow Studio. Tap to choose the room')
   })
 })
 

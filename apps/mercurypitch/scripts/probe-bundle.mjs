@@ -3320,14 +3320,14 @@ async function walkAlley(browser, args, frame) {
     const doorLabels = [
       'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
       ...(PIANO_GUITAR
-        ? ['Piano, Nocturne Studio. Falling notes. Play along.']
+        ? ['Piano, Afterglow Studio. Falling notes. Play along.']
         : []),
       importTarget().importing
         ? 'Karaoke, Broadway Theater. Sing your favorite songs.'
         : 'Karaoke, Broadway Theater. Sing along with the words.',
       'Sing, Retro Analog Studio. A live stage for your voice.',
       ...(PIANO_GUITAR
-        ? ['Guitar, Alpine Lodge. Tuner, fretboard and tab.']
+        ? ['Guitar, Velvet Rehearsal. Your tabs, bar by bar.']
         : []),
     ]
     if (JSON.stringify(first.labels) !== JSON.stringify(doorLabels)) {
@@ -3603,17 +3603,17 @@ async function walkAlley(browser, args, frame) {
     const tabDoors = [
       {
         key: 'piano',
-        name: 'Piano · Nocturne Studio',
+        name: 'Piano · Afterglow Studio',
         line: 'Falling notes. Play along.',
         hash: '#/piano',
         ready: '[data-testid="piano-room"]:visible',
       },
       {
         key: 'guitar',
-        name: 'Guitar · Alpine Lodge',
-        line: 'Tuner, fretboard and tab.',
+        name: 'Guitar · Velvet Rehearsal',
+        line: 'Your tabs, bar by bar.',
         hash: '#/guitar',
-        ready: '[data-testid="gp-song-status-bar"]:visible',
+        ready: '[data-testid="guitar-room"]:visible',
       },
     ]
     for (const door of tabDoors.filter(({ key }) =>

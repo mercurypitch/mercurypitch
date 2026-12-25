@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LeagueMe } from '@/db/services/league-service'
-import { accountLine, communityLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
+import { accountLine, communityLine, karaokeLine, leaguesLine, legendLine, settingsLine, } from './more-lines'
 
 describe('the Karaoke line, word for word', () => {
   it('counts the songs on their way, the new ones and the ready ones', () => {
@@ -40,33 +40,6 @@ describe('the Karaoke line, word for word', () => {
       '3 songs ready',
       '101 songs ready',
       'Sing along with the words',
-    ])
-  })
-})
-
-describe('the Piano line, word for word', () => {
-  it('names the paused song as the singer named it, and the room otherwise', () => {
-    expect([
-      pianoLine(true, 'Clair de Lune'),
-      pianoLine(true, '  Gymnopédie No. 1  '),
-      pianoLine(true, '   '),
-      pianoLine(false, 'Clair de Lune'),
-    ]).toEqual([
-      'Paused: Clair de Lune',
-      'Paused: Gymnopédie No. 1',
-      'Play along with falling notes',
-      'Play along with falling notes',
-    ])
-  })
-})
-
-describe('the Guitar line, word for word', () => {
-  it("counts the singer's songs, one and more", () => {
-    expect([0, 1, 2, 21].map(guitarLine)).toEqual([
-      'Tuner, chords and songs',
-      '1 song of yours',
-      '2 songs of yours',
-      '21 songs of yours',
     ])
   })
 })

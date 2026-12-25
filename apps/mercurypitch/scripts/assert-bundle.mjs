@@ -845,17 +845,17 @@ export const KARAOKE_STAGE_2 = [
   // The row's two-people chip (PeopleIcon, shell/icons.tsx): its last
   // stroke's path data, written verbatim into the template that draws it.
   ['M17.6 13.7a6.5 6.5 0 0 1 3.4 5.8', "the Community row's chip"],
-  // The Piano and Guitar rooms (PIANO_GUITAR): the phone's Piano room and the
-  // web app's Guitar page, which App.tsx folds out of a build without them. What they play on stays in
+  // The Piano and Guitar rooms (PIANO_GUITAR), which App.tsx folds out of a
+  // build without them. What they play on stays in
   // every build (App owns both controllers), and so do the web tours, which
   // name parts of both rooms: each piece is one that only a page names. Nor
   // the two room chips, which lead to the web's performance rooms and are in
   // no phone build.
   carriedWith('PIANO_GUITAR'),
   ['piano-fall', "the Piano room's falling notes"],
-  ['i18n:instrument-rooms', "the Piano room's words"],
-  ['i18n:guitar-tools', "the words of the Guitar room's tools"],
-  ['guitar-mode-hud-toggle', "the Guitar room's modes on a phone"],
+  ['piano-range', "the Piano room's keys"],
+  ['guitar-neck', "the Guitar room's neck"],
+  ['i18n:instrument-rooms', "the two rooms' words"],
   // The Progress tab's own page (NATIVE_PROGRESS): a lazy chunk the shell
   // lends the app through the bridge (NativeShell.tsx, App.tsx), which a
   // build without it has none of, its tab drawing the web page instead.

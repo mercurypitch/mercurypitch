@@ -40,10 +40,10 @@ describe("the doors' names, word for word", () => {
 
     expect(labels()).toEqual([
       'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
-      'Piano, Nocturne Studio. Falling notes. Play along.',
+      'Piano, Afterglow Studio. Falling notes. Play along.',
       'Karaoke, Broadway Theater. Sing your favorite songs.',
       'Sing, Retro Analog Studio. A live stage for your voice.',
-      'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
+      'Guitar, Velvet Rehearsal. Your tabs, bar by bar.',
     ])
   })
 
@@ -53,10 +53,10 @@ describe("the doors' names, word for word", () => {
 
     expect(labels()).toEqual([
       'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
-      'Piano, Nocturne Studio. Falling notes. Play along.',
+      'Piano, Afterglow Studio. Falling notes. Play along.',
       'Karaoke, Broadway Theater. Sing along with the words.',
       'Sing, Retro Analog Studio. A live stage for your voice.',
-      'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
+      'Guitar, Velvet Rehearsal. Your tabs, bar by bar.',
     ])
   })
 
@@ -74,10 +74,10 @@ describe("the doors' cards, word for word", () => {
       DOORS.map((door) => doorTitle(door.key, roomName(door.roomId))),
     ).toEqual([
       'Ear Lab · Workshop',
-      'Piano · Nocturne Studio',
+      'Piano · Afterglow Studio',
       'Karaoke · Broadway Theater',
       'Sing · Retro Analog Studio',
-      'Guitar · Alpine Lodge',
+      'Guitar · Velvet Rehearsal',
     ])
   })
 })

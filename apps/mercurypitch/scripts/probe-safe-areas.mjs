@@ -716,7 +716,7 @@ async function signedOut(browser, args, frame, kit, results) {
           async () => {
             const instruments = [
               ['piano', '[data-testid="piano-room"]:visible'],
-              ['guitar', '[data-testid="gp-song-status-bar"]:visible'],
+              ['guitar', '[data-testid="guitar-room"]:visible'],
             ]
             for (const [item, ready] of kit.pianoGuitar ? instruments : []) {
               await go.more(item)

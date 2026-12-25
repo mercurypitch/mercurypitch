@@ -44,23 +44,6 @@ export function karaokeLine(facts: KaraokeFacts): string {
   return MORE.karaokeIdle
 }
 
-/**
- * Piano: the song left paused, which the room picks up again; otherwise
- * what the room is. A loaded song that is not paused is not named: the room
- * loads its first scale on a first visit, which nobody chose.
- */
-export function pianoLine(paused: boolean, song: string): string {
-  const name = song.trim()
-  return paused && name !== ''
-    ? MORE.pianoPaused({ song: name })
-    : MORE.pianoIdle
-}
-
-/** Guitar: the songs the singer brought, else what the room is. */
-export function guitarLine(ownSongs: number): string {
-  return ownSongs > 0 ? MORE.guitarSongs(ownSongs) : MORE.guitarIdle
-}
-
 export interface AccountFacts {
   signedIn: boolean
   /** The kept card's display name, '' when there is none (yet). */

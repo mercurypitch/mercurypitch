@@ -44,16 +44,11 @@ export const MESSAGES = registerCatalog(
     karaokeIdle: 'Sing mit, der Songtext läuft mit',
 
     // ── Piano's line ──
-    pianoPaused: 'Pausiert: {song}',
-    pianoIdle: 'Spiel zu fallenden Noten mit',
+    pianoLine: 'Spiel zu fallenden Noten mit',
 
     // ── Guitar's line ──
     // A song "von dir" would be one the singer wrote.
-    guitarSongs: plural({
-      one: 'Deine Songs: {n}',
-      other: 'Deine Songs: {n}',
-    }),
-    guitarIdle: 'Stimmgerät, Akkorde und Songs',
+    guitarLine: 'Deine Tabs, Takt für Takt',
 
     // ── Account's line ──
     accountSignedIn: 'Angemeldet als {name}',

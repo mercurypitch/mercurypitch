@@ -89,10 +89,10 @@ describe("the alley's words", () => {
       DOORS.map((door) => doorLabel(door.key, roomName(door.roomId))),
     ).toEqual([
       'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
-      'Piano, Nocturne Studio. Falling notes. Play along.',
+      'Piano, Afterglow Studio. Falling notes. Play along.',
       'Karaoke, Broadway Theater. Sing your favorite songs.',
       'Sing, Retro Analog Studio. A live stage for your voice.',
-      'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
+      'Guitar, Velvet Rehearsal. Your tabs, bar by bar.',
     ])
   })
 

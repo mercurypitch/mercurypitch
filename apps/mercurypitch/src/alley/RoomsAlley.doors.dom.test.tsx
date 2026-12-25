@@ -165,10 +165,10 @@ describe('the five doors', () => {
       expect(words).not.toMatch(/\bsoon\b|on the way|to come/iu)
     }
     expect(el('alley-door-piano').getAttribute('aria-label')).toBe(
-      'Piano, Nocturne Studio. Falling notes. Play along.',
+      'Piano, Afterglow Studio. Falling notes. Play along.',
     )
     expect(el('alley-door-guitar').getAttribute('aria-label')).toBe(
-      'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
+      'Guitar, Velvet Rehearsal. Your tabs, bar by bar.',
     )
   })
 })

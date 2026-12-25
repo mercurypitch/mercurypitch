@@ -39,7 +39,7 @@ export const MESSAGES = registerCatalog(
     singLine: 'Eine Live-Bühne für deine Stimme.',
     earLine: 'Cent und Millisekunden, nie Prozent.',
     pianoLine: 'Fallende Noten. Spiel mit.',
-    guitarLine: 'Stimmgerät, Griffbrett und Tabulatur.',
+    guitarLine: 'Deine Tabs, Takt für Takt.',
     karaokeLine: 'Sing mit, der Songtext läuft mit.',
 
     // ── The card under a picked door ──

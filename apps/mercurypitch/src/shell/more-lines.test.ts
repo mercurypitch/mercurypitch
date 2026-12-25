@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LeagueMe } from '@/db/services/league-service'
-import { accountLine, communityLine, developerLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, testBuildLine, } from './more-lines'
+import { accountLine, communityLine, developerLine, karaokeLine, leaguesLine, legendLine, settingsLine, testBuildLine, } from './more-lines'
 
 describe('the Karaoke line', () => {
   it('counts the songs ready on a fresh install', () => {
@@ -35,27 +35,6 @@ describe('the Karaoke line', () => {
     expect(karaokeLine({ ready: 5, separating: 0, unsung: 1 })).toBe(
       '1 new song to sing',
     )
-  })
-})
-
-describe('the Piano line', () => {
-  it('names a paused song, which the room picks up again', () => {
-    expect(pianoLine(true, 'Clair de Lune')).toBe('Paused: Clair de Lune')
-  })
-
-  it('never names a song that is only loaded', () => {
-    expect(pianoLine(false, 'C Major Scale (C4)')).toBe(
-      'Play along with falling notes',
-    )
-    expect(pianoLine(true, '  ')).toBe('Play along with falling notes')
-  })
-})
-
-describe('the Guitar line', () => {
-  it('counts the songs the singer brought, else says what the room is', () => {
-    expect(guitarLine(0)).toBe('Tuner, chords and songs')
-    expect(guitarLine(1)).toBe('1 song of yours')
-    expect(guitarLine(4)).toBe('4 songs of yours')
   })
 })
 

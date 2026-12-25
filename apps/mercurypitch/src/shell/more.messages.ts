@@ -63,17 +63,11 @@ const EN = {
   karaokeIdle: 'Sing along with the words',
 
   // ── Piano's line ──
-  // `{song}` is the title of the song left paused in the room.
-  pianoPaused: 'Paused: {song}',
-  pianoIdle: 'Play along with falling notes',
+  pianoLine: 'Play along with falling notes',
 
   // ── Guitar's line ──
-  // The songs the singer saved in the Guitar room from a file of their own.
-  guitarSongs: plural({
-    one: '{n} song of yours',
-    other: '{n} songs of yours',
-  }),
-  guitarIdle: 'Tuner, chords and songs',
+  // Tabs are guitar music in strings and frets; the room opens the player's.
+  guitarLine: 'Your tabs, bar by bar',
 
   // ── Account's line ──
   // `{name}` is the name the singer's account goes by.
@@ -135,10 +129,8 @@ const BUDGETS = {
   karaokeNew: 37,
   karaokeReady: 37,
   karaokeIdle: 37,
-  pianoPaused: 37,
-  pianoIdle: 37,
-  guitarSongs: 37,
-  guitarIdle: 37,
+  pianoLine: 37,
+  guitarLine: 37,
   accountSignedIn: 37,
   leaguesSignedOut: 37,
   leaguesIdle: 37,
