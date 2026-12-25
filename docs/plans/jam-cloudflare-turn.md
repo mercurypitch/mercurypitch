@@ -87,16 +87,16 @@ accesses in use, 1 and 5 Gbit/s in all, and a count that runs three minutes
 behind. No 31 days go over the free amount. The same with 30 Gbit/s would cost
 $40.
 
-Measured on 24 Dec with the real key, over dev's relay:
+Measured on 24 and 25 Dec with the real key, over dev's relay:
 
 - The count runs two minutes behind, also for a connection that goes on.
 - It calls an access by the name it was lent under. **Relay count** (section 3)
   shows a mark of the busiest names, to compare with one that was just in use.
 - Cloudflare answers a question it had before with the answer from then, still
   after 18 minutes. So every question ends at its own second.
-
-Still to be looked at on dev: a connection that is running ends when its access
-is taken back. Cloudflare says so of one that has run out.
+- A connection ends about an hour after its room is left, when the desk takes its
+  access back. Those beside it go on. What comes after that isn't counted, so it
+  costs us nothing.
 
 ## 3. What you need to do in Cloudflare
 
