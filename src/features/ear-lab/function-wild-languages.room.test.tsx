@@ -105,6 +105,8 @@ const reading = vi.hoisted(() => ({
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
   EAR_LAB_WITH_MERC: true,
+  // The app: the website's line for a refused microphone is English only.
+  IS_NATIVE_BUILD: true,
 }))
 vi.mock('@/lib/mic-manager', () => ({
   micManager: {

@@ -1,6 +1,9 @@
 // ============================================================
-// MicRefused: its ways on are in view when it comes in
+// MicRefused: what it says, and its ways on in view when it comes in
 // ============================================================
+//
+// The website and the app draw the same Ear Lab, and a refused microphone is
+// allowed in another place on each: the browser, and the phone's Settings.
 //
 // On a phone on its side the console scrolls, and the last way on stood past
 // its edge at most sizes, in every language. jsdom lays nothing out and has
@@ -9,7 +12,62 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal, Show } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as NativeBuild from '@/lib/native-build'
+import { registerShellApi } from '@/stores/native-shell-store'
 import { MicRefused } from './MicRefused'
+
+/** Merc's Ear Lab, on the website unless a test says the app. */
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => {
+  const actual = await importOriginal<typeof NativeBuild>()
+  return {
+    ...actual,
+    EAR_LAB_WITH_MERC: true,
+    get IS_NATIVE_BUILD() {
+      return build.native
+    },
+  }
+})
+
+describe('what a refused microphone says', () => {
+  /** The line and the ways on under it, in the order they stand. */
+  function lines(): (string | null)[] {
+    const view = render(() => <MicRefused onUseTap={() => {}} />)
+    return Array.from(view.container.children, (child) => child.textContent)
+  }
+
+  afterEach(() => {
+    build.native = false
+    cleanup()
+  })
+
+  it('names the browser on the website', () => {
+    expect(lines()).toEqual([
+      'The microphone is not available, so nothing started. Allow microphone access in the browser and start again, or answer by tapping.',
+      'Use Tap instead',
+    ])
+  })
+
+  it("names the phone's Settings in the app, and opens them", () => {
+    build.native = true
+    const openAppSettings = vi.fn(async () => Promise.resolve(true))
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings,
+    })
+    try {
+      expect(lines()).toEqual([
+        'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.',
+        'Open Settings',
+        'Use Tap instead',
+      ])
+      fireEvent.click(screen.getByText('Open Settings'))
+      expect(openAppSettings).toHaveBeenCalledTimes(1)
+    } finally {
+      unregister()
+    }
+  })
+})
 
 describe('a refused microphone', () => {
   const asked = vi.fn<(words: string | null, how: unknown) => void>()

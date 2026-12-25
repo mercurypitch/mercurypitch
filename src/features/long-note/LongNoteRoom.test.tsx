@@ -871,7 +871,9 @@ describe('LongNoteRoom', () => {
     render(() => <LongNoteRoom onDone={() => undefined} />)
     await startListening()
     expect(phase()).toBe('blocked')
-    expect(screen.getByRole('alert').textContent).toMatch(/Settings/)
+    expect(screen.getByRole('alert').textContent).toContain(
+      "Allow it in your browser's site settings",
+    )
   })
 
   it("with no note yet, takes the singer's own and keeps it", async () => {

@@ -10,12 +10,26 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as NativeBuild from '@/lib/native-build'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { announceAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
 import { MicBlocked, MicButton } from './RoomControls'
 import styles from './RoomControls.module.css'
+import type { CaptureFailure } from './useExerciseCapture'
 import { newestLevel } from './voice-level'
+
+/** The build this runs in: the website, unless a test says the app. */
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => {
+  const actual = await importOriginal<typeof NativeBuild>()
+  return {
+    ...actual,
+    get IS_NATIVE_BUILD() {
+      return build.native
+    },
+  }
+})
 
 let queued: FrameRequestCallback[] = []
 let clock = 0
@@ -158,6 +172,13 @@ describe('the voice it is handed', () => {
 })
 
 describe('a mic that would not open', () => {
+  beforeEach(() => {
+    build.native = true
+  })
+  afterEach(() => {
+    build.native = false
+  })
+
   it('says why, and offers Try again, where the app cannot open its Settings', () => {
     render(() => (
       <MicBlocked
@@ -167,8 +188,8 @@ describe('a mic that would not open', () => {
       />
     ))
 
-    expect(screen.getByRole('alert').textContent).toContain(
-      'Merc needs the microphone',
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Merc needs the microphone to hear you. Allow it in Settings, then try again.',
     )
     expect(screen.queryByTestId('mic-open-settings')).toBeNull()
     expect(screen.getByTestId('retry').className).toBe(styles.done)
@@ -344,5 +365,33 @@ describe('a mic that would not open', () => {
     } finally {
       unregister()
     }
+  })
+})
+
+describe('a mic that would not open on the website', () => {
+  /** The line over the way back, and what the way back says. */
+  function said(block: CaptureFailure): (string | null)[] {
+    const retry = vi.fn()
+    render(() => (
+      <MicBlocked block={block} onRetry={retry} retryTestId="retry" />
+    ))
+    const again = screen.getByTestId('retry')
+    again.click()
+    expect(retry).toHaveBeenCalledTimes(1)
+    return [screen.getByRole('alert').textContent, again.textContent]
+  }
+
+  it("sends a refused one to the browser's site settings, not to the phone's", () => {
+    expect(said('denied')).toEqual([
+      "Merc needs the microphone to hear you. Allow it in your browser's site settings.",
+      'Try again',
+    ])
+  })
+
+  it('says of any other failure what the app says', () => {
+    expect(said('unavailable')).toEqual([
+      'The microphone did not open. Check that no other app is using it, then try again.',
+      'Try again',
+    ])
   })
 })

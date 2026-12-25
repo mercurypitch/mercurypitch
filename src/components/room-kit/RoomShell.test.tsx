@@ -552,7 +552,7 @@ describe('ShellDock', () => {
     const { calls } = renderDock(() => 'blocked', null)
 
     expect(screen.getByRole('alert').textContent).toContain(
-      'Allow it in Settings',
+      "Allow it in your browser's site settings",
     )
     fireEvent.click(screen.getByTestId('room-retry'))
     expect(calls.start).toBe(1)
