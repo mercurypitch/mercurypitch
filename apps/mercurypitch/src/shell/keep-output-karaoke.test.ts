@@ -106,9 +106,10 @@ async function karaoke() {
     h.dispose()
     lease.release()
   })
-  vi.useRealTimers()
+  // On the phone's own time as well: a timer that the load left on the real
+  // clock fired wherever the test had got to, and with it the audio session.
   await h.controller.loadStems()
-  vi.useFakeTimers({ toFake: [...PHONE_TIMERS.toFake] })
+  await pass(50)
   const clock = () => lease.peek() as unknown as FakeClock
   /** The song's own clock, moved with the time over the next second. */
   const plays = async (): Promise<boolean> => {
