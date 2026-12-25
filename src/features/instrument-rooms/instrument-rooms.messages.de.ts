@@ -160,8 +160,11 @@ export const MESSAGES = registerCatalog(
       right: 'Rechte Hand dazunehmen',
     }),
     nothingMarked: 'Nichts wurde markiert',
-    pianoUnmarked:
-      'Keine Taste wurde gedrückt, weder hier noch auf einem Keyboard.',
+    pianoUnmarked: select({
+      heard:
+        'Keine Taste wurde gedrückt, und kein Ton hat das Mikrofon erreicht.',
+      shut: 'Keine Taste wurde gedrückt, weder hier noch auf einem Keyboard.',
+    }),
     guitarUnmarked: select({
       heard: 'Kein Ton hat das Mikrofon erreicht.',
       shut: 'Der Raum hat nicht zugehört.',

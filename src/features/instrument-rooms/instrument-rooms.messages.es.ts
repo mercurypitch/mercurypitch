@@ -176,7 +176,11 @@ export const MESSAGES = registerCatalog(
       right: 'Añadir la mano derecha',
     }),
     nothingMarked: 'No se ha marcado nada',
-    pianoUnmarked: 'No se ha pulsado ninguna tecla, ni aquí ni en un teclado.',
+    pianoUnmarked: select({
+      heard:
+        'No se ha pulsado ninguna tecla ni ha llegado ninguna nota al micrófono.',
+      shut: 'No se ha pulsado ninguna tecla, ni aquí ni en un teclado.',
+    }),
     guitarUnmarked: select({
       heard: 'Ninguna nota ha llegado al micrófono.',
       shut: 'La sala no estaba escuchando.',

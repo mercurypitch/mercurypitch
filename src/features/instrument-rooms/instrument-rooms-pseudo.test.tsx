@@ -169,7 +169,7 @@ describe('the rooms in the pseudo-language', () => {
       plainOn(() => (
         <RunResult
           result={result}
-          unmarked={ROOMS.pianoUnmarked}
+          unmarked={ROOMS.pianoUnmarked('heard')}
           onPlayBar={none}
           onAgain={none}
         />
