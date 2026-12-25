@@ -1,4 +1,4 @@
-# Open points, 24 December
+# Open points, 25 December
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
@@ -24,19 +24,21 @@ A phone set to Spanish starts in Spanish. On any other, choose Español under Se
 singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
 pages, the text for support and the Developer screen.
 
-- **On an iPhone**, with your tag. The audio fix (#1713) was merged on the evening of 24 December and the release branch stands on
-  top of it, so one tag on that branch gives you both. TestFlight takes builds from tags only, and a tag on main has no
-  Spanish. Look at the newest tag before you name one: 0.8.63 was the last on 24 December.
+- **On an iPhone**, with a tag on the release branch. TestFlight takes builds from tags only, and a tag on main has no Spanish:
+  0.8.63 and 0.8.64 both stand on main and are in English alone. The release branch holds everything 0.8.64 holds, the audio fix
+  (#1713) with it, so one tag there gives you both. Look at the newest tag before you name one: 0.8.64 was the last at the start
+  of 25 December.
 
   ```
   git fetch origin feat/spanish-release
-  git tag -a mp-v0.8.64 FETCH_HEAD -m "TestFlight 0.8.64: the Spanish release draft (#1680)"
-  git push origin mp-v0.8.64
+  git tag -a mp-v0.8.65 FETCH_HEAD -m "TestFlight 0.8.65: the Spanish release draft (#1680)"
+  git push origin mp-v0.8.65
   ```
 
-  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. On 24 December 21 of 23 builds got one before 14:00
-  UTC, and only 5 of 17 after it. The rest were dropped after 15 to 19 minutes of waiting. Every build that got a Mac passed. Open
-  your tag's run under Actions, "Mercury Pitch Mobile", and press "Re-run failed jobs", or tell me and I do it.
+  **If no build arrives in TestFlight**, GitHub most likely had no Mac for it. That happened to 0.8.64 on the night of 24 December:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51686788255 . On that day 22 of 25 builds got a Mac before 14:00 UTC, and
+  only 6 of 22 after it. The rest were dropped after 15 to 19 minutes of waiting. Every build that got a Mac passed, and between
+  1:00 and 8:00 UTC all twelve got one. Open your tag's run and press "Re-run failed jobs", or tell me and I do it.
 
 - **On an Android phone**, with the APK of 24 December, kept until 23 January:
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
@@ -195,8 +197,8 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 ## Things I told you that were not right
 
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
-- I first gave you the tag name mp-v0.8.63 for the Spanish. That name was taken by a tag on main, so TestFlight 0.8.63 is in
-  English alone.
+- I gave you the tag names mp-v0.8.63 and then mp-v0.8.64 for the Spanish. Both were taken by tags on main, so both are in
+  English alone. The next free one was mp-v0.8.65.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
   would have been a semitone and a half.
 - The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no
