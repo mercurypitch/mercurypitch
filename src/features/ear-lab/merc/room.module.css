@@ -1931,9 +1931,14 @@
     grid-template-rows: auto auto minmax(0, 1fr);
   }
 
-  .header,
-  .runLine {
+  .header {
     grid-column: 1 / -1;
+  }
+
+  /* The run's pill stands over the instrument, on its half alone: across
+     both it took 40 px of height from the console, which has none over. */
+  .runLine {
+    grid-column: 1;
   }
 
   /* Its foot is the window's too, where the home indicator sits: the
@@ -1951,13 +1956,95 @@
      the pinned row's words ran 31 px into a 47 px inset at 844x390,
      "Your call" 16 px from the glass. */
   .console {
-    grid-row: 3;
+    grid-row: 2 / 4;
     grid-column: 2;
     align-self: end;
     max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: max(16px, var(--safe-right, 0px));
+
+    --console-gap: 10px;
+
+    gap: var(--console-gap);
+  }
+
+  /* What the console has no height for it scrolls, but not this row: after a
+     miss in Leap, Next stood 43 px under the edge at 844x390 and 111 at
+     740x360, with nothing to say that this half scrolls. The row keeps the
+     console's own foot, and what runs under it fades into the room's
+     ground in the gap over it, so what fits stands clear of the fade. */
+  .bottomRow {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+
+  .bottomRow::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--console-gap)) -16px
+      calc(-1 * max(12px, env(safe-area-inset-bottom, 0px)));
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      rgb(5 8 26 / 0%),
+      #05081a var(--console-gap)
+    );
+  }
+}
+
+/* Leap's twelve answers stand whole over that row on a phone 360 px high,
+   where 20 px were missing, and after a miss on one of 390. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .console {
+    --console-gap: 6px;
+  }
+
+  .pads[data-shape='grid34'] {
+    --pad-h: 48px;
+  }
+
+  .pads[data-shape='grid34'] .pad {
+    padding-block: 2px 6px;
+  }
+
+  /* The ladder is two rows in a console this narrow (the smallest iPhone on
+     its side, 667 px), and from the third note on the strip over it takes a
+     second line, for the way to take one back. The names of the lower keys
+     were under the pinned row then. */
+  @container merc-console (max-width: 20rem) {
+    .controls {
+      gap: 6px;
+    }
+
+    .pads[data-shape='ladder'] > :nth-child(n) {
+      --pad-h: 48px;
+    }
+
+    .pads[data-shape='ladder'] .pad {
+      padding-block: 2px 6px;
+    }
+
+    .pads[data-shape='ladder'] .padMark {
+      top: 3px;
+    }
+
+    .pads[data-shape='ladder'] .padMark :global(svg) {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* The row keeps its 44 px while the console scrolls, and what it says
+       takes four lines there in German: the last ran past the screen. */
+    .bottomRow {
+      align-content: center;
+    }
+
+    .status {
+      font-size: 12px;
+      line-height: 1.2;
+    }
   }
 }
 

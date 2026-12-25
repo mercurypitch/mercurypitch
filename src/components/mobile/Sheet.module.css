@@ -66,6 +66,20 @@
   }
 }
 
+/* A phone on its side has no height to give away: at 360 px the cap came to
+   245, and the sheet after a purchase cut its second button in half. A sheet
+   may take the whole of it there, but for a strip of what it lies over. A
+   host with a cap of its own keeps it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel {
+    max-height: var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px));
+  }
+
+  .tall {
+    height: var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px));
+  }
+}
+
 /* While the finger is down the panel must track it 1:1. */
 .dragging {
   transition: none;

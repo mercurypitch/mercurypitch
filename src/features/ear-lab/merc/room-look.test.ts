@@ -656,4 +656,83 @@ describe('the drill room on a phone on its side', () => {
       /\spadding-bottom: env\(safe-area-inset-bottom, 0px\);/u,
     )
   })
+
+  it("gives the console the height beside the run's pill", () => {
+    // Across both halves the pill took 40 px from the console, which has more
+    // to show than a phone on its side has room for.
+    expect(bodyOf('.runLine')).toMatch(/\sgrid-column: 1;/u)
+    expect(bodyOf('.console')).toMatch(/\sgrid-row: 2 \/ 4;/u)
+  })
+
+  it('keeps Next and Hear it again in sight while the rest scrolls', () => {
+    // After a miss in Leap, Next stood 111 px under the edge at 740x360.
+    expect(bodyOf('.console')).toMatch(/\soverflow-y: auto;/u)
+    expect(bodyOf('.bottomRow')).toMatch(/\sposition: sticky;/u)
+    expect(bodyOf('.bottomRow')).toMatch(/\sbottom: 0;/u)
+    // Over Merc's bubble and the pads, on a ground that hides them to the
+    // console's foot and fades in the gap over the row alone: what fits
+    // stands clear of it.
+    const ground = bodyOf('.bottomRow::before')
+    expect(ground.replace(/\s+/gu, ' ')).toContain(
+      'linear-gradient( 180deg, rgb(5 8 26 / 0%), #05081a var(--console-gap) );',
+    )
+    expect(bodyOf('.console')).toMatch(/\sgap: var\(--console-gap\);/u)
+    const foot = /\spadding: 4px 16px ([^;]+);/u.exec(
+      rules(css(SHEETS.room)).find((rule) => rule.head === '.console')?.body ??
+        '',
+    )?.[1]
+    expect(foot).toBeDefined()
+    expect(ground.replace(/\s+/gu, ' ')).toContain(
+      `inset: calc(-1 * var(--console-gap)) -16px calc(-1 * ${foot});`,
+    )
+  })
+
+  it("leaves Leap's twelve answers whole over that row on a small one", () => {
+    // Measured in a browser: 72 for Merc, 160 for the pads, 44 for the row,
+    // two gaps and the console's 16 of padding are the 304 px that a phone
+    // 360 px high has there. At 52 and 10 they came to 324.
+    const small = rules(
+      rules(css(SHEETS.room)).find(
+        (rule) =>
+          rule.head ===
+          '@media (orientation: landscape) and (max-height: 400px)',
+      )?.body ?? '',
+    )
+    const said = (head: string): string =>
+      small.find((rule) => rule.head === head)?.body ?? ''
+    expect(said('.console')).toMatch(/\s--console-gap: 6px;/u)
+    expect(said(".pads[data-shape='grid34']")).toMatch(/\s--pad-h: 48px;/u)
+    expect(said(".pads[data-shape='grid34'] .pad")).toMatch(
+      /\spadding-block: 2px 6px;/u,
+    )
+  })
+
+  it('leaves both rows of the ladder over it in a narrow console', () => {
+    // Measured in a browser at 667 x 375, three notes into a phrase: 78 for
+    // Merc, 67 for the strip in two lines, 102 for the keys, 44 for the row,
+    // two gaps and 16 of padding are the 319 px there. At 62 and 10 they came
+    // to 351, and the names 5 to 8 stood under the row.
+    const small = rules(css(SHEETS.room)).find(
+      (rule) =>
+        rule.head === '@media (orientation: landscape) and (max-height: 400px)',
+    )
+    const narrow = rules(
+      rules(small?.body ?? '').find(
+        (rule) => rule.head === '@container merc-console (max-width: 20rem)',
+      )?.body ?? '',
+    )
+    const said = (head: string): string =>
+      narrow.find((rule) => rule.head === head)?.body ?? ''
+    expect(said('.controls')).toMatch(/\sgap: 6px;/u)
+    expect(said(".pads[data-shape='ladder'] > :nth-child(n)")).toMatch(
+      /\s--pad-h: 48px;/u,
+    )
+    expect(said(".pads[data-shape='ladder'] .pad")).toMatch(
+      /\spadding-block: 2px 6px;/u,
+    )
+    // What the row says is taller than the row there: it goes over it above
+    // and below alike, so its last line stays on the screen.
+    expect(said('.bottomRow')).toMatch(/\salign-content: center;/u)
+    expect(said('.status')).toMatch(/\sfont-size: 12px;/u)
+  })
 })
