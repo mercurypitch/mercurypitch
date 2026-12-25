@@ -9952,3 +9952,25 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   Spanish at 360 px in all eight rooms. Remove $S/spanish-release/trial/bundles when done.
 - **Prepared, not run**: $S/drafts/edit-open-points-2.py (rewrites the owner's list once #1763 and #1764 are merged and #1680 is
   rebased). Run once.
+
+## 25 Dec, 23:24 UTC: #1763 and #1764 merged, the Spanish release rebased on them, and why main's Android build went red
+
+- **Merged and cleaned up** (worktrees, branches, builds, suite logs gone): #1763 (b866c228e, Merc's opening line stays 4 to 8 s) and
+  #1764 (cef920dca, Long note's Skip beside the note's name sideways). Kept: $S/first-line, $S/skip-side (texts, tools, logs).
+- **#1680** stands on cef920dca, head 470a371e3 (39c5baf30 + 470a371e3), its tree 86b8d1058 is the one tested before the push in
+  /home/user/wt/german-all (2cd094480). Its text is updated ($S/spanish-release/PR-BODY.md). Checks: wait-checks b3rwfwjl4.
+  Last look through its store build: $S/spanish-release/final/last (server 4647, pid 32495, $S/spanish-release/final/bundles/store).
+- **Android red on main** (run 51859180884, 732966a6e): Maven Central answered 429 for okhttp-4.12.0, jwtdecode-2.0.2,
+  kotlin-stdlib-jdk7-1.9.0. Five such failures since 18 Dec among 203 Mercury Pitch Android builds (tools and lists in
+  $S/android-red). Cause proven in the logs of 29 Oct: Beside Cue Games Native saved the Gradle cache d198dd43 at 04:53
+  (762,271,432 bytes) and GitHub refused the ones of the other two builds ("Unable to reserve cache"); setup-java's default key hashes
+  every Gradle file in the checkout (226, with node_modules), so both apps share the key. The sign-in plugin
+  (@capgo/capacitor-social-login) names okhttp 4.12.0 and jwtdecode 2.0.2, none of Beside Cue's plugins does.
+  **#1766** (feat/gradle-cache-per-app, e21a426e5, worktree /home/user/wt/gradle-cache): cache-dependency-path with the app's own
+  Gradle files, a test in scripts/ci-tiers.test.mjs, 7 mistakes caught. New keys: mercurypitch cea720c7..., beside-cue 2a69a0e6...
+  (computed with $S/android-red/glob/keys.cjs <worktree>, which gives the default key exactly as GitHub's log has it).
+  After its merge look at main's first two builds: the first says "gradle cache is not found" and saves cea720c7, the second
+  restores it. A merge of it makes main archive for iPhone once (capacitor-app.yml is in the iOS rule) and starts Beside Cue Mobile.
+- $S/drafts/open-points.md is up to date (edit-open-points-2.py ran, never again); a line on the Android cache follows with the merge.
+- **Still due: the full message to the owner** (what #1759 changed, their one note mended by #1763 and #1762, #1764, the Android
+  cache, #1680 on the newest main, and one closing question: may the Spanish release be merged).

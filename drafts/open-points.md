@@ -4,17 +4,18 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## Where things stand
 
-- **Spanish** is finished and tested. One change turns it on in the store build, and it waits as a draft:
-  https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it only after you have read the Spanish.
+- **Spanish** is finished and tested, by you on the tablet too: all 17 points of the checklist's Android part are good, and your one
+  note is mended (#1762, #1763). One change turns Spanish on in the store build, and it waits as a draft:
+  https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it on your word.
 - **German** is finished too. It is on main and switched off in the store build. It follows after Spanish, once you have read
   it.
 - **The website's texts** come next, after Spanish is out.
 
 ## What waits for you
 
-1. The Spanish, read in a test build. **The checklist** has every point to look at and every line to read, for the Android APK
-   and for 0.8.65 on your iPhone. It keeps your marks and notes, and I read them from here:
-   https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . How to get the build: the next section.
+1. Your word on the Spanish. The Android part of **the checklist** is done. The 268 lines to read, the iPhone part (for 0.8.65) and
+   four questions are still there, if you want them: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . It keeps your marks and
+   notes, and I read them from here.
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
@@ -33,8 +34,8 @@ pages, the text for support and the Developer screen.
   test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings.
 
-  New in it since the APK of that morning: the Sing room fits a phone held sideways (#1727), Karaoke finds the lyrics of a badly
-  named song file (#1742), and the Legend's title and line are in Spanish (#1752).
+  Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762) and the fix
+  in Long note held sideways (#1764).
 
 - **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
   0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
@@ -47,13 +48,24 @@ pages, the text for support and the Developer screen.
   git push origin mp-v0.8.66
   ```
 
-  **If a build does not arrive in TestFlight**, GitHub most likely had no Mac for it. It is dropped then after 15 to 19 minutes
-  of waiting. Open the tag's run and press "Re-run failed jobs", or tell me and I do it. On 24 December 22 of 25 builds got a
-  Mac before 14:00 UTC, and only 6 of 22 after it. Every build that got one passed.
+  **If a build does not arrive in TestFlight**: a tag asks GitHub for one Mac now, not two, and needs it for about ten minutes
+  (#1759). If GitHub has none, the run starts again by itself, up to 16 times, which is about four hours. That second part has not
+  met a real case yet. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
+  workflow of its own branch, so this holds for tags on main and for the release branch, which has it since the evening of
+  25 December.
 
 Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
 groups. For 178 of them a second reader's verdict stands in
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+
+## What main builds since 25 December
+
+- **An APK for Android** at every merge that changes the app.
+- **For iPhone only when the iPhone project itself changed** (#1759): its Xcode project, its native packages or the workflow. Before,
+  every merge asked for a Mac. In the week before the change that was 148 times, all 83 that got one passed, and the asking took the
+  Macs your tags were waiting for. The full build on a Mac still runs at every tag.
+- **The look at the app on an iPad simulator** runs with a store build and on request (`ipad-check` in "Run workflow"), no longer
+  at every tag.
 
 ## Before Spanish can go to the stores
 
@@ -205,6 +217,11 @@ These were in the English app too.
   the end of the Legend beside it never gives way. The end goes under such a title now.
 - **The hint for a new password** (#1741) was cut at "a letter and a numb", and on the website's sign-up form at every width. It
   says "At least 8 characters" now; the three rules stand under the field as before.
+
+- **Merc's first line in a room** (#1763), from your note of 25 December. On a first visit it was gone after 1.2 seconds in all eight
+  rooms, because his demonstration took its place, and he did not say it either. Now it stands until it can be read and he has
+  said it, 4 to 8 seconds. "Watch me first" stands for 1.6 seconds in every room; in seven of them it was 0.9.
+- **Long note on a phone held sideways** (#1764): during the demonstration "Skip" and the note's name were drawn over each other.
 
 ## Left as they are, small
 

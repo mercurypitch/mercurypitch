@@ -1,0 +1,246 @@
+# Open points, 25 December
+
+Everything here can wait until you have time for it. Each decision comes with what I recommend.
+
+## Where things stand
+
+- **Spanish** is finished and tested. One change turns it on in the store build, and it waits as a draft:
+  https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it only after you have read the Spanish.
+- **German** is finished too. It is on main and switched off in the store build. It follows after Spanish, once you have read
+  it.
+- **The website's texts** come next, after Spanish is out.
+
+## What waits for you
+
+1. The Spanish, read in a test build. **The checklist** has every point to look at and every line to read, for the Android APK
+   and for 0.8.65 on your iPhone. It keeps your marks and notes, and I read them from here:
+   https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . How to get the build: the next section.
+2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
+3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
+   They stand in the checklist too, as "Four small questions".
+4. Later: the German, read in a test build. A run of "Mercury Pitch Mobile" with contents `all` offers it under Settings,
+   Language. Tell me when you want one and I start it.
+
+## Reading the Spanish
+
+A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
+singer would get, on the dev server, so Piano and Guitar are not in it (#1716). In English on purpose: Merc's voice, the legal
+pages, the text for support and the Developer screen.
+
+- **On an Android phone**, with the APK of 25 December, 20:10 UTC, kept until 24 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/51840423335/artifacts/17870272645 . The page asks for a GitHub
+  sign-in and gives the APK itself, 130 MB, no zip. Piano and Guitar are out, as in the store build. It installs over an earlier
+  test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
+  recordings.
+
+  New in it since the APK of that morning: the Sing room fits a phone held sideways (#1727), Karaoke finds the lyrics of a badly
+  named song file (#1742), and the Legend's title and line are in Spanish (#1752).
+
+- **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
+  0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
+  tag on the release branch, because TestFlight takes builds from tags only. The next free name was `mp-v0.8.66` on the evening
+  of 25 December. Look at the newest tag before you name one.
+
+  ```
+  git fetch origin feat/spanish-release
+  git tag -a mp-v0.8.66 FETCH_HEAD -m "TestFlight 0.8.66: the Spanish release draft (#1680)"
+  git push origin mp-v0.8.66
+  ```
+
+  **If a build does not arrive in TestFlight**, GitHub most likely had no Mac for it. It is dropped then after 15 to 19 minutes
+  of waiting. Open the tag's run and press "Re-run failed jobs", or tell me and I do it. On 24 December 22 of 25 builds got a
+  Mac before 14:00 UTC, and only 6 of 22 after it. Every build that got one passed.
+
+Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
+groups. For 178 of them a second reader's verdict stands in
+`/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+
+## Before Spanish can go to the stores
+
+- In RevenueCat, look at the Customer Center in Spanish: it is what "Manage subscription" in Settings opens. RevenueCat says its
+  default texts come in 32 languages, so only what you changed there by hand may need Spanish, in its Localization tab.
+- Give the subscription its Spanish in App Store Connect (a description) and in the Play Console (up to four benefits). The name
+  stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
+  `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
+  there says something else, send it to me and I change the Spanish.
+- The Spanish listing and screenshots, in both stores. The 46 screenshots were taken again on the evening of 24 December, with the
+  microphone's new look and without Piano and Guitar. They replace the ones of that morning, in the same two files:
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
+  a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
+- Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
+  knows why.
+- One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
+  should feed "Match this phone".
+
+## Decisions still open
+
+1. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
+   Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
+
+2. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
+   recommend one in the Piano room's list of songs, where imported songs are already shown. The Piano room is out of the store
+   build for now, so this can wait with it.
+
+3. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
+   readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
+
+4. **The script that checks that a move keeps the English.** `scripts/i18n-english-diff.mjs` compares the English before and
+   after texts move into message files. For several moves it said "not the same" although the English is the same: the old code
+   put those words together while it ran, or read them from data, and the script cannot follow that. Tests hold the English
+   there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
+   not change it without your word.
+
+## Answered on 24 December
+
+You wrote "use recommended for all Spanish/german". This is how I read it:
+
+- **The eight German words** are as recommended on the page, and in the app's code. The page now says so and still takes a
+  change: https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6
+- **The two lines in the Spanish listing** ("Habla en inglés, con subtítulos en español." and "(en inglés)" on the legal
+  links) stay.
+- **The line after a purchase without an account** now says, in all three languages, that an account keeps the subscription and
+  the songs that are left (#1699).
+- Two more points were settled by other sessions. The app no longer offers "Keep in Hear Yourself". And the store build leaves
+  Piano and Guitar out until they have a design of their own on the phone (#1716), so the listing stays without them. The texts
+  for the day they come back: `/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-piano-guitar.md`
+
+## Worth a try on a real device
+
+- **A real guitar into a phone**, in the riff tracker and the tuner. Both were rebuilt in #1611 and have only heard simulated
+  strings so far.
+- **A TV beside a phone in Spanish, and beside an iPad.** The TV now says "your iPad" where it said "your phone".
+
+## Security
+
+GitHub lists 51 dependency alerts on the default branch: 2 critical, 25 high, 19 moderate, 5 low. This session is not
+allowed to read them. They are under Security, Dependabot.
+
+## Faults found while translating, all mended
+
+These were in the English app too.
+
+- **The crash screen** (#1633): with its log open there was no way out of it on small phones and on any phone held sideways.
+  "Reset App Data" deleted a singer's melodies, best results and practice history with one tap and no question.
+- **On the website, "Clear Settings & Practice History"** said melodies are kept, and deleted them (#1633).
+- **Karaoke's "Remove from this phone"** deleted a song without asking (#1628).
+- **A MIDI song imported in the Piano room** played once and was then in no list (#1608).
+- **The Guitar's Sing mode** never heard a note, and one tap counted as two notes (#1594).
+- **Sending a song to a full TV** said that the phone was the one without space (#1631).
+- **A failed song in Manage songs**: Retry could use another song of the month without saying so (#1629).
+- **The Karaoke score card on small phones** (#1673): on an iPhone SE its x could hardly be pressed, and on any phone held
+  sideways "Keep in Hear Yourself" and "Not now" lay under the tab bar. Android's Back left the room instead of closing the
+  card, and with the voice picker of Find my key open it closed the options underneath.
+- **The Guitar's song bar** (#1674): with the drum machine open its time line lay over "Key" and "Scale", on the website too.
+- **Progress named a finished exercise by its internal name** (#1677): "Exercise: Long Note Lantern" for the room called Long
+  note.
+- **Echo, Span and Echo on a song after a refused microphone** (#1678): they started a run answered by tapping, without a
+  word. Now they stay at rest, say why and offer Open Settings and Use Tap instead, as Home does. And whoever left Home or
+  Gravity while the microphone was still opening kept hearing the key over the bench, with the microphone left on.
+- **A lyrics file that cannot be used, in Karaoke** (#1681): on phones as short as an iPhone SE it looked as if nothing had
+  happened, because the line that says why stood below the edge. Now it comes into view by itself.
+- **First note's countdown** ran through the credit under "I'll Be Right Behind You, Josephine", on every phone up to the size
+  of an iPhone 13 mini (#1681).
+- **Words and buttons over one another on phones** (#1681): a blocked singer's long name under "Unblock", the caption of Pulse
+  and The Chart over two lamps, "Lost 20%" on its own line in Drift, the guide "What counts where" in a narrow column beside
+  its x.
+- **The Guitar's lists over the neck** (#1682): on every phone "Pentatonic Major" and "Pentatonic Minor" both read "Pentatonic M".
+  And a damaged Guitar Pro file was answered with "Unexpected end of data within reader" alone. Now it says first that the
+  tab did not load.
+- **Without a network the account answered in the browser's words** (#1683), in the app and on the website: "Load failed" on an
+  iPhone, "Failed to fetch" on Android, for signing in, a new password, signing a device out or deleting the account. Now it
+  says "Couldn't reach Mercury Pitch's servers. Check your connection and try again."
+- **A long song name in a playlist's editor** stopped in the middle of a letter (#1683). It ends in "…" now.
+- **Karaoke's option "Beside the gear"** cut two of its four choices on every phone (#1684): "The next song by it".
+- **The Guitar's drum machine on the smallest phones** (#1684): the volume sliders ran past the screen's edge with their loud
+  end. And the name of a chosen picture was cut there: "Broadway T…".
+- **The Guitar on a phone** (#1685): in the Practice view a note's fret lay under its name, so "5C4" ran together. The line that
+  says why an imported song does not play was cut before the reason, and stayed after another song had been opened. Under
+  Devices a run read "3× com…".
+- **Three tests that depended on the calendar** (#1676): two of them would have failed on every pull request from 1 January.
+- **Lines that were not true** (#1691): the level sheet in the app named an "Accuracy Tier from Settings", which the app's
+  Settings does not have. Color, Weight and Span said the next level moves after every right answer. A full phone read "Browser
+  storage is full". And voice control could not find the voice rest's button by the word on it.
+- **Merc's Spanish lines in the first start** (#1692): nine were too long for the place beside him, and the melody under them
+  moved down as the result came.
+- **Settings on the smallest phones** (#1711): four values ended in "…", such as "Between Quiet and Home".
+- **Words cut or covered on a phone** (#1712): in Echo, Span and Bassline the label that names the first slip ran past the
+  screen's edge and lost its number. In Karaoke "Use these lyrics" opened half behind the round sing button. Held sideways, the
+  Piano's line on what to do when the notes do not load was cut. And the Guitar's strings showed a computer's keys, "1/A", which
+  read like the names of notes, wrong ones at that.
+- **More lines that were not true** (#1714): a Karaoke song the phone had no room for read like a song lost, or used twice. It now
+  says that the server keeps it for about a day and that trying again uses no song. The Legend's room said "You are on the
+  board now" before a first take, and Karaoke's stage blamed "a page reload" in an app that has no page.
+- **A song deleted while it was being separated** (#1715): "Delete all songs" says everything you imported leaves the phone, but
+  that song's voice and music were still downloaded and saved afterwards, listed nowhere. Now nothing of it is kept.
+- **The Sing room on a short phone** (#1720): the row with the key and the microphone was squeezed and lost its lower edge. Where the
+  microphone was refused the cut went into the words, in German by 14 of 32 px.
+- **An icon beside a long line** (#1722): on small phones the voiceprint's icon, in the card that offers an account, shrank from 24
+  to about 17 px in English and 14 px in German. The icons of the app's shell keep their size now.
+- **The bar over a room on a small phone** (#1724): with an option pinned beside the gear in the Karaoke room, Back was squeezed and
+  the room's icon was gone. My own fix #1722 then kept the icon but cost "Broadway Theater" its last letter for about an hour.
+  Now the name is whole and Back is round, and a name too long for the bar ends in "…" instead of in the middle of a letter.
+- **Long note's note picker on narrow phones** (#1725): in Spanish the words "Cualquier nota cómoda" broke into two tight lines on
+  phones 360 px wide, a common size on Android, and the round minus and plus beside them were drawn oval. Now they stand on one line
+  there and the buttons are round.
+- **Lines that broke in the wrong place on narrow phones** (#1733), most of them on phones 360 px wide: one short word left
+  alone under a heading, a number parted from its word ("8 / cents", "13.5 / dB"), a second line that began with a dot on the Ear
+  Lab's start button, and in Spanish two buttons on two lines ("Otra ronda", "Explorar la constelación"). And once the day's
+  warm-up was sung, the Sing screen said "Warmed up …" and no more. No word changed.
+- **A size or a number cut from its word** (#1735), found on the German walk: in the sync dialog "1486,0 / MB frei", in the sign-in
+  sheet "in 10 / Minuten". Both could happen in every language. The dialog's line on this phone's own room also spoke of what "the
+  browser allows", in an app that has none. In German a few titles no longer end in one short word.
+- **A phone held sideways** (#1736). In a Legend take every note stood on one line while you sang, because the microphone took
+  the melody's height; it stands beside the melody now, and each note has its own row. In the Ear Lab, "Next" was below the
+  screen's edge after a wrong answer; it stays in sight now. In Manage songs the songs had a strip about as high as one line of
+  text; the screen scrolls as one page now. The sheet after a purchase cut its second button in half; sheets may use the whole
+  height now. The Sing room on its side is in another session's pull request (#1727).
+- **The Ear Lab on a phone held sideways, the rest** (#1738), found on the German walk. After a refused microphone the link that
+  lets you answer by tapping was past the screen's edge, in every language; it comes into view now. The stations' sheets began so
+  low that their first exercise was cut. In German the small names of Leap's last answers were half under the row with "Next".
+- **The microphone, when it does not open** (#1739, #1740). On the website a refused microphone sent people to "Settings", which is
+  the phone's; it names the browser now. In the Ear Lab the app said "The microphone is off for Mercury Pitch" also when another
+  app held it, and sent you to Settings, where it stood on; now it says that it did not open and what to check.
+- **The Legend's card in the Sing room** (#1752): on phones 320 px wide a long title broke inside a word, "Amazin / g Grace", because
+  the end of the Legend beside it never gives way. The end goes under such a title now.
+- **The hint for a new password** (#1741) was cut at "a letter and a numb", and on the website's sign-up form at every width. It
+  says "At least 8 characters" now; the three rules stand under the field as before.
+
+## Left as they are, small
+
+- At 320 px, a long name beside a five-digit score in a league's row is cut to its first letter.
+- On phones 320 and 340 px wide the Sing screen still says "Warmed up …" once the day's warm-up is sung.
+- In the sync dialog, the note beside a long song name is cut on a phone.
+- On a phone the Ear Lab's page ends in a straight edge above the tab bar, and the room's wood shows behind the bar. Progress
+  runs on underneath it.
+- After a miss, six drills of the Ear Lab say "The gap widens." or the like. That is not true once the level is at its easiest.
+  The right answers no longer say what the next level does (#1691).
+- Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
+- Settings, About calls the app "MercuryPitch", in one word. Under its icon on the phone it is "Mercury Pitch".
+- In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
+  chord. In English they stand whole.
+
+## One sentence I corrected in the German store listing
+
+It said that a Legend can be practiced "ohne Wertung". A practice take is scored too, it only stands on no board. All four
+descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für dich."
+`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-de.md`
+
+## Things I told you that were not right
+
+- I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
+- I gave you the tag names mp-v0.8.63, mp-v0.8.64 and mp-v0.8.65 for the Spanish. All three were taken by tags on main, so all
+  three are in English alone. The next free one was mp-v0.8.66.
+- I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
+  three builds in a row got none, and then three got one.
+- The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
+  would have been a semitone and a half.
+- The button cut off beside "Matches for your singing" is the Debug button. It is on the website and in test builds only, so no
+  singer in the store app sees it.
+- I tried the German page's saving in a test browser with a stand-in database, not on the page itself. If a change does not
+  save, write it here in the chat instead.
+
+## One thing you did not ask for
+
+Every pull request this session opens ends with "Generated by Claude Code". The platform adds that line itself. Your rules in
+CLAUDE.md forbid it, my own texts and commits do not hold it, and I cannot switch it off from here.
