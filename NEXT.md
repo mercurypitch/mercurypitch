@@ -9736,3 +9736,16 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - #79, worktree german-side, branch feat/german-sideways (NOT COMMITTED yet): room.module.css (12 px names on Leap's pads on narrow consoles, -0.02em on the narrowest) and one case in room-look.test.ts (passes, fails over main's stylesheet: 1 failed, 89 passed). Built as german-side/bundles/try1 (port 4395): German and English nothing hidden while choosing at five sizes. Spanish still to measure (probe-kit.sh http://127.0.0.1:4395 es gs-shape-es shape leap).
 - The German walk on its side goes on (log look-360/logs/de-390-side.txt). Looked at, whole: ear2, part3, ear1, progress, constellation, leagues. Left alone: the constellation's gallery heading leaves "liegen?" alone on its second line (a matter for one text-wrap rule for the whole app, after the Spanish release); the consent sheet's last button needs a scroll.
 - Servers: 4392 pid 14370 (the Spanish build), 4395 pid 1493 (try1), 4397 pid 29854 (main's code, the walk uses it).
+
+## Fri 25 Dec 2026, 05:04 UTC: #1680 green and looked at, German on its side nearly walked
+
+- **#1680 at a35909d53**: 14 success, 5 skipped, clean, 0 review threads; the last look at its store build
+  (`$S/spanish-release/last-look/a35909d53`, 96 pictures) is whole. It waits only for the owner's reading.
+- **#79, branch `feat/german-sideways` (worktree german-side, not committed yet)**: four places, all in the Ear Lab:
+  Leap's small names 12 px on narrow consoles; the microphone of a sung answer 44 px on phones up to 400 px high (the word
+  under it stood 4.8 px under the pinned row in German at 740x360, 4.2 clear now); the Ear Lab's own sheets take the whole
+  height but 8 px (they stopped 64 and 48 px under the top); 8 px between the "?" and the Index's pill.
+  Built as `$S/german-side/bundles/try3` (port 4391), looked at in German 740x360, English 667x375, Spanish 844x390: whole.
+  914 of 914 tests in 78 files; 4 new cases fail over main. Next: the rest of the walk's kits, then commit, gates, pull request.
+- The Cloud offer on its side: button and renewal terms in view in all three languages; the row of links ends 0 to 21 px
+  under the edge (scrolls): left.
