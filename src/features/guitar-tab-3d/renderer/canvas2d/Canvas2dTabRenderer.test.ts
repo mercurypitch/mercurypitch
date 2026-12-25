@@ -1,11 +1,12 @@
 // Canvas renderer tests keep authored notation legible without restoring costly effects.
 // ============================================================
 
+import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
 import type { GuitarNoteNotation } from '@/lib/guitar/guitar-notation'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { buildTabScene } from '../build-tab-scene'
-import { VELVET_DISPLAY } from '../TabRenderer'
+import { CLEAR_DISPLAY, VELVET_DISPLAY } from '../TabRenderer'
 import { bendAmountLabel, bendVisualMotion, Canvas2dTabRenderer, linkedTechniqueTargetFret, slideInSourceFret, slideMarkLabel, slideOutTargetFret, } from './Canvas2dTabRenderer'
 
 function note(id: string, overrides: Partial<GuitarNote> = {}): GuitarNote {
@@ -112,6 +113,79 @@ describe('Canvas2dTabRenderer notation', () => {
       expect(fake.shadowBlurWrites).toHaveLength(0)
     },
   )
+
+  it('leaves the picture and its own words alone in the clear theme, and names the strings', () => {
+    const draw = (display: typeof CLEAR_DISPLAY) => {
+      const fake = fakeCanvas()
+      const renderer = new Canvas2dTabRenderer()
+      renderer.mount(fake.canvas)
+      renderer.resize(960, 600, 1)
+      renderer.render(
+        buildTabScene({
+          notes: [note('one')],
+          playheadBeat: 0,
+          visibleBeatWindow: 8,
+          showNoteLabels: false,
+          showFretboard: true,
+          display,
+          presentation: 'string-highway',
+          recordingHistory: false,
+        }),
+      )
+      const words = fake.fillText.mock.calls
+      const { fillRect } = fake.context as unknown as { fillRect: Mock }
+      return {
+        paintsOver: fillRect.mock.calls.length > 0,
+        words: words.map(([label]) => label as string),
+        // The low string's name against the high one's, across the screen.
+        lowIsLeft:
+          words.find(([l]) => l === 'A')![1] <
+          words.find(([l]) => l === 'B')![1],
+      }
+    }
+    const clear = draw(CLEAR_DISPLAY)
+    expect(clear.paintsOver).toBe(false)
+    expect(clear.words).not.toContain('NOW')
+    expect(clear.words).toEqual(
+      expect.arrayContaining(['E', 'A', 'D', 'G', 'B']),
+    )
+    expect(clear.lowIsLeft).toBe(true)
+    expect(draw(VELVET_DISPLAY)).toMatchObject({
+      paintsOver: true,
+      lowIsLeft: false,
+    })
+  })
+
+  it.each([
+    ['every fourth beat', undefined, 3],
+    ['where the song has its bars, a waltz among them', [0, 3, 6], 3],
+    ['where the song has its bars', [0, 7.5], 2],
+  ] as const)('draws a bar line %s', (_name, barStarts, bars) => {
+    const fake = fakeCanvas()
+    const widths: unknown[] = []
+    const strokes = (fake.context as unknown as { stroke: Mock }).stroke
+    strokes.mockImplementation(() => {
+      if (fake.context.strokeStyle === 'rgba(230,237,243,0.26)')
+        widths.push(fake.context.lineWidth)
+    })
+    const renderer = new Canvas2dTabRenderer()
+    renderer.mount(fake.canvas)
+    renderer.resize(960, 600, 1)
+    renderer.render(
+      buildTabScene({
+        notes: [],
+        playheadBeat: 0,
+        visibleBeatWindow: 8,
+        recordingHistory: false,
+        showNoteLabels: false,
+        showFretboard: true,
+        display: CLEAR_DISPLAY,
+        presentation: 'string-highway',
+        ...(barStarts === undefined ? {} : { barStarts }),
+      }),
+    )
+    expect(widths).toEqual(Array.from({ length: bars }, () => 2))
+  })
 
   it.each(['string-highway', 'fret-axis'] as const)(
     'draws labelled A/B planes in the %s presentation',

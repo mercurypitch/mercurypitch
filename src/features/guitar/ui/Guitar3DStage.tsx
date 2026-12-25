@@ -11,6 +11,8 @@ import type { Tab3DControls } from '@/features/guitar-tab-3d/ui/Tab3DHud'
 export interface Guitar3DStageProps {
   source: GuitarPerformanceStageSource
   visibleBeatWindow: Accessor<number>
+  /** The beats the song's bars start on. Absent, every fourth beat is one. */
+  barStarts?: Accessor<readonly number[]>
   showNoteLabels: Accessor<boolean>
   showFretboard: Accessor<boolean>
   isActive: Accessor<boolean>
@@ -43,6 +45,7 @@ export function Guitar3DStage(props: Guitar3DStageProps) {
       playheadBeat={() => props.source.timeline.playheadBeat() ?? 0}
       recordingHistory={() => props.source.recordingHistory?.() ?? false}
       visibleBeatWindow={props.visibleBeatWindow}
+      barStarts={props.barStarts}
       showNoteLabels={props.showNoteLabels}
       showFretboard={props.showFretboard}
       isActive={props.isActive}
