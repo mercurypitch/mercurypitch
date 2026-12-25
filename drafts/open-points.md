@@ -45,7 +45,7 @@ pages, the text for support and the Developer screen.
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last eight entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last nine entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -179,10 +179,15 @@ These were in the English app too.
 - **Long note's note picker on narrow phones** (#1725): in Spanish the words "Cualquier nota cómoda" broke into two tight lines on
   phones 360 px wide, a common size on Android, and the round minus and plus beside them were drawn oval. Now they stand on one line
   there and the buttons are round.
+- **Lines that broke in the wrong place on narrow phones** (#1733), most of them on phones 360 px wide: one short word left
+  alone under a heading, a number parted from its word ("8 / cents", "13.5 / dB"), a second line that began with a dot on the Ear
+  Lab's start button, and in Spanish two buttons on two lines ("Otra ronda", "Explorar la constelación"). And once the day's
+  warm-up was sung, the Sing screen said "Warmed up …" and no more. No word changed.
 
 ## Left as they are, small
 
 - At 320 px, a long name beside a five-digit score in a league's row is cut to its first letter.
+- On phones 320 and 340 px wide the Sing screen still says "Warmed up …" once the day's warm-up is sung.
 - In the sync dialog, the note beside a long song name is cut on a phone.
 - On a phone the Ear Lab's page ends in a straight edge above the tab bar, and the room's wood shows behind the bar. Progress
   runs on underneath it.
