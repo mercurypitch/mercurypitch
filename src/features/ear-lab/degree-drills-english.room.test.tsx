@@ -51,7 +51,8 @@ const asked = vi.hoisted(() => ({
   pull: 'pull-7v1',
 }))
 const mic = vi.hoisted(() => ({
-  refuse: false,
+  /** Why it does not open, as the microphone manager names it. */
+  fails: null as string | null,
   frames: [] as { f0: number; conf: number }[],
 }))
 
@@ -65,11 +66,9 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
 vi.mock('@/lib/mic-manager', () => ({
   micManager: {
     acquire: () =>
-      mic.refuse
-        ? Promise.reject(
-            new DOMException('Permission denied', 'NotAllowedError'),
-          )
-        : Promise.resolve({} as MediaStream),
+      mic.fails === null
+        ? Promise.resolve({} as MediaStream)
+        : Promise.reject({ kind: mic.fails, message: 'not open' }),
     release: () => undefined,
   },
 }))
@@ -295,7 +294,7 @@ beforeEach(() => {
   setRevealRule('switch')
   asked.degree = 4
   asked.pull = 'pull-7v1'
-  mic.refuse = false
+  mic.fails = null
   mic.frames = []
   vi.useFakeTimers()
   // The Pull sounds its pair in the bank's order.
@@ -534,15 +533,17 @@ describe("Home's words, answered by voice", () => {
 })
 
 describe("Home's words about a microphone it did not get", () => {
-  it('waits for it, then says it is off and where to turn it on', async () => {
+  it('waits for it, then says that it is off and where to turn it on, or that it did not open', async () => {
     unregister = registerShellApi({
       pushSettings: vi.fn(),
       openAppSettings: async () => Promise.resolve(true),
     })
     setHomeAnswerMode('mic')
-    mic.refuse = true
+    mic.fails = 'permission-denied'
     open(home)
-    fireEvent.click(within(consoleNode()).getByRole('button', { name: /^Beg/ }))
+    const begin = () =>
+      within(consoleNode()).getByRole('button', { name: /^Beg/ })
+    fireEvent.click(begin())
 
     expect(under().at(-1)).toBe('Waiting for the microphone…')
 
@@ -550,6 +551,15 @@ describe("Home's words about a microphone it did not get", () => {
     expect(under().slice(1)).toEqual([
       'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and start again, or answer by tapping.',
       'Open Settings',
+      'Use Tap instead',
+    ])
+
+    // Turned on, but a call has it: Settings would not help.
+    mic.fails = 'device-busy'
+    fireEvent.click(begin())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(under().slice(1)).toEqual([
+      'The microphone did not open. Check that no other app is using it, then try again.',
       'Use Tap instead',
     ])
   })

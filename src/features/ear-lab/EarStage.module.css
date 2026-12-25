@@ -1015,6 +1015,8 @@
   margin: 0;
   font-size: 0.78rem;
   color: var(--stage-brass-bright);
+  /* "mal." stood alone on a third row in German at 390 px. */
+  text-wrap: pretty;
 }
 
 .srOnly {

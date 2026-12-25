@@ -67,6 +67,13 @@ export function classifyError(err: unknown): MicError {
   }
 }
 
+/** Whether `error`, as MicManager throws it, is a refusal: the one failure
+ *  that the phone's or the browser's settings undo. */
+export function isMicDenied(error: unknown): boolean {
+  const thrown = error as Partial<MicError> | null | undefined
+  return thrown?.kind === 'permission-denied'
+}
+
 export function heldElsewhere(): MicError {
   return {
     kind: 'held-elsewhere',
