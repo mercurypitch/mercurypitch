@@ -30,6 +30,9 @@ const EN = {
   searchTip: 'Search LRCLIB',
   // Over the list of what it found.
   matches: plural({ one: '{n} match', other: '{n} matches' }),
+  // Over one song, when the file's name did not say for certain which it is:
+  // the band and the title the app takes it for. A tap searches with them.
+  closest: 'Closest match',
   // The mark on a match that carries its times.
   timed: 'LRC',
 
@@ -77,6 +80,8 @@ export type AddLyricsMessages = typeof EN
  *                 Inter 400 at 16 px (7.9 px a character) and Inter 600 at
  *                 14.4 px (7.23). The button takes what it needs, and the
  *                 field cuts its hint short
+ *   closest       a line of its own over the song: 233 px of Inter 400 at
+ *                 12 px (6.25)
  *   timed         the mark at the end of a match, Inter 700 at 9.6 px: each
  *                 character takes 5.34 px from the artist and the title,
  *                 which are cut short with "…"
@@ -102,6 +107,7 @@ export type AddLyricsMessages = typeof EN
 const BUDGETS = {
   searchHint: 19,
   search: 10,
+  closest: 37,
   timed: 6,
   chooseFile: 39,
   chooseFileHint: 51,

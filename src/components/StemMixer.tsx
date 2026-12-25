@@ -409,7 +409,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   const PITCH_WINDOW_FILL_RATIO = 0.75
 
   const lrclibSearchUrl = () => {
-    const title = extractTitle(props.songTitle ?? '')?.trim()
+    const title =
+      songPickerQuery().trim() || extractTitle(props.songTitle ?? '').trim()
     if (!title) return 'https://lrclib.net'
     return `https://lrclib.net/search/${encodeURIComponent(title)}`
   }
@@ -1304,6 +1305,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     lyricsSource,
     lyricsLoading,
     songMatches,
+    songClosest,
     showSongPicker,
     setShowSongPicker,
     songPickerQuery,
@@ -2062,6 +2064,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     lyricsSource,
     lyricsLoading,
     songMatches,
+    songClosest,
     showSongPicker,
     setShowSongPicker,
     songPickerQuery,
@@ -3019,6 +3022,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             lyricsSuggestion={() => props.songTitle}
             lrclibSearchUrl={lrclibSearchUrl}
             songMatches={songMatches}
+            songClosest={songClosest}
             songPickerQuery={songPickerQuery}
             onSongPickerQuery={setSongPickerQuery}
             onSongPickerRefine={() => void handleSongPickerRefine()}

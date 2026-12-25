@@ -3,19 +3,17 @@
 // panel whose whole job is "here are the lyrics" opening with nothing on
 // it reads as "there are none".
 
-import { cleanup, render, waitFor } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JamSong } from '@/lib/jam/jam-song'
-import type * as LyricsService from '@/lib/lyrics-service'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { setJamSong } from '@/stores/jam-store'
 
-const searchLyricsMulti = vi.fn<(q: string) => Promise<LyricsSearchMatch[]>>()
+const askLrclib = vi.fn<(q: string) => Promise<LyricsSearchMatch[]>>()
 
-vi.mock('@/lib/lyrics-service', async (importOriginal) => {
-  const actual = await importOriginal<typeof LyricsService>()
-  return { ...actual, searchLyricsMulti: (q: string) => searchLyricsMulti(q) }
-})
+vi.mock('@/lib/song-name/ask-lrclib', () => ({
+  askLrclib: (q: string) => askLrclib(q),
+}))
 
 const { JamLyricsFinder } = await import('@/components/jam/JamLyricsFinder')
 
@@ -31,8 +29,8 @@ const song = (title: string): JamSong => ({
 
 describe('jam lyrics finder — searching on open', () => {
   beforeEach(() => {
-    searchLyricsMulti.mockReset()
-    searchLyricsMulti.mockResolvedValue([
+    askLrclib.mockReset()
+    askLrclib.mockResolvedValue([
       {
         id: 7,
         title: 'Ghosts',
@@ -51,38 +49,99 @@ describe('jam lyrics finder — searching on open', () => {
     setJamSong(song('Tester - Ghosts'))
     const { getByText } = render(() => <JamLyricsFinder />)
 
-    await waitFor(() => expect(searchLyricsMulti).toHaveBeenCalledTimes(1))
-    expect(searchLyricsMulti.mock.calls[0]?.[0]).toBe('Tester - Ghosts')
+    await waitFor(() => expect(askLrclib).toHaveBeenCalledTimes(1))
+    expect(askLrclib.mock.calls[0]?.[0]).toBe('Tester Ghosts')
     await waitFor(() => getByText('Ghosts'))
   })
 
   it('remounts with the matches it already has, without asking again', async () => {
     // A different title from the test above on purpose: what was found is
     // remembered per song, so reusing one would be answered by that test.
+    askLrclib.mockResolvedValue([
+      {
+        id: 9,
+        title: 'Second Song',
+        artist: 'Tester',
+        syncedLyrics: '[00:01.00]A line',
+      },
+    ])
     setJamSong(song('Tester - Second Song'))
     const first = render(() => <JamLyricsFinder />)
-    await waitFor(() => expect(searchLyricsMulti).toHaveBeenCalledTimes(1))
+    await waitFor(() => first.getByText('Second Song'))
+    expect(askLrclib).toHaveBeenCalledTimes(1)
     first.unmount()
 
     const again = render(() => <JamLyricsFinder />)
     await Promise.resolve()
-    expect(searchLyricsMulti).toHaveBeenCalledTimes(1)
+    expect(askLrclib).toHaveBeenCalledTimes(1)
     // The point of the cache: skipping the search must not put back the
     // empty panel the search exists to fill.
-    again.getByText('Ghosts')
+    again.getByText('Second Song')
   })
 
   it('says so on a remount when the song genuinely has no matches', async () => {
-    searchLyricsMulti.mockResolvedValue([])
+    askLrclib.mockResolvedValue([])
     setJamSong(song('Tester - Nothing Out There'))
     const first = render(() => <JamLyricsFinder />)
-    await waitFor(() => expect(searchLyricsMulti).toHaveBeenCalledTimes(1))
+    await waitFor(() => first.getByText(/Nothing found/))
+    const asked = askLrclib.mock.calls.length
     first.unmount()
 
     const again = render(() => <JamLyricsFinder />)
     await Promise.resolve()
-    expect(searchLyricsMulti).toHaveBeenCalledTimes(1)
+    expect(askLrclib).toHaveBeenCalledTimes(asked)
     again.getByText(/Nothing found/)
+  })
+
+  it('offers the closest song, and searches with it on a tap', async () => {
+    const song1 = {
+      id: 8,
+      title: 'Enter Sandman',
+      artist: 'Metallica',
+      syncedLyrics: '[00:01.00]A line',
+    }
+    askLrclib.mockImplementation((q) =>
+      Promise.resolve(
+        /^(Enter Sandman|Metallica - .*)$/.test(q) ? [song1] : [],
+      ),
+    )
+    setJamSong(song('Metalica - Enter Sandman karaoke'))
+    const { getByTestId, container } = render(() => <JamLyricsFinder />)
+
+    await waitFor(() => getByTestId('closest-song'))
+    expect(container.querySelectorAll('li')).toHaveLength(0)
+    fireEvent.click(getByTestId('closest-song'))
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('li')).toHaveLength(1),
+    )
+    expect(askLrclib).toHaveBeenLastCalledWith('Metallica - Enter Sandman')
+    expect(container.querySelector('input')?.value).toBe(
+      'Metallica - Enter Sandman',
+    )
+  })
+
+  it('shows each song its own matches when the host picks another', async () => {
+    const found = (title: string) => ({
+      id: title.length,
+      title,
+      artist: 'Tester',
+      syncedLyrics: '[00:01.00]A line',
+    })
+    askLrclib.mockImplementation((q) =>
+      Promise.resolve([found(q.replace('Tester ', ''))]),
+    )
+    setJamSong(song('Tester - First'))
+    const room = render(() => <JamLyricsFinder />)
+    await waitFor(() => room.getByText('First'))
+
+    setJamSong(song('Tester - Second'))
+    await waitFor(() => room.getByText('Second'))
+    expect(room.queryByText('First')).toBeNull()
+
+    setJamSong(song('Tester - First'))
+    await waitFor(() => room.getByText('First'))
+    expect(room.queryByText('Second')).toBeNull()
   })
 
   it('does not search when the song has no title to search for', async () => {
@@ -90,7 +149,7 @@ describe('jam lyrics finder — searching on open', () => {
     render(() => <JamLyricsFinder />)
 
     await Promise.resolve()
-    expect(searchLyricsMulti).not.toHaveBeenCalled()
+    expect(askLrclib).not.toHaveBeenCalled()
   })
 
   it('does not search for a song that already has its words', async () => {
@@ -101,6 +160,6 @@ describe('jam lyrics finder — searching on open', () => {
     render(() => <JamLyricsFinder />)
 
     await Promise.resolve()
-    expect(searchLyricsMulti).not.toHaveBeenCalled()
+    expect(askLrclib).not.toHaveBeenCalled()
   })
 })

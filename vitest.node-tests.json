@@ -564,5 +564,12 @@
   "src/lib/studio/midi/roll-keyboard.test.ts",
   "src/lib/studio/midi/midi-file.test.ts",
   "src/lib/studio/midi/song-midi-file.test.ts",
-  "src/lib/studio/midi/midi-file-clips.test.ts"
+  "src/lib/studio/midi/midi-file-clips.test.ts",
+  "src/lib/song-name/ask-lrclib.test.ts",
+  "src/lib/song-name/audio-tags.test.ts",
+  "src/lib/song-name/file-names.test.ts",
+  "src/lib/song-name/find-song.test.ts",
+  "src/lib/song-name/song-match.test.ts",
+  "src/lib/song-name/song-name.test.ts",
+  "src/lib/song-name/song-names.test.ts"
 ]

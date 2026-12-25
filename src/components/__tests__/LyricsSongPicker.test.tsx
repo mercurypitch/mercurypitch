@@ -31,6 +31,25 @@ const baseProps = (
 })
 
 describe('LyricsSongPicker', () => {
+  it('offers the closest song, and searches with it on a tap', () => {
+    const asked: string[] = []
+    const { container } = render(() =>
+      LyricsSongPicker(
+        baseProps({
+          closest: { artist: 'Audioslave', title: 'Like a Stone' },
+          onQueryChange: (query) => asked.push(query),
+          onRefine: () => asked.push('search'),
+        }),
+      ),
+    )
+    const row = screen.getByRole('button', { name: /Closest match/ })
+    expect(row.textContent).toBe('Closest matchAudioslave · Like a Stone')
+    // It takes the place of "No matches yet".
+    expect(container.querySelector('.sm-song-picker-no-results')).toBeNull()
+    fireEvent.click(row)
+    expect(asked).toEqual(['Audioslave - Like a Stone', 'search'])
+  })
+
   it('shows the query and reports edits', () => {
     const onQueryChange = vi.fn()
     render(() => LyricsSongPicker(baseProps({ onQueryChange })))

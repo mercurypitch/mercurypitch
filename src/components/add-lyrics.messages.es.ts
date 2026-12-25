@@ -22,6 +22,7 @@ export const MESSAGES = registerCatalog(
       many: '{n} de resultados',
       other: '{n} resultados',
     }),
+    closest: 'La más parecida',
     timed: 'LRC',
 
     // ── Your own words ──

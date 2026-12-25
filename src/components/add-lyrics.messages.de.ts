@@ -17,6 +17,7 @@ export const MESSAGES = registerCatalog(
     search: 'Suchen',
     searchTip: 'Auf LRCLIB suchen',
     matches: plural({ one: '{n} Treffer', other: '{n} Treffer' }),
+    closest: 'Bester Treffer',
     timed: 'LRC',
 
     // ── Your own words ──

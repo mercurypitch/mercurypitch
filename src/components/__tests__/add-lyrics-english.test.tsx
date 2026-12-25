@@ -66,6 +66,13 @@ describe('the search', () => {
     expect([count(1), count(2)]).toEqual(['1 match', '2 matches'])
   })
 
+  it('names the closest song', () => {
+    const root = searchLyrics([], MATCHES[0])
+    expect(texts(root, '[data-testid="closest-song"]')).toEqual([
+      'Closest matchJosh Woodward · Goodbye to Spring',
+    ])
+  })
+
   it('marks a match that has its times', () => {
     expect(texts(searchLyrics(MATCHES), '.sm-song-picker-row')).toEqual([
       'Josh Woodward·Goodbye to SpringLRC',

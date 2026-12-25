@@ -27,6 +27,7 @@ import { deleteAllTranscriptionsFromDb } from '@/db/services/whisper-transcripti
 import { IS_DEV } from '@/lib/defaults'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import type { AudioTags } from '@/lib/song-name/audio-tags'
 import { balanceVersion } from '@/stores/billing-store'
 import { showNotification } from '@/stores/notifications-store'
 
@@ -256,6 +257,8 @@ export interface UvrSession {
     name: string
     size: number
     mimeType: string
+    /** What the file says inside: see UvrSessionRecord.originalFileTags. */
+    tags?: AudioTags
   }
   outputs?: {
     vocal?: string
@@ -730,6 +733,9 @@ function sessionToDbRecord(
     originalFileName: session.originalFile?.name ?? '',
     originalFileSize: session.originalFile?.size ?? 0,
     originalFileType: session.originalFile?.mimeType ?? '',
+    ...(session.originalFile?.tags === undefined
+      ? {}
+      : { originalFileTags: session.originalFile.tags }),
     processingMode: session.processingMode ?? 'local',
     provider: session.provider,
     numChunks: session.numChunks,
@@ -769,6 +775,9 @@ function dbRecordToSession(rec: UvrSessionRecord): UvrSession {
       name: rec.originalFileName,
       size: rec.originalFileSize,
       mimeType: rec.originalFileType,
+      ...(rec.originalFileTags === undefined
+        ? {}
+        : { tags: rec.originalFileTags }),
     },
     stemMeta,
     processingMode: (rec.processingMode as UvrProcessingMode) ?? 'local',
@@ -1295,6 +1304,7 @@ export function startUvrSession(
   fileHash?: string,
   focus = true,
   bandSplit = false,
+  tags?: AudioTags,
 ): string {
   // Monotonic, not just Date.now(): two sessions minted inside the same
   // millisecond (a multi-file upload loop) collided on one id and the second
@@ -1327,7 +1337,12 @@ export function startUvrSession(
     status: 'idle',
     progress: 0,
     fileHash,
-    originalFile: { name: fileName, size: fileSize, mimeType },
+    originalFile: {
+      name: fileName,
+      size: fileSize,
+      mimeType,
+      ...(tags === undefined ? {} : { tags }),
+    },
     processingMode: processingMode ?? getUvrProcessingMode(),
     ...(bandSplit ? { bandSplit: true } : {}),
     createdAt: now,

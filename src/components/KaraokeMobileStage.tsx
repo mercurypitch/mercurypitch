@@ -55,6 +55,7 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import type { AlignedWord } from '@/lib/pitch-word-alignment'
 import { shownSongName } from '@/lib/saved-names'
+import type { ClosestSong } from '@/lib/song-name/find-song'
 import { createPersistedSignal } from '@/lib/storage'
 import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
 import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
@@ -251,6 +252,7 @@ export interface KaraokeMobileStageProps {
       inline search + match list the studio uses (always visible, even with no
       matches), with the manual uploader beneath it. Omit for a plain prompt. */
   songMatches?: () => LyricsSearchMatch[]
+  songClosest?: () => ClosestSong | null
   songPickerQuery?: () => string
   onSongPickerQuery?: (v: string) => void
   onSongPickerRefine?: () => void
@@ -1019,6 +1021,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                     <LyricsSongPicker
                       variant="inline"
                       matches={props.songMatches!()}
+                      closest={props.songClosest?.()}
                       query={props.songPickerQuery?.() ?? ''}
                       onQueryChange={(v) => props.onSongPickerQuery?.(v)}
                       onPick={(m) => props.onSongPick?.(m)}
