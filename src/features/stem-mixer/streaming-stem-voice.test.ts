@@ -15,19 +15,17 @@
 // scheduling offset instead of a splice.
 
 import { describe, expect, it, vi } from 'vitest'
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
+import { PlayedGain } from '@/tests/helpers/played-gain'
 import type { StemStreamChunk } from './streaming-stem-voice'
-import { createStreamingStemVoice, PICK_UP_LEAD_SECONDS, STREAM_REOPEN_ATTEMPTS, WINDOW_FADE_IN_SECONDS, } from './streaming-stem-voice'
+import { createStreamingStemVoice, PICK_UP_LEAD_SECONDS, SEAM_SECONDS, STREAM_REOPEN_ATTEMPTS, WINDOW_FADE_IN_SECONDS, } from './streaming-stem-voice'
 
 const RATE = 48_000
 
 interface FakeGain {
   connect: ReturnType<typeof vi.fn>
   disconnect: ReturnType<typeof vi.fn>
-  gain: {
-    value: number
-    setValueAtTime: ReturnType<typeof vi.fn>
-    linearRampToValueAtTime: ReturnType<typeof vi.fn>
-  }
+  gain: PlayedGain
 }
 
 interface StartedSource {
@@ -35,6 +33,7 @@ interface StartedSource {
   offset: number | undefined
   duration: number | undefined
   frames: number
+  buffer: AudioBuffer | null
   /** What the window plays into: the envelope, or a fade on its way there. */
   into: unknown
   end: () => void
@@ -60,6 +59,14 @@ function fakeAudioBuffer(
   } as unknown as AudioBuffer
 }
 
+/** The samples a source plays: Firefox takes them over as it gets the buffer. */
+function acquired(buffer: AudioBuffer): AudioBuffer {
+  const data = Array.from({ length: buffer.numberOfChannels }, (_, channel) =>
+    buffer.getChannelData(channel).slice(),
+  )
+  return { ...buffer, getChannelData: (channel: number) => data[channel] }
+}
+
 function fakeContext() {
   const started: StartedSource[] = []
   const gains: FakeGain[] = []
@@ -70,12 +77,10 @@ function fakeContext() {
       const gain: FakeGain = {
         connect: vi.fn(),
         disconnect: vi.fn(),
-        gain: {
-          value: 1,
-          setValueAtTime: vi.fn(),
-          linearRampToValueAtTime: vi.fn(),
-        },
+        gain: new PlayedGain(() => context.currentTime),
       }
+      vi.spyOn(gain.gain, 'setValueAtTime')
+      vi.spyOn(gain.gain, 'linearRampToValueAtTime')
       gains.push(gain)
       return gain
     },
@@ -96,8 +101,14 @@ function fakeContext() {
       } as unknown as AudioBuffer
     },
     createBufferSource: () => {
+      let buffer: AudioBuffer | null = null
       const source = {
-        buffer: null as AudioBuffer | null,
+        get buffer(): AudioBuffer | null {
+          return buffer
+        },
+        set buffer(given: AudioBuffer | null) {
+          buffer = given && acquired(given)
+        },
         playbackRate: { value: 1 },
         connect: vi.fn(),
         disconnect: vi.fn(),
@@ -108,6 +119,7 @@ function fakeContext() {
             offset,
             duration,
             frames: source.buffer?.length ?? 0,
+            buffer: source.buffer,
             into: source.connect.mock.calls[0]?.[0],
             end: () => source.onended?.(),
             stopped: record,
@@ -243,9 +255,9 @@ describe('the sound it has ready', () => {
 
     // Two windows waiting on a clock that has not moved: the stream did its
     // part, so a stall with sound queued is the clock's.
-    expect(voice.queuedSeconds()).toBeCloseTo(2, 6)
+    expect(voice.queuedSeconds()).toBeCloseTo(2 - SEAM_SECONDS, 6)
     setTime(11.5)
-    expect(voice.queuedSeconds()).toBeCloseTo(0.5, 6)
+    expect(voice.queuedSeconds()).toBeCloseTo(0.5 - SEAM_SECONDS, 6)
     // Past the last window, with none ended to make room: run dry.
     setTime(13)
     expect(voice.queuedSeconds()).toBe(0)
@@ -274,7 +286,7 @@ describe('the sound it has ready', () => {
 })
 
 describe('where the windows land on the clock', () => {
-  it('places them end to end from the start time it was given', async () => {
+  it('has each take over from the last, from the start time it was given', async () => {
     const { context, started } = fakeContext()
     const stem = chunkedStem({ chunkSeconds: 1, totalSeconds: 30 })
 
@@ -290,7 +302,11 @@ describe('where the windows land on the clock', () => {
     })
     await settle()
 
-    expect(started.map((s) => s.when)).toEqual([10, 12, 14])
+    const [first, second, third] = started
+    expect(started).toHaveLength(3)
+    expect(first.when).toBe(10)
+    expect(second.when).toBeCloseTo(12 - SEAM_SECONDS, 9)
+    expect(third.when).toBeCloseTo(14 - SEAM_SECONDS, 9)
     expect(started[0].frames).toBe(2 * RATE)
   })
 
@@ -302,7 +318,7 @@ describe('where the windows land on the clock', () => {
       context,
       destination: context.createGain(),
       open: stem.open,
-      atContextTime: 0,
+      atContextTime: 10,
       sourceOffsetSeconds: 0,
       playbackRate: 0.5,
       windowSeconds: 2,
@@ -311,7 +327,9 @@ describe('where the windows land on the clock', () => {
     await settle()
 
     // Two seconds of audio at half speed occupies four seconds of clock.
-    expect(started.map((s) => s.when)).toEqual([0, 4])
+    expect(started).toHaveLength(2)
+    expect(started[0].when).toBe(10)
+    expect(started[1].when).toBeCloseTo(14 - SEAM_SECONDS / 0.5, 9)
   })
 
   it('starts a late window now, part way in, rather than behind the beat', async () => {
@@ -337,9 +355,143 @@ describe('where the windows land on the clock', () => {
     // up used to fire in a buzzing run. The second (due at 4 to 6) starts
     // now, a second in.
     expect(started).toHaveLength(1)
-    expect(started[0].when).toBe(5)
-    expect(started[0].offset).toBeCloseTo(1, 9)
+    expect(started[0].when).toBe(5 + PRESS_LEAD_SECS)
+    expect(started[0].offset).toBeCloseTo(1 + PRESS_LEAD_SECS + SEAM_SECONDS, 9)
     expect(started[0].duration).toBeUndefined()
+  })
+})
+
+// The clocks of a song and of an output rarely share a grid: a 44.1 kHz stem on
+// a 48 kHz output has every window but the first start between two frames.
+// Chromium and WebKit round a part-way start to a whole sample of the file, so
+// a late first window ended up to a sample early, and one frame of silence
+// before the next was a click in the middle of a song (measured 25 Dec 2026).
+describe('one window handing over to the next', () => {
+  const TONE_HZ = 110
+
+  /** A steady tone, a packet at a time as the decoder hands it over. */
+  const toneStem = (sampleRate: number) =>
+    async function* (fromSeconds: number): AsyncGenerator<StemStreamChunk> {
+      const packet = 1024
+      const first = Math.floor((fromSeconds * sampleRate) / packet)
+      for (let k = first; k * packet < 8 * sampleRate; k++) {
+        const buffer = fakeAudioBuffer(packet / sampleRate, 1, sampleRate)
+        const data = buffer.getChannelData(0)
+        for (let i = 0; i < packet; i++) {
+          const t = (k * packet + i) / sampleRate
+          data[i] = Math.cos(2 * Math.PI * TONE_HZ * t)
+        }
+        yield { buffer, timestamp: (k * packet) / sampleRate }
+      }
+    }
+
+  /** What the output plays, by Chromium's and WebKit's reading of a source. */
+  const played = (
+    started: readonly StartedSource[],
+    outputRate: number,
+    speed: number,
+    from: number,
+    until: number,
+  ): Float64Array => {
+    const first = Math.ceil(from * outputRate)
+    const out = new Float64Array(Math.floor(until * outputRate) - first)
+    for (const { when, offset, buffer } of started) {
+      if (buffer === null) continue
+      const data = buffer.getChannelData(0)
+      const step = (buffer.sampleRate / outputRate) * speed
+      // On the first frame at or after its time, to a 1024th of a frame, and
+      // that much further into the file.
+      const at = when * outputRate
+      const start = Math.ceil(Math.round(at * 1024) / 1024)
+      let read =
+        Math.round((offset ?? 0) * buffer.sampleRate) +
+        Math.max(0, start - at) * step
+      for (let frame = start; read < data.length; frame++, read += step) {
+        const i = Math.floor(read)
+        const next = data[Math.min(i + 1, data.length - 1)]
+        if (frame >= first && frame - first < out.length)
+          out[frame - first] += data[i] + (next - data[i]) * (read - i)
+      }
+    }
+    return out
+  }
+
+  it.each([
+    [44_100, 48_000, 1],
+    [48_000, 44_100, 1],
+    [48_000, 48_000, 1],
+    [44_100, 48_000, 0.75],
+    [48_000, 44_100, 1.1],
+  ])(
+    'leaves no gap and no step: %i Hz on %i Hz at speed %f',
+    async (sampleRate, outputRate, speed) => {
+      // The steepest the tone itself gets from one frame to the next.
+      const slope = (2 * Math.PI * TONE_HZ * speed) / outputRate
+      for (let blocks = 1; blocks <= 12; blocks++) {
+        const { context, started, setTime } = fakeContext()
+        const at = 10
+        const now = at + (blocks * 128) / outputRate
+        setTime(now)
+        createStreamingStemVoice({
+          context,
+          destination: context.createGain(),
+          open: toneStem(sampleRate),
+          atContextTime: at,
+          sourceOffsetSeconds: 0,
+          playbackRate: speed,
+          windowSeconds: 0.4,
+          lookaheadWindows: 4,
+        })
+        await settle()
+        expect(started).toHaveLength(4)
+
+        // From past the first window's own fade in to the last one's start.
+        const out = played(
+          started,
+          outputRate,
+          speed,
+          now + 0.05,
+          started[3].when + 0.05,
+        )
+        let steepest = 0
+        for (let i = 1; i < out.length; i++)
+          steepest = Math.max(steepest, Math.abs(out[i] - out[i - 1]))
+        expect(steepest, `${blocks} blocks late`).toBeLessThan(slope * 1.5)
+      }
+    },
+  )
+})
+
+describe('going out', () => {
+  it.each([
+    ['a stream that runs dry', 60],
+    ['the end of the stem', 2],
+  ])('%s stops at zero, not in the middle of the sound', async (_n, total) => {
+    const { context, started } = fakeContext()
+    const open = async function* (): AsyncGenerator<StemStreamChunk> {
+      for (let t = 0; t < total; t++)
+        yield { buffer: fakeAudioBuffer(1, 2, RATE, 0.5), timestamp: t }
+    }
+
+    createStreamingStemVoice({
+      context,
+      destination: context.createGain(),
+      open,
+      atContextTime: 0,
+      sourceOffsetSeconds: 0,
+      playbackRate: 1,
+      windowSeconds: 2,
+      lookaheadWindows: 1,
+    })
+    await settle()
+
+    expect(started).toHaveLength(1)
+    for (const channel of [0, 1]) {
+      const samples = started[0].buffer?.getChannelData(channel)
+      const out = Math.round(SEAM_SECONDS * RATE)
+      expect(samples?.at(-out - 1)).toBe(0.5)
+      expect(samples?.at(-1)).toBeLessThan(0.5 / out)
+    }
   })
 })
 
@@ -391,11 +543,35 @@ describe('fading in', () => {
     })
     await settle()
 
-    expect(started[0].when).toBe(3)
+    expect(started[0].when).toBe(3 + PRESS_LEAD_SECS)
     expect(started[0].into).not.toBe(voice.envelope)
     // The one after it is on time and carries straight on.
-    expect(started[1].when).toBe(4)
+    expect(started[1].when).toBeCloseTo(4 - SEAM_SECONDS, 9)
     expect(started[1].into).toBe(voice.envelope)
+  })
+
+  // Chromium put the start of such a window on one frame and the first level
+  // of its fade on the next: a single sample at full level (25 Dec 2026).
+  it('keeps a late window shut until its fade begins', async () => {
+    const { context, started, setTime } = fakeContext()
+    setTime(3)
+    createStreamingStemVoice({
+      context,
+      destination: context.createGain(),
+      open: chunkedStem({ chunkSeconds: 1, totalSeconds: 30 }).open,
+      atContextTime: 2,
+      sourceOffsetSeconds: 0,
+      playbackRate: 1,
+      windowSeconds: 2,
+      lookaheadWindows: 1,
+    })
+    await settle()
+
+    const [{ when, into }] = started
+    const { gain } = into as FakeGain
+    expect(gain.heard(when - 1 / RATE)).toBe(0)
+    expect(gain.heard(when + 1 / RATE)).toBeLessThan(0.01)
+    expect(gain.heard(when + WINDOW_FADE_IN_SECONDS)).toBe(1)
   })
 })
 
@@ -458,7 +634,7 @@ describe('a stream that stalls', () => {
     await settle()
 
     expect(onSkip).not.toHaveBeenCalled()
-    expect(started[0].when).toBe(30)
+    expect(started[0].when).toBe(30 + PRESS_LEAD_SECS)
   })
 })
 
@@ -499,8 +675,10 @@ describe('a decoder that fails', () => {
 
     expect(onRetry).toHaveBeenCalledOnce()
     expect(onError).not.toHaveBeenCalled()
-    expect(opened).toEqual([0, 2])
-    expect(started.map((s) => s.when)).toEqual([0, 1, 2, 3, 4, 5])
+    // At the seam, where the last window it had begins to go out.
+    expect(opened).toHaveLength(2)
+    expect(opened[1]).toBeCloseTo(2 - SEAM_SECONDS, 9)
+    expect(started[2].when).toBeCloseTo(2 - SEAM_SECONDS, 9)
     expect(started[2].into).toBe(voice.envelope)
   })
 
@@ -545,7 +723,7 @@ describe('seeking into the middle of a stem', () => {
       context,
       destination: context.createGain(),
       open,
-      atContextTime: 0,
+      atContextTime: 10,
       sourceOffsetSeconds: 5,
       playbackRate: 1,
       windowSeconds: 0.5,
@@ -555,9 +733,11 @@ describe('seeking into the middle of a stem', () => {
 
     // The stream handed over 4.9s–6.9s; only 5.0s–6.9s may be heard, so the
     // 0.9s of the opening packet that precedes the seek is dropped.
-    expect(started[0].when).toBe(0)
+    expect(started[0].when).toBe(10)
+    // Every window after the first plays the seam before it again.
     const total = started.reduce((sum, s) => sum + s.frames, 0)
-    expect(total).toBe(Math.round(1.9 * RATE))
+    const seams = (started.length - 1) * Math.round(SEAM_SECONDS * RATE)
+    expect(total - seams).toBe(Math.round(1.9 * RATE))
   })
 })
 
@@ -574,7 +754,7 @@ describe('a hole in the timeline', () => {
       context,
       destination: context.createGain(),
       open,
-      atContextTime: 0,
+      atContextTime: 10,
       sourceOffsetSeconds: 0,
       playbackRate: 1,
       windowSeconds: 10,
@@ -584,7 +764,7 @@ describe('a hole in the timeline', () => {
 
     // Not one two-second window: one at 0 and one at 3, so the second half
     // stays where it belongs rather than arriving two seconds early.
-    expect(started.map((s) => s.when)).toEqual([0, 3])
+    expect(started.map((s) => s.when)).toEqual([10, 13])
   })
 })
 

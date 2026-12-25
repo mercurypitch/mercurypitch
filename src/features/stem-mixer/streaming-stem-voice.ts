@@ -10,11 +10,18 @@
 // This voice does the same job with a few seconds resident instead. It pulls
 // decoded chunks from a stream in presentation order, gathers them into
 // windows of a few seconds, and schedules each window as its own
-// AudioBufferSourceNode at the exact context time where the previous one ends.
-// Consecutive sources started at exact times on one clock are gapless, so the
-// seams are inaudible — and because every stem schedules against that same
-// AudioContext clock, the vocal and the instrumental stay sample-locked. Two
-// `<audio>` elements cannot do that; they have two clocks and they drift.
+// AudioBufferSourceNode at the exact context time where the previous one hands
+// over. Because every stem schedules against that same AudioContext clock, the
+// vocal and the instrumental stay sample-locked. Two `<audio>` elements cannot
+// do that; they have two clocks and they drift.
+//
+// SEAMS. Consecutive sources started at exact times are not gapless. Chromium
+// and WebKit round a late window's part-way start to a whole sample of the
+// file, so it could end a sample before the next one started, and one frame of
+// silence in the middle of a song is a click: after 10 of 24 late starts, with
+// 44.1 kHz stems on a 48 kHz output (measured 25 Dec 2026). So a window plays
+// on a few milliseconds into the next, going out as the other comes in. The
+// two add up to the song, and a sample more or less makes no step.
 //
 // The engine treats one of these like a single source: it connects `envelope`
 // where it would connect a buffer source, calls `stop(at)`, and gets `onEnded`
@@ -41,6 +48,7 @@
 // decoding seconds nobody will hear, and a decode that fails is reopened
 // where the sound runs out, a couple of times, before it is reported.
 
+import { PRESS_LEAD_SECS } from '@/lib/audio-press-lead'
 import { STREAMED_LOOKAHEAD_WINDOWS, STREAMED_WINDOW_SECONDS, } from './stem-memory'
 
 /** One decoded run of samples, positioned on the song's timeline. */
@@ -109,6 +117,8 @@ export interface StreamingStemVoice {
 const MINIMUM_RATE = 0.03125
 /** Below this a chunk's timestamp is contiguous with the last one. */
 const GAP_TOLERANCE_SECONDS = 0.001
+/** A window goes out over its last moments, and the next comes in over them. */
+export const SEAM_SECONDS = 0.008
 /** Two windows this close on the clock are one continuous sound. */
 const SEAM_TOLERANCE_SECONDS = 0.001
 /** A window that does not carry straight on from the last fades in over this. */
@@ -120,6 +130,19 @@ export const WINDOW_FADE_IN_SECONDS = 0.015
 export const PICK_UP_LEAD_SECONDS = 0.25
 /** Failed decodes in a row the voice reopens before it reports one. */
 export const STREAM_REOPEN_ATTEMPTS = 2
+
+/** Takes `frames` samples from `at` on in a straight line, up from silence or down to it. */
+function slope(
+  samples: Float32Array,
+  at: number,
+  frames: number,
+  way: 'in' | 'out',
+): void {
+  for (let i = 0; i < frames; i++) {
+    const up = (i + 0.5) / frames
+    samples[at + i] *= way === 'in' ? up : 1 - up
+  }
+}
 
 export function createStreamingStemVoice(
   options: StreamingStemVoiceOptions,
@@ -148,9 +171,9 @@ export function createStreamingStemVoice(
   let ended = false
   /** Resolved by a window ending, when the pump is waiting for room. */
   let releaseRoom: (() => void) | null = null
-  /** Clock time the last window scheduled runs out at; null before the first. */
+  /** Clock time the last window scheduled hands over at; null before the first. */
   let lastEnd: number | null = null
-  /** Song time the last window scheduled runs out at. */
+  /** Song time the last window scheduled hands over at. */
   let scheduledUntil = sourceOffsetSeconds
   /** Failed decodes since a window was last scheduled. */
   let failures = 0
@@ -171,6 +194,8 @@ export function createStreamingStemVoice(
   // is about 21 ms — and are gathered here until they are worth a source node.
   let pending: Float32Array[][] = []
   let pendingFrames = 0
+  /** Of those, the ones the last window goes out over. */
+  let seamFrames = 0
   let pendingStart = sourceOffsetSeconds
   let pendingChannels = 0
   let pendingRate = 0
@@ -178,6 +203,7 @@ export function createStreamingStemVoice(
   const resetPending = (startSeconds: number): void => {
     pending = []
     pendingFrames = 0
+    seamFrames = 0
     pendingStart = startSeconds
   }
 
@@ -201,7 +227,7 @@ export function createStreamingStemVoice(
    * already passed all of it, and nothing was scheduled.
    */
   const scheduleWindow = (): boolean => {
-    if (pendingFrames === 0 || pendingChannels === 0) return false
+    if (pendingFrames <= seamFrames || pendingChannels === 0) return false
 
     const buffer = context.createBuffer(
       pendingChannels,
@@ -222,29 +248,50 @@ export function createStreamingStemVoice(
     options.onWindow?.(pendingStart, buffer.getChannelData(0), pendingRate)
 
     const windowStart = pendingStart
-    const windowLength = pendingFrames / pendingRate
+    const frames = pendingFrames
+    const seam = Math.min(
+      Math.round(SEAM_SECONDS * pendingRate),
+      Math.floor(frames / 2),
+    )
+    const samples = Array.from({ length: pendingChannels }, (_, channel) =>
+      buffer.getChannelData(channel),
+    )
+    // What the window plays before the next one begins to come in.
+    const windowLength = (frames - seam) / pendingRate
     resetPending(windowStart + windowLength)
+    pending.push(samples.map((channel) => channel.slice(frames - seam)))
+    pendingFrames = seam
+    seamFrames = seam
+    for (const channel of samples) slope(channel, frames - seam, seam, 'out')
 
     const when = contextTimeFor(windowStart)
-    const now = context.currentTime
+    const soonest = context.currentTime + PRESS_LEAD_SECS
     // The part of the window the clock has already passed, in song seconds:
     // a late window starts now, that far in, rather than behind the beat.
-    const missed = when >= now ? 0 : (now - when) * rate
+    const missed = when >= soonest ? 0 : (soonest - when) * rate
     // Passed altogether. Nothing is scheduled, so nothing waits on it.
     if (missed >= windowLength) return false
 
-    const source = context.createBufferSource()
-    source.buffer = buffer
-    source.playbackRate.value = rate
-    const startAt = Math.max(when, now)
+    const startAt = Math.max(when, soonest)
     const carriesOn =
       missed === 0 &&
       lastEnd !== null &&
       Math.abs(when - lastEnd) <= SEAM_TOLERANCE_SECONDS
     if (carriesOn) {
+      for (const channel of samples) slope(channel, 0, seam, 'in')
+    }
+
+    const source = context.createBufferSource()
+    // Firefox takes the samples over here: nothing written later is heard.
+    source.buffer = buffer
+    source.playbackRate.value = rate
+    if (carriesOn) {
       source.connect(envelope)
     } else {
       const fade = context.createGain()
+      // Shut from the first, as in openStemGain: the browser puts the start and
+      // the fade on frames of their own.
+      fade.gain.value = 0
       fade.gain.setValueAtTime(0, startAt)
       fade.gain.linearRampToValueAtTime(1, startAt + WINDOW_FADE_IN_SECONDS)
       fade.connect(envelope)
