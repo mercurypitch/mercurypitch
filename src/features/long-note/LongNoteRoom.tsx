@@ -533,7 +533,10 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
             <Show
               when={room.noteName() !== ''}
               fallback={
-                <span class={styles.hear} data-testid="long-note-any">
+                <span
+                  class={`${styles.hear} ${styles.anyNote}`}
+                  data-testid="long-note-any"
+                >
                   {LONG_NOTE.anyEasy}
                 </span>
               }
