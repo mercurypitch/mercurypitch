@@ -22,8 +22,8 @@ export function pressedButton(press: Event | undefined): Element | null {
     : null
 }
 
-/** A press of a button by hand. What a key, a screen reader or a voice presses
- *  has no place, and always counts. */
+/** A press of a button by hand. What a key presses has no place, and always
+ *  counts. */
 function byHand(press: Event | undefined): Press | undefined {
   const button = pressedButton(press)
   if (button === null || !(press instanceof MouseEvent) || press.detail === 0)

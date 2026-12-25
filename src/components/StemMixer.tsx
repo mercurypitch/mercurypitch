@@ -2025,6 +2025,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       : {}),
     tourRunning: () => props.tourRunning?.() === true,
     laneCount: () => tracks().filter((track) => track.buffer).length,
+    midiShown: () => showMidi(),
   })
   // The tour's first step points at the stem controls, which live in the sidebar,
   // so the sidebar shows while the tour runs even if the singer hid it.

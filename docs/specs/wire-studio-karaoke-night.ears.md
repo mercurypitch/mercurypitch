@@ -114,7 +114,11 @@ be replaced by the linked song. Verified by `example-links.test.ts`,
 `zen`) on a wide viewport, the system shall turn on the zen stage, so any
 song staged there opens in it. **WHILE** the viewport is narrow, the
 parameter shall change nothing: a phone always gets the zen stage. Without
-the parameter nothing shall change. `zen` shall stay in the URL while zen is
+the parameter nothing shall change. **WHERE** the narrow viewport is a small
+tablet's held upright (a touch screen of more than 500 px on its shorter
+side), a song shall instead open as on a larger tablet, with the parameter
+and without it, so that its lyrics stay when the tablet is turned on its
+side. `zen` shall stay in the URL while zen is
 on and shall be removed when the visitor leaves zen. It combines with
 `song` and with `session`. **WHERE** the address names a song, zen shall go
 with the stage, as when the page opens an example itself: Back leads to the
@@ -122,9 +126,9 @@ songs and not to the mixer, that is no choice of the mixer for the next
 example, and the browser's own Back finds the song in zen again. **IF** the
 visitor picks a song of their own, or starts a playlist, while the named one
 still loads, **THEN** theirs shall open in the mixer. Verified by
-`KaraokeNightApp.test.tsx`,
-`KaraokeNightApp.history.test.tsx`, `karaoke-night-link.test.ts` and
-`karaoke-example-links.spec.ts`.
+`KaraokeNightApp.test.tsx`, `KaraokeNightApp.history.test.tsx`,
+`karaoke-view.test.ts`, `karaoke-night-link.test.ts`,
+`karaoke-example-links.spec.ts` and `karaoke-night-tablet.spec.ts`.
 
 ### REQ-SKL-014 — The mixer opens its song on the stage
 

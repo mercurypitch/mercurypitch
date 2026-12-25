@@ -5,8 +5,10 @@
 // white frame among them. In the mixer's fixed two columns the waveform on the
 // left stood 60 px taller than the one beside it, so the lyrics started lower
 // than the pitch chart, and both headings were cut off at the panel's edge.
-// The voice pill lay on the music credit. All of it measured here, on the
-// screens it is used on.
+// The voice pill lay on the music credit. The songs beside the stage pushed
+// the page past a low window, and a small tablet turned on its side during a
+// song put its singer in the mixer. All of it measured here, on the screens it
+// is used on.
 
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
@@ -300,6 +302,186 @@ for (const { name, size, touch } of [
     })
   })
 }
+
+test.describe('a pitch chart pulled to the end of its column', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('fills it in a taller window too, level with the lyrics @smoke', async ({
+    page,
+  }) => {
+    // Arrange: a chart its singer had pulled up
+    await openDemo(page, {
+      ...IN_TWO_COLUMNS,
+      pitchperfect_kn_workspace_prefs: JSON.stringify({
+        layout: 'fixed-2col',
+        dragged: { pitch: 240 },
+      }),
+    })
+    const chart = page.locator('[data-fixed-panel="pitch"]')
+    await expect(chart).toBeVisible({ timeout: 20_000 })
+    const shortOfTheLyrics = () =>
+      page.evaluate(() => {
+        const end = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect().bottom
+        return Math.round(
+          end('.sm-fixed-col-left > .sm-panel-fill') -
+            end('[data-fixed-panel="pitch"]'),
+        )
+      })
+    expect(await shortOfTheLyrics()).toBeGreaterThan(50)
+
+    // Act
+    const edge = (await chart.locator('> .sm-resize-handle').boundingBox())!
+    const x = edge.x + edge.width / 2
+    await page.mouse.move(x, edge.y + edge.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, 880, { steps: 6 })
+    await page.mouse.up()
+    const height = async () => (await chart.boundingBox())!.height
+    const pulled = await height()
+    expect(await shortOfTheLyrics()).toBe(0)
+    await page.setViewportSize({ width: 1440, height: 1060 })
+
+    // Assert
+    await expect.poll(height).toBeCloseTo(pulled + 160, 0)
+    expect(await shortOfTheLyrics()).toBe(0)
+  })
+})
+
+test.describe('the songs beside a song on stage', () => {
+  // Low enough that the cards are taller than the stage in any font.
+  test.use({
+    viewport: { width: 1315, height: 600 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('scroll by themselves in a low window, and the page stays put @smoke', async ({
+    page,
+  }) => {
+    // Arrange
+    await openDemo(page, IN_THE_MIXER)
+    await expect(mixer(page)).toBeVisible({ timeout: 20_000 })
+    const songs = page.locator('aside.kn-rail')
+    const last = songs.locator('.kn-card').last()
+    await expect(last).toContainText('Other devices')
+
+    // Act
+    await last.evaluate((card) => card.scrollIntoView({ block: 'end' }))
+
+    // Assert: there was something to scroll, and it was not the page
+    const found = await page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect()
+      const rail = document.querySelector('aside.kn-rail')!
+      const cards = rail.querySelectorAll('.kn-card')
+      return {
+        page: document.documentElement.scrollHeight - window.innerHeight,
+        rail: rail.scrollHeight - rail.clientHeight,
+        sideways: rail.scrollWidth - rail.clientWidth,
+        railTop: box('aside.kn-rail').top - box('.kn-stage').top,
+        railEnd: box('aside.kn-rail').bottom - box('.kn-stage').bottom,
+        lastEnd:
+          cards[cards.length - 1]!.getBoundingClientRect().bottom -
+          box('aside.kn-rail').bottom,
+      }
+    })
+    expect(found.rail).toBeGreaterThan(20)
+    expect(found.page).toBeLessThanOrEqual(0)
+    expect(found.sideways).toBeLessThanOrEqual(0)
+    expect(found.railTop).toBeCloseTo(0, 0)
+    expect(found.railEnd).toBeCloseTo(0, 0)
+    expect(found.lastEnd).toBeLessThanOrEqual(0.5)
+  })
+
+  test('fade out at an edge that hides more of them, and only there @smoke', async ({
+    page,
+  }) => {
+    // Arrange
+    await openDemo(page, IN_THE_MIXER)
+    await expect(mixer(page)).toBeVisible({ timeout: 20_000 })
+    const songs = page.locator('aside.kn-rail')
+    await expect(songs.locator('.kn-card').last()).toContainText(
+      'Other devices',
+    )
+    // Between which heights of the panel the mask leaves them alone
+    const clear = () =>
+      songs.evaluate((rail) => {
+        const mask = getComputedStyle(rail).maskImage
+        const stops = mask.match(/(?<=rgb\(0, 0, 0\) )(calc\([^)]*\)|[^,]+)/g)
+        return { from: stops?.[0], to: stops?.[1] }
+      })
+
+    // Assert: at the first song, at the last card, and in a window for all
+    const end = 'calc(100% - 32px)'
+    await expect.poll(clear).toEqual({ from: '0px', to: end })
+    await songs.evaluate((rail) => rail.scrollTo(0, rail.scrollHeight))
+    await expect.poll(clear).toEqual({ from: '32px', to: '100%' })
+    await page.setViewportSize({ width: 1315, height: 900 })
+    await expect.poll(clear).toEqual({ from: '0px', to: '100%' })
+  })
+})
+
+test.describe('the songs beside a song on a tablet held sideways', () => {
+  test.use({ viewport: SIDEWAYS, hasTouch: true, isMobile: true })
+
+  test('fit beside the stage when there are three cards @smoke', async ({
+    page,
+  }) => {
+    // Arrange
+    await openDemo(page, IN_THE_MIXER)
+    await expect(mixer(page)).toBeVisible({ timeout: 20_000 })
+    const songs = page.locator('aside.kn-rail')
+
+    // Act
+    await expect(songs.locator('.kn-card').last()).toContainText(
+      'Other devices',
+    )
+
+    // Assert
+    const pastTheStage = await songs.evaluate((rail) => {
+      const end = (element: Element) => element.getBoundingClientRect().bottom
+      const cards = rail.querySelectorAll('.kn-card')
+      return (
+        end(cards[cards.length - 1]!) -
+        end(document.querySelector('.kn-stage')!)
+      )
+    })
+    expect(pastTheStage).toBeLessThanOrEqual(0)
+  })
+})
+
+test.describe('a small tablet turned on its side during a song', () => {
+  // Held upright it is as narrow as a phone, and has the phone's stage.
+  test.use({
+    viewport: { width: 744, height: 1133 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('keeps the lyrics on screen, and their Back leads to the songs @smoke', async ({
+    page,
+  }) => {
+    // Arrange
+    await openDemo(page)
+    const lyrics = zenStage(page)
+    await expect(lyrics).toBeVisible({ timeout: 20_000 })
+    await lyrics.evaluate((stage) => stage.setAttribute('data-before', ''))
+
+    // Act
+    await page.setViewportSize({ width: 1133, height: 744 })
+
+    // Assert: the same stage, which on this screen offers the mixer
+    await expect(page.getByTestId('zen-mixer')).toBeVisible()
+    await expect(lyrics).toHaveAttribute('data-before', '')
+    await expect(mixer(page)).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Back', exact: true }).tap()
+    await expect(lyrics).toHaveCount(0)
+    await expect(mixer(page)).toHaveCount(0)
+    await expect(page.locator('aside.kn-rail')).toBeVisible()
+  })
+})
 
 test.describe('what opens first on a tablet', () => {
   test.use({ viewport: SIDEWAYS, hasTouch: true, isMobile: true })

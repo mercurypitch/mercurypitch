@@ -180,6 +180,7 @@
 /* On the panel's own edge, so its cross stands over the panel's corner. */
 .close {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;

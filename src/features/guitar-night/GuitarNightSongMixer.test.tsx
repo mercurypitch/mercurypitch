@@ -215,6 +215,9 @@ describe('GuitarNightSongMixer', () => {
     expect(transport.toggleTrackSolo).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Separate guitar' }))
     expect(onSeparateGuitar).toHaveBeenCalledOnce()
+    // The press goes with it, for the dialog it opens: a second click right
+    // after it would close that again.
+    expect(onSeparateGuitar.mock.calls[0]![0]).toBeInstanceOf(MouseEvent)
   })
 
   it('has an honest empty state without offering absent source actions', () => {

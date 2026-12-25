@@ -82,7 +82,7 @@ interface GuitarNightRoomProps {
   /** A room-level sheet parks every side effect while preserving room state. */
   suspended?: Accessor<boolean>
   onSongs(): void
-  onSeparateGuitar?(): void
+  onSeparateGuitar?(press?: Event): void
   /**
    * A tab attached in the lobby. It cannot guide THIS room — an authored tab
    * carries its own nominal tempo and nothing has aligned it to the
@@ -1565,9 +1565,9 @@ export function GuitarNightRoom(props: GuitarNightRoomProps) {
         onSeparateGuitar={
           props.backing?.defaultMix.kind === 'mixed-instrumental' &&
           props.onSeparateGuitar
-            ? () => {
+            ? (press) => {
                 setMixerOpen(false)
-                props.onSeparateGuitar?.()
+                props.onSeparateGuitar?.(press)
               }
             : undefined
         }

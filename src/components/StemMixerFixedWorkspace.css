@@ -33,14 +33,8 @@
   max-height: calc(100% - var(--sm-under-waves));
 }
 
-/* It gives way before a chart the singer pulls taller. With both of them
-   shrinking, the chart lost part of every pull and sprang back when let go. */
-.sm-fixed-col > [data-fixed-panel='midi'] {
-  flex-shrink: 1000;
-}
-
 /* On a window too short for both, the column scrolls. The lyrics search has
-   a higher floor of its own. */
+   a higher floor of its own. FILL_FLOOR in useStemMixerLayoutController.ts. */
 .sm-fixed-col > .sm-panel-fill:not(:has(> .sm-song-picker)) {
   min-height: 180px;
 }

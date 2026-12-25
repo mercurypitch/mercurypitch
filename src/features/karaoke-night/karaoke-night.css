@@ -1250,6 +1250,73 @@ textarea {
   padding-bottom: 0.5rem;
 }
 
+/* Beside it, the songs get no taller than the stage and scroll by themselves:
+   on a low window their cards pushed the page past the screen's end. */
+@media (min-width: 901px) {
+  .kn-body--staged .kn-rail {
+    max-height: calc(100dvh - var(--kn-around-stage));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    /* What a keyboard brings into view stops clear of the fade below. */
+    scroll-padding-block: 32px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(183, 154, 224, 0.55) transparent;
+  }
+}
+
+/* At an edge that hides more of them the songs fade out, as Drum Night's coach
+   does: cut off dead, a button there looked broken. A panel with nothing to
+   scroll has no scroll timeline and never fades, and a browser without
+   scroll-driven animations keeps the plain edge. */
+@property --kn-scrolled {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --kn-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes kn-scrolled {
+  to {
+    --kn-scrolled: 9999px;
+  }
+}
+
+@keyframes kn-fade-end {
+  from {
+    --kn-fade-end: 32px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 901px) {
+    .kn-body--staged .kn-rail {
+      /* The scroll sets the time. With none written here the build writes 0s,
+         and both would jump to their end. The first counts the pixels scrolled
+         and never gets to its end: an animation that does keeps its last
+         value, and the top stayed faded in a window grown to show every song. */
+      animation:
+        kn-scrolled 1ms linear both,
+        kn-fade-end 1ms linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 9999px,
+        calc(100% - 32px) 100%;
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 min(32px, var(--kn-scrolled)),
+        #000 calc(100% - var(--kn-fade-end)),
+        transparent
+      );
+    }
+  }
+}
+
 @media (min-width: 561px) {
   /* Clear of the voice pill, which floats in the window's bottom left corner
      and lay on the music credit there. */
@@ -1266,8 +1333,21 @@ textarea {
 }
 
 /* A tablet held sideways, or a low window: the frame around the mixer and the
-   air in its two rows of controls go to what the singer reads. */
+   air in its two rows of controls go to what the singer reads, and the cards
+   beside it stand closer, so that more of them fit. */
 @media (min-width: 901px) and (max-height: 800px) {
+  .kn-body--staged .kn-rail {
+    gap: 0.6rem;
+  }
+
+  .kn-body--staged .kn-rail .kn-card {
+    padding-block: 0.8rem;
+  }
+
+  .kn-body--staged .kn-rail-hide {
+    top: 0.4rem;
+  }
+
   .kn-app .kn-stage-panel {
     --mixer-header-top: 0px;
     --mixer-header-air: 6px;

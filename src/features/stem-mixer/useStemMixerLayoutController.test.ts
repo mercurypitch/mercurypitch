@@ -226,6 +226,140 @@ describe('the two columns', () => {
     expect(saved().dragged).toEqual({ overview: 259 })
   })
 
+  /** The right column as the page draws it, with these panels under each
+   *  other from its top. */
+  function column(height: number, panels: Record<string, number>): void {
+    const box = document.createElement('div')
+    box.getBoundingClientRect = () => DOMRect.fromRect({ width: 400, height })
+    let y = 0
+    for (const [id, tall] of Object.entries(panels)) {
+      const panel = drawn(id, tall)
+      const top = y
+      panel.getBoundingClientRect = () =>
+        DOMRect.fromRect({ y: top, width: 400, height: tall })
+      y += tall
+      box.append(panel)
+    }
+    document.body.replaceChildren(box)
+  }
+  const edgeOf = (id: string): HTMLElement =>
+    document.querySelector<HTMLElement>(`[data-fixed-panel="${id}"]`)!
+
+  it('have the chart fill its column again once it is pulled to the end of it', () => {
+    save({ dragged: { live: 130, pitch: 260 } })
+    const layout = mount({ defaultLayout: 'fixed-2col' })
+    column(500, { live: 130, pitch: 260 })
+
+    layout.handleFixedResizeStart('pitch', pointer(edgeOf('pitch'), 390))
+    layout.handleFixedResizeMove(pointer(edgeOf('pitch'), 700))
+    column(500, { live: 130, pitch: 370 })
+    layout.handleFixedResizeEnd(pointer(edgeOf('pitch'), 700))
+
+    expect(layout.fixedPanelHeight('pitch')).toBeNull()
+    expect(saved().dragged).toEqual({ live: 130 })
+  })
+
+  it('leave the chart the height it is let go at short of the end', () => {
+    const layout = mount({ defaultLayout: 'fixed-2col' })
+    column(500, { live: 130, pitch: 370 })
+
+    layout.handleFixedResizeStart('pitch', pointer(edgeOf('pitch'), 500))
+    layout.handleFixedResizeMove(pointer(edgeOf('pitch'), 430))
+    column(500, { live: 130, pitch: 300 })
+    layout.handleFixedResizeEnd(pointer(edgeOf('pitch'), 430))
+
+    expect(saved().dragged).toEqual({ pitch: 300 })
+  })
+
+  /** With the MIDI melody open under the chart. */
+  const OVER_THE_MELODY = {
+    defaultLayout: 'fixed-2col',
+    midiShown: () => true,
+  } as const
+
+  it('have the chart pulled over the melody fill what the melody leaves', () => {
+    const layout = mount(OVER_THE_MELODY)
+    column(600, { live: 130, pitch: 270, midi: 200 })
+
+    layout.handleFixedResizeStart('pitch', pointer(edgeOf('pitch'), 400))
+    layout.handleFixedResizeMove(pointer(edgeOf('pitch'), 450))
+    expect(layout.fixedPanelHeight('midi')).toBe(150)
+    layout.handleFixedResizeMove(pointer(edgeOf('pitch'), 600))
+    column(600, { live: 130, pitch: 350, midi: 120 })
+    layout.handleFixedResizeEnd(pointer(edgeOf('pitch'), 600))
+
+    expect(layout.fixedPanelHeight('pitch')).toBeNull()
+    expect(saved().dragged).toEqual({ midi: 120 })
+  })
+
+  it("pull the melody's own edge against the chart above it", () => {
+    // As a mixer up to 0.9.38 left them: the chart over the melody.
+    save({ dragged: { pitch: 350 } })
+    const layout = mount(OVER_THE_MELODY)
+    column(600, { live: 130, pitch: 350, midi: 120 })
+
+    layout.handleFixedResizeStart('midi', pointer(edgeOf('midi'), 600))
+    layout.handleFixedResizeMove(pointer(edgeOf('midi'), 640))
+
+    expect(layout.fixedPanelHeight('midi')).toBe(160)
+    expect(layout.fixedPanelHeight('pitch')).toBeNull()
+  })
+
+  it('take a pinch to the end of the column as a pull to it', () => {
+    save({ dragged: { live: 130, pitch: 350 } })
+    const layout = mount({ defaultLayout: 'fixed-2col' })
+    column(500, { live: 130, pitch: 370 })
+
+    layout.pinchFixedPanel('pitch', 12)
+
+    expect(layout.fixedPanelHeight('pitch')).toBeNull()
+    expect(saved().dragged).toEqual({ live: 130 })
+  })
+
+  it('let a pinch leave the end of the column, however slow', () => {
+    const layout = mount({ defaultLayout: 'fixed-2col' })
+    column(500, { live: 130, pitch: 370 })
+
+    layout.pinchFixedPanel('pitch', -0.4)
+
+    expect(layout.fixedPanelHeight('pitch')).toBe(369.6)
+  })
+
+  it('give a pinch on the chart what the melody under it loses', () => {
+    const layout = mount(OVER_THE_MELODY)
+    column(600, { live: 130, pitch: 270, midi: 200 })
+
+    layout.pinchFixedPanel('pitch', 12)
+
+    expect(layout.fixedPanelHeight('midi')).toBe(188)
+    expect(saved().dragged).toEqual({ midi: 188 })
+  })
+
+  it('have a chart too low to fill its column keep the height it has', () => {
+    const layout = mount({ defaultLayout: 'fixed-2col' })
+    // A window this low has the column scroll, and a chart that fills it
+    // would stand 180 tall.
+    column(260, { live: 130, pitch: 180 })
+
+    layout.handleFixedResizeStart('pitch', pointer(edgeOf('pitch'), 310))
+    layout.handleFixedResizeMove(pointer(edgeOf('pitch'), 280))
+    column(260, { live: 130, pitch: 150 })
+    layout.handleFixedResizeEnd(pointer(edgeOf('pitch'), 280))
+
+    expect(layout.fixedPanelHeight('pitch')).toBe(150)
+  })
+
+  it('have the chart its singer pulled up again once the melody is closed', () => {
+    save({ dragged: { pitch: 300 } })
+    const [midiShown, setMidiShown] = createSignal(true)
+    const layout = mount({ defaultLayout: 'fixed-2col', midiShown })
+    expect(layout.fixedPanelHeight('pitch')).toBeNull()
+
+    setMidiShown(false)
+
+    expect(layout.fixedPanelHeight('pitch')).toBe(300)
+  })
+
   it('take a press on the edge that moves nothing as no choice', () => {
     const layout = mount({ defaultLayout: 'fixed-2col' })
     const overview = drawn('overview', 106)

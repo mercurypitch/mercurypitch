@@ -43,7 +43,7 @@ import { karaokeEntryIntent } from './entry-intent'
 import { exampleLinkSlug, findExampleBySongSlug } from './example-links'
 import { sentThisSession, trackKaraoke, trackKaraokeSessionOnce, } from './funnel'
 import { returnTourOffer, spendTourOffer, tourBelongsAt, tourOfferDue, } from './karaoke-tour-offer'
-import { chosenView, rememberView } from './karaoke-view'
+import { chosenView, onPhone, rememberView } from './karaoke-view'
 import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
@@ -327,10 +327,9 @@ export function KaraokeNightApp() {
     setActiveSong(song)
   }
 
-  /** An example on a wide screen's zen stage is there by the page's doing, or
-   *  its address's: there is no mixer behind it to go back to. */
-  const onZenStage = (): boolean =>
-    untrack(karaokeZen) && !untrack(isPhoneStage)
+  /** An example on a zen stage that is no phone's is there by the page's doing,
+   *  or its address's: there is no mixer behind it to go back to. */
+  const onZenStage = (): boolean => untrack(karaokeZen) && !onPhone()
 
   /**
    * Restore whatever `?session=` names.
@@ -491,7 +490,7 @@ export function KaraokeNightApp() {
   /** The view of the address a song comes back from. One the visitor put on
    *  themselves stays. */
   const followAddress = (zen: boolean): void => {
-    if (untrack(isPhoneStage)) return
+    if (onPhone()) return
     if (zen || zenForSong) turnZen(zen)
   }
 
@@ -518,23 +517,23 @@ export function KaraokeNightApp() {
   )
 
   /**
-   * Puts a wide screen in the view its visitor chose for an example song:
-   * zen, until they have picked the mixer. True when that is zen. A phone
-   * draws the zen stage whatever this says.
+   * Puts every screen but a phone's in the view its visitor chose for an
+   * example song: zen, until they have picked the mixer. True when that is
+   * zen. A phone draws the zen stage whatever this says.
    */
   const openChosenView = (): boolean => {
-    if (untrack(isPhoneStage) || chosenView() === 'mixer') return false
+    if (onPhone() || chosenView() === 'mixer') return false
     turnZen(true)
     return true
   }
 
   /**
-   * A tablet: a touch screen too big for the phone's stage. There a song
-   * opens in the lyrics whoever it belongs to and whichever way it comes,
-   * until its singer has gone to the mixer (karaoke-view.ts).
+   * A tablet: a touch screen that is no phone's. There a song opens in the
+   * lyrics whoever it belongs to and whichever way it comes, until its singer
+   * has gone to the mixer (karaoke-view.ts).
    */
   const touchOpensLyrics = (): boolean =>
-    untrack(isCoarsePointer) && !untrack(isPhoneStage) && chosenView() === 'zen'
+    untrack(isCoarsePointer) && !onPhone() && chosenView() === 'zen'
 
   /** No tour over a song that went on stage before Merc was there, and over
    *  the microphone question it opens with. */
@@ -600,7 +599,7 @@ export function KaraokeNightApp() {
     // opens an example.
     const exampleLink =
       songLink !== null || (hasSession && isDemoSessionId(initialSession))
-    if (zen && !isNarrow()) {
+    if (zen && !onPhone()) {
       if (bringsSong) turnZen(true)
       else setKaraokeZen(true)
     }

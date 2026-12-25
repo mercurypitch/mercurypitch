@@ -54,7 +54,8 @@ export interface OverflowMenuItem {
    * that gets one of them clicked by accident.
    */
   destructive?: boolean
-  onSelect: () => void
+  /** Given the press, for a dialog that opens on it. */
+  onSelect: (press?: Event) => void
 }
 
 export interface OverflowMenuProps {
@@ -178,10 +179,10 @@ export const OverflowMenu: Component<OverflowMenuProps> = (props) => {
   // portal outlives the trigger and hangs over whatever comes next.
   onCleanup(() => setOpen(false))
 
-  const pick = (item: OverflowMenuItem): void => {
+  const pick = (item: OverflowMenuItem, press: MouseEvent): void => {
     if (item.disabled === true) return
     close()
-    item.onSelect()
+    item.onSelect(press)
   }
 
   return (
@@ -285,7 +286,7 @@ export const OverflowMenu: Component<OverflowMenuProps> = (props) => {
                       [styles.rowDestructive!]: item().destructive,
                     }}
                     disabled={item().disabled}
-                    onClick={() => pick(item())}
+                    onClick={(press) => pick(item(), press)}
                   >
                     <Show when={item().icon}>
                       {(icon) => <span class={styles.rowIcon}>{icon()()}</span>}

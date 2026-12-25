@@ -1481,6 +1481,55 @@ test('keeps the pitch chart as tall as it is pulled, over the MIDI melody @smoke
   expect(held).toBeGreaterThan(start + 50)
 })
 
+test('leaves no gap under the MIDI melody, whichever edge is pulled @smoke', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openWithMidiTrack(page, SESSION_ID)
+  const panel = (id: string): Locator =>
+    page.locator(`[data-fixed-panel="${id}"]`)
+  await expect(panel('midi')).toBeVisible({ timeout: 15_000 })
+  const height = async (id: string): Promise<number> =>
+    (await panel(id).boundingBox())!.height
+  const gap = (): Promise<number> =>
+    page.evaluate(() => {
+      const end = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().bottom
+      return Math.round(
+        end('.sm-fixed-col-left > .sm-panel-fill') -
+          end('[data-fixed-panel="midi"]'),
+      )
+    })
+  const pull = async (id: string, by: number): Promise<void> => {
+    const edge = (await panel(id).locator('> .sm-resize-handle').boundingBox())!
+    const x = edge.x + edge.width / 2
+    const y = edge.y + edge.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + by, { steps: 4 })
+    await page.mouse.up()
+  }
+
+  // The chart over the melody, which keeps its lowest height.
+  await pull('pitch', 300)
+  expect(await height('midi')).toBeCloseTo(120, 0)
+  const chart = await height('pitch')
+
+  // The melody's own edge takes some of it back.
+  await pull('midi', 40)
+  expect(await height('midi')).toBeCloseTo(160, 0)
+  expect(await height('pitch')).toBeCloseTo(chart - 40, 0)
+
+  // The chart up again: the melody follows its edge.
+  await pull('pitch', -70)
+  expect(await height('pitch')).toBeCloseTo(chart - 110, 0)
+  expect(await gap()).toBe(0)
+
+  await page.setViewportSize({ width: 1440, height: 1060 })
+  await expect.poll(() => height('pitch')).toBeGreaterThan(chart)
+  expect(await gap()).toBe(0)
+})
+
 test('reads the vocal melody as notes and follows the transport @smoke', async ({
   page,
 }) => {

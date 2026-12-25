@@ -101,10 +101,6 @@
   flex: 1 1 12rem;
 }
 
-.access > button {
-  flex: 0 0 auto;
-}
-
 .failure {
   color: var(--import-error);
 }
