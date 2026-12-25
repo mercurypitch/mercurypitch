@@ -258,3 +258,39 @@ describe('the two columns', () => {
     expect(saved().dragged).toEqual({})
   })
 })
+
+describe('a press on the heading of a panel in the auto layouts', () => {
+  /** Presses there, and says whether the drag took the pointer. */
+  function dragTakes(selector: string): boolean {
+    const layout = mount({ defaultLayout: 'auto-2col' })
+    document.body.innerHTML =
+      '<div class="sm-panel-header"><b>Lyrics</b>' +
+      '<button>A+ <i>larger</i></button><select></select></div>'
+    const heading = document.querySelector<HTMLElement>('.sm-panel-header')!
+    const capture = vi.fn()
+    heading.setPointerCapture = capture
+    heading.addEventListener('pointerdown', (event) =>
+      layout.handlePanelDragStart('lyrics', 3, event),
+    )
+
+    const press = new MouseEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+    })
+    document.querySelector(selector)!.dispatchEvent(press)
+
+    expect(press.defaultPrevented).toBe(capture.mock.calls.length === 1)
+    return capture.mock.calls.length === 1
+  }
+
+  it.each(['.sm-panel-header', 'b'])('starts a drag from %s', (selector) => {
+    expect(dragTakes(selector)).toBe(true)
+  })
+
+  it.each(['button', 'button > i', 'select'])(
+    'leaves a press on %s to that control',
+    (selector) => {
+      expect(dragTakes(selector)).toBe(false)
+    },
+  )
+})
