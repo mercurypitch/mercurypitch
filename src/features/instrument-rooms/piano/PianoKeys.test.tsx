@@ -31,9 +31,16 @@ describe('the key at a point', () => {
   })
 })
 
-function draw() {
+function draw(onPress: () => void = () => {}) {
   const input = createPianoInputState()
-  const touch = createTouchPianoInputPort({ input, sourceId: 'test' })
+  const port = createTouchPianoInputPort({ input, sourceId: 'test' })
+  const touch: typeof port = {
+    ...port,
+    press: (...asked) => {
+      onPress()
+      return port.press(...asked)
+    },
+  }
   render(() => (
     <PianoKeys
       keys={OCTAVE}
@@ -49,7 +56,13 @@ function draw() {
   board.setPointerCapture = () => {}
   const down = (): number[] =>
     input.snapshot().pressedNotes.map(({ midi }) => midi)
-  const finger = (type: string, pointerId: number, clientX: number): void => {
+  /** `later` is how many ms after what came before it, 100 for a finger. */
+  const finger = (
+    type: string,
+    pointerId: number,
+    clientX: number,
+    later = 100,
+  ): void => {
     const event = new MouseEvent(type, {
       bubbles: true,
       cancelable: true,
@@ -59,6 +72,9 @@ function draw() {
     })
     Object.defineProperty(event, 'pointerId', { value: pointerId })
     Object.defineProperty(event, 'pointerType', { value: 'touch' })
+    Object.defineProperty(event, 'timeStamp', {
+      value: performance.now() + later,
+    })
     fireEvent(board, event)
   }
   return { down, finger }
@@ -102,6 +118,27 @@ describe('fingers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'E4' }), { detail: 0 })
     expect(down()).toEqual([64])
     vi.advanceTimersByTime(400)
+    expect(down()).toEqual([])
+  })
+
+  it("play it as long where a screen reader's tap is a pointer at once gone", () => {
+    vi.useFakeTimers()
+    // The first press opens the sound, which takes its time.
+    const { down, finger } = draw(() => vi.advanceTimersByTime(40))
+    const key = screen.getByRole('button', { name: 'C4' })
+    finger('pointerdown', 1, 25, 0)
+    finger('pointerup', 1, 25, 0)
+    // The browsers that let a click follow play it no second time.
+    fireEvent.click(key, { detail: 0 })
+    vi.advanceTimersByTime(250)
+    expect(down()).toEqual([60])
+
+    // The same pointer on another key ends it.
+    finger('pointerdown', 1, 110)
+    expect(down()).toEqual([64])
+    vi.advanceTimersByTime(400)
+    expect(down()).toEqual([64])
+    finger('pointerup', 1, 110)
     expect(down()).toEqual([])
   })
 })

@@ -7,9 +7,14 @@ function surface() {
   const key = document.createElement('button')
   box.append(key)
   ownTouch(box)
-  const pointer = (pointerType: string): Event => {
-    const event = new Event('pointerdown', { bubbles: true, cancelable: true })
+  const pointer = (
+    pointerType: string,
+    pointerId = 1,
+    type = 'pointerdown',
+  ): Event => {
+    const event = new Event(type, { bubbles: true, cancelable: true })
     Object.defineProperty(event, 'pointerType', { value: pointerType })
+    Object.defineProperty(event, 'pointerId', { value: pointerId })
     key.dispatchEvent(event)
     return event
   }
@@ -29,12 +34,12 @@ describe('a finger on a surface that owns its touches', () => {
     expect(touch().defaultPrevented).toBe(true)
   })
 
-  it('is every finger, not the first alone', () => {
+  it.each(['touch', 'pen'])('is every one of several (%s)', (type) => {
     const { pointer, touch } = surface()
-    pointer('touch')
-    touch()
-    pointer('touch')
+    pointer(type, 1)
+    pointer(type, 2)
 
+    expect(touch().defaultPrevented).toBe(true)
     expect(touch().defaultPrevented).toBe(true)
   })
 
@@ -42,6 +47,8 @@ describe('a finger on a surface that owns its touches', () => {
     const { pointer, touch } = surface()
     pointer('touch')
     touch()
+    pointer('touch', 1, 'pointerup')
+    pointer('mouse', 2)
 
     expect(touch().defaultPrevented).toBe(false)
   })
