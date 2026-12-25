@@ -15,6 +15,7 @@
 // imports from auth-service one way only, so the two cannot form a cycle.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import { leaveFor } from '@/lib/page-leave'
 import type { DriveConnectResult } from './auth-service'
 import { requireBaseUrl, RETURN_HASH_KEY } from './auth-service'
 import { getAuthToken } from './user-service'
@@ -94,7 +95,7 @@ export async function startDriveConnect(): Promise<{
   // Only now, once there is somewhere to go: stashing the hash and then
   // failing would restore a route on the next unrelated redirect.
   localStorage.setItem(RETURN_HASH_KEY, window.location.hash)
-  window.location.href = data.url
+  leaveFor(data.url)
   return { ok: true }
 }
 

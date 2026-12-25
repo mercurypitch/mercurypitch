@@ -7,6 +7,7 @@ import { getAdminKey, listAllWeekly, setAdminKey, } from '@/features/challenges/
 import { refreshGuidedContent } from '@/features/zen/guided-content-store'
 import type { AdminAccessIdentity } from '@/lib/admin-api'
 import { ADMIN_ACCESS_SENTINEL, isAccessSessionKey, probeAdminAccessSession, } from '@/lib/admin-api'
+import { leaveFor } from '@/lib/page-leave'
 import { isE2ETestMode } from '@/lib/test-utils'
 import { useConfirm } from '@/lib/use-confirm'
 import { useFocusTrap } from '@/lib/use-focus-trap'
@@ -147,7 +148,7 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
     }
     ++authRequest
     if (isAccessSessionKey(verifiedKey())) {
-      window.location.assign('/cdn-cgi/access/logout')
+      leaveFor('/cdn-cgi/access/logout')
       return
     }
     setAdminKey('')
@@ -279,7 +280,7 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
   }
 
   const signInWithAccess = (): void => {
-    window.location.assign(`/admin/${props.section}`)
+    leaveFor(`/admin/${props.section}`)
   }
 
   onMount(() => {

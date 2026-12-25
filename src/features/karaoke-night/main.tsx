@@ -21,6 +21,7 @@ import { consumeEmailVerifyRedirect, consumeGoogleRedirect, restoreAuth, } from 
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { installAudioUnlock } from '@/lib/audio-unlock'
 import { initDeviceTier } from '@/lib/device-tier'
+import { hearLinks } from '@/lib/page-leave'
 import { trackKaraoke } from './funnel'
 import { KaraokeNightApp } from './KaraokeNightApp'
 
@@ -83,6 +84,9 @@ void restoreAuth()
 
 // Funnel: one view event per browser session.
 trackKaraoke('karaoke_view')
+
+// A link followed while a part of this page is still loading.
+hearLinks()
 
 const root = document.getElementById('root')
 if (root) {

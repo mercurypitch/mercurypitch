@@ -85,7 +85,7 @@ const PAGES = dests.filter(([, d]) => d.target.kind === 'page')
 /** Where the person stands: a tab that is no stop's room, so every stop is a move. */
 const START = 'settings'
 
-let browser: { href: string }
+let browser: { href: string; assign: (to: string) => void }
 
 provideRoomTourDoor(startRoomTour, hasRoomTour)
 
@@ -97,7 +97,7 @@ beforeEach(() => {
   setActiveTab(START)
   setPracticeScope('all')
   setUiMode('advanced')
-  browser = { href: '' }
+  browser = { href: '', assign: (to) => void (browser.href = to) }
   vi.stubGlobal('location', browser)
 })
 

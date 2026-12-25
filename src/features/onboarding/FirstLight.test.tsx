@@ -379,7 +379,10 @@ describe('"Make another voiceprint" for a returning singer (owner decision V12)'
       await waitFor(() => expect(savedVoiceprints()).toHaveLength(1))
       cleanup()
       const shown = await at(name)
-      const location = { href: '' }
+      const location = {
+        href: '',
+        assign: (to: string) => void (location.href = to),
+      }
       vi.stubGlobal('location', location)
 
       // Act
@@ -504,7 +507,7 @@ describe('a tap on a Map door, counted per door', () => {
     ['Lessons', 'onboarding_map_door_lessons'],
   ])('counts a tap on %s as %s', async (label, event) => {
     // Arrange: a page door navigates, which jsdom cannot do.
-    vi.stubGlobal('location', { href: '' })
+    vi.stubGlobal('location', { assign: vi.fn() })
     const map = await at('map')
     const door = within(map).getByRole('button', { name: label })
 
@@ -523,7 +526,7 @@ describe('a tap on a Map door, counted per door', () => {
 describe('a tap on a Map room, counted per room', () => {
   it('sends the room after onboarding_map_room when a room card is tapped', async () => {
     // Arrange: Karaoke is a page room, which navigates; jsdom cannot.
-    vi.stubGlobal('location', { href: '' })
+    vi.stubGlobal('location', { assign: vi.fn() })
     const map = await at('map')
     const card = map.querySelector<HTMLElement>('[data-room="karaoke"]')
     if (card === null) throw new Error('the Map has a Karaoke card')

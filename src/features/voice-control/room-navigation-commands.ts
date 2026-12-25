@@ -20,6 +20,7 @@ import type { Accessor } from 'solid-js'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { isTabVisible, TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_SETTINGS, TAB_SINGING, tabLabel, } from '@/features/tabs/constants'
 import { buildHash } from '@/lib/hash-router'
+import { leaveFor } from '@/lib/page-leave'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import type { VoiceCommand } from './types'
 
@@ -185,7 +186,7 @@ export function resolveLeaveForPage(
       deps.leaveForPage(path)
       return
     }
-    window.location.assign(path)
+    leaveFor(path)
   }
 }
 

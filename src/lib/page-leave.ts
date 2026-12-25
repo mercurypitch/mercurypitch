@@ -68,7 +68,24 @@ export function leavesThePage(event: MouseEvent): boolean {
 /** Goes to another document from code. What can be a link is one instead. */
 export function leaveFor(href: string): void {
   noteLeaving()
-  window.location.href = href
+  try {
+    window.location.assign(href)
+  } catch (refused) {
+    forgetLeaving()
+    throw refused
+  }
+}
+
+/** Hears the links that leave this page, and Back bringing it as it was left.
+ *  For the pages of their own that can show StaleBuildRecovery; the app's
+ *  chunk-load-recovery.ts hears both itself. */
+export function hearLinks(): void {
+  window.addEventListener('click', (event) => {
+    if (leavesThePage(event)) noteLeaving()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) forgetLeaving()
+  })
 }
 
 /** Calls `act` once, when Back brings this page as it was left. A page that

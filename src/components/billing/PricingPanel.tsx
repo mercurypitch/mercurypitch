@@ -21,6 +21,7 @@ import { stashPendingPurchase } from '@/lib/consent'
 import { colorTokenVars } from '@/lib/css-color-token'
 import { packsAsked, packsShown } from '@/lib/launch-offer'
 import { failureLine } from '@/lib/no-answer-copy'
+import { leaveFor } from '@/lib/page-leave'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/app-store'
 import { balanceVersion } from '@/stores/billing-store'
@@ -122,7 +123,7 @@ export const PricingPanel: Component = () => {
       if (balanceBefore != null && plan.credits != null && plan.credits > 0) {
         stashExpectedCredits(balanceBefore, plan.credits)
       }
-      window.location.assign(url)
+      leaveFor(url)
     } catch (err) {
       showNotification(failureLine(err, 'Checkout failed'), 'error')
     }

@@ -8,6 +8,7 @@ import type { KaraokePlaylistRecord } from '@/db'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { leaveFor } from '@/lib/page-leave'
 import { createPlaylist, deletePlaylist, getPlaylistsReactive, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckSmall, Music, Pencil, Play, StageCurtains, Trash2, X, } from './icons'
@@ -261,9 +262,7 @@ export const KaraokePlaylistSidebar: Component<KaraokePlaylistSidebarProps> = (
                               title={KARAOKE_NIGHT_PLAYLIST_TITLE}
                               disabled={pl.items.length === 0}
                               onClick={() =>
-                                window.location.assign(
-                                  karaokeNightPlaylistUrl(pl.id),
-                                )
+                                leaveFor(karaokeNightPlaylistUrl(pl.id))
                               }
                             >
                               <StageCurtains size={13} />

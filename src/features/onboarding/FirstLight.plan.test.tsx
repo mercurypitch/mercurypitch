@@ -339,7 +339,10 @@ describe('the four questions and the plan in the flow', () => {
   it('goes to a Start here that is a page of its own from Show me around, and starts no tour', async () => {
     // Arrange: a guitar player who practices alone gets Guitar Night, a page
     // of its own, which no tour can spotlight. jsdom cannot navigate.
-    const location = { href: '' }
+    const location = {
+      href: '',
+      assign: (to: string) => void (location.href = to),
+    }
     vi.stubGlobal('location', location)
     const host = await toThePlanOf('Guitar', null, 'alone')
     expect(host.querySelector('[data-kind="start"]')).toHaveAttribute(
@@ -423,7 +426,10 @@ describe('the four questions and the plan in the flow', () => {
   it('goes to a page stop with First Light still drawn, and closed once Back shows the app', async () => {
     // Arrange: a singer working toward an audition gets Karaoke Night, which
     // is a page of its own. jsdom cannot navigate.
-    const location = { href: '' }
+    const location = {
+      href: '',
+      assign: (to: string) => void (location.href = to),
+    }
     vi.stubGlobal('location', location)
     const host = await toThePlanOf('Singing', 'audition')
 

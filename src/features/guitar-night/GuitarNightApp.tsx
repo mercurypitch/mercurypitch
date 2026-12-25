@@ -39,6 +39,7 @@ import { DEFAULT_GUITAR_TUNING, instrumentTuningFromSource, } from '@/lib/guitar
 import type { GuitarPracticeScore } from '@/lib/guitar/recording-types'
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
+import { leaveFor } from '@/lib/page-leave'
 import { credits, ensureAccountKnown, refreshAccount, refreshCredits, signedIn, } from '@/lib/standalone-account'
 import { useBeforeUnloadGuard } from '@/lib/use-before-unload-guard'
 import { useDatabaseLifecycle } from '@/lib/use-database-lifecycle'
@@ -986,9 +987,7 @@ export function GuitarNightApp(props: GuitarNightAppProps) {
     focusDetail()
   }
 
-  const openCurrentGuitar = () => {
-    window.location.assign('/#/guitar')
-  }
+  const openCurrentGuitar = (): void => leaveFor('/#/guitar')
 
   const openTuner = (trigger?: HTMLElement): void => {
     const currentView = view()
