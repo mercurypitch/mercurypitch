@@ -15,7 +15,9 @@
 import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
-  // The Settings row that opens the screen, and the screen's title.
+  // The Settings row that opens the screen, and the screen's title. Write the
+  // English word behind yours, in parentheses: "Idioma (Language)". It is how
+  // a person who chose a language they cannot read finds the way back.
   title: 'Language',
   // The first choice: the app shows the language the device is set to.
   matchPhone: 'Match this phone ({language})',

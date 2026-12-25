@@ -247,7 +247,7 @@ describe('after a change of language', () => {
       expect(after).not.toBe(before)
       expect(pushedStack()).toEqual(['settings', 'language'])
       expect(pushed()).toBe('language')
-      expect(title).toBe('Idioma')
+      expect(title).toBe('Idioma (Language)')
       expect(marked).toEqual(['es'])
       expect(focused?.dataset.choice).toBe('es')
     },
