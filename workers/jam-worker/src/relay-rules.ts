@@ -23,6 +23,9 @@ export const LOGIN_BYTES = 40 * GB
 /** Accesses that are good at the same time, for everybody and for one home. */
 export const MOST_LOGINS = 300
 export const HOME_LOGINS = 60
+/** Of them, the most for one of our products, where it has a limit of its own.
+ * What the parties leave is Jam's. */
+export const SHARES = { party: 150 }
 /** For one room in a day: twelve people who come back four times. */
 export const ROOM_LOGINS = 60
 /** A count this old is none to lend by any more. */
@@ -39,6 +42,8 @@ const MOST_ROOMS = 5000
 export interface Login {
   /** When it ends by itself. */
   until: number
+  /** The product it is for, as Cloudflare's figures name it. */
+  by?: string
   /** The Jam room it is for. */
   room?: string
   /** Stands for the address that asked. */
@@ -87,13 +92,13 @@ export const isUsedUp = ({ month, today }: Reading): boolean =>
   month >= MONTH_BYTES || today >= DAY_BYTES
 
 /** What somebody asks for. */
-export type Wish = Pick<Login, 'room' | 'home'> & { seconds: number }
+export type Wish = Pick<Login, 'by' | 'room' | 'home'> & { seconds: number }
 
 /** Why there is none to be had, or null when there is. */
 export function refusal(
   book: Book,
   reading: Reading | null,
-  { room, home }: Wish,
+  { by, room, home }: Wish,
   now: number,
 ): string | null {
   if (reading === null) return 'no count'
@@ -102,6 +107,12 @@ export function refusal(
   if (now - reading.at >= COUNT_MS) return 'no count'
   const lent = Object.values(book.logins)
   if (lent.length >= MOST_LOGINS) return 'all lent'
+  const share = Object.entries(SHARES).find(([name]) => name === by)?.[1]
+  if (
+    share !== undefined &&
+    lent.filter((login) => login.by === by).length >= share
+  )
+    return 'its share is lent'
   const ofHome = lent.filter((login) => login.home === home)
   if (home !== undefined && ofHome.length >= HOME_LOGINS)
     return 'enough for this address'

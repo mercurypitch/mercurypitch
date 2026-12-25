@@ -17,7 +17,8 @@ import { TURN_TTL_SECONDS } from './turn'
 export class RelayAccess extends WorkerEntrypoint<Env> {
   /**
    * The ICE servers with the relay among them, or null when there is none to
-   * lend. `user` names the product in Cloudflare's usage figures.
+   * lend. `user` names the product: in Cloudflare's usage figures, and for
+   * its share (relay-rules.ts).
    */
   async lend(
     user: string,

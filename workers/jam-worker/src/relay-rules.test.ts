@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Reading } from './relay-meter'
 import type { Book, Login, Wish } from './relay-rules'
-import { BLIND_MS, COUNT_MS, DAY_BYTES, EMPTY_MS, emptyBook, enter, follow, HOME_LOGINS, isUsedUp, LOGIN_BYTES, MONTH_BYTES, MOST_LOGINS, refusal as refusalAt, ROOM_LOGINS, strikeOut, toEnd, turnPage, } from './relay-rules'
+import { BLIND_MS, COUNT_MS, DAY_BYTES, EMPTY_MS, emptyBook, enter, follow, HOME_LOGINS, isUsedUp, LOGIN_BYTES, MONTH_BYTES, MOST_LOGINS, refusal as refusalAt, ROOM_LOGINS, SHARES, strikeOut, toEnd, turnPage, } from './relay-rules'
 
 const HOUR = 3600
 const NOW = Date.UTC(2027, 0, 10, 20)
@@ -36,6 +36,10 @@ describe('the numbers', () => {
     const cameras = (11 * 1.75e6 * wish.seconds) / 8
     expect(LOGIN_BYTES).toBeGreaterThan(cameras)
     expect(DAY_BYTES).toBeGreaterThan(2 * cameras)
+  })
+
+  it('keep at least half of the accesses for Jam', () => {
+    expect(SHARES.party).toBeLessThanOrEqual(MOST_LOGINS / 2)
   })
 })
 
@@ -121,6 +125,25 @@ describe('refusal', () => {
     expect(asks()).toBe(null)
     delete lent.logins.u0
     expect(asks('x')).toBe(null)
+  })
+
+  it('to the parties no more than their share, which leaves the rest to Jam', () => {
+    const lent = book()
+    const party = { seconds: 600, by: 'party' }
+    for (let n = 0; n < SHARES.party; n++) {
+      expect(refusal(lent, NOTHING, party)).toBe(null)
+      enter(lent, `p${n}`, login({ room: undefined, by: 'party' }))
+    }
+    expect(refusal(lent, NOTHING, party)).toBe('its share is lent')
+    const jam = { ...wish, by: 'jam' }
+    for (let n = SHARES.party; n < MOST_LOGINS; n++) {
+      expect(refusal(lent, NOTHING, jam)).toBe(null)
+      enter(lent, `j${n}`, login({ room: `R${n}`, by: 'jam' }))
+    }
+    expect(refusal(lent, NOTHING, jam)).toBe('all lent')
+    // One that is given back is there for the next party.
+    strikeOut(lent, 'p0')
+    expect(refusal(lent, NOTHING, party)).toBe(null)
   })
 
   it('and to one room so often in a day, not to the next one', () => {

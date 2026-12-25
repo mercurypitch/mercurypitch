@@ -64,8 +64,11 @@ export class RelayDesk extends DurableObject<Env> {
   }
 
   /** The ICE servers with the relay among them, or null when there is none to
-   * be had. `user` names the product in Cloudflare's figures. */
-  async lend(user: string, wish: Wish): Promise<RTCIceServerLike[] | null> {
+   * be had. `user` names the product, here and in Cloudflare's figures. */
+  async lend(
+    user: string,
+    wish: Omit<Wish, 'by'>,
+  ): Promise<RTCIceServerLike[] | null> {
     const { seconds, room } = wish
     const home =
       wish.home === undefined ? undefined : await markOf(this.env, wish.home)
@@ -73,13 +76,13 @@ export class RelayDesk extends DurableObject<Env> {
     const { book, reading } = this
     const now = Date.now()
     turnPage(book, now)
-    const why = refusal(book, reading, { seconds, room, home }, now)
+    const why = refusal(book, reading, { seconds, by: user, room, home }, now)
     if (why !== null) {
       console.warn(`[relay] none for ${user}: ${why}`)
       return null
     }
     // In the book before Cloudflare is asked: others ask while this one waits.
-    const login: Login = { until: now + seconds * 1000, room, home }
+    const login: Login = { until: now + seconds * 1000, by: user, room, home }
     const name = crypto.randomUUID()
     enter(book, name, login)
     const { iceServers, source } = await mintIceServers(this.env, fetch, {
@@ -180,7 +183,7 @@ export class RelayDesk extends DurableObject<Env> {
 export async function borrowRelay(
   env: Env,
   user: string,
-  wish: Wish,
+  wish: Omit<Wish, 'by'>,
 ): Promise<RTCIceServerLike[] | null> {
   if (!isTurnOn(env)) return null
   try {

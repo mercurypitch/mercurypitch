@@ -5,7 +5,9 @@
 // release tag, after the app and Jam, and from the tag's own commit.
 
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -191,10 +193,37 @@ test('a merge deploys the newest main to dev, one run at a time', () => {
   // A branch or a tag by name is its newest commit, not the run's. In a
   // release `github` is the tag's push, and this must not become main.
   assert.equal(step('Checkout code').with.ref, '${{ github.ref }}')
+  const order = steps.map((each) => each.name)
+  const newest = step('Check that this is the newest release')
+  assert.equal(newest.if, "env.DEPLOY_ENV == 'prod'")
+  assert.ok(order.indexOf(newest.name) < order.indexOf('Deploy worker'))
   assert.equal(
     step('Deploy worker').with.command,
     'deploy --env ${{ env.DEPLOY_ENV }}',
   )
+})
+
+test('a run of an older release leaves the party alone', () => {
+  const { steps } = workflow('deploy-party.yml').jobs['deploy-party-worker']
+  const { run } = steps.find(
+    (each) => each.name === 'Check that this is the newest release',
+  )
+  const cwd = mkdtempSync(join(tmpdir(), 'party-release-'))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' }
+  const sh = (script, more) =>
+    spawnSync('bash', ['-c', script], { cwd, env: { ...env, ...more } }).status
+  try {
+    const made = sh(`set -e
+      git init -q . && git remote add origin "$PWD"
+      git -c user.name=t -c user.email=t@example.test commit -q --allow-empty -m one
+      for tag in v0.9.9 v0.9.10 mp-v1.0.0; do git tag "$tag"; done`)
+    assert.equal(made, 0)
+    const deploys = (tag) => sh(run, { GITHUB_REF: `refs/tags/${tag}` }) === 0
+    assert.ok(deploys('v0.9.10'))
+    assert.ok(!deploys('v0.9.9'))
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
 })
 
 test('only a release puts the party on the live site, after the app and Jam', () => {
