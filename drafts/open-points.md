@@ -45,7 +45,7 @@ pages, the text for support and the Developer screen.
   https://github.com/mercurypitch/mercurypitch/actions/runs/51620155360/artifacts/17781579393 . It installs over an earlier test
   APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings. It was built in the afternoon. It still opens Piano and Guitar, and it does not have the microphone's new look,
-  the corrected line after a purchase or the last ten entries of the list of faults below. Tell me when you want a newer one
+  the corrected line after a purchase or the last eleven entries of the list of faults below. Tell me when you want a newer one
   and I start it.
 
 Read the lines about money, the server and deleting things first. All 178 of them stand beside their English, with a second
@@ -186,6 +186,11 @@ These were in the English app too.
 - **A size or a number cut from its word** (#1735), found on the German walk: in the sync dialog "1486,0 / MB frei", in the sign-in
   sheet "in 10 / Minuten". Both could happen in every language. The dialog's line on this phone's own room also spoke of what "the
   browser allows", in an app that has none. In German a few titles no longer end in one short word.
+- **A phone held sideways** (#1736). In a Legend take every note stood on one line while you sang, because the microphone took
+  the melody's height; it stands beside the melody now, and each note has its own row. In the Ear Lab, "Next" was below the
+  screen's edge after a wrong answer; it stays in sight now. In Manage songs the songs had a strip about as high as one line of
+  text; the screen scrolls as one page now. The sheet after a purchase cut its second button in half; sheets may use the whole
+  height now. The Sing room on its side is in another session's pull request (#1727).
 
 ## Left as they are, small
 
