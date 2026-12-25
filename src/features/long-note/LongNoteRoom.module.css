@@ -260,6 +260,15 @@
   }
 }
 
+/* A phone on its side leaves the stage so low that the note tag comes up
+   into Skip's corner: Skip stands beside it there, clear of the widest
+   name (A#4, 51 px). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .skip {
+    right: 64px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mercHop {
     transition: none;
