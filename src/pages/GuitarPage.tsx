@@ -30,6 +30,7 @@ import { createLegacyGuitarPerformanceAdapter } from '@/features/guitar/legacy/c
 import { Guitar3DStage } from '@/features/guitar/ui/Guitar3DStage'
 import { GUITAR_NIGHT_PATH } from '@/features/guitar-night/route'
 import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
+import { acceptForDevice, isGuitarProSongFile, isMidiSongFile, } from '@/features/play-along/song-import'
 import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodySelection'
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
@@ -131,8 +132,11 @@ function tabLoadedLine(song: string, pitched: number, drums: number): string {
  * say little without the words before them: "Unexpected end of data within
  * reader" is a file that broke off.
  */
-function tabRefusedLine(error: unknown): string {
+function tabRefusedLine(fileName: string, error: unknown): string {
   if (error instanceof NoPlayableTracksError) return GUITAR_ROOM.noTracks
+  // An iPhone's picker offers every file there is. One that neither its name
+  // nor the reader takes for a tab is not a tab that failed to load.
+  if (!isGuitarProSongFile(fileName)) return GUITAR_ROOM.pickedOther
   return error instanceof Error
     ? GUITAR_ROOM.failedBecause({ reason: error.message })
     : GUITAR_ROOM.failed
@@ -354,20 +358,34 @@ export function GuitarPage(props: GuitarPageProps) {
         score === null ? '' : tabLoadedLine(name, pitchedCount, drumCount),
       )
     } catch (err) {
-      sayGp(() => tabRefusedLine(err))
+      sayGp(() => tabRefusedLine(file.name, err))
+    }
+  }
+
+  /**
+   * Opens a file, dropped or picked. The reader knows a tab by what is in it,
+   * so a file with a name of its own goes there too. A recording, a video or
+   * a picture does not: an iPhone offers those, and the reader would take the
+   * whole of one into memory to find no notes in it.
+   */
+  const openSongFile = (file: File): void => {
+    if (isMidiSongFile(file.name)) {
+      // The picker has a line of its own; what the last file came to goes.
+      sayGp(() => '')
+      void picker.importMidiFile(file)
+    } else if (
+      !isGuitarProSongFile(file.name) &&
+      /^(audio|image|video)\//u.test(file.type)
+    ) {
+      sayGp(() => GUITAR_ROOM.pickedOther)
+    } else {
+      void importGuitarProFile(file)
     }
   }
 
   const dropZone = useFileDropZone({
     accept: /\.(mid|midi|gp|gp3|gp4|gp5|gpx)$/i,
-    onFiles: (files) => {
-      const file = files[0]
-      if (/\.(mid|midi)$/i.test(file.name)) {
-        void picker.importMidiFile(file)
-      } else {
-        void importGuitarProFile(file)
-      }
-    },
+    onFiles: (files) => openSongFile(files[0]),
     onRejected: () => showNotification(GUITAR_ROOM.dropOther, 'info'),
   })
 
@@ -522,13 +540,13 @@ export function GuitarPage(props: GuitarPageProps) {
       <input
         ref={gpFileInput}
         type="file"
-        accept={GP_FILE_EXTENSIONS}
+        accept={acceptForDevice(GP_FILE_EXTENSIONS)}
         style={{ display: 'none' }}
         onChange={(e) => {
           const input = e.currentTarget as HTMLInputElement
           const file = input.files?.[0]
           input.value = ''
-          if (file) void importGuitarProFile(file)
+          if (file !== undefined) openSongFile(file)
         }}
       />
 

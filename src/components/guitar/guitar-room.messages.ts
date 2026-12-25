@@ -81,6 +81,8 @@ const EN = {
   noTracks: 'No playable tracks found in this tab.',
   failedBecause: 'Failed to load tab: {reason}',
   failed: 'Failed to load tab',
+  // A file picked that is neither: an iPhone offers every file there is.
+  pickedOther: 'That file is not a tab. Open a Guitar Pro or MIDI (.mid) file.',
 
   // ── A file dragged onto the view ──
   // Over the view while the file is held there, and the notice when the file
