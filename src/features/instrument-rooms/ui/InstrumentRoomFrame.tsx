@@ -30,6 +30,7 @@ import styles from './room-ui.module.css'
 import { RoomDoor } from './RoomDoor'
 import { RunResult, speedKey, SPEEDS } from './RunResult'
 import { SongSheet } from './SongSheet'
+import { speedWords } from './SpeedButton'
 
 export interface RoomWords {
   readonly promise: string
@@ -53,15 +54,9 @@ interface InstrumentRoomFrameProps {
   handsOf: (song: RoomSong) => HandPair | null
   resultMore?: JSX.Element
   /** The room's own rows among the options. */
-  options: JSX.Element
+  options?: JSX.Element
   /** The stage. */
   children: JSX.Element
-}
-
-const speedWords: Record<string, string> = {
-  '1': '1',
-  '0.75': '\u00be',
-  '0.5': '\u00bd',
 }
 
 export const SpeedTrack: Component<{ room: InstrumentRoom }> = (props) => (

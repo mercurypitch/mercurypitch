@@ -2,8 +2,9 @@
 // that stays in reach of the keys on the screen.
 import { describe, expect, it } from 'vitest'
 import { roomScore } from '../run/room-score'
+import { firstFrom } from '../run/room-score'
 import { handParts } from './piano-hands'
-import { bestStart, firstFrom, REST_BEATS, restsAt } from './piano-octave'
+import { bestStart, REST_BEATS, restsAt } from './piano-octave'
 import { pianoPieces } from './piano-pieces'
 
 const [piece] = pianoPieces()

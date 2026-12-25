@@ -69,6 +69,10 @@ export interface InstrumentRoomOptions {
   readonly createMarker: (ledger: RunLedger) => RunMarker | null
   /** Whether a song leaves the player anything to choose before it plays. */
   readonly asks: (song: RoomSong) => boolean
+  /** A song as this room can play it: the part it stands on, put right. */
+  readonly settle?: (song: RoomSong) => RoomSong
+  /** Songs from before this store, taken over before it is first read. */
+  readonly takeOver?: (songs: RoomSongService) => Promise<unknown>
   /** Test seams. */
   readonly songs?: RoomSongService
   readonly runs?: RoomRunService
@@ -150,6 +154,7 @@ export function createInstrumentRoom(
   const runs = options.runs ?? createRoomRunService()
   const read = options.read ?? readInWorker
   const now = options.now ?? (() => new Date())
+  const settle = options.settle ?? ((one: RoomSong) => one)
 
   const [view, setView] = createSignal<RoomView>('door')
   const [song, setSong] = createSignal<RoomSong | null>(null)
@@ -233,10 +238,15 @@ export function createInstrumentRoom(
     void kept.change(one.id, change)
   }
 
+  let taken = false
   const refresh = async (): Promise<void> => {
+    if (!taken) {
+      taken = true
+      await options.takeOver?.(kept)
+    }
     const list = await kept.list(room)
     if (!alive) return
-    const own = list.ok ? list.value : []
+    const own = (list.ok ? list.value : []).map(settle)
     // A song of the room's is stored once it has been played, and then the
     // stored one, with its place in it, stands for it.
     const stored = new Set(own.map((one) => one.sourceKey))
@@ -447,17 +457,19 @@ export function createInstrumentRoom(
         const [added] = await Promise.all([kept.add(fresh), later(FOUND_MS)])
         if (own.signal.aborted || !alive) return
         const at = now().toISOString()
-        const opened: RoomSong = added.ok
-          ? added.value
-          : {
-              ...fresh,
-              id: `unkept/${found.sourceKey}`,
-              addedAt: at,
-              openedAt: at,
-              ...choiceWithin(found.song, null, undefined),
-              leftAt: null,
-              hands: 'both',
-            }
+        const opened = settle(
+          added.ok
+            ? added.value
+            : {
+                ...fresh,
+                id: `unkept/${found.sourceKey}`,
+                addedAt: at,
+                openedAt: at,
+                ...choiceWithin(found.song, null, undefined),
+                leftAt: null,
+                hands: 'both',
+              },
+        )
         batch(() => {
           setUnkept(!added.ok)
           setReading(null)

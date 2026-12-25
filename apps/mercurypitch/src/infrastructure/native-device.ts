@@ -13,9 +13,10 @@
 
 import type { SharedAudioLease } from '@irchiinnuss/audio-io'
 import { acquireSharedAudioContext, holdSharedAudioContextInBackground, } from '@irchiinnuss/audio-io'
-import { claimNowPlaying, keepAwake, micStopsOtherApps, nowPlayingSounds, onAudioOutput, onAudioRoute, onMediaAction, onNowPlayingHoldsAudio, onPictureInPicture, onTvLyrics, pictureInPictureNeedsLyrics, readAudioOutput, readTvLyrics, setNowPlaying, setPictureInPictureAutoEnter, setPictureInPictureLyrics, standNowPlayingAside, tellTheWindowTheClock, } from '@irchiinnuss/mobile-runtime/platform'
+import { claimNowPlaying, holdLandscape, keepAwake, micStopsOtherApps, nowPlayingSounds, onAudioOutput, onAudioRoute, onMediaAction, onNowPlayingHoldsAudio, onPictureInPicture, onTvLyrics, pictureInPictureNeedsLyrics, readAudioOutput, readTvLyrics, setNowPlaying, setPictureInPictureAutoEnter, setPictureInPictureLyrics, standNowPlayingAside, tellTheWindowTheClock, } from '@irchiinnuss/mobile-runtime/platform'
 import { createEffect, createRoot, on, onCleanup } from 'solid-js'
 import { checkBeforeEachStart, keepUnlockClipQuiet, standUnlockClipAside, } from '@/lib/audio-unlock'
+import { deviceNoun } from '@/lib/device-noun'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { notePageAudioContext } from '@/stores/airplay-suspicion'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
@@ -103,6 +104,12 @@ export function createNativeDevice(): NativeDeviceApi {
       // A phone without the plugin keeps its own sleep rules; nothing about
       // a song is worth an unhandled rejection.
       void keepAwake(on).catch(() => undefined)
+    },
+    holdSideways: (on) => {
+      if (deviceNoun() !== 'phone') return
+      // A phone that cannot be held keeps turning; the room says what turning
+      // it gives.
+      void holdLandscape(on).catch(() => undefined)
     },
     holdAudioInBackground: (owner) => holdSharedAudioContextInBackground(owner),
     nowPlaying: (song) => {

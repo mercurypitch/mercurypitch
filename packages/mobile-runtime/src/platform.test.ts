@@ -194,6 +194,7 @@ describe('on the web', () => {
     ['hapticSeal', (p: Platform) => p.hapticSeal()],
     ['keepAwake', (p: Platform) => p.keepAwake(true)],
     ['holdPortrait', (p: Platform) => p.holdPortrait(true)],
+    ['holdLandscape', (p: Platform) => p.holdLandscape(true)],
     ['setStatusBar', (p: Platform) => p.setStatusBar('dark')],
     ['hideKeyboardOnNativeOnly', (p: Platform) => p.hideKeyboardOnNativeOnly()],
     ['sharePayload', (p: Platform) => p.sharePayload({ text: 'hi' })],
@@ -334,6 +335,17 @@ describe('on a phone', () => {
     expect(orientation.unlock).not.toHaveBeenCalled()
 
     await platform.holdPortrait(false)
+    expect(orientation.unlock).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds the screen sideways and lets it turn again', async () => {
+    const platform = await loadPlatform(true)
+
+    await platform.holdLandscape(true)
+    expect(orientation.lock).toHaveBeenCalledWith({ orientation: 'landscape' })
+    expect(orientation.unlock).not.toHaveBeenCalled()
+
+    await platform.holdLandscape(false)
     expect(orientation.unlock).toHaveBeenCalledTimes(1)
   })
 

@@ -1,0 +1,50 @@
+/* ============================================================
+   The Guitar room's own: the neck to the edges, and the fret strip
+   ============================================================ */
+
+/* The picture of the neck, not a thing to turn: a thumb that rests on it
+   would tilt it in the middle of a song. */
+.neck {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.strip {
+  display: flex;
+  height: 28px;
+  margin: 0 var(--room-right) 8px var(--room-left);
+  border: var(--rs-line) solid var(--rs-hair);
+  border-radius: calc(var(--rs-corner) / 2);
+  background: rgb(243 245 248 / 5%);
+  color: rgb(243 245 248 / 62%);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  overflow: hidden;
+}
+
+.strip > span {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+}
+
+.strip > span + span {
+  border-left: var(--rs-line) solid rgb(243 245 248 / 8%);
+}
+
+/* Lit and written brighter: not a colour alone. */
+.strip > span[data-now='true'] {
+  background: rgb(88 166 255 / 26%);
+  color: var(--rs-ink);
+  font-weight: 700;
+}
+
+@media (orientation: portrait) {
+  .strip {
+    height: 32px;
+    margin-bottom: 12px;
+  }
+}

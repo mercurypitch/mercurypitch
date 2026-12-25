@@ -186,6 +186,22 @@ export async function holdPortrait(on: boolean): Promise<void> {
 }
 
 /**
+ * Hold the screen sideways, or let it turn with the device again.
+ *
+ * For the Guitar room, whose neck runs across the wide side of the phone
+ * while a song is open on it. The same switch as holdPortrait: one at a time,
+ * and either lets go of the other.
+ */
+export async function holdLandscape(on: boolean): Promise<void> {
+  await attempt(async () => {
+    const { ScreenOrientation } = await import('@capacitor/screen-orientation')
+    await (on
+      ? ScreenOrientation.lock({ orientation: 'landscape' })
+      : ScreenOrientation.unlock())
+  })
+}
+
+/**
  * Point the status bar's text at the page behind it.
  *
  * Only the style. The splash and the bar's initial appearance are native

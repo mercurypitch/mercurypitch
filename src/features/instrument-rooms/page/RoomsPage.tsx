@@ -4,6 +4,7 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, lazy, onCleanup, Show, Suspense } from 'solid-js'
+import { Dynamic } from 'solid-js/web'
 import { nativeRunControls } from '@/stores/native-shell-store'
 import { LeftGlyph } from '../ui/glyphs'
 import styles from './rooms-page.module.css'
@@ -14,14 +15,23 @@ const PianoRoom = lazy(() =>
   })),
 )
 
-const roomAsked = (): 'piano' | null =>
-  window.location.hash === '#piano' ? 'piano' : null
+const GuitarRoom = lazy(() =>
+  import('../guitar/GuitarRoom').then((module) => ({
+    default: module.GuitarRoom,
+  })),
+)
+
+const ROOMS_HERE = { '#piano': PianoRoom, '#guitar': GuitarRoom }
+const roomAsked = () =>
+  ROOMS_HERE[window.location.hash as keyof typeof ROOMS_HERE] ?? null
 
 export const RoomsPage: Component = () => {
-  const [room, setRoom] = createSignal(roomAsked())
+  const [room, setRoom] = createSignal<Component | null>(null)
   const follow = (): void => {
-    setRoom(roomAsked())
+    // A component is a function, which a setter would call.
+    setRoom(() => roomAsked())
   }
+  follow()
   window.addEventListener('hashchange', follow)
   onCleanup(() => window.removeEventListener('hashchange', follow))
 
@@ -32,11 +42,12 @@ export const RoomsPage: Component = () => {
         <nav class={styles.choice} data-testid="rooms-page">
           <h1>The phone app's rooms</h1>
           <a href="#piano">Piano</a>
+          <a href="#guitar">Guitar</a>
         </nav>
       }
     >
       <Suspense>
-        <PianoRoom />
+        <Dynamic component={room()!} />
       </Suspense>
       <Show when={nativeRunControls()}>
         {(controls) => (
