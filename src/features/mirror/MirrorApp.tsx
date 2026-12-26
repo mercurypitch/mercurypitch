@@ -1797,10 +1797,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               <div class="mirror-listening">listen…</div>
             </Show>
             <Show when={subPhase() === 'brief'}>
-              <div class="mirror-brief">
-                <span class="mirror-prepare-label">Ready…</span>
-                <span class="mirror-prepare-line">{countInLine()}</span>
-              </div>
+              <span class="mirror-prepare-label">Ready…</span>
+              <span class="mirror-prepare-line">{countInLine()}</span>
             </Show>
             <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
               <TakeCue live={takeLive()} cue={currentTask()?.cue ?? ''} />
