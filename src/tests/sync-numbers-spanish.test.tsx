@@ -103,7 +103,7 @@ const SCREENS: Record<string, { open: () => void; says: string[] }> = {
           .querySelector('input[type="checkbox"]')!,
       )
     },
-    says: ['8,5\u00a0MB', 'unos 30,5\u00a0MB', '(5,3\u00a0MB)'],
+    says: ['8,5\u00a0MB', 'Unos 30,5\u00a0MB', '(5,3\u00a0MB)'],
   },
   'the songs that went over': {
     open: () =>

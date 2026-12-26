@@ -66,11 +66,11 @@ export const MESSAGES = registerCatalog(
     sendSong: '{song} senden',
     thisSong: 'Diesen Song',
     untitled: 'Ohne Titel',
-    tooBig: ', etwa {size}, zu groß für das andere Gerät',
-    alreadyThere: ', schon auf dem anderen Gerät',
-    gettingReady: ', wird zum Senden vorbereitet\u00a0…',
+    tooBig: 'Etwa {size}, zu groß für das andere Gerät',
+    alreadyThere: 'Schon auf dem anderen Gerät',
+    gettingReady: 'Wird zum Senden vorbereitet\u00a0…',
     noAudio:
-      ', sein Ton ist nicht auf diesem Gerät, deshalb lässt sich der Song nicht senden',
+      'Der Ton ist nicht auf diesem Gerät, deshalb lässt sich der Song nicht senden',
     nothingToSend:
       'Noch keine Songs zum Senden. Neue Songs erscheinen hier, sobald sie bereit sind.',
     send: 'Senden',

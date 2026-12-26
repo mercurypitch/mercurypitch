@@ -252,8 +252,8 @@ describe('each song’s row, word for word', () => {
     state.noAudio = new Set(['gone'])
     open()
 
-    // Each row: its tick box's name, its title with any note after it, and
-    // its own Send. A song too big for over there has no tick box.
+    // Each row: its tick box's name, the song's name with any note under it,
+    // and its own Send. A song that cannot go has no tick box.
     expect(
       screen
         .getAllByTestId('sync-song-row')
@@ -261,24 +261,24 @@ describe('each song’s row, word for word', () => {
           row
             .querySelector('input[type="checkbox"]')
             ?.getAttribute('aria-label'),
-          [...row.children].find(
-            (child) => child.tagName === 'SPAN' && child.textContent !== '',
-          )?.textContent,
+          [...row.querySelectorAll(':scope > div > span')].map(
+            (line) => line.textContent,
+          ),
           row.querySelector('button')?.textContent,
         ]),
     ).toEqual([
-      ['Send fits.wav', 'fits.wav', ' Send'],
-      ['Send this song', 'Untitled song', ' Send'],
-      ['Send held.wav', 'held.wav, already on that device', ' Send'],
+      ['Send fits.wav', ['fits.wav'], ' Send'],
+      ['Send this song', ['Untitled song'], ' Send'],
+      ['Send held.wav', ['held.wav', 'Already on that device'], ' Send'],
       [
         undefined,
-        'big.wav, about 30.0\u00a0MB, too big for that device',
+        ['big.wav', 'About 30.0\u00a0MB, too big for that device'],
         ' Send',
       ],
-      [undefined, 'naming.wav, getting it ready to send…', ' Send'],
+      [undefined, ['naming.wav', 'Getting it ready to send…'], ' Send'],
       [
         undefined,
-        'gone.wav, its audio is not on this device, so it cannot be sent',
+        ['gone.wav', 'Its audio is not on this device, so it cannot be sent'],
         ' Send',
       ],
     ])

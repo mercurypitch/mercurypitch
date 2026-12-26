@@ -338,11 +338,20 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
   const canSend = (session: UvrSession): boolean =>
     named(session) && fits(session)
 
-  /** Why a song without its hash cannot be sent yet. */
-  const unnamedNote = (session: UvrSession): string =>
-    songIdentityUnavailable(session.sessionId)
-      ? SYNC_DEVICES.noAudio
-      : SYNC_DEVICES.gettingReady
+  /** Under a song's name: why it cannot go yet, or that it need not. */
+  const noteOn = (session: UvrSession): string | null => {
+    if (!named(session)) {
+      return songIdentityUnavailable(session.sessionId)
+        ? SYNC_DEVICES.noAudio
+        : SYNC_DEVICES.gettingReady
+    }
+    if (!fits(session)) {
+      return SYNC_DEVICES.tooBig({
+        size: formatBytes(estimatePackedBytes(session)),
+      })
+    }
+    return peerHas(session) ? SYNC_DEVICES.alreadyThere : null
+  }
 
   const pickable = createMemo(() => sendable().filter(canSend))
 
@@ -727,29 +736,24 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                             onChange={() => togglePick(session.sessionId)}
                           />
                         </Show>
-                        <span class={styles.songTitle} title={titleOf(session)}>
-                          {titleOf(session) ?? SYNC_DEVICES.untitled}
-                          <Show when={!named(session)}>
-                            <span
-                              class={styles.songNote}
-                              data-testid="sync-song-unsendable"
-                            >
-                              {unnamedNote(session)}
-                            </span>
+                        <div class={styles.songWords}>
+                          <span
+                            class={styles.songTitle}
+                            title={titleOf(session)}
+                          >
+                            {titleOf(session) ?? SYNC_DEVICES.untitled}
+                          </span>
+                          <Show when={noteOn(session)}>
+                            {(note) => (
+                              <span
+                                class={styles.songNote}
+                                data-testid="sync-song-note"
+                              >
+                                {note()}
+                              </span>
+                            )}
                           </Show>
-                          <Show when={named(session) && !fits(session)}>
-                            <span class={styles.songNote}>
-                              {SYNC_DEVICES.tooBig({
-                                size: formatBytes(estimatePackedBytes(session)),
-                              })}
-                            </span>
-                          </Show>
-                          <Show when={canSend(session) && peerHas(session)}>
-                            <span class={styles.songNote}>
-                              {SYNC_DEVICES.alreadyThere}
-                            </span>
-                          </Show>
-                        </span>
+                        </div>
                         {/* The one-song fast path stays. Ticking a box and
                             pressing a footer button to send a single song
                             would be slower than what this replaced. */}

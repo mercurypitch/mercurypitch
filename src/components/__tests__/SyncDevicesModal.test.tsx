@@ -183,7 +183,12 @@ describe('SyncDevicesModal send list', () => {
     expect(rows).toHaveLength(2)
     // Sunk below the one that can go, though it is newer.
     expect(rows[1]).toHaveAttribute('data-session-id', 'session-2')
-    expect(rows[1]).toHaveTextContent('New One.mp3, getting it ready to send…')
+    expect(rows[1]!.querySelector('[title="New One.mp3"]')).toHaveTextContent(
+      /^New One\.mp3$/u,
+    )
+    expect(screen.getByTestId('sync-song-note')).toHaveTextContent(
+      /^Getting it ready to send…$/u,
+    )
     expect(rows[1]!.querySelector('input[type="checkbox"]')).toBeNull()
     const send = rows[1]!.querySelector('[data-testid="sync-song-send"]')
     expect(send).toBeDisabled()
@@ -197,10 +202,20 @@ describe('SyncDevicesModal send list', () => {
     state.noAudio = new Set(['session-1'])
     state.sessions = [song({ fileHash: '' })]
     openSendList()
-    expect(screen.getByTestId('sync-song-unsendable')).toHaveTextContent(
-      ', its audio is not on this device, so it cannot be sent',
+    expect(screen.getByTestId('sync-song-note')).toHaveTextContent(
+      /^Its audio is not on this device, so it cannot be sent$/u,
     )
     expect(screen.queryByTestId('sync-send-empty')).toBeNull()
+  })
+
+  it("REQ-SYNC-018: keeps a row's note out of the name, which is cut to one line", () => {
+    state.noAudio = new Set(['session-1'])
+    state.sessions = [song({ fileHash: '' })]
+    openSendList()
+    const note = screen.getByTestId('sync-song-note')
+    const name = screen.getByTitle('A Song.wav')
+    expect(name.textContent).toBe('A Song.wav')
+    expect(note.previousElementSibling).toBe(name)
   })
 
   it('REQ-SYNC-018: leaves the shipped examples out, as before', () => {
@@ -218,8 +233,8 @@ describe('SyncDevicesModal send list', () => {
     expect(row.querySelector('input[type="checkbox"]')).toBeNull()
     // The row says why, with the song's size, and the status line says how
     // much room the far device has.
-    expect(row).toHaveTextContent(
-      'A Song.wav, about 5.0 MB, too big for that device',
+    expect(screen.getByTestId('sync-song-note')).toHaveTextContent(
+      /^About 5\.0 MB, too big for that device$/u,
     )
     expect(screen.getByText(/Connected: The other one/).textContent).toBe(
       'Connected: The other one, 1\u00a0KB free',
