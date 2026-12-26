@@ -624,6 +624,38 @@ describe("the lines under a run's number", () => {
   })
 })
 
+describe("the report's range: four weeks, twelve weeks, all", () => {
+  const report = rules(css(SHEETS.report))
+  const bodyOf = (head: string): string =>
+    report.find((rule) => rule.head === head)?.body ?? ''
+  const px = (body: string, property: string): number =>
+    parseFloat(
+      new RegExp(`\\s${property}: (?:0 |)([\\d.]+)px`, 'u').exec(body)?.[1] ??
+        '',
+    )
+
+  // The three labels in Inter at 15 px, 600 for the longest, 500 for the
+  // others, measured in a browser.
+  it.each([
+    ['English', 60.1, 66.4, 18.2],
+    ['Spanish', 78.2, 84.7, 36.0],
+    ['German', 72.7, 79.1, 55.1],
+    ['French', 82.3, 88.9, 31.8],
+  ])('stands on one line on a phone 320 px wide (%s)', (_, ...labels) => {
+    const button = bodyOf('.rangeButton')
+    // A button is as wide as its label at least, and takes that from the
+    // shorter ones.
+    expect(button).toMatch(/\sflex: 1 1 0;/u)
+    expect(button).toMatch(/\smin-width: max-content;/u)
+    // And the row holds the three.
+    const ends = 2 * (px(button, 'padding') + px(button, 'border'))
+    const needs = labels.reduce((sum, label) => sum + label + ends, 0)
+    const row = bodyOf('.range')
+    const own = 2 * (px(row, 'padding') + px(row, 'border') + px(row, 'gap'))
+    expect(needs + own).toBeLessThan(320 - 2 * 16)
+  })
+})
+
 describe("the console's wide buttons", () => {
   it.each(['.primary', '.secondary'])(
     'leave no word alone on a second row: "… : D’un / cheveu" (%s)',

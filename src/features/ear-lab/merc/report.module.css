@@ -199,9 +199,11 @@
   background: var(--room-glass);
 }
 
+/* Three equal thirds, unless a label needs more: "12 semaines" takes its room
+   from "Tout" then, and stays on one line. */
 .rangeButton {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: max-content;
   min-height: 44px;
   padding: 0 8px;
   border-radius: 22px;
