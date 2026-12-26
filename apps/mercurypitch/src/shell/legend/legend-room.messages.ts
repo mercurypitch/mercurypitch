@@ -338,6 +338,7 @@ export const LEGEND_ROOM = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./legend-room.messages.es'),
     de: () => import('./legend-room.messages.de'),
+    fr: () => import('./legend-room.messages.fr'),
   },
   { budgets: BUDGETS },
 )
