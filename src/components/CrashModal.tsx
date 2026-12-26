@@ -365,7 +365,11 @@ export const CrashModal: Component = () => {
                   </div>
                 }
               >
-                <div class={styles.crashAsk} data-testid="crash-reset-ask">
+                <div
+                  class={styles.crashAsk}
+                  data-testid="crash-reset-ask"
+                  data-confirm-open
+                >
                   <p id="crash-reset-line" class={styles.crashAskLine}>
                     {CRASH.resetLine(IS_NATIVE_BUILD ? 'app' : 'web')}
                     <Show when={accountHeld()}> {CRASH.resetAccount}</Show>

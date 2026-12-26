@@ -146,6 +146,7 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
             class={styles.overlay}
             style={portalSkin.style()}
             data-testid="confirm-overlay"
+            data-confirm-open
             onClick={cancel}
           >
             <div

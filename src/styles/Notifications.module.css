@@ -463,6 +463,20 @@
   }
 }
 
+/* While a question is open, at the top at every size. A question's buttons are
+   at its own foot, and on a small phone that is where the notices stand: at
+   320x568 the one about the servers lay over the lower half of both buttons of
+   a reset's question. The page under the question takes no press then, so at
+   the top they are over nothing anybody could want. The question's overlay
+   says so by `data-confirm-open` (ConfirmDialog, SettingsPanel, CrashModal),
+   and a screen that has its own buttons at the top must not: on the plan's
+   questions they would lie over Back and Not now.
+   Pinned by src/e2e/notice-clear-of-question.spec.ts. */
+:global(body:has([data-confirm-open])) .notificationContainer {
+  top: calc(env(safe-area-inset-top) + 0.6rem);
+  bottom: auto;
+}
+
 /* The pill a room on the web shows the notices in
    (src/components/notice-pill/notice-pill.css). The native shell sets its
    motion and the app's face round it; on the web this box does, and takes
