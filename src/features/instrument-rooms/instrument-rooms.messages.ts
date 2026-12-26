@@ -156,7 +156,9 @@ const EN = {
   notListening: 'Not listening.',
   micBusy: 'The microphone is in use elsewhere.',
   guitarStill: 'The song plays and nothing is marked.',
-  pianoStill: 'Play on the keys below and they still mark.',
+  // The keys on the phone's own screen, over this line whichever way it is
+  // held: a note played there is still marked.
+  pianoStill: 'The keys on the screen still mark.',
   settings: 'Settings',
   // It cannot tell notes apart that are held over each other: with both
   // hands on, or in one part that does the same.

@@ -10,6 +10,7 @@
 
 import { readingText } from '@/features/ear-lab/reading-text'
 import type { PlateSlip, PracticePlate, RatingPlate, ThresholdPlate, TracePoint, } from '@/features/ear-lab/stage-room'
+import { centSign } from '@/lib/i18n/format'
 import { appLocale, PSEUDO_LOCALE } from '@/lib/i18n/locale'
 import { pseudoLocalize } from '@/lib/i18n/pseudo'
 
@@ -37,7 +38,7 @@ export function readingPlate(
     value: 9.4,
     format: (value) => readingText('hairline', value),
     unit: drillSays('cents'),
-    unitShort: '¢',
+    unitShort: centSign(),
     lowerIsBetter: true,
     previous: 11.2,
     calibration: false,

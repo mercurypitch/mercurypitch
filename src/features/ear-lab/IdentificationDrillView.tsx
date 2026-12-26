@@ -42,8 +42,8 @@ import type { IdentificationOutcome, useIdentificationController, } from './use-
 export interface IdentificationChoice {
   id: string
   label: string
-  /** The label inside a sentence, where the pad writes it otherwise: "the
-   *  first" of "The first" (PlateSlip's answeredInLine). */
+  /** The label inside a sentence, where the pad writes it otherwise: "up" of
+   *  "Up" (PlateSlip's answeredInLine). */
   inLine?: string
   sub?: string
   /** Drawn over the name in the native room (StagePad's icon). */
@@ -82,6 +82,10 @@ interface IdentificationDrillViewProps {
   answerVerb?: 'named' | 'tapped' | 'sang'
   /** After a miss, where it went wrong: "first slip at note 2". */
   slipNote?: () => string | undefined
+  /** The answers are the places a coin put the notes in, not what was heard:
+   *  The Pull's "the first" and "the second". Which was taken for which says
+   *  nothing of the ear, so the plate and Merc's line over it name no slip. */
+  answersArePlaces?: boolean
   /** The drill's instrument, reactive to the controller. */
   instrument: () => JSX.Element
   /** A console of the drill's own in place of the choice pads — Echo's
@@ -323,18 +327,17 @@ export function IdentificationDrillView(
             title: outcomeTitle(outcome),
           }))
           // A slip between two of the drill's items offers practice on them.
-          const slips = slipsOf(result.outcomes, plateName).map(
-            (slip): PlateSlip => {
-              const pair = props.controller.practicePair(
-                slip.expectedId,
-                slip.answeredId,
-              )
-              const named = { ...slip, answeredInLine: inLine(slip.answeredId) }
-              return pair === null
-                ? named
-                : { ...named, practise: () => props.controller.practise(pair) }
-            },
-          )
+          const kept = props.answersArePlaces === true ? [] : result.outcomes
+          const slips = slipsOf(kept, plateName).map((slip): PlateSlip => {
+            const pair = props.controller.practicePair(
+              slip.expectedId,
+              slip.answeredId,
+            )
+            const named = { ...slip, answeredInLine: inLine(slip.answeredId) }
+            return pair === null
+              ? named
+              : { ...named, practise: () => props.controller.practise(pair) }
+          })
           const practice = props.controller.practice()
           return ratedRunPlate(
             {

@@ -136,11 +136,7 @@ export function PullDrill(props: { onBack: () => void }): JSX.Element {
 
   /** The two pads. */
   const choices = (): IdentificationChoice[] =>
-    SIDES.map((id) => ({
-      id,
-      label: PULL_DRILL.alone(id),
-      inLine: PULL_DRILL.inLine(id),
-    }))
+    SIDES.map((id) => ({ id, label: PULL_DRILL.alone(id) }))
   const sideOf = (choiceId: string): Side =>
     choiceId === 'first' ? 'first' : 'second'
   /** Where the note on `side` leans, when it is the one that leans harder. */
@@ -184,6 +180,7 @@ export function PullDrill(props: { onBack: () => void }): JSX.Element {
       controller={controller}
       revealName={nameOf}
       revealTitle={titleOf}
+      answersArePlaces
       instrument={() => (
         <PullBeam
           sounding={sounding()}

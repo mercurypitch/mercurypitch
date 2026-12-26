@@ -25,7 +25,9 @@
 //
 // What it says goes on one channel, so each notice replaces the last: "finding
 // the melody first" gives way to the outcome, and the singer is left with one
-// message. A failed detection says only what went wrong.
+// message. A failed detection says only what went wrong. Once the singer moves
+// the key by hand the outcome goes too: it was about the key they had. "Finding
+// the melody first" stays, since that goes on.
 //
 // useStemMixerKeyView is what the mixer shows of it. The notes, the MIDI
 // track, the offline contour and the word glyphs move with the key being
@@ -147,7 +149,10 @@ function findNotice(result: FindMyKeyResult, keyShift: number): string | null {
 
 export interface StemMixerKeyController {
   keyShift: Accessor<number>
-  /** Clamps to ±6 and writes back to the entry or the song, as above. */
+  /**
+   * The singer's own move: clamps to ±6, writes back to the entry or the
+   * song, as above, and takes down what "find my key" said of the last key.
+   */
   setKeyShift: (keyShift: number) => void
   suggestion: Accessor<KeySuggestion | null>
   rangeKnown: Accessor<boolean>
@@ -257,6 +262,12 @@ export function useStemMixerKeyController(
 
   const notify = (message: string, type: NoticeType) =>
     deps.notify?.(message, type, { channel: FIND_MY_KEY_CHANNEL })
+
+  /** The singer moves the key: "Key −4 already fits" is about the last one. */
+  const moveKey = (value: number) => {
+    setKeyShift(value)
+    if (!finding()) deps.dismiss?.(FIND_MY_KEY_CHANNEL)
+  }
 
   /** Moves to the fit; null when there is none to move to. */
   const applyFit = (): 'applied' | 'unchanged' | null => {
@@ -388,7 +399,7 @@ export function useStemMixerKeyController(
 
   return {
     keyShift,
-    setKeyShift,
+    setKeyShift: moveKey,
     suggestion,
     rangeKnown,
     findMyKey,
@@ -399,7 +410,7 @@ export function useStemMixerKeyController(
     pickedVoiceType: () =>
       range()?.source === 'voice-type' ? vocalRangePreset() : null,
     backToOriginalKey: () => {
-      setKeyShift(0)
+      moveKey(0)
       setPickerOpen(false)
     },
     closeVoiceTypePicker: () => setPickerOpen(false),

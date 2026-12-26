@@ -303,7 +303,8 @@
 
 /* Icon sizing — the shared icon components render at a fixed 24px, which dwarfs
    these small button labels after the icon migration. Lay the icon out beside
-   the label and scale it to the text. */
+   the label and scale it to the text. A label too long for its row takes a
+   second one, and no room from the icon. */
 .speechToggle,
 .debugToggle,
 .stopBtn,
@@ -319,6 +320,7 @@
 
 .speechToggle svg,
 .debugToggle svg {
+  flex: none;
   width: 13px;
   height: 13px;
 }
@@ -327,11 +329,13 @@
 .cancelBtn svg,
 .retryBtn svg,
 .resultDismiss svg {
+  flex: none;
   width: 16px;
   height: 16px;
 }
 
 .uploadLink svg {
+  flex: none;
   width: 14px;
   height: 14px;
 }

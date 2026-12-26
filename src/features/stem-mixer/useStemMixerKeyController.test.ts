@@ -1076,6 +1076,71 @@ describe('find my key, on the phone stage', () => {
     shown.dispose()
   })
 
+  it('forgets the line once the singer moves the key by hand', async () => {
+    const shown = mountRouted()
+    shown.notices.hold(true)
+    shown.view.pickVoiceType('bass')
+    await vi.waitFor(() => expect(shown.controller.keyShift()).not.toBe(0))
+    // The same voice again, so the line says that this key fits already.
+    shown.view.pickVoiceType('bass')
+    const fit = shown.controller.keyShift()
+    const said = shown.notices.notice()?.message
+
+    shown.view.binding.onChange(fit + 1)
+
+    expect([said, shown.controller.keyShift(), shown.notices.notice()]).toEqual(
+      [
+        `Key ${String(fit).replace('-', '\u2212')} already fits your voice.`,
+        fit + 1,
+        null,
+      ],
+    )
+    shown.dispose()
+  })
+
+  it('forgets it on the way back to the song’s own key as well', async () => {
+    const shown = mountRouted()
+    shown.notices.hold(true)
+    shown.view.pickVoiceType('bass')
+    await vi.waitFor(() => expect(shown.controller.keyShift()).not.toBe(0))
+    const said = shown.notices.notice()?.message
+    const fit = shown.controller.keyShift()
+
+    shown.controller.backToOriginalKey()
+
+    expect([said, shown.controller.keyShift(), shown.notices.notice()]).toEqual(
+      [fits(fit), 0, null],
+    )
+    shown.dispose()
+  })
+
+  it('takes a toast down with the key it was about', async () => {
+    const shown = mountRouted()
+    shown.view.pickVoiceType('bass')
+    await vi.waitFor(() => expect(shown.controller.keyShift()).not.toBe(0))
+    const fit = shown.controller.keyShift()
+    const before = toasts()
+
+    shown.view.binding.onChange(fit + 1)
+
+    expect([before, toasts()]).toEqual([[fits(fit)], []])
+    shown.dispose()
+  })
+
+  it('goes on saying that it looks for the melody while the singer moves the key', () => {
+    const shown = mountRouted()
+    shown.notices.hold(true)
+    shown.view.pickVoiceType('bass')
+
+    shown.view.binding.onChange(2)
+
+    expect([
+      shown.controller.finding(),
+      shown.notices.notice()?.message,
+    ]).toEqual([true, 'Finding the melody first. This takes a moment.'])
+    shown.dispose()
+  })
+
   it('takes a toast already up off the sheet as it opens', () => {
     const shown = mountRouted()
     shown.notices.notify(

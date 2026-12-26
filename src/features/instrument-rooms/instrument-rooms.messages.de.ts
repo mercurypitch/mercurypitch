@@ -119,7 +119,7 @@ export const MESSAGES = registerCatalog(
     notListening: 'Der Raum hört nicht zu.',
     micBusy: 'Das Mikrofon wird gerade anderswo benutzt.',
     guitarStill: 'Der Song läuft, markiert wird nichts.',
-    pianoStill: 'Spiel auf den Tasten unten, die markieren weiter.',
+    pianoStill: 'Die Tasten auf dem Bildschirm markieren weiter.',
     settings: 'Einstellungen',
     followsOnly: select({
       hands: 'Das Mikrofon folgt immer nur einer Hand.',

@@ -198,7 +198,7 @@ describe("a station's sheet", () => {
         function: 'Home carries into real songs. Start there.',
         shape: 'Leap names the distance. Contour only asks which way.',
         colour: own.colour,
-        time: 'The Grid is pure listening. The rest want your taps.',
+        time: 'The Grid is pure listening. Pulse and The Chart want your taps.',
         wild: own.wild,
       })
       expect(fieldBookEmpty()).toBe(own.empty)

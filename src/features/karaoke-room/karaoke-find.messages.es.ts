@@ -44,6 +44,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-find.es', {
   // ── The songs that come closest ──
   closest: 'Las más parecidas',
   fromWhereYouAre: 'Toca tu canción y suena desde donde vas.',
+  play: 'Reproducir',
   thisOne: '¿Es esta?',
 
   // ── A notice ──

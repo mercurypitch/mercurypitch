@@ -405,14 +405,19 @@ export const LyricsUploaderStyles: string = `
   padding: 0.6rem 0;
 }
 
+/* Side by side where both labels stand whole on one line, else one under the
+   other: "Coller les paroles" broke over its icon on a phone 320 px wide. */
 .lu-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .lu-chip {
   flex: 1;
+  min-width: max-content;
   min-height: 44px;
+  padding-inline: 0.3rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

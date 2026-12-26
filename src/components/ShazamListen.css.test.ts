@@ -1,5 +1,5 @@
 // ============================================================
-// The Sing view's debug panels, read from the stylesheet
+// The Sing view's stylesheet, read as text
 // ============================================================
 //
 // Debug opens two panels: the live pitch read-out and the fingerprint
@@ -8,6 +8,9 @@
 // column's height half each gave the short read-out room to spare and cut
 // the inspector off under its intervals (390 x 844, measured in a bundle:
 // 337 px of inspector in a 256 px panel that hides what overflows).
+//
+// Its buttons have an icon beside a label. The French "Arrêter et chercher"
+// takes two rows on a phone 320 px wide, and took a fifth of the icon too.
 //
 // jsdom applies no CSS, so what the rules say is read from the sheet.
 
@@ -64,5 +67,19 @@ describe('the Sing view’s debug panels', () => {
 
     expect(declared(phone, '.debugPanels', 'flex-direction')).toBe('column')
     expect(declared(phone, '.debugPanels > *', 'flex')).toBe('none')
+  })
+})
+
+describe('the icon beside a label', () => {
+  it.each([
+    '.stopBtn',
+    '.cancelBtn',
+    '.retryBtn',
+    '.resultDismiss',
+    '.uploadLink',
+    '.speechToggle',
+    '.debugToggle',
+  ])('keeps its size in %s', (button) => {
+    expect(declared(SHEET, `${button} svg`, 'flex')).toBe('none')
   })
 })
