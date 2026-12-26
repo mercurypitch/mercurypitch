@@ -144,6 +144,81 @@ export function tone(seconds, rate = 8000) {
   return wav
 }
 
+/** Runs in a phone's page: the app's own library there, made up, in the four
+ * tables the party reads. `wav` is each song's sound in base64. */
+export function writeLibrary({ titles, seconds, wav }) {
+  const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0))
+  const at = [2, 6, 10, 14]
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('MercuryPitchDB', 160)
+    request.onerror = () => reject(request.error)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      const store = (name) => db.createObjectStore(name, { keyPath: 'id' })
+      store('uvrSessions')
+      const stems = store('uvrStemBlobs')
+      const kind = ['sessionId', 'stemType']
+      stems.createIndex('[sessionId+stemType]', kind)
+      store('uvrSessionLyrics').createIndex('sessionId', 'sessionId')
+      store('offlinePitchAnalysis').createIndex('fileHash', 'fileHash')
+    }
+    request.onsuccess = () => {
+      const db = request.result
+      const write = db.transaction([...db.objectStoreNames], 'readwrite')
+      const createdAt = new Date(0).toISOString()
+      titles.forEach((title, n) => {
+        const id = `made-up-session-${n}`
+        const put = (name, row) =>
+          write.objectStore(name).put({ id, createdAt, ...row })
+        put('uvrSessions', {
+          appSessionId: id,
+          status: 'completed',
+          fileHash: `made-up-fingerprint-${n}`,
+          originalFileName: `${title}.mp3`,
+          appCreatedAt: 1000 - n,
+          stemMetaJson: JSON.stringify({ instrumental: { duration: seconds } }),
+        })
+        put('uvrStemBlobs', {
+          sessionId: id,
+          stemType: 'instrumental',
+          mimeType: 'audio/wav',
+          data: new Blob([bytes], { type: 'audio/wav' }),
+        })
+        put('offlinePitchAnalysis', {
+          fileHash: `session:${id}`,
+          analysisResultsJson: '[]',
+          lrcLinesJson: '[]',
+          segmentedNotesJson: JSON.stringify(
+            at.map((startSec, k) => ({
+              midi: 57 + k * 2,
+              startSec,
+              endSec: startSec + 3,
+            })),
+          ),
+        })
+        // The second song was never given any words.
+        if (n === 1) return
+        put('uvrSessionLyrics', {
+          sessionId: id,
+          format: 'lrc',
+          filename: 'made-up.lrc',
+          text: at
+            .map(
+              (sec, k) =>
+                `[00:${String(sec).padStart(2, '0')}.00]Line ${k + 1} of ${title}`,
+            )
+            .join('\n'),
+        })
+      })
+      write.oncomplete = () => {
+        db.close()
+        resolve(undefined)
+      }
+      write.onerror = () => reject(write.error)
+    }
+  })
+}
+
 /** What songFile's song is sung to: two notes to a line. */
 export const SONG_FILE_NOTES = [2, 3.5, 6, 7.5, 10, 11.5, 14, 15.5].map(
   (at, n) => ({ t0: at, t1: at + 1.4, midi: 57 + n }),

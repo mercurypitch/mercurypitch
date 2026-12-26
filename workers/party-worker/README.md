@@ -71,6 +71,13 @@ and the voiceprint the app keeps in that browser.
   one, as on a home network, songs only go straight. `tv-turns.ts` says whose
   phone is asked next, so that one out of reach holds up nobody. One TV page has
   the party, the one that said hello last: each keeps songs of its own.
+- The TV plays such a song from memory, and `client/song-sound.ts` finds the way.
+  Many TV browsers play no file from a `blob:` address (Philips with Titan OS
+  answered error 4 on 26 Dec 2026). They get it as a stream
+  (`client/sound-stream.ts`), or, if they take none, decoded by the page a few
+  seconds at a time (`client/sound-pieces.ts`): a whole song would be 80 MB.
+  `client/mp4-sound.ts` cuts the phone's file up for both. With `?debug=1` the
+  log says what each way answered.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/voice-link.ts`, `client/tv-voice.ts`),
@@ -146,6 +153,7 @@ node workers/party-worker/scripts/cheer-check.mjs [out-dir]
 node workers/party-worker/scripts/one-phone-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
+node workers/party-worker/scripts/sound-ways-check.mjs [out-dir]      # needs Chrome installed
 ```
 
 Run no more than a few at once: one address may start 10 parties a minute, and

@@ -561,6 +561,18 @@ export function songEnded(
   return OK
 }
 
+/** 0 stands for a song whose lyrics or stage never came (client/tv-song.ts). */
+function whyFailed(kind: QueueItem['media']['kind'], code: number): string {
+  // Not "the owner blocks it": YouTube also answers 150 because of the page's
+  // address. Stingray and VEVO uploads that it refused on the home network play
+  // on dev.mercurypitch.com (measured 23 Dec 2026).
+  if (kind === 'youtube') return 'YouTube wouldn’t play it here'
+  if (code === 0) return 'its lyrics didn’t load'
+  return kind === 'phone'
+    ? 'this TV can’t play its sound'
+    : 'its sound didn’t load'
+}
+
 export function songFailed(
   state: PartyState,
   actor: Actor,
@@ -570,13 +582,7 @@ export function songFailed(
   if (actor.kind !== 'tv') return fail('not_allowed')
   const item = state.current
   if (item === null || item.id !== itemId) return OK
-  // Not "the owner blocks it": YouTube also answers 150 because of the page's
-  // address. Stingray and VEVO uploads that it refused on the home network play
-  // on dev.mercurypitch.com (measured 23 Dec 2026).
-  const why =
-    item.media.kind === 'youtube'
-      ? 'YouTube wouldn’t play it here'
-      : 'it didn’t play on this TV'
+  const why = whyFailed(item.media.kind, code)
   setNotice(state, `Skipped “${cut(item.title)}”: ${why} (error ${code}).`)
   advance(state, 'failed')
   return OK

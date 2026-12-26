@@ -372,7 +372,7 @@ try {
   )
   check(
     'a song whose sound is missing is skipped with a reason',
-    /^Skipped “.*Josephine”: it didn’t play on this TV/.test(told),
+    /^Skipped “.*Josephine”: its sound didn’t load/.test(told),
     told,
   )
   const stayed = await second
