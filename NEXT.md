@@ -10767,3 +10767,25 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Writer 3** still mends small things (04d70a756, 871f3e1f5, 775fadc7c); it changed `earWithVoice` by itself to my wording. No hand-back yet.
 - Main's PR Gate on 65f9857eb: success; on 91382c84c in progress.
 - 42 queued notifications read at 21:35: nothing new in them.
+
+## 26 Dec 2026, 22:02 UTC: Italian part 3 is written; its second reader reads
+
+(The entry above was written at 21:48, not 21:55; the owner's question about the weekly allowance went out at 21:47.)
+
+- **Writer 3 handed back 21:55** (`(builder)`, retired, never resume): `$S/i18n-it-3/HANDBACK.md` (386 lines), last commit 46d825895 on `/home/user/wt/i18n-it-3`, nine commits on base 906aae1e6:
+  66 surfaces, 1,361 keys, 1,558 texts by its count (1,561 by `cut-list.py`), four budgets raised with measured notes.
+- **Reader 3 since 22:01: agent `(builder)`**, message `$S/briefs/prompts/sent-it-reader-3.txt` (made by `$S/i18n-it/make-reader-3.py`), writes `$S/i18n-it-reader-3/{FINDINGS.md,findings.json}`. Until it is done:
+  **do not change texts in `/home/user/wt/i18n-it-3`**.
+- My own list for part 3: `$S/i18n-it/LEAD-3.md` (1 is done by the writer itself; left 4 `nextSoon`, 5 `overTheBarline` with its glossary row; the reader judges both).
+- **What Italian asks of the code here, for a later small pull request (nothing shows it yet: Italian is in no build), with the finds of parts 4 and 5**: (a) `withUnit(figure, '%')` puts a no-break space before `%`, Italian has none
+  (`src/lib/i18n/format.ts:229`; Drift on the bench, its last line and the report; in English the bench's `2.4 %` is like its `9.4 ¢`, settled); (b) the plate's slip row is a flex line with a gap of 6 px, so Italian's colon stands
+  off its name, `Quarta : hai sentito una quinta` (`MercPlate.tsx:221` `slipWords`, `plate.module.css:270`; es, de, en have no colon there, French wants the space). Left: bare degrees after `Sì.` (the owner's answer 9), `16esimi` in a
+  sentence, "Two minutes on Hairline" (known), Span's "it grows by a note" (it takes two whole phrases in a row, `src/lib/ear/staircase.ts`; every language).
+
+## 26 Dec 2026, 22:04 UTC: #1819 is on main; Croatian's numbers in their gates
+
+- **#1819 merged 22:04 as `79d6474d4797d631d19b573356ca384ae581caa8`** (14 success, 6 skipped, 0 threads; main's tree equals the tested one, 355d0bc43). Unsubscribed, worktree, branch and bundles removed. Look later at main's own runs on it.
+- **`feat/native-v1-hr-needs` = `70c23b12e28a199b3767b52ee4cd301f777bea02` on it** (range-diff "="). Gates since 22:04: `$S/hr-needs/lane-{a,b}.sh` (tasks `bss2pskjx`, `bywpqs12p`), results `$S/hr-needs/gates/{exits.txt,lint-exits.txt,app/suite.txt}`.
+  Then `scan-added.py`, `layers.mjs`, `i18n-english-diff.mjs origin/main`, fill `@@LOCAL@@` and `@@DIFF@@` in `$S/hr-needs/PR-BODY.md`, push with the lease, pull request "feat(i18n): Group Croatian numbers as Croatian does".
+- The owner's three pages looked at 21:58 and 22:03: French and Italian empty, Spanish its 17 documents, unchanged. Next look 23:03. No answer yet about the weekly allowance.
+- Reader 3 (`(builder)`) reads; the walk `it-320-p3a` has done ear1, ear2, wild (looked at with function: whole; ties 6 to 9 in `$S/i18n-it/LEAD-3.md`).
