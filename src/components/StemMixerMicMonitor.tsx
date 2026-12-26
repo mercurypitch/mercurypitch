@@ -8,6 +8,7 @@
 
 import type { Accessor, Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
 import { Headphones } from './icons'
 
 export interface StemMixerMicMonitorProps {
@@ -41,6 +42,7 @@ export const StemMixerMicMonitor: Component<StemMixerMicMonitorProps> = (
         </button>
         <div class="sm-mic-monitor-row">
           <input
+            ref={leaveRangeOnTv}
             class="sm-mic-monitor-slider"
             type="range"
             min="0"

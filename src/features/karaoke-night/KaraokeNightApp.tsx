@@ -14,6 +14,7 @@ import { batch, createEffect, createMemo, createSignal, ErrorBoundary, For, lazy
 import { ChunkErrorBoundary } from '@/components/ChunkErrorBoundary'
 import { EntryFaq } from '@/components/EntryFaq'
 import { ChevronDown, Info } from '@/components/icons'
+import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
 import { Notifications } from '@/components/Notifications'
 import { SyncHost } from '@/components/sync/SyncHost'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
@@ -820,6 +821,7 @@ export function KaraokeNightApp() {
                 />
               </svg>
               <input
+                ref={leaveRangeOnTv}
                 type="range"
                 class="kn-glass-slider"
                 min={KARAOKE_STAGE_ALPHA.min}

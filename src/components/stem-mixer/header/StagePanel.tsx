@@ -15,6 +15,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
 import type { BackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { placePopover, usePopoverLayer } from '@/lib/use-popover-layer'
@@ -96,6 +97,7 @@ export const StagePanel: Component<StagePanelProps> = (props) => {
               <label class={styles.glass}>
                 <span>Transparency</span>
                 <input
+                  ref={leaveRangeOnTv}
                   type="range"
                   class={styles.slider}
                   min={glass().min}
