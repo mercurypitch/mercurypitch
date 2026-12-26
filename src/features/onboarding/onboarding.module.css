@@ -1058,20 +1058,10 @@
   text-wrap: balance;
 }
 
-/* ── Beat 4: countdown ───────────────────────────────────────── */
-
-.countdown {
-  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
-  font-size: 3rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--ob-ink);
-}
-
 /* ── Live take feedback (the Mirror's canvas, restaged) ─────────── */
 
 .liveViz {
+  position: relative;
   width: min(440px, 86vw);
   margin: 0.4rem auto 0;
 }
@@ -1082,6 +1072,36 @@
   height: auto;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
+}
+
+/* 4-3-2-1 count-in overlaid on the live take stage so nothing swaps views. */
+.countOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(13, 17, 23, 0.45);
+  pointer-events: none;
+}
+
+.countNum {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-size: clamp(3rem, 8vw, 4.2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ob-ink);
+  text-shadow: 0 2px 18px rgba(13, 17, 23, 0.85);
+}
+
+.readyTag {
+  margin: 0.6rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ob-ink-2);
 }
 
 /* Countdown ring — fills clockwise from the top as the take runs. */

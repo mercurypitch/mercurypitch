@@ -40,6 +40,7 @@ import { planDemoCue, playDemoCue } from '@/features/mirror/demo-cue'
 import type { LiveVizMode } from '@/features/mirror/LiveViz'
 import { LiveViz } from '@/features/mirror/LiveViz'
 import { TaskDemo } from '@/features/mirror/TaskDemo'
+import { runCountIn, waitAbortable } from '@/lib/count-in'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import type { DemoKind } from '@/lib/mirror/demo-timeline'
 import { buildDemoTimeline } from '@/lib/mirror/demo-timeline'
@@ -62,8 +63,6 @@ const REFERENCE_SEC = 1.4
  *  reference tone's 180 ms release and 60 ms of slack (reference-tone.ts),
  *  with a margin. The demo cues' own stop is shorter. */
 const CLOSE_AFTER_RELEASE_MS = 300
-/** Hear the note, then a beat to prepare before singing it back. */
-const MATCH_PREPARE_SEC = 2
 const MATCH_COUNT = 5
 
 /**
@@ -80,15 +79,22 @@ export const VOICEPRINT_STEPS = [
 
 /**
  * How long the whole run takes, said on its first screen. The timed
- * stages come to 66 seconds (37 of them singing); the four "I'm ready"
- * gates are the singer's own pace. The Fork promises the same number.
+ * stages come to 79 seconds (37 of them singing, plus four-second
+ * count-ins); the four "I'm ready" gates are the singer's own pace. The
+ * Fork promises the same number.
  */
 export const VOICEPRINT_TIME = 'about 90 seconds'
 
 type Stage =
+  | { kind: 'waking'; title: string; body: string }
   | { kind: 'intro'; demo: DemoKind; title: string; body: string }
-  | { kind: 'brief'; title: string; body: string }
-  | { kind: 'record'; title: string; body: string }
+  | { kind: 'pause'; title: string; body: string }
+  | {
+      kind: 'take'
+      phase: 'count' | 'record'
+      title: string
+      body: string
+    }
   | { kind: 'listen'; title: string; body: string }
   | { kind: 'done' }
 
@@ -100,10 +106,11 @@ export interface BeatVoiceprintProps {
 
 export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
   const [stage, setStage] = createSignal<Stage>({
-    kind: 'brief',
+    kind: 'waking',
     title: 'Getting ready',
     body: 'Waking the microphone…',
   })
+  const [countBeat, setCountBeat] = createSignal<number | null>(null)
   const [remaining, setRemaining] = createSignal(0)
   const [step, setStep] = createSignal(1)
   /**
@@ -213,6 +220,8 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     void playHoldNote(midi)
   }
   let cancelled = false
+  let micReady = false
+  const abort = new AbortController()
   let timer = 0
   let readyResolve: (() => void) | null = null
 
@@ -244,6 +253,8 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
   onCleanup(() => {
     unregisterIndicator()
     cancelled = true
+    micReady = false
+    abort.abort()
     clearInterval(timer)
     cancelAnimationFrame(ringFrame)
     // Without this an unmount during an intro leaves run() parked on a
@@ -263,16 +274,6 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     else leaving.close()
   })
 
-  const countdown = async (seconds: number): Promise<void> => {
-    setRemaining(seconds)
-    clearInterval(timer)
-    timer = window.setInterval(() => {
-      setRemaining((r) => Math.max(0, r - 1))
-    }, 1000)
-    await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
-    clearInterval(timer)
-  }
-
   /**
    * Show a task's demo and instruction, and wait. The pacing of the
    * whole beat rests on this: it never resolves on a timer, only when
@@ -291,30 +292,49 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     })
   }
 
-  const brief = async (
+  /** Brief acknowledgement or notice between steps, with no countdown. */
+  const pause = async (
     title: string,
     body: string,
-    seconds = 3,
+    seconds = 1,
   ): Promise<void> => {
-    setStage({ kind: 'brief', title, body })
-    await countdown(seconds)
+    setStage({ kind: 'pause', title, body })
+    await waitAbortable(seconds * 1000, abort.signal)
   }
 
-  const record = async (
+  /**
+   * One take screen from start to finish: what to sing and its live canvas
+   * stay mounted through the 4-3-2-1 count-in and straight into recording,
+   * with no intermediate view swap. Never counts before the mic is ready.
+   */
+  const take = async (
     title: string,
     body: string,
     seconds: number,
     live: { mode: LiveVizMode; target?: number } | null = null,
   ): Promise<F0Frame[]> => {
-    // Never a sound under a take. "I'm ready" already silenced the lane;
-    // this is the guarantee for every other way into a take.
+    // Never a sound under a count-in or take. "I'm ready" already silenced
+    // the lane; this is the guarantee for every other way into a take.
     lane.stop()
-    setStage({ kind: 'record', title, body })
-    if (session === null) return []
+    if (session === null || !micReady) return []
     setViz(
       live === null ? null : { mode: live.mode, target: live.target ?? null },
     )
     setVizReset((k) => k + 1)
+    setStage({ kind: 'take', phase: 'count', title, body })
+
+    const counted = await runCountIn({
+      micReady: () => micReady && session !== null,
+      alive,
+      signal: abort.signal,
+      onBeat: (beat) => setCountBeat(beat),
+    })
+    if (!counted || !alive() || session === null) {
+      setViz(null)
+      return []
+    }
+
+    setStage({ kind: 'take', phase: 'record', title, body })
     setRecordTotal(seconds)
     setRemaining(seconds)
     // TWO frames, not one. requestAnimationFrame runs BEFORE the paint of
@@ -344,7 +364,9 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     // The mic was granted at beat 2, so a failure here is a device that
     // went away (unplugged, stolen by another tab). Nothing to ask —
     // route onward rather than stall on a dead take.
-    if (!(await session.open()).ok) {
+    const opened = await session.open()
+    if (!alive()) return
+    if (!opened.ok) {
       props.onDenied()
       return
     }
@@ -353,10 +375,12 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     // for anything yet. Only a graph carrying literally nothing is a
     // reason to abandon a run the singer opted into.
     const probe = await session.probe()
-    if (probe === 'silent' || probe === 'no-session' || !alive()) {
+    if (!alive()) return
+    if (probe === 'silent' || probe === 'no-session') {
       props.onDenied()
       return
     }
+    micReady = true
 
     // ── Task A: glide up, then down. Their union is the range. ──
     setStep(1)
@@ -366,9 +390,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       "Listen to the sweep, then do the same on an 'ooo', from as low as you comfortably sing up to as high as you comfortably sing. Never strain: Merc maps your easy range, not your limit.",
     )
     if (!alive()) return
-    await brief('Ready…', 'Take a breath.')
-    if (!alive()) return
-    const glideUp = await record(
+    const glideUp = await take(
       'Glide up',
       'Low to high, one smooth slide.',
       GLIDE_SEC,
@@ -379,7 +401,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     // straight to the next instruction and singers can't tell whether the
     // take even registered (owner testing). It says what comes next, not
     // a count: the step track at the top is the one counter.
-    await brief('Got it.', 'Next: the same slide, downwards.', 1)
+    await pause('Got it.', 'Next: the same slide, downwards.', 1)
     if (!alive()) return
 
     setStep(2)
@@ -389,16 +411,14 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       'High to low this time, one smooth slide.',
     )
     if (!alive()) return
-    await brief('Ready…', 'Take a breath.', 2)
-    if (!alive()) return
-    const glideDown = await record(
+    const glideDown = await take(
       'Glide down',
       'High to low, one smooth slide.',
       GLIDE_SEC,
       { mode: 'glide' },
     )
     if (!alive()) return
-    await brief('Both directions in.', 'Next: hold one note.', 1)
+    await pause('Both directions in.', 'Next: hold one note.', 1)
     if (!alive()) return
 
     // ── Task B: hold. ──
@@ -416,7 +436,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
         Math.round((glideRange.lowMidi + glideRange.highMidi) / 2),
       )
     }
-    // Picked now rather than at step 4, so the brief after the hold can say
+    // Picked now rather than at step 4, so the pause after the hold can say
     // whether a match is coming at all. No usable range means both glides
     // were silent: there is nothing to pitch the targets against, so the
     // run finishes on what it has rather than firing arbitrary notes at
@@ -434,23 +454,22 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       "Pick any note in the middle of your range and hold it on an 'ahh'. This measures control, not volume: quiet and steady beats loud and wobbly.",
     )
     if (!alive()) return
-    await brief('Ready…', 'Take a breath.', 2)
-    if (!alive()) return
-    const hold = await record('Hold it', 'Steady as you can.', HOLD_SEC, {
+    const hold = await take('Hold one note', 'Steady as you can.', HOLD_SEC, {
       mode: 'hold',
     })
     if (!alive()) return
     if (targets.length > 0) {
-      await brief('Nice and steady.', 'Last one: match five notes.', 1)
+      await pause('Nice and steady.', 'Last one: match five notes.', 1)
     } else {
       // The Fork promised five notes, so say why they are not coming, and
       // long enough to read: one screen later the twin says it could not
       // read a range either.
       setStep(4)
       setMatchSkipped(true)
-      await brief(
+      await pause(
         "Merc couldn't hear your slides",
         'The five notes are pitched from your range, so this run skips them.',
+        3,
       )
     }
     if (!alive()) return
@@ -467,18 +486,16 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       await taskIntro(
         'match',
         'Match five notes',
-        "You'll hear a note, then sing it back. Listen first, then sing when the screen says it's your turn.",
+        "You'll hear a note, then match it after the count.",
       )
       if (!alive()) return
-      await brief('Ready…', 'Here comes the first note.', 2)
     }
 
     for (let i = 0; i < targets.length; i++) {
       if (!alive()) return
       const target = targets[i]
       const name = midiToNoteNameOctave(Math.round(target))
-      // Counted on screen through all three stages of the note: listen,
-      // your turn, sing.
+      // Counted on screen through both stages of the note: listen, then take.
       setMatchNote({ index: i, total: targets.length })
 
       setStage({
@@ -495,11 +512,8 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       }
       if (!alive()) return
 
-      await brief('Your turn', `Sing ${name} back.`, MATCH_PREPARE_SEC)
-      if (!alive()) return
-
-      const frames = await record(
-        `Sing ${name}`,
+      const frames = await take(
+        `Match ${name}`,
         'Match the note you just heard.',
         MATCH_TAKE_SEC,
         { mode: 'match', target },
@@ -510,6 +524,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
 
     if (!alive()) return
     setMatchNote(null)
+    micReady = false
     session.close()
     session = null
     setStage({ kind: 'done' })
@@ -526,6 +541,10 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
 
   const current = () => stage()
   const titled = () => current() as { title: string; body: string }
+  const isRecording = () => {
+    const s = current()
+    return s.kind === 'take' && s.phase === 'record'
+  }
 
   return (
     <div class={styles.beat} data-beat="voiceprint">
@@ -638,46 +657,58 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
         </div>
       </Show>
 
-      <Show when={current().kind === 'record' && viz() !== null}>
-        <div class={styles.liveViz}>
-          <LiveViz
-            latest={() => session?.latestSmoothed() ?? null}
-            mode={viz()?.mode ?? 'glide'}
-            targetMidi={viz()?.target ?? null}
-            resetKey={vizReset()}
-          />
-        </div>
-      </Show>
-
-      <Show when={current().kind === 'brief'}>
-        <div class={styles.countdown} aria-live="polite">
-          {remaining()}
-        </div>
-      </Show>
-
-      <Show when={current().kind === 'record'}>
-        {/* The ring fills as the take runs — progress, not just a number
-            counting at you. */}
-        <div class={styles.countdownRing} aria-live="polite">
-          <svg viewBox="0 0 72 72" aria-hidden="true">
-            <circle class={styles.ringTrack} cx="36" cy="36" r="31" />
-            <circle
-              class={styles.ringFill}
-              cx="36"
-              cy="36"
-              r="31"
-              stroke-dasharray={`${RING_CIRCUMFERENCE}`}
-              stroke-dashoffset={ringArmed() ? '0' : `${RING_CIRCUMFERENCE}`}
-              style={{ 'transition-duration': `${recordTotal()}s` }}
+      {/* One stage across the 4-3-2-1 count-in and the live recording:
+          the canvas mounts once and stays put when recording begins. */}
+      <Show when={current().kind === 'take'}>
+        <Show when={viz() !== null}>
+          <div class={styles.liveViz} data-take-stage>
+            <LiveViz
+              latest={() =>
+                isRecording() ? (session?.latestSmoothed() ?? null) : null
+              }
+              mode={viz()?.mode ?? 'glide'}
+              targetMidi={viz()?.target ?? null}
+              resetKey={vizReset()}
             />
-          </svg>
-          <span class={styles.countdownNum}>{remaining()}</span>
-        </div>
-        <p class={styles.recordingTag}>Recording</p>
-        <p class={styles.recordHint}>
-          Done before the count ends? Just stop singing: what Merc heard still
-          counts.
-        </p>
+            <Show when={countBeat() !== null}>
+              <div
+                class={styles.countOverlay}
+                aria-live="polite"
+                data-testid="voiceprint-count"
+              >
+                <span class={styles.countNum}>{countBeat()}</span>
+              </div>
+            </Show>
+          </div>
+        </Show>
+
+        <Show
+          when={isRecording()}
+          fallback={<p class={styles.readyTag}>Get ready</p>}
+        >
+          {/* The ring fills as the take runs — progress, not just a number
+              counting at you. */}
+          <div class={styles.countdownRing} aria-live="polite">
+            <svg viewBox="0 0 72 72" aria-hidden="true">
+              <circle class={styles.ringTrack} cx="36" cy="36" r="31" />
+              <circle
+                class={styles.ringFill}
+                cx="36"
+                cy="36"
+                r="31"
+                stroke-dasharray={`${RING_CIRCUMFERENCE}`}
+                stroke-dashoffset={ringArmed() ? '0' : `${RING_CIRCUMFERENCE}`}
+                style={{ 'transition-duration': `${recordTotal()}s` }}
+              />
+            </svg>
+            <span class={styles.countdownNum}>{remaining()}</span>
+          </div>
+          <p class={styles.recordingTag}>Recording</p>
+          <p class={styles.recordHint}>
+            Done before the count ends? Just stop singing: what Merc heard still
+            counts.
+          </p>
+        </Show>
       </Show>
 
       <Show when={current().kind === 'done'}>

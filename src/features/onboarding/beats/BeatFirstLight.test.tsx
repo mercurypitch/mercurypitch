@@ -32,6 +32,8 @@ const mic = vi.hoisted(() => ({
   pick: 'ok' as ProbeResult,
   /** What the check after opening reports. */
   probe: 'ok' as ProbeResult,
+  /** Optional override for open() to test a slow microphone. */
+  open: null as (() => Promise<OpenResult>) | null,
 }))
 
 vi.mock('@/lib/jam/media-errors', () => ({
@@ -47,7 +49,9 @@ vi.mock('@/lib/voice-session', () => ({
   createVoiceSession: (): VoiceSession =>
     ({
       open: (): Promise<OpenResult> =>
-        Promise.resolve({ ok: true } as OpenResult),
+        mic.open !== null
+          ? mic.open()
+          : Promise.resolve({ ok: true } as OpenResult),
       probe: (): Promise<ProbeResult> => Promise.resolve(mic.probe),
       roomLevel: (): number => mic.room,
       arm: (): void => {},
@@ -87,6 +91,7 @@ beforeEach(() => {
   mic.room = 0.0015
   mic.pick = 'ok'
   mic.probe = 'ok'
+  mic.open = null
   queued = new Map()
   nextId = 1
   clock = 0
@@ -365,5 +370,32 @@ describe('First light when it hears nothing', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       "Sing ahh whenever you're ready",
     )
+  })
+
+  it('does not start listening if unmounted while a slow microphone is opening', async () => {
+    let finishOpen = (_result: OpenResult): void => {}
+    mic.open = () =>
+      new Promise<OpenResult>((resolve) => {
+        finishOpen = resolve
+      })
+    const onDenied = vi.fn()
+    const { unmount } = render(() => (
+      <BeatFirstLight
+        onHeard={() => {}}
+        onContinue={() => {}}
+        onDenied={onDenied}
+      />
+    ))
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start listening' }),
+    )
+    unmount()
+    finishOpen({ ok: true })
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(queued.size).toBe(0)
+    expect(onDenied).not.toHaveBeenCalled()
   })
 })
