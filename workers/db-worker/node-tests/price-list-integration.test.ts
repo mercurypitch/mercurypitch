@@ -1,0 +1,282 @@
+// @vitest-environment node
+//
+// ── The dated price and the price list, from the database to the file ──
+//
+// What is shown and what is published come from the same rows, so each test
+// changes a row as an operator does (one UPDATE) and reads both back: the
+// prices endpoint the app draws from, and the CSV anybody can fetch.
+
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import worker from '../src/index'
+import { applyMigration, applyMigrations } from './sqlite-d1'
+import type { Harness } from './stripe-harness'
+import { call, openHarness } from './stripe-harness'
+
+const HEADER =
+  'Naziv usluge,Maloprodajna cijena,Valuta,Poseban oblik prodaje,Dodatna cijena,Datum dodatne cijene'
+
+interface Plan {
+  id: string
+  amount: number | null
+  reference: { amount: number; date: string } | null
+}
+interface List {
+  path: string
+  fileName: string
+  publishedAt: string
+}
+
+let h: Harness
+
+/** A plan on sale, as an operator adds one. */
+function sell(
+  sqlite: DatabaseSync,
+  id: string,
+  row: {
+    kind?: string
+    label: string
+    amount: number | null
+    credits?: number | null
+    days?: number | null
+    customAmount?: 0 | 1
+    priceId?: string | null
+    order: number
+  },
+): void {
+  sqlite
+    .prepare(
+      `INSERT OR REPLACE INTO pricingPlans
+         (id, createdAt, updatedAt, kind, label, amount, currency, credits,
+          stripePriceId, sortOrder, active, entitlementDays, customAmount)
+       VALUES (?, '2026-07-05', '2026-07-05', ?, ?, ?, 'eur', ?, ?, ?, 1, ?, ?)`,
+    )
+    .run(
+      id,
+      row.kind ?? 'pack',
+      row.label,
+      row.amount,
+      row.credits ?? null,
+      row.priceId === undefined ? `price_test_${id}` : row.priceId,
+      row.order,
+      row.days ?? null,
+      row.customAmount ?? 0,
+    )
+}
+
+const at = (iso: string): void => {
+  vi.setSystemTime(new Date(iso))
+}
+
+async function prices(): Promise<{ plans: Plan[]; lists: List[] }> {
+  const { status, body } = await call(h, '/api/billing/pricing')
+  expect(status).toBe(200)
+  return {
+    plans: [...(body.packs as Plan[]), ...(body.donations as Plan[])],
+    lists: body.priceLists as List[],
+  }
+}
+
+/** The file, asked for as a program would: no account, no origin. */
+async function file(path: string): Promise<Response> {
+  return worker.fetch(
+    new Request(`https://api.test${path}`),
+    h.env,
+    {} as ExecutionContext,
+  )
+}
+
+const today = async (): Promise<string[]> =>
+  (await (await file('/api/billing/price-list.csv')).text())
+    .trimEnd()
+    .split('\r\n')
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  at('2026-12-26T10:00:00.000Z')
+  h = openHarness()
+  Object.assign(h.env, {
+    PUBLIC_COMPANY_NAME: 'Test Seller',
+    PUBLIC_COMPANY_STREET: 'Test Street 1',
+    PUBLIC_COMPANY_CITY: '10000 Test City',
+  })
+  h.sqlite.exec(`DELETE FROM pricingPlans WHERE kind IN ('pack', 'donation')`)
+  sell(h.sqlite, 'pack-a', { label: 'Small', amount: 300, credits: 7, order: 1 })
+  sell(h.sqlite, 'sup-a', {
+    kind: 'donation',
+    label: 'Bell',
+    amount: 700,
+    days: 30,
+    order: 2,
+  })
+  h.sqlite.exec(
+    `UPDATE pricingPlans SET referenceAmount = amount, referenceDate = '2026-09-10'
+      WHERE kind IN ('pack', 'donation')`,
+  )
+})
+
+afterEach(() => {
+  h.close()
+  vi.useRealTimers()
+})
+
+describe('the dated price', () => {
+  it('stays when the price changes, and the file follows both', async () => {
+    expect((await prices()).plans).toMatchObject([
+      { id: 'pack-a', amount: 300, reference: { amount: 300, date: '2026-09-10' } },
+      { id: 'sup-a', amount: 700, reference: { amount: 700, date: '2026-09-10' } },
+    ])
+    expect(await today()).toEqual([
+      HEADER,
+      'Small (7 credits),3.00,EUR,,3.00,10.09.2026.',
+      'Bell (30 days),7.00,EUR,,7.00,10.09.2026.',
+    ])
+
+    h.sqlite.exec(`UPDATE pricingPlans SET amount = 450 WHERE id = 'pack-a'`)
+
+    expect((await prices()).plans[0]).toMatchObject({
+      amount: 450,
+      reference: { amount: 300, date: '2026-09-10' },
+    })
+    expect((await today())[1]).toBe(
+      'Small (7 credits),4.50,EUR,,3.00,10.09.2026.',
+    )
+  })
+
+  it("is the first price and its day in Zagreb for what's sold later", async () => {
+    sell(h.sqlite, 'pack-b', { label: 'Big', amount: 900, credits: 40, order: 3 })
+    // Half past midnight in Zagreb, still the 14th in UTC.
+    at('2027-01-14T23:30:00.000Z')
+    const first = { amount: 900, date: '2027-01-15' }
+    expect((await prices()).plans[1]).toMatchObject({ reference: first })
+
+    at('2027-03-01T10:00:00.000Z')
+    h.sqlite.exec(`UPDATE pricingPlans SET amount = 1000 WHERE id = 'pack-b'`)
+    expect((await prices()).plans[1]).toMatchObject({
+      amount: 1000,
+      reference: first,
+    })
+    expect(await today()).toContain(
+      'Big (40 credits),10.00,EUR,,9.00,15.01.2027.',
+    )
+  })
+
+  it("is on nothing that isn't sold for an amount of its own", async () => {
+    sell(h.sqlite, 'soon', { label: 'Soon', amount: null, order: 3 })
+    sell(h.sqlite, 'unwired', {
+      label: 'Unwired',
+      amount: 900,
+      priceId: null,
+      order: 4,
+    })
+    sell(h.sqlite, 'sup-any', {
+      kind: 'donation',
+      label: 'Any',
+      amount: null,
+      customAmount: 1,
+      order: 5,
+    })
+    const { plans } = await prices()
+    const without = plans.filter((plan) => plan.reference === null)
+    expect(without.map((plan) => plan.id).sort()).toEqual([
+      'soon',
+      'sup-any',
+      'unwired',
+    ])
+    expect(await today()).toHaveLength(3)
+  })
+})
+
+describe('the published lists', () => {
+  it('names the file by the shop, its address, the number, the day and the time', async () => {
+    const res = await file('/api/billing/price-list.csv')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('text/csv; charset=utf-8')
+    const [list] = (await prices()).lists
+    expect(list.fileName).toBe(
+      'webshop_Test Street 1 10000 Test City_P-01_1_26.12.2026_11:00.csv',
+    )
+    expect(res.headers.get('Content-Disposition')).toContain(
+      encodeURIComponent(list.fileName),
+    )
+  })
+
+  it('publishes once for the same prices, however often they are read', async () => {
+    await Promise.all([prices(), today(), prices()])
+    at('2027-01-02T10:00:00.000Z')
+    expect((await prices()).lists).toHaveLength(1)
+  })
+
+  it('links an earlier list for 30 days after it was replaced, and keeps the file', async () => {
+    const before = await today()
+    at('2027-01-10T10:00:00.000Z')
+    h.sqlite.exec(`UPDATE pricingPlans SET amount = 450 WHERE id = 'pack-a'`)
+
+    const { lists } = await prices()
+    expect(lists.map((list) => list.publishedAt)).toEqual([
+      '2027-01-10T10:00:00.000Z',
+      '2026-12-26T10:00:00.000Z',
+    ])
+    const earlier = await file(lists[1].path)
+    expect((await earlier.text()).trimEnd().split('\r\n')).toEqual(before)
+
+    at('2027-02-09T10:00:00.000Z')
+    expect((await prices()).lists).toHaveLength(2)
+    at('2027-02-09T10:00:00.001Z')
+    expect((await prices()).lists).toHaveLength(1)
+    expect((await file(lists[1].path)).status).toBe(200)
+  })
+
+  it('is published by the cron when nobody looked', async () => {
+    await today()
+    h.sqlite.exec(`UPDATE pricingPlans SET amount = 450 WHERE id = 'pack-a'`)
+    at('2027-01-10T06:17:00.000Z')
+    await worker.scheduled(
+      { cron: '17 */6 * * *' } as ScheduledController,
+      h.env,
+      {} as ExecutionContext,
+    )
+    const rows = h.sqlite
+      .prepare('SELECT number, publishedAt FROM priceLists ORDER BY number')
+      .all()
+    expect(rows).toMatchObject([
+      { number: 1 },
+      { number: 2, publishedAt: '2027-01-10T06:17:00.000Z' },
+    ])
+  })
+
+  it('answers 404 for a name there is no list of', async () => {
+    for (const name of ['nothing.csv', '%', '..%2Fpricing']) {
+      expect((await file(`/api/billing/price-lists/${name}`)).status).toBe(404)
+    }
+  })
+
+  it('still sells when the list cannot be written', async () => {
+    h.sqlite.exec('DROP TABLE priceLists')
+    const { status, body } = await call(h, '/api/billing/pricing')
+    expect(status).toBe(200)
+    expect(body.priceLists).toEqual([])
+    expect(body.packs).toMatchObject([{ id: 'pack-a', amount: 300 }])
+  })
+})
+
+describe('0075 on a database with prices', () => {
+  it('dates what is on sale and touches nothing else', () => {
+    const sqlite = new DatabaseSync(':memory:')
+    applyMigrations(sqlite, '0075_price_list.sql')
+    sell(sqlite, 'pack-a', { label: 'Small', amount: 300, order: 1 })
+    sell(sqlite, 'unwired', { label: 'U', amount: 300, priceId: null, order: 2 })
+    const read = (): unknown[] =>
+      sqlite.prepare('SELECT * FROM pricingPlans ORDER BY id').all()
+    const before = read() as Array<Record<string, unknown>>
+    applyMigration(sqlite, '0075_price_list.sql')
+    expect(read()).toEqual(
+      before.map((row) => ({
+        ...row,
+        referenceAmount: row.id === 'pack-a' ? 300 : null,
+        referenceDate: row.id === 'pack-a' ? '2026-09-10' : null,
+      })),
+    )
+    sqlite.close()
+  })
+})

@@ -15,7 +15,7 @@ import { PromoCodeCard } from '@/components/billing/PromoCodeCard'
 import { PurchaseWithdrawals } from '@/components/billing/PurchaseWithdrawals'
 import { accountHeld } from '@/db/services/auth-service'
 import type { PricingPlan } from '@/db/services/billing-service'
-import { fetchBillingMe, fetchPricing, formatPrice, formatTierPrice, isTierSoon, startCheckout, stashExpectedCredits, } from '@/db/services/billing-service'
+import { fetchBillingMe, fetchPricing, formatPrice, formatTierPrice, isTierSoon, priceListUrl, referencePriceLine, startCheckout, stashExpectedCredits, } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { stashPendingPurchase } from '@/lib/consent'
 import { colorTokenVars } from '@/lib/css-color-token'
@@ -51,6 +51,13 @@ const cardVars = (index: number, offset = 0): Record<string, string> => ({
   // Negative stagger so the row's sheen ripples left → right from the start.
   '--sheen-delay': `${-index * 0.9}s`,
 })
+
+/** "26 December 2026", the day an earlier price list came out. */
+const formatListDate = (iso: string): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'long',
+    timeZone: 'Europe/Zagreb',
+  }).format(new Date(iso))
 
 export const PricingPanel: Component = () => {
   // Product funnel: purchase interest — the panel only renders when the
@@ -338,6 +345,17 @@ export const PricingPanel: Component = () => {
                       >
                         {formatPrice(pack.amount, pack.currency)}
                       </div>
+                      <Show when={referencePriceLine(pack)}>
+                        {(line) => (
+                          <span
+                            class={styles.reference}
+                            lang="hr"
+                            data-testid="reference-price"
+                          >
+                            {line()}
+                          </span>
+                        )}
+                      </Show>
                       <p class={styles.desc}>
                         <Show
                           when={pack.credits != null}
@@ -398,6 +416,19 @@ export const PricingPanel: Component = () => {
         </a>
         .
       </p>
+      <Show when={(loadedPricing()?.priceLists ?? []).length > 0}>
+        <p class={styles.priceLists}>
+          <For each={loadedPricing()?.priceLists}>
+            {(list, i) => (
+              <a href={priceListUrl(list.path)} data-testid="price-list">
+                {i() === 0
+                  ? 'Price list (CSV)'
+                  : `Price list of ${formatListDate(list.publishedAt)} (CSV)`}
+              </a>
+            )}
+          </For>
+        </p>
+      </Show>
     </div>
   )
 }

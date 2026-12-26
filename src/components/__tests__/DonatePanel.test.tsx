@@ -255,4 +255,22 @@ describe('DonatePanel', () => {
       screen.queryByTestId('donate-supporter-note'),
     ).not.toBeInTheDocument()
   })
+
+  it('puts the dated price under a tier that has one', async () => {
+    vi.mocked(fetchPricing).mockResolvedValue(
+      pricing([
+        plan({ amount: 600, reference: { amount: 500, date: '2026-09-10' } }),
+        plan({ id: 'sup-custom', amount: null, customAmount: true }),
+      ]),
+    )
+    vi.mocked(fetchBillingMe).mockResolvedValue(null)
+    vi.mocked(fetchMe).mockResolvedValue(null)
+
+    render(() => <DonatePanel />)
+    const [tier, custom] = await screen.findAllByTestId('donate-tier')
+    const line = tier.querySelector('[data-testid="reference-price"]')
+    expect(line?.textContent).toBe('Cijena na 10.09.2026.: 5,00\u00a0€')
+    expect(line?.previousElementSibling?.textContent).toContain('6.00')
+    expect(custom.querySelector('[data-testid="reference-price"]')).toBeNull()
+  })
 })

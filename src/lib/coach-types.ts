@@ -55,6 +55,8 @@ export interface CoachStepRun {
 export interface CoachAside {
   title: string
   sub: string
+  /** The dated price of a price in the title, in Croatian. */
+  reference?: string
 }
 
 interface CoachStepBase {

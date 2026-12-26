@@ -160,6 +160,11 @@ function Credits(props: { line: CreditsLine }): JSX.Element {
       </span>
       <span>
         <span class={styles.creditsTitle}>{props.line.title}</span>
+        <Show when={props.line.reference}>
+          <span class={styles.creditsSub} lang="hr">
+            {props.line.reference}
+          </span>
+        </Show>
         <span class={styles.creditsSub}>{props.line.sub}</span>
       </span>
     </span>
