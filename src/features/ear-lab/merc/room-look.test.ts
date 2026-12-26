@@ -286,6 +286,50 @@ describe('a width asked by a container query', () => {
   )
 
   it.each([320, 360, 375, 390])(
+    "an interval's name keeps its one line on a phone of %i px, judged or not",
+    (width) => {
+      const pads = ".pads[data-shape='grid34']"
+      const pad = `${pads} .pad`
+      const name = `${pads} .padSub`
+      const said = (selectors: readonly string[], property: string): string =>
+        given(width, selectors, property) ?? ''
+      const [, type] = /500 (\d+)px/u.exec(said(['.padSub'], 'font')) ?? []
+      const size = parseInt(said([name], 'font-size') || type, 10)
+      const spacing = parseFloat(said([name], 'letter-spacing') || '0')
+      // "Perfect 4th" is 69.5 px of Inter 500 at 13 px, and the French "Tierce
+      // min.", held together, 69.4: eleven characters each.
+      const wide = (69.5 * size) / 13 + 11 * spacing * size
+      const gap = parseInt(said(['.pads', pads], 'gap').split(' ').at(-1)!, 10)
+      // Edge and padding are the same together with a verdict and without.
+      const beside =
+        said([pad], 'padding-inline') ||
+        said([pad], 'padding').split(/\s+(?=calc)/u)[1]
+      const both = /^calc\((\d+)px - var\(--edge\)\)$/u.exec(beside)?.[1]
+      const room = (width - 32 - 3 * gap) / 4 - 2 * parseInt(both ?? '', 10)
+      expect(room - wide).toBeGreaterThan(0)
+    },
+  )
+
+  it("a verdict takes a pad's thicker edge from its padding", () => {
+    // On a phone 360 px wide "Perfect 4th" took a second line with it, and the
+    // rows under it moved 17 px.
+    const pads = ".pads[data-shape='grid34']"
+    const body = (head: string): string =>
+      room.filter((rule) => rule.head === head).at(-1)?.body ?? ''
+    const drawn = (head: string): string | undefined =>
+      /\sborder: (\d+px) /u.exec(body(head))?.[1]
+    const edge = (head: string): string | undefined =>
+      /--edge: (\d+px);/u.exec(body(head))?.[1]
+    expect(edge(`${pads} .pad`)).toBe(drawn('.pad'))
+    const looks = ['picked-right', 'truth', 'picked-wrong']
+    const judged = `${pads} .pad:is( ${looks.map((look) => `[data-look='${look}']`).join(', ')} )`
+    for (const look of looks) {
+      expect(edge(judged), look).toBe(drawn(`.pad[data-look='${look}']`))
+    }
+    expect(edge(judged)).not.toBe(edge(`${pads} .pad`))
+  })
+
+  it.each([320, 360, 375, 390])(
     "a judged key's mark keeps clear of the degree under it on a phone of %i px",
     (width) => {
       const octave = ".pads[data-shape='octave']"
@@ -753,8 +797,9 @@ describe('the drill room on a phone on its side', () => {
       small.find((rule) => rule.head === head)?.body ?? ''
     expect(said('.console')).toMatch(/\s--console-gap: 6px;/u)
     expect(said(".pads[data-shape='grid34']")).toMatch(/\s--pad-h: 48px;/u)
+    // 2 and 6 px beside an edge of one, and less beside a judged pad's two.
     expect(said(".pads[data-shape='grid34'] .pad")).toMatch(
-      /\spadding-block: 2px 6px;/u,
+      /\spadding-block: calc\(3px - var\(--edge\)\) calc\(7px - var\(--edge\)\);/u,
     )
   })
 
@@ -764,21 +809,25 @@ describe('the drill room on a phone on its side', () => {
     // wide, and 68 on one of 667, where an answered pad's thicker edge takes
     // two of them. A second line made its row 16 px higher, and the names of
     // the last four stood half under the pinned row.
+    const sheet = rules(css(SHEETS.room))
     const small = rules(
-      rules(css(SHEETS.room)).find(
+      sheet.find(
         (rule) =>
           rule.head ===
           '@media (orientation: landscape) and (max-height: 400px)',
       )?.body ?? '',
     )
-    const name = (query: string): string =>
-      rules(
-        small.find((rule) => rule.head === `@container merc-console ${query}`)
-          ?.body ?? '',
-      ).find((rule) => rule.head === ".pads[data-shape='grid34'] .padSub")
+    const name = (among: typeof sheet, query: string): string =>
+      among
+        .filter((rule) => rule.head === `@container merc-console ${query}`)
+        .flatMap((rule) => rules(rule.body))
+        .find((rule) => rule.head === ".pads[data-shape='grid34'] .padSub")
         ?.body ?? ''
-    expect(name('(max-width: 22rem)')).toMatch(/\sfont-size: 12px;/u)
-    expect(name('(max-width: 20rem)')).toMatch(/\sletter-spacing: -0\.02em;/u)
+    expect(name(small, '(max-width: 22rem)')).toMatch(/\sfont-size: 12px;/u)
+    // The narrowest console's, held upright or not.
+    expect(name(sheet, '(max-width: 20rem)')).toMatch(
+      /\sletter-spacing: -0\.02em;/u,
+    )
   })
 
   it("keeps the word under a sung answer's mic clear of it", () => {
