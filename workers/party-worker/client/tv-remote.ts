@@ -148,7 +148,8 @@ export function bindRemote(handlers: RemoteHandlers): void {
     if (key >= KEY.left && key <= KEY.down) forgetPointer()
     handlers.onTouch()
     const onSlider = handlers.isSliding() ? sliderAction(key) : null
-    if (onSlider !== null) {
+    // A pointer that rests on a button has moved since the last arrow.
+    if (onSlider !== null && !(key === KEY.ok && pointed !== null)) {
       if (key === KEY.ok) ignoreClicksUntil = Date.now() + CLICK_AFTER_OK_MS
       return handlers.onAction(onSlider)
     }

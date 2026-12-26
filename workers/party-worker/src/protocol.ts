@@ -19,6 +19,8 @@ export const PARTY_LIMITS = {
   maxNameLength: 24,
   /** One song sent from a phone: an hour of the app's 192 kbps sound. */
   maxSongBytes: 90 * 1024 * 1024,
+  /** Its original singer, sent after it: a quarter of an hour of that. */
+  maxVoiceBytes: 24 * 1024 * 1024,
   maxTitleLength: 140,
 } as const
 

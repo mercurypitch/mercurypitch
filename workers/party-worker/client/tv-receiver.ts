@@ -131,7 +131,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   let words = Date.now()
   let incoming: Incoming | null = null
   /** Original singers on their way. */
-  let voices: VoiceIn[] = []
+  let voices: { songId: string; voice: VoiceIn }[] = []
   let retryTimer = 0
   let currentId: string | null = null
 
@@ -223,7 +223,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   /** A song that comes in has the whole way to itself. */
   function holdVoices(): void {
     const isComing = incoming !== null && incoming.header !== null
-    voices.forEach((voice) => voice.hold(isComing))
+    voices.forEach(({ voice }) => voice.hold(isComing))
   }
 
   /** Somebody asks again: this try makes room for a new one as soon as it
@@ -262,8 +262,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     song.voice === null ? 0 : song.voice.size
   const bytesOf = (songs: typeof kept): number =>
     songs.reduce((sum, entry) => sum + entry.song.audio.size, 0)
+  /** With the original singers, those on their way too. */
   const allBytesOf = (songs: typeof kept): number =>
-    songs.reduce((sum, entry) => sum + voiceBytes(entry), bytesOf(songs))
+    songs.reduce((sum, entry) => sum + voiceBytes(entry), bytesOf(songs)) +
+    voices.reduce((sum, { voice }) => sum + voice.bytes(), 0)
 
   /** Whether so much fits beside the songs that have yet to be sung. Their
    * original singers make way for it. */
@@ -272,7 +274,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   }
 
   /** Drops played songs, oldest first, until the new one has room, and then the
-   * original singers of those that wait, but for the one on stage. */
+   * original singers of those that wait, the last in the queue first. The one on
+   * stage stays. */
   function makeRoom(bytes: number): void {
     let total = allBytesOf(kept) + bytes
     kept = kept.filter((entry) => {
@@ -280,12 +283,18 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       total -= entry.song.audio.size + voiceBytes(entry)
       return false
     })
-    const onStage = waiting[0]?.id === currentId ? waiting[0].media.id : ''
-    kept = kept.map((entry) => {
-      if (total <= MAX_KEPT_BYTES || entry.id === onStage) return entry
-      total -= voiceBytes(entry)
-      return { id: entry.id, song: { ...entry.song, voice: null } }
-    })
+    const mayGo = waiting.filter((item) => item.id !== currentId).reverse()
+    for (const { media } of mayGo) {
+      if (total <= MAX_KEPT_BYTES) return
+      const coming = voices.filter(({ songId }) => songId === media.id)
+      total -= coming.reduce((sum, { voice }) => sum + voice.bytes(), 0)
+      coming.forEach(({ voice }) => voice.stop())
+      kept = kept.map((entry) => {
+        if (entry.id !== media.id || entry.song.voice === null) return entry
+        total -= voiceBytes(entry)
+        return { id: entry.id, song: { ...entry.song, voice: null } }
+      })
+    }
   }
 
   /** The song is here. Its original singer comes after it. */
@@ -308,10 +317,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       },
       onNote: events.onNote,
       onOver: () => {
-        voices = voices.filter((each) => each !== voice)
+        voices = voices.filter((each) => each.voice !== voice)
       },
     })
-    voices.push(voice)
+    voices.push({ songId, voice })
   }
 
   /** Which way the song came, for the log and for this phone's next one. */
@@ -437,6 +446,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         letGo(from)
         if (from.link !== null) from.link.close()
       }
+      // Sung, skipped or taken out before its original singer was here.
+      voices
+        .filter(({ songId }) => !isWanted({ id: songId }))
+        .forEach(({ voice }) => voice.stop())
       askNext()
     },
     onSignal(itemId, sdp, n) {

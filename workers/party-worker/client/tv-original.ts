@@ -38,6 +38,7 @@ export interface Backing {
   position(): number
   isOn(): boolean
   isRunning(): boolean
+  isWaiting(): boolean
   context(): AudioContext | null
   play(): void
   setLevel(level: number): void
@@ -90,6 +91,8 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   let beganAt = 0
   let movedAt = 0
   let position = -1
+  /** The backing has waited for the web beside the voice, in this song. */
+  let hasWaited = false
 
   const isHere = (): boolean => sound !== null && !isBroken
   const hasArrows = (): boolean =>
@@ -155,11 +158,29 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   const isFresh = (): boolean =>
     beganAt !== 0 && Date.now() - beganAt < BLAME_MS
 
+  /** A slow connection is no fault of this TV. The voice makes way, and comes
+   * back with the backing: once, and then again with the next song. */
+  function stepBack(): void {
+    silence()
+    movedAt = Date.now()
+    if (hasWaited) {
+      events.onNote('no original singer: the song waits for the connection')
+      sound = null
+      tell()
+      events.onChange()
+    }
+    hasWaited = true
+  }
+
   function watch(on: Backing): void {
     const at = on.position()
     if (at !== position || !on.isOn()) movedAt = Date.now()
     position = at
     if (Date.now() - movedAt < STANDS_MS || !isFresh()) return
+    if (on.isWaiting()) {
+      stepBack()
+      return
+    }
     giveUp('the backing stood still')
     on.play()
   }
@@ -201,6 +222,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       sound = null
       isAsked = false
       position = -1
+      hasWaited = false
     },
     tick(fromPhone) {
       if (item === null || backing === null || isBroken) return

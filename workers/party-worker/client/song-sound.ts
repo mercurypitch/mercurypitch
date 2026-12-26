@@ -49,6 +49,8 @@ export interface SongSound {
   /** It does sound. */
   isRunning(): boolean
   isPaused(): boolean
+  /** It stands because more of it has yet to come from the web. */
+  isWaiting(): boolean
   /** How loud it is, 0 to 1, for this song and the ones after it. */
   setLevel(level: number): void
   /** What it plays in, where the page itself decodes it. */
@@ -305,6 +307,8 @@ export function createSongSound(events: SoundEvents): SongSound {
         ? !audio.paused && !audio.ended && audio.readyState >= 3
         : pieces.isRunning(),
     isPaused,
+    isWaiting: () =>
+      way === 'web' && pieces === null && !audio.paused && audio.readyState < 3,
     setLevel(next) {
       if (next === level) return
       level = next
