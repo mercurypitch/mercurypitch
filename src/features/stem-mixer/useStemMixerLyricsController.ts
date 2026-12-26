@@ -555,19 +555,28 @@ export function useStemMixerLyricsController(
   const isTimed = (version: LyricsVersion): boolean =>
     LRC_LINE_RE.test(version.text) ||
     Object.keys(version.wordTimings ?? {}).length > 0
+  /** Load timed lines when any exist in `text`, else fall back to plain text. */
+  const setParsedLyricsContent = (
+    text: string,
+    preferLrc: boolean,
+  ): 'lrc' | 'txt' => {
+    const parsed = preferLrc ? parseLrcFile(text) : []
+    if (parsed.length > 0) {
+      setLrcLines(parsed)
+      setLyricsLines([])
+      return 'lrc'
+    }
+    setLyricsLines(parseTextLyrics(text))
+    setLrcLines([])
+    return 'txt'
+  }
+
   /** Load a saved version's text + timings into the live lyric state. */
   const applyVersionToLive = (version: LyricsVersion) => {
     // Picked, written or heard: a search must not put others over it.
     endSearch()
-    const isLrc = LRC_LINE_RE.test(version.text)
     setRawLyricsText(version.text)
-    if (isLrc) {
-      setLrcLines(parseLrcFile(version.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(version.text))
-      setLrcLines([])
-    }
+    setParsedLyricsContent(version.text, LRC_LINE_RE.test(version.text))
     setWordTimings(version.wordTimings ?? {})
     setWordEndTimings(version.wordEndTimings ?? {})
     setWordSweepTimings(version.wordSweepTimings ?? {})
@@ -753,17 +762,11 @@ export function useStemMixerLyricsController(
     setWordEndTimings({})
     setWordSweepTimings({})
     setRawLyricsText(result.text)
-    if (result.format === 'lrc') {
-      setLrcLines(parseLrcFile(result.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(result.text))
-      setLrcLines([])
-    }
+    const format = setParsedLyricsContent(result.text, result.format === 'lrc')
     persistLyrics(
       result.text,
-      result.format,
-      `${title}.${result.format}`,
+      format,
+      `${title}.${format}`,
       undefined,
       undefined,
       'imported',
@@ -967,13 +970,7 @@ export function useStemMixerLyricsController(
     const persisted = loadPersistedLyrics()
     if (persisted) {
       setRawLyricsText(persisted.text)
-      if (persisted.format === 'lrc') {
-        setLrcLines(parseLrcFile(persisted.text))
-        setLyricsLines([])
-      } else {
-        setLyricsLines(parseTextLyrics(persisted.text))
-        setLrcLines([])
-      }
+      setParsedLyricsContent(persisted.text, persisted.format === 'lrc')
       if (persisted.wordTimings) setWordTimings(persisted.wordTimings)
       // Build the version list from the stored payload (migrating a legacy
       // single-slot record once). Persist the migration so it sticks.
@@ -1042,28 +1039,22 @@ export function useStemMixerLyricsController(
     clearLrcGenProgress()
     setBlocks([])
     setBlockInstances({})
+    setRawLyricsText(result.text)
+    const format = setParsedLyricsContent(result.text, result.format === 'lrc')
     const timingExtension =
-      result.format === 'lrc' ? parseLrcTimingMetadata(result.text) : null
+      format === 'lrc' ? parseLrcTimingMetadata(result.text) : null
     setWordTimings({})
     setWordEndTimings(timingExtension?.wordEndTimings ?? {})
     setWordSweepTimings(timingExtension?.wordSweepTimings ?? {})
-    setRawLyricsText(result.text)
     persistLyrics(
       result.text,
-      result.format,
+      format,
       result.filename,
       undefined,
       undefined,
       'imported',
       timingExtension ?? undefined,
     )
-    if (result.format === 'lrc') {
-      setLrcLines(parseLrcFile(result.text))
-      setLyricsLines([])
-    } else {
-      setLyricsLines(parseTextLyrics(result.text))
-      setLrcLines([])
-    }
     setLyricsSource('upload')
     setShowSongPicker(false)
   }
