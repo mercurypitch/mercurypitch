@@ -10485,3 +10485,24 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **French checklist page is complete but for the APK** (`checklist-fr/`: 14 pictures, `try.mjs` 0 errors at four widths). On a yes: `node build.mjs <artifact URL>`, `node try.mjs`, create it as the German one.
 - Italian: the glossary's writer (agent (builder), started 14:32) works in `/home/user/wt/glossary-it`, on 788794173.
 - 14:45: the French page's answers empty.
+
+## 26 Dec, 15:05 UTC
+
+- **#1809 is open** (`feat/playlist-field`, cfabe54a7): the playlist's field for a singer whole at 320 px (es, de). Gates green, field looked at in both languages (`$S/playlist-field/look/both.png`), waiter b1u2o5hgv. Merge when green and clean, then clean up (worktree playlist-field, its bundles only after the French sideways walk: port 4675, pid 18816, serves them).
+- **French on a phone held sideways**: `SIDE=740x360 TAG=-side run.sh http://127.0.0.1:4675 fr 360 2` runs since 15:02 (task boxs12fl4; log `$S/lang-walk/logs/fr-360-side.txt`, pictures `$S/lang-walk/walk/fr-360-side/`). The steps rooms-*, runs-* and part of part1 draw nothing there: the Sing room shows no exercise list on its side. New: `$S/lang-walk/tools/rooms-side.mjs <base> <out> <lang> <740x360> <room,...> [demo,rest,run]` opens the list upright and turns the phone before the card is tapped.
+- **Spanish release on 901bfcfdf** (ca8ebc6c0): validate, related (948 s), i18n, build, appcat, lint exit 0; the app's suite is running (task buo9d0rs5). Then push with lease (old head 470a371e3), PATCH the body, checks.
+- **Prepared for Italian**: `$S/briefs/i18n-it-draft.md` (the five writers' brief), `$S/i18n-it/TAUGHT.md` (what readers and screens taught in es, de, fr), `$S/i18n-it/parts/{1..5}.txt` (`partition.py <tree> it`; the same files as in French), `$S/briefs/it-reader-1.md` (the glossary's second reader, folder `$S/glossary-it-reader/`). Still to write after the glossary: `$S/i18n-it/HARD.md`, `$S/i18n-it/facts.py`.
+- Owner's pages at 15:03: French questions empty; Spanish page unchanged (17 Android marks).
+
+## 26 Dec, 15:30 UTC
+
+- **#1809 merged** 15:19 (054e2f45342e6c7384962de5640795873760c5d0, main's tree = the branch's), worktree and branch removed. Its build stays while the sideways walk runs (server 4675, pid 18816).
+- **Correction of an older note: the app does hold a phone upright**, in Merc's rooms, the Warm-up, the Legend and the first start (`apps/mercurypitch/src/shell/portrait-lock.ts`, decision D2; the plugin is in both native projects). `Info.plist` allows all three orientations because the rest of the app may turn. An iPad turns everywhere, and so does the website in a phone's browser. So walks of those rooms on a phone's side say something about the website only.
+- French sideways: `part1`, `part3`, `ear1`, `ear2`, the first start (`$S/fr-walk/side/start-fr`) and the turned rooms (123 pictures) are looked at: every word whole. Finds 26 to 30 in `$S/fr-walk/FOUND.md`: two are the app's (the account sheet, the alley's bubble: task #109), three the website's.
+- **#1680: all checks green** at 15:19 on ca8ebc6c0 (14 passed, 6 skipped, clean); it stays a draft.
+
+## 26 Dec, 16:00 UTC
+
+- **#1810 is open** (`feat/keep-sideways`, 50c2724152090076acc960d0792816cacc35f31f; worktree `/home/user/wt/keep-sideways`): the account sheet has two columns on a phone held sideways, and Merc's first line in the alley stands in one row there in every language. Papers `$S/keep-side/{COMMIT.txt,PR-BODY.md}`, gates `$S/keep-side/gates/` (tsc, validate, i18n, appcat, store build, app; the suite 2,426 of 2,426 and 1,858 of 1,861, the three known), builds `$S/keep-side/build/bundles/{all-1,all-2}` (servers 4676 pid 22480, 4677 pid 7075), tools `$S/keep-side/{keep,alley}.mjs`, ten mistakes `slips.py`. Waiter bekspjiuk. When green and clean: merge, then clean up: worktree, branch, both servers, `/tmp/claude-0/s/005646870485/scratchpad/keep-side/build/bundles`, `/tmp/claude-0/s/005646870485/scratchpad/keep-side/gates/out/bundles`.
+- **French sideways walk** (task boxs12fl4): looked at, every word whole: leagues, wild, progress, constellation, function, stage, time (38), bench (64), share (127 different of 213), studio (30), cloud (49). Left: marks, shape-*, room-*, import-*, color-*, sync, account, left, failed, notices.
+- **The owner's list** `$S/drafts/open-points.md` is up to date (the old one: `open-points.before-1600.md`): #1781, #1784, #1785, #1803, #1807, #1809 are in it, two lines that were no longer true are out, and it says that the app holds a phone upright in Merc's rooms. When #1810 is merged, add it.

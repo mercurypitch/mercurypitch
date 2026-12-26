@@ -10,11 +10,12 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
-- **French** is being written: about 5,800 texts in five parts, the first since 26 December, 04:34 UTC. What it asks of the code is merged
-  (#1771, #1774, #1778, #1780, #1781). Its glossary has been read and corrected by a second reader (#1782). **Ten questions for
-  you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . Nothing waits for your answers; the French
-  is written with my recommendations in it, and what you change there, I change in the texts. Then second readers, a walk through every
-  screen, and a build you test. The first part (the welcome, Settings, the account, song sync) has been read twice and corrected. **Italian and Croatian** follow, one after the other, each the same way.
+- **French** is written: about 6,050 texts, all on main since today, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
+  a second reader and corrected, and every screen was walked on phones 320 and 360 px wide. The change that turns it on, its tests, a look through
+  the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
+  questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
+  recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
+- **Italian** has begun: its glossary is being written, with the questions for you. **Croatian** follows it, the same way.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -52,8 +53,8 @@ pages, the text for support and the Developer screen.
   test APK and keeps what that one holds. Over the app from Google Play it does not install, and removing that one deletes its
   recordings.
 
-  Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762) and the fix
-  in Long note held sideways (#1764).
+  Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762), and what
+  was merged after them (the end of "Faults found while translating").
 
 - **On an iPhone** there is no Spanish build so far. 0.8.66 is in TestFlight since 26 December, 04:26 UTC; it stands on main and is in
   English alone, like the four before it. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
@@ -117,6 +118,15 @@ I changed three things in the listing of December, so that it fits a build in Ge
 ("Er spricht Englisch, mit deutschen Untertiteln."), "(Englisch)" on the two legal links, and "sing einen Ton" where it said "gib
 einen Ton von dir".
 
+## Before French can go to the stores
+
+Your ten answers and the three lines about money (above), a French build you have tried, and then the same steps as for Spanish and German:
+RevenueCat's Customer Center in French, the subscription's French in both stores
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-fr-release.md`) and the 46 screenshots, taken today:
+`/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-phones.zip` and
+`/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-tablets.zip`. They show the names as I recommend them, so they wait for your answers.
+
 ## Decisions still open
 
 1. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
@@ -157,8 +167,8 @@ You wrote "use recommended for all Spanish/german". This is how I read it:
 
 ## Security
 
-GitHub lists 51 dependency alerts on the default branch: 2 critical, 25 high, 19 moderate, 5 low. This session is not
-allowed to read them. They are under Security, Dependabot. Another session's draft pull request takes them up (#1769).
+GitHub had listed 51 dependency alerts on the default branch. Since another session's update of the packages (#1769, merged) it
+says 4, all moderate. This session is not allowed to read them. They are under Security, Dependabot.
 
 ## Faults found while translating, all mended
 
@@ -254,16 +264,24 @@ These were in the English app too.
   rooms, because his demonstration took its place, and he did not say it either. Now it stands until it can be read and he has
   said it, 4 to 8 seconds. "Watch me first" stands for 1.6 seconds in every room; in seven of them it was 0.9.
 - **Long note on a phone held sideways** (#1764): during the demonstration "Skip" and the note's name were drawn over each other.
+  That was the website in a phone's browser. The app holds a phone upright in Merc's rooms.
+- **Two devices** (#1781): a phone cut off the reason why a song cannot be sent, or that it is there already. The line stands under
+  the song's name now.
+- **Room names in the bar** (#1784): the website cut "Harmony" to "Har..." on phones up to 390 px wide. In Spanish "Primera nota"
+  lost its end beside "Profesional" on the smallest phones.
+- **The size of a song in Manage songs** (#1785) is written in the app's language, and it is right from 1 GB on.
+- **Small finds of the French walk that were true in every language** (#1803, #1807, #1809). The Ear Lab listed an answer in which it
+  heard no note among your mix-ups, said "The gap widens." when it did not, and called Drift and Subdivide drills that you tap.
+  Before a song in the Piano or Guitar room, Play lay below the edge of a small phone; it stays in sight now. What "Find my key"
+  said last stayed when you moved the key by hand. On phones 320 px wide some words were cut or broken: Leap's answers, the two
+  buttons under "Add lyrics", and in Spanish and German the field for a playlist's singer.
 
 ## Left as they are, small
 
 - At 320 px, a long name beside a five-digit score in a league's row is cut to its first letter.
 - On phones 320 and 340 px wide the Sing screen still says "Warmed up …" once the day's warm-up is sung.
-- In the sync dialog, the note beside a long song name is cut on a phone.
 - On a phone the Ear Lab's page ends in a straight edge above the tab bar, and the room's wood shows behind the bar. Progress
   runs on underneath it.
-- After a miss, six drills of the Ear Lab say "The gap widens." or the like. That is not true once the level is at its easiest.
-  The right answers no longer say what the next level does (#1691).
 - Buttons in the Guitar and the Piano still use capitals for every word. The rest of the app does not.
 - Settings, About calls the app "MercuryPitch", in one word. Under its icon on the phone it is "Mercury Pitch".
 - In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
@@ -277,6 +295,9 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 
 ## Things I told you that were not right
 
+- I listed a Legend (#1736) and Long note (#1764) held sideways as faults a singer meets on a phone. The app holds a phone upright
+  in both, as you decided on 13 October, so nobody met them there. Long note's was real on the website; the Legend's screen is in
+  the app alone, so that part of #1736 changes nothing a singer sees today. Its other parts (Ear Lab, Manage songs, sheets) do.
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
 - I gave you the tag names mp-v0.8.63, mp-v0.8.64 and mp-v0.8.65 for the Spanish. All three were taken by tags on main, so all
   three are in English alone, and so is mp-v0.8.66, the name I had planned next. The next free one is mp-v0.8.67.
