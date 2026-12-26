@@ -2,13 +2,13 @@
 // The rooms' pictures, the messages: choosing the one behind the singer
 // ============================================================
 //
-// TRANSLATOR NOTE. Sing, Karaoke and the Ear Lab are each drawn before a
-// picture of a room, and the singer picks which. A phone lists them as cards:
-// the picture, the room's name, a line that sets the scene, and whether it
-// comes with the app. The rooms' names (Mercury Theatre, Tokyo Cyber, Choir
-// Room) are names of places and stay in English in every language. The lines
-// under them are yours: a glimpse of the room, not a description of the
-// picture, with no full stop.
+// TRANSLATOR NOTE. Sing, Karaoke, the Ear Lab, Piano and Guitar are each
+// drawn before a picture of a room, and the singer picks which. A phone lists
+// them as cards: the picture, the room's name, a line that sets the scene, and
+// whether it comes with the app. The rooms' names (Mercury Theatre, Tokyo
+// Cyber, Choir Room) are names of places and stay in English in every
+// language. The lines under them are yours: a glimpse of the room, not a
+// description of the picture, with no full stop.
 //
 // The website lists many more, and the words only it draws are not here yet.
 
@@ -16,12 +16,15 @@ import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // The list to a screen reader, by the part of the app it is for, then the
-  // group of cards in it. Ear Lab and Sing are names. The Karaoke room's
-  // picture is a stage.
+  // group of cards in it. Ear Lab and Sing are names; Piano and Guitar are
+  // the rooms' names too, and the instruments. The Karaoke room's picture is a
+  // stage.
   choose: select({
     karaoke: 'Choose your karaoke stage',
     ear: 'Choose your Ear Lab room',
     sing: 'Choose your Sing room',
+    piano: 'Choose your Piano room',
+    guitar: 'Choose your Guitar room',
   }),
   available: 'Available backgrounds',
 
@@ -50,6 +53,25 @@ const EN = {
       'Oak rafters, an upright piano, one brass lamp at night',
     // Risers are the steps a choir stands on.
     'sing-choir-room': 'Empty risers after hours, one lamp by the music stand',
+    // The blue hour is the light just after sunset. A concert grand is the
+    // longest piano there is.
+    'piano-afterglow': 'Blue-hour focus around a concert grand',
+    'piano-morning-conservatory':
+      'Warm daylight for an unhurried practice session',
+    'piano-nocturne-studio':
+      'A blue-black studio shaped for quiet evening practice',
+    'piano-brick-practice-loft': 'An open rehearsal loft in warm brick',
+    'piano-quiet-music-library':
+      'A book-lined practice room with a soft after-hours glow',
+    'piano-ambient-led-studio': 'A dark studio washed in slow color',
+    'velvet-rehearsal': 'Amber lamps, curtains drawn',
+    // The glass is an amplifier's valves, which glow, and the cabinets are
+    // its loudspeaker boxes.
+    'valve-corner': 'Warm glass, stacked cabinets',
+    'blue-hour-roof': 'City dusk, open air',
+    'daylight-loft': 'Bright windows, bare floor',
+    // An amp is a guitar's amplifier.
+    'guitar-midnight-canyon': 'Desert rock, one amp, and the night sky',
   }),
   // At the card's foot: the room comes with the app.
   included: 'Included',

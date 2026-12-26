@@ -60,8 +60,7 @@ export const MESSAGES = registerCatalog(
       other: 'Diese Art von Datei liest der Raum nicht.',
       'no-notes': 'Es stehen keine Noten darin.',
       'no-strings': 'Keine der Spuren ist für Saiten geschrieben.',
-      damaged:
-        'Die Datei bricht mittendrin ab. Vielleicht ist da etwas beschädigt.',
+      damaged: 'Die Datei bricht mittendrin ab. Vielleicht ist sie beschädigt.',
       'too-slow': 'Das Lesen hat zu lange gedauert.',
       'too-big': 'Die Datei ist größer als jeder Song, den dieser Raum kennt.',
     }),
@@ -79,7 +78,7 @@ export const MESSAGES = registerCatalog(
     partLine: '{tuning}, {notes}',
     partCapo: '{tuning}, Kapodaster im Bund {fret}, {notes}',
     notes: plural({ one: '{n} Note', other: '{n} Noten' }),
-    underneath: 'Läuft darunter mit',
+    underneath: 'Läuft als Begleitung mit',
     hearPart: 'Spur „{part}“ hören',
     play: 'Spielen',
     playPart: 'Spur „{part}“ spielen',

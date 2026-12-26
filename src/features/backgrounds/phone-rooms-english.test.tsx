@@ -2,12 +2,13 @@
 // The phone's room pictures in English, word for word
 // ============================================================
 //
-// The picker as the Karaoke room, the Ear Lab and the Sing room show it:
-// its name, each picture with its line, the mark on the one in use, what it
-// says while a choice is made, and what it says when the choice failed.
+// The picker as the Karaoke room, the Ear Lab, the Sing room and the Piano
+// and Guitar rooms show it: its name, each picture with its line, the mark on
+// the one in use, what it says while a choice is made, and what it says when
+// the choice failed.
 //
-// Written before the English moved into messages, and left as it was by the
-// move.
+// The first three rooms' were written before the English moved into messages,
+// and left as they were by the move.
 
 import { cleanup, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -66,6 +67,40 @@ const PICKER: Record<
         'Oak rafters, an upright piano, one brass lamp at night',
       ],
       ['Choir Room', 'Empty risers after hours, one lamp by the music stand'],
+    ],
+    busy: 'Preparing your room…',
+  },
+  piano: {
+    name: 'Choose your Piano room',
+    inUse: 0,
+    pictures: [
+      ['Afterglow Studio', 'Blue-hour focus around a concert grand'],
+      [
+        'Morning Conservatory',
+        'Warm daylight for an unhurried practice session',
+      ],
+      [
+        'Nocturne Studio',
+        'A blue-black studio shaped for quiet evening practice',
+      ],
+      ['Brick Practice Loft', 'An open rehearsal loft in warm brick'],
+      [
+        'Quiet Music Library',
+        'A book-lined practice room with a soft after-hours glow',
+      ],
+      ['Ambient LED Studio', 'A dark studio washed in slow color'],
+    ],
+    busy: 'Preparing your room…',
+  },
+  guitar: {
+    name: 'Choose your Guitar room',
+    inUse: 0,
+    pictures: [
+      ['Velvet Rehearsal', 'Amber lamps, curtains drawn'],
+      ['Valve Corner', 'Warm glass, stacked cabinets'],
+      ['Blue-hour Roof', 'City dusk, open air'],
+      ['Daylight Loft', 'Bright windows, bare floor'],
+      ['Midnight Canyon', 'Desert rock, one amp, and the night sky'],
     ],
     busy: 'Preparing your room…',
   },

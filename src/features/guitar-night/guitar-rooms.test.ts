@@ -21,6 +21,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { ROOM_PICTURES_ENGLISH } from '@/features/backgrounds/room-pictures.messages'
 import { BACKGROUND_CATALOG, DEFAULT_BACKGROUND_IDS, defaultBackground, isBackgroundSurface, listBackgrounds, } from '@/lib/backgrounds/background-catalog'
 import { BACKGROUND_SELECTION_KEYS } from '@/lib/backgrounds/background-selection'
 import { guitarRoomLabel } from './guitar-rooms'
@@ -91,10 +92,13 @@ describe('the guitar surface', () => {
 
   it('describes each room, so a picker has something to say', () => {
     // The old `<select>` had one line of text per room and put the detail in
-    // a title attribute nobody on a phone can see. The picker shows both.
+    // a title attribute nobody on a phone can see. The picker shows both. The
+    // line of a room a phone lists is a message, any other room's stands in
+    // the catalog.
+    const lines: Record<string, string> = ROOM_PICTURES_ENGLISH.line.cases
     for (const room of guitarRooms) {
       expect(room.label.length).toBeGreaterThan(0)
-      expect(room.description ?? '').not.toBe('')
+      expect(lines[room.id] ?? room.description ?? '', room.id).not.toBe('')
     }
   })
 })

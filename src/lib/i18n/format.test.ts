@@ -307,7 +307,26 @@ describe('formatDay', () => {
     expect(withLocale('es', () => formatDay(first))).toBe(
       '1 de febrero de 2026',
     )
-    expect(withLocale('de', () => formatDay(first))).toBe('1. Februar 2026')
+    expect(withLocale('de', () => formatDay(first))).toBe(
+      '1.\u00a0Februar 2026',
+    )
+  })
+
+  it('keeps a day with a full stop and its month on one line', () => {
+    const german = withLocale('de', () => [
+      formatDay(day),
+      formatDate(day, { day: 'numeric', month: 'short' }),
+      formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }),
+    ])
+    expect(german).toEqual([
+      '21.\u00a0September 2026',
+      '21.\u00a0Sept.',
+      'Montag, 21.\u00a0September',
+    ])
+    expect(withLocale('hr', () => formatDay(day))).toBe('21.\u00a0rujna 2026.')
+    // In figures there is no space, and other days have no full stop.
+    expect(withLocale('de', () => formatDate(day))).toBe('21.9.2026')
+    expect(withLocale('es', () => formatDay(day))).not.toContain('\u00a0')
   })
 
   it('leaves out the year when asked', () => {

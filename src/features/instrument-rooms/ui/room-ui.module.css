@@ -21,6 +21,12 @@
   --room-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
   --room-left: max(16px, var(--safe-left, env(safe-area-inset-left, 0px)));
   --room-right: max(16px, var(--safe-right, env(safe-area-inset-right, 0px)));
+  --door-ground: 50%;
+}
+
+/* A room in daylight asks for more of it under the same words. */
+.room[data-room-treatment='light'] {
+  --door-ground: 66%;
 }
 
 /* The scroller the room was rendered into has nothing left to lay out. */
@@ -50,9 +56,28 @@
   transition: background-color var(--rs-fade);
 }
 
+/* The door's words stand on the picture itself, and their ground is counted
+   from the foot of the screen, as they are: held sideways that is the whole
+   height of a phone, on a tablet the last two fifths. */
+.veil::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgb(8 11 16 / var(--door-ground)) 340px,
+    transparent 520px
+  );
+  content: '';
+  transition: opacity var(--rs-fade);
+}
+
 /* A song is on: the picture steps back behind the notes. */
 .veil[data-deep='true'] {
   background-color: rgb(8 11 16 / 66%);
+}
+
+.veil[data-deep='true']::after {
+  opacity: 0;
 }
 
 /* ── The door ── */
@@ -71,6 +96,7 @@
     calc(var(--tabbar-total, calc(var(--room-bottom) + 64px)) + 20px)
     var(--room-left);
   overflow-y: auto;
+  container-type: size;
 }
 
 .doorName {
@@ -350,6 +376,14 @@
   padding: 0 24px calc(var(--room-bottom) + 24px);
 }
 
+/* At the door the app's tab bar is there as well: a file's card stands
+   between the two bars. */
+.room[data-view='door'] .over {
+  padding-bottom: calc(
+    var(--tabbar-total, calc(var(--room-bottom) + 64px)) + 8px
+  );
+}
+
 .over[data-stage='true'] {
   bottom: 84px;
   pointer-events: none;
@@ -370,6 +404,12 @@
   border: var(--rs-line) solid var(--rs-hair);
   border-radius: calc(var(--rs-corner) + 6px);
   background: rgb(13 17 23 / 90%);
+}
+
+/* The pause lies over a stage. A file's card lies over the door as well, whose
+   words read through it. */
+.over:not([data-stage='true']) .plate {
+  background: rgb(13 17 23);
 }
 
 .plateTitle {
@@ -559,6 +599,7 @@ button.lineRow:focus-visible {
   }
 
   .door {
+    gap: 8px;
     padding-bottom: calc(
       var(--tabbar-total, calc(var(--room-bottom) + 64px)) + 8px
     );
@@ -569,6 +610,19 @@ button.lineRow:focus-visible {
     line-height: 32px;
   }
 
+  /* All of the door's words are 226 px tall. Where the bars leave them less,
+     the chip in the header has the room's name and its instrument already. */
+  @container (max-height: 225px) {
+    .doorName,
+    .doorKind {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
   .stage {
     padding-bottom: calc(var(--room-bottom) + 6px);
   }
@@ -577,8 +631,10 @@ button.lineRow:focus-visible {
     min-height: 26px;
   }
 
+  /* The notes fall behind the header here. The count stands under it, in the
+     middle of what is left down to the keys. */
   .count {
-    top: 46%;
+    top: calc((100% + var(--room-top)) / 2);
     font-size: 72px;
     line-height: 72px;
   }
@@ -590,6 +646,14 @@ button.lineRow:focus-visible {
   .plate {
     max-width: 440px;
     padding: 14px 18px;
+  }
+
+  /* A phone 320 px high leaves a file's card 192 px between the bars. Two
+     lines of title, three of why and the buttons are 157 of them. */
+  .room[data-view='door'] .plate {
+    gap: 8px;
+    max-width: 560px;
+    padding: 10px 18px;
   }
 
   /* The count on the left, what it says about the song on the right. */
@@ -609,7 +673,10 @@ button.lineRow:focus-visible {
   .result {
     gap: 12px;
   }
+}
 
+/* Small phones both ways: "3 von 12" has half of a short one's width. */
+@media (max-height: 700px) and (orientation: portrait), (max-height: 375px) {
   .verdict {
     font-size: 46px;
     line-height: 50px;

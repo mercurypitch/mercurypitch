@@ -13,6 +13,7 @@ import { CheckSmall, Lock, StageCurtains, X } from '@/components/icons'
 import type { BackgroundSurface } from '@/lib/backgrounds/background-catalog'
 import { BackgroundRequestError, loadProtectedBackgroundObjectUrl, } from '@/lib/backgrounds/background-runtime'
 import type { BackgroundSurfaceController, RuntimeBackgroundOption, } from '@/lib/backgrounds/background-surface'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { useScrollLock } from '@/lib/use-scroll-lock'
 import { isNarrow } from '@/lib/use-viewport'
 import styles from './PremiumBackgroundPicker.module.css'
@@ -40,9 +41,10 @@ interface BackgroundArtworkProps {
 }
 
 /**
- * What each surface's picker is called. A phone draws three of them, inside
- * a sheet of its own and by `dialog` alone, so those three names are
- * messages (room-pictures.messages.ts); the rest is the website's.
+ * What each surface's picker is called. A phone draws five of them, inside
+ * a sheet of its own and by `dialog` alone, so those five names are
+ * messages (room-pictures.messages.ts); the rest is the website's, which
+ * calls its Piano and Guitar stages Piano Night and Guitar Night.
  */
 const PICKER_COPY = {
   karaoke: {
@@ -61,13 +63,21 @@ const PICKER_COPY = {
   },
   piano: {
     trigger: 'Choose Piano Night room background',
-    dialog: 'Choose your Piano Night room',
+    get dialog(): string {
+      return IS_NATIVE_BUILD
+        ? ROOM_PICTURES.choose('piano')
+        : 'Choose your Piano Night room'
+    },
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Piano Night.',
   },
   guitar: {
     trigger: 'Choose Guitar Night room background',
-    dialog: 'Choose your Guitar Night room',
+    get dialog(): string {
+      return IS_NATIVE_BUILD
+        ? ROOM_PICTURES.choose('guitar')
+        : 'Choose your Guitar Night room'
+    },
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Guitar Night.',
   },

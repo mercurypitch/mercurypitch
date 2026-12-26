@@ -13,6 +13,8 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.es', {
     karaoke: 'Elige tu escenario de karaoke',
     ear: 'Elige tu sala del Ear Lab',
     sing: 'Elige tu sala de canto',
+    piano: 'Elige tu sala de piano',
+    guitar: 'Elige tu sala de guitarra',
   }),
   available: 'Fondos disponibles',
 
@@ -32,6 +34,21 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.es', {
       'Un piano y una lámpara de latón bajo vigas de roble',
     'sing-choir-room':
       'Gradas vacías a última hora, una lámpara junto al atril',
+    'piano-afterglow': 'Un piano de cola a la hora azul',
+    'piano-morning-conservatory':
+      'Luz cálida de mañana para practicar sin prisa',
+    'piano-nocturne-studio':
+      'Un estudio azul noche para practicar al anochecer',
+    'piano-brick-practice-loft':
+      'Un loft diáfano para ensayar, de ladrillo visto',
+    'piano-quiet-music-library':
+      'Una sala entre libros, con luz tenue a última hora',
+    'piano-ambient-led-studio': 'Un estudio oscuro que va cambiando de color',
+    'velvet-rehearsal': 'Lámparas ámbar, cortinas echadas',
+    'valve-corner': 'Válvulas encendidas, bafles apilados',
+    'blue-hour-roof': 'Anochecer en la ciudad, al aire libre',
+    'daylight-loft': 'Ventanales luminosos, suelo desnudo',
+    'guitar-midnight-canyon': 'Roca del desierto, un ampli y el cielo nocturno',
   }),
   included: 'Incluido',
 

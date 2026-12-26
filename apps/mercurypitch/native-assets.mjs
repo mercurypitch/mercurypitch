@@ -202,6 +202,74 @@ export const NATIVE_ASSETS = [
       'The Glasshouse Bench held upright: the same room, drawn and opened onto the same way as its landscape file above.',
   },
 
+  // ── The Piano and Guitar rooms' pictures ─────────────────────
+  //
+  // Each room is drawn before a picture the player picks, and its sheet
+  // offers every free one of its surface. The two listed above for the Home
+  // rail are the default rooms on their side; these are the Piano's held
+  // upright and the other nine rooms, both ways where a room has both. A row
+  // of their own: a build without the two rooms has nothing that draws them.
+  {
+    glob: 'piano-night/afterglow-studio-portrait.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Afterglow Studio held upright, the Piano room's default picture: the room draws it on its ground (src/features/instrument-rooms/ui/InstrumentRoomFrame.tsx via the 'piano' surface in src/lib/backgrounds/background-catalog.ts).",
+  },
+  {
+    glob: 'piano-night/morning-conservatory-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Morning Conservatory in both orientations: a free room of the 'piano' surface, picked in the room's picture sheet (src/features/backgrounds/RoomPictureSheet.tsx).",
+  },
+  {
+    glob: 'piano-night/nocturne-studio-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Nocturne Studio in both orientations: a free room of the 'piano' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'piano-night/brick-practice-loft-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Brick Practice Loft in both orientations: a free room of the 'piano' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'piano-night/quiet-music-library-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Quiet Music Library in both orientations: a free room of the 'piano' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'piano-night/ambient-led-studio-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Ambient LED Studio in both orientations: a free room of the 'piano' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'guitar-night/valve-corner.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Valve Corner, one file for both orientations: a free room of the 'guitar' surface, picked in the room's picture sheet (src/features/backgrounds/RoomPictureSheet.tsx).",
+  },
+  {
+    glob: 'guitar-night/blue-hour-roof.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Blue-hour Roof, one file for both orientations: a free room of the 'guitar' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'guitar-night/daylight-loft.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Daylight Loft, one file for both orientations: a free room of the 'guitar' surface, picked in the room's picture sheet.",
+  },
+  {
+    glob: 'guitar-night/midnight-canyon-*.webp',
+    row: 'PIANO_GUITAR',
+    reason:
+      "The Midnight Canyon in both orientations: a free room of the 'guitar' surface, picked in the room's picture sheet.",
+  },
+
   // ── The alley: the Rooms tab and the welcome (S4) ───────────
   //
   // Bundled at full quality on purpose (owner, 23 Sep 2026): the alley is the
