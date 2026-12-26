@@ -146,13 +146,15 @@ and the songs imported from MIDI".
 
 ### REQ-SET-031: The question names what a reset takes
 
-**WHEN** the app asks before that reset, the question **shall** name the
-voiceprints and the lesson progress beside the practice history and the
-scores, and **shall** say that it cannot be undone.
+**WHEN** the app asks before that reset, the question and the text in its row
+**shall** name each kind of thing a singer made or earned that the reset takes,
+and the question **shall** say that it cannot be undone. A test reads every key
+the app writes from its source, runs the reset on them, and compares.
 
-_Tests:_ `src/components/SettingsPanel.test.tsx`, "says that voiceprints and
-lesson progress go with the settings"; `src/tests/reset-app-data.test.ts`,
-"settings: takes the voiceprints and the lessons with it".
+_Tests:_ `src/tests/reset-question.test.tsx`;
+`src/components/SettingsPanel.test.tsx`, "says that voiceprints and lesson
+progress go with the settings"; `src/tests/reset-app-data.test.ts`, "settings:
+takes the voiceprints and the lessons with it".
 
 ## Theme auto-switch — `REQ-SET-024..029`
 

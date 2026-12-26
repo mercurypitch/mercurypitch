@@ -17,6 +17,15 @@ vi.mock('../crash.messages', async (importOriginal) => {
   return { CRASH: noteAsked('i18n:crash', CRASH) }
 })
 
+// The question names what the website has and the phone app has not.
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+}))
+
 import { setAppLocale } from '@/lib/i18n/locale'
 import { setAppError } from '@/stores/app-store'
 import { turned } from '@/tests/helpers/language-turned'
@@ -30,6 +39,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 afterEach(() => {
+  build.native = false
   cleanup()
   setAppError(null)
   vi.unstubAllGlobals()
@@ -74,6 +84,15 @@ describe('the crash screen, in the pseudo-language', () => {
     crashed()
     openCrash()
     await press('Reset App Data', 'Cancel')
+    expect(turned(document.body, CODE)).toEqual([16, 16, []])
+  })
+
+  it('turns with that question up in the phone app too', async () => {
+    build.native = true
+    crashed()
+    openCrash()
+    await press('Reset App Data', 'Cancel')
+    expect(words().join(' ')).not.toContain('lesson progress')
     expect(turned(document.body, CODE)).toEqual([16, 16, []])
   })
 

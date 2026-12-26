@@ -7,7 +7,7 @@
 // `Protokoll` pushes the last button out: no `Entwicklerkonsole`.
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CrashMessages } from './crash.messages'
 
 export const MESSAGES = registerCatalog(
@@ -33,8 +33,10 @@ export const MESSAGES = registerCatalog(
     reload: 'App neu starten',
     report: 'Fehler melden',
     reset: 'App-Daten löschen',
-    resetLine:
-      'Auf diesem Gerät werden deine Einstellungen, deine Melodien und dein Verlauf gelöscht. Deine Karaoke-Songs bleiben, und du bleibst angemeldet.',
+    resetLine: select({
+      web: 'Auf diesem Gerät werden gelöscht: deine Einstellungen, Melodien und eigenen Tonleitern, dein Verlauf, deine Ergebnisse, Stimmabdrücke, Anmerkungen und angefangenen Songtextzeiten, dein Stand in den Lektionen und dein Übungsplan. Deine Karaoke-Songs bleiben, und du bleibst angemeldet.',
+      app: 'Auf diesem Gerät werden gelöscht: deine Einstellungen, Melodien und eigenen Tonleitern, dein Verlauf, deine Ergebnisse, Stimmabdrücke, Anmerkungen und angefangenen Songtextzeiten. Deine Karaoke-Songs bleiben, und du bleibst angemeldet.',
+    }),
     resetCancel: 'Abbrechen',
 
     // ── The log it opens ──

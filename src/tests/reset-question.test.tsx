@@ -1,0 +1,210 @@
+// ============================================================
+// The question before a reset names what the reset takes
+// ============================================================
+//
+// "Clear Settings & Practice" and the crash screen's "Reset App Data" remove
+// every key of localStorage but a few, and a question that deletes things has
+// to name them. Custom scales, the first visit's plan and more were deleted
+// and never named, because nothing held the words to the code. Here the two
+// are held together: the keys are read from the source, the resets are run on
+// all of them, and each kind of thing that went has to be in the question.
+//
+// A key that fails here goes into helpers/what-a-reset-takes.ts, under what
+// it holds.
+
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CRASH } from '@/components/crash.messages'
+import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
+import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
+import { CrashModal, hardResetAppData } from '@/components/CrashModal'
+import { SettingsPanel } from '@/components/SettingsPanel'
+import { resetAppData } from '@/lib/reset-app-data'
+import { setAppError } from '@/stores/app-store'
+import { storageWrites } from './helpers/storage-keys'
+import type { Holds } from './helpers/what-a-reset-takes'
+import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, WHAT_KEYS_HOLD, WRITTEN_BY_ANOTHER_NAME, } from './helpers/what-a-reset-takes'
+
+/** Each kind that a reset of the settings takes, as the questions say it. */
+const IN_WORDS: Partial<
+  Record<Holds, { settings?: string; en: string; de: string; es: string }>
+> = {
+  // Only the crash screen's reset takes these.
+  melodies: { en: 'melodies', de: 'Melodien', es: 'melodías' },
+  practiceHistory: {
+    settings: 'practice history',
+    en: 'practice history',
+    de: 'Verlauf',
+    es: 'historial de práctica',
+  },
+  scores: {
+    settings: 'scores',
+    en: 'scores',
+    de: 'Ergebnisse',
+    es: 'puntuaciones',
+  },
+  voiceprints: {
+    settings: 'voiceprints',
+    en: 'voiceprints',
+    de: 'Stimmabdrücke',
+    es: 'huellas vocales',
+  },
+  lessonProgress: {
+    settings: 'lesson progress',
+    en: 'lesson progress',
+    de: 'Lektionen',
+    es: 'lecciones',
+  },
+  customScales: {
+    settings: 'custom scales',
+    en: 'custom scales',
+    de: 'eigenen Tonleitern',
+    es: 'escalas propias',
+  },
+  annotations: {
+    settings: 'annotations',
+    en: 'annotations',
+    de: 'Anmerkungen',
+    es: 'anotaciones',
+  },
+  lyricTimings: {
+    settings: 'unfinished lyric timings',
+    en: 'unfinished lyric timings',
+    de: 'Songtextzeiten',
+    es: 'letras a medio sincronizar',
+  },
+  plan: {
+    settings: 'practice plan',
+    en: 'practice plan',
+    de: 'Übungsplan',
+    es: 'plan de práctica',
+  },
+}
+
+/** Every key on the list, with a word where the code fills in a part. */
+const EVERY_KEY = Object.values(WHAT_KEYS_HOLD)
+  .flat()
+  .map((key) => key.replaceAll('*', 'x'))
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+})
+afterEach(() => {
+  cleanup()
+  setAppError(null)
+  localStorage.clear()
+  vi.restoreAllMocks()
+})
+
+/** The kinds of things `reset` takes, run on one of every key there is. */
+async function takenBy(reset: () => Promise<void>): Promise<Set<Holds>> {
+  for (const key of EVERY_KEY) localStorage.setItem(key, '1')
+  await reset()
+  const gone = EVERY_KEY.filter((key) => localStorage.getItem(key) === null)
+  expect(gone.length).toBeGreaterThan(200)
+  return new Set(gone.map((key) => holds(key)!))
+}
+
+const toName = (taken: ReadonlySet<Holds>): Holds[] =>
+  [...taken].filter((kind) => !NOT_NAMED.includes(kind))
+
+describe('the list of what the app keeps in localStorage', () => {
+  const writes = storageWrites()
+
+  it('has every key the source writes', () => {
+    // An empty scan would pass everything below it.
+    expect(writes.length).toBeGreaterThan(300)
+    const missing = writes
+      .filter(({ key }) => key !== undefined && holds(key) === undefined)
+      .map(({ at, key }) => `${at} writes ${key}`)
+    expect(missing).toEqual([])
+  })
+
+  it('has every key that is written under a name only the run knows', () => {
+    const unread = writes.filter(({ key }) => key === undefined)
+    expect(
+      unread
+        .filter(({ file }) => WRITTEN_BY_ANOTHER_NAME[file] === undefined)
+        .map(({ at, said }) => `${at} writes ${said}`),
+    ).toEqual([])
+    // And no file that has stopped doing so.
+    const files = new Set(unread.map(({ file }) => file))
+    expect(
+      Object.keys(WRITTEN_BY_ANOTHER_NAME).filter((file) => !files.has(file)),
+    ).toEqual([])
+    expect(
+      Object.values(WRITTEN_BY_ANOTHER_NAME)
+        .flat()
+        .filter((key) => holds(key) === undefined),
+    ).toEqual([])
+  })
+
+  it('has no key that nothing writes any more', () => {
+    const written = [
+      ...writes.flatMap(({ key }) => (key === undefined ? [] : [key])),
+      ...Object.values(WRITTEN_BY_ANOTHER_NAME).flat(),
+    ]
+    expect(
+      Object.values(WHAT_KEYS_HOLD)
+        .flat()
+        .filter((listed) => !written.some((key) => covers(listed, key))),
+    ).toEqual([])
+  })
+})
+
+// REQ-SET-031
+describe('the question before Clear Settings & Practice', () => {
+  it('names each kind of thing that the reset takes, and so does its row', async () => {
+    const kinds = toName(await takenBy(() => resetAppData('settings')))
+    expect(kinds).toContain('customScales')
+    expect(kinds).toContain('plan')
+    expect(kinds).not.toContain('melodies')
+
+    render(() => <SettingsPanel />)
+    fireEvent.click(screen.getByTestId('danger-zone-toggle'))
+    const row = screen
+      .getByTestId('danger-clear-settings-btn')
+      .closest('[class*="settingsRow"]')
+    fireEvent.click(screen.getByTestId('danger-clear-settings-btn'))
+    const question = screen.getByTestId('danger-clear-settings-box')
+
+    for (const kind of kinds) {
+      const said = IN_WORDS[kind]?.settings
+      expect(said, `the question's words for ${kind}`).toBeDefined()
+      expect(question).toHaveTextContent(said!)
+      expect(row).toHaveTextContent(said!)
+    }
+    expect(question).toHaveTextContent('every setting')
+  })
+})
+
+// REQ-CRASH-003
+describe('the question before Reset App Data on the crash screen', () => {
+  it('names each kind of thing that the reset takes, in every language', async () => {
+    const kinds = toName(
+      await takenBy(() => hardResetAppData({ reload: vi.fn() })),
+    )
+    expect(kinds).toContain('melodies')
+    expect(kinds).toContain('voiceprints')
+    expect(kinds).toContain('lessonProgress')
+
+    setAppError({ error: new Error('boom'), time: Date.now() })
+    render(() => <CrashModal />)
+    fireEvent.click(screen.getByText('Reset App Data'))
+    const question = screen.getByTestId('crash-reset-ask')
+
+    for (const kind of kinds) {
+      const said = IN_WORDS[kind]
+      expect(said, `the question's words for ${kind}`).toBeDefined()
+      expect(question).toHaveTextContent(said!.en)
+      expect(CRASH_DE.resetLine.cases.web).toContain(said!.de)
+      expect(CRASH_ES.resetLine.cases.web).toContain(said!.es)
+      // The phone app's, which names no page it has not.
+      const inTheApp = !NOT_IN_THE_APP.includes(kind)
+      expect(CRASH.resetLine('app').includes(said!.en)).toBe(inTheApp)
+      expect(CRASH_DE.resetLine.cases.app.includes(said!.de)).toBe(inTheApp)
+      expect(CRASH_ES.resetLine.cases.app.includes(said!.es)).toBe(inTheApp)
+    }
+  })
+})
