@@ -7,14 +7,15 @@
 //
 // Each language with a glossary has its list in a file beside this one, word
 // for word the glossary's section 9, and banned-words.test.ts holds each to
-// its own. The other languages have a seed: the word for "unlock" with its
-// family, the word for "journey", and any claim that the app uses AI. Each
-// language's glossary and its human reviewer add to it.
+// its own. Croatian, with no glossary yet, has a seed: the word for "unlock"
+// with its family, the word for "journey", and any claim that the app uses
+// AI. Each language's glossary and its human reviewer add to it.
 
 import type { BannedList, BannedWord } from './banned-word'
 import { DE } from './banned-words.de'
 import { ES } from './banned-words.es'
 import { FR } from './banned-words.fr'
+import { IT } from './banned-words.it'
 import type { TranslationLocale } from './locale'
 
 /** Every entry, by language. */
@@ -22,7 +23,7 @@ export const BANNED_WORDS: Readonly<Record<TranslationLocale, BannedList>> = {
   es: ES,
   de: DE,
   fr: FR,
-  it: ['sblocc*', 'percors*', 'IA', 'intelligenza artificiale*'],
+  it: IT,
   hr: ['otključa*', 'putovanj*', 'UI', 'umjetn* inteligencij*'],
 }
 

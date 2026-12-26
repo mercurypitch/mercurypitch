@@ -1,5 +1,5 @@
 // ============================================================
-// The banned words: each language's list, and what three glossaries say of theirs
+// The banned words: each language's list, and what four glossaries say of theirs
 // ============================================================
 
 import { readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { BANNED_WORDS, bannedWordsIn } from './banned-words'
 
 /** The languages with a glossary, so with a list held to one. */
-const GLOSSARIES = ['es', 'de', 'fr'] as const
+const GLOSSARIES = ['es', 'de', 'fr', 'it'] as const
 
 const quoted = (text: string): string[] =>
   [...text.matchAll(/`([^`]+)`/gu)].map((match) => match[1])
@@ -107,6 +107,7 @@ describe.each(GLOSSARIES)(
         es: 'tranquilamente',
         de: 'künstlicher Intelligenz',
         fr: 'tranquillement',
+        it: 'tranquillamente',
       }
       expect(examples).toContain(known[language])
       expect(
@@ -261,5 +262,81 @@ describe('the French banned words', () => {
       bannedWordsIn('Session audio', 'fr', 'i18n:this-phone.fr'),
       bannedWordsIn('Double session', 'fr', 'i18n:achievements.fr'),
     ]).toEqual([[], ['session']])
+  })
+})
+
+describe('the Italian banned words', () => {
+  it('let a singer be unblocked where singers are, and nowhere else', () => {
+    expect([
+      bannedWordsIn('Sblocca', 'it', 'i18n:blocked-list.it'),
+      bannedWordsIn('Sblocco…', 'it', 'i18n:singer-sheet.it'),
+      bannedWordsIn('Sblocca', 'it', 'i18n:shell.it'),
+    ]).toEqual([[], [], ['Sblocca']])
+  })
+
+  it('ban a recording for a take, and let a real one through', () => {
+    expect([
+      bannedWordsIn('Conserva la registrazione', 'it', 'i18n:sing-take.it'),
+      bannedWordsIn('La registrazione di Merc', 'it', 'i18n:about.it'),
+      bannedWordsIn('La registrazione di Merc', 'it'),
+    ]).toEqual([['registrazione'], [], []])
+  })
+
+  it('tell the polite "you" from "she" by its capital', () => {
+    expect([
+      bannedWordsIn('Lei canta, Merc ascolta', 'it'),
+      bannedWordsIn('Merc canta con lei', 'it'),
+      bannedWordsIn('Toccate qui, la vostra voce conta', 'it'),
+    ]).toEqual([['Lei'], [], ['vostra']])
+  })
+
+  it('know the plural "you" by the end of its verbs, and let four words through', () => {
+    expect([
+      bannedWordsIn('Prendete fiato', 'it'),
+      bannedWordsIn('Merc ripete la frase: tre settimane complete', 'it'),
+      bannedWordsIn('La rete manca, scegliete un’altra canzone', 'it'),
+    ]).toEqual([['Prendete'], [], ['scegliete']])
+  })
+
+  it('catch a gender, and one made up to hide it', () => {
+    expect([
+      bannedWordsIn('Sei pronta?', 'it'),
+      bannedWordsIn('Sei entrato in Skyvox', 'it'),
+      bannedWordsIn('Pronto/a per la tua sessione', 'it'),
+      bannedWordsIn('Prontə per la tua sessione', 'it'),
+      bannedWordsIn('Canzone pronta · Retro Analog Studio', 'it'),
+      bannedWordsIn('{name} ti ha superato', 'it'),
+    ]).toEqual([
+      ['Sei pronta'],
+      ['Sei entrato'],
+      ['Pronto/a'],
+      ['Prontə'],
+      [],
+      [],
+    ])
+  })
+
+  it('tell six of a thing from "you are"', () => {
+    expect([
+      bannedWordsIn('Sei note accese', 'it'),
+      bannedWordsIn('Sei battute, poi una pausa', 'it'),
+      bannedWordsIn('Sei salita', 'it'),
+    ]).toEqual([[], [], ['Sei salita']])
+  })
+
+  it('let the names that hold a banned word through', () => {
+    expect([
+      bannedWordsIn('Termini di utilizzo (in inglese)', 'it'),
+      bannedWordsIn('Mercury\u00a0Pitch non risponde', 'it'),
+      bannedWordsIn('Il tuo nome utente', 'it'),
+      bannedWordsIn('Utilizza il pitch di un altro utente', 'it'),
+    ]).toEqual([[], [], [], ['utente', 'Utilizza', 'pitch']])
+  })
+
+  it('read a wrong accent, and an apostrophe in the place of one', () => {
+    expect([
+      bannedWordsIn('E’ calante, perchè scende un pò', 'it'),
+      bannedWordsIn('È calante, perché scende un po’', 'it'),
+    ]).toEqual([['E’', 'perchè', 'pò'], []])
   })
 })
