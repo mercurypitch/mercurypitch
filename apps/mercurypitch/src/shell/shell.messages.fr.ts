@@ -43,9 +43,9 @@ export const MESSAGES = registerCatalog(
     // ── The one question a run asks ──
     keepTitle: 'Garder cette prise\u00a0?',
     keepWhere: select({
-      phone: 'Si tu la gardes, elle reste sur ce téléphone.',
-      iPad: 'Si tu la gardes, elle reste sur cet iPad.',
-      tablet: 'Si tu la gardes, elle reste sur cette tablette.',
+      phone: 'Si tu la gardes, elle reste sur\u00a0ce\u00a0téléphone.',
+      iPad: 'Si tu la gardes, elle reste sur\u00a0cet\u00a0iPad.',
+      tablet: 'Si tu la gardes, elle reste sur\u00a0cette\u00a0tablette.',
     }),
     discard: 'Ne pas garder',
     keep: 'Garder',

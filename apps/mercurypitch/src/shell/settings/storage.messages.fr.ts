@@ -48,9 +48,9 @@ export const MESSAGES = registerCatalog('i18n:storage.fr', {
   }),
   clearVoiceprintsLabel: 'Effacer les empreintes vocales',
   clearVoiceprints: plural({
-    one: 'Effacer {n} empreinte vocale\u00a0?',
-    many: 'Effacer {n} d’empreintes vocales\u00a0?',
-    other: 'Effacer {n} empreintes vocales\u00a0?',
+    one: 'Effacer {n} empreinte\u00a0vocale\u00a0?',
+    many: 'Effacer {n} d’empreintes\u00a0vocales\u00a0?',
+    other: 'Effacer {n} empreintes\u00a0vocales\u00a0?',
   }),
 
   // ── Models ──
@@ -73,18 +73,18 @@ export const MESSAGES = registerCatalog('i18n:storage.fr', {
   }),
   removeSongsLabel: 'Effacer les chansons importées',
   removeSongs: plural({
-    one: 'Effacer {n} chanson importée\u00a0?',
-    many: 'Effacer {n} de chansons importées\u00a0?',
-    other: 'Effacer {n} chansons importées\u00a0?',
+    one: 'Effacer {n} chanson\u00a0importée\u00a0?',
+    many: 'Effacer {n} de chansons\u00a0importées\u00a0?',
+    other: 'Effacer {n} chansons\u00a0importées\u00a0?',
   }),
   // The question over it counts from 1, so the text reads right with one
   // song and with many.
   removeSongsText: select({
     phone:
-      'La voix et la musique seront effacées de ce téléphone. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
-    iPad: 'La voix et la musique seront effacées de cet iPad. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
+      'La voix et la musique seront effacées de ce téléphone. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple\u00a0restent.',
+    iPad: 'La voix et la musique seront effacées de cet iPad. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple\u00a0restent.',
     tablet:
-      'La voix et la musique seront effacées de cette tablette. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
+      'La voix et la musique seront effacées de cette tablette. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple\u00a0restent.',
   }),
   songsStuckPhone: plural({
     one: '{n} chanson n’a pas pu être effacée. Elle est toujours sur ce téléphone.',
@@ -126,16 +126,16 @@ export const MESSAGES = registerCatalog('i18n:storage.fr', {
     tablet: 'Un nouvel identifiant pour cette tablette',
   }),
   startFreshTitle: select({
-    phone: 'Repartir de zéro sur ce téléphone\u00a0?',
-    iPad: 'Repartir de zéro sur cet iPad\u00a0?',
-    tablet: 'Repartir de zéro sur cette tablette\u00a0?',
+    phone: 'Repartir de zéro sur\u00a0ce\u00a0téléphone\u00a0?',
+    iPad: 'Repartir de zéro sur\u00a0cet\u00a0iPad\u00a0?',
+    tablet: 'Repartir de zéro sur\u00a0cette\u00a0tablette\u00a0?',
   }),
   startFreshText: select({
     phone:
-      'Ce téléphone reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis ce téléphone.',
-    iPad: 'Cet iPad reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis cet iPad.',
+      'Ce téléphone reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis\u00a0ce\u00a0téléphone.',
+    iPad: 'Cet iPad reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis\u00a0cet\u00a0iPad.',
     tablet:
-      'Cette tablette reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis cette tablette.',
+      'Cette tablette reçoit un nouvel identifiant. L’historique lié à l’ancien ne sera plus accessible depuis\u00a0cette\u00a0tablette.',
   }),
   startFreshYes: 'Repartir de zéro',
 } satisfies Translation<StorageMessages>)

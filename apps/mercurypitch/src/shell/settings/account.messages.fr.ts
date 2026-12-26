@@ -131,10 +131,10 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
   signOutTitle: 'Se déconnecter\u00a0?',
   signOutText: select({
     phone:
-      'Tes séances restent sur ce téléphone. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton compte.',
-    iPad: 'Tes séances restent sur cet iPad. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton compte.',
+      'Tes séances restent sur ce téléphone. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton\u00a0compte.',
+    iPad: 'Tes séances restent sur cet iPad. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton\u00a0compte.',
     tablet:
-      'Tes séances restent sur cette tablette. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton compte.',
+      'Tes séances restent sur cette tablette. Tu peux te reconnecter quand tu veux pour retrouver l’historique de ton\u00a0compte.',
   }),
   signOutConfirm: 'Se déconnecter',
   signedOut: 'Déconnexion réussie',
