@@ -10703,3 +10703,24 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   Sing room, the Warm-up's path: whole; small ties noted in `i18n-it/LEAD-2.md`. Left at 360: `runs/`, `part3/`.
 - The second reader's list for part 2 is cut from a8e9ab3b1 (`i18n-it-reader-2/{side,list}.md`): cut it again from the hand-back's commit. Its message
   `briefs/prompts/sent-it-reader-2.txt` now names the Italian pictures.
+
+## 26 Dec 2026, 20:57 UTC: Italian part 2 read by its second reader, corrected, in its gates; part 3 being written
+
+- **Writer 2 handed back 20:21** (`$S/i18n-it-2/HANDBACK.md`), **reader 2 at 20:27** (`$S/i18n-it-reader-2/{FINDINGS.md,findings.json}`: 12 findings over 23 texts,
+  1 must, 6 should, 5 could). All 23 taken, plus three of mine (`$S/i18n-it/lead-2.json`); 31 glossary edits (`$S/i18n-it/glossary-2.json`: 19 rows added, 10 mended).
+  All three lists are applied: never again.
+- **Part 2 is one commit, `906aae1e6770d1adcc29394a498640698ba675f7`, on main 9f4f725fc** (`feat/native-v1-i18n-it-2`; working commits `refs/keep/it-2-working`,
+  `refs/keep/it-2-before-rebase`): 47 catalogs, 1,084 texts, 96 files, no budget raised. Spelling: 15 unknown of 1,116 words, all elisions, a name, church modes or right.
+- **Gates of part 2 run since 20:55**: `$S/i18n-it-2/lane-{a,b}.sh`, results `$S/i18n-it-2/gates/{exits.txt,lint-exits.txt,app/suite.txt}`. Then: `scan-added.py`,
+  `layers.mjs`, `metrics-cheap`, `i18n-english-diff.mjs origin/main`, `in-bundle.py`, PR-BODY.md, merge-message.txt, push, open.
+- **Trial 5** = parts 1 and 2 at 906aae1e6 on `http://127.0.0.1:4686` (pid 19107, `$S/i18n-it/trial-5/bundles/all`). Walk `it-320-p2b` done 20:52 and looked at: every
+  word whole, Lip roll's result line is mended (`Sull'onda: / 24% / del tempo.`). `it-360-p2b` runs, then the first start at 320, 360, 390 px (`$S/i18n-it/trial-5/all.sh`).
+- **Writer 3 (the Ear Lab, 66 files, 43,423 characters) since 20:34**: agent `(builder)`, worktree `/home/user/wt/i18n-it-3`, base 906aae1e6
+  (`refs/keep/it-base-3`, `$S/i18n-it/base-3.txt`). It will write `$S/i18n-it-3/HANDBACK.md`. What part 2 taught is in `$S/i18n-it/TAUGHT.md` section 7.
+- **`feat/small-finds-3` has a third commit, 1897b06dc** "fix(exercises): Promise no next round after a run's last one" (39 files; text `$S/walk-finds-3/COMMIT-3.txt`):
+  Home note, Leap, Harmony and Echo named a next key, leap, line or phrase after the last one; now `landedLast` (Echo `lastAll`, `lastSome`) takes a line that names
+  none. The mic's name for a screen reader too, in those four and First note: new key `room-kit.micResult` (en, es, de, fr). **When Italian part 2 is on main this
+  branch needs the Italian: `micResult: 'Arriva il tuo risultato. Tocca per interrompere'`.** Eleven deliberate mistakes, all caught
+  (`$S/walk-finds-3/mutants-last.py`, may be run again on a clean tree). The five English transcripts changed in their last round alone. Left: the glide rooms' mic
+  says "Wait for your turn" through the last landing (a moment, no "next").
+- Order: part 2's pull request first, then `feat/small-finds-3` (rebase, the Italian key, gates, one small pull request).
