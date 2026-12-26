@@ -16,6 +16,7 @@ import { HOP_MS } from '@/components/room-kit/merc-moves'
 import { AUTO_CONTINUE_SECONDS } from '@/lib/auto-continue'
 import { EXERCISE_FIRST_NOTE_STAGE, EXERCISE_LIP_ROLL_BAY, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
 import { haptics } from '@/lib/haptics'
+import { registerShellApi } from '@/stores/native-shell-store'
 import type { UnlockItem } from '@/stores/notifications-store'
 import { onUnlockShown, resetNotifications, setNotificationPresenter, showNotification, } from '@/stores/notifications-store'
 import { HOP_DRIFT_MS, hopDriftKeyframes } from './hop-drift'
@@ -167,6 +168,35 @@ describe('the first visit', () => {
       'First note, waiting',
       'Your song, waiting',
     ])
+  })
+
+  it("draws First note's short name on the path and in Next, and says the whole one", () => {
+    const unregister = registerShellApi({
+      pushSettings: () => undefined,
+      exerciseName: () => 'Première note',
+    })
+    try {
+      for (const index of EVERY_ROOM.slice(0, -1)) sing(index)
+      // Back from Echo: its card, and Skip and Next under it.
+      const back = mount()
+      vi.advanceTimersByTime(PACK_MS * 10)
+      const stop = screen.getByTestId(`warm-up-stop-${COUNT - 1}`)
+      expect(stop.textContent).toBe('First note')
+      expect(stop.getAttribute('aria-label')).toBe('Première note, next')
+      expect(text('warm-up-next')).toBe('Next: First note')
+      expect(
+        screen.getByTestId('warm-up-skip').getAttribute('aria-label'),
+      ).toBe('Skip Première note')
+
+      // Later the same day: Next alone.
+      back.leave()
+      leavePath()
+      mount()
+      expect(screen.queryByTestId('warm-up-skip')).toBeNull()
+      expect(text('warm-up-next')).toBe('Next: First note')
+    } finally {
+      unregister()
+    }
   })
 
   it('Start loads Lip roll at the tap and opens it after the ring pulses', () => {

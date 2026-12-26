@@ -1,14 +1,19 @@
 // ============================================================
-// The line about the note B, the message
+// The line about the app's note names, the message
 // ============================================================
 //
 // TRANSLATOR NOTE. The app calls the notes C D E F G A B in every language.
-// In some languages musicians call B "H", and B flat "B". The line tells them
-// what the app's names mean. It is drawn in those languages alone
-// (note-b.ts): at the end of a room's help, on the Language screen, and once
-// as a notice, the first time a B shows. Write your own language's two names
-// in the place of "the German H" and "the German B". Where your language
-// calls the note B, the line is never drawn: translate it as it stands.
+// The line tells a singer who learned other names what these mean. It is
+// drawn at the end of a room's help, on the Language screen, and once as a
+// notice, the first time such a note shows, and only in the languages that
+// note-b.ts lists. What it says is your language's own:
+//
+//   it calls B "H" and B flat "B"    write your two names in the place of "the
+//                                    German H" and "the German B"
+//   it calls the notes do re mi      give all seven, letter first: C is do,
+//                                    D is re, up to B
+//   it is not listed                 the line is never drawn: translate it as
+//                                    it stands
 
 import { defineCopy } from '@/lib/i18n/copy'
 

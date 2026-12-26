@@ -12,7 +12,7 @@ import { audioRegistry } from '@/lib/audio-registry'
 import { renderScale } from '@/lib/device-tier'
 import { drawChordShape, drawEffectBadge, drawSlideProgress, drawSlideShape, drawStaccatoShape, drawTremoloShape, drawTrillProgress, drawTrillShape, drawVibratoShape, } from '@/lib/effect-renderer'
 import { eventBus } from '@/lib/event-bus'
-import { wroteNoteB } from '@/lib/note-b'
+import { wroteNote } from '@/lib/note-b'
 import { beatToHistoryX } from '@/lib/pitch-history-window'
 import { labelledRows, plotBand } from '@/lib/pitch-plot-band'
 import { freqToNote, gridRowsForBounds, melodyIndexAtBeat, } from '@/lib/scale-data'
@@ -1360,7 +1360,7 @@ export const PitchCanvas: Component<PitchCanvasProps> = (props) => {
       }
 
       if (labelled[i]) {
-        if (note.name === 'B') wroteNoteB(canvasRef)
+        wroteNote(canvasRef, note.name)
         if (overRoom) {
           // Left, as every trace in the mock has them: the newest pixels of
           // the line are on the right, and that is where the shell's corner

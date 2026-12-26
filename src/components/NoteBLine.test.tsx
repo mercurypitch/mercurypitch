@@ -1,6 +1,6 @@
-// The line about the note B stands where a singer looks for help, and in
-// German alone: under First note's "?", under the Ear Lab's, and at the end
-// of a demo that was asked for, which is the "?" of the other rooms.
+// The line about the note names stands where a singer looks for help, in the
+// languages that need it: under First note's "?", under the Ear Lab's, and at
+// the end of a demo that was asked for, which is the "?" of the other rooms.
 
 import { cleanup, render } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
@@ -11,6 +11,7 @@ import { HelpSheet } from '@/features/ear-lab/merc/Sheets'
 import { FirstNoteHelp } from '@/features/first-note/FirstNoteHelp'
 import type { Locale } from '@/lib/i18n/locale'
 import { resetLocaleForTests, withLocale } from '@/lib/i18n/testing'
+import { NOTE_B } from '@/lib/note-b.messages'
 
 const LINE =
   'Hier heißen die Töne wie im Englischen: B\u00a0ist das deutsche H, B♭\u00a0das deutsche\u00a0B.'
@@ -72,7 +73,7 @@ function lines(locale: Locale): Record<string, string | undefined> {
   )
 }
 
-describe('the line about the note B', () => {
+describe('the line about the note names', () => {
   beforeAll(async () => {
     await import('@/lib/note-b.messages.de')
   })
@@ -88,7 +89,17 @@ describe('the line about the note B', () => {
     })
   })
 
-  it.each<Locale>(['en', 'es'])('stands nowhere in %s', (locale) => {
+  // In English here: no French or Croatian is loaded.
+  it.each<Locale>(['fr', 'hr'])('stands there in %s too', (locale) => {
+    expect(lines(locale)).toEqual({
+      'First note': NOTE_B.line,
+      'the Ear Lab': NOTE_B.line,
+      'a demo that was asked for': NOTE_B.line,
+      "a first visit's own demo": undefined,
+    })
+  })
+
+  it.each<Locale>(['en', 'es', 'it'])('stands nowhere in %s', (locale) => {
     expect(Object.values(lines(locale)).filter(Boolean)).toEqual([])
   })
 })

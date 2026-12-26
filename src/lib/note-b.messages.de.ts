@@ -1,5 +1,5 @@
 // ============================================================
-// The line about the note B, in German (de)
+// The line about the app's note names, in German (de)
 // ============================================================
 //
 // The words and the rules are the glossary's (docs/i18n/glossary-de.md,

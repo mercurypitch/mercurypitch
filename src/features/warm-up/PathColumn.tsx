@@ -222,7 +222,7 @@ function Stop(props: {
         }}
       />
       <span class={styles.label} style={label()} aria-hidden="true">
-        <span class={styles.name}>{props.stop.view.name}</span>
+        <span class={styles.name}>{props.stop.view.label}</span>
         <Show when={props.stop.view.line}>
           {(line) => (
             <span

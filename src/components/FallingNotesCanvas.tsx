@@ -10,7 +10,7 @@ import { dragGesture } from '@/components/shared/drag-gesture'
 import { drawAbLoopOverlay, hitTestAbLoopMarker } from '@/lib/ab-loop-canvas'
 import { renderScale } from '@/lib/device-tier'
 import { formatPlain } from '@/lib/i18n/format'
-import { wroteNoteB } from '@/lib/note-b'
+import { wroteNote } from '@/lib/note-b'
 import type { FallingNote, NoteJudgment } from '@/stores/falling-notes-store'
 import { setVisibleBeatWindow, showNoteLabels, } from '@/stores/falling-notes-store'
 
@@ -1141,7 +1141,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
       const x = wi * colWidth
       const midi = whiteIndexToMidi(minWhite + wi)
       const noteName = midiToNoteName(midi)
-      if (noteName === 'B') wroteNoteB(canvasRef)
+      wroteNote(canvasRef, noteName)
       const octave = Math.floor(midi / 12) - 1
       ctx.fillStyle = '#1a1f2b'
       ctx.font = `${Math.max(8, Math.min(colWidth * 0.65, 11))}px sans-serif`

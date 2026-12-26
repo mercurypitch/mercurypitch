@@ -335,8 +335,8 @@ export const NativeShell: Component = () => {
     // a take is kept in the Sing room (account-offer.ts).
     onCleanup(installAccountOffer())
 
-    // What the app's B means to a singer who calls that note H: one notice,
-    // once, the first time a B shows (note-b-notice.ts).
+    // What the app's note names mean to a singer who learned others: one
+    // notice, once, the first time such a note shows (note-b-notice.ts).
     installNoteBNotice()
 
     // Stage 2 of the Karaoke room (plan S8): the queue that sends imported

@@ -193,6 +193,17 @@ export function stopName(stop: WarmUpStop): string {
   return isRoomStop(stop) ? exerciseName(stop.id) : PATH_WORDS.song
 }
 
+/**
+ * The name as the path draws it, where it has little room: between a stop's
+ * orb and the edge of the screen, and in Next. First note's has a text of
+ * its own there, which a language may shorten.
+ */
+function stopLabel(stop: WarmUpStop): string {
+  return isRoomStop(stop) && stop.id === EXERCISE_FIRST_NOTE_STAGE
+    ? WARM_UP.firstNote
+    : stopName(stop)
+}
+
 function stopGlyph(stop: WarmUpStop): StopGlyph {
   return isRoomStop(stop) ? ROOM_GLYPHS[stop.id] : 'notes'
 }
@@ -200,6 +211,8 @@ function stopGlyph(stop: WarmUpStop): StopGlyph {
 export interface StopView {
   readonly index: number
   readonly name: string
+  /** The name as the path and Next draw it: the same, or shorter. */
+  readonly label: string
   readonly glyph: StopGlyph
   readonly orb: OrbState
   /** Under the name: the result ("86% lit"), "Skipped", or nothing. */
@@ -304,6 +317,7 @@ function stopView(
   return {
     index,
     name,
+    label: stopLabel(stop),
     glyph: stopGlyph(stop),
     orb,
     line,
