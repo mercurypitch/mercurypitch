@@ -10641,3 +10641,18 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Running: `lane-a.sh` (task bmegur151), `lane-b.sh` (b6n9gzgcu), the trial build 3 (`$S/i18n-it/trial-3/go.sh`, task b1h1lps5n), main's browser tests (buyi7lxzz).
 - Next: serve trial 3 (port 4684, note it in `locks/servers.txt`), walk 320 and 360 px (`part1,part3,account,sync,left,failed,notices`) and the first start at three sizes, fill `@@CHECKS@@` in `$S/i18n-it-1/PR-BODY.md`, open the pull request. Then the three Italian LEGAL lines into `open-points.md`.
 - **`$S/walk-finds-3/LIST.md`**: small finds for one small pull request of their own (first: the French line in Karaoke's settings that sends the singer out of the room).
+
+## Sat 26 Dec, 19:01 UTC: the writer of Italian part 2 has started, on top of part 1
+
+- **Writer 2: agent `(builder)`** (effort max, started 19:01; part 1's writer needed about 70 minutes). Worktree `/home/user/wt/i18n-it-2`, branch `feat/native-v1-i18n-it-2`, on part 1's commit `333002c95258d81e7da3e311f1b74c597a2e8967` (`refs/keep/it-base-2`, `$S/i18n-it/base-2.txt`). Its prompt `$S/briefs/prompts/agent-it-2.txt`, its start message `sent-it-2.txt`. When part 1 is merged: `rebase-onto.sh /home/user/wt/i18n-it-2 <main> 333002c95258d81e7da3e311f1b74c597a2e8967`.
+- Trial build 3 (part 1 as it goes into its pull request) is served on **4684, pid 12070**; its walk runs (`$S/i18n-it/trial-3/walk.sh`, task bb929wld1: 360 px, 320 px, TAG `-p1c`, then the first start into `$S/first-start/out/it-{390,360,320}-c`). Trial 2's bundle and server 4683 are gone.
+- Lanes: validate, i18n, tsc exit 0; the rest runs.
+
+## Sat 26 Dec, 19:23 UTC: the Italian part 1 is in its pull request, #1816
+
+- **#1816** "feat(i18n): The welcome, Settings, the account and song sync in Italian": branch `feat/native-v1-i18n-it-1`, head `2231f8c04a328d2267dd7217424b4c8cb72a5322` on main 562109d5f; subscribed; `wait-checks` runs in the background. Text `$S/i18n-it-1/PR-BODY.md`, commit text `COMMIT.txt`. After the merge: `rebase-onto.sh /home/user/wt/i18n-it-2 <main> 333002c95258d81e7da3e311f1b74c597a2e8967` (only when writer 2 is done), task #97, the three Italian LEGAL lines into `open-points.md`, clean up.
+- Gates on 333002c95: tsc, related (1,243 files, 16,139 tests, 1 skipped, 1,022 s), app, validate, i18n, store build, appcat, lint, the app's suite (2,426 + 1,859 of 1,862, the known three): all well. After three more no-break spaces (`lead-1c.json`, applied) validate, i18n and appcat again.
+- **The walk of trial 3** (`$S/lang-walk/walk/it-{360,320}-p1c/`, first start `$S/first-start/out/it-{390,360,320}-c/`): every changed picture looked at, no Italian word cut. A store build holds 0 of 926 Italian texts.
+- Two more finds for `$S/walk-finds-3/LIST.md`: German and French lost "this week" on the Leagues row.
+- The owner's three pages at 19:00: French and Italian empty, Spanish unchanged. **Next look 20:03.**
+- New pull request of another session: #1815 (draft, the TV's singer slider and the microphone): not mine.
