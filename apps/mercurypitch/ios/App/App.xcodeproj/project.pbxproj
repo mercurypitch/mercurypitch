@@ -26,6 +26,7 @@
 		C7A1D5E00000000000001006 /* TVLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000006 /* TVLyrics.swift */; };
 		C7A1D5E00000000000001007 /* TVStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000000007 /* TVStage.swift */; };
 		C7A1D5E00000000000003001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */; };
+		C7A1D5E00000000000004001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C7A1D5E00000000000004000 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -50,6 +51,7 @@
 		C7A1D5E00000000000000006 /* TVLyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLyrics.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000000007 /* TVStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVStage.swift; sourceTree = "<group>"; };
 		C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C7A1D5E00000000000004002 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +97,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				C7A1D5E00000000000004000 /* InfoPlist.strings */,
 				C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */,
 				AB12CD34EF5601020304AB01 /* App.entitlements */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -163,6 +166,7 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -190,6 +194,7 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				C7A1D5E00000000000003001 /* PrivacyInfo.xcprivacy in Resources */,
+				C7A1D5E00000000000004001 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -230,6 +235,14 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		C7A1D5E00000000000004000 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C7A1D5E00000000000004002 /* es */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
