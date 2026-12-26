@@ -2693,24 +2693,53 @@ describe('DrumNightApp', () => {
     )
   })
 
+  it.each([
+    ['the Drummer Seat', openDrummerSeatKit],
+    [
+      'the photographed pocket kit',
+      () => screen.findByLabelText('Pocket Console drum kit'),
+    ],
+    [
+      "the phone's touch pads",
+      () => screen.findByRole('group', { name: 'Touch drum pads' }),
+    ],
+  ])('sounds two pads under two fingers on %s', async (_, open) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 390,
+    })
+    backgroundSurfaceController('drum').select('drum-pocket-console')
+    const room = renderRoom()
+    const kit = await open()
+    const strike = (name: RegExp, button: number, isPrimary: boolean): void =>
+      dispatchPointerDown(within(kit).getByRole('button', { name }), {
+        button,
+        isPrimary,
+        pressure: 0.5,
+      })
+
+    // The first strike opens the sound.
+    fireEvent.keyDown(window, { code: 'Digit3' })
+    await waitFor(() => expect(room.player.trigger).toHaveBeenCalledOnce())
+    room.player.trigger.mockClear()
+
+    // The second finger lands while the first is down.
+    strike(/Acoustic snare/i, 0, true)
+    strike(/Closed hi-hat/i, 0, false)
+    // The right mouse button is no stick.
+    strike(/Acoustic snare/i, 2, true)
+
+    expect(room.player.trigger.mock.calls.map(([hit]) => hit.sourceId)).toEqual(
+      ['snare', 'hi-hat'],
+    )
+  })
+
   it('starts sound from pointer and keyboard strikes and uses Space for one transport', async () => {
     const room = renderRoom()
     const touchKit = await openDrummerSeatKit()
     const snare = within(touchKit).getByRole('button', {
       name: /Play Acoustic snare/i,
     })
-
-    dispatchPointerDown(snare, {
-      button: 2,
-      isPrimary: true,
-      pressure: 0.5,
-    })
-    dispatchPointerDown(snare, {
-      button: 0,
-      isPrimary: false,
-      pressure: 0.5,
-    })
-    expect(room.player.trigger).not.toHaveBeenCalled()
 
     dispatchPointerDown(snare, {
       button: 0,

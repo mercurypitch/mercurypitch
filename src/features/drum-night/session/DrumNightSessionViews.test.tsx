@@ -721,11 +721,9 @@ describe('DrummerSeatView', () => {
       isPrimary: true,
       pressure: 0.25,
     })
-    dispatchSeatPointerDown(snare, {
-      button: 0,
-      isPrimary: false,
-      pressure: 0.25,
-    })
+    // A finger that came down elsewhere and moves or lifts over the pad.
+    fireEvent.pointerMove(snare)
+    fireEvent.pointerUp(snare)
     expect(onStrike).not.toHaveBeenCalled()
 
     dispatchSeatPointerDown(snare, {
@@ -736,9 +734,10 @@ describe('DrummerSeatView', () => {
     expect(onStrike).toHaveBeenCalledOnce()
     expect(onStrike).toHaveBeenLastCalledWith('snare', 68)
 
+    // A second finger, on a screen that measures no pressure.
     dispatchSeatPointerDown(snare, {
       button: 0,
-      isPrimary: true,
+      isPrimary: false,
       pressure: 0,
     })
     expect(onStrike).toHaveBeenLastCalledWith('snare', 105)

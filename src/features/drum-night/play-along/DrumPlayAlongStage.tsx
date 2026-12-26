@@ -8,6 +8,7 @@
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
 import { ownTouch } from '@/lib/own-touch'
+import { padStrike } from '../runtime/pad-pointer'
 import styles from './DrumPlayAlongStage.module.css'
 
 export type DrumPlayAlongPreparedMixKind = 'separated' | 'two-stem'
@@ -90,15 +91,6 @@ const PLAY_ALONG_PADS: readonly PlayAlongPad[] = [
     keyboardLabel: '6',
   },
 ]
-
-function acceptsPadPointer(event: PointerEvent): boolean {
-  return event.button === 0 && event.isPrimary !== false
-}
-
-function pointerVelocity(event: PointerEvent): number {
-  const pressure = event.pressure > 0 ? event.pressure : 0.72
-  return Math.round(48 + Math.min(1, pressure) * 79)
-}
 
 function formatClock(seconds: number): string {
   const bounded = Math.max(
@@ -220,8 +212,8 @@ export function DrumPlayAlongStage(
                 aria-label={`Play ${pad.label}`}
                 aria-keyshortcuts={pad.keyboardLabel}
                 onPointerDown={(event) => {
-                  if (!acceptsPadPointer(event)) return
-                  props.onStrike?.(pad.id, pointerVelocity(event))
+                  const velocity = padStrike(event)
+                  if (velocity !== null) props.onStrike?.(pad.id, velocity)
                 }}
                 onClick={(event) => {
                   if (event.detail === 0) props.onStrike?.(pad.id, 100)

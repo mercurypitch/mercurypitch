@@ -60,6 +60,7 @@ import { DrumPlayLoadMeter } from './play-along/DrumPlayLoadMeter'
 import { createLazyDrumArrangementBackingPlayer } from './play-along/lazy-drum-arrangement-player'
 import type { DrumKitAuthoredFamily, DrumKitPrewarmHit, DrumNightRuntimeOptions, DrumTransportState, EssentialDrumPadId, } from './runtime'
 import { DRUM_KIT_AUTHORED_FAMILIES, ESSENTIAL_DRUM_PADS, useDrumNightLoopRange, useDrumNightRuntime, } from './runtime'
+import { padStrike } from './runtime/pad-pointer'
 import type { DrumCapturedHit, DrumCoachingOptions, DrumRecoveryLoop, DrumScoreIndex, DrumSeatLiveHit, DrumSessionDocument, DrumSessionHumanize, DrumSessionImportController, DrumSessionImportState, FirstPocketVariantId, PreparedPocketProjection, } from './session'
 import { createDrumScoreIndex, createDrumSessionImportController, createDrumSessionScheduler, createFirstPocketGroove, createLazyDrumHumanizer, DrumSessionCoach, drumSessionStateCopy, FIRST_POCKET_DEFAULT_VARIANT, FIRST_POCKET_VARIANTS, IDLE_DRUM_SESSION, projectDrumPocket, readyDrumSessionDocument, } from './session'
 import { useDrumNightGoogleSeparationReturn } from './useDrumNightGoogleSeparationReturn'
@@ -234,15 +235,6 @@ function isDrumKitId(value: unknown): value is DrumKitId {
     typeof value === 'string' &&
     (DRUM_KIT_IDS as readonly string[]).includes(value)
   )
-}
-
-function pointerVelocity(event: PointerEvent): number {
-  const pressure = event.pressure > 0 ? event.pressure : 0.72
-  return Math.round(48 + Math.min(1, pressure) * 79)
-}
-
-function acceptsPadPointer(event: PointerEvent): boolean {
-  return event.button === 0 && event.isPrimary !== false
 }
 
 function formatSessionTime(seconds: number): string {
@@ -456,8 +448,8 @@ function PocketStage(props: PocketStageProps): JSX.Element {
                 aria-label={`${pad.label}, key ${pad.keyboardLabel}`}
                 aria-keyshortcuts={pad.keyboardLabel}
                 onPointerDown={(event) => {
-                  if (!acceptsPadPointer(event)) return
-                  props.onStrike(pad.id, pointerVelocity(event))
+                  const velocity = padStrike(event)
+                  if (velocity !== null) props.onStrike(pad.id, velocity)
                 }}
                 onClick={(event) => {
                   if (event.detail === 0) props.onStrike(pad.id, 100)
@@ -4801,8 +4793,8 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
                   )}
                   type="button"
                   onPointerDown={(event) => {
-                    if (!acceptsPadPointer(event)) return
-                    triggerPad(pad.id, pointerVelocity(event))
+                    const velocity = padStrike(event)
+                    if (velocity !== null) triggerPad(pad.id, velocity)
                   }}
                   onClick={(event) => {
                     if (event.detail === 0) triggerPad(pad.id, 100)

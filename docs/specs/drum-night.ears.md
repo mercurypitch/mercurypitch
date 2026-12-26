@@ -135,10 +135,13 @@ behaviour), **WHERE** (optional feature), otherwise ubiquitous ("shall").
   their declared General MIDI articulations. Pocket Console and Drummer Seat
   shall use authored kit-aligned hit zones; phone Pocket and Score layouts
   shall additionally retain a dedicated six-pad fallback.
-- **REQ-DN-INPUT-002 — Pointer velocity:** WHEN a primary pointer strikes a
-  playable surface, Drum Night shall put one bounded 1–127 velocity event on
-  the shared performance timeline; non-primary and non-left-button pointer
-  events shall not trigger a hit.
+- **REQ-DN-INPUT-002 — Pointer velocity:** WHEN a finger, a pen or the left
+  mouse button comes down on a playable surface, Drum Night shall put one
+  bounded 1–127 velocity event on the shared performance timeline, also while
+  other fingers are down, so that two pads can sound together. WHILE the sound
+  is still opening, only the newest strike shall sound. Other buttons, a
+  contact far larger than a thumb laid flat, and a pointer that came down
+  elsewhere and moves or lifts over a pad shall not trigger a hit.
 - **REQ-DN-INPUT-003 — Keyboard kit:** WHERE no editable control is active,
   top-row or numpad keys 1–6 shall trigger the six immediate pads. Modified,
   repeated, already-handled, and editable-field keystrokes shall be ignored.
