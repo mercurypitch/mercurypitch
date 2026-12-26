@@ -9998,3 +9998,36 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Fonts and French**: no shipped font has U+202F (narrow no-break space), and Intl writes it in French numbers and before units:
   format.ts must turn it into U+00A0 for French. Every French, Italian and Croatian letter is in the fonts (/tmp/claude-0/s/005646870485/scratchpad/fonts-check/cover.py).
 - The hourly check (trig_01JGQdH9F56vCzkd9UvFFRJv) is ON again since 00:00, with a prompt for this work. Tell the owner in one line.
+
+## 26 Dec, 00:12 UTC: German release tested and looked at, its checklist page prepared
+
+- **German release** (feat/german-release, LOCAL, one commit da84ab192 on a19e190c8): the picture tool's German row is in it. The app's
+  whole suite: 4,263 of 4,266 pass, the other three (store-upload-workflow.test.ts) are this container's own. Gate app exit 0 again
+  (105 s), scan {}, layers 0 new, index up to date, no trailers. tsc: see /tmp/claude-0/s/005646870485/scratchpad/german-release/gates2/exits.txt.
+- **The look** (/tmp/claude-0/s/005646870485/scratchpad/german-release/look, sheets in look/sheets): language choice, first start at 390 and 360, Echo's demo, the bench,
+  the report and the Time station at 390 and 320: all whole and in German. The walk's guitar step finds no Guitar: it is out of the
+  store build, as in the Spanish look.
+- **Store pictures**: /tmp/claude-0/s/005646870485/scratchpad/store-shots/run.sh /home/user/wt/german-release de de-final (log /tmp/claude-0/s/005646870485/scratchpad/store-shots/logs/de-final.log), then
+  python3 /tmp/claude-0/s/005646870485/scratchpad/store-shots/pack.py /tmp/claude-0/s/005646870485/scratchpad/store-shots/out/de-final - /tmp/claude-0/s/005646870485/scratchpad/german-release/pack german (the tool now takes the language's word).
+- **The German checklist page** is prepared, not created: /tmp/claude-0/s/005646870485/scratchpad/checklist-de/ (make-src.py makes index.src.html out of the Spanish page,
+  books.mjs and groups.mjs gather the 268 lines, build.mjs <apk link> writes page/index.html). It waits for its pictures
+  (shots-de.mjs and the store pictures) and for the test build's link.
+- **The listing**: /tmp/claude-0/s/005646870485/scratchpad/drafts/listing-de.md is the text for the release in German, December's is /tmp/claude-0/s/005646870485/scratchpad/german-release/listing-de.december.md.
+- **#1766 works for both apps**: Mercury Pitch's first build (job 160356276559) saved its own cache whole under cea720c7... (779 MB,
+  log /tmp/claude-0/s/005646870485/scratchpad/android-red/after/mercury-pitch-1.txt). Left: that the next Android build restores it. Main's run 51866778970 is green.
+- **French**: the writer still works in /home/user/wt/glossary-fr. The second reader's brief is ready: /tmp/claude-0/s/005646870485/scratchpad/briefs/fr-reader-1.md.
+- **Due to the owner** (short): German is ready to test; the question is one paragraph with both actions: merge the Spanish release, and
+  start one Android test build of the German branch.
+
+## 26 Dec, 00:30 UTC: the German release is ready but for the test build
+
+- **Store pictures (German)**: run `de-final` exit 0 in 333 s, 46 of 46; all 28 tablet pictures and the 18 phone ones looked at on sheets (`$S/german-release/shots-sheets/`), whole and in German, none refused by the tool. Packed: `$S/german-release/pack/{german-phones.zip,german-tablets.zip}` (testzip fine).
+- **Slips** (`$S/german-release/tools/slips.py <worktree> <language> <log folder>`, may be run again for each later language; its lines for the store column expect `['en', 'es', '<language>']`, change them when more languages stand there): eight mistakes, each caught by the test meant for it; without one 64 tests pass; worktree clean after it.
+- **PR text** `$S/german-release/PR-BODY.md`: both placeholders filled (4,638 characters, no dashes). Refresh its numbers after the rebase.
+- **Checklist page** `$S/checklist-de/page/index.html`: built and tried at 1240, 390, 360 and 740 px (`try.mjs`: no error, nothing missing, no sideways scroll). The notice on the note B comes on the Legend (it shows a B4) 3 s after it opens; a room at rest shows no B. Still open: the APK's link (`node build.mjs <artifact URL>`), then create it (private, capability db).
+- The look through the store build at 390 and 320 px is finished (every picture looked at); gates of da84ab192: app exit 0, tsc exit 0; the app's suite 4,263 of 4,266 (the other three are this container's own).
+- Server 30358 (port 4648, store-de) stopped.
+- **French, prepared**: second reader's brief `$S/briefs/fr-reader-1.md`; the parts' writers' brief `$S/briefs/i18n-fr-draft.md`; the five parts of today's main in `$S/i18n-fr/parts/{1..5}.txt` (58, 47, 66, 36, 21 surfaces; tool `$S/i18n-fr/tools/partition.py <tree>`). Four message files have no Spanish and no German and are in no phone build: `lit-pair`, `lit-tune` (src/features/ear-lab/merc/lit), `ear-quiz`, `quiz-offer`: the website's phase. The glossary's writer still runs.
+- **#1680**: at its merge its text needs 222 surfaces, not 221 (two places).
+- What French asks of `src/lib/i18n/format.ts`: Intl writes U+202F (thousands, before units) and no font of the app has it: one helper that turns it into U+00A0 in what `formatNumber`, `formatDate`, `formatDay`, `formatList` give back.
+- Outstanding for the owner: the word on #1680, then on one Android build of the German branch.
