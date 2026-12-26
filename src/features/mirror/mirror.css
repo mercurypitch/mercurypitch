@@ -846,7 +846,8 @@ body {
 }
 
 .mirror-countdown {
-  font-size: 4.4rem;
+  /* Fits the canvas under its line on a phone, where that is 90 px high. */
+  font-size: clamp(2.6rem, 14vw, 4.4rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -885,6 +886,7 @@ body {
   gap: 6px;
 }
 .mirror-prepare-label {
+  margin: 0;
   font-size: 1.4rem;
   color: var(--mirror-accent);
   animation: mirror-pulse 1s ease-in-out infinite;
@@ -894,8 +896,9 @@ body {
   font-size: 0.95rem;
 }
 
-/* The instruction to sing. It appears with the recording and never during a
-   count-in, so the moment it shows is the moment to start. */
+/* The instruction to sing. It takes the place of "Ready…" when the recording
+   begins and never shows during a count-in, so the moment it shows is the
+   moment to start. */
 .mirror-sing-cue {
   margin: 0;
   font-size: 1.4rem;
@@ -910,6 +913,8 @@ body {
 }
 
 .mirror-liveviz {
+  /* Not inline: a line's gap under it would let the count's panel stick out. */
+  display: block;
   width: 100%;
   max-width: 640px;
   height: auto;

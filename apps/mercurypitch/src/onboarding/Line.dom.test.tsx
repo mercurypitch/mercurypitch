@@ -139,6 +139,9 @@ function show(
 const q = (id: string): HTMLElement | null =>
   view?.container.querySelector(`[data-testid="${id}"]`) ?? null
 const line = (): string | null => q('onboarding-line')?.textContent ?? null
+/** What the layer reads out to a screen reader. */
+const said = (): string | null =>
+  controller === null ? null : lineSaysText(controller)
 const micState = (): string | null =>
   q('onboarding-mic')?.getAttribute('data-state') ?? null
 /** The words under the mic: drawn, and hidden from a screen reader. */
@@ -312,9 +315,9 @@ describe('the sung line', () => {
     to(s, CALL_END + RESPONSE_GATE_SECONDS)
 
     expect(controller?.state().phase).toBe('turn')
-    // During the count-in, Merc says Get ready — never "sing" or "Your turn".
-    expect(line()).toBe(ONBOARDING_COPY.getReady)
-    expect(line()).not.toMatch(/sing|your turn/i)
+    // Merc is quiet through the turn; the words under the mic say it, once.
+    expect(line()).toBeNull()
+    expect(said()).toBe(ONBOARDING_COPY.getReady)
     // The count is not the singer's yet: nothing says it is listening.
     expect(micState()).toBe('wait')
     expect(caption()).toBe(ONBOARDING_COPY.getReady)
@@ -334,7 +337,7 @@ describe('the sung line', () => {
     expect(count.tones.map((tone) => tone.midi)).toEqual([60, 60, 60, 60])
     const beats = [0.1, 1.1, 2.1, 3.1].map((into) => {
       to(s, turnAt + COUNT_LEAD_SEC + into)
-      expect(line()).toBe(ONBOARDING_COPY.getReady)
+      expect(line()).toBeNull()
       return counted()
     })
     expect(beats).toEqual(['4', '3', '2', '1'])
@@ -342,20 +345,22 @@ describe('the sung line', () => {
     to(s, TURN[0].from + 0.02)
     expect(counted()).toBeNull()
     expect(q('onboarding-sung-lane')).toBe(laneBefore)
-    expect(line()).toBe(ONBOARDING_COPY.yourTurn)
+    // Nothing new is read out as the tune begins: it would be sung over.
+    expect(line()).toBeNull()
+    expect(said()).toBe(ONBOARDING_COPY.getReady)
     expect(micState()).toBe('sing')
     expect(caption()).toBe(ONBOARDING_COPY.micListening)
     expect(slot()).toBe(ONBOARDING_COPY.stopsItself)
   })
 
   it.each([
-    ['en', 'Get ready', 'Your turn.'],
-    ['de', 'Mach dich bereit', 'Du bist dran.'],
-    ['es', 'Prepárate', 'Tu turno.'],
-    ['fr', 'Prépare-toi', 'À toi.'],
+    ['en', 'Get ready'],
+    ['de', 'Mach dich bereit'],
+    ['es', 'Prepárate'],
+    ['fr', 'Prépare-toi'],
   ] as const)(
-    'never says sing while counting in %s, then shows the turn line once singing starts',
-    async (locale, readyWord, turnWord) => {
+    'says one thing while counting in %s, and never sing',
+    async (locale, readyWord) => {
       await loadLocale(locale)
       setAppLocale(locale)
       const s = stand()
@@ -366,13 +371,13 @@ describe('the sung line', () => {
 
       to(s, COUNT_LEAD_SEC + 0.1)
       expect(counted()).toBe('4')
-      expect(line()).toBe(readyWord)
+      expect(line()).toBeNull()
+      expect(said()).toBe(readyWord)
       expect(caption()).toBe(readyWord)
-      expect(`${line()} ${caption()}`).not.toMatch(/sing|canta|chante/iu)
+      expect(view?.container.textContent).not.toMatch(/\bsing\b|canta|chante/iu)
 
       to(s, COUNTED + 0.02)
       expect(counted()).toBeNull()
-      expect(line()).toBe(turnWord)
       expect(micState()).toBe('sing')
     },
   )

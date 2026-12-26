@@ -18,16 +18,13 @@
 
 import type { RoomTones } from '@/components/room-kit/room-tones'
 import { CALL_LEAD_SECONDS } from '@/features/echo/echo-controller-contract'
-import { COUNT_IN_BEAT_SEC, COUNT_IN_BEATS, COUNT_IN_SEC as SHARED_COUNT_IN_SEC, countInBeatAt, } from '@/lib/count-in'
+import { COUNT_IN_BEATS, countInBeatAt } from '@/lib/count-in'
 import { LINE_BEAT_SEC } from './sung-line'
 
 /** The beats counted in before the singer's line (shared with the web). */
 export const COUNT_BEATS = COUNT_IN_BEATS
 /** The count-in: that many beats, s. */
-export const COUNT_IN_SEC =
-  LINE_BEAT_SEC === COUNT_IN_BEAT_SEC
-    ? SHARED_COUNT_IN_SEC
-    : COUNT_BEATS * LINE_BEAT_SEC
+export const COUNT_IN_SEC = COUNT_BEATS * LINE_BEAT_SEC
 /** The first count sounds this far ahead of now on the audio clock, s. */
 export const COUNT_LEAD_SEC = CALL_LEAD_SECONDS
 /** Each count's tone, s: gone well before the next, or the line. */
