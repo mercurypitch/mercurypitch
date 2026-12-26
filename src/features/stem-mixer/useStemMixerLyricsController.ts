@@ -1707,7 +1707,8 @@ export function useStemMixerLyricsController(
       },
     )
     if (text === '') return
-    saveTextFile(text, `${lyricsBaseName()}.lrc`, 'text/plain;charset=utf-8')
+    const base = lyricsBaseName().replace(/\.enhanced$/i, '')
+    saveTextFile(text, `${base}.enhanced.lrc`, 'text/plain;charset=utf-8')
   }
 
   /**
@@ -1740,10 +1741,11 @@ export function useStemMixerLyricsController(
           }
     if (timed.lines.length === 0) return
 
+    const title = stripAudioExtension(deps.songTitle ?? '').trim()
     const text = serialiseLyricsfile({
       ...timed,
       metadata: {
-        title: deps.songTitle === '' ? undefined : deps.songTitle,
+        title: title === '' || title === 'Unknown' ? undefined : title,
         durationMs: deps.duration() > 0 ? deps.duration() * 1000 : undefined,
       },
     })

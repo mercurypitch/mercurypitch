@@ -94,7 +94,7 @@ describe('Download LRC for music players', () => {
       'handleDownloadEnhancedLrc',
     )
 
-    expect(name).toBe('marmalade.lrc')
+    expect(name).toBe('marmalade.enhanced.lrc')
     expect(text.split('\n')).toEqual([
       '[ti:Marmalade Lighthouse]',
       '[00:02.00]<00:02.00>Copper <00:02.50>kites <00:03.20>drift',
@@ -248,7 +248,7 @@ describe('Download LRC for music players', () => {
       sessionId,
       'handleDownloadEnhancedLrc',
     )
-    expect(name).toBe('plain.lrc')
+    expect(name).toBe('plain.enhanced.lrc')
     expect(text.split('\n').slice(1)).toEqual([
       '[00:02.00]<00:02.00>Copper <00:02.50>kites',
       '[00:07.00]<00:07.00>Velvet <00:07.60>moth',
@@ -307,4 +307,54 @@ describe('Download LRC for music players', () => {
     const { name } = await download(sessionId, 'handleDownloadLyricsfile')
     expect(name).toBe('marmalade.lyricsfile')
   })
+
+  it('gives the two LRC downloads distinct file names and does not double .enhanced', async () => {
+    const sessionId = 'enhanced-lrc-export-distinct-names'
+    await saveLyricsToDb(sessionId, {
+      text: '[00:01.00] Copper kites',
+      format: 'lrc',
+      filename: 'marmalade.lrc',
+    })
+    const own = await download(sessionId, 'handleDownloadLrc')
+    const enhanced = await download(sessionId, 'handleDownloadEnhancedLrc')
+    expect(own.name).toBe('marmalade.lrc')
+    expect(enhanced.name).toBe('marmalade.enhanced.lrc')
+    expect(enhanced.name).not.toBe(own.name)
+
+    // Re-importing the enhanced export must not produce .enhanced.enhanced.lrc.
+    const reimported = 'enhanced-lrc-export-reimported-name'
+    await saveLyricsToDb(reimported, {
+      text: '[00:01.00] Copper kites',
+      format: 'lrc',
+      filename: enhanced.name,
+    })
+    const again = await download(reimported, 'handleDownloadEnhancedLrc')
+    expect(again.name).toBe('marmalade.enhanced.lrc')
+  })
+
+  it.each([
+    ['Marmalade Lighthouse.mp3', '  title: "Marmalade Lighthouse"'],
+    ['Mr. Marmalade', '  title: "Mr. Marmalade"'],
+    ['Unknown', null],
+  ])(
+    'strips audio extensions from the .lyricsfile title for %s',
+    async (songTitle, expectedLine) => {
+      const sessionId = `lyricsfile-title-${songTitle}`
+      await saveLyricsToDb(sessionId, {
+        text: '[00:01.00] Copper kites',
+        format: 'lrc',
+        filename: 'marmalade.lrc',
+      })
+      const { text } = await download(
+        sessionId,
+        'handleDownloadLyricsfile',
+        songTitle,
+      )
+      if (expectedLine === null) {
+        expect(text).not.toContain('title:')
+      } else {
+        expect(text.split('\n')).toContain(expectedLine)
+      }
+    },
+  )
 })
