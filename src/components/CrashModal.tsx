@@ -10,6 +10,7 @@ import { clearSettingsKeys } from '@/lib/clear-settings'
 import { GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
 import { APP_VERSION } from '@/lib/defaults'
 import { replaceHash } from '@/lib/hash-router'
+import { formatDate } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { appError } from '@/stores'
@@ -264,7 +265,11 @@ export const CrashModal: Component = () => {
               <div class={styles.crashMetaBadge}>
                 <span class={styles.crashMetaLabel}>{CRASH.time}</span>
                 <span class={styles.crashMetaValue}>
-                  {new Date(error()!.time).toLocaleTimeString()}
+                  {formatDate(error()!.time, {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
                 </span>
               </div>
             </div>
