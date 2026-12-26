@@ -79,18 +79,20 @@ and the voiceprint the app keeps in that browser.
   seconds at a time (`client/sound-pieces.ts`): a whole song would be 80 MB.
   `client/mp4-sound.ts` cuts the phone's file up for both. With `?debug=1` the
   log says what each way answered.
-- One of our songs can have its original singer back. The phone sends the backing
-  first, and the song can play. If the TV asks for it, the artist's voice follows
-  over the same link and waits while another song comes in (`client/voice-in.ts`);
-  an example song's is fetched. A page from before never asks, or is never
-  offered one. `client/original-sound.ts` decodes the voice a few seconds at a
-  time and keeps it beside the backing, which plays as ever: many TVs have one
-  player only. The voice is moved when it is more than 30 ms off, never the
-  backing. If the voice fails, or the backing stops within six seconds of it
-  coming on, the voice goes off for good on that TV and the backing plays on
-  (`client/tv-original.ts`). The room keeps the switch and the slider
-  (`src/original.ts`). While the voice sounds, the singer's line is drawn but
-  counts for nothing: the phone hears the artist too, and would score that.
+- One of our songs can have its original singer back. The phone sends the
+  backing first, and the song can play. If the TV asks for it, the artist's
+  voice follows over the same link and waits while another song comes in
+  (`client/voice-in.ts`); an example song's is fetched. A page from before
+  never asks, or is never offered one. `client/original-sound.ts` decodes the
+  voice a few seconds at a time and keeps it beside the backing, which plays
+  as ever: many TVs have one player only. The voice is moved when it is more
+  than 30 ms off, never the backing. If the voice fails, or the backing stops
+  within six seconds of it coming on, the voice goes off for good on that TV
+  and the backing plays on (`client/tv-original.ts`). A song that only waits
+  for the connection is no fault of the TV: the voice makes way and comes back
+  with it. The room keeps the switch and the slider (`src/original.ts`). While
+  the voice sounds, the singer's line is drawn but counts for nothing: the
+  phone hears the artist too, and would score that.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/voice-link.ts`, `client/tv-voice.ts`),
