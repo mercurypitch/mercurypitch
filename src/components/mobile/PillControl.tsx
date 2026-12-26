@@ -26,6 +26,7 @@ import type { Component, JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
+import { isTvDevice } from '@/lib/device-tier'
 import styles from './PillControl.module.css'
 
 interface PillControlProps {
@@ -110,6 +111,9 @@ export const PillControl: Component<PillControlProps> = (props) => {
   const onKeyDown = (event: KeyboardEvent): void => {
     const step = props.keyStep
     if (step === undefined) return
+    // The level stands upright. A television's remote leaves it sideways.
+    const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+    if (across && isTvDevice()) return
     const move: Record<string, number> = {
       ArrowUp: step,
       ArrowRight: step,
