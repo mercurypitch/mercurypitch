@@ -20,6 +20,7 @@ import { TierSelector } from '@/components/TierSelector'
 import { VocalRangeSelector } from '@/components/VocalRangeSelector'
 import { VoiceRangeTestModal } from '@/components/VoiceRangeTestModal'
 import { VoiceTypeDetectorModal } from '@/components/VoiceTypeDetectorModal'
+import { accountHeld } from '@/db/services/auth-service'
 import type { RoomChoice } from '@/features/instrument-room/room-preference'
 import { ROOM_INSTRUMENTS, ROOM_LABEL, roomChoice, setRoomChoice, } from '@/features/instrument-room/room-preference'
 import { MicLatencyWizard } from '@/features/mic-feedback/MicLatencyWizard'
@@ -98,6 +99,10 @@ const DANGER_ACTIONS: Record<
   {
     title: string
     text: string
+    /** After the text, to somebody signed in: what their account brings back. */
+    account?: string
+    /** After both: what stays. */
+    kept?: string
     confirmLabel: string
     boxTestId: string
     cancelTestId: string
@@ -114,7 +119,10 @@ const DANGER_ACTIONS: Record<
   },
   settings: {
     title: 'Clear Settings & Practice?',
-    text: 'This resets every setting and clears your practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations, and unfinished lyric timings on this device. Separated songs, melodies, piano projects, and your sign-in are kept. This cannot be undone.',
+    text: 'This resets every setting and clears your practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations, and unfinished lyric timings on this device.',
+    // Not the settings: REQ-SET-023.
+    account: 'What your account keeps comes back, except the settings.',
+    kept: 'Separated songs, melodies, piano projects, and your sign-in are kept. This cannot be undone.',
     confirmLabel: 'Clear Settings',
     boxTestId: 'danger-clear-settings-box',
     cancelTestId: 'danger-clear-settings-cancel-btn',
@@ -136,6 +144,14 @@ const DANGER_ACTIONS: Record<
     cancelTestId: 'danger-cancel-btn',
     confirmTestId: 'danger-confirm-btn',
   },
+}
+
+/** A question's whole text. Reactive: the account's line goes on sign-out. */
+function dangerText(action: DangerAction): string {
+  const { text, account, kept } = DANGER_ACTIONS[action]
+  return [text, accountHeld() ? account : undefined, kept]
+    .filter((part) => part !== undefined)
+    .join(' ')
 }
 
 export interface SettingsPanelProps {
@@ -2171,7 +2187,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                       fallback={
                         <>
                           <p class={styles.dangerConfirmText}>
-                            {DANGER_ACTIONS[action].text}
+                            {dangerText(action)}
                           </p>
                           <div class={styles.dangerConfirmActions}>
                             <button

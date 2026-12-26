@@ -27,6 +27,7 @@ import { isSyncedKey } from '@/db/services/settings-service'
 import { getCachedModel } from '@/lib/model-cache'
 import { resetAppData } from '@/lib/reset-app-data'
 import { setAppError } from '@/stores/app-store'
+import { signIn } from './helpers/signed-in'
 import { storageWrites } from './helpers/storage-keys'
 import type { Holds, StoreHolds } from './helpers/what-a-reset-takes'
 import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, STORES_NOT_NAMED, WHAT_KEYS_HOLD, WHAT_STORES_HOLD, WRITTEN_BY_ANOTHER_NAME, } from './helpers/what-a-reset-takes'
@@ -314,5 +315,65 @@ describe('the question before Delete Stored Songs & Database', () => {
       expect(question).toHaveTextContent(said!)
       expect(row).toHaveTextContent(said!)
     }
+  })
+})
+
+// REQ-SET-033, REQ-CRASH-003: what is in the account comes back at the next
+// sync, but for the settings (REQ-SET-023). The crash screen's reset takes the
+// melodies too, and they are never sent there.
+describe('what the questions say to somebody with an account', () => {
+  const COMES_BACK = 'What your account keeps comes back, except the settings.'
+  const CRASH_COMES_BACK =
+    "What your account keeps comes back. Settings and melodies don't."
+
+  function settingsQuestion(): HTMLElement {
+    render(() => <SettingsPanel />)
+    fireEvent.click(screen.getByTestId('danger-zone-toggle'))
+    fireEvent.click(screen.getByTestId('danger-clear-settings-btn'))
+    return screen.getByTestId('danger-clear-settings-box')
+  }
+
+  function crashQuestion(): HTMLElement {
+    setAppError({ error: new Error('boom'), time: Date.now() })
+    render(() => <CrashModal />)
+    fireEvent.click(screen.getByText('Reset App Data'))
+    return screen.getByTestId('crash-reset-ask')
+  }
+
+  it.each([
+    ['Settings', settingsQuestion, COMES_BACK],
+    ['the crash screen', crashQuestion, CRASH_COMES_BACK],
+  ])('%s says what comes back', (_where, open, line) => {
+    signIn('google')
+    expect(open()).toHaveTextContent(line)
+  })
+
+  it('is right that no melody is sent to an account', () => {
+    // Written past the persisted signals, and only those are sent.
+    const library = WRITES.filter(({ key }) => key === 'pitchperfect_library')
+    expect(library.length).toBeGreaterThan(0)
+    expect(library.map(({ by }) => by)).toEqual(library.map(() => 'setItem'))
+  })
+
+  it.each([
+    ['Settings', settingsQuestion],
+    ['the crash screen', crashQuestion],
+  ])('%s says nothing of an account to a guest', (_where, open) => {
+    signIn('anonymous')
+    expect(open()).not.toHaveTextContent(/account/i)
+  })
+
+  it('says it after what goes and before what stays', () => {
+    signIn('password')
+    expect(settingsQuestion()).toHaveTextContent(
+      `on this device. ${COMES_BACK} Separated songs`,
+    )
+  })
+
+  it('has it in every language of the crash screen', () => {
+    expect(CRASH.resetAccount).toBe(CRASH_COMES_BACK)
+    expect(CRASH_DE.resetAccount).toMatch(/Konto.+Einstellungen.+Melodien/)
+    expect(CRASH_ES.resetAccount).toMatch(/cuenta.+ajustes.+melodías/)
+    expect(CRASH_FR.resetAccount).toMatch(/compte.+réglages.+mélodies/)
   })
 })

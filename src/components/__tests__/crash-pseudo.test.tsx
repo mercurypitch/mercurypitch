@@ -31,6 +31,7 @@ import { setAppError } from '@/stores/app-store'
 import { turned } from '@/tests/helpers/language-turned'
 import { neverAsked } from '@/tests/helpers/messages-asked'
 import { plainIn } from '@/tests/helpers/plain-letters'
+import { signIn, signOut } from '@/tests/helpers/signed-in'
 import { CRASH } from '../crash.messages'
 import { clipboard, crashed, logged, openCrash, OWN, press, STACK, THROWN, words, } from './crash.fixture'
 
@@ -40,6 +41,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   build.native = false
+  signOut()
   cleanup()
   setAppError(null)
   vi.unstubAllGlobals()
@@ -93,6 +95,15 @@ describe('the crash screen, in the pseudo-language', () => {
     openCrash()
     await press('Reset App Data', 'Cancel')
     expect(words().join(' ')).not.toContain('lesson progress')
+    expect(turned(document.body, CODE)).toEqual([16, 16, []])
+  })
+
+  it('turns with that question up for somebody signed in', async () => {
+    signIn('google')
+    crashed()
+    openCrash()
+    await press('Reset App Data', 'Cancel')
+    expect(words().join(' ')).toContain('What your account keeps')
     expect(turned(document.body, CODE)).toEqual([16, 16, []])
   })
 
