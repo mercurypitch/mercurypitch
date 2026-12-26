@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Node.js** >= 22
+- **Node.js** >= 22.19
 - **pnpm** (latest)
 - **Wrangler** CLI (bundled via `devDependencies`)
 

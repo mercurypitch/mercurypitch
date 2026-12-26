@@ -181,7 +181,7 @@
     "vite-plugin-qrcode": "^0.4.1",
     "vite-plugin-solid": "^2.10.0",
     "vitest": "^4.1.12",
-    "wrangler": "^4.164.0"
+    "wrangler": "^4.177.0"
   },
   "browserslist": [
     "last 2 Chrome versions",
