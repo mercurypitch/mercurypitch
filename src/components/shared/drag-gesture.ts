@@ -1,6 +1,7 @@
 import type { Accessor } from 'solid-js'
 import { createEffect, onCleanup } from 'solid-js'
 import './drag-gesture.css'
+import { isTvDevice } from '@/lib/device-tier'
 
 export type DragGestureEndReason =
   | 'pointerup'
@@ -44,6 +45,12 @@ export interface DragGestureOptions {
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value))
+
+/** The two arrows that point across a slider, not along it. */
+const acrossSlider = (slider: DragSliderOptions, key: string): boolean =>
+  slider.orientation === 'vertical'
+    ? key === 'ArrowLeft' || key === 'ArrowRight'
+    : key === 'ArrowUp' || key === 'ArrowDown'
 
 /**
  * Shared pointer-drag lifecycle for Solid elements.
@@ -229,6 +236,9 @@ export function dragGesture(
   const onKeyDown = (event: KeyboardEvent): void => {
     const slider = optionsAccessor().slider
     if (slider === undefined || sliderIsDisabled(slider)) return
+    // On a television the arrows are the remote's only way on. A slider that
+    // kept all four held the focus for good.
+    if (isTvDevice() && acrossSlider(slider, event.key)) return
 
     const step = Math.max(Number.EPSILON, slider.getStep())
     const pageStep = slider.getPageStep?.() ?? step * 10
