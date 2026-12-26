@@ -10031,3 +10031,24 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **#1680**: at its merge its text needs 222 surfaces, not 221 (two places).
 - What French asks of `src/lib/i18n/format.ts`: Intl writes U+202F (thousands, before units) and no font of the app has it: one helper that turns it into U+00A0 in what `formatNumber`, `formatDate`, `formatDay`, `formatList` give back.
 - Outstanding for the owner: the word on #1680, then on one Android build of the German branch.
+
+## 26 Dec, 00:50 UTC: the pictures sent, #1732 is on main, what French asks of the code is written
+
+- **main is f2a9a2d9d**: #1732 (another session's Piano and Guitar rooms, 31 commits rebased onto main) landed at 00:40, with its own Spanish and German
+  (`src/features/instrument-rooms/instrument-rooms.messages.{ts,es.ts,de.ts}`) and five new rows in each glossary. The rooms are behind `PIANO_GUITAR`: off in store builds,
+  on with `MERCURYPITCH_CONTENTS=all`. So neither release changes its contents.
+- **#1680 still merges cleanly** (tree 65164e438). Trial c798fc3dd in /home/user/wt/german-all (detached): build, appcat, i18n, tsc and app exit 0; the app's whole suite 4,255 of 4,258
+  (the other three are this container's own); results in `$S/spanish-release/trial-f2a/`. The pull request itself still stands on e29c2191f's parent line: rebase it only when the owner says yes, or when it stops merging.
+- **Read by me (Spanish and German of the new rooms)**: both hold to the glossaries. Two small remarks in German: `Läuft darunter mit` (underneath) would read better as `Läuft als Begleitung mit`
+  (the track picker's word), and `Vielleicht ist da etwas beschädigt.` as `Vielleicht ist sie beschädigt.` A real second reader is still due for these rooms: with the walk of an "all" build.
+- **Sent to the owner at 00:40**: the German store pictures (46) and the Spanish ones taken again (46), with two overviews. The Spanish set `es-release`: exit 0 in 323 s, 46 passed; the same as 24 December's
+  but for Settings' "Idioma (Language)", one heading that breaks better and moving things.
+- **feat/german-release is pushed** (da84ab192, a backup; no pull request before #1680 is merged). After the merge: `git rebase --onto origin/main a19e190c8`, gates, numbers, push with lease.
+- **What French asks of the code: branch feat/native-v1-i18n-fr-needs, worktree /home/user/wt/fr-needs, LOCAL**, one commit on f2a9a2d9d: `format.ts` writes U+00A0 where Intl writes U+202F, and "1er" beside a
+  month's name in French; `catalog-rules.ts` holds a French text to its no-break spaces (before `: ; ! ? %` and `»`, after `«`, before units) and refuses U+202F and U+2011 in any translation; two lines that
+  put a colon together in code are messages now (`MIDI_PICKER.explained`; the studio's songs button uses `KARAOKE_ROOM.songsLeft`). Commit text `$S/fr-needs/COMMIT.txt`. Open: whether French writes `1 240` or
+  `1240` (`localizeFigures` groups from four digits; the glossary decides).
+- **Looked at and fine**: a playlist started on the phone plays its first song and ends (`UvrPanel.tsx`, `stopPlaylist()`), so "Up next:", "Last up" and the playlist cards are the website's alone. The other composed
+  colons (`EarLabDashboard`, `KaraokeMobileStage` with an owner's name, `device-facts`) are the website's or the support text's.
+- **Tools for any later language**: `$S/i18n-next/tools/` (make-worktree.sh, all-five.sh, cat-tests.sh, wire-loaders.py, partition.py). The French part lists hold 229 surfaces now (the new rooms are in part 4).
+- **The glossary's writer** got a message about the new rooms (five rows, the doors' new venues, the budgets). First commit ea37f5c38.

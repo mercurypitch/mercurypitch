@@ -1,4 +1,4 @@
-# Open points, 25 December
+# Open points, 26 December
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
@@ -7,10 +7,11 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **Spanish** is finished and tested, by you on the tablet too: all 17 points of the checklist's Android part are good, and your one
   note is mended (#1762, #1763). One change turns Spanish on in the store build, and it waits as a draft:
   https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it on your word.
-- **German** is next. All its texts are on main, switched off in the store build. It gets its release change, its store pictures, a
-  test APK and a checklist, the way Spanish did.
-- **French, Italian and Croatian** follow, one after the other, each the same way: first a glossary with a few questions for you, then
-  about 5,800 texts, a second reader, a walk through every screen, and a build you test.
+- **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
+  store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
+  `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
+- **French** is being worked on: its glossary first, then a few questions for you on a page, then about 5,800 texts, a second reader,
+  a walk through every screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
 - **The website's texts** come after the languages of the app.
 
 ## What waits for you
@@ -21,8 +22,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
-4. Later: the German, read in a test build. A run of "Mercury Pitch Mobile" with contents `all` offers it under Settings,
-   Language. Tell me when you want one and I start it.
+4. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
+   have to wait for the merge.
 
 ## Reading the Spanish
 
@@ -79,15 +80,27 @@ groups. For 178 of them a second reader's verdict stands in
   stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
   `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
   there says something else, send it to me and I change the Spanish.
-- The Spanish listing and screenshots, in both stores. The 46 screenshots were taken again on the evening of 24 December, with the
-  microphone's new look and without Piano and Guitar. They replace the ones of that morning, in the same two files:
-  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
-  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
+- The Spanish listing and screenshots, in both stores. The 46 screenshots were taken again on 26 December, because Settings says
+  "Idioma (Language)" now. They replace the ones of 24 December:
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack-release/spanish-phones.zip` and
+  `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack-release/spanish-tablets.zip`. The Google Play phone ones are made to stand in
   a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
 - Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
   knows why.
 - One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
   should feed "Match this phone".
+
+## Before German can go to the stores
+
+The same steps as for Spanish: RevenueCat's Customer Center in German, the subscription's German in both stores
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-de.md`) and the 46 screenshots:
+`/tmp/claude-0/s/005646870485/scratchpad/german-release/pack/german-phones.zip` and
+`/tmp/claude-0/s/005646870485/scratchpad/german-release/pack/german-tablets.zip`.
+
+I changed three things in the listing of December, so that it fits a build in German: Merc speaks English with German subtitles
+("Er spricht Englisch, mit deutschen Untertiteln."), "(Englisch)" on the two legal links, and "sing einen Ton" where it said "gib
+einen Ton von dir".
 
 ## Decisions still open
 

@@ -41,7 +41,7 @@ languages solved it; both have been read twice. **Translate the English, never t
 Then, for the whole part:
 
 ```bash
-python3 /tmp/claude-0/s/005646870485/scratchpad/i18n-de/tools/wire-loaders.py <your worktree> fr   # the English files learn of their French
+python3 /tmp/claude-0/s/005646870485/scratchpad/i18n-next/tools/wire-loaders.py <your worktree> fr   # the English files learn of their French
 npx prettier --write <the files it names and your new ones>                                          # the app's own, from apps/mercurypitch
 /tmp/claude-0/s/005646870485/scratchpad/bin/heavy npx vitest run --maxWorkers=1 src/lib/i18n/catalogs.test.ts        # keys, placeholders, budgets, dashes, banned words
 cd apps/mercurypitch && /tmp/claude-0/s/005646870485/scratchpad/bin/heavy npx vitest run --maxWorkers=1 src/i18n-catalogs.test.ts
