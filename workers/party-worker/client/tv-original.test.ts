@@ -1,0 +1,322 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
+import type { Mp4Sound } from './mp4-sound'
+import type { Backing, TvOriginal } from './tv-original'
+import { createOriginal } from './tv-original'
+
+/** A made-up voice of 60 seconds, 50 frames to each. It is decoded in pieces of
+ * 8 seconds. */
+const VOICE: Mp4Sound = {
+  type: 'audio/mp4',
+  seconds: 60,
+  rate: 48000,
+  startsAt: 0,
+  frameSeconds: 0.02,
+  frames: 3000,
+  opening: () => new Uint8Array(1),
+  fragment: () => new Uint8Array(1),
+  adts: () => new Uint8Array(1),
+}
+vi.mock('./mp4-sound', () => ({
+  readMp4Sound: (file: ArrayBuffer) => {
+    if (file.byteLength > 5) throw new Error('no moov')
+    return VOICE
+  },
+}))
+const voice = () => new Blob(['voice'])
+
+interface Started {
+  when: number
+  offset: number
+  lasts: number
+  stopped: boolean
+}
+
+class FakeContext {
+  static decodes = true
+  static last: FakeContext | null = null
+  state = 'running'
+  currentTime = 0
+  destination = {}
+  readonly started: Started[] = []
+  resume = vi.fn(async () => {
+    this.state = 'running'
+  })
+  suspend = vi.fn(async () => {
+    this.state = 'suspended'
+  })
+  close = vi.fn(async () => undefined)
+  constructor() {
+    FakeContext.last = this
+  }
+  createGain() {
+    const set = vi.fn()
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      gain: {
+        value: 0,
+        setValueAtTime: set,
+        linearRampToValueAtTime: set,
+        setTargetAtTime: set,
+        cancelScheduledValues: vi.fn(),
+      },
+    }
+  }
+  createBufferSource() {
+    const source: Started = { when: 0, offset: 0, lasts: 0, stopped: false }
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: (when: number, offset: number, lasts: number) => {
+        this.started.push(Object.assign(source, { when, offset, lasts }))
+      },
+      stop: () => {
+        source.stopped = true
+      },
+    }
+  }
+  decodeAudioData(
+    _bytes: ArrayBuffer,
+    done: (buffer: { duration: number }) => void,
+    failed: (error: Error) => void,
+  ): void {
+    if (FakeContext.decodes) done({ duration: 100 })
+    else failed(new Error('no decoder'))
+  }
+}
+
+const song = (id: string, kind = 'phone') =>
+  ({ id, media: { kind, id } }) as unknown as PublicItem
+const said = (on: boolean, level = 50) =>
+  ({ original: { on, level, here: true } }) as unknown as PublicState
+
+let sent: ClientMessage[]
+let notes: string[]
+let original: TvOriginal
+/** The backing, which moves on with the clock. */
+let backing: Backing & { at: number; runs: boolean; levels: number[] }
+
+/** The song goes on for so long, and the voice with it. */
+async function run(ms: number, from: Blob | null = voice(), rate = 1) {
+  for (let gone = 0; gone < ms; gone += 50) {
+    if (backing.runs) backing.at += 0.05 * rate
+    const { last } = FakeContext
+    if (last !== null && last.state === 'running') last.currentTime += 0.05
+    original.tick(from)
+    await vi.advanceTimersByTimeAsync(50)
+  }
+}
+const sounding = () => {
+  const { last } = FakeContext
+  return last === null
+    ? []
+    : last.started.filter(
+        ({ when, lasts, stopped }) =>
+          !stopped &&
+          when <= last.currentTime &&
+          when + lasts > last.currentTime,
+      )
+}
+/** How far the voice is behind the backing now, in seconds. A piece after the
+ * first begins with the four frames its decoder needs. */
+const behind = () => {
+  const [now] = sounding()
+  const { currentTime } = FakeContext.last!
+  const inPiece = currentTime - now.when + now.offset
+  const starts = Math.floor(backing.at / 8) * 8
+  return backing.at - (starts + inPiece - (starts === 0 ? 0 : 0.08))
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', globalThis)
+  vi.stubGlobal('AudioContext', FakeContext)
+  FakeContext.decodes = true
+  FakeContext.last = null
+  sent = []
+  notes = []
+  original = createOriginal({
+    send: (message) => sent.push(message),
+    onChange: () => undefined,
+    onNote: (line) => notes.push(line),
+  })
+  backing = {
+    at: 0,
+    runs: true,
+    levels: [],
+    position: () => backing.at,
+    isOn: () => true,
+    isRunning: () => backing.runs,
+    context: () => null,
+    play: vi.fn(),
+    setLevel: (level) => backing.levels.push(level),
+  }
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('the original singer on the TV', () => {
+  it('has a button once the voice is here, and no sound before a press', async () => {
+    original.load(song('one'), backing)
+    await run(500, null)
+    expect(original.view()).toMatchObject({ here: false, on: false })
+    expect(original.act('original')).toBe(false)
+    await run(500)
+    expect(original.view().here).toBe(true)
+    expect(sent).toEqual([{ t: 'originalHere', itemId: 'one' }])
+    // The TV's sound is left alone until somebody wants the voice.
+    expect(FakeContext.last).toBeNull()
+  })
+
+  it('has none for a sound it can’t read', async () => {
+    original.load(song('one'), backing)
+    await run(500, new Blob(['a WAV, say']))
+    expect(original.view().here).toBe(false)
+    expect(notes.join()).toContain('no original singer')
+  })
+
+  it('sings where the backing is, softer or louder, and off again', async () => {
+    original.load(song('one'), backing)
+    await run(3000)
+    original.act('original')
+    expect(sent[sent.length - 1]).toEqual({
+      t: 'original',
+      on: true,
+      level: 50,
+    })
+    await run(1500)
+    expect(sounding()).toHaveLength(1)
+    expect(original.isHeard()).toBe(true)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+    // Over the seam to the next piece.
+    await run(6000)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+
+    original.act('level-90')
+    await run(100)
+    expect(backing.levels[backing.levels.length - 1]).toBeCloseTo(0.2)
+    original.act('original')
+    await run(1200)
+    expect(sounding()).toHaveLength(0)
+    expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    expect(FakeContext.last?.suspend).toHaveBeenCalled()
+    expect(original.isHeard()).toBe(false)
+  })
+
+  it('is moved when the two clocks part, and never the backing', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    // A player half a percent too fast would be 150 ms ahead after 30 seconds.
+    for (let n = 0; n < 30; n += 1) {
+      await run(1000, voice(), 1.005)
+      expect(Math.abs(behind()), `after ${n + 1} s`).toBeLessThan(0.04)
+    }
+    expect(original.describe()).toMatch(/moved [1-9]/)
+  })
+
+  it('stands still with the backing, and goes on with it', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    backing.runs = false
+    await run(500)
+    expect(sounding()).toHaveLength(0)
+    backing.runs = true
+    await run(1000)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+  })
+
+  it('gives way where the voice stops the backing, and stays away', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    expect(original.isToBlame()).toBe(true)
+    expect(original.view().here).toBe(false)
+    expect(sent[sent.length - 1]).toEqual({ t: 'originalHere', itemId: '' })
+    expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    original.stop()
+    original.load(song('two'), backing)
+    await run(1000)
+    expect(original.view().here).toBe(false)
+  })
+
+  it('sees a backing that only stands still too, and starts it again', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(1500)
+    backing.position = () => 1.7
+    await run(4000)
+    expect(notes.join()).toContain('the backing stood still')
+    expect(backing.play).toHaveBeenCalled()
+  })
+
+  it('isn’t to blame for a pause later in the song', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(9000)
+    expect(original.isToBlame()).toBe(false)
+  })
+
+  it('leaves the backing alone when the page can’t decode', async () => {
+    FakeContext.decodes = false
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    await run(500)
+    expect(original.view().here).toBe(false)
+    expect(notes.join()).toContain('no decoder')
+    expect(backing.levels.every((level) => level === 1)).toBe(true)
+  })
+
+  it('starts the next song as the last one was', async () => {
+    original.load(song('one'), backing)
+    original.follow(said(true, 30))
+    original.stop()
+    backing.at = 0
+    original.load(song('two'), backing)
+    await run(1500)
+    expect(sent[sent.length - 1]).toEqual({ t: 'originalHere', itemId: 'two' })
+    expect(original.view()).toMatchObject({ on: true, level: 30 })
+    expect(sounding()).toHaveLength(1)
+  })
+
+  it('keeps a press until the room has it, against an older word', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original')
+    original.follow(said(false))
+    expect(original.view().on).toBe(true)
+    original.follow(said(true))
+    original.follow(said(false))
+    expect(original.view().on).toBe(false)
+  })
+
+  it('gives a remote’s arrows the slider for a while', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('slide')
+    expect(original.view()).toMatchObject({ on: true, hasArrows: true })
+    original.act('louder')
+    original.act('louder')
+    original.act('softer')
+    expect(original.view().level).toBe(60)
+    for (let n = 0; n < 9; n += 1) original.act('louder')
+    expect(original.view().level).toBe(90)
+    await run(4100)
+    expect(original.view()).toMatchObject({ on: true, hasArrows: false })
+    original.act('slide')
+    original.act('original')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+  })
+})

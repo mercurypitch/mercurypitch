@@ -21,6 +21,9 @@ describe('a song file', () => {
     expect(stage).toContain('corrected')
     expect(stage).not.toContain('imported')
     expect(read.stage.notes).toHaveLength(1)
+    const voice = await read.voice?.()
+    expect(voice?.mime).toBe('audio/mp4')
+    expect([...new Uint8Array(voice!.audio)]).toEqual([...bytes(300, 1)])
   })
 
   it('brings the raw pitches along, unless the notes were corrected by hand', () => {

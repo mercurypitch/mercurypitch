@@ -5,6 +5,8 @@
 // JSON text frames, and the whole public state on every change: a party queue
 // is a few dozen rows at most.
 
+import type { OriginalSinger } from './original'
+
 export const PARTY_LIMITS = {
   /** People in one party; the TV does not count. */
   maxGuests: 30,
@@ -123,6 +125,9 @@ export interface PublicState {
   played: number
   /** Songs that left the stage, newest first. */
   history: PublicPlayed[]
+  /** The original singer under the guest's voice. `here`: the TV has that voice
+   * for the song on stage. Absent from a room that knows nothing of it. */
+  original?: OriginalSinger & { here: boolean }
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
   notice: PublicNotice | null
@@ -196,6 +201,10 @@ export type ClientMessage =
   /** The TV: whether YouTube plays anything there, and which video it refused
    * last. A host, or a singer whose video waits for it: try again. */
   | { t: 'videos'; play: boolean; itemId?: string }
+  /** The TV or a host: the original singer on or off, and how loud. */
+  | { t: 'original'; on?: boolean; level?: number }
+  /** TV only: it has the original singer of this song on stage, or of none. */
+  | { t: 'originalHere'; itemId: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */
   | { t: 'have'; songIds: string[] }
   /** TV only: the singer's phone may send this song. `n` counts the TV's

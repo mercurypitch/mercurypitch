@@ -59,3 +59,8 @@ const BUCKET = 'https://pub-2aafe9bb91454abb998beb378a16d44a.r2.dev/demo'
 export function exampleAudioUrl(id: string): string {
   return `${BUCKET}/${id}/instrumental.m4a`
 }
+
+/** The artist's voice alone, as long as the backing track. */
+export function exampleVoiceUrl(id: string): string {
+  return `${BUCKET}/${id}/vocal.m4a`
+}

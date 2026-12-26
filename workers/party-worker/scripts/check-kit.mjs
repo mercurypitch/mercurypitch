@@ -122,7 +122,16 @@ export function waitScreen(tv, name) {
 }
 
 /** A quiet 220 Hz tone as a WAV file. */
-export function tone(seconds, rate = 8000) {
+export const tone = (seconds, rate = 8000) =>
+  wave(seconds, rate, (at) => Math.sin(2 * Math.PI * 220 * at) * 3000)
+
+/** A short beep of `hertz` on every full second, as a WAV file. */
+export const beeps = (seconds, hertz, rate = 44100) =>
+  wave(seconds, rate, (at) =>
+    at % 1 < 0.04 ? Math.sin(2 * Math.PI * hertz * at) * 9000 : 0,
+  )
+
+function wave(seconds, rate, levelAt) {
   const count = rate * seconds
   const wav = Buffer.alloc(44 + count * 2)
   wav.write('RIFF', 0)
@@ -137,17 +146,17 @@ export function tone(seconds, rate = 8000) {
   wav.writeUInt16LE(16, 34)
   wav.write('data', 36)
   wav.writeUInt32LE(count * 2, 40)
-  for (let n = 0; n < count; n += 1) {
-    const level = Math.sin((2 * Math.PI * 220 * n) / rate) * 3000
-    wav.writeInt16LE(Math.round(level), 44 + n * 2)
-  }
+  for (let n = 0; n < count; n += 1)
+    wav.writeInt16LE(Math.round(levelAt(n / rate)), 44 + n * 2)
   return wav
 }
 
 /** Runs in a phone's page: the app's own library there, made up, in the four
- * tables the party reads. `wav` is each song's sound in base64. */
-export function writeLibrary({ titles, seconds, wav }) {
-  const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0))
+ * tables the party reads. `wav` is each song's sound in base64, and `voice`
+ * its original singer, if they have one. */
+export function writeLibrary({ titles, seconds, wav, voice }) {
+  const bytesOf = (base64) =>
+    Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   const at = [2, 6, 10, 14]
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('MercuryPitchDB', 160)
@@ -178,12 +187,17 @@ export function writeLibrary({ titles, seconds, wav }) {
           appCreatedAt: 1000 - n,
           stemMetaJson: JSON.stringify({ instrumental: { duration: seconds } }),
         })
-        put('uvrStemBlobs', {
-          sessionId: id,
-          stemType: 'instrumental',
-          mimeType: 'audio/wav',
-          data: new Blob([bytes], { type: 'audio/wav' }),
-        })
+        const putStem = (stemType, sound) =>
+          write.objectStore('uvrStemBlobs').put({
+            id: `${id}-${stemType}`,
+            createdAt,
+            sessionId: id,
+            stemType,
+            mimeType: 'audio/wav',
+            data: new Blob([bytesOf(sound)], { type: 'audio/wav' }),
+          })
+        putStem('instrumental', wav)
+        if (voice !== undefined) putStem('vocal', voice)
         put('offlinePitchAnalysis', {
           fileHash: `session:${id}`,
           analysisResultsJson: '[]',

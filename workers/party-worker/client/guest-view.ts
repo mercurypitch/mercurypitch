@@ -12,6 +12,7 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
+import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
 import type { SongNews } from './guest-songs'
 import { hasSong, retry, tripNews } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
@@ -99,6 +100,7 @@ export function onPartyClick(event: Event): void {
     openRow = openRow === id ? null : id
     renderParty()
   } else if (act === 'mic') onMicTap()
+  else if (act === 'original') onOriginalTap()
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip' && current !== null) {
@@ -122,7 +124,7 @@ function playbackButtons(state: PublicState, current: PublicItem): string {
     pause = `<button type="button" data-act="${act}" data-id="${escapeHtml(current.id)}">${label}</button>`
   }
   const skip = isArmed(`skip:${current.id}`) ? 'Tap again to skip' : 'Skip'
-  return `<div class="actions">${pause}<button type="button" data-act="skip">${skip}</button></div>`
+  return `<div class="actions">${pause}<button type="button" data-act="skip">${skip}</button>${originalButton(state)}</div>${originalSlider(state)}`
 }
 
 function nowLabel(state: PublicState, mine: boolean): string {
@@ -175,6 +177,7 @@ function renderNow(state: PublicState): void {
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
   )
+  showLevel()
 }
 
 const orbIn = (id: string): HTMLElement =>

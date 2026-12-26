@@ -18,8 +18,9 @@ export interface PartyStage {
    * it. */
   frame(position: number, playing: boolean, waits?: boolean): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
-   * heard, on this page's clock. */
-  hear(at: number, midi: number): void
+   * heard, on this page's clock. One that doesn't `count` is drawn, and nothing
+   * more: the phone may hear the original singer from the TV. */
+  hear(at: number, midi: number, counts?: boolean): void
   /** The singer's phone is the microphone, or no longer. */
   listen(isOn: boolean): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */

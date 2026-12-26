@@ -18,7 +18,7 @@ import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songId
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setOriginal, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
@@ -357,6 +357,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'behind':
         this.tvIs(ws, { behind: msg.is === true })
         return
+      case 'originalHere':
+        this.tvIs(ws, { originalOf: text(msg.itemId) })
+        return
       case 'want':
       case 'signal':
       case 'retry':
@@ -412,11 +415,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }, CHEERS_SAVED_MS)
   }
 
-  /** Someone pressed OK on this TV, or its page left the front or came back:
-   * whether phones may say that the song is on. */
+  /** Someone pressed OK on this TV, its page left the front or came back, or
+   * it has a song's original singer: what phones may say and offer. */
   private tvIs(
     ws: WebSocket,
-    now: { ready: true } | { behind: boolean },
+    now: { ready: true } | { behind: boolean } | { originalOf: string },
   ): void {
     const tv = readAttachment(ws)
     if (tv.role !== 'tv') return
@@ -445,6 +448,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return setPaused(party, actor, true, msg.itemId)
       case 'resume':
         return setPaused(party, actor, false, msg.itemId)
+      case 'original':
+        return setOriginal(party, actor, msg)
       case 'ended':
         return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
       case 'failed':
@@ -665,6 +670,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       tvReady: tvs.some((tv) => tv.ready === true),
       tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
       tvReceives: tvs.some((tv) => tv.receives === true),
+      originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
       online: new Set(guests.map((page) => page.guestId)),
       sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
     }

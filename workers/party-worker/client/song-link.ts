@@ -5,7 +5,10 @@
 // A direct connection between the two (a WebRTC data channel): the room only
 // carries the phone's offer and the TV's answer. For a song, first the header
 // as text, then the stage's JSON and the sound back to back, then the TV's
-// GOT_IT, or FULL. For a singer's voice, a stream of [time, pitch]
+// GOT_IT, or FULL. A phone that has the song's original singer too says so in
+// the header. Then the TV may answer AND_VOICE and take that over the same
+// link, in the background: the song can play (voice-in.ts).
+// For a guest's voice, a stream of [time, pitch]
 // (voice-link.ts, tv-voice.ts).
 //
 // Where the two find no direct way, both go over Cloudflare's relay
@@ -25,11 +28,25 @@ export interface SongHeader {
   audioBytes: number
   /** The sound's type, such as audio/mp4. */
   mime: string
+  /** The phone has the original singer as well. */
+  voice?: true
+}
+
+/** Goes before the original singer's own bytes. */
+export interface VoiceHeader {
+  voiceBytes: number
+  mime: string
 }
 
 export const GOT_IT = 'got'
 /** The TV has no room for a song before another one was sung. */
 export const FULL = 'full'
+
+/** The TV has the song, and takes the original singer now. */
+export const AND_VOICE = 'voice'
+/** Meanwhile another song comes in, which goes first. */
+export const HOLD = 'hold'
+export const GO_ON = 'go'
 
 /** Why a song doesn't get from a phone to the TV. */
 export type Trouble =

@@ -5,12 +5,12 @@
 import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
-import type { SongHeader } from '../client/song-link'
-import { FULL, GOT_IT, offerOf, openLink, troubleBetween, } from '../client/song-link'
+import type { SongHeader, VoiceHeader } from '../client/song-link'
+import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import type { IceServer } from '../src/protocol'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
-import type { SongFile } from './song-file'
+import type { PartSound, SongFile } from './song-file'
 import { readSongFile, sourceOf } from './song-file'
 
 /** From the offer to an open channel. The TV gives up after the same time. */
@@ -18,11 +18,15 @@ const CONNECT_MS = 15_000
 const MEASURE_MS = 8_000
 /** Songs kept to send; the room remembers as many for one page. */
 const MAX_SONGS = 12
+/** So much of a voice goes out before it asks whether another song comes. */
+const VOICE_PART = 64 * 1024
+const HELD_MS = 200
 
 interface KeptSong {
   readonly header: SongHeader
   /** The stage's JSON and the sound, as they go over the channel. */
   readonly payload: Blob
+  readonly voice: SongFile['voice']
 }
 
 const songs = new Map<string, KeptSong>()
@@ -44,6 +48,27 @@ function measure(audio: Blob): Promise<number> {
   })
 }
 
+/** Sends the original singer once the TV has the song. Whenever another song
+ * comes in there, this one waits. */
+async function sendVoice(
+  channel: RTCDataChannel,
+  read: () => Promise<PartSound>,
+  signal: { aborted: boolean },
+  isHeld: () => boolean,
+): Promise<void> {
+  const { audio, mime } = await read()
+  if (signal.aborted) return
+  const header: VoiceHeader = { voiceBytes: audio.byteLength, mime }
+  channel.send(JSON.stringify(header))
+  for (let from = 0; from < audio.byteLength; from += VOICE_PART) {
+    while (isHeld() && !signal.aborted)
+      await new Promise((resolve) => setTimeout(resolve, HELD_MS))
+    await sendInChunks(channel, audio.slice(from, from + VOICE_PART), {
+      signal,
+    })
+  }
+}
+
 function sendSong(
   song: KeptSong,
   events: SendingEvents,
@@ -54,6 +79,9 @@ function sendSong(
   const signal = { aborted: false }
   let over = false
   let wasOpen = false
+  /** The TV has the song. Whatever happens now is no trouble. */
+  let isThere = false
+  let isHeld = false
   let offer = ''
   let answer = ''
   const hangUp = () => {
@@ -65,6 +93,7 @@ function sendSong(
   const fail = () => {
     if (over) return
     hangUp()
+    if (isThere) return
     if (wasOpen) events.onFailed('broken')
     else
       events.onFailed(answer === '' ? 'quiet' : troubleBetween(offer, answer))
@@ -89,10 +118,17 @@ function sendSong(
   }
   channel.onmessage = (message) => {
     if (over) return
-    if (message.data !== GOT_IT && message.data !== FULL) return
+    const word: unknown = message.data
+    if (word === HOLD || word === GO_ON) isHeld = word === HOLD
+    if (word === AND_VOICE && song.voice !== null && !isThere) {
+      isThere = true
+      events.onDone()
+      sendVoice(channel, song.voice, signal, () => isHeld).catch(fail)
+    }
+    if (word !== GOT_IT && word !== FULL) return
     hangUp()
-    if (message.data === GOT_IT) events.onDone()
-    else events.onFull()
+    if (word === FULL) events.onFull()
+    else if (!isThere) events.onDone()
   }
   channel.onclose = fail
   link.onconnectionstatechange = () => {
@@ -115,16 +151,18 @@ function sendSong(
   }
 }
 
-function keep({ id, title, audio, mime, stage: song }: SongFile): OpenedSong {
+function keep(file: SongFile): OpenedSong {
+  const { id, title, audio, mime, stage: song, voice } = file
   const stage = new TextEncoder().encode(JSON.stringify(song))
   const header: SongHeader = {
     songId: id,
     stageBytes: stage.byteLength,
     audioBytes: audio.byteLength,
     mime,
+    voice: voice === null ? undefined : true,
   }
   songs.delete(id)
-  songs.set(id, { header, payload: new Blob([stage, audio]) })
+  songs.set(id, { header, payload: new Blob([stage, audio]), voice })
   for (const oldest of songs.keys()) {
     if (songs.size <= MAX_SONGS) break
     songs.delete(oldest)

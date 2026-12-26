@@ -5,6 +5,7 @@ import { bindRemote } from './tv-remote'
 
 let page: EventTarget
 let actions: RemoteAction[]
+let isSliding = false
 
 function key(type: 'keydown' | 'keyup', code: number, repeat = false): Event {
   const event = Object.assign(new Event(type, { cancelable: true }), {
@@ -20,6 +21,7 @@ function key(type: 'keydown' | 'keyup', code: number, repeat = false): Event {
 beforeEach(() => {
   vi.useFakeTimers()
   actions = []
+  isSliding = false
   page = Object.assign(new EventTarget(), {
     getElementById: () => ({ className: '' }),
   })
@@ -30,6 +32,7 @@ beforeEach(() => {
       actions.push(action)
       return true
     },
+    isSliding: () => isSliding,
     onTouch: () => undefined,
     onNote: () => undefined,
   })
@@ -75,5 +78,19 @@ describe('a key on the remote', () => {
     await vi.advanceTimersByTimeAsync(900)
     key('keydown', KEY.ok)
     expect(actions).toEqual(['ok', 'ok'])
+  })
+
+  it('opens the slider with the left arrow', () => {
+    key('keydown', KEY.left)
+    expect(actions).toEqual(['slide'])
+  })
+
+  it('moves the slider while that has the arrows, and nothing else', () => {
+    isSliding = true
+    for (const code of [KEY.left, KEY.right, KEY.ok, KEY.up, KEY.pause]) {
+      key('keydown', code)
+      key('keyup', code)
+    }
+    expect(actions).toEqual(['softer', 'louder', 'original', 'leave', 'pause'])
   })
 })

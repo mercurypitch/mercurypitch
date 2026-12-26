@@ -17,6 +17,7 @@ import { createAfterSong } from './tv-after'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { stageIsHere } from './tv-on-phone'
+import { createOriginal } from './tv-original'
 import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
@@ -147,9 +148,15 @@ const receiver = createReceiver({
   onNote: probe,
 })
 const lights = createCheerLights()
+const original = createOriginal({
+  send: (message) => connection?.send(message),
+  onChange: render,
+  onNote: probe,
+})
 const songs = createSongPlayer(
   eventsOf(() => songs),
   receiver,
+  original,
   // The stage draws on when a card hides it.
   (...frame) => screen() === 'playing' && lights.paintOnStage(...frame),
 )
@@ -272,6 +279,7 @@ function onMessage(message: ServerMessage): void {
     // It may have been over while the connection was down.
     if (outcome !== null) connection?.send(outcome)
     receiver.onWelcome()
+    original.tellAgain()
     return
   }
   if (message.t === 'signal')
@@ -296,6 +304,7 @@ function onState(now: PublicState): void {
   comesBack = false
   party = now
   videos.follow(party)
+  original.follow(party)
   pause.follow(party)
   // OK was pressed before the room's first word was here.
   const isEarly = started && !seenFirstState && !pause.isBehind()
@@ -653,7 +662,7 @@ function onAction(action: RemoteAction): boolean {
     case 'toggle':
       return pause.ask(!pause.isPaused())
     default:
-      return false
+      return screen() === 'playing' && original.act(action)
   }
 }
 
@@ -746,6 +755,7 @@ function render(): void {
     wasOnline,
     wide: isWide(),
     song: isSong(),
+    original: original.view(),
     paused: pause.isPaused(),
     bare:
       !pause.isPaused() &&
@@ -789,7 +799,12 @@ function begin(): void {
   })
 }
 
-bindRemote({ onAction, onTouch, onNote: probe })
+bindRemote({
+  onAction,
+  isSliding: () => original.view().hasArrows,
+  onTouch,
+  onNote: probe,
+})
 keepKeysOnPage()
 window.addEventListener('popstate', onPopState)
 document.addEventListener('visibilitychange', onVisibility)

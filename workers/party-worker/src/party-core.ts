@@ -14,6 +14,8 @@
 // place and the first song behind it that can play goes on. The same goes for
 // videos while YouTube plays none.
 
+import type { OriginalSinger } from './original'
+import { ORIGINAL_AT_FIRST, originalLevel } from './original'
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
 
@@ -78,6 +80,8 @@ export interface PartyState {
   sungAt?: number
   currentRound: number
   paused: boolean
+  /** The original singer, as first set if absent. */
+  original?: OriginalSinger
   played: number
   seq: number
   boostSeq: number
@@ -547,6 +551,22 @@ export function setPaused(
 }
 
 /** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
+/** The original singer on or off, and how loud. It holds for the songs after
+ * this one too, so it is up to whoever runs the party. */
+export function setOriginal(
+  state: PartyState,
+  actor: Actor,
+  asked: { on?: unknown; level?: unknown },
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const before = state.original ?? ORIGINAL_AT_FIRST
+  state.original = {
+    on: typeof asked.on === 'boolean' ? asked.on : before.on,
+    level: originalLevel(asked.level) ?? before.level,
+  }
+  return OK
+}
+
 export function songEnded(
   state: PartyState,
   actor: Actor,
@@ -604,6 +624,8 @@ export interface Presence {
   /** No TV has its page in front. */
   tvBehind: boolean
   tvReceives: boolean
+  /** The song on stage whose original singer the TV has. */
+  originalOf?: string
   /** Guests whose phone is connected now, by id. */
   online: ReadonlySet<string>
   /** Phone songs a connected phone can send now, by song id. */
@@ -646,6 +668,10 @@ export function toPublicState(
     })),
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
+    original: {
+      ...(state.original ?? ORIGINAL_AT_FIRST),
+      here: state.current !== null && presence.originalOf === state.current.id,
+    },
     queue: inTurn(state).map(toPublic),
     played: state.played,
     history: state.history.map((item) => ({

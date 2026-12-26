@@ -109,9 +109,9 @@ async function start(
       )
       loop.receive(last)
     },
-    hear(at, midi) {
+    hear(at, midi, counts = true) {
       if (last === null || !isHeard) return
-      judge.hear(last.position + (at - last.at) / 1000, midi)
+      judge.hear(last.position + (at - last.at) / 1000, midi, counts)
     },
     listen(isOn) {
       listening = isOn

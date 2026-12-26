@@ -14,6 +14,7 @@ import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
 import { createSongSound } from './song-sound'
 import type { PaintBehind, PartyStage } from './stage-api'
+import type { TvOriginal } from './tv-original'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
 import type { SongReceiver } from './tv-receiver'
@@ -35,6 +36,7 @@ export interface SongPlayer extends StagePlayer {
 export function createSongPlayer(
   events: PlayerEvents,
   receiver: SongReceiver,
+  original: TvOriginal,
   paintBehind: PaintBehind,
 ): SongPlayer {
   let stage: PartyStage | null = null
@@ -51,9 +53,16 @@ export function createSongPlayer(
   let refused = false
   /** When it last sounded, or was told to. */
   let soundedAt = 0
+  /** The party wants it to stand still. */
+  let isHeld = false
+  /** The original singer a phone has sent for the song that is up. */
+  let voiceOf: () => Blob | null = () => null
   const sound = createSongSound({
     onPlaying: events.onPlaying,
-    onPaused: events.onPaused,
+    onPaused() {
+      if (!isHeld && original.isToBlame()) sound.play()
+      else events.onPaused()
+    },
     onEnded: events.onEnded,
     onRefused() {
       refused = true
@@ -118,9 +127,11 @@ export function createSongPlayer(
     const waits =
       sound.isOn() && !running && !refused && now - soundedAt < STALL_MS
     stage?.frame(clock.read(sound.position(), now, running), running, waits)
+    original.tick(voiceOf())
   }
 
   function begin(): void {
+    isHeld = false
     refused = false
     soundedAt = Date.now()
   }
@@ -162,6 +173,11 @@ export function createSongPlayer(
       clock = createSongClock()
       begin()
       sound.load(soundOf(item))
+      voiceOf = () =>
+        item.media.kind === 'phone'
+          ? (receiver.song(item.media.id)?.voice ?? null)
+          : null
+      original.load(item, sound)
       sendFrame()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
@@ -169,9 +185,13 @@ export function createSongPlayer(
       begin()
       sound.play()
     },
-    pause: sound.pause,
+    pause() {
+      isHeld = true
+      sound.pause()
+    },
     stop() {
       window.clearInterval(frameTimer)
+      original.stop()
       sound.stop()
       stage?.idle()
     },
@@ -179,12 +199,12 @@ export function createSongPlayer(
     isStuck: () => refused || sound.position() === 0,
     score: () => (stage === null ? null : stage.score()),
     print: (own) => (stage === null ? null : stage.print(own)),
-    hear: (at, midi) => stage?.hear(at, midi),
+    hear: (at, midi) => stage?.hear(at, midi, !original.isHeard()),
     listen(isOn) {
       listening = isOn
       stage?.listen(isOn)
     },
     describe: () =>
-      `song ${sound.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,
+      `song ${sound.describe()}${original.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,
   }
 }

@@ -192,6 +192,38 @@ describe('the songs on this phone', () => {
     ).toBe('not_packed')
   })
 
+  it('gets the original singer when asked, packed small if it isn’t packed', async () => {
+    await appKeeps({
+      uvrSessions: [session('a song'), session('its WAV'), session('no voice')],
+      uvrStemBlobs: [
+        stem('a song'),
+        stem('a song', 'vocal'),
+        stem('its WAV'),
+        stem('its WAV', 'vocal', 'audio/wav'),
+        stem('no voice'),
+      ],
+    })
+    const encode = vi.fn(async () => bytes(40, 1))
+    const voiceOf = async (id: string) => {
+      const read = await readLibrarySong(`fingerprint-of-${id}`, {
+        measure,
+        onProgress,
+        encode,
+      })
+      if (typeof read === 'string') throw new Error(read)
+      return read.voice
+    }
+    expect(await voiceOf('no voice')).toBeNull()
+    expect((await (await voiceOf('a song'))?.())?.audio.byteLength).toBe(400)
+    const packed = await voiceOf('its WAV')
+    expect(encode).not.toHaveBeenCalled()
+    expect((await packed?.())?.audio.byteLength).toBe(40)
+    expect(encode).toHaveBeenCalledWith(expect.anything(), {
+      mono: true,
+      bitrate: 64_000,
+    })
+  })
+
   it('lets the app upgrade its database afterwards', async () => {
     await appKeeps({ uvrSessions: [session('my song')] })
     await listLibrary()

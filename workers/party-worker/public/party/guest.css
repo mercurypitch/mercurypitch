@@ -391,6 +391,34 @@ button.link {
   margin: 0.25rem;
 }
 
+/* The original singer: small beside Pause and Skip, and the slider below while
+   that is on. */
+.now .actions .original {
+  flex: 0 0 2.75rem;
+  padding: 0;
+  color: var(--ink-2);
+}
+.now .actions .original.is-on {
+  border-color: rgba(255, 217, 160, 0.55);
+  background: rgba(255, 217, 160, 0.12);
+  color: var(--warm);
+}
+.original-slider {
+  display: flex;
+  align-items: center;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.original-slider input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0 0.75rem;
+  accent-color: var(--warm);
+}
+
 /* Adding a song. */
 .add-title {
   margin: 0 0 0.6rem;

@@ -4,6 +4,7 @@ import { applyTvStageMessage, EMPTY_TV_STAGE, tvStagePosition, } from '@/lib/tv-
 import { pauseScreenOf } from '@/lib/tv-stage/pause-screen'
 import type { TvStageMessage } from '@/lib/tv-stage/protocol'
 import { STALL_MS } from '../client/tv-player'
+import type { TvOriginal } from '../client/tv-original'
 import { createSongPlayer } from '../client/tv-song'
 import type { PublicItem } from '../src/protocol'
 
@@ -89,6 +90,16 @@ const events = {
   onNote: vi.fn(),
 }
 
+/** The original singer, whose own tests are in client/tv-original.test.ts. */
+const original = {
+  load: vi.fn(),
+  tick: vi.fn(),
+  stop: vi.fn(),
+  isToBlame: vi.fn(() => false),
+  isHeard: vi.fn(() => false),
+  describe: () => '',
+} as unknown as TvOriginal
+
 /** The stage draws between two of the player's frames, too. */
 const BETWEEN_MS = 30
 
@@ -110,7 +121,12 @@ const sounds = () => {
 }
 
 async function loaded() {
-  const player = createSongPlayer(events, {} as never, () => undefined)
+  const player = createSongPlayer(
+    events,
+    {} as never,
+    original,
+    () => undefined,
+  )
   player.prepare(item)
   await vi.advanceTimersByTimeAsync(0)
   player.load(item)

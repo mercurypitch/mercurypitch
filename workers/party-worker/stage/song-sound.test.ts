@@ -61,6 +61,9 @@ class FakeContext {
   constructor() {
     contexts.push(this)
   }
+  createGain() {
+    return { connect: vi.fn(), gain: { value: 1 } }
+  }
   createBufferSource() {
     return { connect: vi.fn(), disconnect: vi.fn(), start: vi.fn() }
   }

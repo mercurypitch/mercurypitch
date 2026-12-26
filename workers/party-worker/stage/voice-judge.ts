@@ -21,6 +21,10 @@
 // with a poor singer's 45 to 60. Singing another song gets 13 to 24, talking
 // 15 to 18, and one note held all along 18 to 56, the most on a song that
 // hardly leaves it.
+//
+// With the original singer on, the phone hears the artist from the TV, and
+// would take that for the guest. What it hears then is drawn and doesn't count,
+// and a song sung with the artist all through has no score.
 
 import { createPitchCompareEngine, foldCentsToOctave, } from '@/lib/pitch-compare-engine'
 import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
@@ -65,8 +69,9 @@ function drawnOff(cents: number): number {
 }
 
 export interface VoiceJudge {
-  /** The pitch heard when the song was at `position` seconds, 0 for none. */
-  hear(position: number, midi: number): void
+  /** The pitch heard when the song was at `position` seconds, 0 for none. One
+   * that doesn't `count` is only drawn. */
+  hear(position: number, midi: number, counts?: boolean): void
   /** The singer's pitch since the last call, at the times it was sung for. */
   takeTrail(): TvStageReading[]
   /** The notes hit so far, 0 to 100, or null before there is much to judge. */
@@ -182,7 +187,11 @@ export function createVoiceJudge(
   }
 
   return {
-    hear(position, midi) {
+    hear(position, midi, counts = true) {
+      if (!counts) {
+        draw(position, midi)
+        return
+      }
       voiced = voiced || midi > 0
       heard.push({ position, midi })
       for (const one of tries) judge(one, { position, midi })

@@ -12,6 +12,8 @@ import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader, Trouble } from './song-link'
 import { answerTo, FULL, GOT_IT, isRelayed, openLink, troubleBetween, waysOf, } from './song-link'
 import { createTurns } from './tv-turns'
+import type { VoiceIn } from './voice-in'
+import { takeVoice } from './voice-in'
 
 /** Sound kept for songs that wait or played: about 16 of four minutes. */
 const MAX_KEPT_BYTES = 96 * 1024 * 1024
@@ -32,6 +34,8 @@ export interface ReceivedSong {
   /** The lane and the lyrics, as the stage takes them. */
   readonly stage: unknown
   readonly audio: Blob
+  /** The original singer, once that is here too. */
+  readonly voice: Blob | null
 }
 
 interface ReceiverEvents {
@@ -126,6 +130,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
    * the page before a reload would pass for one to this page. */
   let words = Date.now()
   let incoming: Incoming | null = null
+  /** Original singers on their way. */
+  let voices: VoiceIn[] = []
   let retryTimer = 0
   let currentId: string | null = null
 
@@ -211,6 +217,13 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   function letGo(of: Incoming): void {
     window.clearTimeout(of.timer)
     if (incoming === of) incoming = null
+    holdVoices()
+  }
+
+  /** A song that comes in has the whole way to itself. */
+  function holdVoices(): void {
+    const isComing = incoming !== null && incoming.header !== null
+    voices.forEach((voice) => voice.hold(isComing))
   }
 
   /** Somebody asks again: this try makes room for a new one as soon as it
@@ -245,22 +258,60 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
 
   const isWanted = (entry: { id: string }): boolean =>
     waiting.some((item) => item.media.id === entry.id)
+  const voiceBytes = ({ song }: (typeof kept)[number]): number =>
+    song.voice === null ? 0 : song.voice.size
   const bytesOf = (songs: typeof kept): number =>
     songs.reduce((sum, entry) => sum + entry.song.audio.size, 0)
+  const allBytesOf = (songs: typeof kept): number =>
+    songs.reduce((sum, entry) => sum + voiceBytes(entry), bytesOf(songs))
 
-  /** Whether so much fits beside the songs that have yet to be sung. */
+  /** Whether so much fits beside the songs that have yet to be sung. Their
+   * original singers make way for it. */
   function hasRoom(bytes: number): boolean {
     return bytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES
   }
 
-  /** Drops played songs, oldest first, until the new one has room. */
+  /** Drops played songs, oldest first, until the new one has room, and then the
+   * original singers of those that wait, but for the one on stage. */
   function makeRoom(bytes: number): void {
-    let total = bytesOf(kept) + bytes
+    let total = allBytesOf(kept) + bytes
     kept = kept.filter((entry) => {
       if (total <= MAX_KEPT_BYTES || isWanted(entry)) return true
-      total -= entry.song.audio.size
+      total -= entry.song.audio.size + voiceBytes(entry)
       return false
     })
+    const onStage = waiting[0]?.id === currentId ? waiting[0].media.id : ''
+    kept = kept.map((entry) => {
+      if (total <= MAX_KEPT_BYTES || entry.id === onStage) return entry
+      total -= voiceBytes(entry)
+      return { id: entry.id, song: { ...entry.song, voice: null } }
+    })
+  }
+
+  /** The song is here. Its original singer comes after it. */
+  function askForVoice(
+    songId: string,
+    link: RTCPeerConnection,
+    channel: RTCDataChannel,
+  ): void {
+    const voice = takeVoice(link, channel, {
+      fits: (bytes) =>
+        allBytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES,
+      onHere: (sound) => {
+        makeRoom(sound.size)
+        kept = kept.map((entry) =>
+          entry.id === songId
+            ? { id: songId, song: { ...entry.song, voice: sound } }
+            : entry,
+        )
+        events.onChange()
+      },
+      onNote: events.onNote,
+      onOver: () => {
+        voices = voices.filter((each) => each !== voice)
+      },
+    })
+    voices.push(voice)
   }
 
   /** Which way the song came, for the log and for this phone's next one. */
@@ -302,6 +353,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       const { audioBytes } = from.header
       if (hasRoom(audioBytes)) {
         makeRoom(audioBytes)
+        holdVoices()
         expect(from, STALL_MS)
         return
       }
@@ -314,7 +366,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       return
     }
     if (!(data instanceof ArrayBuffer)) return
-    const { stageBytes, audioBytes, mime } = from.header
+    const { stageBytes, audioBytes, mime, voice } = from.header
     from.parts.push(data)
     from.received += data.byteLength
     if (from.received > stageBytes + audioBytes) {
@@ -333,9 +385,13 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       .then((stage: unknown) => {
         if (incoming !== from) return
         const audio = whole.slice(stageBytes, whole.size, mime)
-        kept.push({ id: from.songId, song: { stage, audio } })
-        if (from.link !== null) noteWay(from, from.link, whole.size)
-        goodbye(from, channel, GOT_IT)
+        kept.push({ id: from.songId, song: { stage, audio, voice: null } })
+        const { link } = from
+        if (link !== null) noteWay(from, link, whole.size)
+        if (link !== null && voice === true) {
+          letGo(from)
+          askForVoice(from.songId, link, channel)
+        } else goodbye(from, channel, GOT_IT)
         delete troubles[from.itemId]
         events.send({ t: 'have', songIds: songIds() })
         events.onChange()

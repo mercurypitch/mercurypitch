@@ -112,6 +112,11 @@ describe('songs in the owner’s Drive', () => {
     expect(read.every((each) => each.url.includes('/files/new?'))).toBe(true)
     // The head, the backing track and the words. The voice stays there.
     expect(read).toHaveLength(3)
+    // Until the TV asks for it. The song has long been ready then.
+    const seen = steps.length
+    expect((await song.voice?.())?.audio.byteLength).toBe(300)
+    expect(asked.filter((each) => each.range !== null)).toHaveLength(4)
+    expect(steps).toHaveLength(seen)
     // Our own server saw one request, and Google never saw the sign-in.
     const ours = asked.filter((each) => each.url.startsWith(API))
     expect(ours).toHaveLength(1)
