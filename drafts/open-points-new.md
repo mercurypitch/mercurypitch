@@ -7,9 +7,11 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **Spanish** is finished and tested, by you on the tablet too: all 17 points of the checklist's Android part are good, and your one
   note is mended (#1762, #1763). One change turns Spanish on in the store build, and it waits as a draft:
   https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it on your word.
-- **German** is finished too. It is on main and switched off in the store build. It follows after Spanish, once you have read
-  it.
-- **The website's texts** come next, after Spanish is out.
+- **German** is next. All its texts are on main, switched off in the store build. It gets its release change, its store pictures, a
+  test APK and a checklist, the way Spanish did.
+- **French, Italian and Croatian** follow, one after the other, each the same way: first a glossary with a few questions for you, then
+  about 5,800 texts, a second reader, a walk through every screen, and a build you test.
+- **The website's texts** come after the languages of the app.
 
 ## What waits for you
 
@@ -66,6 +68,8 @@ groups. For 178 of them a second reader's verdict stands in
   Macs your tags were waiting for. The full build on a Mac still runs at every tag.
 - **The look at the app on an iPad simulator** runs with a store build and on request (`ipad-check` in "Run workflow"), no longer
   at every tag.
+- **Each app keeps its own downloaded libraries** (#1766). Both shared one store that lacked some of Mercury Pitch's, so every Android
+  build fetched those again from Maven Central, and about one build in forty was refused there and ended red.
 
 ## Before Spanish can go to the stores
 

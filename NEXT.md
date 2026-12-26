@@ -9974,3 +9974,27 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - $S/drafts/open-points.md is up to date (edit-open-points-2.py ran, never again); a line on the Android cache follows with the merge.
 - **Still due: the full message to the owner** (what #1759 changed, their one note mended by #1763 and #1762, #1764, the Android
   cache, #1680 on the newest main, and one closing question: may the Spanish release be merged).
+
+## 26 Dec, 00:00 UTC: German release started, the French glossary being written, the Spanish waits for one word
+
+- **The owner's newest word** (25 Dec, about 23:45): "When this language is done continue on German, and others we have planned in same
+  manner". So: German release now, then French, Italian, Croatian, each with a glossary, questions, five parts, a second reader, walks,
+  pictures, a test build, a checklist. Order and state: tasks #37, #96, #97, #98.
+- **Told at 23:52**, everything that was due, with the closing question "May I merge the Spanish release (pull request 1680) into main
+  now?" **No answer yet.** Merge only on a clear yes. #1680 (470a371e3) is green and merges cleanly onto main.
+- **#1766 (a Gradle cache for each app) is merged** (e29c2191f, 23:50:56), cleaned up. Main's run 51866778970 is the first with the new
+  key: its Android job (160354402775) should say "gradle cache is not found" and save cea720c7...; the next Android build restores it.
+  Then task #95 is done.
+- **German release**: worktree /home/user/wt/german-release, branch feat/german-release (LOCAL, one commit on a19e190c8 = today's main +
+  #1680 squashed). When #1680 is merged: git rebase --onto origin/main a19e190c8. **No pull request before that** (never stack).
+  What it changes: LOCALES.store = en, es, de; CFBundleLocalizations, knownRegions, de.lproj/InfoPlist.strings, locales_config.xml; the
+  tests that name the lists; the row of shots/language.ts (what an error reads like in German). Gates appcat, i18n, validate, app: exit 0.
+  Its store build and the build's own check: exit 0, 221 surfaces (/tmp/claude-0/s/005646870485/scratchpad/german-release/bundles/store-de, served on 4648, pid 30358).
+  Next: the app's suite (/tmp/claude-0/s/005646870485/scratchpad/german-release/suite), the look (/tmp/claude-0/s/005646870485/scratchpad/german-release/tools/last-look-de.sh -> /tmp/claude-0/s/005646870485/scratchpad/german-release/look), the 46
+  store pictures, listing-de.md against section 10 of the glossary, the checklist page.
+- **French glossary (task #96)**: brief /tmp/claude-0/s/005646870485/scratchpad/briefs/glossary-fr.md, worktree /home/user/wt/glossary-fr (feat/native-v1-glossary-fr), notes
+  /tmp/claude-0/s/005646870485/scratchpad/glossary-fr. Its writer runs in the background since 23:55 and answers by itself; it commits early and in steps, so if a usage limit
+  stops it, look at git log there and at /tmp/claude-0/s/005646870485/scratchpad/glossary-fr, and start a new one that goes on from there.
+- **Fonts and French**: no shipped font has U+202F (narrow no-break space), and Intl writes it in French numbers and before units:
+  format.ts must turn it into U+00A0 for French. Every French, Italian and Croatian letter is in the fonts (/tmp/claude-0/s/005646870485/scratchpad/fonts-check/cover.py).
+- The hourly check (trig_01JGQdH9F56vCzkd9UvFFRJv) is ON again since 00:00, with a prompt for this work. Tell the owner in one line.
