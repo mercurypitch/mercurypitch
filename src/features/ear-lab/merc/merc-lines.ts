@@ -612,7 +612,7 @@ export function practicePlateLine(args: {
 }
 
 /** The slip made most often, the name given last in it as a sentence has it:
- *  "The second slipped to the first twice." */
+ *  "Down slipped to the same twice." */
 function slipToName(slips: readonly PlateSlip[]): PlateSlip | null {
   if (slips.length === 0) return null
   const [slip] = slips

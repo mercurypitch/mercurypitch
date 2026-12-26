@@ -63,11 +63,13 @@ const EN = {
   turnNotesOn: 'Turn its notes on once to find it by singing',
 
   // ── The songs that come closest ──
-  // Over the list, and the line under it. At the end of each row stands
-  // "Play" (karaoke-stage.messages.ts), or a question on the one that is
-  // about to play by itself.
+  // Over the list, and the line under it.
   closest: 'Closest',
   fromWhereYouAre: 'Tap your song, and it plays from where you are.',
+  // At the end of each row: what a tap on the song does, a button's word and
+  // not the name of what is playing; or a question, on the one that is about
+  // to play by itself.
+  play: 'Play',
   thisOne: 'This one?',
 
   // ── A notice ──
@@ -87,9 +89,8 @@ export type KaraokeFindMessages = typeof EN
  *                 the heading over the songs: 350 px of Inter 600 at 13 px in
  *                 capitals, 1.04 px apart (8.99 px a character)
  *   listenAgain   a button alone: 314.6 px of Inter 600 at 15 px (7.53)
- *   thisOne       at the end of a song's row, where "Play" stands otherwise:
- *                 half of the 272 px it shares with the song's title, of
- *                 Inter 400 at 13 px (6.39)
+ *   play, thisOne at the end of a song's row: half of the 272 px it shares
+ *                 with the song's title, of Inter 400 at 13 px (6.39)
  *
  * The line under the sheet's title, a song's own line and the notes under the
  * two lists wrap.
@@ -98,6 +99,7 @@ const BUDGETS = {
   listenAgain: 41,
   listeningFor: 38,
   closest: 38,
+  play: 21,
   thisOne: 21,
 } as const
 

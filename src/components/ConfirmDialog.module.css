@@ -181,6 +181,8 @@
 
 .delete svg,
 .primary svg {
+  /* Whole beside a label of two rows: "Supprimer le groupe" at 320 px. */
+  flex: none;
   width: 0.9rem;
   height: 0.9rem;
 }

@@ -1,10 +1,13 @@
 // ============================================================
-// The studio is one page on a phone on its side
+// The studio on a phone on its side, and on the smallest phones
 // ============================================================
 //
-// Between the import and the tab bar a phone 360 px high has about 35 px
-// left there. The songs scrolled in that strip, inside two scrollers of the
-// panel's own. jsdom lays nothing out, so this holds the rules as written,
+// On its side the studio is one page: between the import and the tab bar a
+// phone 360 px high has about 35 px left there, and the songs scrolled in
+// that strip, inside two scrollers of the panel's own. On a phone narrower
+// than 360 px the button that names the group shown puts the name under its
+// label: beside it the Spanish and French for "All songs" ended in dots.
+// jsdom lays nothing out, so this holds the rules as written, the first ones
 // against the panel's in uvr.css.
 
 import { readFileSync } from 'node:fs'
@@ -21,9 +24,12 @@ const panel = sheet('src/styles/uvr.css')
 const SIDEWAYS = '@media (orientation: landscape) and (max-height: 500px) {'
 const side = room.split(SIDEWAYS)[1]?.split('} }')[0] ?? ''
 
+const SMALLEST = '@media (max-width: 359px) {'
+const small = room.split(SMALLEST)[1]?.split('} }')[0] ?? ''
+
 /** What the rule with this selector among its own declares there. */
-const saidOf = (selector: string): string =>
-  [...side.matchAll(/([^{}]+)\{([^{}]*)\}?/gu)].find(([, head]) =>
+const saidOf = (selector: string, rules = side): string =>
+  [...rules.matchAll(/([^{}]+)\{([^{}]*)\}?/gu)].find(([, head]) =>
     head
       .split(',')
       .map((one) => one.trim())
@@ -53,5 +59,28 @@ describe('the Karaoke studio on a phone on its side', () => {
     expect(said).toContain('max-height: none;')
     expect(said).toContain('overflow-y: visible;')
     expect(panel).toContain('.history-list {')
+  })
+})
+
+describe('the button that names the group shown', () => {
+  const row = saidOf('.groupRow', small)
+  const label = saidOf('.groupLabel', small)
+
+  it('gives the name a row of its own below 360 px, beside the chevron alone', () => {
+    expect(row).toContain('display: grid;')
+    expect(row).toContain('grid-template-columns: minmax(0, 1fr) auto;')
+    expect(saidOf('.groupValue', small)).toContain('grid-row: 2;')
+    expect(saidOf('.groupRow svg', small)).toContain('grid-row: 1 / span 2;')
+    expect(saidOf('.groupRow svg', small)).toContain('grid-column: 2;')
+  })
+
+  it('stays as high as the button beside it', () => {
+    // 44 px, two of them border: the label's row, and the name's 20 px.
+    expect(label).toContain('line-height: 14px;')
+    expect(row).toContain('row-gap: 0;')
+    expect(saidOf('.groupRow', room)).toContain('font: 400 15px/20px ')
+    expect(saidOf('.groupRow', room)).toContain(
+      'min-height: var(--touch-target, 44px);',
+    )
   })
 })

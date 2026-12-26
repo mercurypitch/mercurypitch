@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     shape: '„Sprung“ benennt den Abstand. „Kontur“ fragt nur, wohin es geht.',
     colour:
       'Bei „Akkorde“ hörst du einen, bei „Kadenz“ ein paar nacheinander. Das Mischpult nimmt einen der Beispielsongs.',
-    time: '„Raster“ ist reines Zuhören. Bei den anderen tippst du selbst.',
+    time: '„Raster“ ist reines Zuhören. Bei „Puls“ und „Vom Blatt“ tippst du selbst.',
     wild: 'Die Beispielsongs, analysiert nach den Tönen, auf denen deine Stimme landet.',
   }),
 

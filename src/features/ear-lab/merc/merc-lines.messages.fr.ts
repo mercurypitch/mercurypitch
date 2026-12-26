@@ -244,7 +244,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
 
   // ── A number against the one before ──
   // Drawn under Span's count of notes alone, where `haut` would be a pitch.
-  higherIsBetter: 'plus il y en a, mieux\u00a0c’est',
+  higherIsBetter: 'plus il y en\u00a0a, mieux\u00a0c’est',
   firstReadingHere: 'Ton premier résultat ici',
   compared: select({
     same: 'Comme la dernière fois ({reading})',

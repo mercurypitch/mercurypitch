@@ -136,7 +136,7 @@ export const MESSAGES = registerCatalog(
     notListening: 'La sala no escucha.',
     micBusy: 'El micrófono se está usando en otro sitio.',
     guitarStill: 'La canción suena y no se marca nada.',
-    pianoStill: 'Toca las teclas de abajo: esas sí marcan.',
+    pianoStill: 'Las teclas de la pantalla sí marcan.',
     settings: 'Ajustes',
     followsOnly: select({
       hands: 'El micrófono sigue una sola mano a la vez.',

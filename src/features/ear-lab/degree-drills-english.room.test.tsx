@@ -791,7 +791,8 @@ describe("The Pull's words", () => {
     },
   )
 
-  it('names the rounds, the slip and the rating on the plate', async () => {
+  // The answers are the places a coin put the notes in: no slip to name.
+  it('names the rounds and the rating on the plate, and no slip', async () => {
     open(pull)
     await ask()
     press('1')
@@ -804,7 +805,7 @@ describe("The Pull's words", () => {
         { title: 'The first, Ti leaning to Do′' },
         { title: 'The first, Ti leaning to Do′ (answered the second)' },
       ],
-      slips: [{ expected: 'The first', answered: 'The second' }],
+      slips: [],
     })
   })
 })

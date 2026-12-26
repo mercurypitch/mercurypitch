@@ -4,7 +4,8 @@
 //
 // jsdom applies no CSS, so what a rule covers is read from the sheet. The
 // stay variant's two buttons are disabled while the dialog is busy, as the
-// pair's are, and must say so the same way.
+// pair's are, and must say so the same way. An icon keeps its size beside a
+// label that takes two rows on a small phone.
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -38,6 +39,14 @@ describe("the stay variant's buttons", () => {
         '.keep:disabled',
         '.quiet:disabled',
       ]),
+    )
+  })
+})
+
+describe('the icon beside a label', () => {
+  it('gives the label none of its room', () => {
+    expect(selectorsSetting('flex', 'none')).toEqual(
+      expect.arrayContaining(['.delete svg', '.primary svg']),
     )
   })
 })

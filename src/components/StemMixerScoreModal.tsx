@@ -9,7 +9,7 @@ import type { Component, JSX } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { createEffect, createUniqueId, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
-import { formatPlain, percentSign } from '@/lib/i18n/format'
+import { centSign, formatPlain, percentSign } from '@/lib/i18n/format'
 import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import type { MicScore } from '@/lib/mic-scoring'
@@ -123,7 +123,10 @@ const Scored: Component<{ score: MicScore }> = (props) => (
           <path d="M7 8l5-5 5 5" />
           <path d="M7 16l5 5 5-5" />
         </svg>
-        <strong>±{props.score.avgCentsOff}¢</strong>
+        <strong>
+          ±{props.score.avgCentsOff}
+          {centSign()}
+        </strong>
         {KARAOKE_SCORE.deviation}
       </span>
     </div>

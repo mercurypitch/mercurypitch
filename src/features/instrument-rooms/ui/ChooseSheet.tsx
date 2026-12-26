@@ -108,6 +108,7 @@ export const ChooseSheet: Component<ChooseSheetProps> = (props) => {
       isOpen={props.isOpen}
       close={() => props.close()}
       ariaLabel={title()}
+      class={styles.choosePanel}
     >
       <div class={sheet.sheet} data-testid="room-choose">
         <RoomSheetHead title={title()} onClose={() => props.close()} />

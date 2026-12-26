@@ -24,7 +24,6 @@
 
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createMemo, For, Index, onCleanup, Show } from 'solid-js'
-import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import roomSheet from '@/components/room-stage/room-sheet.module.css'
 import { NoteGlyph } from '@/components/room-stage/room-sheet-glyphs'
 import { createMercurySingEngine } from '@/features/mercury-sing/mercury-sing-engine'
@@ -133,7 +132,7 @@ function MatchRow(props: MatchRowProps): JSX.Element {
         <span class={roomSheet.songLength}>
           {props.leading && props.arming
             ? KARAOKE_FIND.thisOne
-            : KARAOKE_STAGE.play}
+            : KARAOKE_FIND.play}
         </span>
       </button>
     </li>

@@ -563,11 +563,38 @@ button.lineRow:focus-visible {
 
 /* ── In the sheets, which follow the phone's theme ── */
 
+/* The sheet that asks before a song plays may take the height the phone has,
+   and its content sizes it. At a sheet's usual 68% of the screen, Play stood
+   half under the edge of a phone 320 x 568 with the room's own song of two
+   parts, and out of sight at 390 x 844 with a file of six. A row that takes
+   the focus stops above the foot, 57px and the panel's gutter, with 8px more
+   for the ring around it. */
+.choosePanel {
+  --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
+
+  scroll-padding-bottom: calc(65px + var(--sheet-gutter-bottom));
+}
+
+/* Where even that is not enough, with eight parts or on a phone on its side,
+   the rows scroll and Play stays. The hairline over it says that they go on
+   beneath. The foot covers the panel's gutters, and `bottom` reaches past the
+   one below, since a browser holds a sticky box to the edge of what its
+   scroller holds, inside the padding. */
 .sheetFoot {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-gutter-bottom, 18px));
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 6px;
+  margin: 0 calc(-1 * var(--sheet-gutter-right, 16px))
+    calc(-1 * var(--sheet-gutter-bottom, 18px))
+    calc(-1 * var(--sheet-gutter-left, 16px));
+  padding: 12px var(--sheet-gutter-right, 16px) var(--sheet-gutter-bottom, 18px)
+    var(--sheet-gutter-left, 16px);
+  border-top: 1px solid var(--sheet-border, var(--glass-border));
+  /* The panel's own ground, so that no row shows through. */
+  background: var(--sheet-bg, var(--bg-secondary, #161b22));
 }
 
 .sheetChoice {

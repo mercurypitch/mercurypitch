@@ -177,7 +177,7 @@ describe("each station's sheet as it opens, in English", () => {
         [
           'Time',
           'Where a beat lands, and how steadily.',
-          'The Grid is pure listening. The rest want your taps.',
+          'The Grid is pure listening. Pulse and The Chart want your taps.',
           ...['The Grid', 'Which click was off', 'Unmeasured'],
           ...['Drift', 'Did the tempo hold, gain or lose', 'Unmeasured'],
           ...['Pulse', 'Tap the call back', 'Unmeasured'],

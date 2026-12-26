@@ -43,7 +43,8 @@ const EN = {
     // The Desk is a mixing desk, and works on a song.
     colour:
       'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.',
-    time: 'The Grid is pure listening. The rest want your taps.',
+    // Drift and Subdivide are answered on pads, by listening, as well.
+    time: 'The Grid is pure listening. Pulse and The Chart want your taps.',
     wild: 'The example songs, read for the notes your voice lands on.',
   }),
 

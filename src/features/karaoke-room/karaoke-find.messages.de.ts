@@ -40,6 +40,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-find.de', {
   closest: 'Die besten Treffer',
   fromWhereYouAre:
     'Tippe auf deinen Song, und er läuft ab der Stelle, an der du gerade bist.',
+  play: 'Abspielen',
   thisOne: 'Dieser hier?',
 
   // ── A notice ──

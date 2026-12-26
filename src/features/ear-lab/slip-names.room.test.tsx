@@ -3,10 +3,12 @@
 // ============================================================
 //
 // Most drills name an answer the same way everywhere: "Perfect 5th", "4 Fa".
-// The Pull's pads and Contour's stand alone and open upper case ("The first",
-// "Up"). In Merc's line over the plate the answer given stands inside a
-// sentence, so the drill hands him the name a sentence has, and the plate's
-// rows keep the pad's.
+// Contour's pads stand alone and open upper case ("Up"). In Merc's line over
+// the plate the answer given stands inside a sentence, so the drill hands him
+// the name a sentence has, and the plate's rows keep the pad's.
+//
+// The Pull's two answers are the places a coin put its notes in. The first
+// taken for the second says nothing of the ear, so neither of them names it.
 
 import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,24 +46,26 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('a miss in The Pull', () => {
+  it.each<[string, number, string]>([
+    ['the first note taken for the second', 0.3, '2'],
+    ['the second note taken for the first', 0.8, '1'],
+  ])('is no slip: %s', async (_, coin, pad) => {
+    vi.spyOn(Math, 'random').mockReturnValue(coin)
+    open(pull)
+    await ask()
+    press(pad)
+    await until('reveal')
+    const plate = await plateNow()
+
+    if (plate.kind !== 'rating') throw new Error('not a rated plate')
+    expect([plate.right, plate.rounds, plate.slips]).toEqual([0, 1, []])
+    expect(plateLine(plate)).not.toMatch(/slipped|first|second/u)
+  })
+})
+
 describe("a slip in Merc's line over the plate", () => {
   it.each<[string, () => JSX.Element, number, string, string, string[]]>([
-    [
-      'The Pull, the first note taken for the second',
-      pull,
-      0.3,
-      '2',
-      'The first slipped to the second once.',
-      ['The first', 'The second'],
-    ],
-    [
-      'The Pull, the second note taken for the first',
-      pull,
-      0.8,
-      '1',
-      'The second slipped to the first once.',
-      ['The second', 'The first'],
-    ],
     [
       'Contour, a rise taken for a fall',
       contour,

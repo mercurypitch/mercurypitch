@@ -119,8 +119,8 @@ export interface PlateSlip {
   expected: string
   answered: string
   /** `answered` as a sentence has it in its middle, where the drill's pad
-   *  writes it otherwise: "the first" of a pad that says "The first". The
-   *  plate's rows keep the pad's; Merc's line over the plate reads this. */
+   *  writes it otherwise: "up" of a pad that says "Up". The plate's rows
+   *  keep the pad's; Merc's line over the plate reads this. */
   answeredInLine?: string
   count: number
   /** Start a pair practice on the two (pair-practice.ts). Absent where

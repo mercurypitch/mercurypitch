@@ -164,7 +164,7 @@ const SCREENS: Record<string, { open: () => unknown; says: string[] }> = {
         matchedNotes: 10_240,
         totalNotes: 25_600,
       }),
-    says: ['88\u00a0%', '10.240/25.600'],
+    says: ['88\u00a0%', '10.240/25.600', '±62\u00a0¢'],
   },
   'a song on its way': {
     open: () => songCard({ status: 'processing', progress: 40 }),
