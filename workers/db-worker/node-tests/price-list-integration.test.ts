@@ -102,7 +102,12 @@ beforeEach(() => {
     PUBLIC_COMPANY_CITY: '10000 Test City',
   })
   h.sqlite.exec(`DELETE FROM pricingPlans WHERE kind IN ('pack', 'donation')`)
-  sell(h.sqlite, 'pack-a', { label: 'Small', amount: 300, credits: 7, order: 1 })
+  sell(h.sqlite, 'pack-a', {
+    label: 'Small',
+    amount: 300,
+    credits: 7,
+    order: 1,
+  })
   sell(h.sqlite, 'sup-a', {
     kind: 'donation',
     label: 'Bell',
@@ -124,8 +129,16 @@ afterEach(() => {
 describe('the dated price', () => {
   it('stays when the price changes, and the file follows both', async () => {
     expect((await prices()).plans).toMatchObject([
-      { id: 'pack-a', amount: 300, reference: { amount: 300, date: '2026-09-10' } },
-      { id: 'sup-a', amount: 700, reference: { amount: 700, date: '2026-09-10' } },
+      {
+        id: 'pack-a',
+        amount: 300,
+        reference: { amount: 300, date: '2026-09-10' },
+      },
+      {
+        id: 'sup-a',
+        amount: 700,
+        reference: { amount: 700, date: '2026-09-10' },
+      },
     ])
     expect(await today()).toEqual([
       HEADER,
@@ -145,7 +158,12 @@ describe('the dated price', () => {
   })
 
   it("is the first price and its day in Zagreb for what's sold later", async () => {
-    sell(h.sqlite, 'pack-b', { label: 'Big', amount: 900, credits: 40, order: 3 })
+    sell(h.sqlite, 'pack-b', {
+      label: 'Big',
+      amount: 900,
+      credits: 40,
+      order: 3,
+    })
     // Half past midnight in Zagreb, still the 14th in UTC.
     at('2027-01-14T23:30:00.000Z')
     const first = { amount: 900, date: '2027-01-15' }
@@ -321,7 +339,12 @@ describe('0075 on a database with prices', () => {
     const sqlite = new DatabaseSync(':memory:')
     applyMigrations(sqlite, '0075_price_list.sql')
     sell(sqlite, 'pack-a', { label: 'Small', amount: 300, order: 1 })
-    sell(sqlite, 'unwired', { label: 'U', amount: 300, priceId: null, order: 2 })
+    sell(sqlite, 'unwired', {
+      label: 'U',
+      amount: 300,
+      priceId: null,
+      order: 2,
+    })
     const read = (): unknown[] =>
       sqlite.prepare('SELECT * FROM pricingPlans ORDER BY id').all()
     const before = read() as Array<Record<string, unknown>>

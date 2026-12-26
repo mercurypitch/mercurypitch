@@ -169,10 +169,7 @@ async function handlePricing(
   const priceLists: PriceListLink[] = await priceListLinks(env.DB, now).catch(
     () => [],
   )
-  const pricing = mapPricingPlans(
-    results,
-    seesDatedPrice(request.cf?.country),
-  )
+  const pricing = mapPricingPlans(results, seesDatedPrice(request.cf?.country))
   // Per-model job costs for the GPU tier (base tier credits × model
   // multiplier) so the app can label quality choices ("1 credit" vs
   // "2 credits · slower") without hardcoding prices.

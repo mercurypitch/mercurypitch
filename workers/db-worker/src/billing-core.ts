@@ -185,14 +185,14 @@ export function donationDays(
   // throws inside toISOString - in the reconciliation sweep that poisoned
   // one event's grant on every run. Unparseable means "grants nothing".
   const rawBase = plan.entitlementDays
-  const base = typeof rawBase === 'number' && Number.isFinite(rawBase) ? rawBase : 0
+  const base =
+    typeof rawBase === 'number' && Number.isFinite(rawBase) ? rawBase : 0
   if (plan.customAmount !== 1) return Math.max(0, base)
   const paid =
     typeof amountTotalMinor === 'number' && Number.isFinite(amountTotalMinor)
       ? amountTotalMinor
       : 0
-  const scaled =
-    Math.floor(paid / DONATION_SCALE_UNIT) * DONATION_SCALE_DAYS
+  const scaled = Math.floor(paid / DONATION_SCALE_UNIT) * DONATION_SCALE_DAYS
   return Math.min(DONATION_MAX_DAYS, Math.max(base, scaled))
 }
 
