@@ -40,10 +40,10 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
 
   // ── The Mercury Index's card ──
   noSeal: 'Pas encore de sceau',
-  // A calibration's three are its tracks, `Piste A` on the seal's plate:
-  // `instruments` would be musical ones.
+  // What a calibration's own sheet says of it (`staircasesLine` in
+  // merc-lines): one drill, about 50 questions, about three minutes.
   noSealLine:
-    'Le mercure ne bouge que si une calibration le dit\u00a0: environ quatre minutes, trois\u00a0pistes.',
+    'Le mercure ne bouge que si une calibration le dit\u00a0: environ 50 questions, à peu près trois\u00a0minutes.',
   indexWas: 'Le {date}, l’indice était à\u00a0{index}.',
   indexTrace: 'Le Mercury Index',
   sealsFourWeeks: select({

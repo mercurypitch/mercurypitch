@@ -47,8 +47,8 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     more: 'À la voix aussi\u00a0: {drills}.',
   }),
   stayTapped: select({
-    one: 'Toujours sur les touches\u00a0: {drills}.',
-    more: 'Toujours sur les touches\u00a0: {drills}.',
+    one: 'Seulement sur les touches\u00a0: {drills}.',
+    more: 'Seulement sur les touches\u00a0: {drills}.',
   }),
 
   // ── The rows ──

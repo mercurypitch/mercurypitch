@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-view.fr', {
 
   // ── The three drills' tiles ──
   colorTile: 'la bande accentuée · {reading}',
-  weightTile: 'quelle version en a plus · {reading}',
+  weightTile: 'la version accentuée · {reading}',
   critiqueTile: 'le défaut du mix · {rating}',
   unmeasured: 'aucun résultat',
 

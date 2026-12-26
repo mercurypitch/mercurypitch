@@ -71,7 +71,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   }),
 
   // ── What next: the buttons under the plate ──
-  nextForToday: 'Ensuite aujourd’hui\u00a0: {drill}',
+  nextForToday: 'À suivre aujourd’hui\u00a0: {drill}',
   seeTheDay: 'Voir la journée',
   // `Recommencer` is 112 px of the button's 109.7, and with Calibrate and Done
   // beside it the row runs 37 px past its end on a phone 320 px wide.

@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · battements',
   description:
-    'Deux paires de sons. L’une est juste\u00a0; dans l’autre, un des deux sons s’écarte de quelques cents, et la paire a des battements\u00a0: le volume enfle et retombe lentement, parce que les deux ondes vont tantôt au même pas, tantôt non. Trouve la paire qui a des battements. L’écart se réduit jusqu’au battement le plus fin que ton oreille entend encore. Ce nombre, en cents, est ton résultat.',
+    'Deux paires de sons. L’une est juste\u00a0; dans l’autre, un des deux sons s’écarte de quelques cents, et la paire a des battements\u00a0: le volume enfle et retombe lentement, parce que les deux ondes sont tantôt en phase, tantôt décalées. Trouve la paire qui a des battements. L’écart se réduit jusqu’au battement le plus fin que ton oreille entend encore. Ce nombre, en cents, est ton résultat.',
 
   // ── Before the first question ──
   prompt: 'Deux paires de sons. Laquelle avait des battements\u00a0?',

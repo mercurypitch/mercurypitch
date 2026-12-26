@@ -75,7 +75,7 @@ export const MESSAGES = registerCatalog(
     replaysAfter: 'Réponds d’abord, puis\u00a0réécoute.',
 
     // ── Compare, after a miss ──
-    compare: 'Comparer\u00a0: {answer}, puis ta réponse\u00a0: {pick}',
+    compare: 'Comparer\u00a0: {answer}, puis ta réponse, {pick}',
     compareHint: '«\u00a0Comparer\u00a0» enchaîne les\u00a0deux.',
 
     // ── Closing a run before its end ──
@@ -376,7 +376,7 @@ export const MESSAGES = registerCatalog(
       finer: '{reading}. Plus fin que la dernière\u00a0fois.',
       more: '{reading}. C’est plus que la dernière\u00a0fois.',
       worse:
-        '{reading}. Une séance, c’est la météo du jour\u00a0; c’est la tendance qui\u00a0compte.',
+        '{reading}. Une séance, c’est la météo du jour\u00a0; seule la tendance\u00a0compte.',
     }),
     nothingKeptYet: 'Rien n’est gardé. Recommence quand tu\u00a0veux.',
     rated: select({
