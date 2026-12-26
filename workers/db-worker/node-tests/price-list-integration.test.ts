@@ -190,14 +190,14 @@ describe('the dated price', () => {
     await publishPriceList(
       h.env.DB,
       results,
-      null,
+      undefined,
       new Date('2027-01-14T10:00Z'),
     )
     // The second still holds the rows from before the first one wrote.
     await publishPriceList(
       h.env.DB,
       results,
-      null,
+      undefined,
       new Date('2027-01-15T10:00Z'),
     )
     expect((await prices()).plans[1]).toMatchObject({
