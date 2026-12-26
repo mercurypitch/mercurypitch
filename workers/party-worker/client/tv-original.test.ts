@@ -431,7 +431,59 @@ describe('the original singer on the TV', () => {
     expect(original.view().on).toBe(false)
   })
 
-  it('gives a remote’s arrows the slider for a while', async () => {
+  it('closes the slider five seconds after the last press, and reopens on press', async () => {
+    let changes = 0
+    original = createOriginal({
+      send: (message) => sent.push(message),
+      onChange: () => {
+        changes += 1
+      },
+      onNote: (line) => notes.push(line),
+    })
+    original.load(song('one'), backing)
+    await run(200)
+    // Pressing the button while off turns it on and opens the slider.
+    original.act('original')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 50,
+      hasArrows: true,
+    })
+    await run(4100)
+    // Still open after 4.1 s; clicking a level resets the 5 s timer.
+    expect(original.view()).toMatchObject({ on: true, hasArrows: true })
+    original.act('level-70')
+    await run(4100)
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 70,
+      hasArrows: true,
+    })
+    const beforeClose = changes
+    await run(1000)
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 70,
+      hasArrows: false,
+    })
+    expect(changes).toBeGreaterThan(beforeClose)
+
+    // While closed and on, pressing the button opens the slider again.
+    const sentBefore = sent.length
+    original.act('original')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 70,
+      hasArrows: true,
+    })
+    expect(sent.length).toBe(sentBefore)
+
+    // Pressing it while open turns the singer off.
+    original.act('original')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+  })
+
+  it('gives a remote’s arrows the slider only while it is open', async () => {
     original.load(song('one'), backing)
     await run(200)
     original.act('slide')
@@ -442,10 +494,45 @@ describe('the original singer on the TV', () => {
     expect(original.view().level).toBe(60)
     for (let n = 0; n < 9; n += 1) original.act('louder')
     expect(original.view().level).toBe(90)
-    await run(4100)
+    await run(4900)
+    expect(original.view()).toMatchObject({ on: true, hasArrows: true })
+    await run(200)
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 90,
+      hasArrows: false,
+    })
+    original.act('slide')
+    expect(original.view()).toMatchObject({ on: true, hasArrows: true })
+    original.act('leave')
     expect(original.view()).toMatchObject({ on: true, hasArrows: false })
     original.act('slide')
     original.act('original')
     expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+  })
+
+  it('never opens the slider for a change from the host’s phone', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.follow(said(true, 70))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 70,
+      hasArrows: false,
+    })
+    original.follow(said(true, 30))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 30,
+      hasArrows: false,
+    })
+    // Turning it off from the phone closes an open slider, and turning it back
+    // on from the phone leaves it closed.
+    original.act('slide')
+    expect(original.view().hasArrows).toBe(true)
+    original.follow(said(false, 30))
+    expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+    original.follow(said(true, 30))
+    expect(original.view()).toMatchObject({ on: true, hasArrows: false })
   })
 })

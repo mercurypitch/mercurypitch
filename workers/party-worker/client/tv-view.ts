@@ -474,14 +474,17 @@ function pill(id: string, shown: boolean, state = ''): void {
   byId(id).className = `pill${state}${shown ? '' : ' is-hidden'}`
 }
 
-/** The button alone while the original singer is off, and its slider beside it
- * while he or she is on. */
+/** The button alone while the slider is closed, and its slider beside it for a
+ * few seconds after a change or press. */
 function renderOriginal(original: OriginalView, playing: boolean): void {
   const { here, on, level, hasArrows } = original
   const shown = playing && here
+  byId('original-group').className = shown
+    ? 'original-group'
+    : 'original-group is-hidden'
   pill('pill-original', shown, on ? ' is-lit' : '')
   byId('original-slider').className =
-    `slider${shown && on ? '' : ' is-hidden'}${hasArrows ? ' has-arrows' : ''}`
+    `slider${shown && hasArrows ? '' : ' is-hidden'}${hasArrows ? ' has-arrows' : ''}`
   // The track runs from 5 to 95 (tv.css).
   byId('original-knob').style.left = `${((level - 5) / 90) * 100}%`
 }

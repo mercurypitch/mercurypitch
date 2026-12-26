@@ -155,6 +155,7 @@ p {
 .side {
   display: none;
   position: relative;
+  z-index: 2;
   flex: none;
   width: 26vw;
   margin-left: 2vw;
@@ -1060,7 +1061,7 @@ p {
    one still work. */
 .hint {
   flex: none;
-  height: 5vh;
+  min-height: 5vh;
   margin-top: 1.9vh;
   display: flex;
   align-items: center;
@@ -1077,7 +1078,11 @@ p {
 }
 .controls {
   display: none;
+  flex-wrap: wrap-reverse;
   align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  margin-top: -0.8vh;
 }
 .hint.has-controls .controls {
   display: flex;
@@ -1086,7 +1091,7 @@ p {
   display: flex;
   align-items: center;
   height: 5vh;
-  margin: 0 0.5vw;
+  margin: 0.8vh 0.5vw 0;
   padding: 0 1vw 0 0.6vh;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1229,26 +1234,50 @@ p {
   border-color: rgba(255, 154, 154, 0.45);
   color: var(--error);
 }
-/* The original singer: a button, and beside it the slider while that is on. */
+/* The original singer: a lit button while on, and beside it the slider while
+   it is open. Kept together so the button never wraps onto a row without it. */
+.original-group {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+  margin-top: 0.8vh;
+}
+.original-group.is-hidden {
+  display: none;
+}
+.original-group .pill {
+  margin-top: 0;
+}
+/* Beside the queue, the open slider wraps upwards as its own row so the other
+   buttons stay put. */
+body:not(.is-wide).is-sliding .original-group {
+  order: 1;
+}
 .pill.is-lit {
-  margin-right: 0;
-  padding-right: 0.6vh;
   border-color: rgba(255, 217, 160, 0.55);
   background: rgba(255, 217, 160, 0.12);
   color: var(--warm);
 }
+.is-sliding .pill.is-lit {
+  margin-right: 0;
+  padding-right: 0.6vh;
+}
 .pill.is-lit .pill-icon,
 .controls.has-pointer .pill.is-lit:hover .pill-icon {
-  margin-right: 0;
   background: var(--warm);
   color: var(--signal-ink);
+}
+.is-sliding .pill.is-lit .pill-icon,
+.is-sliding .controls.has-pointer .pill.is-lit:hover .pill-icon {
+  margin-right: 0;
 }
 .controls.has-pointer .pill.is-lit:hover {
   border-color: var(--warm);
   background: rgba(255, 217, 160, 0.2);
   color: var(--warm);
 }
-.pill.is-lit .pill-label,
+.is-sliding .pill.is-lit .pill-label,
 .keycap .key-ok,
 .is-sliding .pill.is-lit .key-left {
   display: none;
