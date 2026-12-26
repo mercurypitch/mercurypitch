@@ -7,12 +7,13 @@
 //   node workers/party-worker/scripts/queue-check.mjs [out-dir]
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
-import { joinPhone, launch, openTv, results, writeLibrary, } from './check-kit.mjs'
+import { joinPhone, launch, openTv, results, tone, writeLibrary, } from './check-kit.mjs'
 
 const [OUT] = process.argv.slice(2)
 const { check, done, fails } = results('queue')
 const browser = await launch('chrome')
-const TITLES = ['Harbour', 'Lantern', 'Tide', 'Ember']
+const wav = tone(20, 44100).toString('base64')
+const TITLES = ['Harbour', 'Lantern', 'Tide', 'Ember', 'Willow']
 
 /** The songs of a page's queue, its open menus and its red buttons. */
 const look = (page) =>
@@ -52,7 +53,8 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.evaluate(writeLibrary, {
       titles: TITLES.map((title) => `${title} of ${name}`),
-      seconds: 60,
+      seconds: 20,
+      wav,
     })
     await page.reload()
     await page.click('#tab-ours')
@@ -77,6 +79,10 @@ try {
     })
 
   await add(ana, 0)
+  // It's called up as soon as the TV has it, and the queue is empty again.
+  await ana.waitForFunction(
+    () => document.querySelectorAll('#queue .title').length === 0,
+  )
   await add(ana, 1)
   await ana.locator('#queue').scrollIntoViewIfNeeded()
   const alone = await look(ana)
@@ -109,9 +115,10 @@ try {
     later,
   )
 
-  await add(ben, 0)
-  await add(ben, 1)
-  await add(ana, 2)
+  // Others than Ana's: the same song can't wait twice.
+  await add(ben, 2)
+  await add(ben, 3)
+  await add(ana, 4)
   const own = await ben.evaluate(() =>
     [...document.querySelectorAll('#queue .item')].map((row) => [
       row.classList.contains('is-mine'),

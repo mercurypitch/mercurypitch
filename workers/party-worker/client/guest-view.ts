@@ -91,36 +91,49 @@ function tapMessage(act: string, id: string): ClientMessage | null {
 export function onPartyClick(event: Event): void {
   const target = event.target as HTMLElement | null
   const button = target === null ? null : target.closest('button[data-act]')
-  const act = button === null ? '' : (button.getAttribute('data-act') ?? '')
-  if (act !== 'open' && act !== 'remove') closeMenu(target)
+  leaveMenu(target)
   if (button === null || phone.party === null) return
+  const act = button.getAttribute('data-act') ?? ''
   const id = button.getAttribute('data-id') ?? ''
   const message = tapMessage(act, id)
-  const current = phone.party.current
-  if (act === 'next') openRow = null
   if (message !== null) phone.send(message)
-  else if (act === 'open') {
-    openRow = openRow === id ? null : id
-    armed = null
-    renderParty()
-  } else if (act === 'remove') {
-    if (confirmTap(`remove:${id}`)) phone.send({ t: 'remove', itemId: id })
-  } else if (act === 'mic') onMicTap()
+  else if (act === 'open') openMenu(id)
+  else if (act === 'remove') askToRemove(id)
+  else if (act === 'mic') onMicTap()
   else if (act === 'original') onOriginalTap()
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
-  else if (act === 'skip' && current !== null) {
-    if (confirmTap(`skip:${current.id}`))
-      phone.send({ t: 'skip', itemId: current.id })
-  } else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
+  else if (act === 'skip') askToSkip(phone.party.current)
+  else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
 }
 
-/** A tap beside a menu closes it, and one beside Remove takes that back. */
-function closeMenu(target: HTMLElement | null): void {
+function askToSkip(current: PublicItem | null): void {
+  if (current !== null && confirmTap(`skip:${current.id}`))
+    phone.send({ t: 'skip', itemId: current.id })
+}
+
+function openMenu(itemId: string): void {
+  openRow = openRow === itemId ? null : itemId
+  armed = null
+  renderParty()
+  // The last row may stand at the screen's lower edge.
+  const menu = byId('queue').querySelector('.menu')
+  if (menu !== null) menu.scrollIntoView({ block: 'nearest' })
+}
+
+function askToRemove(itemId: string): void {
+  if (confirmTap(`remove:${itemId}`)) phone.send({ t: 'remove', itemId })
+}
+
+/** What leaves a menu open, or Remove red: up and down may be pressed again. */
+const STAYS =
+  '[data-act="open"], [data-act="remove"], [data-act="up"], [data-act="down"]'
+
+/** A tap anywhere else closes the menu and takes back a first tap on Remove. */
+function leaveMenu(target: HTMLElement | null): void {
   const isAsking = armed !== null && armed.action.indexOf('remove:') === 0
-  const menu = target === null ? null : target.closest('.menu')
-  // Up and down may be pressed again.
-  if (menu !== null || (openRow === null && !isAsking)) return
+  if (openRow === null && !isAsking) return
+  if (target !== null && target.closest(STAYS) !== null) return
   openRow = null
   if (isAsking) armed = null
   renderParty()
@@ -317,15 +330,13 @@ function removeButton({ id, title }: PublicItem, isInMenu: boolean): string {
   return `<button type="button" class="${isInMenu ? '' : 'bin'}${isAsking ? ' is-armed' : ''}" data-act="remove" data-id="${escapeHtml(id)}" aria-label="${escapeHtml(label)}">${ICON_BIN}${words}</button>`
 }
 
-/** What a host can do with a song that waits, in a menu at its row's dots. The
- * last rows' opens upwards: below them the page ends. */
+/** What a host can do with a song that waits, in a menu at its row's dots. */
 function rowMenu(item: PublicItem, index: number, count: number): string {
   const id = escapeHtml(item.id)
   const entry = (act: string, icon: string, label: string): string =>
     `<button type="button" data-act="${act}" data-id="${id}">${icon}<span>${label}</span></button>`
-  const isUp = count > 2 && index >= count - 2
   return (
-    `<div class="menu${isUp ? ' is-up' : ''}">` +
+    '<div class="menu">' +
     (index > 0 ? entry('next', ICON_FIRST, 'Play next') : '') +
     (index > 0 ? entry('up', ICON_UP, 'Move up') : '') +
     (index < count - 1 ? entry('down', ICON_DOWN, 'Move down') : '') +

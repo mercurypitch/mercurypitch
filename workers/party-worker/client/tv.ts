@@ -29,6 +29,7 @@ import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
+import { createWideEntry } from './tv-wide'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
@@ -104,9 +105,7 @@ let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
-/** Full screen has a history entry, so the remote's Back leaves it. */
-let wideEntry = false
-let droppingWideEntry = false
+const wideEntry = createWideEntry(() => setWide(false))
 let controlsUntil = 0
 let controlsTimer = 0
 
@@ -682,36 +681,6 @@ function setWide(next: boolean): void {
   render()
 }
 
-/** Adds the history entry when the picture takes the screen, and drops it
- * when the queue comes back some other way than by Back. */
-function syncWideEntry(): void {
-  if (droppingWideEntry) return
-  const wanted = started && currentItem() !== null && isWide()
-  if (wanted && !wideEntry) {
-    try {
-      window.history.pushState({ partyWide: true }, '')
-      wideEntry = true
-    } catch {
-      // Without the entry, Back leaves the page; ↑ ↓ still work.
-    }
-  } else if (!wanted && wideEntry) {
-    wideEntry = false
-    droppingWideEntry = true
-    window.history.back()
-  }
-}
-
-/** Back on the remote (or the browser) pops the full-screen entry. */
-function onPopState(): void {
-  if (droppingWideEntry) {
-    droppingWideEntry = false
-    syncWideEntry()
-    return
-  }
-  wideEntry = false
-  setWide(false)
-}
-
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
  * party until it's in front again. A song called up meanwhile waits. */
 function onVisibility(): void {
@@ -774,7 +743,7 @@ function render(): void {
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
-  syncWideEntry()
+  wideEntry.follow(started && currentItem() !== null && isWide())
 }
 
 function begin(): void {
@@ -806,7 +775,6 @@ bindRemote({
   onNote: probe,
 })
 keepKeysOnPage()
-window.addEventListener('popstate', onPopState)
 document.addEventListener('visibilitychange', onVisibility)
 checkTypeface()
 render()
