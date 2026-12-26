@@ -163,15 +163,19 @@ function textOf(node) {
 const nameOf = (node) =>
   node.type === 'MemberExpression' ? node.property.name : node.name
 
-/** Whether `node` stands where its value is only looked at, never called. */
-function isLookedAt(node, parent) {
+/** Whether `node` stands where its value is only looked at, never called.
+ *  `inside`: the whole condition it is a part of is. */
+function isLookedAt(node, parent, inside) {
   switch (parent?.type) {
     case 'UnaryExpression':
       return parent.operator === 'typeof' || parent.operator === '!'
     case 'BinaryExpression':
       return /^[!=]==?$/.test(parent.operator)
     case 'LogicalExpression':
-      return parent.left === node
+      // `x.f && ...`, or `x.f || (x.f = ...)`, which fills the gap itself.
+      return parent.operator === '&&'
+        ? inside || parent.left === node
+        : parent.right.type === 'AssignmentExpression'
     case 'IfStatement':
     case 'ConditionalExpression':
       return parent.test === node
@@ -184,8 +188,11 @@ function isLookedAt(node, parent) {
 function laterMember(node) {
   if (node.computed) return undefined
   const name = node.property.name
-  const whole = `${nameOf(node.object)}.${name}`
+  const owner = nameOf(node.object)
+  const whole = `${owner}.${name}`
   if (OWNER.has(whole)) return [whole, OWNER.get(whole)]
+  if (GLOBAL.has(name) && /^(?:window|globalThis)$/.test(owner))
+    return [name, GLOBAL.get(name)]
   const since = LATER.get(name) ?? ADDED.get(name)
   return since === undefined ? undefined : [name, since]
 }
@@ -198,20 +205,26 @@ export function laterNeeds(code) {
   const needs = []
   const calls = []
   // One scope per function: what it looked at holds for it and all inside it.
-  const visit = (node, parent, scope) => {
+  const visit = (node, parent, scope, inside = false, whole = node) => {
     if (node === null || typeof node !== 'object') return
     if (Array.isArray(node)) {
       for (const item of node) visit(item, parent, scope)
       return
     }
     if (typeof node.type !== 'string') return
+    // `a?.b` is wrapped in a node of its own, which stands for it.
+    if (node.type === 'ChainExpression') {
+      visit(node.expression, parent, scope, inside, node)
+      return
+    }
 
     const syntax = laterSyntax(node, scope.outer !== undefined)
     if (syntax) needs.push([...syntax, node.start])
 
     const called =
       (parent?.type === 'CallExpression' || parent?.type === 'NewExpression') &&
-      parent.callee === node
+      parent.callee === whole
+    const looked = isLookedAt(whole, parent, inside)
     const later =
       node.type === 'MemberExpression'
         ? laterMember(node)
@@ -223,10 +236,12 @@ export function laterNeeds(code) {
       const another = later[0] === 'with' && parent.arguments?.length !== 2
       if (called && !parent.optional && !another)
         calls.push([...later, node.start, scope])
-      else if (isLookedAt(node, parent)) scope.looked.add(later[0])
+      else if (looked) scope.looked.add(later[0])
     }
-    if (node.type === 'BinaryExpression' && node.operator === 'in')
-      scope.looked.add(textOf(node.left))
+    if (node.type === 'BinaryExpression' && node.operator === 'in') {
+      const name = textOf(node.left)
+      scope.looked.add(name).add(`${nameOf(node.right)}.${name}`)
+    }
     if (
       node.type === 'CallExpression' &&
       SELECTOR_CALLS.has(node.callee.property?.name) &&
@@ -235,11 +250,9 @@ export function laterNeeds(code) {
       calls.push([':has( ) in a selector', 105, node.start, scope])
     }
 
-    const inside = isFunction(node)
-      ? { looked: new Set(), outer: scope }
-      : scope
+    const own = isFunction(node) ? { looked: new Set(), outer: scope } : scope
     for (const key of Object.keys(node)) {
-      if (key !== 'type') visit(node[key], node, inside)
+      if (key !== 'type') visit(node[key], node, own, looked)
     }
   }
   visit(parseAst(code), undefined, { looked: new Set(), outer: undefined })
