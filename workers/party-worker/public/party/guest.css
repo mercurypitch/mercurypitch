@@ -412,14 +412,49 @@ button.link {
   color: var(--ink-2);
 }
 .original-slider input {
+  -webkit-appearance: none;
+  appearance: none;
   flex: 1;
   min-width: 0;
   height: 2.75rem;
   margin: 0 0.75rem;
   padding: 0;
   border: 0;
-  background: none;
-  accent-color: var(--warm);
+  /* A mark where both are as loud as on the record. */
+  background: linear-gradient(var(--ink-3), var(--ink-3)) center / 2px 0.75rem
+    no-repeat;
+}
+.original-slider input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(205, 189, 230, 0.35);
+}
+.original-slider input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(205, 189, 230, 0.35);
+}
+.original-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: calc(2px - 0.75rem);
+  border-radius: 50%;
+  background: var(--warm);
+}
+.original-slider input::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--warm);
+}
+/* A finger leaves no frame round it, the keyboard does. */
+.original-slider input:focus {
+  outline: none;
+}
+.original-slider input:focus-visible {
+  outline: 2px solid var(--signal);
 }
 
 /* Adding a song. */
