@@ -82,6 +82,7 @@ export const MERCURY_INDEX = /* @__PURE__ */ defineCopy(
     es: () => import('./mercury-index.messages.es'),
     de: () => import('./mercury-index.messages.de'),
     fr: () => import('./mercury-index.messages.fr'),
+    it: () => import('./mercury-index.messages.it'),
   },
   { budgets: BUDGETS },
 )

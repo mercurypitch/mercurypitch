@@ -133,6 +133,7 @@ export const HOME_DRILL = /* @__PURE__ */ defineCopy(
     es: () => import('./home-drill.messages.es'),
     de: () => import('./home-drill.messages.de'),
     fr: () => import('./home-drill.messages.fr'),
+    it: () => import('./home-drill.messages.it'),
   },
   { budgets: BUDGETS },
 )

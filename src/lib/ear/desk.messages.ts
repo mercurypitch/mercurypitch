@@ -142,6 +142,7 @@ export const EAR_DESK = /* @__PURE__ */ defineCopy(
     es: () => import('./desk.messages.es'),
     de: () => import('./desk.messages.de'),
     fr: () => import('./desk.messages.fr'),
+    it: () => import('./desk.messages.it'),
   },
   { budgets: BUDGETS },
 )

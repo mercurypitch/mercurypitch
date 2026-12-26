@@ -121,6 +121,7 @@ export const DAY_DONE = /* @__PURE__ */ defineCopy(
     es: () => import('./day-done.messages.es'),
     de: () => import('./day-done.messages.de'),
     fr: () => import('./day-done.messages.fr'),
+    it: () => import('./day-done.messages.it'),
   },
   { budgets: BUDGETS },
 )

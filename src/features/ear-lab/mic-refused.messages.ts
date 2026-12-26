@@ -31,5 +31,6 @@ export const EAR_MIC_REFUSED = /* @__PURE__ */ defineCopy(
     es: () => import('./mic-refused.messages.es'),
     de: () => import('./mic-refused.messages.de'),
     fr: () => import('./mic-refused.messages.fr'),
+    it: () => import('./mic-refused.messages.it'),
   },
 )

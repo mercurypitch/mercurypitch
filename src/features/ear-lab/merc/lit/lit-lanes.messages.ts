@@ -59,6 +59,7 @@ export const LIT_LANES = /* @__PURE__ */ defineCopy(
     es: () => import('./lit-lanes.messages.es'),
     de: () => import('./lit-lanes.messages.de'),
     fr: () => import('./lit-lanes.messages.fr'),
+    it: () => import('./lit-lanes.messages.it'),
   },
   { budgets: BUDGETS },
 )
