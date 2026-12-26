@@ -878,7 +878,9 @@ body {
 .mirror-prepare-label,
 .mirror-sing-cue {
   margin: 0;
-  font-size: 1.4rem;
+  /* One row on a phone 320 px wide, in the widest system font: a second row
+     would move the canvas as the instruction takes the place of "Ready…". */
+  font-size: min(1.4rem, 6vw);
   color: var(--mirror-accent);
 }
 .mirror-prepare-label {
