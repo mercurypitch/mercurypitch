@@ -28,7 +28,7 @@ import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-en
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
-import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseLrcWordTimings, parseTextLyrics, } from '@/lib/lyrics-service'
+import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcEntries, parseLrcFile, parseLrcWordTimings, parseTextLyrics, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import { findVersion, removeVersion, synthesizeVersions, upsertVersion, } from '@/lib/lyrics-versions'
 import { lyricsfileInputFromCanonical, lyricsfileToStoredLrc, parseLyricsfile, serialiseLyricsfile, } from '@/lib/lyricsfile'
@@ -1295,7 +1295,6 @@ export function useStemMixerLyricsController(
 
   const handleSaveEdits = () => {
     const merged = { ...wordTimings(), ...editBuffer() }
-    setWordTimings(merged)
     // Start edits invalidate marker-authored ends/curves. The previous mapped
     // version remains available in the version menu.
     setWordEndTimings({})
@@ -1308,7 +1307,7 @@ export function useStemMixerLyricsController(
     let text: string
     if (hasCanonical) {
       const lineTimes = canonical.map((e) => merged[e.lrcIndex]?.[0])
-      text = buildLrcTextFromCanonical(canonical, lineTimes)
+      text = buildLrcTextFromCanonical(canonical, lineTimes, merged)
     } else {
       text = lyricsLines()
         .map((line, i) => {
@@ -1320,12 +1319,45 @@ export function useStemMixerLyricsController(
               : i * 3)
           return `[${formatTimeLrcWord(baseTime)}] ${line}`
         })
+        .filter((line) => line !== '')
         .join('\n')
     }
 
-    persistLyrics(text, 'lrc', filename, merged, undefined, 'edited')
-    const parsed = parseLrcFile(text)
-    setLrcLines(parsed)
+    const { lines: parsedEntries, sourceCount } = parseLrcEntries(text)
+    const reordered =
+      parsedEntries.length !== sourceCount ||
+      parsedEntries.some((entry, idx) => entry.sourceIndex !== idx)
+    let finalText = text
+    let finalWordTimings = merged
+    if (reordered) {
+      const emitted = text.split('\n').filter((line) => line !== '')
+      finalText = parsedEntries
+        .map((entry) => emitted[entry.sourceIndex])
+        .join('\n')
+      const remapped: WordTimingsMap = {}
+      for (let idx = 0; idx < parsedEntries.length; idx++) {
+        const times = merged[parsedEntries[idx].sourceIndex]
+        if (times !== undefined) remapped[idx] = times
+      }
+      finalWordTimings = remapped
+    }
+
+    setWordTimings(finalWordTimings)
+    setRawLyricsText(finalText)
+    persistLyrics(
+      finalText,
+      'lrc',
+      filename,
+      finalWordTimings,
+      undefined,
+      'edited',
+    )
+    setLrcLines(
+      parsedEntries.map(({ time, text: lineText }) => ({
+        time,
+        text: lineText,
+      })),
+    )
     setLyricsLines([])
     setEditMode(false)
     setEditBuffer({})
