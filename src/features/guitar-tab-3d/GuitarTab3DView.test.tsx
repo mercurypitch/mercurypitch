@@ -3,7 +3,7 @@
 // ============================================================
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
-import { createSignal } from 'solid-js'
+import { createSignal, onMount } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GuitarTab3DView } from './GuitarTab3DView'
 import type { CameraState } from './renderer/camera'
@@ -538,6 +538,45 @@ describe('GuitarTab3DView paint budget', () => {
     queued.shift()?.(1)
     expect(renderer.render).toHaveBeenCalledTimes(2)
   })
+  it('opens on the framing its host measured while mounting', () => {
+    // The phone's Guitar room knows the shape of the neck's box only once it
+    // is on the page, and that is before this view has begun to follow.
+    const frames = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 1)
+    const guess: CameraState = {
+      yaw: 0,
+      pitch: 0.375,
+      radius: 12.97,
+      target: [0, -1.1, -8],
+    }
+    const measured: CameraState = { ...guess, pitch: 0.587, radius: 24.81 }
+    const Host = () => {
+      const [preset, setPreset] = createSignal<CameraState>(guess)
+      onMount(() => setPreset(measured))
+      return (
+        <GuitarTab3DView
+          fallingNotes={() => []}
+          playheadBeat={() => 0}
+          visibleBeatWindow={() => 8}
+          showNoteLabels={() => false}
+          showFretboard={() => true}
+          isActive={() => true}
+          showGizmo={() => false}
+          cameraPreset={preset}
+        />
+      )
+    }
+    render(() => <Host />)
+
+    // At once: no frame has run, so it did not glide there either.
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'data-camera-radius',
+      measured.radius.toFixed(4),
+    )
+    frames.mockRestore()
+  })
+
   it('keeps a dragged camera when the host re-emits an equal preset', () => {
     // Guitar Night resolves its preset from a memo that also tracks the next
     // authored note, so the object was rebuilt on every note of playback and
