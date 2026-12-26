@@ -30,7 +30,7 @@ function canSet({ original, tvOnline }: PublicState): boolean {
 export function originalButton(state: PublicState): string {
   if (!canSet(state)) return ''
   const isOn = state.original?.on === true
-  return `<button type="button" class="icon-btn original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_SINGER}</button>`
+  return `<button type="button" class="original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_SINGER}</button>`
 }
 
 /** Its place is set once it stands (showLevel), so that a finger on it isn't
