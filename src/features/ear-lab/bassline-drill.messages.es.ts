@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-bassline-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · cambio de fundamental',
   description:
-    'El acorde de tónica suena en la guitarra y, debajo, el bajo pasa por cuatro fundamentales. Repítelas en la escalera, en orden y en números romanos: I siempre primero y, después, adonde haya ido la línea. Con la tecla Retroceso quitas la última; la línea se evalúa entera. Tras un fallo vuelve a sonar, más despacio. Así oye quien toca el bajo: no los acordes, sino el suelo que pisan.',
+    'El acorde de tónica suena en la guitarra y, debajo, el bajo pasa por cuatro fundamentales. Repítelas en la escalera, en orden y en números romanos: I siempre primero y, después, adonde haya ido la línea. Puedes quitar una antes de dar la última; la línea se evalúa entera. Tras un fallo vuelve a sonar, más despacio. Así oye quien toca el bajo: no los acordes, sino el suelo que pisan.',
 
   // ── Before a run ──
   prompt:

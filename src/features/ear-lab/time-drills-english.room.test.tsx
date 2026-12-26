@@ -113,7 +113,7 @@ describe("Pulse's words", () => {
     expect(stage().name).toBe('Pulse')
     expect(stage().measures).toBe('Time · rhythm')
     expect(stage().description).toBe(
-      'Four clicks count you in and a bar of onsets sounds. Then it waits: nothing plays until your first tap (pad or Space), which is the first onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the call at the same tempo, every onset in order, nothing extra. The reading is the finest subdivision you clear: quarters, eighths, triplets, sixteenths.',
+      'Four clicks count you in and a bar of onsets sounds. Then it waits: nothing plays until your first tap, which is the first onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the call at the same tempo, every onset in order, nothing extra. The reading is the finest subdivision you clear: quarters, eighths, triplets, sixteenths.',
     )
     expect(stage().status).toBe(
       'A bar of onsets, then a bar of yours. Tap the call back.',
@@ -255,7 +255,7 @@ describe("The Chart's words", () => {
     expect(stage().name).toBe('The Chart')
     expect(stage().measures).toBe('Time · reading')
     expect(stage().description).toBe(
-      'The pattern is written on the drum. Nothing sounds but the beat. Four clicks count the tempo in, then it waits: nothing plays until your first tap (pad or Space), which is the first written onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the chart at the same tempo, every onset in order, nothing extra. Reading, where Pulse is dictation.',
+      'The pattern is written on the drum. Nothing sounds but the beat. Four clicks count the tempo in, then it waits: nothing plays until your first tap, which is the first written onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the chart at the same tempo, every onset in order, nothing extra. Reading, where Pulse is dictation.',
     )
     expect(stage().status).toBe(
       'A written bar over the click. Tap it at sight.',

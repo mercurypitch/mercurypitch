@@ -188,7 +188,7 @@ describe("Echo's words", () => {
     expect(stage().name).toBe('Echo')
     expect(stage().measures).toBe('Shape · dictation')
     expect(stage().description).toBe(
-      'A cadence plants the key, then a short phrase sounds: three to six notes. Tap it back on the ladder, note by note, in order: 1 is home, 1′ the home above. Take a note back with Backspace before the last one lands; the whole phrase is judged at once. A miss plays it again, slower. The bank grows from steps to leaps as the rating climbs.',
+      'A cadence plants the key, then a short phrase sounds: three to six notes. Tap it back on the ladder, note by note, in order: 1 is home, 1′ the home above. You can take a note back before the last one lands; the whole phrase is judged at once. A miss plays it again, slower. The bank grows from steps to leaps as the rating climbs.',
     )
     expect(stage().status).toBe(
       'A phrase in a planted key. Give it back in order.',
@@ -327,7 +327,7 @@ describe("Span's words", () => {
     expect(stage().name).toBe('Span')
     expect(stage().measures).toBe('Shape · span')
     expect(stage().description).toBe(
-      'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; Backspace takes one back. Hold the whole phrase and it grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
+      'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; you can take a note back before the last one lands. Hold the whole phrase and it grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
     )
     expect(stage().status).toBe(
       'A phrase of 3 notes to start. Give it all back, and it grows while you keep up.',

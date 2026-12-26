@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-bassline-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Grundtonschritte',
   description:
-    'Auf der Gitarre klingt der Akkord der Tonika, und darunter wandern vier Grundtöne im Bass. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge und in römischen Ziffern: zuerst immer I, dann dorthin, wohin die Linie ging. Die Rücktaste nimmt einen Ton zurück; geprüft wird die ganze Linie auf einmal. Liegst du daneben, erklingt sie noch mal, langsamer. So hört, wer Bass spielt: nicht die Akkorde, sondern den Boden unter ihnen.',
+    'Auf der Gitarre klingt der Akkord der Tonika, und darunter wandern vier Grundtöne im Bass. Tippe sie auf der Tonleiter nach, in der richtigen Reihenfolge und in römischen Ziffern: zuerst immer I, dann dorthin, wohin die Linie ging. Du kannst einen Ton zurücknehmen, solange der letzte noch fehlt; geprüft wird die ganze Linie auf einmal. Liegst du daneben, erklingt sie noch mal, langsamer. So hört, wer Bass spielt: nicht die Akkorde, sondern den Boden unter ihnen.',
 
   // ── Before a run ──
   prompt:

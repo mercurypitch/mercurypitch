@@ -16,10 +16,9 @@ const EN = {
   // ── On its "?" sheet ──
   // What it trains: the faculty, by its own name (Function), and what of it.
   measures: '{faculty} · root motion',
-  // The line is the bassline. "Backspace" is the key's name as keyboards in
-  // your language print it.
+  // The line is the bassline.
   description:
-    "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. Backspace takes one back; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
+    "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. You can take one back before the last one lands; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
 
   // ── Before a run ──
   // What it asks, said by Merc beside the pad that begins it.

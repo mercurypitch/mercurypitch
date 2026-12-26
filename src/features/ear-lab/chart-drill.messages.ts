@@ -34,12 +34,11 @@ const EN = {
   // ── On its "?" sheet ──
   // What it trains: the faculty, by its own name (Time), and what of it.
   measures: '{faculty} · reading',
-  // "The drum" is the sheet over the pad that the rhythm is written on, "pad"
-  // the big one the singer taps, and "Space" the space bar. The last sentence
-  // sets it beside Pulse, where the bar is heard: dictation is writing down,
-  // or giving back, what one hears.
+  // "The drum" is the sheet over the pad that the rhythm is written on. The
+  // last sentence sets it beside Pulse, where the bar is heard: dictation is
+  // writing down, or giving back, what one hears.
   description:
-    'The pattern is written on the drum. Nothing sounds but the beat. Four clicks count the tempo in, then it waits: nothing plays until your first tap (pad or Space), which is the first written onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the chart at the same tempo, every onset in order, nothing extra. Reading, where Pulse is dictation.',
+    'The pattern is written on the drum. Nothing sounds but the beat. Four clicks count the tempo in, then it waits: nothing plays until your first tap, which is the first written onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the chart at the same tempo, every onset in order, nothing extra. Reading, where Pulse is dictation.',
 
   // ── Before the first chart ──
   // What it asks, said by Merc.

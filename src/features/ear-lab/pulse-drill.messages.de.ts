@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-pulse-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Diktat',
   description:
-    'Vier Klicks zählen das Tempo vor, dann erklingt ein Takt Rhythmus. Danach wartet die App: Nichts klingt bis zu deinem ersten Schlag (auf dem Feld oder mit der Leertaste). Er ist der erste Schlag des Rhythmus, wann immer du ihn setzt. Von da an begleitet dich der Puls, und der Takt füllt sich von links nach rechts. Tippe den Rest im selben Tempo, jeden Schlag der Reihe nach und keinen zu viel. Der Messwert ist die feinste Unterteilung, die du schaffst: Viertel, Achtel, Triolen oder Sechzehntel.',
+    'Vier Klicks zählen das Tempo vor, dann erklingt ein Takt Rhythmus. Danach wartet die App: Nichts klingt bis zu deinem ersten Schlag. Er ist der erste Schlag des Rhythmus, wann immer du ihn setzt. Von da an begleitet dich der Puls, und der Takt füllt sich von links nach rechts. Tippe den Rest im selben Tempo, jeden Schlag der Reihe nach und keinen zu viel. Der Messwert ist die feinste Unterteilung, die du schaffst: Viertel, Achtel, Triolen oder Sechzehntel.',
 
   // ── Before the first call ──
   prompt: 'Ein Takt Rhythmus, dann ein Takt von dir. Tippe den Rhythmus nach.',

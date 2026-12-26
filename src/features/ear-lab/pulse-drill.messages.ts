@@ -14,11 +14,10 @@ const EN = {
   // ── On its "?" sheet ──
   // What it trains: the faculty, by its own name (Time), and what of it.
   measures: '{faculty} · rhythm',
-  // "Pad" is the big one the singer taps, and "Space" the space bar. The last
-  // sentence is about the drill's rating, whose four notes are in
+  // The last sentence is about the drill's rating, whose four notes are in
   // instruments.messages.ts (`clearedValue`).
   description:
-    'Four clicks count you in and a bar of onsets sounds. Then it waits: nothing plays until your first tap (pad or Space), which is the first onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the call at the same tempo, every onset in order, nothing extra. The reading is the finest subdivision you clear: quarters, eighths, triplets, sixteenths.',
+    'Four clicks count you in and a bar of onsets sounds. Then it waits: nothing plays until your first tap, which is the first onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the call at the same tempo, every onset in order, nothing extra. The reading is the finest subdivision you clear: quarters, eighths, triplets, sixteenths.',
 
   // ── Before the first call ──
   // What it asks, said by Merc.

@@ -408,7 +408,7 @@ describe("Bassline's words", () => {
     expect(stage().name).toBe('Bassline')
     expect(stage().measures).toBe('Function · root motion')
     expect(stage().description).toBe(
-      "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. Backspace takes one back; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
+      "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. You can take one back before the last one lands; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
     )
     expect(stage().status).toBe(
       'Four bass roots under a held tonic. Tap them back in order.',
