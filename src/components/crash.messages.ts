@@ -14,7 +14,7 @@
 // View Logs opens a list in the card: what the app noted down as it ran, line
 // by line, with two buttons of its own (`log…`).
 
-import { defineCopy } from '@/lib/i18n/copy'
+import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // The card by its name to a screen reader, then its heading. English
@@ -50,10 +50,15 @@ const EN = {
   reset: 'Reset App Data',
   // The first press only asks: this line comes in the place of the last two
   // buttons, over the way back and `reset` once more. It has to be exact,
-  // for what it names is gone for good: "melodies" are those the singer
-  // wrote or imported, "Karaoke songs" the ones split into voice and music.
-  resetLine:
-    'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+  // for what it names is gone for good, so keep every item: "melodies" are
+  // those the singer wrote or imported, "annotations" the notes they put on
+  // a recording, "lyric timings" the words of a song they were still placing
+  // in time, "Karaoke songs" the ones split into voice and music. The
+  // website has lessons and a practice plan, the app has neither.
+  resetLine: select({
+    web: 'This clears your settings, melodies, practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
+    app: 'This clears your settings, melodies, practice history, scores, voiceprints, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
+  }),
   resetCancel: 'Cancel',
 
   // ── The log it opens ──

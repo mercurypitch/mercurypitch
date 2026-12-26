@@ -5,7 +5,7 @@
 // The words and the rules are the glossary's (docs/i18n/glossary-es.md).
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CrashMessages } from './crash.messages'
 
 export const MESSAGES = registerCatalog(
@@ -31,8 +31,10 @@ export const MESSAGES = registerCatalog(
     reload: 'Reiniciar la app',
     report: 'Avisar del error',
     reset: 'Borrar los datos',
-    resetLine:
-      'Se borran tus ajustes, melodías e historial de práctica en este dispositivo. Tus canciones de karaoke y tu sesión se quedan.',
+    resetLine: select({
+      web: 'En este dispositivo se borran tus ajustes, melodías, historial de práctica, puntuaciones, huellas vocales, progreso en las lecciones, plan de práctica, escalas propias, anotaciones y letras a medio sincronizar. Tus canciones de karaoke y tu sesión se quedan.',
+      app: 'En este dispositivo se borran tus ajustes, melodías, historial de práctica, puntuaciones, huellas vocales, escalas propias, anotaciones y letras a medio sincronizar. Tus canciones de karaoke y tu sesión se quedan.',
+    }),
     resetCancel: 'Cancelar',
 
     // ── The log it opens ──

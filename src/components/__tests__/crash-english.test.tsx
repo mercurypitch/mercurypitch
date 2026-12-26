@@ -63,7 +63,7 @@ describe('the crash screen', () => {
       ...META,
       'View Logs',
       'Reload App',
-      'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+      'This clears your settings, melodies, practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
       'Cancel',
       'Reset App Data',
     ])

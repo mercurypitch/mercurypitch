@@ -43,11 +43,11 @@ describe('Settings › Danger Zone', () => {
     const row = screen
       .getByTestId('danger-clear-settings-btn')
       .closest('[class*="settingsRow"]')
-    expect(row).toHaveTextContent('voiceprints, and lesson progress')
+    expect(row).toHaveTextContent('voiceprints, lesson progress')
 
     fireEvent.click(screen.getByTestId('danger-clear-settings-btn'))
     const question = screen.getByTestId('danger-clear-settings-box')
-    expect(question).toHaveTextContent('voiceprints, and lesson progress')
+    expect(question).toHaveTextContent('voiceprints, lesson progress')
     expect(question).toHaveTextContent('This cannot be undone.')
   })
 })

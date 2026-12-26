@@ -117,7 +117,7 @@ describe('the question before the crash card clears anything', () => {
 
     expect(kept()).toBe('[1]')
     expect(screen.getByTestId('crash-reset-ask').textContent).toContain(
-      'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+      'This clears your settings, melodies, practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
     )
     // The other way out of the row is gone while the question stands, and the
     // answer that loses nothing has the focus.

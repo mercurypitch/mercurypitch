@@ -9,6 +9,7 @@ import { clearSettingsKeys } from '@/lib/clear-settings'
 import { GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
 import { APP_VERSION } from '@/lib/defaults'
 import { replaceHash } from '@/lib/hash-router'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { appError } from '@/stores'
 import { CRASH } from './crash.messages'
@@ -361,7 +362,7 @@ export const CrashModal: Component = () => {
               >
                 <div class={styles.crashAsk} data-testid="crash-reset-ask">
                   <p id="crash-reset-line" class={styles.crashAskLine}>
-                    {CRASH.resetLine}
+                    {CRASH.resetLine(IS_NATIVE_BUILD ? 'app' : 'web')}
                   </p>
                   <div class={styles.crashSecondaryActions}>
                     <button
