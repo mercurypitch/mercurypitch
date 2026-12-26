@@ -75,9 +75,11 @@ const EN = {
   onNoteOf: plural({ other: '{onNote} of {n}' }),
   // Under the count: what it counts.
   onNoteDetail: 'Came in on the note',
-  // The same, as a line: a Warm-up's stop hands it on, and a screen reader
-  // hears it first at the result.
+  // The same, as a line: a Warm-up's stop hands it on to the path.
   onNoteLine: plural({ other: '{onNote} of {n} on the note' }),
+  // The same, as a screen reader hears it first at the result. No slot holds
+  // it: where the path's line is cut short, say it in full here.
+  onNoteSaid: plural({ other: '{onNote} of {n} on the note' }),
   // The notes found in the run, of its `{n}` entries: every one, or some.
   allFound: plural({ other: 'All {n} found' }),
   allFoundAt: plural({ other: 'All {n} found, at {level}' }),

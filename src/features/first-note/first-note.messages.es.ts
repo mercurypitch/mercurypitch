@@ -64,6 +64,11 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
     many: '{onNote} de {n} en la nota',
     other: '{onNote} de {n} en la nota',
   }),
+  onNoteSaid: plural({
+    one: '{onNote} de {n} entrada en la nota',
+    many: '{onNote} de {n} de entradas en la nota',
+    other: '{onNote} de {n} entradas en la nota',
+  }),
   // The notes found (`halladas`, a feminine noun's).
   allFound: plural({
     one: '{n} hallada',

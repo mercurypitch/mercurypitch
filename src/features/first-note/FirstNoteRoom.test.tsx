@@ -9,11 +9,12 @@ import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import type { RoomSong } from '@/features/karaoke-room/karaoke-room-library'
 import { midiToF0 } from '@/lib/glass/test-frames'
 import { setAppLocale } from '@/lib/i18n/locale'
-import { untranslatedText } from '@/lib/i18n/testing'
+import { untranslatedText, withLocale } from '@/lib/i18n/testing'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as FirstNoteStoreModule from '@/stores/first-note-store'
+import { FIRST_NOTE } from './first-note.messages'
 import { firstNoteSource, resetFirstNoteChoicesForTests, setFirstNoteSource, } from './first-note-choices'
 import { WARM_UP_ENTRIES } from './first-note-controller-contract'
 import { resetOwnSongsForTests, setOwnSongReaderForTests, } from './first-note-own-songs'
@@ -1435,6 +1436,25 @@ describe('First note', () => {
       expect(said()).toBe(
         '2 of 6 on the note. 2 of 6 found, at Learning. Hum along with the band, then come in where it stops.',
       )
+    })
+
+    it('says the count in full to a screen reader, where the Warm-up has room for a short line alone', async () => {
+      await import('./first-note.messages.fr')
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      for (let round = 0; round < 6; round++) {
+        await toTurn()
+        singing(target())
+        run(600)
+        await toNextEntry()
+      }
+      expect(phase()).toBe('result')
+      withLocale('fr', () => {
+        expect(FIRST_NOTE.onNoteLine(6, { onNote: 6 })).toBe(
+          'Sur\u00a0la\u00a0note\u00a0: 6/6',
+        )
+        expect(said()).toContain('Entrées sur la note\u00a0: 6 sur 6. ')
+      })
     })
 
     it('says the band with the words of the line, when the singer has them shown', async () => {
