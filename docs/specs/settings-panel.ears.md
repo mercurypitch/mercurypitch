@@ -179,6 +179,15 @@ compares every store that went with the question.
 _Tests:_ `src/tests/reset-question.test.tsx`, "the question before Delete
 Stored Songs & Database".
 
+### REQ-SET-033: The question says what an account brings back
+
+**WHILE** somebody is signed in to an account, the question before "Clear
+Settings & Practice" **shall** say that what the account keeps comes back, and
+that the settings do not (REQ-SET-023). A guest is told nothing of an account.
+
+_Tests:_ `src/tests/reset-question.test.tsx`, "what the questions say to
+somebody with an account".
+
 ## Theme auto-switch — `REQ-SET-024..029`
 
 ### REQ-SET-024 — Three sources

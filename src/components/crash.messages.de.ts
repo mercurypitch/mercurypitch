@@ -37,6 +37,8 @@ export const MESSAGES = registerCatalog(
       web: 'Auf diesem Gerät werden gelöscht: deine Einstellungen, Melodien und eigenen Tonleitern, dein Verlauf, deine Ergebnisse, Stimmabdrücke, Anmerkungen und angefangenen Songtextzeiten, dein Stand in den Lektionen und dein Übungsplan. Deine Karaoke-Songs bleiben, und du bleibst angemeldet.',
       app: 'Auf diesem Gerät werden gelöscht: deine Einstellungen, Melodien und eigenen Tonleitern, dein Verlauf, deine Ergebnisse, Stimmabdrücke, Anmerkungen und angefangenen Songtextzeiten. Deine Karaoke-Songs bleiben, und du bleibst angemeldet.',
     }),
+    resetAccount:
+      'Was in deinem Konto gespeichert ist, kommt zurück. Einstellungen und Melodien nicht.',
     resetCancel: 'Abbrechen',
 
     // ── The log it opens ──

@@ -37,6 +37,8 @@ export const MESSAGES = registerCatalog(
       web: 'Cela efface sur cet appareil tes réglages, tes mélodies, l’historique de tes séances, tes scores, tes empreintes vocales, tes progrès dans les leçons, ton programme d’entraînement, tes gammes personnalisées, tes annotations et les synchronisations de paroles que tu n’as pas terminées. Tes chansons de karaoké restent, et ton compte reste actif ici.',
       app: 'Cela efface sur cet appareil tes réglages, tes mélodies, l’historique de tes séances, tes scores, tes empreintes vocales, tes gammes personnalisées, tes annotations et les synchronisations de paroles que tu n’as pas terminées. Tes chansons de karaoké restent, et ton compte reste actif ici.',
     }),
+    resetAccount:
+      'Ce que ton compte garde revient. Les réglages et les mélodies, non.',
     resetCancel: 'Annuler',
 
     // ── The log it opens ──

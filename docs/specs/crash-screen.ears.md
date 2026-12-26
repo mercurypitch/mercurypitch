@@ -39,7 +39,9 @@ focus, and Reset App Data once more. **WHEN** they press Cancel, the card
 shall be as it was. The question is a part of the card, because the app's
 own dialog lies under it. The line shall name each kind of thing a singer
 made or earned that the reset takes, in every language; on the phone, only
-what the app there has.
+what the app there has. **WHILE** somebody is signed in to an account, it
+shall also say that what the account keeps comes back, and that the settings
+(REQ-CRASH-004) and the melodies, which are never sent there, do not.
 _Tests:_ `CrashModal`: "the question before the crash card clears
 anything"; `crash-english`: "asks before it clears the app, and says what
 goes and what stays"; `src/tests/reset-question.test.tsx`.

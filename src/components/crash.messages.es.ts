@@ -35,6 +35,8 @@ export const MESSAGES = registerCatalog(
       web: 'En este dispositivo se borran tus ajustes, melodías, historial de práctica, puntuaciones, huellas vocales, progreso en las lecciones, plan de práctica, escalas propias, anotaciones y sincronizaciones de letras sin terminar. Tus canciones de karaoke y tu sesión se quedan.',
       app: 'En este dispositivo se borran tus ajustes, melodías, historial de práctica, puntuaciones, huellas vocales, escalas propias, anotaciones y sincronizaciones de letras sin terminar. Tus canciones de karaoke y tu sesión se quedan.',
     }),
+    resetAccount:
+      'Lo que guarda tu cuenta vuelve. Los ajustes y las melodías, no.',
     resetCancel: 'Cancelar',
 
     // ── The log it opens ──

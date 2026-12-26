@@ -59,6 +59,11 @@ const EN = {
     web: 'This clears your settings, melodies, practice history, scores, voiceprints, lesson progress, practice plan, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
     app: 'This clears your settings, melodies, practice history, scores, voiceprints, custom scales, annotations and unfinished lyric timings on this device. Karaoke songs and your sign-in stay.',
   }),
+  // After it, to somebody signed in only: scales, bests and the like are in
+  // the account too and come back with the next sync. The settings do not, and
+  // the melodies are never sent there, so both are gone for good.
+  resetAccount:
+    "What your account keeps comes back. Settings and melodies don't.",
   resetCancel: 'Cancel',
 
   // ── The log it opens ──

@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
 import { ConsoleLog } from '@/components/ConsoleLog'
+import { accountHeld } from '@/db/services/auth-service'
 import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys } from '@/lib/clear-settings'
 import { GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
@@ -367,6 +368,7 @@ export const CrashModal: Component = () => {
                 <div class={styles.crashAsk} data-testid="crash-reset-ask">
                   <p id="crash-reset-line" class={styles.crashAskLine}>
                     {CRASH.resetLine(IS_NATIVE_BUILD ? 'app' : 'web')}
+                    <Show when={accountHeld()}> {CRASH.resetAccount}</Show>
                   </p>
                   <div class={styles.crashSecondaryActions}>
                     <button
