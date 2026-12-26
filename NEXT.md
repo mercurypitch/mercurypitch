@@ -10121,3 +10121,8 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   Texts: `$S/fr-names/{COMMIT.txt,PR-BODY.md}`; deliberate mistakes `$S/fr-names/mutants.py`. **It waits for the glossary's hand-back**, which may ask for more small code; then gates, app's suite, one pull request, merge on green.
 - The station's line `Saut +3` needs no code: the message is `{lead} + {n}`, so French writes `{lead} +{n}`.
 - **The page with the ten French questions is drafted: `$S/gloss-page-fr/`** (`index.src.html` with `@@LINK@@`, `path.webp`, `try.mjs`). Create it only after the second reader has read the glossary; run `try.mjs` once more first.
+- **02:53: the small French code is pull request #1774** (feat/native-v1-french-names, 698cbacca on 0b5e28925 = #1769's newer packages: vite 6.4.6, vitest 4.1.12, zod 4.6.7). All gates exit 0 on the new packages too, related 1,728 tests, app's suite
+  4,259 of 4,262 (the three are this container's own), 21 of 21 deliberate mistakes caught (`$S/fr-names/mutants.txt`). Subscribed, waiter in the background. Green: merge (squash, message = COMMIT.txt without its first two lines), clean up.
+- **For the reader of the French glossary**: brief `$S/briefs/fr-reader-1.md` now also names the questions page and the exact form of `findings.json`; `$S/i18n-next/tools/apply-reader.py` applies them (no-break spaces stay, unlike in the German
+  one). Own checks of the glossary: `$S/gloss-page-fr/{signs.py,words.py,words.mjs}` (1,506 French samples: no sign, apostrophe or space wrong; three banned words, all in the rows section 9 allows).
+- The glossary's writer was asked at 02:53 to close, commit and hand back.

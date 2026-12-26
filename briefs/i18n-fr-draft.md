@@ -37,6 +37,8 @@ languages solved it; both have been read twice. **Translate the English, never t
 - a text that is the same as the English goes on the third argument's list, `{ sameAsEnglish: ['key'] }`, and nothing else does;
 - a no-break space is written `\u00a0`: before `:` `;` `!` `?` `%`, inside `« »`, between a number and its unit. Never U+202F: no font of
   the app has it.
+- two texts are French alone: `WARM_UP.firstNote` is `1re note` (on the Warm-up path and in its Next button there is no room for `Première
+  note`), and `NOTE_B.line` says what all seven letters mean, where the German speaks of B alone; the note over each key says so.
 
 Then, for the whole part:
 
