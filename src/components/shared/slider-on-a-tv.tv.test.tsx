@@ -4,10 +4,11 @@
 //
 // On a TV the browser moves the focus with the four arrows, as long as the page
 // leaves them alone. A slider cancelled all four, so a remote that reached
-// Karaoke Night's seek bar could not go on to Play.
+// Karaoke Night's seek bar or its music level could not go on to Play.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PillControl } from '@/components/mobile/PillControl'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import type * as DeviceTier from '@/lib/device-tier'
 
@@ -57,5 +58,51 @@ describe('the seek bar', () => {
       true,
     ])
     expect(onSeek.mock.calls).toEqual([[11], [9]])
+  })
+})
+
+describe('the music level', () => {
+  const mountLevel = () => {
+    const onLevel = vi.fn()
+    render(() => (
+      <PillControl
+        level={0.5}
+        off={false}
+        onTap={() => {}}
+        onLevel={onLevel}
+        keyStep={0.25}
+        ariaLabel="Music level"
+      >
+        <i />
+      </PillControl>
+    ))
+    return { onLevel, pill: screen.getByRole('slider') }
+  }
+
+  it('changes with Up and Down and lets Left and Right leave', () => {
+    const { onLevel, pill } = mountLevel()
+
+    expect([keeps(pill, 'ArrowLeft'), keeps(pill, 'ArrowRight')]).toEqual([
+      false,
+      false,
+    ])
+    expect(onLevel).not.toHaveBeenCalled()
+
+    expect([keeps(pill, 'ArrowUp'), keeps(pill, 'ArrowDown')]).toEqual([
+      true,
+      true,
+    ])
+    expect(onLevel.mock.calls).toEqual([[0.75], [0.25]])
+  })
+
+  it('still changes with all four where there is a keyboard', () => {
+    device.tv = false
+    const { onLevel, pill } = mountLevel()
+
+    expect([keeps(pill, 'ArrowRight'), keeps(pill, 'ArrowLeft')]).toEqual([
+      true,
+      true,
+    ])
+    expect(onLevel.mock.calls).toEqual([[0.75], [0.25]])
   })
 })
