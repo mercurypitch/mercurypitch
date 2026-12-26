@@ -17,6 +17,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
 import { describeSensitivityPosition, SENSITIVITY_STOPS, sensitivityConfigAt, sensitivityPresetLabel, } from '@/lib/sensitivity-scale'
 import { readSignalQuality } from '@/lib/signal-quality'
 import { micActive } from '@/stores/mic-store'
@@ -65,6 +66,7 @@ export function MicSensitivitySlider(props: {
       </div>
 
       <input
+        ref={leaveRangeOnTv}
         type="range"
         class={styles.slider}
         min={0}

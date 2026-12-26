@@ -11,6 +11,7 @@
 import type { Component } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { createSignal, For, Index, Show } from 'solid-js'
+import { leaveRangeOnTv } from '@/components/mobile/tv-range-keys'
 import { stemTrackIsAudible } from '@/features/stem-mixer/stem-mix-state'
 import { supportsVerticalRange } from '@/lib/vertical-range'
 import { Download, Ear, ListRows, SlidersVertical, Volume2, VolumeX, } from './icons'
@@ -184,6 +185,7 @@ const StemStrip: Component<{
           </button>
         </div>
         <input
+          ref={leaveRangeOnTv}
           type="range"
           class="sm-volume-slider"
           min="0"

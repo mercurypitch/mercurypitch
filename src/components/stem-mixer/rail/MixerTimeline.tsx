@@ -22,6 +22,7 @@
 
 import type { Component } from 'solid-js'
 import { createSignal } from 'solid-js'
+import { leaveRangeKeyOnTv } from '@/components/mobile/tv-range-keys'
 import { LoopRangeRail } from '@/components/shared/LoopRangeRail'
 import styles from './MixerTimeline.module.css'
 
@@ -103,6 +104,7 @@ export const MixerTimeline: Component<MixerTimelineProps> = (props) => {
   const onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target
     if (!(target instanceof HTMLInputElement) || target.type !== 'range') return
+    if (leaveRangeKeyOnTv(event, target)) return
     let next: number | null = null
     if (event.key === 'Home') next = 0
     else if (event.key === 'End') next = end()
