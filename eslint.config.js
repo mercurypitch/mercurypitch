@@ -8,6 +8,13 @@ import tseslint from 'typescript-eslint'
 const MOBILE_RUNTIME_IN_WEB =
   'The web app may import only @irchiinnuss/mobile-runtime/asset-fetch; the rest wraps Capacitor plugins. Reach native features through NativeShellApi.'
 
+const USER_SELECT_NEEDS_PREFIX =
+  'Safari before 27.3 only knows -webkit-user-select. Write it beside user-select.'
+
+/** `user-select:` in a rule of CSS text that has no `-webkit-user-select:`. */
+const LONE_USER_SELECT =
+  '/(?<!-webkit-user-select:[^}]*)(?<![-a-z])user-select:(?![^}]*-webkit-user-select:)/'
+
 export default defineConfig(
   {
     ignores: [
@@ -85,6 +92,25 @@ export default defineConfig(
           ],
         },
       },
+    },
+  },
+  {
+    // Stylesheets get the prefix from the build. CSS written in code doesn't.
+    files: ['**/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `:matches(TemplateElement[value.raw=${LONE_USER_SELECT}], Literal[value=${LONE_USER_SELECT}])`,
+          message: USER_SELECT_NEEDS_PREFIX,
+        },
+        {
+          selector:
+            'ObjectExpression:has(> Property[key.value="user-select"]):not(:has(> Property[key.value="-webkit-user-select"]))',
+          message: USER_SELECT_NEEDS_PREFIX,
+        },
+      ],
     },
   },
   {
