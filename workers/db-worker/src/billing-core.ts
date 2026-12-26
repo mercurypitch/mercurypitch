@@ -105,8 +105,8 @@ export function isSold(row: PricingRow): boolean {
 const DATED_PRICE_FOR: 'croatia' | 'everybody' = 'croatia'
 
 /** Whether a visitor sees the dated price, by the country Cloudflare names
- *  for the request (request.cf.country), which is read and not kept. Where it
- *  names none (local dev, "XX", Tor's "T1") the price is shown. */
+ *  for the request (request.cf.country). Where it names none (local dev, "XX",
+ *  Tor's "T1") the price is shown. */
 export function seesDatedPrice(
   country: unknown,
   shownTo: 'croatia' | 'everybody' = DATED_PRICE_FOR,
