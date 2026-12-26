@@ -116,10 +116,14 @@ function stampSeconds(
 
 /** Seconds to `mm:ss.xx`, the form the inline word stamps are written in. */
 function toLrcStamp(time: number): string {
-  const clamped = Math.max(0, time)
-  const mins = Math.floor(clamped / 60)
-  const secs = clamped - mins * 60
-  return `${String(mins).padStart(2, '0')}:${secs.toFixed(2).padStart(5, '0')}`
+  // Round to total hundredths first so 59.996 rolls cleanly to 01:00.00
+  // instead of formatting as 00:60.00.
+  const totalCs = Math.round(Math.max(0, time) * 100)
+  const mins = Math.floor(totalCs / 6000)
+  const rem = totalCs % 6000
+  const secs = Math.floor(rem / 100)
+  const cs = rem % 100
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
 }
 
 /**

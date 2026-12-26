@@ -85,3 +85,15 @@ describe('parseLrcFile empty timestamps', () => {
     expect(notes[2].lyricText).toBe('Paper boats drift')
   })
 })
+
+describe('parseLrcFile shifted inline stamp minute rollover', () => {
+  it('writes 01:00.00 instead of 00:60.00 when a shifted stamp rounds up to a full minute', () => {
+    const lrc = [
+      '[offset:+4]',
+      '[00:58.00]Copper [01:00.00]kites <02:00.00>drift',
+    ].join('\n')
+
+    const [line] = parseLrcFile(lrc)
+    expect(line.text).toBe('Copper [01:00.00]kites <02:00.00>drift')
+  })
+})
