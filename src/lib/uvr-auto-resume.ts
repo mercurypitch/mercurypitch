@@ -24,11 +24,12 @@
 // can never run two polls against one job or re-charge it.
 
 import { createEffect, onCleanup } from 'solid-js'
+import { clearPartsOfDeletedSongs, songIsGone, } from '@/db/services/split-parts-service'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { isServerPollActive, resumeServerSession, } from '@/lib/uvr-processing-pipeline'
 import type { StemSplitProgress, StemSplitResult } from '@/lib/uvr-stem-split'
 import { attachToStemSplitJob, isStemSplitActive, runStemSplit, StemSplitError, } from '@/lib/uvr-stem-split'
-import { clearUvrSplitJob, completeUvrSession, getAllUvrSessions, getUvrSession, isSessionStoreReady, recordUvrSplitJobStarted, recordUvrSplitTime, resumableServerSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, } from '@/stores/uvr-store'
+import { clearUvrSplitJob, completeUvrSession, getAllUvrSessions, getUvrSession, isSessionStoreReady, recordUvrSplitJobStarted, recordUvrSplitTime, removeUvrSessionFromCache, resumableServerSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, } from '@/stores/uvr-store'
 
 export interface AutoResumeHooks {
   /** Fired after a resumed job settles (complete or error) so the host can
@@ -98,6 +99,14 @@ export async function autoResumeServerSessions(
   }
 }
 
+/** Drop the marker of a split that is over. Clearing it stores the session,
+ *  so a song that another tab deleted leaves this tab's list instead: stored
+ *  again, it would come back without its audio. */
+function forgetSplit(sessionId: string, err: StemSplitError): void {
+  if (err.songDeleted) removeUvrSessionFromCache(sessionId)
+  else void clearUvrSplitJob(sessionId)
+}
+
 /**
  * Start an instrumental split with full lifecycle bookkeeping — THE way
  * every surface launches one (results viewer, Full band chain). Persists
@@ -130,7 +139,7 @@ export async function startManagedStemSplit(
     // the next auto-resume uses to collect them. Stale markers self-clean:
     // resuming a truly gone job yields a non-recoverable error here.
     if (err instanceof StemSplitError && !err.recoverable) {
-      void clearUvrSplitJob(sessionId)
+      forgetSplit(sessionId, err)
     }
     throw err
   }
@@ -146,6 +155,9 @@ export async function autoResumeStemSplits(): Promise<void> {
     const splitId = session.splitApiSessionId
     if (splitId === undefined || splitId === '') continue
     if (isStemSplitActive(session.sessionId)) continue
+    // Deleted in another tab since this one listed it: nobody waits for its
+    // parts.
+    if (await songIsGone(session.sessionId)) continue
     void attachToStemSplitJob(session.sessionId, splitId)
       .then(() => {
         // Keep an existing recorded time; the marker just needs clearing.
@@ -159,7 +171,7 @@ export async function autoResumeStemSplits(): Promise<void> {
         // verdict burns the marker; transient trouble retries on the
         // next trigger (load / tab visible / back online).
         if (err instanceof StemSplitError && !err.recoverable) {
-          void clearUvrSplitJob(session.sessionId)
+          forgetSplit(session.sessionId, err)
         }
       })
   }
@@ -175,6 +187,8 @@ export function installAutoResume(hooks?: AutoResumeHooks): void {
     if (!isSessionStoreReady() || started) return
     started = true
     void autoResumeServerSessions(hooks)
+    // Once a page: a split could leave parts of a deleted song behind.
+    void clearPartsOfDeletedSongs()
   })
 
   const onVisible = (): void => {

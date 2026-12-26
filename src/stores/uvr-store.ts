@@ -21,6 +21,7 @@ import { getUserId } from '@/db/seed'
 import { accountHeld, currentAccountId } from '@/db/services/auth-service'
 import { fetchBillingMe } from '@/db/services/billing-service'
 import { deleteAllLyricsFromDb } from '@/db/services/lyrics-db-service'
+import { songIsGone } from '@/db/services/split-parts-service'
 import { recordActivity } from '@/db/services/user-activity-service'
 import { deleteAllUvrSessionsFromDb, deleteImportedUvrSessionDataStrict, deleteSessionGroupFromDb, sessionHasPlayableStems, sessionStemPresence, } from '@/db/services/uvr-service'
 import { deleteAllTranscriptionsFromDb } from '@/db/services/whisper-transcription-db-service'
@@ -891,13 +892,19 @@ function persistSessionToDb(session: UvrSession): void {
   })
 }
 
-/** Await persistence and its bounded retry before allowing a newer write. */
+/**
+ * Await persistence and its bounded retry before allowing a newer write.
+ * `unless` is asked when this write's turn has come: asked before, the wait
+ * for its answer would let a newer write go first and be overwritten.
+ */
 export async function persistSessionDurable(
   session: UvrSession,
+  unless?: (sessionId: string) => Promise<boolean>,
 ): Promise<boolean> {
   try {
     const record = sessionToDbRecord(session)
     return await enqueueSessionWrite(session.sessionId, async () => {
+      if ((await unless?.(session.sessionId)) === true) return true
       const res = await durableWrite('persist session record', () =>
         upsertSessionRecord(record),
       )
@@ -1609,7 +1616,9 @@ export async function clearUvrSplitJob(sessionId: string): Promise<boolean> {
   const updated: UvrSession = { ...session, splitApiSessionId: undefined }
   updateSessionCache(updated)
   setCurrentSessionIfActive(updated)
-  return persistSessionDurable(updated)
+  // Another tab may have deleted the song meanwhile, and storing its session
+  // here would bring it back, without its audio.
+  return persistSessionDurable(updated, songIsGone)
 }
 
 /**
