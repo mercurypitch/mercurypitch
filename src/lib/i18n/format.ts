@@ -75,12 +75,13 @@ function regionTag(): string {
 }
 
 /**
- * German and French keep four digits together, "1240" beside "12.400" and
- * "12 400", as Spanish does by itself. `Intl` writes "1.240" in German, which
- * reads as a little more than one, and "1 000" in French, beside texts that
- * write "1000".
+ * German, French and Italian keep four digits together, "1240" beside
+ * "12.400" and "12 400", as Spanish does by itself. `Intl` writes "1.240" in
+ * German, which reads as a little more than one, and "1 000" in French,
+ * beside texts that write "1000". In Italian it depends on the device: the
+ * newest locale data write "1240", those up to CLDR 45 "1.240".
  */
-const FOUR_TOGETHER: readonly string[] = ['de', 'fr']
+const FOUR_TOGETHER: readonly string[] = ['de', 'fr', 'it']
 
 function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const tag = intlTag(appLocale())
@@ -273,9 +274,13 @@ export function formatUnit(
 
 /**
  * The first of a month, where a language counts that day and no other:
- * "1er janvier" in French, beside "2 janvier". `Intl` writes "1 janvier".
+ * "1er janvier" in French and "1º gennaio" in Italian, beside "2 janvier"
+ * and "2 gennaio". `Intl` writes "1 janvier" and "1 gennaio".
  */
-const FIRST_OF_MONTH: Partial<Record<Locale, string>> = { fr: '1er' }
+const FIRST_OF_MONTH: Partial<Record<Locale, string>> = {
+  fr: '1er',
+  it: '1º',
+}
 
 /**
  * A day that ends in a full stop, and the month behind it: "22. September" in
@@ -304,7 +309,8 @@ function writtenDate(
     .map(({ type, value }, at) => {
       if (!inWords) return value
       if (type === 'day' && value === '1') return first
-      // French printers keep a day and its month on one line: "10 août".
+      // A day and its month stay on one line, as printers keep them:
+      // "10 août", "10 agosto".
       return value === ' ' && parts[at - 1]?.type === 'day' ? '\u00a0' : value
     })
     .join('')

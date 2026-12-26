@@ -183,7 +183,7 @@ describe('the spaces French sets', () => {
   })
 })
 
-describe('the apostrophe French is printed with', () => {
+describe('the apostrophe French and Italian are printed with', () => {
   it('fails a translation with a straight one, in text and in each form', async () => {
     registerCatalog(
       'i18n:test-rules.fr',
@@ -206,8 +206,15 @@ describe('the apostrophe French is printed with', () => {
     ])
   })
 
+  it('is asked of Italian too', () => {
+    expect(apostropheProblems('line', "C'è, l’eco", 'it')).toEqual([
+      'line: a straight apostrophe, where it has the curly one (’)',
+    ])
+    expect(apostropheProblems('line', 'C’è, l’eco', 'it')).toEqual([])
+  })
+
   it('is asked of no other language', () => {
-    expect(apostropheProblems('line', "C'è, l'eco", 'it')).toEqual([])
+    expect(apostropheProblems('line', "O'Brien", 'es')).toEqual([])
   })
 })
 
