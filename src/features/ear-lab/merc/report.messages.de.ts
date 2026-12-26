@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.de', {
   // ── The Mercury Index's card ──
   noSeal: 'Noch kein Siegel',
   noSealLine:
-    'Das Quecksilber bewegt sich nur, wenn eine Kalibrierung es sagt: etwa vier Minuten, drei Messungen.',
+    'Das Quecksilber bewegt sich nur, wenn eine Kalibrierung es sagt: etwa 50 Fragen, etwa drei Minuten.',
   indexWas: 'Am {date} hat er bei {index} gestanden.',
   indexTrace: 'Der Mercury Index',
   sealsFourWeeks: select({

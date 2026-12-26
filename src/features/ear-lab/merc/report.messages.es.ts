@@ -36,7 +36,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.es', {
   // ── The Mercury Index's card ──
   noSeal: 'Aún sin sello',
   noSealLine:
-    'El mercurio solo se mueve cuando lo dice una calibración: unos cuatro minutos, tres instrumentos.',
+    'El mercurio solo se mueve cuando lo dice una calibración: unas 50 preguntas, cerca de tres minutos.',
   indexWas: 'El {date} estaba en {index}.',
   indexTrace: 'El Mercury Index',
   sealsFourWeeks: select({

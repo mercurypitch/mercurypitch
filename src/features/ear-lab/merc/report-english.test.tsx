@@ -82,7 +82,7 @@ describe('the Ear Report before anything is measured', () => {
       'Mercury Index',
       'Not sealed',
       'No seal yet',
-      'The mercury moves only when a calibration says so: about four minutes, three instruments.',
+      'The mercury moves only when a calibration says so: about 50 questions, about three minutes.',
       'Calibrate',
       'What moved',
       "Each instrument's threshold over the range.",
