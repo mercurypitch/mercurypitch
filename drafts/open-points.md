@@ -44,15 +44,15 @@ pages, the text for support and the Developer screen.
   Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762) and the fix
   in Long note held sideways (#1764).
 
-- **On an iPhone** there is no Spanish build so far. 0.8.65 is in TestFlight; it stands on main and is in English alone, like
-  0.8.63 and 0.8.64. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
-  tag on the release branch, because TestFlight takes builds from tags only. The next free name was `mp-v0.8.66` on the evening
-  of 25 December. Look at the newest tag before you name one.
+- **On an iPhone** there is no Spanish build so far. 0.8.66 is in TestFlight since 26 December, 04:26 UTC; it stands on main and is in
+  English alone, like the four before it. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
+  tag on the release branch, because TestFlight takes builds from tags only. The next free name was `mp-v0.8.67` on the morning
+  of 26 December. Look at the newest tag before you name one.
 
   ```
   git fetch origin feat/spanish-release
-  git tag -a mp-v0.8.66 FETCH_HEAD -m "TestFlight 0.8.66: the Spanish release draft (#1680)"
-  git push origin mp-v0.8.66
+  git tag -a mp-v0.8.67 FETCH_HEAD -m "TestFlight 0.8.67: the Spanish release draft (#1680)"
+  git push origin mp-v0.8.67
   ```
 
   **If a build does not arrive in TestFlight**: a tag asks GitHub for one Mac now, not two, and needs it for about ten minutes
@@ -268,7 +268,7 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
 
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
 - I gave you the tag names mp-v0.8.63, mp-v0.8.64 and mp-v0.8.65 for the Spanish. All three were taken by tags on main, so all
-  three are in English alone. The next free one was mp-v0.8.66.
+  three are in English alone, and so is mp-v0.8.66, the name I had planned next. The next free one is mp-v0.8.67.
 - I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
   three builds in a row got none, and then three got one.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
