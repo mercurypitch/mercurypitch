@@ -4,10 +4,11 @@ Runs inside the live separation image, next to its handler.py. Models load once,
 Input  {"audio_base64", "language", "lines": [["word", ...], ...], "at": [line start, ..., song end], "do": [method, ...], "voice": true to get the voice back}
 Output {"words": {method: [[word, start, end], ...]}, "secs": {...}, "gpu", "vram_gb", "boot", "voice_base64"}
 """
-import base64, glob, os, shutil, subprocess, sys, tempfile, time
+import base64, io, os, shutil, subprocess, sys, tempfile, time
 
 BOOT = {'script': time.time()}
 sys.path[:0] = ['/app', '/bench']
+import numpy as np
 import soundfile as sf
 import torch
 import handler as live
@@ -31,7 +32,7 @@ def heard(name, x, lang):
 
 
 def handler(job):
-    i, secs, out = job['input'], {}, {}
+    i, secs, out, probs = job['input'], {}, {}, {}
     d = tempfile.mkdtemp()
     try:
         t = time.time(); open(f'{d}/in.mp3', 'wb').write(base64.b64decode(i['audio_base64']))
@@ -48,6 +49,9 @@ def handler(job):
             if m.startswith('ctc'): model('ctc-' + lang, lambda: align_ctc.load(lang))
             if m.startswith('omni'): model(m.split('-')[0], lambda: align_ctc.load(m.split('-')[0]))
             t = time.time()
+            if m.endswith('-probs'):
+                have, lp, top = align_ctc.letter_probs(M[m.split('-')[0]], x, i['chars']); secs[m] = time.time() - t; b = io.BytesIO(); np.savez_compressed(b, lp=lp)
+                probs[m.split('-')[0]] = dict(chars=have, top=top, npz=base64.b64encode(b.getvalue()).decode()); continue
             if m.startswith('omni'): w = align_ctc.run(M[m.split('-')[0]], x, L, at if m.endswith('lrc') else None)
             elif m == 'qwen-lrc': w = align_qwen.run(M['qwen'], x, L, at, lang)
             elif m == 'qwen-lyrics': w = align_qwen.run(M['qwen'], x, L, None, lang)
@@ -55,7 +59,7 @@ def handler(job):
             elif m == 'ctc-lyrics': w = align_ctc.run(M['ctc-' + lang], x, L, None)
             else: w = heard(m, x, lang)
             secs[m] = time.time() - t; out[m] = [[q['w'], round(float(q['s']), 3), round(float(q['e']), 3)] for q in w]
-        r = dict(words=out, secs={k: round(v, 2) for k, v in secs.items()}, boot=BOOT, gpu=torch.cuda.get_device_name(0), vram_gb=round(torch.cuda.max_memory_reserved() / 2**30, 1))
+        r = dict(words=out, probs=probs, secs={k: round(v, 2) for k, v in secs.items()}, boot=BOOT, gpu=torch.cuda.get_device_name(0), vram_gb=round(torch.cuda.max_memory_reserved() / 2**30, 1))
         if i.get('voice'): r['voice_base64'] = base64.b64encode(open(f'{d}/v.flac', 'rb').read()).decode()
         return r
     finally: shutil.rmtree(d, ignore_errors=True)

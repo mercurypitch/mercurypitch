@@ -3,8 +3,7 @@
 python align_ctc.py DATA STEMS OUT whole|lrc [songs]
 """
 import os, sys, time
-import numpy as np, torch
-from transformers import AutoModelForCTC, AutoTokenizer
+import numpy as np
 from common import SR, cap, ends_by_voice, fill, lines, lrc, save, songs, todo, voice
 from score import norm
 
@@ -15,6 +14,7 @@ HOP = 320 / SR
 
 def logits(model, x, dev, win=20, pad=2):
     """Log-probabilities per 20 ms; 20 s pieces with 2 s of context on both sides."""
+    import torch
     out, n = [], len(x)
     for a in range(0, n, win * SR):
         lo, hi = max(0, a - pad * SR), min(n, a + (win + pad) * SR)
@@ -27,10 +27,26 @@ def logits(model, x, dev, win=20, pad=2):
     return np.concatenate(out)
 
 
-def viterbi(lp, ids, brk, blank, wild=2.0):
+def letter_probs(loaded, x, chars, win=20, pad=2):
+    """What `viterbi` needs and no more, so that it fits into an answer: log-probabilities of `chars`, the blank, all other letters together, and the best letter per 20 ms."""
+    import torch
+    model, vocab, blank = loaded; have = [c for c in chars if c in vocab]; cols = [vocab[c] for c in have] + [blank]; back = {v: k for k, v in vocab.items()}
+    out, tops, n = [], [], len(x)
+    for a in range(0, n, win * SR):
+        lo, hi = max(0, a - pad * SR), min(n, a + (win + pad) * SR)
+        y = x[lo:hi]; y = (y - y.mean()) / (y.std() + 1e-7)
+        if len(y) < 800: break
+        with torch.inference_mode():
+            z = model(torch.from_numpy(y)[None].to(model.device, model.dtype)).logits[0].float().log_softmax(-1)
+            k = (a - lo) // 320; z = z[k:k + min(win * SR, n - a) // 320]; keep = z[:, cols]; tops += z.argmax(-1).tolist()
+            z[:, blank] = -1e9; out.append(torch.cat([keep, z.logsumexp(-1, keepdim=True)], 1).cpu().numpy())
+    return have, np.concatenate(out).astype(np.float16), ''.join('_' if t == blank else back.get(t, ' ') for t in tops)
+
+
+def viterbi(lp, ids, brk, blank, wild=2.0, other=None):
     """The cheapest path of letters `ids`. brk[i]: a line ends before letter i; there, singing that is in no line may be skipped."""
     T, L = len(lp), len(ids)
-    other = np.logaddexp.reduce(np.delete(lp, blank, 1), 1) - wild
+    other = (np.logaddexp.reduce(np.delete(lp, blank, 1), 1) if other is None else other) - wild
     em_tok = lp[:, ids]; em_blk = np.repeat(lp[:, blank:blank + 1], L + 1, 1)
     em_blk[:, brk] = np.maximum(em_blk[:, brk], other[:, None])
     same = np.array([False] + [ids[i] == ids[i - 1] for i in range(1, L)])
@@ -80,6 +96,8 @@ OMNI = {'omni1b': 'aadel4/omniASR-CTC-1B-v2', 'omni300m': 'aadel4/omniASR-CTC-30
 
 
 def load(lang):
+    import torch
+    from transformers import AutoModelForCTC, AutoTokenizer
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     name = OMNI.get(lang) or MODELS[lang]
     tok = AutoTokenizer.from_pretrained(name); model = AutoModelForCTC.from_pretrained(name).to(dev).eval()

@@ -1,6 +1,6 @@
 """Creates a test endpoint of its own on RunPod, times the songs on it, removes it. Reads the other endpoints' ids only to prove they are still there.
 
-python runpod_trial.py up IMAGE POOL | run DATA OUT_DIR STEMS [songs] | guard LIMIT_USD MINUTES | state | down
+python runpod_trial.py up IMAGE POOL [MODELS] | run DATA OUT_DIR STEMS [songs] | guard LIMIT_USD MINUTES | state | down
 The key comes in RUNPOD_API_KEY (pass-cli run). The endpoint's id and the balance before are kept in ~/.cache/mp-word-lyrics/endpoint.json.
 """
 import base64, io, json, os, sys, tarfile, time, urllib.error, urllib.request
@@ -8,7 +8,7 @@ from pathlib import Path
 
 KEY = os.environ.get('RUNPOD_API_KEY', '').strip()
 API, JOBS = 'https://api.runpod.io/v2', 'https://api.runpod.ai/v2'
-NAME, MEMO = 'mp-word-lyrics-trial', Path.home() / '.cache/mp-word-lyrics/endpoint.json'
+NAME, MEMO = 'mp-word-lyrics-web', Path.home() / '.cache/mp-word-lyrics/endpoint.json'
 FILES = ['common.py', 'score.py', 'align_ctc.py', 'align_qwen.py', 'worker.py']
 DO = ['qwen-lrc', 'qwen-lyrics', 'ctc-lrc', 'ctc-lyrics', 'large-v3', 'large-v3-turbo']
 
@@ -52,7 +52,7 @@ def second(load='omni1b,omni300m'):
     call('PATCH', f'{API}/serverless/{mine()["id"]}', dict(env=dict(BENCH=bundle(), LOAD=load, NO_SEPARATOR='1', UVR_EAGER_LOAD='0', HF_HUB_DISABLE_TELEMETRY='1'))); print('new worker code set')
 
 
-def up(image, pool):
+def up(image, pool, load='qwen,large-v3'):
     assert not MEMO.exists(), 'one is up already'
     start = ('mkdir -p /bench && echo "$BENCH" | base64 -d | tar xz -C /bench && '
              "python -m pip freeze | grep -iE '^(torch|numpy|numba|llvmlite|librosa|scipy|protobuf|soundfile|runpod|onnx)' > /keep.txt; "
@@ -60,7 +60,7 @@ def up(image, pool):
              'python -m pip install -q --no-cache-dir --no-deps qwen-asr==0.0.6 faster-whisper==1.2.1 2>&1 | tail -3; exec python -u /bench/worker.py')
     before, others = balance(), list(endpoints())
     e = call('POST', API + '/serverless', dict(name=NAME, type='QUEUE', image=image, disk=35, cmd=['bash', '-c', start],
-             env=dict(BENCH=bundle(), LOAD='qwen,large-v3', HF_HUB_DISABLE_TELEMETRY='1'), gpu=dict(pools=[pool], count=1),
+             env=dict(BENCH=bundle(), LOAD=load, HF_HUB_DISABLE_TELEMETRY='1'), gpu=dict(pools=[pool], count=1),
              scaling=dict(type='QUEUE_DELAY', queueDelay=1), workers=dict(min=0, max=1, idleTimeout=20, initTimeout=900), flashboot='OFF', timeout=240))
     MEMO.write_text(json.dumps(dict(id=e['id'], name=e['name'], made=time.time(), before=before, others=others)))
     print('up', e['id'], 'balance before', before, 'workers', e.get('workers'), 'timeout', e.get('timeout'))
@@ -136,6 +136,23 @@ def again(data, out, flacs, tag, do='ctc-lyrics', heard='', only=None):
         for n, ws in o['words'].items(): save(f'{out}/rp-{n}-{tag}', k, [dict(w=w, s=a, e=b) for w, a, b in ws], not heard, o['secs'][n], dur)
 
 
+def probs(data, out, flacs, tag, only=None):
+    """The letter probabilities of both Omnilingual models for ready 16 kHz files, kept in OUT/TAG, so that every alignment after that runs here for free."""
+    from common import songs
+    e, chars = mine(), sorted({c for f in Path(data).glob('*.txt') for w in f.read_text() for c in (w, w.lower(), w.upper()) if len(c) == 1 and not c.isspace()} | set('čćđšžČĆĐŠŽабвгдђежзијклљмнњопрстћуфхцчџш')); Path(f'{out}/{tag}').mkdir(parents=True, exist_ok=True)
+    for m in songs(data, only) if only != 'hr' else [dict(id='hr')]:
+        k, f = m['id'], Path(f'{flacs}/{m["id"]}.flac'); done = Path(f'{out}/{tag}/{k}.json')
+        if done.exists() or not f.exists(): continue
+        i = dict(language='', lines=[], at=[], chars=chars, do=['omni300m-probs', 'omni1b-probs'], audio_base64=base64.b64encode(f.read_bytes()).decode(), **(dict(voice=True) if tag.startswith('separate') else dict(separated=True)))
+        job = call('POST', f'{JOBS}/{e["id"]}/run', dict(input=i, policy=dict(executionTimeout=120000, ttl=1800000))); t = time.time()
+        while (s := call('GET', f'{JOBS}/{e["id"]}/status/{job["id"]}'))['status'] not in ('COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT') and time.time() - t < 600: time.sleep(1)
+        if s['status'] != 'COMPLETED' or not (s.get('output') or {}).get('probs'): print(k, s['status'], str(s.get('error') or s.get('output'))[-700:]); call('POST', f'{JOBS}/{e["id"]}/cancel/{job["id"]}') if s['status'].startswith('IN_') else None; return
+        o = s['output']
+        for n, p in o['probs'].items(): Path(f'{out}/{tag}/{k}.{n}.npz').write_bytes(base64.b64decode(p.pop('npz')))
+        if o.get('voice_base64'): Path(f'{out}/{tag}/{k}.flac').write_bytes(base64.b64decode(o.pop('voice_base64')))
+        done.write_text(json.dumps(dict(o, delay=s.get('delayTime'), run=s.get('executionTime')), ensure_ascii=False)); print(tag, k, o['secs'], o['vram_gb'], 'GB run', s.get('executionTime'), 'delay', s.get('delayTime'), flush=True)
+
+
 def state():
     e = mine(); print(json.dumps(call('GET', f'{JOBS}/{e["id"]}/health')), f'spent {e["before"] - balance():.4f}')
 
@@ -148,7 +165,7 @@ def down():
     e = mine(); stop_workers(e['id']); time.sleep(5); call('DELETE', f'{API}/serverless/{e["id"]}'); time.sleep(3); now = endpoints()
     print('mine gone:', e['id'] not in now, '| the others still there:', sorted(now) == sorted(e['others']), '| balance before', e['before'], 'after', balance())
     t = [x for v in call('GET', API + '/templates').values() if isinstance(v, list) for x in v if NAME in str(x.get('name'))]; print('templates with my name:', [(x['id'], x['name']) for x in t])
-    MEMO.rename(MEMO.with_name('endpoint-removed.json'))
+    MEMO.rename(MEMO.with_name(f'endpoint-removed-{e["id"]}.json'))
 
 
 if __name__ == '__main__': globals()[sys.argv[1]](*sys.argv[2:])
