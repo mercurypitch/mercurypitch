@@ -253,6 +253,7 @@ export const EAR_REPORT = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./report.messages.es'),
     de: () => import('./report.messages.de'),
+    fr: () => import('./report.messages.fr'),
   },
   { budgets: BUDGETS },
 )

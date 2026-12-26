@@ -430,7 +430,9 @@ export type MercLinesMessages = typeof EN
  *                 Merc's bubble over the bench: five lines of 115.9 px of
  *                 Inter 500 at 15 px. A sixth covers the row under the scene.
  *                 Of the English and Spanish sentences tried in it, the
- *                 shortest five lines took 58 characters
+ *                 shortest five lines took 58 characters. French's "Trois
+ *                 courts exercices aujourd’hui. D’abord : {drill} ?", of 55 as
+ *                 written, takes five at the most with each of the day's drills
  *   startWith, start
  *                 the bench's filled button, beside its play sign: 262 px of
  *                 Inter 600 at 16 px (8.04 px a character), 32 drawn
@@ -468,7 +470,7 @@ export type MercLinesMessages = typeof EN
  */
 const BUDGETS = {
   newHere: 58,
-  drillsLeft: 51,
+  drillsLeft: 55,
   doneForToday: 58,
   startWith: 25,
   start: 25,
@@ -491,6 +493,7 @@ export const MERC_LINES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./merc-lines.messages.es'),
     de: () => import('./merc-lines.messages.de'),
+    fr: () => import('./merc-lines.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -129,6 +129,7 @@ export const THRESHOLD_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./threshold-drill.messages.es'),
     de: () => import('./threshold-drill.messages.de'),
+    fr: () => import('./threshold-drill.messages.fr'),
   },
   { budgets: BUDGETS },
 )

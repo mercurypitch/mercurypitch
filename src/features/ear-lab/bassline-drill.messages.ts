@@ -40,5 +40,6 @@ export const BASSLINE_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./bassline-drill.messages.es'),
     de: () => import('./bassline-drill.messages.de'),
+    fr: () => import('./bassline-drill.messages.fr'),
   },
 )

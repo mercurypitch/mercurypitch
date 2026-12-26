@@ -71,6 +71,7 @@ export const LIT_PENDULUM = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lit-pendulum.messages.es'),
     de: () => import('./lit-pendulum.messages.de'),
+    fr: () => import('./lit-pendulum.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -113,7 +113,8 @@ export type HomeDrillMessages = typeof EN
  *   answersBy     under the drill's name, after the kind of run and a dot:
  *                 248 px of Inter 500 at 13 px (6.48 px a character), 38
  *                 drawn for the two. The kind of run has 21 of them and
- *                 " · " has 3
+ *                 " · " has 3. French's longest two, "Compte pour ta cote ·
+ *                 sur les touches", are 232.7 px
  *   listening     one line of the row under the microphone, beside "Hear it
  *                 again": 214.5 px of the same
  *
@@ -121,7 +122,7 @@ export type HomeDrillMessages = typeof EN
  * which wrap, or names a screen reader says.
  */
 const BUDGETS = {
-  answersBy: 14,
+  answersBy: 15,
   listening: 33,
 } as const
 
@@ -131,6 +132,7 @@ export const HOME_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./home-drill.messages.es'),
     de: () => import('./home-drill.messages.de'),
+    fr: () => import('./home-drill.messages.fr'),
   },
   { budgets: BUDGETS },
 )

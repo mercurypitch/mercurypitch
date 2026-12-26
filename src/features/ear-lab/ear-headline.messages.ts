@@ -55,5 +55,6 @@ export const EAR_HEADLINE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./ear-headline.messages.es'),
     de: () => import('./ear-headline.messages.de'),
+    fr: () => import('./ear-headline.messages.fr'),
   },
 )

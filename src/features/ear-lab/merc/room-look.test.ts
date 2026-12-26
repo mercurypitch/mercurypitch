@@ -601,6 +601,7 @@ describe('the row after a run: Calibrate, Run again and Done', () => {
     ['English', 69.7, 76.4, 40.5],
     ['Spanish', 61.1, 82.1, 50.3],
     ['German', 84.1, 72.8, 44.8],
+    ['French', 61.2, 54.5, 63.1],
   ])('keeps each label on one line from 340 px up (%s)', (_, ...labels) => {
     const oneLine = rules(bodyOf('@media (min-width: 340px)')).find(
       (rule) => rule.head === '.pair > *',

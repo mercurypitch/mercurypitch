@@ -75,5 +75,6 @@ export const IN_THE_WILD = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./wild-drills.messages.es'),
     de: () => import('./wild-drills.messages.de'),
+    fr: () => import('./wild-drills.messages.fr'),
   },
 )

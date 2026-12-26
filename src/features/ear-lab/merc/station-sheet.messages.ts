@@ -145,6 +145,7 @@ export const STATION_SHEET = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./station-sheet.messages.es'),
     de: () => import('./station-sheet.messages.de'),
+    fr: () => import('./station-sheet.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -44,5 +44,6 @@ export const ECHO_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./echo-drill.messages.es'),
     de: () => import('./echo-drill.messages.de'),
+    fr: () => import('./echo-drill.messages.fr'),
   },
 )

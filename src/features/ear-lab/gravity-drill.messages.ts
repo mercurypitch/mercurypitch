@@ -62,5 +62,6 @@ export const GRAVITY_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./gravity-drill.messages.es'),
     de: () => import('./gravity-drill.messages.de'),
+    fr: () => import('./gravity-drill.messages.fr'),
   },
 )

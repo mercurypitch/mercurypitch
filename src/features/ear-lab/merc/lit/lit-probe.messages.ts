@@ -52,6 +52,7 @@ export const LIT_PROBE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lit-probe.messages.es'),
     de: () => import('./lit-probe.messages.de'),
+    fr: () => import('./lit-probe.messages.fr'),
   },
   { budgets: BUDGETS },
 )
