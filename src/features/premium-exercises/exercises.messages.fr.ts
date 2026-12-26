@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog(
     lipRollLine:
       'Fais vibrer tes lèvres sur trois vagues et illumine la\u00a0baie.',
     ngSlidesLine:
-      'Fredonne cinq sirènes sur «\u00a0ng\u00a0», une quinte vers le haut et retour, et illumine le\u00a0pont.',
+      'Fredonne cinq sirènes sur «\u00a0ng\u00a0»\u00a0: monte d’une quinte, redescends et illumine\u00a0le\u00a0pont.',
     homeNoteLine:
       'Le groupe joue une intro. Chante la note où tu te sens à la\u00a0maison.',
     // `Le chant` is the voice on the recording, and `sa` is that voice's:
