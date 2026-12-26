@@ -23,9 +23,10 @@ pnpm typecheck:party
 | `/party/check?debug=1`       | the TV's browser | Tries what our own songs need (sound from the web, sound from memory, a direct connection), then plays a few karaoke uploads, muted, and lists what YouTube answered. |
 | `/tv?awake=0` · `/tv?full=0` | the TV's browser | Without the keep-awake clip · without asking for the whole screen.                                                                                                    |
 
-The TV remote: OK starts, pauses and resumes. → twice skips. ↑ or ↓ fills the
-screen with the picture, and in the lobby shows the host code. A pointer's
-click works on every button. A reloaded TV rejoins its party.
+The TV remote: OK starts, pauses and resumes. → twice skips. ← turns the original
+singer on, and for four seconds ← and → move its slider and OK turns it off. ↑ or
+↓ fills the screen with the picture, and in the lobby shows the host code. A
+pointer's click works on every button and on the slider. A reloaded TV rejoins its party.
 
 Everything else the party serves is under `/party/`, so it can share an address
 with the app, as it does on both sites: `env.dev` and `env.prod` in
@@ -78,6 +79,18 @@ and the voiceprint the app keeps in that browser.
   seconds at a time (`client/sound-pieces.ts`): a whole song would be 80 MB.
   `client/mp4-sound.ts` cuts the phone's file up for both. With `?debug=1` the
   log says what each way answered.
+- One of our songs can have its original singer back. The phone sends the backing
+  first, and the song can play. If the TV asks for it, the artist's voice follows
+  over the same link and waits while another song comes in (`client/voice-in.ts`);
+  an example song's is fetched. A page from before never asks, or is never
+  offered one. `client/original-sound.ts` decodes the voice a few seconds at a
+  time and keeps it beside the backing, which plays as ever: many TVs have one
+  player only. The voice is moved when it is more than 30 ms off, never the
+  backing. If the voice fails, or the backing stops within six seconds of it
+  coming on, the voice goes off for good on that TV and the backing plays on
+  (`client/tv-original.ts`). The room keeps the switch and the slider
+  (`src/original.ts`). While the voice sounds, the singer's line is drawn but
+  counts for nothing: the phone hears the artist too, and would score that.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/voice-link.ts`, `client/tv-voice.ts`),
@@ -154,6 +167,8 @@ node workers/party-worker/scripts/one-phone-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 node workers/party-worker/scripts/sound-ways-check.mjs [out-dir]      # needs Chrome installed
+node workers/party-worker/scripts/original-check.mjs [out-dir]        # needs Chrome installed
+node workers/party-worker/scripts/queue-check.mjs [out-dir]           # needs Chrome installed
 ```
 
 Run no more than a few at once: one address may start 10 parties a minute, and

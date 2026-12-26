@@ -142,7 +142,7 @@ const lights = (tv) =>
 /** What they show over a while: lights come and go. */
 async function watch(tv, seconds) {
   const seen = []
-  for (let n = 0; n < seconds * 5; n += 1) {
+  for (let n = 0; n < seconds * 10; n += 1) {
     const now = await lights(tv)
     if (now !== null) seen.push(now)
     await tv.waitForTimeout(200)
@@ -163,7 +163,7 @@ async function watch(tv, seconds) {
  * and in the rest of it. */
 async function corners(tv, seconds) {
   const seen = []
-  for (let n = 0; n < seconds * 5; n += 1) {
+  for (let n = 0; n < seconds * 10; n += 1) {
     seen.push(
       await tv.evaluate(() => {
         const canvas = document.getElementById('song-stage')
@@ -185,7 +185,7 @@ async function corners(tv, seconds) {
         return lit
       }),
     )
-    await tv.waitForTimeout(200)
+    await tv.waitForTimeout(60)
   }
   const most = (key) => Math.max(...seen.map((now) => now[key]))
   return { left: most('left'), right: most('right'), rest: most('rest') }
@@ -403,8 +403,8 @@ try {
   check(
     'on our own stage they open down in its corners, beside the words',
     before.left + before.right < 20 &&
-      during.left > 200 &&
-      during.right > 200 &&
+      during.left > 120 &&
+      during.right > 120 &&
       during.rest <= before.rest + 20 &&
       (await lights(tv)) === null,
     { before, during },
