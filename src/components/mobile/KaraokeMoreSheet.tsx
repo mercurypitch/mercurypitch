@@ -30,6 +30,8 @@
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
+import { TvSheetClose } from '@/components/mobile/TvSheetClose'
+import { isTvDevice } from '@/lib/device-tier'
 import { hasPlayableLoop } from '@/lib/loop-gap'
 import { formatPlaybackSpeed, STEM_MIXER_PLAYBACK_SPEEDS, } from '@/lib/playback-speed-options'
 import styles from './KaraokeMoreSheet.module.css'
@@ -150,6 +152,9 @@ const SpeedAndLoop: Component<{ binding: KaraokeMoreBinding }> = (props) => {
       : 1
   }
   const stepSpeed = (event: KeyboardEvent): void => {
+    // A television's remote leaves the row with Up and Down.
+    const leaves = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+    if (leaves && isTvDevice()) return
     const step =
       event.key === 'ArrowRight' || event.key === 'ArrowDown'
         ? 1
@@ -275,6 +280,7 @@ export const KaraokeMoreSheet: Component<KaraokeMoreSheetProps> = (props) => (
     close={() => props.close()}
     ariaLabel="More"
   >
+    <TvSheetClose close={() => props.close()} />
     <div class={styles.body} data-testid="karaoke-more-sheet">
       <OptionSection label="Lyrics">
         <Row label="Text size">
