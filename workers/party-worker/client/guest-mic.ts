@@ -145,6 +145,7 @@ function turnOff(): void {
 function turnOn(item: PublicItem): void {
   if (SoundContext === undefined) return
   const itemId = item.id
+  const tappedAt = Date.now()
   problem = null
   // Made in the tap itself: iPhones start no sound later.
   const sound = new SoundContext()
@@ -159,7 +160,11 @@ function turnOn(item: PublicItem): void {
       const mic = module.listen(
         sound,
         {
-          onSignal: (sdp, n) => phone.send({ t: 'voice', itemId, n, sdp }),
+          onSignal: (sdp, n) => {
+            // For the TV's log: how long the first offer took from the tap.
+            const wait = n === 1 ? Date.now() - tappedAt : undefined
+            phone.send({ t: 'voice', itemId, n, sdp, wait })
+          },
           onNoWay: () => phone.send({ t: 'voiceRelay', itemId }),
           onLink: (connected) => {
             if (listening === null || listening.connected === connected) return

@@ -217,8 +217,9 @@ export type ClientMessage =
   /** A singer's phone and the TV, finding each other for one song. */
   | { t: 'signal'; itemId: string; n?: number; sdp: string }
   /** The singer's phone as the microphone: its offer, or the TV's answer. `n`
-   * is the offer's number, and comes back with the answer. */
-  | { t: 'voice'; itemId: string; n?: number; sdp: string }
+   * is the offer's number, and comes back with the answer. `wait`, in ms from
+   * the tap to the first offer, is for the TV's log. */
+  | { t: 'voice'; itemId: string; n?: number; sdp: string; wait?: number }
   /** From the singer's phone: it and the TV find no direct way. */
   | { t: 'voiceRelay'; itemId: string }
   /** From the singer's phone, after the TV gave up on a song it sent. */
@@ -255,7 +256,7 @@ export type ServerMessage =
    * none, and the phone was not asked again. */
   | { t: 'relay'; itemId: string; n?: number; servers: IceServer[] | null }
   | { t: 'signal'; itemId: string; n?: number; sdp: string }
-  | { t: 'voice'; itemId: string; n?: number; sdp: string }
+  | { t: 'voice'; itemId: string; n?: number; sdp: string; wait?: number }
   /** To the singer's phone that asked for the relay, null when there is none,
    * and to the TV before that phone's next offer. */
   | { t: 'voiceRelay'; itemId: string; servers: IceServer[] | null }

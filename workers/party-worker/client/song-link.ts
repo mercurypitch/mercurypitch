@@ -21,6 +21,14 @@ import type { IceServer } from '../src/protocol'
 const ICE_SERVERS: IceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }]
 /** An address found later than this is not worth the wait. */
 const GATHER_MS = 2500
+/** Once a direct way has all it needs, this long without a further address
+ * ends the wait: a phone often never says that it has finished looking. */
+const QUIET_MS = 500
+/** Its address at home, and the one the internet sees. */
+const LOCAL = / udp \d+ \S+ \d+ typ host/i
+const OUTSIDE = / udp \d+ \S+ \d+ typ srflx/i
+/** Links that may take the relay. They wait for its address, as it comes last. */
+const relayed = new WeakSet<RTCPeerConnection>()
 
 export interface SongHeader {
   songId: string
@@ -63,7 +71,9 @@ export type Trouble =
 
 /** With a relay, the two still take the direct way as soon as there is one. */
 export function openLink(relay: IceServer[] | null = null): RTCPeerConnection {
-  return new RTCPeerConnection({ iceServers: relay ?? ICE_SERVERS })
+  const link = new RTCPeerConnection({ iceServers: relay ?? ICE_SERVERS })
+  if (relay !== null) relayed.add(link)
+  return link
 }
 
 interface LinkStat {
@@ -132,17 +142,29 @@ export function troubleBetween(mine: string, theirs: string): Trouble {
 function localSdp(link: RTCPeerConnection): Promise<string> {
   return new Promise((resolve) => {
     let timer = 0
+    let quiet = 0
     const done = (): void => {
       window.clearTimeout(timer)
+      window.clearTimeout(quiet)
       link.removeEventListener('icegatheringstatechange', check)
+      link.removeEventListener('icecandidate', check)
       const local = link.localDescription
       resolve(local === null ? '' : local.sdp)
     }
     const check = (): void => {
-      if (link.iceGatheringState === 'complete') done()
+      if (link.iceGatheringState === 'complete') {
+        done()
+        return
+      }
+      const found = link.localDescription?.sdp ?? ''
+      if (relayed.has(link) || !LOCAL.test(found) || !OUTSIDE.test(found))
+        return
+      window.clearTimeout(quiet)
+      quiet = window.setTimeout(done, QUIET_MS)
     }
     timer = window.setTimeout(done, GATHER_MS)
     link.addEventListener('icegatheringstatechange', check)
+    link.addEventListener('icecandidate', check)
     check()
   })
 }

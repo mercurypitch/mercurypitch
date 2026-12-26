@@ -51,8 +51,8 @@ function setUp() {
     onLink: (isOn) => links.push(isOn),
     onNote: (line) => notes.push(line),
   })
-  const offer = (itemId: string, n?: number): void =>
-    voice.onMessage({ t: 'voice', itemId, n, sdp: 'offer' })
+  const offer = (itemId: string, n?: number, wait?: number): void =>
+    voice.onMessage({ t: 'voice', itemId, n, sdp: 'offer', wait })
   const lend = (itemId: string): void =>
     voice.onMessage({ t: 'voiceRelay', itemId, servers: RELAY })
   return { voice, sent, heard, links, notes, offer, lend }
@@ -90,7 +90,9 @@ describe('the singer’s phone at the TV', () => {
     expect(heard).toEqual([60.5])
     expect(links).toEqual([true])
     expect(voice.face()).toBe('adele')
-    expect(notes).toEqual(['the singer’s phone is the microphone'])
+    expect(notes).toEqual([
+      'the singer’s phone is the microphone (offer ? ms, answer 0 ms, open 0 ms)',
+    ])
     link.channel.onclose?.()
     expect(links).toEqual([true, false])
   })
@@ -115,7 +117,7 @@ describe('the singer’s phone at the TV', () => {
     relayed.ondatachannel?.({ channel: relayed.channel })
     await settle()
     expect(notes).toEqual([
-      'the singer’s phone is the microphone, over the relay',
+      'the singer’s phone is the microphone, over the relay (offer ? ms, answer 0 ms, open 0 ms)',
     ])
   })
 
@@ -127,5 +129,19 @@ describe('the singer’s phone at the TV', () => {
     await settle()
     expect(sent.map((message) => 'n' in message && message.n)).toEqual([2])
     expect(FakeLink.all[0].isClosed).toBe(true)
+  })
+
+  it('logs where the time went until the phone was heard', async () => {
+    const { voice, notes, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 1, 210)
+    await settle()
+    await vi.advanceTimersByTimeAsync(45)
+    const [link] = FakeLink.all
+    link.ondatachannel?.({ channel: link.channel })
+    await settle()
+    expect(notes).toEqual([
+      'the singer’s phone is the microphone (offer 210 ms, answer 0 ms, open 45 ms)',
+    ])
   })
 })
