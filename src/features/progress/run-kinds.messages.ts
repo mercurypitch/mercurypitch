@@ -89,6 +89,7 @@ export const RUN_KIND_WORDS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./run-kinds.messages.es'),
     de: () => import('./run-kinds.messages.de'),
+    fr: () => import('./run-kinds.messages.fr'),
   },
   { budgets: BUDGETS },
 )

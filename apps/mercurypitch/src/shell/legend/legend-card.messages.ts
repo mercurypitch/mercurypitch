@@ -57,6 +57,7 @@ export const LEGEND_CARD = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./legend-card.messages.es'),
     de: () => import('./legend-card.messages.de'),
+    fr: () => import('./legend-card.messages.fr'),
   },
   { budgets: BUDGETS },
 )

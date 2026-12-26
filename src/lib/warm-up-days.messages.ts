@@ -28,5 +28,6 @@ export const WARM_UP_DAYS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./warm-up-days.messages.es'),
     de: () => import('./warm-up-days.messages.de'),
+    fr: () => import('./warm-up-days.messages.fr'),
   },
 )

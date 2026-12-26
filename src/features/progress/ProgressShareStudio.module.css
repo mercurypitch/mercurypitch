@@ -179,8 +179,10 @@
   background: rgb(255 255 255 / 6%);
 }
 
+/* The words beside the export button's icon wrap; the icon keeps its size. */
 .close svg,
 .export svg {
+  flex: none;
   width: 1.05rem;
   height: 1.05rem;
 }

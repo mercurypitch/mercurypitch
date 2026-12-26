@@ -148,6 +148,44 @@ describe('renderProgressShareCard', () => {
     }
   })
 
+  it.each([
+    ['as it is written', (title: string) => title],
+    [
+      'pasted with no-break spaces',
+      (title: string) => title.replaceAll(' ', '\u00a0'),
+    ],
+  ])('parts no sign from its word or figure, %s', async (_, asSent) => {
+    for (let before = 1; before < 60; before += 1) {
+      const title = `${'o'.repeat(before)} «\u00a0une note tenue jusqu’au bout du souffle\u00a0»\u00a0: 88\u00a0%`
+      const texts = await drawnWith(asSent(title))
+      expect(texts.some((text) => text.includes('«'))).toBe(true)
+      expect(texts.filter((text) => /«…?$|^[»:%]/u.test(text))).toEqual([])
+    }
+  })
+
+  it('keeps on one line the words a no-break space holds', async () => {
+    for (let before = 1; before < 60; before += 1) {
+      const texts = await drawnWith(`${'o'.repeat(before)} voix a\u00a0changé`)
+      expect(texts.filter((text) => text.endsWith('changé'))).toEqual([
+        expect.stringMatching(/a\u00a0changé$/u),
+      ])
+    }
+  })
+
+  it('ends a title in dots only where the card has no room for all of it', async () => {
+    const drawn = async (count: number) =>
+      (await drawnWith(Array(count).fill('long').join(' '))).filter((text) =>
+        text.startsWith('long'),
+      )
+    const words = (texts: string[]) => texts.join(' ').split(' ').length
+    for (let count = 1; count < 80; count += 1) {
+      const lines = await drawn(count)
+      const whole = words(lines) === count
+      expect(lines.at(-1)?.endsWith('…')).toBe(!whole)
+    }
+    expect(words(await drawn(79))).toBeLessThan(79)
+  })
+
   it('wraps a title pasted with no-break spaces as any other', async () => {
     const title = Array.from({ length: 24 }, () => 'long').join(' ')
     const plain = await drawnWith(title)

@@ -67,6 +67,7 @@ export const SHARE_CARD = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./share-card.messages.es'),
     de: () => import('./share-card.messages.de'),
+    fr: () => import('./share-card.messages.fr'),
   },
   { budgets: BUDGETS },
 )

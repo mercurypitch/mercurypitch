@@ -139,6 +139,7 @@ export const LEAGUES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./leagues.messages.es'),
     de: () => import('./leagues.messages.de'),
+    fr: () => import('./leagues.messages.fr'),
   },
   { budgets: BUDGETS },
 )
