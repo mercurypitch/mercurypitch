@@ -10566,3 +10566,37 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   `drafts/listing-it-release.md`: the glossary's counts met; App Store description 3959 (3997 with each line break twice), Play 3849 (3887). Two additions as in German and
   French: `Parla inglese, con sottotitoli italiani.`, `(in inglese)` on the two links. December's text stays in `drafts/listing-it.md`
   (copy `i18n-it/listing-it.december.md`). `drafts/store-subscription.md` has an Italian column.
+
+## 26 Dec, 17:40 UTC. Main's browser tests red since 13:26: the cause and the mend
+
+- PR Gate on main failed on every run since #1801 (41c2efba0): `src/e2e/count-in-holds-still.spec.ts:143`, the Voice Mirror at 320 px. **Cause, reproduced
+  here with the same numbers (303 -> 319 px)**: `/mirror` and `/free-sing` draw in the device's own font (only index.html loads ours); in a wide one
+  "Your turn. Sing anything." takes two rows of the 280 px, "Ready…" has one, and the stage is centered, so the canvas moves down half a row's 33.6 px.
+  Pull requests run only the smoke tests, so they stayed green. No other session has it in hand (open pull requests and events looked at 17:27).
+- **To reproduce GitHub's wide font here**: `FONTCONFIG_FILE=$S/main-red/fonts-wide.conf NOBUILD=1 $S/bin/web-spec <worktree> <log folder> <spec>` (from
+  /home/user/wt/base; DejaVu Sans alone). `main-red/cues.mjs` measures the cues.
+- **Branch `feat/mirror-cue-holds-still`, worktree `/home/user/wt/mirror-cue`** on 66ef422c2: the instruction holds its place from the count on
+  (`.mirror-take-cue::after { content: attr(data-cue); visibility: hidden }`), the test also at 280 px, two lines in the unit test. Task #112.
+- **#1813's first run died in checkout** (Scope, 10 minutes, "exceeded the maximum execution time"): started once more at 17:37 (the one re-run is spent), waiter bz5m27sxc.
+- Italian writer: first commit 368d78a0a "The welcome, the alley and the shell in Italian".
+- Croatian: `briefs/glossary-hr.md` (a draft, four `@@` marks to fill before it is sent), `hr-needs/{NOTES.md,measure.mjs,intl.txt}`.
+
+## 26 Dec, 17:55 UTC. #1814 open; Android's larger text setting looked at for the first time
+
+- **#1814** "fix(mirror): Keep the take's instruction on one row on small phones", head `b6064d601fa7af7cfaadc165e91b915a4951cdb1` on 66ef422c2, subscribed, waiter bs90h10sl. One
+  line of CSS (`font-size: min(1.4rem, 6vw)`); the first version (an unseen copy of the words) broke the page's CSS budget (41,144 of 40,960) and is kept as
+  `main-red/hidden-copy.patch`. "I'm done" still moves that canvas 45 px two seconds into a take: #1801 names it and leaves it, so left. After the merge: look at main's PR Gate.
+- **Android's system text size** (Android's WebView multiplies every font by it; nothing in MainActivity limits it): pictured in Spanish at 360 px, 115 % and 130 %
+  (`text-zoom/look.mjs <base> <out> <lang> <WxH> <zoom,...>`, sheets a, b, c.png). 115 %: whole but for five second lines of More that end in dots. 130 %: usable; small faults:
+  `13,4 M / B` on Storage, `Nota lar…` in Long note's bar, the note pill's two rows a hair past their pill, tab labels touching, Progress's second button behind the
+  tab bar until it scrolls. Nothing blocks. For after the releases: either mend those places or limit the setting's effect in the app (one line, `setTextZoom`), the owner's call.
+- `i18n-it/RELEASE-TEXTS.md`: the Italian texts outside the catalogs. The walk's scripts know `Gestisci le canzoni` (three files); `doors.mjs` has fr, it, hr.
+
+## 26 Dec, 18:00 UTC. #1813 (the Italian glossary) is merged
+
+- main = `170504b9195814a49785359454490525aa741adc`, tree `057e81785ef1b36a3cb756b5715e61f3b0d3b1fd` = exactly the base the Italian writer stands on (`refs/keep/it-base-1`, 7551e33b9), so part 1
+  can be moved with `commit-tree` or `rebase-onto.sh` without a conflict. Worktree and branch of the glossary removed, unsubscribed.
+- The writer's second commit `76b7bd1fa` "Settings, the account and the TV in Italian" (525 texts) is read; six places noted in `i18n-it/LEAD-1.md` (among them `numeri anonimi`, a withheld phone
+  number, also in the glossary's row for "counts").
+- RELEASE-TEXTS.md: `Scelta nella pagina Developer` (`schermat*` is on the banned list).
+- #1814: at 17:58 four jobs left. On the new main its tree has to be asked anew (`git merge-tree --write-tree origin/main b6064d601`).
