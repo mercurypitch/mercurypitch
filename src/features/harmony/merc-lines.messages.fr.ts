@@ -18,9 +18,9 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.fr', {
   introBoth:
     'Je chante ma phrase, puis la tienne. Ensuite, tu la chantes, une tierce au-\u2060dessus.',
   introTogether:
-    'Mets un casque. Je chante ma phrase, puis on la chante\u00a0ensemble.',
+    'Mets un casque ou des écouteurs. Je chante ma phrase, puis on la chante\u00a0ensemble.',
   introBothTogether:
-    'Mets un casque. Je chante ma phrase, puis la tienne. Ensuite, on les chante\u00a0ensemble.',
+    'Mets un casque ou des écouteurs. Je chante ma phrase, puis la tienne. Ensuite, on les chante\u00a0ensemble.',
 
   // ── Before each line (shown only) ──
   callFirst: 'Ma phrase d’abord. Puis la tienne, une tierce plus\u00a0haut.',
