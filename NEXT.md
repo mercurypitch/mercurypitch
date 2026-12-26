@@ -10052,3 +10052,38 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   colons (`EarLabDashboard`, `KaraokeMobileStage` with an owner's name, `device-facts`) are the website's or the support text's.
 - **Tools for any later language**: `$S/i18n-next/tools/` (make-worktree.sh, all-five.sh, cat-tests.sh, wire-loaders.py, partition.py). The French part lists hold 229 surfaces now (the new rooms are in part 4).
 - **The glossary's writer** got a message about the new rooms (five rows, the doors' new venues, the budgets). First commit ea37f5c38.
+
+## 26 Dec, 01:00 UTC: the owner has the message; French code change in its last checks
+
+- **Sent to the owner at 00:47**: German is ready but for a test build, Spanish was tried on the new main, one question at the end: "May I merge the Spanish release (pull request 1680) into main, and start one
+  Android test build of the German branch?" Nothing back yet. Do neither without a yes.
+- **#1766 proven**: main's Android job 160372300890 (f2a9a2d9d) read its own Gradle cache back (cea720c7..., 743 MB) and ended green. Task #95 closed.
+- **French code (feat/native-v1-i18n-fr-needs, /home/user/wt/fr-needs, LOCAL, head 0f89d03da on f2a9a2d9d)**. Decided by me: four digits stay together in French too (`1240`, `12 400`), and the narrow space is
+  replaced in numbers only: Chromium 158 writes none in dates, Node's older V8 only before AM and PM. Commit text and PR text in `$S/fr-needs/`. To do: `slips.py` (15 mistakes), gates (tsc app beside build appcat
+  i18n validate related; results `$S/fr-needs/gates/exits.txt`), the app's suite, then push, PR, merge on green (standing authorization).
+- **The glossary's writer** ((builder)) has these number rules by message; its second commit is ac8af1635 (section 4.1).
+- **Walk of the new Piano and Guitar rooms (task #100)**: `$S/rooms-walk/tools/walk-rooms.mjs <base> <out> <lang> <w> <h> [piano,guitar]` on the "all" build `$S/rooms-walk/bundles/all-c798fc3dd`, served on 4649
+  (pid in `$S/rooms-walk/server.pid`). Wanted: es and de at 320 x 568, 360 x 740, 390 x 844 and sideways 568 x 320, 740 x 360, 844 x 390; what is cut goes into one small pull request.
+- **Probe for the French walk**: `$S/i18n-next/tools/french-signs.cjs` (SIGNS_OUT=<file>): every drawn text with a French sign and no no-break space beside it, also where code puts a line together.
+
+## 26 Dec, 01:30 UTC: #1771 is open, the rooms' change is written and its new build is being walked
+
+- **French code is pull request #1771** (feat/native-v1-i18n-fr-needs, 0f89d03da): every local check green (4,246 of 4,249, the other three are this container's own; 15 of 15 mistakes caught). Its checks run
+  (`wait-checks`, background). Green: merge (squash, title `feat(i18n): Set French numbers, dates and signs as French does (#1771)`, message `$S/fr-needs/COMMIT.txt` without its first line), compare, clean up.
+- **The rooms' change: branch feat/native-v1-rooms-words, worktree /home/user/wt/rooms-words (on f2a9a2d9d), staged, NOT committed, NOT pushed.** What it holds:
+  1. `native-assets.mjs` + the mobile workflow's `changed-paths-regex`: nine of the eleven pictures the two rooms offer were not packed, nor the Piano's own held upright: broken images in the list, no picture
+     behind the stage. Ten entries with `row: 'PIANO_GUITAR'` (2.5 MB, only in builds with the rooms). `native-assets.test.ts` asks for piano and guitar now too.
+  2. The line under each picture and the list's name were English in every language: messages now (`room-pictures.messages.{ts,es.ts,de.ts}`: `choose.piano/guitar`, eleven lines); the website keeps
+     "Piano Night" / "Guitar Night" (`IS_NATIVE_BUILD`).
+  3. A file's card over the door is opaque (`.over:not([data-stage='true']) .plate`): the door's words read through it.
+  4. At 320 px the Piano's "octave up" stood past the edge in every language: the range between the two steps is for a screen reader alone below 360 px.
+  5. German: "Läuft als Begleitung mit", "Vielleicht ist sie beschädigt."
+  6. To add after #1771's merge (same function): a German day keeps its month on its line ("vom 22. / September" reads like a sentence's end): one replacement in `writtenDate` of `format.ts`,
+     `/(\b\d{1,2}\.) (?=\p{L})/gu` to a no-break space, no lookbehind (iOS below 16.4 cannot parse one).
+  Commit text `$S/rooms-walk/COMMIT.txt`.
+- **New build** `$S/rooms-walk/new/bundles/rooms-1` (all contents, 139 MB, build and assert exit 0), served on 4650 (pid in `$S/locks/servers.txt`); the old one's server 17612 is stopped.
+  `edges.mjs` on it: no button past an edge at nine sizes in en, es, de. `walk-more.mjs` (late pause, a run held against an earlier one, one hand with the microphone, a microphone in use elsewhere): de 320 whole.
+  Tools: `$S/rooms-walk/tools/{run.sh (OUT=new/out for the new folder), more.sh, edges.mjs, unseen.mjs}`.
+- **390 px sheets looked at (de, es)**: whole.
+- **The French glossary** is at 81b3ce828 (sections 1 to 4.3). Read by me up to 4.3: careful and sound.
+- **Not told to the owner yet**: that the new rooms' pictures were missing from phone builds (it goes with the pull request's message); #1769 (another session's draft) takes up the dependency alerts.
