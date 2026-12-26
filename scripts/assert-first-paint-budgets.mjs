@@ -831,8 +831,10 @@ export const FIRST_PAINT_CSS_BUDGETS_KB = {
 
   // Lesson 1. Measured 64 on 2026-10-20 (69 until the Series blueprint and
   // its rules left the page): the kit's sheets and its own (51), and the
-  // shared Inter and Outfit @font-face rules (12).
-  'learn/01.html': 80,
+  // shared Inter and Outfit @font-face rules (12). Measured 79 before and 83
+  // after 2026-12-26, when its mixed colours got an older one for televisions
+  // before Chrome 111 (tools/css-legacy-fallbacks.ts).
+  'learn/01.html': 86,
   // Lesson 2. Measured 75: the kit's sheets, its own and the slide guide's.
   'learn/02.html': 95,
 

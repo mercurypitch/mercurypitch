@@ -6,6 +6,7 @@
 // icons when its names would run into zoom (clip-bar-fold.ts).
 import { createEffect, For, onCleanup, onMount, Show } from 'solid-js'
 import { Copy, Split, Trash2 } from '@/components/icons'
+import { colorTokenVars } from '@/lib/css-color-token'
 import { studioCanComp } from '@/lib/studio/model/clip-comp'
 import { studioClipPass } from '@/lib/studio/model/clip-passes'
 import type { StudioCommand } from '@/lib/studio/model/commands'
@@ -122,11 +123,11 @@ export function StudioClipToolbar(props: StudioClipToolbarProps) {
       aria-orientation={props.docked === true ? 'vertical' : undefined}
       style={
         props.docked === true
-          ? { '--studio-track': props.color }
+          ? colorTokenVars('--studio-track', props.color)
           : {
               left: `${props.left}px`,
               bottom: `${props.bottom}px`,
-              '--studio-track': props.color,
+              ...colorTokenVars('--studio-track', props.color),
             }
       }
     >

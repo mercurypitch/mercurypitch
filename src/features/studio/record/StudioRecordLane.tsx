@@ -1,4 +1,5 @@
 // Studio record lane — the lane a take records into when it has no lane yet: it shows where the take will land until it is kept.
+import { colorTokenVars } from '@/lib/css-color-token'
 import timeline from '../timeline/StudioTimeline.module.css'
 import type { StudioLaneTakeProps } from './StudioLaneTake'
 import { StudioLaneTake } from './StudioLaneTake'
@@ -9,7 +10,7 @@ export function StudioRecordLane(props: StudioLaneTakeProps) {
     <div
       class={timeline.lane}
       data-studio-record-lane=""
-      style={{ '--studio-track': 'var(--red, #e5484d)' }}
+      style={colorTokenVars('--studio-track', 'var(--red, #e5484d)')}
     >
       <div class={`${timeline.trackHeader} ${styles.ghostHeader}`}>
         <span class={styles.ghostName}>New lane</span>
