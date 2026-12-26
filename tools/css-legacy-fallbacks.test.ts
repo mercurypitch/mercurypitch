@@ -1,5 +1,6 @@
+import { transform } from 'lightningcss'
 import { describe, expect, it } from 'vitest'
-import { addLegacyColorFallbacks, alphaFallback, fallbackForValue, parseLiteralColor, } from './css-legacy-fallbacks'
+import { addLegacyColorFallbacks, addViewportUnitFallbacks, alphaFallback, fallbackForValue, parseLiteralColor, } from './css-legacy-fallbacks'
 
 describe('parseLiteralColor', () => {
   it('reads six-digit hex', () => {
@@ -205,5 +206,70 @@ describe('addLegacyColorFallbacks', () => {
       '.a {\n  border: 1px solid color-mix(in srgb, #58a6ff 45%, transparent);\n}\n',
     )
     expect(out).toContain('border: 1px solid rgba(88, 166, 255, 0.45);')
+  })
+})
+
+describe('addViewportUnitFallbacks', () => {
+  /** What the build writes: this pass, then Lightning CSS as vite.config.ts
+   *  sets it up. */
+  const built = (css: string): string =>
+    transform({
+      filename: 'a.css',
+      code: Buffer.from(addViewportUnitFallbacks(css)),
+      minify: true,
+      drafts: { nesting: true } as Record<string, unknown>,
+      targets: { chrome: 79 << 16 },
+    }).code.toString()
+
+  const OLD = '@supports not (height:1dvh)'
+
+  it('gives a height with a variable in it a vh one for old browsers', () => {
+    // The stage in Karaoke Night: the line above is no fallback there. A value
+    // with var() is only read when it is used, and by then it has won.
+    expect(
+      built(
+        '.shell { height: calc(100vh - var(--foot, 0px)); height: calc(100dvh - var(--foot, 0px)); color: red; }',
+      ),
+    ).toContain(`${OLD}{.shell{height:calc(100vh - var(--foot,0px))}}`)
+  })
+
+  it('covers a custom property, which is never refused either', () => {
+    expect(built('.sheet { --max: 100dvh; }')).toContain(
+      `${OLD}{.sheet{--max:100vh}}`,
+    )
+  })
+
+  it('knows the small, large and dynamic units both ways', () => {
+    expect(
+      addViewportUnitFallbacks(
+        '.a { margin: 1svh 2lvw 3dvmin calc(4dvb + 5svi + var(--x)); }',
+      ),
+    ).toContain('margin: 1vh 2vw 3vmin calc(4vh + 5vw + var(--x))')
+  })
+
+  it('keeps the fallback in its place, so a later rule still wins', () => {
+    const css = built(
+      '.a { height: calc(1dvh * var(--n)); } @media (min-width: 9px) { .a { height: 5px; } }',
+    )
+    expect(css.indexOf(OLD)).toBeGreaterThan(0)
+    expect(css.indexOf(OLD)).toBeLessThan(css.indexOf('height:5px'))
+  })
+
+  it('leaves alone what an old browser refuses by itself', () => {
+    // No variable: it drops the line and keeps the one before.
+    const css = '.a { height: 100vh; height: 100dvh; }'
+    expect(addViewportUnitFallbacks(css)).toBe(css)
+  })
+
+  it('writes nothing into a keyframe, which holds no rules', () => {
+    const css =
+      '@keyframes up { from { top: calc(1dvh + var(--x)); } 50.5% { top: calc(1dvh + var(--x)); } }'
+    expect(addViewportUnitFallbacks(css)).toBe(css)
+  })
+
+  it('does not take a name or a comment for a unit', () => {
+    const css =
+      '.a { /* { 100dvh var(--x) */ width: var(--col-1dvh-wide); content: "1dvh var(--x)"; }'
+    expect(addViewportUnitFallbacks(css)).toBe(css)
   })
 })
