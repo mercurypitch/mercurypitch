@@ -7,6 +7,8 @@
 // carry one compact x-mp-timing tag for lossless MercuryPitch round-trips.
 
 import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from '@/features/stem-mixer/types'
+import type { ParsedLrcLine } from './lyrics-service'
+import { parseLrcEntries } from './lyrics-service'
 
 interface SerializedTimingExtension {
   v: 1
@@ -88,6 +90,37 @@ function isSweepMap(value: unknown): value is WordSweepTimingsMap {
   )
 }
 
+function copySparseTimes(times: readonly number[]): number[] {
+  const out: number[] = []
+  for (let i = 0; i < times.length; i++) {
+    if (times[i] !== undefined) out[i] = times[i]
+  }
+  return out
+}
+
+function remapBySourceOrder<T>(
+  map: Record<number, T>,
+  entries: readonly ParsedLrcLine[],
+  sourceCount: number,
+  clone: (value: T) => T,
+): Record<number, T> {
+  const unchanged =
+    entries.length === sourceCount &&
+    entries.every((entry, idx) => entry.sourceIndex === idx)
+  if (unchanged) return map
+
+  const remapped: Record<number, T> = {}
+  const seen = new Set<number>()
+  for (let newIdx = 0; newIdx < entries.length; newIdx++) {
+    const srcIdx = entries[newIdx].sourceIndex
+    const value = map[srcIdx]
+    if (value === undefined) continue
+    remapped[newIdx] = seen.has(srcIdx) ? clone(value) : value
+    seen.add(srcIdx)
+  }
+  return remapped
+}
+
 export function parseLrcTimingMetadata(
   text: string,
 ): LyricsTimingExtension | null {
@@ -101,7 +134,21 @@ export function parseLrcTimingMetadata(
     const wordEndTimings = restoreWordEnds(parsed.ends ?? {})
     const wordSweepTimings = parsed.sweeps ?? {}
     if (wordEndTimings === null || !isSweepMap(wordSweepTimings)) return null
-    return { wordEndTimings, wordSweepTimings }
+    const { lines, sourceCount } = parseLrcEntries(text)
+    return {
+      wordEndTimings: remapBySourceOrder(
+        wordEndTimings,
+        lines,
+        sourceCount,
+        copySparseTimes,
+      ),
+      wordSweepTimings: remapBySourceOrder(
+        wordSweepTimings,
+        lines,
+        sourceCount,
+        (sweeps) => structuredClone(sweeps),
+      ),
+    }
   } catch {
     return null
   }

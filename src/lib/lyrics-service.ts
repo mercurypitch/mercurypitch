@@ -151,11 +151,25 @@ function shiftInlineLrcTimestamps(text: string, shiftSec: number): string {
   )
 }
 
-export function parseLrcFile(content: string): LrcLine[] {
-  const lines: LrcLine[] = []
+export interface ParsedLrcLine extends LrcLine {
+  /** Zero-based index of the timed line in the input before sorting. */
+  sourceIndex: number
+}
+
+/**
+ * Parse LRC lines sorted by timestamp while keeping each line's pre-sort
+ * position so external line-indexed timing maps (`x-mp-timing`) can follow
+ * their lines when an import re-sorts them.
+ */
+export function parseLrcEntries(content: string): {
+  lines: ParsedLrcLine[]
+  sourceCount: number
+} {
+  const lines: ParsedLrcLine[] = []
   // Authored into the file, so it applies before anything downstream sees a
   // time. Zero for the overwhelming majority of files, and free when it is.
   const shift = parseLrcOffsetTag(content)
+  let sourceCount = 0
 
   for (const raw of content.split('\n')) {
     const match = raw.match(LRC_LINE_RE)
@@ -177,10 +191,19 @@ export function parseLrcFile(content: string): LrcLine[] {
     // standard LRC (and in Enhanced LRC exports). Keeping them as explicit
     // rests lets the previous line clear instead of staying lit through the
     // silence.
-    lines.push({ time, text: text || '~Rest~' })
+    lines.push({ time, text: text || '~Rest~', sourceIndex: sourceCount })
+    sourceCount++
   }
 
-  return lines.sort((a, b) => a.time - b.time)
+  lines.sort((a, b) => a.time - b.time)
+  return { lines, sourceCount }
+}
+
+export function parseLrcFile(content: string): LrcLine[] {
+  return parseLrcEntries(content).lines.map(({ time, text }) => ({
+    time,
+    text,
+  }))
 }
 
 /** Per-word timings extracted from an LRC line. */
