@@ -15,13 +15,14 @@ import { PromoCodeCard } from '@/components/billing/PromoCodeCard'
 import { PurchaseWithdrawals } from '@/components/billing/PurchaseWithdrawals'
 import { accountHeld } from '@/db/services/auth-service'
 import type { PricingPlan } from '@/db/services/billing-service'
-import { fetchBillingMe, fetchPricing, formatPrice, formatTierPrice, isTierSoon, priceListUrl, referencePriceLine, startCheckout, stashExpectedCredits, } from '@/db/services/billing-service'
+import { fetchBillingMe, fetchPricing, formatTierPrice, isTierSoon, priceListUrl, startCheckout, stashExpectedCredits, } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { stashPendingPurchase } from '@/lib/consent'
 import { colorTokenVars } from '@/lib/css-color-token'
 import { packsAsked, packsShown } from '@/lib/launch-offer'
 import { failureLine } from '@/lib/no-answer-copy'
 import { leaveFor } from '@/lib/page-leave'
+import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import type { UvrProcessingMode } from '@/stores/app-store'
 import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/app-store'
 import { balanceVersion } from '@/stores/billing-store'
@@ -419,7 +420,12 @@ export const PricingPanel: Component = () => {
         <p class={styles.priceLists}>
           <For each={loadedPricing()?.priceLists}>
             {(list, i) => (
-              <a href={priceListUrl(list.path)} data-testid="price-list">
+              <a
+                href={priceListUrl(list.path)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="price-list"
+              >
                 {i() === 0
                   ? 'Price list (CSV)'
                   : `Price list of ${formatListDate(list.publishedAt)} (CSV)`}

@@ -11,13 +11,15 @@ import { requireAuth } from '@/db/services/auth-service'
 import { getAuthHeaders } from '@/db/services/user-service'
 import { trackEvent } from '@/lib/analytics'
 import { API_BASE_URL } from '@/lib/defaults'
+import type { DatedPrice, PriceLists } from '@/lib/price-format'
+import { formatPrice } from '@/lib/price-format'
 // Pure, dependency-free worker module — the single source of truth for the
 // per-model credit multipliers (also used by the db-worker's debit/pricing).
 import { UVR_MODEL_CREDIT_MULTIPLIERS } from '../../../workers/db-worker/src/billing-core'
 // The same for the 14-day withdrawal's model and wording.
 import type { WithdrawalMode } from '../../../workers/db-worker/src/withdrawal-wording'
 
-export interface PricingPlan {
+export interface PricingPlan extends DatedPrice {
   id: string
   kind: string
   label: string
@@ -35,21 +37,9 @@ export interface PricingPlan {
   entitlementDays?: number | null
   /** Donations: perk bullet list. */
   perks?: string[]
-  /** The price of a named day (YYYY-MM-DD), shown beside the price; null on
-   *  what isn't on sale and for a visitor who isn't shown it. Absent on an
-   *  older db-worker. */
-  reference?: PriceReference | null
 }
 
-/** A price and the day it applied (workers/db-worker/src/price-list.ts). */
-export interface PriceReference {
-  /** Minor units, in the plan's currency. */
-  amount: number
-  /** YYYY-MM-DD. */
-  date: string
-}
-
-export interface Pricing {
+export interface Pricing extends PriceLists {
   currency: string
   tiers: PricingPlan[]
   packs: PricingPlan[]
@@ -60,8 +50,6 @@ export interface Pricing {
    *  on an older db-worker. */
   uvrModelCredits?: Record<string, number>
   stripeConfigured: boolean
-  /** The published price lists, newest first. Absent on an older db-worker. */
-  priceLists?: Array<{ path: string; publishedAt: string }>
   /** The 14-day withdrawal model the packs are sold under (WITHDRAWAL_MODE).
    *  Absent on an older db-worker. */
   withdrawal?: { mode: WithdrawalMode; days: number }
@@ -484,38 +472,6 @@ export async function openBillingPortal(base?: string): Promise<string> {
     throw new Error(data.error ?? `Could not open portal: ${res.statusText}`)
   }
   return data.url
-}
-
-/** Render a price: null → "Soon", 0 → "Free", else a localized currency. */
-export function formatPrice(amount: number | null, currency: string): string {
-  if (amount == null) return 'Soon'
-  if (amount === 0) return 'Free'
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currency.toUpperCase(),
-    }).format(amount / 100)
-  } catch {
-    return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`
-  }
-}
-
-/**
- * The line under a price: "Price on 10 September 2026: €5.00", or null where
- * the worker sends no dated price (seesDatedPrice in billing-core.ts). The app
- * has no Croatian yet; a Croatian page says "Cijena na 10.09.2026.: 5,00 €",
- * the wording the Croatian Ministry of the Economy recommends.
- */
-export function referencePriceLine(
-  plan: Pick<PricingPlan, 'currency' | 'reference'>,
-): string | null {
-  if (plan.reference == null) return null
-  const { amount, date } = plan.reference
-  const day = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(date))
-  return `Price on ${day}: ${formatPrice(amount, plan.currency)}`
 }
 
 /** Where a published price list is fetched from. */

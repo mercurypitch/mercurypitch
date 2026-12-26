@@ -370,6 +370,18 @@ describe('the credits line', () => {
     expect(part(card('learn'), 'credits')).toBeNull()
   })
 
+  it('shows the dated price with a price, and none without', () => {
+    const reference = 'Price on 10 September 2026: €4.50'
+    open({ credits: { ...CREDITS, title: 'Credits from €5.00', reference } })
+
+    expect(
+      within(card('play')).getByTestId('reference-price'),
+    ).toHaveTextContent(reference)
+    cleanup()
+    open({ credits: CREDITS })
+    expect(screen.queryByTestId('reference-price')).toBeNull()
+  })
+
   it('puts it on Start here when Karaoke Night is the Start-here card', () => {
     open({ plan: KARAOKE_FIRST, credits: CREDITS })
 

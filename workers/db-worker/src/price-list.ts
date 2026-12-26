@@ -221,6 +221,15 @@ export function isPriceListRoute(route: string): boolean {
   return route === LIST_ROUTE || route.startsWith(LISTS_ROUTE)
 }
 
+/** The same for a whole path. */
+export function isPriceListPath(pathname: string): boolean {
+  const billing = '/api/billing/'
+  return (
+    pathname.startsWith(billing) &&
+    isPriceListRoute(pathname.slice(billing.length))
+  )
+}
+
 /** A price list as a file, or null when there is none of that name. Today's
  *  is up to date once the caller has called publishPriceList. */
 export async function readPriceList(

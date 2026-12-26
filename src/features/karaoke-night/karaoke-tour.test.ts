@@ -324,7 +324,11 @@ describe('the credits line at the last stop', () => {
 
 describe('loadKaraokeCredits', () => {
   it('asks for the gift, and for a price only once the balance reads none', async () => {
-    const pack = { amount: 500, currency: 'EUR' }
+    const pack = {
+      amount: 500,
+      currency: 'EUR',
+      reference: { amount: 450, date: '2026-09-10' },
+    }
     facts.cheapestPack.mockResolvedValue(pack)
     const { tour, account } = await fresh()
 
@@ -346,10 +350,12 @@ describe('loadKaraokeCredits', () => {
       cheapestPack: pack,
     })
     expect(line?.kind).toBe('price')
+    expect(line?.reference).toContain('10 September 2026')
     await vi.waitFor(() =>
       expect(lastStep(tour.KARAOKE_TOUR, false).aside?.()).toEqual({
         title: line?.title,
         sub: line?.sub,
+        reference: line?.reference,
       }),
     )
 

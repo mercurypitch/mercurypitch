@@ -8,8 +8,10 @@
 
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PricingRow } from '../src/billing-core'
 import { seesDatedPrice } from '../src/billing-core'
 import worker from '../src/index'
+import { publishPriceList } from '../src/price-list'
 import { applyMigration, applyMigrations } from './sqlite-d1'
 import type { Harness } from './stripe-harness'
 import { call, openHarness } from './stripe-harness'
@@ -180,6 +182,29 @@ describe('the dated price', () => {
     )
   })
 
+  it('is kept by the first of two that read a new plan at once', async () => {
+    sell(h.sqlite, 'pack-b', { label: 'Big', amount: 900, order: 3 })
+    const { results } = await h.env.DB.prepare(
+      'SELECT * FROM pricingPlans WHERE active = 1 ORDER BY sortOrder',
+    ).all<PricingRow>()
+    await publishPriceList(
+      h.env.DB,
+      results,
+      null,
+      new Date('2027-01-14T10:00Z'),
+    )
+    // The second still holds the rows from before the first one wrote.
+    await publishPriceList(
+      h.env.DB,
+      results,
+      null,
+      new Date('2027-01-15T10:00Z'),
+    )
+    expect((await prices()).plans[1]).toMatchObject({
+      reference: { amount: 900, date: '2027-01-14' },
+    })
+  })
+
   it('can be corrected, and the line and the file follow', async () => {
     await today()
     h.sqlite.exec(
@@ -317,6 +342,38 @@ describe('the published lists', () => {
       { number: 1 },
       { number: 2, publishedAt: '2027-01-10T06:17:00.000Z' },
     ])
+  })
+
+  it('can be read by any site and any program, and nothing else can', async () => {
+    const ask = (path: string, init: RequestInit): Promise<Response> =>
+      worker.fetch(
+        new Request(`https://api.test/api/billing/${path}`, init),
+        h.env,
+        {} as ExecutionContext,
+      )
+    const headers = { Origin: 'https://prices.example' }
+    const file = await ask('price-list.csv', { headers })
+    expect(file.status).toBe(200)
+    expect(file.headers.get('Access-Control-Allow-Origin')).toBe('*')
+
+    const head = await ask('price-list.csv', { method: 'HEAD', headers })
+    expect(head.status).toBe(200)
+    expect(head.headers.get('Content-Type')).toContain('text/csv')
+    expect(await head.text()).toBe('')
+
+    expect((await ask('pricing', { headers })).status).toBe(403)
+    expect((await ask('me', { headers })).status).toBe(403)
+    const post = await ask('price-list.csv', { method: 'POST', headers })
+    expect(post.status).toBe(403)
+  })
+
+  it('quotes a name with a comma or a quote in it', async () => {
+    h.sqlite.exec(
+      `UPDATE pricingPlans SET label = 'Small, "odd"' WHERE id = 'pack-a'`,
+    )
+    expect((await today())[1]).toBe(
+      '"Small, ""odd"" (7 credits)",3.00,EUR,,3.00,10.09.2026.',
+    )
   })
 
   it('answers 404 for a name there is no list of', async () => {
