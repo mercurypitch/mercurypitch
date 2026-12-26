@@ -19,6 +19,7 @@ describe('a second row that holds more than one word', () => {
     ['your line on the Legend', 'legend/legend.css', '.mp-legend-you'],
     ["the sign-in sheet's title", 'settings/settings.css', '.mp-signin__title'],
     ['the line under it', 'settings/settings.css', '.mp-signin__lead'],
+    ["the fact on Keep's sheet", 'settings/settings.css', '.mp-keep__fact'],
   ])('is asked for by %s', (_, sheet, head) => {
     const css = readFileSync(`src/shell/${sheet}`, 'utf8')
     const from = css.indexOf(`\n${head} {`)
