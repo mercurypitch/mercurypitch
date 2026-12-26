@@ -549,7 +549,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   }
 
   /** The shared 4-3-2-1 count-in overlaid on the take stage, once the mic is
-   *  ready. Keeps LiveViz mounted into recording so nothing swaps views. */
+   *  ready. Keeps LiveViz mounted into recording so nothing swaps views.
+   *  False when the run was left or started over meanwhile. */
   async function prepare(line = COUNT_IN_LINE): Promise<boolean> {
     const gen = flowGen
     if (cancelled || gen !== flowGen || f0 === null) return false
@@ -762,7 +763,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const gen = ++flowGen
     setFreePhase('task')
     if (!(await prepare())) return
-    if (cancelled || gen !== flowGen) return
     const frames = await record(FREE_SING_SEC, true)
     // A mid-take reset/restore orphans this flow — it must not tear down
     // the successor run's audio or flip the UI to a dead results screen.
@@ -823,14 +823,12 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return
-    if (!alive()) return
     const glideUp = await record(GLIDE_SEC, true)
     if (!alive()) return
     dispatch({ type: 'glide-done', frames: glideUp })
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return
-    if (!alive()) return
     const glideDown = await record(GLIDE_SEC, true)
     if (!alive()) return
     dispatch({ type: 'glide-done', frames: glideDown })
@@ -840,7 +838,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     await taskIntro(gen)
     if (!alive()) return
     if (!(await prepare())) return
-    if (!alive()) return
     const holdTake = await record(HOLD_SEC, true)
     if (!alive()) return
     dispatch({ type: 'hold-done', frames: holdTake })
@@ -879,7 +876,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       // Breathing room: hear the note, then the 4-3-2-1 count-in right on
       // the take stage before recording starts.
       if (!(await prepare('Keep that note in your head.'))) return
-      if (!alive()) return
       const take = await record(MATCH_TAKE_SEC)
       if (!alive()) return
       const next = dispatch({ type: 'match-done', frames: take })

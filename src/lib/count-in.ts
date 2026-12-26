@@ -122,10 +122,6 @@ export function waitAbortable(
 }
 
 export interface CountInOptions {
-  /** Beats to count down (defaults to COUNT_IN_BEATS = 4). */
-  readonly beats?: number
-  /** Duration of each beat in ms (defaults to COUNT_IN_BEAT_MS = 1000). */
-  readonly beatMs?: number
   /** Must return true before counting begins and throughout the count. */
   readonly micReady?: () => boolean
   /** Called with 4, 3, 2, 1 as each beat starts, and null once finished or stopped. */
@@ -145,8 +141,6 @@ export interface CountInOptions {
  * Resolves false if the mic is not ready or the run is aborted/unmounted.
  */
 export async function runCountIn(options: CountInOptions): Promise<boolean> {
-  const beats = options.beats ?? COUNT_IN_BEATS
-  const beatMs = options.beatMs ?? COUNT_IN_BEAT_MS
   const alive = options.alive ?? (() => true)
   const micReady = options.micReady ?? (() => true)
   const afterPaint = options.afterPaint ?? waitForPaint
@@ -157,16 +151,16 @@ export async function runCountIn(options: CountInOptions): Promise<boolean> {
 
   if (!active()) return false
 
-  onBeat(beats)
+  onBeat(COUNT_IN_BEATS)
   const painted = await afterPaint(signal)
   if (!painted || !active()) {
     onBeat(null)
     return false
   }
 
-  for (let beat = beats; beat >= 1; beat--) {
-    if (beat < beats) onBeat(beat)
-    const waited = await waitAbortable(beatMs, signal)
+  for (let beat = COUNT_IN_BEATS; beat >= 1; beat--) {
+    if (beat < COUNT_IN_BEATS) onBeat(beat)
+    const waited = await waitAbortable(COUNT_IN_BEAT_MS, signal)
     if (!waited || !active()) {
       onBeat(null)
       return false
