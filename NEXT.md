@@ -10312,3 +10312,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   `lang-walk/walk/fr-{320,360}-p3|p4|p5` (TAG=-p3 and so on) and, for part 4, `rooms-walk/new/fr/`.
 - Worktree `/home/user/wt/i18n-fr-5` (branch `feat/native-v1-i18n-fr-5` on c91edeab4) made for part 5. **The lead writes part 5 itself while the agent writes part 3** (one agent at a time stays the rule);
   hand-back notes in `$S/i18n-fr-5/`.
+
+## 26 Dec, 09:00 UTC: French part 2 is merged (#1791)
+
+- **#1791 merged as `0cb4ed9cc6b92ba4d2bc1f02119244a0a793e157`** (14 success, 6 skipped; no thread; main's tree equals the
+  branch's, `572dd8defeed`). Worktree i18n-fr-2, its branch and its two trial builds are gone. `width.py` and `rows.py`
+  (`$S/i18n-fr-1/tools/`) read their fonts from `/home/user/wt/base` now.
+- `feat/native-v1-walk-finds-fr` moved onto the new main: head `efb86f63563bcb953327924724b83fea38f2accf` (not pushed again
+  yet; `$S/bin/backup-branches` does it).
+- `/home/user/wt/i18n-fr-5` stands on 0cb4ed9cc; three French files written, nothing committed.
+- Part 3's writer (agent (builder)) is alive: 33 changed files and a first commit at 08:57. When it is done:
+  `$S/i18n-next/tools/rebase-onto.sh /home/user/wt/i18n-fr-3 origin/main 4b8eac786`.
