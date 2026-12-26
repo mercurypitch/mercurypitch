@@ -120,8 +120,29 @@ describe('everything else pinned to the foot stands on the banner', () => {
       '.widgetContainer',
     ],
     ["Merc's dock", 'components/MascotDock.module.css', '.bl,\n.br'],
+    ['the bottom sheet', 'components/mobile/Sheet.module.css', '.backdrop'],
   ])('%s', (_name, path, selector) => {
     expect(rule(css(path), selector)).toMatch(/--consent-banner-space/)
+  })
+
+  it('gives up the banner height in the bottom sheet cap and its vh fallback', () => {
+    const sheet = css('components/mobile/Sheet.module.css')
+    expect(rule(sheet, '.backdrop')).toMatch(
+      /padding-bottom\s*:\s*var\(--consent-banner-space, 0px\);/,
+    )
+    expect(rule(sheet, '.panel')).toMatch(
+      /max-height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) - var\(--consent-banner-space, 0px\)\s*\);/,
+    )
+    expect(rule(sheet, '.tall')).toMatch(
+      /height\s*:\s*calc\(\s*var\(--sheet-max-h, 68dvh\) - var\(--consent-banner-space, 0px\)\s*\);/,
+    )
+    const fallback = sheet.slice(sheet.indexOf('@supports not (height: 1dvh)'))
+    expect(fallback).toMatch(
+      /max-height\s*:\s*calc\(68vh - var\(--consent-banner-space, 0px\)\);/,
+    )
+    expect(fallback).toMatch(
+      /height\s*:\s*calc\(68vh - var\(--consent-banner-space, 0px\)\);/,
+    )
   })
 
   it.each(['.history-toast', '.session-toast', '.rv-toast'])(

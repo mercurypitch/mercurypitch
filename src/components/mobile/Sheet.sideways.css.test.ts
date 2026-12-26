@@ -13,9 +13,14 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync('src/components/mobile/Sheet.module.css', 'utf8')
   .replace(/\/\*[\s\S]*?\*\//gu, '')
   .replace(/\s+/gu, ' ')
+  .replace(/\(\s+/gu, '(')
+  .replace(/\s+\)/gu, ')')
 
 const SIDEWAYS = '@media (orientation: landscape) and (max-height: 500px) {'
-const WHOLE = 'var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px))'
+const DEFAULT =
+  'calc(var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px))'
+const WHOLE =
+  'calc(var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px)) - var(--consent-banner-space, 0px))'
 
 describe('a sheet on a phone on its side', () => {
   const side = css.slice(css.indexOf(SIDEWAYS)).split('} }')[0]
@@ -27,10 +32,10 @@ describe('a sheet on a phone on its side', () => {
   })
 
   it('says so after the rules it widens', () => {
-    expect(css.indexOf('max-height: var(--sheet-max-h, 68dvh);')).toBeLessThan(
+    expect(css.indexOf(`max-height: ${DEFAULT};`)).toBeLessThan(
       css.indexOf(SIDEWAYS),
     )
-    expect(css.indexOf('height: var(--sheet-max-h, 68dvh); }')).toBeLessThan(
+    expect(css.indexOf(`height: ${DEFAULT}; }`)).toBeLessThan(
       css.indexOf(SIDEWAYS),
     )
   })

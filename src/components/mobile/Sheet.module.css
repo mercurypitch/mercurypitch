@@ -18,6 +18,8 @@
   z-index: var(--z-sheet);
   display: flex;
   align-items: flex-end;
+  box-sizing: border-box;
+  padding-bottom: var(--consent-banner-space, 0px);
   background: var(--sheet-backdrop, rgba(0, 0, 0, 0.5));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -31,7 +33,9 @@
   --sheet-gutter-right: max(16px, var(--safe-right, 0px));
 
   width: 100%;
-  max-height: var(--sheet-max-h, 68dvh);
+  max-height: calc(
+    var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px)
+  );
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -49,7 +53,7 @@
 }
 
 .tall {
-  height: var(--sheet-max-h, 68dvh);
+  height: calc(var(--sheet-max-h, 68dvh) - var(--consent-banner-space, 0px));
 }
 
 /* A tablet, or a wide window: the sheet keeps a phone's width or a little
@@ -72,11 +76,17 @@
    host with a cap of its own keeps it. */
 @media (orientation: landscape) and (max-height: 500px) {
   .panel {
-    max-height: var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px));
+    max-height: calc(
+      var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px)) -
+        var(--consent-banner-space, 0px)
+    );
   }
 
   .tall {
-    height: var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px));
+    height: calc(
+      var(--sheet-max-h, calc(100dvh - var(--safe-top, 0px) - 8px)) -
+        var(--consent-banner-space, 0px)
+    );
   }
 }
 
@@ -153,11 +163,11 @@
    declaration cannot help, because the var() one still wins the cascade. */
 @supports not (height: 1dvh) {
   .panel {
-    max-height: 68vh;
+    max-height: calc(68vh - var(--consent-banner-space, 0px));
   }
 
   .tall {
-    height: 68vh;
+    height: calc(68vh - var(--consent-banner-space, 0px));
   }
 }
 
