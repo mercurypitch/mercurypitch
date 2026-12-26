@@ -77,10 +77,11 @@
 }
 
 /* A soft scrim behind the word alone, so the room's sky stays open
-   everywhere else. */
+   everywhere else. Its padding at the end may lie under the gap and the edge
+   of the control after it: the name has that much more room. */
 .title {
   min-width: 0;
-  margin: 0 0 0 -6px;
+  margin: 0 -12px 0 -6px;
   padding: 6px 12px;
   overflow-x: clip;
   border-radius: 999px;
@@ -120,6 +121,44 @@
 
 .end button {
   pointer-events: auto;
+}
+
+/* On a narrow phone the bar gives way before a letter of the name does, step
+   for step as the native shell's does (shell.css, .mp-pushed--bleed, where
+   each step is explained; shell-css.test.ts there holds the two together).
+   Harmony has three controls: beside "Together" and "Learning" its name was
+   "Har..." even at 390 px. */
+.end:has(> * > :nth-child(3)) {
+  gap: 5px;
+}
+
+.bar:has(> .end > * > :nth-child(3)) > .title {
+  margin-left: -12px;
+}
+
+@media (max-width: 359px) {
+  .bar,
+  .end {
+    gap: 5px;
+  }
+
+  .title {
+    margin-left: -12px;
+  }
+
+  .bar:has(> .end > * > :nth-child(3)) {
+    gap: 4px;
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .end:has(> * > :nth-child(3)) {
+    gap: 4px;
+  }
+
+  .bar:has(> .end > * > :nth-child(3)) > .title {
+    font-size: 14px;
+  }
 }
 
 .body {

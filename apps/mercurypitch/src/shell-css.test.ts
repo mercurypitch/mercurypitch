@@ -232,7 +232,10 @@ describe("a premium room's name in its bar", () => {
   const PILLS = rules(
     '../../../src/components/room-kit/LevelControl.module.css',
   )
+  const BAR = '.mp-pushed--bleed .mp-pushed__bar'
+  const END = '.mp-pushed--bleed .mp-pushed__end'
   const TITLE = '.mp-pushed--bleed .mp-pushed__title'
+  const NARROW = 'max-width: 359px'
   const TWO = '.control:has(+ .control) .pill, .control + .control .pill'
   const ARROWS =
     '.control:has(+ .control) .pill svg, .control + .control .pill svg'
@@ -259,12 +262,12 @@ describe("a premium room's name in its bar", () => {
     ).toBe('5px')
   })
 
+  // At 320 px "Primera nota" beside "Profesional" lacked 5 px, which the
+  // bar's own gap gives it.
   it('does so in every room on the narrowest phones', () => {
-    const narrow = media('max-width: 359px')
+    const narrow = media(NARROW)
     expect(declaration(TITLE, 'margin-left', narrow)).toBe('-12px')
-    expect(
-      declaration('.mp-pushed--bleed .mp-pushed__end', 'gap', narrow),
-    ).toBe('5px')
+    expect(declaration(`${BAR}, ${END}`, 'gap', narrow)).toBe('5px')
   })
 
   // Harmony at 320 px: "Ar..." beside "Turnos" and "Cantante". The bar, the
@@ -286,6 +289,43 @@ describe("a premium room's name in its bar", () => {
     expect(declaration(TWO, 'padding', media('max-width: 359px', PILLS))).toBe(
       '0 5px',
     )
+  })
+
+  // The website draws the same rooms under a bar of its own, where "Harmony"
+  // was "Har..." at 390 px beside "Together". It takes each step the shell's
+  // bar takes.
+  describe('on the website', () => {
+    const WEB = rules(
+      '../../../src/features/exercises/rooms/WebRoomHost.module.css',
+    )
+    const three = ':has(> .mp-pushed__end > * > :nth-child(3))'
+    const controls =
+      '.mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3))'
+    const ANY = 'any width'
+    const at = (query: string, css: string) =>
+      query === ANY ? css : media(query, css)
+
+    it.each([
+      [TITLE, 'margin', ANY],
+      [controls, 'gap', ANY],
+      [`${BAR}${three} > .mp-pushed__title`, 'margin-left', ANY],
+      [`${BAR}, ${END}`, 'gap', NARROW],
+      [TITLE, 'margin-left', NARROW],
+      [`${BAR}${three}`, 'gap', NARROW],
+      [`${BAR}${three}`, 'padding-left', NARROW],
+      [`${BAR}${three}`, 'padding-right', NARROW],
+      [controls, 'gap', NARROW],
+      [`${BAR}${three} > .mp-pushed__title`, 'font-size', NARROW],
+    ])('gives way as in the app: %s, %s (%s)', (selector, property, query) => {
+      const app = declaration(selector, property, at(query, CSS))
+      expect(app).not.toBeNull()
+      const web = selector
+        .replaceAll('.mp-pushed--bleed ', '')
+        .replaceAll('.mp-pushed__', '.')
+      expect(declaration(web, property, at(query, WEB))).toBe(
+        app!.replace(/var\(--safe-(\w+)\)/gu, 'env(safe-area-inset-$1, 0px)'),
+      )
+    })
   })
 
   it("keeps two pills' arrows from 390 px up, and one's from 360", () => {
