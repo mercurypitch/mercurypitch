@@ -13,5 +13,5 @@ export const MESSAGES = registerCatalog('i18n:home-note-demo.fr', {
   turn: 'Puis chante la note où tu te sens à la maison, dans le\u00a0faisceau.',
   chord:
     'C’était la note du dernier accord, pas la note maison. Écoute\u00a0: la\u00a0voici.',
-  home: 'La maison, là où les accords arrivent\u00a0: la lampe\u00a0s’allume.',
+  home: 'La maison, là où les accords se\u00a0posent\u00a0: la lampe\u00a0s’allume.',
 } satisfies Translation<HomeNoteDemoMessages>)
