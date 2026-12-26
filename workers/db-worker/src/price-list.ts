@@ -6,6 +6,9 @@
 // 110/2026) shape this file: a price is shown together with the price of
 // 10 September 2026, or the first price and its date for what was first sold
 // later, and the whole list is published as a .csv file a machine can fetch.
+// The price is shown to visitors in Croatia (seesDatedPrice in
+// billing-core.ts, where one word shows it to everybody); the file is open to
+// all.
 //
 // Both come from the pricingPlans rows the app shows its prices from, so
 // neither can say anything else:

@@ -348,7 +348,6 @@ export const PricingPanel: Component = () => {
                         {(line) => (
                           <span
                             class={styles.reference}
-                            lang="hr"
                             data-testid="reference-price"
                           >
                             {line()}

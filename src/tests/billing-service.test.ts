@@ -72,16 +72,16 @@ describe('withModelCredits', () => {
 })
 
 describe('referencePriceLine', () => {
-  it('writes the day and the amount the Croatian way', () => {
+  it('writes the day out, and the amount as the price is written', () => {
     expect(
       referencePriceLine({
         currency: 'eur',
         reference: { amount: 123456, date: '2027-01-05' },
       }),
-    ).toBe('Cijena na 05.01.2027.: 1.234,56\u00a0€')
+    ).toBe(`Price on 5 January 2027: ${formatPrice(123456, 'eur')}`)
   })
 
-  it('says nothing without one, as an older worker answers', () => {
+  it('says nothing without one: abroad, or from an older worker', () => {
     expect(referencePriceLine({ currency: 'eur' })).toBeNull()
     expect(referencePriceLine({ currency: 'eur', reference: null })).toBeNull()
   })

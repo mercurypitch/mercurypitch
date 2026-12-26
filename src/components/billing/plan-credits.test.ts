@@ -129,7 +129,7 @@ describe('a signed-in singer', () => {
     const line = planCreditsLine(
       singer(0, { cheapestPack: { ...PACK, reference } }),
     )
-    expect(line?.reference).toBe('Cijena na 10.09.2026.: 4,50\u00a0€')
+    expect(line?.reference).toBe(`Price on 10 September 2026: ${formatPrice(450, 'eur')}`)
     expect(
       planCreditsLine(singer(3, { cheapestPack: { ...PACK, reference } }))
         ?.reference,

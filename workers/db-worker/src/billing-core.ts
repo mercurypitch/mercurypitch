@@ -60,7 +60,8 @@ export interface PricingPlanDto {
   /** Donations: perk bullet list ([] when unset or malformed). */
   perks: string[]
   /** The price of a named day, shown beside the price (price-list.ts); null
-   *  on what isn't sold for an amount of its own. */
+   *  on what isn't sold for an amount of its own, and for a visitor who isn't
+   *  shown it (seesDatedPrice). */
   reference: { amount: number; date: string } | null
 }
 
@@ -99,6 +100,21 @@ export function isSold(row: PricingRow): boolean {
   )
 }
 
+/** Who sees the dated price beside a price: visitors in Croatia, or everybody.
+ *  The price list file is open to all either way. */
+const DATED_PRICE_FOR: 'croatia' | 'everybody' = 'croatia'
+
+/** Whether a visitor sees the dated price, by the country Cloudflare names
+ *  for the request (request.cf.country), which is read and not kept. Where it
+ *  names none (local dev, "XX", Tor's "T1") the price is shown. */
+export function seesDatedPrice(
+  country: unknown,
+  shownTo: 'croatia' | 'everybody' = DATED_PRICE_FOR,
+): boolean {
+  if (shownTo === 'everybody' || typeof country !== 'string') return true
+  return country === 'HR' || country === 'XX' || !/^[A-Z]{2}$/.test(country)
+}
+
 /** The dated price of a plan on sale, or null. */
 function referenceOf(row: PricingRow): PricingPlanDto['reference'] {
   const { referenceAmount, referenceDate } = row
@@ -111,7 +127,10 @@ function referenceOf(row: PricingRow): PricingPlanDto['reference'] {
 /** Shape DB rows into the public pricing DTO. Never leaks stripePriceId;
  *  exposes a `purchasable` flag instead. `amount` NULL passes through so the
  *  client can render "Soon". */
-export function mapPricingPlans(rows: PricingRow[]): PricingResponse {
+export function mapPricingPlans(
+  rows: PricingRow[],
+  datedPrices = true,
+): PricingResponse {
   const sorted = [...rows].sort((a, b) => a.sortOrder - b.sortOrder)
   const toDto = (r: PricingRow): PricingPlanDto => {
     const customAmount = r.customAmount === 1
@@ -132,7 +151,7 @@ export function mapPricingPlans(rows: PricingRow[]): PricingResponse {
       customAmount,
       entitlementDays: r.entitlementDays ?? null,
       perks: parsePerks(r.perks),
-      reference: referenceOf(r),
+      reference: datedPrices ? referenceOf(r) : null,
     }
   }
   return {

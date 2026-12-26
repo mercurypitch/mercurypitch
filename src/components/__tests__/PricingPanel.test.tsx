@@ -536,8 +536,7 @@ describe('the dated price and the price list', () => {
 
     const [soon, plus] = await screen.findAllByTestId('pricing-pack')
     const line = plus.querySelector('[data-testid="reference-price"]')
-    expect(line?.textContent).toBe('Cijena na 10.09.2026.: 7,50\u00a0€')
-    expect(line?.getAttribute('lang')).toBe('hr')
+    expect(line?.textContent).toBe('Price on 10 September 2026: €7.50')
     expect(line?.previousElementSibling?.textContent).toContain('8.00')
     // Not on sale yet: no price, so no dated one.
     expect(soon.querySelector('[data-testid="reference-price"]')).toBeNull()
@@ -557,6 +556,18 @@ describe('the dated price and the price list', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       SOLD.priceLists?.map((list) => list.path),
     )
+  })
+
+  it('leaves the line out and keeps the list where none is sent', async () => {
+    vi.mocked(fetchPricing).mockResolvedValue({
+      ...SOLD,
+      packs: SOLD.packs.map((pack) => ({ ...pack, reference: null })),
+    })
+    vi.mocked(fetchBillingMe).mockResolvedValue(null)
+    render(() => <PricingPanel />)
+
+    expect(await screen.findAllByTestId('price-list')).toHaveLength(2)
+    expect(screen.queryByTestId('reference-price')).toBeNull()
   })
 
   it('leaves both out with an older db-worker', async () => {
