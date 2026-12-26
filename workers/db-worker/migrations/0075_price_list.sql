@@ -11,7 +11,9 @@
 --
 -- The packs and the supporter tiers with a price have been sold at today's
 -- prices since before 10 September 2026, so theirs is copied from `amount`.
--- No price is written into this file: they live in each database only.
+-- No price is written into this file: they live in each database only. A row
+-- that needs another one is set by a later migration's UPDATE; the line and
+-- the published list follow it.
 
 ALTER TABLE pricingPlans ADD COLUMN referenceAmount INTEGER;
 ALTER TABLE pricingPlans ADD COLUMN referenceDate TEXT;
