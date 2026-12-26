@@ -43,6 +43,12 @@ const CLEAR = 8
  */
 export const LINE_MAX = 236
 /**
+ * The same on its side, where the cobbles beside him are free: every
+ * language's line in one row (French, the longest, takes 281 px). In two
+ * rows, in a box kept for one, it went under the dock of a phone.
+ */
+export const LINE_WIDE = 300
+/**
  * His line's height in one line, px: alley-guide.css's 16 px at 1.3, 8 px
  * of padding each side and its 1 px border, rounded up.
  */
@@ -168,7 +174,7 @@ export function guidePlace(input: GuideInput): GuidePlace | null {
     size,
     // In one line where it fits, else in two in a narrower box.
     line:
-      lineUnder(input, size, LINE_MAX, LINE_H) ??
+      lineUnder(input, size, input.landscape ? LINE_WIDE : LINE_MAX, LINE_H) ??
       lineUnder(input, size, LINE_NARROW, LINE_H2),
   }
 }

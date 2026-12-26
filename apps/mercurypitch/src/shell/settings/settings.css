@@ -1273,6 +1273,8 @@ a.mp-set-button {
   margin: 0;
   font: 400 14px/20px var(--font-body, sans-serif);
   color: var(--text-secondary);
+  /* Never "téléphone." alone on a second row. */
+  text-wrap: pretty;
 }
 
 /* Keep sizes to its content, up to the screen under the status bar. At the
@@ -1305,5 +1307,70 @@ a.mp-set-button {
   [role='dialog'].mp-offer-sheet {
     width: min(100%, 560px);
     margin-inline: auto;
+  }
+}
+
+/* A phone on its side is too short for one column: over three ways in,
+   what an account keeps had 35 px on an 844 by 390 iPhone, its title and
+   no more, and 18 px in French. Two columns there: what an account keeps
+   over the whole height on the left, and Not now, the ways in and the
+   small print on the right, each scrolling alone where a line more does
+   not fit. The sheet is wider for it, and the room beside it counts
+   towards the notch's (50vw - 360px is that room, 0 on a narrower phone). */
+@media (orientation: landscape) and (max-height: 500px) {
+  [role='dialog'].mp-offer-sheet {
+    --sheet-gutter-left: max(
+      16px,
+      var(--safe-left, 0px) - max(0px, 50vw - 360px)
+    );
+    --sheet-gutter-right: max(
+      16px,
+      var(--safe-right, 0px) - max(0px, 50vw - 360px)
+    );
+    --sheet-gutter-bottom: max(14px, 8px + var(--safe-bottom, 0px));
+    width: min(100%, 720px);
+    max-width: none;
+  }
+
+  .mp-keep {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 11fr) minmax(0, 10fr);
+    gap: 8px 24px;
+    padding-bottom: 0;
+  }
+
+  .mp-keep__body {
+    grid-area: 1 / 1 / 3 / 2;
+    gap: 10px;
+  }
+
+  /* On one line: at 24 px the French title took two. */
+  .mp-keep .mp-offer__title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .mp-keep__top {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+
+  /* 4 px round it for a focus ring, as round the body. Below, 13 px of the
+     sheet's own gutter: the links' targets reach that far past the small
+     print, and it would scroll for them with nothing out of view. */
+  .mp-keep__foot {
+    grid-area: 2 / 2 / 3 / 3;
+    min-height: 0;
+    margin: -4px -4px -13px;
+    padding: 4px 4px 13px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .mp-keep__ways {
+    gap: 8px;
+  }
+
+  .mp-keep__ways .mp-provider {
+    min-height: 46px;
   }
 }

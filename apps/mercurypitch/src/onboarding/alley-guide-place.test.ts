@@ -14,7 +14,7 @@ import type { AlleyFrame } from '../alley/alley-geometry'
 import { alleyFit, layoutDoors } from '../alley/alley-geometry'
 import { alleyScene } from '../alley/alley-plate'
 import type { GuideInput, GuidePlace } from './alley-guide-place'
-import { FIGURE_OF_DOOR, GUIDE_MIN, guidePlace, LINE_H, LINE_H2, LINE_MAX, LINE_NARROW, } from './alley-guide-place'
+import { FIGURE_OF_DOOR, GUIDE_MIN, guidePlace, LINE_H, LINE_H2, LINE_MAX, LINE_NARROW, LINE_WIDE, } from './alley-guide-place'
 
 interface Screen {
   readonly w: number
@@ -150,7 +150,9 @@ describe('Merc in the alley (owner, 20 Oct 2026)', () => {
         if (line === null) return
         expect(Math.abs(line.x - input.feet[0])).toBeLessThanOrEqual(1)
         expect(line.y).toBeGreaterThan(input.feet[1])
-        expect(line.width).toBeLessThanOrEqual(LINE_MAX)
+        expect(line.width).toBeLessThanOrEqual(
+          input.landscape ? LINE_WIDE : LINE_MAX,
+        )
         expect([LINE_H, LINE_H2]).toContain(line.height)
         const box = {
           x0: line.x - line.width / 2,
@@ -216,6 +218,22 @@ describe('Merc in the alley (owner, 20 Oct 2026)', () => {
 
     expect(line?.width).toBe(LINE_MAX)
     expect(line?.height).toBe(LINE_H)
+  })
+
+  it('has room on its side for the longest language in one line', () => {
+    // "Commence ici : la salle de chant." as alley-guide.css sets it.
+    const french = 281
+
+    for (const screen of [
+      { w: 740, h: 360, top: 0, floor: 296, column: 268 },
+      SCREENS['a phone on its side'],
+      SCREENS['an iPad on its side'],
+    ]) {
+      const line = placed(inputFor(screen)).line
+
+      expect(line?.width ?? 0, `${screen.w}`).toBeGreaterThanOrEqual(french)
+      expect(line?.height, `${screen.w}`).toBe(LINE_H)
+    }
   })
 
   it('says it in two lines on a short phone, where one would meet the door on the right', () => {
