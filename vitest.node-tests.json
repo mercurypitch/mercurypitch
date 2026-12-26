@@ -495,6 +495,7 @@
   "src/workers/pitch-shift.worklet.test.ts",
   "tools/css-legacy-fallbacks.test.ts",
   "tools/glassworks-listing.test.ts",
+  "tools/older-browsers.test.ts",
   "workers/db-worker/node-tests/api-contract-integration.test.ts",
   "workers/db-worker/node-tests/apple-signin-integration.test.ts",
   "workers/db-worker/node-tests/auth-sessions-integration.test.ts",
