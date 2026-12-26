@@ -84,10 +84,13 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // guide tone with these pages, which puts both in chunks of their own. That
   // is some 330 bytes of import lines and no new code: 454,784 B against
   // 454,656.
-  'mirror.html': 445,
-  'vocal-range-test.html': 445,
-  'voice-type-test.html': 445,
-  'which-singer-has-my-vocal-range.html': 445,
+  // Raised to 447 on 2026-12-26: every take is counted in on its own canvas
+  // now (src/lib/count-in.ts), and the count is there from the first take on:
+  // 457,344 B against 455,680.
+  'mirror.html': 447,
+  'vocal-range-test.html': 447,
+  'voice-type-test.html': 447,
+  'which-singer-has-my-vocal-range.html': 447,
 
   // The Ear Quiz, opened from friends' links on phones. Measured 243 on
   // 2026-12-24. The Ear Lab's instruments and the share card come after the
