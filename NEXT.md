@@ -10240,7 +10240,7 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 **The French screens at 320 px** (first walk, `$S/fr-walk/320/a..i.png`): whole and in French everywhere but the microphone's name beside its chip and one Storage row; both mended in part 1. What broke badly is listed in `$S/i18n-fr/LEAD-1.md`.
 **Dropped**: my planned change of the German line before the crash screen's reset. `angefangenen Songtextzeiten` is exact: the timing goes, not the words (`src/features/stem-mixer/lrc-gen-progress.ts`). The Spanish had that fault, and #1785 mends it.
 
-## 26 Dec, 06:50 UTC
+## 26 Dec, 06:44 UTC
 
 **main is af00b96cf** (#1785, the song card's size, merged 06:35 and cleaned up; before it three commits of the owner's, night rooms and touch, no language file).
 
@@ -10251,3 +10251,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 
 **Part 2's branch stands on 157621983**, part 1's older head: later `rebase-onto.sh /home/user/wt/i18n-fr-2 origin/main 157621983`.
 **`$S/fr-walk/FOUND.md` item 5**: the crash card's clock follows the phone's language, not the app's (`CrashModal.tsx:267`); for the pull request after the French walk.
+
+## 26 Dec, 06:54 UTC
+
+- **#1787** (French part 1) runs its checks; `lint-changed` over its 51 root files exit 0.
+- **The pictures under `spanish-release/look-360/walk/` are gone** (only their JSON and TXT are left; the PNGs were removed on 25 Dec to free the disk). The messages for the writers and readers named that folder: corrected in both templates
+  (`$S/i18n-next/tools/start-{draft,reader}.py`), in `sent-fr-{3,4,5}.txt` and `sent-fr-reader-{2..5}.txt`. The pictures that exist: `$S/spanish-release/walk/sweep/{es-390,de-390,es-320,de-320}/<step>/` (320 px: all but `cloud` and `import`), French part 1 under `$S/lang-walk/walk/fr-{360,320}-p1b/`. **Keep `spanish-release/walk/sweep` (about 3 GB) until French, Italian and Croatian are written.**
+- New: `$S/spell/quotes.py <texts.json> [id prefix]` lists each name a text puts between quotation marks that is no message of its own in the same language (a button quoted by other words than its own). Spanish, German and French so far: nothing to mend.
+- Read part 2's first French (First note, Warm-up, Echo, Harmony, Home note, Leap, Lip roll, Ng slides): reads well, follows the glossary. One place for its reader: `home-note.detail` "En {seconds} s en moyenne" and `leap.detail` "Réussis en {seconds} s en moyenne" have two "en".
+- 06:56 UTC: both `answers` collections looked at (French page empty, Spanish page its 17 Android documents, nothing new); usage "allowed", the five-hour window ends at 08:00; disk 28 GB free; #1680 merges cleanly onto af00b96cf (`git merge-tree`), also with French part 1 on it.
+- **Running**: `wait-checks` for #1787 (task btmga8y5k; six checks still in progress at 06:55, no review thread), part 2's writer (agent (builder), "French draft, part 2 of 5": eight groups committed, head 0e3f1587a; left: Long note, the Sing room, Settings' microphone parts, small shared names). Server 4662 (pid 20711) can stop once the next build is served.
+- **Next**: #1787 green -> merge (squash, `tail -n +3 $S/i18n-fr-1/COMMIT.txt`), compare files, clean up (worktree and branch i18n-fr-1, `/tmp/claude-0/s/005646870485/scratchpad/i18n-fr-1/out/bundles`; first point `$S/i18n-fr-1/tools/width.py` DIR at another tree's `apps/mercurypitch/node_modules`, part 2's writer may use it: wait for its hand-back). Then part 2: `rebase-onto.sh /home/user/wt/i18n-fr-2 origin/main 157621983`, `all-five.sh fr <main>`, build, walk, `sent-fr-reader-2.txt` (item 5 to be replaced by the real pictures' paths).
