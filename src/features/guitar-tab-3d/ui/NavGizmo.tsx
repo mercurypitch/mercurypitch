@@ -142,6 +142,7 @@ export function NavGizmo(props: NavGizmoProps) {
         'backdrop-filter': 'blur(6px)',
         border: '1px solid rgba(255,255,255,0.1)',
         'user-select': 'none',
+        '-webkit-user-select': 'none',
         'touch-action': 'none',
       }}
     >

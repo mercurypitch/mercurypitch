@@ -4099,6 +4099,7 @@ export const StemMixerStyles: string = `
   flex-shrink: 0;
   cursor: grab;
   user-select: none;
+  -webkit-user-select: none;
   touch-action: none;
 }
 
@@ -4973,6 +4974,7 @@ export const StemMixerStyles: string = `
   padding: 0.25rem 0;
   opacity: 0.5;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .sm-lyrics-rest-pulse {
@@ -5452,6 +5454,7 @@ export const StemMixerStyles: string = `
   font-size: 0.78rem;
   color: var(--fg-tertiary, #484f58);
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .sm-lyrics-textedit-del,
@@ -5545,6 +5548,7 @@ export const StemMixerStyles: string = `
   cursor: pointer;
   transition: all 0.15s;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .sm-lyrics-word-time-label:hover {
@@ -5979,6 +5983,7 @@ export const StemMixerStyles: string = `
   color: var(--block-color, var(--accent));
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
   line-height: 1.4;
 }
 
@@ -6042,6 +6047,7 @@ export const StemMixerStyles: string = `
   margin-right: 0.3rem;
   vertical-align: middle;
   user-select: none;
+  -webkit-user-select: none;
   flex-shrink: 0;
 }
 
@@ -6067,6 +6073,7 @@ export const StemMixerStyles: string = `
   color: var(--fg-tertiary, #484f58);
   transition: all 0.12s;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .sm-lyrics-line:hover .sm-lyrics-block-unlink,
