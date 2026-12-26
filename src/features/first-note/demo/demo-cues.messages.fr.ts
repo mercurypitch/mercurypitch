@@ -15,5 +15,5 @@ export const MESSAGES = registerCatalog('i18n:first-note-demo.fr', {
   low: 'Cette entrée était un\u00a0ton sous la première note du\u00a0chant.',
   sings: 'La note n’a jamais été trouvée. Écoute\u00a0: Merc la\u00a0chante.',
   lands:
-    'Sur la première note du chant, tenue dans la bande de lumière\u00a0: trouvée.',
+    'Sur la première note du chant, tenue dans la bande de lumière\u00a0:\u00a0trouvée.',
 } satisfies Translation<FirstNoteDemoMessages>)

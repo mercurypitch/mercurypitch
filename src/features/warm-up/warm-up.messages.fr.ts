@@ -46,10 +46,10 @@ export const MESSAGES = registerCatalog('i18n:warm-up.fr', {
   skipStop: 'Passer l’étape «\u00a0{name}\u00a0»',
   stay: 'Rester ici',
   countdown: plural({
-    one: 'Suite\u00a0: {name}, dans {n}\u00a0seconde. Choisis «\u00a0{stay}\u00a0» pour attendre.',
-    many: 'Suite\u00a0: {name}, dans {n}\u00a0de secondes. Choisis «\u00a0{stay}\u00a0» pour attendre.',
+    one: 'Suite\u00a0: {name}, dans {n}\u00a0seconde. Choisis «\u00a0{stay}\u00a0» pour\u00a0attendre.',
+    many: 'Suite\u00a0: {name}, dans {n}\u00a0de secondes. Choisis «\u00a0{stay}\u00a0» pour\u00a0attendre.',
     other:
-      'Suite\u00a0: {name}, dans {n}\u00a0secondes. Choisis «\u00a0{stay}\u00a0» pour attendre.',
+      'Suite\u00a0: {name}, dans {n}\u00a0secondes. Choisis «\u00a0{stay}\u00a0» pour\u00a0attendre.',
   }),
   // A result brings a colon of its own (`Justes : 8 sur 9`), so the name
   // stands before a middle dot.
@@ -72,11 +72,11 @@ export const MESSAGES = registerCatalog('i18n:warm-up.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Vagues et sirènes lentes avec beaucoup de marge, plus de marge autour de la note tenue, trois notes lentes par phrase dans «\u00a0Écho\u00a0» et la ligne de la première note dès le début.',
+    'Vagues et sirènes lentes avec beaucoup de marge, plus de marge autour de la note tenue, trois notes lentes par phrase dans «\u00a0Écho\u00a0» et la ligne de la première note dès le\u00a0début.',
   levelSinger:
-    'Vagues et sirènes à vitesse moyenne, un léger vibrato sur la note tenue, quatre notes par phrase dans «\u00a0Écho\u00a0» et la première note à l’oreille.',
+    'Vagues et sirènes à vitesse moyenne, un léger vibrato sur la note tenue, quatre notes par phrase dans «\u00a0Écho\u00a0» et la première note à\u00a0l’oreille.',
   levelProfessional:
-    'Vagues et sirènes rapides, sans note dans les respirations, une note tenue presque sans vibrato, cinq notes rapides par phrase dans «\u00a0Écho\u00a0» et pas de ligne pour la première note tant que tu n’es pas dessus.',
+    'Vagues et sirènes rapides, sans note dans les respirations, une note tenue presque sans vibrato, cinq notes rapides par phrase dans «\u00a0Écho\u00a0» et pas de ligne pour la première note tant que tu n’es pas\u00a0dessus.',
   levelLearningNoFirstNote:
     'Vagues et sirènes lentes avec beaucoup de marge, plus de marge autour de la note tenue et trois notes lentes par phrase dans «\u00a0Écho\u00a0».',
   levelSingerNoFirstNote:

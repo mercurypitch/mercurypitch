@@ -95,12 +95,12 @@ export const MESSAGES = registerCatalog('i18n:first-note.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Dès le début, la ligne te montre où est la note. Entre et glisse jusqu’à elle, avec de la marge autour.',
+    'Dès le début, la ligne te montre où est la note. Entre et glisse jusqu’à elle, avec de la marge\u00a0autour.',
   levelSinger:
-    'Entre à l’oreille. La ligne apparaît ensuite, pour que tu puisses trouver la note.',
+    'Entre à l’oreille. La ligne apparaît ensuite, pour que tu puisses trouver la\u00a0note.',
   levelProfessional:
-    'Pas de ligne tant que tu n’es pas sur la note, et moins de marge autour.',
+    'Pas de ligne tant que tu n’es pas sur la note, et moins de marge\u00a0autour.',
 
   airPlay:
-    'Par AirPlay, cette salle reste muette. La recopie de l’écran transmet le son\u00a0: ouvre le centre de contrôle, appuie sur «\u00a0Recopie de l’écran\u00a0», puis choisis ta télé.',
+    'Par AirPlay, cette salle reste muette. La recopie de l’écran transmet le son\u00a0: ouvre le centre de contrôle, appuie sur «\u00a0Recopie de l’écran\u00a0», puis choisis ta\u00a0télé.',
 } satisfies Translation<FirstNoteMessages>)

@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.fr', {
   // ── Before the microphone is asked for ──
   primingTitle: 'Ta voix se dessine en\u00a0courbe',
   primingBody:
-    'Mercury Pitch t’écoute chanter et dessine la hauteur de ta voix à l’écran. Personne d’autre ne t’entend.',
+    'Mercury Pitch t’écoute chanter et dessine la hauteur de ta voix à l’écran. Personne d’autre ne\u00a0t’entend.',
   primingContinue: 'Continuer',
   primingArt:
     'Illustration\u00a0: une ligne grise en pointillés s’éveille et devient une courbe en couleur, celle d’une voix, qui monte vers la droite',
@@ -30,7 +30,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.fr', {
   deniedTitle:
     'Le micro est désactivé\u00a0: cette courbe est une démo, pas\u00a0la\u00a0tienne.',
   deniedBody:
-    'Active le micro dans les réglages, et la courbe devient la tienne. Même sans micro, toutes les salles s’ouvrent.',
+    'Active le micro dans les réglages, et la courbe devient la tienne. Même sans micro, toutes les salles\u00a0s’ouvrent.',
   openSettings: 'Ouvrir les réglages',
   exploreRooms: 'Découvrir les salles',
   demoChip: 'Voilà ce que tu verrais',

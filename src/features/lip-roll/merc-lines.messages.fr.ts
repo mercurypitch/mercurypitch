@@ -47,7 +47,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
   // ── At the result: about the whole run ──
   // His bubble is narrow here (98 px of text on a phone 320 px wide), so no
   // two words are held together that would not fit it.
-  resultClean: 'Trois vagues, aucune coupure.',
+  resultClean: 'Trois vagues, aucune\u00a0coupure.',
   resultFlip:
     'Le son saute chaque fois autour de {note}. Ralentis à cet\u00a0endroit.',
   resultBreaks:
@@ -55,10 +55,10 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
   tipOo:
     'Si tes lèvres ne vibrent pas, «\u00a0ouuu\u00a0» marche aussi. J’écoute la\u00a0note.',
   resultShort:
-    'Les sommets sont restés trop bas. Suis chaque vague jusqu’en haut.',
+    'Les sommets sont restés trop bas. Suis chaque vague jusqu’en\u00a0haut.',
   result: 'Sur la vague {pct} du\u00a0temps.',
   newBest: 'Nouveau record\u00a0: sur la vague {pct} du\u00a0temps.',
-  again: 'Mêmes vagues, nouveau souffle.',
+  again: 'Mêmes vagues, nouveau\u00a0souffle.',
 
   // ── The mic closed by itself ──
   restOff:

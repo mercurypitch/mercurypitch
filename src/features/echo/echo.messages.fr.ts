@@ -66,9 +66,9 @@ export const MESSAGES = registerCatalog('i18n:echo.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Trois notes lentes par phrase. Une octave plus haut ou plus bas compte aussi, et Merc rechante une phrase chaque fois que tu le demandes.',
+    'Trois notes lentes par phrase. Une octave plus haut ou plus bas compte aussi, et Merc rechante une phrase chaque fois que tu le\u00a0demandes.',
   levelSinger:
-    'Quatre notes par phrase, dans l’octave où chante Merc. Il rechante chaque phrase une fois si tu le demandes.',
+    'Quatre notes par phrase, dans l’octave où chante Merc. Il rechante chaque phrase une fois si tu le\u00a0demandes.',
   levelProfessional:
-    'Cinq notes rapides, avec moins de marge autour de chacune. Pas de réécoute, et ton rythme compte aussi.',
+    'Cinq notes rapides, avec moins de marge autour de chacune. Pas de réécoute, et ton rythme compte\u00a0aussi.',
 } satisfies Translation<EchoMessages>)

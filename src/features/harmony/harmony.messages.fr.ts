@@ -118,5 +118,5 @@ export const MESSAGES = registerCatalog('i18n:harmony.fr', {
   levelSinger:
     'Quatre notes. Merc chante sa phrase, et les lumières dorées te montrent où va la\u00a0tienne.',
   levelProfessional:
-    'Cinq notes avec un saut, parfois une tierce en dessous, des lumières éteintes tant que tu ne les as pas chantées, et moins de marge autour de chaque note.',
+    'Cinq notes avec un saut, parfois une tierce en dessous, des lumières éteintes tant que tu ne les as pas chantées, et moins de marge autour de chaque\u00a0note.',
 } satisfies Translation<HarmonyMessages>)

@@ -75,7 +75,7 @@ export const MESSAGES = registerCatalog('i18n:home-note.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Quatre accords, puis Merc chante la note maison. Reprends-la dans l’octave de ton choix, avec de la marge autour de la note.',
+    'Quatre accords, puis Merc chante la note maison. Reprends-la dans l’octave de ton choix, avec de la marge autour de la\u00a0note.',
   levelSinger:
     'Trois accords qui tendent vers la maison, puis à toi. Personne ne chante la note avant\u00a0toi.',
   levelProfessional:

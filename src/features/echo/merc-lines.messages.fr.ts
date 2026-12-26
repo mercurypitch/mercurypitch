@@ -77,14 +77,14 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   }),
   allPitch: 'Toutes justes. Voici la\u00a0suivante.',
   someNext: plural({
-    one: '{landed} sur\u00a0{n}. La\u00a0suivante.',
-    many: '{landed} sur\u00a0{n}. La\u00a0suivante.',
-    other: '{landed} sur\u00a0{n}. La\u00a0suivante.',
+    one: '{landed}\u00a0sur\u00a0{n}. La\u00a0suivante.',
+    many: '{landed}\u00a0sur\u00a0{n}. La\u00a0suivante.',
+    other: '{landed}\u00a0sur\u00a0{n}. La\u00a0suivante.',
   }),
   someOn: plural({
-    one: 'Justes\u00a0: {landed} sur\u00a0{n}. Phrase\u00a0suivante.',
-    many: 'Justes\u00a0: {landed} sur\u00a0{n}. Phrase\u00a0suivante.',
-    other: 'Justes\u00a0: {landed} sur\u00a0{n}. Phrase\u00a0suivante.',
+    one: 'Justes\u00a0: {landed}\u00a0sur\u00a0{n}. Phrase\u00a0suivante.',
+    many: 'Justes\u00a0: {landed}\u00a0sur\u00a0{n}. Phrase\u00a0suivante.',
+    other: 'Justes\u00a0: {landed}\u00a0sur\u00a0{n}. Phrase\u00a0suivante.',
   }),
   replayOnce: 'Encore une fois. Écoute.',
   replayAgain: 'La revoilà.',
@@ -96,9 +96,9 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
     other: 'Les {n}\u00a0notes sont\u00a0justes.',
   }),
   resultEvery: plural({
-    one: 'Toutes les notes sont justes\u00a0: {n} sur\u00a0{n}.',
-    many: 'Toutes les notes sont justes\u00a0: {n} sur\u00a0{n}.',
-    other: 'Toutes les notes sont justes\u00a0: {n} sur\u00a0{n}.',
+    one: 'Toutes les notes sont justes\u00a0: {n}\u00a0sur\u00a0{n}.',
+    many: 'Toutes les notes sont justes\u00a0: {n}\u00a0sur\u00a0{n}.',
+    other: 'Toutes les notes sont justes\u00a0: {n}\u00a0sur\u00a0{n}.',
   }),
   leapsFlat:
     'Tes sauts vers le haut sont arrivés trop bas. Vise plus\u00a0haut.',
@@ -107,19 +107,20 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   endsSlipped:
     'Les fins de phrase ont bougé. Tiens un instant la dernière\u00a0note.',
   resultOn: plural({
-    one: 'Notes justes\u00a0: {landed} sur\u00a0{n}.',
-    many: 'Notes justes\u00a0: {landed} sur\u00a0{n}.',
-    other: 'Notes justes\u00a0: {landed} sur\u00a0{n}.',
+    one: 'Notes justes\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    many: 'Notes justes\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    other: 'Notes justes\u00a0: {landed}\u00a0sur\u00a0{n}.',
   }),
   resultStars: plural({
-    one: 'Étoiles allumées\u00a0: {landed} sur\u00a0{n}.',
-    many: 'Étoiles allumées\u00a0: {landed} sur\u00a0{n}.',
-    other: 'Étoiles allumées\u00a0: {landed} sur\u00a0{n}.',
+    one: 'Étoiles allumées\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    many: 'Étoiles allumées\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    other: 'Étoiles allumées\u00a0: {landed}\u00a0sur\u00a0{n}.',
   }),
   bestLevel: plural({
-    one: 'Nouveau record au niveau {level}\u00a0: {landed} sur\u00a0{n}.',
-    many: 'Nouveau record au niveau {level}\u00a0: {landed} sur\u00a0{n}.',
-    other: 'Nouveau record au niveau {level}\u00a0: {landed} sur\u00a0{n}.',
+    one: 'Nouveau record au niveau {level}\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    many: 'Nouveau record au niveau {level}\u00a0: {landed}\u00a0sur\u00a0{n}.',
+    other:
+      'Nouveau record au niveau {level}\u00a0: {landed}\u00a0sur\u00a0{n}.',
   }),
   againNew: 'Nouvelles phrases, même\u00a0niveau.',
   againFresh: 'D’autres phrases. Même\u00a0niveau.',

@@ -34,10 +34,10 @@ export const MESSAGES = registerCatalog('i18n:first-note-merc.fr', {
     'La chanson n’a pas pu démarrer. Appuie sur le micro pour\u00a0réessayer.',
 
   // ── At the result (said aloud) ──
-  allOn: 'Chaque entrée sur la note. Tu entends où une chanson t’attend.',
+  allOn: 'Chaque entrée sur la note. Tu entends où une chanson\u00a0t’attend.',
   mostBar:
     'Une bonne séance. La dernière mesure du groupe donne souvent la note du\u00a0chant.',
-  someHum: 'Fredonne avec le groupe, puis entre là où il s’arrête.',
+  someHum: 'Fredonne avec le groupe, puis entre là où il\u00a0s’arrête.',
   noneLearning:
     'Entrer sur une note, ça se travaille. Au niveau Initiation, la ligne est là dès le\u00a0début.',
   bestNew: 'Nouveau record à ce\u00a0niveau.',

@@ -25,11 +25,11 @@ export const MESSAGES = registerCatalog('i18n:room-kit.fr', {
 
   // ── The mic would not open ──
   micFailed:
-    'Le micro ne s’est pas ouvert. Vérifie qu’aucune autre app ne l’utilise, puis réessaie.',
+    'Le micro ne s’est pas ouvert. Vérifie qu’aucune autre app ne l’utilise, puis\u00a0réessaie.',
   micRefused:
-    'Merc a besoin du micro pour t’entendre. Autorise-le dans les réglages, puis réessaie.',
+    'Merc a besoin du micro pour t’entendre. Autorise-le dans les réglages, puis\u00a0réessaie.',
   micRefusedSettings:
-    'Merc a besoin du micro pour t’entendre. Autorise-le dans les réglages.',
+    'Merc a besoin du micro pour t’entendre. Autorise-le dans les\u00a0réglages.',
   openSettings: 'Ouvrir les\u00a0réglages',
   tryAgain: 'Réessayer',
 

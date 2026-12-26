@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.fr', {
   introFeels:
     'Le groupe joue quelques accords et s’arrête. Chante la note où tu te sens à la\u00a0maison.',
   introKaraoke:
-    'Comme après l’intro d’une chanson\u00a0: écoute les accords, trouve la note maison et\u00a0chante-la.',
+    'Comme après l’intro d’une chanson\u00a0: écoute les accords, trouve la note maison et\u00a0chante-\u2060la.',
   introMatch:
     'Je chante la note maison après le groupe. Reprends-la, dans l’octave de ton\u00a0choix.',
 

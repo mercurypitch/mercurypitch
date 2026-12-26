@@ -51,7 +51,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.fr', {
   }),
   whileYouSing: 'Pendant que tu chantes',
   showWords: 'Afficher les paroles',
-  showWordsLine: 'Les paroles que tu chantes quand la musique s’arrête.',
+  showWordsLine: 'Les paroles que tu chantes quand la musique\u00a0s’arrête.',
 
   // ── A song of the singer's own, on its row ──
   notRead: 'Pas encore analysée',
@@ -81,52 +81,53 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.fr', {
 
   // ── Why a song sits out, under its row ──
   whyTip:
-    'Ce qui marche le mieux\u00a0: des chansons avec une pause avant chaque phrase, et une note nette pour la commencer.',
-  whyNoNotes: 'Nous n’avons trouvé aucune note à analyser dans la voix.',
+    'Ce qui marche le mieux\u00a0: des chansons avec une pause avant chaque phrase, et une note nette pour la\u00a0commencer.',
+  whyNoNotes: 'Nous n’avons trouvé aucune note à analyser dans la\u00a0voix.',
   lines: plural({
     one: '{n}\u00a0phrase',
     many: '{n}\u00a0de phrases',
     other: '{n}\u00a0phrases',
   }),
   whyNone:
-    'Sur {lines}, aucune n’offre une entrée nette. Il en faut au moins {min} dans une chanson.',
+    'Sur {lines}, aucune n’offre une entrée nette. Il en faut au moins {min} dans une\u00a0chanson.',
   whySome: plural({
-    one: 'Sur {lines}, {n} seule offre une entrée nette. Il en faut au moins {min} dans une chanson.',
-    many: 'Sur {lines}, seulement {n} offrent une entrée nette. Il en faut au moins {min} dans une chanson.',
+    one: 'Sur {lines}, {n} seule offre une entrée nette. Il en faut au moins {min} dans une\u00a0chanson.',
+    many: 'Sur {lines}, seulement {n} offrent une entrée nette. Il en faut au moins {min} dans une\u00a0chanson.',
     other:
-      'Sur {lines}, seulement {n} offrent une entrée nette. Il en faut au moins {min} dans une chanson.',
+      'Sur {lines}, seulement {n} offrent une entrée nette. Il en faut au moins {min} dans une\u00a0chanson.',
   }),
   breathless: plural({
-    one: '{n} arrive juste après la phrase d’avant, sans pause où le groupe joue seul.',
-    many: '{n} arrivent juste après la phrase d’avant, sans pause où le groupe joue seul.',
+    one: '{n} arrive juste après la phrase d’avant, sans pause où le groupe joue\u00a0seul.',
+    many: '{n} arrivent juste après la phrase d’avant, sans pause où le groupe joue\u00a0seul.',
     other:
-      '{n} arrivent juste après la phrase d’avant, sans pause où le groupe joue seul.',
+      '{n} arrivent juste après la phrase d’avant, sans pause où le groupe joue\u00a0seul.',
   }),
   unsteady: plural({
-    one: '{n} commence sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se poser.',
-    many: '{n} commencent sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se poser.',
+    one: '{n} commence sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se\u00a0poser.',
+    many: '{n} commencent sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se\u00a0poser.',
     other:
-      '{n} commencent sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se poser.',
+      '{n} commencent sans note nette\u00a0: la voix glisse, s’éraille ou tremble avant de se\u00a0poser.',
   }),
   late: plural({
-    one: '{n} se pose sur sa note trop tard après l’entrée de la voix.',
-    many: '{n} se posent sur leur note trop tard après l’entrée de la voix.',
-    other: '{n} se posent sur leur note trop tard après l’entrée de la voix.',
+    one: '{n} se pose sur sa note trop tard après l’entrée de la\u00a0voix.',
+    many: '{n} se posent sur leur note trop tard après l’entrée de la\u00a0voix.',
+    other:
+      '{n} se posent sur leur note trop tard après l’entrée de la\u00a0voix.',
   }),
   disagree: plural({
-    one: '{n} a une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
-    many: '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
+    one: '{n} a une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la\u00a0même.',
+    many: '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la\u00a0même.',
     other:
-      '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
+      '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la\u00a0même.',
   }),
   offKey: plural({
-    one: '{n} n’est pas chantée tout à fait juste.',
-    many: '{n} ne sont pas chantées tout à fait juste.',
-    other: '{n} ne sont pas chantées tout à fait juste.',
+    one: '{n} n’est pas chantée tout à fait\u00a0juste.',
+    many: '{n} ne sont pas chantées tout à fait\u00a0juste.',
+    other: '{n} ne sont pas chantées tout à fait\u00a0juste.',
   }),
   farOff: plural({
-    one: '{n} commence loin des autres notes de la chanson.',
-    many: '{n} commencent loin des autres notes de la chanson.',
-    other: '{n} commencent loin des autres notes de la chanson.',
+    one: '{n} commence loin des autres notes de la\u00a0chanson.',
+    many: '{n} commencent loin des autres notes de la\u00a0chanson.',
+    other: '{n} commencent loin des autres notes de la\u00a0chanson.',
   }),
 } satisfies Translation<FirstNoteSongsMessages>)

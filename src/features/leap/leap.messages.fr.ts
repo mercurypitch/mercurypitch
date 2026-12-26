@@ -111,7 +111,7 @@ export const MESSAGES = registerCatalog('i18n:leap.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Quartes et quintes vers le haut. Merc chante les deux notes et nomme la chanson, puis tu les reprends.',
+    'Quartes et quintes vers le haut. Merc chante les deux notes et nomme la chanson, puis tu les\u00a0reprends.',
   levelSinger:
     'Quartes, quintes et sixtes vers le haut. Merc chante sa note et nomme la chanson. À toi de trouver le\u00a0saut.',
   levelProfessional:
