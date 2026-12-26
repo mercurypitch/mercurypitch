@@ -10383,3 +10383,13 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Not run there yet: tsc, app, app-suite, related, lint, metrics, i18n-english-diff, a walk.
 
 **Part 4's writer** (agent (builder)) works in `wt/i18n-fr-4` since 10:07.
+
+## Sat 26 Dec, 11:08 UTC: part 5 waits for its checks, part 3 walks at 360 px in a new build, part 4 is being written
+
+- **French part 5, #1798**: head **2898363c0** on main 7308bc891 (pushed 10:50). Every gate passed on that head (`i18n-fr-5/gates3`: appcat, i18n, validate, tsc, store build, app; the app's suite 4,271 of 4,274, the three this container's own). Its text on GitHub is up to date. The second walk at 320 px is looked at whole. CI at 11:03: 8 success, 6 skipped, 5 in progress (`wait-checks` = task `b4pg60erl`). Then: `clean`, 0 threads, merge, clean up.
+- **French part 3** (`wt/i18n-fr-3`): head **98c6f53d6** on 7308bc891, ten commits. New: 140 texts in 15 files hold a figure and its word together (`make-ties-3b.py`, never again). The walk at 320 px is done and every picture looked at. **The walk at 360 px runs since 11:01**: task `bcxlps1ma`, `TAG=-p3`, server **4668** (pid **12943**, build `all-p35c` = 7308bc891 + parts 3 and 5 + the finds' branch at 67a1230a7), log `lang-walk/logs/fr-360-p3.txt`. Servers 4666 and 4667 stopped, `all-p35` and `all-p35b` removed. Next free port 4669.
+- **Second reader of part 3**: start message `briefs/prompts/sent-fr-reader-3.txt` is finished (twelve questions, what is settled), the list `i18n-fr-reader-3/list.md` is made from 98c6f53d6. It starts when part 4's writer has handed back.
+- **The finds' branch** (`wt/walk-finds-fr`): head **67a1230a7** on 7308bc891, eleven commits. New: b1ae96c29 (wide buttons of the Ear Lab leave no word alone on their second row), 67a1230a7 (a chord progression's name stays on one line in Merc's words). Leap's pads measured in the build (`fr-walk/pads/final`, `final-judged`): at 320 and 360 px a verdict moves no row in en, de, fr; German keeps two rows for `kl./gr. Sekunde` and `gr. Septime` at 360 px, whole: left alone.
+- **FOUND.md** items 10 ("The gap widens." at the top of a staircase) and 11 ("Backspace" in the help of Echo, Span and Bassline on a phone): for the finds' branch, after part 3 is merged, in four languages.
+- **Part 4's writer** (agent (builder)) at 99703c496, with nine files not committed yet at 11:07.
+- 11:03 check: the French page's answers empty, the Spanish page's 17 unchanged. main unchanged.

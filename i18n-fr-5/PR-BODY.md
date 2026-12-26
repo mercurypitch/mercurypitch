@@ -21,7 +21,7 @@ In the English files only the French loader is new, and one length limit with it
 ## How it was checked
 
 - **Walked in a phone build with French in it, 360 and 320 px wide**: Progress with its history and what counts, the voice constellation with its portraits, the Leagues, the Legend's room with its takes and results, the share sheet with its cards, and the notices of new badges and achievements. Every picture looked at. One name is cut, on the Sing room's pill: `Voix échauffée` ends in dots beside the week's seven dots, as the English and the Spanish do there.
-- Walked a second time, 320 px wide, in a build with the second reader's changes in it. Every picture that changed was looked at, and no other text is cut.
+- Walked a second time, 320 px wide, in a build with the second reader's changes in it. The screens that changed were looked at, and no other text is cut.
 - Every text read by a French spell checker: no misspelling.
 - The names of all 78 badges and achievements measured in the notice that announces them: none is wider than its place on a phone 320 px wide, and no two are the same.
 - The share card: four new tests. Six mistakes made on purpose in its code were each caught.
