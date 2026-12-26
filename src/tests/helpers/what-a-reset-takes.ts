@@ -439,6 +439,80 @@ export const NOT_NAMED: readonly Holds[] = ['identity', 'settings', 'notes']
 export const NOT_IN_THE_APP: readonly Holds[] = ['lessonProgress', 'plan']
 
 /**
+ * What each store of the databases holds. "Delete Stored Songs & Database"
+ * deletes them whole, and its question is held to this list the same way: a
+ * new store fails `reset-question.test.tsx` until it is here.
+ */
+export const WHAT_STORES_HOLD = {
+  /** With the groups they are sorted in, and the notes found in them, which
+   *  hold the singer's own corrections and the tempo they typed. */
+  songs: [
+    'offlinePitchAnalysis',
+    'sessionGroups',
+    'uvrSessions',
+    'uvrStemFingerprints',
+  ],
+  stems: ['uvrStemBlobs'],
+  lyrics: ['uvrSessionLyrics', 'whisperTranscriptions'],
+  playlists: ['karaokePlaylists'],
+  studioProjects: [
+    'studioAssetBlobs',
+    'studioAssets',
+    'studioProjectSnapshots',
+    'studioProjectSummaries',
+    'studioProjects',
+    'studioTakeChunks',
+    'studioTakeJournals',
+  ],
+  pianoProjects: ['pianoProjects'],
+  drumProjects: ['drumProjects', 'drumTakeSummaries'],
+  /** With the notes written down from them. */
+  guitarRecordings: [
+    'guitarPracticeScores',
+    'guitarRecordingChunks',
+    'guitarRecordings',
+    'guitarScoreAttachments',
+  ],
+  /** All that Hear Yourself lists, whatever room it was kept in: sung, or
+   *  played in Piano Night or Drum Night (VoiceTakeSource). */
+  takes: ['voiceTakeAudio', 'voiceTakeContours', 'voiceTakes'],
+  zenTakes: ['zenTakes'],
+  cachedModels: ['models'],
+  /** The phone's Piano and Guitar rooms, which the website has not. */
+  phoneRooms: ['roomRuns', 'roomSongs', 'roomSongsTaken'],
+  /** Kept on the server. Here they fill only where there is none. */
+  server: [
+    'achievements',
+    'badgeDefinitions',
+    'challengeDefinitions',
+    'challengeProgress',
+    'featureFlags',
+    'follows',
+    'leaderboardEntries',
+    'sessionRecords',
+    'sharedMelodies',
+    'sharedSessions',
+    'songManifests',
+    'userAchievements',
+    'userBadges',
+    'userProfiles',
+    'userSettings',
+    'userSurveyResponses',
+  ],
+  /** What the app keeps for itself. */
+  notes: ['pianoProjectMigrations', 'studioEditorLeases'],
+} as const satisfies Record<string, readonly string[]>
+
+export type StoreHolds = keyof typeof WHAT_STORES_HOLD
+
+/** The kinds of stores the question on the website need not name. */
+export const STORES_NOT_NAMED: readonly StoreHolds[] = [
+  'phoneRooms',
+  'server',
+  'notes',
+]
+
+/**
  * Where the source writes a key under a name only the run knows, by file:
  * the keys it writes, each of them above. A helper that is handed its key
  * writes none of its own (an empty list), and the scan reads the key where
