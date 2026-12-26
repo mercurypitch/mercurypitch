@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ownsHeldFinger } from '@/tests/helpers/held-finger'
 import { DrumPlayAlongStage } from './DrumPlayAlongStage'
 
 afterEach(cleanup)
@@ -85,6 +86,20 @@ describe('DrumPlayAlongStage', () => {
     expect(
       screen.getByRole('button', { name: 'Play Snare drum' }),
     ).toHaveAttribute('data-active', 'true')
+  })
+
+  it('keeps a finger held on a pad from selecting text', () => {
+    render(() => (
+      <DrumPlayAlongStage
+        title="Live Room"
+        mixKind="two-stem"
+        view="pocket"
+        onStrike={() => {}}
+      />
+    ))
+    expect(
+      ownsHeldFinger(screen.getByRole('button', { name: 'Play Snare drum' })),
+    ).toBe(true)
   })
 
   it('keeps Seat playable without claiming authored target evidence', () => {

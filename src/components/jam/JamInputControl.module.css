@@ -27,6 +27,9 @@
    two independent cues, because this is the control people check when
    somebody says they can hear the room. */
 .send {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

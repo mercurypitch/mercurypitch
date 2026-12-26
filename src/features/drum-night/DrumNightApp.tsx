@@ -25,6 +25,7 @@ import { getBackgroundDefinition } from '@/lib/backgrounds/background-catalog'
 import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
 import { barIndexAtBeat } from '@/lib/midi-bars'
+import { ownTouch } from '@/lib/own-touch'
 import { installSpacePlaybackToggle } from '@/lib/space-playback'
 import { acquireStandaloneRouteHistory } from '@/lib/standalone-route-history'
 import { createPersistedSignal } from '@/lib/storage'
@@ -441,7 +442,11 @@ function PocketStage(props: PocketStageProps): JSX.Element {
       inert={props.inactive}
     >
       <Show when={props.photoKit}>
-        <div class={styles.pocketHitMap} aria-label="Pocket Console drum kit">
+        <div
+          class={styles.pocketHitMap}
+          ref={(element) => ownTouch(element)}
+          aria-label="Pocket Console drum kit"
+        >
           <For each={ESSENTIAL_DRUM_PADS}>
             {(pad) => (
               <button
@@ -4768,6 +4773,7 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
         <Show when={compactScore()}>
           <div
             class={styles.touchKit}
+            ref={(element) => ownTouch(element)}
             role="group"
             aria-label="Touch drum pads"
             inert={modalLayerOpen()}

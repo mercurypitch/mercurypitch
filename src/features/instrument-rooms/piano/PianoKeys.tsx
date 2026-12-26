@@ -14,6 +14,7 @@ import type { PianoKey, PianoKeyWindow, } from '@/features/piano-night/piano-key
 import { isInKeyWindow, keyCenterPercent, PIANO_KEYS, } from '@/features/piano-night/piano-key-window'
 import { midiToNoteName, midiToNoteNameOctave } from '@/lib/note-utils'
 import { ownTouch } from '@/lib/own-touch'
+import { tapLifts } from '@/lib/tap-lift'
 import { ROOMS } from '../instrument-rooms.messages'
 import styles from './piano-room.module.css'
 
@@ -23,8 +24,6 @@ const BLACK_HEIGHT = 0.6
 export const BLACK_WIDTH = 0.62
 /** How long a key a screen reader plays stays down. */
 const TAPPED_MS = 320
-/** A finger takes longer than this to come down and lift. */
-const AT_ONCE_MS = 16
 /** An id no finger has. */
 const TAPPED_POINTER = -100
 
@@ -61,8 +60,9 @@ export function keyAt(
 
 export const PianoKeys: Component<PianoKeysProps> = (props) => {
   let board!: HTMLDivElement
-  /** When each finger was down and its key heard. */
-  const since = new Map<number, number>()
+  let wasTap!: (lift: PointerEvent) => boolean
+  /** The fingers that are down. */
+  const fingers = new Set<number>()
   /** Pointers that are gone, whose key stays down a moment longer. */
   const resting = new Map<number, ReturnType<typeof setTimeout>>()
   const shown = createMemo(() =>
@@ -100,19 +100,15 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
     event.preventDefault()
     board.setPointerCapture(event.pointerId)
     props.touch.press(event.pointerId, midi)
-    // From here, not from the event: the first press also opens the sound,
-    // and a screen reader's lift is made only when all that is done.
-    since.set(event.pointerId, performance.now())
+    fingers.add(event.pointerId)
   }
   const lift = (event: PointerEvent): void => {
-    const pressed = since.get(event.pointerId)
-    if (pressed === undefined) return
-    since.delete(event.pointerId)
-    if (event.timeStamp - pressed < AT_ONCE_MS) letGoSoon(event.pointerId)
+    if (!fingers.delete(event.pointerId)) return
+    if (wasTap(event)) letGoSoon(event.pointerId)
     else letGo(event.pointerId)
   }
   const slide = (event: PointerEvent): void => {
-    if (!since.has(event.pointerId)) return
+    if (!fingers.has(event.pointerId)) return
     const midi = under(event)
     if (midi !== null) props.touch.move(event.pointerId, midi)
   }
@@ -143,6 +139,7 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
       ref={(element) => {
         board = element
         ownTouch(element)
+        wasTap = tapLifts(element)
       }}
       class={styles.keys}
       style={{ '--whites': whites(), '--black-width': BLACK_WIDTH }}
@@ -153,7 +150,7 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
       onPointerMove={slide}
       onPointerUp={lift}
       onPointerCancel={(event) => {
-        since.delete(event.pointerId)
+        fingers.delete(event.pointerId)
         props.touch.cancel(event.pointerId)
       }}
       onContextMenu={(event) => event.preventDefault()}

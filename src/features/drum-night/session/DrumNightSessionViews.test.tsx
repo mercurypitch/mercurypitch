@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ownsHeldFinger } from '@/tests/helpers/held-finger'
 import type { DrumCapturedHit } from './drum-coaching'
 import type { DrumSessionImportState } from './drum-session'
 import { drumSongFixture, percussionTrackFixture, readySessionFixture, } from './drum-session.test-fixtures'
@@ -686,6 +687,7 @@ describe('DrummerSeatView', () => {
     })
     const pads = Array.from(kit.querySelectorAll('button'))
     expect(pads).toHaveLength(6)
+    expect(ownsHeldFinger(pads[0]!)).toBe(true)
     expect(pads.map((pad) => pad.getAttribute('data-pad'))).toEqual([
       'hi-hat',
       'snare',

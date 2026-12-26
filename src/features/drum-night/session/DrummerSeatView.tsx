@@ -9,6 +9,7 @@
 import type { Accessor, JSX } from 'solid-js'
 import { createMemo, createUniqueId, For, Show } from 'solid-js'
 import { barIndexAtBeat } from '@/lib/midi-bars'
+import { ownTouch } from '@/lib/own-touch'
 import type { EssentialDrumPadId } from '../runtime/drum-pad-layout'
 import { essentialDrumPad } from '../runtime/drum-pad-layout'
 import type { DrumScoreIndex, DrumSeatAnchor } from './drum-score'
@@ -156,6 +157,7 @@ export function DrummerSeatView(props: DrummerSeatViewProps): JSX.Element {
       <figure class={styles.seatPlayfield}>
         <div
           class={styles.seatHitMap}
+          ref={(element) => ownTouch(element)}
           role="group"
           aria-label="Playable photographed drum kit"
           aria-describedby={descriptionId}

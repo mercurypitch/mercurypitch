@@ -1,3 +1,16 @@
+/* A finger that rests before it drags is iOS's sign to select the nearest word
+   and open its menu. */
+[data-drag-gesture] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A link in it still opens its own menu. */
+[data-drag-gesture] a {
+  -webkit-touch-callout: default;
+}
+
 [data-drag-slider]:focus-visible {
   outline: 2px solid var(--accent, #58a6ff);
   outline-offset: 3px;

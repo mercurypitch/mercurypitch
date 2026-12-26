@@ -1,4 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
@@ -47,6 +48,18 @@ const installPointerCapture = (element: HTMLElement) => {
 
 describe('dragGesture', () => {
   afterEach(cleanup)
+
+  it('lets a finger rest on it without iOS selecting text (REQ-DRAG-006)', () => {
+    const { container } = render(() => (
+      <div ref={(element) => dragGesture(element, () => ({}))}>A</div>
+    ))
+    expect(container.firstChild).toHaveAttribute('data-drag-gesture')
+    const css = readFileSync('src/components/shared/drag-gesture.css', 'utf8')
+    const from = css.indexOf('[data-drag-gesture] {')
+    const rule = css.slice(from, css.indexOf('}', from))
+    expect(rule).toContain('-webkit-user-select: none;')
+    expect(rule).toContain('-webkit-touch-callout: none;')
+  })
 
   it('updates a slider during drag with touch and ARIA defaults (REQ-DRAG-001, REQ-DRAG-003, REQ-DRAG-004)', () => {
     const [value, setValue] = createSignal(2)

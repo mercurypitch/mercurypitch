@@ -11,6 +11,7 @@ import { drawAbLoopOverlay, hitTestAbLoopMarker } from '@/lib/ab-loop-canvas'
 import { renderScale } from '@/lib/device-tier'
 import { formatPlain } from '@/lib/i18n/format'
 import { wroteNote } from '@/lib/note-b'
+import { ownTouch } from '@/lib/own-touch'
 import type { FallingNote, NoteJudgment } from '@/stores/falling-notes-store'
 import { setVisibleBeatWindow, showNoteLabels, } from '@/stores/falling-notes-store'
 
@@ -1358,6 +1359,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
       ref={(element) => {
         canvasRef = element
         dragGesture(element, () => canvasDrag)
+        ownTouch(element)
       }}
       id="falling-notes-canvas"
       role="img"
@@ -1371,9 +1373,6 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
         display: 'block',
         'border-radius': '6px',
         'touch-action': 'manipulation',
-        'user-select': 'none',
-        '-webkit-user-select': 'none',
-        '-webkit-touch-callout': 'none',
       }}
     />
   )

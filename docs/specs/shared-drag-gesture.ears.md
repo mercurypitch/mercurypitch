@@ -9,7 +9,8 @@ behavior, keyboard support, and slider semantics; migrated consumers:
 `AppNavTabs.tsx`, `StemMixerPitchAnalysisPanel.tsx`, `FallingNotesCanvas.tsx`,
 `jam/JamCameraWidget.tsx`, `MascotDock.tsx`, `shared/LoopSeekRail.tsx`,
 `mobile/Scrubber.tsx`, and `mobile/PillControl.tsx`
-**Tests:** `src/tests/drag-gesture.test.tsx` (`REQ-DRAG-001..004`);
+**Tests:** `src/tests/drag-gesture.test.tsx` (`REQ-DRAG-001..004`,
+`REQ-DRAG-006`);
 `src/e2e/shared-drag-gesture.spec.ts` (`REQ-DRAG-005`)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
@@ -49,3 +50,8 @@ keyboard contract remains reachable after a click.
 **WHEN** a user drags a migrated control with a mouse or touch pointer,
 including a gesture that leaves the control before release, the control shall
 update without sticking and shall accept the next gesture.
+
+### REQ-DRAG-006 — A resting finger selects no text
+
+**WHILE** a finger rests on the control, before or during a drag, the browser
+shall select no text of the control and open no menu over it.

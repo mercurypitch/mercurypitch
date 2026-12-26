@@ -76,6 +76,8 @@ function draw(onPress: () => void = () => {}, names = false) {
       value: performance.now() + later,
     })
     fireEvent(board, event)
+    if (type === 'pointerdown')
+      fireEvent(board, new Event('touchstart', { cancelable: true }))
   }
   return { down, finger }
 }

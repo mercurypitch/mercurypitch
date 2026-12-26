@@ -9,6 +9,7 @@ import type { Accessor, JSX } from 'solid-js'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import type { PianoPerformanceNote } from '@/features/piano/runtime/piano-performance-contract'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { ownTouch } from '@/lib/own-touch'
 import type { PianoKeyWindow } from './piano-key-window'
 import { keyCenterPercent } from './piano-key-window'
 import type { PianoNightPhrase } from './piano-night-demo-project'
@@ -183,7 +184,10 @@ function PianoNightFallView(props: PianoNightStageViewsProps): JSX.Element {
         class={styles.fallScrubSurface}
         aria-hidden="true"
         data-testid="piano-night-fall-scrub"
-        ref={scrubRef}
+        ref={(element) => {
+          scrubRef = element
+          ownTouch(element)
+        }}
         onPointerDown={onScrubPointerDown}
         onPointerMove={onScrubPointerMove}
         onPointerUp={onScrubPointerUp}

@@ -44,11 +44,13 @@ import { consumeGoogleRedirect, hasValidToken, takeGoogleRedirectResult, } from 
 import type { PlayAlongBandPreparationPort } from '@/features/play-along/band-preparation-port'
 import type { PlayAlongBackingSource, PlayAlongSongSourcePort, } from '@/features/play-along/song-port'
 import { premiumBackgroundCatalogStore } from '@/lib/backgrounds/background-catalog-store'
+import { backgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { beginGoogleReturn } from '@/lib/google-return-nonce'
 import type * as GoogleSignIn from '@/lib/google-sign-in'
 import { acquireLocalSaveNavigationLock } from '@/lib/local-save-navigation-lock'
 import type { CloudSplitBlocker } from '@/lib/uvr-cloud-preflight'
 import { resetNotifications } from '@/stores/notifications-store'
+import { ownsHeldFinger } from '@/tests/helpers/held-finger'
 import type { DrumKitId, DrumKitPlayer, DrumKitPlayerOptions, DrumKitPlayerSnapshot, } from './audio'
 import { drumKitManifest } from './audio'
 import type { DrumNightAudioSession } from './drum-night-audio-session'
@@ -5351,6 +5353,15 @@ describe('DrumNightApp', () => {
     expect(screen.getByText('Tempo set to 122 BPM.')).toBeVisible()
   })
 
+  it('keeps a finger held on the photographed pocket kit from selecting text', () => {
+    // The kit is drawn on this room's picture alone, and an earlier case may
+    // have chosen another.
+    backgroundSurfaceController('drum').select('drum-pocket-console')
+    renderRoom()
+    const kit = screen.getByLabelText('Pocket Console drum kit')
+    expect(ownsHeldFinger(within(kit).getAllByRole('button')[0]!)).toBe(true)
+  })
+
   it('keeps all six live pads available on a phone in Score and Drummer Seat views', () => {
     Object.defineProperty(window, 'innerWidth', {
       configurable: true,
@@ -5366,6 +5377,9 @@ describe('DrumNightApp', () => {
       expect(pad).toBeEnabled()
       expect(pad).toHaveAttribute('aria-keyshortcuts')
     }
+    expect(ownsHeldFinger(within(touchKit).getAllByRole('button')[0]!)).toBe(
+      true,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Drummer Seat view' }))
     expect(screen.getByTestId('drummer-seat-backdrop')).toBeInTheDocument()
