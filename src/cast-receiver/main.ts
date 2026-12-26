@@ -14,6 +14,7 @@
 // the console (local-host.ts). `?diagnostics` draws the meter from the
 // start, for a device with no sender of ours to turn it on.
 
+import '@/lib/older-browsers'
 import './cast-receiver.css'
 import type { CafFramework } from '@/lib/cast-receiver/caf-host'
 import { startCafHost } from '@/lib/cast-receiver/caf-host'
