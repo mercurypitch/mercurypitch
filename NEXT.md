@@ -10267,3 +10267,27 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 
 - **#1787 (French part 1) is merged**: main is `4f66493933032ac74c751e913de283447f266d3c`, its tree equals the branch's. Unsubscribed. Its store build, the trial build p1b and server 4662 are gone. **The worktree `/home/user/wt/i18n-fr-1` and its branch stay until part 2's writer hands back** (its `width.py` reads the font from that tree); then remove both.
 - **Part 2's rebase**: `rebase-onto.sh /home/user/wt/i18n-fr-2 origin/main 157621983` once the writer is done (its branch stands on part 1's older head).
+- 07:3x UTC: **part 2's writer (agent (builder)) is done: retired, never resume.** 47 surfaces, 1,081 texts, 22 commits on 157621983, head 5f9fb8901, not pushed. `$S/i18n-fr-2/{HANDBACK.md,side.md}`. Their three points: `Séances utilisées` lacks "free"; `Entre Silencieux et Chez toi` too wide for the Room noise row (`Silencieux / Chez toi` fits); First note's line on the Warm-up path is `Sur la note : 5/5`, not the glossary's `Trouvées : 5/5`.
+
+## 26 Dec, 07:46 UTC
+
+- **main is `c95a2877d`** (another session's "Open the site again on televisions of 2022"; no message file, no lockfile change).
+- **Part 2's branch** moved onto it with `rebase-onto.sh` (22 commits, all equal), then one commit of mine (`fafebd7e2`: the microphone's hint, three lines about the TV's speaker, INDEX.md). Not pushed. The worktree and branch of part 1 are gone; `width.py` and `rows.py` read the font from `/home/user/wt/i18n-fr-2`.
+- **fr-all** made anew on c95a2877d with part 2; build `$S/fr-walk/out/bundles/all-p2`, **server 4663 pid 20766**. Two walks run: tasks b13nrf54s (360 px) and blu8wdcwe (320 px), `TAG=-p2`, steps `part1,rooms-,runs-,part3`; pictures `$S/lang-walk/walk/fr-{360,320}-p2/`; my sheets `$S/fr-walk/p2/`.
+- **Second reader of part 2 runs: agent (builder)** (xhigh, started 07:46); writes `$S/i18n-fr-reader-2/{FINDINGS.md,findings.json}`. Never read its transcript, no duplicate. My own remarks: `$S/i18n-fr/LEAD-2.md`.
+- Spelling, French signs, names in quotation marks, terms: all looked at, nothing to mend.
+- **Next**: look at every picture; the reader's findings in (`apply-texts.py`); glossary rows of part 2 (`HANDBACK.md` section 5); gates; pull request. Then part 3's writer.
+
+## 26 Dec, 08:14 UTC
+
+- **main is `fac397de9`** (another session's TV fix: only `tools/css-legacy-fallbacks*`). All runs on 4f6649393 green, PR Gate too; on c95a2877d PR Gate still queued (normal).
+- **French part 2**: branch `feat/native-v1-i18n-fr-2` at `4b8eac786`, rebased onto fac397de9, pushed as a backup, no pull request yet. In it: the writer's 22 commits, my line-break edits
+  (`lead-2`, `lead-2b`, `lead-2c`, `lead-2d.json`), **the second reader's 23 findings, all taken** (agent (builder) is done: never resume; `$S/i18n-fr-reader-2/FINDINGS.md`), the glossary's 12 new and 9 mended rows
+  (`make-glossary-2.py`, applied), and one change in the code: `bannedWordsIn` reads through soft hyphens, zero-width spaces and word joiners (`NO_ROOM` now lives in `banned-words.ts`), with a test.
+  Decided: `runsUsed` = `0 séance gratuite`, `clear` = `Effacer la valeur`, `Mets un casque.` in Merc's lines, the result's button `Recommencer`, `sing-take.history` stays, `sensitivity-names.between` stays.
+- **Gates of part 2 run**: tasks bwda1y7ig (tsc, app, related; `$S/i18n-fr-2/gates/a/`) and bh3awm81i (build, appcat, i18n, validate, then the app's suite; `gates/b/`, `gates/suite/`).
+- **The two walks of build all-p2 are done** (all steps exit 0; pictures `$S/lang-walk/walk/fr-{360,320}-p2/`), every sheet looked at (`$S/fr-walk/p2/a..q.png`): whole. The edits after that build are laid out with `rows.mjs`, not seen on a screen yet: a new build of fr-all comes after the gates. Server 4663 (pid 20766) still serves all-p2 (needed by `rows.mjs`).
+- **Part 3's writer runs: agent (builder)** (max, started 08:14), worktree `/home/user/wt/i18n-fr-3` on 4b8eac786 (later `rebase-onto.sh /home/user/wt/i18n-fr-3 origin/main 4b8eac786`). Never read its transcript, no duplicate.
+- `$S/i18n-fr/AFTER-PART-1.md` now also holds what part 2 taught; `sent-fr-4.txt` the Cloud words part 4 must share.
+- 08:05 UTC: both `answers` collections looked at: French page empty, Spanish page its 17 documents, nothing new.
+- **Next**: gates green -> `$S/i18n-fr-2/{COMMIT.txt,PR-BODY.md}`, new trial build and a short look (demonstrations, results, options), squash, push with lease, pull request, `wait-checks`, merge.
