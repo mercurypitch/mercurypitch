@@ -34,6 +34,10 @@ export interface PricingRow {
   customAmount?: number | null
   /** Donations: JSON array of perk strings. */
   perks?: string | null
+  /** The price of `referenceDate`, in minor units (price-list.ts). */
+  referenceAmount?: number | null
+  /** YYYY-MM-DD in Zagreb. */
+  referenceDate?: string | null
 }
 
 export interface PricingPlanDto {
@@ -55,6 +59,9 @@ export interface PricingPlanDto {
   entitlementDays: number | null
   /** Donations: perk bullet list ([] when unset or malformed). */
   perks: string[]
+  /** The price of a named day, shown beside the price (price-list.ts); null
+   *  on what isn't sold for an amount of its own. */
+  reference: { amount: number; date: string } | null
 }
 
 export interface PricingResponse {
@@ -76,6 +83,29 @@ function parsePerks(raw: string | null | undefined): string[] {
   } catch {
     return []
   }
+}
+
+/** The kinds sold for a price. Tiers cost credits, not money. */
+const SOLD_KINDS: readonly string[] = ['pack', 'donation']
+
+/** Whether a row is on sale for an amount of its own: what the price list
+ *  names, and what carries a dated price (price-list.ts). */
+export function isSold(row: PricingRow): boolean {
+  return (
+    SOLD_KINDS.includes(row.kind) &&
+    row.customAmount !== 1 &&
+    (row.amount ?? 0) > 0 &&
+    (row.stripePriceId ?? '') !== ''
+  )
+}
+
+/** The dated price of a plan on sale, or null. */
+function referenceOf(row: PricingRow): PricingPlanDto['reference'] {
+  const { referenceAmount, referenceDate } = row
+  if (!isSold(row) || referenceAmount == null || referenceDate == null) {
+    return null
+  }
+  return { amount: referenceAmount, date: referenceDate }
 }
 
 /** Shape DB rows into the public pricing DTO. Never leaks stripePriceId;
@@ -102,6 +132,7 @@ export function mapPricingPlans(rows: PricingRow[]): PricingResponse {
       customAmount,
       entitlementDays: r.entitlementDays ?? null,
       perks: parsePerks(r.perks),
+      reference: referenceOf(r),
     }
   }
   return {

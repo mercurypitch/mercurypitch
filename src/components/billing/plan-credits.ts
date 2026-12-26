@@ -29,7 +29,8 @@
 //
 // A build that cannot take payment (the store build) gets no line at all.
 
-import { formatPrice } from '@/db/services/billing-service'
+import { formatPrice, referencePriceLine } from '@/db/services/billing-service'
+import type { PackPrice } from '@/lib/credit-facts'
 import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
 import { UVR_BASE_MINUTES } from '../../../workers/db-worker/src/billing-core'
 import { creditCount } from './credit-cost-model'
@@ -43,6 +44,8 @@ export interface CreditsLine {
   kind: 'gift' | 'balance' | 'price'
   title: string
   sub: string
+  /** The dated price, on a line that names a price (referencePriceLine). */
+  reference?: string
 }
 
 /** What the plan's host has found out; every field is a finding, not a fetch. */
@@ -55,7 +58,7 @@ export interface CreditsInput {
   /** The credits the account holds; null while that is not known. */
   balance: number | null
   /** The cheapest pack on sale, in minor units of its currency. */
-  cheapestPack: { amount: number; currency: string } | null
+  cheapestPack: PackPrice | null
 }
 
 /** What one credit buys, said under both of a signed-in singer's lines. */
@@ -83,6 +86,7 @@ function accountLine(i: CreditsInput): CreditsLine | null {
       kind: 'price',
       title: `Credits from ${price}`,
       sub: WHAT_A_CREDIT_BUYS,
+      reference: referencePriceLine(cheapestPack) ?? undefined,
     }
   }
   return null

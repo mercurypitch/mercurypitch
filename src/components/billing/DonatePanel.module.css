@@ -99,6 +99,13 @@
   color: var(--text-primary);
 }
 
+/* The dated price under a price: small, and as easy to read as the text. */
+.reference {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
 /* Not wired yet — de-emphasised so it reads as not-yet-available. */
 .soon {
   color: var(--text-muted);

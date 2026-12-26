@@ -15,7 +15,7 @@ import { createResource, For, onMount, Show } from 'solid-js'
 import { SupporterBadge } from '@/components/billing/SupporterBadge'
 import { fetchMe, isRegisteredProvider, restoreAuth, } from '@/db/services/auth-service'
 import type { PricingPlan } from '@/db/services/billing-service'
-import { fetchBillingMe, fetchPricing, formatPrice, formatSupportDuration, startCheckout, supporterEntitlement, supporterPlanId, } from '@/db/services/billing-service'
+import { fetchBillingMe, fetchPricing, formatPrice, formatSupportDuration, referencePriceLine, startCheckout, supporterEntitlement, supporterPlanId, } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
 import { GITHUB_SPONSORS_URL, KOFI_URL, SPONSORS_LIVE, } from '@/lib/contact-links'
 import { colorTokenVars } from '@/lib/css-color-token'
@@ -169,6 +169,17 @@ export const DonatePanel: Component = () => {
                 >
                   {priceLabel(plan)}
                 </div>
+                <Show when={referencePriceLine(plan)}>
+                  {(line) => (
+                    <span
+                      class={styles.reference}
+                      lang="hr"
+                      data-testid="reference-price"
+                    >
+                      {line()}
+                    </span>
+                  )}
+                </Show>
                 <Show when={durationLabel(plan) !== ''}>
                   <span class={styles.duration}>{durationLabel(plan)}</span>
                 </Show>
