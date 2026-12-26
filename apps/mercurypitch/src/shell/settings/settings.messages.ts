@@ -118,6 +118,7 @@ export const SETTINGS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./settings.messages.es'),
     de: () => import('./settings.messages.de'),
+    fr: () => import('./settings.messages.fr'),
   },
   { budgets: BUDGETS },
 )

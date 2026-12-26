@@ -87,6 +87,7 @@ export const APP_NOTICES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./app-notices.messages.es'),
     de: () => import('./app-notices.messages.de'),
+    fr: () => import('./app-notices.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -92,7 +92,9 @@ export type CrashMessages = typeof EN
  *                  it: the longest English, no more
  *   version, time  the two labels, in capitals of Inter 600 at 11 px, fill
  *                  their row in English beside a time with AM or PM. One
- *                  letter more puts those two letters on a second line
+ *                  letter more puts those two letters on a second line.
+ *                  French's "Heure" is 39.3 px where "Time" is 29.1, beside
+ *                  a time that has no AM or PM
  *   showLogs, hideLogs, reload
  *                  one line of 207 px of Inter 600 at 15 px (7.53 px)
  *   report, reset  side by side, two lines each as in English: 231 px for
@@ -116,7 +118,7 @@ const BUDGETS = {
   copied: 14,
   notCopied: 14,
   version: 1,
-  time: 4,
+  time: 5,
   showLogs: 24,
   hideLogs: 24,
   reload: 24,
@@ -136,6 +138,7 @@ export const CRASH = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./crash.messages.es'),
     de: () => import('./crash.messages.de'),
+    fr: () => import('./crash.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -395,6 +395,7 @@ export const ONBOARDING = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./onboarding.messages.es'),
     de: () => import('./onboarding.messages.de'),
+    fr: () => import('./onboarding.messages.fr'),
   },
   { budgets: BUDGETS },
 )

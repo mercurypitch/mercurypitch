@@ -43,5 +43,6 @@ export const SYNC_SESSION = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./sync-session.messages.es'),
     de: () => import('./sync-session.messages.de'),
+    fr: () => import('./sync-session.messages.fr'),
   },
 )

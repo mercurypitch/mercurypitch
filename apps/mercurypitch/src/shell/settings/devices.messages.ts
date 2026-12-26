@@ -82,6 +82,7 @@ export const DEVICES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./devices.messages.es'),
     de: () => import('./devices.messages.de'),
+    fr: () => import('./devices.messages.fr'),
   },
   { budgets: BUDGETS },
 )

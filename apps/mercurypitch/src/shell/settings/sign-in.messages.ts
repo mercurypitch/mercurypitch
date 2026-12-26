@@ -166,6 +166,7 @@ export const SIGN_IN = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./sign-in.messages.es'),
     de: () => import('./sign-in.messages.de'),
+    fr: () => import('./sign-in.messages.fr'),
   },
   { budgets: BUDGETS },
 )

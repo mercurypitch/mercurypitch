@@ -44,5 +44,6 @@ export const CONTROL_NAMES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./control-names.messages.es'),
     de: () => import('./control-names.messages.de'),
+    fr: () => import('./control-names.messages.fr'),
   },
 )

@@ -72,6 +72,7 @@ export const CLOUD_GROUP = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./cloud-group.cloud.messages.es'),
     de: () => import('./cloud-group.cloud.messages.de'),
+    fr: () => import('./cloud-group.cloud.messages.fr'),
   },
   { budgets: BUDGETS },
 )
