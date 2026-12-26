@@ -846,10 +846,9 @@ body {
 }
 
 .mirror-countdown {
-  /* Fits the canvas under its line on a phone, where that is 90 px high. */
-  font-size: clamp(2.6rem, 14vw, 4.4rem);
+  /* Fits the canvas under its line on a phone, where that is 112 px high. */
+  font-size: min(14vw, 4.4rem);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--mirror-gold);
 }
@@ -869,26 +868,20 @@ body {
 .mirror-prepare {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   gap: 6px;
   border-radius: 14px;
   background: rgba(10, 8, 26, 0.62);
-  pointer-events: none;
 }
-
-.mirror-brief {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.mirror-prepare-label {
+.mirror-prepare-label,
+.mirror-sing-cue {
   margin: 0;
   font-size: 1.4rem;
   color: var(--mirror-accent);
+}
+.mirror-prepare-label {
   animation: mirror-pulse 1s ease-in-out infinite;
 }
 .mirror-prepare-line {
@@ -900,10 +893,7 @@ body {
    begins and never shows during a count-in, so the moment it shows is the
    moment to start. */
 .mirror-sing-cue {
-  margin: 0;
-  font-size: 1.4rem;
   font-weight: 600;
-  color: var(--mirror-accent);
 }
 
 @keyframes mirror-pulse {
