@@ -20,6 +20,9 @@ overrides:
   'compression@<1.8.2': 1.8.2
   # Sass accepts this patch but its existing resolution retained the vulnerable one.
   'immutable@>=5.0.0 <5.1.8': 5.1.9
+  # Capacitor's CLI 8.5 asks for tar 7, whose open advisories are repaired only in
+  # tar 8. The CLI only unpacks its own platform templates with it.
+  '@capacitor/cli>tar': 8.1.12
 
 patchedDependencies:
   serve-handler@6.1.7: patches/serve-handler@6.1.7.patch
