@@ -39,6 +39,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
+import { withUnit } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { audioOutputPathSeconds, detectOnsets, LATENCY_CLICK_COUNT, LATENCY_CLICK_HZ, LATENCY_CLICK_INTERVAL_SEC, LATENCY_LEAD_IN_SEC, matchOnsetDeltas, summariseLatency, } from '@/lib/mic-latency'
 import type { RouteLatencyResult } from '@/lib/mic-latency-route'
@@ -444,7 +445,9 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
         <Show when={inUseMs() > 0}>
           <p class={styles.current}>
             {withSlots(currentLine(), {
-              latency: () => <strong>{inUseMs()} ms</strong>,
+              latency: () => (
+                <strong>{withUnit(String(inUseMs()), 'ms')}</strong>
+              ),
             })}
           </p>
         </Show>
@@ -498,7 +501,9 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
         >
           <p class={styles.result}>
             {withSlots(MIC_LATENCY.roundTrip(slots('latency')), {
-              latency: () => <strong>{result()?.latencyMs} ms</strong>,
+              latency: () => (
+                <strong>{withUnit(String(result()?.latencyMs), 'ms')}</strong>
+              ),
             })}
           </p>
           <p class={styles.note}>{matchedLine()}</p>

@@ -9,7 +9,7 @@
 // banned-words.test.ts.
 
 import { describe, expect, it } from 'vitest'
-import { readsAsEnglish, spacingProblems } from './catalog-rules'
+import { apostropheProblems, readsAsEnglish, spacingProblems, } from './catalog-rules'
 import type { Translation } from './copy'
 import { defineCopy, plural, registerCatalog } from './copy'
 import { checkCatalogs, withLocale } from './testing'
@@ -157,6 +157,12 @@ describe('the spaces French sets', () => {
     expect(missing('Plus haut; {n}%')).toEqual([';', '%'])
     expect(missing('Appuie sur «Écouter»')).toEqual(['»', '«'])
     expect(missing('{n} s, 12 min et 440 Hz')).toEqual(['s', 'min', 'Hz'])
+    expect(missing('3 j, 4 sem., 2 dt, 12 pts')).toEqual([
+      'j',
+      'sem.',
+      'dt',
+      'pts',
+    ])
   })
 
   it('are found where they stand, and never asked of a time or an address', () => {
@@ -164,8 +170,9 @@ describe('the spaces French sets', () => {
       'Appuie sur «\u00a0Écouter\u00a0»\u00a0: c’est prêt\u00a0!',
       'Vraiment\u00a0?! {n}\u00a0% à 12:30, {m}:{s}',
       'https://mercurypitch.com/?lang=fr',
-      "{song} s’ouvre, {song} s'ouvre",
+      "{song} s’ouvre, {song} s'ouvre, {note} j’entends",
       '{n}\u00a0s et {n} mesures (?)',
+      '{n}\u00a0sem. et {n} semaines, 2\u00a0pts',
       '?',
     ]
     expect(fine.flatMap(missing)).toEqual([])
@@ -173,6 +180,34 @@ describe('the spaces French sets', () => {
 
   it('are asked of no other language', () => {
     expect(spacingProblems('line', '¿Listo? {n} s: «ya»', 'es')).toEqual([])
+  })
+})
+
+describe('the apostrophe French is printed with', () => {
+  it('fails a translation with a straight one, in text and in each form', async () => {
+    registerCatalog(
+      'i18n:test-rules.fr',
+      faulty({
+        holding: "Tiens l'échelon",
+        rooms: 'Salles',
+        points: plural({
+          one: '{n} d’avance',
+          many: "{n} d'avance",
+          other: '{n} d’avance',
+        }),
+        count: '{n}',
+        note: 'C4',
+      }),
+    )
+
+    expect(await problemsOf('i18n:test-rules.fr')).toEqual([
+      'i18n:test-rules.fr holding: a straight apostrophe, where fr has the curly one (’)',
+      'i18n:test-rules.fr points.many: a straight apostrophe, where fr has the curly one (’)',
+    ])
+  })
+
+  it('is asked of no other language', () => {
+    expect(apostropheProblems('line', "C'è, l'eco", 'it')).toEqual([])
   })
 })
 

@@ -187,7 +187,7 @@ describe('MercReport', () => {
 
     const card = plate('trace-hairline')
     expect(card.getAttribute('data-faculty')).toBe('resolution')
-    expect(card.textContent).toContain('best 9.4 ¢')
+    expect(card.textContent).toContain('best 9.4\u00a0¢')
     const trace = within(card).getByTestId('report-trace')
     expect(trace.getAttribute('data-points')).toBe('3')
     expect(trace.getAttribute('data-sealed')).toBe('1')

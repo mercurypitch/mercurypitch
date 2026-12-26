@@ -103,7 +103,7 @@ describe('with a last exercise', () => {
       'Long note · A3',
     )
     expect(screen.getByTestId('sing-exercise-best').textContent).toBe(
-      'Best 9.4 s',
+      'Best 9.4\u00a0s',
     )
   })
 
@@ -112,7 +112,7 @@ describe('with a last exercise', () => {
 
     expect(
       screen.getByTestId('sing-exercise-pill').getAttribute('aria-label'),
-    ).toBe('Long note · A3. Best 9.4 s. Open your last exercise')
+    ).toBe('Long note · A3. Best 9.4\u00a0s. Open your last exercise')
   })
 
   it('drops the second line when that note has no best', async () => {

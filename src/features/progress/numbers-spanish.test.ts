@@ -69,7 +69,7 @@ describe("a moment's numbers in Spanish", () => {
       'a best by 3.5 points',
       ['64,5\u00a0%', '61\u00a0%', '+3,5', 'Diferencia: 3,5 puntos'],
     ],
-    ['every measure moved', ['+4\u00a0pts', '-1,5\u00a0pts']],
+    ['every measure moved', ['+4\u00a0pts', '−1,5\u00a0pts']],
     ['a challenge', ['82\u00a0% en Octave Leap', '82\u00a0%', '80\u00a0%']],
     ['practice with a score', ['Última práctica: 82\u00a0%']],
   ] as const)('say so on %s', (name, numbers) => {

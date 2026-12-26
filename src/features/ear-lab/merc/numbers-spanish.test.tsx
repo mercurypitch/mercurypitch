@@ -28,6 +28,7 @@ import { STILL_MS } from './lit/clock'
 import { LitFieldBook } from './lit/LitFieldBook'
 import { LitPendulum } from './lit/LitPendulum'
 import { LitStaircase } from './lit/LitStaircase'
+import { LitTrace } from './lit/LitTrace'
 import { MercBench } from './MercBench'
 import { SealedPlateView, ThresholdPlateView } from './MercPlate'
 import { MercReport } from './MercReport'
@@ -69,22 +70,26 @@ const SCREENS: Record<
   'the bench': {
     record: measured,
     draw: () => <MercBench onNavigate={nothing} />,
-    says: ['9,4 ¢', '34 ms'],
+    says: ['9,4\u00a0¢', '34\u00a0ms'],
   },
   'the Ear Report': {
     record: measured,
     draw: () => (
       <MercReport onBack={nothing} onNavigate={nothing} now={() => NOW} />
     ),
-    says: ['mejor: 9,4 ¢', 'de 20,0 ¢ el 4 oct a 9,4 ¢ el 1 nov', '30 ¢'],
+    says: [
+      'mejor: 9,4\u00a0¢',
+      'de 20,0\u00a0¢ el 4 oct a 9,4\u00a0¢ el 1 nov',
+      '30\u00a0¢',
+    ],
   },
   "a reading's plate": {
     draw: () => <ThresholdPlateView plate={readingPlate()} short={false} />,
-    says: ['9,4 ¢', '(11,2 ¢)', '35,0\u00a0¢'],
+    says: ['9,4\u00a0¢', '(11,2\u00a0¢)', '35,0\u00a0¢'],
   },
   "a seal's plate": {
     draw: () => <SealedPlateView plate={sealPlate()} faculty="Resolución" />,
-    says: ['A 9,4 ¢ · B 10,2 ¢ · C 9,9 ¢'],
+    says: ['A 9,4\u00a0¢ · B 10,2\u00a0¢ · C 9,9\u00a0¢'],
   },
   "Drift's plate": {
     draw: () => (
@@ -98,7 +103,7 @@ const SCREENS: Record<
         short={false}
       />
     ),
-    says: ['2,4 %', '(0,8 %)'],
+    says: ['2,4\u00a0%', '(0,8\u00a0%)'],
   },
   "Drift's verdict": {
     draw: () => (
@@ -135,11 +140,21 @@ const SCREENS: Record<
         onClose={nothing}
       />
     ),
-    says: ['12,0 ¢', '9,4 ¢'],
+    says: ['12,0\u00a0¢', '9,4\u00a0¢'],
   },
   "Hairline's lens": {
     draw: () => <RoomLoupe gap={12.5} sounding={0} reveal="second" />,
-    says: ['12,5¢'],
+    says: ['12,5\u00a0¢'],
+  },
+  "Contour's pen": {
+    draw: () => (
+      <LitTrace
+        sounding={0}
+        armed={false}
+        reveal={{ direction: 'up', wrong: null, cents: 100 }}
+      />
+    ),
+    says: ['· 100\u00a0¢'],
   },
   'a song being read': {
     draw: () => <LitFieldBook pct={40} keyName={null} counts={null} />,

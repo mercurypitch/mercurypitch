@@ -264,13 +264,13 @@ describe("a card's third line", () => {
   it('gives the best on the note Long note opens on once the demo is spent', async () => {
     await openPicker({ demoSeen: true, note: 57, best: 9.46 })
 
-    expect(meta()).toBe('Best 9.4 s on A3')
+    expect(meta()).toBe('Best 9.4\u00a0s on A3')
   })
 
   it('gives the best, not the demo, once a note is remembered', async () => {
     await openPicker({ note: 57, best: 12 })
 
-    expect(meta()).toBe('Best 12.0 s on A3')
+    expect(meta()).toBe('Best 12.0\u00a0s on A3')
   })
 
   it('is left out with no demo to come and no best', async () => {

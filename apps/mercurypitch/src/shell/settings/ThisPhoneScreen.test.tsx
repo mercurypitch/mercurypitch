@@ -76,7 +76,7 @@ describe('This phone', () => {
     expect(row('phone-system')).toContain('iOS 26.0')
     expect(row('phone-app')).toContain('0.6.0 (380)')
     expect(row('phone-graphics')).toContain('High')
-    expect(row('phone-audio')).toContain('48 kHz')
+    expect(row('phone-audio')).toContain('48\u00a0kHz')
     expect(row('phone-session')).toContain('Play and record')
     expect(row('phone-mic')).toContain('Allowed')
   })
@@ -121,7 +121,7 @@ describe('This phone', () => {
       await settle()
 
       expect(row('phone-mic')).not.toContain('Allowed')
-      expect(row('phone-audio')).toContain('44٫1 kHz')
+      expect(row('phone-audio')).toContain('44٫1\u00a0kHz')
       expect(vi.mocked(copyText).mock.calls[0]?.[0]).toBe(
         [
           'Mercury Pitch',

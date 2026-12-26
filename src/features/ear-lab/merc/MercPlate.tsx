@@ -26,6 +26,7 @@ import { For, Match, Show, Switch } from 'solid-js'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { dateLabel } from '@/features/ear-lab/instruments'
 import type { PlateSlip, PracticePlate, RatingPlate, RoomPlate, ThresholdPlate, } from '@/features/ear-lab/stage-room'
+import { withUnit } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { calibrationHistory } from '@/stores/ear-lab-store'
 import { Glass } from './Glass'
@@ -98,7 +99,7 @@ export function ThresholdPlateView(props: {
                 {unit()}
               </span>
               <span class={roomStyles.srOnly}>
-                {props.plate.format(reading())} {unit()}
+                {withUnit(props.plate.format(reading()), unit())}
               </span>
             </>
           )}

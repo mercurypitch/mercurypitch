@@ -32,6 +32,7 @@ import { fieldBookSessions } from '@/features/ear-lab/wild-store'
 import type { FacultyId } from '@/lib/ear/drills'
 import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, } from '@/lib/ear/drills'
 import { isProvisional } from '@/lib/ear/elo'
+import { withUnit } from '@/lib/i18n/format'
 import { earPlayerRating, latestCalibration, latestThresholdReading, } from '@/stores/ear-lab-store'
 import { EAR_STATIONS } from './stations.messages'
 
@@ -235,7 +236,7 @@ export function readingDrawn(reading: { value: string; unit: string }): {
 } {
   const { value, unit } = reading
   if (!unit.startsWith('· ')) {
-    return { text: unit === '' ? value : `${value} ${unit}`, pair: false }
+    return { text: withUnit(value, unit), pair: false }
   }
   const second = unit.slice(2).replaceAll(' ', '\u00a0')
   return { text: `${value}\u00a0· ${second}`, pair: true }

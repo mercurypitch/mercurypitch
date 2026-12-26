@@ -30,6 +30,7 @@ import type { PhraseVerdict } from '@/lib/ear/phrase'
 import { judgePhrase, phraseMidis, randomPhrase } from '@/lib/ear/phrase'
 import { scorePhraseFree, sungDegrees } from '@/lib/ear/sung-notes'
 import { SPAN_TIMING } from '@/lib/ear/timing'
+import { withUnit } from '@/lib/i18n/format'
 import { midiToFreq } from '@/lib/scale-data'
 import { earAnswerMode, latestThresholdReading, setEarAnswerMode, } from '@/stores/ear-lab-store'
 import type { AnswerMode } from './answer-mode'
@@ -190,7 +191,8 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
     handleStart('practice')
   }
 
-  const length = () => `${Math.round(run.level())} ${EAR_DRILLS.shortNotes}`
+  const length = () =>
+    withUnit(String(Math.round(run.level())), EAR_DRILLS.shortNotes)
 
   /** The phrase held, or where it slipped, what it was, and what came back
    *  where anything did. */
@@ -269,7 +271,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
       levelCaption={SPAN_DRILL.caption}
       levelLabel={length}
       unitLabel={EAR_DRILLS.unitNotesHeld}
-      unitShort={` ${EAR_DRILLS.shortNotes}`}
+      unitShort={`\u00a0${EAR_DRILLS.shortNotes}`}
       latestValue={() => latestThresholdReading('span')?.value ?? null}
       run={run}
       onStart={handleStart}

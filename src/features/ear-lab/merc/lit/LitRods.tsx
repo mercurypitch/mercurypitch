@@ -14,6 +14,7 @@ import { For, Show } from 'solid-js'
 import type { EscapementLatticeProps } from '@/features/ear-lab/EscapementLattice'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { gridPlace } from '@/lib/ear/grid-pattern'
+import { withUnit } from '@/lib/i18n/format'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeInOut, hundredth, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, Ring, TEAL, TEAL_PALE } from './kit'
@@ -61,7 +62,10 @@ export function LitRods(props: LitRodsProps): JSX.Element {
     off() === RODS.length - 1 && props.reveal?.early === false
   /** How far off that click was, with its unit: The Grid always says. */
   const offset = (): string =>
-    `${Math.round(props.reveal?.ms ?? 0)} ${EAR_DRILLS.shortMilliseconds}`
+    withUnit(
+      String(Math.round(props.reveal?.ms ?? 0)),
+      EAR_DRILLS.shortMilliseconds,
+    )
 
   /** Ms since rod `i`'s click sounded, while the clicks play. */
   const age = (i: number): number | null =>

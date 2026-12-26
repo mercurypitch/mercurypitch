@@ -65,7 +65,7 @@ interface ThresholdDrillViewProps {
   levelCaption: string
   /** Unit shown under the reading, e.g. "cents". */
   unitLabel: string
-  /** Unit shown inline, e.g. "¢" or " ms". */
+  /** Unit shown inline, with the no-break space it needs: "¢", "\u00a0ms". */
   unitShort: string
   /** Newest stored reading, or null before the first run. */
   latestValue: () => number | null

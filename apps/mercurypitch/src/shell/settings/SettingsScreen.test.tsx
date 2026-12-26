@@ -180,7 +180,7 @@ describe('Settings', () => {
     row('storage')?.click()
 
     // 186 MB of takes and the 12.8 MB pitch model the app ships with.
-    expect(row('storage')?.textContent).toContain('199 MB')
+    expect(row('storage')?.textContent).toContain('199\u00a0MB')
     expect(onPush).toHaveBeenCalledWith('storage')
   })
 

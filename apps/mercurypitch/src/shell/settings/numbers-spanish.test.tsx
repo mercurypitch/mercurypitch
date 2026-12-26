@@ -74,19 +74,26 @@ import { ThisPhoneScreen } from './ThisPhoneScreen'
 const SCREENS: Record<string, { screen: () => JSX.Element; says: string[] }> = {
   Settings: {
     screen: () => <SettingsScreen onPush={() => undefined} />,
-    says: ['1,3 GB'],
+    says: ['1,3\u00a0GB'],
   },
   'the Microphone screen': {
     screen: () => <MicrophoneScreen />,
-    says: ['44,1 kHz · ', '18 ms'],
+    says: ['44,1\u00a0kHz · ', '18\u00a0ms'],
   },
   'This phone': {
     screen: () => <ThisPhoneScreen />,
-    says: ['44,1 kHz'],
+    says: ['44,1\u00a0kHz'],
   },
   Storage: {
     screen: () => <StorageScreen />,
-    says: ['1,3 GB', '1,2 GB', '1,4 MB', '12,8 MB', '71,2 MB', '0 MB'],
+    says: [
+      '1,3\u00a0GB',
+      '1,2\u00a0GB',
+      '1,4\u00a0MB',
+      '12,8\u00a0MB',
+      '71,2\u00a0MB',
+      '0\u00a0MB',
+    ],
   },
 }
 

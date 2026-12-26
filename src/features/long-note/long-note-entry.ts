@@ -9,7 +9,7 @@
 // room cannot disagree. The seconds use the result card's own formatter.
 
 import { loadHoldTarget } from '@/lib/hold/load-hold-target'
-import { formatFixed } from '@/lib/i18n/format'
+import { formatFixed, withUnit } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { longNoteDemoAutoPlays } from './demo/demo-auto-play'
@@ -23,7 +23,7 @@ import { rememberedLongNote } from './remembered-note'
  * so a run is never shown longer than it was.
  */
 export function formatHoldSeconds(seconds: number): string {
-  return `${formatFixed(Math.floor(seconds * 10) / 10, 1)} s`
+  return withUnit(formatFixed(Math.floor(seconds * 10) / 10, 1), 's')
 }
 
 export interface LongNoteEntry {

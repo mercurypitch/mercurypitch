@@ -378,7 +378,7 @@ async function seeded(go, page, failures) {
   await go.visible('[data-testid="sing-exercise-pill"]')
   const live = await go.read()
   failures.push(...rowProblems(live, 'B in a run'))
-  if (live.title !== 'Long note · A3' || live.best !== 'Best 9.4 s') {
+  if (live.title !== 'Long note · A3' || live.best !== 'Best 9.4\u00a0s') {
     failures.push(`B: the pill reads "${live.title}" over "${live.best}"`)
   }
   if (live.aboveTransport !== true) {

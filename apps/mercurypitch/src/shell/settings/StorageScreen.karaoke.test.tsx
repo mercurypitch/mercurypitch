@@ -122,11 +122,11 @@ describe('Imported songs, on the Storage screen', () => {
       'storage-rooms',
     ])
     expect(row('storage-imported-songs')?.textContent).toBe(
-      'Imported songs7 songs. The originals are still in Files.71.2 MBRemove',
+      'Imported songs7 songs. The originals are still in Files.71.2\u00a0MBRemove',
     )
     expect(
       document.querySelector('.mp-storage__bar')?.getAttribute('aria-label'),
-    ).toContain('imported songs 71.2 MB')
+    ).toContain('imported songs 71.2\u00a0MB')
     expect(document.querySelector('.mp-storage__bar i.is-songs')).not.toBeNull()
     expect(view?.container.textContent).toContain(
       "The example songs are not counted here: they are part of the app, like its rooms' pictures.",

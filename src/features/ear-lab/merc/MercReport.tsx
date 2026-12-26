@@ -31,7 +31,7 @@ import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
 import { buildConfusionMatrix, topConfusions } from '@/lib/ear/confusion-report'
 import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
 import { EAR_SUBSETS } from '@/lib/ear/subsets.messages'
-import { formatPlain } from '@/lib/i18n/format'
+import { formatPlain, withUnit } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { CalibrationRunEntry } from '@/stores/ear-lab-store'
 import { calibrationHistory, earConfusions, thresholdHistory, } from '@/stores/ear-lab-store'
@@ -429,11 +429,11 @@ function TraceCard(props: {
   const unit = (): string => findThresholdDrill(drillId)?.unitShort ?? ''
   // A reading as the plate and the bench write it.
   const reading = (value: number): string => readingText(drillId, value)
-  const format = (value: number): string => `${reading(value)} ${unit()}`.trim()
+  const format = (value: number): string => withUnit(reading(value), unit())
   // The axis prints its round ends without a trailing nought: "10 ¢".
   const tick = (value: number): string => {
     const round = Number(formatThresholdReading(drillId, value))
-    return `${formatPlain(round)} ${unit()}`.trim()
+    return withUnit(formatPlain(round), unit())
   }
   const name = (): string => findThresholdDrill(drillId)?.name ?? drillId
   const faculty = stationOf(drillId) ?? 'resolution'

@@ -49,10 +49,10 @@ describe("The Grid's rods", () => {
     )
     expect(document.querySelector('[data-part="ghost"]')).not.toBeNull()
     expect(document.querySelector('[data-part="offset"]')?.textContent).toBe(
-      '18 ms late',
+      '18\u00a0ms late',
     )
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
-      'Six rods on a lattice: the fifth click was 18 ms late',
+      'Six rods on a lattice: the fifth click was 18\u00a0ms late',
     )
   })
 

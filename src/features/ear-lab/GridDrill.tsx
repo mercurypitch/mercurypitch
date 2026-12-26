@@ -24,6 +24,7 @@ import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { GridPattern } from '@/lib/ear/grid-pattern'
 import { generateGridPattern, GRID_ANSWER_POSITIONS, gridPatternDuration, gridPlace, } from '@/lib/ear/grid-pattern'
 import { GRID_TIMING } from '@/lib/ear/timing'
+import { withUnit } from '@/lib/i18n/format'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { ScheduledClick } from './click-synth'
@@ -139,7 +140,7 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
 
   const early = () => (pattern()?.shiftMs ?? 0) < 0
   const offset = () =>
-    `${run.level().toFixed(0)} ${EAR_DRILLS.shortMilliseconds}`
+    withUnit(run.level().toFixed(0), EAR_DRILLS.shortMilliseconds)
 
   return (
     <ThresholdDrillView
@@ -153,7 +154,7 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
       levelCaption={GRID_DRILL.caption}
       levelLabel={offset}
       unitLabel={EAR_DRILLS.shortMilliseconds}
-      unitShort={` ${EAR_DRILLS.shortMilliseconds}`}
+      unitShort={`\u00a0${EAR_DRILLS.shortMilliseconds}`}
       latestValue={() => latestThresholdReading('the-grid')?.value ?? null}
       idleAside={
         <ConsoleLink onClick={() => room.openPanel('room')}>

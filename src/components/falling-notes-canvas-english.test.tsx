@@ -25,6 +25,9 @@ function drawn(over: Partial<CanvasProps> = {}): CanvasText[] {
 
 const words = (runs: CanvasText[]): string[] => runs.map((run) => run.text)
 
+/** What the microphone hears of a voice on middle C. */
+const C4 = { noteName: 'C', octave: 4, frequency: 261.6 }
+
 beforeEach(() => {
   canvas = readableCanvas()
 })
@@ -124,6 +127,21 @@ describe("the falling-notes canvas's English", () => {
       x: 376,
       y: 34,
     })
+  })
+
+  it('writes over the key how far off a voice sings it, and which way', () => {
+    const off = (cents: number): string[] => {
+      const pitch = { ...C4, cents }
+      const runs = drawn({
+        gameState: () => 'idle',
+        isMicActive: () => true,
+        currentPitch: () => pitch,
+      })
+      cleanup()
+      return words(runs).slice(3)
+    }
+
+    expect([off(14.6), off(-21.4)]).toEqual([['+15¢'], ['\u221221¢']])
   })
 
   it('says no state while the run plays, nor once it ended', () => {

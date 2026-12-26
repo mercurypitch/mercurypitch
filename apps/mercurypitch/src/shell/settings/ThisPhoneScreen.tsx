@@ -12,7 +12,7 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount } from 'solid-js'
 import { singMicGranted } from '@/features/sing-room/sing-room-settings'
-import { formatPlain } from '@/lib/i18n/format'
+import { formatPlain, withUnit } from '@/lib/i18n/format'
 import { AppIcon, CopyIcon, GraphicsIcon, InfoIcon, MicIcon, PhoneIcon, SpeakerIcon, WaveIcon, } from '../icons'
 import { copyText } from './copy-text'
 import type { DeviceFacts } from './device-facts'
@@ -37,14 +37,14 @@ function microphoneLine(words: ThisPhoneWords): string {
   return words.microphoneNotAsked
 }
 
-/** How a number is written: in the app's language, or as a copy has it. */
-type Figure = (value: number) => string
+/** How a number and its unit are written: as the app does, or as a copy. */
+type Figure = (value: number, unit: string) => string
 
 function audioLine(words: ThisPhoneWords, figure: Figure): string {
   const rate = audioRate()
   return rate === null
     ? words.audioFirstSound
-    : `${figure(Number((rate / 1000).toFixed(1)))} kHz`
+    : figure(Number((rate / 1000).toFixed(1)), 'kHz')
 }
 
 export function ThisPhoneScreen(): JSX.Element {
@@ -115,7 +115,7 @@ export function ThisPhoneScreen(): JSX.Element {
     // In English whatever the app's language: we are the ones who read it.
     const text = detailsText([
       ...phone(THIS_PHONE_ENGLISH),
-      ...sound(THIS_PHONE_ENGLISH, String),
+      ...sound(THIS_PHONE_ENGLISH, (value, unit) => `${value} ${unit}`),
     ])
     if (!(await copyText(text)) || !live) return
     setCopied(true)
@@ -142,7 +142,11 @@ export function ThisPhoneScreen(): JSX.Element {
         </div>
         <div class="mp-set__col">
           <SettingsGroup>
-            <For each={sound(THIS_PHONE, formatPlain)}>
+            <For
+              each={sound(THIS_PHONE, (value, unit) =>
+                withUnit(formatPlain(value), unit),
+              )}
+            >
               {(reading) => (
                 <SettingsRow
                   id={reading.id}

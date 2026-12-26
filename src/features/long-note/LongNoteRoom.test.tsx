@@ -732,7 +732,7 @@ describe('LongNoteRoom', () => {
 
     expect(phase()).toBe('result')
     const result = screen.getByTestId('long-note-result')
-    expect(result.textContent).toMatch(/\d+\.\d s/)
+    expect(result.textContent).toMatch(/\d+\.\d\u00a0s/)
     expect(result.textContent).toMatch(/Steadiness \d+/)
     expect(recorded.calls).toHaveLength(1)
     expect(recorded.calls[0]).toMatchObject({
@@ -2120,7 +2120,7 @@ describe('LongNoteRoom', () => {
     expect(recorded.calls).toHaveLength(0)
     expect(felt).toEqual({ taps: 0, successes: 0 })
     expect(screen.getByTestId('long-note-result').textContent).toMatch(
-      /^0\.0 s/,
+      /^0\.0\u00a0s/,
     )
     expect(
       says('missed', screen.getByTestId('long-note-line').textContent),
@@ -2229,7 +2229,7 @@ describe('LongNoteRoom', () => {
       expect(screen.queryByTestId('long-note-done')).toBeNull()
       expect(screen.queryByText('Pick another note')).toBeNull()
       expect(recorded.calls).toHaveLength(1)
-      const seconds = /\d+\.\d s/u.exec(
+      const seconds = /\d+\.\d\u00a0s/u.exec(
         screen.getByTestId('long-note-result').textContent ?? '',
       )?.[0]
       expect(seconds).toBeDefined()

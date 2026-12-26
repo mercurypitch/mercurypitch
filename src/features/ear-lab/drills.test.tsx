@@ -475,7 +475,7 @@ describe('The Grid', () => {
     fireEvent.click(armedPads()[1])
     // Right: "Right. The fourth click was late by 40 ms."; wrong: "It was
     // the fifth, early by 40 ms. The offset widens." — the pick is random.
-    expect(status()).toMatch(/(early|late) by \d+ ms\./)
+    expect(status()).toMatch(/(early|late) by \d+\u00a0ms\./)
     expect(status()).toMatch(
       /^(Right\. The|It was the) (third|fourth|fifth|sixth)/,
     )

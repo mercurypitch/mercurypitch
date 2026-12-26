@@ -63,7 +63,7 @@ describe('the songs on this device, in English', () => {
       'name: Songs on this phone',
       'Songs on this phone',
       'Imported songs',
-      '3 songs · 30.0 MB',
+      '3 songs · 30.0\u00a0MB',
       'Remove imported songs',
       'The example songs are part of the app and stay.',
     ])

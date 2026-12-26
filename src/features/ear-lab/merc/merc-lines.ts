@@ -24,6 +24,7 @@ import type { PlateSlip, RatingOwner, RoomPlate, } from '@/features/ear-lab/stag
 import { THRESHOLD_DRILL } from '@/features/ear-lab/threshold-drill.messages'
 import type { FacultyId } from '@/lib/ear/drills'
 import { EAR_LAB_CLOUD } from '@/lib/ear/ear-lab.cloud.messages'
+import { withUnit } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { DAY_DONE, DAY_DONE_ENGLISH } from './day-done.messages'
 import { MERC_LINES, MERC_LINES_ENGLISH } from './merc-lines.messages'
@@ -218,12 +219,13 @@ export function tracksLine(
   unit: string,
 ): string {
   if (values.every((value) => value === null)) return ''
-  const after = unit === '' ? '' : ` ${unit}`
   return values
     .map((value, i) => {
       const letter = String.fromCharCode(65 + i)
       const reading =
-        value === null ? MERC_LINES.trackNoReading : `${format(value)}${after}`
+        value === null
+          ? MERC_LINES.trackNoReading
+          : withUnit(format(value), unit)
       return `${letter} ${reading}`
     })
     .join(' · ')
@@ -402,8 +404,7 @@ export function comparedLine(args: {
   unitShort: string
 }): string {
   if (args.previous === null) return MERC_LINES.firstReadingHere
-  const reading =
-    `${args.format(args.previous)} ${args.unitShort.trim()}`.trim()
+  const reading = withUnit(args.format(args.previous), args.unitShort.trim())
   if (args.format(args.value) === args.format(args.previous)) {
     return MERC_LINES.compared('same', { reading })
   }
@@ -496,12 +497,7 @@ export function staircaseSlipLine(args: {
   format: (value: number) => string
   unitShort: string
 }): string {
-  // A no-break space: the number and its unit wrap together.
-  const unit = args.unitShort.trim()
-  const level =
-    unit === ''
-      ? args.format(args.edge)
-      : `${args.format(args.edge)}\u00a0${unit}`
+  const level = withUnit(args.format(args.edge), args.unitShort.trim())
   if (args.count === 1) return MERC_LINES.missedOnce({ level })
   return args.lowerIsBetter
     ? MERC_LINES.missesAbove(args.count, { level })
@@ -542,7 +538,7 @@ export function thresholdPlateLine(args: {
   lowerIsBetter: boolean
 }): string {
   if (args.value === null) return MERC_LINES.nothingToRead
-  const reading = `${args.shown} ${args.unit}`
+  const reading = withUnit(args.shown, args.unit)
   if (args.previous === null) return MERC_LINES.read('first', { reading })
   if (args.value === args.previous) {
     return MERC_LINES.read('steady', { reading })

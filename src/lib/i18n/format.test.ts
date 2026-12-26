@@ -4,7 +4,7 @@
 
 import { createMemo, createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatUnit, localizeFigures, percentSign, } from './format'
+import { centSign, formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatSigned, formatUnit, localizeFigures, percentSign, withSizeUnit, withUnit, } from './format'
 import type { Locale } from './locale'
 import { PLANNED_LOCALES, setAppLocale } from './locale'
 import { withLocale } from './testing'
@@ -224,6 +224,69 @@ describe('the characters of our fonts', () => {
       formatDay(MID_DECEMBER),
     ])
     expect(shown.filter((text) => text.includes('\u202f'))).toEqual([])
+  })
+})
+
+describe('formatSigned', () => {
+  it('has a plus, or the minus sign, and neither for nothing', () => {
+    expect([2, -12, 0, -0].map((by) => formatSigned(by))).toEqual([
+      '+2',
+      '\u221212',
+      '0',
+      '0',
+    ])
+  })
+
+  it('has the digits it is asked for, and no sign where they are all zero', () => {
+    const shown = [3.04, -3.06, 0.04, -0.04].map((by) => formatSigned(by, 1))
+
+    expect(shown).toEqual(['+3.0', '\u22123.1', '0.0', '0.0'])
+  })
+
+  it.each(PLANNED_LOCALES)('writes the same minus sign in %s', (locale) => {
+    const shown = withLocale(locale, () => formatSigned(-3.5))
+
+    expect(shown).toBe(locale === 'en' ? '\u22123.5' : '\u22123,5')
+  })
+})
+
+describe('a figure and its unit', () => {
+  it('stand together on a line, and a figure without one stays as it is', () => {
+    expect(withUnit('48', 'kHz')).toBe('48\u00a0kHz')
+    expect(withUnit('1012', '')).toBe('1012')
+  })
+
+  it('have the space before the cents that every language but English sets', () => {
+    const cents = PLANNED_LOCALES.map((locale) => withLocale(locale, centSign))
+
+    expect(cents).toEqual(
+      PLANNED_LOCALES.map((locale) => (locale === 'en' ? '¢' : '\u00a0¢')),
+    )
+  })
+
+  it('count a size in megabytes, and in French in octets', () => {
+    const sizes = () => [
+      withSizeUnit('900', 'B'),
+      withSizeUnit('12', 'KB'),
+      withSizeUnit(formatFixed(14.3, 1), 'MB'),
+      withSizeUnit('2', 'GB'),
+      withSizeUnit('8', 'MB/s'),
+    ]
+
+    expect(withLocale('de', sizes)).toEqual([
+      '900\u00a0B',
+      '12\u00a0KB',
+      '14,3\u00a0MB',
+      '2\u00a0GB',
+      '8\u00a0MB/s',
+    ])
+    expect(withLocale('fr', sizes)).toEqual([
+      '900\u00a0o',
+      '12\u00a0ko',
+      '14,3\u00a0Mo',
+      '2\u00a0Go',
+      '8\u00a0Mo/s',
+    ])
   })
 })
 

@@ -146,7 +146,7 @@ describe('the decided words, as they render', () => {
     expect(within(sheet).getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(
       screen.getAllByTestId('sing-exercise-meta').map((m) => m.textContent),
-    ).toEqual(['Best 9.4 s on A3'])
+    ).toEqual(['Best 9.4\u00a0s on A3'])
   })
 
   it('names the options row', () => {

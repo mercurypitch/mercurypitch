@@ -18,7 +18,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createSignal } from 'solid-js'
-import { formatPlain } from '@/lib/i18n/format'
+import { formatPlain, withUnit } from '@/lib/i18n/format'
 import { micLevelFraction, rmsOfTimeData } from '@/lib/mic-level'
 import { micManager } from '@/lib/mic-manager'
 import { MICROPHONE } from './microphone.messages'
@@ -131,7 +131,7 @@ export function inputLine(facts: InputFacts): string {
   const parts: string[] = []
   if (facts.sampleRate !== null) {
     const kilohertz = Number((facts.sampleRate / 1000).toFixed(1))
-    parts.push(`${formatPlain(kilohertz)} kHz`)
+    parts.push(withUnit(formatPlain(kilohertz), 'kHz'))
   }
   if (facts.channels === 1) parts.push(MICROPHONE.mono)
   else if (facts.channels !== null && facts.channels > 1) {

@@ -159,7 +159,7 @@ describe('a run, answered', () => {
     await runWizard()
 
     expect(paragraphs()).toEqual([
-      '18 ms round trip',
+      '18\u00a0ms round trip',
       'Matched 8 of 8 clicks, spread 3 ms. A wide spread means the room was noisy and the run is worth repeating.',
     ])
   })
@@ -170,7 +170,7 @@ describe('a run, answered', () => {
     await runWizard()
 
     expect(paragraphs()).toEqual([
-      '21 ms round trip',
+      '21\u00a0ms round trip',
       'Matched 5 of 8 clicks. A wide spread means the room was noisy and the run is worth repeating.',
     ])
   })
@@ -181,7 +181,7 @@ describe('a run, answered', () => {
     await runWizard()
 
     expect(paragraphs()).toEqual([
-      '240 ms round trip',
+      '240\u00a0ms round trip',
       'Matched 7 of 8 clicks, spread 12 ms. A wide spread means the room was noisy and the run is worth repeating.',
     ])
   })

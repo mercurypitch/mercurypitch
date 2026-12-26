@@ -125,7 +125,7 @@ const SCREENS: Record<
       </>
     ),
     open: () => nextFrame(),
-    says: ['+7,9¢', '110,0 Hz', '82,4', 'x12.400 combo'],
+    says: ['+7,9\u00a0¢', '110,0\u00a0Hz', '82,4', 'x12.400 combo'],
   },
   'the 3D view while a tab plays': {
     draw: () => (

@@ -208,7 +208,7 @@ describe('the block Copy details writes, word for word', () => {
     )
     expect(
       q('[data-settings-row="phone-audio"] .mp-set-row__value')?.textContent,
-    ).toBe('48 kHz')
+    ).toBe('48\u00a0kHz')
   })
 
   it('says what it could not read, a rate with a fraction, and a refused microphone', async () => {

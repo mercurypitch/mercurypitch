@@ -32,12 +32,12 @@ const SAID: Readonly<Record<MomentName, readonly [string, string]>> = {
     'Up 3.5 points from your previous best.',
   ],
   'a wider range': ['Your voiceprint moved', '+3 semitones of range'],
-  'a narrower range': ['Your voiceprint moved', '-2 semitones of range'],
+  'a narrower range': ['Your voiceprint moved', '−2 semitones of range'],
   'a truer pitch': ['Your voiceprint moved', '+4 accuracy'],
   'a steadier tone': ['Your voiceprint moved', '+5 steadiness'],
   'every measure moved': [
     'Your voiceprint moved',
-    '+1 semitone of range, +4 accuracy, -1.5 steadiness',
+    '+1 semitone of range, +4 accuracy, −1.5 steadiness',
   ],
   'a streak of 2 days': [
     '2-day practice streak',

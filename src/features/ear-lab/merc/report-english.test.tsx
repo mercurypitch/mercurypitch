@@ -146,7 +146,7 @@ describe("the report's cards", () => {
       '16.0',
       '¢',
       'best 9.4 ¢',
-      `[Hairline: from 9.4 ¢ on ${on(20)} to 16.0 ¢ on ${on(4)}; drawn so rising means finer.]`,
+      `[Hairline: from 9.4\u00a0¢ on ${on(20)} to 16.0\u00a0¢ on ${on(4)}; drawn so rising means finer.]`,
       '8 ¢',
       '17 ¢',
       on(84),
@@ -331,7 +331,7 @@ describe('a chart, to a screen reader', () => {
         }))}
         from={NOW - 84 * DAY}
         to={NOW}
-        format={(value) => `${value} ¢`}
+        format={(value) => `${value}\u00a0¢`}
         invert={finer}
       />
     ))
@@ -350,10 +350,10 @@ describe('a chart, to a screen reader', () => {
     [false, 'higher is better'],
   ])('says its ends and its seals, and which way is up (%s)', (finer, how) => {
     expect(summary([[9, 16, false]], finer)).toBe(
-      `Hairline: 16 ¢ on ${on(9)}; ${how}.`,
+      `Hairline: 16\u00a0¢ on ${on(9)}; ${how}.`,
     )
     expect(summary([[9, 16, true]], finer)).toBe(
-      `Hairline: 16 ¢ on ${on(9)}, 1 sealed; ${how}.`,
+      `Hairline: 16\u00a0¢ on ${on(9)}, 1 sealed; ${how}.`,
     )
     expect(
       summary(
@@ -363,7 +363,9 @@ describe('a chart, to a screen reader', () => {
         ],
         finer,
       ),
-    ).toBe(`Hairline: from 20 ¢ on ${on(30)} to 12 ¢ on ${on(2)}; ${how}.`)
+    ).toBe(
+      `Hairline: from 20\u00a0¢ on ${on(30)} to 12\u00a0¢ on ${on(2)}; ${how}.`,
+    )
     expect(
       summary(
         [
@@ -374,7 +376,7 @@ describe('a chart, to a screen reader', () => {
         finer,
       ),
     ).toBe(
-      `Hairline: from 20 ¢ on ${on(30)} to 12 ¢ on ${on(2)}, 1 sealed; ${how}.`,
+      `Hairline: from 20\u00a0¢ on ${on(30)} to 12\u00a0¢ on ${on(2)}, 1 sealed; ${how}.`,
     )
     expect(
       summary(
@@ -386,7 +388,7 @@ describe('a chart, to a screen reader', () => {
         finer,
       ),
     ).toBe(
-      `Hairline: from 20 ¢ on ${on(30)} to 12 ¢ on ${on(2)}, 3 sealed; ${how}.`,
+      `Hairline: from 20\u00a0¢ on ${on(30)} to 12\u00a0¢ on ${on(2)}, 3 sealed; ${how}.`,
     )
   })
 })

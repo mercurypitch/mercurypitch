@@ -130,7 +130,7 @@ describe('the desk', () => {
     await reach('Which band was boosted?')
     // The draw is pinned: the 125 Hz band, a 12 dB boost to start.
     fireEvent.click(screen.getByRole('button', { name: /125 Hz/ }))
-    expect(status()).toContain('Right. The 125 Hz band, up 12.0 dB.')
+    expect(status()).toContain('Right. The 125 Hz band, up 12.0\u00a0dB.')
 
     // Two right, one wrong, over and over: the staircase steps down after
     // paired hits and up after a miss, so every third answer is a reversal.
@@ -163,7 +163,7 @@ describe('the desk', () => {
     await reach('Which carried the heavier low end?')
     fireEvent.click(screen.getByRole('button', { name: /The first/ }))
     expect(status()).toContain(
-      'Right. The first had the weight, a 6.0 dB shelf under 120 Hz.',
+      'Right. The first had the weight, a 6.0\u00a0dB shelf under 120 Hz.',
     )
   })
 

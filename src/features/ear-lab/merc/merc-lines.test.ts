@@ -101,7 +101,7 @@ describe("Merc's lines", () => {
         format,
         unitShort: '¢',
       }),
-    ).toBe('Finer than last time (11.2 ¢)')
+    ).toBe('Finer than last time (11.2\u00a0¢)')
     expect(
       lines.comparedLine({
         value: 12,
@@ -110,7 +110,7 @@ describe("Merc's lines", () => {
         format,
         unitShort: '¢',
       }),
-    ).toBe('Not as fine as last time (11.2 ¢)')
+    ).toBe('Not as fine as last time (11.2\u00a0¢)')
     expect(
       lines.comparedLine({
         value: 9.4,
@@ -205,19 +205,19 @@ describe("a seal's tracks", () => {
 
   it('says each by its letter, in track order, with its unit', () => {
     expect(lines.tracksLine([9.4, 10.2, 9.9], format, 'dB')).toBe(
-      'A 9.4 dB · B 10.2 dB · C 9.9 dB',
+      'A 9.4\u00a0dB · B 10.2\u00a0dB · C 9.9\u00a0dB',
     )
   })
 
   it('names a track that found nothing, and keeps the others in place', () => {
     expect(lines.tracksLine([9.4, null, 9.9], format, 'dB')).toBe(
-      'A 9.4 dB · B no reading · C 9.9 dB',
+      'A 9.4\u00a0dB · B no reading · C 9.9\u00a0dB',
     )
   })
 
   it('never puts the unit after a track that found nothing', () => {
     expect(lines.tracksLine([9.4, 10.2, null], format, 'dB')).toBe(
-      'A 9.4 dB · B 10.2 dB · C no reading',
+      'A 9.4\u00a0dB · B 10.2\u00a0dB · C no reading',
     )
   })
 

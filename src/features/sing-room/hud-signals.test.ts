@@ -49,7 +49,7 @@ describe('the note chip', () => {
   it('always signs the cents, zero included', () => {
     expect(formatCents(0)).toBe('0\u00a0cents')
     expect(formatCents(2.4)).toBe('+2\u00a0cents')
-    expect(formatCents(-2.4)).toBe('-2\u00a0cents')
+    expect(formatCents(-2.4)).toBe('−2\u00a0cents')
   })
 })
 

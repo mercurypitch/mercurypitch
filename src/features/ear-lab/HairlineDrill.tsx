@@ -19,7 +19,7 @@ import { useEngines } from '@/contexts/EngineContext'
 import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { HAIRLINE_TIMING } from '@/lib/ear/timing'
-import { formatFixed } from '@/lib/i18n/format'
+import { centSign, formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import { playToneFor } from './ear-sound'
 import type { PadState } from './EarStage'
@@ -141,8 +141,7 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
   /** The higher tone, as the loupe and the verdict's messages name it. */
   const higherTone = () => (higherFirst() ? 'first' : 'second')
   /** A gap with its sign: "12.5¢". */
-  const gapOf = (cents: number) =>
-    `${formatFixed(cents, 1)}${EAR_DRILLS.shortCents}`
+  const gapOf = (cents: number) => `${formatFixed(cents, 1)}${centSign()}`
   const gap = () => gapOf(run.level())
 
   const padState = (choice: 1 | 2): PadState => {
@@ -176,7 +175,7 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
       levelCaption={HAIRLINE_DRILL.caption}
       levelLabel={gap}
       unitLabel={EAR_DRILLS.unitCents}
-      unitShort={EAR_DRILLS.shortCents}
+      unitShort={centSign()}
       // The longer verdict, a wrong answer, at the starting gap: the
       // console keeps room for it from the first question. Not at the
       // widest gap: at 375x553 a 200.0¢ verdict takes a second line, and

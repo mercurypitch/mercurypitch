@@ -20,7 +20,8 @@
 // is read, and refused only when nothing came back (an opaque answer).
 
 import { assetResponseFailed } from '@irchiinnuss/mobile-runtime/asset-fetch'
-import { localizeFigures } from '@/lib/i18n/format'
+import type { SizeUnit } from '@/lib/i18n/format'
+import { localizeFigures, withSizeUnit } from '@/lib/i18n/format'
 
 /** Placeholder that lets a copied chunk be collected before the loop ends. */
 const EMPTY_CHUNK = new Uint8Array(0)
@@ -141,6 +142,14 @@ export async function fetchArrayBufferWithProgress(
   return merged.buffer
 }
 
+/** A size's figure as code writes it, and the unit it counts. */
+function sizeOf(bytes: number): readonly [figure: string, unit: SizeUnit] {
+  if (!Number.isFinite(bytes) || bytes <= 0) return ['0', 'MB']
+  if (bytes < 1024) return [String(Math.round(bytes)), 'B']
+  if (bytes < 1024 * 1024) return [String(Math.round(bytes / 1024)), 'KB']
+  return [(bytes / (1024 * 1024)).toFixed(1), 'MB']
+}
+
 /**
  * Bytes as something a person reads at a glance — the point of showing them
  * is "this is moving", so one decimal is plenty and MB is the unit that makes
@@ -148,19 +157,17 @@ export async function fetchArrayBufferWithProgress(
  * that another device reads (sync-words.ts); a screen draws `formatBytes`.
  */
 export function bytesInEnglish(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB'
-  if (bytes < 1024) return `${Math.round(bytes)} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return sizeOf(bytes).join(' ')
 }
 
 /**
- * The same in the app language's marks: "11.8 MB", and "11,8 MB" in Spanish.
- * The space is a no-break one, so a line never ends in the number and leaves
- * its unit to the next.
+ * The same in the app language's marks and units: "11.8 MB", "11,8 MB" in
+ * Spanish and "11,8 Mo" in French. The space is a no-break one, so a line
+ * never ends in the number and leaves its unit to the next.
  */
 export function formatBytes(bytes: number): string {
-  return localizeFigures(bytesInEnglish(bytes)).replace(' ', '\u00a0')
+  const [figure, unit] = sizeOf(bytes)
+  return withSizeUnit(localizeFigures(figure), unit)
 }
 
 /**

@@ -93,10 +93,10 @@ describe('the imported songs, counted, word for word', () => {
     expect(importedSongsValue({ count: 1, bytes: null })).toBe('1 song')
     expect(importedSongsValue({ count: 7, bytes: null })).toBe('7 songs')
     expect(importedSongsValue({ count: 1, bytes: 4_100_000 })).toBe(
-      '1 song · 4.1 MB',
+      '1 song · 4.1\u00a0MB',
     )
     expect(importedSongsValue({ count: 7, bytes: 71_200_000 })).toBe(
-      '7 songs · 71.2 MB',
+      '7 songs · 71.2\u00a0MB',
     )
   })
 })

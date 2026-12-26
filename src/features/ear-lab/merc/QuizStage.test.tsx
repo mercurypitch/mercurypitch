@@ -62,7 +62,7 @@ describe('QuizStage', () => {
     cleanup()
     stage(CLICKS, 'reveal')
     expect(instrument()?.getAttribute('aria-label')).toContain(
-      'the fourth click was 22 ms early',
+      'the fourth click was 22\u00a0ms early',
     )
     cleanup()
     stage(TUNE, 'reveal')

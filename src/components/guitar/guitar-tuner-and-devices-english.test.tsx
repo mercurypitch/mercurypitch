@@ -117,13 +117,13 @@ describe('the tuner in English', () => {
   })
 
   it.each([
-    [110, ['0.0¢', 'A', '110.0 Hz', ' In Tune']],
-    [110.5, ['+7.9¢', 'A', '110.0 Hz', ' Close']],
-    [109.5, ['-7.9¢', 'A', '110.0 Hz', ' Close']],
-    [111.5, ['+23.4¢', 'A', '110.0 Hz', ' Sharp']],
-    [108.5, ['-23.8¢', 'A', '110.0 Hz', ' Flat']],
-    [83.5, ['+22.7¢', 'E (low)', '82.4 Hz', ' Sharp']],
-    [329.63, ['0.0¢', 'e (high)', '329.6 Hz', ' In Tune']],
+    [110, ['0.0¢', 'A', '110.0\u00a0Hz', ' In Tune']],
+    [110.5, ['+7.9¢', 'A', '110.0\u00a0Hz', ' Close']],
+    [109.5, ['−7.9¢', 'A', '110.0\u00a0Hz', ' Close']],
+    [111.5, ['+23.4¢', 'A', '110.0\u00a0Hz', ' Sharp']],
+    [108.5, ['−23.8¢', 'A', '110.0\u00a0Hz', ' Flat']],
+    [83.5, ['+22.7¢', 'E (low)', '82.4\u00a0Hz', ' Sharp']],
+    [329.63, ['0.0¢', 'e (high)', '329.6\u00a0Hz', ' In Tune']],
   ])('reads a string at %d Hz', (hz, said) => {
     expect(reading(tuner(hz))).toEqual(said)
   })
@@ -132,7 +132,7 @@ describe('the tuner in English', () => {
     expect(reading(tuner(110, 8))).toEqual([
       '0.0¢',
       'A',
-      '110.0 Hz',
+      '110.0\u00a0Hz',
       ' In Tune',
     ])
     cleanup()
@@ -140,7 +140,7 @@ describe('the tuner in English', () => {
     expect(reading(tuner(110, 9))).toEqual([
       '0.0¢',
       'A',
-      '110.0 Hz',
+      '110.0\u00a0Hz',
       ' In Tune',
       'Locked',
     ])
@@ -172,7 +172,7 @@ describe('the tuner in English', () => {
     })
     frames(1)
 
-    expect(reading(root)).toEqual(['0.0¢', 'D2', '73.4 Hz', ' In Tune'])
+    expect(reading(root)).toEqual(['0.0¢', 'D2', '73.4\u00a0Hz', ' In Tune'])
   })
 })
 

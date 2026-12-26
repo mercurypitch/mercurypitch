@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { withLocale } from '@/lib/i18n/testing'
 import type { DownloadProgress } from './fetch-progress'
 import { aggregateProgress, fetchArrayBufferWithProgress, formatBytes, } from './fetch-progress'
 
@@ -240,6 +241,12 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512\u00a0B')
     expect(formatBytes(4096)).toBe('4\u00a0KB')
     expect(formatBytes(11.8 * 1024 * 1024)).toBe('11.8\u00a0MB')
+  })
+
+  it('is counted in octets in French', () => {
+    const size = withLocale('fr', () => formatBytes(11.8 * 1024 * 1024))
+
+    expect(size).toBe('11,8\u00a0Mo')
   })
 
   it('does not print NaN for a missing size', () => {

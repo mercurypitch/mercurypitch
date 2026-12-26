@@ -192,14 +192,14 @@ describe("the input's line, word for word", () => {
     await open()
 
     expect(q('.mp-mic__meta')?.textContent).toBe(
-      '48 kHz · mono · access allowed',
+      '48\u00a0kHz · mono · access allowed',
     )
     expect(inputLine({ label: 'USB', sampleRate: 44_100, channels: 2 })).toBe(
-      '44.1 kHz · stereo · access allowed',
+      '44.1\u00a0kHz · stereo · access allowed',
     )
     expect(
       inputLine({ label: 'USB', sampleRate: 16_000, channels: null }),
-    ).toBe('16 kHz · access allowed')
+    ).toBe('16\u00a0kHz · access allowed')
     expect(inputLine({ label: 'USB', sampleRate: null, channels: null })).toBe(
       'access allowed',
     )
@@ -228,7 +228,7 @@ describe("the latency's row and button, word for word", () => {
     expect(rowParts('mic-latency')).toEqual([
       'Latency',
       'Measured 21 September 2026',
-      '18 ms',
+      '18\u00a0ms',
     ])
     expect(q('[data-testid="latency-measure"]')?.textContent).toBe(
       'Measure latency again',
@@ -252,7 +252,7 @@ describe("the latency's row and button, word for word", () => {
       expect(rowParts('mic-latency')).toEqual([
         'Latency',
         `Not yet measured on ${name}`,
-        '18 ms',
+        '18\u00a0ms',
       ])
       expect(q('[data-testid="latency-measure"]')?.textContent).toBe(
         `Measure latency for ${name}`,

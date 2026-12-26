@@ -3,7 +3,7 @@
 // Progress model and the canvas renderer's compact semantic payload.
 // ============================================================
 
-import { formatDate, localizeFigures, percentSign } from '@/lib/i18n/format'
+import { formatDate, formatSigned, localizeFigures, percentSign, } from '@/lib/i18n/format'
 import { appLocale, intlTag } from '@/lib/i18n/locale'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, ProgressVoiceprintGrowth, } from './model'
@@ -29,8 +29,9 @@ function number(value: number): string {
   )
 }
 
+/** The same for a change: "+3.5", "−4". */
 function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${number(value)}`
+  return formatSigned(Number(value.toFixed(1)))
 }
 
 function percentage(value: number | null | undefined): string | null {

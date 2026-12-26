@@ -9,7 +9,7 @@ import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
 import { drawAbLoopOverlay, hitTestAbLoopMarker } from '@/lib/ab-loop-canvas'
 import { renderScale } from '@/lib/device-tier'
-import { formatPlain } from '@/lib/i18n/format'
+import { centSign, formatPlain, formatSigned } from '@/lib/i18n/format'
 import { wroteNote } from '@/lib/note-b'
 import { ownTouch } from '@/lib/own-touch'
 import type { FallingNote, NoteJudgment } from '@/stores/falling-notes-store'
@@ -1238,10 +1238,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
 
     // Cents deviation
     if (pitch.cents !== 0) {
-      const centsStr =
-        pitch.cents > 0
-          ? `+${Math.round(pitch.cents)}¢`
-          : `${Math.round(pitch.cents)}¢`
+      const centsStr = `${formatSigned(Math.round(pitch.cents))}${centSign()}`
       ctx.fillStyle =
         Math.abs(pitch.cents) < 15
           ? '#3fb950'

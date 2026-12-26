@@ -261,7 +261,7 @@ beforeAll(() => {
     const english = saidIn(room.root).length
     setAppLocale('en-XA')
     walked.set(scene, {
-      left: plainIn(room.root, [' ms', ...plain]),
+      left: plainIn(room.root, ['\u00a0ms', ...plain]),
       lines: [english, saidIn(room.root).length],
     })
     cleanup()

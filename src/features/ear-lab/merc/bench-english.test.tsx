@@ -12,6 +12,7 @@ import type { PathMilestone } from '@/lib/ear/path'
 import { resetQuizOffer } from '@/lib/ear/quiz-offer'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { markSprintSegmentDone, resetEarLabStore, todaysSprint, } from '@/stores/ear-lab-store'
+import { saidIn } from '@/tests/helpers/said-in'
 import { wordsIn } from '@/tests/helpers/words-in'
 import type { GlassProps } from './Glass'
 import { Glass } from './Glass'
@@ -95,6 +96,17 @@ describe('the bench, in English', () => {
       'Which tone is higher · 4\u00a0turns',
       'Name the degree · 8\u00a0rounds',
       'Name the interval · 8\u00a0rounds',
+    ])
+  })
+
+  it('keeps a reading on one line with its unit, in today and on its card', () => {
+    // A first day begins with Hairline.
+    markSprintSegmentDone(todaysSprint()[0].drillId)
+    reading('hairline', 9.4)
+    expect(saidIn(open()).filter((line) => line.includes('¢'))).toEqual([
+      '9.4\u00a0¢',
+      'name: Resolution: Hairline, Beat Hunt. 9.4\u00a0¢, practice. lower is finer.',
+      '9.4\u00a0¢',
     ])
   })
 
@@ -215,7 +227,7 @@ describe('the bench, in English', () => {
       'short run',
       'Stations',
       '19 instruments',
-      '[Resolution: Hairline, Beat Hunt. 9.4 ¢, practice. lower is finer.]',
+      '[Resolution: Hairline, Beat Hunt. 9.4\u00a0¢, practice. lower is finer.]',
       'Resolution',
       'Hairline + 1',
       '9.4 ¢',
@@ -239,7 +251,7 @@ describe('the bench, in English', () => {
       '1477',
       'from Stack',
       'higher is stronger',
-      '[Time: The Grid, Drift, Pulse, The Chart, Subdivide. 34 ms, practice. lower is finer.]',
+      '[Time: The Grid, Drift, Pulse, The Chart, Subdivide. 34\u00a0ms, practice. lower is finer.]',
       'Time',
       'The Grid + 4',
       '34 ms',
@@ -344,7 +356,7 @@ describe('the bench, in English', () => {
     kept.songs = 1
     open()
     expect(card('resolution')).toEqual([
-      '[Resolution: Hairline, Beat Hunt. 12.0 ¢, sealed. lower is finer.]',
+      '[Resolution: Hairline, Beat Hunt. 12.0\u00a0¢, sealed. lower is finer.]',
       'Resolution',
       'Hairline + 1',
       '12.0 ¢',

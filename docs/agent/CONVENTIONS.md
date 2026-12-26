@@ -691,10 +691,12 @@ value beside words.**
   "10.000" in Spanish) by `src/lib/i18n/format.ts`, whether a message takes
   it or it stands alone: `formatFixed(seconds, 1)` for a decimal,
   `formatHundredths(88)` for a percentage, `formatPlain(count)` for a count
-  that can pass 9,999, `percentSign()` for a sign drawn apart from its
-  figure, and `localizeFigures(text)` for a text that was stored with its
-  number in it, as it is drawn (`merc/TodayDone.tsx` in the Ear Lab). They
-  keep the digits `toFixed` and `String` write and change the marks alone, so
+  that can pass 9,999, `formatSigned(change)` for one with its sign ("+2",
+  "−12": the minus sign, never the hyphen `toFixed` writes),
+  `percentSign()` for a sign drawn apart from its figure, and
+  `localizeFigures(text)` for a text that was stored with its number in it,
+  as it is drawn (`merc/TodayDone.tsx` in the Ear Lab). They keep the digits
+  `toFixed` and `String` write and change the marks alone, so
   the English stays the same to the character and the rounding stays the
   code's (MISTAKES says why). Markup that has `{score}%` becomes
   `{score}{percentSign()}`, two texts as before: as one text the browser sets
@@ -708,8 +710,14 @@ value beside words.**
   and what is stored, compared or copied for support are no numbers here.
 - A unit that is a word is a message with its figure, "12 cents"
   (`cents` in `sing-take.messages.ts`, a `plural` with `other` alone: Spanish
-  has a singular for it). One that every language writes alike (s, ms, MB, Hz,
-  dB, st) stays where the code or the message has it, with the space it has.
+  has a singular for it). One that every language writes alike (s, ms, Hz, dB,
+  st) stays where the message has it, with the space it has, and code sets it
+  behind its figure with `withUnit(figure, 'ms')`: the space between them is a
+  no-break one, so a line never ends in the figure. A size is
+  `withSizeUnit(figure, 'MB')`, since French counts in octets ("14,3 Mo"), and
+  the cents' sign is `centSign()`, which English alone sets with no space
+  ("12.5¢", "12,5 ¢"). What is stored, or copied for support, has a plain
+  space.
 - `toLocaleString()` with no language writes a number as the phone's region
   does, "20.971.520 bytes" inside an English sentence on a German phone. A
   sentence that stays in English, as a worker's answer does, takes

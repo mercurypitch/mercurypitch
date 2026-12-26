@@ -144,7 +144,7 @@ describe('Settings, Karaoke, in a build with Import', () => {
     const root = await mount()
 
     expect(row(root, 'karaoke-imported-songs')?.textContent).toBe(
-      'Imported songs7 songs · 71.2 MB',
+      'Imported songs7 songs · 71.2\u00a0MB',
     )
 
     phone.set?.({ count: 1, bytes: null })
