@@ -12,7 +12,7 @@
 //   call      the mic is open and Merc sings it first: for a singer who has
 //             not heard it yet, and on Once more. Nothing is scored: a
 //             singer who sings along with him is welcome to
-//   turn      the singer's: three beats counted in, then the tune, scored
+//   turn      the singer's: four beats counted in, then the tune, scored
 //             by the Karaoke engine (line-score.ts)
 //   done      scored: "8 of 10 notes on pitch" and Merc's word on it. The
 //             mic is shut; Once more sings it again, Continue goes on

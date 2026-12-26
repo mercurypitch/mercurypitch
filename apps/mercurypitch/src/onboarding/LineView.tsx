@@ -16,7 +16,7 @@
 // somebody new to this: hear it again, as often as they like, and three
 // notes in place of ten (sung-line.ts), or the whole line back again.
 //
-// THE COUNT, three, two, one, stands over the lane, where the eyes have to
+// THE COUNT, four, three, two, one, stands over the lane, where the eyes have to
 // be when it ends, with the first note lit under it: that is where to come
 // in. The cursor runs in on the last beat.
 //
@@ -84,7 +84,9 @@ export function lineSaysText(controller: LineController): string | null {
         ? ONBOARDING_COPY.threeGo
         : ONBOARDING_COPY.lineGo
     case 'turn':
-      return ONBOARDING_COPY.yourTurn
+      return (controller.cursor()?.at ?? -1) < 0
+        ? ONBOARDING_COPY.getReady
+        : ONBOARDING_COPY.yourTurn
     case 'unheard':
       return ONBOARDING_COPY.lineUnheard
     case 'verdict': {

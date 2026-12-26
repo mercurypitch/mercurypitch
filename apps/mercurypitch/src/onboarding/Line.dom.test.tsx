@@ -14,6 +14,8 @@ import { MercView } from '@/components/room-kit/MercView'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
 import type { CallVoice } from '@/features/echo/merc-call'
 import { callTimes } from '@/features/echo/merc-call'
+import { loadLocale } from '@/lib/i18n/copy'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type * as MicSentinel from '@/lib/mic-sentinel'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
@@ -300,7 +302,7 @@ describe('the sung line', () => {
     expect(line()).toBe(ONBOARDING_COPY.lineAsk)
   })
 
-  it('hands the turn over once his call has ended', async () => {
+  it('hands the turn over once his call has ended, without saying sing during the count', async () => {
     const s = stand()
     show(s)
     await tap()
@@ -310,34 +312,106 @@ describe('the sung line', () => {
     to(s, CALL_END + RESPONSE_GATE_SECONDS)
 
     expect(controller?.state().phase).toBe('turn')
-    expect(line()).toBe('Your turn. Sing after the count.')
+    // During the count-in, Merc says Get ready — never "sing" or "Your turn".
+    expect(line()).toBe(ONBOARDING_COPY.getReady)
+    expect(line()).not.toMatch(/sing|your turn/i)
     // The count is not the singer's yet: nothing says it is listening.
     expect(micState()).toBe('wait')
     expect(caption()).toBe(ONBOARDING_COPY.getReady)
     expect(bars('data-pass').every((pass) => pass === null)).toBe(true)
   })
 
-  it('counts three beats in, seen and heard, then listens', async () => {
+  it('counts four beats in, seen and heard, then listens on the same lane', async () => {
     const s = stand()
     show(s)
     await tap()
     const turnAt = CALL_END + RESPONSE_GATE_SECONDS
+    const laneBefore = q('onboarding-sung-lane')
 
     to(s, turnAt)
     // Not yet: the first beat sounds a moment on.
     expect(counted()).toBeNull()
-    expect(count.tones.map((tone) => tone.midi)).toEqual([60, 60, 60])
-    const beats = [0.1, 1.1, 2.1].map((into) => {
+    expect(count.tones.map((tone) => tone.midi)).toEqual([60, 60, 60, 60])
+    const beats = [0.1, 1.1, 2.1, 3.1].map((into) => {
       to(s, turnAt + COUNT_LEAD_SEC + into)
+      expect(line()).toBe(ONBOARDING_COPY.getReady)
       return counted()
     })
-    expect(beats).toEqual(['3', '2', '1'])
+    expect(beats).toEqual(['4', '3', '2', '1'])
 
     to(s, TURN[0].from + 0.02)
     expect(counted()).toBeNull()
+    expect(q('onboarding-sung-lane')).toBe(laneBefore)
+    expect(line()).toBe(ONBOARDING_COPY.yourTurn)
     expect(micState()).toBe('sing')
     expect(caption()).toBe(ONBOARDING_COPY.micListening)
     expect(slot()).toBe(ONBOARDING_COPY.stopsItself)
+  })
+
+  it.each([
+    ['en', 'Get ready', 'Your turn.'],
+    ['de', 'Mach dich bereit', 'Du bist dran.'],
+    ['es', 'Prepárate', 'Tu turno.'],
+    ['fr', 'Prépare-toi', 'À toi.'],
+  ] as const)(
+    'never says sing while counting in %s, then shows the turn line once singing starts',
+    async (locale, readyWord, turnWord) => {
+      await loadLocale(locale)
+      setAppLocale(locale)
+      const s = stand()
+      const clock = runningClock(s)
+      show(s)
+      await hearIt(clock)
+      await tap()
+
+      to(s, COUNT_LEAD_SEC + 0.1)
+      expect(counted()).toBe('4')
+      expect(line()).toBe(readyWord)
+      expect(caption()).toBe(readyWord)
+      expect(`${line()} ${caption()}`).not.toMatch(/sing|canta|chante/iu)
+
+      to(s, COUNTED + 0.02)
+      expect(counted()).toBeNull()
+      expect(line()).toBe(turnWord)
+      expect(micState()).toBe('sing')
+    },
+  )
+
+  it('never starts counting while a slow microphone opens, then counts 4, 3, 2, 1', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+
+    let openMic = (): void => undefined
+    s.answer = async () =>
+      new Promise<void>((resolve) => {
+        openMic = resolve
+      })
+
+    q('onboarding-mic')?.click()
+    await settle()
+    expect(controller?.state().phase).toBe('starting')
+    expect(counted()).toBeNull()
+    expect(count.tones).toHaveLength(0)
+
+    // Five seconds pass while permission is pending.
+    clock.currentTime += 5
+    flushFrame()
+    expect(counted()).toBeNull()
+    expect(count.tones).toHaveLength(0)
+
+    // Mic opens: count starts from now with all four full-second beats.
+    openMic()
+    await opened()
+    expect(controller?.state().phase).toBe('turn')
+    expect(count.tones).toHaveLength(4)
+    expect(count.tones[0].at).toBeCloseTo(clock.currentTime + COUNT_LEAD_SEC)
+    const beats = [0.1, 1.1, 2.1, 3.1].map((into) => {
+      to(s, COUNT_LEAD_SEC + into)
+      return counted()
+    })
+    expect(beats).toEqual(['4', '3', '2', '1'])
   })
 
   it('scores a line sung on pitch: all ten, the mic shut', async () => {
@@ -537,7 +611,7 @@ describe('the sung line', () => {
     to(s, 2 + RESPONSE_GATE_SECONDS + 0.01)
 
     expect(controller?.state().phase).toBe('turn')
-    expect(count.tones).toHaveLength(3)
+    expect(count.tones).toHaveLength(4)
     expect(s.calls.acquire).toBe(1)
   })
 
@@ -973,7 +1047,7 @@ describe('three notes', () => {
     await pickThree(s)
     await singThree(s)
 
-    expect(count.tones.map((tone) => tone.midi)).toEqual([64, 64, 64])
+    expect(count.tones.map((tone) => tone.midi)).toEqual([64, 64, 64, 64])
     expect(q('onboarding-sung-score')?.textContent).toBe(
       '3 of 3 notes on pitch',
     )

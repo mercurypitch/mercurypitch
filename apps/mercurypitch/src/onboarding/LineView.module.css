@@ -138,7 +138,7 @@
   background: #bc8cff;
 }
 
-/* Three, two, one: the beats before the first note, one number a beat. */
+/* Four, three, two, one: the beats before the first note, one number a beat. */
 .count {
   position: absolute;
   inset: 0;
