@@ -35,7 +35,9 @@ const load = async () => {
   const { audioDiagnosticEntries } = await import('./audio-diagnostics')
   recorded = () => audioDiagnosticEntries().map((entry) => entry.event)
   mic = (await import('./mic-manager')).micManager
-  return import('./sound-start')
+  const start = await import('./sound-start')
+  start.knowTheMic(mic)
+  return start
 }
 
 const pass = async (ms: number): Promise<void> => {

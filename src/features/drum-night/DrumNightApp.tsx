@@ -26,6 +26,7 @@ import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-sur
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
 import { barIndexAtBeat } from '@/lib/midi-bars'
 import { ownTouch } from '@/lib/own-touch'
+import { SOUND_STANDS } from '@/lib/sound-start'
 import { installSpacePlaybackToggle } from '@/lib/space-playback'
 import { acquireStandaloneRouteHistory } from '@/lib/standalone-route-history'
 import { createPersistedSignal } from '@/lib/storage'
@@ -1441,8 +1442,11 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   })
   const audioErrorMessage = createMemo(() => {
     const snapshot = kitSnapshot()
+    const error = runtime.runtimeError()
+    // No sound at all: Mercury Synth doesn't stand in for that.
+    if (error === SOUND_STANDS) return error
     if (snapshot.fallbackReady) return null
-    return snapshot.error ?? runtime.runtimeError()
+    return snapshot.error ?? error
   })
   const calibrationEvidenceCopy = createMemo(() => {
     const result = runtime.calibrationResult()

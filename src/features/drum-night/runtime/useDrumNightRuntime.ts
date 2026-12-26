@@ -2,6 +2,7 @@
 // ============================================================
 
 import { createSignal, onCleanup, onMount } from 'solid-js'
+import { SOUND_STANDS, soundMayStand, soundPastHelp } from '@/lib/sound-start'
 import type { DrumLatencyCalibrationResult } from '@/lib/timing/input-latency'
 import { DrumLatencyCalibration } from '@/lib/timing/input-latency'
 import type { DrumMidiEnvironment, DrumMidiMappingStore, DrumMidiState, } from './drum-input'
@@ -120,6 +121,8 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
   let playerActivated = false
   let playerActivation: Promise<boolean> | null = null
   let pendingActivationHitGeneration = 0
+  /** How often the page went away. */
+  let timesAway = 0
   let disposed = false
   let syncedRecordedHitCount = initialTransportState.recordedHitCount
   let syncedRecordedHitOmissionCount =
@@ -163,6 +166,7 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
       playerActivation = null
     }
     if (playerActivation !== null) return playerActivation
+    const awayBefore = timesAway
     try {
       const activationResult = player.activate()
       if (typeof activationResult === 'boolean') {
@@ -175,9 +179,15 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
       playerActivation = Promise.resolve(activationResult)
         .then((result) => {
           if (disposed) return false
+          // An iPhone may have taken the sound away meanwhile.
+          if (soundMayStand() && timesAway !== awayBefore) return false
           playerActivated = result !== false
           if (!playerActivated) {
-            setRuntimeError('Drum audio could not be started.')
+            setRuntimeError(
+              soundPastHelp()
+                ? SOUND_STANDS
+                : 'Drum audio could not be started.',
+            )
           } else {
             setRuntimeError(null)
           }
@@ -252,7 +262,9 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
         sourceId: hit.sourceId ?? hit.source,
       })
     }
-    if (playerActivated) {
+    // On an iPhone a call can take the sound from a page in front.
+    const isTaken = soundMayStand() && player.running?.() === false
+    if (playerActivated && !isTaken) {
       trigger()
       return
     }
@@ -379,7 +391,13 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
     const onVisibilityChange = (): void => {
       const visible = documentTarget?.visibilityState !== 'hidden'
       setPageVisible(visible)
-      if (!visible) pause()
+      if (!visible) {
+        timesAway += 1
+        pause()
+        // An iPhone can take the sound from a page behind and leave its clock
+        // saying 'running': the next tap starts it over.
+        if (soundMayStand()) playerActivated = false
+      }
       // Coming back to a context the browser suspended while the page was
       // away: bring it up again before the next Play needs it.
       else if (playerActivated && player.running?.() === false) {

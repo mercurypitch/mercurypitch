@@ -13,9 +13,12 @@ import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initDeviceTier } from '@/lib/device-tier'
 import { landRoomGoogleReturn } from '@/lib/room-google-return'
+import { knowEveryClock } from '@/lib/sound-start'
 import { DrumNightApp } from './DrumNightApp'
 
 initDeviceTier()
+// Before anything makes a sound (sound-start.ts).
+knowEveryClock()
 
 // Voice control and the on-device console are per DOCUMENT, and several rooms
 // here are separate documents — walking into Karaoke Night is a full page

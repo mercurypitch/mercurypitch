@@ -55,13 +55,15 @@ import { micManager } from '@/lib/mic-manager'
 import type { F0Stream, PitchFrame } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import type { ReferenceTone } from '@/lib/reference-tone'
-import { pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from '@/lib/sound-start'
+import { knowTheMic, pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from '@/lib/sound-start'
 import { nativeDeviceApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { announceAppLeave } from './app-leave'
 import type { RoomStage } from './room-output'
 import { openRoomStage } from './room-output'
 import { startRoomTone } from './room-tones'
+
+knowTheMic(micManager)
 
 /**
  * How long a room's sound plays on once it is stopped, ms. Every sound a
