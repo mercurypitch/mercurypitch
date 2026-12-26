@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
 
   // ── Color: which band was boosted? ──
   colorDescription:
-    'Tu entends un extrait du mix où une bande de fréquences, large d’une octave, est accentuée (six bandes, de 125\u00a0Hz à 4\u00a0kHz). Dis laquelle. L’accentuation diminue tant que tu réponds juste et augmente quand tu réponds à côté\u00a0; le résultat est la plus petite accentuation que tu situes encore. C’est seulement de l’entraînement\u00a0: la table de mixage a ses propres résultats, et la colonne ne bouge jamais pour elle.',
+    'Tu entends un extrait du mix où une bande de fréquences, large d’une octave, est accentuée (six bandes, de 125\u00a0Hz à 4\u00a0kHz). Dis laquelle. L’accentuation diminue tant que tu réponds juste et augmente quand tu réponds à côté\u00a0; le résultat est la plus petite accentuation que tu situes encore. C’est seulement de l’entraînement\u00a0: la table de mixage a ses propres résultats, qui ne font jamais bouger la colonne.',
   colorPrompt: 'Une bande est accentuée. Laquelle\u00a0?',
   colorQuestion: 'Quelle bande était accentuée\u00a0?',
   colorPadsName: 'Quelle bande\u00a0?',
@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
 
   // ── Weight: which render was heavier? ──
   weightDescription:
-    'Deux fois le même extrait du mix\u00a0; dans une version, tout ce qui est sous 120\u00a0Hz est accentué, et les deux sonnent aussi fort l’une que l’autre. Dis laquelle a le plus de graves. L’accentuation diminue tant que tu réponds juste et augmente quand tu réponds à côté\u00a0; le résultat est la plus petite accentuation que tu entends encore. C’est seulement de l’entraînement\u00a0: la table de mixage a ses propres résultats, et la colonne ne bouge jamais pour elle.',
+    'Deux fois le même extrait du mix\u00a0; dans une version, tout ce qui est sous 120\u00a0Hz est accentué, et les deux sonnent aussi fort l’une que l’autre. Dis laquelle a le plus de graves. L’accentuation diminue tant que tu réponds juste et augmente quand tu réponds à côté\u00a0; le résultat est la plus petite accentuation que tu entends encore. C’est seulement de l’entraînement\u00a0: la table de mixage a ses propres résultats, qui ne font jamais bouger la colonne.',
   weightPrompt: 'Deux versions. Laquelle a le plus de\u00a0graves\u00a0?',
   weightQuestion: 'Quelle version avait le plus de\u00a0graves\u00a0?',
   weightPadsName: 'Laquelle avait le plus de\u00a0graves\u00a0?',
@@ -57,7 +57,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
 
   // ── Critique: what is wrong with the mix? ──
   critiqueDescription:
-    'Un extrait du mix avec un défaut\u00a0: un son boueux autour de 250\u00a0Hz, un son de carton autour de 500, un son agressif à 3\u00a0kHz, des sifflantes à partir de 8\u00a0kHz, un compresseur qui pompe ou une stéréo trop étroite. Nomme le défaut. Si tu réponds à côté, tu réentends l’extrait. La cote est à part, celle de la table de mixage, et la colonne ne bouge jamais pour elle.',
+    'Un extrait du mix avec un défaut\u00a0: un son boueux autour de 250\u00a0Hz, un son de carton autour de 500, un son agressif à 3\u00a0kHz, des sifflantes à partir de 8\u00a0kHz, un compresseur qui pompe ou une stéréo trop étroite. Nomme le défaut. Si tu réponds à côté, tu réentends l’extrait. Cet exercice a une cote à part, celle de la table de mixage\u00a0; elle ne fait jamais bouger la colonne.',
   critiquePrompt: 'Ce mix a un défaut. Lequel\u00a0?',
   critiqueQuestion: 'Nomme le défaut.',
 } satisfies Translation<DeskDrillsMessages>)

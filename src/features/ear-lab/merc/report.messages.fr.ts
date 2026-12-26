@@ -116,8 +116,8 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   finerClimbs:
     'Plus petit, c’est plus fin\u00a0: la ligne monte donc à mesure que ton oreille s’affine.',
   noReadings: select({
-    one: '{names}\u00a0: pas encore de résultat. La première séance pose la première\u00a0marque.',
-    more: '{names}\u00a0: pas encore de résultat. La première séance de chaque exercice pose sa première\u00a0marque.',
+    one: '{names}\u00a0: pas encore de résultat. La première séance place le premier\u00a0point.',
+    more: '{names}\u00a0: pas encore de résultat. La première séance de chaque exercice place son premier\u00a0point.',
   }),
 
   // ── What your ear mixes up ──

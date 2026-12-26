@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog(
   'i18n:ear-lit-pendulum.fr',
   {
     // ── Drawn ──
-    fiveSteady: 'cinq réguliers',
+    fiveSteady: 'cinq clics réguliers',
     thenSix: 'puis six autres',
     tempo: 'tempo',
     went: select({

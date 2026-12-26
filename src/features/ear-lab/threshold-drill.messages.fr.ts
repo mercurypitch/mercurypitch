@@ -34,9 +34,9 @@ export const MESSAGES = registerCatalog(
 
     runLevel: '{caption} {level}',
     playing: plural({
-      one: 'En ce moment, {step} sur {n}',
-      many: 'En ce moment, {step} sur {n}',
-      other: 'En ce moment, {step} sur {n}',
+      one: 'En ce moment, {step}\u00a0sur\u00a0{n}',
+      many: 'En ce moment, {step}\u00a0sur\u00a0{n}',
+      other: 'En ce moment, {step}\u00a0sur\u00a0{n}',
     }),
 
     // ── A run stopped before it could read anything ──

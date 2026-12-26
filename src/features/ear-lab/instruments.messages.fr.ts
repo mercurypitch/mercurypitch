@@ -32,12 +32,12 @@ export const MESSAGES = registerCatalog('i18n:ear-instruments.fr', {
   answerHome:
     'Une cadence, une note\u00a0: nommer le degré, sur les touches ou au micro',
   answerGravity:
-    'Une des douze notes sur une tonalité installée\u00a0: la nommer',
+    'Une des douze notes dans une tonalité installée\u00a0: la nommer',
   answerThePull: 'Deux degrés\u00a0: trouver le plus attiré',
   answerCadence:
     'Une suite d’accords à la guitare\u00a0: la nommer en chiffres romains',
   answerBassline:
-    'Quatre fondamentales à la basse sous une tonique tenue\u00a0: les reproduire',
+    'Quatre fondamentales à la basse sous un accord de tonique tenu\u00a0: les reproduire',
   answerTheGrid: 'Six clics\u00a0: trouver celui qui est décalé',
   answerDrift:
     'Une série de clics\u00a0: dire si le tempo reste stable, accélère ou ralentit',
@@ -47,7 +47,7 @@ export const MESSAGES = registerCatalog('i18n:ear-instruments.fr', {
   answerDesk:
     'Une bande accentuée, la version qui a le plus de graves, un défaut à nommer',
   answerContour:
-    'Deux sons rapides\u00a0: dire si ça monte, si ça descend ou si c’est pareil',
+    'Deux sons brefs\u00a0: dire si ça monte, si ça descend ou si c’est pareil',
   answerEcho:
     'Une phrase dans une tonalité installée\u00a0: la reproduire dans l’ordre',
   answerSpan:

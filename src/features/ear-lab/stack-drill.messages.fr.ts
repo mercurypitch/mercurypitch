@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:ear-stack-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · type d’accord',
   description:
-    'Un accord, sur une fondamentale qui change à chaque fois. Nomme son type. L’oreille des couleurs commence ici\u00a0: d’abord majeur et mineur, puis les types qu’on met des années à reconnaître par hasard, et des semaines quand on s’y met exprès.',
+    'Un accord, sur une fondamentale qui change à chaque fois. Nomme le type d’accord. C’est ici que ton oreille apprend la couleur des accords\u00a0: d’abord majeur et mineur, puis les types qu’on met des années à reconnaître par hasard, et quelques semaines quand on s’y met exprès.',
 
   // ── Before a run ──
   prompt: 'Un accord. Nomme son\u00a0type.',

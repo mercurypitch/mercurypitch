@@ -94,7 +94,7 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.fr', {
   roundTrip: 'Aller-retour',
   roundTripUnknown:
     'Pas encore mesuré\u00a0: tes frappes comptent telles\u00a0quelles.',
-  whyNoPercent: 'Pourquoi il n’y a pas de pourcentage',
+  whyNoPercent: 'Pourquoi il n’y a pas de\u00a0pourcentage',
 
   // ── The sheet over a run whose sound was taken away ──
   resume: 'Reprendre',

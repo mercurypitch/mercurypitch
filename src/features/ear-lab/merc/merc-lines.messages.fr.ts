@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
   // px of the bubble's 115.9.
   drillsLeft: select({
     '1': 'Encore un\u00a0: {drill}.',
-    '2': 'Encore deux. Ensuite\u00a0: {drill}\u00a0?',
+    '2': 'Encore deux. D’abord\u00a0: {drill}\u00a0?',
     '3': 'Trois courts exercices aujourd’hui. D’abord\u00a0: {drill}\u00a0?',
   }),
   doneForToday: 'Fini pour aujourd’hui. Les stations restent ouvertes.',
@@ -207,7 +207,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
     pair: 'Après ta réponse, tu peux réécouter la\u00a0paire.',
     question: 'Après ta réponse, tu peux réécouter la\u00a0question.',
   }),
-  headphonesHead: 'Le casque aide',
+  headphonesHead: 'Mieux au casque',
   headphonesLine:
     'Un petit haut-parleur brouille les écarts les plus\u00a0fins.',
   marksHead: 'Une marque sur la\u00a0colonne',
@@ -225,7 +225,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
   meaning: select({
     home: 'Avec quelle sûreté tu situes une note dans sa\u00a0tonalité.',
     gravity:
-      'Avec quelle sûreté tu situes n’importe quelle note sur une\u00a0tonalité.',
+      'Avec quelle sûreté tu situes n’importe quelle note dans une\u00a0tonalité.',
     'the-pull': 'Avec quelle sûreté tu sens où une note veut\u00a0aller.',
     cadence:
       'Avec quelle sûreté tu nommes une suite d’accords à\u00a0l’oreille.',
@@ -235,15 +235,16 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
     contour:
       'Avec quelle sûreté tu entends dans quel sens va une\u00a0mélodie.',
     echo: 'Avec quelle sûreté tu retiens une phrase et la\u00a0reproduis.',
-    stack: 'Avec quelle sûreté tu entends le type d’un\u00a0accord.',
+    stack: 'Avec quelle sûreté tu reconnais le type d’un\u00a0accord.',
     pulse: 'Avec quelle netteté tu reproduis un\u00a0rythme.',
     chart: 'Avec quelle netteté tu tapes un rythme\u00a0écrit.',
-    subdivide: 'Avec quelle sûreté tu entends la\u00a0métrique.',
+    subdivide: 'Avec quelle sûreté tu reconnais la\u00a0métrique.',
   }),
   indexMeaning: 'Ton oreille, dans un nombre qui ne sait pas te\u00a0flatter.',
 
   // ── A number against the one before ──
-  higherIsBetter: 'plus c’est haut, mieux\u00a0c’est',
+  // Drawn under Span's count of notes alone, where `haut` would be a pitch.
+  higherIsBetter: 'plus il y en a, mieux\u00a0c’est',
   firstReadingHere: 'Ton premier résultat ici',
   compared: select({
     same: 'Comme la dernière fois ({reading})',
@@ -313,11 +314,11 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
   trackNoReading: 'aucun résultat',
 
   // ── Where it slipped ──
-  missedOnce: '1\u00a0à\u00a0côté, à {level}',
+  missedOnce: '1\u00a0à\u00a0côté, au niveau {level}',
   missesAbove: plural({
-    one: '{n}\u00a0à\u00a0côté, jamais au-dessus de {level}',
-    many: '{n}\u00a0à\u00a0côté, jamais au-dessus de {level}',
-    other: '{n}\u00a0à\u00a0côté, jamais au-dessus de {level}',
+    one: '{n}\u00a0à\u00a0côté, jamais au-\u2060dessus de {level}',
+    many: '{n}\u00a0à\u00a0côté, jamais au-\u2060dessus de {level}',
+    other: '{n}\u00a0à\u00a0côté, jamais au-\u2060dessus de {level}',
   }),
   missesBelow: plural({
     one: '{n}\u00a0à\u00a0côté, jamais en dessous de {level}',
@@ -376,14 +377,13 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.fr', {
   nothingKeptYet: 'Rien n’est gardé. Recommence quand tu\u00a0veux.',
   rated: select({
     up: '{rating}, {by}\u00a0de\u00a0plus.',
-    down: '{rating}, {by}\u00a0de\u00a0moins. Une cote, ça\u00a0respire.',
+    down: '{rating}, {by}\u00a0de\u00a0moins. Ça\u00a0va, ça\u00a0vient.',
     same: '{rating}, stable.',
   }),
   glassMarked: 'La marque est posée\u00a0: {index}.',
 
   // ── A practice on one slip ──
-  practise:
-    'Travailler «\u00a0{expected}\u00a0» contre «\u00a0{answered}\u00a0»',
+  practise: 'Travailler «\u00a0{expected}\u00a0» et «\u00a0{answered}\u00a0»',
   onlyThese:
     'Cette fois, seulement «\u00a0{first}\u00a0» et «\u00a0{second}\u00a0». Nomme ce que tu\u00a0entends.',
   tally: plural({

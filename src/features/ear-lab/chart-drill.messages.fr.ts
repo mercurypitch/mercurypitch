@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · lecture à vue',
   description:
-    'Le rythme est écrit au-dessus de la touche, et tu n’entends que la pulsation. Quatre clics donnent le tempo, puis l’app attend\u00a0: aucun son avant ta première frappe. C’est la première frappe écrite, quel que soit le moment où tu la places. À partir de là, la pulsation t’accompagne et la mesure se remplit de gauche à droite. Tape le reste au même tempo, chaque frappe dans l’ordre, et rien en trop. Ici, tu lis\u00a0; dans «\u00a0Pulsation\u00a0», c’est une dictée.',
+    'Le rythme est écrit au-dessus de la touche, et tu n’entends que la pulsation. Quatre clics donnent le tempo, puis l’app attend\u00a0: aucun son avant ta première frappe. Elle compte comme la première frappe écrite, quel que soit le moment où tu la places. À partir de là, la pulsation t’accompagne et la mesure se remplit de gauche à droite. Tape le reste au même tempo, chaque frappe dans l’ordre, et rien en trop. Ici, tu lis\u00a0; dans «\u00a0Pulsation\u00a0», c’est une dictée.',
 
   // ── Before the first chart ──
   prompt: 'Une mesure écrite, avec le clic. Tape-\u2060la à\u00a0vue.',

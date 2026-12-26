@@ -56,7 +56,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.fr', {
 
   // ── Why there is no percent here ──
   rulersScore:
-    'Des exercices qui s’adaptent gardent tout le monde autour de 75\u00a0% de réponses justes, pour toujours\u00a0: un score ne peut donc jamais montrer tes progrès. L’Ear Lab donne des seuils en unités réelles (cents, millisecondes) qui ne cessent de baisser et, face à des questions de difficulté fixe, des cotes (comme aux échecs) qui ne cessent de monter.',
+    'Quand un exercice s’adapte à ton niveau, tu restes toujours autour de 75\u00a0% de réponses justes\u00a0: un score ne peut donc jamais montrer tes progrès. L’Ear Lab donne des seuils en unités réelles (cents, millisecondes) qui ne cessent de baisser et, face à des questions de difficulté fixe, des cotes (comme aux échecs) qui ne cessent de monter.',
   rulersSeal:
-    'La calibration mesure à nouveau ton oreille, selon un protocole scellé. Les marques sur la colonne sont méritées, pas estimées\u00a0; l’entraînement ne trace jamais que la ligne plus pâle au-dessus.',
+    'La calibration mesure à nouveau ton oreille, selon un protocole scellé. Les marques sur la colonne sont méritées, pas estimées\u00a0; l’entraînement, lui, ne trace que la ligne plus pâle au-dessus.',
 } satisfies Translation<EarRoomMessages>)

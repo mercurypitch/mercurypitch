@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · mémoire',
   description:
-    'Une cadence installe la tonalité, puis tu entends une phrase, avec autant de notes que l’escalier en demande. Reproduis-la dans l’ordre sur la gamme\u00a0; tant que la dernière note manque, tu peux en effacer une. Si tu la retiens en entier, elle s’allonge d’une note\u00a0; si ça coince, elle raccourcit. Le résultat se compte en notes en mémoire\u00a0: la plus longue phrase que ton oreille garde tout entière.',
+    'Une cadence installe la tonalité, puis tu entends une phrase, avec autant de notes que l’escalier en demande. Reproduis-la dans l’ordre sur la gamme\u00a0; tant que la dernière note manque, tu peux en effacer une. Si tu la retiens en entier, elle s’allonge d’une note\u00a0; si ça coince, elle raccourcit. Le résultat est le nombre de notes en mémoire\u00a0: la plus longue phrase que ton oreille garde tout entière.',
 
   // ── Before the first question ──
   prompt: plural({

@@ -14,10 +14,10 @@ export const MESSAGES = registerCatalog(
     // ── On its "?" sheet ──
     measures: '{faculty} · direction',
     description:
-      'Deux sons rapides\u00a0: ça monte, ça descend ou c’est pareil\u00a0? C’est facile jusqu’à ce que les écarts se réduisent\u00a0: au plus haut niveau, ils font un quart de ton ou moins, et suivre la direction, c’est déjà distinguer deux sons presque identiques.',
+      'Deux sons brefs\u00a0: ça monte, ça descend ou c’est pareil\u00a0? C’est facile jusqu’à ce que les écarts se réduisent\u00a0: au plus haut niveau, ils font un quart de ton ou moins, et suivre la direction, c’est déjà distinguer deux sons presque identiques.',
 
     // ── Before a run ──
-    prompt: 'Deux sons rapides. Le second va dans quel\u00a0sens\u00a0?',
+    prompt: 'Deux sons brefs. Le second va dans quel\u00a0sens\u00a0?',
 
     // ── The answer is due ──
     question: 'Ça allait dans quel\u00a0sens\u00a0?',

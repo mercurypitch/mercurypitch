@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-gravity-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · gamme chromatique',
   description:
-    'Une cadence installe la tonalité, puis tu entends une note (n’importe laquelle des douze, pas seulement celles de la gamme). Dis laquelle\u00a0: les sept de la gamme par leur numéro, les autres selon la note vers laquelle elles tendent (♭2, ♭3, ♯4, ♭6, ♭7). Sur les touches, tes réponses comptent pour la cote de «\u00a0Gravité\u00a0», et le hasard y tombe juste une fois sur douze\u00a0; au micro, elles ont une cote à part et ne changent jamais la difficulté des questions.',
+    'Une cadence installe la tonalité, puis tu entends une note (n’importe laquelle des douze, pas seulement celles de la gamme). Dis laquelle\u00a0: les sept de la gamme par leur numéro, les cinq autres avec un bémol ou un dièse (♭2, ♭3, ♯4, ♭6, ♭7). Sur les touches, tes réponses comptent pour la cote de «\u00a0Gravité\u00a0», et le hasard y tombe juste une fois sur douze\u00a0; au micro, elles ont une cote à part et ne changent jamais la difficulté des questions.',
 
   // ── Before a run ──
   prompt: 'Une cadence, puis une note (parmi les douze). Laquelle\u00a0?',

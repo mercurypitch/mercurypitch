@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   // ── Under the number ──
   higherIsSurer: 'plus\u00a0élevé, plus\u00a0sûr',
   ofRounds: plural({ one: 'sur {n}', many: 'sur {n}', other: 'sur {n}' }),
-  against: '{first} contre {second}',
+  against: '{first} et {second}',
   facultySealed: '{faculty}, résultat scellé\u00a0: {reading}',
   tracks: 'Pistes {tracks}',
 
@@ -43,9 +43,9 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   // with nothing.
   roundByRound: 'Question par question',
   dot: select({
-    right: '{round}\u00a0: juste',
+    right: '{round}\u00a0: bonne réponse',
     skipped: '{round}\u00a0: ne compte pas',
-    missed: '{round}\u00a0: à côté',
+    missed: '{round}, à côté',
   }),
 
   // ── Where it slipped ──
@@ -80,7 +80,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   // beside it the row runs 37 px past its end on a phone 320 px wide.
   runAgain: 'Refaire',
   calibrateName: 'Calibrer\u00a0: une séance scellée, environ 50 questions',
-  whatIndexCounts: 'Ce que compte le Mercury\u00a0Index',
+  whatIndexCounts: 'Ce que mesure le Mercury\u00a0Index',
   doneBack: select({
     today: 'Terminé, retour à «\u00a0Aujourd’hui\u00a0»',
     station: 'Terminé, retour à la station',

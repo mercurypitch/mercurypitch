@@ -31,13 +31,15 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.fr', {
   // ── The verdict, said over the stage ──
   right: select({
     first:
-      'Oui. La première paire avait des battements\u00a0: {rate}, à {detune}.',
+      'Oui. La première paire avait des battements\u00a0: {rate}, à {detune} d’écart.',
     second:
-      'Oui. La seconde paire avait des battements\u00a0: {rate}, à {detune}.',
+      'Oui. La seconde paire avait des battements\u00a0: {rate}, à {detune} d’écart.',
   }),
   wrong: select({
-    first: 'La première paire avait des battements\u00a0: {rate}, à {detune}.',
-    second: 'La seconde paire avait des battements\u00a0: {rate}, à {detune}.',
+    first:
+      'La première paire avait des battements\u00a0: {rate}, à {detune} d’écart.',
+    second:
+      'La seconde paire avait des battements\u00a0: {rate}, à {detune} d’écart.',
   }),
   widens: 'L’écart\u00a0s’agrandit.',
 } satisfies Translation<BeatHuntDrillMessages>)

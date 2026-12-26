@@ -13,9 +13,9 @@ import type { EarLabCloudMessages } from './ear-lab.cloud.messages'
 export const MESSAGES = registerCatalog('i18n:ear-lab-cloud.fr', {
   // ── Merc's line on a station's sheet ──
   colorLine:
-    '«\u00a0Accords\u00a0», c’est un seul accord\u00a0; «\u00a0Cadence\u00a0», quelques-uns à la suite. «\u00a0Mixage\u00a0» veut une chanson à\u00a0toi.',
+    '«\u00a0Accords\u00a0» en joue un à la fois\u00a0; «\u00a0Cadence\u00a0», quelques-\u2060uns à la suite. «\u00a0Mixage\u00a0» demande une de tes\u00a0chansons.',
   wildLine:
-    'Tes propres chansons, analysées pour les notes où ta voix se\u00a0pose.',
+    'Tes propres chansons, analysées pour trouver les notes où ta voix se\u00a0pose.',
 
   // ── The Field Book with no song yet ──
   noSongs:

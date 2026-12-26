@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     colour:
       'Comment sonnent les accords, seuls ou à la suite, et ce que fait un\u00a0mix.',
     time: 'Où tombent les temps, et avec quelle\u00a0régularité.',
-    wild: 'La même oreille, sur les chansons que tu\u00a0chantes.',
+    wild: 'La même écoute, sur les chansons que tu\u00a0chantes.',
   }),
 
   // ── Merc's line ──
@@ -35,9 +35,9 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
       '«\u00a0Saut\u00a0» nomme la distance, «\u00a0Contour\u00a0» seulement le\u00a0sens.',
     // The drill's name is a plural, and what it plays is one.
     colour:
-      '«\u00a0Accords\u00a0», c’est un seul accord\u00a0; «\u00a0Cadence\u00a0», quelques-uns à la suite. «\u00a0Mixage\u00a0» prend une des chansons\u00a0d’exemple.',
-    time: '«\u00a0Grille\u00a0», c’est de l’écoute pure. Les autres veulent tes\u00a0frappes.',
-    wild: 'Les chansons d’exemple, analysées pour les notes où ta voix se\u00a0pose.',
+      '«\u00a0Accords\u00a0» en joue un à la fois\u00a0; «\u00a0Cadence\u00a0», quelques-\u2060uns à la suite. «\u00a0Mixage\u00a0» prend une des chansons\u00a0d’exemple.',
+    time: '«\u00a0Grille\u00a0», c’est de l’écoute pure. D’autres te font taper le\u00a0rythme.',
+    wild: 'Les chansons d’exemple, analysées pour trouver les notes où ta voix se\u00a0pose.',
   }),
 
   // ── Tap, or sing or play ──
@@ -58,7 +58,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     hairline: 'Trouver le son le plus\u00a0aigu',
     'beat-hunt': 'Trouver les battements',
     home: 'Nommer le degré',
-    gravity: 'Une des douze notes, sur une\u00a0tonalité',
+    gravity: 'Nommer une des douze notes',
     'the-pull': 'Trouver la note la plus attirée',
     cadence: 'Nommer la suite d’accords',
     bassline: 'Reproduire les fondamentales dans l’ordre',
