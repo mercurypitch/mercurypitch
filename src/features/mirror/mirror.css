@@ -848,6 +848,8 @@ body {
 .mirror-countdown {
   font-size: 4.4rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--mirror-gold);
 }
 
@@ -857,7 +859,26 @@ body {
   animation: mirror-pulse 1s ease-in-out infinite;
 }
 
+.mirror-viz-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+}
+
 .mirror-prepare {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  background: rgba(10, 8, 26, 0.62);
+  pointer-events: none;
+}
+
+.mirror-brief {
   display: flex;
   flex-direction: column;
   align-items: center;
