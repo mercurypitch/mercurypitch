@@ -24,7 +24,9 @@ export const MESSAGES = registerCatalog('i18n:home-note.fr', {
     other: 'Tonalité {index} sur\u00a0{n}',
   }),
   home: 'Maison\u00a0: {note}',
-  homeWas: 'La note maison était\u00a0{note}',
+  // Its name stays in one piece: on a phone 320 px wide the chip takes two
+  // rows with a note such as A#3.
+  homeWas: 'La note\u00a0maison était\u00a0{note}',
 
   // ── The chords' lamps, under the chip, to a screen reader ──
   chordsSaid: 'Les accords du groupe\u00a0: {chords}',
