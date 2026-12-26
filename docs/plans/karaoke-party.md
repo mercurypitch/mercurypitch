@@ -225,6 +225,7 @@ From the report. These hold for the browser version and any store app.
 | No play while nobody can see it                | Done on 19 Dec: a hidden TV page pauses the party                                                                                                           |
 | HTTPS Referer on every embed                   | Done for browsers. Store apps must set it in their WebView                                                                                                  |
 | No paying for YouTube                          | Supporters may buy MercuryPitch's own tools: themes, host tools, rotation rules, microphone pitch feedback. Never bigger queues, priority play or "ad-free" |
+| Beta, and free for now                         | Decided on 26 Dec 2026, and said in the party's terms. Limits or a price may come later, and nobody pays without agreeing first                             |
 | Personal use only                              | No bar, venue or "KJ mode" marketing                                                                                                                        |
 | No "YouTube" in the app's name                 | "Works with YouTube" wording is fine                                                                                                                        |
 | Search                                         | 100 calls a day for the whole product until YouTube audits the app. Links stay the launch path                                                              |
