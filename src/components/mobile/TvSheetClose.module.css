@@ -1,0 +1,27 @@
+/* TvSheetClose: at the sheet's top right, and still in sight when a long list
+   has scrolled. */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  /* Only the button is there to press, not the strip it stands in. */
+  pointer-events: none;
+}
+
+.close {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: #2b2140;
+  color: #f4ecff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}

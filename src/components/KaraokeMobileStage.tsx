@@ -33,6 +33,7 @@ import { PillControl } from '@/components/mobile/PillControl'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { Sheet } from '@/components/mobile/Sheet'
 import { StageShell } from '@/components/mobile/StageShell'
+import { TvSheetClose } from '@/components/mobile/TvSheetClose'
 import { RestCountdownDots } from '@/components/RestCountdownDots'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
 import { DEMO_SESSION_ID } from '@/features/karaoke-night/demo-song'
@@ -1488,6 +1489,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             close={() => setKeySheetOpen(false)}
             ariaLabel="Key"
           >
+            <TvSheetClose close={() => setKeySheetOpen(false)} />
             <p class={styles.sheetKicker}>Key</p>
             <div class={styles.keySheetBody}>
               <KeyShiftControl
@@ -1539,6 +1541,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           close={() => setSheetOpen(false)}
           ariaLabel="Songs and playlists"
         >
+          <TvSheetClose close={() => setSheetOpen(false)} />
           <Show when={librarySongs().length > 0}>
             <p class={styles.sheetKicker}>Your library</p>
             <ul class={styles.sheetList}>
