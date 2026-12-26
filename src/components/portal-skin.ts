@@ -112,6 +112,14 @@ function resolvePortalSkin(anchor: HTMLElement): PortalSkin {
   let colorScheme = ''
   const chain: CSSStyleDeclaration[] = []
 
+  // Custom properties written inline on <html> (such as --consent-banner-space
+  // from foot-space.ts) change while a portal is open. A portal mounted on
+  // <body> already inherits from <html> live, so snapshotting them onto the
+  // portal root would freeze a stale value once the bar resizes or closes.
+  const root = anchor.ownerDocument.documentElement
+  const rootInline = new Set<string>()
+  addDeclaredNames(root.style, rootInline)
+
   for (let node: Element | null = anchor; node; node = node.parentElement) {
     const computed = window.getComputedStyle(node)
     chain.push(computed)
@@ -124,6 +132,12 @@ function resolvePortalSkin(anchor: HTMLElement): PortalSkin {
     if (name in resolved) continue
     const value = nearestValue(chain, name)
     if (value !== '') resolved[name] = value
+  }
+
+  for (const name of rootInline) {
+    if (resolved[name] === root.style.getPropertyValue(name).trim()) {
+      delete resolved[name]
+    }
   }
 
   if (colorScheme !== '') resolved['color-scheme'] = colorScheme

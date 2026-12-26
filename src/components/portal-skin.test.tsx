@@ -59,6 +59,35 @@ describe('createPortalSkinBridge', () => {
     expect(document.body.style.getPropertyValue('--portal-test-ink')).toBe('')
     expect(document.body.style.colorScheme).toBe('')
   })
+
+  it('does not freeze live inline custom properties from <html> onto the portal root', async () => {
+    document.documentElement.style.setProperty('--consent-banner-space', '96px')
+    try {
+      const Harness = () => {
+        const bridge = createPortalSkinBridge(() => true)
+        return (
+          <div style={{ '--portal-test-ink': '#1f2328' }}>
+            <span ref={bridge.anchorRef} />
+            <Portal>
+              <div data-testid="live-root-portal" style={bridge.style()} />
+            </Portal>
+          </div>
+        )
+      }
+
+      render(() => <Harness />)
+
+      await waitFor(() => {
+        const portal = screen.getByTestId('live-root-portal')
+        expect(portal.style.getPropertyValue('--portal-test-ink')).toBe(
+          '#1f2328',
+        )
+        expect(portal.style.getPropertyValue('--consent-banner-space')).toBe('')
+      })
+    } finally {
+      document.documentElement.style.removeProperty('--consent-banner-space')
+    }
+  })
 })
 
 // Chromium before 141 leaves custom properties out of a computed style's
