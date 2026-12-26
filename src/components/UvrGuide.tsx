@@ -31,7 +31,7 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createSignal, For } from 'solid-js'
+import { createEffect, createSignal, For, on } from 'solid-js'
 import { IconArrowLeft, IconArrowRight, } from '@/components/hidden-features-icons'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
@@ -54,6 +54,19 @@ const NAMES = {
 
 export const UvrGuide: Component<UvrGuideProps> = (props) => {
   const [activeStep, setActiveStep] = createSignal(0)
+
+  // One box scrolls every step, so the next one opened as far down as the
+  // step before it was read.
+  let content: HTMLDivElement | undefined
+  createEffect(
+    on(
+      activeStep,
+      () => {
+        if (content !== undefined) content.scrollTop = 0
+      },
+      { defer: true },
+    ),
+  )
 
   // What the tab does and how a song comes to be in it, where one can be
   // added: every build but a native one without Cloud. The web's way is its
@@ -601,7 +614,9 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
       </div>
 
       {/* Content Area */}
-      <div class={styles.guideContent}>{steps[activeStep()].content}</div>
+      <div class={styles.guideContent} ref={content}>
+        {steps[activeStep()].content}
+      </div>
 
       {/* Navigation Buttons */}
       <div class={styles.guideNavButtons}>

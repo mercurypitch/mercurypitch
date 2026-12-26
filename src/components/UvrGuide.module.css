@@ -532,3 +532,35 @@
     height: 2.15rem;
   }
 }
+
+/* On its side a phone has the width and not the height. One under the other,
+   the step's name, the dots and Next left a phone 360px high two or three
+   lines of what the step says. There they stand in a column of their own,
+   Next at its foot, and the step beside them over the whole height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .uvrGuideContainer {
+    display: grid;
+    grid-template:
+      'name step' auto
+      'dots step' auto
+      'next step' minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 0.75rem;
+  }
+
+  .guideStepHeader {
+    grid-area: name;
+  }
+
+  .guideStepDots {
+    grid-area: dots;
+  }
+
+  .guideContent {
+    grid-area: step;
+  }
+
+  .guideNavButtons {
+    grid-area: next;
+    align-self: end;
+  }
+}

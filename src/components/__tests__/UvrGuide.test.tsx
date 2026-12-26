@@ -224,6 +224,22 @@ describe('the Guide', () => {
     )
   })
 
+  it('opens each step at its top, however far the one before was read', () => {
+    render(() => <UvrGuide />)
+    const content = document.querySelector<HTMLElement>(
+      '[class*="guideContent"]',
+    )
+    if (content === null) throw new Error('the Guide draws no step')
+
+    content.scrollTop = 120
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(content.scrollTop).toBe(0)
+
+    content.scrollTop = 80
+    fireEvent.click(screen.getByRole('button', { name: 'Go to step 1' }))
+    expect(content.scrollTop).toBe(0)
+  })
+
   it('says nothing with an em dash, in any build', () => {
     for (const [native, cloud] of [
       [false, false],
