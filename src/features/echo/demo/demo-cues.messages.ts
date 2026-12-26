@@ -36,4 +36,5 @@ export type EchoDemoMessages = typeof EN
 export const ECHO_DEMO = /* @__PURE__ */ defineCopy('i18n:echo-demo', EN, {
   es: () => import('./demo-cues.messages.es'),
   de: () => import('./demo-cues.messages.de'),
+  fr: () => import('./demo-cues.messages.fr'),
 })

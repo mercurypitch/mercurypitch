@@ -48,6 +48,7 @@ export const GLIDE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./glide.messages.es'),
     de: () => import('./glide.messages.de'),
+    fr: () => import('./glide.messages.fr'),
   },
   { budgets: BUDGETS },
 )

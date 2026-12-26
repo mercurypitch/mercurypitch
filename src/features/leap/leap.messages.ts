@@ -153,7 +153,10 @@ export type LeapMessages = typeof EN
  *                 with its kind and an octave among them: 216 px, 28
  *                 drawn. On a phone 360 px wide both have 14 px less. A
  *                 size takes 13 ("minor sixth" is 11), and a leap 27 with
- *                 it, `{size}` counting 6 as written: 20
+ *                 it, `{size}` counting 6 as written: 20. French's "tierce
+ *                 mineure" is 14: "Une tierce mineure plus haut" is 181.7 px
+ *                 on the lamp and 207.7 of the row's 216, and takes a second
+ *                 line on a phone 360 px wide
  *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
  *   landedOf      the result's count: 261.3 px of Inter 700 at 56 px with
  *                 -1.12 px between letters (27.57), 9 drawn
@@ -182,7 +185,7 @@ const BUDGETS = {
   leapOf: 39,
   landedOn: 34,
   itWas: 34,
-  size: 13,
+  size: 14,
   leap: 20,
   hearAgain: 38,
   landedOf: 18,
@@ -199,6 +202,7 @@ export const LEAP = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./leap.messages.es'),
     de: () => import('./leap.messages.de'),
+    fr: () => import('./leap.messages.fr'),
   },
   { budgets: BUDGETS },
 )

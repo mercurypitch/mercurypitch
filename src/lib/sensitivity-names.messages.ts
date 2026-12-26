@@ -47,6 +47,7 @@ export const SENSITIVITY_NAMES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./sensitivity-names.messages.es'),
     de: () => import('./sensitivity-names.messages.de'),
+    fr: () => import('./sensitivity-names.messages.fr'),
   },
   { budgets: BUDGETS },
 )

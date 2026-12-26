@@ -132,6 +132,7 @@ export const ROOM_KIT = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./room-kit.messages.es'),
     de: () => import('./room-kit.messages.de'),
+    fr: () => import('./room-kit.messages.fr'),
   },
   { budgets: BUDGETS },
 )
