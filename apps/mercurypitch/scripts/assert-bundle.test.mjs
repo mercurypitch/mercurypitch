@@ -757,7 +757,31 @@ describe("the scan for Cloud's words", () => {
       'Wähle einen Song aus „Dateien“',
       'Unser Server nimmt den Gesang heraus',
       'Ton abonnement se renouvelle',
+      'S’abonner',
+      'Restaurer les achats',
       'Importer une chanson',
+      'Importer plutôt une chanson',
+      'Supprime cette carte ou importe à nouveau la chanson.',
+      'Importes-en une dans la salle Karaoke.',
+      'Les chansons que tu importes apparaissent ici.',
+      'Les chansons que tu as importées restent sur ce téléphone',
+      '{n} chansons par mois',
+      'Tu as utilisé toutes tes chansons du mois.',
+      'Il reste {n} chansons sur {total}',
+      'Il ne te reste aucune chanson',
+      'Aucune chanson n’a été décomptée.',
+      '1 chanson de karaoké gratuite chaque mois',
+      '{n} séances gratuites',
+      'Tu as utilisé ton échauffement gratuit.',
+      'Cadeau de lancement pour les nouveaux comptes',
+      'Sépare d’abord une chanson dans la salle Karaoke',
+      'Séparer {n} chansons ?',
+      'Séparer à nouveau',
+      'Une chanson dont tu as séparé la voix et la musique',
+      'Un exercice sur une de tes propres chansons.',
+      'Tes chansons sans la voix d’origine, avec les paroles',
+      'Choisis une chanson dans « Fichiers »',
+      'Notre serveur sépare la voix',
       'Il tuo abbonamento si rinnova',
       'Importa una canzone',
       'Tvoja pretplata se obnavlja',
@@ -782,10 +806,25 @@ describe("the scan for Cloud's words", () => {
       'Trenne deinen ersten Song in Spuren',
       'Noch mal · {n} übrig',
       'Une chanson pour toi',
+      'Sépare 5 chansons en pistes',
+      'La voix d’origine en guide',
+      'Mercury Pitch ne répond pas. Réessaie.',
       'Canta una canzone',
       'Otpjevaj pjesmu',
     ]) {
       expect(said(literal), literal).toEqual([])
+    }
+    // A translation holds words together with no-break spaces and lets one
+    // part with marks that take no room: read as they stand on the screen.
+    for (const literal of [
+      'Il reste {n}\u00a0chansons sur\u00a0{total}',
+      'Choisis une chanson dans «\u00a0Fichiers\u00a0»',
+      'Séparer à\u00a0nouveau',
+      'En attente\u00a0: abonne-\u2060toi pour continuer',
+      'Quedan {n}\u00a0canciones',
+      'Es wurde kein Song ver\u00adbraucht.',
+    ]) {
+      expect(said(literal), literal).toHaveLength(1)
     }
     expect(Object.keys(CLOUD_WORDS_BY_LANGUAGE)).toEqual([
       'es',

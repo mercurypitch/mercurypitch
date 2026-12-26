@@ -22,5 +22,6 @@ export const MELODY_LIBRARY = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./melody-library.messages.es'),
     de: () => import('./melody-library.messages.de'),
+    fr: () => import('./melody-library.messages.fr'),
   },
 )

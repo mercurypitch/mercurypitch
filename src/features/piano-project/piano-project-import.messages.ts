@@ -42,6 +42,7 @@ export const PIANO_PROJECT_IMPORT = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./piano-project-import.messages.es'),
     de: () => import('./piano-project-import.messages.de'),
+    fr: () => import('./piano-project-import.messages.fr'),
   },
   { budgets: BUDGETS },
 )

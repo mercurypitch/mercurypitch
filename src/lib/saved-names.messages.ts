@@ -96,6 +96,7 @@ export const SAVED_NAMES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./saved-names.messages.es'),
     de: () => import('./saved-names.messages.de'),
+    fr: () => import('./saved-names.messages.fr'),
   },
   { budgets: BUDGETS },
 )

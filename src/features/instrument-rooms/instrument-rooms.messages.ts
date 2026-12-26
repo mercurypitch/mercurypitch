@@ -260,6 +260,7 @@ export const ROOMS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./instrument-rooms.messages.es'),
     de: () => import('./instrument-rooms.messages.de'),
+    fr: () => import('./instrument-rooms.messages.fr'),
   },
   { budgets: BUDGETS },
 )

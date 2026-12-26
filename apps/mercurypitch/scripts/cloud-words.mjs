@@ -118,7 +118,33 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
     /\baus „Dateien“/u,
     /\bunser(?:e[mnrs]?)? Servern?\b/iu,
   ],
-  fr: [/\babonnement/iu, /\bimporter (?:une|ta|tes) chanson/iu],
+  fr: [
+    /\babonn/iu,
+    /\brestaurer (?:les|tes) achats\b/iu,
+    /\bimporte[rsz]?(?: plutôt| à nouveau)? (?:une|la|ta|tes|des) chansons?\b/iu,
+    /\bimportes?-en une\b/iu,
+    /\bchansons? que tu (?:importes|as importées?)\b/iu,
+    // The month's songs, and what is left of them.
+    /\bchansons? (?:par|du) mois\b/iu,
+    /\breste (?:(?:\{n\}|\d+)(?: de)?|aucune|pas assez de) chansons?\b/iu,
+    // What an import uses, and that nothing was used.
+    /\bdécompt(?:é|er)/iu,
+    // The free song, the free warm-up and free runs, and the launch gift.
+    /\bchansons? (?:de karaoké )?gratuites?\b/iu,
+    /\bséances? gratuites?\b|échauffement gratuit\b/iu,
+    /\bcadeau de lancement\b/iu,
+    // A song the singer separates, or has, and one of their own. A number of
+    // songs is not here: two badges are earned by separating 5 and 25.
+    /\bsépare[rs]? (?:d’abord )?(?:une|cette|la|ta|tes|des|\{n\}(?: de)?) chansons?\b/iu,
+    /\bsépare[rs]? à nouveau\b/iu,
+    /\bchansons? dont tu as séparé/iu,
+    /\bpropres chansons\b/iu,
+    // The onboarding's song door, where Cloud is in the build.
+    /\bchansons sans la voix d’origine\b/iu,
+    // Files, by the name an iPhone set to French gives it.
+    /\b(?:dans|depuis|de) « Fichiers »/u,
+    /\bnotre serveur\b|\bnos serveurs\b/iu,
+  ],
   it: [/\babbonament/iu, /\bimporta(?:re)? (?:una|la tua) canzon/iu],
   hr: [/\bpretplat/iu, /\buvez(?:i|ite)? pjesm/iu],
 }
@@ -269,6 +295,20 @@ export function bundleLiterals(code) {
   return out
 }
 
+/**
+ * A string as it is read. A translation holds words together with no-break
+ * spaces, and says where a word may part with marks that take no room; the
+ * words above are written without either.
+ *
+ * @param {string} literal
+ * @returns {string}
+ */
+export function asRead(literal) {
+  return literal
+    .replace(/[\u00a0\u202f]/gu, ' ')
+    .replace(/[\u00ad\u200b\u2060]/gu, '')
+}
+
 /** A string short enough to read in a log, around the word it says. */
 function aroundWord(left, at) {
   if (left.length <= 140) return left
@@ -291,7 +331,7 @@ export function cloudWordsIn(literals, allowed = CLOUD_WORDS_ALLOWED) {
   let read = 0
   for (const { file, literal } of literals) {
     read += 1
-    let left = literal
+    let left = asRead(literal)
     for (const [part] of allowed) {
       left =
         typeof part === 'string'

@@ -33,6 +33,7 @@ export const LYRICS_SIZE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lyrics-size.messages.es'),
     de: () => import('./lyrics-size.messages.de'),
+    fr: () => import('./lyrics-size.messages.fr'),
   },
   { budgets: BUDGETS },
 )

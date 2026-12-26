@@ -238,7 +238,8 @@ export type CloudOfferMessages = typeof EN
  *   the foot      one line, whose two dots and spaces leave 294 px of
  *                 Inter 400 at 13 px (6.42) to three: restorePurchase, or
  *                 restoring in its place, termsLink and privacyLink split
- *                 it. In Settings restorePurchase has more, 34 characters
+ *                 it. In Settings restorePurchase has more, 34 characters.
+ *                 French's "Confidentialité" is 88.9 px, and its three 279.4
  *   subscribed    302 px of Outfit 700 at 22 px (10.3) beside the cross
  *
  * A room's paragraph, the line over Subscribe and the paragraph once it is
@@ -268,7 +269,7 @@ const BUDGETS = {
   restorePurchase: 22,
   restoring: 22,
   termsLink: 10,
-  privacyLink: 11,
+  privacyLink: 15,
   subscribed: 28,
   signIn: 38,
   later: 43,
@@ -281,6 +282,7 @@ export const CLOUD_OFFER = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./cloud-offer.cloud.messages.es'),
     de: () => import('./cloud-offer.cloud.messages.de'),
+    fr: () => import('./cloud-offer.cloud.messages.fr'),
   },
   { budgets: BUDGETS },
 )
