@@ -89,6 +89,7 @@ export const IDENTIFICATION_DRILL = /* @__PURE__ */ defineCopy(
     es: () => import('./identification-drill.messages.es'),
     de: () => import('./identification-drill.messages.de'),
     fr: () => import('./identification-drill.messages.fr'),
+    it: () => import('./identification-drill.messages.it'),
   },
   { budgets: BUDGETS },
 )

@@ -83,7 +83,9 @@ export type FieldBookMessages = typeof EN
  *                 under a tile's name: 239.3 px of Inter 500 at 14 px (6.97),
  *                 34 drawn, the drill's rating in it
  *   rated, unrated
- *                 the end of that line: 12 of the 34
+ *                 the end of that line: 12 of the 34, and 16 of them for
+ *                 `rated`: Italian's "24 note lunghe · valutazione 1012", of
+ *                 33, is 222.3 px
  *
  * `{n}` draws 2 characters at the most, as a song gives a drill 24 questions
  * and no more. `{rating}` draws 4 in `rated` ("1012") and the 12 of `rated`
@@ -100,7 +102,7 @@ const BUDGETS = {
   rootMotionsTile: 31,
   noneTile: 30,
   unreadTile: 34,
-  rated: 16,
+  rated: 20,
   unrated: 12,
 } as const
 
@@ -111,6 +113,7 @@ export const FIELD_BOOK = /* @__PURE__ */ defineCopy(
     es: () => import('./field-book.messages.es'),
     de: () => import('./field-book.messages.de'),
     fr: () => import('./field-book.messages.fr'),
+    it: () => import('./field-book.messages.it'),
   },
   { budgets: BUDGETS },
 )

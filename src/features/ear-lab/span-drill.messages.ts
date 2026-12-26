@@ -92,6 +92,7 @@ export const SPAN_DRILL = /* @__PURE__ */ defineCopy(
     es: () => import('./span-drill.messages.es'),
     de: () => import('./span-drill.messages.de'),
     fr: () => import('./span-drill.messages.fr'),
+    it: () => import('./span-drill.messages.it'),
   },
   { budgets: BUDGETS },
 )

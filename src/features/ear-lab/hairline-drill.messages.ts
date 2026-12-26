@@ -79,6 +79,7 @@ export const HAIRLINE_DRILL = /* @__PURE__ */ defineCopy(
     es: () => import('./hairline-drill.messages.es'),
     de: () => import('./hairline-drill.messages.de'),
     fr: () => import('./hairline-drill.messages.fr'),
+    it: () => import('./hairline-drill.messages.it'),
   },
   { budgets: BUDGETS },
 )

@@ -135,6 +135,7 @@ export const RHYTHM_DRILLS = /* @__PURE__ */ defineCopy(
     es: () => import('./rhythm-drills.messages.es'),
     de: () => import('./rhythm-drills.messages.de'),
     fr: () => import('./rhythm-drills.messages.fr'),
+    it: () => import('./rhythm-drills.messages.it'),
   },
   { budgets: BUDGETS },
 )

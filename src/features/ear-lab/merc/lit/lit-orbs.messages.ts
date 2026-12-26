@@ -34,4 +34,5 @@ export const LIT_ORBS = /* @__PURE__ */ defineCopy('i18n:ear-lit-orbs', EN, {
   es: () => import('./lit-orbs.messages.es'),
   de: () => import('./lit-orbs.messages.de'),
   fr: () => import('./lit-orbs.messages.fr'),
+  it: () => import('./lit-orbs.messages.it'),
 })

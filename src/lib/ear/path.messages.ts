@@ -103,6 +103,7 @@ export const EAR_PATH = /* @__PURE__ */ defineCopy(
     es: () => import('./path.messages.es'),
     de: () => import('./path.messages.de'),
     fr: () => import('./path.messages.fr'),
+    it: () => import('./path.messages.it'),
   },
   { budgets: BUDGETS },
 )

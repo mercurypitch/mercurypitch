@@ -446,7 +446,8 @@ export type MercLinesMessages = typeof EN
  *                 of Inter 600 at 16 px
  *   mode          under the drill's name: 248 px of Inter 500 at 13 px, 38
  *                 drawn. Home says how it is answered after it, " · tapped
- *                 answers" (17)
+ *                 answers" (17). Italian's "Vale per la valutazione · al
+ *                 microfono" is 228.2 px
  *   playsOnce, replaysAfter
  *                 one line each beside Hear it again (135.2 px): 214.8 px of
  *                 the same
@@ -477,7 +478,7 @@ const BUDGETS = {
   shortRun: 40,
   benchDays: 22,
   earReport: 36,
-  mode: 21,
+  mode: 23,
   playsOnce: 33,
   replaysAfter: 33,
   endRun: 19,
@@ -494,6 +495,7 @@ export const MERC_LINES = /* @__PURE__ */ defineCopy(
     es: () => import('./merc-lines.messages.es'),
     de: () => import('./merc-lines.messages.de'),
     fr: () => import('./merc-lines.messages.fr'),
+    it: () => import('./merc-lines.messages.it'),
   },
   { budgets: BUDGETS },
 )

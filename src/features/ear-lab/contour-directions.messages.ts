@@ -39,6 +39,7 @@ export const CONTOUR_DIRECTIONS = /* @__PURE__ */ defineCopy(
     es: () => import('./contour-directions.messages.es'),
     de: () => import('./contour-directions.messages.de'),
     fr: () => import('./contour-directions.messages.fr'),
+    it: () => import('./contour-directions.messages.it'),
   },
   { budgets: BUDGETS },
 )
