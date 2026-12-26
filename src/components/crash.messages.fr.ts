@@ -6,7 +6,7 @@
 // error is the app's own, never the singer's.
 
 import type { Translation } from '@/lib/i18n/copy'
-import { registerCatalog } from '@/lib/i18n/copy'
+import { registerCatalog, select } from '@/lib/i18n/copy'
 import type { CrashMessages } from './crash.messages'
 
 export const MESSAGES = registerCatalog(
@@ -32,8 +32,11 @@ export const MESSAGES = registerCatalog(
     reload: 'Recharger l’app',
     report: 'Signaler le\u00a0bug',
     reset: 'Effacer les\u00a0données',
-    resetLine:
-      'Cela efface tes réglages, tes mélodies et l’historique de tes séances sur cet appareil. Tes chansons de karaoké restent, et ton compte reste actif ici.',
+    // Of a song's lyrics it is the timing that goes, not the words.
+    resetLine: select({
+      web: 'Cela efface sur cet appareil tes réglages, tes mélodies, l’historique de tes séances, tes scores, tes empreintes vocales, tes progrès dans les leçons, ton programme d’entraînement, tes gammes personnalisées, tes annotations et les synchronisations de paroles que tu n’as pas terminées. Tes chansons de karaoké restent, et ton compte reste actif ici.',
+      app: 'Cela efface sur cet appareil tes réglages, tes mélodies, l’historique de tes séances, tes scores, tes empreintes vocales, tes gammes personnalisées, tes annotations et les synchronisations de paroles que tu n’as pas terminées. Tes chansons de karaoké restent, et ton compte reste actif ici.',
+    }),
     resetCancel: 'Annuler',
 
     // ── The log it opens ──

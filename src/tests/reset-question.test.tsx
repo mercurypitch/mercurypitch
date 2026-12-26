@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CRASH } from '@/components/crash.messages'
 import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
 import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
+import { MESSAGES as CRASH_FR } from '@/components/crash.messages.fr'
 import { CrashModal, hardResetAppData } from '@/components/CrashModal'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { comesBack } from '@/db/services/settings-reset'
@@ -29,57 +30,68 @@ import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, WHAT_KEYS_HOLD, WRITTEN_BY_AN
 
 /** Each kind that a reset of the settings takes, as the questions say it. */
 const IN_WORDS: Partial<
-  Record<Holds, { settings?: string; en: string; de: string; es: string }>
+  Record<
+    Holds,
+    { settings?: string; en: string; de: string; es: string; fr: string }
+  >
 > = {
   // Only the crash screen's reset takes these.
-  melodies: { en: 'melodies', de: 'Melodien', es: 'melodías' },
+  melodies: { en: 'melodies', de: 'Melodien', es: 'melodías', fr: 'mélodies' },
   practiceHistory: {
     settings: 'practice history',
     en: 'practice history',
     de: 'Verlauf',
     es: 'historial de práctica',
+    fr: 'l’historique de tes séances',
   },
   scores: {
     settings: 'scores',
     en: 'scores',
     de: 'Ergebnisse',
     es: 'puntuaciones',
+    fr: 'scores',
   },
   voiceprints: {
     settings: 'voiceprints',
     en: 'voiceprints',
     de: 'Stimmabdrücke',
     es: 'huellas vocales',
+    fr: 'empreintes vocales',
   },
   lessonProgress: {
     settings: 'lesson progress',
     en: 'lesson progress',
     de: 'Lektionen',
     es: 'lecciones',
+    fr: 'leçons',
   },
   customScales: {
     settings: 'custom scales',
     en: 'custom scales',
     de: 'eigenen Tonleitern',
     es: 'escalas propias',
+    fr: 'gammes personnalisées',
   },
   annotations: {
     settings: 'annotations',
     en: 'annotations',
     de: 'Anmerkungen',
     es: 'anotaciones',
+    fr: 'annotations',
   },
   lyricTimings: {
     settings: 'unfinished lyric timings',
     en: 'unfinished lyric timings',
     de: 'Songtextzeiten',
     es: 'sincronizaciones de letras sin terminar',
+    fr: 'synchronisations de paroles',
   },
   plan: {
     settings: 'practice plan',
     en: 'practice plan',
     de: 'Übungsplan',
     es: 'plan de práctica',
+    fr: 'programme d’entraînement',
   },
 }
 
@@ -226,11 +238,13 @@ describe('the question before Reset App Data on the crash screen', () => {
       expect(question).toHaveTextContent(said!.en)
       expect(CRASH_DE.resetLine.cases.web).toContain(said!.de)
       expect(CRASH_ES.resetLine.cases.web).toContain(said!.es)
+      expect(CRASH_FR.resetLine.cases.web).toContain(said!.fr)
       // The phone app's, which names no page it has not.
       const inTheApp = !NOT_IN_THE_APP.includes(kind)
       expect(CRASH.resetLine('app').includes(said!.en)).toBe(inTheApp)
       expect(CRASH_DE.resetLine.cases.app.includes(said!.de)).toBe(inTheApp)
       expect(CRASH_ES.resetLine.cases.app.includes(said!.es)).toBe(inTheApp)
+      expect(CRASH_FR.resetLine.cases.app.includes(said!.fr)).toBe(inTheApp)
     }
   })
 })

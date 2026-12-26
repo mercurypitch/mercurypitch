@@ -163,8 +163,8 @@ These are the rules that break things when ignored.
 | `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 2.7k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.6k | Voice Mirror — pure metrics over F0 frame streams. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
+| `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.4k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `song-name` | [song-name.ts](../../src/lib/song-name/song-name.ts) | 2.2k | A song file's name, read into the words that name the song A song is saved under the name of the file it came from, and a downloaded file... |
-| `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.2k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `shazam` | [melody-matcher.ts](../../src/lib/shazam/melody-matcher.ts) | 2.1k | Melody Matcher — Multi-feature DTW scoring against fingerprints Phase 3 of Shazam Sing Takes a LivePitchContour (from the live pitch buff... |
 | `pitch-algorithms` | [index.ts](../../src/lib/pitch-algorithms/index.ts) | 2.0k | Pitch Algorithms Library Export |
 | `glide` | [glide-engine.ts](../../src/lib/glide/glide-engine.ts) | 1.9k | Glide engine — a voice following a moving target: the lit share of each arch Ng slides' engine, and Lip roll's. |
@@ -310,9 +310,11 @@ These are the rules that break things when ignored.
 | [studio-songs-store.ts](../../src/stores/studio-songs-store.ts) | 50 | Studio songs store — the open Studio page's song list, switch and New song, lent to the sidebar while the page is mounted The open song i... |
 | [sync-summary.messages.de.ts](../../src/stores/sync-summary.messages.de.ts) | 50 | A sync session in one line, in German (de-DE): what it is doing now The words and the rules are the glossary's (docs/i18n/glossary-de.md). |
 | [sync-summary.messages.es.ts](../../src/stores/sync-summary.messages.es.ts) | 50 | A sync session in one line, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
+| [sync-summary.messages.fr.ts](../../src/stores/sync-summary.messages.fr.ts) | 50 | What the song sync is doing, on one line, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |
 | [sync-summary.messages.ts](../../src/stores/sync-summary.messages.ts) | 50 | A sync session in one line, the messages: what it is doing now TRANSLATOR NOTE. |
 | [theme-names.messages.de.ts](../../src/stores/theme-names.messages.de.ts) | 50 | The appearances, in German (de-DE): the name of each The words and the rules are the glossary's (docs/i18n/glossary-de.md). |
 | [theme-names.messages.es.ts](../../src/stores/theme-names.messages.es.ts) | 50 | The appearances, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
+| [theme-names.messages.fr.ts](../../src/stores/theme-names.messages.fr.ts) | 50 | The names of the app's colors, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |
 | [theme-names.messages.ts](../../src/stores/theme-names.messages.ts) | 50 | The appearances, the messages: the name of each TRANSLATOR NOTE. |
 | [transport-store.ts](../../src/stores/transport-store.ts) | 50 | Transport Store — persisted tempo, count-in and playback speed Every setter clamps to a musically valid range (bpm 40-280, speed 0.25-2.0x). |
 | [tv-stage-store.ts](../../src/stores/tv-stage-store.ts) | 50 | TV stage store — how far ahead a connected TV draws the stage A TV that draws the Karaoke room's stage (src/lib/tv-stage/) shows the song... |
