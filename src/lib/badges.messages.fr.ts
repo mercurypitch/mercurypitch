@@ -17,10 +17,10 @@ export const MESSAGES = registerCatalog('i18n:badges.fr', {
   'First Victory: how': 'Réussis n’importe quel défi de base',
   // To win with ease, and high up in the word itself.
   'High & Mighty': 'Haut la main',
-  'High & Mighty: line': 'Un défi dans l’aigu réussi',
+  'High & Mighty: line': 'Un défi réussi dans l’aigu',
   'High & Mighty: how': 'Réussis n’importe quel défi dans l’aigu',
   'Bass Foundation': 'Fondations solides',
-  'Bass Foundation: line': 'Un défi dans le grave réussi',
+  'Bass Foundation: line': 'Un défi réussi dans le grave',
   'Bass Foundation: how': 'Réussis n’importe quel défi dans le\u00a0grave',
   'Speed Demon': 'À toute vitesse',
   'Speed Demon: line': 'Un défi de vitesse réussi',
@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog('i18n:badges.fr', {
   'Scale Scholar: line': 'Un défi de gammes réussi',
   'Scale Scholar: how': 'Réussis n’importe quel défi de gammes',
   // `As` has one form for everybody.
-  'Interval Ace': 'As des intervalles',
+  'Interval Ace': 'Grand écart',
   'Interval Ace: line': 'Un défi d’intervalles réussi',
   'Interval Ace: how': 'Réussis n’importe quel défi d’intervalles',
   // A musician's name for a triad, and people who agree.

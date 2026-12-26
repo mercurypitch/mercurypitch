@@ -23,7 +23,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Two Days Running': 'Et de deux',
   'Two Days Running: line': 'Entraîne-toi sur 2\u00a0jours différents',
   // What soldiers go to, and what the app calls a drill.
-  'Drill Sergeant': 'À l’exercice',
+  'Drill Sergeant': 'Premières gammes',
   'Drill Sergeant: line': 'Termine ton premier exercice',
   Challenger: 'Défi relevé',
   'Challenger: line': 'Réussis ton premier défi',
@@ -45,12 +45,13 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'On the Path: line': 'Réussis ta première semaine d’«\u00a0Ascension\u00a0»',
   'Sharing Voice': 'Voix partagée',
   'Sharing Voice: line': 'Partage une mélodie ou une séance avec la communauté',
-  'First Friend': 'Première rencontre',
+  'First Friend': 'Premier contact',
   'First Friend: line': 'Commence à suivre quelqu’un',
   'Hundred Notes': 'Cent notes',
   'Hundred Notes: line': 'Chante 100\u00a0notes justes',
   'Solid Start': 'Un bon début',
-  'Solid Start: line': 'Termine une séance à 70\u00a0% ou\u00a0plus',
+  'Solid Start: line':
+    'Termine une séance avec un score de 70\u00a0% ou\u00a0plus',
 
   // ── Building: a habit, and more of everything ──
   'Ten Days In': 'Dix jours déjà',
@@ -69,7 +70,8 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   '50 Sessions: line': 'Termine 50\u00a0séances',
   // A safe bet.
   Dependable: 'Valeur sûre',
-  'Dependable: line': 'Termine 10\u00a0séances à 80\u00a0% ou\u00a0plus',
+  'Dependable: line':
+    'Termine 10\u00a0séances avec un score de 80\u00a0% ou\u00a0plus',
   // A number of four digits is said in words: how the app writes one is for
   // the code to say.
   'Thousand Notes': 'Mille notes',
@@ -82,13 +84,13 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
     'Entraîne-toi des quatre façons\u00a0: chant libre, exercice, défi et tentative Legend',
   // A round with no fault in it.
   'Perfect Run': 'Un sans-faute',
-  'Perfect Run: line': 'Termine une séance à 100\u00a0% de\u00a0précision',
+  'Perfect Run: line': 'Termine une séance avec 100\u00a0% de\u00a0précision',
   // "The habit has set": a `pli` is a fold that stays.
   'Drill Habit': 'Le pli est pris',
   'Drill Habit: line': 'Termine 25\u00a0exercices',
   'Challenge Streak': 'Défi sur défi',
   'Challenge Streak: line': 'Réussis 10\u00a0défis',
-  'Legend Regular': 'Fidèle à Legend',
+  'Legend Regular': 'L’appel de Legend',
   'Legend Regular: line': 'Fais 5\u00a0tentatives Legend',
   'Two Weeks Up': 'Toujours plus haut',
   'Two Weeks Up: line': 'Réussis 2\u00a0semaines d’«\u00a0Ascension\u00a0»',
@@ -116,7 +118,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Voice Diary: line': 'Mesure ta voix 5\u00a0fois',
   // Said of a few people who know each other well.
   'Small Circle': 'En petit comité',
-  'Small Circle: line': 'Suis 5\u00a0autres personnes',
+  'Small Circle: line': 'Commence à suivre 5\u00a0personnes',
 
   // ── Mastery: the long haul ──
   // `Passer le cap` is to get past a mark that counts.
@@ -134,9 +136,11 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Ten Thousand Notes: line': 'Chante dix mille notes justes',
   // Up to it, and `la hauteur` is a note's pitch.
   Consistent: 'À la hauteur',
-  'Consistent: line': 'Termine 50\u00a0séances à 80\u00a0% ou\u00a0plus',
+  'Consistent: line':
+    'Termine 50\u00a0séances avec un score de 80\u00a0% ou\u00a0plus',
   Immaculate: 'Impeccable',
-  'Immaculate: line': 'Termine 10\u00a0séances à 95\u00a0% ou\u00a0plus',
+  'Immaculate: line':
+    'Termine 10\u00a0séances avec un score de 95\u00a0% ou\u00a0plus',
   // What an opera house calls the great works.
   'Deep Repertoire': 'Grand répertoire',
   'Deep Repertoire: line': 'Termine 50\u00a0mélodies ou exercices différents',

@@ -98,7 +98,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   broadGuide: 'À titre indicatif',
   revealed: 'Dévoilé le',
   placed:
-    'Mercury Pitch place cette voix célèbre dans une famille large\u00a0: {voice}. Le type de voix est un repère pour jouer, pas la tessiture mesurée de cette\u00a0voix.',
+    'Mercury Pitch place cette voix célèbre dans une grande famille\u00a0: {voice}. Le type de voix est un repère ludique, pas la tessiture mesurée de cette\u00a0voix.',
   browse: 'Feuilleter les portraits dévoilés',
   previous: 'Précédent',
   position: plural({
@@ -128,7 +128,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   galleryEyebrow: 'La galerie publique des voix\u00a0célèbres',
   gallery: 'Envie de voir les visages encore dans l’ombre\u00a0?',
   galleryText:
-    'Explore tous les portraits et découvre comment Voice\u00a0Mirror fait d’une tessiture mesurée un repère pour\u00a0jouer.',
+    'Explore tous les portraits et découvre comment Voice\u00a0Mirror fait d’une tessiture mesurée un repère\u00a0ludique.',
   galleryLink: 'Voir toute la galerie',
   privacy:
     'Les portraits mystère ne sont pas chargés dans cette vue. C’est ton historique de Voice\u00a0Mirror qui décide de ce qui est dévoilé, pas une nouvelle\u00a0supposition.',

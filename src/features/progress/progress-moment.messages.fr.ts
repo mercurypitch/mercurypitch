@@ -68,7 +68,7 @@ export const MESSAGES = registerCatalog('i18n:progress-moment.fr', {
 
   // ── A place in the league ──
   league: 'Ligue',
-  leagueTitle: 'Cette semaine, ta ligue est {league}.',
+  leagueTitle: 'Cette semaine, tu es dans la ligue {league}.',
   leagueUnnamed: 'Ta semaine en cours dans la ligue est comptée.',
   leagueReason:
     'Ta place actuelle dans la ligue est ton résultat récent le plus\u00a0net.',

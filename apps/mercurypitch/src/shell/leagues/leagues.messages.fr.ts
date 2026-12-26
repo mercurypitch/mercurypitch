@@ -46,16 +46,16 @@ export const MESSAGES = registerCatalog('i18n:leagues.fr', {
   droppingTo: 'Cette place te fait descendre en\u00a0{rung}',
   holding: 'Tu gardes ton échelon',
   topMove: plural({
-    one: '{n}\u00a0place fait monter d’un échelon\u00a0: la première avec des\u00a0points.',
-    many: 'Les {n} de premières places avec des points font monter d’un\u00a0échelon.',
+    one: '{n}\u00a0place fait monter d’un échelon\u00a0: la première, avec au moins un\u00a0point.',
+    many: 'Avec au moins un point, les {n} de premières places font monter d’un\u00a0échelon.',
     other:
-      'Les {n}\u00a0premières places avec des points font monter d’un\u00a0échelon.',
+      'Avec au moins un point, les {n}\u00a0premières places font monter d’un\u00a0échelon.',
   }),
   topMoveTo: plural({
-    one: '{n}\u00a0place fait monter en {rung}\u00a0: la première avec des\u00a0points.',
-    many: 'Les {n} de premières places avec des points font monter en\u00a0{rung}.',
+    one: '{n}\u00a0place fait monter en {rung}\u00a0: la première, avec au moins un\u00a0point.',
+    many: 'Avec au moins un point, les {n} de premières places font monter en\u00a0{rung}.',
     other:
-      'Les {n}\u00a0premières places avec des points font monter en\u00a0{rung}.',
+      'Avec au moins un point, les {n}\u00a0premières places font monter en\u00a0{rung}.',
   }),
   highest: 'C’est l’échelon le plus haut\u00a0: garde-\u2060le.',
   bottomDrop: plural({

@@ -11,8 +11,8 @@ import type { ConstellationCurtainMessages } from './constellation-curtain.messa
 export const MESSAGES = registerCatalog('i18n:constellation-curtain.fr', {
   opening: 'Ouverture de ta constellation de\u00a0voix',
   restoring: 'Chargement de ton historique de Voice\u00a0Mirror…',
-  cancel: 'Annuler l’ouverture de la constellation de voix',
+  cancel: 'Annuler l’ouverture de la constellation des voix',
   failed: 'La constellation n’a pas pu\u00a0s’ouvrir',
   tryAgain: 'Ferme cette vue, puis\u00a0réessaie.',
-  close: 'Fermer la constellation de voix',
+  close: 'Fermer la constellation des voix',
 } satisfies Translation<ConstellationCurtainMessages>)

@@ -117,19 +117,19 @@ export const MESSAGES = registerCatalog('i18n:legend-room.fr', {
     practice: 'Entraînement · Prépare-\u2060toi',
   }),
   rankedLit: plural({
-    one: 'Classement · {lit} sur\u00a0{n}',
-    many: 'Classement · {lit} sur\u00a0{n}',
-    other: 'Classement · {lit} sur\u00a0{n}',
+    one: 'Classement · {lit}/{n}\u00a0note',
+    many: 'Classement · {lit}/{n}\u00a0notes',
+    other: 'Classement · {lit}/{n}\u00a0notes',
   }),
   practiceLit: plural({
-    one: 'Entraînement · {lit} sur\u00a0{n}',
-    many: 'Entraînement · {lit} sur\u00a0{n}',
-    other: 'Entraînement · {lit} sur\u00a0{n}',
+    one: 'Entraînement · {lit}/{n}\u00a0note',
+    many: 'Entraînement · {lit}/{n}\u00a0notes',
+    other: 'Entraînement · {lit}/{n}\u00a0notes',
   }),
   lit: plural({
-    one: 'Notes réussies\u00a0: {lit} sur\u00a0{n}',
-    many: 'Notes réussies\u00a0: {lit} sur\u00a0{n}',
-    other: 'Notes réussies\u00a0: {lit} sur\u00a0{n}',
+    one: 'Notes justes\u00a0: {lit} sur\u00a0{n}',
+    many: 'Notes justes\u00a0: {lit} sur\u00a0{n}',
+    other: 'Notes justes\u00a0: {lit} sur\u00a0{n}',
   }),
   stage: '{title}. {lit}',
   stageNoTitle: 'La mélodie Legend. {lit}',
@@ -186,7 +186,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.fr', {
 
   merc: select({
     'beat-founder': 'Ton record passe devant celui de Founder.',
-    completed: 'Celle-\u2060là est au classement.',
-    attempted: 'Au classement. Chaque tentative prépare la montée.',
+    completed: 'Cette tentative est au\u00a0classement.',
+    attempted: 'Au classement. Chaque tentative te fait\u00a0progresser.',
   }),
 } satisfies Translation<LegendRoomMessages>)

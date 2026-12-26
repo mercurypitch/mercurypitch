@@ -18,10 +18,10 @@ export const MESSAGES = registerCatalog('i18n:legend-result.fr', {
   line: select({
     // Others may stand higher still, so nobody is said to be first.
     'beat-founder':
-      '{score}\u00a0% sur «\u00a0{title}\u00a0». Au sommet, Founder a de la\u00a0compagnie.',
+      '{score}\u00a0% sur «\u00a0{title}\u00a0». Le sommet n’appartient plus à\u00a0Founder.',
     completed:
       '{score}\u00a0% sur «\u00a0{title}\u00a0» (Legend demandait {target}\u00a0%). Cette tentative est au\u00a0classement.',
     attempted:
-      'Tu as atteint {score}\u00a0%. Legend demande {target}\u00a0%. Chaque tentative prépare la\u00a0montée.',
+      'Tu as atteint {score}\u00a0%. Legend demande {target}\u00a0%. Chaque tentative te fait\u00a0progresser.',
   }),
 } satisfies Translation<ChallengeResultMessages>)

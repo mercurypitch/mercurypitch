@@ -135,7 +135,7 @@ export const MESSAGES = registerCatalog(
     weekNotLoaded:
       'L’historique chargé ne montre aucune séance avec un score sur ces 7\u00a0jours.',
     weekQuiet: 'Aucune séance avec un score sur ces 7\u00a0jours.',
-    attemptsAcross: '{attempts} sur {days}.',
+    attemptsAcross: '{attempts} en {days}.',
     attemptsCounted: plural({
       one: '{n}\u00a0séance avec un score',
       many: '{n} de séances avec un score',
@@ -184,7 +184,7 @@ export const MESSAGES = registerCatalog(
     // The singer's name stands after a colon, where nothing before it changes
     // with its first letter.
     voiceTwinTitle:
-      'Ta dernière empreinte vocale recoupe une autre tessiture\u00a0: {singer}.',
+      'Ta voix jumelle, d’après ta dernière empreinte vocale\u00a0: {singer}.',
     voiceMapped: 'Mesurée le {date}',
     voiceMappedUndated: 'Mesurée à une date inconnue',
     voiceText:
@@ -269,11 +269,11 @@ export const MESSAGES = registerCatalog(
         'Dernière activité du compte\u00a0: séances de karaoké avec un\u00a0score.',
     }),
     pathLastDay: select({
-      practice: 'Il y a eu du chant lors de ton dernier jour\u00a0actif.',
-      exercise: 'Il y a eu des exercices lors de ton dernier jour\u00a0actif.',
-      challenge: 'Il y a eu des défis lors de ton dernier jour\u00a0actif.',
+      practice: 'Tu as chanté lors de ton dernier jour\u00a0actif.',
+      exercise: 'Tu as fait des exercices lors de ton dernier jour\u00a0actif.',
+      challenge: 'Tu as fait des défis lors de ton dernier jour\u00a0actif.',
       weekly:
-        'Il y a eu une tentative Legend lors de ton dernier jour\u00a0actif.',
+        'Tu as fait une tentative Legend lors de ton dernier jour\u00a0actif.',
     }),
 
     // ── The marks: badges and achievements ──
@@ -364,9 +364,9 @@ export const MESSAGES = registerCatalog(
     runScore: 'Score\u00a0:\u00a0{percent}',
     runAccuracy: 'Précision\u00a0:\u00a0{percent}',
     runNotes: plural({
-      one: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
-      many: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
-      other: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
+      one: 'Notes justes\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
+      many: 'Notes justes\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
+      other: 'Notes justes\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
     }),
     runSeconds: plural({
       one: '{n}\u00a0s mesurée',

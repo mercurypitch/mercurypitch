@@ -16,10 +16,10 @@ export const MESSAGES = registerCatalog(
   {
     // ── The sheet, from the top ──
     studio: 'Partage de tes progrès',
-    title: 'Donne à un moment une forme qui\u00a0dure.',
+    title: 'Fais durer ce\u00a0moment.',
     close: 'Fermer le partage de tes progrès',
     intro:
-      'Les vraies données de tes séances deviennent une carte Mercury Pitch. Vérifies-en chaque détail avant qu’elle ne quitte cet\u00a0appareil.',
+      'Les vraies données de tes séances deviennent une carte Mercury Pitch. Vérifie tout ce qu’elle montre avant qu’elle ne quitte cet\u00a0appareil.',
     preview: 'Aperçu de la carte',
     previewDrawing: 'Ta carte se dévoile…',
     previewFailed:
@@ -35,7 +35,7 @@ export const MESSAGES = registerCatalog(
       square: 'Carré',
     }),
     frameUse: select({
-      feed: 'Conseillé',
+      feed: 'Notre conseil',
       story: 'Plein écran',
       square: 'Va partout',
     }),
@@ -73,7 +73,7 @@ export const MESSAGES = registerCatalog(
     challengeScore: 'score du défi',
     returnScore: 'score au retour',
     pitchAccuracy: 'justesse',
-    notesHit: 'notes réussies',
+    notesHit: 'notes justes',
     practiceSource: 'type de séance',
     milestone: 'palier atteint',
     badgeTier: 'niveau du badge',
@@ -83,8 +83,8 @@ export const MESSAGES = registerCatalog(
       gold: 'Or',
       platinum: 'Platine',
     }),
-    best: 'nouveau record comparable',
-    previousBest: 'ancien record comparable',
+    best: 'nouveau record',
+    previousBest: 'ancien record',
     pointsOver: plural({
       one: 'point de plus que l’ancien record',
       many: 'de points de plus qu’avant',
@@ -123,7 +123,7 @@ export const MESSAGES = registerCatalog(
       other: 'séances sur les 7\u00a0derniers jours',
     }),
     longestStreak: 'plus longue série comptée',
-    longestLoaded: 'maximum de l’historique chargé',
+    longestLoaded: 'plus longue série récente',
     daysAway: plural({
       one: 'jour entre deux séances',
       many: 'de jours entre deux séances',
@@ -139,7 +139,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The caption and the date ──
     contour: select({
-      weekly: 'Meilleure courbe gardée pour cette tentative Legend',
+      weekly: 'Meilleure courbe gardée pour cette mélodie Legend',
       challenge: 'Meilleure courbe gardée pour ce défi',
     }),
     dates: 'Du {first} au {latest}',
