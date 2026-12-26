@@ -172,7 +172,8 @@ export type SyncDevicesMessages = typeof EN
  *                   line, 298.8 px, in English already. `sending` and
  *                   `receiving` fill `transferring` with " 100%" after
  *                   them, so five characters are kept for it. French's
- *                   `alreadyOut` is 138.4 px
+ *                   `alreadyOut` is 138.4 px, and Italian's 26
+ *                   characters are 138.5
  *
  * `{n}`, `{size}` and `{pct}` are counted as written.
  */
@@ -190,7 +191,7 @@ const BUDGETS = {
   receiving: 18,
   sent: 23,
   received: 23,
-  alreadyOut: 25,
+  alreadyOut: 26,
   alreadyIn: 23,
   failed: 23,
 } as const
@@ -202,6 +203,7 @@ export const SYNC_DEVICES = /* @__PURE__ */ defineCopy(
     es: () => import('./sync-devices.messages.es'),
     de: () => import('./sync-devices.messages.de'),
     fr: () => import('./sync-devices.messages.fr'),
+    it: () => import('./sync-devices.messages.it'),
   },
   { budgets: BUDGETS },
 )

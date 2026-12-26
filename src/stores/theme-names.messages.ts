@@ -59,6 +59,7 @@ export const THEME_NAMES = /* @__PURE__ */ defineCopy(
     es: () => import('./theme-names.messages.es'),
     de: () => import('./theme-names.messages.de'),
     fr: () => import('./theme-names.messages.fr'),
+    it: () => import('./theme-names.messages.it'),
   },
   { budgets: BUDGETS },
 )

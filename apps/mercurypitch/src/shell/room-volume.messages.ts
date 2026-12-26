@@ -39,6 +39,7 @@ export const ROOM_VOLUME = /* @__PURE__ */ defineCopy(
     es: () => import('./room-volume.messages.es'),
     de: () => import('./room-volume.messages.de'),
     fr: () => import('./room-volume.messages.fr'),
+    it: () => import('./room-volume.messages.it'),
   },
   { budgets: BUDGETS },
 )

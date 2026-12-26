@@ -316,6 +316,7 @@ export const ACCOUNT = /* @__PURE__ */ defineCopy(
     es: () => import('./account.messages.es'),
     de: () => import('./account.messages.de'),
     fr: () => import('./account.messages.fr'),
+    it: () => import('./account.messages.it'),
   },
   { budgets: BUDGETS },
 )

@@ -54,6 +54,7 @@ export const ABOUT = /* @__PURE__ */ defineCopy(
     es: () => import('./about.messages.es'),
     de: () => import('./about.messages.de'),
     fr: () => import('./about.messages.fr'),
+    it: () => import('./about.messages.it'),
   },
   { budgets: BUDGETS },
 )

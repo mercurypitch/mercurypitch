@@ -48,6 +48,7 @@ export const SYNC_DEVICE = /* @__PURE__ */ defineCopy(
     es: () => import('./device-label.messages.es'),
     de: () => import('./device-label.messages.de'),
     fr: () => import('./device-label.messages.fr'),
+    it: () => import('./device-label.messages.it'),
   },
   { budgets: BUDGETS },
 )

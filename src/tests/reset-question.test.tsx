@@ -19,6 +19,7 @@ import { CRASH } from '@/components/crash.messages'
 import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
 import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
 import { MESSAGES as CRASH_FR } from '@/components/crash.messages.fr'
+import { MESSAGES as CRASH_IT } from '@/components/crash.messages.it'
 import { CrashModal, hardResetAppData } from '@/components/CrashModal'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { getLocalDatabase } from '@/db/local-database'
@@ -36,17 +37,31 @@ import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, STORES_NOT_NAMED, WHAT_KEYS_H
 const IN_WORDS: Partial<
   Record<
     Holds,
-    { settings?: string; en: string; de: string; es: string; fr: string }
+    {
+      settings?: string
+      en: string
+      de: string
+      es: string
+      fr: string
+      it: string
+    }
   >
 > = {
   // Only the crash screen's reset takes these.
-  melodies: { en: 'melodies', de: 'Melodien', es: 'melodías', fr: 'mélodies' },
+  melodies: {
+    en: 'melodies',
+    de: 'Melodien',
+    es: 'melodías',
+    fr: 'mélodies',
+    it: 'melodie',
+  },
   practiceHistory: {
     settings: 'practice history',
     en: 'practice history',
     de: 'Verlauf',
     es: 'historial de práctica',
     fr: 'l’historique de tes séances',
+    it: 'la cronologia delle sessioni',
   },
   scores: {
     settings: 'scores',
@@ -54,6 +69,7 @@ const IN_WORDS: Partial<
     de: 'Ergebnisse',
     es: 'puntuaciones',
     fr: 'scores',
+    it: 'punteggi',
   },
   voiceprints: {
     settings: 'voiceprints',
@@ -61,6 +77,7 @@ const IN_WORDS: Partial<
     de: 'Stimmabdrücke',
     es: 'huellas vocales',
     fr: 'empreintes vocales',
+    it: 'impronte vocali',
   },
   lessonProgress: {
     settings: 'lesson progress',
@@ -68,6 +85,7 @@ const IN_WORDS: Partial<
     de: 'Lektionen',
     es: 'lecciones',
     fr: 'leçons',
+    it: 'progressi nelle lezioni',
   },
   customScales: {
     settings: 'custom scales',
@@ -75,6 +93,7 @@ const IN_WORDS: Partial<
     de: 'eigenen Tonleitern',
     es: 'escalas propias',
     fr: 'gammes personnalisées',
+    it: 'scale personalizzate',
   },
   annotations: {
     settings: 'annotations',
@@ -82,6 +101,7 @@ const IN_WORDS: Partial<
     de: 'Anmerkungen',
     es: 'anotaciones',
     fr: 'annotations',
+    it: 'annotazioni',
   },
   lyricTimings: {
     settings: 'unfinished lyric timings',
@@ -89,6 +109,7 @@ const IN_WORDS: Partial<
     de: 'Songtextzeiten',
     es: 'sincronizaciones de letras sin terminar',
     fr: 'synchronisations de paroles',
+    it: 'sincronizzazioni dei testi',
   },
   plan: {
     settings: 'practice plan',
@@ -96,6 +117,7 @@ const IN_WORDS: Partial<
     de: 'Übungsplan',
     es: 'plan de práctica',
     fr: 'programme d’entraînement',
+    it: 'programma di allenamento',
   },
 }
 
@@ -258,12 +280,14 @@ describe('the question before Reset App Data on the crash screen', () => {
       expect(CRASH_DE.resetLine.cases.web).toContain(said!.de)
       expect(CRASH_ES.resetLine.cases.web).toContain(said!.es)
       expect(CRASH_FR.resetLine.cases.web).toContain(said!.fr)
+      expect(CRASH_IT.resetLine.cases.web).toContain(said!.it)
       // The phone app's, which names no page it has not.
       const inTheApp = !NOT_IN_THE_APP.includes(kind)
       expect(CRASH.resetLine('app').includes(said!.en)).toBe(inTheApp)
       expect(CRASH_DE.resetLine.cases.app.includes(said!.de)).toBe(inTheApp)
       expect(CRASH_ES.resetLine.cases.app.includes(said!.es)).toBe(inTheApp)
       expect(CRASH_FR.resetLine.cases.app.includes(said!.fr)).toBe(inTheApp)
+      expect(CRASH_IT.resetLine.cases.app.includes(said!.it)).toBe(inTheApp)
     }
   })
 })
@@ -375,5 +399,6 @@ describe('what the questions say to somebody with an account', () => {
     expect(CRASH_DE.resetAccount).toMatch(/Konto.+Einstellungen.+Melodien/)
     expect(CRASH_ES.resetAccount).toMatch(/cuenta.+ajustes.+melodías/)
     expect(CRASH_FR.resetAccount).toMatch(/compte.+réglages.+mélodies/)
+    expect(CRASH_IT.resetAccount).toMatch(/account.+impostazioni.+melodie/)
   })
 })

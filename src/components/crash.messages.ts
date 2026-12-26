@@ -144,6 +144,7 @@ export const CRASH = /* @__PURE__ */ defineCopy(
     es: () => import('./crash.messages.es'),
     de: () => import('./crash.messages.de'),
     fr: () => import('./crash.messages.fr'),
+    it: () => import('./crash.messages.it'),
   },
   { budgets: BUDGETS },
 )
