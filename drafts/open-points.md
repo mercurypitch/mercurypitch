@@ -15,7 +15,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
   a walk through every screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
-  and the room stood in front of nothing. #1773 packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
+  and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
 - **The website's texts** come after the languages of the app.
 
 ## What waits for you

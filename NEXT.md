@@ -10109,3 +10109,15 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **02:16: the rooms' change is pull request #1773** (feat/native-v1-rooms-words, de5268978), related tests 10,840 in 767 files passed. Its checks run (waiter in the background, subscribed). Green: merge (squash,
   title `fix(rooms): Ship every picture the Piano and Guitar rooms offer (#1773)`, message `$S/rooms-walk/COMMIT.txt` without its first line), compare the tree, remove the worktree, the local branch,
   `$S/rooms-walk/new/bundles` and `$S/rooms-walk/gates-build/bundles` by literal path; run `$S/i18n-next/tools/partition.py` again (the French parts); tell the owner in the next message.
+
+## 26 Dec, 02:40 UTC: #1773 is merged; the small code changes French needs are built; the page with its ten questions is drafted
+
+- **#1773 (Piano and Guitar rooms' pictures) merged** at 02:32 as 54fc3fa7f on 25f5f66c3 (another session's e2e test). Tree equal to the merge tried before. Worktree, local branch and both builds removed; unsubscribed.
+  **#1680 still merges cleanly** onto 54fc3fa7f (merge-tree, tree 5bc33e0ac).
+- **New worktree `/home/user/wt/french-names`, branch `feat/native-v1-french-names`**, one commit on 54fc3fa7f, LOCAL (not pushed): (1) `WARM_UP.firstNote`, a text of its own for First note on the Warm-up path and in Next
+  (French: `1re note`; `Suite : 1re note`), budget 12; a screen reader, Skip, the countdown and the card keep the room's whole name; (2) `src/lib/note-b.ts`: `notesExplained()` = 'B' (de, hr), 'all' (fr), null; canvases tell
+  the names they write (`wroteNote(canvas, name)`), the Piano room's keys carry `data-note-name`; the one-time notice and `NoteBLine` follow it. Spanish and Italian: add them to `SAYS_DO` on the owner's yes to question 1, with
+  a line of their own in `note-b.messages.<lang>.ts`. The French line has 95 characters (budget 96) and stands on two lines in the notice at 390 px, three below.
+  Texts: `$S/fr-names/{COMMIT.txt,PR-BODY.md}`; deliberate mistakes `$S/fr-names/mutants.py`. **It waits for the glossary's hand-back**, which may ask for more small code; then gates, app's suite, one pull request, merge on green.
+- The station's line `Saut +3` needs no code: the message is `{lead} + {n}`, so French writes `{lead} +{n}`.
+- **The page with the ten French questions is drafted: `$S/gloss-page-fr/`** (`index.src.html` with `@@LINK@@`, `path.webp`, `try.mjs`). Create it only after the second reader has read the glossary; run `try.mjs` once more first.
