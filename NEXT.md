@@ -10753,3 +10753,17 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   f902f45ef (33 files), aa73c4dfb. The trial build and walk are ready: `$S/i18n-it/trial-6/go.sh <main without part 3>` then a server on port 4687, `$S/i18n-it/trial-6/walk.sh p3a "320 360"`.
 - The owner's three pages: next look 22:03.
 
+
+## 26 Dec 2026, 21:55 UTC: weekly allowance at its warning; #1819 open; Italian part 3 walks
+
+- **`rate_limit_info` says `allowed_warning` for `seven_day` since tonight (resets Thu 31 Dec 01:00 UTC).** By the check's own rule 2: finish the steps in hand, then stop. In hand: **#1819**, **Italian part 3** up to
+  its merge, and Croatian's numbers (written, 0396b668a: its gates and small pull request, cheap). **Not to be started before Thursday or the owner's word: writer 4 (Karaoke, Piano, Guitar, Cloud), writer 5,
+  Croatian's glossary, the website.** The owner is asked in the message of about 21:57 (on 19 Dec they answered the same question with "It's fine to continue"). Be lean meanwhile: few turns, one look at each picture.
+- **#1819** "fix(app): Small finds of the Italian walk, true in every language", head `ee292967b19953a5af0f57224bfbf1b93a1aabb7`, subscribed, `wait-checks` task `blmi4ayya`. Its gates: validate, i18n (247 tests), store build,
+  appcat (66), tsc, related (298 files, 4,050 tests), app, lint 50 files bad=0, the app's suite 2,426 of 2,426 and 1,859 of 1,862 (the known three). When green: squash with `sha=`, title + ` (#1819)`,
+  `$S/walk-finds-3/merge-message.txt`; then clean up (worktree `/home/user/wt/small-finds-3`, branch, `walk-finds-3/gates/out/bundles`), open-points.md.
+- **Trial 6** (Italian parts 1 to 3 as they stood at 990df2de9, before the writer's last small mends) on `http://127.0.0.1:4687` (pid 31213). **Its walk `p3a` at 320 and 360 px runs since 21:51** (task `byqu8u3g9`, about 56
+  minutes a width; pictures `$S/lang-walk/walk/it-{320,360}-p3a/`).
+- **Writer 3** still mends small things (04d70a756, 871f3e1f5, 775fadc7c); it changed `earWithVoice` by itself to my wording. No hand-back yet.
+- Main's PR Gate on 65f9857eb: success; on 91382c84c in progress.
+- 42 queued notifications read at 21:35: nothing new in them.
