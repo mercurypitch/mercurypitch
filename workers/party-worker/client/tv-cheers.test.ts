@@ -139,7 +139,7 @@ const airs: [string, Air, Box, Box[]][] = [
     ],
   ],
 ]
-/** As far as the stars of a ring get, wherever it stands in its place. */
+/** As far as the sparks of a light get, wherever it stands in its place. */
 const ringIn = ({ reach }: Air): number => 0.93 * reach
 const spotsOf = (air: Air) => air.spots.slice(0, air.most)
 
@@ -181,7 +181,7 @@ describe('where lights open', () => {
       }
   })
 
-  it.each(airs)('%s none goes up through another’s ring', (_, air) => {
+  it.each(airs)('%s none goes up through another that is open', (_, air) => {
     const ring = ringIn(air)
     for (const [x, y, way] of spotsOf(air))
       for (const [otherX, otherY] of spotsOf(air)) {
@@ -249,17 +249,17 @@ describe('lights in the air', () => {
     expect(right.x).toBeGreaterThan(0.8 * STAGE.width)
     expect(left.age).toBeCloseTo(0.2)
     expect(right.age).toBeCloseTo(0)
-    expect(paint(flight, 11.5)).toHaveLength(2)
+    expect(paint(flight, 11.4)).toHaveLength(2)
     expect(flight.isOver()).toBe(false)
     expect(paint(flight, 14)).toEqual([])
     expect(flight.isOver()).toBe(true)
   })
 
-  it('have the colour and the voice of whoever sent them', () => {
+  it('have the colour of whoever sent them', () => {
     const flight = createFlight()
     flight.up('g2', 1, 10)
     const [light] = paint(flight, 10)
-    expect([light.color, light.voice]).toEqual([GUEST_LIGHTS[1], 1])
+    expect(light.color).toEqual(GUEST_LIGHTS[1])
   })
 
   it('stay within their place, and come from below the screen', () => {
@@ -325,32 +325,35 @@ describe('lights in the air', () => {
   it.each(airs)('%s each of six who cheer at once has one', (_, air) => {
     const flight = createFlight()
     for (let n = 1; n <= 6; n += 1) flight.up(`g${n}`, 1, 10)
-    const seen = new Set<number>()
+    const seen = new Set<string>()
     for (let now = 10; now < 16; now += 0.02)
-      for (const { voice, age } of paint(flight, now, air))
-        if (age > RISE + OPEN / 2) seen.add(voice)
+      for (const { color, age } of paint(flight, now, air))
+        if (age > RISE + OPEN / 2) seen.add(color.join())
     expect(seen.size).toBe(6)
     expect(flight.isOver()).toBe(true)
   })
 
-  it.each(airs)('%s a ring is gone before the next star is there', (_, air) => {
-    const flight = createFlight()
-    for (let now = 10; now < 20; now += 0.02) {
-      flight.up('g1', 1, now)
-      const all = paint(flight, now, air)
-      for (const star of all) {
-        if (star.age < 0.15 || star.age >= RISE) continue
-        const others = all.filter(({ age }) => age > star.age)
-        const old = others.filter(
-          (light) => spotOf(light, air) === spotOf(star, air),
-        )
-        for (const { strength } of old) {
-          expect(star.age).toBeLessThan(0.2)
-          expect(strength).toBeLessThan(0.3)
+  it.each(airs)(
+    '%s a light is gone before the next star is there',
+    (_, air) => {
+      const flight = createFlight()
+      for (let now = 10; now < 20; now += 0.02) {
+        flight.up('g1', 1, now)
+        const all = paint(flight, now, air)
+        for (const star of all) {
+          if (star.age < 0.15 || star.age >= RISE) continue
+          const others = all.filter(({ age }) => age > star.age)
+          const old = others.filter(
+            (light) => spotOf(light, air) === spotOf(star, air),
+          )
+          for (const { strength } of old) {
+            expect(star.age).toBeLessThan(0.2)
+            expect(strength).toBeLessThan(0.3)
+          }
         }
       }
-    }
-  })
+    },
+  )
 
   it('make room for a line that got longer', () => {
     const flight = createFlight()

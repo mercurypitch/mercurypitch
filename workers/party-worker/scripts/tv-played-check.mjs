@@ -220,24 +220,24 @@ try {
     await page.click(`#queue .item:nth-child(${n}) .row`)
     await page.waitForSelector(`#queue .item:nth-child(${n}).is-open`)
     return page.evaluate(() => ({
-      open: document.querySelectorAll('#queue .actions').length,
-      acts: [...document.querySelectorAll('#queue .actions button')]
+      open: document.querySelectorAll('#queue .menu').length,
+      acts: [...document.querySelectorAll('#queue .menu button')]
         .map((b) => b.getAttribute('data-act'))
         .join(','),
     }))
   }
   const closed = await host.evaluate(
-    () => document.querySelectorAll('#queue .actions').length,
+    () => document.querySelectorAll('#queue .menu').length,
   )
   const rows = [await actionsOf(host, 1), await actionsOf(host, 2)]
   rows.push(await actionsOf(host, before.length))
   check(
-    'a tap opens one row’s actions, up and down where they apply',
+    'a tap opens one row’s menu, up and down where they apply',
     closed === 0 &&
       rows.every((row) => row.open === 1) &&
       rows[0].acts === 'down,remove' &&
-      rows[1].acts === 'up,down,next,remove' &&
-      rows[2].acts === 'up,next,remove',
+      rows[1].acts === 'next,up,down,remove' &&
+      rows[2].acts === 'next,up,remove',
     { closed, rows },
   )
   await host.click('#queue .item.is-open [data-act="up"]')
@@ -267,20 +267,17 @@ try {
     JSON.stringify(anaOrder) === JSON.stringify(after),
     anaOrder,
   )
-  const mineAt = await ana.evaluate(
-    () =>
-      [...document.querySelectorAll('#queue .item')].findIndex((li) =>
-        li.classList.contains('is-mine'),
-      ) + 1,
-  )
-  const guestRow = await actionsOf(ana, mineAt)
-  const guestRows = await ana.evaluate(
-    () => document.querySelectorAll('#queue button.row').length,
+  const bins = await ana.evaluate(() =>
+    [...document.querySelectorAll('#queue .item')].map((li) => [
+      li.classList.contains('is-mine'),
+      [...li.querySelectorAll('button')].map((b) => b.dataset.act).join(),
+    ]),
   )
   check(
-    'a guest opens their own song only, to remove it',
-    guestRow.acts === 'remove' && guestRows === 1,
-    { guestRow, guestRows },
+    'a guest has a bin beside their own song, and nothing else',
+    bins.filter(([isMine]) => isMine).length === 1 &&
+      bins.every(([isMine, acts]) => acts === (isMine ? 'remove' : '')),
+    bins,
   )
   // Phone layout at 360 px.
   const fit = await host.evaluate(() => {
@@ -297,14 +294,9 @@ try {
         r: Math.round(r.right),
       }
     })
-    const mid = document.querySelector('#queue .actions')
-    const lines = new Set(
-      [...mid.querySelectorAll('button')].map((b) =>
-        Math.round(b.getBoundingClientRect().top),
-      ),
-    ).size
+    const menu = document.querySelector('#queue .menu').getBoundingClientRect()
     return {
-      lines,
+      menu: [menu.left, menu.right].map(Math.round),
       over,
       docOver: document.documentElement.scrollWidth - innerWidth,
       minH: Math.min(...btns.map((b) => b.h)),
@@ -315,7 +307,8 @@ try {
   })
   check(
     '360 px phone: rows fit, targets at least 44 px',
-    fit.lines === 1 &&
+    fit.menu[0] >= 0 &&
+      fit.menu[1] <= fit.vw &&
       fit.over === 0 &&
       fit.docOver <= 0 &&
       fit.minH >= 44 &&

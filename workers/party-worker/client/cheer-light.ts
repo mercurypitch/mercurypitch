@@ -2,11 +2,12 @@
 // Party cheer light — one cheer, on its way up and open
 // ============================================================
 //
-// A star goes up, a few sparks go out behind it, and it bursts into streaks.
-// Where they end, stars come out in a ring: a voice, as one goes round a score
-// (voice-corona.ts), in the colour of the guest who cheered. A TV may draw a
-// song at the same time, so a ring is painted once for each colour and size,
-// and a frame only moves, turns and fades it.
+// A star goes up, a few sparks go out behind it, and it opens into a small
+// firework in the colour of the guest who cheered: streaks fly out, get slower
+// and shorter, and what is left of them glitters, sinks and goes out. Where a
+// spark is follows from its age alone, as in the fireworks after a song. A TV
+// may draw a song at the same time, so a light is a few strokes and small
+// pictures, each painted once for its colour and size.
 //
 // Tests: cheer-light.test.ts.
 
@@ -15,13 +16,11 @@ import { createDice, ease, LIGHT, softLight } from './fireworks'
 
 /** It goes up for so long, and is open, in seconds. */
 export const RISE = 0.65
-export const OPEN = 1.4
+export const OPEN = 0.8
 
 /** Lengths in pixels. */
 export interface CheerLight {
   color: Rgb
-  /** Which of the voices its ring is (SONGS). */
-  voice: number
   /** Where it opens, and how far it reaches there. */
   x: number
   y: number
@@ -47,208 +46,56 @@ const mix = (from: Rgb, to: Rgb, share: number): Rgb => [
   Math.round(from[2] + (to[2] - from[2]) * share),
 ]
 
-/** Light adds up, to white in the end. This is what adds up to a colour. */
-const deep = (color: Rgb): Rgb => {
-  const [r, g, b] = color.map((part) =>
-    Math.round(255 * Math.pow(part / 255, 1.7)),
-  )
-  return [r, g, b]
-}
-
-// ── A voice nobody sang ──────────────────────────────────────
-
-/** Where its lowest and its highest note stand, in shares of the light's reach:
- * the same as those of a voice round a score. */
-export const LOWEST = 0.65
-export const HIGHEST = 0.92
-/** And the five steps of the scale. */
-const STEPS = [0, 1, 2, 3, 4].map(
-  (step) => LOWEST + ((HIGHEST - LOWEST) * step) / 4,
-)
-
-/** What there is to sing: phrases of notes, each a step of the scale from 0 to
- * 4 and its beats. No two notes beside each other are the same. */
-const TUNES: readonly (readonly (readonly [step: number, beats: number])[])[] =
-  [
-    [
-      [1, 1],
-      [3, 1],
-      [4, 3],
-      [2, 1],
-    ],
-    [
-      [3, 2],
-      [2, 1],
-      [0, 3],
-    ],
-    [
-      [0, 1],
-      [2, 1],
-      [1, 1],
-      [3, 2],
-    ],
-    [
-      [4, 2],
-      [2, 1],
-      [3, 1],
-    ],
-    [
-      [2, 1],
-      [4, 1],
-      [3, 1],
-      [1, 3],
-    ],
-    [
-      [1, 3],
-      [0, 1],
-      [2, 2],
-    ],
-  ]
-/** What each voice sings of that. Phrases that all rise and fall alike would
- * make a clover of the ring: in these no wave has most of its shape. */
-export const SONGS: readonly (readonly number[])[] = [
-  [4, 3, 5, 2],
-  [0, 1, 4, 2],
-  [4, 5, 1, 3],
-  [0, 4, 2, 5],
-  [3, 0, 4, 2],
-  [5, 4, 0, 3],
-]
-/** The breath after each phrase, in beats. */
-const BREATH = 0.9
-/** The way from one note to the next takes this much of either, in turns. */
-const GLIDE = 0.005
-
-export interface Note {
-  /** The directions it begins and ends in. */
-  from: number
-  to: number
-  /** How far out it stands, in shares of the light's reach. */
-  out: number
-  /** 1 for one that is held, and less for one that passes. */
-  weight: number
-}
-/** Phrase by phrase, once round. */
-export type Voice = readonly (readonly Note[])[]
-
-const allOf = <T>(lists: readonly (readonly T[])[]): readonly T[] =>
-  lists.reduce<readonly T[]>((all, list) => all.concat(list), [])
-
-const voices: Voice[] = []
-
-export function voiceOf(which: number): Voice {
-  const n = which % SONGS.length
-  voices[n] ??= sing(SONGS[n].map((tune) => TUNES[tune]))
-  return voices[n]
-}
-
-function sing(song: typeof TUNES): Voice {
-  const beats = song.reduce(
-    (sum, phrase) => phrase.reduce((all, [, long]) => all + long, sum) + BREATH,
-    0,
-  )
-  let at = 0
-  return song.map((phrase) => {
-    const notes = phrase.map(([step, long]) => {
-      const from = at
-      at += long / beats
-      return {
-        from: TURN * (from + GLIDE),
-        to: TURN * (at - GLIDE),
-        out: STEPS[step],
-        weight: Math.min(1, 0.3 + 0.35 * long),
-      }
-    })
-    at += BREATH / beats
-    return notes
-  })
-}
-
-// ── Its stars ────────────────────────────────────────────────
+// ── Its sparks ───────────────────────────────────────────────
 
 /** Lengths in shares of the light's reach. */
-export interface RingStar {
+export interface CheerSpark {
+  /** Which way it flies, */
   turn: number
+  /** and how far the air lets it. */
   out: number
-  size: number
-  /** In the middle of a note that is held. */
-  isBright: boolean
+  /** When it goes out, in seconds after the light opened. */
+  until: number
 }
 
-/** So far apart they stand. */
-const APART = 0.115
+/** How far out the last spark gets with all it falls. */
+export const FURTHEST = 0.92
+const FALL = 0.12
+/** All sparks of a shell are one stroke. Close to the middle there are fewer:
+ * as many as further out would be the petals of a flower. */
+const SHELLS = [
+  { count: 11, out: FURTHEST - FALL },
+  { count: 8, out: 0.58 },
+  { count: 5, out: 0.34 },
+] as const
 
-const rings: (readonly RingStar[])[] = []
-
-export function starsOf(which: number): readonly RingStar[] {
-  const n = which % SONGS.length
-  rings[n] ??= allOf(allOf(voiceOf(n)).map(starsIn))
-  return rings[n]
-}
-
-function starsIn({ from, to, out, weight }: Note): RingStar[] {
-  const isHeld = weight === 1
-  const room = ((to - from) * out) / APART
-  // One that is held has a star in its middle.
-  const count = isHeld
-    ? 1 + 2 * Math.round((room - 1) / 2)
-    : Math.max(1, Math.round(room))
-  return Array.from({ length: count }, (_, n) => {
-    const share = (n + 0.5) / count
-    const height = weight * Math.sin(Math.PI * share)
-    return {
-      turn: from + (to - from) * share,
-      out,
-      size: 0.015 + 0.026 * height * height,
-      isBright: isHeld && 2 * n + 1 === count,
-    }
+/** Sparks of a light, shell by shell, another handful for each seed. */
+export function sparksOf(seed: number): CheerSpark[][] {
+  const dice = createDice(seed)
+  return SHELLS.map(({ count, out }) => {
+    const first = TURN * dice()
+    return Array.from({ length: count }, (_, n) => ({
+      turn: first + (TURN * (n + 0.55 * (dice() - 0.5))) / count,
+      out: out * (1 - 0.14 * dice()),
+      until: OPEN * (0.72 + 0.28 * dice()),
+    }))
   })
 }
 
-/** A note and the way to the next one. */
-interface Stroke {
-  points: readonly (readonly [turn: number, out: number])[]
-  /** It goes on over a breath, but weaker. */
-  isBreath: boolean
-}
-
-/** So much of a turn before and after a corner the line goes round it: with
- * corners it's a coast on a map. */
-const BEND = 0.012
-
-/** The line that the stars stand on. */
-export function lineOf(which: number): Stroke[] {
-  const notes = allOf(voiceOf(which))
-  const bendOf = ({ from, to }: Note): number =>
-    Math.min(TURN * BEND, 0.35 * (to - from))
-  const steps = Array.from({ length: 13 }, (_, n) => n / 12)
-  return notes.map((note, n) => {
-    const next = notes[(n + 1) % notes.length]
-    const begins = note.from + bendOf(note)
-    const leaves = note.to - bendOf(note)
-    const arrives =
-      next.from + bendOf(next) + (n + 1 === notes.length ? TURN : 0)
-    const along = steps.map(
-      (share) => [begins + (leaves - begins) * share, note.out] as const,
-    )
-    const across = steps.map((share) => {
-      const out = note.out + (next.out - note.out) * ease(0, 1, share)
-      return [leaves + (arrives - leaves) * share, out] as const
-    })
-    return {
-      points: along.concat(across),
-      isBreath: next.from + (n + 1 === notes.length ? TURN : 0) - note.to > 0.1,
-    }
-  })
-}
+/** How hard the air holds them. */
+const AIR = 7.5
+/** Which share of its way a spark has come by then, */
+const comeAt = (age: number): number => 1 - Math.exp(-AIR * Math.max(0, age))
+/** and how far it has sunk. */
+const sunkAt = (age: number): number =>
+  FALL * Math.pow(Math.min(1, age / OPEN), 2)
 
 // ── Pictures, each painted once ──────────────────────────────
 
 const pictures: Record<string, HTMLCanvasElement | undefined> = {}
-/** Sizes there are, in pixels from the middle: a glint of a ring's star, and
- * rings during a song or a night's end, and with a count, on a screen of 1080
- * lines. */
-const SIZES = [32, 96, 208]
+/** Sizes there are, in pixels from the middle: a grain, and the glint of a star
+ * on its way up. */
+const SIZES = [16, 32, 64]
 
 /** A picture for so much reach, its middle at 0, that adds light to light. */
 function picture(
@@ -278,46 +125,12 @@ const placeOf = (turn: number, out: number): [x: number, y: number] => [
   Math.sin(turn) * out,
 ]
 
-const ringOf = ({ color, voice, reach }: CheerLight): HTMLCanvasElement =>
-  picture(`ring ${voice} ${color.join()}`, reach, (ctx, half) => {
-    const stars = starsOf(voice)
-    const glow = softLight(deep(color))
-    for (const { turn, out, size } of stars) {
-      const [x, y] = placeOf(turn, out * half)
-      const wide = Math.min(4.5 * size, 1.02 - out) * half
-      ctx.drawImage(glow, x - wide, y - wide, 2 * wide, 2 * wide)
-    }
-    ctx.globalCompositeOperation = 'source-over'
-    paintLine(ctx, voice, color, half)
-    for (const [ink, share] of [
-      [color, 1],
-      [mix(color, LIGHT.white, 0.75), 0.42],
-    ] as const) {
-      ctx.fillStyle = `rgb(${ink.join()})`
-      for (const { turn, out, size } of stars) {
-        ctx.beginPath()
-        ctx.arc(...placeOf(turn, out * half), share * size * half, 0, TURN)
-        ctx.fill()
-      }
-    }
+/** What is left of a streak: a white grain in a little light of its colour. */
+const grainOf = (color: Rgb, wide: number): HTMLCanvasElement =>
+  picture(`grain ${color.join()}`, wide, (ctx, half) => {
+    ctx.drawImage(softLight(color), -half, -half, 2 * half, 2 * half)
+    ctx.drawImage(softLight(LIGHT.white), -half / 2, -half / 2, half, half)
   })
-
-/** What the stars stand on, weaker than they are. */
-function paintLine(
-  ctx: CanvasRenderingContext2D,
-  voice: number,
-  color: Rgb,
-  half: number,
-): void {
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = 1.4 + 0.006 * half
-  for (const { points, isBreath } of lineOf(voice)) {
-    ctx.beginPath()
-    for (const [turn, out] of points) ctx.lineTo(...placeOf(turn, out * half))
-    ctx.strokeStyle = `rgba(${color.join()},${isBreath ? 0.2 : 0.45})`
-    ctx.stroke()
-  }
-}
 
 /** A star as a lens shows it: four thin points of light, so long. */
 const glintOf = (color: Rgb, long: number): HTMLCanvasElement =>
@@ -402,45 +215,61 @@ function paintRise(
   stamp(ctx, glint, [x, y, 1.6 * spark], shine)
 }
 
-/** The streaks fly for so long, but have gone out a good while before. */
-const BURST = 0.36
-const isBurst = (age: number): number => 1 - ease(0.05, 0.11, age)
-/** The way they still have to go, from 1 to 0, */
-const leftOf = (age: number): number =>
-  Math.pow(1 - Math.min(1, age / BURST), 3)
-/** and how far they have got, in shares of it. */
-const grownAt = (age: number): number => 1 - 0.83 * leftOf(age)
+/** A streak is as long as its spark's way in so many seconds. */
+const TRAIL = 0.085
+/** The streaks go out while the grains come that are left of them: it must not
+ * get dark in between, nor may a bright streak have a bright head. */
+const STREAKS_FADE = [0.13, 0.32] as const
+const GRAINS_COME = [0.14, 0.27] as const
 
-/** Streaks out of the middle, each on its way to a star of the ring, thin at
- * both ends. Only every other star has one: close together they're the petals
- * of a flower. They go out before the stars are there, which would be heads on
- * tails. */
-function paintBurst(
+/** Streaks out of the middle, thin at both ends: with a head they would swim. */
+function paintStreaks(
   ctx: CanvasRenderingContext2D,
-  { color, voice, reach, strength }: CheerLight,
+  { color, reach, strength }: CheerLight,
+  shells: readonly CheerSpark[][],
   age: number,
 ): void {
-  const line = mix(color, LIGHT.white, 0.35).join()
-  const stars = starsOf(voice).filter((_, n) => n % 2 === 1)
-  ctx.globalAlpha = strength * isBurst(age)
-  ctx.lineWidth = 1.2 + 0.006 * reach
-  for (const step of STEPS) {
-    const tip = step * reach * grownAt(age)
-    const long = step * reach * (0.02 + 0.6 * leftOf(age))
-    const foot = Math.max(0, tip - long)
-    const light = ctx.createRadialGradient(0, 0, foot, 0, 0, tip)
+  const left = 1 - ease(STREAKS_FADE[0], STREAKS_FADE[1], age)
+  if (left <= 0) return
+  const line = mix(color, LIGHT.white, 0.45 * left).join()
+  ctx.globalAlpha = strength * left
+  ctx.lineWidth = 1.2 + 0.012 * reach
+  ctx.lineCap = 'butt'
+  shells.forEach((sparks, n) => {
+    const far = SHELLS[n].out * reach
+    const [foot, tip] = [comeAt(age - TRAIL) * far, comeAt(age) * far]
+    const light = ctx.createRadialGradient(0, 0, foot * 0.86, 0, 0, tip)
     light.addColorStop(0, `rgba(${line},0)`)
-    light.addColorStop(0.4, `rgb(${line})`)
+    light.addColorStop(0.7, `rgb(${line})`)
     light.addColorStop(1, `rgba(${line},0)`)
     ctx.strokeStyle = light
     ctx.beginPath()
-    for (const { turn, out } of stars) {
-      if (out !== step) continue
-      ctx.moveTo(...placeOf(turn, foot))
-      ctx.lineTo(...placeOf(turn, tip))
+    for (const { turn, out } of sparks) {
+      ctx.moveTo(...placeOf(turn, comeAt(age - TRAIL) * out * reach))
+      ctx.lineTo(...placeOf(turn, comeAt(age) * out * reach))
     }
     ctx.stroke()
-  }
+  })
+}
+
+/** They flicker, each in its own time, and go out one after the other. */
+function paintGrains(
+  ctx: CanvasRenderingContext2D,
+  { color, reach, strength }: CheerLight,
+  shells: readonly CheerSpark[][],
+  age: number,
+): void {
+  const isIn = strength * ease(GRAINS_COME[0], GRAINS_COME[1], age)
+  if (isIn <= 0) return
+  const wide = 4 + 0.1 * reach
+  const grain = grainOf(color, wide)
+  for (const sparks of shells)
+    sparks.forEach(({ turn, out, until }, n) => {
+      const [x, y] = placeOf(turn, comeAt(age) * out * reach)
+      const beat = 0.78 + 0.22 * Math.sin(38 * age + 2.4 * n)
+      const isLit = 1 - ease(0.45 * until, until, age)
+      stamp(ctx, grain, [x, y, wide], isIn * beat * isLit)
+    })
 }
 
 function paintOpen(
@@ -448,41 +277,18 @@ function paintOpen(
   light: CheerLight,
   age: number,
 ): void {
-  const { color, voice, reach, strength, seed } = light
-  // White hot in the middle as long as there are streaks: a dark one makes an
-  // iris of them. All of that is out when the first star of the ring shows: a
-  // glow inside a ring, and streaks with stars at their ends, are an egg cell.
-  const flash = 1 - ease(0.045, 0.105, age)
-  const glow = strength * (1 - ease(0, 0.1, age))
-  stamp(ctx, softLight(color), [0, 0, (0.5 + 2 * age) * reach], glow)
-  stamp(
-    ctx,
-    softLight(LIGHT.white),
-    [0, 0, (0.2 + 0.14 * flash) * reach],
-    strength * flash,
-  )
-  const dice = createDice(seed)
-  const spin = TURN * dice() + 0.14 * age
-  const isTurned = dice() < 0.5
-  const wide = reach * grownAt(age)
-  const isThere = strength * ease(0.1, 0.17, age) * (1 - ease(1.05, OPEN, age))
+  const { color, reach, strength, seed } = light
+  // White hot in the middle as it opens. That goes out as the streaks leave it.
+  const flash = strength * (1 - ease(0.03, 0.16, age))
+  const glow = strength * 0.8 * (1 - ease(0.04, 0.34, age))
+  const shells = sparksOf(seed)
   ctx.save()
-  ctx.rotate(spin)
-  if (isTurned) ctx.scale(-1, 1)
-  if (isBurst(age) > 0) paintBurst(ctx, light, age)
-  stamp(ctx, ringOf(light), [0, 0, wide], isThere)
+  ctx.translate(0, sunkAt(age) * reach)
+  stamp(ctx, softLight(color), [0, 0, 0.85 * reach], glow)
+  stamp(ctx, softLight(LIGHT.white), [0, 0, 0.4 * reach], flash)
+  paintStreaks(ctx, light, shells, age)
+  paintGrains(ctx, light, shells, age)
   ctx.restore()
-  // Its brightest stars twinkle, each in its own time.
-  const long = 0.16 * reach
-  const glint = glintOf(mix(color, LIGHT.white, 0.6), long)
-  starsOf(voice)
-    .filter(({ isBright }) => isBright)
-    .forEach(({ turn, out }, n, all) => {
-      const way = spin + (isTurned ? Math.PI - turn : turn)
-      const beat = Math.sin(Math.PI * (2.2 * age + n / all.length))
-      const [x, y] = placeOf(way, out * wide)
-      stamp(ctx, glint, [x, y, long], isThere * (0.4 + 0.6 * beat * beat))
-    })
 }
 
 /** Paints a light, so many seconds after it left. */
@@ -491,6 +297,7 @@ export function paintCheer(
   light: CheerLight,
   age: number,
 ): void {
+  if (age < 0 || age >= RISE + OPEN) return
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
   ctx.translate(light.x, light.y)
@@ -499,17 +306,21 @@ export function paintCheer(
   ctx.restore()
 }
 
-/** The same for somebody who asked for less movement: its ring comes and goes
+/** The moment a light stands still at: open, with its streaks and its grains. */
+const STILL = 0.2
+
+/** The same for somebody who asked for less movement: it comes and goes, open,
  * where it is. */
 export function paintStill(
   ctx: CanvasRenderingContext2D,
   light: CheerLight,
   age: number,
 ): void {
-  const { x, y, reach, strength } = light
-  const isThere = ease(0, 0.5, age) * (1 - ease(1.2, RISE + OPEN, age))
+  const isThere = ease(0, 0.35, age) * (1 - ease(0.8, RISE + OPEN, age))
+  if (isThere <= 0) return
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
-  stamp(ctx, ringOf(light), [x, y, reach], strength * isThere)
+  ctx.translate(light.x, light.y)
+  paintOpen(ctx, { ...light, strength: light.strength * isThere }, STILL)
   ctx.restore()
 }

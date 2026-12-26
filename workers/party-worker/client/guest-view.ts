@@ -32,7 +32,9 @@ const ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
 const ICON_UP = `<svg ${ICON_ATTRS}><polyline points="18 15 12 9 6 15" /></svg>`
 const ICON_DOWN = `<svg ${ICON_ATTRS}><polyline points="6 9 12 15 18 9" /></svg>`
+const ICON_FIRST = `<svg ${ICON_ATTRS}><path d="M5 5h14" /><polyline points="18 15 12 9 6 15" /><path d="M12 9v11" /></svg>`
 const ICON_MORE = `<svg class="more" ${ICON_ATTRS}><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>`
+const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v4.8M13.8 11v4.8" /></svg>`
 const ICON_AGAIN = `<svg ${ICON_ATTRS}><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>`
 
 let armed: { action: string; until: number } | null = null
@@ -75,7 +77,6 @@ function isArmed(action: string): boolean {
 
 /** The message a tap sends when it needs no second tap. */
 function tapMessage(act: string, id: string): ClientMessage | null {
-  if (act === 'remove') return { t: 'remove', itemId: id }
   if (act === 'next') return { t: 'playNext', itemId: id }
   if (act === 'up') return { t: 'move', itemId: id, by: -1 }
   if (act === 'down') return { t: 'move', itemId: id, by: 1 }
@@ -90,15 +91,20 @@ function tapMessage(act: string, id: string): ClientMessage | null {
 export function onPartyClick(event: Event): void {
   const target = event.target as HTMLElement | null
   const button = target === null ? null : target.closest('button[data-act]')
+  const act = button === null ? '' : (button.getAttribute('data-act') ?? '')
+  if (act !== 'open' && act !== 'remove') closeMenu(target)
   if (button === null || phone.party === null) return
-  const act = button.getAttribute('data-act') ?? ''
   const id = button.getAttribute('data-id') ?? ''
   const message = tapMessage(act, id)
   const current = phone.party.current
+  if (act === 'next') openRow = null
   if (message !== null) phone.send(message)
   else if (act === 'open') {
     openRow = openRow === id ? null : id
+    armed = null
     renderParty()
+  } else if (act === 'remove') {
+    if (confirmTap(`remove:${id}`)) phone.send({ t: 'remove', itemId: id })
   } else if (act === 'mic') onMicTap()
   else if (act === 'original') onOriginalTap()
   else if (act === 'retry') retry(id)
@@ -107,6 +113,17 @@ export function onPartyClick(event: Event): void {
     if (confirmTap(`skip:${current.id}`))
       phone.send({ t: 'skip', itemId: current.id })
   } else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
+}
+
+/** A tap beside a menu closes it, and one beside Remove takes that back. */
+function closeMenu(target: HTMLElement | null): void {
+  const isAsking = armed !== null && armed.action.indexOf('remove:') === 0
+  const menu = target === null ? null : target.closest('.menu')
+  // Up and down may be pressed again.
+  if (menu !== null || (openRow === null && !isAsking)) return
+  openRow = null
+  if (isAsking) armed = null
+  renderParty()
 }
 
 // ── On stage ─────────────────────────────────────────────────
@@ -290,22 +307,30 @@ function newsHtml(news: News | null, line = news?.line ?? ''): string {
   return `<div class="trip${isTrouble ? ' is-trouble' : ''}">${parts}</div>`
 }
 
-function moveButton(direction: 'up' | 'down', itemId: string): string {
-  const label = direction === 'up' ? 'Move up' : 'Move down'
-  const icon = direction === 'up' ? ICON_UP : ICON_DOWN
-  return `<button type="button" class="icon-btn" data-act="${direction}" data-id="${escapeHtml(itemId)}" aria-label="${label}" title="${label}">${icon}</button>`
+/** Removes a song with the second tap: a stray one would lose its place. */
+function removeButton({ id, title }: PublicItem, isInMenu: boolean): string {
+  const isAsking = isArmed(`remove:${id}`)
+  const label = isAsking
+    ? 'Tap again to remove'
+    : `Remove ${displayTitle(title)}`
+  const words = isInMenu || isAsking ? '<span>Remove</span>' : ''
+  return `<button type="button" class="${isInMenu ? '' : 'bin'}${isAsking ? ' is-armed' : ''}" data-act="remove" data-id="${escapeHtml(id)}" aria-label="${escapeHtml(label)}">${ICON_BIN}${words}</button>`
 }
 
-function rowActions(item: PublicItem, index: number, count: number): string {
+/** What a host can do with a song that waits, in a menu at its row's dots. The
+ * last rows' opens upwards: below them the page ends. */
+function rowMenu(item: PublicItem, index: number, count: number): string {
   const id = escapeHtml(item.id)
-  let buttons = ''
-  if (isHost()) {
-    if (index > 0) buttons += moveButton('up', item.id)
-    if (index < count - 1) buttons += moveButton('down', item.id)
-    if (index > 0)
-      buttons += `<button type="button" data-act="next" data-id="${id}">Play next</button>`
-  }
-  return `<div class="actions">${buttons}<button type="button" data-act="remove" data-id="${id}">Remove</button></div>`
+  const entry = (act: string, icon: string, label: string): string =>
+    `<button type="button" data-act="${act}" data-id="${id}">${icon}<span>${label}</span></button>`
+  const isUp = count > 2 && index >= count - 2
+  return (
+    `<div class="menu${isUp ? ' is-up' : ''}">` +
+    (index > 0 ? entry('next', ICON_FIRST, 'Play next') : '') +
+    (index > 0 ? entry('up', ICON_UP, 'Move up') : '') +
+    (index < count - 1 ? entry('down', ICON_DOWN, 'Move down') : '') +
+    `${removeButton(item, true)}</div>`
+  )
 }
 
 function songText(item: PublicItem, note: string): string {
@@ -366,14 +391,16 @@ function queueRow(
     ? ''
     : newsHtml(myNews(item) ?? (isFirst ? videosNews(item) : null))
   const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
-  const mayChange = mine || isHost()
-  const isOpen = mayChange && openRow === item.id
-  const row = mayChange
+  // With one song waiting, or a guest's own, there is nothing but Remove.
+  const hasMenu = isHost() && queue.length > 1
+  const isOpen = hasMenu && openRow === item.id
+  const bin = mine || isHost() ? removeButton(item, false) : ''
+  const row = hasMenu
     ? `<button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${ICON_MORE}</button>`
-    : `<div class="row">${text}</div>`
+    : `<div class="row">${text}${bin}</div>`
   return (
     `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}` +
-    `${isOpen ? rowActions(item, index, queue.length) : ''}</li>`
+    `${isOpen ? rowMenu(item, index, queue.length) : ''}</li>`
   )
 }
 
