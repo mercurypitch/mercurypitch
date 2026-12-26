@@ -36,7 +36,8 @@ export interface PricingPlan {
   /** Donations: perk bullet list. */
   perks?: string[]
   /** The price of a named day (YYYY-MM-DD), shown beside the price; null on
-   *  what isn't on sale. Absent on an older db-worker. */
+   *  what isn't on sale and for a visitor who isn't shown it. Absent on an
+   *  older db-worker. */
   reference?: PriceReference | null
 }
 
@@ -500,21 +501,21 @@ export function formatPrice(amount: number | null, currency: string): string {
 }
 
 /**
- * The line under a price: "Cijena na 10.09.2026.: 5,00 €". The wording is the
- * one the Croatian Ministry of the Economy recommends, so it is Croatian in
- * every language of the app, and so is the way the amount is written.
+ * The line under a price: "Price on 10 September 2026: €5.00", or null where
+ * the worker sends no dated price (seesDatedPrice in billing-core.ts). The app
+ * has no Croatian yet; a Croatian page says "Cijena na 10.09.2026.: 5,00 €",
+ * the wording the Croatian Ministry of the Economy recommends.
  */
 export function referencePriceLine(
   plan: Pick<PricingPlan, 'currency' | 'reference'>,
 ): string | null {
   if (plan.reference == null) return null
   const { amount, date } = plan.reference
-  const [year, month, day] = date.split('-')
-  const price = new Intl.NumberFormat('hr-HR', {
-    style: 'currency',
-    currency: plan.currency.toUpperCase(),
-  }).format(amount / 100)
-  return `Cijena na ${day}.${month}.${year}.: ${price}`
+  const day = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(date))
+  return `Price on ${day}: ${formatPrice(amount, plan.currency)}`
 }
 
 /** Where a published price list is fetched from. */

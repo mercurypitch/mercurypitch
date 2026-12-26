@@ -161,7 +161,7 @@ function Credits(props: { line: CreditsLine }): JSX.Element {
       <span>
         <span class={styles.creditsTitle}>{props.line.title}</span>
         <Show when={props.line.reference}>
-          <span class={styles.creditsSub} lang="hr">
+          <span class={styles.creditsSub} data-testid="reference-price">
             {props.line.reference}
           </span>
         </Show>

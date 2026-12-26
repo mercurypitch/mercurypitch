@@ -75,7 +75,7 @@ import { WITHDRAWAL_DAYS } from './withdrawal-wording'
 import type { PriceListLink } from './price-list'
 import { isPriceListRoute, priceListLinks, publishPriceList, readPriceList, } from './price-list'
 import type { PricingRow } from './billing-core'
-import { UVR_TIER_PLAN_IDS, bestSupporterLevel, creditBalance, donationDays, extendSupporterExpiry, isUvrTier, isValidJobRef, mapPricingPlans, sourcePlanId, supporterLevel, timingSafeEqualStr, uvrDebitKey, uvrJobCost, uvrModelCredits, uvrRefundKey, verifyStripeSignature, } from './billing-core'
+import { UVR_TIER_PLAN_IDS, bestSupporterLevel, creditBalance, donationDays, extendSupporterExpiry, isUvrTier, isValidJobRef, mapPricingPlans, seesDatedPrice, sourcePlanId, supporterLevel, timingSafeEqualStr, uvrDebitKey, uvrJobCost, uvrModelCredits, uvrRefundKey, verifyStripeSignature, } from './billing-core'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
 
@@ -159,13 +159,20 @@ async function handlePriceList(
   return file ?? respond({ error: 'Not found' }, { status: 404 })
 }
 
-async function handlePricing(env: Env, respond: Respond): Promise<Response> {
+async function handlePricing(
+  request: Request,
+  env: Env,
+  respond: Respond,
+): Promise<Response> {
   const now = new Date()
   const results = await readPricedPlans(env, now)
   const priceLists: PriceListLink[] = await priceListLinks(env.DB, now).catch(
     () => [],
   )
-  const pricing = mapPricingPlans(results)
+  const pricing = mapPricingPlans(
+    results,
+    seesDatedPrice(request.cf?.country),
+  )
   // Per-model job costs for the GPU tier (base tier credits × model
   // multiplier) so the app can label quality choices ("1 credit" vs
   // "2 credits · slower") without hardcoding prices.
@@ -181,8 +188,9 @@ async function handlePricing(env: Env, respond: Respond): Promise<Response> {
       // them and Settings › Credits follow it (withdrawal-wording.ts).
       withdrawal: { mode: withdrawalMode(env), days: WITHDRAWAL_DAYS },
     },
-    // Public + cacheable: pricing changes are infrequent.
-    { headers: { 'Cache-Control': 'public, max-age=60' } },
+    // Cacheable, as prices rarely change, but in the visitor's browser only:
+    // the dated price depends on the country.
+    { headers: { 'Cache-Control': 'private, max-age=60' } },
   )
 }
 
@@ -1415,7 +1423,7 @@ export async function handleBilling(
   const method = request.method
 
   if (route === 'pricing' && method === 'GET')
-    return handlePricing(env, respond)
+    return handlePricing(request, env, respond)
   if (method === 'GET' && isPriceListRoute(route)) {
     return handlePriceList(env, route, respond)
   }

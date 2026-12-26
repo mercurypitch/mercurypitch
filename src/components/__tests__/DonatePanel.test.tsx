@@ -269,7 +269,7 @@ describe('DonatePanel', () => {
     render(() => <DonatePanel />)
     const [tier, custom] = await screen.findAllByTestId('donate-tier')
     const line = tier.querySelector('[data-testid="reference-price"]')
-    expect(line?.textContent).toBe('Cijena na 10.09.2026.: 5,00\u00a0€')
+    expect(line?.textContent).toBe('Price on 10 September 2026: €5.00')
     expect(line?.previousElementSibling?.textContent).toContain('6.00')
     expect(custom.querySelector('[data-testid="reference-price"]')).toBeNull()
   })
