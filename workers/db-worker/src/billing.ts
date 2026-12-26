@@ -148,15 +148,18 @@ export async function refreshPriceList(env: Env): Promise<void> {
   await readPricedPlans(env, new Date())
 }
 
-/** The price list as a file, open to anyone and any program. */
+/** The price list as a file, open to anyone, any program and any site's page
+ *  (originAllowed in index.ts lets those through). */
 async function handlePriceList(
+  method: string,
   env: Env,
   route: string,
   respond: Respond,
 ): Promise<Response> {
   await readPricedPlans(env, new Date())
   const file = await readPriceList(env.DB, route)
-  return file ?? respond({ error: 'Not found' }, { status: 404 })
+  if (file === null) return respond({ error: 'Not found' }, { status: 404 })
+  return method === 'HEAD' ? new Response(null, file) : file
 }
 
 async function handlePricing(
@@ -1421,8 +1424,8 @@ export async function handleBilling(
 
   if (route === 'pricing' && method === 'GET')
     return handlePricing(request, env, respond)
-  if (method === 'GET' && isPriceListRoute(route)) {
-    return handlePriceList(env, route, respond)
+  if ((method === 'GET' || method === 'HEAD') && isPriceListRoute(route)) {
+    return handlePriceList(method, env, route, respond)
   }
   if (route === 'me' && method === 'GET') return handleMe(request, env, respond)
   if (route === 'promo/redeem' && method === 'POST') {

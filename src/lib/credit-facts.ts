@@ -16,8 +16,8 @@
 //   function rejects: `fetchPricing` throws on a bad answer, and that is
 //   swallowed here, as is a failed `fetchBillingMe`.
 
-import type { PriceReference } from '@/db/services/billing-service'
 import { fetchBillingMe, fetchPricing } from '@/db/services/billing-service'
+import type { PriceReference } from '@/lib/price-format'
 
 /** A pack's price, in minor units of its currency. */
 export interface PackPrice {

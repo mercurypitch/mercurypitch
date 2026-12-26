@@ -6,6 +6,11 @@
 // itself, so a new screen that prints a plan's price has to print both. This
 // reads the source for every caller of formatPrice: each one either says the
 // dated price as well, or is named below with why it need not.
+//
+// Two amounts come from elsewhere and carry no dated price: the phone app's
+// Cloud subscription, which the app store sells and prices itself
+// (CloudOffer.tsx prints the store's own text), and the amounts in old release
+// notes (CHANGELOG.md), which say what a release brought.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,11 +22,13 @@ const SRC = join(process.cwd(), 'src')
 const NOT_ON_SALE: Record<string, string> = {
   'components/billing/PurchaseWithdrawals.tsx':
     'refunds of packs already bought',
+  'db/services/billing-service.ts':
+    'separation tiers (formatTierPrice), which cost credits, not money',
 }
 
 const callers = readdirSync(SRC, { recursive: true, encoding: 'utf-8' })
   .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec)\./.test(file))
-  .filter((file) => file !== join('db', 'services', 'billing-service.ts'))
+  .filter((file) => file !== join('lib', 'price-format.ts'))
   .map((file) => ({ file, code: readFileSync(join(SRC, file), 'utf-8') }))
   .filter(({ code }) => /\bformatPrice\(/.test(code))
 
@@ -32,6 +39,7 @@ describe('the places that show a price', () => {
       'components/billing/PricingPanel.tsx',
       'components/billing/PurchaseWithdrawals.tsx',
       'components/billing/plan-credits.ts',
+      'db/services/billing-service.ts',
     ])
   })
 
@@ -39,6 +47,6 @@ describe('the places that show a price', () => {
     const without = callers
       .filter(({ code }) => !/\breferencePriceLine\(/.test(code))
       .map(({ file }) => file)
-    expect(without).toEqual(Object.keys(NOT_ON_SALE))
+    expect(without.sort()).toEqual(Object.keys(NOT_ON_SALE).sort())
   })
 })

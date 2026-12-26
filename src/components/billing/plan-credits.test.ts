@@ -13,8 +13,8 @@
 // screen dresses the gift differently from the other two.
 
 import { describe, expect, it } from 'vitest'
-import { formatPrice } from '@/db/services/billing-service'
 import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
+import { formatPrice } from '@/lib/price-format'
 import type { CreditsInput } from './plan-credits'
 import { planCreditsLine } from './plan-credits'
 
