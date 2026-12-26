@@ -103,7 +103,7 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   leapsFlat:
     'Tes sauts vers le haut sont arrivés trop bas. Vise plus\u00a0haut.',
   stepsSharp:
-    'En descendant pas à pas, les notes restaient trop hautes. Va un peu plus\u00a0bas.',
+    'En descendant, les notes restaient trop hautes. Va un peu plus\u00a0bas.',
   endsSlipped:
     'Les fins de phrase ont bougé. Tiens un instant la dernière\u00a0note.',
   resultOn: plural({
