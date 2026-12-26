@@ -17,7 +17,7 @@ import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import type { MergedNote } from '@/lib/midi-generator'
 import { encodeStemToAac } from '@/lib/portable/portable-audio'
 import type { LibraryProblem, LibrarySong } from '../client/phone-songs-api'
-import type { SongFile } from './song-file'
+import type { PartSound, SongFile } from './song-file'
 import { prepared } from './song-file'
 import { stageSong } from './stage-song'
 
@@ -25,6 +25,9 @@ import { stageSong } from './stage-song'
 const DB_NAME = 'MercuryPitchDB'
 const STEMS_BY_KIND = '[sessionId+stemType]'
 const AAC = 'audio/mp4'
+/** For the original singer: as good for one channel as the app's smaller
+ * portable copy is for two. */
+const VOICE_BITRATE = 64_000
 
 function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -159,6 +162,31 @@ export async function listLibrary(): Promise<LibrarySong[]> {
   return songs ?? []
 }
 
+interface StoredSound {
+  readonly audio: ArrayBuffer
+  readonly isAac: boolean
+}
+
+async function soundOf(stem: UvrStemBlob): Promise<StoredSound> {
+  const sound = stemDataBlob(stem.data, stem.mimeType)
+  return {
+    audio: await sound.arrayBuffer(),
+    isAac: sound.type.toLowerCase().startsWith(AAC),
+  }
+}
+
+/** The original singer of a song that is stored here. */
+function storedVoice(sessionId: string): Promise<StoredSound | null> {
+  return reading(['uvrStemBlobs'], async (store) => {
+    const stem = newest(
+      await result<UvrStemBlob[]>(
+        store('uvrStemBlobs').index(STEMS_BY_KIND).getAll([sessionId, 'vocal']),
+      ),
+    )
+    return stem === undefined ? null : soundOf(stem)
+  })
+}
+
 /** What is stored of one song, its sound read while the database is open. */
 function storedSong(id: string) {
   return reading(
@@ -169,12 +197,10 @@ function storedSong(id: string) {
       )
       if (session === undefined) return null
       const { appSessionId } = session
-      const [stems, lyrics, pitch] = await Promise.all([
-        result<UvrStemBlob[]>(
-          store('uvrStemBlobs')
-            .index(STEMS_BY_KIND)
-            .getAll([appSessionId, 'instrumental']),
-        ),
+      const byKind = store('uvrStemBlobs').index(STEMS_BY_KIND)
+      const [stems, voices, lyrics, pitch] = await Promise.all([
+        result<UvrStemBlob[]>(byKind.getAll([appSessionId, 'instrumental'])),
+        result(byKind.count([appSessionId, 'vocal'])),
         result<UvrSessionLyrics[]>(
           store('uvrSessionLyrics').index('sessionId').getAll(appSessionId),
         ),
@@ -186,11 +212,10 @@ function storedSong(id: string) {
       ])
       const stem = newest(stems)
       if (stem === undefined) return null
-      const sound = stemDataBlob(stem.data, stem.mimeType)
       return {
         session,
-        isAac: sound.type.toLowerCase().startsWith(AAC),
-        sound: await sound.arrayBuffer(),
+        backing: await soundOf(stem),
+        hasVoice: voices > 0,
         lyrics: newest(lyrics),
         // The last one, as the app reads it.
         pitch: pitch.at(-1),
@@ -216,6 +241,22 @@ function pitchOf(row: OfflinePitchAnalysisRecord) {
   }
 }
 
+/** The original singer as the TV takes it: small, in one channel, unless the
+ * phone has it packed already. */
+async function readVoice(
+  sessionId: string,
+  encode: typeof encodeStemToAac,
+): Promise<PartSound> {
+  const stored = await storedVoice(sessionId)
+  if (stored === null) throw new Error('no longer here')
+  if (stored.isAac) return { audio: stored.audio, mime: AAC }
+  const packed = await encode(stored.audio, {
+    mono: true,
+    bitrate: VOICE_BITRATE,
+  })
+  return { audio: packed.slice().buffer, mime: AAC }
+}
+
 /** One of those songs, as the TV takes it. The app keeps a song's sound as it
  * came from the separation, 40 MB and more; the TV gets it as AAC. */
 export async function readLibrarySong(
@@ -232,11 +273,11 @@ export async function readLibrarySong(
 ): Promise<SongFile | LibraryProblem> {
   const stored = await storedSong(id)
   if (stored === null) return 'not_here'
-  const { session, isAac, sound, lyrics, pitch } = stored
-  let audio = sound
-  if (!isAac) {
+  const { session, backing, hasVoice, lyrics, pitch } = stored
+  let { audio } = backing
+  if (!backing.isAac) {
     try {
-      const packed = await encode(sound, {
+      const packed = await encode(audio, {
         tier: 'portable-192',
         onProgress: ({ ratio }) => onProgress(ratio),
       })
@@ -261,5 +302,6 @@ export async function readLibrarySong(
     }),
     audio,
     mime: AAC,
+    voice: hasVoice ? () => readVoice(session.appSessionId, encode) : null,
   }
 }

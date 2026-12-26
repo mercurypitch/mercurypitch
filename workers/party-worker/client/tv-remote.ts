@@ -20,10 +20,20 @@ export type RemoteAction =
   | 'play'
   | 'pause'
   | 'toggle'
+  /** The original singer on or off, and its slider with a remote's arrows. */
+  | 'original'
+  | 'slide'
+  | 'softer'
+  | 'louder'
+  | 'leave'
+  /** A place on the slider. */
+  | `level-${number}`
 
 export interface RemoteHandlers {
   /** False when the action means nothing now, so the key stays the browser's. */
   onAction(action: RemoteAction): boolean
+  /** The arrows and OK are the slider's now. */
+  isSliding(): boolean
   /** Someone touched the remote. */
   onTouch(): void
   /** Something for the TV log. */
@@ -38,8 +48,28 @@ const CLICK_AFTER_OK_MS = 600
  * The same key this soon, with no key let go in between, is still held. */
 const HELD_MS = 700
 
+/** On the slider, the arrows go along it, and those across leave it. */
+function sliderAction(key: number): RemoteAction | null {
+  switch (key) {
+    case KEY.ok:
+      return 'original'
+    case KEY.left:
+      return 'softer'
+    case KEY.right:
+      return 'louder'
+    case KEY.up:
+    case KEY.down:
+    case KEY.escape:
+      return 'leave'
+    default:
+      return null
+  }
+}
+
 function keyAction(key: number): RemoteAction | null {
   switch (key) {
+    case KEY.left:
+      return 'slide'
     case KEY.ok:
       return 'ok'
     case KEY.right:
@@ -117,6 +147,11 @@ export function bindRemote(handlers: RemoteHandlers): void {
     // The arrows hide a TV pointer, so OK stops meaning a click.
     if (key >= KEY.left && key <= KEY.down) forgetPointer()
     handlers.onTouch()
+    const onSlider = handlers.isSliding() ? sliderAction(key) : null
+    if (onSlider !== null) {
+      if (key === KEY.ok) ignoreClicksUntil = Date.now() + CLICK_AFTER_OK_MS
+      return handlers.onAction(onSlider)
+    }
     let action = keyAction(key)
     if (action === null) return false
     if (action === 'ok') {

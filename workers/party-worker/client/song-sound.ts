@@ -49,6 +49,10 @@ export interface SongSound {
   /** It does sound. */
   isRunning(): boolean
   isPaused(): boolean
+  /** How loud it is, 0 to 1, for this song and the ones after it. */
+  setLevel(level: number): void
+  /** What it plays in, where the page itself decodes it. */
+  context(): AudioContext | null
   describe(): string
 }
 
@@ -91,6 +95,7 @@ export function createSongSound(events: SoundEvents): SongSound {
   let changing = false
   /** The way that is on has made a sound. */
   let sounded = false
+  let level = 1
   let firstCode: number | null = null
   let silentTimer = 0
   /** The browser said once what it plays. */
@@ -204,6 +209,7 @@ export function createSongSound(events: SoundEvents): SongSound {
       onRefused: events.onRefused,
       onFailed: (why) => failed(NOT_SUPPORTED, why),
     })
+    pieces.setLevel(level)
     if (paused) pieces.pause()
     else pieces.play()
   }
@@ -299,6 +305,13 @@ export function createSongSound(events: SoundEvents): SongSound {
         ? !audio.paused && !audio.ended && audio.readyState >= 3
         : pieces.isRunning(),
     isPaused,
+    setLevel(next) {
+      if (next === level) return
+      level = next
+      audio.volume = next
+      pieces?.setLevel(next)
+    },
+    context: () => (pieces === null ? null : pieces.context),
     describe: () => {
       const seconds =
         pieces === null ? audio.duration || 0 : (read?.seconds ?? 0)

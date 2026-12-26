@@ -5,7 +5,8 @@
 // The file (.mpsong) is what the app backs up to Google Drive: both stems and
 // everything prepared about the song. It comes from the phone's files, or from
 // Drive itself (phone-drive.ts). The TV needs the backing track, the
-// lyrics as last chosen in the mixer, and the melody.
+// lyrics as last chosen in the mixer, and the melody. The artist's voice
+// follows once the song is there.
 
 import type { LyricsData } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
@@ -18,6 +19,12 @@ import type { TvStageSong } from '@/lib/tv-stage/protocol'
 import type { SongFileProblem } from '../client/phone-songs-api'
 import { stageSong } from './stage-song'
 
+/** One of a song's two sounds, as it goes to the TV. */
+export interface PartSound {
+  readonly audio: ArrayBuffer
+  readonly mime: string
+}
+
 export interface SongFile {
   /** The song's fingerprint. */
   readonly id: string
@@ -25,6 +32,9 @@ export interface SongFile {
   readonly stage: TvStageSong
   readonly audio: ArrayBuffer
   readonly mime: string
+  /** Gets the original singer, or null where the song has none. It is read
+   * only when the TV asks for it. */
+  readonly voice: (() => Promise<PartSound>) | null
 }
 
 /** Where a song file is read from, piece by piece. */
@@ -90,6 +100,12 @@ export async function readSongFile(
   // A download that broke off is shorter than its own header says.
   if (range.end > file.size) return 'not_a_song'
   const audio = (await file.read(range.start, range.end)).buffer
+  const vocal = parts.find((part) => part.id === 'stem:vocal')
+  const vocalRange = ranges.get('stem:vocal')
+  const hasVoice =
+    vocal !== undefined &&
+    vocalRange !== undefined &&
+    vocalRange.end <= file.size
   const prepRange = ranges.get('prep')
   const prep =
     prepRange === undefined
@@ -110,5 +126,11 @@ export async function readSongFile(
     }),
     audio,
     mime: backing.mime,
+    voice: hasVoice
+      ? async () => ({
+          audio: (await file.read(vocalRange.start, vocalRange.end)).buffer,
+          mime: vocal.mime,
+        })
+      : null,
   }
 }

@@ -16,6 +16,7 @@ import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
 import type { AfterCard } from './tv-after'
+import type { OriginalView } from './tv-original'
 import type { TvSession } from './tv-saved'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
@@ -51,6 +52,8 @@ export interface TvView {
   song: boolean
   /** The picture takes the screen and the queue steps aside. */
   wide: boolean
+  /** The artist's own voice, on or off and how loud. */
+  original: OriginalView
   /** What this page asked for counts before the room has said it. */
   paused: boolean
   /** Nothing but the picture: nobody has touched the remote for a while. */
@@ -471,6 +474,18 @@ function pill(id: string, shown: boolean, state = ''): void {
   byId(id).className = `pill${state}${shown ? '' : ' is-hidden'}`
 }
 
+/** The button alone while the original singer is off, and its slider beside it
+ * while he or she is on. */
+function renderOriginal(original: OriginalView, playing: boolean): void {
+  const { here, on, level, hasArrows } = original
+  const shown = playing && here
+  pill('pill-original', shown, on ? ' is-lit' : '')
+  byId('original-slider').className =
+    `slider${shown && on ? '' : ' is-hidden'}${hasArrows ? ' has-arrows' : ''}`
+  // The track runs from 5 to 95 (tv.css).
+  byId('original-knob').style.left = `${((level - 5) / 90) * 100}%`
+}
+
 function renderPills(view: TvView): void {
   const lobby = view.screen === 'welcome' || view.screen === 'idle'
   const playing = view.screen === 'playing'
@@ -496,6 +511,7 @@ function renderPills(view: TvView): void {
   pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
   setText('pill-wide-label', view.wide ? 'Show queue' : 'Full screen')
   pill('pill-wide', playing, view.wide ? ' is-on' : '')
+  renderOriginal(view.original, playing)
   const again = view.screen === 'idle' ? view.again : null
   setText('pill-again-title', again === null ? '' : displayTitle(again.title))
   pill('pill-again', again !== null)
@@ -520,7 +536,8 @@ export function renderTv(view: TvView): void {
   document.body.className =
     `screen-${view.screen}${view.song ? ' is-song' : ''}` +
     `${playing && view.wide ? ' is-wide' : ''}` +
-    `${playing && view.wide && view.bare ? ' is-bare' : ''}`
+    `${playing && view.wide && view.bare ? ' is-bare' : ''}` +
+    `${playing && view.original.hasArrows ? ' is-sliding' : ''}`
   // The mark's waterline and the pill beside it show while there is no
   // connection; a party that works needs no word about it.
   byId('top').className = view.online ? 'top is-online' : 'top is-waiting'

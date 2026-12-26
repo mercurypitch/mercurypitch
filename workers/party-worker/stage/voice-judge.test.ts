@@ -122,4 +122,29 @@ describe('the judge of a voice', () => {
     expect(printed(() => 0).print()).toEqual([])
     expect(createVoiceJudge([]).print()).toEqual([])
   })
+
+  it('doesn’t take the original singer on the TV for the guest', () => {
+    /** The phone hears the notes all along, and the TV sang them up to `end`. */
+    const hearing = (end: number) => {
+      const judge = createVoiceJudge(NOTES)
+      let drawn = 0
+      for (let position = 0; position < END; position += 0.033) {
+        const midi = position < end ? noteAt(position - 0.16) : 0
+        judge.hear(position, midi, position >= end)
+        drawn += judge.takeTrail().length
+      }
+      return { score: judge.score(), print: judge.print(), drawn }
+    }
+    const all = hearing(END)
+    expect(all.score).toBeNull()
+    expect(all.print).toEqual([])
+    expect(all.drawn).toBeGreaterThan(100)
+    // Sung alone from the middle on, and only that half counts.
+    const judge = createVoiceJudge(NOTES)
+    for (let position = 0; position < END; position += 0.033) {
+      const isAlone = position > 16
+      judge.hear(position, isAlone ? noteAt(position - 0.16) : 0, isAlone)
+    }
+    expect(judge.score()).toBeGreaterThanOrEqual(90)
+  })
 })

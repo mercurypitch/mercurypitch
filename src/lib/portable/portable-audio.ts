@@ -163,6 +163,19 @@ function sliceBuffer(
   return slice
 }
 
+/** All channels of a buffer in one, each counting the same. */
+function inOneChannel(source: AudioBuffer): AudioBuffer {
+  const { length, numberOfChannels, sampleRate } = source
+  if (numberOfChannels === 1) return source
+  const mixed = new AudioBuffer({ length, numberOfChannels: 1, sampleRate })
+  const out = mixed.getChannelData(0)
+  for (let ch = 0; ch < numberOfChannels; ch++) {
+    const samples = source.getChannelData(ch)
+    for (let i = 0; i < length; i++) out[i] += samples[i] / numberOfChannels
+  }
+  return mixed
+}
+
 // The errors of a song that will not pack carry a `why`, the code a device
 // sends to another one that speaks another language (lib/sync/sync-words.ts).
 // Their English is written out here as well, so that the jam room and the
@@ -214,6 +227,10 @@ export interface EncodeAbort {
 export interface EncodeStemOptions {
   /** Quality to encode at. Defaults to DEFAULT_PORTABLE_TIER. */
   tier?: PortableTier
+  /** Bits a second, for a copy that is neither tier. */
+  bitrate?: number
+  /** One channel out of all of them, for a voice alone. */
+  mono?: boolean
   onProgress?: (p: EncodeProgress) => void
   signal?: EncodeAbort
 }
@@ -222,7 +239,8 @@ export async function encodeStemToAac(
   wav: ArrayBuffer,
   opts: EncodeStemOptions = {},
 ): Promise<Uint8Array> {
-  const { tier = DEFAULT_PORTABLE_TIER, onProgress, signal } = opts
+  const { tier = DEFAULT_PORTABLE_TIER, mono, onProgress, signal } = opts
+  const bitrate = opts.bitrate ?? PORTABLE_TIERS[tier]
   if (!(await ensureAacEncoder())) throw new StemEncodeUnsupportedError()
   // Read through a call rather than touching the field directly. The flag
   // is flipped from outside while this function is awaiting, which is
@@ -260,7 +278,7 @@ export async function encodeStemToAac(
   })
   const source = new AudioBufferSource({
     codec: 'aac',
-    bitrate: PORTABLE_TIERS[tier],
+    bitrate,
   })
   output.addAudioTrack(source)
   await output.start()
@@ -282,7 +300,8 @@ export async function encodeStemToAac(
       throw new StemEncodeAbortedError()
     }
     const to = Math.min(frames, from + step)
-    await source.add(sliceBuffer(decoded, from, to))
+    const slice = sliceBuffer(decoded, from, to)
+    await source.add(mono === true ? inOneChannel(slice) : slice)
     onProgress?.({
       ratio: DECODE_SHARE + (1 - DECODE_SHARE) * (to / frames),
     })

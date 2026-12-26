@@ -14,6 +14,7 @@ import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './gue
 import { bindCheer, renderCheer } from './guest-cheer'
 import { setName } from './guest-light'
 import { bindMic, followMic, onVoiceAnswer, onVoiceRelay } from './guest-mic'
+import { onSlide } from './guest-original'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
@@ -258,6 +259,7 @@ function bind(): void {
   bindMic(render)
   bindCheer()
   byId('party').addEventListener('click', onPartyClick)
+  byId('party').addEventListener('input', onSlide)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()
     show('name')

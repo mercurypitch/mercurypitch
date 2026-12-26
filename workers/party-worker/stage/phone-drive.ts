@@ -78,8 +78,8 @@ export function isInDrive(songId: string): boolean {
   return files.has(songId)
 }
 
-/** Fetches what the TV needs of one: its backing track, words and notes, and
- * not the singer's voice, which is as large again. */
+/** Fetches what the TV needs of one: its backing track, words and notes. The
+ * artist's voice, which is as large again, comes only when the TV asks. */
 export async function readDriveSong(
   songId: string,
   {
@@ -92,14 +92,16 @@ export async function readDriveSong(
 ): Promise<SongFile | SongFileProblem | LibraryProblem> {
   const file = files.get(songId)
   if (file === undefined) return 'not_here'
+  let isRead = false
   try {
-    return await readSongFile(
+    const song = await readSongFile(
       {
         size: file.bytes,
         read: async (from, to) => {
           const part = await drive.downloadRange(file.fileId, from, to, {
             onBytes: (got) => {
-              if (to - from > LARGE_BYTES) onProgress(got / (to - from))
+              if (!isRead && to - from > LARGE_BYTES)
+                onProgress(got / (to - from))
             },
           })
           return new Uint8Array(part)
@@ -107,6 +109,8 @@ export async function readDriveSong(
       },
       measure,
     )
+    isRead = true
+    return song
   } catch {
     return 'no_drive'
   }

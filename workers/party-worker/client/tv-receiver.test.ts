@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
-import { FULL, GOT_IT } from './song-link'
+import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD } from './song-link'
 import { createReceiver } from './tv-receiver'
 
 /** One try nobody answers with the wait after it, six of them without the last
@@ -113,6 +113,7 @@ async function sendSong(
   receiver: ReturnType<typeof setUp>['receiver'],
   id: string,
   audio = 10,
+  more: object = {},
 ) {
   receiver.onSignal(id, 'offer')
   await vi.advanceTimersByTimeAsync(0)
@@ -124,6 +125,7 @@ async function sendSong(
     stageBytes: stage.byteLength,
     audioBytes: audio,
     mime: 'audio/mp4',
+    ...more,
   }
   const whole = new Uint8Array(stage.byteLength + audio)
   whole.set(stage)
@@ -168,6 +170,67 @@ describe('the TV’s receiver', () => {
     expect(receiver.song('song-a')?.audio.type).toBe('audio/mp4')
     expect(sent).toContainEqual({ t: 'have', songIds: ['song-a'] })
     expect(wanted()).toEqual(['a', 'b'])
+  })
+
+  it('has the song first, and its original singer after it', async () => {
+    const { receiver, wanted, notes } = setUp()
+    receiver.follow(party(item('a'), item('b', ben)))
+    const { link, last } = await sendSong(receiver, 'a', 10, { voice: true })
+    last()
+    await vi.waitFor(() => expect(link.channel.sent).toEqual([AND_VOICE]))
+    // The song can play, and the next one is asked for.
+    expect(receiver.song('song-a')).toMatchObject({ voice: null })
+    expect(wanted()).toEqual(['a', 'b'])
+    const say = (data: unknown) => link.channel.onmessage({ data })
+    say(JSON.stringify({ voiceBytes: 6, mime: 'audio/mp4' }))
+    say(new Uint8Array(4).buffer)
+
+    // Another song comes in: it has the way to itself.
+    const next = await sendSong(receiver, 'b')
+    expect(link.channel.sent).toEqual([AND_VOICE, HOLD])
+    await next.rest()
+    expect(link.channel.sent).toEqual([AND_VOICE, HOLD, GO_ON])
+
+    say(new Uint8Array(2).buffer)
+    expect(receiver.song('song-a')?.voice?.size).toBe(6)
+    expect(receiver.song('song-a')?.voice?.type).toBe('audio/mp4')
+    expect(link.channel.sent.slice(3)).toEqual([GOT_IT])
+    expect(notes.join()).toContain('original singer here: 6 bytes')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(link.closed).toBe(true)
+  })
+
+  it('keeps a song whose phone leaves before the original singer is here', async () => {
+    const { receiver, sent } = setUp()
+    receiver.follow(party(item('a')))
+    const { link, last } = await sendSong(receiver, 'a', 10, { voice: true })
+    last()
+    await vi.waitFor(() => expect(link.channel.sent).toEqual([AND_VOICE]))
+    link.channel.readyState = 'closed'
+    link.channel.onclose?.()
+    expect(receiver.song('song-a')).toMatchObject({ voice: null })
+    expect(receiver.trouble(item('a'))).toBeNull()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(sent.filter(({ t }) => t === 'want')).toHaveLength(1)
+  })
+
+  it('takes no original singer there is no room for, nor one that is no sound', async () => {
+    for (const header of [
+      { voiceBytes: 90 * 1024 * 1024, mime: 'audio/mp4' },
+      { voiceBytes: 6, mime: 'text/html' },
+    ]) {
+      const { receiver } = setUp()
+      receiver.follow(party(item('a')))
+      const size = 7 * 1024 * 1024
+      const { link, last } = await sendSong(receiver, 'a', size, {
+        voice: true,
+      })
+      last()
+      await vi.waitFor(() => expect(link.channel.sent).toEqual([AND_VOICE]))
+      link.channel.onmessage({ data: JSON.stringify(header) })
+      expect(link.channel.sent).toEqual([AND_VOICE, GOT_IT])
+      expect(receiver.song('song-a')).toMatchObject({ voice: null })
+    }
   })
 
   it('asks for nothing it has, that plays from elsewhere, or that no phone has', () => {
