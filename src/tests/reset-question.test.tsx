@@ -14,19 +14,22 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import 'fake-indexeddb/auto'
 import { CRASH } from '@/components/crash.messages'
 import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
 import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
 import { MESSAGES as CRASH_FR } from '@/components/crash.messages.fr'
 import { CrashModal, hardResetAppData } from '@/components/CrashModal'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { getLocalDatabase } from '@/db/local-database'
 import { comesBack } from '@/db/services/settings-reset'
 import { isSyncedKey } from '@/db/services/settings-service'
+import { getCachedModel } from '@/lib/model-cache'
 import { resetAppData } from '@/lib/reset-app-data'
 import { setAppError } from '@/stores/app-store'
 import { storageWrites } from './helpers/storage-keys'
-import type { Holds } from './helpers/what-a-reset-takes'
-import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, WHAT_KEYS_HOLD, WRITTEN_BY_ANOTHER_NAME, } from './helpers/what-a-reset-takes'
+import type { Holds, StoreHolds } from './helpers/what-a-reset-takes'
+import { covers, holds, NOT_IN_THE_APP, NOT_NAMED, STORES_NOT_NAMED, WHAT_KEYS_HOLD, WHAT_STORES_HOLD, WRITTEN_BY_ANOTHER_NAME, } from './helpers/what-a-reset-takes'
 
 /** Each kind that a reset of the settings takes, as the questions say it. */
 const IN_WORDS: Partial<
@@ -93,6 +96,21 @@ const IN_WORDS: Partial<
     es: 'plan de práctica',
     fr: 'programme d’entraînement',
   },
+}
+
+/** Each kind of store the reset of the database takes, as its question says it. */
+const STORES_IN_WORDS: Partial<Record<StoreHolds, string>> = {
+  songs: 'separated songs',
+  stems: 'stems',
+  lyrics: 'lyrics',
+  playlists: 'karaoke playlists',
+  studioProjects: 'Studio, piano, and drum projects',
+  pianoProjects: 'Studio, piano, and drum projects',
+  drumProjects: 'Studio, piano, and drum projects',
+  guitarRecordings: 'guitar recordings',
+  takes: 'every take kept in Hear Yourself',
+  zenTakes: 'every take kept in Hear Yourself and Zen',
+  cachedModels: 'cached models',
 }
 
 /** Every write in the source, read once: it takes seconds on a slow machine. */
@@ -245,6 +263,56 @@ describe('the question before Reset App Data on the crash screen', () => {
       expect(CRASH_DE.resetLine.cases.app.includes(said!.de)).toBe(inTheApp)
       expect(CRASH_ES.resetLine.cases.app.includes(said!.es)).toBe(inTheApp)
       expect(CRASH_FR.resetLine.cases.app.includes(said!.fr)).toBe(inTheApp)
+    }
+  })
+})
+
+/** The names of a database's stores. */
+function storesOf(name: string): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const request = globalThis.indexedDB.open(name)
+    request.onsuccess = () => {
+      resolve([...request.result.objectStoreNames])
+      request.result.close()
+    }
+    request.onerror = () => reject(request.error)
+  })
+}
+
+/** The stores `reset` deletes, of the databases as the app itself opens them. */
+async function storesTakenBy(reset: () => Promise<void>): Promise<string[]> {
+  await getLocalDatabase().getRepository('uvrSessions').findAll()
+  await getCachedModel('none')
+  const stores = new Map<string, string[]>()
+  for (const { name } of await globalThis.indexedDB.databases())
+    if (name !== undefined) stores.set(name, await storesOf(name))
+  await reset()
+  for (const { name } of await globalThis.indexedDB.databases())
+    if (name !== undefined) stores.delete(name)
+  return [...stores.values()].flat()
+}
+
+// REQ-SET-032
+describe('the question before Delete Stored Songs & Database', () => {
+  it('names each kind of thing in the stores it deletes, and so does its row', async () => {
+    const taken = await storesTakenBy(() => resetAppData('database'))
+    // Every store there is, and none on the list that is gone.
+    expect(taken.sort()).toEqual(Object.values(WHAT_STORES_HOLD).flat().sort())
+
+    render(() => <SettingsPanel />)
+    fireEvent.click(screen.getByTestId('danger-zone-toggle'))
+    const row = screen
+      .getByTestId('danger-clear-db-btn')
+      .closest('[class*="settingsRow"]')
+    fireEvent.click(screen.getByTestId('danger-clear-db-btn'))
+    const question = screen.getByTestId('danger-clear-db-box')
+
+    for (const kind of Object.keys(WHAT_STORES_HOLD) as StoreHolds[]) {
+      if (STORES_NOT_NAMED.includes(kind)) continue
+      const said = STORES_IN_WORDS[kind]
+      expect(said, `the question's words for ${kind}`).toBeDefined()
+      expect(question).toHaveTextContent(said!)
+      expect(row).toHaveTextContent(said!)
     }
   })
 })

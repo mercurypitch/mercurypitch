@@ -169,6 +169,16 @@ _Tests:_ `src/tests/reset-question.test.tsx`;
 progress go with the settings"; `src/tests/reset-app-data.test.ts`, "settings:
 takes the voiceprints and the lessons with it".
 
+### REQ-SET-032: The question names what the database holds
+
+**WHEN** the app asks before "Delete Stored Songs & Database", the question
+and the text in its row **shall** name each kind of thing in the stores that it
+deletes. A test opens the databases as the app does, runs the reset, and
+compares every store that went with the question.
+
+_Tests:_ `src/tests/reset-question.test.tsx`, "the question before Delete
+Stored Songs & Database".
+
 ## Theme auto-switch — `REQ-SET-024..029`
 
 ### REQ-SET-024 — Three sources
