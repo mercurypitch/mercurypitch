@@ -144,6 +144,12 @@ test('the Voice Mirror counts 4, 3, 2, 1 and the take begins where it stands', a
   page,
 }) => {
   test.setTimeout(60000)
+  // Live, the worker answers this address with the mirror's document
+  // (src/worker.ts); the server the tests run on doesn't know it.
+  await page.route('**/free-sing', async (route) => {
+    const mirror = new URL('/mirror', route.request().url()).href
+    await route.fulfill({ response: await route.fetch({ url: mirror }) })
+  })
   await page.goto('/free-sing')
   await watch(page)
   await page.getByRole('button', { name: /Just sing/ }).click()
