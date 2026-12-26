@@ -628,20 +628,18 @@ button.row:active {
   z-index: 3;
   top: 3.25rem;
   right: 0;
-  min-width: 11.5rem;
+  display: flex;
+  flex-direction: column;
+  width: 12rem;
+  scroll-margin: 1rem;
   padding: 0.3rem;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: #2a1a47;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
-.menu.is-up {
-  top: auto;
-  bottom: calc(100% - 0.6rem);
-}
 .menu button {
   justify-content: flex-start;
-  width: 100%;
   padding: 0 0.8rem;
   border: 0;
   border-radius: 10px;
