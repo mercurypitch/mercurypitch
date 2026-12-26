@@ -8,7 +8,7 @@
 
 import type { LyricsTimingExtension, WordSweepPoint, WordSweepTimingsMap, WordTimingsMap, } from '@/features/stem-mixer/types'
 import type { ParsedLrcLine } from './lyrics-service'
-import { parseLrcEntries } from './lyrics-service'
+import { parseLrcEntries, parseLrcOffsetTag } from './lyrics-service'
 
 interface SerializedTimingExtension {
   v: 1
@@ -121,6 +121,44 @@ function remapBySourceOrder<T>(
   return remapped
 }
 
+function shiftSeconds(time: number, shiftSec: number): number {
+  return Math.max(0, Math.round((time + shiftSec) * 1000) / 1000)
+}
+
+function shiftWordEnds(ends: WordTimingsMap, shiftSec: number): WordTimingsMap {
+  if (shiftSec === 0) return ends
+  const out: WordTimingsMap = {}
+  for (const [lineKey, times] of Object.entries(ends)) {
+    const shifted: number[] = []
+    for (let i = 0; i < times.length; i++) {
+      if (times[i] !== undefined) {
+        shifted[i] = shiftSeconds(times[i], shiftSec)
+      }
+    }
+    if (shifted.length > 0) out[Number(lineKey)] = shifted
+  }
+  return out
+}
+
+function shiftWordSweeps(
+  sweeps: WordSweepTimingsMap,
+  shiftSec: number,
+): WordSweepTimingsMap {
+  if (shiftSec === 0) return sweeps
+  const out: WordSweepTimingsMap = {}
+  for (const [lineKey, words] of Object.entries(sweeps)) {
+    const nextWords: Record<number, WordSweepPoint[]> = {}
+    for (const [wordKey, points] of Object.entries(words)) {
+      nextWords[Number(wordKey)] = points.map((point) => ({
+        time: shiftSeconds(point.time, shiftSec),
+        progress: point.progress,
+      }))
+    }
+    out[Number(lineKey)] = nextWords
+  }
+  return out
+}
+
 export function parseLrcTimingMetadata(
   text: string,
 ): LyricsTimingExtension | null {
@@ -135,18 +173,17 @@ export function parseLrcTimingMetadata(
     const wordSweepTimings = parsed.sweeps ?? {}
     if (wordEndTimings === null || !isSweepMap(wordSweepTimings)) return null
     const { lines, sourceCount } = parseLrcEntries(text)
+    const shift = parseLrcOffsetTag(text)
     return {
-      wordEndTimings: remapBySourceOrder(
-        wordEndTimings,
-        lines,
-        sourceCount,
-        copySparseTimes,
+      wordEndTimings: shiftWordEnds(
+        remapBySourceOrder(wordEndTimings, lines, sourceCount, copySparseTimes),
+        shift,
       ),
-      wordSweepTimings: remapBySourceOrder(
-        wordSweepTimings,
-        lines,
-        sourceCount,
-        (sweeps) => structuredClone(sweeps),
+      wordSweepTimings: shiftWordSweeps(
+        remapBySourceOrder(wordSweepTimings, lines, sourceCount, (sweeps) =>
+          structuredClone(sweeps),
+        ),
+        shift,
       ),
     }
   } catch {

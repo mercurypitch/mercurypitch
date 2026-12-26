@@ -158,3 +158,129 @@ describe('parseLrcTimingMetadata when an import re-sorts lines', () => {
     })
   })
 })
+
+describe('parseLrcTimingMetadata honouring [offset:]', () => {
+  it('shifts word ends and sweeps by [offset:] while preserving sparse holes', () => {
+    const ends: number[] = []
+    ends[1] = 10.9
+    const lrc = withLrcTimingMetadata(
+      ['[offset:+500]', '[00:10.00] Copper [00:10.40] kites'].join('\n'),
+      {
+        wordEndTimings: { 0: ends },
+        wordSweepTimings: {
+          0: {
+            1: [
+              { time: 10.4, progress: 0 },
+              { time: 10.9, progress: 1 },
+            ],
+          },
+        },
+      },
+    )
+
+    const meta = parseLrcTimingMetadata(lrc)
+    expect(meta?.wordEndTimings[0]?.[1]).toBe(10.4)
+    expect(0 in (meta?.wordEndTimings[0] ?? [])).toBe(false)
+    expect(meta?.wordSweepTimings[0][1]).toEqual([
+      { time: 9.9, progress: 0 },
+      { time: 10.4, progress: 1 },
+    ])
+  })
+
+  it('shifts word ends later for a negative [offset:] and clamps large positive offsets at 0', () => {
+    const later = withLrcTimingMetadata(
+      ['[offset:-500]', '[00:10.00] Copper [00:10.40] kites'].join('\n'),
+      { wordEndTimings: { 0: [10.3, 10.9] }, wordSweepTimings: {} },
+    )
+    expect(parseLrcTimingMetadata(later)?.wordEndTimings).toEqual({
+      0: [10.8, 11.4],
+    })
+
+    const clamped = withLrcTimingMetadata(
+      ['[offset:+5000]', '[00:02.00] Copper'].join('\n'),
+      {
+        wordEndTimings: { 0: [2.5] },
+        wordSweepTimings: { 0: { 0: [{ time: 2.2, progress: 0.5 }] } },
+      },
+    )
+    expect(parseLrcTimingMetadata(clamped)).toEqual({
+      wordEndTimings: { 0: [0] },
+      wordSweepTimings: { 0: { 0: [{ time: 0, progress: 0.5 }] } },
+    })
+  })
+
+  it('moves both starts and ends on upload and does not double-shift on reload', async () => {
+    const rawLyricsfile = serialiseLyricsfile({
+      metadata: { offsetMs: 500 },
+      lines: [{ time: 10, text: 'Copper kites' }],
+      wordTimings: { 0: [10, 10.4] },
+      wordEndTimings: { 0: [10.3, 10.9] },
+      wordSweepTimings: {
+        0: { 1: [{ time: 10.65, progress: 0.5 }] },
+      },
+    })
+    const parsed = await parseLyricsfile(rawLyricsfile)
+    expect(parsed).not.toBeNull()
+    const storedLrc = lyricsfileToStoredLrc(parsed!)
+    const sessionId = 'offset-lyricsfile-upload'
+
+    await createRoot(async (dispose) => {
+      const ctl = useStemMixerLyricsController({
+        sessionId,
+        songTitle: 'Offset Import',
+        duration: () => 60,
+        playing: () => false,
+        elapsed: () => 0,
+        seekToWithWindow: () => {},
+      })
+      ctl.handleLyricsUpload({
+        text: storedLrc,
+        format: 'lrc',
+        filename: 'offset.lrc',
+      })
+
+      expect(ctl.canonicalLrcLines()[1]?.wordTimes).toEqual([9.5, 9.9])
+      expect(ctl.wordEndTimings()).toEqual({ 0: [9.8, 10.4] })
+      expect(ctl.wordSweepTimings()).toEqual({
+        0: { 1: [{ time: 10.15, progress: 0.5 }] },
+      })
+      dispose()
+    })
+
+    await vi.waitFor(async () => {
+      expect(await loadLyricsFromDb(sessionId)).not.toBeNull()
+    })
+
+    await createRoot(async (dispose) => {
+      const ctl = useStemMixerLyricsController({
+        sessionId,
+        songTitle: 'Offset Import',
+        duration: () => 60,
+        playing: () => false,
+        elapsed: () => 0,
+        seekToWithWindow: () => {},
+      })
+      await ctl.loadLyrics()
+
+      expect(ctl.canonicalLrcLines()[1]?.wordTimes).toEqual([9.5, 9.9])
+      expect(ctl.wordEndTimings()).toEqual({ 0: [9.8, 10.4] })
+      expect(ctl.wordSweepTimings()).toEqual({
+        0: { 1: [{ time: 10.15, progress: 0.5 }] },
+      })
+      dispose()
+    })
+  })
+
+  it('shifts word ends in Jam Room for an LRC with [offset:]', () => {
+    const lrc = withLrcTimingMetadata(
+      ['[offset:+500]', '[00:10.00] Copper [00:10.40] kites'].join('\n'),
+      { wordEndTimings: { 0: [10.3, 10.9] }, wordSweepTimings: {} },
+    )
+    const [line] = lrcTextToSongLines(lrc)
+    expect(line).toMatchObject({
+      startSec: 9.5,
+      wordStartsSec: [9.5, 9.9],
+      wordEndsSec: [9.8, 10.4],
+    })
+  })
+})
