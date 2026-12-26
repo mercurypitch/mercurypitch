@@ -79,6 +79,7 @@ export const VOICE_NAMES = /* @__PURE__ */ defineCopy(
     es: () => import('./voice-names.messages.es'),
     de: () => import('./voice-names.messages.de'),
     fr: () => import('./voice-names.messages.fr'),
+    it: () => import('./voice-names.messages.it'),
   },
   { budgets: BUDGETS },
 )

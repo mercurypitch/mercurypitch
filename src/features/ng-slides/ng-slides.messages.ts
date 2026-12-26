@@ -98,6 +98,7 @@ export const NG_SLIDES = /* @__PURE__ */ defineCopy(
     es: () => import('./ng-slides.messages.es'),
     de: () => import('./ng-slides.messages.de'),
     fr: () => import('./ng-slides.messages.fr'),
+    it: () => import('./ng-slides.messages.it'),
   },
   { budgets: BUDGETS },
 )

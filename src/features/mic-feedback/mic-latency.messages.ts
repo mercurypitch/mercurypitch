@@ -153,6 +153,7 @@ export const MIC_LATENCY = /* @__PURE__ */ defineCopy(
     es: () => import('./mic-latency.messages.es'),
     de: () => import('./mic-latency.messages.de'),
     fr: () => import('./mic-latency.messages.fr'),
+    it: () => import('./mic-latency.messages.it'),
   },
   { budgets: BUDGETS },
 )

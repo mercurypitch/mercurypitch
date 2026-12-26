@@ -141,6 +141,7 @@ export const HOME_NOTE = /* @__PURE__ */ defineCopy(
     es: () => import('./home-note.messages.es'),
     de: () => import('./home-note.messages.de'),
     fr: () => import('./home-note.messages.fr'),
+    it: () => import('./home-note.messages.it'),
   },
   { budgets: BUDGETS },
 )

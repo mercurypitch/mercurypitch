@@ -38,5 +38,6 @@ export const FIRST_NOTE_SONGS_CLOUD = /* @__PURE__ */ defineCopy(
     es: () => import('./first-note-songs.cloud.messages.es'),
     de: () => import('./first-note-songs.cloud.messages.de'),
     fr: () => import('./first-note-songs.cloud.messages.fr'),
+    it: () => import('./first-note-songs.cloud.messages.it'),
   },
 )

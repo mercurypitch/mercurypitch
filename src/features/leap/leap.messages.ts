@@ -203,6 +203,7 @@ export const LEAP = /* @__PURE__ */ defineCopy(
     es: () => import('./leap.messages.es'),
     de: () => import('./leap.messages.de'),
     fr: () => import('./leap.messages.fr'),
+    it: () => import('./leap.messages.it'),
   },
   { budgets: BUDGETS },
 )

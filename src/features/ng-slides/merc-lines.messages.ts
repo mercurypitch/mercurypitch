@@ -85,5 +85,6 @@ export const NG_SLIDES_MERC = /* @__PURE__ */ defineCopy(
     es: () => import('./merc-lines.messages.es'),
     de: () => import('./merc-lines.messages.de'),
     fr: () => import('./merc-lines.messages.fr'),
+    it: () => import('./merc-lines.messages.it'),
   },
 )

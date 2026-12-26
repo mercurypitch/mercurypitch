@@ -29,4 +29,5 @@ export const LEAP_DEMO = /* @__PURE__ */ defineCopy('i18n:leap-demo', EN, {
   es: () => import('./demo-cues.messages.es'),
   de: () => import('./demo-cues.messages.de'),
   fr: () => import('./demo-cues.messages.fr'),
+  it: () => import('./demo-cues.messages.it'),
 })

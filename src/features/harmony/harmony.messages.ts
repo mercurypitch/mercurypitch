@@ -205,6 +205,7 @@ export const HARMONY = /* @__PURE__ */ defineCopy(
     es: () => import('./harmony.messages.es'),
     de: () => import('./harmony.messages.de'),
     fr: () => import('./harmony.messages.fr'),
+    it: () => import('./harmony.messages.it'),
   },
   { budgets: BUDGETS },
 )
