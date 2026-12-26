@@ -10291,3 +10291,24 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `$S/i18n-fr/AFTER-PART-1.md` now also holds what part 2 taught; `sent-fr-4.txt` the Cloud words part 4 must share.
 - 08:05 UTC: both `answers` collections looked at: French page empty, Spanish page its 17 documents, nothing new.
 - **Next**: gates green -> `$S/i18n-fr-2/{COMMIT.txt,PR-BODY.md}`, new trial build and a short look (demonstrations, results, options), squash, push with lease, pull request, `wait-checks`, merge.
+
+## 26 Dec, 08:37 UTC: French part 2 about to go out as a pull request
+
+- **main is c8b83c600** (two more TV fixes of another session on fac397de9; they touch PillControl.tsx, drag-gesture.ts and one test). `feat/native-v1-i18n-fr-2` is rebased onto it: head **c91edeab4**, 31 commits, not pushed yet when this was written (the backup on GitHub is the old 4b8eac786: push with `--force-with-lease=feat/native-v1-i18n-fr-2:4b8eac786…`).
+- `related` at 4b8eac786 ended with one failure of 10,016: `voice-rest-name.test.tsx` kept the no-break space French sets before a colon. Mended in the test (`.trimEnd()`), with it Home note's chip (`La note\u00a0maison était\u00a0{note}`) and Long note's first tip (`La\u00a0ligne est la\u00a0note\u00a0: {note}.` and `ta`, two even rows at 320 and 360 px; before, `c’est` stood alone on a row).
+- The walk of build all-p2b at 320 px (17 steps, every exit 0) is looked at: every text whole, only the known harmless finds. `Select a Song` in the Sing room's song list is part 4's (`midi-picker`).
+- lint-changed: 98 files, bad=0. i18n-english-diff: held, 601 strings. Layers 0 new. Metrics: no "worse".
+- Gates on the rebased head: `$S/i18n-fr-2/gates/c` (tsc) and `/d` (build, appcat, i18n, validate).
+- **`/home/user/wt/walk-finds-fr`** has its three changes with tests, committed (c11727265 crash clock, 5eb3a9813 centered caption, 830ebbe03 First note's line for a screen reader); not pushed. It stands on 4b8eac786: move it with rebase-onto.sh after part 2's merge. More finds join it until the last French part is walked.
+- To try another wording in a running build without building: `SWAP=<json {from: to}> node $S/i18n-es-2/tools/walk-part2.mjs <url> <out> fr <width> <room> demo,rest` (the texts as the chunk has them, with real no-break spaces).
+
+## 26 Dec, 08:46 UTC: #1791 is open (French part 2), part 5 begun by the lead
+
+- **#1791** = French part 2, head `c91edeab4731a89d4b14557c027176d7d3085d23` on main c8b83c600, opened 08:39, subscribed; waiter = background task `bud2njfsk` (`$S/bin/wait-checks <sha> 1791`).
+  When green: merge with COMMIT.txt (tail -n +3), compare, clean up as listed in the summary's numbered steps (point width.py and rows.py at other fonts BEFORE the worktree goes).
+- Server 4663 stopped, its build `all-p2` removed. Server 4664 (pid 21746) serves `all-p2b`. Next free port 4665.
+- Part 3's writer (agent (builder)) thinks since 08:22:29; part 1's writer once thought for 23 minutes in one go, so silence until about 08:50 is no fault.
+- `briefs/prompts/sent-fr-reader-{3,4,5}.txt` are finished on `-2`'s model but for `@@QUESTIONS@@` (the lead's questions; fill in before sending). They name the picture folders
+  `lang-walk/walk/fr-{320,360}-p3|p4|p5` (TAG=-p3 and so on) and, for part 4, `rooms-walk/new/fr/`.
+- Worktree `/home/user/wt/i18n-fr-5` (branch `feat/native-v1-i18n-fr-5` on c91edeab4) made for part 5. **The lead writes part 5 itself while the agent writes part 3** (one agent at a time stays the rule);
+  hand-back notes in `$S/i18n-fr-5/`.
