@@ -18,6 +18,7 @@ import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
 import type { ShareStatus } from '@/lib/card-share'
 import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, statusBad, statusOk, supportsImageClipboard, } from '@/lib/card-share'
+import { runCountIn, waitAbortable } from '@/lib/count-in'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
 import { attemptByTake, parseTakeHash, saveAttempt, takeHash, } from '@/lib/mirror/attempts'
@@ -70,9 +71,6 @@ const GLIDE_SEC = 6
 const HOLD_SEC = 6
 const REFERENCE_SEC = 1.4
 const MATCH_TAKE_SEC = 3
-// A "get ready" count-in between hearing the note and singing it back, so the
-// match task doesn't fire notes at the singer with no time to prepare.
-const MATCH_PREPARE_SEC = 2
 // Every count-in says "Ready…" and a line like this one, never "sing": a
 // number counting down beside an instruction to sing reads as "sing now", and
 // people sang into the count-in before the take had started (owner, 11 Oct
@@ -149,23 +147,23 @@ const TASK_COPY: Record<string, TaskCopy> = {
   },
   match: {
     title: 'Match',
-    instruction: 'Listen to the tone, then sing it back. Any octave counts.',
+    instruction: 'Listen to the tone, then match it back. Any octave counts.',
     cue: 'Your turn. Sing it back.',
   },
 }
 
 interface CountInProps {
   line: string
-  remaining: number
+  beat: number
 }
 
-/** The count-in before a take: get set, with the seconds left. */
+/** The count-in overlaid on the take stage: get set, with the beat left. */
 function CountIn(props: CountInProps): JSX.Element {
   return (
-    <div class="mirror-prepare">
+    <div class="mirror-prepare" aria-live="polite">
       <span class="mirror-prepare-label">Ready…</span>
       <span class="mirror-prepare-line">{props.line}</span>
-      <span class="mirror-countdown">{Math.ceil(props.remaining)}</span>
+      <span class="mirror-countdown">{props.beat}</span>
     </div>
   )
 }
@@ -186,6 +184,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
    *  the peek's CTA must acquire the mic (inside its tap, for iOS) and jump
    *  to the match phase rather than resolving a gate nobody is awaiting. */
   const [pendingResume, setPendingResume] = createSignal(false)
+  const [countBeat, setCountBeat] = createSignal<number | null>(null)
   const [remaining, setRemaining] = createSignal(0)
   const [countInLine, setCountInLine] = createSignal(COUNT_IN_LINE)
   /** True from the moment a take starts recording until it ends: the only
@@ -269,6 +268,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   let flowGen = 0
   // Resolver for the pending "I'm ready" intro gate, if a task is waiting.
   let readyResolve: (() => void) | null = null
+  let countAbort: AbortController | null = null
   /** Set by "I'm done"; read and cleared by the countdown it belongs to. */
   let stopRequested = false
   let freeTakeFrames: F0Frame[] = []
@@ -355,9 +355,16 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   onCleanup(() => {
     cancelled = true
     flowGen++
+    abortCount()
     releaseIntroGate()
     teardownAudio()
   })
+
+  function abortCount(): void {
+    countAbort?.abort()
+    countAbort = null
+    setCountBeat(null)
+  }
 
   /** Resolve a pending "I'm ready" intro gate (the awaiting flow re-checks
    *  its generation token, so stale flows still die here). */
@@ -434,6 +441,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   function resetAll(): void {
     teardownAudio()
     flowGen++
+    abortCount()
     releaseIntroGate()
     setSubPhase('brief')
     setPeekLegend(null)
@@ -518,17 +526,38 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     setRemaining(0)
   }
 
-  async function brief(seconds: number, line = COUNT_IN_LINE): Promise<void> {
+  /** Short lead-in before listening to the first reference tone. */
+  async function briefLead(seconds: number, line: string): Promise<void> {
+    const gen = flowGen
+    if (cancelled || gen !== flowGen) return
+    abortCount()
+    const controller = new AbortController()
+    countAbort = controller
     setCountInLine(line)
     setSubPhase('brief')
-    await countdown(seconds)
+    await waitAbortable(seconds * 1000, controller.signal)
+    if (countAbort === controller) countAbort = null
   }
 
-  /** The count-in after the reference tone, before recording. */
-  async function prepare(seconds: number, line: string): Promise<void> {
+  /** The shared 4-3-2-1 count-in overlaid on the take stage, once the mic is
+   *  ready. Keeps LiveViz mounted into recording so nothing swaps views. */
+  async function prepare(line = COUNT_IN_LINE): Promise<boolean> {
+    const gen = flowGen
+    if (cancelled || gen !== flowGen || f0 === null) return false
+    abortCount()
+    const controller = new AbortController()
+    countAbort = controller
+    setTaskKey((k) => k + 1)
     setCountInLine(line)
     setSubPhase('prepare')
-    await countdown(seconds)
+    const ok = await runCountIn({
+      micReady: () => f0 !== null,
+      alive: () => !cancelled && gen === flowGen,
+      signal: controller.signal,
+      onBeat: (beat) => setCountBeat(beat),
+    })
+    if (countAbort === controller) countAbort = null
+    return ok
   }
 
   async function record(
@@ -537,7 +566,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   ): Promise<F0Frame[]> {
     if (!f0) return []
     const gen = flowGen
-    setTaskKey((k) => k + 1)
     setStoppable(stoppable)
     setSubPhase('recording')
     f0.startTask()
@@ -724,7 +752,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   async function runFreeFlow(): Promise<void> {
     const gen = ++flowGen
     setFreePhase('task')
-    await brief(3)
+    if (!(await prepare())) return
     if (cancelled || gen !== flowGen) return
     const frames = await record(FREE_SING_SEC, true)
     // A mid-take reset/restore orphans this flow — it must not tear down
@@ -785,14 +813,14 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     // flow must never dispatch into (or re-arm the gate of) its successor.
     await taskIntro(gen)
     if (!alive()) return
-    await brief(3)
+    if (!(await prepare())) return
     if (!alive()) return
     const glideUp = await record(GLIDE_SEC, true)
     if (!alive()) return
     dispatch({ type: 'glide-done', frames: glideUp })
     await taskIntro(gen)
     if (!alive()) return
-    await brief(2)
+    if (!(await prepare())) return
     if (!alive()) return
     const glideDown = await record(GLIDE_SEC, true)
     if (!alive()) return
@@ -802,7 +830,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     // Task B — hold.
     await taskIntro(gen)
     if (!alive()) return
-    await brief(3)
+    if (!(await prepare())) return
     if (!alive()) return
     const holdTake = await record(HOLD_SEC, true)
     if (!alive()) return
@@ -827,7 +855,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const alive = (): boolean => !cancelled && gen === flowGen
     await taskIntro(gen)
     if (!alive()) return
-    await brief(2, 'Here comes the first note.')
+    await briefLead(2, 'Here comes the first note.')
     while (alive() && session().phase === 'match') {
       const state = session()
       const target = state.targets[state.matchIndex]
@@ -839,8 +867,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
         await playReferenceTone(audioContext, target, REFERENCE_SEC)
       }
       if (!alive()) return
-      // Breathing room: hear the note, then a short count-in before singing.
-      await prepare(MATCH_PREPARE_SEC, 'Keep that note in your head.')
+      // Breathing room: hear the note, then the 4-3-2-1 count-in right on
+      // the take stage before recording starts.
+      if (!(await prepare('Keep that note in your head.'))) return
       if (!alive()) return
       const take = await record(MATCH_TAKE_SEC)
       if (!alive()) return
@@ -988,6 +1017,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     // orphaned flow's stale generation token kills it at its next checkpoint.
     teardownAudio()
     flowGen++
+    abortCount()
     releaseIntroGate()
     setHowtoOpen(false)
     starting = false
@@ -1029,6 +1059,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     if (legend === null) return false
     teardownAudio()
     flowGen++
+    abortCount()
     releaseIntroGate()
     starting = false
     setFreePhase(null)
@@ -1535,31 +1566,34 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
 
       <Show when={freePhase() === 'task'}>
         <section class="mirror-panel">
-          <h2>Just sing</h2>
+          <h2>{takeLive() ? 'Just sing' : 'Free take'}</h2>
           <p>
-            Sing anything you like for 40 seconds. Your shower song counts. No
-            targets, no judgment: we map what your voice actually does.
+            {takeLive()
+              ? 'Sing anything you like for 40 seconds. Your shower song counts. No targets, no judgment: we map what your voice actually does.'
+              : '40 seconds, any melody you like. No targets, no judgment: we map what your voice actually does.'}
           </p>
           <div class="mirror-stage">
-            <Show when={subPhase() === 'brief'}>
-              <CountIn line={countInLine()} remaining={remaining()} />
-            </Show>
-            <Show when={subPhase() === 'recording'}>
+            <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
               <Show when={takeLive()}>
                 <p class="mirror-sing-cue">{FREE_SING_CUE}</p>
               </Show>
-              <LiveViz
-                latest={() => f0?.latest() ?? null}
-                mode="glide"
-                targetMidi={null}
-                resetKey={taskKey()}
-              />
+              <div class="mirror-viz-wrap" data-take-stage>
+                <LiveViz
+                  latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}
+                  mode="glide"
+                  targetMidi={null}
+                  resetKey={taskKey()}
+                />
+                <Show when={countBeat() !== null}>
+                  <CountIn line={countInLine()} beat={countBeat() as number} />
+                </Show>
+              </div>
               <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
               <div class="mirror-timebar">
                 <div
                   class="mirror-timebar-fill"
                   style={{
-                    width: `${Math.max(0, Math.min(100, (remaining() / FREE_SING_SEC) * 100))}%`,
+                    width: `${takeLive() ? Math.max(0, Math.min(100, (remaining() / FREE_SING_SEC) * 100)) : 100}%`,
                   }}
                 />
               </div>
@@ -1567,6 +1601,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   likely to outlast the song someone picked. */}
               <Show
                 when={
+                  takeLive() &&
                   stoppable() &&
                   FREE_SING_SEC - remaining() >= EARLY_STOP_AFTER_SEC
                 }
@@ -1757,35 +1792,43 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
             <Show when={subPhase() === 'listening'}>
               <div class="mirror-listening">listen…</div>
             </Show>
-            <Show when={subPhase() === 'brief' || subPhase() === 'prepare'}>
-              <CountIn line={countInLine()} remaining={remaining()} />
+            <Show when={subPhase() === 'brief'}>
+              <div class="mirror-brief">
+                <span class="mirror-prepare-label">Ready…</span>
+                <span class="mirror-prepare-line">{countInLine()}</span>
+              </div>
             </Show>
-            <Show when={subPhase() === 'recording'}>
+            <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
               <Show when={takeLive()}>
                 <p class="mirror-sing-cue">{currentTask()?.cue}</p>
               </Show>
-              <LiveViz
-                latest={() => f0?.latest() ?? null}
-                mode={
-                  session().phase === 'hold'
-                    ? 'hold'
-                    : session().phase === 'match'
-                      ? 'match'
-                      : 'glide'
-                }
-                targetMidi={
-                  session().phase === 'match'
-                    ? session().targets[session().matchIndex]
-                    : null
-                }
-                resetKey={taskKey()}
-              />
+              <div class="mirror-viz-wrap" data-take-stage>
+                <LiveViz
+                  latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}
+                  mode={
+                    session().phase === 'hold'
+                      ? 'hold'
+                      : session().phase === 'match'
+                        ? 'match'
+                        : 'glide'
+                  }
+                  targetMidi={
+                    session().phase === 'match'
+                      ? session().targets[session().matchIndex]
+                      : null
+                  }
+                  resetKey={taskKey()}
+                />
+                <Show when={countBeat() !== null}>
+                  <CountIn line={countInLine()} beat={countBeat() as number} />
+                </Show>
+              </div>
               <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
               <div class="mirror-timebar">
                 <div
                   class="mirror-timebar-fill"
                   style={{
-                    width: `${Math.max(0, Math.min(100, (remaining() / taskSeconds()) * 100))}%`,
+                    width: `${takeLive() ? Math.max(0, Math.min(100, (remaining() / taskSeconds()) * 100)) : 100}%`,
                   }}
                 />
               </div>
@@ -1794,6 +1837,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   analyser an empty one. */}
               <Show
                 when={
+                  takeLive() &&
                   stoppable() &&
                   taskSeconds() - remaining() >= EARLY_STOP_AFTER_SEC
                 }
