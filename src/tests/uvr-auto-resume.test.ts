@@ -23,6 +23,12 @@ vi.mock('@/stores/uvr-store', () => ({
   recordUvrSplitTime: vi.fn(() => Promise.resolve(true)),
   clearUvrSplitJob: vi.fn(() => Promise.resolve(true)),
 }))
+// The songs here are in no database, and all of them exist.
+vi.mock('@/db/services/split-parts-service', () => ({
+  songIsGone: vi.fn(() => Promise.resolve(false)),
+  songIsStored: vi.fn(() => Promise.resolve(true)),
+  clearPartsOfDeletedSongs: vi.fn(() => Promise.resolve(0)),
+}))
 vi.mock('@/lib/uvr-stem-split', async (importOriginal) => ({
   // Keep StemSplitError (and friends) real — the orchestrator branches on
   // instanceof + .recoverable to decide whether a resume marker survives.

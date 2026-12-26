@@ -10,7 +10,8 @@
 
 import { createSignal } from 'solid-js'
 import type { UvrStemType } from '@/db/entities'
-import { deleteStemBlobs, getStemBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
+import { songIsStored } from '@/db/services/split-parts-service'
+import { deleteStemBlobById, deleteStemBlobs, getStemBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { eventBus } from './event-bus'
 import { isNoAnswer, NO_ANSWER_TEXT } from './no-answer-copy'
 import type { OutputFile } from './uvr-api'
@@ -78,11 +79,27 @@ export class StemSplitError extends Error {
    *  False only for a definitive server verdict (job FAILED — refunded)
    *  or an unusable result. */
   readonly recoverable: boolean
+  /** The song was deleted meanwhile, here or in another tab. A caller must
+   *  not store its session again. */
+  readonly songDeleted: boolean
 
-  constructor(message: string, options: { recoverable?: boolean } = {}) {
+  constructor(
+    message: string,
+    options: { recoverable?: boolean; songDeleted?: boolean } = {},
+  ) {
     super(message)
     this.recoverable = options.recoverable ?? false
+    this.songDeleted = options.songDeleted ?? false
   }
+}
+
+/** Give up the server's job of a song that was deleted meanwhile. */
+function endOfDeletedSong(serverSessionId: string): StemSplitError {
+  void deleteSession(serverSessionId).catch(() => {})
+  return new StemSplitError(
+    'This song was deleted, so its parts were not saved.',
+    { songDeleted: true },
+  )
 }
 
 // ── Module-level split state ─────────────────────────────────────
@@ -161,6 +178,7 @@ export async function runStemSplit(
   }
   reportSplit(sessionId, { phase: 'uploading', pct: 0 })
   options.onProgress?.({ phase: 'uploading', pct: 0 })
+  const songWasStored = (await songIsStored(sessionId)) === true
 
   // Reuse-first: the server separation that made this session left its
   // stems in R2 for ~24 h — splitting THAT copy skips uploading a
@@ -231,6 +249,13 @@ export async function runStemSplit(
     throw err
   }
 
+  // Deleted during the upload: storing the job's id would write the song's
+  // row again, from this tab's copy of it.
+  if (songWasStored && (await songIsStored(sessionId)) === false) {
+    clearSplit(sessionId)
+    throw endOfDeletedSong(started.session_id)
+  }
+
   // Persist the server session id BEFORE polling: a teardown in the poll
   // window must find the job on the next load, not orphan it. Best-effort
   // — a failed write only costs resumability, not this run.
@@ -245,6 +270,7 @@ export async function runStemSplit(
     onProgress: options.onProgress,
     signal: options.signal,
     skipActiveGuard: true,
+    songWasStored,
   })
   return { ...attached, elapsedMs: Date.now() - startedAt }
 }
@@ -318,6 +344,9 @@ export async function attachToStemSplitJob(
     /** runStemSplit already holds the registry entry for this session —
      *  it alone may skip the double-attach guard. */
     skipActiveGuard?: boolean
+    /** Whether the library held the song when the split began, for a caller
+     *  that began it earlier. Asked here otherwise. */
+    songWasStored?: boolean
   } = {},
 ): Promise<Omit<StemSplitResult, 'elapsedMs'>> {
   const model = options.model ?? UVR_DEFAULT_MULTI_STEM_MODEL
@@ -338,6 +367,25 @@ export async function attachToStemSplitJob(
     raw(last)
   }
   notify({ phase: 'processing', pct: 0 })
+
+  const songWasStored =
+    options.songWasStored ?? (await songIsStored(sessionId)) === true
+  const savedIds: string[] = []
+  /**
+   * Stop where the song was deleted meanwhile, and take back what this run
+   * kept of it. Only a song that was in the library and is not any more: one
+   * that never got its row, or a database that cannot say, keeps its parts.
+   * Deleting a song takes its audio and its row in one transaction, so asked
+   * after a save this catches a delete that ran before it, and one that runs
+   * later takes the part itself. "Delete all songs" goes row by row: a part
+   * that slips through there is cleared at the next page
+   * (split-parts-service.ts).
+   */
+  const stopIfDeleted = async (): Promise<void> => {
+    if (!songWasStored || (await songIsStored(sessionId)) !== false) return
+    for (const id of savedIds) await deleteStemBlobById(id)
+    throw endOfDeletedSong(serverSessionId)
+  }
 
   const saved: StemSplitPart[] = []
   let completionError: unknown
@@ -384,6 +432,7 @@ export async function attachToStemSplitJob(
           const parts = verdict.decision.parts
           let done = 0
           for (const part of parts) {
+            await stopIfDeleted()
             if (options.signal?.aborted === true) {
               throw new DOMException('Stem split aborted', 'AbortError')
             }
@@ -462,8 +511,10 @@ export async function attachToStemSplitJob(
               })
             }
             saved.push(part.stem as StemSplitPart)
+            if (write.value !== undefined) savedIds.push(write.value)
             done++
           }
+          await stopIfDeleted()
           notify({ phase: 'saving', pct: 100 })
         } catch (err) {
           // pollForCompletion wraps onComplete failures in its own error;

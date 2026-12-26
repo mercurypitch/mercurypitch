@@ -406,6 +406,17 @@ export class DexieAdapter implements DatabaseAdapter {
       .toArray()
   }
 
+  /** Every value an index holds, once each, read from its keys alone. */
+  async uniqueIndexKeysStrict(
+    entityName: string,
+    indexName: string,
+  ): Promise<string[]> {
+    return (await this.db
+      .table(entityName)
+      .orderBy(indexName)
+      .uniqueKeys()) as string[]
+  }
+
   /** Count an exact compound-index match without materializing blob values. */
   countByCompoundIndexStrict(
     entityName: string,
