@@ -671,7 +671,13 @@ function StepCard(props: StepCardProps): JSX.Element {
         <Show when={step().aside?.()}>
           {(aside) => (
             <p class={styles.aside} data-testid="coach-aside">
-              <strong>{aside().title}</strong> {aside().sub}
+              <strong>{aside().title}</strong>{' '}
+              <Show when={aside().reference}>
+                <span class={styles.reference} lang="hr">
+                  {aside().reference}
+                </span>
+              </Show>
+              {aside().sub}
             </p>
           )}
         </Show>

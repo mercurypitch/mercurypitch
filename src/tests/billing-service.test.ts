@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as AuthService from '@/db/services/auth-service'
 import type { Pricing, PricingPlan } from '@/db/services/billing-service'
-import { fetchAppGift, fetchFeaturedPromo, fetchPricing, formatPrice, formatSupporterExpiry, formatTierPrice, isTierSoon, redeemPromoCode, startCheckout, stashExpectedCredits, supporterPlanId, takeExpectedCredits, withModelCredits, } from '@/db/services/billing-service'
+import { fetchAppGift, fetchFeaturedPromo, fetchPricing, formatPrice, formatSupporterExpiry, formatTierPrice, isTierSoon, redeemPromoCode, referencePriceLine, startCheckout, stashExpectedCredits, supporterPlanId, takeExpectedCredits, withModelCredits, } from '@/db/services/billing-service'
 import * as UserService from '@/db/services/user-service'
 import { UVR_MODEL_CREDIT_MULTIPLIERS } from '../../workers/db-worker/src/billing-core'
 
@@ -68,6 +68,22 @@ describe('withModelCredits', () => {
     expect(
       withModelCredits(basePricing({ tiers: [gpuTier(null)] })).uvrModelCredits,
     ).toEqual(creditsFor(0))
+  })
+})
+
+describe('referencePriceLine', () => {
+  it('writes the day and the amount the Croatian way', () => {
+    expect(
+      referencePriceLine({
+        currency: 'eur',
+        reference: { amount: 123456, date: '2027-01-05' },
+      }),
+    ).toBe('Cijena na 05.01.2027.: 1.234,56\u00a0€')
+  })
+
+  it('says nothing without one, as an older worker answers', () => {
+    expect(referencePriceLine({ currency: 'eur' })).toBeNull()
+    expect(referencePriceLine({ currency: 'eur', reference: null })).toBeNull()
   })
 })
 

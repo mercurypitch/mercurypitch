@@ -213,6 +213,13 @@
   color: var(--text-primary);
 }
 
+/* The dated price under a price: small, and as easy to read as the text. */
+.reference {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
 .unit {
   font-size: 0.72rem;
   font-weight: 500;
@@ -340,4 +347,24 @@
 
 :global([data-theme='light']) .offerPlus {
   color: #8a5300;
+}
+
+/* The price list files, under the footnote. */
+.priceLists {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.priceLists a {
+  padding: 10px 4px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.priceLists a:hover {
+  text-decoration: underline;
 }

@@ -508,3 +508,64 @@ describe('PricingPanel', () => {
     })
   })
 })
+
+describe('the dated price and the price list', () => {
+  const SOLD: Pricing = {
+    ...PRICING,
+    packs: PRICING.packs.map((pack) =>
+      pack.purchasable
+        ? { ...pack, reference: { amount: 750, date: '2026-09-10' } }
+        : pack,
+    ),
+    priceLists: [
+      {
+        path: '/api/billing/price-list.csv',
+        publishedAt: '2027-01-10T10:00:00.000Z',
+      },
+      {
+        path: '/api/billing/price-lists/earlier.csv',
+        publishedAt: '2026-12-26T23:30:00.000Z',
+      },
+    ],
+  }
+
+  it('puts the dated price on the card, under the price', async () => {
+    vi.mocked(fetchPricing).mockResolvedValue(SOLD)
+    vi.mocked(fetchBillingMe).mockResolvedValue(null)
+    render(() => <PricingPanel />)
+
+    const [soon, plus] = await screen.findAllByTestId('pricing-pack')
+    const line = plus.querySelector('[data-testid="reference-price"]')
+    expect(line?.textContent).toBe('Cijena na 10.09.2026.: 7,50\u00a0€')
+    expect(line?.getAttribute('lang')).toBe('hr')
+    expect(line?.previousElementSibling?.textContent).toContain('8.00')
+    // Not on sale yet: no price, so no dated one.
+    expect(soon.querySelector('[data-testid="reference-price"]')).toBeNull()
+  })
+
+  it("links today's list and the earlier ones, signed out too", async () => {
+    held = false
+    vi.mocked(fetchPricing).mockResolvedValue(SOLD)
+    vi.mocked(fetchBillingMe).mockResolvedValue(null)
+    render(() => <PricingPanel />)
+
+    const links = await screen.findAllByTestId('price-list')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Price list (CSV)',
+      'Price list of 27 December 2026 (CSV)',
+    ])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      SOLD.priceLists?.map((list) => list.path),
+    )
+  })
+
+  it('leaves both out with an older db-worker', async () => {
+    vi.mocked(fetchPricing).mockResolvedValue(PRICING)
+    vi.mocked(fetchBillingMe).mockResolvedValue(null)
+    render(() => <PricingPanel />)
+
+    await screen.findAllByTestId('pricing-pack')
+    expect(screen.queryByTestId('reference-price')).toBeNull()
+    expect(screen.queryByTestId('price-list')).toBeNull()
+  })
+})

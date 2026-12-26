@@ -35,6 +35,17 @@ export interface PricingPlan {
   entitlementDays?: number | null
   /** Donations: perk bullet list. */
   perks?: string[]
+  /** The price of a named day (YYYY-MM-DD), shown beside the price; null on
+   *  what isn't on sale. Absent on an older db-worker. */
+  reference?: PriceReference | null
+}
+
+/** A price and the day it applied (workers/db-worker/src/price-list.ts). */
+export interface PriceReference {
+  /** Minor units, in the plan's currency. */
+  amount: number
+  /** YYYY-MM-DD. */
+  date: string
 }
 
 export interface Pricing {
@@ -48,6 +59,8 @@ export interface Pricing {
    *  on an older db-worker. */
   uvrModelCredits?: Record<string, number>
   stripeConfigured: boolean
+  /** The published price lists, newest first. Absent on an older db-worker. */
+  priceLists?: Array<{ path: string; publishedAt: string }>
   /** The 14-day withdrawal model the packs are sold under (WITHDRAWAL_MODE).
    *  Absent on an older db-worker. */
   withdrawal?: { mode: WithdrawalMode; days: number }
@@ -484,6 +497,29 @@ export function formatPrice(amount: number | null, currency: string): string {
   } catch {
     return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`
   }
+}
+
+/**
+ * The line under a price: "Cijena na 10.09.2026.: 5,00 €". The wording is the
+ * one the Croatian Ministry of the Economy recommends, so it is Croatian in
+ * every language of the app, and so is the way the amount is written.
+ */
+export function referencePriceLine(
+  plan: Pick<PricingPlan, 'currency' | 'reference'>,
+): string | null {
+  if (plan.reference == null) return null
+  const { amount, date } = plan.reference
+  const [year, month, day] = date.split('-')
+  const price = new Intl.NumberFormat('hr-HR', {
+    style: 'currency',
+    currency: plan.currency.toUpperCase(),
+  }).format(amount / 100)
+  return `Cijena na ${day}.${month}.${year}.: ${price}`
+}
+
+/** Where a published price list is fetched from. */
+export function priceListUrl(path: string, base?: string): string {
+  return `${apiBase(base)}${path}`
 }
 
 /** How long a donation's perks last, in the roundest words that fit.

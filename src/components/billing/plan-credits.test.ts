@@ -124,6 +124,18 @@ describe('a signed-in singer', () => {
     })
   })
 
+  it('says the dated price with the price', () => {
+    const reference = { amount: 450, date: '2026-09-10' }
+    const line = planCreditsLine(
+      singer(0, { cheapestPack: { ...PACK, reference } }),
+    )
+    expect(line?.reference).toBe('Cijena na 10.09.2026.: 4,50\u00a0€')
+    expect(
+      planCreditsLine(singer(3, { cheapestPack: { ...PACK, reference } }))
+        ?.reference,
+    ).toBeUndefined()
+  })
+
   it('prefers the balance to the pack when there is both', () => {
     expect(planCreditsLine(singer(3))?.title).toBe('You have 3\u00a0credits')
   })

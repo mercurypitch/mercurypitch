@@ -186,6 +186,11 @@
   font-weight: 600;
 }
 
+/* A dated price has a line of its own, under the price it goes with. */
+.reference {
+  display: block;
+}
+
 .lesson {
   display: inline-flex;
   align-items: center;

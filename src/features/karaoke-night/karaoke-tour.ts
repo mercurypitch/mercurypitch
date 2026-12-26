@@ -61,7 +61,9 @@ export function karaokeCreditsAside(): CoachAside | null {
     balance: credits(),
     cheapestPack: pack(),
   })
-  return line === null ? null : { title: line.title, sub: line.sub }
+  if (line === null) return null
+  const { title, sub, reference } = line
+  return reference === undefined ? { title, sub } : { title, sub, reference }
 }
 
 let loading = false

@@ -29,7 +29,7 @@ import { handleEmailPreview } from './email-preview'
 import { handleNewsletterRoute } from './newsletter'
 import { handlePasskeyRoute } from './passkey-routes'
 import { handleTwofaRoute } from './twofa-routes'
-import { handleBilling, reconcileBilling } from './billing'
+import { handleBilling, reconcileBilling, refreshPriceList } from './billing'
 import { handleBlocks, hiddenSingers, shareVisible, visibleShareSql, withoutHidden, } from './blocks'
 import type { DemoSongRow } from './demo-song'
 import { DEMO_SONG_FIELDS, demoSongValues, nextLyricsRevision, normalizeDemoSlug, publicDemoSong, } from './demo-song'
@@ -2903,6 +2903,13 @@ export default {
       await reconcileBilling(env)
     } catch (error) {
       console.error('[cron] billing reconcile failed:', error)
+    }
+    // The published price list, should a price have changed since anybody last
+    // read it (price-list.ts).
+    try {
+      await refreshPriceList(env)
+    } catch (error) {
+      console.error('[cron] price list failed:', error)
     }
     // The subscription periods the server had to ask RevenueCat about, since
     // no webhook told it (revenuecat-check.ts): the owner hears of each once.

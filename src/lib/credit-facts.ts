@@ -16,12 +16,15 @@
 //   function rejects: `fetchPricing` throws on a bad answer, and that is
 //   swallowed here, as is a failed `fetchBillingMe`.
 
+import type { PriceReference } from '@/db/services/billing-service'
 import { fetchBillingMe, fetchPricing } from '@/db/services/billing-service'
 
 /** A pack's price, in minor units of its currency. */
 export interface PackPrice {
   amount: number
   currency: string
+  /** The dated price said with it; see referencePriceLine. */
+  reference?: PriceReference | null
 }
 
 export interface AccountFacts {
@@ -40,7 +43,11 @@ export async function cheapestPack(): Promise<PackPrice | null> {
       if (!pack.purchasable || pack.amount === null || pack.amount <= 0)
         continue
       if (cheapest === null || pack.amount < cheapest.amount) {
-        cheapest = { amount: pack.amount, currency: pack.currency }
+        cheapest = {
+          amount: pack.amount,
+          currency: pack.currency,
+          reference: pack.reference,
+        }
       }
     }
     return cheapest

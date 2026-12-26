@@ -60,13 +60,19 @@ describe('cheapestPack', () => {
         pack({ id: 'soon', amount: null }),
         pack({ id: 'free', amount: 0 }),
         pack({ id: 'off-sale', amount: 100, purchasable: false }),
-        pack({ id: 'small', amount: 450, currency: 'USD' }),
+        pack({
+          id: 'small',
+          amount: 450,
+          currency: 'USD',
+          reference: { amount: 400, date: '2026-09-10' },
+        }),
       ]),
     )
 
     await expect(cheapestPack()).resolves.toEqual({
       amount: 450,
       currency: 'USD',
+      reference: { amount: 400, date: '2026-09-10' },
     })
   })
 

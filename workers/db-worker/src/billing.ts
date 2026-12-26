@@ -2,6 +2,8 @@
 //
 // Routes (handled by handleBilling):
 //   GET  /api/billing/pricing   — public; tiers + packs from pricingPlans
+//   GET  /api/billing/price-list.csv — public; the prices as a file, and
+//        /api/billing/price-lists/<name>, any earlier one (price-list.ts)
 //   GET  /api/billing/me        — auth; credit balance + entitlements
 //   POST /api/billing/checkout  — auth; { planId } → Stripe Checkout url
 //   GET  /api/billing/portal    — auth; Stripe Customer Portal url
@@ -70,6 +72,8 @@ import type { EventRecord } from './stripe-sweep'
 import { REOPENED_PREFIX, sweepStripeEvents } from './stripe-sweep'
 import { handleWithdrawals } from './withdrawal'
 import { WITHDRAWAL_DAYS } from './withdrawal-wording'
+import type { PriceListLink } from './price-list'
+import { isPriceListRoute, priceListLinks, publishPriceList, readPriceList, } from './price-list'
 import type { PricingRow } from './billing-core'
 import { UVR_TIER_PLAN_IDS, bestSupporterLevel, creditBalance, donationDays, extendSupporterExpiry, isUvrTier, isValidJobRef, mapPricingPlans, sourcePlanId, supporterLevel, timingSafeEqualStr, uvrDebitKey, uvrJobCost, uvrModelCredits, uvrRefundKey, verifyStripeSignature, } from './billing-core'
 
@@ -117,10 +121,50 @@ async function ensureStripeCustomer(
 
 // ── Endpoint handlers ────────────────────────────────────────────────
 
-async function handlePricing(env: Env, respond: Respond): Promise<Response> {
+/** The rows the prices are shown from, with the price list published for
+ *  them. */
+async function readPricedPlans(env: Env, now: Date): Promise<PricingRow[]> {
   const { results } = await env.DB.prepare(
     'SELECT * FROM pricingPlans WHERE active = 1 ORDER BY sortOrder ASC',
   ).all<PricingRow>()
+  const seller = mailSender(env)
+  try {
+    return await publishPriceList(
+      env.DB,
+      results,
+      seller && `${seller.street} ${seller.city}`,
+      now,
+    )
+  } catch (error) {
+    // The prices are still shown and sold; the next read tries again.
+    console.error('[billing] price list not published:', error)
+    return results
+  }
+}
+
+/** The cron's turn: a price changed at night has its list by morning, with
+ *  nobody looking at it. */
+export async function refreshPriceList(env: Env): Promise<void> {
+  await readPricedPlans(env, new Date())
+}
+
+/** The price list as a file, open to anyone and any program. */
+async function handlePriceList(
+  env: Env,
+  route: string,
+  respond: Respond,
+): Promise<Response> {
+  await readPricedPlans(env, new Date())
+  const file = await readPriceList(env.DB, route)
+  return file ?? respond({ error: 'Not found' }, { status: 404 })
+}
+
+async function handlePricing(env: Env, respond: Respond): Promise<Response> {
+  const now = new Date()
+  const results = await readPricedPlans(env, now)
+  const priceLists: PriceListLink[] = await priceListLinks(env.DB, now).catch(
+    () => [],
+  )
   const pricing = mapPricingPlans(results)
   // Per-model job costs for the GPU tier (base tier credits × model
   // multiplier) so the app can label quality choices ("1 credit" vs
@@ -130,6 +174,7 @@ async function handlePricing(env: Env, respond: Respond): Promise<Response> {
   return respond(
     {
       ...pricing,
+      priceLists,
       uvrModelCredits: uvrModelCredits(gpuBase),
       stripeConfigured: isStripeConfigured(env),
       // The withdrawal model the packs are sold under: the footnote under
@@ -1371,6 +1416,9 @@ export async function handleBilling(
 
   if (route === 'pricing' && method === 'GET')
     return handlePricing(env, respond)
+  if (method === 'GET' && isPriceListRoute(route)) {
+    return handlePriceList(env, route, respond)
+  }
   if (route === 'me' && method === 'GET') return handleMe(request, env, respond)
   if (route === 'promo/redeem' && method === 'POST') {
     return handlePromoRedeem(request, env, respond)
