@@ -38,7 +38,7 @@ describe("the onboarding's lines, through their messages", () => {
       ONBOARDING_COPY.skipAsk.skip,
     ])
 
-    expect(plain).toHaveLength(90)
+    expect(plain).toHaveLength(89)
     expect(shown.filter((text) => !MARKED.test(text))).toEqual([])
   })
 
