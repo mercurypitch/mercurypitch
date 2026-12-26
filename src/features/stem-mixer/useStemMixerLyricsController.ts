@@ -28,7 +28,7 @@ import { clampLineEndToVocal, synthesizeLastWordEnd, } from '@/lib/lyric-sung-en
 import type { TimedNote } from '@/lib/lyrics-automap'
 import { automappedLrc } from '@/lib/lyrics-automap'
 import type { LrcLine, LyricsSearchMatch, LyricsSearchResult, } from '@/lib/lyrics-service'
-import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseTextLyrics, } from '@/lib/lyrics-service'
+import { computeActiveWord, extractTitle, fetchLyricsById, parseLrcFile, parseLrcWordTimings, parseTextLyrics, } from '@/lib/lyrics-service'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import { findVersion, removeVersion, synthesizeVersions, upsertVersion, } from '@/lib/lyrics-versions'
 import { lyricsfileInputFromCanonical, lyricsfileToStoredLrc, parseLyricsfile, serialiseLyricsfile, } from '@/lib/lyricsfile'
@@ -1178,23 +1178,28 @@ export function useStemMixerLyricsController(
 
   const estimateWordTimings = (): WordTimingsMap => {
     const dur = deps.duration()
-    const hasLrc = lrcLines().length > 0
-    const lines: string[] = hasLrc
-      ? lrcLines().map((l) => l.text)
-      : lyricsLines()
+    const lrc = lrcLines()
+    const hasLrc = lrc.length > 0
+    const lines: string[] = hasLrc ? lrc.map((l) => l.text) : lyricsLines()
     const lineTimes: number[] = hasLrc
-      ? lrcLines().map((l) => l.time)
+      ? lrc.map((l) => l.time)
       : lines.map((_, i) => (dur > 0 ? (i / lines.length) * dur : i * 3))
     const lineEndTimes: number[] = hasLrc
-      ? lrcLines().map((l, i) =>
-          i + 1 < lrcLines().length ? lrcLines()[i + 1].time : l.time + 3,
-        )
+      ? lrc.map((l, i) => (i + 1 < lrc.length ? lrc[i + 1].time : l.time + 3))
       : lines.map((_, i) =>
           dur > 0 ? ((i + 1) / lines.length) * dur : (i + 1) * 3,
         )
 
     const timings: WordTimingsMap = {}
     for (let i = 0; i < lines.length; i++) {
+      if (hasLrc) {
+        if (lines[i] === '~Rest~') continue
+        const parsed = parseLrcWordTimings(lines[i], lineTimes[i])
+        if (parsed !== null) {
+          timings[i] = [...parsed.wordTimes]
+          continue
+        }
+      }
       const words = lines[i].split(/\s+/).filter((w: string) => w.length > 0)
       if (words.length === 0) continue
       const lineDur = Math.max(0.1, lineEndTimes[i] - lineTimes[i])
@@ -1238,10 +1243,11 @@ export function useStemMixerLyricsController(
       return
     }
     const existing = wordTimings()
+    const base = estimateWordTimings()
     if (Object.keys(existing).length > 0) {
-      setEditBuffer(structuredClone(existing))
+      setEditBuffer({ ...base, ...structuredClone(existing) })
     } else {
-      setEditBuffer(estimateWordTimings())
+      setEditBuffer(base)
     }
     setEditMode(true)
   }
