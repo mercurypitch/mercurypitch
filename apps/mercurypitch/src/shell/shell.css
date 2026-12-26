@@ -1054,6 +1054,9 @@
 }
 
 @media (max-width: 359px) {
+  /* 3 px more at each side of the name: "Primera nota" is 105 px wide and had
+     100 beside "Profesional", so it ended in dots. */
+  .mp-pushed--bleed .mp-pushed__bar,
   .mp-pushed--bleed .mp-pushed__end {
     gap: 5px;
   }
