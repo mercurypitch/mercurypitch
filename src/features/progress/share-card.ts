@@ -268,11 +268,24 @@ function drawBrand(
   ctx.fillText('Pitch', x + mercuryWidth, y)
 }
 
-/** A text's words, as a line may break between them. A no-break space after a
- *  digit is not such a place: it holds a figure to its sign or its unit
- *  ("88 %"). Any other one is, so a title pasted with them still wraps. */
-const wordsIn = (text: string): string[] =>
-  text.match(/(?:\d[\u00a0\u202f]|\S)+/gu) ?? []
+/** What a no-break space holds together, as on any screen. */
+const HELD = /[\S\u00a0\u202f]+/gu
+/** What stays held where that is wider than a line: a figure and its sign or
+ *  its unit ("88 %"), and a French sign and its word ("« ré »", "Score :"). */
+const HELD_AT_LEAST = /(?:[\d«][\u00a0\u202f]|[\u00a0\u202f](?=[»:;?!])|\S)+/gu
+
+/** A text's pieces, as a line may break between them. A piece too wide for a
+ *  line gives way, so a title pasted with no-break spaces still wraps. */
+const piecesIn = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string[] =>
+  (text.match(HELD) ?? []).flatMap((piece) =>
+    ctx.measureText(piece).width <= maxWidth
+      ? [piece]
+      : (piece.match(HELD_AT_LEAST) ?? []),
+  )
 
 function wrapLines(
   ctx: CanvasRenderingContext2D,
@@ -280,25 +293,25 @@ function wrapLines(
   maxWidth: number,
   maxLines: number,
 ): string[] {
-  const words = wordsIn(cleanText(value))
-  if (words.length === 0) return []
+  const pieces = piecesIn(ctx, cleanText(value), maxWidth)
+  if (pieces.length === 0) return []
   const lines: string[] = []
-  let line = words[0]
-  for (let index = 1; index < words.length; index += 1) {
-    const candidate = `${line} ${words[index]}`
+  let line = pieces[0]
+  for (let index = 1; index < pieces.length; index += 1) {
+    const candidate = `${line} ${pieces[index]}`
     if (ctx.measureText(candidate).width <= maxWidth) {
       line = candidate
       continue
     }
     lines.push(line)
-    line = words[index]
+    line = pieces[index]
     if (lines.length === maxLines) break
   }
   if (lines.length < maxLines) lines.push(line)
   if (lines.length > maxLines) lines.length = maxLines
 
-  const representedWords = wordsIn(lines.join(' ')).length
-  if (representedWords < words.length && lines.length > 0) {
+  const said = lines.join(' ')
+  if (said !== pieces.join(' ') && lines.length > 0) {
     const lastIndex = lines.length - 1
     let last = lines[lastIndex]
     while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
