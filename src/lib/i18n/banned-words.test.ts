@@ -1,5 +1,5 @@
 // ============================================================
-// The banned words: each language's list, and what two glossaries say of theirs
+// The banned words: each language's list, and what three glossaries say of theirs
 // ============================================================
 
 import { readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { BANNED_WORDS, bannedWordsIn } from './banned-words'
 
 /** The languages with a glossary, so with a list held to one. */
-const GLOSSARIES = ['es', 'de'] as const
+const GLOSSARIES = ['es', 'de', 'fr'] as const
 
 const quoted = (text: string): string[] =>
   [...text.matchAll(/`([^`]+)`/gu)].map((match) => match[1])
@@ -50,7 +50,7 @@ describe('the banned words', () => {
     const said = {
       es: 'Desbloquear el viaje con IA, inteligencia artificial',
       de: 'Freischalten, die Reise, KI, mit künstlicher Intelligenz',
-      fr: 'Débloquez le parcours, IA, intelligence artificielle',
+      fr: 'Débloquer le parcours, IA, intelligence artificielle',
       it: 'Sbloccare il percorso, IA, intelligenza artificiale',
       hr: 'Otključati putovanje, UI, umjetne inteligencije',
     } as const
@@ -64,7 +64,7 @@ describe('the banned words', () => {
     }).toEqual({
       es: ['Desbloquear', 'viaje', 'IA', 'inteligencia artificial'],
       de: ['Freischalten', 'Reise', 'KI', 'künstlicher Intelligenz'],
-      fr: ['Débloquez', 'parcours', 'IA', 'intelligence artificielle'],
+      fr: ['Débloquer', 'parcours', 'IA', 'intelligence artificielle'],
       it: ['Sbloccare', 'percorso', 'IA', 'intelligenza artificiale'],
       hr: ['Otključati', 'putovanje', 'UI', 'umjetne inteligencije'],
     })
@@ -103,7 +103,11 @@ describe.each(GLOSSARIES)(
     })
 
     it('catch every word it gives as an example of one', () => {
-      const known = { es: 'tranquilamente', de: 'künstlicher Intelligenz' }
+      const known = {
+        es: 'tranquilamente',
+        de: 'künstlicher Intelligenz',
+        fr: 'tranquillement',
+      }
       expect(examples).toContain(known[language])
       expect(
         examples.filter((word) => bannedWordsIn(word, language).length === 0),
@@ -179,5 +183,74 @@ describe('the German banned words', () => {
       bannedWordsIn('Die Stimme und die Töne', 'de'),
       bannedWordsIn('Sechs Schläge im Takt', 'de'),
     ]).toEqual([[], [], []])
+  })
+})
+
+describe('the French banned words', () => {
+  it('let a singer be unblocked where singers are, and nowhere else', () => {
+    expect([
+      bannedWordsIn('Débloquer', 'fr', 'i18n:blocked-list.fr'),
+      bannedWordsIn('Déblocage…', 'fr', 'i18n:singer-sheet.fr'),
+      bannedWordsIn('Débloquer', 'fr', 'i18n:shell.fr'),
+    ]).toEqual([[], [], ['Débloquer']])
+  })
+
+  it('ban a recording for a take, and let a real one through', () => {
+    expect([
+      bannedWordsIn('Garde l’enregistrement', 'fr', 'i18n:sing-take.fr'),
+      bannedWordsIn('L’enregistrement de Merc', 'fr', 'i18n:about.fr'),
+      bannedWordsIn('L’enregistrement de Merc', 'fr'),
+    ]).toEqual([['enregistrement'], [], []])
+  })
+
+  it('know the polite "you" by its words and by the end of its verbs', () => {
+    expect([
+      bannedWordsIn('Chantez, vous avez votre micro', 'fr'),
+      bannedWordsIn('Faites vibrer tes lèvres', 'fr'),
+      bannedWordsIn('Trois séances faites', 'fr'),
+    ]).toEqual([['vous', 'votre', 'Chantez'], ['Faites vibrer'], []])
+  })
+
+  it('let the four other words that end so through, as often as they come', () => {
+    expect([
+      bannedWordsIn(
+        'Chez toi, le nez en l’air, assez fort. Allez\u00a0!',
+        'fr',
+      ),
+      bannedWordsIn('Chez toi ou chez Merc', 'fr'),
+      bannedWordsIn('Chez toi ou chez Merc, parlez assez fort', 'fr'),
+    ]).toEqual([[], [], ['parlez']])
+  })
+
+  it('let a song be called by its title', () => {
+    expect([
+      bannedWordsIn('« Ah\u00a0! vous dirai-je, maman »', 'fr'),
+      bannedWordsIn('Vous dirai-je, ou vous', 'fr'),
+    ]).toEqual([[], ['vous']])
+  })
+
+  it('catch a gender, and one made up to hide it', () => {
+    expect([
+      bannedWordsIn('Es-tu prêt\u00a0?', 'fr'),
+      bannedWordsIn('Merc t’a dépassée', 'fr'),
+      bannedWordsIn('Prêt·e pour ta séance', 'fr'),
+      bannedWordsIn('Chanson prête · Retro Analog Studio', 'fr'),
+      bannedWordsIn('Tu es seule sur la scène', 'fr'),
+      bannedWordsIn('Tu es seulement à 3 cents', 'fr'),
+    ]).toEqual([
+      ['Es-tu prêt'],
+      ['t’a dépassée'],
+      ['Prêt·e'],
+      [],
+      ['Tu es seule'],
+      [],
+    ])
+  })
+
+  it('let the phone have its audio session', () => {
+    expect([
+      bannedWordsIn('Session audio', 'fr', 'i18n:this-phone.fr'),
+      bannedWordsIn('Double session', 'fr', 'i18n:achievements.fr'),
+    ]).toEqual([[], ['session']])
   })
 })
