@@ -11,11 +11,15 @@ Everything here can wait until you have time for it. Each decision comes with wh
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
 - **French** is written: about 6,050 texts, all on main since today, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
-  a second reader and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
+  a second reader (another agent of mine) and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
   recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
-- **Italian** has begun: its glossary is being written, with the questions for you. **Croatian** follows it, the same way.
+- **Italian** has begun. Its glossary is written and was checked by a second reader, another agent of mine (#1813); what Italian asks of the code is ready
+  (#1812: `1º gennaio`, numbers of four digits together on every phone), and the first of the five parts of its texts is being written.
+  **Eight questions for you** stand on a page like the French one: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG . Nothing waits for
+  them: the texts are written with my recommendations, and what you change there, I change in the texts. No Italian singer has read it yet.
+- **Croatian** follows, the same way.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -29,8 +33,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
-4. The ten French questions, whenever you like (the page above). And before French ships, three lines on the page where a singer deletes the
-   account. They are about money, so please read them. A second French reader calls them exact, and the website's own page about deleting an
+4. The ten French questions and the eight Italian ones, whenever you like (the two pages above). And before French ships, three lines on the page where a singer deletes the
+   account. They are about money, so please read them. The second reader, another agent of mine, calls them exact, and the website's own page about deleting an
    account has to say the same in French:
 
    | English | French |

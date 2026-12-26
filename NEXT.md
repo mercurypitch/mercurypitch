@@ -10546,3 +10546,23 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Italian part 1**: writer started 17:14 (agent (builder), effort max), worktree `/home/user/wt/i18n-it-1`, branch
   `feat/native-v1-i18n-it-1`, on `7551e33b904644c97526cdec93d3d0e6a2ffa815` (`refs/keep/it-base-1`, `i18n-it/base-1.txt`: main ab041b25b + glossary
   991ce9411 + #1812's code). Later `rebase-onto.sh /home/user/wt/i18n-it-1 <main> 7551e33b9...`. Then the reader (`start-reader.py it 1`, xhigh).
+
+## 26 Dec, 17:25 UTC. The Italian glossary's pull request and the owner's page
+
+- **#1813** "docs(i18n): The Italian glossary" open, head `991ce94112ca18f80f2016aebc3e626b11d8c067` on ab041b25b, subscribed, waiter task b8p4qfakd.
+  Gates on it: validate, i18n (242 tests in 9 files), related (144 files, 2,009 tests), lint exit 0; tsc on the same code before the rebase exit 0.
+- **The owner's page "Italian word choices" is created**: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG , slug
+  `49b7a21b-b7a6-4332-b230-2a52381aa249`, version `1798305605-db72`, contract 0.2.112, capability `db`, collection `answers` (documents `q1` to `q8`,
+  `names`, `done`), read: owner, private. Both files as sent; `answers` empty at 17:21. **Look at it at each hourly check, with the French page
+  (b80835c7-99e8-4707-9a53-2b843d02843a) and the Spanish checklist (4f2e5bc8-b42d-4afc-bcb6-5986f169cd5a).** open-points.md has the link.
+
+## 26 Dec, 17:35 UTC. #1812 merged; Italian store texts ready
+
+- **main is `66ef422c2453d218813e17bbe5280f55f293e8b5`** (= #1812, tree equal to the tested one; unsubscribed; worktree it-needs, its branch, `it-needs/cldr`
+  and `it-needs/build/bundles` removed). Task #110 done. #1813 (the glossary) waits for its checks: head 991ce9411, no conflict with the new main.
+- **Italian names in the real bar** (`fr-bar/it.json`, `out-it`): 81 of 81 whole at 320, 360, 390 px. The third option of question 2 (`Intermedio`)
+  cuts `Trillo di labbra` (as the page says); `Cantante`, `Avanzato`, `Nota lunga` are whole.
+- **Italian listing for the release**: `i18n-it/tools/listing-it.py` (may be run again; NAMES holds questions 4 to 7) writes
+  `drafts/listing-it-release.md`: the glossary's counts met; App Store description 3959 (3997 with each line break twice), Play 3849 (3887). Two additions as in German and
+  French: `Parla inglese, con sottotitoli italiani.`, `(in inglese)` on the two links. December's text stays in `drafts/listing-it.md`
+  (copy `i18n-it/listing-it.december.md`). `drafts/store-subscription.md` has an Italian column.
