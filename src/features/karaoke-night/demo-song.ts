@@ -355,13 +355,23 @@ async function seedOnce(
   try {
     const { loadLyricsFromDb, renameLyricsInDb, saveLyricsToDb } =
       await import('@/db/services/lyrics-db-service')
+    const { writeOutRows } = await import('@/lib/lrc-saved-rows')
     const sessionId = demoSessionId(m.slug)
     const stampKey = seedStampKey(m.slug)
     const existing = await loadLyricsFromDb(sessionId)
     const revision = m.lyricsRevision ?? 0
-    if (
-      !shouldSeedLyrics(seededText(existing), readStamp(stampKey), revision)
-    ) {
+    // The mixer writes a copy's rests out as it opens it (lrc-saved-rows.ts).
+    // That is no edit of the visitor's, so both sides are compared that way.
+    const due = (record: LyricsData | null): boolean => {
+      const text = seededText(record)
+      const stamp = readStamp(stampKey)
+      return shouldSeedLyrics(
+        text === null ? null : writeOutRows(text),
+        stamp === null ? null : { ...stamp, text: writeOutRows(stamp.text) },
+        revision,
+      )
+    }
+    if (!due(existing)) {
       // Nothing to seed, but a copy from before examples were named after
       // their artist still downloads as the bare title. Renaming it touches
       // no word of the visitor's text, so it is safe whoever edited it --
@@ -379,8 +389,7 @@ async function seedOnce(
     // not wait for ever — it goes online for the words instead. Whatever it
     // stored in the meantime is the visitor's, so look again before writing.
     const current = await loadLyricsFromDb(sessionId)
-    if (!shouldSeedLyrics(seededText(current), readStamp(stampKey), revision))
-      return
+    if (!due(current)) return
     await saveLyricsToDb(sessionId, {
       text: lyrics.text,
       format: lyrics.format,

@@ -20,6 +20,7 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { RepeatRange } from '@/lib/canonical-lrc'
 import { applyRepeatBlocks, buildCanonicalEntries } from '@/lib/canonical-lrc'
 import { buildEnhancedLrc, buildLrcTextFromCanonical, buildWordLevelLrc, enhancedLrcEntriesFromPlainLines, formatTimeLrc, } from '@/lib/lrc-generator'
+import { withRowsWrittenOut, writeOutRows } from '@/lib/lrc-saved-rows'
 import { parseLrcTimingMetadata, withLrcTimingMetadata, } from '@/lib/lrc-timing-metadata'
 import { fetchLyricsByIdOutcome, lyricsFromMatch, lyricsPickFailureMessage, } from '@/lib/lrclib-record'
 import { lyricLineAt } from '@/lib/lyric-line-at'
@@ -771,10 +772,12 @@ export function useStemMixerLyricsController(
     setWordTimings({})
     setWordEndTimings({})
     setWordSweepTimings({})
-    setRawLyricsText(result.text)
-    const format = setParsedLyricsContent(result.text, result.format === 'lrc')
+    const text =
+      result.format === 'lrc' ? writeOutRows(result.text) : result.text
+    setRawLyricsText(text)
+    const format = setParsedLyricsContent(text, result.format === 'lrc')
     persistLyrics(
-      result.text,
+      text,
       format,
       `${title}.${format}`,
       undefined,
@@ -974,7 +977,11 @@ export function useStemMixerLyricsController(
         setLyricsLoading(false)
       }
       if (dbData !== null) {
-        _setLyricsCache(dbData as CachedLyricsPayload)
+        // Saved before rests were written out: its word times and blocks move
+        // to the rows they mean now, and it is saved so, once.
+        const moved = withRowsWrittenOut(dbData)
+        _setLyricsCache(moved as CachedLyricsPayload)
+        if (moved !== dbData) void saveLyricsToDb(deps.sessionId, moved)
       }
     }
 
@@ -1051,15 +1058,17 @@ export function useStemMixerLyricsController(
     clearLrcGenProgress()
     setBlocks([])
     setBlockInstances({})
-    setRawLyricsText(result.text)
-    const format = setParsedLyricsContent(result.text, result.format === 'lrc')
+    const text =
+      result.format === 'lrc' ? writeOutRows(result.text) : result.text
+    setRawLyricsText(text)
+    const format = setParsedLyricsContent(text, result.format === 'lrc')
     const timingExtension =
       format === 'lrc' ? parseLrcTimingMetadata(result.text) : null
     setWordTimings({})
     setWordEndTimings(timingExtension?.wordEndTimings ?? {})
     setWordSweepTimings(timingExtension?.wordSweepTimings ?? {})
     persistLyrics(
-      result.text,
+      text,
       format,
       result.filename,
       undefined,
