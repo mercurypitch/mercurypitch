@@ -3,12 +3,13 @@
 //
 // The glass-page twin of the mirror/karaoke funnels: anonymous
 // random clientId (shared across funnels), events beaconed to the
-// db-worker (POST /api/mirror/event → mirrorEvents table). Counts
-// plus derived NUMBERS only (results metrics) — never audio, never
-// PII. Degrades silently when no API is configured (pure-local
-// dev, tour/e2e builds). The names come from
-// src/lib/funnel-event-catalog.ts, which the worker's ingest allowlist is
-// also built from, so the two cannot drift.
+// db-worker (POST /api/mirror/event → mirrorEvents table). That an
+// event happened, and no number with it: the server keeps numbers only
+// for the events in its own list (workers/db-worker/src/mirror-metrics.ts),
+// and Glass's are not there. Never audio, never PII. Degrades silently
+// when no API is configured (pure-local dev, tour/e2e builds). The names
+// come from src/lib/funnel-event-catalog.ts, which the worker's ingest
+// allowlist is also built from, so the two cannot drift.
 // ============================================================
 
 import { fetchWithDeadline } from '@/db/api-fetch'
@@ -44,15 +45,12 @@ function viewAlreadySentThisSession(): boolean {
   }
 }
 
-function beacon(
-  event: GlassFunnelEvent,
-  metrics?: Record<string, number | null>,
-): void {
+function beacon(event: GlassFunnelEvent): void {
   if (API_BASE_URL === undefined || API_BASE_URL === '') return
   const url = `${API_BASE_URL}/api/mirror/event`
   // One body shape for every transport — acquisition included. See
   // funnelEventBody for why it is not built here.
-  const payload = funnelEventBody(event, metrics)
+  const payload = funnelEventBody(event)
   try {
     // keepalive fetch with credentials omitted, NOT navigator.sendBeacon —
     // sendBeacon is always credentialed and the worker answers CORS with a
@@ -73,15 +71,12 @@ function beacon(
   }
 }
 
-export function trackGlass(
-  event: GlassFunnelEvent,
-  metrics?: Record<string, number | null>,
-): void {
+export function trackGlass(event: GlassFunnelEvent): void {
   // Off (usage-counts.ts): nothing is sent or handed to a tag.
   if (!usageCountsOn()) return
   if (event === 'glass_view' && viewAlreadySentThisSession()) return
   console.info('[glass-funnel]', event)
-  beacon(event, metrics)
+  beacon(event)
   // Consent Mode decides whether either tag sets cookies; a no-op unless
   // the build ships them.
   trackFunnelTags(event, AD_CONVERSION_BY_EVENT.get(event))

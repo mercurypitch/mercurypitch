@@ -78,8 +78,6 @@ const REP_BRIEF_SEC = 2
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
-const round2 = (value: number): number => Math.round(value * 100) / 100
-
 const midiToHz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12)
 
 // Raw AGC-off mic RMS is tiny (~0.02-0.12 for honest singing); normalize to
@@ -667,8 +665,6 @@ export const GlassApp: Component = () => {
     }
   }
 
-  const rendererMetric = (): number => (renderer?.backend === 'typegpu' ? 1 : 0)
-
   function applyFxSettings(settings: FxSettings): void {
     setFxSettings(settings)
     fxAudio?.setSettings(settings)
@@ -679,11 +675,7 @@ export const GlassApp: Component = () => {
 
   function commitFxSettings(settings: FxSettings): void {
     saveFxSettings(settings)
-    trackGlass('glass_fx_change', {
-      echo: settings.echo,
-      reverb: settings.reverb,
-      hall: settings.hall,
-    })
+    trackGlass('glass_fx_change')
   }
 
   /** Countdown driving `remaining`; aborts when the flow generation moves. */
@@ -1125,12 +1117,7 @@ export const GlassApp: Component = () => {
       return
     }
     if (announced.phase !== 'announce') return
-    trackGlass('glass_calibrate_done', {
-      ceilingMidi: announced.ceilingMidi,
-      targetMidi: announced.targetMidi,
-      usedFallback: announced.usedFallback ? 1 : 0,
-      renderer: rendererMetric(),
-    })
+    trackGlass('glass_calibrate_done')
 
     // "This glass rings at G4 — your G4." The pane HUMS its note while the
     // announce shows it; waits for the I'm-ready tap.
@@ -1192,11 +1179,7 @@ export const GlassApp: Component = () => {
           void addTake(rep, take.takeBlob, true, metrics, take.frames)
         }
         dispatch({ type: 'shattered', metrics })
-        trackGlass('glass_shatter', {
-          rep,
-          fatigue: round2(physics.fatigue),
-          epicness: round2(epicness),
-        })
+        trackGlass('glass_shatter')
         await sleep(timeline.totalSeconds * 1000)
         if (!alive()) return
         dispatch({ type: 'shatter-done' })
@@ -1204,15 +1187,7 @@ export const GlassApp: Component = () => {
         return
       }
       dispatch({ type: 'sing-done', metrics })
-      trackGlass('glass_rep_done', {
-        rep,
-        meanAbsCents:
-          metrics.meanAbsCents === null
-            ? null
-            : Math.round(metrics.meanAbsCents),
-        bestLockMs: Math.round(metrics.bestLockSec * 1000),
-        inBandPct: round2(metrics.inBandPct),
-      })
+      trackGlass('glass_rep_done')
       if (take.takeBlob !== null) {
         void addTake(rep, take.takeBlob, false, metrics, take.frames)
       }
@@ -1258,18 +1233,7 @@ export const GlassApp: Component = () => {
       }
     }
 
-    trackGlass('glass_results_view', {
-      ceilingMidi: state.ceilingMidi,
-      targetMidi: state.targetMidi,
-      shatterRep: state.shatterRep ?? 0,
-      reps: state.repMetrics.length,
-      bestLockMs:
-        last === undefined ? null : Math.round(last.bestLockSec * 1000),
-      precisionCents:
-        last?.meanAbsCents == null ? null : Math.round(last.meanAbsCents),
-      fatigue: round2(physics.fatigue),
-      renderer: rendererMetric(),
-    })
+    trackGlass('glass_results_view')
 
     // The results live ON the glass now — the shattered (or cracked-but-
     // standing) pane stays mounted under the results overlay, so the

@@ -420,11 +420,9 @@ funnel's CORS-safe beacon verbatim):
 
 ```
 glass_view · glass_mic_granted · glass_mic_denied · glass_calibrate_done
-glass_rep_done (metrics: rep, meanAbsCents, bestLockMs, inBandPct)
-glass_playback_done · glass_shatter (metrics: rep, fatigue, renderer)
-glass_results_view (metrics: ceilingMidi, targetMidi, shatterRep,
-                    bestLockMs, precisionCents, reps, renderer)
-glass_fx_change (metrics: echo, reverb, hall — committed 0..100 values)
+glass_rep_done
+glass_playback_done · glass_shatter
+glass_results_view · glass_fx_change
 glass_monitor_on · glass_monitor_off
 glass_card_generated · glass_card_shared · glass_cta_app_click
 ```
