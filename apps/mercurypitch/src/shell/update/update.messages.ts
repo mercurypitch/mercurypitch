@@ -58,6 +58,7 @@ export const UPDATE = /* @__PURE__ */ defineCopy(
     es: () => import('./update.messages.es'),
     de: () => import('./update.messages.de'),
     fr: () => import('./update.messages.fr'),
+    it: () => import('./update.messages.it'),
   },
   { budgets: BUDGETS },
 )

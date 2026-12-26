@@ -132,6 +132,7 @@ export const SCREEN_TITLES = /* @__PURE__ */ defineCopy(
     es: () => import('./screen-titles.messages.es'),
     de: () => import('./screen-titles.messages.de'),
     fr: () => import('./screen-titles.messages.fr'),
+    it: () => import('./screen-titles.messages.it'),
   },
   { budgets: BUDGETS },
 )

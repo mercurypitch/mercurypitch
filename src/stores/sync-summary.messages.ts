@@ -65,6 +65,7 @@ export const SYNC_SUMMARY = /* @__PURE__ */ defineCopy(
     es: () => import('./sync-summary.messages.es'),
     de: () => import('./sync-summary.messages.de'),
     fr: () => import('./sync-summary.messages.fr'),
+    it: () => import('./sync-summary.messages.it'),
   },
   { budgets: BUDGETS },
 )

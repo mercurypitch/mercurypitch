@@ -28,5 +28,6 @@ export const SKIP_ASK = /* @__PURE__ */ defineCopy(
     es: () => import('./skip-ask.messages.es'),
     de: () => import('./skip-ask.messages.de'),
     fr: () => import('./skip-ask.messages.fr'),
+    it: () => import('./skip-ask.messages.it'),
   },
 )

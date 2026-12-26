@@ -27,4 +27,5 @@ export const TURNSTILE = /* @__PURE__ */ defineCopy('i18n:turnstile', EN, {
   es: () => import('./turnstile.messages.es'),
   de: () => import('./turnstile.messages.de'),
   fr: () => import('./turnstile.messages.fr'),
+  it: () => import('./turnstile.messages.it'),
 })

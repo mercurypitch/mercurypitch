@@ -104,6 +104,7 @@ export const ALLEY = /* @__PURE__ */ defineCopy(
     es: () => import('./alley.messages.es'),
     de: () => import('./alley.messages.de'),
     fr: () => import('./alley.messages.fr'),
+    it: () => import('./alley.messages.it'),
   },
   { budgets: BUDGETS },
 )

@@ -70,6 +70,7 @@ export const SETTINGS_CLOUD = /* @__PURE__ */ defineCopy(
     es: () => import('./settings.cloud.messages.es'),
     de: () => import('./settings.cloud.messages.de'),
     fr: () => import('./settings.cloud.messages.fr'),
+    it: () => import('./settings.cloud.messages.it'),
   },
   { budgets: BUDGETS },
 )

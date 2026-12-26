@@ -162,6 +162,7 @@ export const SINGER_SHEET = /* @__PURE__ */ defineCopy(
     es: () => import('./singer-sheet.messages.es'),
     de: () => import('./singer-sheet.messages.de'),
     fr: () => import('./singer-sheet.messages.fr'),
+    it: () => import('./singer-sheet.messages.it'),
   },
   { budgets: BUDGETS },
 )

@@ -51,6 +51,7 @@ export const CONFIRM_DIALOG = /* @__PURE__ */ defineCopy(
     es: () => import('./confirm-dialog.messages.es'),
     de: () => import('./confirm-dialog.messages.de'),
     fr: () => import('./confirm-dialog.messages.fr'),
+    it: () => import('./confirm-dialog.messages.it'),
   },
   { budgets: BUDGETS },
 )

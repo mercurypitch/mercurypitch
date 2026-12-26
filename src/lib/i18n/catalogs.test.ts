@@ -46,12 +46,19 @@ describe('the web source surfaces', () => {
     expect(Object.keys(MODULES).sort()).toEqual(onDisk(SRC).sort())
   })
 
-  it('break none of the catalog rules, in any language', async () => {
-    const report = await checkCatalogs({ complete: COMPLETE })
+  // Most of its time goes into importing each surface's catalog in each
+  // language, which is the point: some two hundred files more a language. A
+  // busy runner takes twice as long for them as an idle one.
+  it(
+    'break none of the catalog rules, in any language',
+    { timeout: 15_000 },
+    async () => {
+      const report = await checkCatalogs({ complete: COMPLETE })
 
-    expect(report.problems).toEqual([])
-    expect(report.staleMessages).toEqual([])
-  })
+      expect(report.problems).toEqual([])
+      expect(report.staleMessages).toEqual([])
+    },
+  )
 
   // Each function message needs a reviewer and a test of its own: one added
   // here is added on purpose, with both.

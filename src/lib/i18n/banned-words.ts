@@ -46,10 +46,24 @@ function everywhere(entry: string): RegExp {
   return new RegExp(once, `g${once.flags}`)
 }
 
+/**
+ * The longest piece of an entry with no wildcard in it, in lower case: a text
+ * that does not hold it cannot say the entry.
+ */
+function stemOf(entry: string): string {
+  return entry
+    .toLowerCase()
+    .split('*')
+    .reduce((longest, piece) =>
+      piece.length > longest.length ? piece : longest,
+    )
+}
+
 interface BannedPattern extends Omit<
   BannedWord,
   'entry' | 'asWritten' | 'unless'
 > {
+  readonly stem: string
   readonly banned: RegExp
   readonly unless: readonly RegExp[]
 }
@@ -66,10 +80,20 @@ function patternsOf(language: TranslationLocale): readonly BannedPattern[] {
         unless = [],
         ...where
       }: BannedWord = typeof each === 'string' ? { entry: each } : each
+      // Built when a text first holds the stem. Most stems stand in no text,
+      // and compiling these patterns, each with every letter of Unicode in
+      // it, took the check of all catalogs longer than reading them.
+      let banned: RegExp | undefined
+      let allowed: readonly RegExp[] | undefined
       return {
         ...where,
-        banned: pattern(entry, asWritten),
-        unless: unless.map(everywhere),
+        stem: stemOf(entry),
+        get banned() {
+          return (banned ??= pattern(entry, asWritten))
+        },
+        get unless() {
+          return (allowed ??= unless.map(everywhere))
+        },
       }
     })
     patterns.set(language, built)
@@ -106,8 +130,9 @@ export function bannedWordsIn(
     .replace(/\{\w+\}/gu, '{}')
     .replace(NO_ROOM, '')
     .replace(/\s+/gu, ' ')
+  const lower = spaced.toLowerCase()
   for (const each of patternsOf(language)) {
-    if (!bannedIn(each, catalog)) continue
+    if (!lower.includes(each.stem) || !bannedIn(each, catalog)) continue
     const read = each.unless.reduce(
       (rest, allowed) => rest.replace(allowed, ''),
       spaced,

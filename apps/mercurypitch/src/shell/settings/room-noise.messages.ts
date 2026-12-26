@@ -30,4 +30,5 @@ export const ROOM_NOISE = /* @__PURE__ */ defineCopy('i18n:room-noise', EN, {
   es: () => import('./room-noise.messages.es'),
   de: () => import('./room-noise.messages.de'),
   fr: () => import('./room-noise.messages.fr'),
+  it: () => import('./room-noise.messages.it'),
 })

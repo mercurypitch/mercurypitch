@@ -56,6 +56,7 @@ export const VERIFY_EMAIL = /* @__PURE__ */ defineCopy(
     es: () => import('./verify-email.messages.es'),
     de: () => import('./verify-email.messages.de'),
     fr: () => import('./verify-email.messages.fr'),
+    it: () => import('./verify-email.messages.it'),
   },
   { budgets: BUDGETS },
 )
