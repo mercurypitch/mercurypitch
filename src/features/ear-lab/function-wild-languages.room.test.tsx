@@ -1110,10 +1110,24 @@ describe('A degree in Spanish', () => {
     open(wildEcho('major'))
     await singThrough([phrase(48, 59, 50), nothing])
 
-    expect(plateNow().slips).toMatchObject([
-      { expected: inARow('1 2 3'), answered: inARow('1 7 2') },
-      { expected: inARow('1 2 3'), answered: PHRASE_ANSWER.nothingHeard },
-    ])
+    // The silent round says so on its mark, and is no slip of the ear.
+    expect(plateNow()).toMatchObject({
+      outcomes: [
+        {
+          title: IDENTIFICATION_DRILL.missed({
+            answer: inARow('1 2 3'),
+            pick: inARow('1 7 2'),
+          }),
+        },
+        {
+          title: IDENTIFICATION_DRILL.missed({
+            answer: inARow('1 2 3'),
+            pick: PHRASE_ANSWER.nothingHeard,
+          }),
+        },
+      ],
+      slips: [{ expected: inARow('1 2 3'), answered: inARow('1 7 2') }],
+    })
     expect(earConfusions('wild-echo-sing')).toEqual({
       'wild:s1:echo:0>Do Ti Re': 1,
       'wild:s1:echo:0>nothing the mic could hear': 1,

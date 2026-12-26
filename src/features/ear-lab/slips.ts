@@ -8,7 +8,14 @@
 // as Sol, twice". The native room's rated plate reads it, and a slip
 // between two of the drill's items offers practice on just those two
 // (pair-practice.ts), so each keeps the ids behind its words.
+//
+// A slip is one thing taken for another. A sung answer in which the
+// microphone heard no note is a miss, and its round says so; it is no
+// slip, or the plate would tell a singer that they heard "Do Re Mi" as
+// "nothing the mic could hear".
 // ============================================================
+
+import { NOTHING_HEARD } from '@/lib/ear/phrase'
 
 export interface Slip {
   expected: string
@@ -38,6 +45,7 @@ export function runSlips(
   for (const outcome of outcomes) {
     if (outcome.correct || outcome.answered === null) continue
     if (outcome.answered === outcome.expected) continue
+    if (outcome.answered === NOTHING_HEARD) continue
     const key = `${outcome.expected}>${outcome.answered}`
     const found = counts.get(key)
     if (found) {
