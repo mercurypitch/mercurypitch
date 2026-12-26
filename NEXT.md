@@ -10368,3 +10368,18 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - main is 463f02447 now (a TV fix, `KaraokeMobileStage.tsx`); parts 3 and 5, the finds and #1680 all merge onto it cleanly (`git merge-tree`). New open pull request of
   others: #1796 (party in beta).
 - 10:03 check: the French page's answers empty, the Spanish page's 17 unchanged; usage "allowed", window ends 13:00 UTC.
+
+## Sat 26 Dec, 10:42 UTC: part 5 is #1798 and was rebased onto 7308bc891; part 3 walked at 320 px but for its last screens; two fixes more on the finds' branch
+
+**main moved to `7308bc891`** at about 10:39 (#1793, #1796 and 46aa6e0ca, another session's: the Guitar room turns with the phone, the party's terms; `instrument-rooms.messages.{ts,es.ts,de.ts}` lost one key). Nothing of mine but the module index.
+
+**French part 5, #1798**: the second reader handed back at 10:06 (`i18n-fr-reader-5/FINDINGS.md`); applied with my own answers through `i18n-fr/make-lead-5b.py` (never again) and `glossary-5.json` (never again). Pushed as 4ad9483e7, opened 10:27, rebased to **2898363c0** at 10:41 (only the index differed). Gates: `i18n-fr-5/gates3` (on the new main). The second walk at 320 px with the reader's words in (`TAG=-p5b`, server 4667, build all-p35b): progress, constellation, leagues, share looked at, every changed picture (`fr-walk/p5/changed.py <old folder> <new folder>` names them): whole. marks still running at 10:41.
+
+**French part 3** (`wt/i18n-fr-3`, head **f6ec8bdac**, nine commits, on 8da38c912): the ties and rewordings the pictures asked for are in (`ties-3.py`, never again): the count of the path's lamps says `Lumières : 6 sur 11` (was `Allumées`), Merc over the bench `Encore un : …`, `Encore deux. …`, the task of Beat Hunt `Trouver les battements`, `à la note 1 sur 3` held together, `seule la tendance compte.` without the tie (in a box with `text-wrap: pretty` the tie of the last two words left `seule la` alone on a row). Pictures at 320 px looked at: ear1, ear2, wild, function, time, bench, shape (all but shape-hairline-plate). Still to come: shape-hairline-plate, color-*. Looked at and left: `Le / premier` in two rows beside `Le second` at 320 px, `4 / semaines` on the report's three pills, `Tierce min. : tu as entendu une seconde mineure` (the pad's short name opens Merc's line).
+
+**The finds' branch** (`wt/walk-finds-fr`, head **e7b11f2aa**, nine commits, on 8da38c912), new since the last entry:
+- a7a525f12 "fix(ear-lab): Keep Leap's interval names on one line on small phones": 12 px and tighter letters on a console up to 20rem, and a judged pad's thicker edge takes its pixel from the padding (at 360 px `Perfect 4th` took a second line with the verdict and the rows moved 17 px). Tests in `merc/room-look.test.ts`; 8 of 8 deliberate mistakes caught (`fr-walk/mutants-pads.py`, may be run again); measured with `fr-walk/pads/pads.mjs` (`JUDGE=1` answers first).
+- e7b11f2aa "fix(i18n): End a sentence once when its last word has a full stop": `fill` in `src/lib/i18n/copy.ts`; "Oui. 2de min.." had two. Croatian needs it for every date at a sentence's end. `src/lib/i18n` 232 of 232.
+- Not run there yet: tsc, app, app-suite, related, lint, metrics, i18n-english-diff, a walk.
+
+**Part 4's writer** (agent (builder)) works in `wt/i18n-fr-4` since 10:07.
