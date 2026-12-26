@@ -127,6 +127,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
   const inputs = useInputRoster()
 
   let session: VoiceSession | null = null
+  let disposed = false
   let meter = 0
   let ticker = 0
   let probed = false
@@ -171,6 +172,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
   })
 
   onCleanup(() => {
+    disposed = true
     unregisterIndicator()
     cancelAnimationFrame(meter)
     clearInterval(ticker)
@@ -204,6 +206,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
 
     const frames: PitchFrame[] = await session.record(LISTEN_SEC)
     clearInterval(ticker)
+    if (disposed || session === null) return
 
     const heard = settledNote(frames)
     if (heard === null) {
@@ -285,6 +288,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     if (!session.isOpen()) {
       setPhase('opening')
       const opened = await session.open()
+      if (disposed) return
       if (!opened.ok) {
         fail(opened.message, false)
         return
@@ -297,6 +301,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     // between two taps of the same button.
     if (!probed) {
       const result = await session.probe()
+      if (disposed) return
       probed = true
       if (result === 'silent' || result === 'no-session') {
         fail(FIRST_LIGHT_DEAD_INPUT, true, true)
@@ -304,6 +309,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
       }
     }
 
+    if (disposed) return
     wait()
   }
 
