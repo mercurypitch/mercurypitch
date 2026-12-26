@@ -220,6 +220,7 @@ export const CONSTELLATION = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./voice-constellation.messages.es'),
     de: () => import('./voice-constellation.messages.de'),
+    fr: () => import('./voice-constellation.messages.fr'),
   },
   { budgets: BUDGETS },
 )
