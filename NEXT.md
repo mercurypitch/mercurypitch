@@ -10737,3 +10737,19 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   `format.test.ts` pass; text `$S/hr-needs/COMMIT.txt`. Not yet: gates, pull request (one of its own, "what Croatian asks of the code"). The note about B already knows `-dur`, `-mol`.
 - **New tool** `$S/lang-walk/tools/tv-stage.mjs <base> <outDir> <lang> <texts.json> [phone|iPad|tablet]`: the TV's page in any language, six scenes. Italian, French, German looked at: whole.
 - The owner's three pages looked at 21:03: French and Italian empty, Spanish its 17 documents, unchanged. Next look 22:03.
+
+## 26 Dec 2026, 21:35 UTC: Italian part 2 is on main (#1818); the small finds are six commits on it, their gates run
+
+- **#1818 merged 21:30 as `91382c84cc96631f49b4b98a209012bc8f8bd717`**; main's tree equals the tested one (312dc6033). Unsubscribed, worktree and branch removed, its bundle removed. open-points.md and task #97 up to date. Look later
+  at main's own runs on it (`actions/runs?branch=main&status=failure`); PR Gate on 65f9857eb was still in progress at 21:29.
+- **`feat/small-finds-3` = `ee292967b` (six commits) on main 91382c84c** (old head before the move `refs/keep/small-finds-3-on-part-2` = 1e9eb4be4, same tree). New since 21:14: `c193f1922` "fix(ear-lab): Promise no next rhythm after a
+  run's last one" (Pulse's "next call coming", The Chart's "next chart coming" after the twelfth verdict; `onLast()` in `PulseDrill.tsx`, `ChartDrill.tsx`; two cases in `time-drills-english.room.test.tsx`; four mistakes caught,
+  `$S/walk-finds-3/mutants-rhythm.py`, may be run again on a clean tree) and `ee292967b` "fix(i18n): Promise no next question at an Ear Lab run's end, in Spanish" (`ear-drill-room.nextSoon` `Enseguida seguimos`; a line in the English
+  translator note). **Gates since 21:31**: `$S/walk-finds-3/lane-{a,b}.sh`, results `$S/walk-finds-3/gates/{exits.txt,lint-exits.txt,app/suite.txt}`. Then `scan-added.py`, `layers.mjs`, `i18n-english-diff.mjs origin/main`, `@@LOCAL@@` in
+  `$S/walk-finds-3/PR-BODY.md`, push, one small pull request, subscribe.
+- **`feat/native-v1-hr-needs` = `0396b668a` on main 91382c84c** (its old base was 9f4f725fc, not 65f9857eb as the entry above says). Five deliberate mistakes caught (`$S/hr-needs/slips.py`, may be run again on a clean tree); text
+  `$S/hr-needs/PR-BODY.md` with `@@LOCAL@@`, `@@DIFF@@`. Its gates and pull request after the small finds.
+- **Italian part 3**: 42 of the writer's 66 files read beside the English (`$S/i18n-it/read3/{a,b}.md`), notes in `$S/i18n-it/LEAD-3.md` (two texts to change, one question for the second reader). The writer commits as it goes:
+  f902f45ef (33 files), aa73c4dfb. The trial build and walk are ready: `$S/i18n-it/trial-6/go.sh <main without part 3>` then a server on port 4687, `$S/i18n-it/trial-6/walk.sh p3a "320 360"`.
+- The owner's three pages: next look 22:03.
+

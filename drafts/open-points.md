@@ -16,11 +16,12 @@ Everything here can wait until you have time for it. Each decision comes with wh
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
   recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
 - **Italian** is being written, in five parts like the French. On main are its glossary (#1813), what it asks of the code (#1812: `1º gennaio`, numbers
-  of four digits together on every phone) and the first part, everything around the rooms (#1816: the welcome, Settings, the account, song sync). A second reader,
-  another agent of mine, read the glossary and that part, and I walked its screens on phones 320 and 360 px wide. The second part, the singing rooms, is being written.
+  of four digits together on every phone) and the first two parts: everything around the rooms (#1816: the welcome, Settings, the account, song sync), and singing
+  (#1818: Merc's nine exercises, the Warm-up, the Sing room, the microphone). Second readers, other agents of mine, read the glossary and both parts, and I walked their
+  screens on phones 320 and 360 px wide. The third part, the Ear Lab, is being written.
   **Eight questions for you** stand on a page like the French one: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG . Nothing waits for
   them: the texts are written with my recommendations, and what you change there, I change in the texts. No Italian singer has read it yet.
-- **Croatian** follows, the same way.
+- **Croatian** follows, the same way. The one change it asks of the code, how it groups thousands (`1240`, `12 400`), is written.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
