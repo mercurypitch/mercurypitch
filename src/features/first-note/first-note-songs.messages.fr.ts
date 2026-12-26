@@ -114,10 +114,10 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.fr', {
     other: '{n} se posent sur leur note trop tard après l’entrée de la voix.',
   }),
   disagree: plural({
-    one: '{n} a une première note que nous n’avons pas pu établir\u00a0: deux façons de l’écouter ne donnent pas la même.',
-    many: '{n} ont une première note que nous n’avons pas pu établir\u00a0: deux façons de l’écouter ne donnent pas la même.',
+    one: '{n} a une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
+    many: '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
     other:
-      '{n} ont une première note que nous n’avons pas pu établir\u00a0: deux façons de l’écouter ne donnent pas la même.',
+      '{n} ont une première note que nous n’avons pas pu déterminer\u00a0: deux façons de l’écouter ne donnent pas la même.',
   }),
   offKey: plural({
     one: '{n} n’est pas chantée tout à fait juste.',
