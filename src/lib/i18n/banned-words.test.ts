@@ -225,8 +225,17 @@ describe('the French banned words', () => {
   it('let a song be called by its title', () => {
     expect([
       bannedWordsIn('« Ah\u00a0! vous dirai-je, maman »', 'fr'),
+      bannedWordsIn('« Ah\u00a0! vous dirai-\u2060je, maman »', 'fr'),
       bannedWordsIn('Vous dirai-je, ou vous', 'fr'),
-    ]).toEqual([[], ['vous']])
+    ]).toEqual([[], [], ['vous']])
+  })
+
+  it('read a word through the marks that say where a line may break', () => {
+    expect([
+      bannedWordsIn('Salle déver\u00adrouillée', 'fr'),
+      bannedWordsIn('Desblo\u200bqueado', 'es'),
+      bannedWordsIn('Frei\u2060schalten', 'de'),
+    ]).toEqual([['déverrouillée'], ['Desbloqueado'], ['Freischalten']])
   })
 
   it('catch a gender, and one made up to hide it', () => {

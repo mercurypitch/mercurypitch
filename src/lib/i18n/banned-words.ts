@@ -26,6 +26,12 @@ export const BANNED_WORDS: Readonly<Record<TranslationLocale, BannedList>> = {
   hr: ['otključa*', 'putovanj*', 'UI', 'umjetn* inteligencij*'],
 }
 
+/**
+ * A soft hyphen and a zero-width space, where a line may break, and a word
+ * joiner, where it may not: they take no room, and part no word.
+ */
+export const NO_ROOM = /[\u00ad\u200b\u2060]/gu
+
 /** An entry as a pattern: whole words, in any case but an acronym's. */
 function pattern(entry: string, asWritten?: true): RegExp {
   const written = entry.replaceAll('*', '\\p{L}*')
@@ -95,7 +101,10 @@ export function bannedWordsIn(
   const found: string[] = []
   // A placeholder's name is code: `{score}` says no word. A no-break space
   // keeps a phrase on one line, and is a space here.
-  const spaced = text.replace(/\{\w+\}/gu, '{}').replace(/\s+/gu, ' ')
+  const spaced = text
+    .replace(/\{\w+\}/gu, '{}')
+    .replace(NO_ROOM, '')
+    .replace(/\s+/gu, ' ')
   for (const each of patternsOf(language)) {
     if (!bannedIn(each, catalog)) continue
     const read = each.unless.reduce(
