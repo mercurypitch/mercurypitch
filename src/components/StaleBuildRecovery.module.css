@@ -1,6 +1,7 @@
-/* StaleBuildRecovery — calm full-screen notice while the app moves to the
-   current build. Same glass language as the CrashModal, minus the alarm red:
-   this is an update, not a failure. */
+/* StaleBuildRecovery — full-screen notice while the app moves to the current
+   build. Same glass language as the CrashModal, minus the alarm red: this is
+   an update, not a failure. The card is dark in every theme, so its words
+   take no colour from the theme. */
 
 .overlay {
   position: fixed;
@@ -42,14 +43,14 @@
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--text-primary, #fff);
+  color: #fff;
 }
 
 .detail {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.5;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.7));
+  color: #b8b9bb;
 }
 
 .reloadBtn {
@@ -67,4 +68,10 @@
 
 .reloadBtn:hover {
   filter: brightness(1.1);
+}
+
+@media (pointer: coarse) {
+  .reloadBtn {
+    min-height: 44px;
+  }
 }
