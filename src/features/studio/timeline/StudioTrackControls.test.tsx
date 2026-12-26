@@ -8,11 +8,18 @@ import type { StudioCommand } from '@/lib/studio/model/commands'
 import { applyStudioCommand } from '@/lib/studio/model/commands'
 import { createStudioProject, createStudioTrack, } from '@/lib/studio/model/defaults'
 import type { StudioAutomationPoint, StudioProject, } from '@/lib/studio/model/types'
+import styles from './StudioTimeline.module.css'
 import { StudioTrackControls } from './StudioTrackControls'
+
+const upright = vi.hoisted(() => ({ supported: true }))
+vi.mock('@/lib/vertical-range', () => ({
+  supportsVerticalRange: () => upright.supported,
+}))
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  upright.supported = true
 })
 
 /** The lane header's controls and the desk strip's, sharing one live mix as in the workspace. */
@@ -76,6 +83,17 @@ function pointer(element: HTMLElement, type: string, clientY: number): void {
 const readout = (slider: HTMLElement) => slider.getAttribute('aria-valuetext')
 
 describe('Studio track controls', () => {
+  it('draws the fader of a strip where a slider cannot stand upright, not of a header', () => {
+    upright.supported = false
+    const older = mount()
+    expect(older.strip).toHaveClass(styles.drawnFader)
+    expect(older.header).not.toHaveClass(styles.drawnFader)
+    cleanup()
+
+    upright.supported = true
+    expect(mount().strip).not.toHaveClass(styles.drawnFader)
+  })
+
   it('ignores a click on the fader and drags it from where it was, heard and shown in the header and the desk before it saves', () => {
     const ui = mount()
     // jsdom lays nothing out, so the fader's travel is its 40 px floor:

@@ -378,6 +378,23 @@
     var(--studio-text-2)
   );
 }
+/* An older browser's stand-in for that mix is the bar alone. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .lane {
+    --studio-selected-header: linear-gradient(
+        rgba(var(--studio-accent-rgb), 0.28),
+        rgba(var(--studio-accent-rgb), 0.28)
+      )
+      var(--studio-bar);
+  }
+  :global(html[data-theme='light']) .lane {
+    --studio-selected-header: linear-gradient(
+        rgba(var(--studio-accent-rgb), 0.32),
+        rgba(var(--studio-accent-rgb), 0.32)
+      )
+      var(--studio-bar);
+  }
+}
 .lane[data-selected] .trackHeader,
 .lane:has(.selectedClip) .trackHeader {
   --studio-text-2: var(--studio-selected-text-2);
@@ -992,6 +1009,41 @@
       transparent calc(50% + 0.5px)
     ),
     var(--studio-thumb);
+}
+/* A browser that can't stand a slider upright (lib/vertical-range.ts) keeps it
+   lying in this tall box: the rail would fill the box, and the cap would stay
+   at its top. So both are drawn on the box, from the reading. */
+.stripControls .drawnFader {
+  --drawn-cap: linear-gradient(
+    to top,
+    var(--studio-thumb) calc(50% - 0.5px),
+    var(--studio-muted) calc(50% - 0.5px),
+    var(--studio-muted) calc(50% + 0.5px),
+    var(--studio-thumb) calc(50% + 0.5px)
+  );
+  background-image: var(--drawn-cap), var(--ladder), var(--ladder), var(--rail);
+  background-position:
+    center calc(100% - var(--fill)),
+    left bottom calc(var(--cap) / 2),
+    right bottom calc(var(--cap) / 2),
+    center,
+    center;
+  background-size:
+    24px var(--cap),
+    8px calc(100% - var(--cap) + 1px),
+    8px calc(100% - var(--cap) + 1px),
+    4px 100%,
+    4px 100%;
+}
+.stripControls .drawnFader::-webkit-slider-runnable-track {
+  background: none;
+}
+.stripControls .drawnFader::-webkit-slider-thumb {
+  opacity: 0;
+}
+.stripControls .drawnFader:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
 }
 .stripControls .gainValue,
 .stripControls.touchControls .gainValue {
