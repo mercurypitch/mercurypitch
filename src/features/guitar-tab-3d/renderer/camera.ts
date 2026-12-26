@@ -50,6 +50,9 @@ export function sameCamera(a: CameraState, b: CameraState): boolean {
   )
 }
 
+/** What the renderer sees from top to bottom, in radians. */
+export const FIELD_OF_VIEW = (55 * Math.PI) / 180
+
 export const PITCH_MIN = -0.15 // ~ -9°: a hair below level
 export const PITCH_MAX = 1.45 // ~ 83°: near top-down, never flips over
 export const RADIUS_MIN = 7

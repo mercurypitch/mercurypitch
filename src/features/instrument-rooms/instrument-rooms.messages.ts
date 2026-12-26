@@ -164,7 +164,6 @@ const EN = {
     hands: 'The microphone follows one hand at a time.',
     part: 'Too many notes overlap here for the microphone to follow.',
   }),
-  turnIt: 'Turned sideways, the neck fills the screen.',
 
   // ── Paused: a plate over the stage ──
   pausedAt: 'Paused at bar {bar}',

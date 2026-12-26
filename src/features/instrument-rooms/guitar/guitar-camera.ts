@@ -1,45 +1,32 @@
 // ============================================================
-// Guitar camera: the neck fitted to the screen it is on
+// Guitar camera: where the neck stands in the box the room gives it
 // ============================================================
 //
 // Guitar Night frames its highway for a desk and lets a player turn it. Here
-// it has to fill whatever a phone gives it: the line the notes land on takes
-// most of the width, high enough for a held note and the strings' names under
-// it, and the far end stops below the header. Those three were solved for each
-// shape of screen below, and a shape between two of them stands between their
-// cameras.
+// it has to fill whatever a phone gives it, with room for the names over it
+// and under it. That room is counted in pixels as well as in shares of the
+// box: the names are as tall on a phone 320 px high as on a tablet, and a
+// share of a low box is less than they need.
 
-import type { CameraState } from '@/features/guitar-tab-3d/renderer/camera'
+import { fitCamera } from '@/features/guitar-tab-3d/renderer/fit-camera'
 
-/** Width over height, then the camera's pitch, distance and height. */
-const FITS: readonly (readonly [number, number, number, number])[] = [
-  [0.5, 0.675, 28.81, 5.05],
-  [0.65, 0.587, 24.81, 2.99],
-  [0.9, 0.506, 20.66, 1.33],
-  [1.3, 0.452, 17.57, 0.27],
-  [1.8, 0.414, 15.32, -0.42],
-  [2.2, 0.396, 14.25, -0.73],
-  [2.6, 0.383, 13.51, -0.95],
-  [3, 0.375, 12.97, -1.1],
-  [3.4, 0.367, 12.49, -1.24],
-]
+/** Under the line: half a note that rests on it, and its string's name. */
+const NAMES = 38
+/** Over the far end: a chord's name (9 to 25 px over its notes) and air. */
+const CHORD = 32
+/** Upright, the two lines that say where the song is stand there as well. */
+const FACTS = 41
 
-export function neckCamera(aspect: number): CameraState {
-  const first = FITS[0]!
-  const last = FITS[FITS.length - 1]!
-  const shape = Math.min(last[0], Math.max(first[0], aspect))
-  const after = Math.max(
-    1,
-    FITS.findIndex(([at]) => at >= shape),
-  )
-  const [low, high] = [FITS[after - 1]!, FITS[after]!]
-  const part = (shape - low[0]) / (high[0] - low[0])
-  const between = (at: 1 | 2 | 3): number =>
-    low[at] + (high[at] - low[at]) * part
-  return {
-    yaw: 0,
-    pitch: between(1),
-    radius: between(2),
-    target: [0, between(3), -8],
-  }
+/** The camera for the neck's box, in pixels. */
+export function neckCamera(width: number, height: number) {
+  const aspect = width / height
+  return fitCamera({
+    width,
+    height,
+    over: Math.max(CHORD + (aspect < 1 ? FACTS : 0), height * 0.15),
+    under: Math.max(NAMES, height * 0.17),
+    // Upright the line takes most of the width. Sideways a neck that wide
+    // would be flat, so it leaves more at the sides.
+    share: Math.min(0.84, Math.max(0.68, 0.89 - 0.056 * aspect)),
+  })
 }

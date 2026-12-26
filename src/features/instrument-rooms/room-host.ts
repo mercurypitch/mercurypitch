@@ -27,19 +27,6 @@ export function useRoomAudio(
   return lease
 }
 
-/** Holds the phone sideways while `wanted`, and lets go when it is not. */
-export function useSideways(wanted: () => boolean): void {
-  const device = untrack(nativeDeviceApi)
-  let held = false
-  const hold = (on: boolean): void => {
-    if (on === held) return
-    held = on
-    device?.holdSideways?.(on)
-  }
-  createEffect(() => hold(wanted()))
-  onCleanup(() => hold(false))
-}
-
 export interface RoomShellOptions {
   readonly tab: ActiveTab
   readonly room: InstrumentRoom

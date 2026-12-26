@@ -3,10 +3,12 @@
    ============================================================ */
 
 /* The picture of the neck, not a thing to turn: a thumb that rests on it
-   would tilt it in the middle of a song. */
+   would tilt it in the middle of a song. Its box begins under the header,
+   whose place moves with a phone's notch. What stands over the neck and under
+   it inside the box has its room from the camera (guitar-camera.ts). */
 .neck {
   position: absolute;
-  inset: 0;
+  inset: var(--room-top) 0 0;
   pointer-events: none;
 }
 

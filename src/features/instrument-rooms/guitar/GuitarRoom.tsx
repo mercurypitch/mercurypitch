@@ -2,10 +2,11 @@
 // The Guitar room of the phone app
 // ============================================================
 //
-// Sideways while a song is on: six strings need the width, and a guitarist
-// has both hands full, so the phone stands on something. It opens Guitar Pro
-// files, which say what string and fret a note is on, and shows one part of
-// the song coming down the neck while the others sound underneath.
+// It opens Guitar Pro files, which say what string and fret a note is on, and
+// shows one part of the song coming down the neck while the others sound
+// underneath. Upright the neck is at its longest, so more of what is coming
+// can be read. The room is drawn for that and turns with the phone; it never
+// holds the screen one way itself.
 
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, Show } from 'solid-js'
@@ -21,7 +22,7 @@ import { createInstrumentRoom } from '../instrument-room'
 import { ROOMS } from '../instrument-rooms.messages'
 import { namesStrings } from '../reading/song-file'
 import { guitarListens, hearMine, setGuitarListens, setHearMine, } from '../room-choices'
-import { useRoomAudio, useSideways } from '../room-host'
+import { useRoomAudio } from '../room-host'
 import { drumsAmong, trackOf } from '../song-facts'
 import { partName } from '../ui/ChooseSheet'
 import { InstrumentRoomFrame } from '../ui/InstrumentRoomFrame'
@@ -89,7 +90,6 @@ export const GuitarRoom: Component<GuitarRoomProps> = (props) => {
   })
   room = made
   createEffect(() => setOnStage(made.view() === 'stage'))
-  useSideways(onStage)
 
   const listened = listening.during(made.run)
 

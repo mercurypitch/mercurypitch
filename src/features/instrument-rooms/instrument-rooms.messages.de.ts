@@ -125,7 +125,6 @@ export const MESSAGES = registerCatalog(
       hands: 'Das Mikrofon folgt immer nur einer Hand.',
       part: 'Hier überlappen sich zu viele Töne für das Mikrofon.',
     }),
-    turnIt: 'Quer gehalten füllt der Hals den Bildschirm.',
 
     // ── Paused ──
     pausedAt: 'Pause bei Takt {bar}',

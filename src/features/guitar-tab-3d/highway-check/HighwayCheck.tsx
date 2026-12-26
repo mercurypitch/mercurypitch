@@ -50,7 +50,7 @@ export const HighwayCheck: Component<HighwayCheckProps> = (props) => {
   const [reading, setReading] = createSignal<Reading | null>(null)
   const [stopped, setStopped] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
-  const [sideways, setSideways] = createSignal(true)
+  const [sideways, setSideways] = createSignal(false)
 
   // Nobody touches the phone for the half minute this takes, which is when
   // one in low power mode locks itself.
@@ -180,10 +180,10 @@ export const HighwayCheck: Component<HighwayCheckProps> = (props) => {
         fallback={
           <div class={styles.panel}>
             <h1 class={styles.title}>3D highway, frames a second</h1>
-            <Show when={!sideways()}>
-              <p class={styles.line} data-testid="highway-check-upright">
-                Turn the phone sideways first. The Guitar room is played that
-                way, and upright draws another picture.
+            <Show when={sideways()}>
+              <p class={styles.line} data-testid="highway-check-sideways">
+                Hold the phone upright first. That's how the Guitar room is
+                played, and sideways is another picture.
               </p>
             </Show>
             <Show when={stopped()}>

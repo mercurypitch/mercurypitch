@@ -16,7 +16,7 @@
 import { mat4 } from 'wgpu-matrix'
 import { GUITAR_3D } from '../../guitar-3d.messages'
 import type { CameraState } from '../camera'
-import { cameraEye, DEFAULT_CAMERA } from '../camera'
+import { cameraEye, DEFAULT_CAMERA, FIELD_OF_VIEW } from '../camera'
 import { nextTabEvent, visibleTabEvents, visibleTabNotes, } from '../compile-tab-notes'
 import { beatsToDepth } from '../projection'
 import { RECORDING_NOW_DEPTH, recordingNoteDepth } from '../recording-history'
@@ -35,7 +35,6 @@ import { bendAmountLabel, bendVisualMotion, linkedTechniqueTargetFret, slideInSo
 
 // ── Camera (orbit; defaults reproduce the verified fixed view) ─────
 const UP: [number, number, number] = [0, 1, 0]
-const FOVY = (55 * Math.PI) / 180
 const NEAR = 0.1
 const FAR = 300
 
@@ -126,7 +125,7 @@ export class Canvas2dTabRenderer implements TabRenderer {
     const eye = cameraEye(this.camera)
     const target = this.camera.target as [number, number, number]
     const view = mat4.lookAt(eye, target, UP)
-    const proj = mat4.perspective(FOVY, aspect, NEAR, FAR)
+    const proj = mat4.perspective(FIELD_OF_VIEW, aspect, NEAR, FAR)
     this.vp = mat4.multiply(proj, view) as Float32Array
     this.vpW = this.cssWidth
     this.vpH = this.cssHeight

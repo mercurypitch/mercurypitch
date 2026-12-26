@@ -12,7 +12,6 @@ import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performan
 import { Guitar3DStage } from '@/features/guitar/ui/Guitar3DStage'
 import type { TabPresentation } from '@/features/guitar-tab-3d/renderer/TabRenderer'
 import { CLEAR_DISPLAY } from '@/features/guitar-tab-3d/renderer/TabRenderer'
-import { deviceNoun } from '@/lib/device-noun'
 import { deviceTier } from '@/lib/device-tier'
 import type { MidiSongPitchedTrack } from '@/lib/midi-song'
 import { ownTouch } from '@/lib/own-touch'
@@ -48,10 +47,14 @@ const sameFrets = (left: readonly number[], right: readonly number[]) =>
 export const GuitarStage: Component<GuitarStageProps> = (props) => {
   const { room } = props
   const { run, ledger } = room
-  let box!: HTMLDivElement
   let neckBox!: HTMLDivElement
-  const [upright, setUpright] = createSignal(false)
-  const [aspect, setAspect] = createSignal(3)
+  // A phone held upright, until the box is on the page and measured.
+  const [size, setSize] = createSignal(
+    { width: 360, height: 440 },
+    {
+      equals: (was, is) => was.width === is.width && was.height === is.height,
+    },
+  )
   const [beat, setBeat] = createSignal(run.beat())
   const [seconds, setSeconds] = createSignal(0)
   const [frets, setFrets] = createSignal<readonly number[]>([], {
@@ -64,16 +67,15 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
   )
   const lastFret = createMemo(() => lastFretOf(props.part))
   const reduced = (): boolean => deviceTier() === 'low'
-  const camera = createMemo(() => neckCamera(aspect()))
+  const camera = createMemo(() => neckCamera(size().width, size().height))
   const sounding = (): boolean =>
     run.phase() === 'playing' || run.phase() === 'counting'
 
   onMount(() => {
     const measure = (): void => {
-      setUpright(box.clientHeight > box.clientWidth)
       const { clientWidth, clientHeight } = neckBox
       if (clientWidth > 0 && clientHeight > 0)
-        setAspect(clientWidth / clientHeight)
+        setSize({ width: clientWidth, height: clientHeight })
     }
     const watcher = new ResizeObserver(measure)
     watcher.observe(neckBox)
@@ -95,7 +97,6 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
 
   return (
     <div
-      ref={box}
       class={ui.stage}
       data-paused={run.phase() === 'paused'}
       data-testid="guitar-stage"
@@ -160,11 +161,6 @@ export const GuitarStage: Component<GuitarStageProps> = (props) => {
           )}
         </Show>
       </div>
-      <Show when={upright() && deviceNoun() === 'phone'}>
-        <p class={ui.note} data-testid="guitar-turn">
-          {ROOMS.turnIt}
-        </p>
-      </Show>
       <FretStrip last={lastFret()} now={frets()} />
       <Show when={run.silent()}>
         <p class={ui.note} role="alert">

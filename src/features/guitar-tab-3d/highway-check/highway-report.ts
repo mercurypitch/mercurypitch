@@ -4,8 +4,8 @@
 //
 // One phone's number means little without the screen it was read on: low power
 // mode asks for 30 frames where the same phone asks for 60, and a phone held
-// upright draws another picture. So the text carries both, and the rule the
-// app keeps this phone to.
+// sideways draws another picture than one held upright. So the text carries
+// both, and the rule the app keeps this phone to.
 
 import type { DeviceTier } from '@/lib/device-tier'
 import type { HighwayRunResult, TodaysRule } from './highway-run'

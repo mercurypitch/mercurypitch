@@ -58,7 +58,7 @@ beforeEach(() => {
   runs.asked = []
   awake.length = 0
   runs.play = played
-  turn(852, 393)
+  turn(393, 852)
 })
 
 afterEach(() => {
@@ -162,14 +162,14 @@ describe('the frame-rate screen', () => {
     expect(screen.queryByTestId('highway-check-report')).toBeNull()
   })
 
-  it('asks for the phone to be turned only while it is upright', () => {
-    turn(393, 852)
-    render(() => <HighwayCheck />)
-    expect(screen.getByTestId('highway-check-upright')).toBeTruthy()
-
+  it('asks for the phone to be held upright only while it is sideways', () => {
     turn(852, 393)
+    render(() => <HighwayCheck />)
+    expect(screen.getByTestId('highway-check-sideways')).toBeTruthy()
+
+    turn(393, 852)
     fireEvent(window, new Event('resize'))
-    expect(screen.queryByTestId('highway-check-upright')).toBeNull()
+    expect(screen.queryByTestId('highway-check-sideways')).toBeNull()
   })
 
   it('has a way out only where its host gives one', () => {

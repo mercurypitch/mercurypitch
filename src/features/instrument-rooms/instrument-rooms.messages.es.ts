@@ -142,7 +142,6 @@ export const MESSAGES = registerCatalog(
       hands: 'El micrófono sigue una sola mano a la vez.',
       part: 'Aquí se solapan demasiadas notas para el micrófono.',
     }),
-    turnIt: 'En horizontal, el mástil llena la pantalla.',
 
     // ── Paused ──
     pausedAt: 'En pausa, compás {bar}',
