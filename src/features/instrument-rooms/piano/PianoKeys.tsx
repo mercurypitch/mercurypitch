@@ -172,7 +172,7 @@ export const PianoKeys: Component<PianoKeysProps> = (props) => {
             data-midi={key.midi}
             onClick={(event) => tapped(event, key)}
           >
-            <span>{label(key)}</span>
+            <span data-note-name="">{label(key)}</span>
           </button>
         )}
       </For>

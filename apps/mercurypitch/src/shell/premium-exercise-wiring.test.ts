@@ -9,7 +9,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TAB_SINGING } from '@/features/tabs/constants'
+import { WARM_UP } from '@/features/warm-up/warm-up.messages'
+import { loadLocale } from '@/lib/i18n/copy'
+import type { Locale } from '@/lib/i18n/locale'
 import { setAppLocale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type * as NativeBuild from '@/lib/native-build'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { registerNativeDevice } from '@/stores/native-shell-store'
@@ -393,4 +397,19 @@ describe("the exercises' names, as their rooms' bars title them", () => {
       expect(api.exerciseName?.(id)).toMatch(/^⟦.+⟧$/su)
     }
   })
+
+  // The Warm-up path has a text of its own for First note, for a language
+  // that needs a shorter one there. These do not: the two stay one name.
+  it.each<Locale>(['en', 'es', 'de'])(
+    'is the name First note has on the Warm-up path, in %s',
+    async (locale) => {
+      build.premium = true
+      const api = installPremiumExercises()
+      if (locale !== 'en') await loadLocale(locale)
+
+      withLocale(locale, () => {
+        expect(WARM_UP.firstNote).toBe(api.exerciseName?.('first-note-stage'))
+      })
+    },
+  )
 })

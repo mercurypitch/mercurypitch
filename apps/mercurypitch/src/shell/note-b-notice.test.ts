@@ -1,5 +1,5 @@
 // ============================================================
-// The line about the note B: once, in German, when the singer can read it
+// The line about the note names: once, when the singer can read it
 // ============================================================
 
 import { createRoot } from 'solid-js'
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Locale } from '@/lib/i18n/locale'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { micManager } from '@/lib/mic-manager'
-import { wroteNoteB } from '@/lib/note-b'
+import { wroteNote } from '@/lib/note-b'
 import { NOTE_B } from '@/lib/note-b.messages'
 import { notifications, removeNotification, showNotification, } from '@/stores/notifications-store'
 import type * as Layer from '../onboarding/onboarding-layer'
@@ -85,9 +85,12 @@ describe('a German singer', () => {
     ['a key', '<span>Tonart: B-Dur</span>'],
     ['a key held together', '<span>B♭-\u2060Moll</span>'],
     ['a range', '<p>E2 bis B4</p>'],
+    ['a key of the Piano', '<span data-note-name="">B</span>'],
   ])('reads the line the first time the app writes %s', async (_what, html) => {
     start('de')
-    expect(await show('<b>A4</b><span>C-Dur</span>')).toEqual([])
+    expect(
+      await show('<b>A4</b><span>C-Dur</span><i data-note-name="">A</i>'),
+    ).toEqual([])
     expect(await show(html)).toEqual([LINE])
   })
 
@@ -105,8 +108,14 @@ describe('a German singer', () => {
     start('de')
     expect(await show('<canvas></canvas>')).toEqual([])
     const canvas = document.createElement('canvas')
-    wroteNoteB(canvas)
+    wroteNote(canvas, 'A')
     document.body.append(canvas)
+    await Promise.resolve()
+    expect(await rest()).toEqual([])
+
+    // The page moves on, and the canvas is painted from top to bottom.
+    for (const name of ['C', 'B', 'A']) wroteNote(canvas, name)
+    document.body.append('Los')
     await Promise.resolve()
     expect(await rest()).toEqual([LINE])
   })
@@ -146,8 +155,34 @@ describe('a German singer', () => {
   })
 })
 
-describe('a singer whose language calls the note B', () => {
-  it.each<Locale>(['en', 'es'])('reads nothing in %s', async (locale) => {
+describe('a French singer, to whom no letter is a note', () => {
+  it.each([
+    ['a note', '<b>D4</b>'],
+    ['a sharp', '<b>F♯</b>'],
+    ['a key', '<span>Tonalité\u00a0: C\u00a0majeur</span>'],
+    ['a key of the Piano', '<span data-note-name="">G</span>'],
+  ])('reads the line the first time the app writes %s', async (_what, html) => {
+    start('fr')
+    // The ends of a loop, and three answers to choose from.
+    expect(
+      await show('<button>A</button><button>B</button><p>A, B ou C</p>'),
+    ).toEqual([])
+    expect(await show(html)).toEqual([LINE])
+  })
+
+  it('reads it where a canvas has written any note', async () => {
+    start('fr')
+    expect(await show('<canvas></canvas>')).toEqual([])
+    const canvas = document.createElement('canvas')
+    wroteNote(canvas, 'E')
+    document.body.append(canvas)
+    await Promise.resolve()
+    expect(await rest()).toEqual([LINE])
+  })
+})
+
+describe('a singer whose language has no such line', () => {
+  it.each<Locale>(['en', 'es', 'it'])('reads nothing in %s', async (locale) => {
     start(locale)
     expect(await show('<b>B4</b><span>B♭ major</span>')).toEqual([])
   })

@@ -6,8 +6,9 @@
 // state, stops, card, chip and Merc's place out (DESIGN-warm-up.md §5 and
 // Codex's frames F1 to F4).
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXERCISE_ECHO_STARS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
+import { registerShellApi } from '@/stores/native-shell-store'
 import type { PathInput } from './path-view'
 import { countdownSaid, nextLabel, PATH_WORDS, pathView, WARM_UP_LEVEL_LINES, warmUpLevelLines, } from './path-view'
 import type { StopMark, WarmUpDay } from './routine'
@@ -282,6 +283,43 @@ describe('any plan (pw-stops)', () => {
       'Echo',
       'Your song',
     ])
+  })
+})
+
+describe("First note's name where there is little room", () => {
+  let unregister: () => void = () => undefined
+  beforeEach(() => {
+    // The rooms' titles, in a language whose words for them are long.
+    unregister = registerShellApi({
+      pushSettings: () => undefined,
+      exerciseName: () => 'Première note',
+    })
+  })
+  afterEach(() => {
+    unregister()
+  })
+
+  it('is a text of its own on the path and in Next', () => {
+    const view = pathView(input(fresh()))
+    expect(view.stops.map((s) => s.label)).toEqual([
+      'Première note',
+      'Première note',
+      'Première note',
+      'Première note',
+      'First note',
+      'Your song',
+    ])
+  })
+
+  it('is whole for a screen reader and on the card', () => {
+    const day = sung(fresh(), 4, '2 of 2 on the note')
+    const last = { index: 4, state: 'done' } as const
+    expect(pathView(input(fresh())).stops[4]!.said).toBe(
+      'Première note, waiting',
+    )
+    expect(pathView(input(day, { last })).card?.line).toBe(
+      'Première note: 2 of 2 on the note',
+    )
   })
 })
 

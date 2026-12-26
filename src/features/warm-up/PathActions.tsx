@@ -20,7 +20,7 @@
 import type { JSX } from 'solid-js'
 import { Match, Show, Switch } from 'solid-js'
 import { CheckSmall, Lock, Pause } from '@/components/icons'
-import type { PathView } from './path-view'
+import type { PathView, StopView } from './path-view'
 import { nextLabel, PATH_WORDS } from './path-view'
 import { WARM_UP } from './warm-up.messages'
 import styles from './WarmUpPath.module.css'
@@ -44,9 +44,9 @@ export interface PathActionsProps {
   onPremium?: () => void
 }
 
-/** The next stop's name, for Next and Skip. */
-function nextName(view: PathView): string {
-  return view.next === null ? '' : (view.stops[view.next]?.name ?? '')
+/** The next stop: Next draws its label, and Skip says its name. */
+function nextUp(view: PathView): StopView | undefined {
+  return view.next === null ? undefined : view.stops[view.next]
 }
 
 function Primary(props: {
@@ -129,7 +129,9 @@ function NextRow(props: PathActionsProps): JSX.Element {
           type="button"
           class={`${styles.secondary} ${styles.skip}`}
           onClick={() => props.onSkip()}
-          aria-label={WARM_UP.skipStop({ name: nextName(props.view) })}
+          aria-label={WARM_UP.skipStop({
+            name: nextUp(props.view)?.name ?? '',
+          })}
           data-testid="warm-up-skip"
         >
           {PATH_WORDS.skip}
@@ -142,7 +144,7 @@ function NextRow(props: PathActionsProps): JSX.Element {
           data-testid="warm-up-next"
         >
           <span class={styles.buttonText}>
-            {nextLabel(nextName(props.view))}
+            {nextLabel(nextUp(props.view)?.label ?? '')}
           </span>
           {/* It drains rather than fills: a shrinking thing reads as a
               deadline (RoutineRibbon.tsx). */}
@@ -212,7 +214,7 @@ export function PathActions(props: PathActionsProps): JSX.Element {
       </Match>
       <Match when={props.view.state === 'resume'}>
         <Primary
-          label={nextLabel(nextName(props.view))}
+          label={nextLabel(nextUp(props.view)?.label ?? '')}
           testId="warm-up-next"
           onClick={() => props.onNext()}
         />

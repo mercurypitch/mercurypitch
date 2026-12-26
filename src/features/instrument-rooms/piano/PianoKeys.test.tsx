@@ -31,7 +31,7 @@ describe('the key at a point', () => {
   })
 })
 
-function draw(onPress: () => void = () => {}) {
+function draw(onPress: () => void = () => {}, names = false) {
   const input = createPianoInputState()
   const port = createTouchPianoInputPort({ input, sourceId: 'test' })
   const touch: typeof port = {
@@ -46,7 +46,7 @@ function draw(onPress: () => void = () => {}) {
       keys={OCTAVE}
       down={new Set()}
       asked={new Set([64])}
-      names={false}
+      names={names}
       touch={touch}
     />
   ))
@@ -79,6 +79,16 @@ function draw(onPress: () => void = () => {}) {
   }
   return { down, finger }
 }
+
+describe('the names on the keys', () => {
+  it('are marked as names of notes, for the line that says what they mean', () => {
+    draw(undefined, true)
+    const named = [...document.querySelectorAll('[data-note-name]')]
+      .map((key) => key.textContent)
+      .filter(Boolean)
+    expect(named).toEqual(['C4', 'D', 'E', 'F', 'G', 'A', 'B', 'C5'])
+  })
+})
 
 describe('fingers', () => {
   it('hold a chord, slide, and let go one by one', () => {

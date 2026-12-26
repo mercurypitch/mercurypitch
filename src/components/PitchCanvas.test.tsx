@@ -11,6 +11,7 @@ import { render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PitchCanvas } from '@/components/PitchCanvas'
+import { hasWrittenNote } from '@/lib/note-b'
 import { buildMultiOctaveScale, gridRowsForBounds } from '@/lib/scale-data'
 import type { MidiWindow } from '@/lib/voice-window'
 import type { PitchSample } from '@/types'
@@ -181,6 +182,15 @@ describe('everywhere else, exactly as before', () => {
   it('upright (511 px), every row keeps its label', () => {
     const canvas = mount(511)
     expect(canvas.labelYs()).toHaveLength(ROWS.length)
+    canvas.unmount()
+  })
+
+  it('tells the names its rows wrote, for the line that says what they mean', () => {
+    const canvas = mount(511)
+    canvas.labelYs()
+    const drawnOn = document.querySelector('canvas')!
+    expect(hasWrittenNote(drawnOn, 'all')).toBe(true)
+    expect(hasWrittenNote(drawnOn, 'B')).toBe(true)
     canvas.unmount()
   })
 

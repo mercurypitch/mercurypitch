@@ -1,9 +1,9 @@
 // ============================================================
-// The line about the note B, in Spanish (es-ES)
+// The line about the app's note names, in Spanish (es-ES)
 // ============================================================
 //
-// Never drawn: Spanish does not call the note H (note-b.ts). It is here
-// because a build that offers a language carries every surface in it.
+// Never drawn: note-b.ts does not list Spanish. It is here because a build
+// that offers a language carries every surface in it.
 
 import type { Translation } from '@/lib/i18n/copy'
 import { registerCatalog } from '@/lib/i18n/copy'

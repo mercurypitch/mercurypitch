@@ -1,18 +1,19 @@
 // ============================================================
-// The line about the note B, once, the first time a B shows
+// The line about the app's note names, once, the first time one shows
 // ============================================================
 //
 // A German singer who reads "B4" sings a half step too low, and thinks the
-// app is wrong. So the first time a B or a B flat is on the screen, as a note
-// or in the name of a key, one notice says what the app's names mean
-// (note-b.messages.ts). It comes once on a phone and never again: after that
-// the line stands under each room's "?" and in Settings. In a language that
-// calls the note B, nothing here runs.
+// app is wrong. A French singer who reads "D4" does not know that it is a ré.
+// So the first time a note the line is about (`notesExplained`, note-b.ts) is
+// on the screen, as a note or in the name of a key, one notice says what the
+// app's names mean (note-b.messages.ts). It comes once on a phone and never
+// again: after that the line stands under each room's "?" and in Settings. In
+// a language without the line, nothing here runs.
 //
 // HOW IT KNOWS. Some sixty components write a note's name, so no one tells.
 // The page is read instead, once it has been at rest for a moment
-// (`SETTLE_MS`): its text, and the canvases that have told that they wrote a
-// B (`wroteNoteB`: the Sing room's lanes, the Piano's keys, the Guitar's
+// (`SETTLE_MS`): its text, and the canvases that have told which notes they
+// wrote (`wroteNote`: the Sing room's lanes, the Piano's keys, the Guitar's
 // strings). A room at rest changes nothing on the page, so nothing is read
 // while a singer looks at one.
 //
@@ -24,7 +25,8 @@
 import { createEffect, on, onCleanup } from 'solid-js'
 import { micManager } from '@/lib/mic-manager'
 import { NATIVE_ONBOARDING } from '@/lib/native-build'
-import { hasWrittenNoteB, saysHForB } from '@/lib/note-b'
+import type { NotesExplained } from '@/lib/note-b'
+import { hasWrittenNote, notesExplained } from '@/lib/note-b'
 import { NOTE_B } from '@/lib/note-b.messages'
 import { storageGet, storageSet } from '@/lib/storage'
 import { notifications, showNotification } from '@/stores/notifications-store'
@@ -41,12 +43,24 @@ export const SETTLE_MS = 1500
 const READ_MS = 12_000
 
 /**
- * A B as the app writes it: with its octave ("B4"), its flat ("B♭"), or its
- * scale ("B-Dur", with or without the joiner that keeps the two together).
- * Never the letter alone, which is also the end of a loop.
+ * A note as the app writes it: with its octave ("B4"), its flat ("B♭") or its
+ * sharp, or its scale ("B-Dur", with or without the joiner that keeps the two
+ * together, "D majeur"). Never the letter alone, which is also the end of a
+ * loop.
  */
-const NOTE_B_WRITTEN =
-  /(?:^|[^\p{L}\p{N}])B(?:♭|\d(?![\p{L}\p{N}])|-\u2060?(?:[Dd]ur|[Mm]oll?)(?!\p{L}))/u
+const NOTE_WRITTEN: Readonly<Record<NotesExplained, RegExp>> = {
+  B: /(?:^|[^\p{L}\p{N}])B(?:♭|\d(?![\p{L}\p{N}])|-\u2060?(?:[Dd]ur|[Mm]oll?)(?!\p{L}))/u,
+  all: /(?:^|[^\p{L}\p{N}])[A-G](?:[♭♯]|\d(?![\p{L}\p{N}])|\s(?:majeur|mineur)(?!\p{L}))/u,
+}
+
+/**
+ * The letter alone, where an element says that it is a note's name
+ * (`data-note-name`: the Piano room's keys).
+ */
+const LETTER_ALONE: Readonly<Record<NotesExplained, RegExp>> = {
+  B: /^B$/u,
+  all: /^[A-G]$/u,
+}
 
 /** Whether a singer sees `el`: on the screen, not faded out, not under a screen pushed over it. */
 function seen(el: Element): boolean {
@@ -61,15 +75,20 @@ function seen(el: Element): boolean {
   )
 }
 
-/** Whether a B is on the screen, in words or on a canvas that wrote one. */
-function noteBShows(): boolean {
+/** Whether `text`, which stands in `el`, has one of `notes` in it. */
+const names = (notes: NotesExplained, text: string, el: Element): boolean =>
+  NOTE_WRITTEN[notes].test(text) ||
+  (el.hasAttribute('data-note-name') && LETTER_ALONE[notes].test(text))
+
+/** Whether one of `notes` is on the screen, in words or on a canvas that wrote one. */
+function noteShows(notes: NotesExplained): boolean {
   for (const canvas of document.querySelectorAll('canvas')) {
-    if (hasWrittenNoteB(canvas) && seen(canvas)) return true
+    if (hasWrittenNote(canvas, notes) && seen(canvas)) return true
   }
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
     const el = text.parentElement
-    if (el === null || !NOTE_B_WRITTEN.test(text.nodeValue ?? '')) continue
+    if (el === null || !names(notes, text.nodeValue ?? '', el)) continue
     if (seen(el)) return true
   }
   return false
@@ -91,7 +110,7 @@ function free(): boolean {
 }
 
 /** Watch the page until the line has been said. Returns the stop. */
-function watch(): () => void {
+function watch(notes: NotesExplained): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   const settle = (): void => {
     clearTimeout(timer)
@@ -109,7 +128,7 @@ function watch(): () => void {
       settle()
       return
     }
-    if (!noteBShows()) return
+    if (!noteShows(notes)) return
     stop()
     storageSet(NOTE_B_SAID_KEY, true)
     showNotification(NOTE_B.line, 'info', { durationMs: READ_MS })
@@ -126,8 +145,10 @@ function watch(): () => void {
 /** The shell's: for as long as it lives, in a language that needs the line. */
 export function installNoteBNotice(): void {
   createEffect(
-    on(saysHForB, (needed) => {
-      if (needed && storageGet(NOTE_B_SAID_KEY) !== true) onCleanup(watch())
+    on(notesExplained, (notes) => {
+      if (notes !== null && storageGet(NOTE_B_SAID_KEY) !== true) {
+        onCleanup(watch(notes))
+      }
     }),
   )
 }
