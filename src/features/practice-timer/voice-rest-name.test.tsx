@@ -23,11 +23,17 @@ afterEach(() => {
   timerOff()
 })
 
-/** The word on the button, and the part of its name before the colon. */
+/**
+ * The word on the button, and the part of its name before the colon, without
+ * the space that French sets there.
+ */
 function namedBy(drawn: HTMLElement): [string, string] {
   const button = drawn.querySelector('button')
   const name = button?.getAttribute('aria-label') ?? ''
-  return [button?.textContent ?? 'no button', name.slice(0, name.indexOf(':'))]
+  return [
+    button?.textContent ?? 'no button',
+    name.slice(0, name.indexOf(':')).trimEnd(),
+  ]
 }
 
 describe("the pill's button", () => {
