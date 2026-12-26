@@ -33,6 +33,7 @@ import { PillControl } from '@/components/mobile/PillControl'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { Sheet } from '@/components/mobile/Sheet'
 import { StageShell } from '@/components/mobile/StageShell'
+import { leaveLyricsOnTv } from '@/components/mobile/tv-lyrics-keys'
 import { TvSheetClose } from '@/components/mobile/TvSheetClose'
 import { RestCountdownDots } from '@/components/RestCountdownDots'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
@@ -389,6 +390,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     props.loading() || (props.loadError() !== '' && props.duration() === 0)
 
   let scrollerRef: HTMLDivElement | undefined
+  let playRef: HTMLButtonElement | undefined
   const lineEls = new Map<number, HTMLParagraphElement>()
   onCleanup(() => lineEls.clear())
 
@@ -964,6 +966,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         ref={(el) => {
           scrollerRef = el
           followResize(el)
+          leaveLyricsOnTv(el, lines, () => playRef)
         }}
         class={styles.lyrics}
         data-testid={hosting === undefined ? undefined : 'karaoke-lyrics'}
@@ -1309,6 +1312,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               <PrevIcon />
             </button>
             <button
+              ref={playRef}
               class={styles.playBtn}
               onClick={() =>
                 props.playing() ? props.onPause() : props.onPlay()
