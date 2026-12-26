@@ -97,3 +97,46 @@ describe('parseLrcFile shifted inline stamp minute rollover', () => {
     expect(line.text).toBe('Copper [01:00.00]kites <02:00.00>drift')
   })
 })
+
+describe('parseLrcFile multi-timestamp lines', () => {
+  it('emits an entry for every leading timestamp in sorted order', () => {
+    const lrc = [
+      '[00:10.00][00:40.00][01:10.00]Copper kites return',
+      '[00:25.00]Velvet moth bridge',
+    ].join('\n')
+
+    expect(parseLrcFile(lrc)).toEqual([
+      { time: 10, text: 'Copper kites return' },
+      { time: 25, text: 'Velvet moth bridge' },
+      { time: 40, text: 'Copper kites return' },
+      { time: 70, text: 'Copper kites return' },
+    ])
+  })
+
+  it('applies [offset:] to every timestamp on a multi-timestamp line', () => {
+    const lrc = [
+      '[offset:+500]',
+      '[00:10.00][00:40.00]Copper kites return',
+    ].join('\n')
+
+    expect(parseLrcFile(lrc)).toEqual([
+      { time: 9.5, text: 'Copper kites return' },
+      { time: 39.5, text: 'Copper kites return' },
+    ])
+  })
+
+  it('keeps both timestamps as rests on an empty multi-timestamp line', () => {
+    const lrc = [
+      '[00:05.00]Opening verse',
+      '[00:10.00][00:40.00]',
+      '[00:25.00]Second verse',
+    ].join('\n')
+
+    expect(parseLrcFile(lrc)).toEqual([
+      { time: 5, text: 'Opening verse' },
+      { time: 10, text: '~Rest~' },
+      { time: 25, text: 'Second verse' },
+      { time: 40, text: '~Rest~' },
+    ])
+  })
+})

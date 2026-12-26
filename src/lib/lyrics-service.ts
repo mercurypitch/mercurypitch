@@ -67,6 +67,7 @@ export function parseTextLyrics(text: string): string[] {
 // ── LRC Parsing ──────────────────────────────────────────────
 
 const LRC_LINE_RE = /^\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\](.*)/
+const LRC_LEADING_STAMP_RE = /^\s*\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\]/
 
 /**
  * The `[offset:±ms]` ID tag from the LRC spec, as seconds to add to every
@@ -176,26 +177,34 @@ export function parseLrcEntries(content: string): {
   let sourceCount = 0
 
   for (const raw of content.split('\n')) {
-    const match = raw.match(LRC_LINE_RE)
-    if (!match) continue
+    const first = raw.match(LRC_LINE_RE)
+    if (!first) continue
 
-    const mins = parseInt(match[1], 10)
-    const secs = parseInt(match[2], 10)
-    let ms = 0
-    if (match[3]) {
-      ms = parseInt(match[3], 10)
-      if (match[3].length === 2) ms *= 10
+    // Standard LRC allows several leading timestamps on a repeated line:
+    // `[00:10.00][00:40.00]Chorus`. Collect every leading square stamp; an
+    // angle stamp (`<00:10.50>`) starts word timing and stays in the body.
+    const times: number[] = [
+      Math.max(0, stampSeconds(first[1], first[2], first[3]) + shift),
+    ]
+    let rest = first[4]
+    while (true) {
+      const next = rest.match(LRC_LEADING_STAMP_RE)
+      if (!next) break
+      times.push(Math.max(0, stampSeconds(next[1], next[2], next[3]) + shift))
+      rest = rest.slice(next[0].length)
     }
 
-    const time = Math.max(0, mins * 60 + secs + ms / 1000 + shift)
     const text = (
-      shift === 0 ? match[4] : shiftInlineLrcTimestamps(match[4], shift)
+      shift === 0 ? rest : shiftInlineLrcTimestamps(rest, shift)
     ).trim()
     // Bare timestamps (`[00:42.00]`) mark instrumental breaks and line ends in
     // standard LRC (and in Enhanced LRC exports). Keeping them as explicit
     // rests lets the previous line clear instead of staying lit through the
     // silence.
-    lines.push({ time, text: text || '~Rest~', sourceIndex: sourceCount })
+    const body = text || '~Rest~'
+    for (const time of times) {
+      lines.push({ time, text: body, sourceIndex: sourceCount })
+    }
     sourceCount++
   }
 
