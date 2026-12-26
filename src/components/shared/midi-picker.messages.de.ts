@@ -48,6 +48,7 @@ export const MESSAGES = registerCatalog('i18n:midi-picker.de', {
 
   // ── The track picker ──
   chooseTracksFor: 'Spuren wählen: {song}',
+  explained: '{word}: {what}',
   score: 'Werten',
   scoreSing: 'die Spur, zu der du singst',
   scorePlay: 'die Spur, zu der du spielst (die fallenden Noten)',

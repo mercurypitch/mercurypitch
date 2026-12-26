@@ -44,6 +44,7 @@ import { showNotification } from '@/stores/notifications-store'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
 import { importFailure } from './karaoke-import-failure'
 import { retryImport } from './karaoke-import-queue'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import { keepExamples, roomLibrary } from './karaoke-room-library'
 import { requestKaraokeSong } from './karaoke-room-store'
@@ -231,7 +232,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
                 <button
                   type="button"
                   class={styles.sheetRowButton}
-                  aria-label={`${songs().label}: ${songs().value}`}
+                  aria-label={KARAOKE_ROOM.songsLeft(songs())}
                   onClick={() => {
                     setOptionsOpen(false)
                     // The songs left are Mercury Pitch Cloud's, in Settings

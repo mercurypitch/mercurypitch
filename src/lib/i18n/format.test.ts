@@ -6,7 +6,7 @@ import { createMemo, createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatUnit, localizeFigures, percentSign, } from './format'
 import type { Locale } from './locale'
-import { setAppLocale } from './locale'
+import { PLANNED_LOCALES, setAppLocale } from './locale'
 import { withLocale } from './testing'
 
 const MID_DECEMBER = Date.UTC(2026, 11, 15, 12)
@@ -25,16 +25,18 @@ describe('formatNumber', () => {
     expect(withLocale('de', () => formatNumber(1234567.5))).toBe('1.234.567,5')
   })
 
-  it('keeps four digits together in German, as in Spanish', () => {
-    for (const locale of ['de', 'es'] as const) {
-      const shown = withLocale(locale, () => [
-        formatNumber(1240),
-        formatPlain(1240),
-        formatFixed(1240.5, 1),
-        formatNumber(12400),
-      ])
-      expect(shown).toEqual(['1240', '1240', '1240,5', '12.400'])
-    }
+  it.each([
+    ['es', '12.400'],
+    ['de', '12.400'],
+    ['fr', '12\u00a0400'],
+  ] as const)('keeps four digits together in %s', (locale, five) => {
+    const shown = withLocale(locale, () => [
+      formatNumber(1240),
+      formatPlain(1240),
+      formatFixed(1240.5, 1),
+      formatNumber(12400),
+    ])
+    expect(shown).toEqual(['1240', '1240', '1240,5', five])
   })
 
   it('takes the options Intl takes', () => {
@@ -187,12 +189,11 @@ describe('a number code has rounded, in Spanish', () => {
 })
 
 describe('a number code has rounded, in the other languages', () => {
-  // Which of Unicode's spaces groups a French number is the runtime's own.
   it.each([
-    ['de', '10.000', '0,9', '45 %'],
-    ['fr', '10 000', '0,9', '45 %'],
+    ['de', '10.000', '0,9', '45\u00a0%'],
+    ['fr', '10\u00a0000', '0,9', '45\u00a0%'],
     ['it', '10.000', '0,9', '45%'],
-    ['hr', '10.000', '0,9', '45 %'],
+    ['hr', '10.000', '0,9', '45\u00a0%'],
     ['en-XA', '10٬000', '0٫9', '45٪'],
   ] as const)('has the marks of %s', (locale, ...written) => {
     const shown = withLocale(locale, () => [
@@ -200,7 +201,29 @@ describe('a number code has rounded, in the other languages', () => {
       formatFixed(0.9, 1),
       formatHundredths(45),
     ])
-    expect(shown.map((text) => text.replace(/\s/gu, ' '))).toEqual(written)
+    expect(shown).toEqual(written)
+  })
+})
+
+describe('the characters of our fonts', () => {
+  // Intl's own words for the same number, so the test fails to matter the
+  // day a runtime stops writing the space the fonts do not have.
+  it('is why a French number is not quite what Intl writes', () => {
+    expect(new Intl.NumberFormat('fr').format(12400)).toBe('12\u202f400')
+    expect(withLocale('fr', () => formatNumber(12400))).toBe('12\u00a0400')
+    expect(withLocale('fr', () => formatUnit(12, 'second'))).toBe('12\u00a0s')
+  })
+
+  it.each(PLANNED_LOCALES)('are all that %s writes', (locale) => {
+    const units = ['second', 'minute', 'hour', 'day', 'week'] as const
+    const shown = withLocale(locale, () => [
+      ...[1240, 12400, 1234567.5, -3.2].map((n) => formatNumber(n)),
+      ...units.map((unit) => formatUnit(12, unit)),
+      formatPercent(0.456),
+      formatDate(MID_DECEMBER, { dateStyle: 'full', timeStyle: 'short' }),
+      formatDay(MID_DECEMBER),
+    ])
+    expect(shown.filter((text) => text.includes('\u202f'))).toEqual([])
   })
 })
 
@@ -249,6 +272,42 @@ describe('formatDay', () => {
     expect(withLocale('es', () => formatDay(day))).toBe(
       '21 de septiembre de 2026',
     )
+  })
+
+  it('counts the first of a month in French, and no other day', () => {
+    const first = new Date(2026, 1, 1, 12)
+    const shown = withLocale('fr', () => [
+      formatDay(first),
+      formatDay(new Date(2026, 1, 2, 12)),
+      formatDay(new Date(2026, 1, 21, 12)),
+      formatDate(first, { day: 'numeric', month: 'short' }),
+      formatDate(first, { weekday: 'long', day: 'numeric', month: 'long' }),
+    ])
+    expect(shown).toEqual([
+      '1er février 2026',
+      '2 février 2026',
+      '21 février 2026',
+      '1er févr.',
+      'dimanche 1er février',
+    ])
+  })
+
+  it('leaves a first in figures, and a day alone, as they are', () => {
+    const first = new Date(2026, 1, 1, 12)
+    const shown = withLocale('fr', () => [
+      formatDate(first),
+      formatDate(first, { day: 'numeric' }),
+    ])
+    expect(shown).toEqual(['01/02/2026', '1'])
+  })
+
+  it('counts it nowhere else', () => {
+    const first = new Date(2026, 1, 1, 12)
+    expect(formatDay(first)).toBe('1 February 2026')
+    expect(withLocale('es', () => formatDay(first))).toBe(
+      '1 de febrero de 2026',
+    )
+    expect(withLocale('de', () => formatDay(first))).toBe('1. Februar 2026')
   })
 
   it('leaves out the year when asked', () => {

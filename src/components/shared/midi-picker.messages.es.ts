@@ -51,6 +51,7 @@ export const MESSAGES = registerCatalog('i18n:midi-picker.es', {
 
   // ── The track picker ──
   chooseTracksFor: 'Elige las pistas: {song}',
+  explained: '{word}: {what}',
   score: 'Puntuar',
   scoreSing: 'la pista con la que cantas',
   scorePlay: 'la pista con la que tocas (las notas que caen)',
