@@ -174,7 +174,7 @@ describe('the shipped languages constant', () => {
 
     expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
       '["en","es","de","fr","en-XA"]',
-      '["en","es"]',
+      '["en","es","de"]',
     ])
   }, 60000)
 
@@ -184,7 +184,7 @@ describe('the shipped languages constant', () => {
       VITE_PORTABLE_CONSOLE: 'false',
     })
 
-    expect(off.__SHIPPED_LOCALES__).toBe('["en","es"]')
+    expect(off.__SHIPPED_LOCALES__).toBe('["en","es","de"]')
   }, 60000)
 })
 
@@ -211,16 +211,16 @@ describe('the language choice constant', () => {
     })
 
     expect([store.__SHIPPED_LOCALES__, store.__LANGUAGE_CHOICE__]).toEqual([
-      '["en","es"]',
+      '["en","es","de"]',
       'true',
     ])
     expect([test.__SHIPPED_LOCALES__, test.__LANGUAGE_CHOICE__]).toEqual([
-      '["en","es","en-XA"]',
+      '["en","es","de","en-XA"]',
       'true',
     ])
   }, 60000)
 
-  it('is on in a build that carries all, which offers German and French besides', async () => {
+  it('is on in a build that carries all, which offers French besides', async () => {
     const all = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
       MERCURYPITCH_CONTENTS: 'all',

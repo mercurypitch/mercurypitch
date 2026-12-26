@@ -52,6 +52,16 @@ export const SHOT_LANGUAGES: Readonly<
       /no se (?:ha|han) podido|no se (?:pudo|pudieron|puede|pueden)|error|fallado|sin conexión|no responde/iu,
     ],
   },
+  // "offline" is German too, so English's rule has it.
+  de: {
+    device: 'de-DE',
+    notInFrame: [
+      ...ENGLISH,
+      /\bnichts?\b[^.]*\bhochgeladen/iu,
+      /\bKI\b/u,
+      /\bkonnten?\b[^.]*\bnicht\b|nicht geklappt|fehlgeschlagen|\bFehler\b|nicht erreichbar|antwortet nicht|keine Verbindung|abgebrochen/iu,
+    ],
+  },
 }
 
 export interface ShotLanguage extends LanguageRow {

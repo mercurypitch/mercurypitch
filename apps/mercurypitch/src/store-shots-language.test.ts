@@ -50,4 +50,20 @@ describe('the language of a run of store shots', () => {
     expect(refused('Estás sin conexión, pero puedes cantar.')).toBe(true)
     expect(refused('Elige una sala. Hazla sonar.')).toBe(false)
   })
+
+  it('keeps the same out of a German frame, and an error in German', () => {
+    const refused = (text: string): boolean =>
+      SHOT_LANGUAGES.de?.notInFrame.some((rule) => rule.test(text)) === true
+
+    expect(refused('The song could not be loaded.')).toBe(true)
+    expect(refused('Der Song konnte nicht geladen werden.')).toBe(true)
+    expect(refused('Der Raum konnte ihn gerade nicht öffnen.')).toBe(true)
+    expect(refused('Du bist offline. Singen kannst du trotzdem.')).toBe(true)
+    expect(refused('Deine Stimme wird nicht hochgeladen.')).toBe(true)
+    // What a singer reads on a good day has "nicht" and "können" in it too.
+    expect(
+      refused('Dein Gehör, in Einheiten, die dir nicht schmeicheln können.'),
+    ).toBe(false)
+    expect(refused('Wähl einen Raum. Lass ihn klingen.')).toBe(false)
+  })
 })
