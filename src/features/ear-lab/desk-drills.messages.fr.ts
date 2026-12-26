@@ -32,18 +32,18 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
   // ── Weight: which render was heavier? ──
   weightDescription:
     'Deux fois le même extrait du mix\u00a0; dans une version, tout ce qui est sous 120\u00a0Hz est accentué, et les deux sonnent aussi fort l’une que l’autre. Dis laquelle a le plus de graves. L’accentuation diminue tant que tu réponds juste et augmente quand tu réponds à côté\u00a0; le résultat est la plus petite accentuation que tu entends encore. C’est seulement de l’entraînement\u00a0: la table de mixage a ses propres résultats, et la colonne ne bouge jamais pour elle.',
-  weightPrompt: 'Deux versions. Laquelle a le plus de graves\u00a0?',
-  weightQuestion: 'Quelle version avait le plus de graves\u00a0?',
-  weightPadsName: 'Laquelle avait le plus de graves\u00a0?',
+  weightPrompt: 'Deux versions. Laquelle a le plus de\u00a0graves\u00a0?',
+  weightQuestion: 'Quelle version avait le plus de\u00a0graves\u00a0?',
+  weightPadsName: 'Laquelle avait le plus de\u00a0graves\u00a0?',
   weightPad: select({ first: 'La première', second: 'La seconde' }),
   // 60 px from one to the other: without the article the two stay apart.
   weightStrip: select({ first: 'Première', second: 'Seconde' }),
   weightCaption: 'Accentuation',
   weightRight: select({
     first:
-      'Oui. La première avait le plus de graves\u00a0: +{level} sous 120\u00a0Hz.',
+      'Oui. La première avait le plus de graves\u00a0: +{level} sous\u00a0120\u00a0Hz.',
     second:
-      'Oui. La seconde avait le plus de graves\u00a0: +{level} sous 120\u00a0Hz.',
+      'Oui. La seconde avait le plus de graves\u00a0: +{level} sous\u00a0120\u00a0Hz.',
   }),
   weightWrong: select({
     first:

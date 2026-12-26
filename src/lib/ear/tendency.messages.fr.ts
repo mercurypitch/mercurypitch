@@ -10,7 +10,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { EarTendencyMessages } from './tendency.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-tendency.fr', {
-  leaning: '{degree} tend vers {home}',
+  leaning: '{degree} tend vers\u00a0{home}',
   atRest: '{degree} est stable',
   pair: '{a} contre {b}',
   pairShort: '{a} ou {b}',

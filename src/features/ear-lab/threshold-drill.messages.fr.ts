@@ -17,9 +17,9 @@ export const MESSAGES = registerCatalog(
     calibration: 'Calibration',
     ritualStatus:
       'Trois pistes séparées avancent ensemble, mélangées question par question, puis réunies en un résultat. Lui seul pose une marque sur la\u00a0colonne.',
-    ritualSub: 'environ 50 questions · une marque',
+    ritualSub: 'environ 50 questions · une\u00a0marque',
     ritualNote:
-      'Ni aide, ni seconde chance, ni autre adaptation que celle de l’escalier. Si tu arrêtes la calibration, elle ne pose aucune marque.',
+      'Ni aide, ni seconde chance, ni autre adaptation que celle de l’escalier. Si tu arrêtes la calibration, elle ne pose aucune\u00a0marque.',
 
     // ── The pads at rest: a practice run, or a calibration ──
     practice: 'Entraînement',
@@ -41,9 +41,9 @@ export const MESSAGES = registerCatalog(
 
     // ── A run stopped before it could read anything ──
     stoppedTracks:
-      'La calibration s’est arrêtée avant la fin des pistes. Elle ne compte que si les trois vont jusqu’au bout, donc aucune marque n’a été posée.',
+      'La calibration s’est arrêtée avant la fin des pistes. Elle ne compte que si les trois vont jusqu’au bout, donc aucune marque n’a été\u00a0posée.',
     stoppedStaircase:
-      'La séance s’est arrêtée avant que l’escalier change de sens. Pas encore de résultat, et aucune marque.',
+      'La séance s’est arrêtée avant que l’escalier change de sens. Pas encore de résultat, et aucune\u00a0marque.',
 
     // ── The three tracks' pendulums, to a screen reader ──
     pendulums: 'Trois pendules, un par piste\u00a0: {tracks}',

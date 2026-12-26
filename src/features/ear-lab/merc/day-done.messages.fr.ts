@@ -52,9 +52,9 @@ export const MESSAGES = registerCatalog(
     reminder:
       'Tes trois exercices d’oreille du jour t’attendent dans l’Ear Lab.',
     refused:
-      'Les notifications de Mercury Pitch sont désactivées dans les réglages.',
+      'Les notifications de Mercury Pitch sont désactivées dans les\u00a0réglages.',
     unavailable:
-      'Cet appareil ne peut pas afficher de rappels de Mercury Pitch.',
+      'Cet appareil ne peut pas afficher de rappels de Mercury\u00a0Pitch.',
     failed: 'Les rappels n’ont pas pu être programmés. Réessaie.',
   } satisfies Translation<DayDoneMessages>,
   { sameAsEnglish: ['reminderTitle'] },

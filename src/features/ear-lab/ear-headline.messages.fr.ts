@@ -29,12 +29,12 @@ export const MESSAGES = registerCatalog(
       many: 'En {month}, c’était {n}.',
       other: 'En {month}, c’était {n}.',
     }),
-    unmarked: 'Fais une calibration pour marquer la colonne.',
+    unmarked: 'Fais une calibration pour marquer la\u00a0colonne.',
 
     // ── Before either ──
     nothing: 'Aucun résultat pour l’instant.',
     nothingNext:
-      'Deux minutes avec «\u00a0D’un cheveu\u00a0» donnent un premier résultat.',
+      'Deux minutes avec «\u00a0D’un cheveu\u00a0» donnent un premier\u00a0résultat.',
   } satisfies Translation<EarHeadlineMessages>,
   { sameAsEnglish: ['cents'] },
 )

@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog(
 
     // ── What Merc says of the song ──
     noSong:
-      'Aucune chanson n’est ouverte. Choisis-\u2060en une dans le carnet de terrain, sur l’établi.',
+      'Aucune chanson n’est ouverte. Choisis-\u2060en une dans le carnet de terrain, sur\u00a0l’établi.',
     opening: 'Ouverture de la chanson…',
     reading: 'Analyse de la chanson\u00a0: {step} · {pct}\u00a0%',
     found: '{key}\u00a0: {landings}, {phrases} et {rootMotions}.',

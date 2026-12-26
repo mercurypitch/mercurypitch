@@ -37,10 +37,11 @@ export const MESSAGES = registerCatalog(
 
     // ── Under the glass ──
     glassEmpty:
-      'Une calibration scellée pose une marque sur la colonne\u00a0: ton Mercury Index.',
+      'Une calibration scellée pose une marque sur la colonne\u00a0: ton Mercury\u00a0Index.',
     glassSealed: 'Scellé le {date}',
     glassNotSealed: 'Pas encore scellé',
-    glassEstimate: 'estimation de tes séances\u00a0: {estimate}, sans marque',
+    glassEstimate:
+      'estimation de tes séances\u00a0: {estimate}, sans\u00a0marque',
 
     // ── The bench's one filled button ──
     startWith: 'Lancer «\u00a0{drill}\u00a0»',
@@ -68,8 +69,8 @@ export const MESSAGES = registerCatalog(
 
     // ── The row under the answers ──
     playsOnce: select({
-      rated: 'Pour la cote, une seule écoute.',
-      sealed: 'En calibration, une seule écoute.',
+      rated: 'Pour la cote, une seule\u00a0écoute.',
+      sealed: 'En calibration, une seule\u00a0écoute.',
     }),
     replaysAfter: 'Réponds d’abord, puis\u00a0réécoute.',
 
@@ -183,13 +184,13 @@ export const MESSAGES = registerCatalog(
       away: 'Mercury Pitch était en arrière-plan',
       interrupted: 'Un autre son a pris sa place',
     }),
-    runPaused: 'la séance est en pause',
+    runPaused: 'la séance est en\u00a0pause',
     waiting: select({
       pair: 'Je t’attends. Cette paire reprend depuis le\u00a0début.',
       one: 'Je t’attends. Cette question reprend depuis le\u00a0début.',
       kept: 'Je t’attends. Rien n’est\u00a0perdu.',
     }),
-    answersKept: 'Tes réponses jusqu’ici sont gardées.',
+    answersKept: 'Tes réponses jusqu’ici sont\u00a0gardées.',
     onSpeaker:
       '«\u00a0Reprendre\u00a0» fait passer le son par le haut-parleur\u00a0; au casque, le résultat est plus\u00a0fidèle.',
 
@@ -205,12 +206,13 @@ export const MESSAGES = registerCatalog(
     staircasesLine: 'Environ 50 questions, à peu près trois minutes',
     onceHead: 'Ni aide ni réécoute avant la\u00a0réponse',
     onceLine: select({
-      pair: 'Après ta réponse, tu peux réécouter la paire.',
-      question: 'Après ta réponse, tu peux réécouter la question.',
+      pair: 'Après ta réponse, tu peux réécouter la\u00a0paire.',
+      question: 'Après ta réponse, tu peux réécouter la\u00a0question.',
     }),
     headphonesHead: 'Le casque aide',
-    headphonesLine: 'Un petit haut-parleur brouille les écarts les plus fins.',
-    marksHead: 'Une marque sur la colonne',
+    headphonesLine:
+      'Un petit haut-parleur brouille les écarts les plus\u00a0fins.',
+    marksHead: 'Une marque sur la\u00a0colonne',
     marksLine: 'La calibration scelle où tu en es\u00a0maintenant.',
     marksLineFrom:
       'L’estimation de tes séances\u00a0: {estimate}. La calibration scelle où tu en es\u00a0maintenant.',
@@ -225,26 +227,28 @@ export const MESSAGES = registerCatalog(
 
     // ── On a plate: what the number means ──
     meaning: select({
-      home: 'Avec quelle sûreté tu situes une note dans sa tonalité.',
+      home: 'Avec quelle sûreté tu situes une note dans sa\u00a0tonalité.',
       gravity:
-        'Avec quelle sûreté tu situes n’importe quelle note sur une tonalité.',
-      'the-pull': 'Avec quelle sûreté tu sens où une note veut aller.',
-      cadence: 'Avec quelle sûreté tu nommes une suite d’accords à l’oreille.',
+        'Avec quelle sûreté tu situes n’importe quelle note sur une\u00a0tonalité.',
+      'the-pull': 'Avec quelle sûreté tu sens où une note veut\u00a0aller.',
+      cadence:
+        'Avec quelle sûreté tu nommes une suite d’accords à\u00a0l’oreille.',
       bassline:
-        'Avec quelle sûreté tu suis les fondamentales sous une chanson.',
-      leap: 'Avec quelle sûreté tu nommes la distance entre deux notes.',
-      contour: 'Avec quelle sûreté tu entends dans quel sens va une mélodie.',
-      echo: 'Avec quelle sûreté tu retiens une phrase et la reproduis.',
-      stack: 'Avec quelle sûreté tu entends le type d’un accord.',
-      pulse: 'Avec quelle netteté tu reproduis un rythme.',
-      chart: 'Avec quelle netteté tu tapes un rythme écrit.',
-      subdivide: 'Avec quelle sûreté tu entends la métrique.',
+        'Avec quelle sûreté tu suis les fondamentales sous une\u00a0chanson.',
+      leap: 'Avec quelle sûreté tu nommes la distance entre deux\u00a0notes.',
+      contour:
+        'Avec quelle sûreté tu entends dans quel sens va une\u00a0mélodie.',
+      echo: 'Avec quelle sûreté tu retiens une phrase et la\u00a0reproduis.',
+      stack: 'Avec quelle sûreté tu entends le type d’un\u00a0accord.',
+      pulse: 'Avec quelle netteté tu reproduis un\u00a0rythme.',
+      chart: 'Avec quelle netteté tu tapes un rythme\u00a0écrit.',
+      subdivide: 'Avec quelle sûreté tu entends la\u00a0métrique.',
     }),
     indexMeaning:
       'Ton oreille, dans un nombre qui ne sait pas te\u00a0flatter.',
 
     // ── A number against the one before ──
-    higherIsBetter: 'plus c’est haut, mieux c’est',
+    higherIsBetter: 'plus c’est haut, mieux\u00a0c’est',
     firstReadingHere: 'Ton premier résultat ici',
     compared: select({
       same: 'Comme la dernière fois ({reading})',
@@ -263,7 +267,7 @@ export const MESSAGES = registerCatalog(
       down: '{by} de moins (avant\u00a0: {before}, scellé le {date})',
       same: 'Comme avant, {before}, scellé le {date}',
     }),
-    firstMark: 'La première marque sur la colonne',
+    firstMark: 'La première marque sur la\u00a0colonne',
     sealedSmallPrint:
       'L’entraînement déplace la ligne pâle. Cette marque reste jusqu’à ta prochaine calibration.',
 

@@ -17,11 +17,11 @@ export const MESSAGES = registerCatalog('i18n:ear-pull-drill.fr', {
     'Une cadence installe la tonalité, puis tu entends deux degrés, l’un après l’autre. Lequel veut bouger\u00a0? La sensible est la plus attirée, vers la maison juste au-dessus\u00a0; le 4 tend vers le 3\u00a0; le 6 et le 2 tendent plus doucement\u00a0; le 1, le 3 et le 5 sont stables. Si tu réponds à côté, tu réentends la note attirée, puis sa résolution, pour bien entendre l’attraction.',
 
   // ── Before a run ──
-  prompt: 'Deux degrés dans la tonalité. Lequel est le plus attiré\u00a0?',
+  prompt: 'Deux degrés dans la tonalité. Lequel est le plus\u00a0attiré\u00a0?',
 
   // ── The answer is due ──
   question:
-    'Quelle note est la plus attirée\u00a0: la première ou la seconde\u00a0?',
+    'Quelle note est la plus attirée\u00a0: la première ou la\u00a0seconde\u00a0?',
 
   // ── The two answers ──
   alone: select({ first: 'La première', second: 'La seconde' }),

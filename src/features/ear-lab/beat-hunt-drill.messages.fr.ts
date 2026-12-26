@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.fr', {
 
   // ── The answer is due ──
   question:
-    'Quelle paire avait des battements\u00a0: la première ou la seconde\u00a0?',
+    'Quelle paire avait des battements\u00a0: la première ou la\u00a0seconde\u00a0?',
   padsName: 'Quelle paire avait des battements\u00a0?',
   pad: select({ first: 'La première', second: 'La seconde' }),
 

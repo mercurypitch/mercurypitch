@@ -53,21 +53,21 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   heardAs: '{expected}\u00a0: tu as entendu {answered}',
 
   // ── Lines under the number ──
-  stoppedEarly: 'Séance arrêtée avant la première réponse. Aucune marque.',
+  stoppedEarly: 'Séance arrêtée avant la première réponse. Aucune\u00a0marque.',
   settling: plural({
-    one: 'Provisoire\u00a0: encore {n} réponse avant une cote stable',
-    many: 'Provisoire\u00a0: encore {n} de réponses avant une cote stable',
-    other: 'Provisoire\u00a0: encore {n} réponses avant une cote stable',
+    one: 'Provisoire\u00a0: encore {n} réponse avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n} de réponses avant une cote\u00a0stable',
+    other: 'Provisoire\u00a0: encore {n} réponses avant une cote\u00a0stable',
   }),
   settlingCalls: plural({
-    one: 'Provisoire\u00a0: encore {n} rythme avant une cote stable',
-    many: 'Provisoire\u00a0: encore {n} de rythmes avant une cote stable',
-    other: 'Provisoire\u00a0: encore {n} rythmes avant une cote stable',
+    one: 'Provisoire\u00a0: encore {n} rythme avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n} de rythmes avant une cote\u00a0stable',
+    other: 'Provisoire\u00a0: encore {n} rythmes avant une cote\u00a0stable',
   }),
   settlingCharts: plural({
-    one: 'Provisoire\u00a0: encore {n} mesure avant une cote stable',
-    many: 'Provisoire\u00a0: encore {n} de mesures avant une cote stable',
-    other: 'Provisoire\u00a0: encore {n} mesures avant une cote stable',
+    one: 'Provisoire\u00a0: encore {n} mesure avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n} de mesures avant une cote\u00a0stable',
+    other: 'Provisoire\u00a0: encore {n} mesures avant une cote\u00a0stable',
   }),
 
   // ── What next: the buttons under the plate ──
@@ -77,7 +77,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   // beside it the row runs 37 px past its end on a phone 320 px wide.
   runAgain: 'Refaire',
   calibrateName: 'Calibrer\u00a0: une séance scellée, environ 50 questions',
-  whatIndexCounts: 'Ce que compte le Mercury Index',
+  whatIndexCounts: 'Ce que compte le Mercury\u00a0Index',
   doneBack: select({
     today: 'Terminé, retour à «\u00a0Aujourd’hui\u00a0»',
     station: 'Terminé, retour à la station',

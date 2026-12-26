@@ -26,9 +26,10 @@ export const MESSAGES = registerCatalog('i18n:ear-path.fr', {
 
   // ── The milestones: a name, and what lights the orb ──
   firstReading: 'Premier résultat',
-  firstReadingNote: 'N’importe quel exercice, dans n’importe quelle séance.',
+  firstReadingNote:
+    'N’importe quel exercice, dans n’importe quelle\u00a0séance.',
   firstSeal: 'Premier sceau',
-  firstSealNote: 'Une calibration pose une marque sur la colonne.',
+  firstSealNote: 'Une calibration pose une marque sur la\u00a0colonne.',
   sealed: select({
     resolution: 'Finesse scellée',
     function: 'Fonction scellée',
@@ -46,11 +47,11 @@ export const MESSAGES = registerCatalog('i18n:ear-path.fr', {
   firstRhythm: 'Première séance de rythme',
   firstRhythmNote:
     '«\u00a0Pulsation\u00a0», «\u00a0Déchiffrage\u00a0», «\u00a0Métrique\u00a0», «\u00a0Dérive\u00a0» ou «\u00a0Grille\u00a0».',
-  firstWild: 'Première page du carnet de terrain',
+  firstWild: 'Première page du carnet de\u00a0terrain',
   firstWildNote: 'Un exercice sur une des chansons d’exemple.',
-  firstDesk: 'Premier résultat à la table de mixage',
+  firstDesk: 'Premier résultat à la table de\u00a0mixage',
   firstDeskNote:
-    '«\u00a0Couleur\u00a0», «\u00a0Graves\u00a0» ou «\u00a0Écoute critique\u00a0», à la table de mixage.',
+    '«\u00a0Couleur\u00a0», «\u00a0Graves\u00a0» ou «\u00a0Écoute critique\u00a0», à la table de\u00a0mixage.',
   regulation: 'Trente jours de réglage',
-  regulationNote: 'Les trois exercices du jour terminés, trente fois.',
+  regulationNote: 'Les trois exercices du jour terminés, trente\u00a0fois.',
 } satisfies Translation<EarPathMessages>)

@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
     'Le rythme est écrit au-dessus de la touche, et tu n’entends que la pulsation. Quatre clics donnent le tempo, puis l’app attend\u00a0: aucun son avant ta première frappe (sur la touche ou avec la barre d’espace). C’est la première frappe écrite, quel que soit le moment où tu la places. À partir de là, la pulsation t’accompagne et la mesure se remplit de gauche à droite. Tape le reste au même tempo, chaque frappe dans l’ordre, et rien en trop. Ici, tu lis\u00a0; dans «\u00a0Pulsation\u00a0», c’est une dictée.',
 
   // ── Before the first chart ──
-  prompt: 'Une mesure écrite, avec le clic. Tape-\u2060la à vue.',
+  prompt: 'Une mesure écrite, avec le clic. Tape-\u2060la à\u00a0vue.',
   charts: plural({
     one: '{n} mesure',
     many: '{n} de mesures',
@@ -33,23 +33,23 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
   asks: '{values}',
 
   setLine: select({
-    '3/15': 'Cette fois, seulement trois des quinze mesures.',
-    '4/15': 'Cette fois, seulement quatre des quinze mesures.',
-    '5/15': 'Cette fois, seulement cinq des quinze mesures.',
-    '6/15': 'Cette fois, seulement six des quinze mesures.',
-    '7/15': 'Cette fois, seulement sept des quinze mesures.',
-    '8/15': 'Cette fois, seulement huit des quinze mesures.',
-    '9/15': 'Cette fois, seulement neuf des quinze mesures.',
-    '10/15': 'Cette fois, seulement dix des quinze mesures.',
-    '11/15': 'Cette fois, seulement onze des quinze mesures.',
-    '12/15': 'Cette fois, seulement douze des quinze mesures.',
-    '13/15': 'Cette fois, seulement treize des quinze mesures.',
-    '14/15': 'Cette fois, seulement quatorze des quinze mesures.',
+    '3/15': 'Cette fois, seulement trois des quinze\u00a0mesures.',
+    '4/15': 'Cette fois, seulement quatre des quinze\u00a0mesures.',
+    '5/15': 'Cette fois, seulement cinq des quinze\u00a0mesures.',
+    '6/15': 'Cette fois, seulement six des quinze\u00a0mesures.',
+    '7/15': 'Cette fois, seulement sept des quinze\u00a0mesures.',
+    '8/15': 'Cette fois, seulement huit des quinze\u00a0mesures.',
+    '9/15': 'Cette fois, seulement neuf des quinze\u00a0mesures.',
+    '10/15': 'Cette fois, seulement dix des quinze\u00a0mesures.',
+    '11/15': 'Cette fois, seulement onze des quinze\u00a0mesures.',
+    '12/15': 'Cette fois, seulement douze des quinze\u00a0mesures.',
+    '13/15': 'Cette fois, seulement treize des quinze\u00a0mesures.',
+    '14/15': 'Cette fois, seulement quatorze des quinze\u00a0mesures.',
   }),
   setLineMany: plural({
-    one: 'Cette fois, seulement {n} des {whole} mesures.',
-    many: 'Cette fois, seulement {n} des {whole} mesures.',
-    other: 'Cette fois, seulement {n} des {whole} mesures.',
+    one: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
+    many: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
+    other: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
   }),
   setLineWithout: select({
     '2/15':

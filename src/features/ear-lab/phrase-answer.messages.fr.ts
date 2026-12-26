@@ -13,8 +13,8 @@ import type { PhraseAnswerMessages } from './phrase-answer.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-phrase-answer.fr', {
   // ── The answer is due ──
-  sing: 'Chante ou joue la phrase à ton rythme, puis respire.',
-  tap: 'Reproduis la phrase sur la gamme, note après note.',
+  sing: 'Chante ou joue la phrase à ton rythme, puis\u00a0respire.',
+  tap: 'Reproduis la phrase sur la gamme, note après\u00a0note.',
   ladder: plural({
     one: 'Reproduis {n} note',
     many: 'Reproduis {n} de notes',
@@ -23,11 +23,11 @@ export const MESSAGES = registerCatalog('i18n:ear-phrase-answer.fr', {
 
   // ── The big microphone, to a screen reader ──
   waiting: 'Chante ou joue la phrase',
-  waitingNote: 'le micro s’ouvre quand elle est finie',
+  waitingNote: 'le micro s’ouvre quand elle est\u00a0finie',
   close: 'Terminé',
-  closeNote: 'ou attends\u00a0: un moment de silence termine ta réponse',
+  closeNote: 'ou attends\u00a0: un moment de silence termine ta\u00a0réponse',
   judged: 'Phrase vérifiée',
-  judgedNote: 'la chaîne montre chaque note',
+  judgedNote: 'la chaîne montre chaque\u00a0note',
 
   // ── What the microphone heard ──
   nothingHeard: 'un silence au micro',

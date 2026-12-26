@@ -23,7 +23,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-view.fr', {
   ready:
     'Sur {source}\u00a0: trois exercices, chacun avec son propre résultat.',
   houseLoop: 'la boucle de l’app',
-  failed: 'La table de mixage n’a pas pu préparer son mix.',
+  failed: 'La table de mixage n’a pas pu préparer son\u00a0mix.',
 
   // ── The three drills' tiles ──
   colorTile: 'la bande accentuée · {reading}',

@@ -30,7 +30,7 @@ export const MESSAGES = registerCatalog('i18n:ear-stack-drill.fr', {
   }),
 
   // ── The answer is due ──
-  question: 'C’était quel type d’accord\u00a0?',
+  question: 'C’était quel type\u00a0d’accord\u00a0?',
 
   // ── A quality in a sentence ──
   inLine: select({

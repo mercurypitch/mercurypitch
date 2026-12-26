@@ -48,7 +48,7 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.fr', {
     other: '{n} réponses sur {total}',
   }),
   staircase: 'L’escalier jusqu’ici\u00a0: {answers}, {turns}',
-  staircaseStill: 'L’escalier n’a pas encore bougé',
+  staircaseStill: 'L’escalier n’a pas encore\u00a0bougé',
 
   // ── The pads ──
   answer: 'Réponse',
@@ -93,7 +93,7 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.fr', {
   click: 'Le clic',
   roundTrip: 'Aller-retour',
   roundTripUnknown:
-    'Pas encore mesuré\u00a0: tes frappes comptent telles quelles.',
+    'Pas encore mesuré\u00a0: tes frappes comptent telles\u00a0quelles.',
   whyNoPercent: 'Pourquoi il n’y a pas de pourcentage',
 
   // ── The sheet over a run whose sound was taken away ──

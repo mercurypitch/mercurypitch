@@ -10,5 +10,5 @@ import type { EarMicRefusedMessages } from './mic-refused.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-mic-refused.fr', {
   refused:
-    'Le micro est désactivé pour Mercury Pitch, donc rien n’a commencé. Active-le dans les réglages et recommence, ou réponds sur les touches.',
+    'Le micro est désactivé pour Mercury Pitch, donc rien n’a commencé. Active-le dans les réglages et recommence, ou réponds sur les\u00a0touches.',
 } satisfies Translation<EarMicRefusedMessages>)

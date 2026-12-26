@@ -18,7 +18,7 @@ import type { EarReportMessages } from './report.messages'
 export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   // ── The bar ──
   back: 'Retour à l’Ear Lab',
-  subtitle: 'Ce qui a bougé et ce que ton oreille confond',
+  subtitle: 'Ce qui a bougé et ce que ton oreille\u00a0confond',
 
   // ── Merc's line ──
   start:
@@ -26,9 +26,9 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   nothingSealed: 'Rien de scellé pour l’instant.',
   sealedAt: 'Scellé à {index}.',
   indexMoved: select({
-    up: 'Depuis le {date}, {by} de plus.',
-    down: 'Depuis le {date}, {by} de moins.',
-    level: 'Depuis le {date}, rien n’a bougé.',
+    up: 'Depuis le {date}, {by} de\u00a0plus.',
+    down: 'Depuis le {date}, {by} de\u00a0moins.',
+    level: 'Depuis le {date}, rien n’a\u00a0bougé.',
   }),
   noSlips: 'Aucune confusion pour l’instant.',
   slipsMost:
@@ -44,7 +44,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   // `instruments` would be musical ones.
   noSealLine:
     'Le mercure ne bouge que si une calibration le dit\u00a0: environ quatre minutes, trois\u00a0pistes.',
-  indexWas: 'Le {date}, l’indice était à {index}.',
+  indexWas: 'Le {date}, l’indice était à\u00a0{index}.',
   indexTrace: 'Le Mercury Index',
   sealsFourWeeks: select({
     '0': 'Aucun sceau ces quatre dernières semaines.',
@@ -106,11 +106,11 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
     many: '{n} de sceaux jusqu’ici.',
     other: '{n} sceaux jusqu’ici.',
   }),
-  onlyCalibration: 'Seule une calibration fait bouger l’indice.',
+  onlyCalibration: 'Seule une calibration fait bouger\u00a0l’indice.',
 
   // ── What moved ──
   moved: 'Ce qui a bougé',
-  movedLine: 'Le seuil de chaque exercice sur cette période.',
+  movedLine: 'Le seuil de chaque exercice sur cette\u00a0période.',
   best: 'record\u00a0: {reading}',
   emptyRange: 'Rien sur cette période.',
   finerClimbs:
@@ -121,7 +121,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   }),
 
   // ── What your ear mixes up ──
-  mixUps: 'Ce que ton oreille confond',
+  mixUps: 'Ce que ton oreille\u00a0confond',
   mixUpsLine:
     'Sur le côté, ce qui a été joué\u00a0; en haut, ce que tu as\u00a0répondu.',
   noMixUpsAtAll:
@@ -131,8 +131,8 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
     more: '{names}\u00a0: aucune confusion pour l’instant. Les tableaux se remplissent à la\u00a0première.',
   }),
   mapOf: select({
-    items: 'quelle réponse pour quel son',
-    ways: 'dans quel sens ça allait',
+    items: 'quelle réponse pour quel\u00a0son',
+    ways: 'dans quel sens ça\u00a0allait',
   }),
   onlyMixUps: 'Seulement là où il y a une confusion.',
   youAnswer: '{expected}\u00a0: tu as entendu {answered}',

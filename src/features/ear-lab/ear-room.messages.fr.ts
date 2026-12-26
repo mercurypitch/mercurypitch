@@ -47,7 +47,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.fr', {
   gridClick: 'Le clic de l’exercice «\u00a0Grille\u00a0»',
   click: select({ wood: 'Bois', tick: 'Tic', soft: 'Doux' }),
   clickNote: select({
-    wood: 'un bloc de bois au son rond, agréable au casque',
+    wood: 'un bloc de bois au son rond, agréable au\u00a0casque',
     tick: 'brillant et sec',
     soft: 'grave et doux',
   }),

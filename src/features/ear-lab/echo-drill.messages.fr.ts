@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:ear-echo-drill.fr', {
 
   // ── Before a run ──
   prompt:
-    'Une phrase dans une tonalité installée. Reproduis-\u2060la dans l’ordre.',
+    'Une phrase dans une tonalité installée. Reproduis-\u2060la dans\u00a0l’ordre.',
   singNote:
     'Quand la phrase est finie, chante-la ou joue-la à ton rythme\u00a0: ta réponse montre chaque note que le micro entend, et elle se termine toute seule après un moment de silence, ou avec «\u00a0Terminé\u00a0». À la voix, tes réponses ont une cote à part\u00a0; les phrases gardent la difficulté fixée par tes réponses sur les touches.',
 } satisfies Translation<EchoDrillMessages>)

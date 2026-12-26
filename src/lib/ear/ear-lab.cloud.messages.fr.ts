@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:ear-lab-cloud.fr', {
 
   // ── The Field Book with no song yet ──
   noSongs:
-    'Aucune chanson pour l’instant. Importes-en une dans la salle Karaoke, et sa page apparaîtra ici.',
+    'Aucune chanson pour l’instant. Importes-en une dans la salle Karaoke, et sa page apparaîtra\u00a0ici.',
 
   // ── The Ear Path ──
   firstWildNote: 'Un exercice sur une de tes propres chansons.',

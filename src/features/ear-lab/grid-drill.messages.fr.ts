@@ -18,11 +18,11 @@ export const MESSAGES = registerCatalog('i18n:ear-grid-drill.fr', {
 
   // ── Before the first question ──
   prompt:
-    'Six clics sur une grille régulière. Un des quatre derniers est en avance ou en retard.',
+    'Six clics sur une grille régulière. Un des quatre derniers est en avance ou en\u00a0retard.',
 
   // ── The answer is due ──
   question:
-    'Quel clic était décalé\u00a0: le troisième, le quatrième, le cinquième ou le sixième\u00a0?',
+    'Quel clic était décalé\u00a0: le troisième, le quatrième, le cinquième ou le\u00a0sixième\u00a0?',
   padsName: 'Quel clic était décalé\u00a0?',
   // The number over the rod: `Sixième` is wider than a pad.
   pad: select({ third: '3e', fourth: '4e', fifth: '5e', sixth: '6e' }),

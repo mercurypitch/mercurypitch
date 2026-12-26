@@ -15,12 +15,13 @@ import type { StationSheetMessages } from './station-sheet.messages'
 export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
   // ── What a station measures, under its name ──
   measures: select({
-    resolution: 'La plus petite différence que ton oreille entend encore.',
-    function: 'Où se place une note dans sa tonalité, et où elle veut aller.',
-    shape: 'La distance et la direction entre les notes.',
+    resolution: 'La plus petite différence que ton oreille entend\u00a0encore.',
+    function:
+      'Où se place une note dans sa tonalité, et où elle veut\u00a0aller.',
+    shape: 'La distance et la direction entre les\u00a0notes.',
     colour:
       'Comment sonnent les accords, seuls ou à la suite, et ce que fait un\u00a0mix.',
-    time: 'Où tombent les temps, et avec quelle régularité.',
+    time: 'Où tombent les temps, et avec quelle\u00a0régularité.',
     wild: 'La même oreille, sur les chansons que tu\u00a0chantes.',
   }),
 

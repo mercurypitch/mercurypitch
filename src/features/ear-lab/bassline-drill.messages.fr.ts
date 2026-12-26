@@ -18,10 +18,10 @@ export const MESSAGES = registerCatalog('i18n:ear-bassline-drill.fr', {
 
   // ── Before a run ──
   prompt:
-    'Quatre fondamentales à la basse, sous une tonique tenue. Reproduis-\u2060les dans l’ordre.',
+    'Quatre fondamentales à la basse, sous une tonique tenue. Reproduis-\u2060les dans\u00a0l’ordre.',
 
   // ── The answer is due ──
-  question: 'Reproduis les fondamentales sur la gamme, dans l’ordre.',
+  question: 'Reproduis les fondamentales sur la gamme, dans\u00a0l’ordre.',
   ladder: plural({
     one: 'Reproduis {n} fondamentale',
     many: 'Reproduis {n} de fondamentales',

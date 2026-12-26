@@ -17,11 +17,12 @@ export const MESSAGES = registerCatalog(
       'Deux sons\u00a0: choisis le plus aigu. L’écart se réduit jusqu’à la plus petite différence que ton oreille entend encore. Ce nombre, en cents, est ton résultat. Il baisse à mesure que tu progresses, et il peut toujours baisser encore un peu.',
 
     // ── Before the first question ──
-    prompt: 'Deux sons. Lequel était le plus aigu\u00a0?',
+    prompt: 'Deux sons. Lequel était le plus\u00a0aigu\u00a0?',
 
     // ── The answer is due ──
-    question: 'Quel son était le plus aigu, le premier ou le second\u00a0?',
-    padsName: 'Quel son était le plus aigu\u00a0?',
+    question:
+      'Quel son était le plus aigu, le premier ou le\u00a0second\u00a0?',
+    padsName: 'Quel son était le plus\u00a0aigu\u00a0?',
     pad: select({ first: 'Le premier', second: 'Le second' }),
 
     // ── The staircase's level ──
