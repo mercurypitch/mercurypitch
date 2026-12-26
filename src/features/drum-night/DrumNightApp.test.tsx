@@ -5547,7 +5547,7 @@ describe('Drum Night feel controls', () => {
 
     expect(
       await screen.findByText(
-        'Feel didn’t load, so it’s off. Reload the page to try again.',
+        'Feel didn’t load. Switch it on again, or save your groove and reload.',
       ),
     ).toBeInTheDocument()
     expect(toggle).toHaveAccessibleName('Feel: off')

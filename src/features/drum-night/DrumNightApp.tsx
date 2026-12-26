@@ -629,10 +629,13 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     if (routeDisposed) return
     setFeelReady(loaded)
     if (loaded || !feelSettings().enabled) return
-    // Off for this visit only: what is stored stays on, for the next one. Many
-    // browsers never ask again for a module that failed, until a reload.
+    // Off for this visit only: what is stored stays on, for the next one.
+    // Chrome before 156 needs that reload: it never asks for a failed module
+    // again, where later ones do.
     setFeelSettings({ ...feelSettings(), enabled: false })
-    showToast('Feel didn’t load, so it’s off. Reload the page to try again.')
+    showToast(
+      'Feel didn’t load. Switch it on again, or save your groove and reload.',
+    )
   }
   createEffect(() => {
     if (feelSettings().enabled && !feelReady()) void fetchFeel()
