@@ -10190,3 +10190,27 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `$S/fr-walk/FOUND.md`: what French needs on the screen, for one pull request after the walk (so far: 3 px in the Lip roll room's bar at 320 px).
 - `$S/i18n-fr/RELEASE-TEXTS.md`: French texts outside the catalogs, and when `'fr'` joins `LOCALES.all` (with the last part's pull request).
 - `$S/i18n-fr/PENDING-ENGLISH.md`: English that other open pull requests change (#1776: the crash screen's `resetLine` becomes a select).
+
+## 26 Dec, 05:25 UTC
+
+**main is 8d94251c2** (#1781, sync-notes, merged 05:08 and cleaned up; just before it b43ca3926, the owner's drum night change, no language file). The glossary (#1782, e3ce8c271) has one check left.
+
+**The French store listing for the release is written**: `$S/drafts/listing-fr-release.md` (by `$S/i18n-fr/tools/listing-fr.py`, may be run again: `NAMES` holds the words the owner still answers for). All counts under the limits.
+
+**The probe for cut words is mended** (`$S/german-walk/tools/words.cjs`, old file `words.before-1226.cjs`): an ellipsis in a box with side padding begins before the box overflows, so such lines were never found. Test page `try-dots.mjs`; `padded-dots.py <worktree>` lists the CSS rules that end in dots and have side padding (40; on a phone only the room's bar, the Sing room's chips and the Karaoke sheet's song rows). `$S/spell/same.py <texts.json>` lists the same English said in more than one way in one language (es 115, de 107, read whole: nothing to mend).
+
+**New small fix, the room's bar** (task #105): `/home/user/wt/bar-names`, branch `feat/native-v1-bar-names`, one commit on 8d94251c2, not pushed. Below 360 px the app's bar has a gap of 5 px instead of 8 (Spanish `Primera nota` beside `Profesional` lacked 5 px, French `Trille de lèvres` beside `Initiation` 3 px); the website's own bar for Merc's rooms (`src/features/exercises/rooms/WebRoomHost.module.css`) takes every step the app's bar takes (there `Harmony` was "Har..." beside `Together` up to 390 px, and at 320 px at every setting, and `Long note`, `Ng slides`, `Home note` beside `Professional`). Test in `apps/mercurypitch/src/shell-css.test.ts`, 11 of 11 mistakes caught (`$S/bar-room/mistakes.py`). Measured: the website at 320, 360, 375, 390, 412 px (`$S/bar-room/zz-bar-names-exact.spec.ts`, put into `src/e2e/` for the run and taken out again; before in `web-before2/`, after in `web-after/`), the app in es, fr, de, en at 320, 360, 390 px (`$S/bar-room/app/`). Texts `$S/bar-room/{COMMIT.txt,PR-BODY.md}`. Server 4659 (pid 7948, `$S/bar-room/out/bundles/all-bars`). It settles item 1 of `$S/fr-walk/FOUND.md`.
+
+**French part 1**: the writer has committed two groups (the welcome, the alley and the shell; Settings, the account and the TV), 834 texts; a first run of the scripts of `$S/spell` found nothing to mend.
+
+## 26 Dec, 05:42 UTC
+
+**main is bf76a7712** (#1782, the French glossary, merged 05:28 and cleaned up). `git diff a052ead09 origin/main` shows only the drum night's files, `scripts/assert-drum-night-bundle.mjs` and `docs/agent/INDEX.md`, so new parts may start from a052ead09 or from main itself.
+
+**#1784 (the room's bar, task #105)** is open: `/home/user/wt/bar-names`, head 3e0e79793, subscribed, `wait-checks` by27kzpnj. Merge on green, clean up (worktree, branch, `$S/bar-room/out/bundles` by literal path), mark item 1 of `$S/fr-walk/FOUND.md`.
+
+**The Sing room and Settings walked at 320 px in Spanish and German with the mended probe** (`TAG=-chips`): no chip is cut in either language. Two German labels on the Storage screen reach a few px past their own box and touch nothing. Server 4659 is stopped; next free port 4660.
+
+**New in `$S/spell/`**: `pairs.py <texts.json> <id or prefix*>` (English | the language, line by line, for reading whole), `terms.py <glossary.md> <texts.json> [max misses to print]` (for every term the glossary settles: the texts whose English has the term and whose translation has none of its set words), `skim.py <terms file> [share]` (its short form). Run over the finished Spanish and German: every miss read is deliberate (for example `Stems` as `Canciones` on a box that chooses where to search). My own remarks on French part 1: `$S/i18n-fr/LEAD-1.md` (compare with its second reader's findings; not to be handed over first).
+
+**French part 1**: six commits, the loaders in; the writer is at its last checks. #1776 (another session's, open) changes the crash screen's reset line: `$S/i18n-fr/PENDING-ENGLISH.md`; after its merge one German wording is to mend with the next copy fix.

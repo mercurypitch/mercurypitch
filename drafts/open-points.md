@@ -11,7 +11,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
 - **French** is being written: about 5,800 texts in five parts, the first since 26 December, 04:34 UTC. What it asks of the code is merged
-  (#1771, #1774, #1778) or in its checks (#1780). Its glossary has been read and corrected by a second reader (#1782). **Ten questions for
+  (#1771, #1774, #1778, #1780, #1781). Its glossary has been read and corrected by a second reader (#1782). **Ten questions for
   you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . Nothing waits for your answers; the French
   is written with my recommendations in it, and what you change there, I change in the texts. Then second readers, a walk through every
   screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
