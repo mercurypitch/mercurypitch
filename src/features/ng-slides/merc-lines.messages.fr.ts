@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.fr', {
     'Le «\u00a0ng\u00a0» s’est arrêté. Tiens-\u2060le jusqu’à la fin de la\u00a0sirène.',
   breath: 'Respire. La sirène suivante commence sur\u00a0{note}.',
   silent:
-    'Je n’ai rien entendu sur celle-là. La suivante commence sur\u00a0{note}.',
+    'Je n’ai rien entendu sur celle-\u2060là. La suivante commence sur\u00a0{note}.',
   cleanSmooth: 'Une sirène bien\u00a0fluide.',
   cleanJumps: 'Aucun saut sur\u00a0celle-\u2060là.',
 
@@ -60,5 +60,5 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.fr', {
   restOff:
     'Une minute sans «\u00a0ng\u00a0»\u00a0: le micro s’est arrêté. Appuie dessus pour\u00a0recommencer.',
   leftStopped:
-    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour\u00a0recommencer.',
+    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour recommencer.',
 } satisfies Translation<NgSlidesMercMessages>)

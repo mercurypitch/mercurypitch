@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.fr', {
   introLantern:
     'Chaque note est une corniche. Chante la mienne, puis saute\u00a0: la lanterne s’allume quand tu\u00a0y\u00a0es.',
   introMatch:
-    'Je chante les deux notes de chaque saut. Reprends-les après\u00a0moi.',
+    'Je chante les deux notes de chaque saut. Reprends-\u2060les après\u00a0moi.',
 
   // ── As he calls a leap (shown only) ──
   callSong: '{leap}\u00a0: le saut qui ouvre {song}. Voici ma\u00a0note.',

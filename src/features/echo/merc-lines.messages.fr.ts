@@ -13,25 +13,25 @@ import type { EchoMercMessages } from './merc-lines.messages'
 export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   // ── As the room opens, and after a run is stopped (said aloud) ──
   introFirst: 'Je chante d’abord. Puis tu reprends la\u00a0phrase.',
-  introListen: 'Écoute ma phrase, puis reprends-la à ton\u00a0tour.',
+  introListen: 'Écoute ma phrase, puis reprends-\u2060la à ton\u00a0tour.',
   anyEasy:
     'Chante d’abord une note confortable. Mes phrases partiront de\u00a0là.',
   anyStart:
-    'Commence sur une note confortable. Je construirai mes phrases\u00a0dessus.',
+    'Commence sur une note confortable. Je construirai mes phrases dessus.',
   foundFirst: 'Je l’ai\u00a0: {note}. Voici la première\u00a0phrase.',
   foundFrom: 'Va pour {note}. Voici ma première\u00a0phrase.',
 
   // ── While a phrase is sung back ──
   earlyLast: 'Attends ma dernière note, puis\u00a0chante.',
-  earlyFinish: 'Laisse-moi finir, puis reprends la\u00a0phrase.',
+  earlyFinish: 'Laisse-\u2060moi finir, puis reprends la\u00a0phrase.',
   flatLift: select({
-    '1': 'La première note était trop basse. Monte-la un\u00a0peu.',
-    '2': 'La deuxième note était trop basse. Monte-la un\u00a0peu.',
-    '3': 'La troisième note était trop basse. Monte-la un\u00a0peu.',
-    '4': 'La quatrième note était trop basse. Monte-la un\u00a0peu.',
-    '5': 'La cinquième note était trop basse. Monte-la un\u00a0peu.',
-    '6': 'La sixième note était trop basse. Monte-la un\u00a0peu.',
-    other: 'La note\u00a0{nth} était trop basse. Monte-la un\u00a0peu.',
+    '1': 'La première note était trop basse. Monte-\u2060la un\u00a0peu.',
+    '2': 'La deuxième note était trop basse. Monte-\u2060la un\u00a0peu.',
+    '3': 'La troisième note était trop basse. Monte-\u2060la un\u00a0peu.',
+    '4': 'La quatrième note était trop basse. Monte-\u2060la un\u00a0peu.',
+    '5': 'La cinquième note était trop basse. Monte-\u2060la un\u00a0peu.',
+    '6': 'La sixième note était trop basse. Monte-\u2060la un\u00a0peu.',
+    other: 'La note\u00a0{nth} était trop basse. Monte-\u2060la un\u00a0peu.',
   }),
   flatUp: select({
     '1': 'La première note était un peu basse. Vise plus\u00a0haut.',
@@ -52,18 +52,19 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
     other: 'La note\u00a0{nth} était trop haute. Redescends un\u00a0peu.',
   }),
   sharpDown: select({
-    '1': 'La première note était un peu haute. Chante-la plus\u00a0bas.',
-    '2': 'La deuxième note était un peu haute. Chante-la plus\u00a0bas.',
-    '3': 'La troisième note était un peu haute. Chante-la plus\u00a0bas.',
-    '4': 'La quatrième note était un peu haute. Chante-la plus\u00a0bas.',
-    '5': 'La cinquième note était un peu haute. Chante-la plus\u00a0bas.',
-    '6': 'La sixième note était un peu haute. Chante-la plus\u00a0bas.',
-    other: 'La note\u00a0{nth} était un peu haute. Chante-la plus\u00a0bas.',
+    '1': 'La première note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    '2': 'La deuxième note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    '3': 'La troisième note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    '4': 'La quatrième note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    '5': 'La cinquième note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    '6': 'La sixième note était un peu haute. Chante-\u2060la plus\u00a0bas.',
+    other:
+      'La note\u00a0{nth} était un peu haute. Chante-\u2060la plus\u00a0bas.',
   }),
   otherWas: 'Tu as chanté un\u00a0{sung}. La note était un\u00a0{target}.',
   otherLanded: 'C’était un\u00a0{sung}. J’ai chanté un\u00a0{target}.',
-  slidLand: 'Pose-toi sur chaque note avant de\u00a0continuer.',
-  slidStay: 'Reste un instant sur chaque note, puis\u00a0avance.',
+  slidLand: 'Pose-\u2060toi sur chaque note avant de\u00a0continuer.',
+  slidStay: 'Reste un instant sur chaque note, puis avance.',
   silentAfter:
     'Je n’ai rien entendu. Reprends la phrase après ma dernière\u00a0note.',
   silentTurn:
@@ -71,9 +72,9 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
 
   // ── After each phrase ──
   allCount: plural({
-    one: '{n}\u00a0note sur\u00a0{n}. Phrase\u00a0suivante.',
-    many: 'Les {n}\u00a0de notes y sont. Phrase\u00a0suivante.',
-    other: 'Les {n}\u00a0notes y sont. Phrase\u00a0suivante.',
+    one: '{n}\u00a0note sur\u00a0{n}. Phrase suivante.',
+    many: 'Les {n}\u00a0de notes y\u00a0sont. Phrase suivante.',
+    other: 'Les {n}\u00a0notes y\u00a0sont. Phrase suivante.',
   }),
   allPitch: 'Toutes justes. Voici la\u00a0suivante.',
   someNext: plural({
@@ -86,14 +87,14 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
     many: 'Justes\u00a0: {landed}\u00a0sur\u00a0{n}. Phrase\u00a0suivante.',
     other: 'Justes\u00a0: {landed}\u00a0sur\u00a0{n}. Phrase\u00a0suivante.',
   }),
-  replayOnce: 'Encore une fois. Écoute.',
+  replayOnce: 'Encore une\u00a0fois. Écoute.',
   replayAgain: 'La revoilà.',
 
   // ── At the result: the run's `{n}` notes ──
   resultAll: plural({
     one: '{n}\u00a0note juste sur\u00a0{n}.',
-    many: 'Les {n}\u00a0de notes sont\u00a0justes.',
-    other: 'Les {n}\u00a0notes sont\u00a0justes.',
+    many: 'Les {n}\u00a0de notes sont justes.',
+    other: 'Les {n}\u00a0notes sont justes.',
   }),
   resultEvery: plural({
     one: 'Toutes les notes sont justes\u00a0: {n}\u00a0sur\u00a0{n}.',
@@ -129,5 +130,5 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   restOff:
     'Une minute sans voix\u00a0: le micro s’est arrêté. Appuie dessus pour\u00a0chanter.',
   leftStopped:
-    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour\u00a0recommencer.',
+    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour recommencer.',
 } satisfies Translation<EchoMercMessages>)

@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.fr', {
   callBelow: 'Cette fois, chante en dessous de moi, une tierce plus\u00a0bas.',
   callTogether: 'Ma phrase d’abord. Puis chante la tienne avec\u00a0moi.',
   callBothTogether:
-    'Ma phrase, puis la tienne. Ensuite, chante-la avec\u00a0moi.',
+    'Ma phrase, puis la tienne. Ensuite, chante-\u2060la avec\u00a0moi.',
 
   // ── After a line sung in harmony (shown only) ──
   landedHarmony: 'En harmonie. Phrase\u00a0suivante.',

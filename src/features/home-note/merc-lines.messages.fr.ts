@@ -17,20 +17,20 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.fr', {
   introKaraoke:
     'Comme après l’intro d’une chanson\u00a0: écoute les accords, trouve la note maison et\u00a0chante-\u2060la.',
   introMatch:
-    'Je chante la note maison après le groupe. Reprends-la, dans l’octave de ton\u00a0choix.',
+    'Je chante la note maison après le groupe. Reprends-\u2060la, dans l’octave de ton\u00a0choix.',
 
   // ── After home was found (shown only) ──
   landedHome: 'C’est la note maison. Écoute le groupe s’y\u00a0poser.',
   landedThere: 'Tu l’as trouvée. Tonalité\u00a0suivante.',
   quickStraight: 'Droit à la maison, du premier\u00a0coup.',
-  quickEar: 'Celle-là, ton oreille la\u00a0connaissait.',
+  quickEar: 'Celle-\u2060là, ton oreille la connaissait.',
 
   // ── After a key missed (shown only): the band plays again, and Merc
   // sings home ──
   missedHere:
     'La note maison était\u00a0{note}. Écoute l’accord s’y\u00a0poser.',
   missedClose:
-    'Pas tout à fait. Voici {note}, là où les accords voulaient\u00a0arriver.',
+    'Pas tout à fait. Voici {note}, là où les accords voulaient arriver.',
   silentSing:
     'Je n’ai rien entendu. Quand le groupe s’arrête, chante. La note maison était\u00a0{note}.',
 

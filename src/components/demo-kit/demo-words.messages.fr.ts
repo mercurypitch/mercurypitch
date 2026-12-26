@@ -9,7 +9,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { DemoWordsMessages } from './demo-words.messages'
 
 export const MESSAGES = registerCatalog('i18n:demo-words.fr', {
-  watch: 'Regarde-moi d’abord.',
+  watch: 'Regarde-\u2060moi d’abord.',
   off: 'Pas comme ça',
   on: 'Comme ça',
   skip: 'Passer',

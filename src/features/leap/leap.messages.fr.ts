@@ -54,14 +54,14 @@ export const MESSAGES = registerCatalog('i18n:leap.fr', {
   // known, and does not open on a fourth.
   songTitle: select({
     fourth: 'Marche nuptiale de\u00a0Wagner',
-    fifth: 'Ah\u00a0! vous dirai-je,\u00a0maman',
+    fifth: 'Ah\u00a0! vous dirai-\u2060je,\u00a0maman',
     sixth: 'My Bonnie',
   }),
   // Each with its own quotation marks, the first with its article: Merc's
   // lines set them last, as the object of a verb.
   songShort: select({
     fourth: 'la «\u00a0Marche nuptiale\u00a0» de\u00a0Wagner',
-    fifth: '«\u00a0Ah\u00a0! vous dirai-je,\u00a0maman\u00a0»',
+    fifth: '«\u00a0Ah\u00a0! vous dirai-\u2060je,\u00a0maman\u00a0»',
     sixth: '«\u00a0My\u00a0Bonnie\u00a0»',
   }),
 

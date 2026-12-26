@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll.fr', {
 
   // ── The result ──
   // It goes on from the share over it: "88 %", "des vagues illuminées".
-  lit: 'des vagues illuminées',
+  lit: 'de vagues illuminées',
   noBreaks: 'Aucune coupure',
   breaks: plural({
     one: '{n}\u00a0coupure',
@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll.fr', {
   }),
 
   // ── What a screen reader hears at the result, from the room's one live region ──
-  litSaid: '{pct}\u00a0% des vagues illuminées',
+  litSaid: '{pct}\u00a0% de vagues illuminées',
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:

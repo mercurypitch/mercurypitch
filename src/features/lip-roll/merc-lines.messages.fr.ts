@@ -30,19 +30,19 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
 
   // ── Between waves: about the wave just sung ──
   onAir: 'Sur la vague. Continue de\u00a0souffler.',
-  cleanLit: 'Toute la vague est\u00a0illuminée.',
-  cleanBreaks: 'Montée et descente, sans\u00a0coupure.',
+  cleanLit: 'Toute la vague est illuminée.',
+  cleanBreaks: 'Montée et descente, sans coupure.',
   behind: 'Derrière la vague. Monte plus\u00a0tôt.',
   ahead: 'Devant la vague.\u00a0Ralentis.',
   shortTop: 'Le son reste sous {top}. Monte jusqu’en\u00a0haut.',
   pastTop: 'Le son dépasse {top}. Redescends plus\u00a0tôt.',
   // `Un saut vers C4` would be a jump to C4.
-  jump: 'Un saut autour de {note}. Passe cet endroit\u00a0lentement.',
+  jump: 'Un saut autour de {note}. Passe cet endroit lentement.',
   break:
     'Le son s’est arrêté vers {note}. Continue de souffler à cet\u00a0endroit.',
   breath: 'Respire. La vague suivante commence sur\u00a0{note}.',
   tipCheeks:
-    'Rien entendu sur celle-là. Relâche tes lèvres. Si elles ne vibrent pas, appuie doucement un doigt sur chaque\u00a0joue.',
+    'Rien entendu sur celle-\u2060là. Relâche tes lèvres. Si elles ne vibrent pas, appuie doucement un doigt sur chaque\u00a0joue.',
 
   // ── At the result: about the whole run ──
   // His bubble is narrow here (98 px of text on a phone 320 px wide), so no
@@ -55,14 +55,14 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
   tipOo:
     'Si tes lèvres ne vibrent pas, «\u00a0ouuu\u00a0» marche aussi. J’écoute la\u00a0note.',
   resultShort:
-    'Les sommets sont restés trop bas. Suis chaque vague jusqu’en\u00a0haut.',
+    'Les sommets sont restés trop bas. Suis chaque vague jusqu’en haut.',
   result: 'Sur la vague {pct} du\u00a0temps.',
   newBest: 'Nouveau record\u00a0: sur la vague {pct} du\u00a0temps.',
   again: 'Mêmes vagues, nouveau\u00a0souffle.',
 
   // ── The mic closed by itself ──
   restOff:
-    'Une minute sans aucun son\u00a0: le micro s’est arrêté. Appuie dessus pour\u00a0recommencer.',
+    'Une minute sans aucun son\u00a0: le micro s’est arrêté. Appuie dessus pour recommencer.',
   leftStopped:
-    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour\u00a0recommencer.',
+    'La séance s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour recommencer.',
 } satisfies Translation<LipRollMercMessages>)
