@@ -161,6 +161,21 @@ describe('the dated price', () => {
     )
   })
 
+  it('can be corrected, and the line and the file follow', async () => {
+    await today()
+    h.sqlite.exec(
+      `UPDATE pricingPlans SET referenceAmount = 250, referenceDate = '2026-09-09'
+        WHERE id = 'pack-a'`,
+    )
+    expect((await prices()).plans[0]).toMatchObject({
+      amount: 300,
+      reference: { amount: 250, date: '2026-09-09' },
+    })
+    expect((await today())[1]).toBe(
+      'Small (7 credits),3.00,EUR,,2.50,09.09.2026.',
+    )
+  })
+
   it("is on nothing that isn't sold for an amount of its own", async () => {
     sell(h.sqlite, 'soon', { label: 'Soon', amount: null, order: 3 })
     sell(h.sqlite, 'unwired', {
