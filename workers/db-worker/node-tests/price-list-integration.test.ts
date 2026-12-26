@@ -8,6 +8,7 @@
 
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { seesDatedPrice } from '../src/billing-core'
 import worker from '../src/index'
 import { applyMigration, applyMigrations } from './sqlite-d1'
 import type { Harness } from './stripe-harness'
@@ -199,6 +200,46 @@ describe('the dated price', () => {
       'unwired',
     ])
     expect(await today()).toHaveLength(3)
+  })
+})
+
+describe('who sees the dated price', () => {
+  /** The prices as a visitor from `country` gets them from the worker. */
+  async function from(country?: string): Promise<Response> {
+    const request = new Request('https://api.test/api/billing/pricing')
+    Object.defineProperty(request, 'cf', { value: { country } })
+    return worker.fetch(request, h.env, {} as ExecutionContext)
+  }
+  const dated = async (country?: string): Promise<boolean> => {
+    const { packs } = (await (await from(country)).json()) as { packs: Plan[] }
+    return packs[0].reference !== null
+  }
+
+  it('is a visitor in Croatia, and one whose country is not known', async () => {
+    for (const country of ['HR', undefined, 'XX', 'T1']) {
+      expect(await dated(country), String(country)).toBe(true)
+    }
+    for (const country of ['DE', 'SI', 'US']) {
+      expect(await dated(country), country).toBe(false)
+    }
+  })
+
+  it('is everybody with one word changed', () => {
+    expect(seesDatedPrice('DE', 'everybody')).toBe(true)
+    expect(seesDatedPrice('DE', 'croatia')).toBe(false)
+  })
+
+  it('never reaches a cache shared by two countries', async () => {
+    expect((await from('HR')).headers.get('Cache-Control')).toBe(
+      'private, max-age=60',
+    )
+  })
+
+  it('has nothing to do with the file, which is the same for all', async () => {
+    const request = new Request('https://api.test/api/billing/price-list.csv')
+    Object.defineProperty(request, 'cf', { value: { country: 'DE' } })
+    const abroad = await worker.fetch(request, h.env, {} as ExecutionContext)
+    expect((await abroad.text()).trimEnd().split('\r\n')).toEqual(await today())
   })
 })
 

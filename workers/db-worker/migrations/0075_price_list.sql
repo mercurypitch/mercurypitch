@@ -1,8 +1,8 @@
 -- 0075_price_list.sql: the dated price shown beside each price, and the
 -- price lists published as files (workers/db-worker/src/price-list.ts).
 --
--- pricingPlans gains the price the line under it names ("Cijena na
--- 10.09.2026.: 5,00 EUR"):
+-- pricingPlans gains the price the line under it names ("Price on
+-- 10 September 2026: EUR 5.00"):
 --   referenceAmount  minor units, in the row's own currency
 --   referenceDate    the day that price applied, YYYY-MM-DD in Zagreb
 -- A price change never touches either. A plan that is sold for the first
