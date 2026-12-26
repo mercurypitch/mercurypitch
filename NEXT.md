@@ -10656,3 +10656,38 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Two more finds for `$S/walk-finds-3/LIST.md`: German and French lost "this week" on the Leagues row.
 - The owner's three pages at 19:00: French and Italian empty, Spanish unchanged. **Next look 20:03.**
 - New pull request of another session: #1815 (draft, the TV's singer slider and the microphone): not mine.
+
+## Sat 26 Dec, 19:32 UTC: main is green again; reading part 2 as it comes
+
+- **Main's full PR Gate on 562109d5f (run 51986717296): success**, all four browser shards (832, 826, 825, 835 passed; two flaky that passed on the retry). Task #112 completed.
+- The last pictures of trial 3 are looked at (account and notices at 320 px, notices at 360 px, the first start at three sizes): whole.
+- `$S/i18n-it/LEAD-2.md`: my notes from reading the writer's committed rooms (echo, first note, harmony, home note, leap, warm-up, lip roll, ng slides). Read them from `/home/user/wt/it-all` (checked out detached on the writer's commit), never in the writer's worktree.
+- Other sessions' new pull requests: #1815 (the TV's singer slider and the microphone, no longer a draft), #1817 (draft, Drum Night's sound). Not mine.
+
+## 26 Dec, 19:52 UTC: #1816 had one red job, and it was a real one; the fix is on its branch
+
+- **What failed**: "Unit tests (2/2)": `src/lib/i18n/catalogs.test.ts`, "break none of the catalog rules, in any language", "Test timed out in 5000ms". Main's
+  same case took 2.45 s at GitHub; Italian is the fourth language in it, and that runner was slow (972 s for the half that takes 626 to 750 s on main).
+  docs/agent/TESTING.md 3.7: a timeout on CI alone is a measurement; remove the accidental cost, give the inherent one a ceiling with its reason.
+- **What it was**: `banned-words.ts` compiled some 900 patterns (`\p{L}` under `iu`, each twice: for plain and for wide text). 1,721 ms of 3,300 here. Now a
+  pattern is built when a text first holds the longest piece of the entry (`stemOf`): 347 ms; the case 1.3 s instead of 3.3 s. The rest is the loading of the
+  catalogs (about 200 files a language), so the case has `{ timeout: 15_000 }` with that reason.
+- **Proof**: old and new asked over 62,740 texts in five languages, 415,060 questions, 41,082 with a hit, 0 different (`$S/catalog-time/same.{test.ts,json}`,
+  `banned-words.{before,after}.ts`). Three deliberate mistakes fail 8, 18 and 6 tests of `banned-words.test.ts`.
+- **Where**: second commit on `feat/native-v1-i18n-it-1` (text `$S/catalog-time/COMMIT.txt`), the branch rebased onto main acafe342c (two commits of the party
+  worker, #1815's). Lanes `$S/i18n-it-1/lane3-{a,b}.sh`, results `$S/i18n-it-1/gates3/`. PR text and merge message say it.
+- **For part 2 and later**: the branches get it with their rebase onto main.
+- **The small finds** (all languages) wait on the local branch `feat/small-finds-3` (commit 21a230267 on 562109d5f, text and list in `$S/walk-finds-3/`): the
+  Karaoke switch's line in Settings says when the app reads songs, and Leagues' line in More keeps its week in German and French. They become one small pull
+  request with what Italian part 2's reader finds in the other languages.
+- **Read of part 2 so far**: all but the Warm-up's last things (961 texts); notes in `$S/i18n-it/LEAD-2.md`. The prompt for part 3's writer is ready:
+  `$S/briefs/prompts/{agent-it-3.txt,sent-it-3.txt}`; `@@BASE@@` in the first is to fill with the worktree's commit.
+
+## 26 Dec, 19:56 UTC: #1816 pushed again, with the faster check
+
+- Head `64652445d56a96d72b62cc59a8a9c282e7ce245d` on main `acafe342c` (two commits: the texts, the check). Lanes in `$S/i18n-it-1/gates3/`: validate, i18n, appcat, tsc, the 144 files that
+  reach `banned-words.ts` (2,014 tests), the app's suite (2,426 + 1,859 of 1,862, the known three): well. PR text up to date; `wait-checks` runs.
+- **To merge**: squash, `sha=64652445d…`, title as before, `$S/i18n-it-1/merge-message.txt` (has the paragraph on the check). Then the list of the 19:23 entry, and
+  `edit-open-points-7.py`.
+- **Croatian numbers settled**: official orthography rule 8.1 (http://pravopis.hr/pravilo/bjelina/54/): `1000`, then `10 000` with a space; the full stop is for finance.
+  In `$S/briefs/glossary-hr.md` and `$S/hr-needs/NOTES.md`.
