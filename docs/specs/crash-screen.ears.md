@@ -49,8 +49,11 @@ goes and what stays"; `src/tests/reset-question.test.tsx`.
 **WHEN** the reset is confirmed, the system shall remove every key of
 localStorage but the device's identity and its sign-in (`mp:*`), and
 sessionStorage, the caches and the service worker with them, and then load
-the app anew. **IF** the identity went too, **THEN** the songs in the
+the app anew. **WHILE** somebody is signed in, it shall leave a mark, so that
+the account brings back no setting from before the reset (REQ-SET-023), for
+one of them may be what crashed the app. **IF** the identity went too, **THEN** the songs in the
 database would stay on the device under an owner nobody can be again. **IF**
 a step fails, the system shall load the app anew all the same.
 _Tests:_ `CrashModal`: "keeps who the singer is, and clears the rest",
-"still reloads when the teardown itself fails".
+"still reloads when the teardown itself fails";
+`src/tests/settings-after-reset.test.ts`.

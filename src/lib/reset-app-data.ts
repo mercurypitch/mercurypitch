@@ -20,7 +20,9 @@
 //              song under an id the fresh visitor no longer has. The melodies
 //              and the songs imported from MIDI files live in localStorage
 //              too, and the question before this reset says they are kept:
-//              they are (clear-settings.ts).
+//              they are (clear-settings.ts). It leaves a mark, so that an
+//              account does not bring the old settings back
+//              (db/services/settings-reset.ts).
 //   database   the on-device database (songs, stems, piano/drum projects,
 //              drum take summaries, playlists) and the model cache. Settings,
 //              melodies and sign-in are kept; pointers to deleted rows (a last-opened
@@ -33,6 +35,7 @@
 // state that was just deleted, and a clean boot is the point of a reset.
 
 import { MERCURY_PITCH_DB_NAME } from '@/db/adapters/dexie-adapter'
+import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys, SINGERS_OWN_KEYS } from './clear-settings'
 import { MODEL_CACHE_DB_NAME } from './model-cache'
 import { flushStoragePort, PORTED_KEYS, removeStored } from './storage-port'
@@ -120,6 +123,8 @@ export interface ResetEnv {
    * forget.
    */
   clearIdentity: () => Promise<void>
+  /** Keep the account from bringing the cleared settings back. */
+  markReset: () => void
 }
 
 /** Close every database connection this page holds. */
@@ -155,6 +160,7 @@ function defaultEnv(): ResetEnv {
     deleteIdb: deleteIdbByName,
     localStorage,
     sessionStorage,
+    markReset: markSettingsReset,
     clearIdentity: async () => {
       for (const key of PORTED_KEYS) removeStored(key)
       await flushStoragePort()
@@ -216,6 +222,7 @@ export async function resetAppData(
       case 'settings':
         clearSettingsKeys(env.localStorage, SINGERS_OWN_KEYS)
         env.sessionStorage.clear()
+        env.markReset()
         break
       case 'storage':
         // The port first: it is the one that can fail, and a half-cleared

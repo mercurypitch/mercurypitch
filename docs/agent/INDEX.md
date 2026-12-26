@@ -103,8 +103,8 @@ These are the rules that break things when ignored.
 | `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.4k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
 | `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.1k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
 | `zen` | [ZenPitchStage.tsx](../../src/features/zen/ZenPitchStage.tsx) | 5.0k | _(no header comment)_ |
-| `glass` | [GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 4.7k | Glass — the shattering voice mirror (P2: self-voice loop). |
 | `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 4.7k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
+| `glass` | [GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 4.6k | Glass — the shattering voice mirror (P2: self-voice loop). |
 | `warm-up` | [warm-up-store.ts](../../src/features/warm-up/warm-up-store.ts) | 4.6k | The Warm-up's store: today's run, on this device The path screen is gone while a room is up (ShellScreens draws only the top screen), so... |
 | `lip-roll` | [useLipController.ts](../../src/features/lip-roll/useLipController.ts) | 4.4k | useLipController: one Lip roll run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
 | `home-note` | [home-note-band.ts](../../src/features/home-note/home-note-band.ts) | 4.3k | Home note's band — the intro's chords, Merc's home note, the resolve The band is a soft organ: each chord a bass and a close triad (home-... |
@@ -216,12 +216,12 @@ These are the rules that break things when ignored.
 | [hash-router.ts](../../src/lib/hash-router.ts) | 550 | Hash Router — Client-side hash-based routing |
 | [ios-sound.fixture.ts](../../src/lib/ios-sound.fixture.ts) | 550 | An iPhone's sound, for tests: one output under every clock A browser and the iOS simulator both play on where an iPhone goes silent, so t... |
 | [pitch-algorithm-tester.ts](../../src/lib/pitch-algorithm-tester.ts) | 550 | Pitch Algorithm Tester — Compare pitch detection algorithms |
+| [uvr-stem-split.ts](../../src/lib/uvr-stem-split.ts) | 550 | Stem split — break a session's instrumental into its parts Second separation pass over the ALREADY-SEPARATED instrumental: the server (de... |
 | [lyrics-service.ts](../../src/lib/lyrics-service.ts) | 500 | Lyrics Service — fetch, parse, and sync lyrics |
 | [portable-console.ts](../../src/lib/portable-console.ts) | 500 | Portable console — the browser console, on the device that has the bug Reaching Safari's inspector means a cable, a Mac, and a page that... |
 | [scale-data.ts](../../src/lib/scale-data.ts) | 500 | Scale Data — Music theory utilities for MercuryPitch |
 | [share-codec.ts](../../src/lib/share-codec.ts) | 500 | Share Codec — Base64url self-contained payload encoding Encodes melodies, exercises, and daily routines into compact base64url strings su... |
 | [use-midi-song-picker.ts](../../src/lib/use-midi-song-picker.ts) | 500 | useMidiSongPicker — shared song-picker state + MIDI import flow Used by the guitar + piano (falling-notes) song pickers. |
-| [uvr-stem-split.ts](../../src/lib/uvr-stem-split.ts) | 500 | Stem split — break a session's instrumental into its parts Second separation pass over the ALREADY-SEPARATED instrumental: the server (de... |
 | [audio-unlock.ts](../../src/lib/audio-unlock.ts) | 450 | audio-unlock — make WebAudio actually audible on iOS Safari Two separate iOS behaviours conspire to keep WebAudio silent even though "the... |
 | [lrc-generator.ts](../../src/lib/lrc-generator.ts) | 450 | LRC Generator — pure functions for building LRC-formatted text Tests: src/tests/lrc-generator.test.ts |
 | [lyricsfile.ts](../../src/lib/lyricsfile.ts) | 450 | lyricsfile 1.0 — serialising a mapping to the interchange format Enhanced LRC is what the app has always exported, and it is lossy in way... |
@@ -239,7 +239,7 @@ These are the rules that break things when ignored.
 |---|---|---|
 | [jam-store.ts](../../src/stores/jam-store.ts) | 3.3k | ── Jam store Reactive state management for P2P jam sessions. |
 | [app-store.ts](../../src/stores/app-store.ts) | 2.6k | App Store — audio-engine singleton, key/scale, and ALL guided-tour content Two unrelated things share this file for historical reasons: 1. |
-| [uvr-store.ts](../../src/stores/uvr-store.ts) | 1.9k | UVR Store — stem separation: settings, job status, and session records Covers both processing modes: `local` (ONNX in-browser, WebGPU whe... |
+| [uvr-store.ts](../../src/stores/uvr-store.ts) | 2.0k | UVR Store — stem separation: settings, job status, and session records Covers both processing modes: `local` (ONNX in-browser, WebGPU whe... |
 | [melody-store.ts](../../src/stores/melody-store.ts) | 1.8k | Melody Store — Melody items and scale data (in-memory) |
 | [sync-store.ts](../../src/stores/sync-store.ts) | 1.4k | ── Sync store One person, two devices, a room code between them. |
 | [drive-sync-store.ts](../../src/stores/drive-sync-store.ts) | 900 | ── Drive sync store The user's own Google Drive as the place a library survives. |
@@ -468,10 +468,10 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/stem-mixer/useStemMixerLyricsController.ts](../../src/features/stem-mixer/useStemMixerLyricsController.ts) | 2.2k |
 | [src/features/piano-night/PianoNightApp.tsx](../../src/features/piano-night/PianoNightApp.tsx) | 2.1k |
 | [src/features/piano-night/usePianoNightController.ts](../../src/features/piano-night/usePianoNightController.ts) | 2.0k |
+| [src/stores/uvr-store.ts](../../src/stores/uvr-store.ts) | 2.0k |
 | [src/components/icons.tsx](../../src/components/icons.tsx) | 1.9k |
 | [src/features/guitar-night/useGuitarListeningController.ts](../../src/features/guitar-night/useGuitarListeningController.ts) | 1.9k |
 | [src/features/stem-mixer/useStemMixerCanvasController.ts](../../src/features/stem-mixer/useStemMixerCanvasController.ts) | 1.9k |
-| [src/stores/uvr-store.ts](../../src/stores/uvr-store.ts) | 1.9k |
 | [src/features/guitar/backing/guitar-room-band.ts](../../src/features/guitar/backing/guitar-room-band.ts) | 1.8k |
 | [src/stores/melody-store.ts](../../src/stores/melody-store.ts) | 1.8k |
 | [src/features/drum-night/audio/drum-kit-player.ts](../../src/features/drum-night/audio/drum-kit-player.ts) | 1.7k |

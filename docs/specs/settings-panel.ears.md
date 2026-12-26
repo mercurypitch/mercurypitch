@@ -134,6 +134,19 @@ settings unchanged.
 **WHEN** reset is confirmed, the app **shall** restore the defaults named in
 this spec — theme `dark`, BPM 60, count-in 0, instrument `sine`.
 
+**WHILE** the account that was signed in at the reset stays signed in, a sync
+**shall not** bring back a setting the account has held since before it. One
+changed since, on any device, arrives as always. What a singer made or earned
+does come back from the account.
+
+The reset itself changes nothing on the account. A setting changed here
+afterwards goes there as it is here, and the settings that are stored as one
+go together: with a new sensitivity go the default accuracy bands.
+
+_Tests:_ `src/tests/settings-after-reset.test.ts`;
+`src/tests/reset-question.test.tsx`, "what an account brings back after a
+reset".
+
 ### REQ-SET-030: A reset takes no more than it says
 
 **WHEN** the Danger Zone's "Clear Settings & Practice" is confirmed, the app

@@ -62,6 +62,7 @@ function fakeEnv(overrides: Partial<ResetEnv> = {}) {
     clearIdentity: vi.fn(async () => {
       calls.push('clear-identity')
     }),
+    markReset: vi.fn(),
     swContainer: {
       getRegistrations: vi.fn(
         async () =>

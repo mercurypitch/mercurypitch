@@ -14,6 +14,8 @@
 //          unsent local value meets a different account row
 //          (registerSyncPrecedence), before the first pull. With no
 //          rule the local value wins; a merged key merges and has none.
+//   reset: a setting this device cleared stays at its default until it is
+//          changed again somewhere (settings-reset.ts).
 //
 // Signed out, practice stays in a separate guest copy on this device.
 // With no API configured the sync hooks are inert.
@@ -30,6 +32,7 @@ import { applyPersistedValue, onBeforePersistedWrite, onPersistedWrite, } from '
 import { AUTH_TOKEN_KEY } from '@/lib/storage-port'
 import { clearPendingIfUnchanged, markPending, readPending, } from './settings-pending'
 import { acknowledgeProgressReset, activateProgress, activateProgressKey, beforeProgressWrite, MERGE_DEFAULTS, MERGE_ON_PULL, PRACTICE_LIST_KEYS, progressReset, progressResetRevision, progressValue, saveLocalProgress, saveProgress, } from './settings-progress'
+import { putAsideByReset } from './settings-reset'
 
 /** Preference keys all share this prefix (see src/stores/*.ts). */
 const SYNCED_PREFIX = 'pitchperfect_'
@@ -94,7 +97,8 @@ function overPushCeiling(key: string, value: string | null): boolean {
 
 const PUSH_DEBOUNCE_MS = 1500
 
-function isSyncedKey(key: string): boolean {
+/** Whether a write to `key` goes to the account, and a pull may bring it. */
+export function isSyncedKey(key: string): boolean {
   if (MERGE_ON_PULL[key] !== undefined) return true
   return key.startsWith(SYNCED_PREFIX) && !EXCLUDED_KEYS.has(key)
 }
@@ -289,6 +293,7 @@ async function pullOnce(): Promise<boolean> {
     }
     const seen = new Set<string>()
     const pending = readPending(identity.userId)
+    const putAside = putAsideByReset(identity.userId, rows)
     for (const row of rows) {
       if (!isSyncedKey(row.key)) continue
       seen.add(row.key)
@@ -317,7 +322,7 @@ async function pullOnce(): Promise<boolean> {
           applyPersistedValue(row.key, row.value)
           clearPendingIfUnchanged(row.key, pending[row.key], identity.userId)
         }
-      } else {
+      } else if (!putAside(row)) {
         const local = localStorage.getItem(row.key)
         // A local value over the push ceiling was never sent, so this row is
         // older than it, or another device's. Applying it would replace what
