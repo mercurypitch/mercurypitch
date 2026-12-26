@@ -10471,3 +10471,17 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **French release**: `french-release/{COMMIT.txt,PR-BODY.md (with @@SURFACES@@, @@DEPR@@, @@FILE@@, @@PROOF@@)}`, `french-release/tools/last-look-fr.sh`. **German release**: the new commit text `german-release/COMMIT-2.txt` and `PR-BODY-2.md` (French is in the works while German comes out).
 - Italian: `briefs/glossary-it.md` is complete, its lists `glossary-it/all-{fr,es,de}.md` made. Next: the worktree `/home/user/wt/glossary-it` from main after #1808, then the writer.
 - 14:24: both pages looked at (French page empty, Spanish page unchanged: 17 Android points, all good).
+
+### 26 Dec, 14:48 UTC: all five French parts are on main; the three releases stand on it, locally
+
+- **#1808 (French part 4) MERGED** as `901bfcfdf5a9440755ed9120892366974c503f8d`, 14:44 UTC (14 success, 6 skipped, no open thread). Before it #1806 (the party's original singer, another session's) had landed: main's tree equals the one tried beforehand (23d366e02). Worktree, branch, builds and server 4673 removed. **All of the app's French is on main: 225 files, 6,053 texts.**
+- **Moved onto 901bfcfdf with `rebase-onto.sh`** (nothing pushed yet):
+  - Spanish release `/home/user/wt/spanish-release`: `ca8ebc6c0d14a06b8dce943a0b50e7a40e73179a` (358bd5792, ca8ebc6c0). Gates `spanish-release/gates-main/` (task buo9d0rs5). `PR-BODY.md` has the new numbers (222 surfaces, 331 kB, 4,289 tests, first file 10.7 kB more, 2.9 kB compressed). Old remote head 470a371e3 (lease).
+  - German release: base `1510bffa895449b01e64691291bb8061806acf7d` (`release-stack/base-german.txt`, `refs/keep/main-with-spanish`), head `ab75b728f7a0ce6519a6bc1c0b17d27e93d6bf05`. Its gates on part 4's commit were all green (`german-release/part4/gates/`), eight deliberate mistakes caught (`german-release/part4/slips/`), `PR-BODY-2.md` has its new numbers.
+  - French release: head `b0c60ddcda0a6ef1964fd13fa956442f87d555af`. Gates on part 4's commit all green (`french-release/part4/gates/`: build, i18n, appcat, tsc, app; the suite 2,436 of 2,436 and 1,856 of 1,859, the three known), eight mistakes caught (`french-release/part4/slips/`; `german-release/tools/slips.py` works for any language now). `PR-BODY.md` still has `@@DEPR@@` and `@@PROOF@@`.
+  - `feat/playlist-field`: `cfabe54a74fd44e74e5ca84c1724950454fd44bd`. Gates `playlist-field/gates/` (task bl4qi5jzq).
+- **French store pictures: taken, all 46 looked at, right.** Set `store-shots/out/fr-release`, packed `french-release/pack/{french-phones.zip,french-tablets.zip,french-phones-overview.png}`. Not sent: the names may change with the owner's ten answers.
+- **French release build looked through** (`french-release/look/`): choosing Français on an English phone, the first start at 390, 360 and 320 px (whole; at 320 x 568 the third row of Merc's line on the reveal fades under the button, the same as in Spanish). The rooms at 390 and 320 px still run (task b3twrwxgd, server 4674, pid 1661).
+- **French checklist page is complete but for the APK** (`checklist-fr/`: 14 pictures, `try.mjs` 0 errors at four widths). On a yes: `node build.mjs <artifact URL>`, `node try.mjs`, create it as the German one.
+- Italian: the glossary's writer (agent (builder), started 14:32) works in `/home/user/wt/glossary-it`, on 788794173.
+- 14:45: the French page's answers empty.
