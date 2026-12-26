@@ -178,7 +178,7 @@ const SCREENS: Record<string, { open: () => unknown; says: string[] }> = {
           instrumental: { size: 7 * MB },
         },
       }),
-    says: ['3/11/2026 ', '17,25 MB', 'Pistas 13,25 MB'],
+    says: ['3/11/2026 ', '17,25\u00a0MB\n', 'Pistas 13,25\u00a0MB'],
   },
   'the songs of the other devices': {
     open: async () => {

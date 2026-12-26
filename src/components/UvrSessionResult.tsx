@@ -9,7 +9,7 @@ import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/p
 import { deviceNoun } from '@/lib/device-noun'
 import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
-import { formatDate, formatHundredths, formatPlain } from '@/lib/i18n/format'
+import { formatDate, formatHundredths, formatPlain, withSizeUnit, } from '@/lib/i18n/format'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { shownGroupName, shownSongName } from '@/lib/saved-names'
@@ -189,13 +189,17 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     return `${formatDate(timestamp)} ${time}`
   }
 
+  /** A size in the largest unit it fills: "17.25 MB", "17,25 Mo" in French. */
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 Bytes'
+    if (bytes === 0) return withSizeUnit('0', 'B')
     const k = 1024
-    const sizes = ['Bytes', 'KB', 'MB']
-    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    const sizes = ['B', 'KB', 'MB', 'GB'] as const
+    const i = Math.min(
+      Math.floor(Math.log(bytes) / Math.log(k)),
+      sizes.length - 1,
+    )
     const hundredths = Math.round((bytes / Math.pow(k, i)) * 100) / 100
-    return `${formatPlain(hundredths)} ${sizes[i]}`
+    return withSizeUnit(formatPlain(hundredths), sizes[i])
   }
 
   /**

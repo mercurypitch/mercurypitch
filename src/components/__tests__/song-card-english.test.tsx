@@ -65,6 +65,7 @@ vi.mock('@/lib/shazam/melody-fingerprints', async (importOriginal) => ({
   hasStemFingerprint: () => fingerprints.made,
 }))
 
+import { withLocale } from '@/lib/i18n/testing'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { saidIn } from '@/tests/helpers/said-in'
@@ -151,8 +152,8 @@ describe('a finished song', () => {
       'Created',
       `${made.toLocaleDateString()} ${time}`,
       'On this device',
-      'tip: Stems 13 MB · original 4 MB',
-      '17 MB',
+      'tip: Stems 13\u00a0MB · original 4\u00a0MB',
+      '17\u00a0MB',
       'Available stems',
       'tip: Select Vocal for Mix',
       'Vocal',
@@ -193,9 +194,44 @@ describe('a finished song', () => {
       size({ stemMeta: half }),
       size({ stemMeta: half, originalFile: undefined }),
     ]).toEqual([
-      'Stems 6 MB · original 4 MB · some parts unmeasured',
-      'Stems 6 MB · some parts unmeasured',
+      'Stems 6\u00a0MB · original 4\u00a0MB · some parts unmeasured',
+      'Stems 6\u00a0MB · some parts unmeasured',
     ])
+  })
+
+  /** The size a card shows for a song of so many bytes. */
+  const shown = (bytes: number): string | null => {
+    const originalFile = {
+      name: SONG_FILE,
+      size: bytes,
+      mimeType: 'audio/mpeg',
+    }
+    const card = songCard({ originalFile, outputs: {}, stemMeta: {} })
+    const values = card.querySelectorAll('.info-value')
+    cleanup()
+    return values[values.length - 1].textContent
+  }
+
+  it('counts its size in the largest unit it fills', () => {
+    const KB = 1024
+    expect([
+      shown(900),
+      shown(12 * KB),
+      shown(17.25 * KB ** 2),
+      shown(1.5 * KB ** 3),
+      shown(2 * KB ** 4),
+    ]).toEqual([
+      '900\u00a0B',
+      '12\u00a0KB',
+      '17.25\u00a0MB',
+      '1.5\u00a0GB',
+      '2048\u00a0GB',
+    ])
+  })
+
+  it('counts it in octets for a singer who reads French', () => {
+    const size = withLocale('fr', () => shown(17.25 * 1024 ** 2))
+    expect(size).toBe('17,25\u00a0Mo')
   })
 })
 
