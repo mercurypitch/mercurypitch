@@ -19,8 +19,8 @@ import type { RemoteAction } from './tv-remote'
 
 /** What was pressed here counts for so long before the room has said it. */
 const ASKED_MS = 2000
-/** The arrows are the slider's for as long as the buttons show (tv.ts). */
-const ARROWS_MS = 4000
+/** How long the slider stays open after the last change or press. */
+const SLIDER_MS = 5000
 /** The room and the phone hear it for a moment longer. */
 const ECHO_MS = 1000
 /** A backing that stops so soon after the voice came on was stopped by it. */
@@ -48,7 +48,7 @@ export interface Backing {
 export interface OriginalView extends OriginalSinger {
   /** The TV has the voice of the song on stage. */
   here: boolean
-  /** The remote's arrows move the slider now. */
+  /** The slider is open, and the remote's arrows move it now. */
   hasArrows: boolean
 }
 
@@ -136,6 +136,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   function giveUp(why: string): void {
     events.onNote(`no original singer on this TV: ${why}`)
     isBroken = true
+    holdArrows(0)
     silence()
     tell()
     events.onChange()
@@ -166,6 +167,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
     if (hasWaited) {
       events.onNote('no original singer: the song waits for the connection')
       sound = null
+      holdArrows(0)
       tell()
       events.onChange()
     }
@@ -203,7 +205,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   function step(by: number): void {
     const { least, most } = ORIGINAL
     const level = Math.min(most, Math.max(least, setting.level + by))
-    holdArrows(ARROWS_MS)
+    holdArrows(SLIDER_MS)
     if (level === setting.level) events.onChange()
     else set({ level })
   }
@@ -216,6 +218,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       if (!isSame && Date.now() - askedAt < ASKED_MS) return
       askedAt = 0
       setting = { on: said.on, level: said.level }
+      if (!setting.on) holdArrows(0)
     },
     tellAgain: tell,
     load(next, beside) {
@@ -270,10 +273,18 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
     act(action) {
       if (!isHere()) return false
       if (action === 'original') {
-        set({ on: !setting.on })
-        if (!setting.on) holdArrows(0)
+        if (!setting.on) {
+          holdArrows(SLIDER_MS)
+          set({ on: true })
+        } else if (!hasArrows()) {
+          holdArrows(SLIDER_MS)
+          events.onChange()
+        } else {
+          holdArrows(0)
+          set({ on: false })
+        }
       } else if (action === 'slide') {
-        holdArrows(ARROWS_MS)
+        holdArrows(SLIDER_MS)
         if (setting.on) events.onChange()
         else set({ on: true })
       } else if (action === 'softer') step(-ORIGINAL.step)
@@ -281,7 +292,10 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       else if (action === 'leave') {
         holdArrows(0)
         events.onChange()
-      } else set({ on: true, level: Number(action.slice('level-'.length)) })
+      } else {
+        holdArrows(SLIDER_MS)
+        set({ on: true, level: Number(action.slice('level-'.length)) })
+      }
       return true
     },
     describe: () => {

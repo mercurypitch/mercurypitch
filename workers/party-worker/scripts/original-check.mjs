@@ -30,6 +30,9 @@ const onTv = (tv) =>
     const isShown = (id) => document.getElementById(id).offsetWidth > 0
     return {
       button: isShown('pill-original'),
+      lit: document
+        .getElementById('pill-original')
+        .className.includes('is-lit'),
       slider: isShown('original-slider'),
       knob: document.getElementById('original-knob').style.left,
       arrows: document.body.className.includes('is-sliding'),
@@ -201,12 +204,12 @@ async function byPointer() {
   )
   const next = await until(
     () => onTv(tv),
-    (is) => is.slider,
+    (is) => is.button && is.lit,
     15000,
   )
   check(
-    'the next song starts with it on, as loud',
-    next.slider && Math.abs(parseFloat(next.knob) - 83.3) < 0.1,
+    'the next song starts with it on, as loud, and the slider closed',
+    next.lit && !next.slider && Math.abs(parseFloat(next.knob) - 83.3) < 0.1,
     next,
   )
   await until(
@@ -227,9 +230,23 @@ async function byPointer() {
   await ana.click('[data-act="original"]')
   const last = await until(
     () => onTv(tv),
-    (is) => !is.slider,
+    (is) => !is.lit,
   )
-  check('the phone turns it off', last.button && !last.slider, last)
+  check(
+    'the phone turns it off',
+    last.button && !last.lit && !last.slider,
+    last,
+  )
+  await ana.click('[data-act="original"]')
+  const fromPhone = await until(
+    () => onTv(tv),
+    (is) => is.lit,
+  )
+  check(
+    'the phone turning it on leaves the TV’s slider closed',
+    fromPhone.lit && !fromPhone.slider,
+    fromPhone,
+  )
 }
 
 /** A remote that only has keys. */
@@ -272,6 +289,23 @@ async function byArrows() {
   await tv.waitForTimeout(300)
   await shot(tv, 'tv-4-beside-queue')
   await tv.keyboard.press('ArrowLeft')
+  const besideQr = await tv.evaluate(() => {
+    const qr = document.querySelector('.side-join').getBoundingClientRect()
+    const items = [
+      ...document.querySelectorAll('#controls .pill, #original-slider'),
+    ]
+      .filter((el) => el.offsetWidth > 0)
+      .map((el) => el.getBoundingClientRect())
+    return {
+      maxRight: Math.round(Math.max(...items.map((r) => r.right))),
+      qrLeft: Math.round(qr.left),
+    }
+  })
+  check(
+    'beside the queue, the open slider stays to the left of the QR code',
+    besideQr.maxRight <= besideQr.qrLeft,
+    besideQr,
+  )
   await tv.keyboard.press('Enter')
   const off = await until(
     () => onTv(tv),

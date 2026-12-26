@@ -710,6 +710,7 @@ function render(): void {
     hostCode = false
     window.clearTimeout(hostCodeTimer)
   }
+  const orig = original.view()
   renderTv({
     screen: now,
     session,
@@ -724,12 +725,13 @@ function render(): void {
     wasOnline,
     wide: isWide(),
     song: isSong(),
-    original: original.view(),
+    original: orig,
     paused: pause.isPaused(),
     bare:
       !pause.isPaused() &&
       !stuck &&
       noticeText === '' &&
+      !orig.hasArrows &&
       Date.now() >= controlsUntil,
     hostCode,
     skipArmed: isSkipArmed(),
