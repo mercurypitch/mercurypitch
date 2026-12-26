@@ -10,9 +10,11 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
-- **French** is being worked on. What it asks of the code is merged (#1771): spaces before signs, "1er", numbers in our own fonts. Its
-  glossary is written, with ten questions for you, which come on a page like the German ones. Then about 5,800 texts, a second reader,
-  a walk through every screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
+- **French** is being written: about 5,800 texts in five parts, the first since 26 December, 04:34 UTC. What it asks of the code is merged
+  (#1771, #1774, #1778) or in its checks (#1780). Its glossary has been read and corrected by a second reader (#1782). **Ten questions for
+  you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . Nothing waits for your answers; the French
+  is written with my recommendations in it, and what you change there, I change in the texts. Then second readers, a walk through every
+  screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -26,7 +28,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
-4. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
+4. The ten French questions, whenever you like (the page above).
+5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
    have to wait for the merge.
 
 ## Reading the Spanish

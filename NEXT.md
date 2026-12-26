@@ -10172,3 +10172,8 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Next parts: `$S/i18n-next/tools/make-worktree.sh fr <n> a052ead09`, then an agent with the start message `sent-fr-<n>.txt` (one at a time, effort max, no model override).
 - Second readers: `$S/i18n-next/tools/start-reader.py fr <n>` writes `$S/briefs/prompts/sent-fr-reader-<n>.txt` (needs the side-by-side list and the writer's HANDBACK.md first; effort xhigh).
 - When the three pull requests are merged: `$S/i18n-next/tools/rebase-onto.sh <worktree> origin/main a052ead09` for each part's branch.
+
+**04:46: the glossary is pull request #1782** (767464a84; gates: i18n, appcat, validate, related 1,936 tests, tsc, each exit 0). Merge AFTER #1780. **The French questions page exists**: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD
+(slug `b80835c7-99e8-4707-9a53-2b843d02843a`, version `1798260286-d4f9`, `db`, collection `answers`, documents `q1` to `q10`, `names`, `done`; read: owner; empty at 04:45). **At each hourly check: `db_list` of `answers` there** and of the
+Spanish checklist (slug `4f2e5bc8-b42d-4afc-bcb6-5986f169cd5a`, 17 Android documents, nothing new at 04:45). Never write into either. The owner was told of the page in one line.
+All English pictures of #1780 are looked at (whole); its server on 4653 is stopped.
