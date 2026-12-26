@@ -9,9 +9,9 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { HomeNoteDemoMessages } from './demo-cues.messages'
 
 export const MESSAGES = registerCatalog('i18n:home-note-demo.fr', {
-  band: 'Le groupe joue quelques accords dans une tonalité, puis\u00a0s’arrête.',
+  band: 'Le groupe joue quelques accords dans une tonalité, puis s’arrête.',
   turn: 'Puis chante la note où tu te sens à la maison, dans le\u00a0faisceau.',
   chord:
     'C’était la note du dernier accord, pas la note maison. Écoute\u00a0: la\u00a0voici.',
-  home: 'La maison, là où les accords se\u00a0posent\u00a0: la lumière\u00a0s’allume.',
+  home: 'La maison, là où les accords se\u00a0posent\u00a0: la lumière s’allume.',
 } satisfies Translation<HomeNoteDemoMessages>)

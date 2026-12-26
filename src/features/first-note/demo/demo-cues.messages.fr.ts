@@ -10,10 +10,10 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { FirstNoteDemoMessages } from './demo-cues.messages'
 
 export const MESSAGES = registerCatalog('i18n:first-note-demo.fr', {
-  band: 'Le groupe joue jusqu’à l’entrée du chant et décompte les quatre derniers\u00a0temps.',
-  turn: 'Puis entre sur la première note du chant, avec le groupe pour seul\u00a0repère.',
+  band: 'Le groupe joue jusqu’à l’entrée du chant et décompte les quatre derniers temps.',
+  turn: 'Puis entre sur la première note du chant, avec le groupe pour seul repère.',
   low: 'Cette entrée était un\u00a0ton sous la première note du\u00a0chant.',
   sings: 'La note n’a jamais été trouvée. Écoute\u00a0: Merc la\u00a0chante.',
   lands:
-    'Sur la première note du chant, tenue dans la bande de lumière\u00a0:\u00a0trouvée.',
+    'Sur la première note du chant, tenue dans la bande de lumière\u00a0: trouvée.',
 } satisfies Translation<FirstNoteDemoMessages>)

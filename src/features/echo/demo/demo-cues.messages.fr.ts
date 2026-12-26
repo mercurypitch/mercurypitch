@@ -10,9 +10,9 @@ import type { EchoDemoMessages } from './demo-cues.messages'
 
 export const MESSAGES = registerCatalog('i18n:echo-demo.fr', {
   call: 'Je chante d’abord la phrase. Chaque anneau est une\u00a0note.',
-  early: 'Trop tôt. Attends ma dernière\u00a0note.',
-  flat: 'Trop basse\u00a0: son étoile reste éteinte. Chante-la un peu plus\u00a0haut.',
-  lands: 'Sur la note\u00a0: son étoile\u00a0s’allume.',
+  early: 'Trop tôt. Attends ma dernière note.',
+  flat: 'Trop basse\u00a0: son étoile reste éteinte. Chante-\u2060la un peu plus\u00a0haut.',
+  lands: 'Sur la note\u00a0: son étoile s’allume.',
   joins: 'Toutes les notes sont justes. La phrase rejoint le\u00a0ciel.',
-  score: 'Chaque note juste\u00a0compte.',
+  score: 'Chaque note juste compte.',
 } satisfies Translation<EchoDemoMessages>)
