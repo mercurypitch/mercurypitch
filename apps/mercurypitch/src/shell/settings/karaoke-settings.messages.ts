@@ -9,7 +9,8 @@
 // lyrics stay in a small window over other apps. "Lyrics" are the song's
 // words on the screen. The last group is Mercury Sing, which finds a song
 // by the singer singing a bit of it: the room reads each song's singing
-// ahead of time, so a search by singing finds it.
+// ahead of time, so a search by singing finds it. It reads while the singer
+// has the room open and no song plays; leaving the room stops it.
 //
 // Each switch's name is its row's label, said again for a screen reader.
 // `lyricsWindowLineIos` is said on an iPhone or iPad, where the window
@@ -43,7 +44,7 @@ const EN = {
   mercurySing: 'Mercury Sing',
   findReady: 'Get songs ready to find by singing',
   findReadyLine:
-    "Reads each song's singing while the room rests. Off, a song is ready once you turn its notes on.",
+    "Reads each song's singing while the Karaoke room is open and nothing plays. Off, a song is ready once you turn its notes on.",
 } as const
 
 export type KaraokeSettingsMessages = typeof EN

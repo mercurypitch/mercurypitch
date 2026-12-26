@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog(
     mercurySing: 'Mercury Sing',
     findReady: 'Encontrar canciones cantando',
     findReadyLine:
-      'La sala analiza la voz de cada canción mientras descansa. Si lo desactivas, una canción estará lista cuando actives sus notas.',
+      'Con la sala Karaoke abierta y la música parada, la app analiza la voz de cada canción. Si lo desactivas, una canción estará lista cuando actives sus notas.',
   } satisfies Translation<KaraokeSettingsMessages>,
   { sameAsEnglish: ['mercurySing'] },
 )

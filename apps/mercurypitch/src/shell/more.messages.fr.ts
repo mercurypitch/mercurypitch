@@ -58,7 +58,7 @@ export const MESSAGES = registerCatalog(
     // ── Leagues' line ──
     leaguesSignedOut: 'Connecte-toi pour monter',
     leaguesIdle: 'Un échelon de plus chaque semaine',
-    leaguesNoPoints: '{rung}, pas encore de points',
+    leaguesNoPoints: '{rung}, 0\u00a0point cette\u00a0semaine',
     leaguesPlace: ordinal({
       one: '{rung}, {n}re place sur {size}',
       other: '{rung}, {n}e place sur {size}',

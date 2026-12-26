@@ -116,7 +116,7 @@ describe('Settings, Karaoke', () => {
     expect(group?.textContent).toContain('Mercury Sing')
     expect(group?.textContent).toContain('Get songs ready to find by singing')
     expect(group?.textContent).toContain(
-      "Reads each song's singing while the room rests. Off, a song is ready once you turn its notes on.",
+      "Reads each song's singing while the Karaoke room is open and nothing plays. Off, a song is ready once you turn its notes on.",
     )
     expect(root.textContent).not.toMatch(/shazam/iu)
   })
