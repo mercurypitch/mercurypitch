@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:room-kit.fr', {
   micSettle: 'Le micro attend ta note. Appuie pour arrêter',
 
   // ── The chip over the stage ──
-  yourTurn: 'À toi',
+  yourTurn: 'À\u00a0toi',
 
   // ── A result: the same again, or out of the room ──
   again: 'Encore une\u00a0fois',

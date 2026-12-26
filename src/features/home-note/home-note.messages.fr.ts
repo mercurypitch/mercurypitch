@@ -48,12 +48,12 @@ export const MESSAGES = registerCatalog('i18n:home-note.fr', {
   }),
   singSaid: 'À toi. Chante la note maison.',
   foundLine: plural({
-    one: 'Trouvées\u00a0: {found} sur {n}',
-    many: 'Trouvées\u00a0: {found} sur {n}',
-    other: 'Trouvées\u00a0: {found} sur {n}',
+    one: 'Trouvées\u00a0: {found} sur\u00a0{n}',
+    many: 'Trouvées\u00a0: {found} sur\u00a0{n}',
+    other: 'Trouvées\u00a0: {found} sur\u00a0{n}',
   }),
 
-  hearAgain: 'Réécouter le groupe',
+  hearAgain: 'Réécouter le\u00a0groupe',
 
   // ── The result ──
   foundOf: plural({
