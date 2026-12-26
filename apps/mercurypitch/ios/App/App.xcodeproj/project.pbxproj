@@ -53,6 +53,7 @@
 		C7A1D5E00000000000003000 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C7A1D5E00000000000004002 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C7A1D5E00000000000004003 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C7A1D5E00000000000004004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -169,6 +170,7 @@
 				Base,
 				es,
 				de,
+				fr,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -244,6 +246,7 @@
 			children = (
 				C7A1D5E00000000000004002 /* es */,
 				C7A1D5E00000000000004003 /* de */,
+				C7A1D5E00000000000004004 /* fr */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

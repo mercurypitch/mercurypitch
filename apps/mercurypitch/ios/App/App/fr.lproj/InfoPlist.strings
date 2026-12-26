@@ -1,0 +1,4 @@
+/* What iOS itself asks for the app, in French (fr-FR). Each key is one of
+   Info.plist's, which has the English. */
+
+NSMicrophoneUsageDescription = "Mercury Pitch t’écoute chanter pour montrer la hauteur de ta voix pendant que tu tiens une note. Ta voix est analysée sur cet appareil et n’est envoyée à aucun serveur.";

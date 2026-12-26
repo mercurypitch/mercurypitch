@@ -62,6 +62,16 @@ export const SHOT_LANGUAGES: Readonly<
       /\bkonnten?\b[^.]*\bnicht\b|nicht geklappt|fehlgeschlagen|\bFehler\b|nicht erreichbar|antwortet nicht|keine Verbindung|abgebrochen/iu,
     ],
   },
+  // The Cloud offer's own promise, "même hors ligne", is no error.
+  fr: {
+    device: 'fr-FR',
+    notInFrame: [
+      ...ENGLISH,
+      /\bn[’'](?:est|a) (?:pas |jamais )?(?:été )?envoyé/iu,
+      /\bIA\b/u,
+      /\bn[’'](?:ai|as|a|avons|ont) pas (?:pu\b|abouti|répondu)|\berreur\b|a échoué|illisible|injoignable|ne répond(?:ent)? pas|sans (?:connexion|réseau)|(?<!même )hors ligne|interrompu/iu,
+    ],
+  },
 }
 
 export interface ShotLanguage extends LanguageRow {
