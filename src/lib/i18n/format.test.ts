@@ -29,6 +29,7 @@ describe('formatNumber', () => {
     ['es', '12.400'],
     ['de', '12.400'],
     ['fr', '12\u00a0400'],
+    ['it', '12.400'],
   ] as const)('keeps four digits together in %s', (locale, five) => {
     const shown = withLocale(locale, () => [
       formatNumber(1240),
@@ -355,14 +356,39 @@ describe('formatDay', () => {
     ])
   })
 
-  it('leaves a first in figures, and a day alone, as they are', () => {
+  it('counts it in Italian too, with the sign of a masculine number', () => {
     const first = new Date(2026, 1, 1, 12)
-    const shown = withLocale('fr', () => [
-      formatDate(first),
-      formatDate(first, { day: 'numeric' }),
+    const shown = withLocale('it', () => [
+      formatDay(first),
+      formatDay(new Date(2026, 1, 2, 12)),
+      formatDate(first, { day: 'numeric', month: 'short' }),
+      formatDate(first, { weekday: 'long', day: 'numeric', month: 'long' }),
     ])
-    expect(shown).toEqual(['01/02/2026', '1'])
+    expect(shown).toEqual([
+      '1\u00ba\u00a0febbraio 2026',
+      '2\u00a0febbraio 2026',
+      '1\u00ba\u00a0feb',
+      'domenica 1\u00ba\u00a0febbraio',
+    ])
   })
+
+  it.each(['fr', 'it'] as const)(
+    'leaves a first in figures, and a day alone, as they are in %s',
+    (locale) => {
+      const first = new Date(2026, 1, 1, 12)
+      const shown = withLocale(locale, () => [
+        formatDate(first),
+        formatDate(first, {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        }),
+        formatDate(first, { day: 'numeric' }),
+      ])
+      expect(shown.slice(1)).toEqual(['01/02/2026', '1'])
+      expect(shown[0]).not.toMatch(/er|\u00ba/u)
+    },
+  )
 
   it('counts it nowhere else', () => {
     const first = new Date(2026, 1, 1, 12)
@@ -419,6 +445,28 @@ describe('formatDay', () => {
     expect(withLocale('es', () => formatDay(day, options))).toBe(
       '21 de septiembre',
     )
+  })
+})
+
+describe('the age of the device', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps no four digits apart in Italian, whose older data group them', async () => {
+    // Up to CLDR 45 Italian grouped as German does to this day.
+    const { NumberFormat } = Intl
+    vi.resetModules()
+    vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (tag, options) {
+      return new NumberFormat(tag === 'it' ? 'de' : tag, options)
+    } as typeof Intl.NumberFormat)
+    const format = await import('./format')
+    const locale = await import('./locale')
+    locale.setAppLocale('it')
+
+    expect(new Intl.NumberFormat('it').format(1240)).toBe('1.240')
+    expect(format.formatNumber(1240)).toBe('1240')
+    expect(format.formatNumber(12400)).toBe('12.400')
   })
 })
 

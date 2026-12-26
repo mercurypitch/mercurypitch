@@ -302,10 +302,11 @@ export function spacingProblems(
 }
 
 /**
- * The languages whose copy has the curly apostrophe alone, as French is
- * printed: it drops a vowel in almost every sentence ("l’oreille").
+ * The languages whose copy has the curly apostrophe alone, as French and
+ * Italian are printed: they drop a vowel in almost every sentence
+ * ("l’oreille", "l’orecchio").
  */
-const CURLY_APOSTROPHE: readonly TranslationLocale[] = ['fr']
+const CURLY_APOSTROPHE: readonly TranslationLocale[] = ['fr', 'it']
 
 /**
  * Each form or case of a message with a straight apostrophe where its
