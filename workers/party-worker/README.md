@@ -24,7 +24,7 @@ pnpm typecheck:party
 | `/tv?awake=0` · `/tv?full=0` | the TV's browser | Without the keep-awake clip · without asking for the whole screen.                                                                                                    |
 
 The TV remote: OK starts, pauses and resumes. → twice skips. ← turns the original
-singer on, and for four seconds ← and → move its slider and OK turns it off. ↑ or
+singer on, and for five seconds after the last press ← and → move its slider and OK turns it off. ↑ or
 ↓ fills the screen with the picture, and in the lobby shows the host code. A
 pointer's click works on every button and on the slider. A reloaded TV rejoins its party.
 

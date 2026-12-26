@@ -118,8 +118,13 @@ async function byPointer() {
   await add(0)
   await add(1)
   await tv.keyboard.press('Enter')
+  // The pointer keeps the buttons on show: they hide 4 s after a key, and the
+  // card before the song can take longer.
   const rest = await until(
-    () => onTv(tv),
+    async () => {
+      await tv.mouse.move(960, 600 + (Date.now() % 9))
+      return onTv(tv)
+    },
     (is) => is.button,
   )
   check(

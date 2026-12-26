@@ -69,14 +69,19 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       }
       // A phone that lost the TV, or a page opened anew, offers again.
       hangUp()
-      const { n, sdp } = message
+      const { n, sdp, wait } = message
+      const offeredAt = Date.now()
+      let answeredAt = offeredAt
       const mine = openLink(relay)
       link = mine
       const here = createPhoneClock()
       mine.ondatachannel = (event) => {
+        const took =
+          `offer ${wait ?? '?'} ms, answer ${answeredAt - offeredAt} ms, ` +
+          `open ${Date.now() - answeredAt} ms`
         void isRelayed(mine).then((isOver) => {
           const way = isOver ? ', over the relay' : ''
-          events.onNote(`the singer’s phone is the microphone${way}`)
+          events.onNote(`the singer’s phone is the microphone${way} (${took})`)
         })
         if (link === mine) {
           face = event.channel.label
@@ -93,7 +98,9 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       }
       answerTo(mine, sdp)
         .then((answer) => {
-          if (link === mine) events.send({ t: 'voice', itemId, n, sdp: answer })
+          if (link !== mine) return
+          answeredAt = Date.now()
+          events.send({ t: 'voice', itemId, n, sdp: answer })
         })
         .catch((error: unknown) => {
           events.onNote(`no microphone: ${String(error)}`)

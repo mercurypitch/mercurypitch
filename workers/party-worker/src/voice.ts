@@ -46,7 +46,8 @@ export function passVoice(
   const song = onStage(party, itemId)
   if (song === null) return
   const sdp = text(msg.sdp, MAX_SIGNAL_CHARS)
-  const word: ServerMessage = { t: 'voice', itemId, n: tryOf(msg), sdp }
+  const wait = tryOf({ n: msg.wait })
+  const word: ServerMessage = { t: 'voice', itemId, n: tryOf(msg), sdp, wait }
   const screens = room.screens()
   const sender = readAttachment(from)
   if (sender.role === 'guest' && isSingers(from, song)) {

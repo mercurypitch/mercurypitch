@@ -144,4 +144,12 @@ describe('a voice whose phone and TV find no direct way', () => {
     await party.say(tv, { ...offer, sdp: 'answer' })
     expect(ana.got('voice')).toEqual([{ ...offer, sdp: 'answer' }])
   })
+
+  it('tells the TV how long the phone’s offer took, if that is a number', async () => {
+    const { party, tv, ana, itemId } = await onStage({})
+    const offer = { t: 'voice', itemId, n: 7, sdp: 'offer' } as const
+    await party.say(ana, { ...offer, wait: 245 })
+    await party.say(ana, { ...offer, wait: '<b>' as unknown as number })
+    expect(tv.got('voice')).toEqual([{ ...offer, wait: 245 }, offer])
+  })
 })

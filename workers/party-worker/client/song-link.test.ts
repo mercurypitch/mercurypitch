@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { isRelayed, troubleBetween, waysOf } from './song-link'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isRelayed, offerOf, openLink, troubleBetween, waysOf, } from './song-link'
 
 /** A description as a browser writes it. The addresses are from the ranges
  * kept for documentation. */
@@ -83,5 +83,65 @@ describe('two devices that don’t connect', () => {
     // Every device has a modern address of its own, on one network too.
     const [one, two] = [from('2001:db8::1'), from('2001:db8::2')]
     expect(troubleBetween(one, two)).toBe('unreached')
+  })
+})
+
+/** A link that looks for addresses until told to stop. */
+class LookingLink extends EventTarget {
+  iceGatheringState = 'gathering'
+  localDescription = { sdp: 'v=0\r\n' }
+  createOffer = async (): Promise<object> => ({})
+  setLocalDescription = async (): Promise<void> => undefined
+  finds(type: string, over = 'udp'): void {
+    this.localDescription.sdp += `a=candidate:1 1 ${over} 9 192.0.2.10 51000 typ ${type}\r\n`
+    this.dispatchEvent(new Event('icecandidate'))
+  }
+}
+
+describe('how long a description waits for addresses', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+    vi.stubGlobal('RTCPeerConnection', LookingLink)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  async function offerFrom(
+    relay: Parameters<typeof openLink>[0],
+  ): Promise<{ link: LookingLink; sent: string[] }> {
+    const real = openLink(relay)
+    const sent: string[] = []
+    void offerOf(real).then((sdp) => sent.push(sdp))
+    await vi.advanceTimersByTimeAsync(0)
+    return { link: real as unknown as LookingLink, sent }
+  }
+
+  it('goes out half a second after the last address, once it has both kinds', async () => {
+    const { link, sent } = await offerFrom(null)
+    link.finds('host')
+    link.finds('srflx')
+    await vi.advanceTimersByTimeAsync(400)
+    link.finds('srflx')
+    await vi.advanceTimersByTimeAsync(400)
+    expect(sent).toEqual([])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(sent).toEqual([link.localDescription.sdp])
+  })
+
+  it.each([
+    ['no address from outside', null, ['host']],
+    ['no local address', null, ['srflx']],
+    ['a relay to come', [{ urls: 'turn:relay.test' }], ['host', 'srflx']],
+  ])('waits as long as it may with %s', async (_, relay, types) => {
+    const { link, sent } = await offerFrom(relay)
+    for (const type of types) link.finds(type)
+    link.finds('srflx', 'tcp')
+    await vi.advanceTimersByTimeAsync(2400)
+    expect(sent).toEqual([])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(sent).toHaveLength(1)
   })
 })
