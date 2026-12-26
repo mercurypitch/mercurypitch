@@ -7,14 +7,23 @@
 // and for the tests.
 
 import { deviceNoun } from '@/lib/device-noun'
+import { isTvDevice } from '@/lib/device-tier'
 import type { MicErrorKind } from '@/lib/mic-errors'
 
 /**
- * What the visitor is holding, or sitting at. `deviceNoun()` knows a phone, an
- * iPad and a tablet, and calls everything else a phone. On the web that can be
- * a computer, so a browser that names no phone is taken for one.
+ * What the visitor is holding, or sitting at. `isTvDevice()` comes first: an
+ * Android TV otherwise reads as a tablet, an LG as a computer. `deviceNoun()`
+ * knows a phone, an iPad and a tablet, and calls everything else a phone; on
+ * the web that can be a computer, so a browser that names no phone is taken
+ * for one.
  */
-export function visitorDevice(): 'phone' | 'iPad' | 'tablet' | 'computer' {
+export function visitorDevice():
+  | 'TV'
+  | 'phone'
+  | 'iPad'
+  | 'tablet'
+  | 'computer' {
+  if (isTvDevice()) return 'TV'
   const noun = deviceNoun()
   if (noun !== 'phone') return noun
   return /\b(?:Mobi|Mobile|iPhone|iPod|Android)\b/u.test(navigator.userAgent)
