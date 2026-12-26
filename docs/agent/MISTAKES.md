@@ -1304,6 +1304,13 @@ import handler, issue #813.
 **Rule:** take the names from `document.styleSheets` and inline styles, then ask the computed style for each. Give a portalled surface's ground a literal at the end of its var() chain.
 **See:** `src/components/portal-skin.ts`, `src/components/portal-skin.test.tsx`, `src/components/mobile/Sheet.module.css`
 
+### A function this year's browsers have can be missing on a television
+
+**Symptom:** in Chromium 87, which LG's televisions of 2022 came with, 0.9.38 never got past Karaoke Night's plain text page, and dev's Home showed "Application error": `.at is not a function`. Every check was green.
+**Cause:** the build's target is `esnext`, the type checker knows ES2024, and unit tests, type checks and browser specs all run on this year's engines. Nothing read the build the way that television does.
+**Rule:** `scripts/assert-oldest-browser.mjs` reads every build for syntax and functions later than Chrome 87. When it stops one: write it another way, look before calling, or add the function to `src/lib/older-browsers.ts`, which every page carries. A worker has a scope of its own and has to import that file itself.
+**See:** `src/lib/older-browsers.ts`, `tools/older-browsers.ts`, `scripts/assert-oldest-browser.mjs`
+
 ## Performance
 
 ### Preserve physical material units when baking decoded geometry

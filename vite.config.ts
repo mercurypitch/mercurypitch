@@ -23,6 +23,7 @@ import { glassGameAssetsPlugin } from './tools/glass-game-assets'
 import { GLASSWORKS_LISTED_ENV, glassworksListingPlugin, isGlassworksListed, unlistedEntrySlugs, } from './tools/glassworks-listing'
 import { HUB_DOCUMENT, learnHubPlugin } from './tools/learn-hub'
 import { lessonWaysPlugin } from './tools/lesson-ways'
+import { olderBrowsersPlugin } from './tools/older-browsers'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -353,6 +354,7 @@ export default defineConfig(({ command, mode }) => {
       // so TV browsers (Chrome 79-83) render accents instead of dropping the
       // declaration and showing grey. See tools/css-legacy-fallbacks.ts.
       legacyCssFallbacksPlugin(),
+      olderBrowsersPlugin(),
       fontAliasesPlugin(),
       // The phone's console, on this machine's disk. Off unless MP_DEV_LOGS=1
       // asks for it — on by default it would write a file on every ordinary
