@@ -12,8 +12,8 @@ import type { LongNoteDemoMessages } from './demo-cues.messages'
 
 export const MESSAGES = registerCatalog('i18n:long-note-demo.fr', {
   // ── The tips, in the order they come ──
-  lineYours: 'Cette ligne, c’est ta note\u00a0:\u00a0{note}.',
-  lineNote: 'Cette ligne, c’est la note\u00a0:\u00a0{note}.',
+  lineYours: 'Cette\u00a0ligne, c’est ta note\u00a0:\u00a0{note}.',
+  lineNote: 'Cette\u00a0ligne, c’est la note\u00a0:\u00a0{note}.',
   stops: 'À côté de la ligne, la lumière ne monte\u00a0plus.',
   breath: 'Respirer arrête la note.',
   fills: 'La lumière monte tant que tu restes sur la\u00a0ligne.',

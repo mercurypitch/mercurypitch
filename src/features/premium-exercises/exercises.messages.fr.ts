@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog(
     // `Le chant` is the voice on the recording, and `sa` is that voice's:
     // the first note sung, not the song's.
     firstNoteLine:
-      'Une chanson s’arrête à l’entrée du chant. Entre sur sa première\u00a0note.',
+      'Le groupe joue, puis s’arrête. Entre sur la première note du\u00a0chant.',
     leapLine:
       'Merc chante une note et nomme un saut. Reprends sa note, puis\u00a0saute.',
     harmonyLine:
@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog(
     warmedUpToday: 'Voix échauffée',
 
     // ── The Sing screen's pill, to a screen reader ──
-    openLast: 'Ouvrir ton dernier exercice',
+    openLast: 'Ouvrir mon dernier exercice',
     allExercises: 'Tous les exercices',
 
     // ── The Ear Lab ──

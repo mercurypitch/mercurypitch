@@ -72,13 +72,13 @@ export const MESSAGES = registerCatalog('i18n:warm-up.fr', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'Vagues et sirènes lentes avec beaucoup de marge, plus de marge autour de la note tenue, trois notes lentes par phrase dans «\u00a0Écho\u00a0» et la ligne de la première note dès le\u00a0début.',
+    'Vagues et sirènes lentes avec beaucoup de marge, une marge plus large autour de la note tenue, trois notes lentes par phrase dans «\u00a0Écho\u00a0» et la ligne de la première note dès le\u00a0début.',
   levelSinger:
     'Vagues et sirènes à vitesse moyenne, un léger vibrato sur la note tenue, quatre notes par phrase dans «\u00a0Écho\u00a0» et la première note à\u00a0l’oreille.',
   levelProfessional:
     'Vagues et sirènes rapides, sans note dans les respirations, une note tenue presque sans vibrato, cinq notes rapides par phrase dans «\u00a0Écho\u00a0» et pas de ligne pour la première note tant que tu n’es pas\u00a0dessus.',
   levelLearningNoFirstNote:
-    'Vagues et sirènes lentes avec beaucoup de marge, plus de marge autour de la note tenue et trois notes lentes par phrase dans «\u00a0Écho\u00a0».',
+    'Vagues et sirènes lentes avec beaucoup de marge, une marge plus large autour de la note tenue et trois notes lentes par phrase dans «\u00a0Écho\u00a0».',
   levelSingerNoFirstNote:
     'Vagues et sirènes à vitesse moyenne, un léger vibrato sur la note tenue et quatre notes par phrase dans «\u00a0Écho\u00a0».',
   levelProfessionalNoFirstNote:

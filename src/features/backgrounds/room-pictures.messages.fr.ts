@@ -43,11 +43,11 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.fr', {
     'piano-nocturne-studio':
       'Un studio bleu nuit, fait pour jouer doucement le\u00a0soir',
     'piano-brick-practice-loft':
-      'Un vaste loft de répétition en\u00a0brique\u00a0chaude',
+      'Un loft de répétition aux tons chauds de\u00a0brique',
     'piano-quiet-music-library':
       'Une salle d’étude pleine de livres, dans la lueur du\u00a0soir',
     'piano-ambient-led-studio':
-      'Un studio sombre, baigné de couleurs\u00a0lentes',
+      'Un studio sombre aux couleurs qui changent\u00a0lentement',
     'velvet-rehearsal': 'Lampes ambrées, rideaux\u00a0tirés',
     // `Les lampes de l’ampli` are its valves.
     'valve-corner': 'Les lampes chaudes de l’ampli, des baffles\u00a0empilés',

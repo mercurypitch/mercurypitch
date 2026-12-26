@@ -73,9 +73,9 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.fr', {
   sleepWake: 'Chante un {note} pour me\u00a0réveiller.',
   sleepAny: 'Chante n’importe quelle note pour me\u00a0réveiller.',
   restQuiet:
-    'Une minute sans voix\u00a0: le micro s’est arrêté. Appuie dessus pour\u00a0chanter.',
+    'Une minute sans t’entendre\u00a0: le micro s’est arrêté. Appuie dessus pour\u00a0chanter.',
   restAgain:
-    'Micro arrêté après une minute de silence. Appuie dessus pour\u00a0recommencer.',
+    'Micro arrêté après une minute sans t’entendre. Appuie dessus pour\u00a0recommencer.',
   leftStopped:
     'La note s’est arrêtée quand tu as quitté l’app. Appuie sur le micro pour\u00a0recommencer.',
 } satisfies Translation<LongNoteMercMessages>)

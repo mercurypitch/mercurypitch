@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-help.fr', {
     'Le groupe joue seul un moment, 1,6\u00a0seconde ou plus, pour que tu entendes où tu en\u00a0es.',
   clearName: 'Une première note\u00a0nette',
   clearLine:
-    'Le chant y arrive tout de suite, sans glissement, ni voix éraillée, ni grognement\u00a0avant.',
+    'La voix se pose dessus tout de suite, sans glisser, s’érailler ni gronder\u00a0avant.',
   sureName: 'Une note qui ne fait pas de\u00a0doute',
   sureLine:
     'Deux façons d’écouter la voix donnent la même note, elle est chantée juste, et elle est proche des autres notes de la\u00a0chanson.',

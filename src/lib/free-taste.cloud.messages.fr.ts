@@ -23,7 +23,7 @@ export const MESSAGES = registerCatalog('i18n:free-taste-cloud.fr', {
     many: '{n}\u00a0séances gratuites',
     other: '{n}\u00a0séances gratuites',
   }),
-  runsUsed: 'Séances utilisées',
+  runsUsed: '0\u00a0séance gratuite',
 
   // The Warm-up's card.
   warmUp: 'Ton échauffement gratuit',

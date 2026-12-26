@@ -18,9 +18,9 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.fr', {
   introBoth:
     'Je chante ma phrase, puis la tienne. Ensuite, tu la chantes, une tierce au-\u2060dessus.',
   introTogether:
-    'Mets un casque ou des écouteurs. Je chante ma phrase, puis on la chante\u00a0ensemble.',
+    'Mets un casque. Je chante ma phrase, puis on la chante\u00a0ensemble.',
   introBothTogether:
-    'Mets un casque ou des écouteurs. Je chante ma phrase, puis la tienne. Ensuite, on les chante\u00a0ensemble.',
+    'Mets un casque. Je chante ma phrase, puis la tienne. Ensuite, on les chante\u00a0ensemble.',
 
   // ── Before each line (shown only) ──
   callFirst: 'Ma phrase d’abord. Puis la tienne, une tierce plus\u00a0haut.',
@@ -66,7 +66,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.fr', {
     'Une bonne séance. Appuie sur une phrase pour l’entendre à deux\u00a0voix.',
   someHarmony: 'Écoute ma note, puis trouve sa tierce avant de\u00a0chanter.',
   noneLearning:
-    'L’harmonie demande quelques séances. Au niveau Initiation, je chante d’abord ta\u00a0phrase.',
+    'Ça vient en quelques séances. Au niveau Initiation, je chante d’abord ta phrase.',
   bestNew: 'Nouveau record à ce\u00a0niveau.',
   silentRun:
     'Cette fois, je n’ai pas entendu de voix. Appuie sur le micro quand tu\u00a0veux.',

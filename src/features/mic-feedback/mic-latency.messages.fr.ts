@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.fr', {
   currentNotOnRoute:
     'Latence actuelle\u00a0: {latency} pour cette entrée, pas encore mesurée avec {route}. Si tu la mesures maintenant, la nouvelle valeur ne servira qu’avec\u00a0{route}.',
   start: 'Commencer',
-  clear: 'Ne plus compenser',
+  clear: 'Effacer la valeur',
 
   // ── During a run ──
   listening: 'Le micro écoute. Ne fais pas de\u00a0bruit.',

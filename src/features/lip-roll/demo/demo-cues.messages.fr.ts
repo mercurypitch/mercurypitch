@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-demo.fr', {
   // The first take stays under the top, it does not end too soon.
   short: 'Pas assez haut\u00a0: le sommet reste éteint.',
   break: 'Quand le son s’arrête, la lumière s’arrête.',
-  ride: 'Suis la vague jusqu’en haut, puis redescends.',
+  ride: 'Suis la vague jusqu’en haut, puis reviens.',
   turn: 'Fais demi-\u2060tour au\u00a0sommet.',
   score: 'Ton score, c’est la part de la baie que tu illumines.',
 } satisfies Translation<LipRollDemoMessages>)

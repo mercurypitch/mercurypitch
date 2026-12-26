@@ -62,7 +62,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.fr', {
   someLanded:
     'Écoute dans ta tête la chanson de chaque saut avant de\u00a0sauter.',
   noneLearning:
-    'Les sauts demandent quelques séances. Au niveau Initiation, je chante les deux notes, puis tu les\u00a0reprends.',
+    'Ça vient en quelques séances. Au niveau Initiation, je chante d’abord les deux notes, puis\u00a0toi.',
   bestNew: 'Nouveau record à ce\u00a0niveau.',
   silentRun:
     'Cette fois, je n’ai pas entendu de voix. Appuie sur le micro quand tu\u00a0veux.',

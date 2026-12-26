@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:room-kit.fr', {
   yourTurn: 'À\u00a0toi',
 
   // ── A result: the same again, or out of the room ──
-  again: 'Encore une\u00a0fois',
+  again: 'Recommencer',
   done: 'Terminé',
 
   // ── The mic would not open ──

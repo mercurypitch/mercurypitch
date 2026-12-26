@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.fr', {
   // ── After home was found (shown only) ──
   landedHome: 'C’est la note maison. Écoute le groupe s’y\u00a0poser.',
   landedThere: 'Tu l’as trouvée. Tonalité\u00a0suivante.',
-  quickStraight: 'Droit à la maison, du premier\u00a0coup.',
+  quickStraight: 'Tout droit à la maison, du premier\u00a0coup.',
   quickEar: 'Celle-\u2060là, ton oreille la connaissait.',
 
   // ── After a key missed (shown only): the band plays again, and Merc
@@ -36,13 +36,13 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.fr', {
 
   // ── At the result (said aloud) ──
   allHome:
-    'Chaque tonalité, jusqu’à la maison. Quand ça te paraît facile, essaie le niveau\u00a0suivant.',
+    'Tu as trouvé la note maison à chaque fois. Quand ça te paraît facile, essaie le niveau\u00a0suivant.',
   mostHome:
     'Une bonne séance. La prochaine fois, fredonne avec les accords\u00a0: ils tendent vers la\u00a0maison.',
   someHome:
     'Plus tu écoutes de tonalités, plus la maison est facile à\u00a0trouver.',
   noneLearning:
-    'La note maison demande quelques séances. Au niveau Initiation, je la chante d’abord et tu la\u00a0reprends.',
+    'La note maison vient en quelques séances. Au niveau Initiation, je la chante d’abord, puis\u00a0toi.',
   bestNew: 'Nouveau record à ce\u00a0niveau.',
   silentRun:
     'Cette fois, je n’ai pas entendu de voix. Appuie sur le micro quand tu\u00a0veux.',

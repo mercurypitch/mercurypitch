@@ -13,14 +13,14 @@ import type { FirstNoteMercMessages } from './merc-lines.messages'
 export const MESSAGES = registerCatalog('i18n:first-note-merc.fr', {
   // ── As the room opens, and after a run is stopped (said aloud) ──
   introStop:
-    'Je lance une chanson et j’arrête le groupe à l’entrée du chant. Chante sa première\u00a0note.',
+    'Je lance une chanson et j’arrête le groupe à l’entrée du chant. Chante la première\u00a0note.',
   introEntry:
-    'Quand le groupe s’arrête, entre sur la première note, dans l’octave de ton choix. La ligne apparaît ensuite.',
+    'Quand le groupe s’arrête, entre sur la première note, dans l’octave de ton choix. La\u00a0ligne vient après.',
   introLine:
     'Quand le groupe s’arrête, chante la première note. La ligne te montre où elle\u00a0est.',
 
   // ── After an entry (shown only) ──
-  onStraight: 'Pile dessus. Voilà le chant qui entre, avec\u00a0toi.',
+  onStraight: 'Pile dessus. Voilà le chant, avec\u00a0toi.',
   onEar: 'Ton entrée est sur la note. Écoute le chant te\u00a0rejoindre.',
   foundThere: 'La voilà. Maintenant, le chant entre avec\u00a0toi.',
   foundStart: 'Trouvée. Écoute comment la phrase commence.',

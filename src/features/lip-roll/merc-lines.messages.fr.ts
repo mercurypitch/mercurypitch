@@ -42,7 +42,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
     'Le son s’est arrêté vers {note}. Continue de souffler à cet\u00a0endroit.',
   breath: 'Respire. La vague suivante commence sur\u00a0{note}.',
   tipCheeks:
-    'Rien entendu sur celle-\u2060là. Relâche tes lèvres. Si elles ne vibrent pas, appuie doucement un doigt sur chaque\u00a0joue.',
+    'Rien entendu. Relâche tes lèvres. Si elles ne vibrent pas, appuie doucement un doigt sur chaque joue.',
 
   // ── At the result: about the whole run ──
   // His bubble is narrow here (98 px of text on a phone 320 px wide), so no
@@ -53,7 +53,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
   resultBreaks:
     'Le son s’arrête vers {note}. Prends plus d’air et continue de\u00a0souffler.',
   tipOo:
-    'Si tes lèvres ne vibrent pas, «\u00a0ouuu\u00a0» marche aussi. J’écoute la\u00a0note.',
+    'Si tes lèvres ne vibrent pas, «\u00a0ouuu\u00a0» marche aussi. C’est la note que j’écoute.',
   resultShort:
     'Les sommets sont restés trop bas. Suis chaque vague jusqu’en haut.',
   result: 'Sur la vague {pct} du\u00a0temps.',

@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Mic ──
     mic: 'Micro',
-    micOnArrivalRow: 'Micro\u00a0: actif à l’ouverture de la\u00a0salle',
+    micOnArrivalRow: 'Micro\u00a0: actif à l’ouverture de\u00a0la\u00a0salle',
     micOnArrival: 'Micro actif à l’ouverture de la salle',
     autoCalibrate: 'Calibrer la sensibilité',
     run: 'Lancer',

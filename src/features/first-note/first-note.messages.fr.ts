@@ -91,7 +91,7 @@ export const MESSAGES = registerCatalog('i18n:first-note.fr', {
   singOn: 'Chanter',
   // It opens with the word on the button, so voice control can say it.
   singOnLabel:
-    'Chanter «\u00a0{title}\u00a0» en Karaoke, à partir de ton entrée',
+    'Chanter «\u00a0{title}\u00a0» en Karaoke, à partir de mon entrée',
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:

@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:demo-words.fr', {
   ask: 'Comment ça marche',
 
   // ── The card a first visit opens on ──
-  cardTitle: 'Regarde comment ça\u00a0marche',
+  cardTitle: 'Voir comment ça\u00a0marche',
   cardLine: 'Merc chante en premier. Active le\u00a0son.',
   watchButton: 'Regarder',
   notNow: 'Pas maintenant',
