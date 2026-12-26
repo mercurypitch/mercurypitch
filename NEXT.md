@@ -10087,3 +10087,25 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **390 px sheets looked at (de, es)**: whole.
 - **The French glossary** is at 81b3ce828 (sections 1 to 4.3). Read by me up to 4.3: careful and sound.
 - **Not told to the owner yet**: that the new rooms' pictures were missing from phone builds (it goes with the pull request's message); #1769 (another session's draft) takes up the dependency alerts.
+
+## 26 Dec, 02:15 UTC: #1771 is merged, the rooms' change is in its last test run, the French glossary is nearly whole
+
+- **#1771 (French code) merged** at about 01:51: main is 4814d7209, its tree equal to the merge tried before. Worktree, local branch and builds removed. Its remote branch stays (cannot be deleted from here).
+- **The rooms' change is ONE commit de5268978 on 4814d7209** (feat/native-v1-rooms-words, /home/user/wt/rooms-words, 24 files, +699 -70, LOCAL until its last run is green). Added since the entry above:
+  the shade of a room's first screen, measured over every picture (`--door-ground` 50%, 66% in rooms the catalog marks `light`; `data-room-treatment` on the frame's root); the door at 568 x 320 (name and kind
+  give way in a container query below 226 px); a file's card between header and tab bar; the count before a song under the header (`top: calc((100% + var(--room-top)) / 2)`); the count after a run in the small
+  size up to 375 px of height; keys 80 px high on phones up to 340 px high; the octave's range for a screen reader alone below 360 px; a German (and Croatian) day keeps its month on its line (`DAY_THEN_MONTH`
+  in `writtenDate`, format.ts).
+- **Checked on de5268978**: build (all contents) and assert, store build, appcat 66, i18n 206, validate, tsc, app: exit 0. App's suite 4,249 of 4,252 (the other three are this container's own). 21 of 21 deliberate
+  mistakes caught. Walks in the newest build rooms-3 (served on 4652, pid in `$S/locks/servers.txt`): de 568x320, 740x360, 320x568, all pictures looked at, whole. `edges.mjs`: nothing at nine sizes in three
+  languages. Contrast (eleven pictures, seven sizes): 0 of 77 doors below, before 32 of 77. PR text `$S/rooms-walk/PR-BODY.md` (one number, @@RELATED@@, still to fill), commit text `$S/rooms-walk/COMMIT.txt`.
+- **Sideways walks on rooms-2**: de 568, 740, 844; es 568, 740; the finds at 568 x 320 are the ones mended above.
+- **No open pull request of others shares a file with it** (looked at 02:07: #1772, #1770, #1769, #1768, #1204, #1202, #1174).
+- **New tools** in `$S/rooms-walk/tools/`: `bright.mjs` (every picture behind door, stage, result), `contrast.mjs` + `contrast.py`, `doors.mjs` (what a door cuts at its top, `PARKED=1` with a song left in the middle),
+  `edges.mjs`, `unseen.mjs`, `walk-more.mjs`; `$S/rooms-walk/slips.py <worktree> <log> [short]`.
+- **The French glossary** (/home/user/wt/glossary-fr) is at 5cd88beaf: all eleven sections; its writer adds rows and short forms. Read by me: sections 1 to 9, sound. Next: its hand-back, then the second reader
+  (`$S/briefs/fr-reader-1.md`, effort xhigh).
+- **The owner**: no message since 23:45. The question of 00:47 (merge #1680, build the German branch) is open.
+- **02:16: the rooms' change is pull request #1773** (feat/native-v1-rooms-words, de5268978), related tests 10,840 in 767 files passed. Its checks run (waiter in the background, subscribed). Green: merge (squash,
+  title `fix(rooms): Ship every picture the Piano and Guitar rooms offer (#1773)`, message `$S/rooms-walk/COMMIT.txt` without its first line), compare the tree, remove the worktree, the local branch,
+  `$S/rooms-walk/new/bundles` and `$S/rooms-walk/gates-build/bundles` by literal path; run `$S/i18n-next/tools/partition.py` again (the French parts); tell the owner in the next message.

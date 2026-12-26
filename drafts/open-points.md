@@ -10,8 +10,12 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
-- **French** is being worked on: its glossary first, then a few questions for you on a page, then about 5,800 texts, a second reader,
+- **French** is being worked on. What it asks of the code is merged (#1771): spaces before signs, "1er", numbers in our own fonts. Its
+  glossary is written, with ten questions for you, which come on a page like the German ones. Then about 5,800 texts, a second reader,
   a walk through every screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
+- **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
+  small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
+  and the room stood in front of nothing. #1773 packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
 - **The website's texts** come after the languages of the app.
 
 ## What waits for you
@@ -107,9 +111,9 @@ einen Ton von dir".
 1. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
    Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
 
-2. **Importing a MIDI song on a phone held upright.** Neither the Piano room nor the Sing room has a button for it there. I
-   recommend one in the Piano room's list of songs, where imported songs are already shown. The Piano room is out of the store
-   build for now, so this can wait with it.
+2. **Importing a MIDI song on a phone held upright.** The Sing room has no button for it there. The new Piano room opens MIDI and Guitar
+   Pro files itself ("Open a file" in its list of songs), so I recommend leaving it at that. The Piano room is out of the store build
+   for now, so until it comes back a phone held upright has no button for it at all.
 
 3. **The voice rest on a phone.** The phone app has no switch for it. It can only arrive through settings sync, and then its
    readout lies under the Sing room, where it cannot be read or pressed. I recommend leaving it out of the phone app for now.
@@ -143,7 +147,7 @@ You wrote "use recommended for all Spanish/german". This is how I read it:
 ## Security
 
 GitHub lists 51 dependency alerts on the default branch: 2 critical, 25 high, 19 moderate, 5 low. This session is not
-allowed to read them. They are under Security, Dependabot.
+allowed to read them. They are under Security, Dependabot. Another session's draft pull request takes them up (#1769).
 
 ## Faults found while translating, all mended
 
