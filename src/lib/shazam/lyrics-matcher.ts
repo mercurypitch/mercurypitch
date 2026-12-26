@@ -165,7 +165,9 @@ export function matchTranscriptToLyrics(
   const results: LyricsMatchResult[] = []
 
   for (const entry of catalog) {
-    const lines = parseLrcFile(entry.lrcContent)
+    const lines = parseLrcFile(entry.lrcContent).filter(
+      (line) => line.text !== '~Rest~',
+    )
     if (lines.length === 0) continue
 
     const { lineIndex, score, matchedText } = findBestLineWindow(

@@ -31,15 +31,16 @@ describe('LRC Parsing (REQ-UV-029)', () => {
     expect(result.map((l) => l.time)).toEqual([10, 20, 30])
   })
 
-  it('skips empty text lines', () => {
+  it('turns empty timestamp lines into explicit ~Rest~ entries', () => {
     const content = `[00:10.00]Real line
 [00:20.00]
 [00:30.00]Another real line`
 
     const result = parseLrcFile(content)
-    expect(result).toHaveLength(2)
+    expect(result).toHaveLength(3)
     expect(result[0].text).toBe('Real line')
-    expect(result[1].text).toBe('Another real line')
+    expect(result[1]).toEqual({ time: 20, text: '~Rest~' })
+    expect(result[2].text).toBe('Another real line')
   })
 
   it('skips non-LRC lines (no timestamp)', () => {

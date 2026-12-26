@@ -173,9 +173,11 @@ export function parseLrcFile(content: string): LrcLine[] {
     const text = (
       shift === 0 ? match[4] : shiftInlineLrcTimestamps(match[4], shift)
     ).trim()
-    if (text) {
-      lines.push({ time, text })
-    }
+    // Bare timestamps (`[00:42.00]`) mark instrumental breaks and line ends in
+    // standard LRC (and in Enhanced LRC exports). Keeping them as explicit
+    // rests lets the previous line clear instead of staying lit through the
+    // silence.
+    lines.push({ time, text: text || '~Rest~' })
   }
 
   return lines.sort((a, b) => a.time - b.time)
@@ -444,6 +446,7 @@ export function mapLyricsToMelody(
 
   for (let i = 0; i < lrcLines.length; i++) {
     const line = lrcLines[i]
+    if (line.text === '~Rest~') continue
     const nextLineTime =
       i + 1 < lrcLines.length ? lrcLines[i + 1].time : line.time + 10 // guess 10s
 
