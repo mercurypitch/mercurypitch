@@ -10348,3 +10348,23 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Gates of part 5 run since 09:45 in two background lanes (logs `i18n-fr-5/gates/`). `list.md` of its second reader is new; the reader starts when part 3's
   writer (agent (builder)) has handed back. That agent has committed everything (head 2a13703eb) and is writing its hand-back.
 - Server 4664 is stopped and `all-p2b` removed; 4665 (pid 22281, `all-p5`) stays until the next trial build is served. Next free port 4666.
+
+## Sat 26 Dec, 10:08 UTC: the Ear Lab's French corrected and being walked; part 5's gates all passed; its second reader reads
+
+(Two corrections to the entry headed "09:45 UTC": part 5 has eight commits, not nine; the finds' branch's head was 5070a4747 then.)
+- **French part 3** (`/home/user/wt/i18n-fr-3`): rebased onto 8da38c912, my seven edits in, head **`15eb9ade1`**, both catalog tests pass. Applied, never again:
+  `$S/i18n-fr/make-lead-3.py`, `$S/i18n-fr/lead-3.json`. The lead has read all 1,552 texts beside the English; spelling, quotes and `french.py` clean.
+- Trial tree `/home/user/wt/fr-all` = 8da38c912 + parts 3 and 5 + the finds' branch as of 7f055a8d1 (staged, never pushed). Build `all-p35`
+  (`$S/fr-walk/out/bundles/all-p35`), **server 4666, pid 25399**. 4665 stopped, `all-p5` removed. Next free port 4667.
+- **Walk of part 3 at 320 px runs since 09:58**: background task `boq0j1btc` (`TAG=-p3`, steps ear,function,wild,time,bench,shape-,color-; ends in
+  `$S/lang-walk/logs/fr-320-p3.txt`). Then the same at 360 px.
+- **French part 5** (`/home/user/wt/i18n-fr-5`, d303d0fc5): every gate exit 0: build, appcat, i18n, validate, tsc, app, `related` (1,239 test files, 15,934 passed,
+  1 skipped), app suite (3 failures, all `store-upload-workflow.test.ts`, this container's own: read by name), lint-changed (38 files, bad=0), layers 0 new 0 gone,
+  metrics nothing worse, `scan-added` {}, `i18n-english-diff`: "the static English held" (645 strings on both sides). Second reader: agent `(builder)`, since 09:51,
+  writes under `$S/i18n-fr-reader-5/`. When it is done: its findings, glossary rows, pull request.
+- **The finds' branch** (`/home/user/wt/walk-finds-fr`) moved onto 8da38c912, head **`34255c83b`**, seven commits. New: "fix(ear-lab): Leave a silent answer out of
+  the mix-ups" (`src/features/ear-lab/slips.ts`, new `slips.test.ts`; 56 of 56 in the four files, without the fix 4 fail) and "fix(ear-lab): Say what a calibration
+  takes: one drill, about three minutes" (`merc/report.messages.{ts,es.ts,de.ts}`, `report-english.test.tsx`; the French of that line is in part 3).
+- main is 463f02447 now (a TV fix, `KaraokeMobileStage.tsx`); parts 3 and 5, the finds and #1680 all merge onto it cleanly (`git merge-tree`). New open pull request of
+  others: #1796 (party in beta).
+- 10:03 check: the French page's answers empty, the Spanish page's 17 unchanged; usage "allowed", window ends 13:00 UTC.
