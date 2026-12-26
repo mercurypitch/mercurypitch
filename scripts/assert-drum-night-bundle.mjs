@@ -69,6 +69,8 @@ const FORBIDDEN_SOURCES = [
   /(?:^|\/)src\/lib\/tab\/(?:gp-import|gp-to-midi-song)\./,
   /(?:^|\/)src\/features\/drum-night\/session\/DrummerSeatView\.tsx$/,
   /(?:^|\/)src\/features\/drum-night\/DrumKitWorkspace\.tsx$/,
+  // The feel engine and its measured grooves: feel is off until switched on.
+  /(?:^|\/)src\/features\/drum-night\/groove\/groove-humanize\.ts$/,
   /(?:^|\/)node_modules\/.*\/(?:dexie|mediabunny)\//,
   /(?:^|\/)node_modules\/@coderline\/alphatab\//,
 ]

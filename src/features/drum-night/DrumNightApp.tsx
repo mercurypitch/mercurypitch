@@ -60,8 +60,8 @@ import { DrumPlayLoadMeter } from './play-along/DrumPlayLoadMeter'
 import { createLazyDrumArrangementBackingPlayer } from './play-along/lazy-drum-arrangement-player'
 import type { DrumKitAuthoredFamily, DrumKitPrewarmHit, DrumNightRuntimeOptions, DrumTransportState, EssentialDrumPadId, } from './runtime'
 import { DRUM_KIT_AUTHORED_FAMILIES, ESSENTIAL_DRUM_PADS, useDrumNightLoopRange, useDrumNightRuntime, } from './runtime'
-import type { DrumCapturedHit, DrumCoachingOptions, DrumRecoveryLoop, DrumScoreIndex, DrumSeatLiveHit, DrumSessionDocument, DrumSessionImportController, DrumSessionImportState, FirstPocketVariantId, PreparedPocketProjection, } from './session'
-import { createDrumScoreIndex, createDrumSessionHumanizer, createDrumSessionImportController, createDrumSessionScheduler, createFirstPocketGroove, DrumSessionCoach, drumSessionStateCopy, FIRST_POCKET_DEFAULT_VARIANT, FIRST_POCKET_VARIANTS, IDLE_DRUM_SESSION, projectDrumPocket, readyDrumSessionDocument, } from './session'
+import type { DrumCapturedHit, DrumCoachingOptions, DrumRecoveryLoop, DrumScoreIndex, DrumSeatLiveHit, DrumSessionDocument, DrumSessionHumanize, DrumSessionImportController, DrumSessionImportState, FirstPocketVariantId, PreparedPocketProjection, } from './session'
+import { createDrumScoreIndex, createDrumSessionImportController, createDrumSessionScheduler, createFirstPocketGroove, createLazyDrumHumanizer, DrumSessionCoach, drumSessionStateCopy, FIRST_POCKET_DEFAULT_VARIANT, FIRST_POCKET_VARIANTS, IDLE_DRUM_SESSION, projectDrumPocket, readyDrumSessionDocument, } from './session'
 import { useDrumNightGoogleSeparationReturn } from './useDrumNightGoogleSeparationReturn'
 import type { DrumPerformanceTakeCaptureController, DrumPerformanceTakeCaptureDependencies, } from './useDrumPerformanceTakeCaptureController'
 import { useDrumPerformanceTakeCaptureController } from './useDrumPerformanceTakeCaptureController'
@@ -628,31 +628,43 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     setFeelSettings(next)
     writeDrumFeelSettings(feelStorage, next)
   }
+  // Fetched as soon as feel is on, so that Play finds it here. Until then the
+  // groove plays as written, and the switch says that it is loading.
+  const feelEngine = createLazyDrumHumanizer()
+  const [feelReady, setFeelReady] = createSignal(false)
+  const fetchFeel = async (): Promise<void> => {
+    const loaded = await feelEngine.load()
+    if (routeDisposed) return
+    setFeelReady(loaded)
+    if (loaded || !feelSettings().enabled) return
+    // Off for this visit only: what is stored stays on, for the next one. Many
+    // browsers never ask again for a module that failed, until a reload.
+    setFeelSettings({ ...feelSettings(), enabled: false })
+    showToast('Feel didn’t load, so it’s off. Reload the page to try again.')
+  }
+  createEffect(() => {
+    if (feelSettings().enabled && !feelReady()) void fetchFeel()
+  })
   // Built lazily on first hit and rebuilt only when the settings or tempo
   // actually change: the scheduler holds one stable hook, and the transport
   // this reads is declared further down the route.
-  let humanizerCache: {
-    key: string
-    humanize: ReturnType<typeof createDrumSessionHumanizer>
-  } | null = null
-  const activeHumanizer = (): ReturnType<
-    typeof createDrumSessionHumanizer
-  > | null => {
+  let humanizerCache: { key: string; humanize: DrumSessionHumanize } | null =
+    null
+  const activeHumanizer = (): DrumSessionHumanize | null => {
     const settings = feelSettings()
     if (!settings.enabled) return null
     const tempoBpm = runtime.transportState().tempoBpm
     const key = `${settings.style}:${settings.intensity}:${settings.locked ? 1 : 0}:${tempoBpm}`
     if (humanizerCache?.key !== key) {
-      humanizerCache = {
-        key,
-        humanize: createDrumSessionHumanizer({
-          style: settings.style,
-          intensity: settings.intensity,
-          seed: DRUM_FEEL_SEED,
-          tempoBpm,
-          locked: settings.locked,
-        }),
-      }
+      const humanize = feelEngine.create({
+        style: settings.style,
+        intensity: settings.intensity,
+        seed: DRUM_FEEL_SEED,
+        tempoBpm,
+        locked: settings.locked,
+      })
+      if (humanize === null) return null
+      humanizerCache = { key, humanize }
     }
     return humanizerCache.humanize
   }
@@ -916,6 +928,8 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
   const feelIntensityCopy = createMemo(() => {
     const settings = feelSettings()
     if (!settings.enabled) return 'Off. The grid plays exactly as written.'
+    if (!feelReady())
+      return 'Loading. The grid plays as written until it’s here.'
     if (settings.intensity === 0)
       return 'Swing only, everything else on the grid'
     if (settings.intensity < 0.4) return 'Barely there'
@@ -4855,14 +4869,18 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
               type="button"
               disabled={usingStemBacking()}
               aria-pressed={feelSettings().enabled}
-              aria-label={`Feel: ${feelSettings().enabled ? 'on' : 'off'}`}
+              aria-label={`Feel: ${feelSettings().enabled ? (feelReady() ? 'on' : 'loading') : 'off'}`}
               onClick={() => updateFeel({ enabled: !feelSettings().enabled })}
             >
               <AudioWave />
               <span>
                 <small>Feel</small>
                 <strong>
-                  {feelSettings().enabled ? feelStyleLabel() : 'Off'}
+                  {feelSettings().enabled
+                    ? feelReady()
+                      ? feelStyleLabel()
+                      : 'Loading'
+                    : 'Off'}
                 </strong>
               </span>
             </button>

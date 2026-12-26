@@ -49,14 +49,6 @@ export {
   writeDrumFeelSettings,
 } from './drum-feel-preference'
 export type { DrumFeelSettings } from './drum-feel-preference'
-export {
-  HUMANIZE_STYLE_PROFILES,
-  humanizeDrumEvents,
-  measuredProfileCell,
-  suggestGhostSteps,
-  swingRatioForTempo,
-  swingShiftMs,
-} from './groove-humanize'
 export type {
   GhostSuggestion,
   HumanizedEvent,

@@ -114,7 +114,8 @@ export type { DrumScoreSheetProps } from './DrumScoreSheet'
 export type { DrummerSeatViewProps, DrumSeatLiveHit } from './DrummerSeatView'
 export { DrumSessionCoach } from './DrumSessionCoach'
 export type { DrumSessionCoachProps } from './DrumSessionCoach'
-export { createDrumSessionHumanizer } from './drum-session-humanize'
+export { createLazyDrumHumanizer } from './lazy-drum-humanizer'
+export type { LazyDrumHumanizer } from './lazy-drum-humanizer'
 export type {
   DrumSessionHumanize,
   DrumSessionHumanizeDecision,
