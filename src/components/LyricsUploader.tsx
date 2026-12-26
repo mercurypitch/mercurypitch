@@ -406,7 +406,7 @@ export const LyricsUploaderStyles: string = `
 }
 
 /* Side by side where both labels stand whole on one line, else one under the
-   other: "Coller les paroles" broke over its icon on a phone 320 px wide. */
+   other: a long one broke over its icon on a phone 320 px wide. */
 .lu-actions {
   display: flex;
   flex-wrap: wrap;

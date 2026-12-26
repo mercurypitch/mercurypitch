@@ -53,7 +53,7 @@ export const MESSAGES = registerCatalog(
     moveUp: 'Nach oben',
     moveDown: 'Nach unten',
     remove: 'Entfernen',
-    groupSinger: 'Wer singt die ganze Gruppe?',
+    groupSinger: 'Wer singt sie alle?',
     singer: 'Wer singt?',
     pickGroup:
       'Wähle diese Gruppe und dann unten die Songs, die hineinkommen sollen',
