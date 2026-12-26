@@ -401,6 +401,7 @@ Nocturne-only room behavior inside `/piano-night`.
 - **REQ-PN-LIVE-INPUT-002 — Touch ownership:** Pointer down, movement between
   keys, pointer up, pointer cancel, lost capture, and disposal shall preserve
   independent pointer ownership and shall not leave a sounding voice behind.
+  WHEN a finger slides to another key, the note shall follow it.
 - **REQ-PN-LIVE-INPUT-003 — Explicit MIDI connect:** Piano Night shall expose
   a Connect MIDI action, and only that explicit action may request Web MIDI
   permission or select the first available input.

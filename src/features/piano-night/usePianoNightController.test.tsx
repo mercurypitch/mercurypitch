@@ -4,7 +4,7 @@
 
 import { cleanup, render } from '@solidjs/testing-library'
 import type { Component } from 'solid-js'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, } from 'vitest'
 import { compilePianoTempoMap } from '@/features/piano/runtime/piano-tempo-map'
 import { resetFirstValueForTests } from '@/lib/first-value'
 import { GUIDE_FUNNEL_STORAGE_KEY } from '@/lib/guide-funnel'
@@ -951,5 +951,48 @@ describe('usePianoNightController first value', () => {
     // Let any on-demand funnel load settle, so a wrongly sent event shows.
     await vi.dynamicImportSettled()
     expect(sentFunnelEvents()).toEqual([])
+  })
+})
+
+describe('a finger on the keys', () => {
+  const C4 = 60
+  const E4 = 64
+
+  it('takes the note along as it slides to another key', async () => {
+    const context = {
+      currentTime: 0,
+      state: 'running' as AudioContextState,
+      resume: vi.fn(() => Promise.resolve()),
+      close: vi.fn(() => Promise.resolve()),
+    }
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(function AudioContextConstructor() {
+        return context
+      }),
+    )
+    const controller = mountController()
+    const under = document.createElement('button')
+    const elementFromPoint = document.elementFromPoint
+    document.elementFromPoint = () => under
+    onTestFinished(() => {
+      document.elementFromPoint = elementFromPoint
+    })
+    const finger = (type: string, midi: number): PointerEvent => {
+      under.dataset.midi = String(midi)
+      const event = new MouseEvent(type, { button: 0 }) as PointerEvent
+      Object.defineProperty(event, 'pointerId', { value: 3 })
+      Object.defineProperty(event, 'pointerType', { value: 'touch' })
+      return event
+    }
+
+    controller.pressTouchKey(finger('pointerdown', C4), C4)
+    await vi.waitFor(() => expect([...controller.inputMidis()]).toEqual([C4]))
+
+    controller.moveTouchKey(finger('pointermove', E4))
+    expect([...controller.inputMidis()]).toEqual([E4])
+
+    controller.releaseTouchKey(finger('pointerup', E4))
+    expect([...controller.inputMidis()]).toEqual([])
   })
 })

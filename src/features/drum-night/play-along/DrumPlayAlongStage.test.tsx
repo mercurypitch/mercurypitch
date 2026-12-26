@@ -120,6 +120,12 @@ describe('DrumPlayAlongStage', () => {
       pressure: 0.5,
     })
     expect(onStrike).toHaveBeenCalledWith('ride', 88)
+    // Another finger, while the first is down.
+    dispatchPointerDown(
+      screen.getByRole('button', { name: 'Play Snare drum' }),
+      { button: 0, isPrimary: false, pressure: 0.5 },
+    )
+    expect(onStrike).toHaveBeenLastCalledWith('snare', 88)
     expect(screen.queryByText(/authored target now/i)).not.toBeInTheDocument()
   })
 

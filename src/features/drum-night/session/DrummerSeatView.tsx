@@ -12,6 +12,7 @@ import { barIndexAtBeat } from '@/lib/midi-bars'
 import { ownTouch } from '@/lib/own-touch'
 import type { EssentialDrumPadId } from '../runtime/drum-pad-layout'
 import { essentialDrumPad } from '../runtime/drum-pad-layout'
+import { padStrike } from '../runtime/pad-pointer'
 import type { DrumScoreIndex, DrumSeatAnchor } from './drum-score'
 import { createDrumScoreIndex, drumScoreEventsNearBeat, drumScoreNextEvent, drumScoreVoiceForGmKey, } from './drum-score'
 import type { DrumSessionImportState } from './drum-session'
@@ -79,15 +80,6 @@ function sessionStateCopy(state: DrumSessionImportState): string {
     case 'idle':
       return 'No authored part · free play'
   }
-}
-
-function pointerVelocity(event: PointerEvent): number {
-  const pressure = event.pressure > 0 ? event.pressure : 0.72
-  return Math.round(48 + Math.min(1, pressure) * 79)
-}
-
-function acceptsPadPointer(event: PointerEvent): boolean {
-  return event.button === 0 && event.isPrimary !== false
 }
 
 export function DrummerSeatView(props: DrummerSeatViewProps): JSX.Element {
@@ -182,8 +174,9 @@ export function DrummerSeatView(props: DrummerSeatViewProps): JSX.Element {
                   }${liveActive() ? ', live hit now' : ''}`}
                   aria-keyshortcuts={pad.keyboardLabel}
                   onPointerDown={(event) => {
-                    if (!acceptsPadPointer(event)) return
-                    props.onStrike?.(seatPad.id, pointerVelocity(event))
+                    const velocity = padStrike(event)
+                    if (velocity !== null)
+                      props.onStrike?.(seatPad.id, velocity)
                   }}
                   onClick={(event) => {
                     if (event.detail === 0) props.onStrike?.(seatPad.id, 100)

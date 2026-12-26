@@ -1790,6 +1790,8 @@ export function usePianoNightController() {
       }
       const pendingMidi = pendingPointers.get(pointerId)
       if (pendingMidi === undefined) return
+      // It sounds from here on, and follows the finger as a held key.
+      pendingPointers.delete(pointerId)
       withInputTransportSample(() => touch.press(pointerId, pendingMidi))
       setStatusMessage(`Playing ${pendingMidi} from the touch keyboard.`)
     })
