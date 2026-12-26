@@ -624,6 +624,16 @@ describe("the lines under a run's number", () => {
   })
 })
 
+describe("the console's wide buttons", () => {
+  it.each(['.primary', '.secondary'])(
+    'leave no word alone on a second row: "… : D’un / cheveu" (%s)',
+    (head) => {
+      const button = rules(css(SHEETS.room)).find((rule) => rule.head === head)
+      expect(button?.body).toMatch(/\stext-wrap: pretty;/u)
+    },
+  )
+})
+
 describe('the big pair of pads on a phone 360 px wide', () => {
   const room = rules(css(SHEETS.room))
   const bodyOf = (sheet: typeof room, head: string): string =>

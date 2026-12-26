@@ -797,7 +797,9 @@
 
 /* ── Lead pads (the run not yet on) ────────────────────────── */
 
-/* The one filled button in the kit's violet. */
+/* The one filled button in the kit's violet. A label that takes two rows
+   ("À suivre aujourd’hui : D’un cheveu" on a 320 px phone) leaves no word
+   alone on the second. */
 .primary {
   width: 100%;
   min-height: 52px;
@@ -813,6 +815,7 @@
   box-shadow: 0 6px 20px rgb(124 77 255 / 42%);
   color: #fff;
   font: 600 16px/1.15 var(--room-sans);
+  text-wrap: pretty;
   cursor: pointer;
 }
 
@@ -838,6 +841,7 @@
   background: none;
   color: var(--room-text);
   font: 600 15px/1.15 var(--room-sans);
+  text-wrap: pretty;
   cursor: pointer;
 }
 
