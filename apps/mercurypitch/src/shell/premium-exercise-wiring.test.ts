@@ -398,17 +398,21 @@ describe("the exercises' names, as their rooms' bars title them", () => {
     }
   })
 
-  // The Warm-up path has a text of its own for First note, for a language
-  // that needs a shorter one there. These do not: the two stay one name.
+  // The Warm-up path has a text of its own for Lip roll and for First note,
+  // for a language that needs a shorter one there. These do not: a room and
+  // its stop stay one name.
   it.each<Locale>(['en', 'es', 'de'])(
-    'is the name First note has on the Warm-up path, in %s',
+    'is the name Lip roll and First note have on the Warm-up path, in %s',
     async (locale) => {
       build.premium = true
       const api = installPremiumExercises()
       if (locale !== 'en') await loadLocale(locale)
 
       withLocale(locale, () => {
-        expect(WARM_UP.firstNote).toBe(api.exerciseName?.('first-note-stage'))
+        expect([WARM_UP.lipRoll, WARM_UP.firstNote]).toEqual([
+          api.exerciseName?.('lip-roll-bay'),
+          api.exerciseName?.('first-note-stage'),
+        ])
       })
     },
   )

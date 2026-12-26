@@ -29,6 +29,7 @@ export const MESSAGES = registerCatalog('i18n:warm-up.es', {
   // ── The path ──
   stops: 'Paradas del calentamiento',
   song: 'Tu canción',
+  lipRoll: 'Trino labial',
   firstNote: 'Primera nota',
   skipped: 'Omitida',
   stopSaid: select({

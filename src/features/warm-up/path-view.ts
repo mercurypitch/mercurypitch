@@ -195,13 +195,14 @@ export function stopName(stop: WarmUpStop): string {
 
 /**
  * The name as the path draws it, where it has little room: between a stop's
- * orb and the edge of the screen, and in Next. First note's has a text of
- * its own there, which a language may shorten.
+ * orb and the edge of the screen, and in Next. Two rooms have a text of
+ * their own there, which a language may shorten.
  */
 function stopLabel(stop: WarmUpStop): string {
-  return isRoomStop(stop) && stop.id === EXERCISE_FIRST_NOTE_STAGE
-    ? WARM_UP.firstNote
-    : stopName(stop)
+  const id = isRoomStop(stop) ? stop.id : null
+  if (id === EXERCISE_LIP_ROLL_BAY) return WARM_UP.lipRoll
+  if (id === EXERCISE_FIRST_NOTE_STAGE) return WARM_UP.firstNote
+  return stopName(stop)
 }
 
 function stopGlyph(stop: WarmUpStop): StopGlyph {
