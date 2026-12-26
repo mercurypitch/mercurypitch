@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.fr', {
   // ── Before the first slide: the first note plays, then the arch rolls in ──
   listenReach: 'Voici {note}. Fredonne-\u2060la quand l’arche\u00a0m’atteint.',
   listenStart:
-    'C’est {note}. Commence à fredonner quand l’arche\u00a0m’atteint.',
+    'C’est un\u00a0{note}. Commence à fredonner quand l’arche\u00a0m’atteint.',
 
   // ── Between slides: about the slide just sung ──
   onKeep: 'Sur la ligne. Continue en\u00a0glissant.',

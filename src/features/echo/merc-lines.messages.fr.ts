@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.fr', {
   anyStart:
     'Commence sur une note confortable. Je construirai mes phrases\u00a0dessus.',
   foundFirst: 'Je l’ai\u00a0: {note}. Voici la première\u00a0phrase.',
-  foundFrom: 'Va pour un\u00a0{note}. Voici ma première\u00a0phrase.',
+  foundFrom: 'Va pour {note}. Voici ma première\u00a0phrase.',
 
   // ── While a phrase is sung back ──
   earlyLast: 'Attends ma dernière note, puis\u00a0chante.',

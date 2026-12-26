@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:long-note.fr', {
   // ── The mic, by its name to a screen reader ──
   startAny: 'Commencer\u00a0: chante une note confortable',
   startHold: 'Commencer\u00a0: tiens un {note}',
-  holdListening: 'Le micro écoute. Appuie pour terminer',
+  holdListening: 'Micro actif. Appuie pour terminer',
 
   // ── The note: its tag on the stage and the picker ──
   hear: 'Écouter {note}',

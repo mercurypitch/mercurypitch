@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.fr', {
   listenReach:
     'Voici {note}. Fais vibrer tes lèvres quand la vague\u00a0m’atteint.',
   listenRide:
-    'C’est {note}. Fais vibrer tes lèvres dessus, puis monte avec la\u00a0vague.',
+    'C’est un\u00a0{note}. Fais vibrer tes lèvres dessus, puis monte avec la\u00a0vague.',
 
   // ── Between waves: about the wave just sung ──
   onAir: 'Sur la vague. Continue de\u00a0souffler.',

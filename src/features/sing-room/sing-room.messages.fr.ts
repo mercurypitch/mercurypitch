@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.fr', {
   // ── Before the microphone is asked for ──
   primingTitle: 'Ta voix se dessine en\u00a0courbe',
   primingBody:
-    'Mercury Pitch écoute pendant que tu chantes et dessine la hauteur de ta voix à l’écran. Personne d’autre ne peut t’entendre.',
+    'Mercury Pitch t’écoute chanter et dessine la hauteur de ta voix à l’écran. Personne d’autre ne t’entend.',
   primingContinue: 'Continuer',
   primingArt:
     'Illustration\u00a0: une ligne grise en pointillés s’éveille et devient une courbe en couleur, celle d’une voix, qui monte vers la droite',
