@@ -212,6 +212,23 @@ describe("Pulse's words", () => {
     expect(stage().status).toBe('No take. The bar came and went untapped.')
   })
 
+  it('promises no next call after the last one of a run', async () => {
+    open(pulse)
+    await ask()
+    const last: (string | null)[] = []
+    for (let asked = 1; asked <= 12; asked++) {
+      if (asked > 1) await askNext()
+      await verdictOn([0, 1, 2])
+      last.push(tapPad())
+    }
+
+    expect(last).toEqual([
+      ...Array.from({ length: 11 }, () => 'Cleannext call comingSpace'),
+      'CleanSpace',
+    ])
+    await until('done')
+  })
+
   it('names the rating on the plate, and what it clears', async () => {
     open(pulse)
     await ask()
@@ -311,6 +328,23 @@ describe("The Chart's words", () => {
     await askNext()
     await until('reveal')
     expect(stage().status).toBe('No take. The bar came and went untapped.')
+  })
+
+  it('promises no next chart after the last one of a run', async () => {
+    open(chart)
+    await ask()
+    const last: (string | null)[] = []
+    for (let asked = 1; asked <= 12; asked++) {
+      if (asked > 1) await askNext()
+      await verdictOn([0, 1, 2])
+      last.push(tapPad())
+    }
+
+    expect(last).toEqual([
+      ...Array.from({ length: 11 }, () => 'Cleannext chart comingSpace'),
+      'CleanSpace',
+    ])
+    await until('done')
   })
 
   it('names the rating on the plate, and what it clears', async () => {

@@ -330,6 +330,8 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
   const cleared = () => clearedSubdivision(controller.rating().rating)
   /** Auto-advance off: the verdict waits for the Next pad. */
   const parked = () => controller.parked()
+  /** The run's last call: its plate comes after the verdict, and no next one. */
+  const onLast = () => controller.round() + 1 >= controller.totalRounds
 
   let ratingBefore = 0
   createEffect(() => {
@@ -508,7 +510,7 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
                   phase() === 'answer'
                     ? RHYTHM_DRILLS.padFirstTap
                     : phase() === 'reveal'
-                      ? parked()
+                      ? parked() || onLast()
                         ? undefined
                         : PULSE_DRILL.padNextCall
                       : bar() === 'count'

@@ -412,6 +412,8 @@ export function ChartDrill(props: {
   const cleared = () => clearedSubdivision(controller.rating().rating)
   /** Auto-advance off: the verdict waits for the Next pad. */
   const parked = () => controller.parked()
+  /** The run's last chart: its plate comes after the verdict, and no next one. */
+  const onLast = () => controller.round() + 1 >= controller.totalRounds
 
   let ratingBefore = 0
   createEffect(() => {
@@ -582,7 +584,7 @@ export function ChartDrill(props: {
                   phase() === 'answer'
                     ? RHYTHM_DRILLS.padFirstTap
                     : phase() === 'reveal'
-                      ? parked()
+                      ? parked() || onLast()
                         ? undefined
                         : CHART_DRILL.padNextChart
                       : RHYTHM_DRILLS.padCountIn
