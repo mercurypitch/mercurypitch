@@ -550,7 +550,6 @@ export function setPaused(
   return OK
 }
 
-/** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
 /** The original singer on or off, and how loud. It holds for the songs after
  * this one too, so it is up to whoever runs the party. */
 export function setOriginal(
@@ -567,6 +566,7 @@ export function setOriginal(
   return OK
 }
 
+/** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
 export function songEnded(
   state: PartyState,
   actor: Actor,

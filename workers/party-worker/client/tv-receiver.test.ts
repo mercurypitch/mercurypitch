@@ -216,7 +216,7 @@ describe('the TV’s receiver', () => {
 
   it('takes no original singer there is no room for, nor one that is no sound', async () => {
     for (const header of [
-      { voiceBytes: 90 * 1024 * 1024, mime: 'audio/mp4' },
+      { voiceBytes: 25 * 1024 * 1024, mime: 'audio/mp4' },
       { voiceBytes: 6, mime: 'text/html' },
     ]) {
       const { receiver } = setUp()
@@ -231,6 +231,49 @@ describe('the TV’s receiver', () => {
       expect(link.channel.sent).toEqual([AND_VOICE, GOT_IT])
       expect(receiver.song('song-a')).toMatchObject({ voice: null })
     }
+  })
+
+  /** Song `id` is here, and so much of a singer has been announced. */
+  async function withVoice(
+    receiver: ReturnType<typeof setUp>['receiver'],
+    id: string,
+    audio: number,
+    voiceBytes: number,
+  ) {
+    const { link, last } = await sendSong(receiver, id, audio, { voice: true })
+    last()
+    await vi.waitFor(() => expect(link.channel.sent).toEqual([AND_VOICE]))
+    link.channel.onmessage({
+      data: JSON.stringify({ voiceBytes, mime: 'audio/mp4' }),
+    })
+    return link
+  }
+
+  it('lets no original singer come for a song nobody waits for', async () => {
+    const { receiver } = setUp()
+    receiver.follow(party(item('a'), item('b', ben)))
+    const link = await withVoice(receiver, 'a', 10, 6)
+    expect(link.channel.sent).toEqual([AND_VOICE])
+    receiver.follow(party(item('b', ben)))
+    expect(link.channel.sent).toEqual([AND_VOICE, GOT_IT])
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(link.closed).toBe(true)
+    link.channel.onmessage({ data: new Uint8Array(6).buffer })
+    expect(receiver.song('song-a')).toMatchObject({ voice: null })
+  })
+
+  it('counts an original singer on its way, and drops the last in the queue first', async () => {
+    const MB = 1024 * 1024
+    const { receiver } = setUp()
+    const cy = { guestId: 'g3', guestName: 'Cy' }
+    receiver.follow(party(item('a'), item('b', ben), item('c', cy)))
+    const first = await withVoice(receiver, 'a', 10 * MB, 20 * MB)
+    const second = await withVoice(receiver, 'b', 10 * MB, 20 * MB)
+    // 60 of 96 MB are spoken for, so 40 more don't fit beside both.
+    const { link } = await sendSong(receiver, 'c', 40 * MB)
+    expect(link.channel.sent).toEqual([])
+    expect(second.channel.sent[second.channel.sent.length - 1]).toBe(GOT_IT)
+    expect(first.channel.sent[first.channel.sent.length - 1]).toBe(HOLD)
   })
 
   it('asks for nothing it has, that plays from elsewhere, or that no phone has', () => {

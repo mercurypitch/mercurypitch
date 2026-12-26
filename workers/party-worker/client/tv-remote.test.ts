@@ -93,4 +93,18 @@ describe('a key on the remote', () => {
     }
     expect(actions).toEqual(['softer', 'louder', 'original', 'leave', 'pause'])
   })
+
+  it('leaves OK to a pointer that rests on a button, beside the slider too', () => {
+    vi.stubGlobal('Element', EventTarget)
+    Object.assign(page, { closest: () => ({ getAttribute: () => 'skip' }) })
+    isSliding = true
+    page.dispatchEvent(new Event('mousemove'))
+    key('keydown', KEY.ok)
+    key('keyup', KEY.ok)
+    // An arrow puts the pointer away, and the slider has OK again.
+    key('keydown', KEY.left)
+    key('keyup', KEY.left)
+    key('keydown', KEY.ok)
+    expect(actions).toEqual(['skip', 'softer', 'original'])
+  })
 })

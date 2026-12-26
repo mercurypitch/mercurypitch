@@ -25,15 +25,24 @@ vi.mock('./mp4-sound', () => ({
 }))
 const voice = () => new Blob(['voice'])
 
+/** What a line of pieces plays into. */
+interface Gain {
+  isConnected: boolean
+}
 interface Started {
   when: number
   offset: number
   lasts: number
   stopped: boolean
+  into: Gain | null
+  onended: (() => void) | null
+  isOver: boolean
 }
 
 class FakeContext {
   static decodes = true
+  /** How long that takes. */
+  static decodeMs = 0
   static last: FakeContext | null = null
   state = 'running'
   currentTime = 0
@@ -51,9 +60,14 @@ class FakeContext {
   }
   createGain() {
     const set = vi.fn()
-    return {
-      connect: vi.fn(),
-      disconnect: vi.fn(),
+    const node = {
+      isConnected: false,
+      connect: () => {
+        node.isConnected = true
+      },
+      disconnect: () => {
+        node.isConnected = false
+      },
       gain: {
         value: 0,
         setValueAtTime: set,
@@ -62,11 +76,29 @@ class FakeContext {
         cancelScheduledValues: vi.fn(),
       },
     }
+    return node
+  }
+  /** Time goes on, and what has played to its end says so. */
+  pass(seconds: number): void {
+    this.currentTime += seconds
+    for (const each of this.started) {
+      if (each.isOver || each.when + each.lasts > this.currentTime) continue
+      each.isOver = true
+      each.onended?.()
+    }
   }
   createBufferSource() {
-    const source: Started = { when: 0, offset: 0, lasts: 0, stopped: false }
-    return {
-      connect: vi.fn(),
+    const source = {
+      when: 0,
+      offset: 0,
+      lasts: 0,
+      stopped: false,
+      into: null as Gain | null,
+      onended: null as (() => void) | null,
+      isOver: false,
+      connect: (into: Gain) => {
+        source.into = into
+      },
       disconnect: vi.fn(),
       start: (when: number, offset: number, lasts: number) => {
         this.started.push(Object.assign(source, { when, offset, lasts }))
@@ -75,14 +107,16 @@ class FakeContext {
         source.stopped = true
       },
     }
+    return source
   }
   decodeAudioData(
     _bytes: ArrayBuffer,
     done: (buffer: { duration: number }) => void,
     failed: (error: Error) => void,
   ): void {
-    if (FakeContext.decodes) done({ duration: 100 })
-    else failed(new Error('no decoder'))
+    if (!FakeContext.decodes) failed(new Error('no decoder'))
+    else if (FakeContext.decodeMs === 0) done({ duration: 100 })
+    else setTimeout(() => done({ duration: 100 }), FakeContext.decodeMs)
   }
 }
 
@@ -95,14 +129,19 @@ let sent: ClientMessage[]
 let notes: string[]
 let original: TvOriginal
 /** The backing, which moves on with the clock. */
-let backing: Backing & { at: number; runs: boolean; levels: number[] }
+let backing: Backing & {
+  at: number
+  runs: boolean
+  waits: boolean
+  levels: number[]
+}
 
 /** The song goes on for so long, and the voice with it. */
 async function run(ms: number, from: Blob | null = voice(), rate = 1) {
   for (let gone = 0; gone < ms; gone += 50) {
     if (backing.runs) backing.at += 0.05 * rate
     const { last } = FakeContext
-    if (last !== null && last.state === 'running') last.currentTime += 0.05
+    if (last !== null && last.state === 'running') last.pass(0.05)
     original.tick(from)
     await vi.advanceTimersByTimeAsync(50)
   }
@@ -112,8 +151,9 @@ const sounding = () => {
   return last === null
     ? []
     : last.started.filter(
-        ({ when, lasts, stopped }) =>
+        ({ when, lasts, stopped, into }) =>
           !stopped &&
+          into?.isConnected === true &&
           when <= last.currentTime &&
           when + lasts > last.currentTime,
       )
@@ -133,6 +173,7 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('AudioContext', FakeContext)
   FakeContext.decodes = true
+  FakeContext.decodeMs = 0
   FakeContext.last = null
   sent = []
   notes = []
@@ -144,10 +185,12 @@ beforeEach(() => {
   backing = {
     at: 0,
     runs: true,
+    waits: false,
     levels: [],
     position: () => backing.at,
     isOn: () => true,
     isRunning: () => backing.runs,
+    isWaiting: () => backing.waits,
     context: () => null,
     play: vi.fn(),
     setLevel: (level) => backing.levels.push(level),
@@ -280,6 +323,69 @@ describe('the original singer on the TV', () => {
     await run(4000)
     expect(notes.join()).toContain('the backing stood still')
     expect(backing.play).toHaveBeenCalled()
+  })
+
+  it('is heard again after a piece that was decoded too late', async () => {
+    FakeContext.decodeMs = 900
+    original.load(song('one'), backing)
+    // The first piece ends at 8 seconds, and the next one isn't there by then.
+    await run(6400)
+    original.act('level-90')
+    let isGap = false
+    for (let n = 0; n < 30; n += 1) {
+      await run(100)
+      const softer = backing.levels[backing.levels.length - 1] < 1
+      if (backing.at > 8 && sounding().length === 0) isGap = true
+      // The backing is never soft for long beside a voice that isn't there.
+      if (n > 0 && sounding().length === 0 && softer) await run(100)
+      if (sounding().length === 0)
+        expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    }
+    expect(isGap).toBe(true)
+    await run(1000)
+    expect(sounding()).toHaveLength(1)
+    expect(Math.abs(behind())).toBeLessThan(0.02)
+    expect(backing.levels[backing.levels.length - 1]).toBeCloseTo(0.2)
+  })
+
+  it('leaves the backing at full after its own end', async () => {
+    original.load(song('one'), backing)
+    backing.at = 55
+    await run(200)
+    original.act('level-90')
+    await run(2000)
+    expect(backing.levels[backing.levels.length - 1]).toBeCloseTo(0.2)
+    await run(5000)
+    expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    expect(original.view().here).toBe(true)
+  })
+
+  it('comes back after a wait for the connection, and stays on this TV', async () => {
+    vi.stubGlobal('fetch', async () => new Response('voice'))
+    const wait = async (ms: number) => {
+      backing.runs = false
+      backing.waits = true
+      await run(ms, null)
+      backing.runs = true
+      backing.waits = false
+    }
+    original.load(song('one', 'example'), backing)
+    await run(200, null)
+    original.act('original')
+    await run(1500, null)
+    await wait(3000)
+    expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    await run(1500, null)
+    expect(sounding()).toHaveLength(1)
+    // The second time it's off for this song, and there for the next one.
+    await wait(3000)
+    expect(original.view().here).toBe(false)
+    original.stop()
+    backing.at = 0
+    original.load(song('two', 'example'), backing)
+    await run(1500, null)
+    expect(original.view()).toMatchObject({ here: true, on: true })
+    expect(sounding()).toHaveLength(1)
   })
 
   it('isn’t to blame for a pause later in the song', async () => {

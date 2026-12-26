@@ -230,6 +230,9 @@ export function playAlong(
       }
       fetchPieces(at)
       if (readings.length < ENOUGH) return
+      // The next piece came too late. It fades in on a line of its own: this
+      // one's end is cut off.
+      if (line !== null && line.sources.length === 0) hush()
       const off = Math.abs(measured() - zero)
       if (line !== null && off > OFF_SEC) {
         moves += 1
@@ -241,7 +244,8 @@ export function playAlong(
     setLevel(level) {
       volume.gain.setTargetAtTime(level, context.currentTime, FADE_SEC)
     },
-    isSounding: () => line !== null && context.state === 'running',
+    isSounding: () =>
+      line !== null && line.sources.length > 0 && context.state === 'running',
     rest() {
       forget()
       if (shared === null && context.state === 'running') void context.suspend()

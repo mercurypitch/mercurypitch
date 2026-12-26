@@ -28,6 +28,10 @@ interface VoiceInEvents {
 export interface VoiceIn {
   /** Another song comes in, or no longer. */
   hold(isHeld: boolean): void
+  /** How much of the TV's memory it is going to take. */
+  bytes(): number
+  /** Nobody needs it any more. */
+  stop(): void
 }
 
 function readHeader(raw: unknown): VoiceHeader | null {
@@ -36,7 +40,7 @@ function readHeader(raw: unknown): VoiceHeader | null {
     const header = JSON.parse(raw) as VoiceHeader
     const fits =
       header.voiceBytes > 0 &&
-      header.voiceBytes <= PARTY_LIMITS.maxSongBytes &&
+      header.voiceBytes <= PARTY_LIMITS.maxVoiceBytes &&
       /^audio\/[\w.+-]+$/.test(header.mime)
     return fits ? header : null
   } catch {
@@ -54,6 +58,7 @@ export function takeVoice(
   let received = 0
   let isHeld = false
   let over = false
+  let bytes = 0
 
   function say(word: string): void {
     if (channel.readyState === 'open') channel.send(word)
@@ -83,6 +88,7 @@ export function takeVoice(
       if (header === null) finish('no original singer: not a sound')
       else if (!events.fits(header.voiceBytes))
         finish(`no room for an original singer: ${header.voiceBytes} bytes`)
+      else bytes = header.voiceBytes
       return
     }
     if (!(data instanceof ArrayBuffer)) return
@@ -93,6 +99,7 @@ export function takeVoice(
       finish('no original singer: too long')
       return
     }
+    bytes = 0
     events.onHere(new Blob(parts, { type: header.mime }))
     finish(`original singer here: ${received} bytes`)
   }
@@ -104,5 +111,7 @@ export function takeVoice(
       isHeld = now
       say(now ? HOLD : GO_ON)
     },
+    bytes: () => (over ? 0 : bytes),
+    stop: () => finish('no original singer: not needed any more'),
   }
 }
