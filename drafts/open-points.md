@@ -275,6 +275,9 @@ These were in the English app too.
   Before a song in the Piano or Guitar room, Play lay below the edge of a small phone; it stays in sight now. What "Find my key"
   said last stayed when you moved the key by hand. On phones 320 px wide some words were cut or broken: Leap's answers, the two
   buttons under "Add lyrics", and in Spanish and German the field for a playlist's singer.
+- **The sheet that offers an account, on a phone held sideways** (#1810). Its ways in left a strip of 9 to 35 px for what an account
+  keeps, which is the reason to make one. Now that stands on the left, over the whole height, and the ways in beside it. Merc's
+  first line on the start screen went a little under the tab bar there in Spanish, German and French; it stands on one line now.
 
 ## Left as they are, small
 
