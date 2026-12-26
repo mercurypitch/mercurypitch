@@ -58,6 +58,10 @@ test('a later function called without looking first is found', () => {
     'AbortSignal.any',
   ])
   assert.deepEqual(inPage('reportError(e)'), ['reportError'])
+  assert.deepEqual(inPage('window.reportError(e)'), ['reportError'])
+  assert.deepEqual(inPage('if(a||el.showPicker)el.showPicker()'), [
+    'showPicker',
+  ])
   assert.deepEqual(inPage('box.querySelector(":has(> input)")'), [
     ':has( ) in a selector',
   ])
@@ -71,6 +75,16 @@ test('looking before calling is enough', () => {
   )
   assert.deepEqual(inPage('"showPopover"in el&&el.showPopover()'), [])
   assert.deepEqual(inPage('if(a.getHTML)a.getHTML()'), [])
+  assert.deepEqual(inPage('if(el?.showPicker)el.showPicker()'), [])
+  assert.deepEqual(inPage('open&&el.showPicker&&el.showPicker()'), [])
+  assert.deepEqual(inPage('if(!el||!el.showPicker)f();el.showPicker()'), [])
+  // A package that fills the gap itself, as a minifier writes it.
+  assert.deepEqual(inPage('X.toSorted||(X.toSorted=f),X.toSorted()'), [])
+  assert.deepEqual(inPage('if(open&&el.showPicker)el.showPicker()'), [])
+  assert.deepEqual(
+    inPage('"timeout"in AbortSignal&&AbortSignal.timeout(5)'),
+    [],
+  )
   // Asked once for the whole file, called in a function of it.
   assert.deepEqual(
     inPage('const can=!!el.getHTML;function f(){return can&&el.getHTML()}'),
