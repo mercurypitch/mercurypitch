@@ -10631,3 +10631,13 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   (both also asked of the reader), `settings.aboutApp` `Informazioni sull’app`.
 - **The second reader** (xhigh) was started at 18:33: message `briefs/prompts/sent-it-reader-1.txt`, list `i18n-it-reader-1/list.md`, answers in `i18n-it-reader-1/{FINDINGS.md,findings.json}`. It reads only.
 - After it: its findings, the glossary's rows (`i18n-it/make-glossary-1.py`, to be written: the 34 of the hand-back, "About" on the row, `conteggi anonimi`, the door's line), gates, a new trial build and walk, the pull request.
+
+## Sat 26 Dec, 18:58 UTC: Italian part 1, the last round before its pull request
+
+- **The second reader of part 1 is done** (`$S/i18n-it-reader-1/FINDINGS.md`): 58 surfaces, 1,289 texts, seven findings (one must, three should, three could; 11 texts), every line about money and deleting exact. All seven taken, with four small texts of mine (`$S/i18n-it/make-lead-1b.py`, `lead-1b.json`: **applied, never again**). The five places it was asked about stay as they stand.
+- The walk of trial 2 at 320 px (`failed,notices,account,sync`): no Italian word cut; the notices' pictures all looked at (what is English there belongs to parts 2 to 5).
+- **The glossary's rows are in**: 27 added, six changed (`make-glossary-1.py` with the reader's points, `glossary-1.json`: **applied, never again**).
+- The branch is **one commit on main 562109d5f: `333002c95`** (working commits kept as `refs/keep/it-1-working`). For `all-five.sh` its base is now that main commit.
+- Running: `lane-a.sh` (task bmegur151), `lane-b.sh` (b6n9gzgcu), the trial build 3 (`$S/i18n-it/trial-3/go.sh`, task b1h1lps5n), main's browser tests (buyi7lxzz).
+- Next: serve trial 3 (port 4684, note it in `locks/servers.txt`), walk 320 and 360 px (`part1,part3,account,sync,left,failed,notices`) and the first start at three sizes, fill `@@CHECKS@@` in `$S/i18n-it-1/PR-BODY.md`, open the pull request. Then the three Italian LEGAL lines into `open-points.md`.
+- **`$S/walk-finds-3/LIST.md`**: small finds for one small pull request of their own (first: the French line in Karaoke's settings that sends the singer out of the room).
