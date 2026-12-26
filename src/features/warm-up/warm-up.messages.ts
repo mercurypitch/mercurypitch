@@ -39,8 +39,9 @@ const EN = {
   stops: 'Warm-up stops',
   // The stop on top.
   song: 'Your song',
-  // First note's stop, on the path and in Next: its room's name as it
+  // Two rooms' stops, on the path and in Next: the room's name as it
   // stands, or a shorter form of it where that runs past the edge.
+  lipRoll: 'Lip roll',
   firstNote: 'First note',
   // Under a stop's name once it is skipped.
   skipped: 'Skipped',
@@ -125,8 +126,10 @@ export type WarmUpMessages = typeof EN
  *   song          the top stop's name, which never wraps and grows away
  *                 from its stop: 104.8 px to the screen's 16 px margin, in
  *                 Inter 500 at 18 px (8.97)
- *   firstNote     the stop under it, the same way: 105.5 px to the margin,
- *                 121.5 px to the edge
+ *   lipRoll, firstNote
+ *                 the first stop and the one under the top, the same way:
+ *                 105.5 px to the margin, 121.5 px to the edge. The German
+ *                 "Lippentriller" is 102.8 px
  *   skipped       the line under a stop's name, the same way: 101.8 px at
  *                 the narrowest stop (Long note's), in Inter 400 at 13 px
  *                 (6.42)
@@ -153,6 +156,7 @@ const BUDGETS = {
   today: 46,
   warmedUpToday: 46,
   song: 11,
+  lipRoll: 13,
   firstNote: 12,
   skipped: 15,
   start: 37,

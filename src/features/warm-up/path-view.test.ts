@@ -286,23 +286,24 @@ describe('any plan (pw-stops)', () => {
   })
 })
 
-describe("First note's name where there is little room", () => {
+describe('the two names with a short form where there is little room', () => {
   let unregister: () => void = () => undefined
   beforeEach(() => {
     // The rooms' titles, in a language whose words for them are long.
     unregister = registerShellApi({
       pushSettings: () => undefined,
-      exerciseName: () => 'Première note',
+      exerciseName: (id) =>
+        id === EXERCISE_LIP_ROLL_BAY ? 'Trille de lèvres' : 'Première note',
     })
   })
   afterEach(() => {
     unregister()
   })
 
-  it('is a text of its own on the path and in Next', () => {
+  it('are texts of their own on the path and in Next', () => {
     const view = pathView(input(fresh()))
     expect(view.stops.map((s) => s.label)).toEqual([
-      'Première note',
+      'Lip roll',
       'Première note',
       'Première note',
       'Première note',
@@ -311,7 +312,7 @@ describe("First note's name where there is little room", () => {
     ])
   })
 
-  it('is whole for a screen reader and on the card', () => {
+  it('are whole for a screen reader and on the card', () => {
     const day = sung(fresh(), 4, '2 of 2 on the note')
     const last = { index: 4, state: 'done' } as const
     expect(pathView(input(fresh())).stops[4]!.said).toBe(
@@ -320,6 +321,13 @@ describe("First note's name where there is little room", () => {
     expect(pathView(input(day, { last })).card?.line).toBe(
       'Première note: 2 of 2 on the note',
     )
+    const first = sung(fresh(), 0, '88% lit')
+    expect(pathView(input(fresh())).stops[0]!.said).toBe(
+      'Trille de lèvres, next',
+    )
+    expect(
+      pathView(input(first, { last: { index: 0, state: 'done' } })).card?.line,
+    ).toBe('Trille de lèvres: 88% lit')
   })
 })
 

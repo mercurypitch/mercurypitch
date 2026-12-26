@@ -22,6 +22,7 @@ export const MESSAGES = registerCatalog('i18n:warm-up.de', {
   // ── The path ──
   stops: 'Stopps beim Einsingen',
   song: 'Dein Song',
+  lipRoll: 'Lippentriller',
   firstNote: 'Erster Ton',
   skipped: 'Übersprungen',
   stopSaid: select({
