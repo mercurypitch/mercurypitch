@@ -117,6 +117,18 @@
   --studio-hue-fuchsia: #9c3897;
   --studio-hue-slate: #59636e;
 }
+/* An older browser's stand-in for a mix takes its larger side: the panel for
+   the rails, the full ink for a fader's fill. The same mixes as see-through
+   inks. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .page {
+    --studio-fader-fill: rgba(var(--text-primary-rgb), 0.52);
+    --studio-rail: rgba(var(--text-primary-rgb), 0.36);
+  }
+  :global(html[data-theme='light']) .page {
+    --studio-rail: rgba(var(--text-primary-rgb), 0.5);
+  }
+}
 /* The Studio fills the content area edge to edge; phones keep room for the tab bar. */
 @media (min-width: 769px) {
   :global(.main-content):has(.page) {

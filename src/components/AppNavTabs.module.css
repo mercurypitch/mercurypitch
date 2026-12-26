@@ -57,6 +57,14 @@
   text-decoration: none;
 }
 
+/* An older browser's stand-in for a mix takes its larger side: the accent,
+   which marks the open tab. This is the mix, worked out. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .roomLink {
+    color: #94a9b6;
+  }
+}
+
 /* The same mix of the light theme's own inks: from the accent and the
    amber above, the icon (at its 0.75) measured 2.42:1 on the light header
    and the word (shown from 1680 px) 3.48:1. These measure 3.56:1 and

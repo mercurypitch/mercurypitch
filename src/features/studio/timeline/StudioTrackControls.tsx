@@ -8,6 +8,7 @@ import { useStudioLiveMix } from '@/features/studio/mix/live-mix'
 import { hasStudioAutomation } from '@/lib/studio/model/automation'
 import type { StudioCommand } from '@/lib/studio/model/commands'
 import type { StudioTrack } from '@/lib/studio/model/types'
+import { supportsVerticalRange } from '@/lib/vertical-range'
 import styles from './StudioTimeline.module.css'
 
 /**
@@ -398,6 +399,9 @@ export function StudioTrackControls(props: StudioTrackControlsProps) {
       <input
         ref={faderInput}
         class={styles.fader}
+        classList={{
+          [styles.drawnFader]: props.strip === true && !supportsVerticalRange(),
+        }}
         data-studio-fader
         aria-label={`${props.track.name} volume`}
         type="range"
