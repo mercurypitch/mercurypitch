@@ -76,6 +76,7 @@ describe("First note's words, through their messages", () => {
         ],
         [FIRST_NOTE.onNoteOf(6, { onNote: 4 }), '4', '6'],
         [FIRST_NOTE.onNoteLine(6, { onNote: 5 }), '5', '6'],
+        [FIRST_NOTE.onNoteSaid(6, { onNote: 3 }), '3', '6'],
         [FIRST_NOTE.allFound(6), '6'],
         [FIRST_NOTE.allFoundAt(6, { level: 'Singer' }), '6', 'Singer'],
         [FIRST_NOTE.someFound(6, { found: 2 }), '2', '6'],
@@ -143,7 +144,7 @@ describe("First note's words, through their messages", () => {
       ]
     })
 
-    expect(lines).toHaveLength(46)
+    expect(lines).toHaveLength(47)
     expect(lines.filter(([text]) => !MARKED.test(text))).toEqual([])
     expect(
       lines.filter(([text, ...values]) =>

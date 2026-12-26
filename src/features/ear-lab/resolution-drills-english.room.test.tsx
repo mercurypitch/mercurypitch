@@ -169,6 +169,27 @@ describe("Hairline's words", () => {
     },
   )
 
+  it('says that the gap widens until it is at its widest', async () => {
+    draws(0.75)
+    open(hairline)
+    await ask()
+    const said: (string | undefined)[][] = []
+    for (let miss = 0; miss < 3; miss += 1) {
+      if (miss > 0) await askNext()
+      press('1')
+      said.push([stage().status, stage().lastCall?.()?.consequence])
+    }
+
+    expect(said).toEqual([
+      ['The second was higher by 50.0¢. The gap widens.', 'Gap 50.0¢ → 100.0¢'],
+      [
+        'The second was higher by 100.0¢. The gap widens.',
+        'Gap 100.0¢ → 200.0¢',
+      ],
+      ['The second was higher by 200.0¢.', 'Gap holds at 200.0¢'],
+    ])
+  })
+
   it('says a finer gap, and how far the loupe magnifies it', async () => {
     draws(0.25)
     open(hairline)

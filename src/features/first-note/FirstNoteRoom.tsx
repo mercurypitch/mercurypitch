@@ -343,7 +343,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
         const summary = room.summary()
         if (summary === null) return room.line()
         return [
-          FIRST_NOTE.onNoteLine(summary.rounds, { onNote: summary.onNote }),
+          FIRST_NOTE.onNoteSaid(summary.rounds, { onNote: summary.onNote }),
           foundLine(summary, room.resultLevel()),
           room.line(),
         ].join('. ')

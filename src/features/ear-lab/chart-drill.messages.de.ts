@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Notenlesen',
   description:
-    'Der Rhythmus steht in Noten über dem Feld, und zu hören ist nur der Puls. Vier Klicks zählen das Tempo vor, dann wartet die App: Nichts klingt bis zu deinem ersten Schlag (auf dem Feld oder mit der Leertaste). Er ist der erste notierte Schlag, wann immer du ihn setzt. Von da an begleitet dich der Puls, und der Takt füllt sich von links nach rechts. Tippe den Rest im selben Tempo, jeden Schlag der Reihe nach und keinen zu viel. Hier liest du; in der Übung „Puls“ ist es ein Diktat.',
+    'Der Rhythmus steht in Noten über dem Feld, und zu hören ist nur der Puls. Vier Klicks zählen das Tempo vor, dann wartet die App: Nichts klingt bis zu deinem ersten Schlag. Er ist der erste notierte Schlag, wann immer du ihn setzt. Von da an begleitet dich der Puls, und der Takt füllt sich von links nach rechts. Tippe den Rest im selben Tempo, jeden Schlag der Reihe nach und keinen zu viel. Hier liest du; in der Übung „Puls“ ist es ein Diktat.',
 
   // ── Before the first chart ──
   prompt: 'Ein notierter Takt, dazu der Klick. Tippe ihn vom Blatt.',

@@ -8,6 +8,7 @@ import type { Translation } from './copy'
 import { defineCopy, loadLocale, ordinal, plural, registerCatalog, select, } from './copy'
 import { formatNumber } from './format'
 import { setAppLocale } from './locale'
+import { slots } from './rich-text'
 import { withLocale } from './testing'
 
 const EN = {
@@ -595,6 +596,17 @@ describe('a select whose sentences have placeholders', () => {
     const shown = withLocale('en-XA', () => HEARD.heard('an', { note: 'E4' }))
 
     expect(shown).toBe("⟦Ţĥàţ'š àñ E4.····· ·⟧")
+  })
+
+  it('ends a sentence once when the value it ends on has a full stop', () => {
+    expect(HEARD.heard('a', { note: '2de min.' })).toBe("That's a 2de min.")
+    expect(HEARD.heard('a', { note: 'C4' })).toBe("That's a C4.")
+  })
+
+  it("keeps a value's full stop inside a sentence, and a slot's after it", () => {
+    expect(SAMPLE.place({ place: '4.', size: 12 })).toBe('4. of 12 this week')
+    // `withSlots` puts an element there later, and the stop follows it.
+    expect(HEARD.heard('a', slots('note'))).toBe("That's a {note}.")
   })
 
   it('refuses a call that leaves a placeholder unfilled', () => {

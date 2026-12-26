@@ -20,11 +20,10 @@ const EN = {
   // dictation is the music lesson's: hearing a phrase and writing it down.
   measures: '{faculty} · dictation',
   // The numbers are degrees of the scale: 1 is the tonic, "home", and 1′ the
-  // tonic an octave up. "Backspace" is the key's name as keyboards in your
-  // language print it. The bank is the drill's set of phrases, which move by
+  // tonic an octave up. The bank is the drill's set of phrases, which move by
   // steps at first and by leaps later on, and the rating is the player's.
   description:
-    'A cadence plants the key, then a short phrase sounds: three to six notes. Tap it back on the ladder, note by note, in order: 1 is home, 1′ the home above. Take a note back with Backspace before the last one lands; the whole phrase is judged at once. A miss plays it again, slower. The bank grows from steps to leaps as the rating climbs.',
+    'A cadence plants the key, then a short phrase sounds: three to six notes. Tap it back on the ladder, note by note, in order: 1 is home, 1′ the home above. You can take a note back before the last one lands; the whole phrase is judged at once. A miss plays it again, slower. The bank grows from steps to leaps as the rating climbs.',
 
   // ── Before a run ──
   // What it asks, said by Merc beside the pad that begins it.

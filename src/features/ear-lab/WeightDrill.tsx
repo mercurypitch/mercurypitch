@@ -189,6 +189,7 @@ export function WeightDrill(props: DeskDrillProps): JSX.Element {
           ? AT_THE_DESK.weightRight(which, { level: shelf() })
           : AT_THE_DESK.weightWrong(which, { level: shelf() })
       }}
+      widens={AT_THE_DESK.weightWidens}
       backLabel="Back to the desk"
       onBack={props.onBack}
     />

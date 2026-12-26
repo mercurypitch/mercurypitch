@@ -34,9 +34,8 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.de', {
     second: 'Richtig. Das zweite Paar hatte Schwebungen: {rate} bei {detune}.',
   }),
   wrong: select({
-    first:
-      'Das erste Paar hatte Schwebungen: {rate} bei {detune}. Die Verstimmung wird größer.',
-    second:
-      'Das zweite Paar hatte Schwebungen: {rate} bei {detune}. Die Verstimmung wird größer.',
+    first: 'Das erste Paar hatte Schwebungen: {rate} bei {detune}.',
+    second: 'Das zweite Paar hatte Schwebungen: {rate} bei {detune}.',
   }),
+  widens: 'Die Verstimmung wird größer.',
 } satisfies Translation<BeatHuntDrillMessages>)

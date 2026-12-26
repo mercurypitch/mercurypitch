@@ -347,11 +347,11 @@ describe('formatDay', () => {
       formatDate(first, { weekday: 'long', day: 'numeric', month: 'long' }),
     ])
     expect(shown).toEqual([
-      '1er février 2026',
-      '2 février 2026',
-      '21 février 2026',
-      '1er févr.',
-      'dimanche 1er février',
+      '1er\u00a0février 2026',
+      '2\u00a0février 2026',
+      '21\u00a0février 2026',
+      '1er\u00a0févr.',
+      'dimanche 1er\u00a0février',
     ])
   })
 
@@ -390,6 +390,27 @@ describe('formatDay', () => {
     // In figures there is no space, and other days have no full stop.
     expect(withLocale('de', () => formatDate(day))).toBe('21.9.2026')
     expect(withLocale('es', () => formatDay(day))).not.toContain('\u00a0')
+  })
+
+  it('keeps a French day and its month on one line, as printers do', () => {
+    const time = { hour: '2-digit', minute: '2-digit' } as const
+    const shown = withLocale('fr', () => [
+      formatDate(day, { day: 'numeric', month: 'short', year: 'numeric' }),
+      formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }),
+      formatDate(day, { day: 'numeric', month: 'long', ...time }),
+      // No month in words beside the day, so no space to keep.
+      formatDate(day, { month: 'long', year: 'numeric' }),
+      formatDate(day, { weekday: 'long', day: 'numeric' }),
+      formatDate(day, { day: 'numeric', ...time }),
+    ])
+    expect(shown).toEqual([
+      '21\u00a0sept. 2026',
+      'lundi 21\u00a0septembre',
+      '21\u00a0septembre à 12:00',
+      'septembre 2026',
+      'lundi 21',
+      '21 12:00',
+    ])
   })
 
   it('leaves out the year when asked', () => {

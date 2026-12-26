@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
     tablet: 'Tu t’entraînes sur cette tablette',
   }),
   rowValue: 'Se connecter',
-  moreSignedOut: 'Connecte-toi et garde tes séances',
+  moreSignedOut: 'Connecte-toi et garde tes\u00a0séances',
 
   // ── The Account screen, with no account ──
   noAccountTitle: 'Pas encore de compte',

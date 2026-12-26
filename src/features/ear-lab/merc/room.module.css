@@ -797,7 +797,9 @@
 
 /* ── Lead pads (the run not yet on) ────────────────────────── */
 
-/* The one filled button in the kit's violet. */
+/* The one filled button in the kit's violet. A label that takes two rows
+   ("À suivre aujourd’hui : D’un cheveu" on a 320 px phone) leaves no word
+   alone on the second. */
 .primary {
   width: 100%;
   min-height: 52px;
@@ -813,6 +815,7 @@
   box-shadow: 0 6px 20px rgb(124 77 255 / 42%);
   color: #fff;
   font: 600 16px/1.15 var(--room-sans);
+  text-wrap: pretty;
   cursor: pointer;
 }
 
@@ -838,6 +841,7 @@
   background: none;
   color: var(--room-text);
   font: 600 15px/1.15 var(--room-sans);
+  text-wrap: pretty;
   cursor: pointer;
 }
 
@@ -1179,14 +1183,29 @@
   border-radius: 14px 14px 10px 10px;
 }
 
-/* A name that needs two lines, as "Perfect 4th" does on a phone 320 px
-   wide, makes its row taller. */
+/* A name that needs two lines, as the German "gr. Sekunde" does on a phone
+   320 or 360 px wide, makes its row taller. */
 .pads[data-shape='grid34'] .pad {
+  /* A judged pad's edge is a pixel thicker, and takes it from the padding: a
+     name that just fits ("Perfect 4th" on a phone 360 px wide) took a second
+     line with the verdict, and the rows under it moved. */
+  --edge: 1px;
+
   height: auto;
   min-height: var(--pad-h);
   justify-content: center;
-  padding-block: 3px 8px;
+  padding: calc(4px - var(--edge)) calc(3px - var(--edge))
+    calc(9px - var(--edge));
   border-radius: 16px;
+}
+
+.pads[data-shape='grid34']
+  .pad:is(
+    [data-look='picked-right'],
+    [data-look='truth'],
+    [data-look='picked-wrong']
+  ) {
+  --edge: 2px;
 }
 
 /* A row or a grid of pads (all but the big pair): the words centred, an
@@ -1521,7 +1540,7 @@
   }
 
   .pads[data-shape='grid34'] .pad {
-    padding-inline: 1px;
+    padding-inline: calc(2px - var(--edge));
   }
 
   /* A pad is 69 px there, and "2M" ended under the mark beside it. */
@@ -1533,6 +1552,14 @@
   .pads[data-shape='grid34'] .padMark :global(svg) {
     width: 14px;
     height: 14px;
+  }
+
+  /* A pad has 65 px for a name there. At 13 px "Perfect 5th" is 69: it took a
+     second line and made its row 15 px higher, and the French "Tierce min.",
+     held on one, ran past the pad. */
+  .pads[data-shape='grid34'] .padSub {
+    font-size: 12px;
+    letter-spacing: -0.02em;
   }
 
   /* Three in a row, Drift's words among them: at 20 px "Schleppt" broke
@@ -2016,7 +2043,7 @@
   }
 
   .pads[data-shape='grid34'] .pad {
-    padding-block: 2px 6px;
+    padding-block: calc(3px - var(--edge)) calc(7px - var(--edge));
   }
 
   /* And on one line each: at 13 px German's "gr. Sekunde" took a second on a
@@ -2066,10 +2093,6 @@
     .pads[data-shape='ladder'] .padMark :global(svg) {
       width: 16px;
       height: 16px;
-    }
-
-    .pads[data-shape='grid34'] .padSub {
-      letter-spacing: -0.02em;
     }
 
     /* The row keeps its 44 px while the console scrolls, and what it says

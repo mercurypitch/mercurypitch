@@ -21,7 +21,7 @@ import { drawOptions } from '@/lib/ear/draw-options'
 import { findIdentificationDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { roveRootMidi } from '@/lib/ear/item-bank'
-import { CADENCE_BANK, degreeChordMidis } from '@/lib/ear/progressions'
+import { CADENCE_BANK, degreeChordMidis, progressionInLine, } from '@/lib/ear/progressions'
 import { CADENCE_TIMING, compareSequence } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { CADENCE_DRILL } from './cadence-drill.messages'
@@ -38,6 +38,9 @@ import { useIdentificationController } from './use-identification-controller'
 
 const nameOf = (choiceId: string): string =>
   CADENCE_BANK.find((item) => item.itemId === choiceId)?.name ?? choiceId
+
+/** The same, said in a line. */
+const inLine = (choiceId: string): string => progressionInLine(nameOf(choiceId))
 
 /** Compare's words, for the native room alone: the numerals the reveal
  *  engraves. */
@@ -223,8 +226,8 @@ export function CadenceDrill(props: { onBack: () => void }): JSX.Element {
       choices={[]}
       columns={2}
       controller={controller}
-      revealName={nameOf}
-      revealTitle={nameOf}
+      revealName={inLine}
+      revealTitle={inLine}
       compare={CADENCE_COMPARE}
       answerConsole={() => (
         <Pads columns={2} label={CADENCE_DRILL.question}>

@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · memoria',
   description:
-    'Una cadencia fija la tonalidad y después suena una frase. Repítela en la escalera, nota a nota y en orden; la tecla Retroceso quita la última. Si la repites entera, la siguiente tiene una nota más; si se escapa alguna, se acorta. Tu lectura se cuenta en notas recordadas: la frase más larga que tu oído retiene entera.',
+    'Una cadencia fija la tonalidad y después suena una frase. Repítela en la escalera, nota a nota y en orden; puedes quitar una antes de dar la última. Si la repites entera, la siguiente tiene una nota más; si se escapa alguna, se acorta. Tu lectura se cuenta en notas recordadas: la frase más larga que tu oído retiene entera.',
 
   // ── Before the first question ──
   prompt: plural({

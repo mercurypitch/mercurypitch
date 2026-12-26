@@ -25,10 +25,10 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
   colorPadsName: 'Welches Frequenzband?',
   colorCaption: 'Anhebung',
   colorRight: 'Richtig. Das Band bei {band}, um {level} angehoben.',
-  colorWrong:
-    'Es war das Band bei {band}, um {level} angehoben. Die Anhebung wird größer.',
+  colorWrong: 'Es war das Band bei {band}, um {level} angehoben.',
   colorTold: '{band} ({word})',
   colorLift: '+{level} · {word}',
+  colorWidens: 'Die Anhebung wird größer.',
 
   // ── Weight: which render was heavier? ──
   weightDescription:
@@ -46,11 +46,10 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.de', {
       'Richtig. Die zweite hatte mehr Tiefbass: unter 120\u00a0Hz um {level} angehoben.',
   }),
   weightWrong: select({
-    first:
-      'Es war die erste: unter 120\u00a0Hz um {level} angehoben. Die Anhebung wird größer.',
-    second:
-      'Es war die zweite: unter 120\u00a0Hz um {level} angehoben. Die Anhebung wird größer.',
+    first: 'Es war die erste: unter 120\u00a0Hz um {level} angehoben.',
+    second: 'Es war die zweite: unter 120\u00a0Hz um {level} angehoben.',
   }),
+  weightWidens: 'Die Anhebung wird größer.',
   weightTold: select({
     first: 'Die erste (mit Anhebung)',
     second: 'Die zweite (mit Anhebung)',

@@ -58,6 +58,10 @@ export const MESSAGES = registerCatalog('i18n:first-note.de', {
     one: '{onNote} von {n} sauber',
     other: '{onNote} von {n} sauber',
   }),
+  onNoteSaid: plural({
+    one: '{onNote} von {n} Einsatz auf dem Ton',
+    other: '{onNote} von {n} Einsätzen auf dem Ton',
+  }),
   allFound: plural({
     one: '{n} gefunden',
     other: 'Alle {n} gefunden',

@@ -208,6 +208,7 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
           ? GRID_DRILL.right(off, { offset: offset() })
           : GRID_DRILL.wrong(off, { offset: offset() })
       }}
+      widens={GRID_DRILL.widens}
       onBack={props.onBack}
     />
   )

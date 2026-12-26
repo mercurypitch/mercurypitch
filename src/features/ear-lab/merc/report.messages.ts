@@ -68,7 +68,7 @@ const EN = {
   // Before the first calibration, the title and the line under it.
   noSeal: 'No seal yet',
   noSealLine:
-    'The mercury moves only when a calibration says so: about four minutes, three instruments.',
+    'The mercury moves only when a calibration says so: about 50 questions, about three minutes.',
   // After "Sealed Nov 1.": the seal before it, and its number.
   indexWas: 'On {date} it was {index}.',
   // The chart's name, at the start of what a screen reader says of it (the

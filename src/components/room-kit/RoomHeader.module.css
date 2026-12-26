@@ -45,6 +45,7 @@
 .detail {
   font: 600 18px/1.2 var(--font-body, sans-serif);
   color: var(--text-secondary);
+  text-align: center;
 }
 
 .bubble {

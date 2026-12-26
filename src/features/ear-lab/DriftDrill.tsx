@@ -191,6 +191,7 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
           ? DRIFT_DRILL.right(way(), { percent: percent() })
           : DRIFT_DRILL.wrong(way(), { percent: percent() })
       }
+      widens={DRIFT_DRILL.widens}
       onBack={props.onBack}
     />
   )

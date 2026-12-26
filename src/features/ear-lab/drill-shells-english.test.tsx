@@ -79,6 +79,7 @@ function stairs() {
   const [mode, setMode] = createSignal<ThresholdRunMode>('practice')
   const [level, setLevel] = createSignal(12)
   const [nextLevel, setNextLevel] = createSignal<number | null>(null)
+  const [lastCorrect, setLastCorrect] = createSignal(true)
   const [activeTrack, setActiveTrack] = createSignal(0)
   const [stimulusStep, setStimulusStep] = createSignal(0)
   const [result, setResult] = createSignal<ThresholdRunResult | null>(null)
@@ -104,7 +105,7 @@ function stairs() {
     reversalTarget: () => 6,
     trackReversals: () => [2, 0, 1],
     trackTarget: () => 6,
-    lastCorrect: () => true,
+    lastCorrect,
     trials: () => 3,
     short: () => false,
     replaying: () => false,
@@ -120,6 +121,7 @@ function stairs() {
     setMode,
     setLevel,
     setNextLevel,
+    setLastCorrect,
     setActiveTrack,
     setStimulusStep,
     setResult,
@@ -128,7 +130,12 @@ function stairs() {
 
 function drawStairs(
   run: ReturnType<typeof useThresholdRun>,
-  over: { ritual?: boolean; parts?: number } = {},
+  over: {
+    ritual?: boolean
+    parts?: number
+    widens?: string
+    revealReserve?: string
+  } = {},
 ) {
   render(() => (
     <ThresholdDrillView
@@ -149,6 +156,8 @@ function drawStairs(
       pads={() => null}
       keys={() => []}
       revealLine={() => 'Right. The second was higher.'}
+      widens={over.widens}
+      revealReserve={over.revealReserve}
       ritual={over.ritual}
       parts={over.parts}
       onBack={() => undefined}
@@ -201,6 +210,46 @@ describe("the staircase shell's words", () => {
     frame.setPhase('reveal')
 
     expect(stage().lastCall?.()?.consequence).toBe('Gap holds at 12.0¢')
+  })
+
+  it('says after a miss that the level widens, but not where it stays', () => {
+    const frame = stairs()
+    drawStairs(frame.run, { widens: 'The gap widens.' })
+    frame.setPhase('stimulus')
+    const verdict = (correct: boolean, next: number) => {
+      frame.setPhase('answer')
+      frame.setLastCorrect(correct)
+      frame.setNextLevel(next)
+      frame.setPhase('reveal')
+      const said = stage().lastCall?.()
+      expect(stage().status).toBe(said?.line)
+      return [said?.line, said?.consequence]
+    }
+    const fact = 'Right. The second was higher.'
+
+    expect(verdict(false, 24)).toEqual([
+      `${fact} The gap widens.`,
+      'Gap 12.0¢ → 24.0¢',
+    ])
+    // At its widest the level stays, and one line does not deny the other.
+    expect(verdict(false, 12)).toEqual([fact, 'Gap holds at 12.0¢'])
+    // A right answer says nothing of the level, wherever it goes.
+    expect(verdict(true, 9.5)).toEqual([fact, 'Gap 12.0¢ → 9.5¢'])
+    // The console keeps room for the longer of the two.
+    expect(stage().reserve?.()?.lastCall?.line).toBe(`${fact} The gap widens.`)
+  })
+
+  it("keeps room from the first question for the drill's longest miss", () => {
+    const frame = stairs()
+    drawStairs(frame.run, {
+      revealReserve: 'The second was higher by 50.0¢.',
+      widens: 'The gap widens.',
+    })
+    frame.setPhase('stimulus')
+
+    expect(stage().reserve?.()?.lastCall?.line).toBe(
+      'The second was higher by 50.0¢. The gap widens.',
+    )
   })
 
   it("names a calibration's track before its level's move", () => {

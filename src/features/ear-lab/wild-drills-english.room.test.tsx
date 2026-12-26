@@ -913,10 +913,8 @@ describe("Echo in the Wild's words", () => {
         { title: 'Do Re Mi (answered Do Ti Re)' },
         { title: 'Do Re Mi (answered nothing the mic could hear)' },
       ],
-      slips: [
-        { expected: 'Do Re Mi', answered: 'Do Ti Re' },
-        { expected: 'Do Re Mi', answered: 'nothing the mic could hear' },
-      ],
+      // Silence is a miss, and no slip: nothing was taken for it.
+      slips: [{ expected: 'Do Re Mi', answered: 'Do Ti Re', count: 1 }],
     })
   })
 })

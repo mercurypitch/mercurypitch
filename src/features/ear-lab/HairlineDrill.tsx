@@ -213,6 +213,7 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
           ? HAIRLINE_DRILL.right(higherTone(), { gap: gap() })
           : HAIRLINE_DRILL.wrong(higherTone(), { gap: gap() })
       }
+      widens={HAIRLINE_DRILL.widens}
       onBack={props.onBack}
     />
   )

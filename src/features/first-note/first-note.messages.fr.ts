@@ -67,6 +67,11 @@ export const MESSAGES = registerCatalog('i18n:first-note.fr', {
     many: 'Sur\u00a0la\u00a0note\u00a0: {onNote}/{n}',
     other: 'Sur\u00a0la\u00a0note\u00a0: {onNote}/{n}',
   }),
+  onNoteSaid: plural({
+    one: 'Entrées sur la note\u00a0: {onNote} sur {n}',
+    many: 'Entrées sur la note\u00a0: {onNote} sur {n}',
+    other: 'Entrées sur la note\u00a0: {onNote} sur {n}',
+  }),
   allFound: plural({
     one: 'Trouvée\u00a0: {n} sur\u00a0{n}',
     many: 'Toutes trouvées\u00a0: {n} sur\u00a0{n}',

@@ -21,6 +21,7 @@ import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Banks from '@/lib/ear/banks'
 import type { EarBankItem } from '@/lib/ear/banks'
+import { progressionInLine as held } from '@/lib/ear/progressions'
 import type * as NativeBuild from '@/lib/native-build'
 import { earConfusions } from '@/stores/ear-lab-store'
 import { BasslineDrill } from './BasslineDrill'
@@ -362,13 +363,13 @@ describe("Cadence's words", () => {
     open(cadence)
     await ask()
     press('4')
-    expect(stage().status).toBe('Yes. ii-V-I.')
+    expect(stage().status).toBe(`Yes. ${held('ii-V-I')}.`)
     expect(instrumentName()).toBe('3 chord orbs lifted to their roots: ii-V-I')
     expect(captions()).toEqual(['ii', 'V', 'I', 'ii-V-I'])
 
     await askNext()
     press('2')
-    expect(stage().status).toBe('That was ii-V-I. Listen again.')
+    expect(stage().status).toBe(`That was ${held('ii-V-I')}. Listen again.`)
     expect(compared()).toEqual({ answer: 'ii-V-I', pick: 'I-V-vi-IV' })
 
     const plate = await plateNow()
@@ -377,12 +378,16 @@ describe("Cadence's words", () => {
       source: 'Cadence rating',
       rightWord: 'named',
       outcomes: [
-        { correct: true, title: 'ii-V-I' },
-        { correct: false, title: 'ii-V-I (answered I-V-vi-IV)' },
+        { correct: true, title: held('ii-V-I') },
+        { correct: false, title: held('ii-V-I (answered I-V-vi-IV)') },
       ],
-      slips: [{ expected: 'ii-V-I', answered: 'I-V-vi-IV', count: 1 }],
+      slips: [
+        { expected: held('ii-V-I'), answered: held('I-V-vi-IV'), count: 1 },
+      ],
     })
-    expect(plateLine(plate)).toMatch(/\. ii-V-I slipped to I-V-vi-IV once\.$/u)
+    expect(plateLine(plate)).toContain(
+      `. ${held('ii-V-I')} slipped to ${held('I-V-vi-IV')} once.`,
+    )
     expect(earConfusions('cadence')).toEqual({
       'cadence:ii-V-I>cadence:I-V-vi-IV': 1,
     })
@@ -403,7 +408,7 @@ describe("Bassline's words", () => {
     expect(stage().name).toBe('Bassline')
     expect(stage().measures).toBe('Function · root motion')
     expect(stage().description).toBe(
-      "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. Backspace takes one back; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
+      "The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. You can take one back before the last one lands; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them.",
     )
     expect(stage().status).toBe(
       'Four bass roots under a held tonic. Tap them back in order.',
@@ -440,11 +445,11 @@ describe("Bassline's words", () => {
     open(bassline)
     await ask()
     tap('1451')
-    expect(stage().status).toBe('Yes. I-IV-V-I.')
+    expect(stage().status).toBe(`Yes. ${held('I-IV-V-I')}.`)
 
     await askNext()
     tap('1455')
-    expect(stage().status).toBe('That was I-IV-V-I. Listen again.')
+    expect(stage().status).toBe(`That was ${held('I-IV-V-I')}. Listen again.`)
     expect(compared()).toEqual({ answer: 'I-IV-V-I', pick: 'I-IV-V-V' })
     expect(earConfusions('bassline')).toEqual({
       'bassline:1451>I-IV-V-V': 1,
@@ -456,8 +461,8 @@ describe("Bassline's words", () => {
       source: 'Bassline rating',
       rightWord: 'tapped',
       outcomes: [
-        { correct: true, title: 'I-IV-V-I' },
-        { correct: false, title: 'I-IV-V-I (answered I-IV-V-V)' },
+        { correct: true, title: held('I-IV-V-I') },
+        { correct: false, title: held('I-IV-V-I (answered I-IV-V-V)') },
       ],
     })
   })

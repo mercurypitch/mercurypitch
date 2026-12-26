@@ -83,6 +83,10 @@ interface ThresholdDrillViewProps {
    *  nothing of the level, which moves only once two in a row are right:
    *  the line under it says where the level goes. */
   revealLine: () => string
+  /** What a miss does to the level, as a sentence: "The gap widens." Said
+   *  after the reveal sentence, but not at the widest step, where a miss
+   *  leaves the level as it is and the line under it says that it holds. */
+  widens?: string
   /** A reveal sentence the console keeps room for from the first
    *  question: the drill's longer form, at the level a run starts on.
    *  Any longer one the run says after that widens the room then. */
@@ -161,7 +165,7 @@ export function ThresholdDrillView(
       case 'answer':
         return props.answerHint
       case 'reveal':
-        return props.revealLine()
+        return verdict()
       default:
         // The protocol, said once at the top of the ritual.
         return ritual() ? THRESHOLD_DRILL.ritualStatus : props.prompt
@@ -183,6 +187,19 @@ export function ThresholdDrillView(
     if (parked()) return [{ key: 'Space', action: () => props.run.next() }]
     if (phase() === 'answer') return props.keys()
     return []
+  }
+
+  /** A miss's sentence, with what the miss does to the level after it. */
+  const withWidens = (line: string): string =>
+    props.widens === undefined || line === '' ? line : `${line} ${props.widens}`
+
+  /** The verdict in words, and nothing in it of a level that stays. */
+  const verdict = (): string => {
+    const line = props.revealLine()
+    const next = props.run.nextLevel()
+    const moved =
+      next !== null && formatValue(next) !== formatValue(props.run.level())
+    return props.run.lastCorrect() === false && moved ? withWidens(line) : line
   }
 
   /** "Gap 12.0¢ → 9.5¢": where this track's level goes next, or "Gap
@@ -223,10 +240,11 @@ export function ThresholdDrillView(
   const [longestReveal, setLongestReveal] = createSignal('')
   createEffect(() => {
     if (!running()) {
-      setLongestReveal(props.revealReserve ?? '')
+      setLongestReveal(withWidens(props.revealReserve ?? ''))
       return
     }
-    const line = props.revealLine()
+    const said = props.revealLine()
+    const line = props.run.lastCorrect() === true ? said : withWidens(said)
     if (line.length > untrack(longestReveal).length) setLongestReveal(line)
   })
   const reserve = (): StageReserve | null =>
@@ -247,7 +265,7 @@ export function ThresholdDrillView(
 
   const lastCall = useLastCall(phase, () => ({
     correct: props.run.lastCorrect() === true,
-    line: props.revealLine(),
+    line: verdict(),
     consequence: consequence(),
     label: `Trial ${props.run.trials()}`,
   }))

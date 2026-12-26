@@ -136,8 +136,11 @@ describe('the crash screen, in a language that never loaded', () => {
     openCrash()
     await press('View Logs', 'Hide Logs')
     const english = words()
-    // A shipped language, and no catalog behind it: the crash came first.
+    // A shipped language, and no catalog behind it: the crash came first. The
+    // clock needs none, and is written as Spanish writes a time.
     setAppLocale('es')
-    expect(words()).toEqual(english)
+    expect(words()).toEqual(
+      english.map((line) => (line === OWN.time ? '14:03:27' : line)),
+    )
   })
 })
