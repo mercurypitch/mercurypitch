@@ -68,6 +68,7 @@ import type { DrumMidiAccessPort, DrumMidiInputPort, DrumMidiMessageLike, DrumRu
 import type { DrumScoreIndex, DrumSessionImportController, DrumSessionImportState, } from './session'
 import { createDrumScoreIndex, IDLE_DRUM_SESSION } from './session'
 import { drumSongFixture, percussionTrackFixture, readySessionFixture, } from './session/drum-session.test-fixtures'
+import type * as LazyDrumHumanizerModule from './session/lazy-drum-humanizer'
 import type { DrumPerformanceTakeCaptureController, DrumPerformanceTakeCaptureDependencies, } from './useDrumPerformanceTakeCaptureController'
 
 const takeSummaryBuilderLoad = vi.hoisted(() => ({
@@ -80,6 +81,23 @@ const stemConfigureFailure = vi.hoisted(() => ({ next: false }))
 // it. Flip this before rendering to put the room on a phone; every other export
 // stays real.
 const viewportMocks = vi.hoisted(() => ({ narrow: false }))
+// The feel engine is the real one. A case can hold its download back, or lose it.
+const feelDownload = vi.hoisted(() => ({
+  asked: 0,
+  wait: null as Promise<undefined> | null,
+}))
+vi.mock('./session/lazy-drum-humanizer', async (importOriginal) => {
+  const actual = await importOriginal<typeof LazyDrumHumanizerModule>()
+  return {
+    ...actual,
+    createLazyDrumHumanizer: () =>
+      actual.createLazyDrumHumanizer(async () => {
+        feelDownload.asked += 1
+        await feelDownload.wait
+        return import('./session/drum-session-humanize')
+      }),
+  }
+})
 
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -5390,21 +5408,51 @@ describe('DrumNightApp', () => {
 describe('Drum Night feel controls', () => {
   beforeEach(() => {
     localStorage.removeItem(DRUM_FEEL_STORAGE_KEY)
+    feelDownload.asked = 0
+    feelDownload.wait = null
   })
 
-  it('starts off so the grid plays exactly as written', () => {
+  /** Plays First Pocket without a count-in, two seconds of it. */
+  const playPocket = async (
+    room: ReturnType<typeof renderRoom>,
+    clock: TestClock,
+  ): Promise<void> => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Count-in: 4 audible beats' }),
+    )
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Play First Pocket' })[0]!,
+    )
+    await waitFor(() => expect(room.player.activate).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve))
+    for (let ms = 0; ms <= 2000; ms += 16) clock.advanceTo(ms)
+  }
+  const velocities = (room: ReturnType<typeof renderRoom>): number[] =>
+    room.player.trigger.mock.calls.map(([hit]) => hit.velocity)
+  const pocketAsWritten = async (): Promise<number[]> => {
+    const clock = new TestClock()
+    const room = renderRoom({ clock })
+    await playPocket(room, clock)
+    cleanup()
+    return velocities(room)
+  }
+
+  it('starts off so the grid plays exactly as written', async () => {
     renderRoom()
     const toggle = screen.getByRole('button', { name: 'Feel: off' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(within(toggle).getByText('Off')).toBeInTheDocument()
     expect(localStorage.getItem(DRUM_FEEL_STORAGE_KEY)).toBeNull()
+    // Nor does the room fetch the engine it doesn't need.
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(feelDownload.asked).toBe(0)
   })
 
-  it('toggles from the console and remembers the choice', () => {
+  it('toggles from the console and remembers the choice', async () => {
     renderRoom()
     fireEvent.click(screen.getByRole('button', { name: 'Feel: off' }))
 
-    const enabled = screen.getByRole('button', { name: 'Feel: on' })
+    const enabled = await screen.findByRole('button', { name: 'Feel: on' })
     expect(enabled).toHaveAttribute('aria-pressed', 'true')
     expect(within(enabled).getByText('Rock')).toBeInTheDocument()
     expect(readDrumFeelSettings(localStorage)).toMatchObject({
@@ -5415,7 +5463,7 @@ describe('Drum Night feel controls', () => {
     })
   })
 
-  it('restores a stored preference on the next visit', () => {
+  it('restores a stored preference on the next visit', async () => {
     writeDrumFeelSettings(localStorage, {
       ...DEFAULT_DRUM_FEEL_SETTINGS,
       enabled: true,
@@ -5423,8 +5471,64 @@ describe('Drum Night feel controls', () => {
       intensity: 0.8,
     })
     renderRoom()
-    const toggle = screen.getByRole('button', { name: 'Feel: on' })
+    const toggle = await screen.findByRole('button', { name: 'Feel: on' })
     expect(within(toggle).getByText('Jazz')).toBeInTheDocument()
+  })
+
+  it('plays the groove with feel where the last visit left it on', async () => {
+    const written = await pocketAsWritten()
+    writeDrumFeelSettings(localStorage, {
+      ...DEFAULT_DRUM_FEEL_SETTINGS,
+      enabled: true,
+      intensity: 1,
+    })
+    const clock = new TestClock()
+    const room = renderRoom({ clock })
+    await screen.findByRole('button', { name: 'Feel: on' })
+    await playPocket(room, clock)
+
+    expect(written.length).toBeGreaterThan(4)
+    expect(velocities(room)).toHaveLength(written.length)
+    expect(velocities(room)).not.toEqual(written)
+  })
+
+  it('says that feel is loading, and plays on as written until it is there', async () => {
+    const written = await pocketAsWritten()
+    const download = deferred<undefined>()
+    feelDownload.wait = download.promise
+    const clock = new TestClock()
+    const room = renderRoom({ clock })
+    fireEvent.click(screen.getByRole('button', { name: 'Feel: off' }))
+
+    const toggle = screen.getByRole('button', { name: 'Feel: loading' })
+    expect(within(toggle).getByText('Loading')).toBeInTheDocument()
+    await playPocket(room, clock)
+    expect(velocities(room)).toEqual(written)
+
+    download.resolve(undefined)
+    await waitFor(() => expect(toggle).toHaveAccessibleName('Feel: on'))
+    expect(within(toggle).getByText('Rock')).toBeInTheDocument()
+  })
+
+  it('switches feel off again when it can’t be loaded, and tries anew when asked', async () => {
+    feelDownload.wait = Promise.reject(new Error('offline'))
+    renderRoom()
+    const toggle = screen.getByRole('button', { name: 'Feel: off' })
+    fireEvent.click(toggle)
+
+    expect(
+      await screen.findByText(
+        'Feel didn’t load, so it’s off. Reload the page to try again.',
+      ),
+    ).toBeInTheDocument()
+    expect(toggle).toHaveAccessibleName('Feel: off')
+    // The wish is kept for the next visit.
+    expect(readDrumFeelSettings(localStorage).enabled).toBe(true)
+
+    feelDownload.wait = null
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAccessibleName('Feel: on'))
+    expect(feelDownload.asked).toBe(2)
   })
 
   it('picks a style and an intensity from the groove workspace', async () => {
@@ -5448,7 +5552,7 @@ describe('Drum Night feel controls', () => {
       style: 'funk',
       intensity: 0.25,
     })
-    expect(within(drawer).getByText('Barely there')).toBeInTheDocument()
+    expect(await within(drawer).findByText('Barely there')).toBeInTheDocument()
   })
 
   it('keeps the style controls inert until feel is switched on', async () => {
