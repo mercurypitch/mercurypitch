@@ -13,7 +13,9 @@ Merc is the app's mascot. He speaks English aloud; his bubble shows the line in 
    in your hand-back. Where it lacks a word you need in more than one place, choose one, use it everywhere, and propose the row.
 2. `docs/agent/CONVENTIONS.md`, section 9: how a surface keeps its words.
 3. Your part's list of English files, given in your start message.
-4. **What the second reader found in the German of the same surfaces**: `/tmp/claude-0/s/005646870485/scratchpad/i18n-de-reader-<your part>/FINDINGS.md`.
+4. `/tmp/claude-0/s/005646870485/scratchpad/i18n-fr/HARD.md`: the length limits that are too short for French, with the French and its width, the messages
+   that are hard in French with a way round, names for the badges, and where the glossary's trial texts are. Take the rows whose files are yours.
+5. **What the second reader found in the German of the same surfaces**: `/tmp/claude-0/s/005646870485/scratchpad/i18n-de-reader-<your part>/FINDINGS.md`.
    Most of its finds are not about German: the English line was read without its place, and the German said something else. The same
    line lies in wait for you. Read every row of it before you write, and look at each of these keys twice.
 
@@ -35,10 +37,14 @@ languages solved it; both have been read twice. **Translate the English, never t
   English;
 - every placeholder of the English form stands in the French form. A placeholder may move in the sentence;
 - a text that is the same as the English goes on the third argument's list, `{ sameAsEnglish: ['key'] }`, and nothing else does;
-- a no-break space is written `\u00a0`: before `:` `;` `!` `?` `%`, inside `« »`, between a number and its unit. Never U+202F: no font of
-  the app has it.
-- two texts are French alone: `WARM_UP.firstNote` is `1re note` (on the Warm-up path and in its Next button there is no room for `Première
-  note`), and `NOTE_B.line` says what all seven letters mean, where the German speaks of B alone; the note over each key says so.
+- a no-break space is written `\u00a0`: before `:` `;` `!` `?` `%` `¢`, inside `« »`, between a number and its unit or its short word (`j`, `sem.`,
+  `dt`, `pts`). Never U+202F: no font of the app has it. The catalog test looks for a missing one;
+- the apostrophe is the curly one, `’`. The catalog test refuses a straight one, so write French texts in double quotes only where the file's
+  style asks for it, never because of an apostrophe;
+- a size counts in octets: `Mo`, `Go`, `ko`, `Mo/s`. The code writes the ones it builds; where `MB` stands in a message, you write `Mo`;
+- three texts are French alone: `WARM_UP.lipRoll` is `Trille` and `WARM_UP.firstNote` is `1re note` (on the Warm-up path and in its Next button there is
+  no room for `Trille de lèvres` and `Première note`), and `NOTE_B.line` says what all seven letters mean, where the German speaks of B alone. The note
+  over each key says so. A test of the app holds the two short names to the rooms' names in English, Spanish and German alone.
 
 Then, for the whole part:
 
