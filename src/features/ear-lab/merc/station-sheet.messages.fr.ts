@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     function:
       '«\u00a0Maison\u00a0» te sert dans les vraies chansons. Commence par\u00a0là.',
     shape:
-      '«\u00a0Saut\u00a0» nomme la distance. «\u00a0Contour\u00a0» demande seulement le\u00a0sens.',
+      '«\u00a0Saut\u00a0» nomme la distance, «\u00a0Contour\u00a0» seulement le\u00a0sens.',
     // The drill's name is a plural, and what it plays is one.
     colour:
       '«\u00a0Accords\u00a0», c’est un seul accord\u00a0; «\u00a0Cadence\u00a0», quelques-uns à la suite. «\u00a0Mixage\u00a0» prend une des chansons\u00a0d’exemple.',
@@ -62,7 +62,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     cadence: 'Nommer la suite d’accords',
     bassline: 'Reproduire les fondamentales dans l’ordre',
     'the-grid': 'Trouver le clic décalé',
-    drift: 'Le tempo\u00a0: stable, plus vite ou plus lent',
+    drift: 'Tempo stable, accéléré ou ralenti',
     pulse: 'Reproduire le rythme',
     chart: 'Taper à vue une mesure écrite',
     subdivide: 'Nommer la métrique',

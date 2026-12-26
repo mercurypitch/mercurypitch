@@ -46,7 +46,8 @@ export const MESSAGES = registerCatalog('i18n:ear-instruments.fr', {
     'Un accord, sur une fondamentale qui change\u00a0: nommer son type',
   answerDesk:
     'Une bande accentuée, la version qui a le plus de graves, un défaut à nommer',
-  answerContour: 'Deux sons rapides\u00a0: montée, descente ou pareil',
+  answerContour:
+    'Deux sons rapides\u00a0: dire si ça monte, si ça descend ou si c’est pareil',
   answerEcho:
     'Une phrase dans une tonalité installée\u00a0: la reproduire dans l’ordre',
   answerSpan:

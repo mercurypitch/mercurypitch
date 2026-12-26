@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog(
     prompt: 'Deux sons rapides. Le second va dans quel sens\u00a0?',
 
     // ── The answer is due ──
-    question: 'Dans quel sens\u00a0?',
+    question: 'Ça allait dans quel sens\u00a0?',
 
     // ── The answer, in the verdict and after it ──
     alone: select({ up: 'Haut', down: 'Bas', same: 'Pareil' }),

@@ -180,7 +180,7 @@ export const MESSAGES = registerCatalog(
     stopCause: select({
       headphones: 'Casque déconnecté',
       route: 'Le son est passé sur une autre sortie',
-      away: 'Mercury Pitch est passé à l’arrière-plan',
+      away: 'Mercury Pitch était en arrière-plan',
       interrupted: 'Un autre son a pris sa place',
     }),
     runPaused: 'la séance est en pause',
@@ -191,7 +191,7 @@ export const MESSAGES = registerCatalog(
     }),
     answersKept: 'Tes réponses jusqu’ici sont gardées.',
     onSpeaker:
-      '«\u00a0Reprendre\u00a0» passe par le haut-parleur\u00a0; au casque, le résultat est plus\u00a0fidèle.',
+      '«\u00a0Reprendre\u00a0» fait passer le son par le haut-parleur\u00a0; au casque, le résultat est plus\u00a0fidèle.',
 
     // ── A calibration, before it starts ──
     calibrationSub:
@@ -386,7 +386,7 @@ export const MESSAGES = registerCatalog(
     practise:
       'Travailler «\u00a0{expected}\u00a0» contre «\u00a0{answered}\u00a0»',
     onlyThese:
-      'Cette fois, «\u00a0{first}\u00a0» et «\u00a0{second}\u00a0» seulement. Nomme chaque\u00a0son.',
+      'Cette fois, seulement «\u00a0{first}\u00a0» et «\u00a0{second}\u00a0». Nomme ce que tu\u00a0entends.',
     tally: plural({
       one: '{right} sur {n}.',
       many: '{right} sur {n}.',
