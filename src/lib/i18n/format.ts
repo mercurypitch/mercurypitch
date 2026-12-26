@@ -75,13 +75,20 @@ function regionTag(): string {
 }
 
 /**
- * German, French and Italian keep four digits together, "1240" beside
- * "12.400" and "12 400", as Spanish does by itself. `Intl` writes "1.240" in
- * German, which reads as a little more than one, and "1 000" in French,
- * beside texts that write "1000". In Italian it depends on the device: the
- * newest locale data write "1240", those up to CLDR 45 "1.240".
+ * German, French, Italian and Croatian keep four digits together, "1240"
+ * beside "12.400" and "12 400", as Spanish does by itself. `Intl` writes
+ * "1.240" in German and Croatian, which reads as a little more than one, and
+ * "1 000" in French, beside texts that write "1000". In Italian it depends on
+ * the device: the newest locale data write "1240", those up to CLDR 45
+ * "1.240".
  */
-const FOUR_TOGETHER: readonly string[] = ['de', 'fr', 'it']
+const FOUR_TOGETHER: readonly string[] = ['de', 'fr', 'it', 'hr']
+
+/**
+ * Croatian parts its thousands with a space, "12 400": its orthography keeps
+ * the full stop that `Intl` writes there for bookkeeping.
+ */
+const SPACE_BETWEEN_GROUPS: readonly string[] = ['hr']
 
 function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const tag = intlTag(appLocale())
@@ -127,9 +134,17 @@ export function formatNumber(
   options: Intl.NumberFormatOptions = {},
 ): string {
   const format = numberFormatter(options)
-  return PSEUDO_AVAILABLE && appLocale() === PSEUDO_LOCALE
-    ? pseudoNumber(format.formatToParts(value))
-    : inOurFonts(format.format(value))
+  if (PSEUDO_AVAILABLE && appLocale() === PSEUDO_LOCALE) {
+    return pseudoNumber(format.formatToParts(value))
+  }
+  if (!SPACE_BETWEEN_GROUPS.includes(appLocale())) {
+    return inOurFonts(format.format(value))
+  }
+  // The sign between the groups alone: a unit can end in a full stop too.
+  return format
+    .formatToParts(value)
+    .map((part) => (part.type === 'group' ? '\u00a0' : part.value))
+    .join('')
 }
 
 /** A share of one as a percentage: 0.456 is "46%" in English. */

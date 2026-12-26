@@ -30,6 +30,7 @@ describe('formatNumber', () => {
     ['de', '12.400'],
     ['fr', '12\u00a0400'],
     ['it', '12.400'],
+    ['hr', '12\u00a0400'],
   ] as const)('keeps four digits together in %s', (locale, five) => {
     const shown = withLocale(locale, () => [
       formatNumber(1240),
@@ -38,6 +39,22 @@ describe('formatNumber', () => {
       formatNumber(12400),
     ])
     expect(shown).toEqual(['1240', '1240', '1240,5', five])
+  })
+
+  it('parts Croatian thousands with a space, and touches no other full stop', () => {
+    const shown = withLocale('hr', () => [
+      formatNumber(1234567.5),
+      formatNumber(-12400),
+      formatUnit(12400, 'week'),
+      localizeFigures('Drift 2.4 %, 10000 points'),
+    ])
+    expect(new Intl.NumberFormat('hr').format(1234567.5)).toBe('1.234.567,5')
+    expect(shown).toEqual([
+      '1\u00a0234\u00a0567,5',
+      '\u221212\u00a0400',
+      '12\u00a0400 tj.',
+      'Drift 2,4 %, 10\u00a0000 points',
+    ])
   })
 
   it('takes the options Intl takes', () => {
@@ -194,7 +211,7 @@ describe('a number code has rounded, in the other languages', () => {
     ['de', '10.000', '0,9', '45\u00a0%'],
     ['fr', '10\u00a0000', '0,9', '45\u00a0%'],
     ['it', '10.000', '0,9', '45%'],
-    ['hr', '10.000', '0,9', '45\u00a0%'],
+    ['hr', '10\u00a0000', '0,9', '45\u00a0%'],
     ['en-XA', '10٬000', '0٫9', '45٪'],
   ] as const)('has the marks of %s', (locale, ...written) => {
     const shown = withLocale(locale, () => [
