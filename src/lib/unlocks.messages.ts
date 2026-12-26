@@ -62,14 +62,17 @@ export type UnlocksMessages = typeof EN
  *                 and `{achievements}` are written with 22. The split
  *                 leaves the word for "new", said once, to either half:
  *                 English has it with the badges, and a language that puts
- *                 it last, for both, with the achievements
+ *                 it last, for both, with the achievements. The badges have
+ *                 five more than their share for the French, whose word for
+ *                 achievements is short: "19 nouveaux badges et 59 succès"
+ *                 is 229 px of the 243
  */
 const BUDGETS = {
   one: 25,
   badges: 35,
   achievements: 35,
   mixed: 27,
-  mixedBadges: 14,
+  mixedBadges: 19,
   mixedAchievements: 17,
 } as const
 
@@ -79,6 +82,7 @@ export const UNLOCKS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./unlocks.messages.es'),
     de: () => import('./unlocks.messages.de'),
+    fr: () => import('./unlocks.messages.fr'),
   },
   { budgets: BUDGETS },
 )

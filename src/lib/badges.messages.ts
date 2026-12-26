@@ -171,6 +171,7 @@ export const BADGES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./badges.messages.es'),
     de: () => import('./badges.messages.de'),
+    fr: () => import('./badges.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -272,6 +272,7 @@ export const ACHIEVEMENTS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./achievements.messages.es'),
     de: () => import('./achievements.messages.de'),
+    fr: () => import('./achievements.messages.fr'),
   },
   { budgets: BUDGETS },
 )
