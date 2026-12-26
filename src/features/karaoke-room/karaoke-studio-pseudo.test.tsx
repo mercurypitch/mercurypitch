@@ -181,8 +181,8 @@ const DATA = [
   'Solo',
   ...ELSEWHERE.map((manifest) => manifest.title),
   `${made.toLocaleDateString()} ${time}`,
-  '0 Bytes',
-  '1 KB',
+  '0\u00a0B',
+  '1\u00a0KB',
   // With the pseudo-language's mark for the decimal.
   '8٫4\u00a0MB',
 ]

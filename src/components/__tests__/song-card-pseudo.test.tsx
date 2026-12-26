@@ -184,10 +184,10 @@ const DATA = [
   SONG_ID,
   'Duets',
   `${made.toLocaleDateString()} ${time}`,
-  ...[17, 13, 10, 6, 4].map((size) => `${size} MB`),
+  ...[17, 13, 10, 6, 4].map((size) => `${size}\u00a0MB`),
   // With the pseudo-language's mark for the decimals.
-  ...[17, 13].map((size) => `${size}٫25 MB`),
-  '0 Bytes',
+  ...[17, 13].map((size) => `${size}٫25\u00a0MB`),
+  '0\u00a0B',
 ]
 const plain = (card: HTMLElement): string[] => plainIn(card, DATA)
 

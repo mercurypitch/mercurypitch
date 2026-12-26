@@ -73,7 +73,7 @@ const IN_WORDS: Partial<
     settings: 'unfinished lyric timings',
     en: 'unfinished lyric timings',
     de: 'Songtextzeiten',
-    es: 'letras a medio sincronizar',
+    es: 'sincronizaciones de letras sin terminar',
   },
   plan: {
     settings: 'practice plan',

@@ -66,7 +66,7 @@ const NAMES = [
   'Friday set',
   'The other one',
   `${made.toLocaleDateString()} ${time}`,
-  '20 Bytes',
+  '20\u00a0B',
 ]
 
 describe('the group of the example songs, and a song with no name', () => {
