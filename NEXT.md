@@ -10600,3 +10600,23 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   number, also in the glossary's row for "counts").
 - RELEASE-TEXTS.md: `Scelta nella pagina Developer` (`schermat*` is on the banned list).
 - #1814: at 17:58 four jobs left. On the new main its tree has to be asked anew (`git merge-tree --write-tree origin/main b6064d601`).
+- **Android's larger text, looked at further (18:02)**: `text-zoom/zoom.cjs` (`ZOOM=1.3 NODE_OPTIONS=--require=<it>` in front of any walk) shows each page as an Android phone with a larger text
+  setting. The first start in English at 360 x 740 is whole at 130 % and at 160 % (tab names end in dots at 160 %). The Cloud offer in Spanish at 130 %: Subscribe stands in view, its
+  renewal terms begin 9 px under the fold (they stand right under the button, one small scroll). Nothing blocks; recommended: leave it, mend `13,4 M/B` (Storage) and
+  `Nota lar…` (Long note's bar) with a later change. iPhones are not touched by it (WebKit follows no system text size there).
+- 18:01 the three pages looked at: French and Italian empty, Spanish unchanged (17 documents).
+
+## 26 Dec, 18:05 UTC. #1814 (the Voice Mirror) is merged
+
+- main = `562109d5fb14b9622aaaef7f5266cdc538659320`, tree `132e46e0991182320238197217cfd43050e6d3bf` (= merge-tree of 170504b91 and b6064d601). CI of the pull request: 14 success, 6 skipped. Worktree, branch and
+  trial folders removed, unsubscribed.
+- **Main's PR Gate on it: run 51986717296**, waits behind 66ef422c2's (which will still fail). A waiter runs. It must be green ("Browser tests (4/4)", `count-in-holds-still.spec.ts`).
+- The Italian writer's base is now one commit behind main: the one CSS line of the Mirror. Part 1 moves with `rebase-onto.sh /home/user/wt/i18n-it-1 <main> 7551e33b904644c97526cdec93d3d0e6a2ffa815`.
+- Its third commit `355f20d71` (267 texts: two devices, blocking, the account's dialogs, the crash screen) is read: one small thing in `i18n-it/LEAD-1.md`.
+
+## Sat 26 Dec, 18:22 UTC: a trial Italian build of the first 46 of part 1's 58 files, walked early; two walk scripts mended; the small French gap closed
+
+- Trial: `/home/user/wt/it-all` (on 7551e33b9 with the writer's first three commits, loaders wired, `it` in the "all" column), bundle `i18n-it/trial-1/bundles/all`, server **4682, pid 19159**. Walked at 320 px: `part1,part3,account,sync,left` (`TAG=-p1a`, `lang-walk/walk/it-320-p1a/`), the first start (`first-start/out/it-320a/`), Settings row by row (`text-zoom/it-settings/`). Every picture looked at (sheets `i18n-it/trial-1/s1.png` to `s7.png`, `first-start/out/it-a1.png`): no word cut. What to change stands in `i18n-it/LEAD-1.md`. The same at 360 px is running (task bjn8u790e), the first start at 360 and 390 px too (bdbqlo9jc).
+- `walk-part1.mjs settings`: the test console's round button is hidden by the storage `mp:portableConsole:onScreen` = `0` (not by `mp:portableConsole`). Mended; French and Italian pictured, 11 states each, all whole. `walk-part3.mjs sing-notices`: found its button by English and Spanish words; mended; French pictured. **So the French walk has no gap any more.**
+- The Italian store listing says `Scegli una stanza, canta una nota e guarda cosa fa la tua voce.` now (was `fai un suono`): `i18n-it/tools/listing-it.py`, `drafts/listing-it-release.md`, all within the limits.
+- The Italian writer has committed all 58 files (last: 9f5e7856d, loaders wired) and reads them once more; its hand-back is still to come. I have read all 1,286 texts beside the English.

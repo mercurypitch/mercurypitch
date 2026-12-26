@@ -204,12 +204,12 @@ const jobs = [
     await ctx.close()
   }),
   () => step('settings', async () => {
-    const { ctx, page } = await kit.open({ storage: { ...DONE, ...DEMOS } })
+    const { ctx, page } = await kit.open({ storage: { ...DONE, ...DEMOS, 'mp:portableConsole:onScreen': '0' } })
     await dock(page, 4, 1500)
     await page.locator('.mp-more-row').filter({ has: page.locator('.mp-more-row__name') }).last().waitFor()
     const rows = await page.locator('.mp-more-row__name').allTextContents()
     kit.log.push(`more rows: ${rows.join(' | ')}`)
-    const settings = page.locator('.mp-more-row').filter({ hasText: /^(Settings|Ajustes)/u }).first()
+    const settings = page.locator('[data-more-item="settings"]').first()
     await settings.click({ force: true })
     await byId(page, 'settings-screen').waitFor({ timeout: 10000 })
     await kit.see(page, 'settings-1-list', 1200)
@@ -220,7 +220,7 @@ const jobs = [
       const row = rowsOf().nth(i)
       if (!(await row.isVisible().catch(() => false))) { kit.log.push(`settings row ${i} is not there`); continue }
       const label = ((await row.textContent({ timeout: 1500 }).catch(() => '')) ?? '').slice(0, 60)
-      if (/delete|borrar|sign out|cerrar/iu.test(label)) continue
+      if (/delete|borrar|sign out|cerrar|elimina|esci|supprim|déconn|lösch|abmeld/iu.test(label)) continue
       await row.scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => {})
       const depth = await page.locator('[data-testid="shell-pushed"]').count()
       await row.click({ force: true, timeout: 1500 }).catch(() => {})

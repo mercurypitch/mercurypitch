@@ -129,7 +129,7 @@ Count: 161 of 170 characters (161 bytes). The same with or without Cloud.
 ### Description (limit 4000)
 
 ```
-Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, fai un suono e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
+Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, canta una nota e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
 
 La tua voce resta sul tuo iPhone, dove l'app la ascolta e la misura.
 
@@ -170,7 +170,7 @@ Informativa sulla privacy (in inglese): https://about.mercurypitch.com/privacy/
 Termini di utilizzo (in inglese): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3959 of 4000 characters (3974 bytes). With each line break counted as two: 3997.
+Count: 3961 of 4000 characters (3976 bytes). With each line break counted as two: 3999.
 
 ### Keywords (limit 100 bytes)
 
@@ -201,7 +201,7 @@ Count: 79 of 80 characters (79 bytes). The same with or without Cloud.
 ### Full description (limit 4000)
 
 ```
-Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, fai un suono e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
+Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, canta una nota e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
 
 La tua voce resta sul tuo dispositivo, dove l'app la ascolta e la misura.
 
@@ -242,7 +242,7 @@ Informativa sulla privacy (in inglese): https://about.mercurypitch.com/privacy/
 Termini di utilizzo (in inglese): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3849 of 4000 characters (3864 bytes). With each line break counted as two: 3887.
+Count: 3851 of 4000 characters (3866 bytes). With each line break counted as two: 3889.
 
 ## 3. Without Cloud: the fields that change
 
@@ -251,7 +251,7 @@ The fallback. Each description is the text above with the "Mercury Pitch Cloud" 
 ### App Store description, without Cloud (limit 4000)
 
 ```
-Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, fai un suono e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
+Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, canta una nota e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
 
 La tua voce resta sul tuo iPhone, dove l'app la ascolta e la misura.
 
@@ -289,7 +289,7 @@ Informativa sulla privacy (in inglese): https://about.mercurypitch.com/privacy/
 Termini di utilizzo (in inglese): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3297 of 4000 characters (3310 bytes). With each line break counted as two: 3332.
+Count: 3299 of 4000 characters (3312 bytes). With each line break counted as two: 3334.
 
 ### App Store keywords, without Cloud (limit 100 bytes)
 
@@ -302,7 +302,7 @@ Count: 100 of 100 bytes (100 characters). `togliere` and `base` are out; `interv
 ### Play full description, without Cloud (limit 4000)
 
 ```
-Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, fai un suono e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
+Mercury Pitch è un posto per esercitarti a cantare. Scegli una stanza, canta una nota e guarda cosa fa la tua voce. Merc, la guida, canta una frase e ti ascolta mentre la ripeti. Parla inglese, con sottotitoli italiani.
 
 La tua voce resta sul tuo dispositivo, dove l'app la ascolta e la misura.
 
@@ -340,4 +340,4 @@ Informativa sulla privacy (in inglese): https://about.mercurypitch.com/privacy/
 Termini di utilizzo (in inglese): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3209 of 4000 characters (3222 bytes). With each line break counted as two: 3244.
+Count: 3211 of 4000 characters (3224 bytes). With each line break counted as two: 3246.

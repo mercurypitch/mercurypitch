@@ -15,8 +15,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
   recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
-- **Italian** has begun. Its glossary is written and was checked by a second reader, another agent of mine (#1813); what Italian asks of the code is ready
-  (#1812: `1º gennaio`, numbers of four digits together on every phone), and the first of the five parts of its texts is being written.
+- **Italian** has begun. Its glossary is on main and was checked by a second reader, another agent of mine (#1813); so is what Italian asks of the code
+  (#1812: `1º gennaio`, numbers of four digits together on every phone). The first of the five parts of its texts is being written.
   **Eight questions for you** stand on a page like the French one: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG . Nothing waits for
   them: the texts are written with my recommendations, and what you change there, I change in the texts. No Italian singer has read it yet.
 - **Croatian** follows, the same way.
@@ -285,6 +285,9 @@ These were in the English app too.
 - **The Karaoke studio's guide, on a phone held sideways** (#1811). The step's name, the dots and Next left its text two or three
   lines. They stand beside it now, and the text has the whole height. And in every size a step opened as far down as you had read
   the one before; each opens at its top now. The website in a phone's browser gets the same.
+- **The website's Voice Mirror on small phones** (#1814). As a take began, the drawing jumped down 16 px on a phone 320 px wide whose system font is a wide one,
+  because "Your turn. Sing anything." took two lines there. It stays on one line now. A new browser test found it, and main's browser tests were red for
+  it on 26 December from 13:26 UTC until this fix.
 
 ## Left as they are, small
 
@@ -296,6 +299,10 @@ These were in the English app too.
 - Settings, About calls the app "MercuryPitch", in one word. Under its icon on the phone it is "Mercury Pitch".
 - In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
   chord. In English they stand whole.
+- **An Android phone set to larger text** enlarges the app's text as well; an iPhone's setting does not. I looked at ten screens at 130 % and at the first
+  start at 160 % too. Everything can be read and pressed. A few second lines end in "…", Long note's name in its bar as well, "13,4 MB" breaks before its
+  last letter in Settings, and in the Cloud offer the line on how the subscription renews begins just under the edge of a phone 360 px wide, right under
+  Subscribe. I recommend leaving it so for the first version.
 
 ## One sentence I corrected in the German store listing
 

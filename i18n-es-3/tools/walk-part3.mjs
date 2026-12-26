@@ -209,7 +209,7 @@ const jobs = [
     await goLive(two.page, 3)
     await tap(two.page, 'shell-room-gear')
     await two.page.waitForTimeout(1300)
-    await two.page.locator('section:has([data-testid="sing-options-mic-arrival"]) button').filter({ hasText: /^(Run|Empezar|Calibrar|Medir|Starten)$/u }).first().click({ force: true, timeout: 4000 }).catch(async () => {
+    await two.page.locator('section:has([data-testid="sing-options-mic-arrival"]) button').filter({ hasText: /\p{L}{3}/u }).first().click({ force: true, timeout: 4000 }).catch(async () => {
       kit.log.push(`calibrate button not found among: ${(await two.page.locator('section:has([data-testid="sing-options-mic-arrival"]) button').allTextContents()).join(' | ')}`)
     })
     await notice(two.page, 'sing-calibrating').catch(() => kit.log.push('no calibrating notice'))
