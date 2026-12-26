@@ -36,6 +36,13 @@ export function progressionName(degrees: readonly number[]): string {
   return degrees.map(romanOf).join('-')
 }
 
+/** The name in a running line: a word joiner behind each hyphen, or a
+ *  narrow bubble ends a row inside it ("I-iii-vi- / IV"). For what is
+ *  drawn alone: a slip is kept by the plain name. */
+export function progressionInLine(name: string): string {
+  return name.replace(/-/gu, '-\u2060')
+}
+
 /** The chord on a degree, voiced over `rootMidi` (the key's tonic):
  *  the chord root doubled an octave below, then a close triad. */
 export function degreeChordMidis(rootMidi: number, degree: number): number[] {

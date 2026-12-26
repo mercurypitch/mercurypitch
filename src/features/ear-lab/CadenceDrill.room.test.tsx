@@ -10,7 +10,7 @@ import { EngineContext } from '@/contexts/EngineContext'
 import type { AudioEngine } from '@/lib/audio-engine'
 import type * as Banks from '@/lib/ear/banks'
 import type { EarBankItem } from '@/lib/ear/banks'
-import { CADENCE_BANK } from '@/lib/ear/progressions'
+import { CADENCE_BANK, progressionInLine as held } from '@/lib/ear/progressions'
 import { CADENCE_TIMING, REVEAL_HOLD } from '@/lib/ear/timing'
 import type * as NativeBuild from '@/lib/native-build'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
@@ -116,7 +116,7 @@ async function until(beat: 'answer' | 'done'): Promise<void> {
 const pads = (): HTMLElement[] =>
   within(screen.getByTestId('ear-stage-pads')).getAllByRole('button')
 const labelOf = (name: string): string =>
-  CADENCE_BANK.find((item) => item.name === name)?.label ?? name
+  CADENCE_BANK.find((item) => held(item.name) === name)?.label ?? name
 
 beforeEach(() => {
   localStorage.clear()
@@ -164,8 +164,10 @@ describe("Cadence's pair practice", () => {
     await until('done')
     const rated = room().plate?.()
     if (rated?.kind !== 'rating') throw new Error('no rated plate')
-    const names = new Set(CADENCE_BANK.map((item) => item.name))
-    expect(rated.slips.map((entry) => entry.answered)).toContain('vi-IV-I-V')
+    const names = new Set(CADENCE_BANK.map((item) => held(item.name)))
+    expect(rated.slips.map((entry) => entry.answered)).toContain(
+      held('vi-IV-I-V'),
+    )
     for (const entry of rated.slips) {
       expect(names.has(entry.expected)).toBe(true)
       expect(names.has(entry.answered)).toBe(true)

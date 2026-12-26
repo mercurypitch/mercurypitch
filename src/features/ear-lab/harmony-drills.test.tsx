@@ -15,7 +15,7 @@ import type { AudioEngine } from '@/lib/audio-engine'
 import type * as Banks from '@/lib/ear/banks'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { drawOptions } from '@/lib/ear/draw-options'
-import { CADENCE_BANK } from '@/lib/ear/progressions'
+import { CADENCE_BANK, progressionInLine as held } from '@/lib/ear/progressions'
 import { BASSLINE_TIMING, CADENCE_TIMING, REVEAL_HOLD } from '@/lib/ear/timing'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
 import type { PracticeEngine } from '@/lib/practice-engine'
@@ -217,7 +217,7 @@ describe('CadenceDrill', () => {
       (pad.textContent ?? '').includes('I-IV-V'),
     )
     fireEvent.click(right as HTMLElement)
-    expect(status()).toBe('Yes. I-IV-V.')
+    expect(status()).toBe(`Yes. ${held('I-IV-V')}.`)
     const numerals = [
       ...(document.querySelectorAll(
         'svg[data-instrument="train"] [data-part="numeral"]',
@@ -233,7 +233,7 @@ describe('CadenceDrill', () => {
       (pad.textContent ?? '').includes('ii-V-I'),
     )
     fireEvent.click(right as HTMLElement)
-    expect(status()).toBe('Yes. ii-V-I.')
+    expect(status()).toBe(`Yes. ${held('ii-V-I')}.`)
   })
 
   it('a miss strums the progression again, slower', async () => {
@@ -242,7 +242,7 @@ describe('CadenceDrill', () => {
       (pad) => !(pad.textContent ?? '').includes('I-IV-V'),
     )
     fireEvent.click(wrong as HTMLElement)
-    expect(status()).toBe('That was I-IV-V. Listen again.')
+    expect(status()).toBe(`That was ${held('I-IV-V')}. Listen again.`)
     await vi.advanceTimersByTimeAsync(0)
     expect(struck).toHaveLength(24)
     // The next round waits for the slow strum to finish, then the hold.
@@ -307,13 +307,13 @@ describe('BasslineDrill', () => {
     expect(screen.getByTestId('ear-phrase-strip').textContent).toContain('IIVV')
     expect(status()).toBe('Tap the roots back on the ladder, in order.')
     fireEvent.click(pads()[0])
-    expect(status()).toBe('Yes. I-IV-V-I.')
+    expect(status()).toBe(`Yes. ${held('I-IV-V-I')}.`)
   })
 
   it('a slip names the line and replays it', async () => {
     await beginAndListen()
     for (const rung of [0, 3, 3, 0]) fireEvent.click(pads()[rung])
-    expect(status()).toBe('That was I-IV-V-I. Listen again.')
+    expect(status()).toBe(`That was ${held('I-IV-V-I')}. Listen again.`)
     await vi.advanceTimersByTimeAsync(0)
     // Four tapped rungs strummed their roots, then the slow replay.
     expect(struck).toHaveLength(20)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROGRESSIONS } from '@/lib/guitar/chord-progression'
-import { BASSLINE_BANK, bassRootMidi, CADENCE_BANK, degreeChordMidis, progressionName, romanOf, } from './progressions'
+import { BASSLINE_BANK, bassRootMidi, CADENCE_BANK, degreeChordMidis, progressionInLine, progressionName, romanOf, } from './progressions'
 
 describe('progressions — names and voicings', () => {
   it('says degrees in numerals, minor in lower case, the seventh diminished', () => {
@@ -14,6 +14,12 @@ describe('progressions — names and voicings', () => {
       'vii°',
     ])
     expect(progressionName([1, 5, 6, 4])).toBe('I-V-vi-IV')
+  })
+
+  it('holds a progression together in a running line', () => {
+    expect(progressionInLine('I-iii-vi-IV')).toBe(
+      'I-\u2060iii-\u2060vi-\u2060IV',
+    )
   })
 
   it('voices a degree chord close over the tonic with its root doubled below', () => {

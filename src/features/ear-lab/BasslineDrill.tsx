@@ -22,7 +22,7 @@ import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { roveRootMidi } from '@/lib/ear/item-bank'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
 import { judgePhrase } from '@/lib/ear/phrase'
-import { BASSLINE_BANK, bassRootMidi, degreeChordMidis, progressionName, romanOf, } from '@/lib/ear/progressions'
+import { BASSLINE_BANK, bassRootMidi, degreeChordMidis, progressionInLine, progressionName, romanOf, } from '@/lib/ear/progressions'
 import { BASSLINE_TIMING, compareSequence, LADDER_TIMING, } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { BASSLINE_DRILL } from './bassline-drill.messages'
@@ -40,6 +40,9 @@ const BASS_DEGREES: readonly number[] = [1, 2, 3, 4, 5, 6, 7]
 
 const nameOf = (choiceId: string): string =>
   BASSLINE_BANK.find((item) => item.itemId === choiceId)?.name ?? choiceId
+
+/** The same, said in a line. */
+const inLine = (choiceId: string): string => progressionInLine(nameOf(choiceId))
 
 /** Compare's words, for the native room alone: the line in numerals,
  *  and a slip as the line that was tapped (the pick's id is its name). */
@@ -233,7 +236,7 @@ export function BasslineDrill(props: { onBack: () => void }): JSX.Element {
       choices={[]}
       columns={7}
       controller={controller}
-      revealName={nameOf}
+      revealName={inLine}
       answerVerb="tapped"
       compare={BASSLINE_COMPARE}
       slipNote={() => {
