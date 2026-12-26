@@ -2174,7 +2174,7 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 indistinguishable from the hang it used to be. */}
             <Show when={pendingDanger()} keyed>
               {(action) => (
-                <div class={styles.dangerConfirmOverlay}>
+                <div class={styles.dangerConfirmOverlay} data-confirm-open>
                   <div
                     class={styles.dangerConfirmBox}
                     data-testid={DANGER_ACTIONS[action].boxTestId}

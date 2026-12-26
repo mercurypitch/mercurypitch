@@ -11,6 +11,7 @@ positioning
 `src/e2e/singing-phone-sideways.spec.ts` (`REQ-TMV-004..005`),
 `src/e2e/piano-phone-stage-notices.spec.ts` and
 `src/e2e/karaoke-phone-stage.spec.ts` (`REQ-TMV-005`),
+`src/e2e/notice-clear-of-question.spec.ts` (`REQ-TMV-006`),
 `src/lib/foot-space.test.ts` (the published room)
 
 EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
@@ -52,6 +53,17 @@ controls on the left. Where a stage's left column publishes its right edge
 container shall also be no wider than the window less that edge. Pinned by
 `src/e2e/singing-phone-sideways.spec.ts` at 844x390, 932x430, 740x360 and
 667x375.
+
+### REQ-TMV-006 -- A notice stays off an open question's buttons
+
+**WHILE** a question is open over the page (the shared confirm dialog, the
+Danger Zone's, the crash screen's, each marked `data-confirm-open`), the
+notification container shall stand at the top of the window at every size, so
+that no notice lies over the question's buttons. **WHEN** the question is
+answered, the container shall stand where it did. A screen that asks and has
+buttons of its own at the top, as the plan's questions have Back and Not now,
+is not marked. Pinned by `src/e2e/notice-clear-of-question.spec.ts` at 320x568
+and 844x390.
 
 ### REQ-TMV-005 -- A phone stage's notices stand on its transport
 
