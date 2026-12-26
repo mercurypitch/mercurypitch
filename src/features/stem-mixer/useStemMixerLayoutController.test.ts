@@ -435,3 +435,75 @@ describe('a press on the heading of a panel in the auto layouts', () => {
     },
   )
 })
+
+describe('a panel dragged by its heading in the auto layouts', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
+  /** Drags the overview over these panels, `outside` being none of them, and
+   *  says in which order all stand after it, and after a pointer that is only
+   *  passing by has been over the lyrics. */
+  function orderAfter(over: string[], end: 'pointerup' | 'pointercancel') {
+    const layout = mount({ defaultLayout: 'auto-2col' })
+    document.body.innerHTML = layout
+      .panels()
+      .map(
+        ({ id }) =>
+          `<div class="sm-workspace-panel" data-panel-id="${id}">` +
+          `<div class="sm-panel-header">${id}</div></div>`,
+      )
+      .join('')
+    const panel = (id: string): HTMLElement =>
+      document.querySelector<HTMLElement>(`[data-panel-id="${id}"]`)!
+    const heading = panel('overview').querySelector<HTMLElement>('div')!
+    heading.setPointerCapture = () => undefined
+    let under: Element = heading
+    document.elementFromPoint = () => under
+    const order = layout.getPanel('overview').order
+    heading.addEventListener('pointerdown', (event) =>
+      layout.handlePanelDragStart('overview', order, event),
+    )
+    heading.addEventListener('pointermove', layout.handlePanelDragMove)
+    heading.addEventListener('pointerup', layout.handlePanelDragEnd)
+    heading.addEventListener('pointercancel', layout.handlePanelDragEnd)
+    const send = (type: string): boolean =>
+      heading.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+
+    send('pointerdown')
+    for (const id of over) {
+      under = id === 'outside' ? document.body : panel(id)
+      send('pointermove')
+    }
+    send(end)
+    under = panel('lyrics')
+    send('pointermove')
+    send('pointerup')
+    return layout.panels().map(({ id }) => id)
+  }
+
+  const AS_IT_WAS = ['overview', 'live', 'pitch', 'midi', 'controls', 'lyrics']
+
+  it('goes where it is let go', () => {
+    expect(orderAfter(['live', 'pitch'], 'pointerup')).toEqual([
+      'live',
+      'pitch',
+      'overview',
+      'midi',
+      'controls',
+      'lyrics',
+    ])
+  })
+
+  it.each([
+    { over: [], name: 'is pressed and not dragged' },
+    { over: ['live', 'overview'], name: 'is brought back to its own place' },
+    { over: ['pitch', 'outside'], name: 'is let go outside every panel' },
+  ])('stays when it $name', ({ over }) => {
+    expect(orderAfter(over, 'pointerup')).toEqual(AS_IT_WAS)
+  })
+
+  it('stays when the browser takes the drag away', () => {
+    expect(orderAfter(['live'], 'pointercancel')).toEqual(AS_IT_WAS)
+  })
+})

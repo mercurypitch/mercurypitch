@@ -377,25 +377,19 @@ export const useStemMixerLayoutController = (
   const handlePanelDragMove = (e: PointerEvent) => {
     if (dragPanelId === null) return
     e.preventDefault()
-    const el = document.elementFromPoint(
-      e.clientX,
-      e.clientY,
-    ) as HTMLElement | null
-    if (el === null) return
-    const panel = el.closest('.sm-workspace-panel') as HTMLElement | null
-    if (panel === null) return
-    const targetId = panel.dataset.panelId
-    if (targetId === undefined || targetId === dragPanelId) return
-    const targetOrder = panels().find((p) => p.id === targetId)?.order
-    if (targetOrder !== undefined && targetOrder !== dragTargetOrder) {
-      dragTargetOrder = targetOrder
-    }
+    const under = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>('.sm-workspace-panel')
+    // Over its own place, or over no panel, it stays where it is.
+    const target = panels().find((p) => p.id === under?.dataset.panelId)
+    dragTargetOrder = target?.order ?? dragStartOrder
   }
 
   const handlePanelDragEnd = (e: PointerEvent) => {
     if (dragPanelId === null) return
     e.preventDefault()
-    if (dragTargetOrder !== dragStartOrder) {
+    // The browser can take the pointer away; nobody let the panel go then.
+    if (e.type !== 'pointercancel' && dragTargetOrder !== dragStartOrder) {
       reorderPanels(dragPanelId, dragTargetOrder)
       redrawCanvases()
     }
