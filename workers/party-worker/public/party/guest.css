@@ -416,6 +416,9 @@ button.link {
   min-width: 0;
   height: 2.75rem;
   margin: 0 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
   accent-color: var(--warm);
 }
 

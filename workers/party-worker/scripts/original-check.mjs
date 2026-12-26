@@ -317,8 +317,14 @@ async function fromTheWeb() {
   const { tv, ana } = await party({})
   await ana.click('#examples button')
   await tv.keyboard.press('Enter')
+  // The TV puts its buttons away while nobody moves the pointer.
+  let aside = 0
   const song = await until(
-    () => onTv(tv),
+    async () => {
+      aside = 10 - aside
+      await tv.mouse.move(960 + aside, 600)
+      return onTv(tv)
+    },
     (is) => is.button,
     15000,
   )

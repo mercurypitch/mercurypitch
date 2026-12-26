@@ -171,6 +171,27 @@ describe('the original singer on the TV', () => {
     expect(FakeContext.last).toBeNull()
   })
 
+  it('fetches an example song’s voice once the backing sounds', async () => {
+    const fetched = vi.fn(async () => new Response('voice'))
+    vi.stubGlobal('fetch', fetched)
+    backing.runs = false
+    original.load(song('one', 'example'), backing)
+    await run(500, null)
+    expect(fetched).not.toHaveBeenCalled()
+    backing.runs = true
+    await run(500, null)
+    expect(fetched).toHaveBeenCalledTimes(1)
+    expect(original.view().here).toBe(true)
+  })
+
+  it('goes on without it where it can’t be fetched', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    original.load(song('one', 'example'), backing)
+    await run(500, null)
+    expect(original.view().here).toBe(false)
+    expect(notes).toEqual(['no original singer: Error: HTTP 404'])
+  })
+
   it('has none for a sound it can’t read', async () => {
     original.load(song('one'), backing)
     await run(500, new Blob(['a WAV, say']))
