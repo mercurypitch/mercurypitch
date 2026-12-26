@@ -175,6 +175,7 @@ export const WARM_UP = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./warm-up.messages.es'),
     de: () => import('./warm-up.messages.de'),
+    fr: () => import('./warm-up.messages.fr'),
   },
   { budgets: BUDGETS },
 )

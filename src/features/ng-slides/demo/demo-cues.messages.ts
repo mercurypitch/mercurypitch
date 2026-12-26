@@ -38,5 +38,6 @@ export const NG_SLIDES_DEMO = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./demo-cues.messages.es'),
     de: () => import('./demo-cues.messages.de'),
+    fr: () => import('./demo-cues.messages.fr'),
   },
 )

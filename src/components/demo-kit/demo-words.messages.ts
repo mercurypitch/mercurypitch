@@ -80,6 +80,7 @@ export const DEMO = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./demo-words.messages.es'),
     de: () => import('./demo-words.messages.de'),
+    fr: () => import('./demo-words.messages.fr'),
   },
   { budgets: BUDGETS },
 )

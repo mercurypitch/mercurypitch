@@ -67,5 +67,6 @@ export const HOME_NOTE_MERC = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./merc-lines.messages.es'),
     de: () => import('./merc-lines.messages.de'),
+    fr: () => import('./merc-lines.messages.fr'),
   },
 )

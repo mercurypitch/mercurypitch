@@ -138,4 +138,5 @@ export type EchoMercMessages = typeof EN
 export const ECHO_MERC = /* @__PURE__ */ defineCopy('i18n:echo-merc', EN, {
   es: () => import('./merc-lines.messages.es'),
   de: () => import('./merc-lines.messages.de'),
+  fr: () => import('./merc-lines.messages.fr'),
 })

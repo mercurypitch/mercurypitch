@@ -87,7 +87,8 @@ export type EchoMessages = typeof EN
  * ("100"). Each budget gets back what its placeholders count over that as
  * written: the count holds 9 drawn ("25 of 25"), 16 as written; the line
  * under the label 34 drawn, 41 as written for accuracy and inTime and 48
- * for both; stopLine 17 drawn, 24 as written.
+ * for both; stopLine 17 drawn, 24 as written, and 25 for French's "Justes :
+ * 25 sur 25", 18 drawn and 109.6 px of the 110.3.
  */
 const BUDGETS = {
   landedOf: 16,
@@ -95,7 +96,7 @@ const BUDGETS = {
   accuracy: 41,
   inTime: 41,
   accuracyInTime: 48,
-  stopLine: 24,
+  stopLine: 25,
 } as const
 
 export const ECHO = /* @__PURE__ */ defineCopy(
@@ -104,6 +105,7 @@ export const ECHO = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./echo.messages.es'),
     de: () => import('./echo.messages.de'),
+    fr: () => import('./echo.messages.fr'),
   },
   { budgets: BUDGETS },
 )

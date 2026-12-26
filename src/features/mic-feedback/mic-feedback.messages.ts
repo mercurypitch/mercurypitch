@@ -78,6 +78,7 @@ export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./mic-feedback.messages.es'),
     de: () => import('./mic-feedback.messages.de'),
+    fr: () => import('./mic-feedback.messages.fr'),
   },
   { budgets: BUDGETS },
 )

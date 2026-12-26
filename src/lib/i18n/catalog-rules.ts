@@ -18,7 +18,7 @@
 //   budgetProblems()    every form and case of a message within its budget
 //   readsAsEnglish()    a translation that is its English word for word
 
-import { bannedWordsIn } from './banned-words'
+import { bannedWordsIn, NO_ROOM } from './banned-words'
 import type { Message, MessageKind, PluralForms } from './copy'
 import { messageKind } from './copy'
 import type { TranslationLocale } from './locale'
@@ -324,12 +324,6 @@ export function apostropheProblems(
         `${pathOf(path, part)}: a straight apostrophe, where ${language} has the curly one (’)`,
     )
 }
-
-/**
- * A soft hyphen and a zero-width space, where a line may break, and a word
- * joiner, where it may not: they take no room.
- */
-const NO_ROOM = /[\u00ad\u200b\u2060]/gu
 
 /** Code points as written, `{name}` included: what a budget counts. */
 function lengthOf(text: string): number {
