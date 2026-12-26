@@ -8,7 +8,10 @@ interface HumanizerModule {
 }
 
 export interface LazyDrumHumanizer {
-  /** Fetches the engine. Asking again is free, and retries a failed fetch. */
+  /**
+   * Fetches the engine, once. After a failure it can be asked again, though
+   * Chrome before 156 then fails without a request until a reload.
+   */
   load(): Promise<boolean>
   /** Null until the engine is here: hits then play as they are written. */
   create(
