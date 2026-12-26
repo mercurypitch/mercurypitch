@@ -217,7 +217,10 @@ try {
   const before = await order()
   /** Opens one queue row and reads its actions. */
   const actionsOf = async (page, n) => {
-    await page.click(`#queue .item:nth-child(${n}) .row`)
+    // At its left: the menu of another row may lie over the rest.
+    await page.click(`#queue .item:nth-child(${n}) .row`, {
+      position: { x: 20, y: 30 },
+    })
     await page.waitForSelector(`#queue .item:nth-child(${n}).is-open`)
     return page.evaluate(() => ({
       open: document.querySelectorAll('#queue .menu').length,

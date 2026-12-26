@@ -41,7 +41,11 @@ const sizes = (page, where) =>
   }, where)
 
 try {
-  const { session } = await openTv(browser, { fails })
+  const { session } = await openTv(browser, {
+    width: 1280,
+    height: 720,
+    fails,
+  })
   const phones = []
   for (const name of ['Ana', 'Ben']) {
     const { page } = await joinPhone(browser, session.code, name, { fails })
@@ -66,6 +70,11 @@ try {
     )
     await page.waitForTimeout(300)
   }
+
+  const openRow = (n) =>
+    ana.click(`#queue .item:nth-child(${n}) .row`, {
+      position: { x: 20, y: 30 },
+    })
 
   await add(ana, 0)
   await add(ana, 1)
@@ -128,7 +137,7 @@ try {
   check('the second tap removes it', true, removed)
 
   await ana.locator('#queue').scrollIntoViewIfNeeded()
-  await ana.click('#queue .item:nth-child(2) .row')
+  await openRow(2)
   const menu = await look(ana)
   const entries = await sizes(ana, '#queue .menu button')
   check(
@@ -140,7 +149,8 @@ try {
   await ana.click('#queue .menu [data-act="remove"]')
   await shot(ana, '4-menu-asks')
   check('Remove asks there too', (await look(ana)).armed.join() === 'Remove')
-  await ana.click('#queue .item:nth-child(1) .row')
+  // At its left: the open menu may lie over the rest.
+  await openRow(1)
   const other = await look(ana)
   check(
     'another row’s menu is a new one',
@@ -150,7 +160,7 @@ try {
   await ana.click('h2 >> nth=0')
   check('a tap beside it closes it', (await look(ana)).menus === 0)
   const before = (await look(ana)).songs
-  await ana.click('#queue .item:nth-child(3) .row')
+  await openRow(3)
   await shot(ana, '5-last-menu')
   await ana.click('#queue .menu [data-act="next"]')
   await ana.waitForFunction(
