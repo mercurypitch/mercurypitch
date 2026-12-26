@@ -14,7 +14,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
   (#1771, #1774, #1778, #1780, #1781). Its glossary has been read and corrected by a second reader (#1782). **Ten questions for
   you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . Nothing waits for your answers; the French
   is written with my recommendations in it, and what you change there, I change in the texts. Then second readers, a walk through every
-  screen, and a build you test. **Italian and Croatian** follow, one after the other, each the same way.
+  screen, and a build you test. The first part (the welcome, Settings, the account, song sync) has been read twice and corrected. **Italian and Croatian** follow, one after the other, each the same way.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -28,7 +28,15 @@ Everything here can wait until you have time for it. Each decision comes with wh
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
-4. The ten French questions, whenever you like (the page above).
+4. The ten French questions, whenever you like (the page above). And before French ships, three lines on the page where a singer deletes the
+   account. They are about money, so please read them. A second French reader calls them exact, and the website's own page about deleting an
+   account has to say the same in French:
+
+   | English | French |
+   | --- | --- |
+   | If you subscribe to Mercury Pitch Cloud | Si tu as un abonnement Mercury Pitch Cloud |
+   | Deleting your account does not cancel it | Si tu supprimes ton compte, l’abonnement continue |
+   | Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | Apple ou Google facture l’abonnement et continue de le facturer tant que tu ne l’as pas annulé chez eux. Annule donc l’abonnement avant de supprimer ton compte. |
 5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
    have to wait for the merge.
 

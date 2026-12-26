@@ -10222,3 +10222,32 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 **The French app so far**: local tree `/home/user/wt/fr-all` (detached at a052ead09, part 1's texts staged, `fr` in the "all" column; made by `all-five.sh fr a052ead09`), build `$S/fr-walk/out/bundles/all-p1`, server on 4660 (pid 12910), walks `TAG=-p1` in `$S/lang-walk/walk/fr-360-p1` and the first start in `$S/fr-walk/start-{390,360,320}`.
 **Next**: apply the reader's findings (`$S/i18n-next/tools/apply-reader.py`? it was made for the glossary: look first; the German parts' `apply-de.py` is the model for catalogs), rows for the glossary (hand-back section 5), then part 2's writer (`make-worktree.sh fr 2 <main's sha>`, message `sent-fr-2.txt`).
 **Part 1's three open points**: the three LEGAL lines about the subscription and deleting the account go on the owner's list of French lines to read; `Sans compte` as the title of the signed-out account's page becomes `Aucun compte connecté`; the chip `En cours d’utilisation` cuts the microphone's name (seen in the picture), a shorter word (`Actif`, `En service`).
+
+## 26 Dec, 06:23 UTC
+
+**main is 29a8d48cb** (#1784, the room's bar, merged 06:05 and cleaned up; before it another session's #1776, the crash screen's longer question before a reset, which names everything a reset deletes).
+
+**#1785 is open** (task #106, the song card's size): `/home/user/wt/card-size`, branch `feat/native-v1-card-size`, head e4151b42c on 29a8d48cb; texts `$S/card-size/`; subscribed, `wait-checks` btyji2y59. Two small fixes: the card's size through `withSizeUnit` (French `17,25 Mo`, GB, a space that does not break), and the Spanish line before the crash screen's reset (the timing of half-synced lyrics goes, not the words). Merge on green, clean up (worktree, branch, `$S/card-size/out/bundles` by literal path), complete task #106.
+
+**French part 1** (`/home/user/wt/i18n-fr-1`, head 157621983, on e4151b42c, not pushed yet): the second reader's 23 findings are in (45 texts), 40 texts of mine (30 with no-break spaces, 10 with a soft hyphen for the Storage row at 320 px), `resetLine` in both forms with a column `fr` in `src/tests/reset-question.test.tsx`, and the glossary's 20 new and 14 changed rows. Pull request text `$S/i18n-fr-1/PR-BODY.md` (`@@CHECKS@@` still to fill). Gates: `$S/i18n-fr-1/gates-a` (tsc app related, running), `gates-b` (build i18n appcat validate and the app's suite, to start). After #1785's merge: `git rebase --onto origin/main e4151b42c`, compare the trees, push, pull request, merge on green.
+
+**The French app with the changed texts**: local tree `/home/user/wt/fr-all` (e4151b42c plus part 1, `fr` in the "all" column), build `$S/fr-walk/out/bundles/all-p1b`, server on 4662 (pid 20711), walk at 320 px running (`TAG=-p1b`, task b5n8y9gje), then 360 px. The old build and its server (4660) are gone.
+
+**Part 2's writer runs** (started about 06:22, agent (builder), effort max): worktree `/home/user/wt/i18n-fr-2`, branch `feat/native-v1-i18n-fr-2`, **on part 1's head 157621983** (so that it can quote part 1 and reads the corrected glossary); scratch `$S/i18n-fr-2/`. Later: `rebase-onto.sh /home/user/wt/i18n-fr-2 origin/main 157621983`. New for parts 2 to 5: `$S/i18n-fr/AFTER-PART-1.md`, named in each start message.
+
+**New tools**: `$S/i18n-next/tools/apply-texts.py <worktree> <lang> <findings.json> [--write] [--skip n,n]` (new texts into a language's catalogs, by key and form), `$S/i18n-next/tools/glossary-rows.py <glossary> <edits.json> [--write]` (rows added after a row, words changed in a row; models `$S/i18n-fr/make-lead-1.py`, `make-glossary-1.py`; both ran, never again with `--write` on the same tree), `$S/crash-look/ask.mjs` (the crash card's question at small sizes).
+
+**The French screens at 320 px** (first walk, `$S/fr-walk/320/a..i.png`): whole and in French everywhere but the microphone's name beside its chip and one Storage row; both mended in part 1. What broke badly is listed in `$S/i18n-fr/LEAD-1.md`.
+**Dropped**: my planned change of the German line before the crash screen's reset. `angefangenen Songtextzeiten` is exact: the timing goes, not the words (`src/features/stem-mixer/lrc-gen-progress.ts`). The Spanish had that fault, and #1785 mends it.
+
+## 26 Dec, 06:50 UTC
+
+**main is af00b96cf** (#1785, the song card's size, merged 06:35 and cleaned up; before it three commits of the owner's, night rooms and touch, no language file).
+
+**French part 1 is pull request #1787** (`/home/user/wt/i18n-fr-1`, head 3a52d03ff, ten commits on af00b96cf; texts `$S/i18n-fr-1/{COMMIT.txt,PR-BODY.md}`; subscribed, `wait-checks` in the background). Checked: related 16,097 tests (on 157621983, before the move), then on 3a52d03ff tsc, app, store build, i18n, appcat, validate exit 0, the app's suite 4,271 of 4,274 (three are this container's own); walks of the build all-p1b at 360 and 320 px and the first start at 390, 360, 320 px looked at: whole. Merge on green (squash, message = COMMIT.txt without its first two lines), compare the files, clean up (worktree, branch, `$S/i18n-fr-1/out/bundles` by literal path).
+**The last 21 texts of part 1** (`$S/i18n-fr/lead-1b.json`, applied) keep the last words of the app's questions together: the alert (`.mp-alert`) is 280 px wide on every phone, so a word alone at its end stands alone everywhere. Not seen on a screen yet (the build is older): look at Sign out, Start fresh, Clear voiceprints, Delete a take in the next build.
+
+**New tools in `$S/spell/`**: `lonely.py <texts.json> <id prefix> <key regex> <width px> <size px> <weight>` breaks a language's texts at a width with the app's own font and marks those that end in one word (checked against pictures: the same breaks; alert text 246 px, 13 px, 400; alert title 246 px, 17 px, 600; at 320 px both 238), `in-bundle.py <texts.json> <bundle>...` counts how many of a language's texts stand in a build (store build 0 of 918, trial build 917).
+
+**Part 2's branch stands on 157621983**, part 1's older head: later `rebase-onto.sh /home/user/wt/i18n-fr-2 origin/main 157621983`.
+**`$S/fr-walk/FOUND.md` item 5**: the crash card's clock follows the phone's language, not the app's (`CrashModal.tsx:267`); for the pull request after the French walk.
