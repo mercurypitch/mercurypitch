@@ -10336,3 +10336,15 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   Walk with `TAG=-p5` at 320, then 360 px (steps progress, constellation, leagues, share, marks): background task `b7zx4qmlp`.
 - Main got 6f3fcc16f and 8da38c912 (TV). Open, of others: #1793 (Guitar turns with the phone; takes a key out of `instrument-rooms.messages.*`), #1794 (reset question; brings
   its own French line for `crash.resetAccount`), #1786, #1204, #1202, #1174.
+
+## Sat 26 Dec, 09:45 UTC: French part 5 walked whole at 320 and 360 px; its gates run; part 3's writer writes its hand-back
+- Part 5, `/home/user/wt/i18n-fr-5`, head d303d0fc5 on 8da38c912, nine commits. Every picture of its walk was looked at (progress, constellation,
+  leagues with the Legend, share, marks; pictures `lang-walk/walk/fr-{320,360}-p5/`, sheets `fr-walk/p5/`): every text whole. Mended since: 68 ties and
+  words (`i18n-fr/lead-5.json`, `make-lead-5.py`: applied, never again), the chip's comma (`2 nouveaux badges, 15 succès`), and a code fix: the share
+  button's icon was squeezed beside long words (`ProgressShareStudio.module.css`, new test `share-studio.css.test.ts`; its mistake was caught).
+- Left as it is at 320 px: `Voix échauffée` ends in dots beside the week's seven dots on the Sing screen's pill (85 px in 70; English and Spanish are longer).
+- The finds' branch `/home/user/wt/walk-finds-fr` has two more commits (head c8b2d0aae or newer): a French day and its month stay on one line
+  (`writtenDate` in `src/lib/i18n/format.ts`, a test, three mistakes caught, one glossary row), and two merged rows' last words (`more`, `account`).
+- Gates of part 5 run since 09:45 in two background lanes (logs `i18n-fr-5/gates/`). `list.md` of its second reader is new; the reader starts when part 3's
+  writer (agent (builder)) has handed back. That agent has committed everything (head 2a13703eb) and is writing its hand-back.
+- Server 4664 is stopped and `all-p2b` removed; 4665 (pid 22281, `all-p5`) stays until the next trial build is served. Next free port 4666.
