@@ -22,9 +22,9 @@ export const MESSAGES = registerCatalog('i18n:ear-stage.fr', {
   phraseSoFar: 'Ta réponse jusqu’ici',
   micSoFar: 'Ce que le micro a entendu jusqu’ici',
   phraseCount: plural({
-    one: '{count} sur {n}',
-    many: '{count} sur {n}',
-    other: '{count} sur {n}',
+    one: '{count}\u00a0sur\u00a0{n}',
+    many: '{count}\u00a0sur\u00a0{n}',
+    other: '{count}\u00a0sur\u00a0{n}',
   }),
   takeOneBack: 'Effacer la dernière note',
   topRung:

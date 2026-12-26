@@ -22,14 +22,14 @@ export const MESSAGES = registerCatalog('i18n:ear-identification-drill.fr', {
 
   // ── The Begin pad, at rest ──
   rounds: plural({
-    one: '{n} question',
-    many: '{n} de questions',
-    other: '{n} questions',
+    one: '{n}\u00a0question',
+    many: '{n}\u00a0de\u00a0questions',
+    other: '{n}\u00a0questions',
   }),
   roundsAsking: plural({
-    one: '{n} question · {asks}',
-    many: '{n} questions · {asks}',
-    other: '{n} questions · {asks}',
+    one: '{n}\u00a0question · {asks}',
+    many: '{n}\u00a0questions · {asks}',
+    other: '{n}\u00a0questions · {asks}',
   }),
 
   // ── The plate after a run ──

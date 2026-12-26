@@ -17,14 +17,14 @@ export const MESSAGES = registerCatalog(
     calibration: 'Calibration',
     ritualStatus:
       'Trois pistes séparées avancent ensemble, mélangées question par question, puis réunies en un résultat. Lui seul pose une marque sur la\u00a0colonne.',
-    ritualSub: 'environ 50 questions · une\u00a0marque',
+    ritualSub: 'environ 50\u00a0questions · une\u00a0marque',
     ritualNote:
       'Ni aide, ni seconde chance, ni autre adaptation que celle de l’escalier. Si tu arrêtes la calibration, elle ne pose aucune\u00a0marque.',
 
     // ── The pads at rest: a practice run, or a calibration ──
     practice: 'Entraînement',
     practiceSub: 'environ une minute',
-    calibrationSub: 'environ 50 questions',
+    calibrationSub: 'environ 50\u00a0questions',
 
     // ── After a verdict: where the staircase goes next ──
     levelHolds: '{caption}\u00a0: toujours {level}',
@@ -48,9 +48,9 @@ export const MESSAGES = registerCatalog(
     // ── The three tracks' pendulums, to a screen reader ──
     pendulums: 'Trois pendules, un par piste\u00a0: {tracks}',
     pendulumTrack: plural({
-      one: '{track} {count} sur {n}',
-      many: '{track} {count} sur {n}',
-      other: '{track} {count} sur {n}',
+      one: '{track} {count}\u00a0sur\u00a0{n}',
+      many: '{track} {count}\u00a0sur\u00a0{n}',
+      other: '{track} {count}\u00a0sur\u00a0{n}',
     }),
   } satisfies Translation<ThresholdDrillMessages>,
   { sameAsEnglish: ['calibration'] },

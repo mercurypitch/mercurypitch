@@ -19,8 +19,8 @@ export const MESSAGES = registerCatalog('i18n:ear-wild.fr', {
 
   // ── The key a song was read in ──
   key: select({
-    major: '{note} majeur',
-    minor: '{note} mineur',
+    major: '{note}\u00a0majeur',
+    minor: '{note}\u00a0mineur',
   }),
 
   // ── A move of the root ──

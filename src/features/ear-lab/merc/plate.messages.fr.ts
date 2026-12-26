@@ -55,19 +55,22 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   // ── Lines under the number ──
   stoppedEarly: 'Séance arrêtée avant la première réponse. Aucune\u00a0marque.',
   settling: plural({
-    one: 'Provisoire\u00a0: encore {n} réponse avant une cote\u00a0stable',
-    many: 'Provisoire\u00a0: encore {n} de réponses avant une cote\u00a0stable',
-    other: 'Provisoire\u00a0: encore {n} réponses avant une cote\u00a0stable',
+    one: 'Provisoire\u00a0: encore {n}\u00a0réponse avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n}\u00a0de\u00a0réponses avant une cote\u00a0stable',
+    other:
+      'Provisoire\u00a0: encore {n}\u00a0réponses avant une cote\u00a0stable',
   }),
   settlingCalls: plural({
-    one: 'Provisoire\u00a0: encore {n} rythme avant une cote\u00a0stable',
-    many: 'Provisoire\u00a0: encore {n} de rythmes avant une cote\u00a0stable',
-    other: 'Provisoire\u00a0: encore {n} rythmes avant une cote\u00a0stable',
+    one: 'Provisoire\u00a0: encore {n}\u00a0rythme avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n}\u00a0de\u00a0rythmes avant une cote\u00a0stable',
+    other:
+      'Provisoire\u00a0: encore {n}\u00a0rythmes avant une cote\u00a0stable',
   }),
   settlingCharts: plural({
-    one: 'Provisoire\u00a0: encore {n} mesure avant une cote\u00a0stable',
-    many: 'Provisoire\u00a0: encore {n} de mesures avant une cote\u00a0stable',
-    other: 'Provisoire\u00a0: encore {n} mesures avant une cote\u00a0stable',
+    one: 'Provisoire\u00a0: encore {n}\u00a0mesure avant une cote\u00a0stable',
+    many: 'Provisoire\u00a0: encore {n}\u00a0de\u00a0mesures avant une cote\u00a0stable',
+    other:
+      'Provisoire\u00a0: encore {n}\u00a0mesures avant une cote\u00a0stable',
   }),
 
   // ── What next: the buttons under the plate ──

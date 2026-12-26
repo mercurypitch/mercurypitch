@@ -12,9 +12,9 @@ import type { BeatRateMessages } from './beat-rate.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-beat-rate.fr', {
   second: plural({
-    one: '{n} par seconde',
-    many: '{n} par seconde',
-    other: '{n} par seconde',
+    one: '{n}\u00a0par\u00a0seconde',
+    many: '{n}\u00a0par\u00a0seconde',
+    other: '{n}\u00a0par\u00a0seconde',
   }),
   every: 'un toutes les {seconds}\u00a0s',
   none: 'aucun battement',

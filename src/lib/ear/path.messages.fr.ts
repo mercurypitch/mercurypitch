@@ -18,9 +18,9 @@ export const MESSAGES = registerCatalog('i18n:ear-path.fr', {
   // what the dots are, and a participle would have to agree with `{lit}`,
   // which the plural does not see.
   count: plural({
-    one: 'Lumières\u00a0: {lit} sur {n}',
-    many: 'Lumières\u00a0: {lit} sur {n}',
-    other: 'Lumières\u00a0: {lit} sur {n}',
+    one: 'Lumières\u00a0: {lit}\u00a0sur\u00a0{n}',
+    many: 'Lumières\u00a0: {lit}\u00a0sur\u00a0{n}',
+    other: 'Lumières\u00a0: {lit}\u00a0sur\u00a0{n}',
   }),
   next: 'Prochaine lumière du chemin\u00a0: {orb}.',
   allLit: 'Toutes les lumières du chemin sont allumées.',

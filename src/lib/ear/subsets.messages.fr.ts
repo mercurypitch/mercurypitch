@@ -31,9 +31,9 @@ export const MESSAGES = registerCatalog('i18n:ear-subsets.fr', {
     '11/12': 'Cette fois, seulement {list}\u00a0: onze sur\u00a0douze.',
   }),
   setLineMany: plural({
-    one: 'Cette fois, seulement {list}\u00a0: {n} sur\u00a0{whole}.',
-    many: 'Cette fois, seulement {list}\u00a0: {n} sur\u00a0{whole}.',
-    other: 'Cette fois, seulement {list}\u00a0: {n} sur\u00a0{whole}.',
+    one: 'Cette fois, seulement {list}\u00a0: {n}\u00a0sur\u00a0{whole}.',
+    many: 'Cette fois, seulement {list}\u00a0: {n}\u00a0sur\u00a0{whole}.',
+    other: 'Cette fois, seulement {list}\u00a0: {n}\u00a0sur\u00a0{whole}.',
   }),
   setLineMetres: select({
     '2/5': 'Cette fois, seulement {list}\u00a0: deux des cinq métriques.',
@@ -43,9 +43,10 @@ export const MESSAGES = registerCatalog('i18n:ear-subsets.fr', {
     '5/5': 'Cette fois, {list}\u00a0: les cinq métriques.',
   }),
   setLineMetresMany: plural({
-    one: 'Cette fois, seulement {list}\u00a0: {n} des {whole} métriques.',
-    many: 'Cette fois, seulement {list}\u00a0: {n} des {whole} métriques.',
-    other: 'Cette fois, seulement {list}\u00a0: {n} des {whole} métriques.',
+    one: 'Cette fois, seulement {list}\u00a0: {n}\u00a0des\u00a0{whole}\u00a0métriques.',
+    many: 'Cette fois, seulement {list}\u00a0: {n}\u00a0des\u00a0{whole}\u00a0métriques.',
+    other:
+      'Cette fois, seulement {list}\u00a0: {n}\u00a0des\u00a0{whole}\u00a0métriques.',
   }),
 
   ratingApart:

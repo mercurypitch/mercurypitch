@@ -23,11 +23,11 @@ export const MESSAGES = registerCatalog(
     // ── Today ──
     today: 'Aujourd’hui',
     // `env.` would push the days at the bench on to a row of their own.
-    ahead: '{n} sur {total} · 3\u00a0min',
+    ahead: '{n}\u00a0sur\u00a0{total} · 3\u00a0min',
     doneOf: plural({
-      one: '{n} terminé sur {total}',
-      many: '{n} terminés sur {total}',
-      other: '{n} terminés sur {total}',
+      one: '{n}\u00a0terminé sur\u00a0{total}',
+      many: '{n}\u00a0terminés sur\u00a0{total}',
+      other: '{n}\u00a0terminés sur\u00a0{total}',
     }),
     done: 'Terminé\u00a0:',
     seeTheDay: 'Les trois sont faits. Voir la\u00a0journée',

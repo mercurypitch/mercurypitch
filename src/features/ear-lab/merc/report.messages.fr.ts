@@ -26,8 +26,8 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   nothingSealed: 'Rien de scellé pour l’instant.',
   sealedAt: 'Scellé à {index}.',
   indexMoved: select({
-    up: 'Depuis le {date}, {by} de\u00a0plus.',
-    down: 'Depuis le {date}, {by} de\u00a0moins.',
+    up: 'Depuis le {date}, {by}\u00a0de\u00a0plus.',
+    down: 'Depuis le {date}, {by}\u00a0de\u00a0moins.',
     level: 'Depuis le {date}, rien n’a\u00a0bougé.',
   }),
   noSlips: 'Aucune confusion pour l’instant.',
@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
   // What a calibration's own sheet says of it (`staircasesLine` in
   // merc-lines): one drill, about 50 questions, about three minutes.
   noSealLine:
-    'Le mercure ne bouge que si une calibration le dit\u00a0: environ 50 questions, à peu près trois\u00a0minutes.',
+    'Le mercure ne bouge que si une calibration le dit\u00a0: environ 50\u00a0questions, à peu près trois\u00a0minutes.',
   indexWas: 'Le {date}, l’indice était à\u00a0{index}.',
   indexTrace: 'Le Mercury Index',
   sealsFourWeeks: select({
@@ -62,9 +62,9 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
     '12': 'Douze sceaux en quatre semaines.',
   }),
   sealsFourWeeksMany: plural({
-    one: '{n} sceau en quatre semaines.',
-    many: '{n} de sceaux en quatre semaines.',
-    other: '{n} sceaux en quatre semaines.',
+    one: '{n}\u00a0sceau en quatre semaines.',
+    many: '{n}\u00a0de\u00a0sceaux en quatre semaines.',
+    other: '{n}\u00a0sceaux en quatre semaines.',
   }),
   sealsTwelveWeeks: select({
     '0': 'Aucun sceau ces douze dernières semaines.',
@@ -82,9 +82,9 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
     '12': 'Douze sceaux en douze semaines.',
   }),
   sealsTwelveWeeksMany: plural({
-    one: '{n} sceau en douze semaines.',
-    many: '{n} de sceaux en douze semaines.',
-    other: '{n} sceaux en douze semaines.',
+    one: '{n}\u00a0sceau en douze semaines.',
+    many: '{n}\u00a0de\u00a0sceaux en douze semaines.',
+    other: '{n}\u00a0sceaux en douze semaines.',
   }),
   sealsAllTime: select({
     '0': 'Pas encore de sceau.',
@@ -102,9 +102,9 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
     '12': 'Douze sceaux jusqu’ici.',
   }),
   sealsAllTimeMany: plural({
-    one: '{n} sceau jusqu’ici.',
-    many: '{n} de sceaux jusqu’ici.',
-    other: '{n} sceaux jusqu’ici.',
+    one: '{n}\u00a0sceau jusqu’ici.',
+    many: '{n}\u00a0de\u00a0sceaux jusqu’ici.',
+    other: '{n}\u00a0sceaux jusqu’ici.',
   }),
   onlyCalibration: 'Seule une calibration fait bouger\u00a0l’indice.',
 
@@ -175,9 +175,9 @@ export const MESSAGES = registerCatalog('i18n:ear-report.fr', {
       '{name}\u00a0: de {first} le {start} à {last} le {end}, {sealed}\u00a0; plus c’est haut, mieux c’est.',
   }),
   marksSealed: plural({
-    one: '{n} sceau',
-    many: '{n} de sceaux',
-    other: '{n} sceaux',
+    one: '{n}\u00a0sceau',
+    many: '{n}\u00a0de\u00a0sceaux',
+    other: '{n}\u00a0sceaux',
   }),
   chartNothing: '{name}\u00a0: rien sur cette période.',
 } satisfies Translation<EarReportMessages>)

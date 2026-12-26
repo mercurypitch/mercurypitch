@@ -43,9 +43,9 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.fr', {
     other: 'Mesure {index} sur {n}',
   }),
   answered: plural({
-    one: '{n} réponse sur {total}',
-    many: '{n} de réponses sur {total}',
-    other: '{n} réponses sur {total}',
+    one: '{n}\u00a0réponse sur\u00a0{total}',
+    many: '{n}\u00a0de\u00a0réponses sur\u00a0{total}',
+    other: '{n}\u00a0réponses sur\u00a0{total}',
   }),
   staircase: 'L’escalier jusqu’ici\u00a0: {answers}, {turns}',
   staircaseStill: 'L’escalier n’a pas encore\u00a0bougé',

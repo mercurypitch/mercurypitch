@@ -10,31 +10,27 @@ import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog } from '@/lib/i18n/copy'
 import type { EarHeadlineMessages } from './ear-headline.messages'
 
-export const MESSAGES = registerCatalog(
-  'i18n:ear-headline.fr',
-  {
-    // ── A sealed Index ──
-    index: 'Mercury Index\u00a0: {index}.',
-    indexWas: 'En {month}, il était à {index}.',
-    sealed: 'Calibration du {date}, scellée.',
+export const MESSAGES = registerCatalog('i18n:ear-headline.fr', {
+  // ── A sealed Index ──
+  index: 'Mercury Index\u00a0: {index}.',
+  indexWas: 'En {month}, il était à {index}.',
+  sealed: 'Calibration du {date}, scellée.',
 
-    // ── The cents, before a seal ──
-    cents: plural({
-      one: '{n} cent.',
-      many: '{n} de cents.',
-      other: '{n} cents.',
-    }),
-    centsWere: plural({
-      one: 'En {month}, c’était {n}.',
-      many: 'En {month}, c’était {n}.',
-      other: 'En {month}, c’était {n}.',
-    }),
-    unmarked: 'Fais une calibration pour marquer la\u00a0colonne.',
+  // ── The cents, before a seal ──
+  cents: plural({
+    one: '{n}\u00a0cent.',
+    many: '{n}\u00a0de\u00a0cents.',
+    other: '{n}\u00a0cents.',
+  }),
+  centsWere: plural({
+    one: 'En {month}, c’était {n}.',
+    many: 'En {month}, c’était {n}.',
+    other: 'En {month}, c’était {n}.',
+  }),
+  unmarked: 'Fais une calibration pour marquer la\u00a0colonne.',
 
-    // ── Before either ──
-    nothing: 'Aucun résultat pour l’instant.',
-    nothingNext:
-      'Deux minutes avec «\u00a0D’un cheveu\u00a0» donnent un premier\u00a0résultat.',
-  } satisfies Translation<EarHeadlineMessages>,
-  { sameAsEnglish: ['cents'] },
-)
+  // ── Before either ──
+  nothing: 'Aucun résultat pour l’instant.',
+  nothingNext:
+    'Deux minutes avec «\u00a0D’un cheveu\u00a0» donnent un premier\u00a0résultat.',
+} satisfies Translation<EarHeadlineMessages>)

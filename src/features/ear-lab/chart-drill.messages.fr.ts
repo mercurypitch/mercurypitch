@@ -21,14 +21,14 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
   // ── Before the first chart ──
   prompt: 'Une mesure écrite, avec le clic. Tape-\u2060la à\u00a0vue.',
   charts: plural({
-    one: '{n} mesure',
-    many: '{n} de mesures',
-    other: '{n} mesures',
+    one: '{n}\u00a0mesure',
+    many: '{n}\u00a0de\u00a0mesures',
+    other: '{n}\u00a0mesures',
   }),
   chartsAsking: plural({
-    one: '{n} mesure · {asks}',
-    many: '{n} mesures · {asks}',
-    other: '{n} mesures · {asks}',
+    one: '{n}\u00a0mesure · {asks}',
+    many: '{n}\u00a0mesures · {asks}',
+    other: '{n}\u00a0mesures · {asks}',
   }),
   asks: '{values}',
 
@@ -47,9 +47,9 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
     '14/15': 'Cette fois, seulement quatorze des quinze\u00a0mesures.',
   }),
   setLineMany: plural({
-    one: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
-    many: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
-    other: 'Cette fois, seulement {n} des {whole}\u00a0mesures.',
+    one: 'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures.',
+    many: 'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures.',
+    other: 'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures.',
   }),
   setLineWithout: select({
     '2/15':
@@ -76,10 +76,10 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.fr', {
       'Cette fois, seulement douze des quinze mesures, aucune avec {values}.',
   }),
   setLineWithoutMany: plural({
-    one: 'Cette fois, seulement {n} des {whole} mesures, aucune avec {values}.',
-    many: 'Cette fois, seulement {n} des {whole} mesures, aucune avec {values}.',
+    one: 'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures, aucune avec {values}.',
+    many: 'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures, aucune avec {values}.',
     other:
-      'Cette fois, seulement {n} des {whole} mesures, aucune avec {values}.',
+      'Cette fois, seulement {n}\u00a0des\u00a0{whole}\u00a0mesures, aucune avec {values}.',
   }),
 
   // ── Its rating ──

@@ -20,9 +20,9 @@ export const MESSAGES = registerCatalog('i18n:ear-pulse-drill.fr', {
   prompt:
     'Une mesure de rythme, puis une mesure à toi. Reproduis le\u00a0rythme.',
   calls: plural({
-    one: '{n} rythme',
-    many: '{n} de rythmes',
-    other: '{n} rythmes',
+    one: '{n}\u00a0rythme',
+    many: '{n}\u00a0de\u00a0rythmes',
+    other: '{n}\u00a0rythmes',
   }),
 
   // ── On the pad, while a call sounds and after its verdict ──
