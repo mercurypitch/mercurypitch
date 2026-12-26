@@ -31,7 +31,8 @@ export const MESSAGES = registerCatalog('i18n:ear-hairline-drill.de', {
     second: 'Richtig. Der zweite war {gap} höher.',
   }),
   wrong: select({
-    first: 'Der erste war {gap} höher. Der Abstand wird größer.',
-    second: 'Der zweite war {gap} höher. Der Abstand wird größer.',
+    first: 'Der erste war {gap} höher.',
+    second: 'Der zweite war {gap} höher.',
   }),
+  widens: 'Der Abstand wird größer.',
 } satisfies Translation<HairlineDrillMessages>)

@@ -37,10 +37,11 @@ export const MESSAGES = registerCatalog(
       slower: 'Richtig. Das Tempo wurde {percent} langsamer.',
     }),
     wrong: select({
-      steady: 'Das Tempo blieb stabil. Die Drift wird größer.',
-      faster: 'Das Tempo wurde {percent} schneller. Die Drift wird größer.',
-      slower: 'Das Tempo wurde {percent} langsamer. Die Drift wird größer.',
+      steady: 'Das Tempo blieb stabil.',
+      faster: 'Das Tempo wurde {percent} schneller.',
+      slower: 'Das Tempo wurde {percent} langsamer.',
     }),
+    widens: 'Die Drift wird größer.',
   } satisfies Translation<DriftDrillMessages>,
   { sameAsEnglish: ['caption'] },
 )

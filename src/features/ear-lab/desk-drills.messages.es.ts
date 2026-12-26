@@ -25,9 +25,10 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
   colorPadsName: '¿Qué banda?',
   colorCaption: 'Realce',
   colorRight: 'Sí. La banda de {band}, {level} más.',
-  colorWrong: 'Era la de {band}, {level} más. El realce aumenta.',
+  colorWrong: 'Era la de {band}, {level} más.',
   colorTold: '{band} ({word})',
   colorLift: '+{level} · {word}',
+  colorWidens: 'El realce aumenta.',
 
   // ── Weight: which render was heavier? ──
   weightDescription:
@@ -44,11 +45,10 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
     second: 'Sí. La segunda pesaba más: +{level} por debajo de 120\u00a0Hz.',
   }),
   weightWrong: select({
-    first:
-      'Era la primera: +{level} por debajo de 120\u00a0Hz. El realce aumenta.',
-    second:
-      'Era la segunda: +{level} por debajo de 120\u00a0Hz. El realce aumenta.',
+    first: 'Era la primera: +{level} por debajo de 120\u00a0Hz.',
+    second: 'Era la segunda: +{level} por debajo de 120\u00a0Hz.',
   }),
+  weightWidens: 'El realce aumenta.',
   weightTold: select({
     first: 'La primera (con realce)',
     second: 'La segunda (con realce)',

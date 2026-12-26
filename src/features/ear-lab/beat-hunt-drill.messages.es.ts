@@ -33,9 +33,8 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.es', {
     second: 'Sí. Era el segundo par: {rate} con {detune} de diferencia.',
   }),
   wrong: select({
-    first:
-      'Era el primer par: {rate} con {detune} de diferencia. La desafinación aumenta.',
-    second:
-      'Era el segundo par: {rate} con {detune} de diferencia. La desafinación aumenta.',
+    first: 'Era el primer par: {rate} con {detune} de diferencia.',
+    second: 'Era el segundo par: {rate} con {detune} de diferencia.',
   }),
+  widens: 'La desafinación aumenta.',
 } satisfies Translation<BeatHuntDrillMessages>)

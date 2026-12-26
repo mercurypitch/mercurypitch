@@ -45,12 +45,15 @@ const EN = {
     faster: 'Right. It gained {percent}.',
     slower: 'Right. It lost {percent}.',
   }),
-  // And after a miss, when the next one is made easier to hear:
+  // And after a miss:
   wrong: select({
-    steady: 'It held steady. The drift widens.',
-    faster: 'It gained {percent}. The drift widens.',
-    slower: 'It lost {percent}. The drift widens.',
+    steady: 'It held steady.',
+    faster: 'It gained {percent}.',
+    slower: 'It lost {percent}.',
   }),
+  // Said right after `wrong` when the next one is made easier to hear. At its
+  // widest the drift stays, and this is left out.
+  widens: 'The drift widens.',
 } as const
 
 export type DriftDrillMessages = typeof EN

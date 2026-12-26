@@ -189,6 +189,7 @@ export function ColourDrill(props: DeskDrillProps): JSX.Element {
           ? AT_THE_DESK.colorRight(heard)
           : AT_THE_DESK.colorWrong(heard)
       }}
+      widens={AT_THE_DESK.colorWidens}
       backLabel="Back to the desk"
       onBack={props.onBack}
     />

@@ -48,22 +48,16 @@ export const MESSAGES = registerCatalog('i18n:ear-grid-drill.es', {
     'sixth-late': 'Sí. El sexto clic se ha retrasado {offset}.',
   }),
   wrong: select({
-    'third-early':
-      'Era el tercero: se ha adelantado {offset}. El desfase aumenta.',
-    'third-late':
-      'Era el tercero: se ha retrasado {offset}. El desfase aumenta.',
-    'fourth-early':
-      'Era el cuarto: se ha adelantado {offset}. El desfase aumenta.',
-    'fourth-late':
-      'Era el cuarto: se ha retrasado {offset}. El desfase aumenta.',
-    'fifth-early':
-      'Era el quinto: se ha adelantado {offset}. El desfase aumenta.',
-    'fifth-late':
-      'Era el quinto: se ha retrasado {offset}. El desfase aumenta.',
-    'sixth-early':
-      'Era el sexto: se ha adelantado {offset}. El desfase aumenta.',
-    'sixth-late': 'Era el sexto: se ha retrasado {offset}. El desfase aumenta.',
+    'third-early': 'Era el tercero: se ha adelantado {offset}.',
+    'third-late': 'Era el tercero: se ha retrasado {offset}.',
+    'fourth-early': 'Era el cuarto: se ha adelantado {offset}.',
+    'fourth-late': 'Era el cuarto: se ha retrasado {offset}.',
+    'fifth-early': 'Era el quinto: se ha adelantado {offset}.',
+    'fifth-late': 'Era el quinto: se ha retrasado {offset}.',
+    'sixth-early': 'Era el sexto: se ha adelantado {offset}.',
+    'sixth-late': 'Era el sexto: se ha retrasado {offset}.',
   }),
+  widens: 'El desfase aumenta.',
 
   // ── Under the pads that begin a run ──
   clickNow: 'Clic: {voice} al {volume} (cámbialo en la sala)',

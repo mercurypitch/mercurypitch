@@ -53,8 +53,11 @@ const EN = {
   // this says where it goes (`levelHolds`, `levelMoves` in
   // threshold-drill.messages.ts).
   colorRight: 'Right. The {band} band, up {level}.',
-  // And after a miss, when the next one is made easier to hear:
-  colorWrong: 'It was {band}, up {level}. The boost widens.',
+  // And after a miss:
+  colorWrong: 'It was {band}, up {level}.',
+  // Said right after `colorWrong` when the next one is made easier to hear. At
+  // its widest the boost stays, and this is left out.
+  colorWidens: 'The boost widens.',
   // On the desk at the verdict: the band, to a screen reader, and written over
   // its strip how far it was up.
   colorTold: '{band} ({word})',
@@ -77,11 +80,11 @@ const EN = {
     second: 'Right. The second had the weight, a {level} shelf under 120 Hz.',
   }),
   weightWrong: select({
-    first:
-      'It was the first, a {level} shelf under 120 Hz. The shelf thickens.',
-    second:
-      'It was the second, a {level} shelf under 120 Hz. The shelf thickens.',
+    first: 'It was the first, a {level} shelf under 120 Hz.',
+    second: 'It was the second, a {level} shelf under 120 Hz.',
   }),
+  // Said right after `weightWrong`, but not where the shelf is at its thickest.
+  weightWidens: 'The shelf thickens.',
   // At the verdict, over the strip of the heavier one, and to a screen reader:
   // this one had the shelf.
   weightTold: select({

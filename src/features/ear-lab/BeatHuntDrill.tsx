@@ -219,6 +219,7 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
         { key: '2', action: () => answer(2) },
       ]}
       revealLine={revealLine}
+      widens={BEAT_HUNT_DRILL.widens}
       onBack={props.onBack}
     />
   )

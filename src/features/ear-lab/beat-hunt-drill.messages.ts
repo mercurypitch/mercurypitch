@@ -47,12 +47,14 @@ const EN = {
     first: 'Right. The first pair was beating, {rate} at {detune}.',
     second: 'Right. The second pair was beating, {rate} at {detune}.',
   }),
-  // And after a miss, when the next one is made easier to hear:
+  // And after a miss:
   wrong: select({
-    first: 'The first pair was beating, {rate} at {detune}. The detune widens.',
-    second:
-      'The second pair was beating, {rate} at {detune}. The detune widens.',
+    first: 'The first pair was beating, {rate} at {detune}.',
+    second: 'The second pair was beating, {rate} at {detune}.',
   }),
+  // Said right after `wrong` when the next one is made easier to hear. At its
+  // widest the detune stays, and this is left out.
+  widens: 'The detune widens.',
 } as const
 
 export type BeatHuntDrillMessages = typeof EN

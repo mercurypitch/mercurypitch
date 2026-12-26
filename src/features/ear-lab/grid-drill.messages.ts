@@ -58,17 +58,20 @@ const EN = {
     'sixth-early': 'Right. The sixth click was early by {offset}.',
     'sixth-late': 'Right. The sixth click was late by {offset}.',
   }),
-  // And after a miss, when the next one is made easier to hear:
+  // And after a miss:
   wrong: select({
-    'third-early': 'It was the third, early by {offset}. The offset widens.',
-    'third-late': 'It was the third, late by {offset}. The offset widens.',
-    'fourth-early': 'It was the fourth, early by {offset}. The offset widens.',
-    'fourth-late': 'It was the fourth, late by {offset}. The offset widens.',
-    'fifth-early': 'It was the fifth, early by {offset}. The offset widens.',
-    'fifth-late': 'It was the fifth, late by {offset}. The offset widens.',
-    'sixth-early': 'It was the sixth, early by {offset}. The offset widens.',
-    'sixth-late': 'It was the sixth, late by {offset}. The offset widens.',
+    'third-early': 'It was the third, early by {offset}.',
+    'third-late': 'It was the third, late by {offset}.',
+    'fourth-early': 'It was the fourth, early by {offset}.',
+    'fourth-late': 'It was the fourth, late by {offset}.',
+    'fifth-early': 'It was the fifth, early by {offset}.',
+    'fifth-late': 'It was the fifth, late by {offset}.',
+    'sixth-early': 'It was the sixth, early by {offset}.',
+    'sixth-late': 'It was the sixth, late by {offset}.',
   }),
+  // Said right after `wrong` when the next one is made easier to hear. At its
+  // widest the offset stays, and this is left out.
+  widens: 'The offset widens.',
 
   // ── Under the pads that begin a run ──
   // A link to the room's sound: which click plays, by its name

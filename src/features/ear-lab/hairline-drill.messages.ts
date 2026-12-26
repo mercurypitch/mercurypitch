@@ -45,11 +45,14 @@ const EN = {
     first: 'Right. The first was higher by {gap}.',
     second: 'Right. The second was higher by {gap}.',
   }),
-  // And after a miss, when the next two are made easier to tell apart:
+  // And after a miss:
   wrong: select({
-    first: 'The first was higher by {gap}. The gap widens.',
-    second: 'The second was higher by {gap}. The gap widens.',
+    first: 'The first was higher by {gap}.',
+    second: 'The second was higher by {gap}.',
   }),
+  // Said right after `wrong` when the next two are made easier to tell apart.
+  // At its widest the gap stays, and this is left out.
+  widens: 'The gap widens.',
 } as const
 
 export type HairlineDrillMessages = typeof EN

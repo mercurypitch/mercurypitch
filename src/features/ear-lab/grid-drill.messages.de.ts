@@ -42,23 +42,16 @@ export const MESSAGES = registerCatalog('i18n:ear-grid-drill.de', {
     'sixth-late': 'Richtig. Der sechste Klick kam {offset} zu spät.',
   }),
   wrong: select({
-    'third-early':
-      'Es war der dritte, {offset} zu früh. Der Versatz wird größer.',
-    'third-late':
-      'Es war der dritte, {offset} zu spät. Der Versatz wird größer.',
-    'fourth-early':
-      'Es war der vierte, {offset} zu früh. Der Versatz wird größer.',
-    'fourth-late':
-      'Es war der vierte, {offset} zu spät. Der Versatz wird größer.',
-    'fifth-early':
-      'Es war der fünfte, {offset} zu früh. Der Versatz wird größer.',
-    'fifth-late':
-      'Es war der fünfte, {offset} zu spät. Der Versatz wird größer.',
-    'sixth-early':
-      'Es war der sechste, {offset} zu früh. Der Versatz wird größer.',
-    'sixth-late':
-      'Es war der sechste, {offset} zu spät. Der Versatz wird größer.',
+    'third-early': 'Es war der dritte, {offset} zu früh.',
+    'third-late': 'Es war der dritte, {offset} zu spät.',
+    'fourth-early': 'Es war der vierte, {offset} zu früh.',
+    'fourth-late': 'Es war der vierte, {offset} zu spät.',
+    'fifth-early': 'Es war der fünfte, {offset} zu früh.',
+    'fifth-late': 'Es war der fünfte, {offset} zu spät.',
+    'sixth-early': 'Es war der sechste, {offset} zu früh.',
+    'sixth-late': 'Es war der sechste, {offset} zu spät.',
   }),
+  widens: 'Der Versatz wird größer.',
 
   // ── Under the pads that begin a run ──
   clickNow: 'Klick: {voice} bei {volume} (im Raum zu ändern)',

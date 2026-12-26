@@ -496,6 +496,7 @@ describe("The Grid's words", () => {
         if (said.length > 0) await askNext()
         press(String(right ? click : click === 3 ? 6 : 3))
         // The offset's number is the staircase's; the words are the pin's.
+        // After two misses it is at its widest, and a miss leaves it there.
         said.push(stage().status.replace(/\d+\u00a0ms/u, '{offset}'))
       }
     }
@@ -506,17 +507,17 @@ describe("The Grid's words", () => {
       'Right. The third click was late by {offset}.',
       'It was the third, late by {offset}. The offset widens.',
       'Right. The fourth click was early by {offset}.',
-      'It was the fourth, early by {offset}. The offset widens.',
+      'It was the fourth, early by {offset}.',
       'Right. The fourth click was late by {offset}.',
-      'It was the fourth, late by {offset}. The offset widens.',
+      'It was the fourth, late by {offset}.',
       'Right. The fifth click was early by {offset}.',
-      'It was the fifth, early by {offset}. The offset widens.',
+      'It was the fifth, early by {offset}.',
       'Right. The fifth click was late by {offset}.',
-      'It was the fifth, late by {offset}. The offset widens.',
+      'It was the fifth, late by {offset}.',
       'Right. The sixth click was early by {offset}.',
-      'It was the sixth, early by {offset}. The offset widens.',
+      'It was the sixth, early by {offset}.',
       'Right. The sixth click was late by {offset}.',
-      'It was the sixth, late by {offset}. The offset widens.',
+      'It was the sixth, late by {offset}.',
     ])
   })
 
