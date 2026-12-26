@@ -18,7 +18,7 @@
 // each test stops one that does from reaching the next.
 
 import { untrack } from 'solid-js'
-import { bannedProblems, budgetProblems, englishProblems, messageProblems, readsAsEnglish, } from './catalog-rules'
+import { bannedProblems, budgetProblems, englishProblems, messageProblems, readsAsEnglish, spacingProblems, } from './catalog-rules'
 import type { CatalogLists, DefinedCopy, Messages } from './copy'
 import { definedCopies, forgetCatalogs, loadLocale, registeredCatalog, registeredCatalogLists, } from './copy'
 import type { Locale, TranslationLocale } from './locale'
@@ -155,6 +155,7 @@ function catalogProblems(
     const problems = [
       ...messageProblems(name, catalog[name], message, language),
       ...bannedProblems(name, catalog[name], language, key),
+      ...spacingProblems(name, catalog[name], language),
       ...budgetProblems(name, catalog[name], budgets[name] ?? Infinity),
     ]
     found.push(...problems.map((problem) => `${key} ${problem}`))

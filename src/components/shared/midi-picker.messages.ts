@@ -75,7 +75,10 @@ const EN = {
   // ── The track picker ──
   // `{song}` is the song's name.
   chooseTracksFor: 'Choose Tracks: {song}',
-  // The legend over the tracks, each word in bold before what it means.
+  // The legend over the tracks, each word in bold before what it means:
+  // "Score: the track you sing against". `{word}` is Score or Hear, and
+  // `{what}` its line below.
+  explained: '{word}: {what}',
   score: 'Score',
   scoreSing: 'the track you sing against',
   scorePlay: 'the track you play against (falling notes)',

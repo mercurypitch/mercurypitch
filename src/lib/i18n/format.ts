@@ -36,6 +36,7 @@
 // The web build keeps this file in a chunk of its own (`language-format` in
 // vite.config.ts), so a page that writes no date does not load it.
 
+import type { Locale } from './locale'
 import { appLocale, intlTag, PSEUDO_LOCALE } from './locale'
 import { PSEUDO_AVAILABLE, pseudoNumber } from './pseudo'
 
@@ -74,9 +75,13 @@ function regionTag(): string {
 }
 
 /**
- * German keeps four digits together, "1240" beside "12.400", as Spanish does
- * by itself: `Intl` writes "1.240", which reads as a little more than one.
+ * German and French keep four digits together, "1240" beside "12.400" and
+ * "12 400", as Spanish does by itself. `Intl` writes "1.240" in German, which
+ * reads as a little more than one, and "1 000" in French, beside texts that
+ * write "1000".
  */
+const FOUR_TOGETHER: readonly string[] = ['de', 'fr']
+
 function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const tag = intlTag(appLocale())
   return formatter(
@@ -86,7 +91,9 @@ function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
     () =>
       new Intl.NumberFormat(
         tag,
-        tag === 'de' ? { useGrouping: 'min2', ...options } : options,
+        FOUR_TOGETHER.includes(tag)
+          ? { useGrouping: 'min2', ...options }
+          : options,
       ),
   )
 }
@@ -103,6 +110,16 @@ function dateFormatter(
   )
 }
 
+/**
+ * What `Intl` wrote, in characters the app's fonts have. It groups a French
+ * number with a narrow no-break space (U+202F), and puts one before some
+ * units and marks. No font of the app has that one, so a phone would draw it
+ * from another; the plain no-break space keeps the line whole just as well.
+ */
+function inOurFonts(written: string): string {
+  return written.replaceAll('\u202f', '\u00a0')
+}
+
 /** A number, grouped and with the decimal mark of the app language. */
 export function formatNumber(
   value: number,
@@ -111,7 +128,7 @@ export function formatNumber(
   const format = numberFormatter(options)
   return PSEUDO_AVAILABLE && appLocale() === PSEUDO_LOCALE
     ? pseudoNumber(format.formatToParts(value))
-    : format.format(value)
+    : inOurFonts(format.format(value))
 }
 
 /** A share of one as a percentage: 0.456 is "46%" in English. */
@@ -209,12 +226,39 @@ export function formatUnit(
     : `${formatNumber(value, options)}\u00a0${sign}`
 }
 
+/**
+ * The first of a month, where a language counts that day and no other:
+ * "1er janvier" in French, beside "2 janvier". `Intl` writes "1 janvier".
+ */
+const FIRST_OF_MONTH: Partial<Record<Locale, string>> = { fr: '1er' }
+
+/** A date as the app's language writes it. */
+function writtenDate(
+  tag: string,
+  options: Intl.DateTimeFormatOptions,
+  date: Date | number,
+): string {
+  const format = dateFormatter(tag, options)
+  const first = FIRST_OF_MONTH[appLocale()]
+  if (first === undefined) return format.format(date)
+  const parts = format.formatToParts(date)
+  // Beside a month in words only: "1/2" is a date in figures.
+  const inWords = parts.some(
+    ({ type, value }) => type === 'month' && /\p{L}/u.test(value),
+  )
+  return parts
+    .map(({ type, value }) =>
+      inWords && type === 'day' && value === '1' ? first : value,
+    )
+    .join('')
+}
+
 /** A date or a time, in the shape `options` asks for. */
 export function formatDate(
   date: Date | number,
   options: Intl.DateTimeFormatOptions = {},
 ): string {
-  return dateFormatter(regionTag(), options).format(date)
+  return writtenDate(regionTag(), options, date)
 }
 
 /**
@@ -230,7 +274,7 @@ export function formatDay(
   },
 ): string {
   const tag = intlTag(appLocale()) === 'en' ? 'en-GB' : regionTag()
-  return dateFormatter(tag, options).format(date)
+  return writtenDate(tag, options, date)
 }
 
 /** A list in words: "Do, Re, and Mi", or with `type: 'disjunction'`, "or". */

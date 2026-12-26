@@ -9,7 +9,7 @@
 // banned-words.test.ts.
 
 import { describe, expect, it } from 'vitest'
-import { readsAsEnglish } from './catalog-rules'
+import { readsAsEnglish, spacingProblems } from './catalog-rules'
 import type { Translation } from './copy'
 import { defineCopy, plural, registerCatalog } from './copy'
 import { checkCatalogs, withLocale } from './testing'
@@ -119,6 +119,73 @@ describe('the same as English', () => {
         english,
       ),
     ]).toEqual([true, false])
+  })
+})
+
+describe('the spaces French sets', () => {
+  /** The signs and units of a French text that miss their space. */
+  const missing = (text: string) =>
+    spacingProblems('line', text, 'fr').map(
+      (problem) => /"(.+)" without/u.exec(problem)?.[1],
+    )
+
+  it('fail a translation without one, in text and in each form', async () => {
+    registerCatalog(
+      'i18n:test-rules.fr',
+      faulty({
+        holding: 'Tu gardes ton échelon!',
+        rooms: 'Salles',
+        points: plural({
+          one: '{n} point',
+          many: '{n} de points',
+          other: '{n} points ?',
+        }),
+        count: '{n}',
+        note: 'C4',
+      }),
+    )
+
+    expect(await problemsOf('i18n:test-rules.fr')).toEqual([
+      'i18n:test-rules.fr holding: "!" without the no-break space fr sets before it',
+      'i18n:test-rules.fr points.other: "?" without the no-break space fr sets before it',
+    ])
+  })
+
+  it('are missed whether nothing stands there or a plain space', () => {
+    expect(missing('Prêt?')).toEqual(['?'])
+    expect(missing('Prise : {name}')).toEqual([':'])
+    expect(missing('Plus haut; {n}%')).toEqual([';', '%'])
+    expect(missing('Appuie sur «Écouter»')).toEqual(['»', '«'])
+    expect(missing('{n} s, 12 min et 440 Hz')).toEqual(['s', 'min', 'Hz'])
+  })
+
+  it('are found where they stand, and never asked of a time or an address', () => {
+    const fine = [
+      'Appuie sur «\u00a0Écouter\u00a0»\u00a0: c’est prêt\u00a0!',
+      'Vraiment\u00a0?! {n}\u00a0% à 12:30, {m}:{s}',
+      'https://mercurypitch.com/?lang=fr',
+      "{song} s’ouvre, {song} s'ouvre",
+      '{n}\u00a0s et {n} mesures (?)',
+      '?',
+    ]
+    expect(fine.flatMap(missing)).toEqual([])
+  })
+
+  it('are asked of no other language', () => {
+    expect(spacingProblems('line', '¿Listo? {n} s: «ya»', 'es')).toEqual([])
+  })
+})
+
+describe('the characters of our fonts', () => {
+  it.each([
+    ['a narrow no-break space', 'Tu gardes\u202fton échelon'],
+    ['a no-break hyphen', 'Tu gardes\u2011ton échelon'],
+  ])('fail a translation with %s', async (_, holding) => {
+    registerCatalog('i18n:test-rules.es', faulty({ ...ES, holding }))
+
+    expect(await problemsOf('i18n:test-rules.es')).toEqual([
+      "i18n:test-rules.es holding: a space or a hyphen the app's fonts do not have",
+    ])
   })
 })
 

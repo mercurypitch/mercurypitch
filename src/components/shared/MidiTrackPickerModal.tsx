@@ -8,6 +8,7 @@ import { For, Show } from 'solid-js'
 import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
 import { formatPlain } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MidiSongTrack } from '@/lib/midi-song'
 import { isPercussionMidiSongTrack } from '@/lib/midi-song'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
@@ -53,15 +54,21 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
         </div>
         <div class={styles.trackLegend}>
           <span>
-            <strong>{MIDI_PICKER.score}</strong>:{' '}
-            {props.scoreHint ??
-              (props.hideBacking === true
-                ? MIDI_PICKER.scoreSing
-                : MIDI_PICKER.scorePlay)}
+            {withSlots(MIDI_PICKER.explained(slots('word', 'what')), {
+              word: () => <strong>{MIDI_PICKER.score}</strong>,
+              what: () =>
+                props.scoreHint ??
+                (props.hideBacking === true
+                  ? MIDI_PICKER.scoreSing
+                  : MIDI_PICKER.scorePlay),
+            })}
           </span>
           <Show when={props.hideBacking !== true}>
             <span>
-              <strong>{MIDI_PICKER.hear}</strong>: {MIDI_PICKER.hearBacking}
+              {withSlots(MIDI_PICKER.explained(slots('word', 'what')), {
+                word: () => <strong>{MIDI_PICKER.hear}</strong>,
+                what: () => MIDI_PICKER.hearBacking,
+              })}
             </span>
           </Show>
         </div>

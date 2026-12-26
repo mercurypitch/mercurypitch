@@ -11,6 +11,8 @@
 //   englishProblems()   the English of a surface: no dash, within budget
 //   bannedProblems()    every form and case of a message without a word its
 //                       language's copy never says (banned-words.ts)
+//   spacingProblems()   every form and case of a message with the spaces its
+//                       language sets around a sign or before a unit
 //   budgetProblems()    every form and case of a message within its budget
 //   readsAsEnglish()    a translation that is its English word for word
 
@@ -25,6 +27,12 @@ import type { TranslationLocale } from './locale'
 
 /** An em dash or an en dash: no copy in any language uses either. */
 const DASHES = /[\u2013\u2014]/u
+
+/**
+ * A narrow no-break space or a no-break hyphen: no font of the app has
+ * either, so a phone draws it from another font.
+ */
+const NOT_IN_OUR_FONTS = /[\u202f\u2011]/u
 
 const PLACEHOLDER = /\{(\w+)\}/gu
 
@@ -64,6 +72,9 @@ function hygieneProblems(text: string): string[] {
   if (text !== text.trim()) found.push('space at an edge')
   if (text !== text.normalize('NFC')) found.push('not NFC-normalized')
   if (DASHES.test(text)) found.push('an em dash or an en dash')
+  if (NOT_IN_OUR_FONTS.test(text)) {
+    found.push("a space or a hyphen the app's fonts do not have")
+  }
   return found
 }
 
@@ -228,6 +239,60 @@ export function bannedProblems(
       found.push(
         `${pathOf(path, part)}: says "${said}", which the ${language} copy rules ban`,
       )
+    }
+  }
+  return found
+}
+
+interface Spacing {
+  /** The sign or the unit, where its space is missing or is a plain one. */
+  readonly missing: RegExp
+  readonly asks: 'before it' | 'after it'
+}
+
+/**
+ * The spaces French sets where English sets none or a plain one, each a
+ * no-break space (\u00a0), so the sign or the unit never opens a line:
+ * before `:`, `;`, `!`, `?`, `%` and `»`, after `«`, and between a number
+ * and its unit. Two signs in a row are one ("?!"), a sign after an opening
+ * bracket needs none, and a colon with a word, a figure or a slash right
+ * behind it belongs to a time or an address ("12:30").
+ */
+const FRENCH_SPACING: readonly Spacing[] = [
+  {
+    missing: /(?<!^|[\u00a0:;!?%(])[:;!?%](?![\p{L}\p{N}/{])/gu,
+    asks: 'before it',
+  },
+  { missing: /(?<!\u00a0)»/gu, asks: 'before it' },
+  { missing: /«(?!\u00a0)/gu, asks: 'after it' },
+  {
+    missing:
+      /(?<=[\p{N}}] )(?:ms|min|s|h|k?Hz|dB|BPM|[kMG]o|¢)(?![\p{L}\p{N}'’])/gu,
+    asks: 'before it',
+  },
+]
+
+const SPACING: Partial<Record<TranslationLocale, readonly Spacing[]>> = {
+  fr: FRENCH_SPACING,
+}
+
+/**
+ * Each form or case of a message without a space its language sets around a
+ * sign or before a unit, as `path: problem`.
+ */
+export function spacingProblems(
+  path: string,
+  message: Message,
+  language: TranslationLocale,
+): string[] {
+  const found: string[] = []
+  for (const [part, text] of Object.entries(textParts(message))) {
+    for (const { missing, asks } of SPACING[language] ?? []) {
+      for (const [sign] of (text ?? '').matchAll(missing)) {
+        found.push(
+          `${pathOf(path, part)}: "${sign}" without the no-break space ${language} sets ${asks}`,
+        )
+      }
     }
   }
   return found
