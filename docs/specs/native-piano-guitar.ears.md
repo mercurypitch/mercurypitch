@@ -139,10 +139,12 @@ carries neither room.
 
 ## Guitar (`PG-GUITAR-*`)
 
-- **PG-GUITAR-1**: WHILE a song is open on the stage, the app shall hold the
-  phone sideways, and let go of that as soon as the stage is left.
-- **PG-GUITAR-2**: WHERE the phone cannot be held sideways by the app, the room
-  shall play upright and say in one line what turning it gives.
+- **PG-GUITAR-1**: The room shall open the way the phone is held and turn with
+  it, also during a song, which goes on from where it is. The app shall not hold
+  the screen one way, so a phone with its rotation locked stays as it is.
+- **PG-GUITAR-2**: Upright and sideways, the neck shall begin under the room's
+  header: no note and no chord's name stands behind the song's title, and the
+  strings' names under the line stay whole.
 - **PG-GUITAR-3**: WHEN a file is read, the room shall list its parts with their
   tuning and number of notes. Drums shall be listed and not be playable.
 - **PG-GUITAR-4**: The highway shall show the chosen part with the string, fret,
