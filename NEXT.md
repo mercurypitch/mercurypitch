@@ -10521,3 +10521,28 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **#110, what Italian asks of the code** (`feat/native-v1-i18n-it-needs`, 908ddabf1): validate, i18n (237 tests), appcat, store build, lint green; tsc, related, app and the suite run (task bsd46xdnn). Text `$S/it-needs/PR-BODY.md` (fill the gates).
 - **Italian glossary finished by its writer** (966c77a7c in `/home/user/wt/glossary-it`); its second reader (agent (builder)) has been at it since 16:34, folder `$S/glossary-it-reader/`. I have read the whole of it myself now. Next: judge and apply the findings, my checks, branch onto main, pull request, the owner's page, `$S/i18n-it/{HARD.md,facts.py}`, the five parts.
 - Owner's pages at 16:00: unchanged. Next look 17:03.
+
+## 26 Dec, 17:15 UTC. #1811 merged; the Italian glossary corrected; #1812 open; the first Italian writer runs
+
+- **main is `ab041b25baaf9d5e968beceb4b09c3da06bfa49c`** (= #1811, tree equal to the tested one; unsubscribed; worktree guide-steps, its branch
+  and guide-side/store/bundles removed; `guide-side/build/bundles/all` stays for server 4676, pid 393, the measuring page). open-points.md has it.
+- **Owner's pages looked at 17:02**: French empty; Spanish its 17 documents, unchanged. Next 18:03.
+- **Italian glossary**: the second reader's 20 findings judged: 19 taken (finding 16, `Luci dell'orecchio`, left: `Strada dell'orecchio` stays;
+  finding 8, the renewal terms, in my own words that keep "until you cancel": `Si rinnova ogni mese finché non lo annulli. Puoi farlo quando
+  vuoi nelle impostazioni.`, 86 characters, two rows at 288 and 294 px). New row "permanently deleted" (`eliminare definitivamente`), Thousands and
+  Dates say what the code does with #1812, `CURLY_APOSTROPHE` line. `banned-words.it.ts` 362 entries. 1,024 rows, 25 tables. My edits:
+  `glossary-it-reader/{make-lead.py,lead.json}` (applied, never again). One commit `991ce94112ca18f80f2016aebc3e626b11d8c067` on ab041b25b; texts
+  `glossary-it/pr/{COMMIT.txt,PR-BODY.md}`; gates running (task b6oqudggb, `glossary-it/pr/gates2`); then push (force with lease: the remote holds
+  an older backup), pull request, waiter, merge, clean up.
+- Names of the lip trill on Italian pages (an agent read six): superprof "tecnica per cantare basso" writes `lip trill` (2), `trillo di labbra` (1),
+  `trilli di labiali` (1); "consigli per cantare meglio" `lip trill` (5), `vibrazione delle labbra` (2); soundscapehq (translated) `trilli labiali` (4),
+  `trilli delle labbra` (4), `trillo labiale` (1); emastered `Lip Buzz`, `ronzio delle labbra`. So question 6 stands as it is.
+- **#1812** "feat(i18n): Write dates and numbers as Italian does" open, head 908ddabf1 (on d3b7d1adb), subscribed, waiter task b5q2lhxgn. After its
+  merge: worktree it-needs, branch, `it-needs/{cldr,build/bundles}` by literal path.
+- **The page with the eight Italian questions**: texts corrected in `gloss-page-it/make.py`, tried at four widths, 0 errors. Wants only the link to the
+  glossary's pull request (`@@LINK@@` in index.src.html -> index.html), then `publish_files` (title "Italian word choices", `db`, collection `answers`).
+- **`i18n-it/HARD.md` written** (keys and limits checked against the source), `facts.py` corrected (Labbra, Valutazione in, al microfono, lowest rung), TAUGHT.md
+  has the Italian labels that go wrong alone; `sent-it-{1..5}.txt` written by start-draft.py (part 1 is sent; run it again for 2 to 5 before each start).
+- **Italian part 1**: writer started 17:14 (agent (builder), effort max), worktree `/home/user/wt/i18n-it-1`, branch
+  `feat/native-v1-i18n-it-1`, on `7551e33b904644c97526cdec93d3d0e6a2ffa815` (`refs/keep/it-base-1`, `i18n-it/base-1.txt`: main ab041b25b + glossary
+  991ce9411 + #1812's code). Later `rebase-onto.sh /home/user/wt/i18n-it-1 <main> 7551e33b9...`. Then the reader (`start-reader.py it 1`, xhigh).

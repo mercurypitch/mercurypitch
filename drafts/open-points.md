@@ -11,7 +11,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
   `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
 - **French** is written: about 6,050 texts, all on main since today, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
-  a second reader and corrected, and every screen was walked on phones 320 and 360 px wide. The change that turns it on, its tests, a look through
+  a second reader and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
   recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
@@ -278,6 +278,9 @@ These were in the English app too.
 - **The sheet that offers an account, on a phone held sideways** (#1810). Its ways in left a strip of 9 to 35 px for what an account
   keeps, which is the reason to make one. Now that stands on the left, over the whole height, and the ways in beside it. Merc's
   first line on the start screen went a little under the tab bar there in Spanish, German and French; it stands on one line now.
+- **The Karaoke studio's guide, on a phone held sideways** (#1811). The step's name, the dots and Next left its text two or three
+  lines. They stand beside it now, and the text has the whole height. And in every size a step opened as far down as you had read
+  the one before; each opens at its top now. The website in a phone's browser gets the same.
 
 ## Left as they are, small
 
