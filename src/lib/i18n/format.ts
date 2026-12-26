@@ -301,9 +301,12 @@ function writtenDate(
     ({ type, value }) => type === 'month' && /\p{L}/u.test(value),
   )
   return parts
-    .map(({ type, value }) =>
-      inWords && type === 'day' && value === '1' ? first : value,
-    )
+    .map(({ type, value }, at) => {
+      if (!inWords) return value
+      if (type === 'day' && value === '1') return first
+      // French printers keep a day and its month on one line: "10 août".
+      return value === ' ' && parts[at - 1]?.type === 'day' ? '\u00a0' : value
+    })
     .join('')
 }
 
