@@ -10797,3 +10797,55 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   Settled: `parziale` for "settling" (not `incerta`, not `instabile`), `una prova complementare`, `Una sessione sola dice poco: conta l’andamento.`, `senti dove sta una nota`, `Si continua tra un momento`, `valutazione a canzone`, `record: {reading}` in the report, `Qui leggi il ritmo; in “Pulsazione” lo ripeti a orecchio.`, `rulersScore` ends in `Una valutazione è un numero che si muove con le tue risposte, come l’Elo degli scacchi.`
 - **`feat/native-v1-i18n-it-3` = `4f715ac66ffbbf48bab2f99390b85bb3e1dfa177`**, one commit on 79d6474d4 (134 files +3,613 −23; working commits kept as `refs/keep/it-3-working`). 66 catalogs, 1,558 texts. Text `$S/i18n-it-3/COMMIT.txt`; the pull request's text is still to be written after `$S/i18n-it-2/PR-BODY.md`.
 - Running: gates lane A (`$S/i18n-it-3/lane-a.sh`; lane B comes after the trial build), **trial 7** (`$S/i18n-it/trial-7/go.sh <main>`, task `bx96a76a4`). When it is built: `serve.sh $S/i18n-it/trial-7/bundles/all 4688`, stop the old walk (task `byqu8u3g9`), start `$S/i18n-it/trial-7/walk.sh p3b "360 320"` (all steps), then look at the pictures once.
+- sed on a port also hits the scratchpad's path (005646870485 holds 4687): replace `127.0.0.1:<port>` whole.
+
+## 26 Dec 2026, 22:31 UTC: part 3's gates are green; two walks run
+
+- Part 3 at `4f715ac66`: every gate exit 0 (`$S/i18n-it-3/gates/`; related 202 files, 2,146 tests; suite 4,285 of 4,288, the three known; lint 132 files bad=0; store build 0 of 972 Italian texts, trial 7 all 972; english-diff held, 889). The gate's bundle is removed. `$S/i18n-it-3/PR-BODY.md` lacks only `@@WALK@@`.
+- **Walks of trial 7 (server 4688, pid 7931)**: 360 px task `bnqfjc8sv` (since 22:20), 320 px task `bsadcirtq` (since 22:28), pictures `$S/lang-walk/walk/it-{360,320}-p3b/`. Looked at: 360 ear1, ear2, wild (45 pictures, sheets `$S/i18n-it/trial-7/b1.png`, `b2.png`): whole. `valutazione a canzone` stands on two rows at 360 px, as French `une cote par chanson` does: left.
+- Servers 4686 and 4687 stopped, bundles of trials 5 and 6 removed.
+
+## 26 Dec 2026, 22:36 UTC: #1820 is on main
+
+- **#1820 merged 22:36 as `3c570c17c325a58cbf237db9f7b129c87c2dfba3`** (14 success, 6 skipped, 0 threads; main's tree equals the tested one). Unsubscribed, worktree `hr-needs`, its branch and bundle removed. Croatian asks nothing more of the code before its texts.
+- **`feat/native-v1-i18n-it-3` = `444800be488827a9558be1c532b5b26793f96c19`** on it, one commit. Short gates (validate, i18n, appcat, tsc) run once more in `$S/i18n-it-3/gates-b`.
+
+## 26 Dec 2026, 22:40 UTC: looking at the walk of trial 7
+
+- Looked at: 360 px ear1, ear2, wild, function (93 pictures, sheets b1 to b4); 320 px ear1, ear2, wild (what changed since trial 6, sheets c1, c2). All whole. **To change after the last pictures** (`$S/i18n-it/lead-3b.json` when written): `ear-wild` `basslinePrompt` `… Su\u00a0quale grado?` (a row ended on "Su" at 360 px; file `src/features/ear-lab/wild-drills.messages.it.ts:35`), `ear-drill-room` `nextSoon` `Si continua tra poco` (`tra un momento` takes two rows beside Riascolta at 320 px) with its glossary row.
+- Short gates on 3c570c17c's tree (444800be4): validate, i18n (249), appcat (66), tsc exit 0.
+
+## 26 Dec 2026, 23:05 UTC: the hourly check of 23:03, and more pictures
+
+- Owner's pages: French and Italian empty, Spanish its 17 documents unchanged. Weekly allowance still `allowed_warning` (resets Thu 31 Dec 01:00 UTC). Next look 00:03.
+- Main 3c570c17c: PR Gate pending behind 79d6474d4's (in progress); last red run is 17:22, before #1814.
+- Looked at, 360 px: time, bench, shape (162 pictures, sheets d1 to d6): whole. More ties for `lead-3b.json`: `Un\u00a0primo risultato.` (merc-lines `read.first`), the `widens` lines held whole (`La\u00a0distanza\u00a0aumenta.`, `La\u00a0deriva\u00a0aumenta.`, `Lo\u00a0scarto\u00a0aumenta.`), Hairline's prompt `il\u00a0primo o il\u00a0secondo`, the stopped sheet's `è\u00a0in\u00a0pausa`.
+- Left to look at: 360 color; 320 function and time (compare with it-320-p3a), bench, shape, color. New tool: `$S/lang-walk/sheets.py <out prefix> 9 0.38 27 <folder>...`.
+- `TaskUpdate` now and then keeps the harness from repeating the whole task list.
+
+## 26 Dec 2026, 23:19 UTC: the pictures of part 3 are looked at but for 320 px color; 28 small corrections in
+
+- Looked at: 360 px everything (332 pictures); 320 px ear1, ear2, wild, function, time, bench, shape. Two real finds: the Grid's pad `Quarto` broke into `Quart / o` at 320 px after an answer (now `3º 4º 5º 6º`, as es, de, fr have the number), and Leap's `2ª/3ª/6ª/7ª maggiore` ran over their pads (now `2ª min.`, `2ª magg.` ..., as French). Plus ties (`lead-3b.json`, 28 texts) and `Si continua tra poco`.
+- Branch amended: c40eeb79e on 3c570c17c, 134 files, +3,619 -25; glossary 12 new rows, 15 mended. **Never run again**: `apply-texts.py --write` with `$S/i18n-it/lead-3b.json`, `glossary-rows.py --write` with `$S/i18n-it/glossary-3b.json`.
+- Running: trial 8 (`$S/i18n-it/trial-8/go.sh`, the final texts; to be served on 4689 and the two pads looked at), the short gates (`$S/i18n-it-3/lane-c.sh`, results `gates-c/`), the 320 px walk (color).
+- Then: `@@WALK@@`, push with lease (remote head 4f715ac66), pull request, merge, clean-up, stop for the week.
+
+## 26 Dec 2026, 23:28 UTC: Italian part 3 is pull request #1821
+
+- https://github.com/mercurypitch/mercurypitch/pull/1821, head 3482e9e306bca9018e3bfe83a0aee361244d96b7 on 3c570c17c, 134 files; subscribed; `wait-checks` runs; `related` and the app's suite run once more on this head (`$S/i18n-it-3/gates-d/`).
+- Every picture of trial 7 is looked at (332 at 360 px, 332 at 320 px); the changed pads looked at in trial 8 (server 4689, pid in servers.txt); no English left on the Ear Lab's screens (new tool `$S/lang-walk/english-left.py <texts.json> <walk folder>...`).
+- One more small thing for the later code change of Italian: (e) at 320 px the label `Soluzione` on the Grid's four pads has 2.7 px of air (600 13px, 62.1 of 64.8 px); one px smaller type there (`@container merc-console (max-width: 20rem)`) gives 7.
+- Next: merge when green (title with "(#1821)", `-F commit_message=@$S/i18n-it-3/merge-message.txt`), compare trees, clean up (servers 4688 pid 7931 and 4689; bundles of trial-7, trial-8, gates-c), open-points.md, task #97, then stop for the week unless the owner says go on.
+
+## 26 Dec 2026, 23:46 UTC: #1821 (Italian part 3, the Ear Lab) is MERGED. The work rests until Thursday or the owner's yes
+
+- Main is **3b550b9d3e24dd76820bedc9530b70bcb9b21d54** (tree e6f506299 = the tested branch's). 14 success, 6 skipped, 0 threads. Unsubscribed, worktree and branch gone, servers 4688 and 4689 stopped, bundles of trials 7 and 8 removed, open-points.md brought up to date. Kept: `refs/keep/it-3-working`, the pictures `$S/lang-walk/walk/it-{360,320}-p3b`, `$S/i18n-it/trial-{7,8}/*.png`.
+- **Weekly allowance**: `allowed_warning`, `seven_day`, resets Thu 31 Dec 2026 01:00 UTC. So: no writer, no walk, no new part before that or before the owner's yes to the question of 21:47 ("Should I go on with Italian parts 4 and 5 before Thursday, even if that uses up the rest of this week's allowance?").
+- The hourly check is off; one look at main's runs and the owner's pages about 01:10 UTC on 27 Dec, and one start on Thu 31 Dec 01:03 UTC (both one-time tasks).
+
+**How to take it up again (Italian part 4 of 5: Karaoke, the Piano and Guitar rooms, Mercury Pitch Cloud)**
+1. `date -u`, fetch, main's red runs, the owner's three pages (`db_list` of `answers`), `get_session` for the allowance. Answers on the Italian page go into the glossary and the parts first (keys per question: section 9 of `$S/i18n-it-3/HANDBACK.md`).
+2. From `/home/user/wt/base`: `make-worktree.sh it 4 <main>` (`$S/i18n-next/tools/`; no fourth argument), keep the base as `refs/keep/it-base-4` and in `$S/i18n-it/base-4.txt`; `python3 -I $S/i18n-next/tools/start-draft.py it 4` writes `$S/briefs/prompts/sent-it-4.txt`; the prompt's model is `$S/briefs/prompts/agent-it-3.txt`; Agent tool, general-purpose, effort max, no model, background, "Italian draft, part 4 of 5".
+3. Commit its work, cut the lists (`side-by-side.mjs`, `cut-list.py`), second reader (model `$S/briefs/prompts/sent-it-reader-3.txt`, effort xhigh), **then** the walk on the corrected build (steps `stage,room-,studio,cloud,import-` and the new rooms; `cloud`, `import-` not at 320). `$S/i18n-es-6/walk6/states.mjs:101` needs the Italian word of the playback slider first.
+4. Lanes as `$S/i18n-it-3/lane-{a,b}.sh`; pull request, merge; then part 5, which also puts Italian into the "all" column and its Cloud words into `cloud-words.mjs`.
+5. The small code change for Italian (a) to (e): a space before %, the slip row's colon, Span's help line, a bare degree after "Sì.", the Grid's `Soluzione` at 320 px.
