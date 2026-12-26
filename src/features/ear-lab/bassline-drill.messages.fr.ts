@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-bassline-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · mouvements de fondamentale',
   description:
-    'L’accord de tonique résonne à la guitare pendant que quatre fondamentales défilent dessous, à la basse. Reproduis-les dans l’ordre sur la gamme, en chiffres romains\u00a0: toujours I d’abord, puis là où la ligne est allée. La touche Retour arrière en efface une\u00a0; la ligne entière est vérifiée d’un seul coup. Si tu la manques, tu la réentends, plus lentement. C’est ainsi qu’on écoute quand on joue de la basse\u00a0: pas les accords, mais le plancher qui les porte.',
+    'L’accord de tonique résonne à la guitare pendant que quatre fondamentales défilent dessous, à la basse. Reproduis-les dans l’ordre sur la gamme, en chiffres romains\u00a0: toujours I d’abord, puis là où la ligne est allée. Tant que la dernière manque, tu peux en effacer une\u00a0; la ligne entière est vérifiée d’un seul coup. Si tu la manques, tu la réentends, plus lentement. C’est ainsi qu’on écoute quand on joue de la basse\u00a0: pas les accords, mais le plancher qui les porte.',
 
   // ── Before a run ──
   prompt:

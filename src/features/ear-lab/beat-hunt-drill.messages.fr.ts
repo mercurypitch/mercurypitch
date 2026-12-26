@@ -36,9 +36,8 @@ export const MESSAGES = registerCatalog('i18n:ear-beat-hunt-drill.fr', {
       'Oui. La seconde paire avait des battements\u00a0: {rate}, à {detune}.',
   }),
   wrong: select({
-    first:
-      'La première paire avait des battements\u00a0: {rate}, à {detune}. L’écart\u00a0s’agrandit.',
-    second:
-      'La seconde paire avait des battements\u00a0: {rate}, à {detune}. L’écart\u00a0s’agrandit.',
+    first: 'La première paire avait des battements\u00a0: {rate}, à {detune}.',
+    second: 'La seconde paire avait des battements\u00a0: {rate}, à {detune}.',
   }),
+  widens: 'L’écart\u00a0s’agrandit.',
 } satisfies Translation<BeatHuntDrillMessages>)

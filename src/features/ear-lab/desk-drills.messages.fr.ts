@@ -24,8 +24,8 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
   colorPadsName: 'Quelle bande\u00a0?',
   colorCaption: 'Accentuation',
   colorRight: 'Oui. La bande de {band}, à +{level}.',
-  colorWrong:
-    'C’était la bande de {band}, à +{level}. L’accentuation augmente.',
+  colorWrong: 'C’était la bande de {band}, à +{level}.',
+  colorWidens: 'L’accentuation augmente.',
   colorTold: '{band} ({word})',
   colorLift: '+{level} · {word}',
 
@@ -46,11 +46,10 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.fr', {
       'Oui. La seconde avait le plus de graves\u00a0: +{level} sous\u00a0120\u00a0Hz.',
   }),
   weightWrong: select({
-    first:
-      'C’était la première\u00a0: +{level} sous 120\u00a0Hz. L’accentuation augmente.',
-    second:
-      'C’était la seconde\u00a0: +{level} sous 120\u00a0Hz. L’accentuation augmente.',
+    first: 'C’était la première\u00a0: +{level} sous 120\u00a0Hz.',
+    second: 'C’était la seconde\u00a0: +{level} sous 120\u00a0Hz.',
   }),
+  weightWidens: 'L’accentuation augmente.',
   weightTold: select({
     first: 'La première (graves relevés)',
     second: 'La seconde (graves relevés)',

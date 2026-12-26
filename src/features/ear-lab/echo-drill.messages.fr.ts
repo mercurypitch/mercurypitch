@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-echo-drill.fr', {
   // ── On its "?" sheet ──
   measures: '{faculty} · dictée',
   description:
-    'Une cadence installe la tonalité, puis tu entends une courte phrase, de trois à six notes. Reproduis-la sur la gamme, note après note, dans l’ordre\u00a0: 1 est la maison, et 8 la maison du dessus. Tant que la dernière note manque, la touche Retour arrière en efface une\u00a0; la phrase est vérifiée d’un seul coup. Si tu la manques, tu la réentends, plus lentement. Plus ta cote monte, plus les phrases passent des notes voisines aux sauts.',
+    'Une cadence installe la tonalité, puis tu entends une courte phrase, de trois à six notes. Reproduis-la sur la gamme, note après note, dans l’ordre\u00a0: 1 est la maison, et 8 la maison du dessus. Tant que la dernière note manque, tu peux en effacer une\u00a0; la phrase est vérifiée d’un seul coup. Si tu la manques, tu la réentends, plus lentement. Plus ta cote monte, plus les phrases passent des notes voisines aux sauts.',
 
   // ── Before a run ──
   prompt:

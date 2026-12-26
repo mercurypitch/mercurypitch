@@ -35,10 +35,11 @@ export const MESSAGES = registerCatalog(
       slower: 'Oui. Il a ralenti de {percent}.',
     }),
     wrong: select({
-      steady: 'Il est resté stable. La dérive\u00a0augmente.',
-      faster: 'Il a accéléré de {percent}. La dérive\u00a0augmente.',
-      slower: 'Il a ralenti de {percent}. La dérive\u00a0augmente.',
+      steady: 'Il est resté stable.',
+      faster: 'Il a accéléré de {percent}.',
+      slower: 'Il a ralenti de {percent}.',
     }),
+    widens: 'La\u00a0dérive\u00a0augmente.',
   } satisfies Translation<DriftDrillMessages>,
   { sameAsEnglish: ['measures'] },
 )

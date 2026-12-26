@@ -34,9 +34,10 @@ export const MESSAGES = registerCatalog(
       second: 'Oui. Le second était plus aigu de {gap}.',
     }),
     wrong: select({
-      first: 'Le premier était plus aigu de {gap}. L’écart\u00a0s’agrandit.',
-      second: 'Le second était plus aigu de {gap}. L’écart\u00a0s’agrandit.',
+      first: 'Le premier était plus aigu de {gap}.',
+      second: 'Le second était plus aigu de {gap}.',
     }),
+    widens: 'L’écart\u00a0s’agrandit.',
   } satisfies Translation<HairlineDrillMessages>,
   { sameAsEnglish: ['measures'] },
 )

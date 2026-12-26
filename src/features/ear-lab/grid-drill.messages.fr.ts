@@ -42,23 +42,16 @@ export const MESSAGES = registerCatalog('i18n:ear-grid-drill.fr', {
     'sixth-late': 'Oui. Le sixième, en retard de {offset}.',
   }),
   wrong: select({
-    'third-early':
-      'C’était le troisième, en avance de {offset}. Le décalage\u00a0augmente.',
-    'third-late':
-      'C’était le troisième, en retard de {offset}. Le décalage\u00a0augmente.',
-    'fourth-early':
-      'C’était le quatrième, en avance de {offset}. Le décalage\u00a0augmente.',
-    'fourth-late':
-      'C’était le quatrième, en retard de {offset}. Le décalage\u00a0augmente.',
-    'fifth-early':
-      'C’était le cinquième, en avance de {offset}. Le décalage\u00a0augmente.',
-    'fifth-late':
-      'C’était le cinquième, en retard de {offset}. Le décalage\u00a0augmente.',
-    'sixth-early':
-      'C’était le sixième, en avance de {offset}. Le décalage\u00a0augmente.',
-    'sixth-late':
-      'C’était le sixième, en retard de {offset}. Le décalage\u00a0augmente.',
+    'third-early': 'C’était le troisième, en avance de {offset}.',
+    'third-late': 'C’était le troisième, en retard de {offset}.',
+    'fourth-early': 'C’était le quatrième, en avance de {offset}.',
+    'fourth-late': 'C’était le quatrième, en retard de {offset}.',
+    'fifth-early': 'C’était le cinquième, en avance de {offset}.',
+    'fifth-late': 'C’était le cinquième, en retard de {offset}.',
+    'sixth-early': 'C’était le sixième, en avance de {offset}.',
+    'sixth-late': 'C’était le sixième, en retard de {offset}.',
   }),
+  widens: 'Le\u00a0décalage\u00a0augmente.',
 
   // ── Under the pads that begin a run ──
   clickNow:
