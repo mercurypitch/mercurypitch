@@ -66,7 +66,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Legend's line ──
     legendIdle: 'La mélodie que tout le monde chante',
-    legendClosed: 'Aucune mélodie Legend en cours',
+    legendClosed: 'Aucune mélodie Legend en\u00a0cours',
     legendBest: 'Chantée, record\u00a0: {best}\u00a0%',
 
     // ── Settings' line ──
