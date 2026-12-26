@@ -28,11 +28,15 @@
 // routes), and this way no microphone deadline can fail the spec.
 //
 // The other keyboard, a hardware one, has a case here too: Tab on the plan
-// meets the cards before the ways on, and Start here, the main button, first
-// among them, with Not now last.
+// meets the cards and the Ear Quiz's line under them before the ways on, and
+// Start here, the main button, first among them, with Not now last.
 
 import { expect, test } from '@playwright/test'
 import { FRESH_VISITOR_INIT } from './helpers/tone-wav'
+
+/** The Ear Quiz offered under a plan without an ear exercise: a part of the
+ *  plan, and no way on from it. */
+const QUIZ_LINE = 'How sharp is your ear? Take the Ear Quiz'
 
 /** An iPhone's portrait keyboard with its suggestion bar, in CSS px. */
 const KEYBOARD = 336
@@ -259,7 +263,7 @@ test.describe('the plan from the keyboard', () => {
     await page.addInitScript(resumeOnTheQuestions)
   })
 
-  test('Tab meets the plan before the ways on, and Start here first among them', async ({
+  test('Tab meets the plan before the ways on, and Start here first among them @smoke', async ({
     page,
   }) => {
     // Arrange: past the four questions, on the plan, its heading focused
@@ -288,6 +292,7 @@ test.describe('the plan from the keyboard', () => {
     // Assert
     expect(met).toEqual([
       ...plan,
+      QUIZ_LINE,
       'Start here',
       'Show me around',
       'See every room',
