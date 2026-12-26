@@ -10,6 +10,7 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as DeviceTier from '@/lib/device-tier'
 import type { MicErrorKind } from '@/lib/mic-errors'
 import type { FirstSungLine, StageOpening } from '@/lib/stage-opening'
 import { COUNT_STEP_MS, HEAR_WAIT_MS, HEARD_HOLD_MS, HEARD_SHOW_MS, LEAD_IN_SEC, } from './mic-ask'
@@ -27,6 +28,12 @@ vi.mock('./funnel', () => ({
 const mic = vi.hoisted(() => ({ error: null as { kind: string } | null }))
 vi.mock('@/lib/mic-manager', () => ({
   micManager: { getError: () => mic.error },
+}))
+
+const device = vi.hoisted(() => ({ tv: false }))
+vi.mock('@/lib/device-tier', async (importOriginal) => ({
+  ...(await importOriginal<typeof DeviceTier>()),
+  isTvDevice: () => device.tv,
 }))
 
 const LINE: FirstSungLine = { time: 16, text: 'Lay, and put your weary soul' }
@@ -93,11 +100,13 @@ beforeEach(() => {
   vi.useFakeTimers()
   sent.events = []
   mic.error = null
+  device.tv = false
 })
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  device.tv = false
 })
 
 describe('the question', () => {
@@ -113,6 +122,30 @@ describe('the question', () => {
     // A phone has no mixer to open instead.
     expect(screen.queryByRole('button', { name: MIC_ASK.mixer })).toBeNull()
     expect(sent.events).toEqual(['karaoke_mic_asked'])
+  })
+
+  it.each([
+    [
+      'an Android TV',
+      'Mozilla/5.0 (Linux; Android 11; SHIELD Android TV) AppleWebKit/537.36 Chrome/87.0.4280.141 Safari/537.36',
+    ],
+    [
+      'an LG',
+      'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36',
+    ],
+  ])('calls %s a TV, not a tablet or a computer', async (_name, agent) => {
+    device.tv = true
+    const userAgent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(agent)
+    const { stage } = fakeStage()
+    mount({ stage })
+    await settle()
+    userAgent.mockRestore()
+
+    expect(screen.getByText(/^Your voice stays/u)).toHaveTextContent(
+      'Your voice stays on this TV.',
+    )
   })
 
   it('opens the microphone inside the tap', () => {
