@@ -36,6 +36,7 @@ export type LeapMoment =
   | 'callMatch'
   | 'callPlain'
   | 'landed'
+  | 'landedLast'
   | 'landedSong'
   | 'missed'
   | 'missedShort'
@@ -96,6 +97,10 @@ function leapLines(fields: () => LeapLineFields): LineTable<LeapMoment> {
     landed: [
       line('landed-on', () => LEAP_MERC.landedOn({ note: '{note}' })),
       line('landed-leap', () => LEAP_MERC.landedLeap({ size: '{size}' })),
+    ],
+    // The run's last leap: the result comes next, so no line names another.
+    landedLast: [
+      line('landed-on', () => LEAP_MERC.landedOn({ note: '{note}' })),
     ],
     landedSong: [
       line('song-opens', () =>

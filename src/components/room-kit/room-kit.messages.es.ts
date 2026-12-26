@@ -12,6 +12,7 @@ export const MESSAGES = registerCatalog('i18n:room-kit.es', {
   // ── The mic, by its name to a screen reader ──
   micWait: 'Espera tu turno. Toca para parar',
   micListening: 'Escuchando. Toca para parar',
+  micResult: 'Ya viene tu resultado. Toca para parar',
   micOff: 'Micrófono desactivado',
   micOpening: 'Abriendo el micrófono',
   micSettle: 'Esperando tu nota. Toca para parar',

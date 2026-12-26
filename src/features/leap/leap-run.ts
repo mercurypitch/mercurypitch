@@ -117,9 +117,14 @@ export function callMoment(level: LeapLevel, kind: LeapKind): LeapMoment {
   return level.mercSingsBoth ? 'callMatch' : 'call'
 }
 
-/** What Merc says over a landing. */
-export function landedMoment(level: LeapLevel, kind: LeapKind): LeapMoment {
-  return level.namesSong && leapSong(kind) !== null ? 'landedSong' : 'landed'
+/** What Merc says over a landing; `last` when the result comes next. */
+export function landedMoment(
+  level: LeapLevel,
+  kind: LeapKind,
+  last: boolean,
+): LeapMoment {
+  if (level.namesSong && leapSong(kind) !== null) return 'landedSong'
+  return last ? 'landedLast' : 'landed'
 }
 
 /** What Merc says over a miss: silent, short of it, past it, or not quite. */

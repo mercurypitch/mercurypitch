@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.fr', {
       'Un studio sombre aux couleurs qui changent\u00a0lentement',
     'velvet-rehearsal': 'Lampes ambrées, rideaux\u00a0tirés',
     // `Les lampes de l’ampli` are its valves.
-    'valve-corner': 'Les lampes chaudes de l’ampli, des baffles\u00a0empilés',
+    'valve-corner': 'Les lampes chaudes de l’ampli, deux\u00a0guitares',
     'blue-hour-roof': 'Le crépuscule sur la ville, en plein\u00a0air',
     'daylight-loft': 'Fenêtres claires, parquet\u00a0nu',
     'guitar-midnight-canyon':

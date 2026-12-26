@@ -496,6 +496,34 @@ describe('Harmony', () => {
     expect(merc.sung[1]).toEqual(merc.sung[0])
   })
 
+  it('names no next line once the last one is sung, in his words or on the mic', async () => {
+    // The last line of a moment, then its other one, in turn.
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    render(() => <HarmonyRoom onDone={() => undefined} />)
+    await startRun()
+    const lines: (string | null)[] = []
+    const names: (string | null)[] = []
+    for (let line = 0; line < HARMONY_LINES; line++) {
+      const notes = harmony()
+      toTurn()
+      singLine(notes)
+      expect(phase()).toBe('landed')
+      lines.push(screen.getByTestId('harmony-bubble').textContent)
+      names.push(screen.getByTestId('harmony-mic').getAttribute('aria-label'))
+      run(BETWEEN_LINES_MS)
+    }
+    expect(phase()).toBe('result')
+    const third = 'Every note a third above.'
+    const next = 'In harmony. Next line.'
+    expect(lines).toEqual([third, next, third, next, third, third])
+    expect(names).toEqual([
+      ...Array<string>(HARMONY_LINES - 1).fill(
+        'The next line is coming. Tap to stop',
+      ),
+      'Your result is coming. Tap to stop',
+    ])
+  })
+
   it('drops a run stopped part-way, keeping nothing, and Merc says his line again', async () => {
     render(() => <HarmonyRoom onDone={() => undefined} />)
     await startRun()

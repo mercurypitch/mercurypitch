@@ -127,7 +127,10 @@ describe('a Harmony run', () => {
     // Learning, together: his line, then the harmony, then both voices.
     expect(callMoment(line(0), 'together', true)).toBe('callBothTogether')
     expect(callMoment(line(0, true), 'turns', false)).toBe('callBelow')
-    expect(landedMoment(line(0, true))).toBe('landedBelow')
+    expect(landedMoment(line(0), false)).toBe('landed')
+    expect(landedMoment(line(0), true)).toBe('landedLast')
+    expect(landedMoment(line(0, true), false)).toBe('landedBelow')
+    expect(landedMoment(line(0, true), true)).toBe('landedBelow')
     expect(missedMoment(outcome(0, [false], { voiced: false }))).toBe(
       'missedSilent',
     )

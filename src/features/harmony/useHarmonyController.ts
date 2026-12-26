@@ -63,7 +63,7 @@ import type { HarmonyController, HarmonyControllerOptions, HarmonyLampState, Har
 import type { HarmonyLine } from './harmony-line'
 import { planLines } from './harmony-line'
 import type { HarmonyEvent, HarmonyState, LineOutcome } from './harmony-machine'
-import { harmonyReducer, INITIAL_HARMONY_STATE, isRunPhase, isSinging, liveLine, } from './harmony-machine'
+import { harmonyReducer, INITIAL_HARMONY_STATE, isLastLine, isRunPhase, isSinging, liveLine, } from './harmony-machine'
 import { after, mercCall, mercLine, missedPair } from './harmony-phrase'
 import { createLineReplay } from './harmony-replay'
 import type { HarmonyLevel, HarmonySide } from './harmony-rules'
@@ -458,10 +458,11 @@ export function useHarmonyController(
    */
   function cheerLine(current: HarmonyLine): void {
     const take = scripted
+    const last = isLastLine(untrack(state))
     if (take === null) haptics.tapLight()
     batch(() => {
       setChip(HARMONY.inHarmony)
-      if (take === null) say(landedMoment(current))
+      if (take === null) say(landedMoment(current, last))
     })
     merc.cheer()
     if (take === null) nextAfter(BETWEEN_LINES_MS, current.index)

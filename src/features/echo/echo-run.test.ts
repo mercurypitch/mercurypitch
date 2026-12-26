@@ -64,6 +64,29 @@ describe("Merc's line about a phrase", () => {
     ).toEqual({ moment: 'phraseAll', fields: { count: 4 } })
   })
 
+  it("names no next phrase after the run's last", () => {
+    const some = take([
+      missed(0, { cause: 'silence', voiced: true }),
+      landed(1),
+      landed(2),
+      landed(3),
+    ])
+    const all = take([landed(0), landed(1), landed(2), landed(3)])
+
+    expect(phraseLine(some, TOL)).toEqual({
+      moment: 'phraseSome',
+      fields: { landed: 3, count: 4 },
+    })
+    expect(phraseLine(some, TOL, true)).toEqual({
+      moment: 'lastSome',
+      fields: { landed: 3, count: 4 },
+    })
+    expect(phraseLine(all, TOL, true)).toEqual({
+      moment: 'lastAll',
+      fields: { count: 4 },
+    })
+  })
+
   it('says it heard nothing when no note had a voice', () => {
     const silent = [0, 1, 2, 3].map((i) =>
       missed(i, { voiced: false, cause: 'deadline' }),

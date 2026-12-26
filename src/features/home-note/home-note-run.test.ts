@@ -8,8 +8,14 @@ vi.mock('@/stores/exercise-history-store', () => ({
 
 const { resetHomeNoteStoreForTests, homeNoteBest } =
   await import('@/stores/home-note-store')
-const { detailLine, isQuick, keepHomeNoteRun, resultMoment, summarizeRun } =
-  await import('./home-note-run')
+const {
+  detailLine,
+  isQuick,
+  keepHomeNoteRun,
+  landedMoment,
+  resultMoment,
+  summarizeRun,
+} = await import('./home-note-run')
 
 function found(home: number, seconds: number, cents: number): RoundOutcome {
   return {
@@ -135,5 +141,12 @@ describe('a finished Home note run', () => {
     expect(isQuick(found(60, 1.3, 0))).toBe(false)
     expect(isQuick({ ...found(60, 0.8, 0), heardAgain: true })).toBe(false)
     expect(isQuick(missed(60))).toBe(false)
+  })
+
+  it("has a line of its own for the run's last key, unless it was quick", () => {
+    expect(landedMoment(found(60, 2, 0), false)).toBe('landed')
+    expect(landedMoment(found(60, 2, 0), true)).toBe('landedLast')
+    expect(landedMoment(found(60, 1, 0), false)).toBe('landedQuick')
+    expect(landedMoment(found(60, 1, 0), true)).toBe('landedQuick')
   })
 })

@@ -1308,6 +1308,15 @@ describe('First note', () => {
       run(600)
       expect(phase()).toBe('landed')
       expect(micLabel()).toBe('The next entry is coming. Tap to stop')
+      // After the last entry it is the result that comes.
+      for (let round = 1; round < FIRST_NOTE_ROUNDS; round++) {
+        await toNextEntry()
+        await toTurn()
+        singing(target())
+        run(600)
+      }
+      expect(phase()).toBe('landed')
+      expect(micLabel()).toBe('Your result is coming. Tap to stop')
     })
 
     it('says the band, the turn and a landing in the live region', async () => {

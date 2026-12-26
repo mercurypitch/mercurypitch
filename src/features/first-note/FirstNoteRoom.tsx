@@ -61,6 +61,7 @@ import { CHEER_MS } from '@/components/room-kit/merc-moves'
 import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure } from '@/components/room-kit/room-measure'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
@@ -79,7 +80,7 @@ import { WARM_UP_ENTRIES } from './first-note-controller-contract'
 import { FIRST_NOTE_HELP } from './first-note-help.messages'
 import { bandHalfHeight, layoutStage, RESTING_LINE_SHARE, } from './first-note-layout'
 import type { FirstNotePhase } from './first-note-machine'
-import { isRunPhase } from './first-note-machine'
+import { isLastRound, isRunPhase } from './first-note-machine'
 import { readOwnSongs, stopReadingOwnSongs, waitingOwnSongs, } from './first-note-own-songs'
 import type { FirstNoteSummary, SongResult } from './first-note-run'
 import { foundLine, resultsBySong } from './first-note-run'
@@ -156,7 +157,7 @@ export function firstMicState(phase: FirstNotePhase, demo = false): MicState {
 }
 
 /** The mic's name as the phase has it; the demo's start's while it plays. */
-function micName(phase: FirstNotePhase, demo: boolean): string {
+function micName(phase: FirstNotePhase, last: boolean, demo: boolean): string {
   if (demo) return FIRST_NOTE.start
   switch (phase) {
     case 'starting':
@@ -165,7 +166,7 @@ function micName(phase: FirstNotePhase, demo: boolean): string {
       return FIRST_NOTE.band
     case 'landed':
     case 'missed':
-      return FIRST_NOTE.next
+      return last ? ROOM_KIT.micResult : FIRST_NOTE.next
     default:
       return labelFor(firstMicState(phase), FIRST_NOTE.start)
   }
@@ -464,7 +465,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
         shell={shell}
         onDone={() => props.onDone()}
         mic={firstMicState(phase(), demoOn())}
-        micLabel={micName(phase(), demoOn())}
+        micLabel={micName(phase(), isLastRound(room.state()), demoOn())}
         still={props.still}
         besideResult={
           <button

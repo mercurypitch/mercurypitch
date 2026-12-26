@@ -65,9 +65,8 @@ const EN = {
       'A book-lined practice room with a soft after-hours glow',
     'piano-ambient-led-studio': 'A dark studio washed in slow color',
     'velvet-rehearsal': 'Amber lamps, curtains drawn',
-    // The glass is an amplifier's valves, which glow, and the cabinets are
-    // its loudspeaker boxes.
-    'valve-corner': 'Warm glass, stacked cabinets',
+    // The glass is an amplifier's valves, which glow.
+    'valve-corner': 'Warm glass, two guitars',
     'blue-hour-roof': 'City dusk, open air',
     'daylight-loft': 'Bright windows, bare floor',
     // An amp is a guitar's amplifier.

@@ -97,9 +97,10 @@ export function callMoment(
   return mercSingsBoth ? 'callBoth' : 'call'
 }
 
-/** What Merc says over a line sung in harmony. */
-export function landedMoment(line: HarmonyLine): HarmonyMoment {
-  return line.below ? 'landedBelow' : 'landed'
+/** What Merc says over a line sung in harmony; `last` when the result comes next. */
+export function landedMoment(line: HarmonyLine, last: boolean): HarmonyMoment {
+  if (line.below) return 'landedBelow'
+  return last ? 'landedLast' : 'landed'
 }
 
 /** What Merc says over a missed note: silent, short of it, past it, or not quite. */

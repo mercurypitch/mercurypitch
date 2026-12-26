@@ -169,6 +169,23 @@ function lastCall(): number[] {
   return last
 }
 
+const SEMITONES: Readonly<Record<string, number>> = {
+  'minor third': 3,
+  'major third': 4,
+  fourth: 5,
+  fifth: 7,
+  'minor sixth': 8,
+  'major sixth': 9,
+  octave: 12,
+}
+
+/** The leap asked for, as its lamp names it: "Down a fifth" is -7. */
+function askedSemitones(): number {
+  const name = screen.getByTestId('leap-lamp').textContent
+  const [, way, size] = /^(Up|Down) an? (.+)$/u.exec(name) ?? []
+  return SEMITONES[size] * (way === 'Down' ? -1 : 1)
+}
+
 async function startRun(): Promise<void> {
   fireEvent.click(screen.getByTestId('leap-mic'))
   await settle()
@@ -383,6 +400,42 @@ describe('Leap', () => {
     expect(merc.sung).toHaveLength(2)
     toTurn()
     expect(screen.queryByTestId('leap-hear-again')).toBeNull()
+  })
+
+  it('names no next leap once the last one is sung, in his line or on the mic', async () => {
+    // Professional names no song; the first line of a moment, then its other.
+    setExerciseLevel('professional')
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(() => <LeapRoom onDone={() => undefined} />)
+    await startRun()
+    const lines: (string | null)[] = []
+    const names: (string | null)[] = []
+    for (let round = 0; round < LEAP_ROUNDS; round++) {
+      const [from] = lastCall()
+      toTurn()
+      singing(from)
+      run(450)
+      singing(from + askedSemitones())
+      run(500)
+      expect(phase()).toBe('landed')
+      lines.push(screen.getByTestId('leap-bubble').textContent)
+      names.push(screen.getByTestId('leap-mic').getAttribute('aria-label'))
+      silent()
+      run(BETWEEN_ROUNDS_MS)
+    }
+    expect(phase()).toBe('result')
+    const landedOn = expect.stringMatching(/^Landed on [A-G]#?\d\.$/) as string
+    const nextLeap = expect.stringMatching(/ Next leap\.$/) as string
+    expect(lines).toEqual([
+      ...[landedOn, nextLeap, landedOn, nextLeap, landedOn],
+      landedOn,
+    ])
+    expect(names).toEqual([
+      ...Array<string>(LEAP_ROUNDS - 1).fill(
+        'The next leap is coming. Tap to stop',
+      ),
+      'Your result is coming. Tap to stop',
+    ])
   })
 
   it('stops a run on the mic, keeping nothing', async () => {

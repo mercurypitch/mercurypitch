@@ -56,7 +56,7 @@ export const MESSAGES = registerCatalog(
     // ── Leagues' line ──
     leaguesSignedOut: 'Anmelden und aufsteigen',
     leaguesIdle: 'Jede Woche eine Sprosse höher',
-    leaguesNoPoints: '{rung}, noch ohne Punkte',
+    leaguesNoPoints: '{rung}, diese\u00a0Woche 0\u00a0Punkte',
     leaguesPlace: ordinal({ other: '{rung}, Platz {n} von {size}' }),
 
     // ── Legend's line ──

@@ -121,6 +121,11 @@ export function liveRound(state: HomeNoteState): HomeRound | null {
   return isRunPhase(state.phase) ? (state.rounds[state.current] ?? null) : null
 }
 
+/** The round on screen is the run's last: the result comes after it. */
+export function isLastRound(state: HomeNoteState): boolean {
+  return state.current + 1 === state.rounds.length
+}
+
 /** A round's intro may begin: from the mic opening, or after a resolve. */
 function introFrom(phase: HomeNotePhase): boolean {
   return phase === 'starting' || phase === 'landed' || phase === 'missed'

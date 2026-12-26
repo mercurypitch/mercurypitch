@@ -48,6 +48,7 @@ import { useLeapDemo } from './demo/useLeapDemo'
 import { LEAP } from './leap.messages'
 import type { LeapController } from './leap-controller-contract'
 import type { LeapPhase } from './leap-machine'
+import { isLastRound } from './leap-machine'
 import type { LeapRound } from './leap-round'
 import { leapInLine, leapName, namesPrecisely } from './leap-rules'
 import { detailLine } from './leap-run'
@@ -92,7 +93,7 @@ export function leapMicState(phase: LeapPhase, demo = false): MicState {
 }
 
 /** The mic's name as the phase has it; the demo's start's while it plays. */
-function micName(phase: LeapPhase, demo: boolean): string {
+function micName(phase: LeapPhase, last: boolean, demo: boolean): string {
   if (demo) return LEAP.start
   switch (phase) {
     case 'starting':
@@ -101,7 +102,7 @@ function micName(phase: LeapPhase, demo: boolean): string {
       return LEAP.listen
     case 'landed':
     case 'missed':
-      return LEAP.nextLeap
+      return last ? ROOM_KIT.micResult : LEAP.nextLeap
     default:
       return labelFor(leapMicState(phase), LEAP.start)
   }
@@ -339,7 +340,11 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
         shell={shell}
         onDone={() => props.onDone()}
         mic={leapMicState(phase(), room.script.active())}
-        micLabel={micName(phase(), room.script.active())}
+        micLabel={micName(
+          phase(),
+          isLastRound(room.state()),
+          room.script.active(),
+        )}
         still={props.still}
         overMic={
           <Show when={room.canHearAgain()}>

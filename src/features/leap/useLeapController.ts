@@ -63,7 +63,7 @@ import { vocalRangePreset } from '@/stores/settings-store'
 import { LEAP } from './leap.messages'
 import type { LeapController, LeapControllerOptions, LeapLampView, TrailSink, } from './leap-controller-contract'
 import type { LeapEvent, LeapState, RoundOutcome } from './leap-machine'
-import { INITIAL_LEAP_STATE, isRunPhase, leapReducer, liveRound, } from './leap-machine'
+import { INITIAL_LEAP_STATE, isLastRound, isRunPhase, leapReducer, liveRound, } from './leap-machine'
 import { leapOutcome, leapPhrase, mercNotes } from './leap-phrase'
 import type { LeapRound, NoteWindow } from './leap-round'
 import { planRounds } from './leap-round'
@@ -439,13 +439,14 @@ export function useLeapController(
     bandSince = null
     sink(null)
     if (outcome.landed) {
+      const last = isLastRound(untrack(state))
       if (take === null) haptics.tapLight()
       batch(() => {
         setChip(LEAP.landedOn({ note }))
         setLamp({ kind: round.kind, precise: precise(), state: 'landed' })
         setRevealed(true)
         setOnTarget(true)
-        if (take === null) say(landedMoment(rules, round.kind), fields)
+        if (take === null) say(landedMoment(rules, round.kind, last), fields)
       })
       merc.cheer()
       if (take === null) nextAfter(BETWEEN_ROUNDS_MS, round.index)

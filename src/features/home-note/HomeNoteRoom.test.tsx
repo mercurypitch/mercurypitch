@@ -380,6 +380,36 @@ describe('Home note', () => {
     expect(spoken.said.at(-1)).toBe('all-home')
   })
 
+  it('names no next key once the last one is found, in his line or on the mic', async () => {
+    // The first line of a moment, then its other one, in turn.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    render(() => <HomeNoteRoom onDone={() => undefined} />)
+    await startRun()
+    const lines: (string | null)[] = []
+    const names: (string | null)[] = []
+    for (let round = 0; round < HOME_NOTE_ROUNDS; round++) {
+      toTurn()
+      // Past the time a landing is called quick.
+      run(1500)
+      singing(home())
+      run(600)
+      expect(phase()).toBe('landed')
+      lines.push(screen.getByTestId('home-note-bubble').textContent)
+      names.push(screen.getByTestId('home-note-mic').getAttribute('aria-label'))
+      silent()
+      run(BETWEEN_ROUNDS_MS)
+    }
+    expect(phase()).toBe('result')
+    const home1 = "That's home. Hear the band settle on it."
+    const home2 = 'You found it. Next key.'
+    expect(lines).toEqual([home1, home2, home1, home2, home1, home1])
+    const next = 'The next key is coming. Tap to stop'
+    expect(names).toEqual([
+      ...Array<string>(HOME_NOTE_ROUNDS - 1).fill(next),
+      'Your result is coming. Tap to stop',
+    ])
+  })
+
   it('stops a run on the mic, keeping nothing', async () => {
     render(() => <HomeNoteRoom onDone={() => undefined} />)
     await startRun()

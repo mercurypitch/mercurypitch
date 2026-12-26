@@ -45,7 +45,7 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.es', {
       'Una sala entre libros, con luz tenue a última hora',
     'piano-ambient-led-studio': 'Un estudio oscuro que va cambiando de color',
     'velvet-rehearsal': 'Lámparas ámbar, cortinas echadas',
-    'valve-corner': 'Válvulas encendidas, bafles apilados',
+    'valve-corner': 'Válvulas encendidas, dos guitarras',
     'blue-hour-roof': 'Anochecer en la ciudad, al aire libre',
     'daylight-loft': 'Ventanales luminosos, suelo desnudo',
     'guitar-midnight-canyon': 'Roca del desierto, un ampli y el cielo nocturno',
