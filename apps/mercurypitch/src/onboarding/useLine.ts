@@ -8,7 +8,7 @@
 // calls), the words lighting as he goes. Then the mic is the singer's, and so
 // is hearing it again, as often as they like, or three notes instead of ten
 // (sung-line.ts): a new singer is told so. A tap on the mic opens it inside
-// that tap, counts three beats in, seen and heard (line-count.ts), and it is
+// that tap, counts four beats in, seen and heard (line-count.ts), and it is
 // their line, the words lighting under the cursor and the voice drawn over
 // the notes (line-trace.ts). Once it is over the mic shuts and the Karaoke
 // engine scores it (line-score.ts): "8 of 10 notes on pitch", and Merc says
@@ -114,7 +114,7 @@ export interface LineController {
   /** The tonic it is sung from, MIDI. */
   readonly tonic: Accessor<number>
   readonly cursor: Accessor<LineCursor | null>
-  /** The count-in's beat now, three to one, or null outside it. */
+  /** The count-in's beat now, four to one, or null outside it. */
   readonly count: Accessor<number | null>
   /** The singer's voice over the line, in the turn and after it. */
   readonly trace: Accessor<readonly TracePoint[]>

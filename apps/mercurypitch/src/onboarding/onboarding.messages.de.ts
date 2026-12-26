@@ -161,7 +161,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.de', {
   mercsTurn: 'Merc ist dran',
   humAlong: 'Summ gern mit. Dieser Teil wird nicht gewertet.',
   turnNext: 'Direkt danach bist du dran.',
-  yourTurn: 'Du bist dran. Sing nach dem Einzähler.',
+  yourTurn: 'Du bist dran.',
   getReady: 'Mach dich bereit',
   getReadyStop: 'Mach dich bereit. Zum Stoppen tippen',
   lineUnheard: 'Nichts gehört. Tippe auf das Mikrofon und sing nach.',

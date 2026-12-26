@@ -29,6 +29,7 @@
 // Merc sings it first (useLine.ts): his recorded "ooh" (merc-sampler.ts)
 // reaches D#2 to G5, so the line is kept inside that.
 
+import { COUNT_IN_BEAT_SEC } from '@/lib/count-in'
 import { practiceRange } from '@/lib/hold/hold-target'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 
@@ -103,8 +104,8 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
   three: THREE,
 }
 
-/** A beat, s: the count-in counts three of them. */
-export const LINE_BEAT_SEC = 1
+/** A beat, s: the count-in counts four of them (shared with the web). */
+export const LINE_BEAT_SEC = COUNT_IN_BEAT_SEC
 
 /** The tonic with no range to fit the line to: C4. */
 export const MIDDLE_TONIC = 60

@@ -1742,7 +1742,7 @@ async function expectLineReady(page, kit, how) {
 
 /**
  * The line sung: Merc's own first, then the mic opened inside the tap, the
- * count from three to one, the probe's voice, and the score, which the lane
+ * count from four to one, the probe's voice, and the score, which the lane
  * agrees with: a bar lit for every note on pitch. Merc says what it means;
  * Continue and Once more come, and the mic is shut.
  */
@@ -1849,7 +1849,7 @@ async function singLine(page, kit, how, shots = null) {
   if (!seen.said || /listen first|the count/iu.test(seen.said)) {
     throw new Error(`${how}: Merc says "${seen.said}" of the score`)
   }
-  if (seen.count.join(' ') !== '3 2 1') {
+  if (seen.count.join(' ') !== '4 3 2 1') {
     throw new Error(`${how}: the count read ${JSON.stringify(seen.count)}`)
   }
   if (seen.micOn) throw new Error(`${how}: the mic is still there`)

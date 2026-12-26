@@ -1,10 +1,12 @@
 // ============================================================
-// The count-in: three beats, seen and heard, before the singer's line
+// The count-in: four beats, seen and heard, before the singer's line
 // ============================================================
 //
 // The singer's turn opened with two silent seconds and a cursor running in,
 // and nobody knew when to come in (the owner's walk, December 2026). Now it
-// is counted: three, two, one over the lane, a soft tone on each.
+// is counted on the same four-beat, one-second rule as the website
+// (@/lib/count-in): four, three, two, one over the lane, a soft tone on
+// each.
 //
 // THE COUNT GIVES THE NOTE. Each tone is the note the tune starts on, as the
 // glide rooms count in on the root and the lessons on do: the time and the
@@ -16,12 +18,16 @@
 
 import type { RoomTones } from '@/components/room-kit/room-tones'
 import { CALL_LEAD_SECONDS } from '@/features/echo/echo-controller-contract'
+import { COUNT_IN_BEAT_SEC, COUNT_IN_BEATS, COUNT_IN_SEC as SHARED_COUNT_IN_SEC, countInBeatAt, } from '@/lib/count-in'
 import { LINE_BEAT_SEC } from './sung-line'
 
-/** The beats counted in before the singer's line. */
-export const COUNT_BEATS = 3
+/** The beats counted in before the singer's line (shared with the web). */
+export const COUNT_BEATS = COUNT_IN_BEATS
 /** The count-in: that many beats, s. */
-export const COUNT_IN_SEC = COUNT_BEATS * LINE_BEAT_SEC
+export const COUNT_IN_SEC =
+  LINE_BEAT_SEC === COUNT_IN_BEAT_SEC
+    ? SHARED_COUNT_IN_SEC
+    : COUNT_BEATS * LINE_BEAT_SEC
 /** The first count sounds this far ahead of now on the audio clock, s. */
 export const COUNT_LEAD_SEC = CALL_LEAD_SECONDS
 /** Each count's tone, s: gone well before the next, or the line. */
@@ -33,11 +39,10 @@ export interface LineCursor {
   readonly at: number
 }
 
-/** The count-in's beat now, three to one, or null outside it. */
+/** The count-in's beat now, four to one, or null outside it. */
 export function countNow(cursor: LineCursor | null): number | null {
   if (cursor === null || cursor.pass !== 'turn') return null
-  if (cursor.at >= 0 || cursor.at < -COUNT_IN_SEC) return null
-  return Math.ceil(-cursor.at / LINE_BEAT_SEC)
+  return countInBeatAt(cursor.at, COUNT_BEATS, LINE_BEAT_SEC)
 }
 
 /** The count's tones on `midi`, put down on `clock` from COUNT_LEAD_SEC on. */
