@@ -10323,3 +10323,16 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `/home/user/wt/i18n-fr-5` stands on 0cb4ed9cc; three French files written, nothing committed.
 - Part 3's writer (agent (builder)) is alive: 33 changed files and a first commit at 08:57. When it is done:
   `$S/i18n-next/tools/rebase-onto.sh /home/user/wt/i18n-fr-3 origin/main 4b8eac786`.
+
+## 26 Dec, 09:28 UTC: French part 5 written and committed, its walk runs
+
+- **`feat/native-v1-i18n-fr-5`**: five commits on main 8da38c912, head `c98623e2e` (21 catalogs, 975 texts, 21 loaders, `unlocks.mixedBadges` 14 to 19).
+  `docs/agent/INDEX.md` is said to be stale there: run `node scripts/gen-agent-index.mjs` and commit it with the next change.
+  Hand-back `$S/i18n-fr-5/HANDBACK.md`, side-by-side list `$S/i18n-fr-5/side.md` (= `$S/i18n-fr-reader-5/list.md`). The reader's start message
+  `$S/briefs/prompts/sent-fr-reader-5.txt` is finished (no `@@` left): start the reader when part 3's writer has handed back (one agent at a time).
+- New tool: `python3 $S/i18n-next/tools/cut-list.py <side-by-side.md> <worktree> <parts list> <lang> <out.md> "<title>"` cuts the list of
+  `i18n-es-2/tools/side-by-side.mjs <worktree> <out.md> <lang>` down to one part.
+- `/home/user/wt/fr-all` = main 8da38c912 + part 5 + `'fr'` in the "all" column. Build `all-p5` (`$S/fr-walk/out/bundles/all-p5`), **server 4665, pid 22281**.
+  Walk with `TAG=-p5` at 320, then 360 px (steps progress, constellation, leagues, share, marks): background task `b7zx4qmlp`.
+- Main got 6f3fcc16f and 8da38c912 (TV). Open, of others: #1793 (Guitar turns with the phone; takes a key out of `instrument-rooms.messages.*`), #1794 (reset question; brings
+  its own French line for `crash.resetAccount`), #1786, #1204, #1202, #1174.
