@@ -64,8 +64,8 @@ export type UnlocksMessages = typeof EN
  *                 English has it with the badges, and a language that puts
  *                 it last, for both, with the achievements. The badges have
  *                 five more than their share for the French, whose word for
- *                 achievements is short: "19 nouveaux badges et 59 succès"
- *                 is 229 px of the 243
+ *                 achievements is short: "19 nouveaux badges, 59 succès"
+ *                 is 216 px of the 243
  */
 const BUDGETS = {
   one: 25,

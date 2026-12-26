@@ -45,7 +45,7 @@ export const MESSAGES = registerCatalog(
     includes: 'Ce que montre la carte',
     review: 'À vérifier',
     period: 'Période',
-    trace: 'Courbe de ta voix',
+    trace: 'Ta courbe',
 
     // ── The singer's name ──
     handle: 'Ajouter mon pseudo',
@@ -72,7 +72,7 @@ export const MESSAGES = registerCatalog(
     score: 'score',
     challengeScore: 'score du défi',
     returnScore: 'score au retour',
-    pitchAccuracy: 'précision de la hauteur',
+    pitchAccuracy: 'justesse',
     notesHit: 'notes réussies',
     practiceSource: 'type de séance',
     milestone: 'palier atteint',

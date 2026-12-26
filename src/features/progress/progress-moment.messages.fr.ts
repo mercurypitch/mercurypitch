@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:progress-moment.fr', {
     other: '{n}\u00a0points de plus que ton ancien record.',
   }),
 
-  voiceMoved: 'Ton empreinte vocale a changé',
+  voiceMoved: 'Ton empreinte vocale a\u00a0changé',
   rangeBy: plural({
     one: '{n}\u00a0demi-ton de tessiture',
     many: '{n} de demi-tons de tessiture',

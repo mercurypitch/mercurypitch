@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   // ── The panel under it: where the voice is now ──
   status: 'Où en est ta constellation',
   latest: 'Dernière empreinte vocale',
-  noMatch: 'Pas encore de voix jumelle',
+  noMatch: 'Pas encore de voix\u00a0jumelle',
   rangeStory: plural({
     one: 'Ta dernière tessiture mesurée ({range}) recoupe ce grand type de voix\u00a0: {voices}. C’est un repère pour explorer, pas un diagnostic ni un\u00a0classement.',
     many: 'Ta dernière tessiture mesurée ({range}) recoupe ces grands types de voix\u00a0: {voices}. Ce sont des repères pour explorer, pas un diagnostic ni un\u00a0classement.',
@@ -54,7 +54,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   tryAgain: 'Réessayer',
   emptyLead: 'Ta constellation t’attend.',
   emptyText:
-    'Mesure ta voix dans Voice Mirror pour dévoiler ta première voix\u00a0jumelle.',
+    'Mesure ta voix dans Voice\u00a0Mirror pour dévoiler ta première voix\u00a0jumelle.',
   makeVoiceprint: 'Créer une empreinte vocale',
 
   // ── The map ──
@@ -79,7 +79,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   }),
   matched: 'Dévoilé le {date}',
   hidden: select({
-    unmatched: 'Se dévoile avec un résultat de Voice Mirror.',
+    unmatched: 'Se dévoile avec un résultat de Voice\u00a0Mirror.',
     loading: 'Vérification de tes voix jumelles.',
     error: 'Historique indisponible.',
   }),
@@ -108,7 +108,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   }),
   next: 'Suivant',
   makeAnother: 'Créer une autre empreinte vocale',
-  openingMirror: 'Ouverture de Voice Mirror…',
+  openingMirror: 'Ouverture de Voice\u00a0Mirror…',
 
   // ── Matches with a singer the map no longer has ──
   olderEyebrow: 'Hors de cette édition',
@@ -125,11 +125,11 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   }),
 
   // ── The gallery on the website, where every portrait is open ──
-  galleryEyebrow: 'La galerie publique des voix célèbres',
+  galleryEyebrow: 'La galerie publique des voix\u00a0célèbres',
   gallery: 'Envie de voir les visages encore dans l’ombre\u00a0?',
   galleryText:
-    'Explore tous les portraits et découvre comment Voice Mirror fait d’une tessiture mesurée un repère pour\u00a0jouer.',
+    'Explore tous les portraits et découvre comment Voice\u00a0Mirror fait d’une tessiture mesurée un repère pour\u00a0jouer.',
   galleryLink: 'Voir toute la galerie',
   privacy:
-    'Les portraits mystère ne sont pas chargés dans cette vue. C’est ton historique de Voice Mirror qui décide de ce qui est dévoilé, pas une nouvelle\u00a0supposition.',
+    'Les portraits mystère ne sont pas chargés dans cette vue. C’est ton historique de Voice\u00a0Mirror qui décide de ce qui est dévoilé, pas une nouvelle\u00a0supposition.',
 } satisfies Translation<VoiceConstellationMessages>)

@@ -35,7 +35,7 @@ export const MESSAGES = registerCatalog(
     // ── The rhythm: the last weeks, a bar each ──
     // `Rythme` alone is a station of the Ear Lab.
     rhythm: 'Ton rythme',
-    tapAWeek: 'Appuie sur une semaine',
+    tapAWeek: 'Choisis une semaine',
     weeksTrace: 'Tes séances, semaine par semaine',
     milestonePin: 'Semaine avec un palier\u00a0atteint',
 

@@ -28,7 +28,9 @@ export const MESSAGES = registerCatalog('i18n:unlocks.fr', {
     many: '{n} de nouveaux succès',
     other: '{n}\u00a0nouveaux succès',
   }),
-  mixed: '{badges} et {achievements}',
+  // A comma, not `et`: the chip has 211 px for the line on a phone 320 px wide,
+  // and "2 nouveaux badges et 15 succès" is 220.
+  mixed: '{badges}, {achievements}',
   // `Nouveau` once, for both, so it stands with the badges. A million badges
   // would leave their `de` out.
   mixedBadges: plural({

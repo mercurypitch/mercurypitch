@@ -134,9 +134,9 @@ export const MESSAGES = registerCatalog('i18n:legend-room.fr', {
   stage: '{title}. {lit}',
   stageNoTitle: 'La mélodie Legend. {lit}',
   startsOn:
-    'On commence sur\u00a0{note}. Chante chaque note quand elle arrive sur la ligne.',
-  singEach: 'Chante chaque note quand elle arrive sur la ligne.',
-  asWritten: 'À la hauteur écrite, pour tout le monde',
+    'On commence sur\u00a0{note}. Chante chaque note quand elle arrive sur la\u00a0ligne.',
+  singEach: 'Chante chaque note quand elle arrive sur la\u00a0ligne.',
+  asWritten: 'À la hauteur écrite, pour tout\u00a0le\u00a0monde',
   end: 'Terminer et voir le\u00a0score',
   stop: 'Arrêter',
   micDenied:

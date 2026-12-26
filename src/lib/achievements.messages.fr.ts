@@ -35,12 +35,12 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Composer: line': 'Compose ta première mélodie',
   // What a concert's poster says before its songs.
   'Set List': 'Au programme',
-  'Set List: line': 'Crée ta première playlist de karaoké',
+  'Set List: line': 'Crée ta première playlist de\u00a0karaoké',
   'Stage Debut': 'Entrée en scène',
-  'Stage Debut: line': 'Chante ta première chanson en karaoké',
+  'Stage Debut: line': 'Chante ta première chanson en\u00a0karaoké',
   // A voice apart, and one that is like no other.
   'Sound Engineer': 'Voix à part',
-  'Sound Engineer: line': 'Sépare ta première chanson en pistes',
+  'Sound Engineer: line': 'Sépare ta première chanson en\u00a0pistes',
   'On the Path': 'Sur le sentier',
   'On the Path: line': 'Réussis ta première semaine d’«\u00a0Ascension\u00a0»',
   'Sharing Voice': 'Voix partagée',
@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Hundred Notes': 'Cent notes',
   'Hundred Notes: line': 'Chante 100\u00a0notes justes',
   'Solid Start': 'Un bon début',
-  'Solid Start: line': 'Termine une séance à 70\u00a0% ou plus',
+  'Solid Start: line': 'Termine une séance à 70\u00a0% ou\u00a0plus',
 
   // ── Building: a habit, and more of everything ──
   'Ten Days In': 'Dix jours déjà',
@@ -69,7 +69,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   '50 Sessions: line': 'Termine 50\u00a0séances',
   // A safe bet.
   Dependable: 'Valeur sûre',
-  'Dependable: line': 'Termine 10\u00a0séances à 80\u00a0% ou plus',
+  'Dependable: line': 'Termine 10\u00a0séances à 80\u00a0% ou\u00a0plus',
   // A number of four digits is said in words: how the app writes one is for
   // the code to say.
   'Thousand Notes': 'Mille notes',
@@ -82,7 +82,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
     'Entraîne-toi des quatre façons\u00a0: chant libre, exercice, défi et tentative Legend',
   // A round with no fault in it.
   'Perfect Run': 'Un sans-faute',
-  'Perfect Run: line': 'Termine une séance à 100\u00a0% de précision',
+  'Perfect Run: line': 'Termine une séance à 100\u00a0% de\u00a0précision',
   // "The habit has set": a `pli` is a fold that stays.
   'Drill Habit': 'Le pli est pris',
   'Drill Habit: line': 'Termine 25\u00a0exercices',
@@ -93,12 +93,12 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Two Weeks Up': 'Toujours plus haut',
   'Two Weeks Up: line': 'Réussis 2\u00a0semaines d’«\u00a0Ascension\u00a0»',
   'Playlist Night': 'Soirée karaoké',
-  'Playlist Night: line': 'Chante une playlist de karaoké jusqu’au bout',
+  'Playlist Night: line': 'Chante une playlist de karaoké jusqu’au\u00a0bout',
   'Ten Songs Sung': 'Dix chansons',
-  'Ten Songs Sung: line': 'Chante 10\u00a0chansons en karaoké',
+  'Ten Songs Sung: line': 'Chante 10\u00a0chansons en\u00a0karaoké',
   // A band of one's own.
   'Backing Band': 'Un groupe à soi',
-  'Backing Band: line': 'Sépare 5\u00a0chansons en pistes',
+  'Backing Band: line': 'Sépare 5\u00a0chansons en\u00a0pistes',
   // Said of whoever writes well: its picture is a quill.
   Songwriter: 'Belle plume',
   'Songwriter: line': 'Compose 5\u00a0mélodies',
@@ -108,7 +108,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Night Owl': 'Oiseau de nuit',
   'Night Owl: line': 'Entraîne-toi après 22\u00a0h sur 5\u00a0jours différents',
   'Weekend Voice': 'Même le week-end',
-  'Weekend Voice: line': 'Entraîne-toi sur 5\u00a0jours de week-end',
+  'Weekend Voice: line': 'Entraîne-toi sur 5\u00a0jours de week-\u2060end',
   // Three goals in one match, which is what the day has here.
   'Double Session': 'Triplé du jour',
   'Double Session: line': 'Termine 3\u00a0séances en un seul jour',
@@ -134,9 +134,9 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   'Ten Thousand Notes: line': 'Chante dix mille notes justes',
   // Up to it, and `la hauteur` is a note's pitch.
   Consistent: 'À la hauteur',
-  'Consistent: line': 'Termine 50\u00a0séances à 80\u00a0% ou plus',
+  'Consistent: line': 'Termine 50\u00a0séances à 80\u00a0% ou\u00a0plus',
   Immaculate: 'Impeccable',
-  'Immaculate: line': 'Termine 10\u00a0séances à 95\u00a0% ou plus',
+  'Immaculate: line': 'Termine 10\u00a0séances à 95\u00a0% ou\u00a0plus',
   // What an opera house calls the great works.
   'Deep Repertoire': 'Grand répertoire',
   'Deep Repertoire: line': 'Termine 50\u00a0mélodies ou exercices différents',
@@ -152,9 +152,9 @@ export const MESSAGES = registerCatalog('i18n:achievements.fr', {
   Summit: 'Au sommet',
   'Summit: line': 'Réussis toutes les semaines d’«\u00a0Ascension\u00a0»',
   Headliner: 'Tête d’affiche',
-  'Headliner: line': 'Chante 50\u00a0chansons en karaoké',
+  'Headliner: line': 'Chante 50\u00a0chansons en\u00a0karaoké',
   'Full Production': 'Superproduction',
-  'Full Production: line': 'Sépare 25\u00a0chansons en pistes',
+  'Full Production: line': 'Sépare 25\u00a0chansons en\u00a0pistes',
   Prolific: 'Plume prolifique',
   'Prolific: line': 'Compose 20\u00a0mélodies',
   Collector: 'Belle collection',

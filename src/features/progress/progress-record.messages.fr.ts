@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog(
       empty: 'Premier résultat',
     }),
     momentMilestone:
-      '«\u00a0{name}\u00a0» fait maintenant partie de tes progrès.',
+      '«\u00a0{name}\u00a0» fait maintenant partie de tes\u00a0progrès.',
     momentBest: 'Nouveau record à conditions égales pour «\u00a0{name}\u00a0».',
     momentBestUnnamed: 'Cette séance bat ton record à conditions égales.',
     momentVoiceMoved: 'Ton empreinte vocale a de nouveaux résultats.',
@@ -108,9 +108,9 @@ export const MESSAGES = registerCatalog(
     // A tile's one line has 14 characters, and 12, so the form for a million
     // leaves its `de` out here and in the next.
     semitones: plural({
-      one: '{n} demi-ton',
-      many: '{n} demi-tons',
-      other: '{n} demi-tons',
+      one: '{n} demi-\u2060ton',
+      many: '{n} demi-\u2060tons',
+      other: '{n} demi-\u2060tons',
     }),
     scorePoints: plural({
       one: '{n} point',
@@ -121,9 +121,9 @@ export const MESSAGES = registerCatalog(
     // ── The weeks ──
     weekRange: 'Du {start} au {end}',
     weekDays: plural({
-      one: '{n}\u00a0jour actif',
+      one: '{n}\u00a0jour\u00a0actif',
       many: '{n} de jours actifs',
-      other: '{n}\u00a0jours actifs',
+      other: '{n}\u00a0jours\u00a0actifs',
     }),
     weekAttempts: plural({
       one: '{n}\u00a0séance',
@@ -142,9 +142,9 @@ export const MESSAGES = registerCatalog(
       other: '{n}\u00a0séances avec un score',
     }),
     daysCounted: plural({
-      one: '{n}\u00a0jour actif',
+      one: '{n}\u00a0jour\u00a0actif',
       many: '{n} de jours actifs',
-      other: '{n}\u00a0jours actifs',
+      other: '{n}\u00a0jours\u00a0actifs',
     }),
 
     // ── The rhythm: all thirteen weeks together ──
@@ -160,7 +160,7 @@ export const MESSAGES = registerCatalog(
 
     // ── A skill thread: one exercise's or one song's scores over time ──
     threadEarlier: '{name} (ancien calcul du\u00a0score)',
-    threadSetup: '{kind} · mêmes réglages',
+    threadSetup: '{kind} · mêmes\u00a0réglages',
     threadScore: 'Score',
     threadAbove: plural({
       one: 'Le dernier score dépasse de {n}\u00a0point l’ancien record, à conditions\u00a0égales.',
@@ -179,7 +179,7 @@ export const MESSAGES = registerCatalog(
     voiceNoneTitle: 'Mesure ta voix pour commencer ce chapitre.',
     voiceNone: 'Aucune empreinte vocale',
     voiceNoneText:
-      'Avec un résultat de Voice Mirror, ta tessiture, ta précision et ta stabilité peuvent s’afficher à côté de ton\u00a0historique.',
+      'Avec un résultat de Voice\u00a0Mirror, ta tessiture, ta précision et ta stabilité peuvent s’afficher à côté de ton\u00a0historique.',
     voiceTitle: 'Ta dernière empreinte vocale mesurée.',
     // The singer's name stands after a colon, where nothing before it changes
     // with its first letter.
@@ -194,7 +194,7 @@ export const MESSAGES = registerCatalog(
     pathAct: select({
       song_completed: 'Chansons chantées en karaoké',
       playlist_created: 'Playlists créées',
-      playlist_completed: 'Playlists chantées jusqu’au bout',
+      playlist_completed: 'Playlists chantées jusqu’au\u00a0bout',
       stems_separated: 'Chansons séparées',
       melody_created: 'Mélodies créées',
       ascent_week_completed: 'Semaines d’«\u00a0Ascension\u00a0»',
@@ -205,7 +205,7 @@ export const MESSAGES = registerCatalog(
       many: '{n} de jours actifs sur ces 13\u00a0semaines',
       other: '{n}\u00a0jours actifs sur ces 13\u00a0semaines',
     }),
-    pathOverall: '{count} · au total',
+    pathOverall: '{count} · au\u00a0total',
     pathAtLeast: 'Au moins {count} dans l’historique chargé du\u00a0compte',
     countPerformances: plural({
       one: '{n}\u00a0chanson chantée',
@@ -218,9 +218,9 @@ export const MESSAGES = registerCatalog(
       other: '{n}\u00a0playlists créées',
     }),
     countPlaylistsCompleted: plural({
-      one: '{n}\u00a0playlist chantée jusqu’au bout',
-      many: '{n} de playlists chantées jusqu’au bout',
-      other: '{n}\u00a0playlists chantées jusqu’au bout',
+      one: '{n}\u00a0playlist chantée jusqu’au\u00a0bout',
+      many: '{n} de playlists chantées jusqu’au\u00a0bout',
+      other: '{n}\u00a0playlists chantées jusqu’au\u00a0bout',
     }),
     countStems: plural({
       one: '{n}\u00a0chanson séparée',
@@ -323,14 +323,14 @@ export const MESSAGES = registerCatalog(
       other: '{badges}. {achievements}, {n}\u00a0en\u00a0cours.',
     }),
     badgesOf: plural({
-      one: 'Badges obtenus\u00a0: {earned} sur\u00a0{n}',
-      many: 'Badges obtenus\u00a0: {earned} sur\u00a0{n}',
-      other: 'Badges obtenus\u00a0: {earned} sur\u00a0{n}',
+      one: 'Badges obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
+      many: 'Badges obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
+      other: 'Badges obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
     }),
     achievementsOf: plural({
-      one: 'Succès obtenus\u00a0: {earned} sur\u00a0{n}',
-      many: 'Succès obtenus\u00a0: {earned} sur\u00a0{n}',
-      other: 'Succès obtenus\u00a0: {earned} sur\u00a0{n}',
+      one: 'Succès obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
+      many: 'Succès obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
+      other: 'Succès obtenus\u00a0: {earned}\u00a0sur\u00a0{n}',
     }),
 
     // ── The league's card ──
@@ -346,9 +346,9 @@ export const MESSAGES = registerCatalog(
     }),
     leagueStanding: 'Classement disponible',
     leagueZone: select({
-      promote: 'Zone de promotion',
-      demote: 'Zone de relégation',
-      hold: 'Zone de maintien',
+      promote: 'Zone de\u00a0promotion',
+      demote: 'Zone de\u00a0relégation',
+      hold: 'Zone de\u00a0maintien',
     }),
     leagueWeek: 'Semaine du {date}',
     leagueWeekUndated: 'Semaine en cours',
@@ -361,12 +361,12 @@ export const MESSAGES = registerCatalog(
         '{n}\u00a0séances récentes avec un score sur ces 13\u00a0semaines.',
     }),
     historyAll: 'Tout',
-    runScore: 'Score\u00a0: {percent}',
-    runAccuracy: 'Précision\u00a0: {percent}',
+    runScore: 'Score\u00a0:\u00a0{percent}',
+    runAccuracy: 'Précision\u00a0:\u00a0{percent}',
     runNotes: plural({
-      one: 'Notes\u00a0réussies\u00a0: {hit}\u00a0sur\u00a0{n}',
-      many: 'Notes\u00a0réussies\u00a0: {hit}\u00a0sur\u00a0{n}',
-      other: 'Notes\u00a0réussies\u00a0: {hit}\u00a0sur\u00a0{n}',
+      one: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
+      many: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
+      other: 'Notes réussies\u00a0:\u00a0{hit}\u00a0sur\u00a0{n}',
     }),
     runSeconds: plural({
       one: '{n}\u00a0s mesurée',
@@ -379,17 +379,17 @@ export const MESSAGES = registerCatalog(
       other: '{n}\u00a0min mesurées',
     }),
     runMinutesSeconds: plural({
-      one: '{n}\u00a0min {seconds}\u00a0s mesurées',
-      many: '{n}\u00a0min {seconds}\u00a0s mesurées',
-      other: '{n}\u00a0min {seconds}\u00a0s mesurées',
+      one: '{n}\u00a0min\u00a0{seconds}\u00a0s mesurées',
+      many: '{n}\u00a0min\u00a0{seconds}\u00a0s mesurées',
+      other: '{n}\u00a0min\u00a0{seconds}\u00a0s mesurées',
     }),
-    runBest: 'Record à conditions égales',
+    runBest: 'Record à conditions\u00a0égales',
     runUndated: 'Date indisponible',
     runScored: 'Séance avec un score',
     runComparable: 'Séance comparable',
     runNotComparable:
-      'Cette séance plus ancienne ne peut pas se comparer à conditions égales',
-    runReady: 'Comparable à conditions égales',
+      'Cette séance plus ancienne ne peut pas se comparer à conditions\u00a0égales',
+    runReady: 'Comparable à conditions\u00a0égales',
 
     // ── Where the record is kept ──
     accountHistory: 'Historique du compte',
@@ -402,7 +402,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The period ──
     periodLabel: 'Sur 13\u00a0semaines',
-    periodContext: 'Séances de chant avec un score',
+    periodContext: 'Séances de chant avec un\u00a0score',
     periodOption: '13\u00a0semaines',
 
     // ── Where a tap leads ──

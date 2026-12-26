@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:badges.fr', {
   'High & Mighty: how': 'Réussis n’importe quel défi dans l’aigu',
   'Bass Foundation': 'Fondations solides',
   'Bass Foundation: line': 'Un défi dans le grave réussi',
-  'Bass Foundation: how': 'Réussis n’importe quel défi dans le grave',
+  'Bass Foundation: how': 'Réussis n’importe quel défi dans le\u00a0grave',
   'Speed Demon': 'À toute vitesse',
   'Speed Demon: line': 'Un défi de vitesse réussi',
   'Speed Demon: how': 'Réussis n’importe quel défi de vitesse',

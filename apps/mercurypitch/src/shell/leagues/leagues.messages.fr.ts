@@ -36,7 +36,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.fr', {
     many: '{n}\u00a0points',
     other: '{n}\u00a0points',
   }),
-  noPoints: 'Pas encore de points cette\u00a0semaine',
+  noPoints: 'Pas encore de\u00a0points cette\u00a0semaine',
 
   // ── This week ──
   thisWeek: 'Cette semaine',
@@ -57,7 +57,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.fr', {
     other:
       'Les {n}\u00a0premières places avec des points font monter en\u00a0{rung}.',
   }),
-  highest: 'C’est l’échelon le plus haut\u00a0: garde-le.',
+  highest: 'C’est l’échelon le plus haut\u00a0: garde-\u2060le.',
   bottomDrop: plural({
     one: '{n}\u00a0place fait descendre d’un échelon\u00a0: la\u00a0dernière.',
     many: 'Les {n} de dernières places font descendre d’un\u00a0échelon.',
@@ -85,6 +85,6 @@ export const MESSAGES = registerCatalog('i18n:leagues.fr', {
 
   // ── The ladder, highest rung first ──
   ladder: 'L’échelle',
-  nobodyMovesUp: 'Personne ne monte à cet échelon',
+  nobodyMovesUp: 'Personne ne monte à cet\u00a0échelon',
   reach: 'Monte en {rung} pour dévoiler son\u00a0trophée',
 } satisfies Translation<LeaguesMessages>)
