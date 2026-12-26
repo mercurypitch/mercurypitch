@@ -10,6 +10,7 @@ import type { DrumKitChoke, DrumKitChokeOutcome, DrumKitPlaybackLane, DrumKitPla
 import { drumVoiceForMidi } from '@/lib/drum-voice-map'
 import { triggerDrumVoice } from '@/lib/drum-voices'
 import { normalizeGeneralMidiPercussionKey } from '@/lib/percussion'
+import { pressStart, soundMayStand, soundRuns } from '@/lib/sound-start'
 import type { DrumKitAuthoredFamily } from '../runtime/drum-pad-layout'
 import { DRUM_KIT_AUTHORED_FAMILIES, drumKitAuthoredFamily, } from '../runtime/drum-pad-layout'
 import { CIRCUIT_OPEN_HAT_CHOKE_GROUP, createCircuitDrumEngine, drumKitChokeGroupForGmKey, } from './circuit-drum-synth'
@@ -169,6 +170,26 @@ const LOAD_ERROR =
   'This drum kit could not finish loading. Mercury Synth remains available.'
 const CONTEXT_ERROR =
   'The drum kit needs an active audio session. Mercury Synth remains available.'
+
+/** A call can leave a resume unanswered on an iPhone: no longer than this. */
+const RESUME_LIMIT_MS = 4_000
+
+/** In an iPhone's browser, sound that is heard: after another app the clock
+ *  can say 'running' with nothing behind it (sound-start.ts). The first two
+ *  lines belong in the tap. */
+async function startHeard(context: AudioContext): Promise<void> {
+  pressStart(() => context)
+  if ((context.state as string) !== 'running') {
+    await Promise.race([
+      context.resume(),
+      new Promise((resolve) => setTimeout(resolve, RESUME_LIMIT_MS)),
+    ])
+  }
+  const runs = await soundRuns(context)
+  if (!runs || (context.state as string) !== 'running') {
+    throw new Error(CONTEXT_ERROR)
+  }
+}
 
 function velocityLayerDistance(
   resource: DrumKitSampleResource,
@@ -987,8 +1008,11 @@ export function createDrumKitPlayer(
       graph?.context === context && graph.output === output ? graph : null
     // Safari also reports 'interrupted' (a call, Siri) -- not in the lib
     // typings, and not 'suspended', but just as silent until resumed.
-    if ((context.state as string) !== 'running' && options.offline !== true)
-      await (context as AudioContext).resume()
+    if (options.offline !== true) {
+      if (soundMayStand()) await startHeard(context as AudioContext)
+      else if ((context.state as string) !== 'running')
+        await (context as AudioContext).resume()
+    }
     if (disposed) throw abortError()
     if (existingGraph !== null) return existingGraph
     if (graph !== null) {

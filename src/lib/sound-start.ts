@@ -45,7 +45,7 @@
 // keeps a dead output dead, and so does one that a second tap wakes too soon:
 // asked for in the middle of a rest, a clock comes in as that is over
 // (`rest`). A dozen modules make a clock of their own, so the page keeps a
-// list of them as they are made (`knowEveryClock`, from src/index.tsx), as
+// list of them as they are made (`knowEveryClock`, from the page's entry), as
 // the app's keeper does.
 //
 // WHO ASKS: the practice engine, for whatever opens its mic (the drills, Sing,
@@ -53,6 +53,7 @@
 // (components/room-kit/useExerciseCapture.ts). A drill or a room waits for the
 // answer before its first note, and a sound past help fails its start. A mic
 // opened for anything else is open at once, and the start goes on beside it.
+// Drum Night asks as a tap turns its kit on, and again after the page was away.
 // Karaoke watches its own clock. Not covered: the Ear Lab, and a play in
 // Sing with the mic off. Both start their sound inside the tap and with the
 // clip (`activateAudioPlayback`).
@@ -72,9 +73,28 @@
 import { audioReporter } from './audio-diagnostics'
 import { soundAnElement, unlockForPlayback } from './audio-unlock'
 import { isAppleTouchDevice } from './device-tier'
-import { micManager } from './mic-manager'
 import { IS_NATIVE_BUILD } from './native-build'
 import type { ElementEnd } from './output-keeper'
+
+/** What is asked of the page's mic (mic-manager.ts). */
+interface PageMic {
+  getStream(): unknown
+  subscribe(listener: () => void): () => void
+}
+
+let pageMic: PageMic | null = null
+
+/**
+ * Tells of the page's mic, from whoever opens it and asks here
+ * (practice-engine.ts, useExerciseCapture.ts). Imported from here instead, it
+ * would bring the pitch code into a room that opens none (Drum Night).
+ */
+export function knowTheMic(mic: PageMic): void {
+  pageMic = mic
+}
+
+/** The mic as it is now: its stream, or null while it is closed. */
+const micNow = (): unknown => pageMic?.getStream() ?? null
 
 /** Said when two tries leave the sound where it was. The website's alone, so
  *  English, as the website is. */
@@ -189,7 +209,7 @@ async function moves(clock: AudioContext, ms: number): Promise<boolean> {
 
 /**
  * Lists every AudioContext the page makes from here on, whoever makes it.
- * Asked once, before any is made (src/index.tsx).
+ * Asked once, before any is made (src/index.tsx, and Drum Night's main.tsx).
  */
 export function knowEveryClock(): void {
   const page = globalThis as { AudioContext?: typeof AudioContext }
@@ -229,11 +249,11 @@ function clocksToRest(clock: AudioContext): AudioContext[] {
 function trust(clock: AudioContext): void {
   if (trusted.has(clock) || clock.state !== 'running') return
   trusted.add(clock)
-  const mic = micManager.getStream()
+  const mic = micNow()
   let leaveTheMic = (): void => undefined
   const look = (): void => {
     const inFront = document.visibilityState !== 'hidden'
-    const sameMic = micManager.getStream() === mic
+    const sameMic = micNow() === mic
     if (clock.state === 'running' && inFront && sameMic) return
     trusted.delete(clock)
     clock.removeEventListener('statechange', look)
@@ -242,7 +262,7 @@ function trust(clock: AudioContext): void {
   }
   clock.addEventListener('statechange', look)
   document.addEventListener('visibilitychange', look)
-  leaveTheMic = micManager.subscribe(look)
+  leaveTheMic = pageMic?.subscribe(look) ?? leaveTheMic
 }
 
 /** Whether the clock's output is one that a trusted clock plays through. The
@@ -339,7 +359,7 @@ async function lookAndStartOver(clock: AudioContext): Promise<boolean> {
   if (await runsTrusted(clock)) return true
   for (const [index, { restMs, lookMs }] of TRIES.entries()) {
     if (leftAlone(clock)) return true
-    const mic = micManager.getStream()
+    const mic = micNow()
     const { clocks, ...found } = await startOver(clock, restMs)
     const runs = await moves(clock, lookMs)
     if (leftAlone(clock)) return true
@@ -357,7 +377,7 @@ async function lookAndStartOver(clock: AudioContext): Promise<boolean> {
     if (!runs) continue
     // The mic opened or closed meanwhile, and the page has another audio
     // session: a start made for the one before says nothing of this one.
-    if (micManager.getStream() !== mic) return lookAndStartOver(clock)
+    if (micNow() !== mic) return lookAndStartOver(clock)
     // With no clip heard it may be silent, and nothing on the page can tell:
     // the next start has the clip played again.
     if (found.element === 'heard') clocks.forEach(trust)

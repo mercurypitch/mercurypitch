@@ -681,6 +681,8 @@ export default defineConfig(({ command, mode }) => {
             // turns those chunks into static Piano Night dependencies.
             if (id.includes('/src/lib/note-utils.')) return 'note-utils'
             if (id.includes('/src/lib/audio-unlock.')) return 'audio-unlock'
+            // Shared with rooms that load no pitch-core, which would claim it.
+            if (id.includes('/src/lib/sound-start.')) return 'sound-start'
             // Same shape, found the same way (2026-08-26): the clamp behind
             // Karaoke Night's stage alpha, Guitar Night's room clarity, Piano
             // Night's room glass AND the stem mixer's music level. It depends

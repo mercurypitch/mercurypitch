@@ -14,7 +14,9 @@ import type { PitchAlgorithm } from './pitch-detector'
 import { PitchDetector } from './pitch-detector'
 import type { ScoreMode } from './score-window'
 import { scoreWindow } from './score-window'
-import { pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from './sound-start'
+import { knowTheMic, pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from './sound-start'
+
+knowTheMic(micManager)
 
 // Accuracy constants (cents deviation thresholds)
 const CENTS_PERFECT = 10
