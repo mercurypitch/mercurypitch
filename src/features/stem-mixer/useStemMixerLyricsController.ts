@@ -100,6 +100,10 @@ export interface StemMixerLyricsController {
   songClosest: () => ClosestSong | null
   showSongPicker: () => boolean
   setShowSongPicker: Setter<boolean>
+  /** True only when the singer explicitly opened the lyrics search; auto-open
+   *  on an uncertain match leaves focus alone so the mixer stays at the top
+   *  and Space still starts playback. */
+  songPickerAutoFocus: () => boolean
   songPickerQuery: () => string
   setSongPickerQuery: Setter<string>
   lyricsFontSize: () => number
@@ -388,7 +392,13 @@ export function useStemMixerLyricsController(
   const [lyricsLoading, setLyricsLoading] = createSignal(false)
   const [songMatches, setSongMatches] = createSignal<LyricsSearchMatch[]>([])
   const [songClosest, setSongClosest] = createSignal<ClosestSong | null>(null)
-  const [showSongPicker, setShowSongPicker] = createSignal(false)
+  const [showSongPicker, setShowSongPickerRaw] = createSignal(false)
+  const [songPickerAutoFocus, setSongPickerAutoFocus] = createSignal(false)
+  const setShowSongPicker: Setter<boolean> = (value) => {
+    const next = setShowSongPickerRaw(value)
+    if (!next) setSongPickerAutoFocus(false)
+    return next
+  }
   const [songPickerQuery, setSongPickerQuery] = createSignal('')
   const [lyricsFontSize, setLyricsFontSize] = createSignal(
     deps.defaultFontSize ?? 1.3,
@@ -892,6 +902,7 @@ export function useStemMixerLyricsController(
     const forced = extractTitle(deps.songTitle ?? deps.sessionId ?? '')
     const seed = forced && forced !== 'Unknown' ? forced : ''
     setSongPickerQuery(seed)
+    setSongPickerAutoFocus(true)
     setShowSongPicker(true)
     if (seed === '') return
     // Open with answers rather than an empty box: the old finder made the
@@ -1026,6 +1037,7 @@ export function useStemMixerLyricsController(
       }
       // Anything less is the singer's to choose, never put on by itself.
       if (found.matches.length > 0 || found.closest !== null) {
+        setSongPickerAutoFocus(false)
         setShowSongPicker(true)
       } else {
         setLyricsSource('none')
@@ -2104,6 +2116,7 @@ export function useStemMixerLyricsController(
     songClosest,
     showSongPicker,
     setShowSongPicker,
+    songPickerAutoFocus,
     songPickerQuery,
     setSongPickerQuery,
     lyricsFontSize,

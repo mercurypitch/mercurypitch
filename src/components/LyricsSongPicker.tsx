@@ -11,7 +11,7 @@
 // injected on every surface that mounts the mixer.
 
 import type { Component } from 'solid-js'
-import { For, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, For, onCleanup, onMount, Show } from 'solid-js'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { shownArtistName, shownSongName } from '@/lib/saved-names'
@@ -53,9 +53,11 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
     return `https://lrclib.net/search/${encodeURIComponent(q)}`
   }
 
-  onMount(() => {
+  createEffect(() => {
     if (props.autoFocus === true) inputRef?.focus()
+  })
 
+  onMount(() => {
     // A global paste anywhere in the picker (outside a field) drops straight
     // into the lyrics, matching the studio's "just paste it" affordance.
     const handleGlobalPaste = (e: ClipboardEvent): void => {
