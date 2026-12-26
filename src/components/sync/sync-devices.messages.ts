@@ -90,17 +90,17 @@ const EN = {
   thisSong: 'this song',
   // A song with no file name.
   untitled: 'Untitled song',
-  // After a song's name in its row, in a lighter color: "A Song.wav, about
-  // 5.0 MB, too big for that device".
-  tooBig: ', about {size}, too big for that device',
-  // After a song's name in its row: the other device has it already.
-  alreadyThere: ', already on that device',
-  // After a song's name in its row, for a song saved before songs carried
-  // the fingerprint other devices know them by. `gettingReady`: this device
-  // is reading the song's audio to make one, and the row can be sent in a
-  // moment. `noAudio`: there is no audio on this device to make one from.
-  gettingReady: ', getting it ready to send…',
-  noAudio: ', its audio is not on this device, so it cannot be sent',
+  // Under a song's name in its row, in a color of their own. Each may take
+  // several lines.
+  tooBig: 'About {size}, too big for that device',
+  // The other device has it already.
+  alreadyThere: 'Already on that device',
+  // For a song saved before songs carried the fingerprint other devices know
+  // them by. `gettingReady`: this device is reading the song's audio to make
+  // one, and the row can be sent in a moment. `noAudio`: there is no audio on
+  // this device to make one from.
+  gettingReady: 'Getting it ready to send…',
+  noAudio: 'Its audio is not on this device, so it cannot be sent',
   // In place of the song list when this device has no songs of its own.
   nothingToSend:
     'No songs to send yet. New songs show up here once they are ready.',

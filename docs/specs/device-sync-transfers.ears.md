@@ -195,11 +195,17 @@ no songs to list, the list shall say so. The shipped examples are not
 listed. **IF** a song without a hash were left out with no word, **THEN**
 a library of them reads as an empty screen under the connection line,
 which is what the owner's phone showed for a song separated in Karaoke
-Night (Dec 2026).
+Night (Dec 2026). A row's note, this one or a later one's (too big,
+REQ-SYNC-020; already over there, REQ-SYNC-034), shall stand under the
+song's name, whole and undimmed; only the name may be cut to its line and
+dimmed. **IF** the note followed the name on one line, **THEN** a phone
+would cut it off and the row would not say why.
 _Tests:_ `SyncDevicesModal` — "REQ-SYNC-018: says so when there is
 nothing to send", "lists a song without a hash, says why, and cannot
 send it yet", "says when a song has no audio here to be named by",
-"leaves the shipped examples out, as before"; `song-identity-service`.
+"leaves the shipped examples out, as before", "keeps a row's note out of
+the name, which is cut to one line"; `song-note.css`;
+`song-identity-service`.
 
 ### REQ-SYNC-019 — The list renders with songs in it
 
