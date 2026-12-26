@@ -23,9 +23,9 @@ const marker = vi.hoisted(() => (name: string) => () => {
   return node
 })
 
-// A build with a language to choose (LANGUAGE_CHOICE), as a test build of
-// the column being translated is: one that offers English alone folds the
-// Language screen out and refuses to push it (run-shell-store.language.test.ts).
+// A build with a language to choose (LANGUAGE_CHOICE), as the store build
+// is: one that offers English alone folds the Language screen out and
+// refuses to push it (run-shell-store.language.test.ts).
 vi.mock('@/lib/i18n/locale', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   LANGUAGE_CHOICE: true,

@@ -162,7 +162,7 @@ describe('the languages a native build compiles', () => {
   it('are the store column and the pseudo-language on the dev worker', async () => {
     const { define } = await configFor({ MERCURYPITCH_API_TARGET: 'dev' })
 
-    expect(languages(define)).toEqual(['en', 'en-XA'])
+    expect(languages(define)).toEqual(['en', 'es', 'en-XA'])
   }, 60000)
 
   it('add the languages being translated when a build asks for all', async () => {
@@ -179,7 +179,7 @@ describe('the languages a native build compiles', () => {
       MERCURYPITCH_API_TARGET: 'production',
     })
 
-    expect(languages(define)).toEqual(['en'])
+    expect(languages(define)).toEqual(['en', 'es'])
   }, 60000)
 
   it('are named on a line of their own as the build starts', async () => {
@@ -212,7 +212,7 @@ describe('the complete languages a native build compiles', () => {
       'fr',
       'en-XA',
     ])
-    expect(complete(define)).toEqual(['en'])
+    expect(complete(define)).toEqual(['en', 'es'])
   }, 60000)
 
   it('are the store column in the store binary', async () => {
@@ -220,7 +220,7 @@ describe('the complete languages a native build compiles', () => {
       MERCURYPITCH_API_TARGET: 'production',
     })
 
-    expect(complete(define)).toEqual(['en'])
+    expect(complete(define)).toEqual(['en', 'es'])
   }, 60000)
 })
 

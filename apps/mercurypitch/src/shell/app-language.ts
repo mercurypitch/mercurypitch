@@ -7,12 +7,11 @@
 // asked for its language where the choice follows it, and the language's
 // catalogs loaded, so the first frame is already in that language. The
 // table of the badges' names comes with them, which English never reads
-// (mark-words.ts). A build whose only complete language is English, and
-// where no other was chosen (every store build), asks nothing, loads
-// nothing and sets no timer: it answers English at once. Past 1,500 ms the
-// app is drawn in English, and switches when the catalogs arrive. A catalog
-// that fails to load says so once (copy.ts `loadLocale`), and its surface
-// reads in English.
+// (mark-words.ts). A singer who chose English, and any in a build whose
+// only complete language is English, waits for nothing: no question, no
+// catalog and no timer. Past 1,500 ms the app is drawn in English, and
+// switches when the catalogs arrive. A catalog that fails to load says so
+// once (copy.ts `loadLocale`), and its surface reads in English.
 //
 // A CHANGE (`chooseLanguage`, from the Language screen and from the
 // Developer screen's preview) loads the new language, then draws the app
