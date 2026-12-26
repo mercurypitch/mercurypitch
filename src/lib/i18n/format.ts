@@ -232,6 +232,13 @@ export function formatUnit(
  */
 const FIRST_OF_MONTH: Partial<Record<Locale, string>> = { fr: '1er' }
 
+/**
+ * A day that ends in a full stop, and the month behind it: "22. September" in
+ * German, and Croatian writes one so too. At the end of a line "22." reads as
+ * the end of a sentence, so the two stay on one.
+ */
+const DAY_THEN_MONTH = /(\b\d{1,2}\.) (?=\p{L})/gu
+
 /** A date as the app's language writes it. */
 function writtenDate(
   tag: string,
@@ -240,7 +247,9 @@ function writtenDate(
 ): string {
   const format = dateFormatter(tag, options)
   const first = FIRST_OF_MONTH[appLocale()]
-  if (first === undefined) return format.format(date)
+  if (first === undefined) {
+    return format.format(date).replace(DAY_THEN_MONTH, '$1\u00a0')
+  }
   const parts = format.formatToParts(date)
   // Beside a month in words only: "1/2" is a date in figures.
   const inWords = parts.some(

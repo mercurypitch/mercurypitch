@@ -98,6 +98,19 @@
   white-space: nowrap;
 }
 
+/* A phone 320 px wide has no room for the range between its two steps: the
+   step up stood past the screen's edge. The keys above say where they begin
+   and end, so there the words are for a screen reader alone. */
+@media (max-width: 359px) {
+  .octave > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 @media (max-height: 700px) {
   .keys {
     height: clamp(96px, 21vh, 132px);
@@ -106,5 +119,13 @@
   .under {
     padding-top: 2px;
     padding-bottom: 2px;
+  }
+}
+
+/* A phone 320 px high, held sideways: with a line about the microphone under
+   the keys, the bar's number over them was cut in half. */
+@media (max-height: 340px) {
+  .keys {
+    height: 80px;
   }
 }

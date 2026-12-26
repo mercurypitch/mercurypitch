@@ -2,11 +2,11 @@
 // The phone's room pictures, in the picker, for its copy tests
 // ============================================================
 //
-// The Sing room, the Ear Lab and Karaoke each show their included pictures
-// in the one picker, embedded in a sheet or a panel of their own. It is
-// mounted here the way they mount it, over the real catalog of a native
-// build: the test sets `IS_NATIVE_BUILD`. The tests of its English and of
-// its words in the pseudo-language both read it from here.
+// The Sing room, the Ear Lab, Karaoke, Piano and Guitar each show their
+// included pictures in the one picker, embedded in a sheet or a panel of
+// their own. It is mounted here the way they mount it, over the real catalog
+// of a native build: the test sets `IS_NATIVE_BUILD`. The tests of its
+// English and of its words in the pseudo-language both read it from here.
 
 import { fireEvent, render } from '@solidjs/testing-library'
 import { createRoot } from 'solid-js'
@@ -16,7 +16,13 @@ import { saidIn } from '@/tests/helpers/said-in'
 import { PremiumBackgroundPicker } from './PremiumBackgroundPicker'
 
 /** The rooms of a phone that have pictures to choose from. */
-export const PHONE_SURFACES = ['karaoke', 'ear', 'sing'] as const
+export const PHONE_SURFACES = [
+  'karaoke',
+  'ear',
+  'sing',
+  'piano',
+  'guitar',
+] as const
 export type PhoneSurface = (typeof PHONE_SURFACES)[number]
 
 /** A catalog from a server nobody asked. */

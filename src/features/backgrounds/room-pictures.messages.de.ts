@@ -14,6 +14,8 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.de', {
     karaoke: 'Wähle deine Karaoke-Bühne',
     ear: 'Wähle deinen Raum im Ear Lab',
     sing: 'Wähle deinen Sing-Raum',
+    piano: 'Wähle deinen Klavierraum',
+    guitar: 'Wähle deinen Gitarrenraum',
   }),
   available: 'Verfügbare Hintergründe',
 
@@ -31,6 +33,21 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.de', {
     'sing-rehearsal-attic':
       'Eichenbalken, ein Klavier, nachts eine Messinglampe',
     'sing-choir-room': 'Leere Podeste am Abend, eine Lampe am Notenpult',
+    'piano-afterglow': 'Ein Konzertflügel zur blauen Stunde',
+    'piano-morning-conservatory': 'Warmes Tageslicht, um ohne Eile zu üben',
+    'piano-nocturne-studio':
+      'Ein nachtblaues Studio für stille Abende am Klavier',
+    'piano-brick-practice-loft':
+      'Ein offenes Loft zum Proben, mit warmem Backstein',
+    'piano-quiet-music-library':
+      'Ein Übungsraum voller Bücher, abends im Lampenlicht',
+    'piano-ambient-led-studio':
+      'Ein dunkles Studio, durch das langsam Farben ziehen',
+    'velvet-rehearsal': 'Bernsteinfarbene Lampen, zugezogene Vorhänge',
+    'valve-corner': 'Glühende Röhren, gestapelte Boxen',
+    'blue-hour-roof': 'Dämmerung über der Stadt, unter freiem Himmel',
+    'daylight-loft': 'Helle Fenster, nackte Dielen',
+    'guitar-midnight-canyon': 'Wüstenfels, ein Verstärker und der Nachthimmel',
   }),
   included: 'Inklusive',
 

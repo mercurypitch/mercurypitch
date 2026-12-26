@@ -2,11 +2,11 @@
 // The phone's room pictures in the pseudo-language
 // ============================================================
 //
-// The picker as the Karaoke room, the Ear Lab and the Sing room show it,
-// opened in English and turned with it up: at rest, while a choice is made
-// and once it has failed. The rooms' names are names of places and stay;
-// nothing else does, and every message is read, so a room a phone lists
-// without a line of its own would show here.
+// The picker as the Karaoke room, the Ear Lab, the Sing room and the Piano
+// and Guitar rooms show it, opened in English and turned with it up: at rest,
+// while a choice is made and once it has failed. The rooms' names are names
+// of places and stay; nothing else does, and every message is read, so a room
+// a phone lists without a line of its own would show here.
 
 import { cleanup, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -35,6 +35,21 @@ const ROOMS: Record<PhoneSurface, readonly string[]> = {
   karaoke: ['Mercury Theatre', 'Tokyo Cyber', 'Broadway Theater'],
   ear: ['Regulator Room', 'Glasshouse Bench'],
   sing: ['Retro Analog Studio', 'Rehearsal Attic', 'Choir Room'],
+  piano: [
+    'Afterglow Studio',
+    'Morning Conservatory',
+    'Nocturne Studio',
+    'Brick Practice Loft',
+    'Quiet Music Library',
+    'Ambient LED Studio',
+  ],
+  guitar: [
+    'Velvet Rehearsal',
+    'Valve Corner',
+    'Blue-hour Roof',
+    'Daylight Loft',
+    'Midnight Canyon',
+  ],
 }
 
 /**

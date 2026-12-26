@@ -148,6 +148,7 @@ export const InstrumentRoomFrame: Component<InstrumentRoomFrameProps> = (
       class={`${controls.room} ${styles.room}`}
       data-testid={`${props.kind}-room`}
       data-view={room.view()}
+      data-room-treatment={background.resolved().treatment}
       style={background.resolvedStyle()}
     >
       <div class={styles.cover} data-room-background />

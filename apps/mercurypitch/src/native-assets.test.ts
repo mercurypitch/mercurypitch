@@ -236,21 +236,26 @@ describe('the pictures an open door ends on', () => {
   // is chosen. The Glasshouse Bench was never listed, so choosing it left the
   // Ear Lab door opening onto no picture, back to the plate's grow (device
   // round 4). Supporter rooms come from the server and are never bundled.
-  it.each(rooms)(
-    '%s: every free room it can be given ships whole',
-    (_, surface) => {
-      const free = listBackgrounds(surface).filter(
-        (background) => background.access.kind === 'free',
-      )
-      expect(free.length).toBeGreaterThan(0)
-      const missing = free.flatMap((background) =>
-        filesOf(background)
-          .filter((file) => !shipped.has(file))
-          .map((file) => `${background.id}: ${file}`),
-      )
-      expect(missing).toEqual([])
-    },
-  )
+  // The Piano and Guitar rooms offer theirs in a sheet as well, though their
+  // doors end on the plate: nine of their eleven pictures were not listed,
+  // nor the Piano's own held upright, so the sheet drew broken images and the
+  // Piano room no picture at all.
+  it.each([
+    ...rooms,
+    ['piano', 'piano'] as const,
+    ['guitar', 'guitar'] as const,
+  ])('%s: every free room it can be given ships whole', (_, surface) => {
+    const free = listBackgrounds(surface).filter(
+      (background) => background.access.kind === 'free',
+    )
+    expect(free.length).toBeGreaterThan(0)
+    const missing = free.flatMap((background) =>
+      filesOf(background)
+        .filter((file) => !shipped.has(file))
+        .map((file) => `${background.id}: ${file}`),
+    )
+    expect(missing).toEqual([])
+  })
 })
 
 describe("the pictures the Karaoke room's stage draws", () => {
@@ -401,13 +406,28 @@ describe('the pictures that belong to a switch', () => {
     'legends/thumbs/*.webp',
     'legends/mid/*.webp',
   ]
+  const instrumentRooms = [
+    'piano-night/afterglow-studio-portrait.webp',
+    'piano-night/morning-conservatory-*.webp',
+    'piano-night/nocturne-studio-*.webp',
+    'piano-night/brick-practice-loft-*.webp',
+    'piano-night/quiet-music-library-*.webp',
+    'piano-night/ambient-led-studio-*.webp',
+    'guitar-night/valve-corner.webp',
+    'guitar-night/blue-hour-roof.webp',
+    'guitar-night/daylight-loft.webp',
+    'guitar-night/midnight-canyon-*.webp',
+  ]
 
-  it('are the portraits, in all three sizes', () => {
+  it("are the portraits, in all three sizes, and the two rooms' pictures", () => {
     expect(
       entries
         .filter((entry) => entry.row !== undefined)
         .map(({ glob, row }) => [glob, row]),
-    ).toEqual(portraits.map((glob) => [glob, 'LEGEND_PORTRAITS']))
+    ).toEqual([
+      ...portraits.map((glob) => [glob, 'LEGEND_PORTRAITS']),
+      ...instrumentRooms.map((glob) => [glob, 'PIANO_GUITAR']),
+    ])
   })
 
   it('name rows the table has', () => {
@@ -420,7 +440,7 @@ describe('the pictures that belong to a switch', () => {
   })
 
   it('are all staged with the switch on, and when nobody says', () => {
-    expect(globs({ LEGEND_PORTRAITS: true })).toEqual(
+    expect(globs({ LEGEND_PORTRAITS: true, PIANO_GUITAR: true })).toEqual(
       entries.map((entry) => entry.glob),
     )
     expect(globs()).toEqual(entries.map((entry) => entry.glob))
@@ -438,5 +458,23 @@ describe('the pictures that belong to a switch', () => {
     ) as { files: string[] }
     expect(files.filter((file) => file.startsWith('legends/'))).toEqual([])
     expect(files.length).toBeGreaterThan(20)
+  })
+
+  it("leave the Home rail's two pictures in a build without the rooms", () => {
+    expect(globs({ PIANO_GUITAR: false })).toEqual(
+      entries
+        .map((entry) => entry.glob)
+        .filter((glob) => !instrumentRooms.includes(glob)),
+    )
+    const { files } = resolveNativeAssets(
+      WEB_PUBLIC,
+      nativeAssetsFor({ PIANO_GUITAR: false }),
+    ) as { files: string[] }
+    expect(
+      files.filter((file) => /^(?:piano|guitar)-night\//u.test(file)),
+    ).toEqual([
+      'guitar-night/velvet-rehearsal.webp',
+      'piano-night/afterglow-studio-landscape.webp',
+    ])
   })
 })
