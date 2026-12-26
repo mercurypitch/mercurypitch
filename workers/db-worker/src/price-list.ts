@@ -128,7 +128,10 @@ function fileNameParts(
   const { day, time } = zagrebTime(at)
   const place = (address ?? 'mercurypitch.com').replaceAll(/[\s_/\\"]+/g, ' ')
   const [year, month, date] = day.split('-')
-  return [`webshop_${place.trim()}_P-01_`, `_${date}.${month}.${year}_${time}.csv`]
+  return [
+    `webshop_${place.trim()}_P-01_`,
+    `_${date}.${month}.${year}_${time}.csv`,
+  ]
 }
 
 /**
@@ -196,7 +199,10 @@ export async function priceListLinks(
     }))
 }
 
-function csvFile(row: { fileName: string; csv: string }, age: number): Response {
+function csvFile(
+  row: { fileName: string; csv: string },
+  age: number,
+): Response {
   // A plain name for a client that reads only that, and the real one.
   const plain = row.fileName.replaceAll(/[^\w. -]/g, '-')
   return new Response(row.csv, {
