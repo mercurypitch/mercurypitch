@@ -10724,3 +10724,16 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   (`$S/walk-finds-3/mutants-last.py`, may be run again on a clean tree). The five English transcripts changed in their last round alone. Left: the glide rooms' mic
   says "Wait for your turn" through the last landing (a moment, no "next").
 - Order: part 2's pull request first, then `feat/small-finds-3` (rebase, the Italian key, gates, one small pull request).
+
+## 26 Dec 2026, 21:14 UTC: Italian part 2 is pull request #1818; Croatian's number change is written
+
+- **#1818** "feat(i18n): Merc's exercises, the Sing room and the microphone in Italian", head `886a1f756caac7f569b4acee6fb066fb009a2410` (= 906aae1e6 rebased onto main 65f9857eb, range-diff "="),
+  subscribed, `wait-checks` runs in the background. Its gates on 906aae1e6: validate, i18n, build, appcat, tsc, related (729 files, 9,260 passed, 1 skipped), app, lint bad=0 (94 files), the app's suite 2,426 of 2,426 and
+  1,859 of 1,862 (the known three); after the rebase validate, i18n, appcat again: exit 0. When green: squash merge with `sha=`, title + ` (#1818)`, `$S/i18n-it-2/merge-message.txt`. Then clean up, open-points.md, task #97.
+- **Main is 65f9857eb** (#1817, another session's Drum Night sound; touches `src/lib/sound-start.ts`, `useExerciseCapture.ts`, `practice-engine.ts`). PR Gate on 9f4f725fc (#1816): **success**. On 65f9857eb it runs.
+- **Walk of trial 5 at 360 px: done and looked at** (all 136 changed pictures, sheets c1 to c5): every Italian word whole. One small thing: Leap's level sheet, "Normale", ends a row on "Il" (`… la canzone. Il / salto lo trovi tu.`):
+  hold `Il\u00a0salto` together, in `feat/small-finds-3`. The first start at 320 px looked at (18 pictures): whole. 360 and 390 px to come.
+- **Croatian's numbers**: `/home/user/wt/hr-needs`, branch `feat/native-v1-hr-needs`, commit 569c21171 "feat(i18n): Group Croatian numbers as Croatian does" on 65f9857eb (`FOUR_TOGETHER` + `hr`, `SPACE_BETWEEN_GROUPS`), 73 tests of
+  `format.test.ts` pass; text `$S/hr-needs/COMMIT.txt`. Not yet: gates, pull request (one of its own, "what Croatian asks of the code"). The note about B already knows `-dur`, `-mol`.
+- **New tool** `$S/lang-walk/tools/tv-stage.mjs <base> <outDir> <lang> <texts.json> [phone|iPad|tablet]`: the TV's page in any language, six scenes. Italian, French, German looked at: whole.
+- The owner's three pages looked at 21:03: French and Italian empty, Spanish its 17 documents, unchanged. Next look 22:03.
