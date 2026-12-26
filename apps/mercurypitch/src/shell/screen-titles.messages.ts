@@ -80,6 +80,8 @@ export type ScreenTitlesMessages = typeof EN
  * and a long title wraps. A room of Merc's is drawn over its art, and its
  * title is cut short with "…": 156 px beside Back, the level pill and "?"
  * at the Singer level, 119 px at Professional, the widest level word.
+ * French's Lip roll, "Trille de lèvres", is 119.7 px, of 154.7 beside its
+ * widest level word, "Initiation".
  */
 const SCREEN_BAR = 36
 
@@ -104,7 +106,8 @@ const BUDGETS = {
   'karaoke-studio': SCREEN_BAR,
   'long-note': ROOM_BAR,
   echo: ROOM_BAR,
-  'lip-roll': ROOM_BAR,
+  // French's, by its measured width (above).
+  'lip-roll': 16,
   'ng-slides': ROOM_BAR,
   // Beside the level pill alone: 171 px at Professional.
   'warm-up': 20,
@@ -128,6 +131,7 @@ export const SCREEN_TITLES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./screen-titles.messages.es'),
     de: () => import('./screen-titles.messages.de'),
+    fr: () => import('./screen-titles.messages.fr'),
   },
   { budgets: BUDGETS },
 )

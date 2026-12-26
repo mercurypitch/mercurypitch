@@ -75,6 +75,7 @@ export const KARAOKE_SETTINGS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-settings.messages.es'),
     de: () => import('./karaoke-settings.messages.de'),
+    fr: () => import('./karaoke-settings.messages.fr'),
   },
   { budgets: BUDGETS },
 )

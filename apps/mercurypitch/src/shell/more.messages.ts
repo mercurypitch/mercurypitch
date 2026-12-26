@@ -149,6 +149,7 @@ export const MORE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./more.messages.es'),
     de: () => import('./more.messages.de'),
+    fr: () => import('./more.messages.fr'),
   },
   { budgets: BUDGETS },
 )

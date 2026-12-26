@@ -158,7 +158,8 @@ export type StorageMessages = typeof EN
  *                 allows 16
  *   Start fresh   the row, 34; its question's answer has half of the
  *                 280 px alert, 139 px of Inter 600 at 17 px (8.54), and
- *                 no padding of its own: 14 leaves 10 px on each side
+ *                 no padding of its own: 14 leaves 10 px on each side.
+ *                 French's "Repartir de zéro" is 131.0 px, 4 px a side
  *
  * The caption under the total wraps, and the lines under the rows and the
  * questions are prose: none has a budget.
@@ -172,7 +173,7 @@ const BUDGETS = {
   clear: 8,
   remove: 8,
   startFresh: 34,
-  startFreshYes: 14,
+  startFreshYes: 16,
 } as const
 
 export const STORAGE = /* @__PURE__ */ defineCopy(
@@ -181,6 +182,7 @@ export const STORAGE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./storage.messages.es'),
     de: () => import('./storage.messages.de'),
+    fr: () => import('./storage.messages.fr'),
   },
   { budgets: BUDGETS },
 )
