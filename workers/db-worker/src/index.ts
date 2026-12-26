@@ -30,6 +30,7 @@ import { handleNewsletterRoute } from './newsletter'
 import { handlePasskeyRoute } from './passkey-routes'
 import { handleTwofaRoute } from './twofa-routes'
 import { handleBilling, reconcileBilling, refreshPriceList } from './billing'
+import { isPriceListPath } from './price-list'
 import { handleBlocks, hiddenSingers, shareVisible, visibleShareSql, withoutHidden, } from './blocks'
 import type { DemoSongRow } from './demo-song'
 import { DEMO_SONG_FIELDS, demoSongValues, nextLyricsRevision, normalizeDemoSlug, publicDemoSong, } from './demo-song'
@@ -116,7 +117,13 @@ function originAllowed(request: Request, env: Env): boolean {
   // through — but "already passes for a reason nobody wrote down" is how a
   // later tightening of that rule silently breaks account deletion at Apple.
   // Nothing is granted here that the payload signature does not re-prove.
-  if (new URL(request.url).pathname === APPLE_NOTIFICATIONS_PATH) return true
+  const { pathname } = new URL(request.url)
+  if (pathname === APPLE_NOTIFICATIONS_PATH) return true
+  // The price list is a public file, for any site to read: no account, no
+  // cookie, and nothing in it but the prices. Reading only.
+  if (['GET', 'HEAD'].includes(request.method) && isPriceListPath(pathname)) {
+    return true
+  }
   const allowed = env.ALLOWED_ORIGINS
   if (allowed === undefined || allowed === '') return true
 

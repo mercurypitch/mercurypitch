@@ -29,9 +29,9 @@
 //
 // A build that cannot take payment (the store build) gets no line at all.
 
-import { formatPrice, referencePriceLine } from '@/db/services/billing-service'
 import type { PackPrice } from '@/lib/credit-facts'
 import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
+import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import { UVR_BASE_MINUTES } from '../../../workers/db-worker/src/billing-core'
 import { creditCount } from './credit-cost-model'
 

@@ -3,7 +3,7 @@
 // once a tour is done. The runner is the real one, with a fake bus and a
 // spied tracker, so these read through to the tour events.
 
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoachEventName } from '@/lib/coach-events'
@@ -714,6 +714,34 @@ describe('CoachLayer', () => {
 
     expect(screen.getByTestId('coach-aside')).toHaveTextContent(
       '5 free songs with a free account',
+    )
+    expect(screen.queryByTestId('reference-price')).toBeNull()
+  })
+
+  it('shows the dated price with a price in the aside', () => {
+    mount({
+      tour: {
+        key: 'karaoke-night',
+        steps: [
+          {
+            id: 'own',
+            kind: 'show',
+            title: 'Bring your own song',
+            body: 'Add any song.',
+            merc: 'point',
+            aside: () => ({
+              title: 'Credits from €5.00',
+              sub: 'One credit splits a song.',
+              reference: 'Price on 10 September 2026: €4.50',
+            }),
+          },
+        ],
+      },
+    })
+
+    const aside = screen.getByTestId('coach-aside')
+    expect(within(aside).getByTestId('reference-price')).toHaveTextContent(
+      'Price on 10 September 2026: €4.50',
     )
   })
 
