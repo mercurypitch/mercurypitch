@@ -14,7 +14,7 @@ import type { PhraseAnswerMessages } from './phrase-answer.messages'
 export const MESSAGES = registerCatalog('i18n:ear-phrase-answer.fr', {
   // ── The answer is due ──
   sing: 'Chante ou joue la phrase à ton rythme, puis\u00a0respire.',
-  tap: 'Reproduis la phrase sur la gamme, note après\u00a0note.',
+  tap: 'Reproduis la phrase sur la gamme, note\u00a0après\u00a0note.',
   ladder: plural({
     one: 'Reproduis {n} note',
     many: 'Reproduis {n} de notes',

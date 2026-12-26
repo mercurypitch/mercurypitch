@@ -43,12 +43,16 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.fr', {
     sharp: 'Oui. Le degré {degree}, {cents}\u00a0¢ trop\u00a0haut.',
     flat: 'Oui. Le degré {degree}, {cents}\u00a0¢ trop\u00a0bas.',
   }),
-  wrong: 'C’était le degré {degree}. Écoute la note rentrer à la\u00a0maison.',
+  wrong:
+    'C’était le degré {degree}. Écoute la note rentrer à\u00a0la\u00a0maison.',
   skipped:
     'Aucune note nette. C’était le degré {degree}. Question non comptée, cote\u00a0inchangée.',
 
   // ── The room's header: `Compte pour ta cote · à la voix` ──
-  answersBy: select({ mic: 'à la voix', tap: 'sur les touches' }),
+  answersBy: select({
+    mic: 'à\u00a0la\u00a0voix',
+    tap: 'sur\u00a0les\u00a0touches',
+  }),
 
   // ── The plate after a run ──
   voiceRating: 'Cote à la voix',
@@ -57,9 +61,9 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.fr', {
   markSkipped: 'Degré {degree} (ne compte pas)',
   markMissed: 'Degré {degree} (ta réponse\u00a0: {pick})',
   skippedCount: plural({
-    one: '{n} question non comptée (note peu\u00a0nette)',
+    one: '{n}\u00a0question non comptée (note peu\u00a0nette)',
     many: '{n} de questions non comptées (notes peu\u00a0nettes)',
-    other: '{n} questions non comptées (notes peu\u00a0nettes)',
+    other: '{n}\u00a0questions non comptées (notes peu\u00a0nettes)',
   }),
   voiceOff:
     'Quand tu réponds juste, ta voix est en général à {cents}\u00a0¢ de la\u00a0note',

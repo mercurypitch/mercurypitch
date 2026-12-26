@@ -56,7 +56,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
   instruments: 'Exercices',
   task: select({
     hairline: 'Trouver le son le plus aigu',
-    'beat-hunt': 'Trouver la paire qui a des battements',
+    'beat-hunt': 'Trouver les battements',
     home: 'Nommer le degré',
     gravity: 'Une des douze notes, sur une tonalité',
     'the-pull': 'Trouver la note la plus attirée',

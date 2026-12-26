@@ -37,8 +37,8 @@ export const MESSAGES = registerCatalog('i18n:ear-stations.fr', {
   unmeasured: 'Aucun résultat',
 
   // ── Under the number: which way is better ──
-  lowerIsFiner: 'plus petit, plus fin',
-  higherIsStronger: 'plus élevé, plus sûr',
+  lowerIsFiner: 'plus\u00a0petit, plus\u00a0fin',
+  higherIsStronger: 'plus\u00a0élevé, plus\u00a0sûr',
   ratedPerSong: 'une cote par chanson',
 
   // ── Wild, before it has a number ──

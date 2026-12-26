@@ -35,20 +35,20 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.fr', {
     other: 'En mémoire. Les {n} notes\u00a0: {phrase}.',
   }),
   slippedTapped: plural({
-    one: 'Ça coince à la note {note} sur {n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
-    many: 'Ça coince à la note {note} sur {n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
+    one: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
+    many: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
     other:
-      'Ça coince à la note {note} sur {n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
+      'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Ta réponse\u00a0: {answer}.',
   }),
   slippedSang: plural({
-    one: 'Ça coince à la note {note} sur {n}. C’était {phrase}. Tu as chanté {answer}.',
-    many: 'Ça coince à la note {note} sur {n}. C’était {phrase}. Tu as chanté {answer}.',
+    one: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Tu as chanté {answer}.',
+    many: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Tu as chanté {answer}.',
     other:
-      'Ça coince à la note {note} sur {n}. C’était {phrase}. Tu as chanté {answer}.',
+      'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}. Tu as chanté {answer}.',
   }),
   slippedSilent: plural({
-    one: 'Ça coince à la note {note} sur {n}. C’était {phrase}.',
-    many: 'Ça coince à la note {note} sur {n}. C’était {phrase}.',
-    other: 'Ça coince à la note {note} sur {n}. C’était {phrase}.',
+    one: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}.',
+    many: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}.',
+    other: 'Ça coince à la note {note}\u00a0sur\u00a0{n}. C’était {phrase}.',
   }),
 } satisfies Translation<SpanDrillMessages>)

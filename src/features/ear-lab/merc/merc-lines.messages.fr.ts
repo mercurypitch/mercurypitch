@@ -25,8 +25,8 @@ export const MESSAGES = registerCatalog(
     // The name follows a colon, and has no marks: `« Battements » ?` is 119.6
     // px of the bubble's 115.9.
     drillsLeft: select({
-      '1': 'Il en reste un\u00a0: {drill}.',
-      '2': 'Il en reste deux. Ensuite\u00a0: {drill}\u00a0?',
+      '1': 'Encore un\u00a0: {drill}.',
+      '2': 'Encore deux. Ensuite\u00a0: {drill}\u00a0?',
       '3': 'Trois courts exercices aujourd’hui. D’abord\u00a0: {drill}\u00a0?',
     }),
     doneForToday: 'Fini pour aujourd’hui. Les stations restent ouvertes.',
@@ -203,7 +203,7 @@ export const MESSAGES = registerCatalog(
         'Trouve un endroit silencieux. Une seule écoute par\u00a0question.',
     }),
     staircasesHead: 'Trois escaliers, mélangés',
-    staircasesLine: 'Environ 50 questions, à peu près trois minutes',
+    staircasesLine: 'Environ 50 questions, à peu près trois\u00a0minutes',
     onceHead: 'Ni aide ni réécoute avant la\u00a0réponse',
     onceLine: select({
       pair: 'Après ta réponse, tu peux réécouter la\u00a0paire.',
@@ -376,7 +376,7 @@ export const MESSAGES = registerCatalog(
       finer: '{reading}. Plus fin que la dernière\u00a0fois.',
       more: '{reading}. C’est plus que la dernière\u00a0fois.',
       worse:
-        '{reading}. Une séance, c’est la météo du jour\u00a0; seule la tendance\u00a0compte.',
+        '{reading}. Une séance, c’est la météo du jour\u00a0; seule la tendance compte.',
     }),
     nothingKeptYet: 'Rien n’est gardé. Recommence quand tu\u00a0veux.',
     rated: select({

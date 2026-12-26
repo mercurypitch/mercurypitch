@@ -14,12 +14,13 @@ import type { EarPathMessages } from './path.messages'
 export const MESSAGES = registerCatalog('i18n:ear-path.fr', {
   // ── The card, on the bench and on the day's close ──
   title: 'Chemin de l’oreille',
-  // The word stands first, so that it need not agree with `{lit}`, which the
-  // plural does not see.
+  // The lamps are named and not said to be lit: the card says nowhere else
+  // what the dots are, and a participle would have to agree with `{lit}`,
+  // which the plural does not see.
   count: plural({
-    one: 'Allumées\u00a0: {lit} sur {n}',
-    many: 'Allumées\u00a0: {lit} sur {n}',
-    other: 'Allumées\u00a0: {lit} sur {n}',
+    one: 'Lumières\u00a0: {lit} sur {n}',
+    many: 'Lumières\u00a0: {lit} sur {n}',
+    other: 'Lumières\u00a0: {lit} sur {n}',
   }),
   next: 'Prochaine lumière du chemin\u00a0: {orb}.',
   allLit: 'Toutes les lumières du chemin sont allumées.',

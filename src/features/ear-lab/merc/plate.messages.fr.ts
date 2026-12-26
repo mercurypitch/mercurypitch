@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.fr', {
   }),
 
   // ── Under the number ──
-  higherIsSurer: 'plus élevé, plus sûr',
+  higherIsSurer: 'plus\u00a0élevé, plus\u00a0sûr',
   ofRounds: plural({ one: 'sur {n}', many: 'sur {n}', other: 'sur {n}' }),
   against: '{first} contre {second}',
   facultySealed: '{faculty}, résultat scellé\u00a0: {reading}',
