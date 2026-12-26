@@ -160,7 +160,7 @@ describe('BeatVoiceprint count-in', () => {
       'Glide up',
     )
     expect(countEl()).toHaveTextContent('4')
-    expect(screen.queryByText('Recording')).toBeNull()
+    expect(screen.getByText('Recording')).not.toBeVisible()
     expect(harness.recordCalls).toBe(0)
     expect(document.body.textContent).not.toMatch(/\bsing\b|your turn/i)
 
@@ -193,6 +193,7 @@ describe('BeatVoiceprint count-in', () => {
 
     expect(countEl()).toBeNull()
     expect(screen.getByText('Recording')).toBeVisible()
+    expect(screen.queryByText('Get ready')).toBeNull()
     expect(harness.recordCalls).toBe(1)
     expect(takeStage()).toBe(stageDuringCount)
   })
@@ -231,7 +232,8 @@ describe('BeatVoiceprint count-in', () => {
         matchStageDuringCount !== null &&
         !matchStageKept &&
         text.includes('Note 1 of 5') &&
-        text.includes('Recording')
+        screen.getByText('Recording').parentElement?.style.visibility ===
+          'visible'
       ) {
         expect(takeStage()).toBe(matchStageDuringCount)
         matchStageKept = true

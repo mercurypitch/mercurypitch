@@ -176,8 +176,8 @@ chart's level with a clear pitch would be drawn, and so counted.
   times, or start with three notes."
 - Hearing it and singing it are two buttons. Merc sings it by himself as the
   step comes up, with the mic off; the mic opens only on the singer's tap.
-- The count is three beats, a number on screen and a soft tone on each, on the
-  note the tune starts on. The last tone is gone before the first note is
+- The count is four beats, 4 to 1, a number on screen and a soft tone on each,
+  on the note the tune starts on. The last tone is gone before the first note is
   scored.
 - A poor take leads to three notes, a fair one to another go, a good one on.
   Each result waits for a tap, because there is something to choose.

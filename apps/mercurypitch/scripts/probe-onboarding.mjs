@@ -19,7 +19,7 @@
 // layer, the voiceprint on it, and the anonymous identity is asked for as it
 // opens and not before (S7b E11). Its Not now brings the sung line (beat 8):
 // Merc sings it by himself, the mic shut, then waits; on a tap the count,
-// three to one, then the probe's voice, and a score the lane agrees with.
+// four to one, then the probe's voice, and a score the lane agrees with.
 // Continue brings the last beat, with no Cloud offer (beat 9) before it:
 // that opens only with the store's price in hand, and a browser has no store
 // to give one. Pitch is one part of singing, and three doors: the Warm-up's

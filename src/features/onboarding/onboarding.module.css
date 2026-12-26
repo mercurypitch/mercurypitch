@@ -1095,6 +1095,24 @@
   text-shadow: 0 2px 18px rgba(13, 17, 23, 0.85);
 }
 
+/* Under the canvas: "Get ready", then the running take, on one spot. The
+   taller of the two holds the height, so the canvas never moves. */
+.takeFoot {
+  display: grid;
+  justify-items: center;
+}
+
+.takeFoot > * {
+  grid-area: 1 / 1;
+}
+
+.takeRunning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
 .readyTag {
   margin: 0.6rem 0 0;
   font-size: 0.72rem;

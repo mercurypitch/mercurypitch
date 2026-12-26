@@ -159,7 +159,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   mercsTurn: 'Turno de Merc',
   humAlong: 'Tararea con Merc si quieres. Esta parte no puntúa.',
   turnNext: 'Justo después es tu turno.',
-  yourTurn: 'Tu turno.',
   getReady: 'Prepárate',
   getReadyStop: 'Prepárate. Toca para parar',
   lineUnheard: 'No te he oído. Toca el micrófono y canta la frase.',

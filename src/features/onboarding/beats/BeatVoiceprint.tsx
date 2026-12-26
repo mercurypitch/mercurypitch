@@ -321,6 +321,10 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       live === null ? null : { mode: live.mode, target: live.target ?? null },
     )
     setVizReset((k) => k + 1)
+    // The ring stands on the screen from the count on, empty and unseen.
+    setRingArmed(false)
+    setRecordTotal(seconds)
+    setRemaining(seconds)
     setStage({ kind: 'take', phase: 'count', title, body })
 
     const counted = await runCountIn({
@@ -335,16 +339,13 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
     }
 
     setStage({ kind: 'take', phase: 'record', title, body })
-    setRecordTotal(seconds)
-    setRemaining(seconds)
     // TWO frames, not one. requestAnimationFrame runs BEFORE the paint of
-    // the frame that inserted the ring, so a single rAF flips the offset
+    // the frame that showed the ring, so a single rAF flips the offset
     // while the browser has still never rendered the empty state — it
     // coalesces both values, renders the full ring, and there is nothing to
     // transition from. Measured in Chromium: with one frame the ring is 100%
     // filled 1.2s into a 3s take; with two it is 40%, which is the sweep.
     // The inner rAF is what guarantees a paint has happened in between.
-    setRingArmed(false)
     cancelAnimationFrame(ringFrame)
     ringFrame = requestAnimationFrame(() => {
       ringFrame = requestAnimationFrame(() => setRingArmed(true))
@@ -658,7 +659,9 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
       </Show>
 
       {/* One stage across the 4-3-2-1 count-in and the live recording:
-          the canvas mounts once and stays put when recording begins. */}
+          the canvas mounts once and stays put when recording begins. What
+          stands under it lies on one spot (.takeFoot), the later part unseen
+          until its turn, so the end of the count moves nothing. */}
       <Show when={current().kind === 'take'}>
         <Show when={viz() !== null}>
           <div class={styles.liveViz} data-take-stage>
@@ -682,33 +685,40 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
           </div>
         </Show>
 
-        <Show
-          when={isRecording()}
-          fallback={<p class={styles.readyTag}>Get ready</p>}
-        >
-          {/* The ring fills as the take runs — progress, not just a number
-              counting at you. */}
-          <div class={styles.countdownRing} aria-live="polite">
-            <svg viewBox="0 0 72 72" aria-hidden="true">
-              <circle class={styles.ringTrack} cx="36" cy="36" r="31" />
-              <circle
-                class={styles.ringFill}
-                cx="36"
-                cy="36"
-                r="31"
-                stroke-dasharray={`${RING_CIRCUMFERENCE}`}
-                stroke-dashoffset={ringArmed() ? '0' : `${RING_CIRCUMFERENCE}`}
-                style={{ 'transition-duration': `${recordTotal()}s` }}
-              />
-            </svg>
-            <span class={styles.countdownNum}>{remaining()}</span>
+        <div class={styles.takeFoot}>
+          <Show when={!isRecording()}>
+            <p class={styles.readyTag}>Get ready</p>
+          </Show>
+          <div
+            class={styles.takeRunning}
+            style={{ visibility: isRecording() ? 'visible' : 'hidden' }}
+          >
+            {/* The ring fills as the take runs — progress, not just a number
+                counting at you. */}
+            <div class={styles.countdownRing} aria-live="polite">
+              <svg viewBox="0 0 72 72" aria-hidden="true">
+                <circle class={styles.ringTrack} cx="36" cy="36" r="31" />
+                <circle
+                  class={styles.ringFill}
+                  cx="36"
+                  cy="36"
+                  r="31"
+                  stroke-dasharray={`${RING_CIRCUMFERENCE}`}
+                  stroke-dashoffset={
+                    ringArmed() ? '0' : `${RING_CIRCUMFERENCE}`
+                  }
+                  style={{ 'transition-duration': `${recordTotal()}s` }}
+                />
+              </svg>
+              <span class={styles.countdownNum}>{remaining()}</span>
+            </div>
+            <p class={styles.recordingTag}>Recording</p>
+            <p class={styles.recordHint}>
+              Done before the count ends? Just stop singing: what Merc heard
+              still counts.
+            </p>
           </div>
-          <p class={styles.recordingTag}>Recording</p>
-          <p class={styles.recordHint}>
-            Done before the count ends? Just stop singing: what Merc heard still
-            counts.
-          </p>
-        </Show>
+        </div>
       </Show>
 
       <Show when={current().kind === 'done'}>

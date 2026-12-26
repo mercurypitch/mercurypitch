@@ -17,8 +17,8 @@
 // makes.
 //
 // The body's numbers are the voiceprint beat's own: four steps (glide up,
-// glide down, hold, match five), 66 seconds of timed stages (37 of them
-// singing) plus the four "I'm ready" gates. If BeatVoiceprint's script
+// glide down, hold, match five), 79 seconds of timed stages (37 of them
+// singing, 32 counting in) plus the four "I'm ready" gates. If BeatVoiceprint's script
 // changes, this sentence changes with it.
 //
 // Someone who has ALREADY mapped their voice gets a different fork: their

@@ -251,9 +251,7 @@ const EN = {
   humAlong: "Hum along if you like. This part isn't scored.",
   // Under that, with the mic open: nothing more to tap.
   turnNext: 'Your turn comes right after.',
-  // The count is over: the singer's turn has begun.
-  yourTurn: 'Your turn.',
-  // Under the mic while the beats are counted.
+  // Merc is done: under the mic while the beats are counted, and read out.
   getReady: 'Get ready',
   // Its name to a screen reader then: what a tap does.
   getReadyStop: 'Get ready. Tap to stop',
@@ -368,7 +366,6 @@ const BUDGETS = {
   lineAskAgain: SUNG_LINE,
   lineGo: SUNG_LINE,
   threeGo: SUNG_LINE,
-  yourTurn: SUNG_LINE,
   lineUnheard: SUNG_LINE,
   allClean: SUNG_LINE,
   allCleanMany: SUNG_LINE,

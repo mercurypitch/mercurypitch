@@ -165,7 +165,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.fr', {
   mercsTurn: 'Au tour de Merc',
   humAlong: 'Fredonne avec Merc si tu veux. Cette partie ne compte pas.',
   turnNext: 'Juste après, c’est à toi.',
-  yourTurn: 'À toi.',
   getReady: 'Prépare-toi',
   getReadyStop: 'Prépare-toi. Appuie pour arrêter',
   lineUnheard:

@@ -157,11 +157,20 @@ interface CountInProps {
   beat: number
 }
 
+/** Over the canvas: "Ready…" for the count, then the instruction to sing, on
+ *  the same spot, so the canvas stays where it is when the take begins. */
+function TakeCue(props: { live: boolean; cue: string }): JSX.Element {
+  return (
+    <p class={props.live ? 'mirror-sing-cue' : 'mirror-prepare-label'}>
+      {props.live ? props.cue : 'Ready…'}
+    </p>
+  )
+}
+
 /** The count-in overlaid on the take stage: get set, with the beat left. */
 function CountIn(props: CountInProps): JSX.Element {
   return (
     <div class="mirror-prepare" aria-live="polite">
-      <span class="mirror-prepare-label">Ready…</span>
       <span class="mirror-prepare-line">{props.line}</span>
       <span class="mirror-countdown">{props.beat}</span>
     </div>
@@ -1566,17 +1575,16 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
 
       <Show when={freePhase() === 'task'}>
         <section class="mirror-panel">
-          <h2>{takeLive() ? 'Just sing' : 'Free take'}</h2>
+          {/* One text for the count and the take, and it never says "sing":
+              the cue over the canvas does, once the take is on. */}
+          <h2>Free take</h2>
           <p>
-            {takeLive()
-              ? 'Sing anything you like for 40 seconds. Your shower song counts. No targets, no judgment: we map what your voice actually does.'
-              : '40 seconds, any melody you like. No targets, no judgment: we map what your voice actually does.'}
+            Anything you like, for 40 seconds. Your shower song counts. No
+            targets, no judgment: we map what your voice actually does.
           </p>
           <div class="mirror-stage">
             <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
-              <Show when={takeLive()}>
-                <p class="mirror-sing-cue">{FREE_SING_CUE}</p>
-              </Show>
+              <TakeCue live={takeLive()} cue={FREE_SING_CUE} />
               <div class="mirror-viz-wrap" data-take-stage>
                 <LiveViz
                   latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}
@@ -1799,9 +1807,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               </div>
             </Show>
             <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
-              <Show when={takeLive()}>
-                <p class="mirror-sing-cue">{currentTask()?.cue}</p>
-              </Show>
+              <TakeCue live={takeLive()} cue={currentTask()?.cue ?? ''} />
               <div class="mirror-viz-wrap" data-take-stage>
                 <LiveViz
                   latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}

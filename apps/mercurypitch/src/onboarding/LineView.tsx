@@ -84,9 +84,9 @@ export function lineSaysText(controller: LineController): string | null {
         ? ONBOARDING_COPY.threeGo
         : ONBOARDING_COPY.lineGo
     case 'turn':
-      return (controller.cursor()?.at ?? -1) < 0
-        ? ONBOARDING_COPY.getReady
-        : ONBOARDING_COPY.yourTurn
+      // The same through count and tune: a change would be read out into
+      // the singer's first note.
+      return ONBOARDING_COPY.getReady
     case 'unheard':
       return ONBOARDING_COPY.lineUnheard
     case 'verdict': {
@@ -368,7 +368,9 @@ export function LineView(props: LineViewProps): JSX.Element {
         <div class={line.guide}>
           <div class={`${styles.merc} ${line.merc}`}>{props.merc}</div>
           <div class={line.says}>
-            <Show when={props.line}>
+            {/* In the turn he is quiet: the count and the words under the
+                mic say it, and only a screen reader needs it again. */}
+            <Show when={phase() !== 'turn' && props.line}>
               {(text) => (
                 <p
                   class={`${styles.bubble} ${line.bubble}`}
