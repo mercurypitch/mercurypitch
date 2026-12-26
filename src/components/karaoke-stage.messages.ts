@@ -205,6 +205,7 @@ export const KARAOKE_STAGE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-stage.messages.es'),
     de: () => import('./karaoke-stage.messages.de'),
+    fr: () => import('./karaoke-stage.messages.fr'),
   },
   { budgets: BUDGETS },
 )

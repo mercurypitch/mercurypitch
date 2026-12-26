@@ -109,6 +109,7 @@ export const KARAOKE_FIND = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-find.messages.es'),
     de: () => import('./karaoke-find.messages.de'),
+    fr: () => import('./karaoke-find.messages.fr'),
   },
   { budgets: BUDGETS },
 )

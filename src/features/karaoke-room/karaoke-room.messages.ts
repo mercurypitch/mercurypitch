@@ -201,7 +201,8 @@ export type KaraokeRoomMessages = typeof EN
  *   lyrics, playing
  *                 a group's heading: 341 px of Inter 600 at 11.2 px in
  *                 capitals, 1.57 px apart (8.41)
- *   reset         beside "100%": 88 px of Inter 500 at 14 px (6.97)
+ *   reset         beside "100%": 88 px of Inter 500 at 14 px (6.97).
+ *                 French's "Réinitialiser" is 77.1 px
  *   pinned        a closed list as wide as its longest choice, up to 148 px
  *                 of Inter 500 at 12 px (5.98). The words beside it wrap in
  *                 what it leaves them, so the longest English, 23, is the
@@ -221,7 +222,7 @@ const BUDGETS = {
   options: 35,
   lyrics: 40,
   playing: 40,
-  reset: 12,
+  reset: 13,
   pinned: 23,
   open: 19,
   examples: 38,
@@ -237,6 +238,7 @@ export const KARAOKE_ROOM = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-room.messages.es'),
     de: () => import('./karaoke-room.messages.de'),
+    fr: () => import('./karaoke-room.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -153,7 +153,8 @@ export type KaraokeSongsMessages = typeof EN
  *   songs left     18 characters of Inter 400 at 15 px (7.41), and its
  *                  value, 19 of Inter 400 at 14 px (6.88). The Karaoke
  *                  room's options have more. `{n}` and `{total}` are two
- *                  digits each at most, so rowOfMonthLeft has 6 back
+ *                  digits each at most, so rowOfMonthLeft has 6 back.
+ *                  French's is 133.6 px, beside 131.0 of its name
  *   how it stands  288 px of Inter 400 at 15 px (7.41), with nothing beside
  *                  it. A day is longer than `{day}`, by 11 characters for
  *                  "27 de septiembre", which renews gives up
@@ -166,7 +167,7 @@ const BUDGETS = {
   chip: 44,
   chipFree: 44,
   rowOfMonth: 18,
-  rowOfMonthLeft: 25,
+  rowOfMonthLeft: 27,
   row: 18,
   rowLeft: 19,
   rowNone: 19,
@@ -181,6 +182,7 @@ export const KARAOKE_SONGS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-songs.cloud.messages.es'),
     de: () => import('./karaoke-songs.cloud.messages.de'),
+    fr: () => import('./karaoke-songs.cloud.messages.fr'),
   },
   { budgets: BUDGETS },
 )

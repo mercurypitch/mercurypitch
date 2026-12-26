@@ -139,7 +139,7 @@ export const SWITCHES = Object.freeze([
  */
 export const LOCALES = Object.freeze({
   store: Object.freeze(['en']),
-  all: Object.freeze(['en', 'es', 'de']),
+  all: Object.freeze(['en', 'es', 'de', 'fr']),
 })
 
 /**

@@ -199,7 +199,8 @@ export type KaraokeStudioMessages = typeof EN
  *   hasLyrics, standardCopy, highCopy
  *                 the marks beside a song of another device, after its time
  *                 and its size: 217 px of Inter 400 at 12 px (5.9) for the
- *                 lyrics' mark and the copy's
+ *                 lyrics' mark and the copy's. French's are 42.0 px and
+ *                 143.2 at most
  *
  * The questions, the notices and the heading over the other devices' songs
  * wrap. A button's name to a screen reader and a tip have no slot on a phone.
@@ -229,7 +230,7 @@ const BUDGETS = {
   deleteGroupAndSongs: 54,
   deleteGroup: 20,
   deletingGroup: 20,
-  hasLyrics: 6,
+  hasLyrics: 7,
   standardCopy: 29,
   highCopy: 29,
 } as const
@@ -240,6 +241,7 @@ export const KARAOKE_STUDIO = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-studio.messages.es'),
     de: () => import('./karaoke-studio.messages.de'),
+    fr: () => import('./karaoke-studio.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -56,6 +56,11 @@ describe('the rows of the Language screen', () => {
         'Deutsch',
         'Translation in progress. Some screens are still in English.',
       ],
+      [
+        'fr',
+        'Français',
+        'Translation in progress. Some screens are still in English.',
+      ],
     ])
   })
 

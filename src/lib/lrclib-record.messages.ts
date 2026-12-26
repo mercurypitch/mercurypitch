@@ -69,6 +69,7 @@ export const LYRICS_PICK = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lrclib-record.messages.es'),
     de: () => import('./lrclib-record.messages.de'),
+    fr: () => import('./lrclib-record.messages.fr'),
   },
   { budgets: BUDGETS },
 )

@@ -34,5 +34,5 @@ export const MESSAGES = registerCatalog('i18n:settings-cloud.fr', {
     many: '{n} de chansons, {size}',
     other: '{n} chansons · {size}',
   }),
-  examplesStay: 'Les chansons d’exemple font partie de l’app et restent.',
+  examplesStay: 'Les chansons d’exemple font partie de l’app et\u00a0restent.',
 } satisfies Translation<SettingsCloudMessages>)

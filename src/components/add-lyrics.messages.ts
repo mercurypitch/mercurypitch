@@ -89,8 +89,8 @@ export type AddLyricsMessages = typeof EN
  *                 (7.17)
  *   chooseFileHint
  *                 the line under it: 283 px of Inter 400 at 11.52 px (5.69),
- *                 49 characters. The English is 51 and fits, so it is the
- *                 budget
+ *                 49 characters. The English is 51 and fits, and French's
+ *                 52 are 264.8 px, so they are the budget
  *   paste, openLrclib
  *                 two buttons as wide as each other: 130.6 px of Inter 500 at
  *                 13.6 px (6.77) after the icon, up to the button's edge
@@ -110,7 +110,7 @@ const BUDGETS = {
   closest: 37,
   timed: 6,
   chooseFile: 39,
-  chooseFileHint: 51,
+  chooseFileHint: 52,
   paste: 18,
   openLrclib: 18,
   pasteTitle: 23,
@@ -125,6 +125,7 @@ export const ADD_LYRICS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./add-lyrics.messages.es'),
     de: () => import('./add-lyrics.messages.de'),
+    fr: () => import('./add-lyrics.messages.fr'),
   },
   { budgets: BUDGETS },
 )

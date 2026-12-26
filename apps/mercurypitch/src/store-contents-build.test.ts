@@ -171,7 +171,7 @@ describe('the languages a native build compiles', () => {
       MERCURYPITCH_CONTENTS: 'all',
     })
 
-    expect(languages(define)).toEqual(['en', 'es', 'de', 'en-XA'])
+    expect(languages(define)).toEqual(['en', 'es', 'de', 'fr', 'en-XA'])
   }, 60000)
 
   it('are the store column alone in the store binary', async () => {
@@ -188,7 +188,7 @@ describe('the languages a native build compiles', () => {
       MERCURYPITCH_CONTENTS: 'all',
     })
 
-    expect(printed).toContain('[mercurypitch] Languages: en, es, de, en-XA')
+    expect(printed).toContain('[mercurypitch] Languages: en, es, de, fr, en-XA')
   }, 60000)
 })
 
@@ -209,6 +209,7 @@ describe('the complete languages a native build compiles', () => {
       'en',
       'es',
       'de',
+      'fr',
       'en-XA',
     ])
     expect(complete(define)).toEqual(['en'])

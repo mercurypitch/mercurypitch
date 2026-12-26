@@ -173,7 +173,7 @@ describe('the shipped languages constant', () => {
     })
 
     expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
-      '["en","es","de","en-XA"]',
+      '["en","es","de","fr","en-XA"]',
       '["en"]',
     ])
   }, 60000)
@@ -228,7 +228,7 @@ describe('the language choice constant', () => {
     })
 
     expect([all.__SHIPPED_LOCALES__, all.__LANGUAGE_CHOICE__]).toEqual([
-      '["en","es","de","en-XA"]',
+      '["en","es","de","fr","en-XA"]',
       'true',
     ])
   }, 60000)

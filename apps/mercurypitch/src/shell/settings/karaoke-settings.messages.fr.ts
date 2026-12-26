@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog(
     mercurySing: 'Mercury Sing',
     findReady: 'Préparer les chansons à l’avance',
     findReadyLine:
-      'L’app analyse le chant de chaque chanson quand la salle Karaoke ne sert pas. Sans cette option, une chanson est prête dès que tu actives ses notes.',
+      'L’app analyse le chant de chaque chanson quand la salle Karaoke ne sert pas. Sans cette option, une chanson est prête dès que tu affiches ses notes.',
   } satisfies Translation<KaraokeSettingsMessages>,
   { sameAsEnglish: ['mercurySing'] },
 )

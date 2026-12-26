@@ -67,6 +67,7 @@ export const KARAOKE_STUDIO_CLOUD = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-studio.cloud.messages.es'),
     de: () => import('./karaoke-studio.cloud.messages.de'),
+    fr: () => import('./karaoke-studio.cloud.messages.fr'),
   },
   { budgets: BUDGETS },
 )

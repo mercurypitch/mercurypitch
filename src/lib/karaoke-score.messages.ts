@@ -147,6 +147,7 @@ export const KARAOKE_SCORE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-score.messages.es'),
     de: () => import('./karaoke-score.messages.de'),
+    fr: () => import('./karaoke-score.messages.fr'),
   },
   { budgets: BUDGETS },
 )

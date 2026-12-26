@@ -219,7 +219,8 @@ export type KaraokeQueueMessages = typeof EN
  *                  (6.97) for the words of two. tryAgain and subscribe share
  *                  it with remove, and separateAgain with askSupport, with
  *                  remove under them. Of a longer pair the second goes under
- *                  the first
+ *                  the first. French's "Séparer à nouveau" is 126.0 px, and
+ *                  its "Nous écrire" 77.5
  *   open           120 px of Inter 650 at 14 px (7.06) beside the notice's
  *                  words
  *
@@ -236,7 +237,7 @@ const BUDGETS = {
   queued: 43,
   separating: 47,
   saving: 43,
-  separateAgain: 16,
+  separateAgain: 17,
   askSupport: 14,
   tryAgain: 15,
   subscribe: 15,
@@ -250,6 +251,7 @@ export const KARAOKE_QUEUE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./karaoke-queue.cloud.messages.es'),
     de: () => import('./karaoke-queue.cloud.messages.de'),
+    fr: () => import('./karaoke-queue.cloud.messages.fr'),
   },
   { budgets: BUDGETS },
 )
