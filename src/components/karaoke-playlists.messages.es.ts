@@ -55,8 +55,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-playlists.es', {
   moveUp: 'Subir',
   moveDown: 'Bajar',
   remove: 'Quitar',
-  groupSinger: 'Cantante de todo el grupo…',
-  singer: 'Cantante…',
+  groupSinger: '¿Quién las canta todas?',
+  singer: '¿Quién canta?',
   pickGroup:
     'Elige este grupo y después toca las canciones de abajo que quieras añadir',
   groupPicked:

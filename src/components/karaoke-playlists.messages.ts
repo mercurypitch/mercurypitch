@@ -147,8 +147,8 @@ export type KaraokePlaylistsMessages = typeof EN
  *                 each character takes 5.34 px from the name after it, which
  *                 wraps: Inter 700 at 9.6 px
  *   groupSinger, singer
- *                 the empty field, which cuts it short: 228 px of Inter 400
- *                 at 12.8 px (6.32)
+ *                 the empty field, which cuts it short without a sign: Inter
+ *                 400 at 12.8 px (6.32), 158 px on a phone 320 px wide
  *   addTitle, and `dropdowns` or `pills`
  *                 the heading and the button beside it: 298 px for the two,
  *                 in the fonts of `inPlaylist` and its button
@@ -180,8 +180,8 @@ const BUDGETS = {
   compact: 16,
   songTag: 8,
   groupTag: 8,
-  groupSinger: 36,
-  singer: 36,
+  groupSinger: 25,
+  singer: 25,
   addTitle: 27,
   dropdowns: 15,
   pills: 15,
