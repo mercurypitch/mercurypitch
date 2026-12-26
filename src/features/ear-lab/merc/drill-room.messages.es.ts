@@ -77,7 +77,7 @@ export const MESSAGES = registerCatalog('i18n:ear-drill-room.es', {
   compare: 'Comparar',
   listening: 'Escucha',
   yourCall: 'Tú decides',
-  nextSoon: 'Ya viene la siguiente',
+  nextSoon: 'Enseguida seguimos',
   next: 'Siguiente',
 
   // ── On the plate a run ends on ──

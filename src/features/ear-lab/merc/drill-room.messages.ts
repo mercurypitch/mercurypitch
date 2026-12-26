@@ -96,7 +96,8 @@ const EN = {
   // the room: a long word in one asks for short ones in the others.
   compare: 'Compare',
   // Beside those two, a word on what the room waits for: the sound, the
-  // singer's answer, and the next question after a verdict.
+  // singer's answer, and what follows a verdict. That is the next question or,
+  // after a run's last one, its plate: so the line names neither.
   listening: 'Listening',
   yourCall: 'Your call',
   nextSoon: 'Next in a moment',
