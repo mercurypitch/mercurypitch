@@ -10620,3 +10620,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `walk-part1.mjs settings`: the test console's round button is hidden by the storage `mp:portableConsole:onScreen` = `0` (not by `mp:portableConsole`). Mended; French and Italian pictured, 11 states each, all whole. `walk-part3.mjs sing-notices`: found its button by English and Spanish words; mended; French pictured. **So the French walk has no gap any more.**
 - The Italian store listing says `Scegli una stanza, canta una nota e guarda cosa fa la tua voce.` now (was `fai un suono`): `i18n-it/tools/listing-it.py`, `drafts/listing-it-release.md`, all within the limits.
 - The Italian writer has committed all 58 files (last: 9f5e7856d, loaders wired) and reads them once more; its hand-back is still to come. I have read all 1,286 texts beside the English.
+
+## Sat 26 Dec, 18:38 UTC: part 1 of the Italian is written and corrected; its second reader runs
+
+- **Walks of the trial build**: 320 and 360 px (`lang-walk/walk/it-{320,360}-p1a/`), the first start at 320, 360, 390 px (`first-start/out/it-{320,360,390}a/`), Settings row by row (`text-zoom/it-settings/`): every step
+  exit 0, every picture looked at, no word cut. Not walked yet: `failed`, `notices`, sideways, the last 12 files (account errors, notices, sync reasons, the server's answers, the TV, Legends, theme names).
+- **The hand-back** `i18n-it-1/HANDBACK.md` is read whole (58 files, 1,289 texts, 8 commits up to `cbf5bae16`; one budget raised, `alreadyOut` 25 to 26). Nobody denied it anything.
+- **My 23 texts** (`i18n-it/make-lead-1.py`, `lead-1.json`, points and reasons in `i18n-it/LEAD-1.md`) are applied: `026787439`. The Italian column of `src/tests/reset-question.test.tsx`: `445343906` (14 of 14 pass).
+  `catalogs.test.ts` 3 of 3, the app's `i18n-catalogs.test.ts` 4 of 4. Decided there: `alley.headline` `Scegli una stanza. Fatti sentire.`, `cloud-group.deleteLine` `… finché non lo annulli tramite Apple o Google.`
+  (both also asked of the reader), `settings.aboutApp` `Informazioni sull’app`.
+- **The second reader** (xhigh) was started at 18:33: message `briefs/prompts/sent-it-reader-1.txt`, list `i18n-it-reader-1/list.md`, answers in `i18n-it-reader-1/{FINDINGS.md,findings.json}`. It reads only.
+- After it: its findings, the glossary's rows (`i18n-it/make-glossary-1.py`, to be written: the 34 of the hand-back, "About" on the row, `conteggi anonimi`, the door's line), gates, a new trial build and walk, the pull request.
