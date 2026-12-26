@@ -54,7 +54,12 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
   }
 
   onMount(() => {
-    if (props.autoFocus === true) inputRef?.focus()
+    if (props.autoFocus === true) {
+      // WebKit heeds preventScroll only on a field it has laid out; else it
+      // scrolls the mixer down to the search.
+      inputRef?.getBoundingClientRect()
+      inputRef?.focus({ preventScroll: true })
+    }
 
     // A global paste anywhere in the picker (outside a field) drops straight
     // into the lyrics, matching the studio's "just paste it" affordance.

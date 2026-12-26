@@ -50,6 +50,27 @@ describe('LyricsSongPicker', () => {
     expect(asked).toEqual(['Audioslave - Like a Stone', 'search'])
   })
 
+  it('takes the focus without scrolling the mixer to itself', () => {
+    // WebKit heeds preventScroll only on a field it has laid out. Without
+    // both, a song without lyrics opened the mixer 92 px scrolled down.
+    const calls: unknown[] = []
+    const box = vi
+      .spyOn(HTMLInputElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => {
+        calls.push('laid out')
+        return new DOMRect()
+      })
+    const focus = vi
+      .spyOn(HTMLInputElement.prototype, 'focus')
+      .mockImplementation((options) => {
+        calls.push(options)
+      })
+    render(() => LyricsSongPicker(baseProps({ autoFocus: true })))
+    expect(calls).toEqual(['laid out', { preventScroll: true }])
+    box.mockRestore()
+    focus.mockRestore()
+  })
+
   it('shows the query and reports edits', () => {
     const onQueryChange = vi.fn()
     render(() => LyricsSongPicker(baseProps({ onQueryChange })))
