@@ -308,18 +308,24 @@ const catalogLists = new Map<string, CatalogLists>()
 /** Changes whenever a catalog registers, so that a read made early re-runs. */
 const [catalogVersion, setCatalogVersion] = createSignal(0)
 
-const PLACEHOLDER = /\{(\w+)\}/gu
+const PLACEHOLDER = /\{(\w+)\}(\.?)/gu
 const HAS_PLACEHOLDER = /\{\w+\}/u
 
 type Filling = Readonly<Record<string, PlaceholderValue | undefined>>
 
-/** `template` with each `{name}` it has a value for filled in. */
+/** `template` with each `{name}` it has a value for filled in. A value's own
+ *  full stop ends the sentence too: "Right. {answer}." with "2de min.", a
+ *  French interval's short name, has one stop, as a Croatian date does. */
 function fill(template: string, values: Filling): string {
-  return template.replace(PLACEHOLDER, (written: string, name: string) => {
-    const value = values[name]
-    if (typeof value === 'number') return String(value)
-    return typeof value === 'string' ? value : written
-  })
+  return template.replace(
+    PLACEHOLDER,
+    (written: string, name: string, stop: string) => {
+      const value = values[name]
+      if (typeof value === 'number') return `${value}${stop}`
+      if (typeof value !== 'string') return written
+      return value.endsWith('.') ? value : value + stop
+    },
+  )
 }
 
 /** The message to show for a key now: the app language's, else English. */
