@@ -44,7 +44,7 @@ export const MESSAGES = registerCatalog('i18n:room-pictures.de', {
     'piano-ambient-led-studio':
       'Ein dunkles Studio, durch das langsam Farben ziehen',
     'velvet-rehearsal': 'Bernsteinfarbene Lampen, zugezogene Vorhänge',
-    'valve-corner': 'Glühende Röhren, gestapelte Boxen',
+    'valve-corner': 'Glühende Röhren, zwei Gitarren',
     'blue-hour-roof': 'Dämmerung über der Stadt, unter freiem Himmel',
     'daylight-loft': 'Helle Fenster, nackte Dielen',
     'guitar-midnight-canyon': 'Wüstenfels, ein Verstärker und der Nachthimmel',

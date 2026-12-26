@@ -97,7 +97,7 @@ const PICKER: Record<
     inUse: 0,
     pictures: [
       ['Velvet Rehearsal', 'Amber lamps, curtains drawn'],
-      ['Valve Corner', 'Warm glass, stacked cabinets'],
+      ['Valve Corner', 'Warm glass, two guitars'],
       ['Blue-hour Roof', 'City dusk, open air'],
       ['Daylight Loft', 'Bright windows, bare floor'],
       ['Midnight Canyon', 'Desert rock, one amp, and the night sky'],
