@@ -10177,3 +10177,16 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 (slug `b80835c7-99e8-4707-9a53-2b843d02843a`, version `1798260286-d4f9`, `db`, collection `answers`, documents `q1` to `q10`, `names`, `done`; read: owner; empty at 04:45). **At each hourly check: `db_list` of `answers` there** and of the
 Spanish checklist (slug `4f2e5bc8-b42d-4afc-bcb6-5986f169cd5a`, 17 Android documents, nothing new at 04:45). Never write into either. The owner was told of the page in one line.
 All English pictures of #1780 are looked at (whole); its server on 4653 is stopped.
+
+## 26 Dec, 05:01 UTC
+
+**main is 44a1f9ef5** (#1780, french-signs, merged 05:00 and cleaned up). The glossary (#1782) is rebased onto it: head **e3ce8c271** (pushed with lease, new `wait-checks` bzqxnfc3y). #1781 (sync-notes, 5d562b016) still in its checks (waiter bgxwgy9k1). The tree of main + sync-notes + glossary equals a052ead09's tree, which was tried whole this morning (`$S/trial-three/`: build, appcat, i18n, validate, tsc, app exit 0; the app's suite 4,260 of 4,263, the other three are this container's own).
+
+**New tools**
+- `$S/spell/`: `texts.mjs <worktree> <lang> <out.json>` (every text of a language with id, key, form, English, budget), `spell.py <texts.json> <lang> [places]` (hunspell; words read before stand in `allow-all.txt`, `allow-<lang>.txt`: es and de are read whole, no misspelling), `french.py <texts.json> [id prefix]` (places in French worth a look: missing elisions, "tu es" with a participle, `vous`, quotes, dates before a full stop, counts without `{n}`, leftover English). Run all three on each French part.
+- `$S/lang-walk/run.sh <url> <lang> <390|360|320> <jobs> [steps]` (TAG, SIDE=740x360 for sideways): the whole sweep for any language with all probes (words, neighbours, icons, parted, widows, and for French the signs). Finds in `$S/lang-walk/out/`, pictures in `$S/lang-walk/walk/`. The new Piano and Guitar rooms: `$S/rooms-walk/tools/`.
+- `$S/fr-bar/bar-names.mjs <url> <out> <names.json> <width>...`: a language's room names in the bar beside each level's pill, before the language exists.
+- `all-five.sh` puts the language into the "all" column of the local tree (for a look; its column tests fail there).
+- `$S/fr-walk/FOUND.md`: what French needs on the screen, for one pull request after the walk (so far: 3 px in the Lip roll room's bar at 320 px).
+- `$S/i18n-fr/RELEASE-TEXTS.md`: French texts outside the catalogs, and when `'fr'` joins `LOCALES.all` (with the last part's pull request).
+- `$S/i18n-fr/PENDING-ENGLISH.md`: English that other open pull requests change (#1776: the crash screen's `resetLine` becomes a select).
