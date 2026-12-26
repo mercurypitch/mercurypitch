@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.fr', {
   speakers:
     'Utilise le haut-parleur, sans casque ni écouteurs\u00a0: le micro doit entendre les clics. Mets un volume moyen, et ne fais pas de bruit pendant les quelques secondes du\u00a0test.',
   tvNote:
-    'Avec une télé, approche cet appareil de son haut-parleur et désactive son volume automatique, si elle en a un\u00a0: il peut masquer les\u00a0clics.',
+    'Avec une télé, approche cet appareil du haut-parleur et désactive le volume automatique de la télé, si elle en a un\u00a0: il peut masquer les\u00a0clics.',
   current: 'Latence actuelle\u00a0: {latency} pour cette\u00a0entrée.',
   currentOnRoute:
     'Latence actuelle\u00a0: {latency} pour cette entrée avec\u00a0{route}.',
@@ -70,11 +70,11 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.fr', {
     'Les valeurs ne concordent pas\u00a0: un autre bruit a sans doute été pris pour un clic. Le test mérite d’être\u00a0refait.',
   noNumber: 'Le test n’a pas donné de valeur\u00a0utilisable.',
   notHeardTv:
-    'Les clics ne sont pas revenus. Vérifie que le son sort assez fort de la télé, approche cet appareil de son haut-parleur et\u00a0réessaie.',
+    'Les clics ne sont pas revenus. Vérifie que le son sort assez fort de la télé, approche cet appareil du haut-parleur et\u00a0réessaie.',
   notHeardSpeaker:
     'Les clics ne sont pas revenus. Vérifie que le son sort assez fort de l’enceinte et\u00a0réessaie.',
   tooFewHitsTv:
-    'Seuls quelques clics sont revenus nettement de la télé. Approche cet appareil de son haut-parleur, désactive son volume automatique (souvent nommé «\u00a0Auto Volume\u00a0» ou «\u00a0AI Sound\u00a0») et\u00a0réessaie.',
+    'Seuls quelques clics sont revenus nettement de la télé. Approche cet appareil du haut-parleur, désactive le volume automatique de la télé (souvent nommé «\u00a0Auto Volume\u00a0» ou «\u00a0AI Sound\u00a0») et\u00a0réessaie.',
   tooFewHitsSpeaker:
     'Seuls quelques clics sont revenus nettement. Approche cet appareil de l’enceinte, monte un peu le volume et\u00a0réessaie.',
   theTv: 'La télé',

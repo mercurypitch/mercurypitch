@@ -16,11 +16,11 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.fr', {
   yours: 'Tes chansons',
   mix: 'Les deux',
   examplesLine: plural({
-    one: '{n}\u00a0chanson incluse dans l’app',
-    many: '{n}\u00a0de chansons incluses dans l’app',
-    other: '{n}\u00a0chansons incluses dans l’app',
+    one: '{n}\u00a0chanson incluse dans\u00a0l’app',
+    many: '{n}\u00a0de chansons incluses dans\u00a0l’app',
+    other: '{n}\u00a0chansons incluses dans\u00a0l’app',
   }),
-  mixLine: 'Les exemples avec tes chansons',
+  mixLine: 'Les exemples avec tes\u00a0chansons',
   readingYours: 'Analyse de tes chansons\u00a0: {progress}\u00a0%',
   ready: plural({
     one: '{n}\u00a0chanson prête',

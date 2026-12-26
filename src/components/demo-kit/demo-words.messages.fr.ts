@@ -25,5 +25,5 @@ export const MESSAGES = registerCatalog('i18n:demo-words.fr', {
   again: 'Revoir',
   tryIt: 'Essayer',
 
-  micHint: 'Appuie sur le micro pour\u00a0commencer.',
+  micHint: 'Appuie sur le micro pour commencer.',
 } satisfies Translation<DemoWordsMessages>)
