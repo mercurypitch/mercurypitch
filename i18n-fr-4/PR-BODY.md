@@ -18,4 +18,17 @@ In the English files only the French loader is new, and six length limits, each 
 
 ## How it was checked
 
-@@CHECKS@@
+- **Walked in a phone build with French in it**: Karaoke's stage, room, studio and finder on phones 320 and 360 px wide; the Cloud offer, importing songs and the queue on phones, an iPad and an Android tablet; the Piano and Guitar rooms at 320 x 568, 360 x 740 and on their side at 740 x 360. Every picture looked at, before the second reader's changes and again after them.
+- The Cloud offer measured in eight states, on phones of 320 x 568, 360 x 640 and 390 x 844 and on an iPad: Subscribe and the renewal terms are in view in each.
+- The lines the second reader changed laid out in the app's own fonts, at the widths their boxes have.
+- Every text read by a French spell checker: no misspelling. Every name a text quotes compared with the button or screen it means.
+- The catalog tests (no missing key, no banned word, no length over its limit, spaces and apostrophes as French writes them): 232 tests, and the app's own 66.
+- The 538 test files that reach the changed files: 7,846 tests passed.
+- The type check, lint and format, and the app's whole suite, 4,277 of 4,280. The other three are `store-upload-workflow.test.ts`, whose shell has no `HOME` where I ran it; they pass in CI.
+- Three builds and their assertions: the store's, one with all contents ("a catalog for 224 of its 225 surfaces"; the last is a row for people testing a build, whose French comes with the release), and one with all contents but Cloud, which says none of Cloud's words in any language.
+- The store build holds none of the French: of 4,026 texts searched in it three are there, two words the English code uses as well and one button's label quoted in a comment.
+- `scripts/i18n-english-diff.mjs`: "the static English held" (822 strings on both sides).
+
+## Left for later
+
+French in the store's build: a change of its own, which waits for the owner's reading as the Spanish one does (#1680).

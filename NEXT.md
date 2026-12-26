@@ -10459,3 +10459,15 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   - `python3 $S/release-stack/edit-french.py <tree>` is the French release change (13 files; model of the German one): store column, Info.plist, `fr.lproj/InfoPlist.strings`, project.pbxproj (`C7A1D5E00000000000004004`), locales_config.xml, `pseudo-row.messages.fr.ts`, `shots/language.ts` row `fr` with its test, the tests that name the columns (made-up language in the works: `it`).
   - Tests: six files 78 tests on the German trial, eight files 92 tests on the French one, all green.
 - FOUND.md items 24 and 25 wait for the next small batch.
+
+### 26 Dec, 14:28 UTC: French part 4 is up as #1808; the Spanish release stands on it locally
+
+- **#1808** `feat(i18n): Karaoke, the Piano, the Guitar and Cloud in French`, head `788794173722b0342e1be60ed70fc2bcbae1fdf3` on main `8c007ded0`, 77 files. Text `i18n-fr-4/PR-BODY.md`, merge message from `i18n-fr-4/COMMIT.txt`. Subscribed; `wait-checks` runs.
+- Its last gates (`i18n-fr-4/gates-b/`): validate, i18n (232 tests in 9 files), appcat (66 in 3), tsc, store build, related (538 files, 7,846 tests), app, lint (66 files, 9 parts) all exit 0; the app's suite 2,425 of 2,425 and 1,852 of 1,855 (the three known). Builds of the last head: `all-fr-last` and `all-nocloud-last` pass (`i18n-fr-4/build/logs/native/`).
+- The second walk at 360 px (`-p4b`) is done; every changed picture looked at (studio, Cloud 76, room 33, import 89): nothing left to mend.
+- **`feat/spanish-release` moved locally onto 788794173** (as if that were main): new head `3b41d827200660d2e5281d9c421f4c80bab861a3` (9c8525ff2, 3b41d8272); the old head 470a371e3 is kept as `refs/keep/spanish-470a371e3`. Same as the trial but for one French text. Not pushed. **After #1808's merge**: when main's tree equals 788794173's tree, give the two commits main as their parent with `git commit-tree` (no file changes), then validate, related, lint; refresh the numbers in `spanish-release/PR-BODY.md`; push with the lease; it stays a draft. Gates run now: `spanish-release/part4/gates/`.
+- The trial commits are kept as `refs/trial/{spanish,german,french}`. `/home/user/wt/fr-all` stands at 788794173.
+- **Checklist in French** (`checklist-fr/`): `make-make.py` writes `make-src.py`, that `index.src.html`, `build.mjs` the page (268 lines, 0 unfilled, "NO APK LINK YET"); `shots-fr.mjs`, `pics-fr.py`, `try.mjs` are written and not run (they need the French release build and the store pictures).
+- **French release**: `french-release/{COMMIT.txt,PR-BODY.md (with @@SURFACES@@, @@DEPR@@, @@FILE@@, @@PROOF@@)}`, `french-release/tools/last-look-fr.sh`. **German release**: the new commit text `german-release/COMMIT-2.txt` and `PR-BODY-2.md` (French is in the works while German comes out).
+- Italian: `briefs/glossary-it.md` is complete, its lists `glossary-it/all-{fr,es,de}.md` made. Next: the worktree `/home/user/wt/glossary-it` from main after #1808, then the writer.
+- 14:24: both pages looked at (French page empty, Spanish page unchanged: 17 Android points, all good).
