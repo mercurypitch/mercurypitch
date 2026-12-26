@@ -292,7 +292,9 @@ describe('an input of its own', () => {
     setMicLatencyByDevice({ scarlett: 25, default: 18 })
     render(() => <MicLatencyWizard onClose={vi.fn()} deviceId="scarlett" />)
 
-    expect(paragraphs()).toContain('Currently set to 25 ms for this input.')
+    expect(paragraphs()).toContain(
+      'Currently set to 25\u00a0ms for this input.',
+    )
     fireEvent.click(screen.getByText('Clear offset'))
 
     expect(micLatencyByDevice()).toEqual({ default: 18 })
@@ -305,7 +307,9 @@ describe('the route the number is for', () => {
     setAudioRouteForTests('speaker')
     render(() => <MicLatencyWizard onClose={vi.fn()} />)
 
-    expect(paragraphs()).toContain('Currently set to 18 ms for this input.')
+    expect(paragraphs()).toContain(
+      'Currently set to 18\u00a0ms for this input.',
+    )
     expect(screen.queryByText('Clear offset')).not.toBeNull()
   })
 
@@ -315,7 +319,7 @@ describe('the route the number is for', () => {
     render(() => <MicLatencyWizard onClose={vi.fn()} />)
 
     expect(paragraphs()).toContain(
-      'Currently set to 60 ms for this input, not yet measured on AirPlay. A run now keeps one for AirPlay alone.',
+      'Currently set to 60\u00a0ms for this input, not yet measured on AirPlay. A run now keeps one for AirPlay alone.',
     )
     expect(screen.queryByText('Clear offset')).toBeNull()
   })
@@ -338,7 +342,7 @@ describe('the route the number is for', () => {
     render(() => <MicLatencyWizard onClose={vi.fn()} />)
 
     expect(paragraphs()).toContain(
-      'Currently set to 240 ms for this input on AirPlay.',
+      'Currently set to 240\u00a0ms for this input on AirPlay.',
     )
     fireEvent.click(screen.getByText('Clear offset'))
 

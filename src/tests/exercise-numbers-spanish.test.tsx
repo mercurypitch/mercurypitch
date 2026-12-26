@@ -109,7 +109,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
         still
       />
     ),
-    says: ['8,4 s'],
+    says: ['8,4\u00a0s'],
   },
   "Long note's result": {
     draw: () => (
@@ -156,7 +156,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
   },
   'the exercise picker': {
     draw: () => <ExercisePicker isOpen close={nothing} onPick={nothing} />,
-    says: ['9,4 s', '94\u00a0%'],
+    says: ['9,4\u00a0s', '94\u00a0%'],
   },
   "the Sing room's options": {
     draw: () => (
@@ -215,7 +215,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
         <p>{formatCents(-12)}</p>
       </>
     ),
-    says: ['+1\u00a0cent\n', '-12\u00a0cents'],
+    says: ['+1\u00a0cent\n', '−12\u00a0cents'],
   },
 }
 

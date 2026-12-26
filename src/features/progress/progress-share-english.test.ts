@@ -91,7 +91,7 @@ const SHARED: Readonly<Record<MomentName, Shared>> = {
   },
   'a narrower range': {
     facts: [
-      ['-2 st', 'range span change'],
+      ['−2 st', 'range span change'],
       ['2', 'measured voiceprints'],
     ],
     period: VOICES,
@@ -114,7 +114,7 @@ const SHARED: Readonly<Record<MomentName, Shared>> = {
     facts: [
       ['+1 st', 'range span change'],
       ['+4 pts', 'accuracy change'],
-      ['-1.5 pts', 'steadiness change'],
+      ['−1.5 pts', 'steadiness change'],
     ],
     period: VOICES,
   },

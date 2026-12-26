@@ -17,6 +17,7 @@
 // tune. `centsToNearestScaleNote` is that second measurement, and the room
 // feeds it to the take summary rather than the chip.
 
+import { formatSigned } from '@/lib/i18n/format'
 import { keyDisplayName } from '@/lib/key-names'
 import { freqToMidi, midiToFreq, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import type { PitchResult } from '@/types'
@@ -54,11 +55,10 @@ const QUIET: NoteChipSignal = {
   },
 }
 
-/** `+2 cents` / `-12 cents`. Always signed: zero is `0 cents`, never blank. */
+/** `+2 cents` / `−12 cents`. Always signed: zero is `0 cents`, never blank. */
 export function formatCents(cents: number): string {
   const rounded = Math.round(cents)
-  const sign = rounded > 0 ? '+' : ''
-  return SING_TAKE.cents(rounded, { n: `${sign}${rounded}` })
+  return SING_TAKE.cents(rounded, { n: formatSigned(rounded) })
 }
 
 /** The note chip, from the one live pitch the room already has. */

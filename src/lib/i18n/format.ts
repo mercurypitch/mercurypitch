@@ -160,7 +160,8 @@ export function localizeFigures(text: string): string {
 
 /**
  * A number with `digits` decimals, rounded as `toFixed` rounds it: "0.9" in
- * English and "0,9" in Spanish. A minus stays the character `toFixed` writes.
+ * English and "0,9" in Spanish. For one that can be below zero there is
+ * `formatSigned`: a minus stays the hyphen `toFixed` writes here.
  */
 export function formatFixed(value: number, digits: number): string {
   return localizeFigures(value.toFixed(digits))
@@ -173,6 +174,20 @@ export function formatFixed(value: number, digits: number): string {
  */
 export function formatPlain(value: number): string {
   return localizeFigures(String(value))
+}
+
+/**
+ * A change or an offset with its sign: "+2", and "−2" with the minus sign,
+ * which the app's typeface draws as wide as the plus; the hyphen `toFixed`
+ * writes is narrower. The figure is `formatPlain`'s, or with `digits` given
+ * `formatFixed`'s; one that rounds to nothing has no sign.
+ */
+export function formatSigned(value: number, digits?: number): string {
+  const size = Math.abs(value)
+  const figure =
+    digits === undefined ? formatPlain(size) : formatFixed(size, digits)
+  if (!/[1-9]/u.test(figure)) return figure
+  return `${value < 0 ? '\u2212' : '+'}${figure}`
 }
 
 /**
@@ -195,6 +210,36 @@ export function formatHundredths(value: number, digits?: number): string {
   const figure =
     digits === undefined ? formatPlain(value) : formatFixed(value, digits)
   return `${figure}${percentSign()}`
+}
+
+/**
+ * The sign for cents, a hundredth of a semitone each, as it follows a
+ * figure: "¢" in English, a no-break space and "¢" in every other language.
+ */
+export function centSign(): string {
+  return appLocale() === 'en' ? '¢' : '\u00a0¢'
+}
+
+/**
+ * A figure and its unit ("48 kHz", "9,4 s"), with a no-break space between
+ * them: a line never ends in the figure and leaves its unit to the next. A
+ * figure without one, as a rating is, stays as it is.
+ */
+export function withUnit(figure: string, unit: string): string {
+  return unit === '' ? figure : `${figure}\u00a0${unit}`
+}
+
+/** What a file's size, or a transfer's speed, is counted in. */
+export type SizeUnit = 'B' | 'KB' | 'MB' | 'GB' | 'MB/s'
+
+/** French counts in octets: "14,3 Mo" is "14.3 MB". */
+const SIZE_UNIT: Partial<Record<Locale, Readonly<Record<SizeUnit, string>>>> = {
+  fr: { B: 'o', KB: 'ko', MB: 'Mo', GB: 'Go', 'MB/s': 'Mo/s' },
+}
+
+/** A figure and the size it counts: "14.3 MB", and "14,3 Mo" in French. */
+export function withSizeUnit(figure: string, unit: SizeUnit): string {
+  return withUnit(figure, SIZE_UNIT[appLocale()]?.[unit] ?? unit)
 }
 
 /**

@@ -89,7 +89,7 @@ describe("a row's reading, drawn", () => {
   })
 
   it('keeps one number and its unit as they are', () => {
-    expect(drawn('9.4', '¢')).toEqual({ text: '9.4 ¢', pair: false })
+    expect(drawn('9.4', '¢')).toEqual({ text: '9.4\u00a0¢', pair: false })
     expect(drawn('1050', '')).toEqual({ text: '1050', pair: false })
   })
 })

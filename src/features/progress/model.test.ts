@@ -535,7 +535,7 @@ describe('One Moment priority', () => {
     )
     // The words follow the number that is drawn: one semitone, not 0.96.
     expect(moved.oneMoment.detail).toBe(
-      '+1 semitone of range, +4.4 accuracy, -2.3 steadiness',
+      '+1 semitone of range, +4.4 accuracy, −2.3 steadiness',
     )
   })
 

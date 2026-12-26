@@ -10,7 +10,7 @@ import { countActivity } from '@/db/services/user-activity-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
 import { activityByDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
-import { formatHundredths, formatPlain } from '@/lib/i18n/format'
+import { formatHundredths, formatPlain, formatSigned } from '@/lib/i18n/format'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
@@ -781,10 +781,7 @@ export function challengeIdForRecord(
  *  88.7 less 84.3 is 4.400000000000006 to a computer. */
 const toTenth = (value: number): number => Math.round(value * 10) / 10
 
-function signed(value: number): string {
-  const by = toTenth(value)
-  return `${by > 0 ? '+' : ''}${formatPlain(by)}`
-}
+const signed = (value: number): string => formatSigned(toTenth(value))
 
 function changeBy(
   measure: 'rangeBy' | 'accuracyBy' | 'steadinessBy',

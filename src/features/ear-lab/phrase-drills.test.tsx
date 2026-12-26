@@ -268,7 +268,7 @@ describe('SpanDrill', () => {
   it('starts at three notes and grows when the phrase is held', async () => {
     await practiceAndListen()
     expect(screen.getByTestId('ear-stage-progress').textContent).toContain(
-      '3 notes',
+      '3\u00a0notes',
     )
     fireEvent.click(ladder()[0])
     fireEvent.click(ladder()[4])
@@ -289,7 +289,7 @@ describe('SpanDrill', () => {
     await vi.advanceTimersByTimeAsync(REVEAL_HOLD.defaultMs + 5)
     await vi.advanceTimersByTimeAsync(0)
     expect(screen.getByTestId('ear-stage-progress').textContent).toContain(
-      '2 notes',
+      '2\u00a0notes',
     )
   })
 

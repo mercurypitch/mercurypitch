@@ -23,6 +23,7 @@ import type { Instrument, InstrumentReading, } from '@/features/ear-lab/instrume
 import { fieldBookSessions, setFieldBookSessionId, songName, } from '@/features/ear-lab/wild-store'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import type { FacultyId } from '@/lib/ear/drills'
+import { withUnit } from '@/lib/i18n/format'
 import { setActiveTab } from '@/stores/ui-store'
 import { answerModeOf, setStationAnswerMode, stationAnswerMode, sungDrills, voiceLine, } from './answer-choice'
 import styles from './bench.module.css'
@@ -42,7 +43,7 @@ function readingSaid(reading: InstrumentReading | null): string {
       { reading: reading.value },
     )
   }
-  const measured = `${reading.value} ${reading.unit}`
+  const measured = withUnit(reading.value, reading.unit)
   return reading.settling
     ? STATION_SHEET.rowSays('readingSettling', { reading: measured })
     : measured

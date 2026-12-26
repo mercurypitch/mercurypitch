@@ -185,7 +185,7 @@ describe('This phone in the pseudo-language', () => {
       'iOS 26.0',
       '0.6.0 (380)',
       // The audio's rate, in the pseudo-language's marks with its unit.
-      '44٫1 kHz',
+      '44٫1\u00a0kHz',
     ])
   })
 })

@@ -57,7 +57,7 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** The input as the device names it, and the line's rate with its unit. */
 const INPUT = 'iPhone Microphone'
-const RATE = '44٫1 kHz'
+const RATE = '44٫1\u00a0kHz'
 
 /** A level check that opens as the test says: live, refused or unreadable. */
 function fakeCheck(): LevelCheck {
@@ -143,7 +143,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     expect(plainEnglish(container)).toEqual([
       INPUT,
       // The input's line: its rate with the unit, and the layer's words.
-      expect.stringMatching(/^44٫1 kHz · ⟦[^⟧]+⟧ · ⟦[^⟧]+⟧$/u) as string,
+      expect.stringMatching(/^44٫1\u00a0kHz · ⟦[^⟧]+⟧ · ⟦[^⟧]+⟧$/u) as string,
     ])
     expect(plainEnglish(container, { names: [INPUT, RATE] })).toEqual([])
   })
@@ -153,7 +153,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     const container = await open(false)
 
     expect(q('[data-testid="latency-measure"]')?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual(['18 ms'])
+    expect(plainEnglish(container)).toEqual(['18\u00a0ms'])
   })
 
   it("says the refused screen in the layer's words", async () => {

@@ -58,11 +58,12 @@ function moveKind(move: TodayMove | undefined): string {
 }
 
 /** A move's number, from the text the day kept: a reading's decimals in the
- *  app language's marks ("12.0 ¢"). A rating has none, and stays the plain
- *  digits every screen writes one in. */
+ *  app language's marks, and its unit beside them ("12.0 ¢"). A rating has
+ *  neither, and stays the plain digits every screen writes one in. */
 function keptNumber(kept: string | null | undefined): string | null {
   if (kept === null || kept === undefined) return null
-  return kept.includes('.') ? localizeFigures(kept) : kept
+  const said = kept.includes('.') ? localizeFigures(kept) : kept
+  return said.replaceAll(' ', '\u00a0')
 }
 
 export function TodayDone(props: {

@@ -15,7 +15,7 @@ import { Portal } from 'solid-js/web'
 import { QrCode } from '@/components/QrCode'
 import { needsSongIdentity, repairMissingSongIdentities, songIdentityUnavailable, } from '@/db/services/song-identity-service'
 import { formatBytes } from '@/lib/fetch-progress'
-import { formatFixed } from '@/lib/i18n/format'
+import { formatFixed, withSizeUnit, withUnit } from '@/lib/i18n/format'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
 import { shownGroupName, shownSongName } from '@/lib/saved-names'
@@ -45,10 +45,12 @@ interface SyncDevicesModalProps {
   onClose: () => void
 }
 
-/** A size, a time and a speed keep their unit on their line (no-break space). */
 function mb(bytes: number): string {
   const value = bytes / (1024 * 1024)
-  return `${value >= 10 ? Math.round(value) : formatFixed(value, 1)}\u00a0MB`
+  return withSizeUnit(
+    value >= 10 ? String(Math.round(value)) : formatFixed(value, 1),
+    'MB',
+  )
 }
 
 /** A song's name as its row shows it, or undefined for one with none. */
@@ -104,8 +106,8 @@ function transferNumbers(t: SyncTransfer): string | null {
   const speed = formatFixed(t.mbps ?? 0, 1)
   return SYNC_DEVICES.numbers({
     size: mb(t.bytes),
-    time: `${seconds}\u00a0s`,
-    speed: `${speed}\u00a0MB/s`,
+    time: withUnit(seconds, 's'),
+    speed: withSizeUnit(speed, 'MB/s'),
   })
 }
 

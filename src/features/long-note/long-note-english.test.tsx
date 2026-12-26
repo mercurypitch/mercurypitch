@@ -274,7 +274,7 @@ describe('the result', () => {
     at({})
 
     expect(screen.getByTestId('long-note-result').textContent).toBe(
-      '9.4 sSteadiness 80',
+      '9.4\u00a0sSteadiness 80',
     )
     expect(screen.getByTestId('long-note-steadiness').textContent).toBe(
       'Steadiness 80',

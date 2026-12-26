@@ -241,8 +241,8 @@ describe('a row, to a screen reader', () => {
       'beat-hunt': { value: 12, provisional: true },
     }
     expect(rows('resolution')).toEqual([
-      'Start Hairline: Which tone is higher. 9.4 ¢.',
-      'Start Beat Hunt: Which pair is beating. 12.0 ¢, settling.',
+      'Start Hairline: Which tone is higher. 9.4\u00a0¢.',
+      'Start Beat Hunt: Which pair is beating. 12.0\u00a0¢, settling.',
     ])
   })
 
@@ -265,12 +265,12 @@ describe('a row, to a screen reader', () => {
       pulse: settled(1420),
     }
     expect(rows('function')).toEqual([
-      'Start Home: Name the degree. 1310 · voice 1240.',
-      'Start Gravity: Any of the twelve over a key. 1100 · voice 1050, settling.',
+      'Start Home: Name the degree. 1310\u00a0· voice 1240.',
+      'Start Gravity: Any of the twelve over a key. 1100\u00a0· voice 1050, settling.',
       'Start The Pull: Which note leans harder. Unmeasured.',
     ])
     expect(rows('time')[2]).toBe(
-      'Start Pulse: Tap the call back. 1420 · eighths.',
+      'Start Pulse: Tap the call back. 1420\u00a0· eighths.',
     )
   })
 
@@ -302,7 +302,7 @@ describe('a row, to a screen reader', () => {
     }
     expect(drawn('resolution')).toEqual([
       'HairlineWhich tone is higherUnmeasured',
-      'Beat HuntWhich pair is beating12.0 ¢settling',
+      'Beat HuntWhich pair is beating12.0\u00a0¢settling',
     ])
     expect(drawn('function')[0]).toBe(
       'HomeName the degree1310\u00a0· voice\u00a01240settling',

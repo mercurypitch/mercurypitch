@@ -200,7 +200,7 @@ describe('the latency wizard in the pseudo-language', () => {
       expect.stringMatching(PSEUDO),
     ])
     // The delay with its unit, written in code inside the sentence's slot.
-    expect(bold(root)).toEqual(['25 ms'])
+    expect(bold(root)).toEqual(['25\u00a0ms'])
     expect(plainEnglishAcross(root, 'p')).toEqual([])
   })
 
@@ -213,7 +213,7 @@ describe('the latency wizard in the pseudo-language', () => {
     expect(lines).toHaveLength(4)
     for (const line of lines) expect(line).toMatch(PSEUDO)
     expect(lines[3]).toContain('AirPlay')
-    expect(bold(root)).toEqual(['60 ms'])
+    expect(bold(root)).toEqual(['60\u00a0ms'])
     expect(plainEnglishAcross(root, 'p')).toEqual([])
   })
 
@@ -231,7 +231,7 @@ describe('the latency wizard in the pseudo-language', () => {
   it('says the round trip and the clicks matched, the delay in bold', async () => {
     const root = await run()
 
-    expect(bold(root)).toEqual(['18 ms'])
+    expect(bold(root)).toEqual(['18\u00a0ms'])
     expect(
       buttons(root)
         .slice(1)

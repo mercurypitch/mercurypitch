@@ -157,7 +157,7 @@ describe('one reading, one rounding', () => {
         previous: null,
         lowerIsBetter: true,
       })
-      expect(line.startsWith(`${c.shows} `), line).toBe(true)
+      expect(line.startsWith(`${c.shows}\u00a0`), line).toBe(true)
     },
   )
 
@@ -194,7 +194,7 @@ describe('one reading, one rounding', () => {
       // The desk's row carries no unit: its drill is not in the catalogue.
       const unit = findThresholdDrill(c.drillId)?.unitShort ?? ''
       expect(row?.textContent, label(c)).toContain(
-        unit === '' ? c.shows : `${c.shows} ${unit}`,
+        unit === '' ? c.shows : `${c.shows}\u00a0${unit}`,
       )
     },
   )
@@ -210,8 +210,8 @@ describe('one reading, one rounding', () => {
         .getByTestId('merc-report-screen')
         .querySelector(`[data-plate="trace-${c.drillId}"]`)
       const unit = findThresholdDrill(c.drillId)?.unitShort ?? ''
-      expect(card?.textContent, label(c)).toContain(`${c.shows} ${unit}`)
-      expect(card?.textContent).toContain(`best ${c.shows} ${unit}`)
+      expect(card?.textContent, label(c)).toContain(`${c.shows}\u00a0${unit}`)
+      expect(card?.textContent).toContain(`best ${c.shows}\u00a0${unit}`)
     },
   )
 })

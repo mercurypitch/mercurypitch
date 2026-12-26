@@ -180,7 +180,7 @@ describe('the input and its level', () => {
     expect(check.start).toHaveBeenCalledTimes(1)
     expect(text()).toContain('iPhone Microphone')
     expect(text()).toContain('In use')
-    expect(text()).toContain('48 kHz · mono · access allowed')
+    expect(text()).toContain('48\u00a0kHz · mono · access allowed')
     expect(text()).toContain('Say something at singing volume.')
     expect(text()).toContain('Peak −9 dB')
     expect(
@@ -258,7 +258,7 @@ describe('timing', () => {
 
     await open()
 
-    expect(row('mic-latency')?.textContent).toContain('18 ms')
+    expect(row('mic-latency')?.textContent).toContain('18\u00a0ms')
     expect(row('mic-latency')?.textContent).toContain(
       'Measured 21 September 2026',
     )
@@ -274,7 +274,7 @@ describe('timing', () => {
 
     await open()
 
-    expect(row('mic-latency')?.textContent).toContain('18 ms')
+    expect(row('mic-latency')?.textContent).toContain('18\u00a0ms')
     expect(row('mic-latency')?.textContent).toContain(
       'Not yet measured on AirPlay',
     )
@@ -293,7 +293,7 @@ describe('timing', () => {
 
     await open()
 
-    expect(row('mic-latency')?.textContent).toContain('240 ms')
+    expect(row('mic-latency')?.textContent).toContain('240\u00a0ms')
     expect(row('mic-latency')?.textContent).toContain(
       'Measured 22 October 2026',
     )

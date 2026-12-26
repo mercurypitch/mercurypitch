@@ -13,6 +13,8 @@
 //                       language's copy never says (banned-words.ts)
 //   spacingProblems()   every form and case of a message with the spaces its
 //                       language sets around a sign or before a unit
+//   apostropheProblems()  every form and case of a message with the
+//                       apostrophe its language is printed with
 //   budgetProblems()    every form and case of a message within its budget
 //   readsAsEnglish()    a translation that is its English word for word
 
@@ -254,9 +256,10 @@ interface Spacing {
  * The spaces French sets where English sets none or a plain one, each a
  * no-break space (\u00a0), so the sign or the unit never opens a line:
  * before `:`, `;`, `!`, `?`, `%` and `»`, after `«`, and between a number
- * and its unit. Two signs in a row are one ("?!"), a sign after an opening
- * bracket needs none, and a colon with a word, a figure or a slash right
- * behind it belongs to a time or an address ("12:30").
+ * and its unit or its short word: days are `j`, weeks `sem.`, semitones `dt`
+ * and points `pts`. Two signs in a row are one ("?!"), a sign after an
+ * opening bracket needs none, and a colon with a word, a figure or a slash
+ * right behind it belongs to a time or an address ("12:30").
  */
 const FRENCH_SPACING: readonly Spacing[] = [
   {
@@ -267,7 +270,7 @@ const FRENCH_SPACING: readonly Spacing[] = [
   { missing: /«(?!\u00a0)/gu, asks: 'after it' },
   {
     missing:
-      /(?<=[\p{N}}] )(?:ms|min|s|h|k?Hz|dB|BPM|[kMG]o|¢)(?![\p{L}\p{N}'’])/gu,
+      /(?<=[\p{N}}] )(?:ms|min|s|h|j|sem\.|k?Hz|dB|BPM|[kMG]o|¢|dt|pts)(?![\p{L}\p{N}'’])/gu,
     asks: 'before it',
   },
 ]
@@ -296,6 +299,30 @@ export function spacingProblems(
     }
   }
   return found
+}
+
+/**
+ * The languages whose copy has the curly apostrophe alone, as French is
+ * printed: it drops a vowel in almost every sentence ("l’oreille").
+ */
+const CURLY_APOSTROPHE: readonly TranslationLocale[] = ['fr']
+
+/**
+ * Each form or case of a message with a straight apostrophe where its
+ * language has the curly one, as `path: problem`.
+ */
+export function apostropheProblems(
+  path: string,
+  message: Message,
+  language: TranslationLocale,
+): string[] {
+  if (!CURLY_APOSTROPHE.includes(language)) return []
+  return Object.entries(textParts(message))
+    .filter(([, text]) => text?.includes("'") === true)
+    .map(
+      ([part]) =>
+        `${pathOf(path, part)}: a straight apostrophe, where ${language} has the curly one (’)`,
+    )
 }
 
 /**

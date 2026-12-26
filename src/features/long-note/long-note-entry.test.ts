@@ -56,9 +56,9 @@ describe('formatHoldSeconds', () => {
   it('floors to the tenth the result card shows, never rounds up', async () => {
     const { formatHoldSeconds } = await load()
 
-    expect(formatHoldSeconds(9.46)).toBe('9.4 s')
-    expect(formatHoldSeconds(9.99)).toBe('9.9 s')
-    expect(formatHoldSeconds(12)).toBe('12.0 s')
+    expect(formatHoldSeconds(9.46)).toBe('9.4\u00a0s')
+    expect(formatHoldSeconds(9.99)).toBe('9.9\u00a0s')
+    expect(formatHoldSeconds(12)).toBe('12.0\u00a0s')
   })
 })
 
@@ -92,7 +92,7 @@ describe('the best Long note shows for that note', () => {
       bests: { 57: best(9.46) },
     })
 
-    expect(longNoteEntry().progress()).toBe('Best 9.4 s')
+    expect(longNoteEntry().progress()).toBe('Best 9.4\u00a0s')
   })
 
   it('is nothing when that note has no best, whatever other notes have', async () => {
@@ -120,7 +120,7 @@ describe('the best Long note shows for that note', () => {
     rememberLongNote(60, true)
 
     expect(entry.note()).toBe('C4')
-    expect(entry.progress()).toBe('Best 13.2 s')
+    expect(entry.progress()).toBe('Best 13.2\u00a0s')
   })
 })
 

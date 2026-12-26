@@ -184,7 +184,7 @@ const DATA = [
   '0 Bytes',
   '1 KB',
   // With the pseudo-language's mark for the decimal.
-  '8٫4 MB',
+  '8٫4\u00a0MB',
 ]
 const plain = (): string[] => plainIn(document.body, DATA)
 

@@ -35,6 +35,7 @@ import type { FacultyId } from '@/lib/ear/drills'
 import { nextOnPath, pathCount } from '@/lib/ear/path'
 import { EAR_PATH } from '@/lib/ear/path.messages'
 import type { SprintSegment } from '@/lib/ear/sprint'
+import { withUnit } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { armSprintSegment, calibrationHistory, completeSprint, earToday, isSprintComplete, latestCalibration, sprintHistory, sprintProgress, todaysSprint, } from '@/stores/ear-lab-store'
@@ -241,7 +242,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
     if (reading === null) return EAR_BENCH.stationUnmeasured(card)
     return EAR_BENCH.station({
       ...card,
-      reading: `${reading.value} ${reading.unit}`.trim(),
+      reading: withUnit(reading.value, reading.unit),
       source: reading.status,
       direction: reading.direction,
     })
@@ -435,7 +436,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                                 a string returned from here is read once. */}
                             {(now) => (
                               <>
-                                {`${now().value}${now().unit === '' ? '' : ` ${now().unit}`}${
+                                {`${withUnit(now().value, now().unit)}${
                                   now().settling
                                     ? ` · ${EAR_STATIONS.settling}`
                                     : ''
@@ -579,8 +580,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                                       !now().sealed,
                                   }}
                                 >
-                                  {now().value}
-                                  {now().unit === '' ? '' : ` ${now().unit}`}
+                                  {withUnit(now().value, now().unit)}
                                 </span>
                                 <span class={styles.stationStatus}>
                                   {now().status}

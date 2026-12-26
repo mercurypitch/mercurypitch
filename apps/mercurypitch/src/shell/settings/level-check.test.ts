@@ -198,9 +198,9 @@ describe('the words', () => {
         sampleRate: 48_000,
         channels: 1,
       }),
-    ).toBe('48 kHz · mono · access allowed')
+    ).toBe('48\u00a0kHz · mono · access allowed')
     expect(inputLine({ label: 'USB', sampleRate: 44_100, channels: 2 })).toBe(
-      '44.1 kHz · stereo · access allowed',
+      '44.1\u00a0kHz · stereo · access allowed',
     )
     expect(
       inputLine({ label: 'Microphone', sampleRate: null, channels: null }),

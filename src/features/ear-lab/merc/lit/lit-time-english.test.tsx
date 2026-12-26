@@ -202,28 +202,28 @@ describe('the six rods', () => {
       'Six rods on a lattice; one of the last four is off the grid',
     )
     expect(nameOf(rods({ index: 2, early: true, ms: 60 }))).toBe(
-      'Six rods on a lattice: the third click was 60 ms early',
+      'Six rods on a lattice: the third click was 60\u00a0ms early',
     )
     expect(nameOf(rods({ index: 2, early: false, ms: 34.4 }))).toBe(
-      'Six rods on a lattice: the third click was 34 ms late',
+      'Six rods on a lattice: the third click was 34\u00a0ms late',
     )
     expect(nameOf(rods({ index: 3, early: true, ms: 34 }))).toBe(
-      'Six rods on a lattice: the fourth click was 34 ms early',
+      'Six rods on a lattice: the fourth click was 34\u00a0ms early',
     )
     expect(nameOf(rods({ index: 3, early: false, ms: 34 }))).toBe(
-      'Six rods on a lattice: the fourth click was 34 ms late',
+      'Six rods on a lattice: the fourth click was 34\u00a0ms late',
     )
     expect(nameOf(rods({ index: 4, early: true, ms: 9 }))).toBe(
-      'Six rods on a lattice: the fifth click was 9 ms early',
+      'Six rods on a lattice: the fifth click was 9\u00a0ms early',
     )
     expect(nameOf(rods({ index: 4, early: false, ms: 9 }))).toBe(
-      'Six rods on a lattice: the fifth click was 9 ms late',
+      'Six rods on a lattice: the fifth click was 9\u00a0ms late',
     )
     expect(nameOf(rods({ index: 5, early: true, ms: 120 }))).toBe(
-      'Six rods on a lattice: the sixth click was 120 ms early',
+      'Six rods on a lattice: the sixth click was 120\u00a0ms early',
     )
     expect(nameOf(rods({ index: 5, early: false, ms: 120 }))).toBe(
-      'Six rods on a lattice: the sixth click was 120 ms late',
+      'Six rods on a lattice: the sixth click was 120\u00a0ms late',
     )
   })
 
@@ -242,10 +242,10 @@ describe('the six rods', () => {
     nameOf(rods({ index: 5, early: false, ms: 34 }))
     expect(captions().slice(6)).toEqual([
       'the last four: one is off',
-      '34 ms late',
+      '34\u00a0ms late',
     ])
     nameOf(rods({ index: 2, early: true, ms: 34 }))
-    expect(captions().at(-1)).toBe('34 ms early')
+    expect(captions().at(-1)).toBe('34\u00a0ms early')
   })
 })
 

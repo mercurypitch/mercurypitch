@@ -118,7 +118,7 @@ describe("the day's close, in English", () => {
         'Three readings in. Same time tomorrow?',
         'All three done.',
         '6th day at the bench',
-        'HairlineResolution · provisional11.2 ¢ to 9.4 ¢',
+        'HairlineResolution · provisional11.2\u00a0¢ to 9.4\u00a0¢',
         'HomeFunction · first reading1184',
         'StackColor · rating1190 to 1203',
         'The Ear Path0 of 11 lit',
@@ -164,7 +164,7 @@ describe("the day's close, in English", () => {
     ] as const) {
       moved('hairline', '11.2 ¢', '9.4 ¢', caption)
       expect(rows(close())[0]).toBe(
-        `HairlineResolution · ${caption}11.2 ¢ to 9.4 ¢`,
+        `HairlineResolution · ${caption}11.2\u00a0¢ to 9.4\u00a0¢`,
       )
       cleanup()
     }

@@ -20,7 +20,7 @@ import { beatRateHz, detuneHz } from '@/lib/ear/beat'
 import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { BEAT_TIMING } from '@/lib/ear/timing'
-import { formatFixed } from '@/lib/i18n/format'
+import { centSign, formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import { BEAT_HUNT_DRILL } from './beat-hunt-drill.messages'
 import { beatRateWord } from './beat-rate'
@@ -156,7 +156,7 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
     return null
   }
 
-  const detune = () => `${formatFixed(run.level(), 1)}${EAR_DRILLS.shortCents}`
+  const detune = () => `${formatFixed(run.level(), 1)}${centSign()}`
 
   /** Which pair it was, how fast it was beating, and at what detune. */
   const revealLine = (): string => {
@@ -181,7 +181,7 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
       levelCaption={BEAT_HUNT_DRILL.caption}
       levelLabel={detune}
       unitLabel={EAR_DRILLS.unitCentsDetune}
-      unitShort={EAR_DRILLS.shortCents}
+      unitShort={centSign()}
       latestValue={() => latestThresholdReading('beat-hunt')?.value ?? null}
       run={run}
       instrument={() => (

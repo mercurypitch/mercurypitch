@@ -11,7 +11,7 @@ import { createEffect, createSignal, For, Match, onCleanup, Show, Switch, } from
 import { computeCentsDeviation, frequencyToMidi } from '@/lib/frequency-to-note'
 import type { TunerResult, TuningPreset } from '@/lib/guitar/tuner'
 import { classifyPitch, getTuningFrequencies, getTuningStringNames, STRING_LABELS, TUNER_CLOSE_CENTS, TUNER_IN_TUNE_CENTS, } from '@/lib/guitar/tuner'
-import { formatFixed } from '@/lib/i18n/format'
+import { centSign, formatFixed, formatSigned, withUnit, } from '@/lib/i18n/format'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { GUITAR_MODES } from './guitar-modes.messages'
 import { GUITAR_TOOLS } from './guitar-tools.messages'
@@ -410,12 +410,12 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
           {(r) => (
             <>
               <span class={styles.centsValue} style={{ color: needleColor() }}>
-                {r().centsDeviation > 0 ? '+' : ''}
-                {formatFixed(r().centsDeviation, 1)}¢
+                {formatSigned(r().centsDeviation, 1)}
+                {centSign()}
               </span>
               <span class={styles.stringName}>{stringLabel(r())}</span>
               <span class={styles.targetLabel}>
-                {formatFixed(r().targetHz, 1)} Hz
+                {withUnit(formatFixed(r().targetHz, 1), 'Hz')}
               </span>
               <span class={styles.tuneStatus} style={{ color: needleColor() }}>
                 <TuneStatus result={r()} />

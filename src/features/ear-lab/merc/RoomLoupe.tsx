@@ -24,8 +24,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, createUniqueId, For, on, Show, } from 'solid-js'
 import type { VernierLoupeProps } from '@/features/ear-lab/VernierLoupe'
-import { EAR_DRILLS } from '@/lib/ear/drills.messages'
-import { formatFixed } from '@/lib/i18n/format'
+import { centSign, formatFixed } from '@/lib/i18n/format'
 import { useStageClock } from './lit/clock'
 import { circleD, sineD, tenth } from './lit/draw'
 import { Glow, LitDefs, litIds, paint, TEAL_PALE, WHITE } from './lit/kit'
@@ -78,7 +77,7 @@ function rimX(dy: number): number {
 const railY = (cents: number): number => MID_Y - cents * PX_PER_CENT
 
 /** Cents with their sign, as the scale and the glass write them. */
-const inCents = (figure: string): string => `${figure}${EAR_DRILLS.shortCents}`
+const inCents = (figure: string): string => `${figure}${centSign()}`
 
 export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
   const clip = `merc-loupe-clip-${createUniqueId()}`

@@ -10,6 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getVoiceStorageSnapshot } from '@/db/services/voice-take-service'
 import { loadLocalVoiceprints } from '@/db/services/voiceprint-service'
+import { withLocale } from '@/lib/i18n/testing'
 import { formatBytes, loadStorageFacts, storageTotal } from './storage-facts'
 
 vi.mock('@/db/services/voice-take-service', () => ({
@@ -70,11 +71,23 @@ describe('the storage facts', () => {
 
 describe('sizes, the way the phone writes them', () => {
   it('uses MB below a gigabyte and GB above it', () => {
-    expect(formatBytes(0)).toBe('0 MB')
-    expect(formatBytes(1_400_000)).toBe('1.4 MB')
-    expect(formatBytes(12_812_345)).toBe('12.8 MB')
-    expect(formatBytes(186_000_000)).toBe('186 MB')
-    expect(formatBytes(18_400_000_000)).toBe('18.4 GB')
-    expect(formatBytes(2_300)).toBe('2 KB')
+    expect(formatBytes(0)).toBe('0\u00a0MB')
+    expect(formatBytes(1_400_000)).toBe('1.4\u00a0MB')
+    expect(formatBytes(12_812_345)).toBe('12.8\u00a0MB')
+    expect(formatBytes(186_000_000)).toBe('186\u00a0MB')
+    expect(formatBytes(18_400_000_000)).toBe('18.4\u00a0GB')
+    expect(formatBytes(2_300)).toBe('2\u00a0KB')
+  })
+
+  it('counts in octets in French', () => {
+    const sizes = [0, 2_300, 1_400_000, 186_000_000, 18_400_000_000]
+
+    expect(withLocale('fr', () => sizes.map(formatBytes))).toEqual([
+      '0\u00a0Mo',
+      '2\u00a0ko',
+      '1,4\u00a0Mo',
+      '186\u00a0Mo',
+      '18,4\u00a0Go',
+    ])
   })
 })

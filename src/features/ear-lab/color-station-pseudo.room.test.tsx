@@ -411,8 +411,8 @@ describe('The Color station in the pseudo-language', () => {
 
     expect([...english]).toEqual(
       expect.arrayContaining([
-        '+12.0 dB · low',
-        "The desk's 6 strips: 125 Hz (low), +12.0 dB · low",
+        '+12.0\u00a0dB · low',
+        "The desk's 6 strips: 125 Hz (low), +12.0\u00a0dB · low",
       ]),
     )
     expect(lifts.map((line) => outsideMessages(line).trim())).toEqual(

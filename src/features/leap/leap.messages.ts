@@ -148,11 +148,12 @@ export type LeapMessages = typeof EN
  *                 Inter 700 at 13 px (6.58), 31 drawn, and on a result's
  *                 row, in Inter 600 at 15 px (7.53) beside its tries' marks
  *                 and the count. Learning and Singer ask for a fourth, a
- *                 fifth or a sixth up to three times: 164.4 px, 21 drawn.
+ *                 fifth or a sixth up to three times: 176 px, 23 drawn.
  *                 Professional asks for each leap once, a third, a sixth
- *                 with its kind and an octave among them: 204.4 px, 27
- *                 drawn. A size takes 13 ("minor sixth" is 11), and a leap
- *                 the rest of the 27, `{size}` counting 6 as written: 20
+ *                 with its kind and an octave among them: 216 px, 28
+ *                 drawn. On a phone 360 px wide both have 14 px less. A
+ *                 size takes 13 ("minor sixth" is 11), and a leap 27 with
+ *                 it, `{size}` counting 6 as written: 20
  *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
  *   landedOf      the result's count: 261.3 px of Inter 700 at 56 px with
  *                 -1.12 px between letters (27.57), 9 drawn

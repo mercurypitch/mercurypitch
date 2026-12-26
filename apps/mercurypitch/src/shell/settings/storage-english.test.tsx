@@ -258,7 +258,7 @@ describe("the bar's name for a screen reader, word for word", () => {
     await open(FACTS)
 
     expect(barName()).toBe(
-      'Takes 186 MB, voiceprints 1.4 MB, models 12.8 MB, cached rooms none',
+      'Takes 186\u00a0MB, voiceprints 1.4\u00a0MB, models 12.8\u00a0MB, cached rooms none',
     )
   })
 
@@ -270,7 +270,7 @@ describe("the bar's name for a screen reader, word for word", () => {
     })
 
     expect(barName()).toBe(
-      'Takes 186 MB, voiceprints 1.4 MB, models 12.8 MB, imported songs 71.2 MB, cached rooms 3.2 MB',
+      'Takes 186\u00a0MB, voiceprints 1.4\u00a0MB, models 12.8\u00a0MB, imported songs 71.2\u00a0MB, cached rooms 3.2\u00a0MB',
     )
   })
 
@@ -282,7 +282,7 @@ describe("the bar's name for a screen reader, word for word", () => {
     })
 
     expect(barName()).toBe(
-      'Takes unreadable, voiceprints 1.4 MB, models 12.8 MB, imported songs of a size not known, cached rooms none',
+      'Takes unreadable, voiceprints 1.4\u00a0MB, models 12.8\u00a0MB, imported songs of a size not known, cached rooms none',
     )
   })
 })

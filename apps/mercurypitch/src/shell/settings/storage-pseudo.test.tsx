@@ -62,7 +62,14 @@ const FACTS: StorageFacts = {
 }
 
 /** The sizes the screen writes, with their unit. */
-const SIZES = ['271 MB', '186 MB', '1٫4 MB', '12٫8 MB', '71٫2 MB', '0 MB']
+const SIZES = [
+  '271\u00a0MB',
+  '186\u00a0MB',
+  '1٫4\u00a0MB',
+  '12٫8\u00a0MB',
+  '71٫2\u00a0MB',
+  '0\u00a0MB',
+]
 
 /**
  * The account's words on Storage, the takes' line under their row and the

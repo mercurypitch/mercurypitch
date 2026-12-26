@@ -399,16 +399,16 @@ describe('on a plate', () => {
       'Your first reading here',
     ])
     expect(against(5, 5)).toEqual([
-      'Same as last time (5.0 ¢)',
-      'Same as last time (5 notes)',
+      'Same as last time (5.0\u00a0¢)',
+      'Same as last time (5\u00a0notes)',
     ])
     expect(against(5, 7)).toEqual([
-      'Finer than last time (7.0 ¢)',
-      'Fewer than last time (7 notes)',
+      'Finer than last time (7.0\u00a0¢)',
+      'Fewer than last time (7\u00a0notes)',
     ])
     expect(against(7, 5)).toEqual([
-      'Not as fine as last time (5.0 ¢)',
-      'More than last time (5 notes)',
+      'Not as fine as last time (5.0\u00a0¢)',
+      'More than last time (5\u00a0notes)',
     ])
     expect(directionWord(true)).toBe('lower is finer')
     expect(directionWord(false)).toBe('higher is better')
@@ -472,7 +472,7 @@ describe('on a plate', () => {
   it("a seal's tracks, with one that found nothing", () => {
     const format = (value: number): string => value.toFixed(1)
     expect(tracksLine([9.4, null, 9.9], format, '¢')).toBe(
-      'A 9.4 ¢ · B no reading · C 9.9 ¢',
+      'A 9.4\u00a0¢ · B no reading · C 9.9\u00a0¢',
     )
     expect(tracksLine([null, null, null], format, '¢')).toBe('')
   })
@@ -524,15 +524,15 @@ describe('on a plate', () => {
     expect(over(null, 5)).toBe(
       'Nothing to read yet. Start again when you like.',
     )
-    expect(over(9.4, null)).toBe('9.4 cents. A first reading.')
-    expect(over(9.4, 9.4)).toBe('9.4 cents. Steady.')
-    expect(over(9.4, 11.2)).toBe('9.4 cents. Finer than last time.')
+    expect(over(9.4, null)).toBe('9.4\u00a0cents. A first reading.')
+    expect(over(9.4, 9.4)).toBe('9.4\u00a0cents. Steady.')
+    expect(over(9.4, 11.2)).toBe('9.4\u00a0cents. Finer than last time.')
     expect(over(11.2, 9.4)).toBe(
-      '11.2 cents. One run is weather; the trend is what counts.',
+      '11.2\u00a0cents. One run is weather; the trend is what counts.',
     )
-    expect(over(7, 5, false)).toBe('7 notes. More than last time.')
+    expect(over(7, 5, false)).toBe('7\u00a0notes. More than last time.')
     expect(over(5, 7, false)).toBe(
-      '5 notes. One run is weather; the trend is what counts.',
+      '5\u00a0notes. One run is weather; the trend is what counts.',
     )
   })
 

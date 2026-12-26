@@ -66,12 +66,12 @@ describe('the pitch pill', () => {
 
   it('says how far flat, shown and spoken', () => {
     const signal = noteChipSignal(pitch(-23.6))
-    expect(signal.cents).toBe('-24\u00a0cents')
+    expect(signal.cents).toBe('−24\u00a0cents')
     expect(signal.announce).toBe('A3, 24\u00a0cents flat')
     hud({ note: () => signal })
     expect(
       screen.getByTestId('sing-note-chip').getAttribute('aria-label'),
-    ).toBe('A3, -24\u00a0cents. A3, 24\u00a0cents flat. Tap for your takes')
+    ).toBe('A3, −24\u00a0cents. A3, 24\u00a0cents flat. Tap for your takes')
   })
 
   it('says No voice when nothing is heard, shown and spoken', () => {

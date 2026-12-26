@@ -353,7 +353,7 @@ describe("Color's words", () => {
       "The desk's 6 strips, the mix playing",
       "The desk's 6 strips at rest",
     ])
-    expect(room().line()).toMatchObject({ level: 'Boost 12.0 dB' })
+    expect(room().line()).toMatchObject({ level: 'Boost 12.0\u00a0dB' })
     expect(stage().status).toBe('Which band was boosted?')
     expect(padsAsk()).toBe('Which band?')
     expect(padsDraw()).toEqual(BANDS.map(({ label, word }) => label + word))
@@ -367,19 +367,19 @@ describe("Color's words", () => {
       openDrill('1')
       await ask()
       press(String(i + 1))
-      expect(stage().status).toBe(`Right. The ${label} band, up 12.0 dB.`)
-      expect(goesTo()).toBe('Boost holds at 12.0 dB')
+      expect(stage().status).toBe(`Right. The ${label} band, up 12.0\u00a0dB.`)
+      expect(goesTo()).toBe('Boost holds at 12.0\u00a0dB')
       expect(instrumentName()).toBe(
-        `The desk's 6 strips: ${label} (${word}), +12.0 dB · ${word}`,
+        `The desk's 6 strips: ${label} (${word}), +12.0\u00a0dB · ${word}`,
       )
-      expect(captions().at(-1)).toBe(`+12.0 dB · ${word}`)
+      expect(captions().at(-1)).toBe(`+12.0\u00a0dB · ${word}`)
 
       await askNext()
       press(String(((i + 1) % BANDS.length) + 1))
       expect(stage().status).toBe(
-        `It was ${label}, up 12.0 dB. The boost widens.`,
+        `It was ${label}, up 12.0\u00a0dB. The boost widens.`,
       )
-      expect(goesTo()).toBe('Boost 12.0 dB → 24.0 dB')
+      expect(goesTo()).toBe('Boost 12.0\u00a0dB → 24.0\u00a0dB')
     },
   )
 
@@ -402,9 +402,9 @@ describe("Color's words", () => {
       throw new Error('the run read nothing')
     }
 
-    expect(plate).toMatchObject({ unit: 'dB boost', unitShort: ' dB' })
+    expect(plate).toMatchObject({ unit: 'dB boost', unitShort: '\u00a0dB' })
     expect(plateLine(plate)).toBe(
-      `${plate.value.toFixed(1)} dB boost. A first reading.`,
+      `${plate.value.toFixed(1)}\u00a0dB boost. A first reading.`,
     )
   })
 })
@@ -438,7 +438,7 @@ describe("Weight's words", () => {
       "The desk's 2 strips, the second playing",
       "The desk's 2 strips at rest",
     ])
-    expect(room().line()).toMatchObject({ level: 'Shelf 6.0 dB' })
+    expect(room().line()).toMatchObject({ level: 'Shelf 6.0\u00a0dB' })
     expect(stage().status).toBe('Which carried the heavier low end?')
     expect(padsAsk()).toBe('Which was heavier?')
     expect(pads()).toEqual(['The first', 'The second'])
@@ -456,9 +456,9 @@ describe("Weight's words", () => {
       await ask()
       press(right)
       expect(stage().status).toBe(
-        `Right. The ${which} had the weight, a 6.0 dB shelf under 120 Hz.`,
+        `Right. The ${which} had the weight, a 6.0\u00a0dB shelf under 120 Hz.`,
       )
-      expect(goesTo()).toBe('Shelf holds at 6.0 dB')
+      expect(goesTo()).toBe('Shelf holds at 6.0\u00a0dB')
       expect(instrumentName()).toBe(
         `The desk's 2 strips: The ${which} (the shelf)`,
       )
@@ -472,9 +472,9 @@ describe("Weight's words", () => {
       await askNext()
       press(wrong)
       expect(stage().status).toBe(
-        `It was the ${which}, a 6.0 dB shelf under 120 Hz. The shelf thickens.`,
+        `It was the ${which}, a 6.0\u00a0dB shelf under 120 Hz. The shelf thickens.`,
       )
-      expect(goesTo()).toBe('Shelf 6.0 dB → 12.0 dB')
+      expect(goesTo()).toBe('Shelf 6.0\u00a0dB → 12.0\u00a0dB')
     },
   )
 
@@ -485,7 +485,7 @@ describe("Weight's words", () => {
     expect(await plateNow()).toMatchObject({
       kind: 'threshold',
       unit: 'dB shelf',
-      unitShort: ' dB',
+      unitShort: '\u00a0dB',
     })
   })
 })

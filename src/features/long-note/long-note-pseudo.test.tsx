@@ -44,7 +44,7 @@ vi.mock('@/lib/merc/stage', () => ({
 const PSEUDO = /^⟦.*⟧$/su
 
 /** The seconds held as the timer and the result write them, with their "s". */
-const SECONDS = '9٫4 s'
+const SECONDS = '9٫4\u00a0s'
 
 beforeEach(() => {
   setAppLocale('en-XA')

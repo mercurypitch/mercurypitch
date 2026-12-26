@@ -13,8 +13,8 @@ import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { CONTOUR_DRILL } from '@/features/ear-lab/contour-drill.messages'
 import type { StylusTraceProps } from '@/features/ear-lab/StylusTrace'
-import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { CONTOUR_TIMING } from '@/lib/ear/timing'
+import { centSign } from '@/lib/i18n/format'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeInOut, easeOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, paint, Ring, TEAL_PALE } from './kit'
@@ -43,7 +43,7 @@ function writtenWay({ direction, cents }: Went): string {
   const way = CONTOUR_DRILL.alone(direction)
   return cents === undefined || direction === 'same'
     ? way
-    : LIT_TRACE.went({ way, cents: `${cents}${EAR_DRILLS.shortCents}` })
+    : LIT_TRACE.went({ way, cents: `${cents}${centSign()}` })
 }
 
 /** As the instrument says it to a screen reader. */

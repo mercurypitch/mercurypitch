@@ -185,7 +185,7 @@ const SCREENS: Record<string, { open: () => unknown; says: string[] }> = {
       render(() => <UvrLibraryElsewhere />)
       await screen.findByTitle('Harbour Lights')
     },
-    says: ['8,4 MB'],
+    says: ['8,4\u00a0MB'],
   },
 }
 

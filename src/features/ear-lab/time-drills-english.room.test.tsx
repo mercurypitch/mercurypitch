@@ -459,16 +459,18 @@ describe("The Grid's words", () => {
     expect(pads()).toEqual(['Third', 'Fourth', 'Fifth', 'Sixth'])
     expect(room().line()).toMatchObject({
       kind: 'threshold',
-      level: 'Offset 80 ms',
+      level: 'Offset 80\u00a0ms',
     })
 
     press('4')
     expect(stage().status).toBe(
-      'It was the third, early by 80 ms. The offset widens.',
+      'It was the third, early by 80\u00a0ms. The offset widens.',
     )
-    expect(stage().lastCall?.()?.consequence).toBe('Offset 80 ms → 160 ms')
+    expect(stage().lastCall?.()?.consequence).toBe(
+      'Offset 80\u00a0ms → 160\u00a0ms',
+    )
     expect(instrumentName()).toBe(
-      'Six rods on a lattice: the third click was 80 ms early',
+      'Six rods on a lattice: the third click was 80\u00a0ms early',
     )
   })
 
@@ -494,7 +496,7 @@ describe("The Grid's words", () => {
         if (said.length > 0) await askNext()
         press(String(right ? click : click === 3 ? 6 : 3))
         // The offset's number is the staircase's; the words are the pin's.
-        said.push(stage().status.replace(/\d+ ms/u, '{offset}'))
+        said.push(stage().status.replace(/\d+\u00a0ms/u, '{offset}'))
       }
     }
 
@@ -526,7 +528,7 @@ describe("The Grid's words", () => {
     expect(await plateNow()).toMatchObject({
       kind: 'threshold',
       unit: 'ms',
-      unitShort: ' ms',
+      unitShort: '\u00a0ms',
     })
   })
 })

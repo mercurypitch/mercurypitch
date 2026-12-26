@@ -157,7 +157,11 @@ describe('the drill room in English', () => {
   })
 
   it.each([
-    ['a reading', () => readingPlate(), '9.4 cents. Finer than last time.'],
+    [
+      'a reading',
+      () => readingPlate(),
+      '9.4\u00a0cents. Finer than last time.',
+    ],
     [
       'no reading',
       () => readingPlate({ value: null }),

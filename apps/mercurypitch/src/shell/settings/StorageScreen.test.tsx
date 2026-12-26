@@ -121,12 +121,12 @@ describe('what is kept', () => {
   it('shows each category with its count and size, and the total', async () => {
     await open()
 
-    expect(view?.container.textContent).toContain('200 MB')
+    expect(view?.container.textContent).toContain('200\u00a0MB')
     expect(row('storage-takes')?.textContent).toContain(takesLine(23))
-    expect(row('storage-takes')?.textContent).toContain('186 MB')
+    expect(row('storage-takes')?.textContent).toContain('186\u00a0MB')
     expect(row('storage-voiceprints')?.textContent).toContain('3 voiceprints')
-    expect(row('storage-models')?.textContent).toContain('12.8 MB')
-    expect(row('storage-rooms')?.textContent).toContain('0 MB')
+    expect(row('storage-models')?.textContent).toContain('12.8\u00a0MB')
+    expect(row('storage-rooms')?.textContent).toContain('0\u00a0MB')
   })
 
   it('says nothing of imported songs where the facts have none (a build without Cloud, none on the phone)', async () => {
@@ -150,7 +150,7 @@ describe('what is kept', () => {
     await open()
 
     expect(row('storage-imported-songs')?.textContent).toBe(
-      'Imported songs7 songs. The originals are still in Files.71.2 MBRemove',
+      'Imported songs7 songs. The originals are still in Files.71.2\u00a0MBRemove',
     )
     expect(
       row('storage-imported-songs')?.querySelector<HTMLButtonElement>(
@@ -159,7 +159,7 @@ describe('what is kept', () => {
     ).toBe(false)
     expect(
       document.querySelector('.mp-storage__bar')?.getAttribute('aria-label'),
-    ).toContain('imported songs 71.2 MB')
+    ).toContain('imported songs 71.2\u00a0MB')
     expect(view?.container.textContent).not.toMatch(
       /Separate again|Try again|uses a song|Cloud/u,
     )

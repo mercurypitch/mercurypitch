@@ -29,6 +29,7 @@ import { autoCalibrateSensitivity } from '@/features/mic-feedback/auto-calibrate
 import { MicLatencyWizard } from '@/features/mic-feedback/MicLatencyWizard'
 import { setSingMicGranted, singMicGranted, } from '@/features/sing-room/sing-room-settings'
 import { deviceNoun } from '@/lib/device-noun'
+import { withUnit } from '@/lib/i18n/format'
 import { describeSensitivityPosition } from '@/lib/sensitivity-scale'
 import { currentLatencyRoute, LATENCY_ROUTE_NAMES, micLatencyMeasuredOnRoute, micLatencyMs, } from '@/stores/mic-latency-store'
 import { sensitivityPosition } from '@/stores/settings-store'
@@ -168,7 +169,9 @@ function LatencyRow(): JSX.Element {
       label={MICROPHONE.latency}
       sub={measured()}
       value={
-        micLatencyMs() > 0 ? `${micLatencyMs()} ms` : MICROPHONE.notMeasured
+        micLatencyMs() > 0
+          ? withUnit(String(micLatencyMs()), 'ms')
+          : MICROPHONE.notMeasured
       }
     />
   )

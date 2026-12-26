@@ -363,17 +363,21 @@ describe("Span's words", () => {
     expect(pads()).toEqual(LADDER)
     expect(room().line()).toMatchObject({
       kind: 'threshold',
-      level: 'Length 3 notes',
+      level: 'Length 3\u00a0notes',
     })
     tapped(1, 5)
     expect(strip()).toEqual(['Do', 'Sol', '2 of 3'])
     tapped(1)
     expect(stage().status).toBe('Held. All 3 notes, Do Sol Do.')
-    expect(stage().lastCall?.()?.consequence).toBe('Length holds at 3 notes')
+    expect(stage().lastCall?.()?.consequence).toBe(
+      'Length holds at 3\u00a0notes',
+    )
 
     await askNext()
     tapped(1, 5, 1)
-    expect(stage().lastCall?.()?.consequence).toBe('Length 3 notes → 4 notes')
+    expect(stage().lastCall?.()?.consequence).toBe(
+      'Length 3\u00a0notes → 4\u00a0notes',
+    )
     await askNext()
     expect(padsAsk()).toBe('Tap the 4 notes back')
     tapped(1, 5, 1, 3)
@@ -387,7 +391,9 @@ describe("Span's words", () => {
     expect(stage().status).toBe(
       'Slipped at note 2 of 3. It was Do Sol Do, you tapped Do Fa Do′.',
     )
-    expect(stage().lastCall?.()?.consequence).toBe('Length 3 notes → 2 notes')
+    expect(stage().lastCall?.()?.consequence).toBe(
+      'Length 3\u00a0notes → 2\u00a0notes',
+    )
 
     await askNext()
     expect(padsAsk()).toBe('Tap the 2 notes back')
@@ -446,7 +452,7 @@ describe("Span's words", () => {
     expect(await plateNow()).toMatchObject({
       kind: 'threshold',
       unit: 'notes held',
-      unitShort: ' notes',
+      unitShort: '\u00a0notes',
     })
   })
 })
