@@ -36,9 +36,23 @@ describe('colorTokenVars', () => {
     })
   })
 
+  it('aliases the companion when the value is a var() colour token', () => {
+    expect(colorTokenVars('--studio-track', 'var(--studio-hue-teal)')).toEqual({
+      '--studio-track': 'var(--studio-hue-teal)',
+      '--studio-track-rgb': 'var(--studio-hue-teal-rgb)',
+    })
+    expect(colorTokenVars('--studio-track', 'var(--red, #e5484d)')).toEqual({
+      '--studio-track': 'var(--red, #e5484d)',
+      '--studio-track-rgb': 'var(--red-rgb, 229, 72, 77)',
+    })
+  })
+
   it('emits only the token when the value cannot be parsed', () => {
     expect(colorTokenVars('--singer-color', 'transparent')).toEqual({
       '--singer-color': 'transparent',
+    })
+    expect(colorTokenVars('--lane-color', 'var(--accent-rgb)')).toEqual({
+      '--lane-color': 'var(--accent-rgb)',
     })
   })
 

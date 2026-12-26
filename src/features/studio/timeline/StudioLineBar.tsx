@@ -4,6 +4,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, onCleanup, onMount, Show } from 'solid-js'
 import { CheckSmall, Plus, Trash2, Volume2 } from '@/components/icons'
+import { colorTokenVars } from '@/lib/css-color-token'
 import type { StudioAutomationParam } from '@/lib/studio/model/automation'
 import { studioLaneValueAt } from '@/lib/studio/model/automation'
 import type { StudioCommand } from '@/lib/studio/model/commands'
@@ -50,12 +51,13 @@ export function StudioLineBar(props: StudioLineBarProps) {
     return index !== null && index < count() ? index : null
   }
   const place = (): JSX.CSSProperties => {
-    if (props.docked === true) return { '--studio-track': props.color }
+    if (props.docked === true)
+      return colorTokenVars('--studio-track', props.color)
     return {
       left: `${props.phone ? 12 : props.left}px`,
       right: props.phone ? '12px' : undefined,
       bottom: `${props.bottom}px`,
-      '--studio-track': props.color,
+      ...colorTokenVars('--studio-track', props.color),
     }
   }
   let bar: HTMLDivElement | undefined

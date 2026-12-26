@@ -16,6 +16,7 @@
 // which this device remembers; a double-click there returns to automatic.
 import { createEffect, createMemo, createSignal, createUniqueId, For, on, onCleanup, onMount, } from 'solid-js'
 import { X } from '@/components/icons'
+import { colorTokenVars } from '@/lib/css-color-token'
 import type { StudioMeterSnapshot } from '@/lib/studio/metering/stream-meter'
 import type { StudioCommand } from '@/lib/studio/model/commands'
 import type { StudioProject } from '@/lib/studio/model/types'
@@ -374,11 +375,10 @@ export function StudioMixDesk(props: StudioMixDeskProps) {
                       ? ''
                       : undefined
                   }
-                  style={{
-                    '--studio-track': studioTrackColor(
-                      studioTrackHue(track(), index()),
-                    ),
-                  }}
+                  style={colorTokenVars(
+                    '--studio-track',
+                    studioTrackColor(studioTrackHue(track(), index())),
+                  )}
                 >
                   <StudioTrackControls
                     strip

@@ -1,6 +1,7 @@
 // Studio timeline lane — one track's header (its instrument, name, arm, Mute and Solo; in a tall lane its lines and mix) and clips, its volume or pan line while that is open, and an empty MIDI clip from a double-click or two taps on an empty stretch of a lane that plays MIDI.
 import type { Accessor } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
+import { colorTokenVars } from '@/lib/css-color-token'
 import { studioLaneInstrument } from '@/lib/studio/instruments/resolve'
 import { hasStudioAutomation } from '@/lib/studio/model/automation'
 import { studioLaneMakesMidiClips, studioNewClipPlace, } from '@/lib/studio/model/new-midi-clips'
@@ -263,7 +264,7 @@ export function StudioTimelineLane(props: StudioTimelineLaneProps) {
       }
       data-silent={silent() ? '' : undefined}
       data-armed={armed()}
-      style={{ '--studio-track': color() }}
+      style={colorTokenVars('--studio-track', color())}
     >
       <div class={styles.trackHeader} data-studio-lane-head={props.id}>
         <Show when={!props.timeline.phone} fallback={phoneIdentity()}>

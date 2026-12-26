@@ -19,6 +19,7 @@
 // runs and when it failed.
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { Maximize2, Minimize2, RotateCcw } from '@/components/icons'
+import { colorTokenVars } from '@/lib/css-color-token'
 import { isTypingTarget } from '@/lib/space-playback'
 import { studioLaneInstrument } from '@/lib/studio/instruments/resolve'
 import { studioClipTickWindow, studioSongBeats, studioWindowEndFrame, } from '@/lib/studio/midi/time'
@@ -353,7 +354,7 @@ export function StudioNoteEditor(props: StudioNoteEditorProps) {
         [styles.resizing]: dragged() !== null,
       }}
       style={{
-        '--studio-track': color(),
+        ...colorTokenVars('--studio-track', color()),
         height: drawer() && room() > 0 ? `${height()}px` : undefined,
       }}
       aria-label={`Note editor: ${title()}`}

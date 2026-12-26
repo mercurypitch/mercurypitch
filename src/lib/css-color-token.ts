@@ -65,10 +65,48 @@ export function cssColorToRgbList(value: string): string | null {
   return null
 }
 
+function parseVarReference(
+  input: string,
+): { token: string; fallback: string | undefined } | null {
+  const trimmed = input.trim()
+  if (!trimmed.startsWith('var(') || !trimmed.endsWith(')')) return null
+  let depth = 0
+  for (let i = 3; i < trimmed.length; i++) {
+    if (trimmed[i] === '(') depth++
+    else if (trimmed[i] === ')') {
+      depth--
+      if (depth === 0 && i !== trimmed.length - 1) return null
+    }
+  }
+  if (depth !== 0) return null
+  const inner = trimmed.slice(4, -1).trim()
+  const comma = inner.indexOf(',')
+  const token = (comma === -1 ? inner : inner.slice(0, comma)).trim()
+  if (!/^--[\w-]+$/.test(token)) return null
+  const fallback = comma === -1 ? undefined : inner.slice(comma + 1).trim()
+  return { token, fallback: fallback === '' ? undefined : fallback }
+}
+
+function companionValueFor(value: string): string | null {
+  const rgbList = cssColorToRgbList(value)
+  if (rgbList !== null) return rgbList
+
+  const reference = parseVarReference(value)
+  if (!reference || reference.token.endsWith('-rgb')) return null
+
+  const fallbackCompanion =
+    reference.fallback === undefined
+      ? null
+      : companionValueFor(reference.fallback)
+  return fallbackCompanion === null
+    ? `var(${reference.token}-rgb)`
+    : `var(${reference.token}-rgb, ${fallbackCompanion})`
+}
+
 /**
  * A style-object fragment holding the token and, when the value is a literal
- * colour, its `-rgb` companion. Undefined values yield an empty object so the
- * call site can stay unconditional.
+ * colour or a `var()` colour alias, its `-rgb` companion. Undefined values
+ * yield an empty object so the call site can stay unconditional.
  */
 export function colorTokenVars(
   token: `--${string}`,
@@ -76,7 +114,7 @@ export function colorTokenVars(
 ): Record<string, string> {
   if (value === undefined || value === '') return {}
   const vars: Record<string, string> = { [token]: value }
-  const rgbList = cssColorToRgbList(value)
-  if (rgbList !== null) vars[`${token}-rgb`] = rgbList
+  const companion = companionValueFor(value)
+  if (companion !== null) vars[`${token}-rgb`] = companion
   return vars
 }

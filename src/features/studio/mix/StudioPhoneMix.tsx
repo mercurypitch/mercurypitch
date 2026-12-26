@@ -1,5 +1,6 @@
 // Studio phone mix — the Mix sheet's lane list: each lane's instrument chip, name and arm button, then its compact mix controls.
 import { createMemo, For, Show } from 'solid-js'
+import { colorTokenVars } from '@/lib/css-color-token'
 import type { StudioCommand } from '@/lib/studio/model/commands'
 import type { StudioProject } from '@/lib/studio/model/types'
 import styles from '../StudioPage.module.css'
@@ -43,11 +44,10 @@ export function StudioPhoneMix(props: StudioPhoneMixProps) {
                   ? undefined
                   : ''
               }
-              style={{
-                '--studio-track': studioTrackColor(
-                  studioTrackHue(track(), index()),
-                ),
-              }}
+              style={colorTokenVars(
+                '--studio-track',
+                studioTrackColor(studioTrackHue(track(), index())),
+              )}
             >
               <div class={styles.phoneTrackHead}>
                 <StudioLaneInstrument

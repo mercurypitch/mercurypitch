@@ -59,6 +59,12 @@ describe('alphaFallback', () => {
     )
   })
 
+  it('keeps a variable’s own var() fallback usable', () => {
+    expect(alphaFallback('var(--lab-panel, var(--bg-card))', 0.92)).toBe(
+      'rgba(var(--lab-panel-rgb, var(--bg-card-rgb)), 0.92)',
+    )
+  })
+
   it('gives up on currentColor', () => {
     expect(alphaFallback('currentColor', 0.2)).toBeNull()
   })
@@ -123,19 +129,202 @@ describe('fallbackForValue', () => {
 })
 
 describe('addLegacyColorFallbacks', () => {
+  const built = (css: string): string =>
+    transform({
+      filename: 'a.css',
+      code: Buffer.from(addLegacyColorFallbacks(css)),
+      minify: true,
+      drafts: { nesting: true } as Record<string, unknown>,
+      targets: { chrome: 79 << 16 },
+    }).code.toString()
+
+  const OLD = '@supports not (color:color-mix(in srgb, red, red))'
+
   it('leaves stylesheets without color-mix untouched', () => {
     const css = '.a {\n  color: red;\n}\n'
     expect(addLegacyColorFallbacks(css)).toBe(css)
   })
 
-  it('emits a fallback before the modern declaration', () => {
+  it('emits a plain fallback before a literal declaration without var()', () => {
+    const out = addLegacyColorFallbacks(
+      '.active {\n  background: color-mix(in srgb, #58a6ff 16%, transparent);\n}\n',
+    )
+    expect(out).toContain('background: rgba(88, 166, 255, 0.16);')
+    expect(out).not.toContain('@supports')
+    expect(out.indexOf('rgba(88, 166, 255, 0.16)')).toBeLessThan(
+      out.indexOf('color-mix'),
+    )
+  })
+
+  it('puts a var() declaration behind @supports after the modern line', () => {
     const out = addLegacyColorFallbacks(
       '.active {\n  background: color-mix(in srgb, var(--accent) 16%, transparent);\n}\n',
     )
-    expect(out).toContain('background: rgba(var(--accent-rgb), 0.16);')
-    expect(out.indexOf('rgba(var(--accent-rgb)')).toBeLessThan(
-      out.indexOf('color-mix'),
+    expect(out).toContain(
+      '@supports not (color: color-mix(in srgb, red, red)) { background: rgba(var(--accent-rgb), 0.16); }',
     )
+    expect(out.indexOf('color-mix(in srgb, var(--accent)')).toBeLessThan(
+      out.indexOf('@supports not'),
+    )
+    const min = built(
+      '.active {\n  background: color-mix(in srgb, var(--accent) 16%, transparent);\n}\n',
+    )
+    expect(min).toContain(
+      `${OLD}{.active{background:rgba(var(--accent-rgb), .16)}}`,
+    )
+    expect(min).not.toContain('&')
+  })
+
+  it('puts a custom property behind @supports, even without var()', () => {
+    const out = addLegacyColorFallbacks(
+      '.page {\n  --tint: color-mix(in srgb, #58a6ff 18%, transparent);\n  --mix: color-mix(in srgb, #000 50%, #fff);\n}\n',
+    )
+    expect(out).toContain('@supports not (color: color-mix(in srgb, red, red))')
+    expect(out).toContain('--tint: rgba(88, 166, 255, 0.18);')
+    expect(out).toContain('--mix: rgb(128, 128, 128);')
+    expect(out.indexOf('--tint: color-mix')).toBeLessThan(
+      out.indexOf('@supports not'),
+    )
+  })
+
+  it('writes -rgb companions inside @supports for custom properties whose value is a mix', () => {
+    const css = [
+      '.page {',
+      '  --lab-panel: color-mix(in srgb, var(--bg-card) 94%, var(--bg-primary));',
+      '  --lab-raised: color-mix(in srgb, var(--bg-card) 84%, var(--text-primary) 4%);',
+      '  --lab-line: color-mix(in srgb, var(--border) 82%, var(--text-primary) 8%);',
+      '}',
+    ].join('\n')
+    const out = addLegacyColorFallbacks(css)
+    expect(out.match(/@supports not/g)).toHaveLength(1)
+    expect(out).toContain('--lab-panel: var(--bg-card);')
+    expect(out).toContain('--lab-panel-rgb: var(--bg-card-rgb);')
+    expect(out).toContain('--lab-raised: var(--bg-card);')
+    expect(out).toContain('--lab-raised-rgb: var(--bg-card-rgb);')
+    expect(out).toContain('--lab-line: var(--border);')
+    expect(out).toContain('--lab-line-rgb: var(--border-rgb);')
+  })
+
+  it('does not add a mix companion when the author already wrote one', () => {
+    const css = [
+      '.page {',
+      '  --lab-panel: color-mix(in srgb, var(--bg-card) 94%, var(--bg-primary));',
+      '  --lab-panel-rgb: 1, 2, 3;',
+      '}',
+    ].join('\n')
+    const out = addLegacyColorFallbacks(css)
+    expect(out.match(/--lab-panel-rgb:/g)).toHaveLength(1)
+  })
+
+  it('does not write a -rgb companion for compound or var-tinted custom property mixes', () => {
+    const css = [
+      '.page {',
+      '  --bevel: inset 0 1px color-mix(in srgb, var(--text-primary) 5%, transparent);',
+      '  --wash: color-mix(in srgb, var(--bg-primary, #0d1117) 90%, transparent);',
+      '}',
+    ].join('\n')
+    const out = addLegacyColorFallbacks(css)
+    expect(out).not.toContain('--bevel-rgb')
+    expect(out).not.toContain('--wash-rgb')
+    expect(out).toContain(
+      '--bevel: inset 0 1px rgba(var(--text-primary-rgb), 0.05);',
+    )
+    expect(out).toContain(
+      '--wash: rgba(var(--bg-primary-rgb, 13, 17, 23), 0.9);',
+    )
+  })
+
+  it('shares one @supports block for adjacent unread declarations', () => {
+    const css = [
+      '.card {',
+      '  background: color-mix(in srgb, var(--accent) 18%, transparent);',
+      '  /* comment between neighbours */',
+      '  border-color: color-mix(in srgb, var(--accent) 45%, transparent);',
+      '}',
+    ].join('\n')
+    const out = addLegacyColorFallbacks(css)
+    expect(out.match(/@supports not/g)).toHaveLength(1)
+    expect(out).toContain(
+      'background: rgba(var(--accent-rgb), 0.18); border-color: rgba(var(--accent-rgb), 0.45);',
+    )
+  })
+
+  it('splits @supports blocks when another declaration sits between them and keeps border-left', () => {
+    const css = [
+      '.kind {',
+      '  border: 1px solid color-mix(in srgb, var(--kind-tone) 35%, transparent);',
+      '  border-left: 3px solid red;',
+      '  background: color-mix(in srgb, var(--kind-tone) 8%, transparent);',
+      '}',
+    ].join('\n')
+    const out = addLegacyColorFallbacks(css)
+    expect(out.match(/@supports not/g)).toHaveLength(2)
+
+    const min = built(css)
+    expect(min).not.toContain('&')
+    const firstSupports = min.indexOf(OLD)
+    const borderLeft = min.indexOf('border-left:3px solid red')
+    const secondSupports = min.indexOf(OLD, firstSupports + 1)
+    expect(firstSupports).toBeGreaterThan(-1)
+    expect(borderLeft).toBeGreaterThan(firstSupports)
+    expect(secondSupports).toBeGreaterThan(borderLeft)
+    expect(min.slice(secondSupports)).not.toContain('border:')
+  })
+
+  it('keeps background-origin after background when box-shadow follows', () => {
+    const css = [
+      '.mark {',
+      '  background: linear-gradient(145deg, color-mix(in srgb, var(--a) 26%, transparent), color-mix(in srgb, var(--b) 12%, transparent));',
+      '  background-origin: border-box;',
+      '  box-shadow: 0 8px 22px color-mix(in srgb, var(--a) 16%, transparent);',
+      '}',
+    ].join('\n')
+    const min = built(css)
+    const firstSupports = min.indexOf(OLD)
+    const bgOrigin = min.indexOf('background-origin:border-box')
+    const secondSupports = min.indexOf(OLD, firstSupports + 1)
+    expect(firstSupports).toBeGreaterThan(-1)
+    expect(bgOrigin).toBeGreaterThan(firstSupports)
+    expect(secondSupports).toBeGreaterThan(bgOrigin)
+  })
+
+  it('keeps a later rule winning after unnesting', () => {
+    const css = [
+      '.seg {',
+      '  background: color-mix(in srgb, var(--accent) 18%, transparent);',
+      '}',
+      '.seg.active {',
+      '  background: #1c2128;',
+      '}',
+    ].join('\n')
+    const min = built(css)
+    expect(min.indexOf(OLD)).toBeGreaterThan(-1)
+    expect(min.indexOf(OLD)).toBeLessThan(min.indexOf('background:#1c2128'))
+  })
+
+  it('writes no @supports block into a keyframe', () => {
+    const css = [
+      '@keyframes pulse {',
+      '  from {',
+      '    /* { comment brace } */',
+      '    background: color-mix(in srgb, var(--accent) 16%, transparent);',
+      '  }',
+      '  50% {',
+      '    border-color: color-mix(in srgb, var(--accent) 40%, transparent);',
+      '  }',
+      '  to {',
+      '    color: color-mix(in srgb, var(--accent) 80%, var(--text-primary));',
+      '  }',
+      '}',
+    ].join('\n')
+    expect(addLegacyColorFallbacks(css)).toBe(css)
+  })
+
+  it('handles a final var() declaration with no trailing semicolon', () => {
+    const css =
+      '.a {\n  background: color-mix(in srgb, var(--accent) 50%, transparent)\n}\n'
+    const min = built(css)
+    expect(min).toContain(`${OLD}{.a{background:rgba(var(--accent-rgb), .5)}}`)
   })
 
   it('generates companions even where no color-mix exists — the consumer can live in another file', () => {
