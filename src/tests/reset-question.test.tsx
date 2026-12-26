@@ -19,6 +19,8 @@ import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
 import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
 import { CrashModal, hardResetAppData } from '@/components/CrashModal'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { comesBack } from '@/db/services/settings-reset'
+import { isSyncedKey } from '@/db/services/settings-service'
 import { resetAppData } from '@/lib/reset-app-data'
 import { setAppError } from '@/stores/app-store'
 import { storageWrites } from './helpers/storage-keys'
@@ -81,6 +83,9 @@ const IN_WORDS: Partial<
   },
 }
 
+/** Every write in the source, read once: it takes seconds on a slow machine. */
+const WRITES = storageWrites()
+
 /** Every key on the list, with a word where the code fills in a part. */
 const EVERY_KEY = Object.values(WHAT_KEYS_HOLD)
   .flat()
@@ -110,19 +115,17 @@ const toName = (taken: ReadonlySet<Holds>): Holds[] =>
   [...taken].filter((kind) => !NOT_NAMED.includes(kind))
 
 describe('the list of what the app keeps in localStorage', () => {
-  const writes = storageWrites()
-
   it('has every key the source writes', () => {
     // An empty scan would pass everything below it.
-    expect(writes.length).toBeGreaterThan(300)
-    const missing = writes
-      .filter(({ key }) => key !== undefined && holds(key) === undefined)
-      .map(({ at, key }) => `${at} writes ${key}`)
+    expect(WRITES.length).toBeGreaterThan(300)
+    const missing = WRITES.filter(
+      ({ key }) => key !== undefined && holds(key) === undefined,
+    ).map(({ at, key }) => `${at} writes ${key}`)
     expect(missing).toEqual([])
   })
 
   it('has every key that is written under a name only the run knows', () => {
-    const unread = writes.filter(({ key }) => key === undefined)
+    const unread = WRITES.filter(({ key }) => key === undefined)
     expect(
       unread
         .filter(({ file }) => WRITTEN_BY_ANOTHER_NAME[file] === undefined)
@@ -142,7 +145,7 @@ describe('the list of what the app keeps in localStorage', () => {
 
   it('has no key that nothing writes any more', () => {
     const written = [
-      ...writes.flatMap(({ key }) => (key === undefined ? [] : [key])),
+      ...WRITES.flatMap(({ key }) => (key === undefined ? [] : [key])),
       ...Object.values(WRITTEN_BY_ANOTHER_NAME).flat(),
     ]
     expect(
@@ -150,6 +153,29 @@ describe('the list of what the app keeps in localStorage', () => {
         .flat()
         .filter((listed) => !written.some((key) => covers(listed, key))),
     ).toEqual([])
+  })
+})
+
+// REQ-SET-023: after a reset an account brings back no setting, and all of
+// the rest.
+describe('what an account brings back after a reset', () => {
+  it('is every key it holds that is no setting', () => {
+    // Only what goes through a persisted signal is sent to an account.
+    const synced = WRITES.flatMap(({ key, by }) =>
+      key?.startsWith('pitchperfect_') === true &&
+      isSyncedKey(key) &&
+      by !== 'setItem' &&
+      by !== 'storageSet'
+        ? [key]
+        : [],
+    )
+    expect(synced.length).toBeGreaterThan(100)
+    // The bests are among them: the website writes them and merges none.
+    expect(synced).toContain('pitchperfect_echo_stars_bests')
+    const keys = [...new Set(synced)].sort()
+    expect(keys.filter(comesBack)).toEqual(
+      keys.filter((key) => holds(key) !== 'settings'),
+    )
   })
 })
 

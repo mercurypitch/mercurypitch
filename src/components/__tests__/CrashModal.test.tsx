@@ -84,7 +84,9 @@ describe('CrashModal', () => {
     const left = Array.from({ length: localStorage.length }, (_, i) =>
       localStorage.key(i),
     )
-    expect(left.sort()).toEqual(['mp:authToken', 'mp:userId'])
+    // And the mark that keeps the account from bringing the settings back
+    // (settings-after-reset.test.ts).
+    expect(left.sort()).toEqual(['mp:authToken', 'mp:userId', 'mp_sync_reset'])
     expect(sessionStorage.length).toBe(0)
     localStorage.clear()
   })

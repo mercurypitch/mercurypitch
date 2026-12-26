@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
 import { ConsoleLog } from '@/components/ConsoleLog'
+import { markSettingsReset } from '@/db/services/settings-reset'
 import { clearSettingsKeys } from '@/lib/clear-settings'
 import { GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
 import { APP_VERSION } from '@/lib/defaults'
@@ -38,6 +39,9 @@ export async function hardResetAppData(env: HardResetEnv = {}): Promise<void> {
   try {
     clearSettingsKeys(localStorage)
     sessionStorage.clear()
+    // Or the account brings back what was just cleared, and with it, maybe,
+    // the setting that crashed the app.
+    markSettingsReset()
     const cacheStorage =
       env.cacheStorage ?? ('caches' in window ? window.caches : undefined)
     if (cacheStorage !== undefined) {

@@ -386,6 +386,7 @@ export const WHAT_KEYS_HOLD = {
     'mp_ng_demo_seen',
     'mp_note_b_said',
     'mp_sync_pending*',
+    'mp_sync_reset',
     'onboarding.funnel.v1',
     'pitchperfect_active_session_id',
     'pitchperfect_activity_count',
