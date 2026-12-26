@@ -190,6 +190,9 @@
   margin: -24px 0 0 -32px;
   border-radius: 24px;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   cursor: grab;
 }
 .match-handle {

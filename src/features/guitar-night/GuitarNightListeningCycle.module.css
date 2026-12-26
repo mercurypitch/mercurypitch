@@ -1,6 +1,10 @@
 /* The Listening cycle is a compact Velvet faceplate, not a second input picker. */
 
 .cycle {
+  /* Held to open its picker, so a held finger selects no text. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   display: inline-grid;
   grid-template-columns: 1.5rem minmax(0, 1fr);
   align-items: center;

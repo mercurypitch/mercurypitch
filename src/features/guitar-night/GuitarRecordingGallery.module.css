@@ -47,6 +47,10 @@
   cursor: default;
 }
 .trigger {
+  /* Held to open its picker, so a held finger selects no text. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

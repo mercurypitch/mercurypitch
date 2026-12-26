@@ -60,6 +60,7 @@ export function dragGesture(
   let pendingPointerId: number | null = null
   let pendingStartEvent: PointerEvent | null = null
   const initialTouchAction = element.style.touchAction
+  element.dataset.dragGesture = ''
 
   const sliderIsDisabled = (slider: DragSliderOptions): boolean =>
     slider.isDisabled?.() ?? false

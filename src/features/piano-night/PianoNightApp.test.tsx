@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within, } from '@solidjs/t
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SaveVoiceTakeResult } from '@/db/services/voice-take-service'
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
+import { ownsHeldFinger } from '@/tests/helpers/held-finger'
 import { PianoNightApp } from './PianoNightApp'
 import { PianoNightSoundPanel } from './PianoNightSoundPanel'
 import type { PianoNightController } from './usePianoNightController'
@@ -441,6 +442,10 @@ describe('PianoNightApp', () => {
     render(() => <PianoNightApp />)
 
     expect(screen.getByTestId('piano-night-fall-view')).toBeInTheDocument()
+    // A hand rests here while the other plays the keys.
+    expect(ownsHeldFinger(screen.getByTestId('piano-night-fall-scrub'))).toBe(
+      true,
+    )
     const fallView = screen.getByRole('button', {
       name: 'Fall performance view',
     })

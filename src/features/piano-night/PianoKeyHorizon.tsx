@@ -9,6 +9,8 @@ import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createSignal, For, on, onCleanup } from 'solid-js'
 import { ChevronLeft } from '@/components/icons'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { ownTouch } from '@/lib/own-touch'
+import { tapLifts } from '@/lib/tap-lift'
 import type { PianoKey, PianoKeyWindowController } from './piano-key-window'
 import { isInKeyWindow, keyCenterPercent, PIANO_KEYS } from './piano-key-window'
 import styles from './PianoNightApp.module.css'
@@ -80,6 +82,12 @@ export function PianoKeyHorizon(props: PianoKeyHorizonProps): JSX.Element {
     focusKey(next)
   }
 
+  /** On keys that own their touches a screen reader's tap makes no click. */
+  let wasTap!: (lift: PointerEvent) => boolean
+  const lift = (event: PointerEvent, midi: number): void => {
+    if (wasTap(event)) props.onKeyboardActivate(midi)
+  }
+
   const onKeyDown = (event: KeyboardEvent, midi: number): void => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault()
@@ -127,7 +135,11 @@ export function PianoKeyHorizon(props: PianoKeyHorizonProps): JSX.Element {
     <div class={styles.keybed}>
       <div class={styles.feltLine} aria-hidden="true" />
       <div
-        ref={keyboardElement}
+        ref={(element) => {
+          keyboardElement = element
+          ownTouch(element)
+          wasTap = tapLifts(element)
+        }}
         class={styles.keyboard}
         role="group"
         aria-label="Playable 88-key piano keyboard"
@@ -168,6 +180,7 @@ export function PianoKeyHorizon(props: PianoKeyHorizonProps): JSX.Element {
                   onPointerDown={(event) =>
                     props.onPointerDown(event, key.midi)
                   }
+                  onPointerUp={(event) => lift(event, key.midi)}
                 />
               )
             }}
@@ -203,6 +216,7 @@ export function PianoKeyHorizon(props: PianoKeyHorizonProps): JSX.Element {
                   onPointerDown={(event) =>
                     props.onPointerDown(event, key.midi)
                   }
+                  onPointerUp={(event) => lift(event, key.midi)}
                 />
               )
             }}

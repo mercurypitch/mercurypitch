@@ -622,6 +622,9 @@
 /* The whole fader drags, from wherever the pointer goes down; the native
    range under it only takes the keys and the screen reader. */
 .volume {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   grid-area: volume;
   display: flex;
   align-items: center;
@@ -707,6 +710,9 @@
   color: var(--studio-text);
 }
 .knob {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   grid-area: knob;
   position: relative;
   display: flex;

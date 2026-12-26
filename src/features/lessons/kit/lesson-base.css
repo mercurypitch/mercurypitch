@@ -189,6 +189,13 @@ canvas,
 video {
   max-width: 100%;
 }
+/* a finger that rests on a figure or a handle selects no word beside it */
+canvas,
+[role='slider'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 a {
   color: var(--signal-blue);
   text-underline-offset: 3px;
@@ -485,6 +492,9 @@ button {
     opacity 0.25s;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  /* Some are held to sound, and a finger that rests on one selects no text. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 .btn:hover {
   background: rgba(255, 255, 255, 0.07);

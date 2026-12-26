@@ -19,6 +19,16 @@ textarea {
   font-family: inherit;
 }
 
+/* A finger that rests on a drawing or a handle is iOS's sign to select the
+   word nearest to it and open Copy and Look Up over it. */
+canvas,
+[role='slider'],
+[role='separator'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Prevent FOUC - hide content until app loads */
 #root {
   visibility: hidden;

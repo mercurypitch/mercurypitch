@@ -7,6 +7,7 @@
 
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
+import { ownTouch } from '@/lib/own-touch'
 import styles from './DrumPlayAlongStage.module.css'
 
 export type DrumPlayAlongPreparedMixKind = 'separated' | 'two-stem'
@@ -198,6 +199,7 @@ export function DrumPlayAlongStage(
       >
         <div
           class={styles.kitField}
+          ref={(element) => ownTouch(element)}
           role="group"
           aria-label={`${props.view === 'seat' ? 'Seat' : 'Pocket'} playable drum kit`}
         >

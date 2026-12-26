@@ -366,6 +366,9 @@
 }
 
 .cell {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   position: relative;
   display: grid;
   min-width: 44px;
