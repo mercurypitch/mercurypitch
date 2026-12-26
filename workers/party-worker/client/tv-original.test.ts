@@ -258,8 +258,9 @@ describe('the original singer on the TV', () => {
   it('gives way where the voice stops the backing, and stays away', async () => {
     original.load(song('one'), backing)
     await run(200)
-    original.act('original')
+    original.act('level-90')
     await run(1500)
+    expect(backing.levels[backing.levels.length - 1]).toBeCloseTo(0.2)
     expect(original.isToBlame()).toBe(true)
     expect(original.view().here).toBe(false)
     expect(sent[sent.length - 1]).toEqual({ t: 'originalHere', itemId: '' })
