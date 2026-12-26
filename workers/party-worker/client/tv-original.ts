@@ -179,6 +179,8 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
     if (Date.now() - movedAt < STANDS_MS || !isFresh()) return
     if (on.isWaiting()) {
       stepBack()
+      // In case it was the voice after all, and took the TV's only player.
+      on.play()
       return
     }
     giveUp('the backing stood still')

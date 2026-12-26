@@ -375,6 +375,7 @@ describe('the original singer on the TV', () => {
     await run(1500, null)
     await wait(3000)
     expect(backing.levels[backing.levels.length - 1]).toBe(1)
+    expect(backing.play).toHaveBeenCalledTimes(1)
     await run(1500, null)
     expect(sounding()).toHaveLength(1)
     // The second time it's off for this song, and there for the next one.
