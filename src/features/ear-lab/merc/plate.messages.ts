@@ -186,6 +186,7 @@ export const EAR_PLATE = /* @__PURE__ */ defineCopy(
     es: () => import('./plate.messages.es'),
     de: () => import('./plate.messages.de'),
     fr: () => import('./plate.messages.fr'),
+    it: () => import('./plate.messages.it'),
   },
   { budgets: BUDGETS },
 )

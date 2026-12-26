@@ -136,6 +136,7 @@ export const EAR_STATIONS = /* @__PURE__ */ defineCopy(
     es: () => import('./stations.messages.es'),
     de: () => import('./stations.messages.de'),
     fr: () => import('./stations.messages.fr'),
+    it: () => import('./stations.messages.it'),
   },
   { budgets: BUDGETS },
 )

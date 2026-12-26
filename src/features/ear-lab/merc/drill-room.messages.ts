@@ -145,7 +145,8 @@ export type DrillRoomMessages = typeof EN
  *                 the English's own length, 78.7 px of the same, as the level
  *                 before it is given the rest (`runLevel` in
  *                 threshold-drill.messages.ts). French's "encore env. 50" is
- *                 92.4 px, of the 108.3 its widest level leaves
+ *                 92.4 px, of the 108.3 its widest level leaves, and Italian's
+ *                 "restano circa 50" 100.7 of the same
  *   track         before it in a calibration's pill: 243.3 px of Inter 600 at
  *                 13 px (6.53), 37 drawn
  *   round, call, chart
@@ -190,7 +191,7 @@ export type DrillRoomMessages = typeof EN
  */
 const BUDGETS = {
   sealed: 38,
-  left: 15,
+  left: 17,
   track: 45,
   round: 29,
   call: 29,
@@ -217,6 +218,7 @@ export const DRILL_ROOM = /* @__PURE__ */ defineCopy(
     es: () => import('./drill-room.messages.es'),
     de: () => import('./drill-room.messages.de'),
     fr: () => import('./drill-room.messages.fr'),
+    it: () => import('./drill-room.messages.it'),
   },
   { budgets: BUDGETS },
 )

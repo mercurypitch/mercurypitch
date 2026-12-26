@@ -84,6 +84,7 @@ export const SONG_READING = /* @__PURE__ */ defineCopy(
     es: () => import('./song-reading.messages.es'),
     de: () => import('./song-reading.messages.de'),
     fr: () => import('./song-reading.messages.fr'),
+    it: () => import('./song-reading.messages.it'),
   },
   { budgets: BUDGETS },
 )

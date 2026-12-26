@@ -77,6 +77,7 @@ export const EAR_SUBSETS = /* @__PURE__ */ defineCopy('i18n:ear-subsets', EN, {
   es: () => import('./subsets.messages.es'),
   de: () => import('./subsets.messages.de'),
   fr: () => import('./subsets.messages.fr'),
+  it: () => import('./subsets.messages.it'),
 })
 
 /** The English itself, for subsets.ts: the counts a set's line has in words. */

@@ -64,6 +64,7 @@ export const ROOM_LOUPE = /* @__PURE__ */ defineCopy(
     es: () => import('./room-loupe.messages.es'),
     de: () => import('./room-loupe.messages.de'),
     fr: () => import('./room-loupe.messages.fr'),
+    it: () => import('./room-loupe.messages.it'),
   },
   { budgets: BUDGETS },
 )
