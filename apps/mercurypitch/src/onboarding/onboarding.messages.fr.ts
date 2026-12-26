@@ -39,7 +39,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.fr', {
   holdLonger: 'Tiens-la encore un peu.',
   comeCloser: 'Je n’entends pas bien ta note. Approche un peu.',
   anyNote: 'Peu importe la note. Dis «\u00a0aaa\u00a0» et tiens-la.',
-  missed: 'Je n’ai pas entendu de note. Appuie sur le micro pour réessayer.',
+  missed: 'Je n’ai pas entendu de note. Appuie sur le micro et réessaie.',
   // Of a note and of a range, so it agrees with neither.
   gotIt: 'C’est bon',
   findRange: 'Trouver ma tessiture',

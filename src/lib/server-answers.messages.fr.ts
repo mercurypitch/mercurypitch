@@ -37,7 +37,7 @@ export const MESSAGES = registerCatalog('i18n:server-answers.fr', {
   two_factor_expired:
     'Cette connexion a expiré. Saisis à nouveau ton mot de passe.',
   two_factor_code_invalid:
-    'Ce code ne correspond pas. Vérifie-le dans l’app et réessaie.',
+    'Ce code ne correspond pas. Ouvre ton app d’authentification et réessaie.',
   account_suspended: 'Ce compte est suspendu.',
   test_account_inactive: select({
     expired: 'Le compte de test a expiré',

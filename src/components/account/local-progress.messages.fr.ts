@@ -13,8 +13,8 @@ export const MESSAGES = registerCatalog('i18n:local-progress.fr', {
   // Alike for one and for more: what is counted stands after a colon, where
   // nothing has to agree with it.
   stayed: select({
-    one: 'Ce compte a été créé sur un autre appareil, il commence donc avec son propre historique. Ce que tu as fait ici est toujours sur cet appareil et toujours visible\u00a0: {progress}.',
-    more: 'Ce compte a été créé sur un autre appareil, il commence donc avec son propre historique. Ce que tu as fait ici est toujours sur cet appareil et toujours visible\u00a0: {progress}.',
+    one: 'Ce compte a été créé sur un autre appareil\u00a0: il commence donc avec son propre historique. Ce que tu as fait ici est toujours sur cet appareil et toujours visible\u00a0: {progress}.',
+    more: 'Ce compte a été créé sur un autre appareil\u00a0: il commence donc avec son propre historique. Ce que tu as fait ici est toujours sur cet appareil et toujours visible\u00a0: {progress}.',
   }),
   sessions: plural({
     one: '{n} séance',

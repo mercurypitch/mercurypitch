@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog('i18n:legends.fr', {
     'Le 25\u00a0janvier, l’Écosse fête son poète Robert Burns, et «\u00a0Auld Lang Syne\u00a0» («\u00a0Ce n’est qu’un au revoir\u00a0» en français) clôt la soirée. Saute d’une quarte vers l’aigu jusqu’à «\u00a0auld\u00a0», tiens le F pendant «\u00a0acquain-\u2060\u00a0», monte à A sur «\u00a0-\u2060tance\u00a0», puis balance-toi entre G et F jusqu’à «\u00a0forgot\u00a0».',
   'The Rebel Bird': 'L’oiseau rebelle',
   'The Rebel Bird: line':
-    'La habanera de «\u00a0Carmen\u00a0» (Bizet, 1875) descend par demi-tons de D à A sur «\u00a0L’amour est un oiseau rebelle\u00a0». Pose chaque demi-ton au lieu de glisser de l’un à l’autre. Écrite une octave sous la partition, elle est à la portée de presque toutes les voix.',
+    'La habanera de «\u00a0Carmen\u00a0» (Bizet, 1875) descend par demi-tons de D à A sur «\u00a0L’amour est un oiseau rebelle\u00a0». Pose chaque demi-ton au lieu de glisser de l’un à l’autre. Écrite une octave sous la partition, elle est à la portée de la plupart des voix.',
   'The Pipes Are Calling': 'L’appel des cornemuses',
   'The Pipes Are Calling: line':
     '«\u00a0Danny Boy\u00a0», sur la mélodie de «\u00a0Londonderry Air\u00a0», juste à temps pour la Saint-Patrick. La phrase monte jusqu’à un B sur le second «\u00a0the pipes\u00a0», puis tombe d’une octave jusqu’à «\u00a0calling\u00a0». Garde la note la plus aiguë bien pleine et la plus grave bien stable.',
@@ -54,6 +54,9 @@ export const MESSAGES = registerCatalog('i18n:legends.fr', {
   'Danny Boy: The Soaring Line: line':
     'Suis «\u00a0Londonderry Air\u00a0» jusqu’à son sommet\u00a0: ici, tout repose sur la maîtrise du souffle, quelle que soit ta tessiture.',
   'Amazing Grace: Pure Control': 'Amazing Grace\u00a0: pure\u00a0maîtrise',
+  // Without the English's "any key that suits your voice": a Legend is sung at
+  // the pitch it is written at (legend-take.ts). Spanish and German leave it
+  // out too.
   'Amazing Grace: Pure Control: line':
     'Aucune mélodie ne pardonne autant\u00a0: chante la première phrase d’une voix fluide et stable.',
 } satisfies Translation<LegendsMessages>)

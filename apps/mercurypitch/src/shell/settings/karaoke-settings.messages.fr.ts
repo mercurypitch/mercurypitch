@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog(
       'Quand une chanson se termine, la suivante de la liste commence',
     background: 'Continuer en arrière-plan',
     backgroundLine:
-      'La chanson continue quand tu changes d’app ou verrouilles l’écran',
+      'La chanson continue quand tu changes d’app ou que tu verrouilles l’écran',
     lyricsWindow: 'Paroles dans une petite fenêtre',
     lyricsWindowLineIos:
       'Si la chanson continue en arrière-plan, les paroles restent dans un coin de l’écran quand tu quittes l’app',

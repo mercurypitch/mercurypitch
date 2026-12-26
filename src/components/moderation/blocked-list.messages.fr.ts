@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog('i18n:blocked-list.fr', {
   // ── An unblock that failed ──
   unblockSignIn: 'Connecte-toi à nouveau pour débloquer {name}.',
   unblockBusy:
-    'Tu as bloqué ou débloqué beaucoup de personnes en une heure. Réessaie plus tard.',
+    'Tu as bloqué ou débloqué beaucoup de personnes au cours de la dernière heure. Réessaie plus tard.',
   unblockServer:
     'Impossible de débloquer {name}. Mercury Pitch ne répond pas en ce moment. Réessaie dans un instant.',
   unblockFailed:

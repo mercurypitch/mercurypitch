@@ -90,9 +90,9 @@ export const MESSAGES = registerCatalog('i18n:singer-sheet.fr', {
     'Une partie de ce signalement n’a pas pu être envoyée. Vérifie-le et réessaie.',
   busy: select({
     report:
-      'Tu as envoyé beaucoup de signalements en une heure. Réessaie plus tard.',
+      'Tu as envoyé beaucoup de signalements au cours de la dernière heure. Réessaie plus tard.',
     block:
-      'Tu as bloqué ou débloqué beaucoup de personnes en une heure. Réessaie plus tard.',
+      'Tu as bloqué ou débloqué beaucoup de personnes au cours de la dernière heure. Réessaie plus tard.',
   }),
   full: 'Tu as atteint le nombre maximum de personnes bloquées. Débloque d’abord quelqu’un dans les réglages, sous «\u00a0Personnes bloquées\u00a0».',
   unreachable:
