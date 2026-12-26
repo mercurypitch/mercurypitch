@@ -619,28 +619,68 @@ button.row:active {
 .item.is-open .more {
   color: var(--signal);
 }
-.item .actions {
-  margin: 0 0 0.6rem;
-  padding-left: 2.5rem;
+/* A host's menu lies over the rows, at the dots that open it. */
+.item {
+  position: relative;
 }
-.item .actions button {
+.menu {
+  position: absolute;
+  z-index: 3;
+  top: 3.25rem;
+  right: 0;
+  min-width: 11.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: #2a1a47;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.menu.is-up {
+  top: auto;
+  bottom: calc(100% - 0.6rem);
+}
+.menu button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.menu svg,
+.bin svg {
   flex: none;
-  min-height: 2.75rem;
-  margin: 0 0.5rem 0.25rem 0;
-  padding: 0 0.9rem;
+}
+.menu svg {
+  margin-right: 0.7rem;
+  color: var(--ink-3);
+}
+/* Remove: a bin of a finger's size, and red once it has been tapped. */
+.bin {
+  flex: none;
+  min-width: 2.75rem;
+  margin-left: 0.5rem;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-3);
+}
+.bin.is-armed,
+.menu .is-armed {
+  background: #c8344f;
+  color: #fff;
+}
+.bin.is-armed {
+  padding: 0 0.8rem;
   font-size: 0.875rem;
 }
-.item .actions button:last-child {
-  margin-right: 0;
+.bin.is-armed svg {
+  margin-right: 0.45rem;
 }
-/* Move up and down: square, beside the worded buttons. */
-.item .actions button.icon-btn {
-  width: 2.75rem;
-  margin-right: 0.25rem;
-  padding: 0;
-}
-.icon-btn svg {
-  display: block;
+.menu .is-armed svg {
+  color: inherit;
 }
 .played .item .title {
   color: var(--ink-2);

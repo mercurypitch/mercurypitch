@@ -15,9 +15,9 @@
 import type { Fan } from '../src/set-list'
 import { sharesOf } from '../src/set-list'
 import type { CheerLight } from './cheer-light'
-import { HIGHEST, OPEN, paintCheer, paintStill, RISE } from './cheer-light'
+import { FURTHEST, OPEN, paintCheer, paintStill, RISE } from './cheer-light'
 import { byId, movesLess } from './common'
-import { lightOf, placeOf } from './guest-light'
+import { lightOf } from './guest-light'
 import type { PaintBehind } from './stage-api'
 
 export const MOST_WAITING = 8
@@ -138,8 +138,7 @@ export function airBeside({ left, right, top }: Card): Air {
 /** Left and right of a count, as large as a score's fireworks. */
 export function airAtCount({ width, height }: Size): Air {
   const [left, right] = [0.154 * width, 0.846 * width]
-  // One for above starts over the ring below. A star that goes up through a
-  // ring is what a cell looks like.
+  // One for above starts over the light below, and doesn't go up through it.
   const high = [0.293 * height, 0.19 * height] as const
   const low = [0.664 * height, 0.366 * height] as const
   const spots: Spot[] = [
@@ -166,9 +165,12 @@ export function airAtNight({ width, height }: Size): Air {
 
 /** How far aside of its place one may start, in shares of its reach. */
 const SWAY = 0.25
-/** A ring makes room for the next light within so many seconds, before that
- * gets there. */
+/** One that is open makes room for the next light within so many seconds, before
+ * that gets there. */
 const MAKE_ROOM = 0.2
+/** A place is taken for so long: then its light has all but gone out, and is
+ * gone by the time the next one gets there. */
+const BUSY = RISE + OPEN - MAKE_ROOM
 
 /** A light in the air, a little aside of its place. */
 interface Flying {
@@ -196,7 +198,6 @@ function lookOf(light: Flying, air: Air, now: number): CheerLight {
   const y = down + light.aside[1] * air.reach
   return {
     color: lightOf(light.guestId),
-    voice: placeOf(light.guestId),
     x: across + light.aside[0] * air.reach,
     y,
     reach: air.reach * light.size,
@@ -230,7 +231,7 @@ export function createFlight(): Flight {
     for (let n = 1; n <= most; n += 1) {
       const spot = (lastSpot + n) % most
       const isTaken = flying.some(
-        (light) => light.spot === spot && now - light.since < OPEN,
+        (light) => light.spot === spot && now - light.since < BUSY,
       )
       if (!isTaken) return spot
     }
@@ -242,8 +243,8 @@ export function createFlight(): Flight {
     lastSpot = spot
     makeRoom((light) => light.spot === spot, now)
     const size = 0.84 + 0.16 * Math.random()
-    // The ring of a small one stays inside that of the largest.
-    const give = (): number => HIGHEST * (1 - size) * (2 * Math.random() - 1)
+    // A small one stays inside the place of the largest.
+    const give = (): number => FURTHEST * (1 - size) * (2 * Math.random() - 1)
     flying.push({
       guestId,
       since: now,
