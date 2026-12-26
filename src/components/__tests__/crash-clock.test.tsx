@@ -7,12 +7,12 @@
 
 import { cleanup } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
-import { withLocale } from '@/lib/i18n/testing'
-import { setAppError } from '@/stores/app-store'
-import { crashed, openCrash, OWN, words } from './crash.fixture'
 import '../crash.messages.de'
 import '../crash.messages.es'
 import '../crash.messages.fr'
+import { withLocale } from '@/lib/i18n/testing'
+import { setAppError } from '@/stores/app-store'
+import { crashed, openCrash, OWN, words } from './crash.fixture'
 
 afterEach(() => {
   cleanup()
