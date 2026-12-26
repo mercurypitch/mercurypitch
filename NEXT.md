@@ -10691,3 +10691,15 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   `edit-open-points-7.py`.
 - **Croatian numbers settled**: official orthography rule 8.1 (http://pravopis.hr/pravilo/bjelina/54/): `1000`, then `10 000` with a space; the full stop is for finance.
   In `$S/briefs/glossary-hr.md` and `$S/hr-needs/NOTES.md`.
+
+## 26 Dec 2026, 20:15 UTC: Italian part 1 is MERGED (#1816)
+
+- Checks at 64652445d: 14 success, 6 skipped, `clean`, 0 threads. Squash commit on main **9f4f725fc9d5b28444eb111189b16b7ea44e0e46** (parent acafe342c); its tree equals the
+  tested one (da752f193). Unsubscribed, worktree `/home/user/wt/i18n-it-1` and its branch removed, bundles of `gates/out` removed. `edit-open-points-7.py` ran (never again; the
+  list before it: `drafts/open-points.before-2015.md`); its three Italian money lines compared with the source on main.
+- **Part 2's base is still 333002c95** (`refs/keep/it-base-2`): `rebase-onto.sh /home/user/wt/i18n-it-2 9f4f725fc 333002c95258d81e7da3e311f1b74c597a2e8967` when it is ready.
+- Writer 2 (`(builder)`) still mends small things (last commits 7f2f37774 Home note's chords, ddec2c966 First note's voice, 1f5323e53 small words held to their noun);
+  its hand-back is not there yet. The walk of trial 4 at 360 px is done (20:13), 320 px runs. Looked at so far at 360 px: all eight rooms, First note, the exercises' sheet and the
+  Sing room, the Warm-up's path: whole; small ties noted in `i18n-it/LEAD-2.md`. Left at 360: `runs/`, `part3/`.
+- The second reader's list for part 2 is cut from a8e9ab3b1 (`i18n-it-reader-2/{side,list}.md`): cut it again from the hand-back's commit. Its message
+  `briefs/prompts/sent-it-reader-2.txt` now names the Italian pictures.

@@ -15,8 +15,9 @@ Everything here can wait until you have time for it. Each decision comes with wh
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
   recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
-- **Italian** has begun. Its glossary is on main and was checked by a second reader, another agent of mine (#1813); so is what Italian asks of the code
-  (#1812: `1º gennaio`, numbers of four digits together on every phone). The first of the five parts of its texts is being written.
+- **Italian** is being written, in five parts like the French. On main are its glossary (#1813), what it asks of the code (#1812: `1º gennaio`, numbers
+  of four digits together on every phone) and the first part, everything around the rooms (#1816: the welcome, Settings, the account, song sync). A second reader,
+  another agent of mine, read the glossary and that part, and I walked its screens on phones 320 and 360 px wide. The second part, the singing rooms, is being written.
   **Eight questions for you** stand on a page like the French one: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG . Nothing waits for
   them: the texts are written with my recommendations, and what you change there, I change in the texts. No Italian singer has read it yet.
 - **Croatian** follows, the same way.
@@ -33,15 +34,15 @@ Everything here can wait until you have time for it. Each decision comes with wh
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
-4. The ten French questions and the eight Italian ones, whenever you like (the two pages above). And before French ships, three lines on the page where a singer deletes the
-   account. They are about money, so please read them. The second reader, another agent of mine, calls them exact, and the website's own page about deleting an
-   account has to say the same in French:
+4. The ten French questions and the eight Italian ones, whenever you like (the two pages above). And before French ships, and later Italian, three lines on the page where
+   a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
+   deleting an account has to say the same in each language:
 
-   | English | French |
-   | --- | --- |
-   | If you subscribe to Mercury Pitch Cloud | Si tu as un abonnement Mercury Pitch Cloud |
-   | Deleting your account does not cancel it | Si tu supprimes ton compte, l’abonnement continue |
-   | Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | Apple ou Google facture l’abonnement et continue de le facturer tant que tu ne l’as pas annulé chez eux. Annule donc l’abonnement avant de supprimer ton compte. |
+   | English | French | Italian |
+   | --- | --- | --- |
+   | If you subscribe to Mercury Pitch Cloud | Si tu as un abonnement Mercury Pitch Cloud | Se hai un abbonamento a Mercury Pitch Cloud |
+   | Deleting your account does not cancel it | Si tu supprimes ton compte, l’abonnement continue | Se elimini l’account, l’abbonamento continua |
+   | Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | Apple ou Google facture l’abonnement et continue de le facturer tant que tu ne l’as pas annulé chez eux. Annule donc l’abonnement avant de supprimer ton compte. | L’abbonamento è addebitato da Apple o da Google, e gli addebiti continuano finché non lo annulli tramite Apple o Google. Quindi annulla l’abbonamento prima di eliminare l’account. |
 5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
    have to wait for the merge.
 
