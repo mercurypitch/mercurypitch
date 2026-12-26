@@ -2,9 +2,9 @@
 // Party TV song player — a song of ours on the app's stage
 // ============================================================
 //
-// One audio element plays the backing track, and the song stage
+// song-sound.ts plays the backing track, and the song stage
 // (stage/stage.ts, loaded with the first song that needs it) draws the lane
-// and the lyrics from where the audio is. An example song comes from the web,
+// and the lyrics from where the sound is. An example song comes from the web,
 // a guest's from their phone (tv-receiver.ts).
 
 import { exampleAudioUrl } from '../src/example-songs'
@@ -12,6 +12,7 @@ import type { PublicItem } from '../src/protocol'
 import { byId, loadScript } from './common'
 import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
+import { createSongSound } from './song-sound'
 import type { PaintBehind, PartyStage } from './stage-api'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
@@ -36,7 +37,6 @@ export function createSongPlayer(
   receiver: SongReceiver,
   paintBehind: PaintBehind,
 ): SongPlayer {
-  const audio = byId<HTMLAudioElement>('song-audio')
   let stage: PartyStage | null = null
   let stageAsked = false
   /** It could not be had for the song that is up now. */
@@ -47,13 +47,21 @@ export function createSongPlayer(
   const asked: Record<string, boolean> = {}
   let clock = createSongClock()
   let frameTimer = 0
-  let loaded = false
-  /** Where a phone's song plays from. */
-  let blobUrl = ''
   /** The browser wouldn't start the sound without a press. */
   let refused = false
   /** When it last sounded, or was told to. */
   let soundedAt = 0
+  const sound = createSongSound({
+    onPlaying: events.onPlaying,
+    onPaused: events.onPaused,
+    onEnded: events.onEnded,
+    onRefused() {
+      refused = true
+      events.onRefused()
+    },
+    onFailed: events.onFailed,
+    onNote: events.onNote,
+  })
 
   function loadStage(tries: number): void {
     loadScript('/party/build/stage.js')
@@ -105,24 +113,16 @@ export function createSongPlayer(
 
   function sendFrame(): void {
     const now = Date.now()
-    const isOn = !audio.paused && !audio.ended
-    const running = isOn && audio.readyState >= 3
+    const running = sound.isRunning()
     if (running) soundedAt = now
-    const waits = isOn && !running && !refused && now - soundedAt < STALL_MS
-    stage?.frame(clock.read(audio.currentTime, now, running), running, waits)
+    const waits =
+      sound.isOn() && !running && !refused && now - soundedAt < STALL_MS
+    stage?.frame(clock.read(sound.position(), now, running), running, waits)
   }
 
-  function startSound(): void {
+  function begin(): void {
     refused = false
     soundedAt = Date.now()
-    const playing = audio.play() as Promise<void> | undefined
-    if (playing === undefined) return
-    playing.catch((error: { name?: string }) => {
-      events.onNote(`play refused: ${error.name ?? 'unknown'}`)
-      if (!loaded || error.name !== 'NotAllowedError') return
-      refused = true
-      events.onRefused()
-    })
   }
 
   /** Its notes and lyrics: undefined until they are here, null for none. */
@@ -132,25 +132,10 @@ export function createSongPlayer(
     return song === null ? undefined : song.stage
   }
 
-  function soundOf(item: PublicItem): string {
-    const id = item.media.id
-    if (item.media.kind !== 'phone') return exampleAudioUrl(id)
-    const song = receiver.song(id)
-    blobUrl = song === null ? '' : URL.createObjectURL(song.audio)
-    return blobUrl
+  function soundOf({ media }: PublicItem): string | Blob {
+    if (media.kind !== 'phone') return exampleAudioUrl(media.id)
+    return receiver.song(media.id)?.audio ?? ''
   }
-
-  audio.addEventListener('playing', () => events.onPlaying())
-  audio.addEventListener('pause', () => {
-    // The end of a song and a stop pause it too, and are no one's pause.
-    if (loaded && !audio.ended) events.onPaused()
-  })
-  audio.addEventListener('ended', () => events.onEnded())
-  audio.addEventListener('waiting', () => events.onNote('song is loading'))
-  audio.addEventListener('error', () => {
-    if (loaded)
-      events.onFailed(audio.error === null ? NOT_LOADED : audio.error.code)
-  })
 
   return {
     prepare(item) {
@@ -169,35 +154,29 @@ export function createSongPlayer(
       return (stage !== null || stageFailed) && stageOf(item) !== undefined
     },
     load(item) {
-      loaded = true
       const ink = inkOf(item.guestId)
       if (stage?.song(stageOf(item), item.guestName, ink) !== true) {
         events.onFailed(NOT_LOADED)
         return
       }
       clock = createSongClock()
-      audio.src = soundOf(item)
-      startSound()
+      begin()
+      sound.load(soundOf(item))
       sendFrame()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
-    play: startSound,
-    pause() {
-      audio.pause()
+    play() {
+      begin()
+      sound.play()
     },
+    pause: sound.pause,
     stop() {
-      loaded = false
       window.clearInterval(frameTimer)
-      audio.pause()
-      // Lets the TV's one media pipeline go to whatever plays next.
-      audio.removeAttribute('src')
-      audio.load()
-      if (blobUrl !== '') URL.revokeObjectURL(blobUrl)
-      blobUrl = ''
+      sound.stop()
       stage?.idle()
     },
-    isPaused: () => loaded && audio.paused && !audio.ended,
-    isStuck: () => refused || audio.currentTime === 0,
+    isPaused: sound.isPaused,
+    isStuck: () => refused || sound.position() === 0,
     score: () => (stage === null ? null : stage.score()),
     print: (own) => (stage === null ? null : stage.print(own)),
     hear: (at, midi) => stage?.hear(at, midi),
@@ -206,6 +185,6 @@ export function createSongPlayer(
       stage?.listen(isOn)
     },
     describe: () =>
-      `song t=${audio.currentTime.toFixed(1)}/${Math.round(audio.duration || 0)}s ready=${audio.readyState} | ${stage === null ? 'no stage' : stage.describe()}`,
+      `song ${sound.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,
   }
 }

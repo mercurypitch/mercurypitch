@@ -238,6 +238,27 @@ describe('who may do what', () => {
     )
   })
 
+  it('says in words why one of our songs was skipped', () => {
+    const told = (kind: 'phone' | 'example', code: number) => {
+      const party = newParty()
+      add(party, HANA)
+      if (party.current === null) throw new Error('nothing on stage')
+      party.current.title = 'Harbour'
+      party.current.media = { kind, id: 'made-up' }
+      songFailed(party, TV, party.current.id, code)
+      return party.notice?.text
+    }
+    expect(told('phone', 4)).toBe(
+      'Skipped “Harbour”: this TV can’t play its sound (error 4).',
+    )
+    expect(told('phone', 0)).toBe(
+      'Skipped “Harbour”: its lyrics didn’t load (error 0).',
+    )
+    expect(told('example', 2)).toBe(
+      'Skipped “Harbour”: its sound didn’t load (error 2).',
+    )
+  })
+
   it('ends the party for the host and then refuses new guests', () => {
     const party = newParty()
     const ana = join(party, 'Ana')
