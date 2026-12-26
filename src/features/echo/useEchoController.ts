@@ -68,7 +68,7 @@ import type { EchoController, EchoControllerOptions, EchoSummary, } from './echo
 import { CALL_LEAD_SECONDS, DEMO_PHRASE_SHOW_MS, PHRASE_SHOW_MS, SETTLED_LEAD_SECONDS, } from './echo-controller-contract'
 import type { PlatePoint } from './echo-geometry'
 import type { EchoEvent, EchoState } from './echo-machine'
-import { echoReducer, initialEchoState, isRunPhase } from './echo-machine'
+import { echoReducer, initialEchoState, isLastPhrase, isRunPhase, } from './echo-machine'
 import { keepEchoRun, phraseLine, resultLine, showResultOf } from './echo-run'
 import type { LiveStage } from './echo-scene'
 import { echoScene, keepSame } from './echo-scene'
@@ -506,7 +506,8 @@ export function useEchoController(
     setYourTurn(false)
     showRun('done')
     if (demoTake === null) {
-      const { moment, fields } = phraseLine(take, rules().tolCents)
+      const last = isLastPhrase(untrack(state))
+      const { moment, fields } = phraseLine(take, rules().tolCents, last)
       say(moment, fields)
       takes = [...takes, take]
     }

@@ -46,6 +46,7 @@ import { useHarmonyDemo } from './demo/useHarmonyDemo'
 import { HARMONY } from './harmony.messages'
 import type { HarmonyController } from './harmony-controller-contract'
 import type { HarmonyPhase } from './harmony-machine'
+import { isLastLine } from './harmony-machine'
 import type { HarmonySide, HarmonyWay } from './harmony-rules'
 import { detailLine } from './harmony-run'
 import { HarmonyLevel } from './HarmonyLevel'
@@ -106,6 +107,7 @@ function micName(
   phase: HarmonyPhase,
   way: HarmonyWay,
   side: HarmonySide,
+  last: boolean,
   demo: boolean,
 ): string {
   if (demo) return startLabel(way)
@@ -120,7 +122,7 @@ function micName(
       return HARMONY.singingTogether
     case 'landed':
     case 'missed':
-      return HARMONY.nextLine
+      return last ? ROOM_KIT.micResult : HARMONY.nextLine
     default:
       return labelFor(harmonyMicState(phase), startLabel(way))
   }
@@ -446,7 +448,13 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
         shell={shell}
         onDone={() => props.onDone()}
         mic={harmonyMicState(phase(), room.script.active())}
-        micLabel={micName(phase(), room.way(), side(), room.script.active())}
+        micLabel={micName(
+          phase(),
+          room.way(),
+          side(),
+          isLastLine(room.state()),
+          room.script.active(),
+        )}
         still={props.still}
         overMic={
           <Show when={room.canHearAgain()}>

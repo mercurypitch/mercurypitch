@@ -58,7 +58,7 @@ import type { CityLightState } from './echo-art'
 import { CELEBRATION } from './echo-celebration'
 import type { EchoController, EchoSummary } from './echo-controller-contract'
 import { WARM_UP_PHRASES } from './echo-controller-contract'
-import { echoMicState } from './echo-machine'
+import { echoMicState, isLastPhrase } from './echo-machine'
 import type { CloudState } from './EchoClouds'
 import { EchoLevel } from './EchoLevel'
 import { EchoMerc, mercBox } from './EchoMerc'
@@ -319,6 +319,9 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
     if (room.script.active()) return ECHO.start
     if (phase() === 'starting') return ROOM_KIT.micOpening
     if (phase() === 'settle') return ROOM_KIT.micSettle
+    if (phase() === 'between' && isLastPhrase(room.state())) {
+      return ROOM_KIT.micResult
+    }
     return labelFor(micState(), ECHO.start)
   }
 

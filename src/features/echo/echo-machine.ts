@@ -115,6 +115,11 @@ export function echoMicState(phase: EchoPhase, demo: boolean): MicState {
   }
 }
 
+/** The phrase on screen is the run's last: the result comes after it. */
+export function isLastPhrase(state: EchoState): boolean {
+  return state.phrase + 1 === state.phrases
+}
+
 export function initialEchoState(phrases: number): EchoState {
   return { phase: 'intro', phrase: -1, phrases, run: 0, block: null }
 }

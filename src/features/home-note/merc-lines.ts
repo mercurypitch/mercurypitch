@@ -28,6 +28,7 @@ export type HomeMoment =
   | 'intro'
   | 'introMatch'
   | 'landed'
+  | 'landedLast'
   | 'landedQuick'
   | 'missed'
   | 'missedSilent'
@@ -73,6 +74,8 @@ export const HOME_LINES: LineTable<HomeMoment> = {
     line('landed-home', () => HOME_NOTE_MERC.landedHome),
     line('landed-there', () => HOME_NOTE_MERC.landedThere),
   ],
+  // The run's last key: the result comes next, so no line names another key.
+  landedLast: [line('landed-home', () => HOME_NOTE_MERC.landedHome)],
   landedQuick: [
     line('quick-straight', () => HOME_NOTE_MERC.quickStraight),
     line('quick-ear', () => HOME_NOTE_MERC.quickEar),

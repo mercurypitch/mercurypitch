@@ -75,6 +75,12 @@ export function isQuick(outcome: RoundOutcome): boolean {
   )
 }
 
+/** What Merc says over a key found; `last` when the result comes next. */
+export function landedMoment(outcome: RoundOutcome, last: boolean): HomeMoment {
+  if (isQuick(outcome)) return 'landedQuick'
+  return last ? 'landedLast' : 'landed'
+}
+
 export interface KeptRun {
   /** The run was kept (any voice was heard). */
   readonly kept: boolean

@@ -16,6 +16,7 @@ export const MESSAGES = registerCatalog(
     // With the microphone named: `Hört zu` alone is an order to more than
     // one person, and so is `Wartet`.
     micListening: 'Das Mikrofon hört zu. Zum Stoppen tippen',
+    micResult: 'Gleich kommt dein Ergebnis. Zum Stoppen tippen',
     micOff: 'Mikrofon aus',
     micOpening: 'Mikrofon wird geöffnet',
     micSettle: 'Das Mikrofon wartet auf deinen Ton. Zum Stoppen tippen',

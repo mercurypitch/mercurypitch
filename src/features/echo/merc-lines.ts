@@ -40,6 +40,8 @@ export type EchoMoment =
   | 'silent'
   | 'phraseAll'
   | 'phraseSome'
+  | 'lastAll'
+  | 'lastSome'
   | 'replay'
   | 'resultAll'
   | 'resultLeapsFlat'
@@ -177,6 +179,21 @@ export const ECHO_LINES: Readonly<Record<EchoMoment, readonly EchoLine[]>> = {
     ),
     line('some-on', (f) =>
       ECHO_MERC.someOn(counted(f.count), {
+        n: field(f, 'count'),
+        landed: field(f, 'landed'),
+      }),
+    ),
+  ],
+  // The run's last phrase: the result comes next, so no line names another.
+  // The words are the result's, with this phrase's own counts.
+  lastAll: [
+    line('last-all', (f) =>
+      ECHO_MERC.resultAll(counted(f.count), { n: field(f, 'count') }),
+    ),
+  ],
+  lastSome: [
+    line('last-some', (f) =>
+      ECHO_MERC.resultOn(counted(f.count), {
         n: field(f, 'count'),
         landed: field(f, 'landed'),
       }),

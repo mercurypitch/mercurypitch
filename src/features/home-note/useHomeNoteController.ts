@@ -65,14 +65,14 @@ import type { BandSound } from './home-note-band'
 import { playIntro, playResolve } from './home-note-band'
 import type { HomeNoteController, HomeNoteControllerOptions, TrailSink, } from './home-note-controller-contract'
 import type { HomeNoteEvent, HomeNoteState, RoundOutcome, } from './home-note-machine'
-import { homeNoteReducer, INITIAL_HOME_NOTE_STATE, isRunPhase, liveRound, } from './home-note-machine'
+import { homeNoteReducer, INITIAL_HOME_NOTE_STATE, isLastRound, isRunPhase, liveRound, } from './home-note-machine'
 import { createKeyReplay } from './home-note-replay'
 import type { HomeRound } from './home-note-round'
 import { planRounds, roundWindow } from './home-note-round'
 import type { HomeNoteLevel } from './home-note-rules'
 import { BETWEEN_ROUNDS_MS, CHORD_SECONDS, HOME_NOTE_LEVELS, HOME_NOTE_ROUNDS, MERC_GAP_SECONDS, MERC_HOME_SECONDS, SOUND_LEAD_SECONDS, } from './home-note-rules'
 import type { HomeNoteSummary } from './home-note-run'
-import { isQuick, keepHomeNoteRun, resultMoment, summarizeRun, } from './home-note-run'
+import { keepHomeNoteRun, landedMoment, resultMoment, summarizeRun, } from './home-note-run'
 import { createHomeLines } from './merc-lines'
 import { HOME_SPOKEN } from './merc-spoken'
 import type { HomeNoteDemoMark, ScriptedHomeTake } from './scripted-take'
@@ -413,7 +413,9 @@ export function useHomeNoteController(
     if (outcome.landed) {
       if (inRun) haptics.tapLight()
       setChip(HOME_NOTE.home({ note }))
-      if (inRun) say(isQuick(outcome) ? 'landedQuick' : 'landed', { note })
+      if (inRun) {
+        say(landedMoment(outcome, isLastRound(untrack(state))), { note })
+      }
       merc.cheer()
       return
     }

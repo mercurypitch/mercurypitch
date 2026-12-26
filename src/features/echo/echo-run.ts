@@ -50,14 +50,23 @@ function missRank(miss: MissedNote, tolCents: number): number {
   return miss.voiced && miss.cause !== 'silence' ? 2 : 3
 }
 
-/** Merc's line about a finished phrase at a level of `tolCents`. */
-export function phraseLine(take: PhraseTake, tolCents: number): EchoLine {
+/**
+ * Merc's line about a finished phrase at a level of `tolCents`; `last` when
+ * the run's result comes next, not another phrase.
+ */
+export function phraseLine(
+  take: PhraseTake,
+  tolCents: number,
+  last = false,
+): EchoLine {
   const count = take.phrase.notes.length
   const misses = take.outcomes.filter(
     (outcome): outcome is MissedNote => !outcome.landed,
   )
   const landed = count - misses.length
-  if (misses.length === 0) return { moment: 'phraseAll', fields: { count } }
+  if (misses.length === 0) {
+    return { moment: last ? 'lastAll' : 'phraseAll', fields: { count } }
+  }
   if (landed === 0 && misses.every((miss) => !miss.voiced)) {
     return { moment: 'silent', fields: {} }
   }
@@ -84,7 +93,7 @@ export function phraseLine(take: PhraseTake, tolCents: number): EchoLine {
     }
   }
   if (rank === 2) return { moment: 'slid', fields: {} }
-  return { moment: 'phraseSome', fields: { landed, count } }
+  return { moment: last ? 'lastSome' : 'phraseSome', fields: { landed, count } }
 }
 
 /**

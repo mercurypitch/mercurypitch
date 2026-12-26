@@ -138,6 +138,11 @@ export function liveLine(state: HarmonyState): HarmonyLine | null {
   return isRunPhase(state.phase) ? (state.lines[state.current] ?? null) : null
 }
 
+/** The line on screen is the run's last: the result comes after it. */
+export function isLastLine(state: HarmonyState): boolean {
+  return state.current + 1 === state.lines.length
+}
+
 /** A line's call may begin: from the mic opening, or after a line. */
 function callFrom(phase: HarmonyPhase): boolean {
   return phase === 'starting' || phase === 'landed' || phase === 'missed'

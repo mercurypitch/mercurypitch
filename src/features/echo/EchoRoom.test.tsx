@@ -623,6 +623,26 @@ describe('the result', () => {
     expect(done).toBe(1)
   })
 
+  it('names no next phrase after the last one, in his line or on the mic', async () => {
+    await startRun()
+    const lines: (string | null)[] = []
+    const names: (string | null)[] = []
+    for (let i = 0; i < 5; i++) {
+      respond(singBack)
+      expect(phase()).toBe('between')
+      lines.push(screen.getByTestId('echo-bubble').textContent)
+      names.push(screen.getByTestId('echo-mic').getAttribute('aria-label'))
+      vi.advanceTimersByTime(PHRASE_SHOW_MS)
+    }
+    expect(phase()).toBe('result')
+    for (const line of lines.slice(0, 4)) expect(line).toMatch(/next/i)
+    expect(lines[4]).toBe('All 3 notes on pitch.')
+    expect(names).toEqual([
+      ...Array<string>(4).fill('Wait for your turn. Tap to stop'),
+      'Your result is coming. Tap to stop',
+    ])
+  })
+
   it('starts a new run with new phrases on Again', async () => {
     await startRun()
     singRun()

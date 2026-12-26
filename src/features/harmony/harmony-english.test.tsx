@@ -536,7 +536,7 @@ const TURNS_RUN = {
     'landed | In harmony | A third above | The task: a third above, sung in harmony | The next line is coming. Tap to stop | In harmony. Every note a third above.',
     'call | Line 6 of 6 | A third above | The task: a third above, to sing | Listen to Merc. Tap to stop | Line 6 of 6. A third above. My line, then yours. Then you sing it.',
     "sing | Your turn | A third above | The task: a third above, to sing | Your turn. Sing a third above Merc's line. Tap to stop | Your turn. Sing a third above Merc's line.",
-    'landed | In harmony | A third above | The task: a third above, sung in harmony | The next line is coming. Tap to stop | In harmony. In harmony. Next line.',
+    'landed | In harmony | A third above | The task: a third above, sung in harmony | Your result is coming. Tap to stop | In harmony. Every note a third above.',
     'result | 5 of 6 lines in harmony. 15 of 18 notes a third above. A good run. Tap a line to hear it in two voices.',
   ],
   sung: [
@@ -582,7 +582,7 @@ const PROFESSIONAL_RUN = {
     "missed | It was D3 | A third above | The task: a third above, a note missed | The next line is coming. Tap to stop | It was D3. I didn't hear that note. Listen: B2, then D3 above it.",
     'call | Line 6 of 6 | A third below | The task: a third below, to sing | Listen to Merc. Tap to stop | Line 6 of 6. A third below. This one goes under me. Yours is a third down.',
     "sing | Your turn | A third below | The task: a third below, to sing | Your turn. Sing a third below Merc's line. Tap to stop | Your turn. Sing a third below Merc's line.",
-    "missed | It was C#4 | A third below | The task: a third below, a note missed | The next line is coming. Tap to stop | It was C#4. I didn't hear that note. Listen: E4, then C#4 below it.",
+    "missed | It was C#4 | A third below | The task: a third below, a note missed | Your result is coming. Tap to stop | It was C#4. I didn't hear that note. Listen: E4, then C#4 below it.",
     "result | 0 of 6 lines in harmony. 0 of 30 notes a third away. I didn't hear a voice that run. Tap the mic when you're ready.",
   ],
   sung: [

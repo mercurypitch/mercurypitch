@@ -130,6 +130,11 @@ export function liveRound(state: LeapState): LeapRound | null {
   return isRunPhase(state.phase) ? (state.rounds[state.current] ?? null) : null
 }
 
+/** The round on screen is the run's last: the result comes after it. */
+export function isLastRound(state: LeapState): boolean {
+  return state.current + 1 === state.rounds.length
+}
+
 /** A round's call may begin: from the mic opening, or after a round. */
 function callFrom(phase: LeapPhase): boolean {
   return phase === 'starting' || phase === 'landed' || phase === 'missed'

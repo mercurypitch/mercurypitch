@@ -29,6 +29,8 @@ const EN = {
   micWait: 'Wait for your turn. Tap to stop',
   // Open, and the singer's turn.
   micListening: 'Listening. Tap to stop',
+  // Open, after a run's last round, until its result shows.
+  micResult: 'Your result is coming. Tap to stop',
   // Closed, at a result.
   micOff: 'Microphone off',
   // While it opens, after the tap.

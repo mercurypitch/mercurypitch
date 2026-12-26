@@ -118,8 +118,16 @@ describe('A Leap run', () => {
     expect(callMoment(LEAP_LEVELS.singer, up(9))).toBe('call')
     expect(callMoment(LEAP_LEVELS.professional, up(7))).toBe('callPlain')
     expect(callMoment(LEAP_LEVELS.singer, up(3))).toBe('callPlain')
-    expect(landedMoment(LEAP_LEVELS.singer, up(5))).toBe('landedSong')
-    expect(landedMoment(LEAP_LEVELS.professional, up(5))).toBe('landed')
+    expect(landedMoment(LEAP_LEVELS.singer, up(5), false)).toBe('landedSong')
+    expect(landedMoment(LEAP_LEVELS.professional, up(5), false)).toBe('landed')
+  })
+
+  it("has a line of its own for the run's last leap, unless it names the song", () => {
+    expect(landedMoment(LEAP_LEVELS.professional, up(5), true)).toBe(
+      'landedLast',
+    )
+    expect(landedMoment(LEAP_LEVELS.singer, up(3), true)).toBe('landedLast')
+    expect(landedMoment(LEAP_LEVELS.singer, up(5), true)).toBe('landedSong')
   })
 
   it('says whether a miss fell short, went past or was never sung', () => {

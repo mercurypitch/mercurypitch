@@ -48,6 +48,7 @@ import { HarbourScene } from './HarbourScene'
 import { HOME_NOTE } from './home-note.messages'
 import type { HomeNoteController } from './home-note-controller-contract'
 import type { HomeNotePhase } from './home-note-machine'
+import { isLastRound } from './home-note-machine'
 import type { HomeNoteSummary } from './home-note-run'
 import { detailLine } from './home-note-run'
 import { ChordLamps, KeyLamps } from './HomeNoteLamps'
@@ -91,7 +92,7 @@ export function homeMicState(phase: HomeNotePhase, demo = false): MicState {
 }
 
 /** The mic's name as the phase has it; the demo's start's while it plays. */
-function micName(phase: HomeNotePhase, demo: boolean): string {
+function micName(phase: HomeNotePhase, last: boolean, demo: boolean): string {
   if (demo) return HOME_NOTE.start
   switch (phase) {
     case 'starting':
@@ -100,7 +101,7 @@ function micName(phase: HomeNotePhase, demo: boolean): string {
       return HOME_NOTE.listenBand
     case 'landed':
     case 'missed':
-      return HOME_NOTE.nextKey
+      return last ? ROOM_KIT.micResult : HOME_NOTE.nextKey
     default:
       return labelFor(homeMicState(phase), HOME_NOTE.start)
   }
@@ -293,7 +294,11 @@ export function HomeNoteRoom(props: HomeNoteRoomProps): JSX.Element {
         shell={shell}
         onDone={() => props.onDone()}
         mic={homeMicState(phase(), room.script.active())}
-        micLabel={micName(phase(), room.script.active())}
+        micLabel={micName(
+          phase(),
+          isLastRound(room.state()),
+          room.script.active(),
+        )}
         still={props.still}
         overMic={
           <Show when={room.canHearAgain()}>

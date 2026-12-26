@@ -544,7 +544,7 @@ const LEARNING_RUN = {
     "landed | Landed: C#4 | Up a fifth | The leap: up a fifth, landed | The next leap is coming. Tap to stop | Landed: C#4. That's the fifth, the way Twinkle, Twinkle opens.",
     'call | Leap 6 of 6 | Up a fourth | The leap: up a fourth, to sing | Listen to Merc. Tap to stop | Leap 6 of 6. Up a fourth. Up a fourth, as Here Comes the Bride opens. Both notes, then you.',
     "sing | Your turn | Up a fourth | The leap: up a fourth, to sing | Listening. Tap to stop | Your turn. Sing Merc's note, then leap up a fourth.",
-    'landed | Landed: A3 | Up a fourth | The leap: up a fourth, landed | The next leap is coming. Tap to stop | Landed: A3. Landed. Here Comes the Bride starts on that leap.',
+    'landed | Landed: A3 | Up a fourth | The leap: up a fourth, landed | Your result is coming. Tap to stop | Landed: A3. Landed. Here Comes the Bride starts on that leap.',
     'result | 5 of 6 landed. Landed in 0.2 s on average. A good run. Tap a leap below to hear it again.',
   ],
   sung: [
@@ -576,7 +576,7 @@ const PROFESSIONAL_RUN = {
     "missed | It was C4 | Up a fifth | The leap: up a fifth, missed | The next leap is coming. Tap to stop | It was C4. I didn't hear you. Sing my note, then leap. Listen: F3, up to C4.",
     "call | Leap 6 of 6 | Up a minor third | The leap: up a minor third, to sing | Listen to Merc. Tap to stop | Leap 6 of 6. Up a minor third. Up a minor third. Here's my note.",
     "sing | Your turn | Up a minor third | The leap: up a minor third, to sing | Listening. Tap to stop | Your turn. Sing Merc's note, then leap up a minor third.",
-    "missed | It was B3 | Up a minor third | The leap: up a minor third, missed | The next leap is coming. Tap to stop | It was B3. I didn't hear you. Sing my note, then leap. Listen: G#3, up to B3.",
+    "missed | It was B3 | Up a minor third | The leap: up a minor third, missed | Your result is coming. Tap to stop | It was B3. I didn't hear you. Sing my note, then leap. Listen: G#3, up to B3.",
     "result | 0 of 6 landed. I didn't hear a voice that run. Tap the mic when you're ready.",
   ],
   sung: [

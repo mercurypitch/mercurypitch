@@ -507,7 +507,7 @@ const RUN = {
     'landed | Home: A3 | The next key is coming. Tap to stop | Home: A3. Your ear knew that one.',
     "band | Key 6 of 6 | The band's chords: the one to come, the four to come, the five to come | Listen to the band. Tap to stop | Key 6 of 6. Listen to the band.",
     'sing | Your turn | Listening. Tap to stop | Your turn. Sing home.',
-    'landed | Home: B3 | The next key is coming. Tap to stop | Home: B3. Straight home, first try.',
+    'landed | Home: B3 | Your result is coming. Tap to stop | Home: B3. Straight home, first try.',
     'result | 5 of 6 found. Found in 0.0 s on average. A good run. Next time, hum along with the chords: home is the note they lean on.',
   ],
   sung: [

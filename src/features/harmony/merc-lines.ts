@@ -38,6 +38,7 @@ export type HarmonyMoment =
   | 'callTogether'
   | 'callBothTogether'
   | 'landed'
+  | 'landedLast'
   | 'landedBelow'
   | 'missed'
   | 'missedShort'
@@ -106,6 +107,8 @@ function harmonyLines(
       line('landed-harmony', () => HARMONY_MERC.landedHarmony),
       line('landed-third', () => HARMONY_MERC.landedThird),
     ],
+    // The run's last line: the result comes next, so nothing names another.
+    landedLast: [line('landed-third', () => HARMONY_MERC.landedThird)],
     landedBelow: [line('landed-below', () => HARMONY_MERC.landedBelow)],
     missed: [
       line('missed-listen', () => HARMONY_MERC.missedListen(way(), PAIR)),
