@@ -1673,15 +1673,7 @@ export function useStemMixerLyricsController(
       {
         wordTimings: wordTimings(),
         wordEndTimings: wordEndTimings(),
-        // A block counts the rows the panel showed when it was marked: with
-        // the app's own rests in timed lyrics, without them in untimed ones.
-        // Which of the two isn't saved, so both lines go without an end.
-        sungAgain: new Set(
-          repeatRanges().flatMap(({ endLrc }) => [
-            endLrc - 1,
-            rows[endLrc - 1]?.lrcIndex ?? -1,
-          ]),
-        ),
+        sungAgain: new Set(repeatRanges().map(({ endLrc }) => endLrc - 1)),
         title: title === 'Unknown' ? undefined : title,
       },
     )
@@ -1746,33 +1738,59 @@ export function useStemMixerLyricsController(
 
   // ── Memos ────────────────────────────────────────────────────────
 
+  const baseCanonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
+    const lrc = lrcLines()
+    if (lrc.length === 0) return []
+    return buildCanonicalEntries(lrc, deps.duration())
+  })
+
   /** Where the blocks stand that are sung several times and written once. */
   const repeatRanges = createMemo<RepeatRange[]>(() => {
     const bl = blocks()
     const bi = blockInstances()
+    const base = baseCanonicalLrcLines()
     const ranges: RepeatRange[] = []
     for (const b of bl) {
       if (b.repeatCount <= 1) continue
       // An instance is either the template's full index list ([s, s+1, …]) or a
       // detected [start, end) pair; both start at inst[0] and span lineIndices.
       const len = b.lineIndices.length
+      if (len <= 0) continue
       for (const inst of bi[b.id] ?? []) {
-        ranges.push({
-          startLrc: inst[0],
-          endLrc: inst[0] + len,
-          repeatCount: b.repeatCount,
-        })
+        const startRow = inst[0]
+        const endRow = startRow + len
+        const first = base[startRow]
+        // Blocks marked on timed lyrics store canonical screen-row indices
+        // (which include synthetic intro/mid-song rests). Resolve those to
+        // LRC file-line indices for applyRepeatBlocks; fall back when a block
+        // saved before timing starts on a synthetic rest row (lrcIndex < 0).
+        if (first !== undefined && first.lrcIndex >= 0) {
+          let lastLrc = first.lrcIndex
+          for (let r = startRow + 1; r < endRow && r < base.length; r++) {
+            if (base[r].lrcIndex >= 0) lastLrc = base[r].lrcIndex
+          }
+          ranges.push({
+            startLrc: first.lrcIndex,
+            endLrc: lastLrc + 1,
+            repeatCount: b.repeatCount,
+          })
+        } else {
+          ranges.push({
+            startLrc: startRow,
+            endLrc: endRow,
+            repeatCount: b.repeatCount,
+          })
+        }
       }
     }
     return ranges
   })
 
   const canonicalLrcLines = createMemo<CanonicalLrcEntry[]>(() => {
-    const lrc = lrcLines()
-    if (lrc.length === 0) return []
-    const base = buildCanonicalEntries(lrc, deps.duration())
+    const base = baseCanonicalLrcLines()
+    if (base.length === 0) return []
     // Delay rests that follow a repeated block until all passes are sung.
-    return applyRepeatBlocks(base, lrc, repeatRanges())
+    return applyRepeatBlocks(base, lrcLines(), repeatRanges())
   })
 
   const stableParsedLyrics = createMemo(() => {
