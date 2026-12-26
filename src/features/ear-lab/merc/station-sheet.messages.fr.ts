@@ -55,10 +55,10 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
   // Short: on a phone 320 px wide a row leaves a task about 80 px.
   instruments: 'Exercices',
   task: select({
-    hairline: 'Trouver le son le plus aigu',
+    hairline: 'Trouver le son le plus\u00a0aigu',
     'beat-hunt': 'Trouver les battements',
     home: 'Nommer le degré',
-    gravity: 'Une des douze notes, sur une tonalité',
+    gravity: 'Une des douze notes, sur une\u00a0tonalité',
     'the-pull': 'Trouver la note la plus attirée',
     cadence: 'Nommer la suite d’accords',
     bassline: 'Reproduire les fondamentales dans l’ordre',
@@ -70,7 +70,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.fr', {
     leap: 'Nommer l’intervalle',
     contour: 'Haut, bas ou pareil',
     echo: 'Reproduire la phrase',
-    span: 'Combien de notes tu retiens',
+    span: 'Combien de notes tu\u00a0retiens',
     stack: 'Nommer le type d’accord',
     'desk-colour': 'La table de mixage, sur tes chansons',
   }),
