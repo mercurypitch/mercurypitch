@@ -128,5 +128,6 @@ export const LEAP_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./leap-drill.messages.es'),
     de: () => import('./leap-drill.messages.de'),
+    fr: () => import('./leap-drill.messages.fr'),
   },
 )

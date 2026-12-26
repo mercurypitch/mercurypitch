@@ -106,6 +106,7 @@ export const STACK_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./stack-drill.messages.es'),
     de: () => import('./stack-drill.messages.de'),
+    fr: () => import('./stack-drill.messages.fr'),
   },
   { budgets: BUDGETS },
 )

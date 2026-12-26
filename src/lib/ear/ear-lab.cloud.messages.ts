@@ -48,5 +48,6 @@ export const EAR_LAB_CLOUD = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./ear-lab.cloud.messages.es'),
     de: () => import('./ear-lab.cloud.messages.de'),
+    fr: () => import('./ear-lab.cloud.messages.fr'),
   },
 )

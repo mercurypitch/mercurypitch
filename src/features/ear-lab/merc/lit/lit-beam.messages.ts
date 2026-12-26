@@ -62,6 +62,7 @@ export const LIT_BEAM = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lit-beam.messages.es'),
     de: () => import('./lit-beam.messages.de'),
+    fr: () => import('./lit-beam.messages.fr'),
   },
   { budgets: BUDGETS },
 )

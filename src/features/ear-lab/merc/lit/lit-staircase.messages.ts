@@ -39,5 +39,6 @@ export const LIT_STAIRCASE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./lit-staircase.messages.es'),
     de: () => import('./lit-staircase.messages.de'),
+    fr: () => import('./lit-staircase.messages.fr'),
   },
 )

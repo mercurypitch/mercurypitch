@@ -50,10 +50,11 @@ export type RoomLoupeMessages = typeof EN
  *   higher        in the glass, under the higher line: 142 px of Inter 600 at
  *                 14 px (7.03 px a character) where the gap is at its widest
  *                 and the line stands near the glass's top. One more and it
- *                 is drawn over the rim there
+ *                 is drawn over the rim there. French's "Le premier, plus
+ *                 aigu", of 21, is 140.2 px
  */
 const BUDGETS = {
-  higher: 20,
+  higher: 21,
 } as const
 
 export const ROOM_LOUPE = /* @__PURE__ */ defineCopy(
@@ -62,6 +63,7 @@ export const ROOM_LOUPE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./room-loupe.messages.es'),
     de: () => import('./room-loupe.messages.de'),
+    fr: () => import('./room-loupe.messages.fr'),
   },
   { budgets: BUDGETS },
 )

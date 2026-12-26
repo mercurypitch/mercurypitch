@@ -51,6 +51,7 @@ export const BEAT_RATE = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./beat-rate.messages.es'),
     de: () => import('./beat-rate.messages.de'),
+    fr: () => import('./beat-rate.messages.fr'),
   },
   { budgets: BUDGETS },
 )

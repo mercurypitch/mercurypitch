@@ -111,7 +111,9 @@ export type EarDeskMessages = typeof EN
  *                 The first strip and the last have 160 px between the
  *                 screen's 16 px margins, a word of 10; one of 12 reaches 7 px
  *                 into the margin and is drawn whole. The four between have
- *                 room for 12 and more. Color's pads have 16 for it
+ *                 room for 12 and more: French's "hauts-médiums", of 13, makes
+ *                 the line 191.9 px of the 298 over its strip. Color's pads
+ *                 have 16 for it
  *   fault         one of Critique's six pads, 104 px of Inter 600 at 20 px
  *                 (9.85), where a wider word breaks in two; and under its
  *                 strip, 60 px from the middle of one to the next, Inter 500
@@ -119,17 +121,18 @@ export type EarDeskMessages = typeof EN
  *                 together. 10 in both
  *   weight, critique
  *                 as long as a drill's name may be (drills.messages.ts): the
- *                 lines they stand in count on that
+ *                 lines they stand in count on that. French's "Écoute
+ *                 critique", of 15, is 109.3 px where those have 111.8
  *   faultTold     over its strip, moved in as far as the screen asks: 358 px
  *                 of Inter 600 at 15 px (7.77) between the screen's 16 px
  *                 margins
  */
 const BUDGETS = {
-  bandWord: 12,
+  bandWord: 13,
   fault: 10,
   faultTold: 46,
   weight: 14,
-  critique: 14,
+  critique: 15,
 } as const
 
 export const EAR_DESK = /* @__PURE__ */ defineCopy(
@@ -138,6 +141,7 @@ export const EAR_DESK = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./desk.messages.es'),
     de: () => import('./desk.messages.de'),
+    fr: () => import('./desk.messages.fr'),
   },
   { budgets: BUDGETS },
 )

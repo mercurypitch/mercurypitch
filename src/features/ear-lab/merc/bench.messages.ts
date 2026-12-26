@@ -87,7 +87,10 @@ export type EarBenchMessages = typeof EN
  *                 what the English takes: 50.3 px of Inter 600 at 17 px
  *                 (8.54 px a character), and 120.4 of Inter 500 at 13 px
  *                 (6.48), where a count's narrow digits and spaces make 20
- *                 characters. Past that the days go on to a row of their own
+ *                 characters. Past that the days go on to a row of their own.
+ *                 French's "Aujourd’hui" is 95.3 px, and its row 305.7 with "0
+ *                 sur 3 · 3 min" and "88e jour à l’établi", 318.0 with "2
+ *                 terminés sur 3"
  *   seeTheDay     the button at the card's foot: 321 px of Inter 600 at 15 px
  *                 (7.53)
  *   stations, instruments
@@ -103,7 +106,7 @@ export type EarBenchMessages = typeof EN
  * the rest.
  */
 const BUDGETS = {
-  today: 5,
+  today: 11,
   ahead: 28,
   doneOf: 28,
   seeTheDay: 42,
@@ -117,6 +120,7 @@ export const EAR_BENCH = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./bench.messages.es'),
     de: () => import('./bench.messages.de'),
+    fr: () => import('./bench.messages.fr'),
   },
   { budgets: BUDGETS },
 )

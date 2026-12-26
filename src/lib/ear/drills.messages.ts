@@ -125,7 +125,9 @@ export type EarDrillsMessages = typeof EN
  *                 beside the widest pair of ratings, "2000 · voice 2000".
  *                 Home leads its station too, and the row is the tighter
  *   pulse, theChart
- *                 the same row beside "2000 · sixteenths": 84.4 px
+ *                 the same row beside "2000 · sixteenths": 84.4 px. French's
+ *                 "Déchiffrage", of 11, is 91.0 px of the 103.2 beside its
+ *                 shorter "2000 · doubles"
  *   the other drills
  *                 a row of Today, before the task beside the name wraps:
  *                 111.8 px of Inter 600 at 15 px (7.53)
@@ -156,7 +158,7 @@ const BUDGETS = {
   cadence: 14,
   bassline: 14,
   pulse: 10,
-  theChart: 10,
+  theChart: 11,
   subdivide: 14,
   shortNotes: 10,
 } as const
@@ -167,6 +169,7 @@ export const EAR_DRILLS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./drills.messages.es'),
     de: () => import('./drills.messages.de'),
+    fr: () => import('./drills.messages.fr'),
   },
   { budgets: BUDGETS },
 )

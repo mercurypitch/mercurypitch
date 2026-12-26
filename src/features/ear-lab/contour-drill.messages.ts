@@ -76,6 +76,7 @@ export const CONTOUR_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./contour-drill.messages.es'),
     de: () => import('./contour-drill.messages.de'),
+    fr: () => import('./contour-drill.messages.fr'),
   },
   { budgets: BUDGETS },
 )

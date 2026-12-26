@@ -73,11 +73,13 @@ export type IdentificationDrillMessages = typeof EN
  * `{n}` is 2 characters as drawn ("12"), and `{asks}` 22, the longest set a
  * lesson asks ("major and dominant 7th", Stack's). Each budget gets back
  * what its placeholders count over that as written, or gives up what they
- * draw over it: rounds 37, roundsAsking 21.
+ * draw over it: rounds 37, roundsAsking 21, and 22 for French's "questions",
+ * whose longest line, "12 questions · majeur et septième", is 223.5 px of the
+ * 251.
  */
 const BUDGETS = {
   rounds: 37,
-  roundsAsking: 21,
+  roundsAsking: 22,
 } as const
 
 export const IDENTIFICATION_DRILL = /* @__PURE__ */ defineCopy(
@@ -86,6 +88,7 @@ export const IDENTIFICATION_DRILL = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./identification-drill.messages.es'),
     de: () => import('./identification-drill.messages.de'),
+    fr: () => import('./identification-drill.messages.fr'),
   },
   { budgets: BUDGETS },
 )
