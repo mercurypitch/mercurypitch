@@ -47,10 +47,10 @@ export const MESSAGES = registerCatalog(
     karaokeIdle: 'Chante en suivant les paroles',
 
     // ── Piano's line ──
-    pianoLine: 'Joue avec les notes qui tombent',
+    pianoLine: 'Joue les notes qui tombent',
 
     // ── Guitar's line ──
-    guitarLine: 'Tes tablatures, mesure par mesure',
+    guitarLine: 'Tes tablatures, mesure\u00a0par\u00a0mesure',
 
     // ── Account's line ──
     accountSignedIn: 'Compte\u00a0: {name}',

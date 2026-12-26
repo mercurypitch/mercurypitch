@@ -45,13 +45,13 @@ export const MESSAGES = registerCatalog('i18n:sync-reason.fr', {
   routeUnknown:
     'Impossible de confirmer une liaison directe entre ces appareils\u00a0: la chanson n’a pas été envoyée. Attends un instant, puis appuie à nouveau sur «\u00a0Envoyer\u00a0».',
   noRoomThereRoughly:
-    '{device}\u00a0: environ {free} libres, et cette chanson demande environ {needs}. Libère de l’espace là-bas et réessaie.',
+    '{device}\u00a0: environ {free} d’espace libre, et cette chanson demande environ {needs}. Libère de l’espace là-bas et réessaie.',
   noRoomThereRoughlyUnnamed:
-    'L’autre appareil a environ {free} libres, et cette chanson demande environ {needs}. Libère de l’espace là-bas et réessaie.',
+    'L’autre appareil a environ {free} d’espace libre, et cette chanson demande environ {needs}. Libère de l’espace là-bas et réessaie.',
   noRoomThere:
-    '{device}\u00a0: environ {free} libres, et cette chanson demande {needs}.',
+    '{device}\u00a0: environ {free} d’espace libre, et cette chanson demande {needs}.',
   noRoomThereUnnamed:
-    'L’appareil qui reçoit a environ {free} libres, et cette chanson demande {needs}.',
+    'L’appareil qui reçoit a environ {free} d’espace libre, et cette chanson demande {needs}.',
   droppedWhilePacking:
     'La liaison avec l’autre appareil a été coupée pendant la préparation de la chanson.',
   closedBeforeSent: 'La liaison a été coupée avant l’envoi de la chanson.',
@@ -74,7 +74,7 @@ export const MESSAGES = registerCatalog('i18n:sync-reason.fr', {
     'L’appareil qui reçoit n’a pas pu lire la chanson. L’app y a peut-être besoin d’une mise à jour.',
   busy: 'L’autre appareil est encore occupé avec la chanson précédente.',
   noRoomHere:
-    'L’appareil qui reçoit a environ {free} libres pour l’app (sur {quota}), et la chanson demande {needs}.',
+    'L’appareil qui reçoit a environ {free} d’espace libre pour l’app (sur {quota}), et la chanson demande {needs}.',
   noRoomForPart: select({
     'stem:vocal':
       'Il n’y a pas de place pour la voix sur l’appareil qui reçoit. Il accorde {quota} à l’app, dont {used} déjà pris. Libère de l’espace ou supprime une chanson dont tu n’as plus besoin, puis réessaie.',

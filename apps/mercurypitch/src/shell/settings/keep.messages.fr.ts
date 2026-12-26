@@ -10,7 +10,7 @@ import type { KeepMessages } from './keep.messages'
 
 export const MESSAGES = registerCatalog('i18n:keep.fr', {
   notNow: 'Pas maintenant',
-  titleVoiceprint: 'Garder mon empreinte vocale',
+  titleVoiceprint: 'Garder mon empreinte\u00a0vocale',
   titleProgress: 'Garder mes progrès',
   voiceprintLabel: 'Ton empreinte vocale',
   twin: 'Ta voix jumelle\u00a0: {twin}',

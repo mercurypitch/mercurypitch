@@ -16,8 +16,8 @@ export const MESSAGES = registerCatalog(
     version: 'Version {version}',
     versionUnread: 'Version indisponible',
     // ── The rows ──
-    privacyPolicy: 'Confidentialité (en anglais)',
-    terms: 'Conditions (en anglais)',
+    privacyPolicy: 'Confidentialité (en\u00a0anglais)',
+    terms: 'Conditions (en\u00a0anglais)',
     accountDeletion: 'Suppression du compte',
     contact: 'Contact',
     licenses: 'Licences et crédits',

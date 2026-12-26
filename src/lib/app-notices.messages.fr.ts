@@ -23,9 +23,9 @@ export const MESSAGES = registerCatalog('i18n:app-notices.fr', {
   runNotSaved:
     'Ta séance a un score, mais n’a pas pu être gardée dans ton compte. Vérifie ta connexion internet et fais une autre séance.',
   melodiesFull:
-    'Le stockage est plein\u00a0: les derniers changements de tes mélodies n’ont pas été gardés. Libère de l’espace pour les garder.',
+    'Le stockage est plein\u00a0: les dernières modifications de tes mélodies n’ont pas été gardées. Libère de l’espace pour les garder.',
   melodiesNotSaved:
-    'Les changements de tes mélodies n’ont pas pu être gardés sur cet appareil.',
+    'Les modifications de tes mélodies n’ont pas pu être gardées sur cet appareil.',
   songNotSaved:
     'Pas assez de place pour garder ce morceau. Tu peux le jouer maintenant, mais il aura disparu quand tu rouvriras l’app.',
   takeSaving:

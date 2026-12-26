@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Mercury Sing ──
     mercurySing: 'Mercury Sing',
-    findReady: 'Trouver les chansons en chantant',
+    findReady: 'Préparer les chansons à l’avance',
     findReadyLine:
       'L’app analyse le chant de chaque chanson quand la salle Karaoke ne sert pas. Sans cette option, une chanson est prête dès que tu actives ses notes.',
   } satisfies Translation<KaraokeSettingsMessages>,

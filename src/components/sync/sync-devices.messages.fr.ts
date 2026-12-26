@@ -13,10 +13,10 @@ import type { SyncDevicesMessages } from './sync-devices.messages'
 
 export const MESSAGES = registerCatalog('i18n:sync-devices.fr', {
   title: 'Synchroniser avec un autre appareil',
-  disconnect: 'Couper la liaison',
+  disconnect: 'Arrêter',
   close: 'Fermer',
   previewBuild:
-    'Cette version de test n’a pas le serveur qui relie les appareils\u00a0: ils ne peuvent donc pas se trouver ici. La synchronisation marche dans la vraie app, quand les deux appareils sont sur le même Wi-\u2060Fi.',
+    'Cette version de test n’a pas le serveur qui relie les appareils\u00a0: ils ne peuvent donc pas se trouver ici. La synchronisation marche dans la vraie app, quand les deux appareils sont sur le même\u00a0Wi-\u2060Fi.',
 
   // ── The two big buttons ──
   receiveName: 'Recevoir des chansons sur cet appareil',
@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.fr', {
     'Un code s’affiche ici\u00a0: saisis-le sur l’appareil où sont les chansons.',
   sendName: 'Envoyer des chansons depuis cet appareil',
   sendLine: 'Saisis le code affiché sur l’appareil qui doit les recevoir.',
-  sameWifi: 'Les deux appareils doivent être sur le même Wi-\u2060Fi.',
+  sameWifi: 'Les deux appareils doivent être sur le même\u00a0Wi-\u2060Fi.',
 
   // ── The receiving device ──
   waiting: 'Cet appareil attend que tu saisisses le code sur l’autre…',
@@ -35,11 +35,12 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.fr', {
   scanHint: 'ou scanne ce code avec ton téléphone',
   // The two hints quote the buttons above, each whole.
   receiveHint:
-    'Sur l’appareil où sont tes chansons, ouvre la salle Karaoke, appuie sur le bouton de synchronisation, choisis «\u00a0Envoyer des chansons depuis cet appareil\u00a0» et saisis ce code.',
-  ownRoom: 'Cet appareil a {free} libres pour les chansons.',
-  ownRoomOf: 'Cet appareil a {free} libres pour les chansons (sur {quota}).',
+    'Sur l’appareil où sont tes chansons, ouvre la salle Karaoke, appuie sur le bouton de synchronisation, choisis «\u00a0Envoyer des chansons depuis cet appareil\u00a0» et saisis ce\u00a0code.',
+  ownRoom: 'Cet appareil a {free} d’espace libre pour les chansons.',
+  ownRoomOf:
+    'Cet appareil a {free} d’espace libre pour les chansons (sur {quota}).',
   ownRoomLow:
-    'C’est peu\u00a0: la plupart des chansons prennent de 5 à 15\u00a0Mo, et une longue davantage.',
+    'C’est peu\u00a0: la plupart des chansons prennent de 5 à 15\u00a0Mo, et les plus longues, davantage.',
 
   // ── The sending device, before it is connected ──
   codeHint: 'Code de l’autre appareil',
@@ -51,7 +52,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.fr', {
 
   // ── Connected ──
   connected: 'Liaison établie\u00a0: {device}',
-  connectedFree: 'Liaison établie\u00a0: {device}, {free} libres',
+  connectedFree: 'Liaison établie\u00a0: {device}, {free} d’espace libre',
   anotherDevice: 'Autre appareil',
   thatDevice: 'Autre appareil',
   nearlyFull:

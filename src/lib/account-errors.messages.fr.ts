@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.fr', {
   suspended:
     'Ce compte est suspendu. Si tu penses que c’est une erreur, écris-nous.',
   sessionEnded:
-    'Ta connexion a expiré. Connecte-toi à nouveau pour retrouver tout ton compte.',
+    'Ta connexion a expiré. Connecte-toi à nouveau pour tout retrouver dans ton\u00a0compte.',
   notSignedIn: 'Aucun compte connecté',
 
   // ── Signing in ──
@@ -37,8 +37,8 @@ export const MESSAGES = registerCatalog('i18n:account-errors.fr', {
   // ── The account's settings ──
   nameNotAllowed:
     'Ce nom contient un mot qui n’est pas accepté. Choisis-en un autre.',
-  deviceNotSignedOut: 'Cet appareil n’a pas pu être déconnecté',
-  newsNotOn: 'Les nouveautés par e-\u2060mail n’ont pas pu être activées',
+  deviceNotSignedOut: 'L’appareil choisi n’a pas pu être déconnecté',
+  newsNotOn: 'Les nouveautés par e-\u2060mail n’ont pas pu être\u00a0activées',
   newsNotOff: 'Les nouveautés par e-\u2060mail n’ont pas pu être désactivées',
   deleteFailed: 'Le compte n’a pas pu être supprimé ({status})',
 } satisfies Translation<AccountErrorsMessages>)

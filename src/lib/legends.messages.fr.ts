@@ -23,10 +23,10 @@ export const MESSAGES = registerCatalog('i18n:legends.fr', {
   // France sings Auld Lang Syne as a goodbye, and knows no Burns Night.
   'Old Acquaintance': 'Les vieilles amitiés',
   'Old Acquaintance: line':
-    'Le 25\u00a0janvier, l’Écosse fête son poète Robert Burns, et «\u00a0Auld Lang Syne\u00a0» («\u00a0Ce n’est qu’un au revoir\u00a0» en français) clôt la soirée. Saute d’une quarte vers l’aigu jusqu’à «\u00a0auld\u00a0», tiens le F pendant «\u00a0acquain-\u2060\u00a0», monte à A sur «\u00a0-\u2060tance\u00a0», puis balance-toi entre G et F jusqu’à «\u00a0forgot\u00a0».',
+    'Le 25\u00a0janvier, l’Écosse fête son poète Robert Burns, et «\u00a0Auld Lang Syne\u00a0» («\u00a0Ce n’est qu’un au revoir\u00a0» en français) clôt la soirée. Saute d’une quarte vers l’aigu jusqu’à «\u00a0auld\u00a0», tiens le F pendant «\u00a0acquain-\u2060\u00a0», monte à A sur «\u00a0-\u2060tance\u00a0», puis oscille entre G et F jusqu’à «\u00a0forgot\u00a0».',
   'The Rebel Bird': 'L’oiseau rebelle',
   'The Rebel Bird: line':
-    'La habanera de «\u00a0Carmen\u00a0» (Bizet, 1875) descend par demi-tons de D à A sur «\u00a0L’amour est un oiseau rebelle\u00a0». Pose chaque demi-ton au lieu de glisser de l’un à l’autre. Écrite une octave sous la partition, elle est à la portée de la plupart des voix.',
+    'La habanera de «\u00a0Carmen\u00a0» (Bizet, 1875) descend par demi-tons de D à A sur «\u00a0L’amour est un oiseau rebelle\u00a0». Pose chaque demi-ton au lieu de glisser de l’un à l’autre. Écrite une octave plus bas que la partition, elle est à la portée de la plupart des voix.',
   'The Pipes Are Calling': 'L’appel des cornemuses',
   'The Pipes Are Calling: line':
     '«\u00a0Danny Boy\u00a0», sur la mélodie de «\u00a0Londonderry Air\u00a0», juste à temps pour la Saint-Patrick. La phrase monte jusqu’à un B sur le second «\u00a0the pipes\u00a0», puis tombe d’une octave jusqu’à «\u00a0calling\u00a0». Garde la note la plus aiguë bien pleine et la plus grave bien stable.',

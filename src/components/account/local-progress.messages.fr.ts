@@ -29,11 +29,11 @@ export const MESSAGES = registerCatalog('i18n:local-progress.fr', {
   both: '{sessions} et {days}',
   nothing: 'tout ce que tu as travaillé jusqu’ici',
   record:
-    'Ce qui commence à vide, ce sont les progrès de ce compte\u00a0: ta série, tes badges, tes succès et ton calendrier d’entraînement ont été gardés ici, avant ta connexion.',
+    'Ce qui est vide au départ, ce sont les progrès de ce compte\u00a0: ta série, tes badges, tes succès et ton calendrier d’entraînement ont été gardés ici, avant ta connexion.',
   nothingDeleted:
     'Rien n’a été supprimé. Déconnecte-toi, et tout revient exactement comme avant.',
   byHand:
-    'Nous faisons encore ce transfert vers ton compte à la main. Écris-nous, et nous nous en occupons.',
+    'Le transfert de tes progrès vers ton compte se fait encore à la main. Écris-nous, et nous nous en occupons.',
   ok: 'Compris',
   ask: 'Demander le transfert',
 } satisfies Translation<LocalProgressMessages>)

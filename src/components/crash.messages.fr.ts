@@ -30,8 +30,8 @@ export const MESSAGES = registerCatalog(
     showLogs: 'Afficher le journal',
     hideLogs: 'Masquer le journal',
     reload: 'Recharger l’app',
-    report: 'Signaler le bug',
-    reset: 'Effacer les données',
+    report: 'Signaler le\u00a0bug',
+    reset: 'Effacer les\u00a0données',
     resetLine:
       'Cela efface tes réglages, tes mélodies et l’historique de tes séances sur cet appareil. Tes chansons de karaoké restent, et ton compte reste actif ici.',
     resetCancel: 'Annuler',

@@ -9,11 +9,11 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { DeviceLinkMessages } from './device-link.messages'
 
 export const MESSAGES = registerCatalog('i18n:device-link.fr', {
-  title: 'Se connecter sur un autre appareil\u00a0?',
+  title: 'Autoriser la connexion d’un autre appareil\u00a0?',
   closeName: 'Fermer',
   checking: 'Vérification de la demande…',
   asking:
-    '{device} demande à se connecter à ton compte. Cet appareil aura accès à ta bibliothèque, à tes progrès et à tes crédits.',
+    '{device} demande à se connecter à ton compte. L’autre appareil aura accès à ta bibliothèque, à tes progrès et à tes crédits.',
   aDevice: 'Un appareil',
   warn: 'Autorise cette connexion seulement si l’appareil est à toi et que la demande vient de toi, sur un écran que tu vois en ce moment.',
   cancel: 'Annuler',

@@ -19,9 +19,9 @@ export const MESSAGES = registerCatalog(
     back: 'Retour',
     close: 'Fermer',
     titleMethods: 'Connexion',
-    titleEmail: 'Recevoir un code par e-\u2060mail',
+    titleEmail: 'Recevoir un code par\u00a0e-\u2060mail',
     titleCode: 'Regarde tes e-\u2060mails',
-    titlePassword: 'Connexion par mot de passe',
+    titlePassword: 'Connexion par mot\u00a0de\u00a0passe',
     titleTwofa: 'Saisis ton code',
 
     // ── The ways in ──
@@ -34,13 +34,13 @@ export const MESSAGES = registerCatalog(
     }),
     apple: 'Continuer avec Apple',
     google: 'Continuer avec Google',
-    emailCode: 'Recevoir un code par e-\u2060mail',
+    emailCode: 'Recevoir un code par\u00a0e-\u2060mail',
     usePassword: 'Utiliser un mot de passe',
     newHere:
       'C’est ta première fois ici\u00a0? N’importe laquelle de ces options crée ton compte à la connexion.',
     // The two pages stay in English, so the line says so.
     accept:
-      'En continuant, tu acceptes les {terms} et la {privacy} (textes en anglais).',
+      'En continuant, tu acceptes les {terms} et la {privacy} (textes en\u00a0anglais).',
     terms: 'conditions d’utilisation',
     privacy: 'politique de confidentialité',
 
@@ -65,7 +65,7 @@ export const MESSAGES = registerCatalog(
     // ── A password ──
     passwordLabel: 'Mot de passe',
     signingIn: 'Connexion…',
-    forgot: 'Oublié\u00a0? Recevoir un code par e-\u2060mail',
+    forgot: 'Oublié\u00a0? Recevoir un code par\u00a0e-\u2060mail',
 
     // ── Two-step sign-in ──
     twofaLead:

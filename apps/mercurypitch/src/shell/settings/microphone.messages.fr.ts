@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog(
     // ── The input card ──
     input: 'Entrée',
     microphone: 'Micro',
-    inUse: 'En cours d’utilisation',
+    inUse: 'En service',
     closedIdle: 'Ne s’ouvre que pendant le test',
     closedOpening: 'Ouverture…',
     closedUnavailable: 'Impossible à ouvrir pour l’instant',

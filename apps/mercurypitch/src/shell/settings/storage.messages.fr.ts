@@ -26,7 +26,8 @@ export const MESSAGES = registerCatalog('i18n:storage.fr', {
   barRoomsNone: 'aucune salle gardée',
 
   // ── Takes ──
-  takes: 'Enregistrements',
+  // On a phone 320 px wide the word is wider than its column, so it may part.
+  takes: 'Enregis\u00adtrements',
   takesUnread: 'Les enregistrements n’ont pas pu être lus',
   clearTakesLabel: 'Effacer les enregistrements',
   clearTakes: plural({
@@ -70,38 +71,38 @@ export const MESSAGES = registerCatalog('i18n:storage.fr', {
     other:
       '{n} chansons. Les originaux sont toujours dans l’app «\u00a0Fichiers\u00a0».',
   }),
-  removeSongsLabel: 'Supprimer les chansons importées',
+  removeSongsLabel: 'Effacer les chansons importées',
   removeSongs: plural({
-    one: 'Supprimer {n} chanson importée\u00a0?',
-    many: 'Supprimer {n} de chansons importées\u00a0?',
-    other: 'Supprimer {n} chansons importées\u00a0?',
+    one: 'Effacer {n} chanson importée\u00a0?',
+    many: 'Effacer {n} de chansons importées\u00a0?',
+    other: 'Effacer {n} chansons importées\u00a0?',
   }),
   // The question over it counts from 1, so the text reads right with one
   // song and with many.
   removeSongsText: select({
     phone:
-      'La voix et la musique seront supprimées de ce téléphone. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
-    iPad: 'La voix et la musique seront supprimées de cet iPad. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
+      'La voix et la musique seront effacées de ce téléphone. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
+    iPad: 'La voix et la musique seront effacées de cet iPad. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
     tablet:
-      'La voix et la musique seront supprimées de cette tablette. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
+      'La voix et la musique seront effacées de cette tablette. L’original de chaque chanson est toujours dans l’app «\u00a0Fichiers\u00a0», et les chansons d’exemple restent.',
   }),
   songsStuckPhone: plural({
-    one: '{n} chanson n’a pas pu être supprimée. Elle est toujours sur ce téléphone.',
-    many: '{n} de chansons n’ont pas pu être supprimées. Elles sont toujours sur ce téléphone.',
+    one: '{n} chanson n’a pas pu être effacée. Elle est toujours sur ce téléphone.',
+    many: '{n} de chansons n’ont pas pu être effacées. Elles sont toujours sur ce téléphone.',
     other:
-      '{n} chansons n’ont pas pu être supprimées. Elles sont toujours sur ce téléphone.',
+      '{n} chansons n’ont pas pu être effacées. Elles sont toujours sur ce téléphone.',
   }),
   songsStuckIPad: plural({
-    one: '{n} chanson n’a pas pu être supprimée. Elle est toujours sur cet iPad.',
-    many: '{n} de chansons n’ont pas pu être supprimées. Elles sont toujours sur cet iPad.',
+    one: '{n} chanson n’a pas pu être effacée. Elle est toujours sur cet iPad.',
+    many: '{n} de chansons n’ont pas pu être effacées. Elles sont toujours sur cet iPad.',
     other:
-      '{n} chansons n’ont pas pu être supprimées. Elles sont toujours sur cet iPad.',
+      '{n} chansons n’ont pas pu être effacées. Elles sont toujours sur cet iPad.',
   }),
   songsStuckTablet: plural({
-    one: '{n} chanson n’a pas pu être supprimée. Elle est toujours sur cette tablette.',
-    many: '{n} de chansons n’ont pas pu être supprimées. Elles sont toujours sur cette tablette.',
+    one: '{n} chanson n’a pas pu être effacée. Elle est toujours sur cette tablette.',
+    many: '{n} de chansons n’ont pas pu être effacées. Elles sont toujours sur cette tablette.',
     other:
-      '{n} chansons n’ont pas pu être supprimées. Elles sont toujours sur cette tablette.',
+      '{n} chansons n’ont pas pu être effacées. Elles sont toujours sur cette tablette.',
   }),
   examplesNote:
     'Les chansons d’exemple ne sont pas comptées ici\u00a0: elles font partie de l’app, comme les photos de ses salles.',

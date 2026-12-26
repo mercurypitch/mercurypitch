@@ -10,7 +10,7 @@ import type { ResetPasswordMessages } from './reset-password.messages'
 
 export const MESSAGES = registerCatalog('i18n:reset-password.fr', {
   backToApp: 'Retour à l’app',
-  titleReset: 'Réinitialise ton mot de passe',
+  titleReset: 'Réinitialise ton mot\u00a0de\u00a0passe',
   titleChoose: 'Nouveau mot de passe',
   titleDone: 'Mot de passe modifié',
   titleInbox: 'Regarde tes e-\u2060mails',
@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog('i18n:reset-password.fr', {
   notValid: 'Le mot de passe ne respecte pas encore toutes les règles.',
   noMatch: 'Les mots de passe ne sont pas identiques',
   saving: 'Enregistrement…',
-  setPassword: 'Enregistrer le nouveau mot de passe',
+  setPassword: 'Enregistrer le mot\u00a0de\u00a0passe',
   doneText:
     'Par sécurité, tous les appareils ont été déconnectés de ton compte. Connecte-toi avec ton nouveau mot de passe pour reprendre là où tu en étais.',
   signIn: 'Se connecter',

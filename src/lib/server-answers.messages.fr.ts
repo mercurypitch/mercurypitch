@@ -16,14 +16,14 @@ import type { ServerAnswersMessages } from './server-answers.messages'
 export const MESSAGES = registerCatalog('i18n:server-answers.fr', {
   // ── Too often ──
   too_many_requests: plural({
-    one: 'Trop de demandes. Réessaie dans {n} seconde.',
-    many: 'Trop de demandes. Réessaie dans {n} de secondes.',
-    other: 'Trop de demandes. Réessaie dans {n} secondes.',
+    one: 'Trop de demandes. Réessaie dans {n}\u00a0seconde.',
+    many: 'Trop de demandes. Réessaie dans {n}\u00a0de\u00a0secondes.',
+    other: 'Trop de demandes. Réessaie dans {n}\u00a0secondes.',
   }),
   too_many_attempts: plural({
-    one: 'Trop d’essais. Réessaie dans {n} seconde.',
-    many: 'Trop d’essais. Réessaie dans {n} de secondes.',
-    other: 'Trop d’essais. Réessaie dans {n} secondes.',
+    one: 'Trop d’essais. Réessaie dans {n}\u00a0seconde.',
+    many: 'Trop d’essais. Réessaie dans {n}\u00a0de\u00a0secondes.',
+    other: 'Trop d’essais. Réessaie dans {n}\u00a0secondes.',
   }),
 
   // ── Signing in ──

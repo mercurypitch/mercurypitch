@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
     tablet: 'Tu t’entraînes sur cette tablette',
   }),
   rowValue: 'Se connecter',
-  moreSignedOut: 'Connecte-toi pour garder tes séances',
+  moreSignedOut: 'Connecte-toi et garde tes séances',
 
   // ── The Account screen, with no account ──
   noAccountTitle: 'Pas encore de compte',
@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
     iPad: 'Toutes tes séances sont gardées sur cet iPad.',
     tablet: 'Toutes tes séances sont gardées sur cette tablette.',
   }),
-  signedOutTitle: 'Sans compte',
+  signedOutTitle: 'Aucun compte connecté',
   signedOutBody: select({
     phone:
       'Tu retrouveras l’historique de ton compte en te connectant. Toutes tes séances sont gardées sur ce téléphone.',
@@ -72,10 +72,10 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
   offlineTitle: 'Ton compte est injoignable pour l’instant.',
   offlineBody: select({
     phone:
-      'Il est toujours actif sur ce téléphone, et tes séances ici sont à l’abri.',
-    iPad: 'Il est toujours actif sur cet iPad, et tes séances ici sont à l’abri.',
+      'Il est toujours actif sur ce téléphone, et tes séances ici sont à\u00a0l’abri.',
+    iPad: 'Il est toujours actif sur cet iPad, et tes séances ici sont à\u00a0l’abri.',
     tablet:
-      'Il est toujours actif sur cette tablette, et tes séances ici sont à l’abri.',
+      'Il est toujours actif sur cette tablette, et tes séances ici sont à\u00a0l’abri.',
   }),
   tryAgain: 'Réessayer',
 
@@ -119,7 +119,7 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
   news: 'Nouveautés par e-\u2060mail',
   newsOn: 'Tu recevras un e-\u2060mail à chaque grande nouveauté',
   newsOff: 'Tu ne reçois plus les nouveautés par e-\u2060mail',
-  boards: 'Afficher mon nom en public',
+  boards: 'Afficher mon nom en\u00a0public',
   boardsSub: 'Dans les ligues, sur Legend et au classement',
   boardsOn: 'Ton nom apparaît dans les classements publics',
   boardsOff:
@@ -170,7 +170,7 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
   nameLabel: 'Nom',
   nameHint: 'Affiché dans les classements et sur ce que tu partages.',
   nameEmpty: 'Le nom ne peut pas être vide.',
-  saving: 'Enregistrement…',
+  saving: 'Un instant…',
   save: 'Enregistrer',
   nameSaved: 'Nom mis à jour',
 
@@ -204,19 +204,20 @@ export const MESSAGES = registerCatalog('i18n:account.fr', {
     tablet:
       'Ce que tu effaces n’existe que sur cette tablette et ne pourra pas être récupéré. Ton historique et tes enregistrements restent.',
   }),
+  // The line under Storage's first row, in the same narrow column.
   takesPhone: plural({
-    one: '{n} enregistrement, sur ce téléphone seulement',
-    many: '{n} d’enregistrements, sur ce téléphone seulement',
-    other: '{n} enregistrements, sur ce téléphone seulement',
+    one: '{n} enregis\u00adtrement, sur ce téléphone seulement',
+    many: '{n} d’enregis\u00adtrements, sur ce téléphone seulement',
+    other: '{n} enregis\u00adtrements, sur ce téléphone seulement',
   }),
   takesIpad: plural({
-    one: '{n} enregistrement, sur cet iPad seulement',
-    many: '{n} d’enregistrements, sur cet iPad seulement',
-    other: '{n} enregistrements, sur cet iPad seulement',
+    one: '{n} enregis\u00adtrement, sur cet iPad seulement',
+    many: '{n} d’enregis\u00adtrements, sur cet iPad seulement',
+    other: '{n} enregis\u00adtrements, sur cet iPad seulement',
   }),
   takesTablet: plural({
-    one: '{n} enregistrement, sur cette tablette seulement',
-    many: '{n} d’enregistrements, sur cette tablette seulement',
-    other: '{n} enregistrements, sur cette tablette seulement',
+    one: '{n} enregis\u00adtrement, sur cette tablette seulement',
+    many: '{n} d’enregis\u00adtrements, sur cette tablette seulement',
+    other: '{n} enregis\u00adtrements, sur cette tablette seulement',
   }),
 } satisfies Translation<AccountMessages>)
