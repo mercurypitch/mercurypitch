@@ -115,7 +115,7 @@ export const MESSAGES = registerCatalog('i18n:leap.it', {
   levelLearning:
     'Quarte e quinte verso l’alto. Merc canta le due note e nomina la canzone, poi\u00a0le\u00a0ripeti\u00a0tu.',
   levelSinger:
-    'Quarte, quinte e seste verso l’alto. Merc canta la sua nota e nomina la canzone. Il salto lo trovi\u00a0tu.',
+    'Quarte, quinte e seste verso l’alto. Merc canta la sua nota e nomina la canzone. Il\u00a0salto lo trovi\u00a0tu.',
   levelProfessional:
     'Dalla terza all’ottava, verso l’alto e verso il basso. Merc nomina solo l’intervallo, e c’è meno margine intorno alla\u00a0nota.',
 } satisfies Translation<LeapMessages>)
