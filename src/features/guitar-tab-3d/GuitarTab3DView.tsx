@@ -214,15 +214,22 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
   // camera back to the preset, undoing whatever the player had just dragged.
   // The suspend flag did not save it: that only applies while auto-follow is
   // on, which is one preset out of four.
-  // Seeded from the framing the camera signal already opened on: the effect
-  // is deferred, so without this the very first rebuild counts as new.
+  // Seeded from the framing the camera signal already opened on, so the very
+  // first rebuild does not count as new.
   let appliedCameraPreset: CameraState | null = untrack(
     () => props.cameraPreset?.() ?? null,
   )
+  // The effect is not deferred: a host that measures its box as it mounts
+  // changes the framing between that seed and this first run, and a deferred
+  // one would never hear of it. Nobody has seen the view yet, so it opens there
+  // instead of gliding there.
+  let opened = false
   createEffect(
     on(
       () => props.cameraPreset?.(),
       (preset) => {
+        const opening = !opened
+        opened = true
         if (preset === undefined) return
         if (
           appliedCameraPreset !== null &&
@@ -238,9 +245,9 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
         }
         pendingCameraPreset = null
         appliedCameraPreset = preset
-        applyCameraPreset(preset)
+        if (opening) setCamera(clampCamera(preset))
+        else applyCameraPreset(preset)
       },
-      { defer: true },
     ),
   )
 
