@@ -77,6 +77,7 @@ export interface TvView {
 }
 
 const QUEUE_ROWS = 8
+const LEAST_ROWS = 4
 
 const phoneIcon = (kind: string, label: string): string =>
   `<svg class="${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>`
@@ -279,7 +280,8 @@ function whoHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
     : `<span class="who" ${ink}>${name}</span>`
 }
 
-/** A song's row: the next singer gets two lines, those after them one each. */
+/** A song's row: the next singer's name and title stand below each other, those
+ * after them side by side. */
 function rowHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
   const waits =
     !isFirst && item.arrival === 'refused'
@@ -312,19 +314,33 @@ function nextHtml(
 }
 
 let fittedFor = ''
+let fitAgain = (): void => undefined
 
-/** As many rows as fit whole, and the rest as a number. */
+/** Counts the rows once more, after the room for them has changed. */
+export const fitQueue = (): void => fitAgain()
+
+/** As many rows as fit whole, and the rest as a number. The two titles on top
+ * take a second line unless that leaves fewer rows than LEAST_ROWS. */
 function renderNext(label: string, queue: PublicItem[], isStuck: Stuck): void {
+  fitAgain = () => renderNext(label, queue, isStuck)
   const box = byId('next')
   // Measuring costs a TV a layout, so only when the rows or the room changed.
   const fit = `${label} ${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}${isStuck(item)}`).join(' ')}`
   if (fit === fittedFor) return
   fittedFor = fit
-  for (let shown = QUEUE_ROWS; shown > 0; shown -= 1) {
-    setHtml('next', nextHtml(label, queue, shown, isStuck))
-    if (box.clientHeight === 0 || box.scrollHeight <= box.clientHeight + 1)
-      return
+  const isFitting = (least: number): boolean => {
+    for (let shown = QUEUE_ROWS; shown >= least; shown -= 1) {
+      setHtml('next', nextHtml(label, queue, shown, isStuck))
+      if (box.clientHeight === 0 || box.scrollHeight <= box.clientHeight + 1)
+        return true
+    }
+    return false
   }
+  const { classList } = byId('side-in')
+  classList.remove('is-tight')
+  if (isFitting(Math.max(1, Math.min(queue.length, LEAST_ROWS)))) return
+  classList.add('is-tight')
+  isFitting(1)
 }
 
 function renderSide(view: TvView): void {
