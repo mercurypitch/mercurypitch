@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-span-drill.it', {
   // ── On its "?" sheet ──
   measures: '{faculty} · memoria',
   description:
-    'Una cadenza stabilisce la tonalità, poi senti una frase, con tante note quante ne chiede la scalinata. Ripetila in ordine sulla scala; finché non tocchi l’ultima nota puoi cancellarne una. Se la ricordi tutta, si allunga di una nota; al primo intoppo si accorcia. Il risultato è il numero di note ricordate: la frase più lunga che il tuo orecchio tiene a mente\u00a0intera.',
+    'Una cadenza stabilisce la tonalità, poi senti una frase, con tante note quante ne chiede la scalinata. Ripetila in ordine sulla scala; finché non tocchi l’ultima nota puoi cancellarne una. Se ne ricordi due di fila per intero, la successiva si allunga di una nota; al primo intoppo si accorcia. Il risultato è il numero di note ricordate: la frase più lunga che il tuo orecchio tiene a mente\u00a0intera.',
 
   // ── Before the first question ──
   prompt: plural({

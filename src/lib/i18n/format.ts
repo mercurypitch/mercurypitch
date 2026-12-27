@@ -239,10 +239,15 @@ export function centSign(): string {
 /**
  * A figure and its unit ("48 kHz", "9,4 s"), with a no-break space between
  * them: a line never ends in the figure and leaves its unit to the next. A
- * figure without one, as a rating is, stays as it is.
+ * figure without one, as a rating is, stays as it is. Italian sets its
+ * percent sign against the figure, also where a word follows ("6,2% di
+ * deriva").
  */
 export function withUnit(figure: string, unit: string): string {
-  return unit === '' ? figure : `${figure}\u00a0${unit}`
+  if (unit === '') return figure
+  const against =
+    unit.startsWith('%') && appLocale() !== 'en' && percentSign() === '%'
+  return `${figure}${against ? '' : '\u00a0'}${unit}`
 }
 
 /** What a file's size, or a transfer's speed, is counted in. */

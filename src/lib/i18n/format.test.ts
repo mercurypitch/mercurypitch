@@ -274,6 +274,15 @@ describe('a figure and its unit', () => {
     expect(withUnit('1012', '')).toBe('1012')
   })
 
+  it('leave the percent sign at the figure in Italian, also before a word', () => {
+    const drift = () => [withUnit('6,2', '%'), withUnit('6,2', '% di deriva')]
+
+    expect(withLocale('it', drift)).toEqual(['6,2%', '6,2% di deriva'])
+    for (const locale of ['en', 'es', 'de', 'fr', 'hr'] as const) {
+      expect(withLocale(locale, drift)[0]).toBe('6,2\u00a0%')
+    }
+  })
+
   it('have the space before the cents that every language but English sets', () => {
     const cents = PLANNED_LOCALES.map((locale) => withLocale(locale, centSign))
 

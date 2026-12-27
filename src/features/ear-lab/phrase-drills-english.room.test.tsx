@@ -327,7 +327,7 @@ describe("Span's words", () => {
     expect(stage().name).toBe('Span')
     expect(stage().measures).toBe('Shape · span')
     expect(stage().description).toBe(
-      'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; you can take a note back before the last one lands. Hold the whole phrase and it grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
+      'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; you can take a note back before the last one lands. Hold two phrases in a row and the next one grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
     )
     expect(stage().status).toBe(
       'A phrase of 3 notes to start. Give it all back, and it grows while you keep up.',

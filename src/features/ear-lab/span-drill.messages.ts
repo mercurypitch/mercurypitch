@@ -27,7 +27,7 @@ const EN = {
   measures: '{faculty} · span',
   // The staircase is the run itself, which steps up and down with the answers.
   description:
-    'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; you can take a note back before the last one lands. Hold the whole phrase and it grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
+    'A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; you can take a note back before the last one lands. Hold two phrases in a row and the next one grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole.',
 
   // ── Before the first question ──
   // What it asks, said by Merc: how many notes the first phrase has, three.
