@@ -396,6 +396,7 @@ count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is co
 | the hum (as a thing that stops)                                                                                                  | `„ng”`: `Kad „ng” stane, stane i svjetlo.`                                                                                                                                                                               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `zujanje` (in one's ears, a doctor's word)                                                                                                   |
 | ng (the sound in Ng slides)                                                                                                      | `ng`, explained once as `n iz riječi „tango”, dugo zadržano`; its slides, `sirene na „ng”`: `Pjevušeći otpjevaj pet sirena.`                                                                                             | Every Croatian says this very sound before a `g` or a `k`, and nobody knows it: `tango` and `banka` show it.                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `kao u „sing”` (English)                                                                                                                     |
 | buzz (the lips)                                                                                                                  | `titrati`: `Neka ti usne titraju.`                                                                                                                                                                                       | The root of the room's name (section 3.3). The lips are the subject, so the order sounds like speech.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `zujati`, `vibrirati` (a phone)                                                                                                              |
+| loose (the lips)                                                                                                                 | `mekan`: `Neka usne budu mekane.`                                                                                                                                                                                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | the word every coach says, which section 9 bans                                                                                              |
 | hold (a note); let go of it                                                                                                      | `držati`: `Drži ton`; `pustiti`, with its object: `Možeš ga pustiti.`                                                                                                                                                    | The store listing: `drži jedan ton`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `zadržati` (to keep back, or to detain), `otpustiti` (from work)                                                                             |
 | steady; unsteady; steadiness                                                                                                     | `stabilan`; `nestabilan`; `stabilnost` (f)                                                                                                                                                                               | `Stabilnost 92` under Long note's seconds. Clicks in a row are `ravnomjerni`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | the word a teacher reaches for first, which section 9 bans; `konstantan`                                                                     |
 | steady waves, slides (their speed)                                                                                               | `srednje brzi`                                                                                                                                                                                                           | Between `spori` and `brzi`. `Stabilan` is how little a held note wavers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |                                                                                                                                              |
@@ -441,7 +442,7 @@ count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is co
 | ledge (Leap)                                                                                                                     | `izbočina` (f)                                                                                                                                                                                                           | One note, drawn as a ledge of the cliff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `polica` (for books)                                                                                                                         |
 | the beam (Home note's lighthouse)                                                                                                | `svjetlo svjetionika`                                                                                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `zraka` (a ray of the sun), `greda` (of a roof)                                                                                              |
 | teal lamps, gold lamps (Harmony)                                                                                                 | `tirkizna svjetla`, `zlatna svjetla`                                                                                                                                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                                              |
-| slide (Ng slides)                                                                                                                | `sirena` (f), `5 sirena`: `Sirena 2 od 5`; the movement, `klizati glasom`: `Klizi glasom do vrha i natrag.`                                                                                                              | One slide has the room's name. The store listing: `pjevušeći klizi glasom`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `klizanje` alone (on ice)                                                                                                                    |
+| slide (Ng slides)                                                                                                                | `sirena` (f), `5 sirena`: `Sirena 2 od 5`; the movement, `kliziti glasom`: `Klizi glasom do vrha i natrag.`                                                                                                              | One slide has the room's name. The store listing: `pjevušeći klizi glasom`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `klizanje` alone (on ice)                                                                                                                    |
 | the top (of a wave or a slide)                                                                                                   | `vrh` (m), `2 vrha`, `5 vrhova`: `Vrhovi: 2 od 3`                                                                                                                                                                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `vršak` (of a pencil), `maksimum`                                                                                                            |
 | the top (of Long note's lantern); it fills                                                                                       | `Drži do vrha.`; `Fenjer se puni.`                                                                                                                                                                                       |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                                              |
 | the brim; half full, halfway                                                                                                     | `Pun do ruba.`; `napola pun`, `pola fenjera`                                                                                                                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                                              |
@@ -606,7 +607,7 @@ count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is co
 | to beat (two tones)                                                                                                              | `treperiti`: `Koji par treperi?`                                                                                                                                                                                         | Said of a pair of tones. Its noun is `treptaj`, as the drill is called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `tući`, `udarati`, `kucati` (a heart)                                                                                                        |
 | 5 beats a second; a beat every 1.4 s                                                                                             | `5 u sekundi`; `jedan svakih 1,4 s`                                                                                                                                                                                      | Each follows the word itself: `Treptaji: 5 u sekundi`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | the noun twice in one line                                                                                                                   |
 | in tune; beating (a pair, on its panel)                                                                                          | `Čisto`; `Treperi`                                                                                                                                                                                                       | Of a pair of tones, on its own panel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |                                                                                                                                              |
-| up, down, the same (Contour)                                                                                                     | `Gore`, `Dolje`, `Isto`; in a sentence, `Išlo je gore.`, `Išlo je dolje.`, `Ostalo je isto.`; alone, as the answer: `Točno. Gore.`                                                                                       | A neuter past with no subject, so it shows no gender.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `Uzlazno`, `Silazno` (an escalator's)                                                                                                        |
+| up, down, the same (Contour)                                                                                                     | on the pads and alone, `Gore`, `Dolje`, `Isto`: `Točno. Gore.`; in a line, `kretanje prema gore`, `kretanje prema dolje`, `isti ton`: `To je kretanje prema gore.`                                                       | `Gore` in a sentence of its own is also "worse" (section 8), and `prema` settles it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `Išlo je gore.` (it went badly), `Uzlazno`, `Silazno` (an escalator's)                                                                       |
 | held; slipped at note 2 (a phrase)                                                                                               | `Fraza zapamćena.`; under the number, `zapamćenih tonova`; `Zapelo je na 2. tonu.`                                                                                                                                       | The drill is `Pamćenje`. `Zapelo je`, "it caught", blames nobody. The phrase then `se produljuje` or `se skraćuje`.                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `Održana` (a meeting was)                                                                                                                    |
 | {caption} holds at {level}                                                                                                       | `{caption}: ostaje na {level}`                                                                                                                                                                                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `i dalje` (it sounds like a complaint)                                                                                                       |
 | hairline (a thin line); loupe                                                                                                    | `tanka crta`; `povećalo` (n)                                                                                                                                                                                             | Said by a screen reader. The drill Hairline is `Za dlaku`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `lupa` (a bang as well)                                                                                                                      |
@@ -1351,3 +1352,240 @@ beside it could hold the first two.
 
 The quotation marks take two characters, as in English. In a slot with a budget, a name that stands
 after a colon can go without them: `Sljedeća: Treptaji?`
+
+## 8. Voice and tone
+
+- **Short, warm, direct.** The present tense, `ti`, the verb first: `Drži ton.` Croatian runs a little
+  longer than English, so it says less: `Dodirni mikrofon`, with no `molimo`, no `jednostavno` and no
+  `slobodno`.
+- **Everyday verbs.** `Otvori`, `pogledaj`, `odaberi`, `vježbaj`. A Croatian office writes
+  `izvršiti`, `vršiti`, `ukoliko` and `moguće je`, and much software has learned it there.
+  `Možeš odabrati drugu pjesmu`, never `Moguće je izvršiti odabir druge pjesme`.
+- **Merc is a guide who sings beside you, not a teacher grading.** He says what happened and what to
+  try next, in a line or two. He never says wrong, bad or failed (`krivo`, `pogrešno`, `loše`,
+  `neuspješno`), and he does not pile on praise. His `Not quite` is `Ne baš`. The one word he may not
+  even think is `falš`: `Pjevam falš` is what somebody in Croatia says who does not dare to sing. He
+  says which way instead: `Malo prenisko. Podigni ton.`
+- **No invented endings.** Never `spreman/na`, `otpjevao/la`, `prijavljen(a)` or an asterisk. None of
+  them can be read aloud, and a screen reader reads everything aloud. There is always a plain sentence
+  that needs none, and the tables below have it.
+- **Who `mi`, `vi` and `se` are.** `Mi`, mostly in the verb alone, is Merc and the singer together:
+  `Krećemo?` `Nam` and `naš` are the people of Mercury Pitch: `Piši nam`, `naš poslužitelj`. `Vi` is
+  nobody, not even the singer and somebody else. `Se` with a verb is anybody: `Kad se pjeva visoko, …`.
+- **Say where the voice stays**, never what does not happen to it:
+  `Tvoj glas ostaje na ovom telefonu.`
+- **Say who acts.** What the server does and what the phone does are two things to a singer:
+  `Naš poslužitelj razdvaja pjesmu`, `Aplikacija sluša jednu sekundu`, `Tvoj telefon čuva pjesmu`. A
+  verb with nobody in front of it is an order (section 4.5).
+- **What did not work** is said of the thing, in the past, which agrees with it, and then what to do:
+  `Pjesma se nije učitala. Pokušaj ponovo.`, `Kod nije poslan.` Where the only thing is a person whose
+  name the code writes, the noun does it: `Blokiranje nije uspjelo: {name}`. No
+  `Došlo je do pogreške` (an error code follows it), no `Ups` and no `nažalost`. `Nije moguće učitati`
+  is how Android puts it, and it says of a thing one can try again that it never works.
+- **Money and deletion say each thing by its name.**
+  `Ako izbrišeš račun, pretplata i dalje teče.` Never `Brisanje je ne otkazuje`: a reader has to look
+  for what `je` is. A line about money says all that the English says: `najviše do 50`,
+  `dok je ne otkažeš` and `besplatno` are never what gives way.
+- **Ready.** `Spreman` is said of a thing, and agrees with it: `Pjesma je spremna`,
+  `Mikrofon je spreman`, `3 pjesme su spremne`. The singer is asked `Krećemo?`
+
+### The singer has no gender
+
+Croatian shows whether a man or a woman is meant in more places than any other language of the app: in
+the past (`otpjevao si`, `otpjevala si`), the conditional (`htio bi`, `htjela bi`), every state
+(`prijavljen`, `prijavljena`), any adjective said of a person (`spremna`, `sama`), the nouns
+(`pjevač`, `pjevačica`) and the greeting (`Dobro došao`, `Dobro došla`). Nothing shows it in the
+present, the future (`pjevat ćeš`), an order, the infinitive, and `ti`, `te`, `tebi`, `tvoj`. Merc is a
+he, so his own past is free: `Nisam te čuo.`
+
+Which way round serves which line:
+
+| The line                                                          | The way                                                                                                             | For example                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Merc says what the singer has just done                           | the tone, the voice or the light is the subject, and the past agrees with it; the singer is in it as `ti` or `tvoj` | `Glas ti je kasnio za linijom.`, `Ulazak je točno na tonu.`           |
+| a slip                                                            | an adverb, or the tone that got away                                                                                | `Prenisko.`, `Prerano.`, `Jedan ton ti je pobjegao.`                  |
+| a result, a statistic                                             | a noun, a colon and the figure, with no verb                                                                        | `Čisti tonovi: 8 od 9`, `Najduži ton: 12 s`                           |
+| an answer the singer gave                                         | a noun and a colon                                                                                                  | `Tvoj odgovor: {interval}`                                            |
+| a state that lasts: signed in, subscribed, warmed up              | the thing is in that state, or the singer has it: `imaš`                                                            | `Pretplata je aktivna.`, `Glas ti je upjevan.`, `Već imaš pretplatu.` |
+| what is used up, sent, deleted or kept                            | the passive, said of the thing                                                                                      | `Račun je izbrisan.`, `Prijava je poslana.`                           |
+| how long something has gone on                                    | the present, or a noun                                                                                              | `Vježbaš već 5 dana zaredom.`                                         |
+| a place, or a comparison with somebody                            | the present                                                                                                         | `Founder je iza tebe.`, `{name} te prestiže.`                         |
+| what happened because the singer left, pressed or moved something | the room, the key or the sound is the subject                                                                       | `Krug je stao kad se soba zatvorila.`                                 |
+| what a button is about to do                                      | the future                                                                                                          | `Pjesme ovaj mjesec: iskoristit ćeš 1 od 20.`                         |
+| a wish, an offer                                                  | the present: `ako želiš`, `kad god želiš`, `možeš`; never the conditional                                           | `Ako želiš, pjevuši uz nju.`                                          |
+
+And what that makes of the app's own lines:
+
+| English                                                       | Not this                           | This                                                       |
+| ------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------- |
+| Whenever you're ready. I'm listening.                         | `Kad budeš spreman.`               | `Kad god želiš. Slušam te.`                                |
+| Get ready                                                     | `Spreman?`                         | `Pripremi se`                                              |
+| You filled it to the top on {note}.                           | `Napunio si ga do vrha.`           | `Fenjer je pun do vrha, na {note}.`                        |
+| You found it. Next key.                                       | `Našao si ga.`                     | `To je dom. Sljedeći tonalitet.`                           |
+| You came in on the note. Hear them join you.                  | `Ušao si na ton.`                  | `Ulazak je točno na tonu. Poslušaj kako ti se pridružuju.` |
+| You trailed the line.                                         | `Kasnio si za linijom.`            | `Glas ti je kasnio za linijom.`                            |
+| You sang {sung}. That note was {target}.                      | `Otpjevao si {sung}.`              | `Tvoj ton je bio {sung}, a traženi {target}.`              |
+| You tapped {pick}                                             | `Dodirnuo si {pick}`               | `Tvoj odgovor: {pick}`                                     |
+| You are three questions in.                                   | `Odgovorio si na tri pitanja.`     | `Iza tebe su tri pitanja.`                                 |
+| That run stopped when you left.                               | `Krug je stao kad si izašao.`      | `Krug je stao kad se soba zatvorila.`                      |
+| You moved the key meanwhile, so it stays where you put it.    | `Promijenio si tonalitet.`         | `Tonalitet je u međuvremenu promijenjen, pa ostaje takav.` |
+| {note} is the name of the note you sang.                      | `ton koji si otpjevao`             | `Tvoj ton se zove {note}.`                                 |
+| You're a baritone                                             | `Ti si bariton`                    | `Tvoj glas je bariton`                                     |
+| Warmed up today                                               | `Danas si se upjevao`              | `Danas upjevano`                                           |
+| New to singing?                                               | `Jesi li početnik?`                | `Tek počinješ pjevati?`                                    |
+| You reached {score}%.                                         | `Postigao si {score} %.`           | `Rezultat je {score} %.`                                   |
+| You beat the Founder                                          | `Pobijedio si Foundera`            | `Founder je iza tebe`                                      |
+| You have joined the board.                                    | `Pridružio si se tablici.`         | `Sudjeluješ na tablici.`                                   |
+| You completed {name}.                                         | `Završio si {name}.`               | `Dovršeno: {name}`                                         |
+| You kept a practice streak of {n} days.                       | `Vježbao si {n} dana zaredom.`     | `Vježbanje {n} dana zaredom.`                              |
+| on {date} you touched {low} to {high} and held within {cents} | `dotaknuo si {low}`                | `{date}, od {low} do {high}, odstupanje {cents}`           |
+| You came back                                                 | `Vratio si se`                     | `Opet si tu`                                               |
+| Signed in as {name}                                           | `Prijavljen kao {name}`            | `Račun: {name}`                                            |
+| You are still signed in on this phone                         | `Još si prijavljen`                | `Prijava na ovom telefonu i dalje vrijedi`                 |
+| You're subscribed                                             | `Pretplaćen si`                    | `Pretplata je aktivna`                                     |
+| You're already subscribed, on another account.                | `Već si pretplaćen.`               | `Već imaš pretplatu, na drugom računu.`                    |
+| You are off the product news list                             | `Odjavljen si s popisa`            | `Novosti ti više neće stizati e-poštom`                    |
+| You've used all your songs this month.                        | `Potrošio si sve pjesme.`          | `Sve pjesme za ovaj mjesec su iskorištene.`                |
+| You've had your free runs of {room}.                          | `Iskoristio si besplatne krugove.` | `Besplatni krugovi su iskorišteni: {room}`                 |
+| if you started this yourself                                  | `ako si to sam pokrenuo`           | `ako je zahtjev stigao od tebe`                            |
+| You have not blocked anyone.                                  | `Nisi nikoga blokirao.`            | `Nema blokiranih osoba.`                                   |
+| You cannot block yourself.                                    | `Ne možeš blokirati sam sebe.`     | `Ne možeš blokirati svoj račun.`                           |
+
+What a line does that names other singers:
+
+| English                                            | Croatian                                                                                                                            | Avoid                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| a count of singers                                 | `osoba`, and the verb goes with it (section 6): `Otpjevala ju je 1 osoba.`, `Otpjevale su je 4 osobe.`, `Otpjevalo ju je 12 osoba.` | `4 glasa` (votes), `12 pjevača`             |
+| everyone, on a board or in a room                  | `svi`, with a verb in the present: `Svi pjevaju iste tonove.` It is the word for everybody, and no adjective stands beside it.      | `svi pjevači`, `svi korisnici`              |
+| other singers, somebody else                       | `drugi`: `Što dijele drugi`; `netko drugi`                                                                                          | `ostali korisnici`                          |
+| a singer one blocks, reports or follows            | `osoba`, `ova osoba`. The pronoun is `ona` by grammar, so where it would tell of a woman, say the noun again.                       | `pjevač`, `on ili ona`                      |
+| a line about a singer whose name the code writes   | the name behind a colon, or the subject of a present: `Blokirana osoba: {name}`, `{name} te prestiže.`                              | `{name} je blokiran`, `{name} te prestigao` |
+| you and a singer you blocked do not see each other | each half by itself: `Ta osoba više ne vidi tvoje ime, a ti ne vidiš njezino.`                                                      | `Više se ne vidite`                         |
+| singers with an account                            | the account: `Za lige treba račun.`                                                                                                 | `registrirani pjevači`                      |
+| the singer on a recording                          | `vokal`: `A sad i vokal, zajedno s tobom.`                                                                                          | `pjevač`                                    |
+| a famous singer                                    | `poznati glas`, or the name                                                                                                         | `zvijezda` (Echo's)                         |
+| somebody by what they do                           | `tko` and the verb: `Tako sluša tko svira bas.`                                                                                     | `basist`, `glazbenici`                      |
+| nobody                                             | `nitko`, with the present: `Iz ove lige nitko ne prelazi u nižu.`                                                                   | `nijedan pjevač`                            |
+
+### One act, or what goes on
+
+Croatian has two verbs where English has one. `Otpjevati` is one act with an end, and `pjevati` is what
+goes on: the dictionary marks the first `svrš.` and the second `nesvrš.` Merc gives orders all the
+time, so each room has both, and they are not free to swap.
+
+- **One thing, from its start to its end**: the first. `Otpjevaj frazu.`, `Poslušaj ton.`,
+  `Dodirni mikrofon.` So is every button.
+- **As long as something lasts, or as a habit**: the second. `Drži ton.`, `Pjevaj uz bend.`,
+  `Vježbaj svaki dan.`
+- **`Dok`** ("while") takes the second: `Dok pjevaš, fenjer se puni.` **`Dok ne`** ("until") takes the
+  first behind it: `Drži ton dok se fenjer ne napuni.`
+- **`Nemoj`** takes the first for a thing that should not happen (`Nemoj stati`), and the second for
+  one that should not go on (`Nemoj žuriti`).
+
+| Room                   | One act                                               | What goes on                                         |
+| ---------------------- | ----------------------------------------------------- | ---------------------------------------------------- |
+| Long note              | `Otpjevaj ton.`, `Možeš ga pustiti.`                  | `Drži ton.`, `Drži još.`                             |
+| Echo                   | `Poslušaj frazu.`, `Ponovi je.`                       | `Slušaj` while it sounds                             |
+| Warm-up                | `Upjevaj se.`                                         | `Samo dalje.`                                        |
+| Lip roll               | `Udahni.`                                             | `Neka ti usne titraju.`, `Prati val.`                |
+| Ng slides              | `Otpjevaj pet sirena.`                                | `Klizi glasom do vrha i natrag.`, `Prati luk mosta.` |
+| Home note              | `Otpjevaj domaći ton.`                                | `Slušaj bend.`                                       |
+| First note             | `Uđi na prvi ton.`                                    | `Slušaj bend.`, `Pjevaj dalje.`                      |
+| Leap                   | `Otpjevaj moj ton, onda skoči.`                       |                                                      |
+| Harmony                | in turns, `Otpjevaj je tercu više.`                   | together, `Pjevaj tercu iznad mene.`                 |
+| The Sing room, Karaoke | `Otpjevaj je do kraja.`                               | `Pjevaj.`, `Pjevaj uz pjesmu.`                       |
+| Legend                 | `Otpjevaj svaki ton kad crta dođe do njega.`          |                                                      |
+| The Ear Lab            | `Poslušaj opet.`, `Ponovi frazu.`, `Odaberi odgovor.` | `Kuckaj ritam.`, `Slušaj do kraja.`                  |
+| Piano, Guitar          | `Odsviraj skladbu do kraja.`                          | `Sviraj uz klik.`                                    |
+| practice               | `Uvježbaj taj ulazak.` (until it goes)                | `Vježbaj na ovoj melodiji.`                          |
+
+### Small words
+
+- **The short words `se`, `je`, `su`, `ti`, `te`, `ga`, `ju`, `mu`, `mi`, `li`, `ćeš`, `će`** lean on
+  the word before them. So they never open a sentence, and they stand second in it: `Učitava se.`,
+  `Pjesma se učitava.`, `Ne čuje se glas.` Behind a noun with its adjective they stand after both:
+  `Tvoj glas je bariton.` A careful book splits the two (`Tvoj je glas bariton.`), and nobody talks so.
+  Several of them keep one order: `li`, `su` or `ćeš`, `ti`, `ga`, `se`, and `je` last:
+  `Glas ti je upjevan.`, `Čini li ti se viši?`, `Čut ćeš ga opet.`
+- **`Je` and `ju`** are both "her" and "it" for a feminine noun: `Sačuvaj je`, and `ju` only beside the
+  verb `je`: `Otpjevala ju je 21 osoba.`
+- **`Svoj`** is for what belongs to the subject of the verb, also in an order: `Pjevaj svoje pjesme`,
+  `Izbriši svoj račun`. With any other subject the singer's thing is `tvoj`: `Tvoje pjesme ostaju ovdje.`
+  `Pjevaj tvoje pjesme` is the slip of a translated text.
+- **`S` and `k`** become `sa` before `s`, `š`, `z`, `ž` and `ps`, and in `sa mnom`; and `ka` before
+  `k`, `g`, `h`: `s tonom`, `sa skokom`; `k tonu`, `ka kući`.
+- **The short endings**: `tvog`, `ovog`, `svakom`, `kojem`. `Tvojega` and `svakome` are a learned
+  book's.
+- **Where two spellings are right**, the app writes the phones': `podaci`, `trenuci`, `počeci`,
+  `reci`, `ponovo`. The orthography of the Institute has `podatci`, `trenutci`, `početci`, `redci`, and
+  the school dictionary `ponovno`, which here is the adjective (`ponovno slušanje`).
+
+**Words that read two ways.** Read each line once as somebody who does not know the English.
+
+- **`više`** is "higher" and "more", and after `ne` or `nema` "no longer". `Pjevaj više` asks for more
+  singing, and `Nema više pjesama` says that they are gone. A tone goes up with `Podigni ton`, or with
+  its pronoun: `Otpjevaj ga malo više.` So **`niže`** has its tone too.
+- **`gore`** is "up", and also "worse". Beside `dolje`, or behind a noun (`Kvinta gore`), nobody errs. In
+  a sentence it takes `prema`: `Glas ide prema gore.`, never `Ide gore.`
+- **`još`** is "still", "yet", "more" and "another". One more time is `još jednom`. What has not come is
+  `još nije` or `još nijedna`. What goes on is `i dalje`: `Mikrofon je i dalje uključen.` What is left is
+  `Ostale su ti još 3 pjesme` (section 6).
+- **`uvijek`** is "always" and never "still": `Mikrofon je uvijek uključen` would frighten anybody.
+- **`samo`** is "only", and before an order "just go on": `Samo dalje.` In `Samo pjevaj` one cannot tell,
+  so "only sing" is `Dovoljno je pjevati`.
+- **`glas`** is a voice and a vote. A count of people is never a count of `glasovi`.
+- **`ton`** is a tone, any note one sings, and the sound of a TV. What one switches off is `zvuk`.
+- **`čist`** is in tune, and also clean and pure. It stands beside a tone, a voice or a string; a run with
+  no miss is `bez promašaja`, and an interval has no `čista` in front.
+- **`gotov`** is finished, and of a person "done for". `Gotovo` alone is the button.
+- **`pun`** is full, and **`puno`** "a lot": `Pun do ruba.` is the lantern's.
+- **`niz`** is a row, a streak, and "down along": `niz ljestvicu`. In music the way is said, and the
+  streak has its days.
+- **`kraj`** is the end, and "beside". Beside is `pokraj`.
+- **`prijava`** signs in and reports: its noun stands with it (section 4.4).
+- **`račun`** is an account and a bill (section 3.2).
+- **`red`** is a row, a queue, a turn and order: `Ti si na redu`, `Red je pun`.
+
+**What a short line loses most easily:**
+
+- **"A little".** `Sing it a little higher` is `Otpjevaj ga malo više`. Without `malo` Merc asks for
+  twice as much.
+- **"Free".** `besplatno` stays on every line about money that has it in English.
+- **Its verb.** English can say `Closer.` alone. `Bliže` alone could be a place: say what is closer,
+  `Sve bliže tonu.`
+- **What a button does not do.** `Reset App Data` leaves the karaoke songs, so it is
+  `Izbriši podatke` and never `Izbriši sve`.
+- **Who does it.** An English `-ing` at the head of a line becomes `Dok pjevaš`.
+  `Pjevajući, svjetlo se pali` says that the light sings.
+
+**What a line has to be, as a whole:**
+
+- **A question and its button say the same verb**, and so do a row, the sheet it opens and the notice
+  behind it: `Izbrisati playlistu?`, `Izbriši`, `Playlista je izbrisana.`
+- **One order at a time** while the microphone is on. `Drži ton i prati val` is two.
+- **What has not happened yet is in the future.** A sheet that asks says `Izbrisat će se`, and the
+  present says that it has begun.
+- **An English picture that says nothing in Croatian** gets a saying of its own, or the plain fact:
+  "Ratings breathe." is `Malo gore, malo dolje.` (section 4.2).
+- **An English line that is not true on its screen is not translated.** The Croatian says what is true,
+  and the English is handed back to be mended.
+- **A name that ends in a full stop** (`Ana P.`) closes a sentence well, since the code drops the
+  sentence's own stop. In the middle of one it looks like an end, so such a line has the name last, behind
+  a colon, or in quotation marks.
+
+| Not this                                    | This                                          | Why                                     |
+| ------------------------------------------- | --------------------------------------------- | --------------------------------------- |
+| `Svaki pjevač treba odmor.`                 | `I glas treba odmor.`                         | the voice is the subject                |
+| `Svi pjevači u ovoj ligi`                   | `Svi u ovoj ligi`                             | no gender                               |
+| `Jesi li siguran da želiš izbrisati račun?` | `Izbrisati račun?`                            | short, and the words of the button      |
+| `Ako si umoran, stani.`                     | `Ako ti je glas umoran, odmori ga.`           | the voice is the subject                |
+| `Pogrešno. To nije bio pravi ton.`          | `Ne baš. Slušaj: to je bio D4.`               | Merc does not grade                     |
+| `Nevjerojatno, kakva izvedba!`              | `Točno na tonu.`                              | no filler, no added exclamation         |
+| `Tvoj glas nikad ne napušta telefon.`       | `Tvoj glas ostaje na ovom telefonu.`          | say where it stays                      |
+| `Otključaj sve sobe.`                       | `Cloud otvara sve sobe koje vodi Merc.`       | a banned word; the store listing's verb |
+| `Brisanje računa je ne otkazuje.`           | `Ako izbrišeš račun, pretplata i dalje teče.` | each thing by its name                  |
+| `Započni svoje pjevačko putovanje.`         | `Pjevaj nekoliko minuta dnevno.`              | a banned word, and nothing in it        |
+| `Molimo kliknite ovdje za nastavak.`        | `Dodirni ovdje za nastavak.`                  | `ti`, and `dodirnuti`                   |
+| `Ups, došlo je do pogreške.`                | `Pjesma se nije učitala. Pokušaj ponovo.`     | what happened, and what to do           |
+| `Ulogiraj se i spremi performans.`          | `Prijavi se i sačuvaj svoju izvedbu.`         | the app's own words                     |
+| `Još 3 pjesme ovaj mjesec.`                 | `Ovaj mjesec su ti ostale još 3 pjesme.`      | `još` alone can be read as "3 more"     |
