@@ -34,8 +34,9 @@ const ENGLISH: readonly RegExp[] = [
   /Nothing uploaded/iu,
   /practis/iu,
   /\bAI\b/u,
-  // The Cloud offer's own promise, "Plays offline.", is no error.
-  /could not|couldn't|went wrong|failed|(?<!Plays )offline|unreachable/iu,
+  // The Cloud offer's own promise, "Plays offline." and Italian's "anche
+  // offline", is no error.
+  /could not|couldn't|went wrong|failed|(?<!Plays |anche )offline|unreachable/iu,
 ]
 
 /** A language that joins the store column needs its row here. */
@@ -60,6 +61,16 @@ export const SHOT_LANGUAGES: Readonly<
       /\bn[’'](?:est|a) (?:pas |jamais )?(?:été )?envoyé/iu,
       /\bIA\b/u,
       /\bn[’'](?:ai|as|a|avons|ont) pas (?:pu\b|abouti|répondu)|\berreur\b|a échoué|illisible|injoignable|ne répond(?:ent)? pas|sans (?:connexion|réseau)|(?<!même )hors ligne|interrompu/iu,
+    ],
+  },
+  // "offline" is Italian too, so English's rule has it.
+  it: {
+    device: 'it-IT',
+    notInFrame: [
+      ...ENGLISH,
+      /\bnon (?:viene|è|vengono|sono) (?:mai )?(?:stat[aieo] )?inviat[aieo]/iu,
+      /\bIA\b/u,
+      /\bnon (?:è stat[ao] possibile|si (?:è|sono) (?:apert|caricat|acces)|è riuscit|riesc|risponde)|\berrore\b|non riuscit[ao]|illeggibile|non raggiungibile|(?:senza|nessuna) (?:connessione|rete)|interrott[ao]/iu,
     ],
   },
 }

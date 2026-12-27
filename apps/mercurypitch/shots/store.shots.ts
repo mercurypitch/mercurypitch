@@ -595,11 +595,12 @@ test('05-sing-take', async ({ page, shotDir }, info) => {
     .tap()
   const sheet = page.locator('[data-testid="sing-take-sheet"]')
   await expect(sheet).toBeVisible()
-  // Against the newest take this phone kept (fixtures.ts).
+  // Against the newest take this phone kept (fixtures.ts). `\s` also finds the
+  // no-break space that ties a note's name to the word before it in Italian.
   const previous = singTakes().at(-1)
   expect(previous).toBeDefined()
   await expect(page.locator('[data-testid="sing-take-history"]')).toContainText(
-    new RegExp(`${previous?.lowNote} .+ ${previous?.highNote}`, 'u'),
+    new RegExp(`${previous?.lowNote}\\s.+\\s${previous?.highNote}`, 'u'),
   )
   await capture(page, info, shotDir, '05-sing-take', sheet)
 })

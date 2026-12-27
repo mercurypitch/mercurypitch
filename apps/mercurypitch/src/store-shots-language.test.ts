@@ -68,4 +68,19 @@ describe('the language of a run of store shots', () => {
     ).toBe(false)
     expect(refused('Choisis ta salle. Fais-la vibrer.')).toBe(false)
   })
+
+  it('keeps the same out of an Italian frame, and an error in Italian', () => {
+    const refused = (text: string): boolean =>
+      SHOT_LANGUAGES.it?.notInFrame.some((rule) => rule.test(text)) === true
+
+    expect(refused('The song could not be loaded.')).toBe(true)
+    expect(refused('Non è stato possibile caricare la canzone.')).toBe(true)
+    expect(refused('Le note non si sono caricate.')).toBe(true)
+    expect(refused('Mercury Pitch non risponde.')).toBe(true)
+    expect(refused('Sei offline, ma puoi cantare.')).toBe(true)
+    expect(refused('La voce non viene inviata a nessun server.')).toBe(true)
+    // The offer's own promise, and what a singer reads on a good day.
+    expect(refused('Le tue canzoni, anche offline')).toBe(false)
+    expect(refused('Scegli una stanza. Fai un suono.')).toBe(false)
+  })
 })
