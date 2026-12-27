@@ -17,7 +17,7 @@ import type { Harness } from './stripe-harness'
 import { call, openHarness } from './stripe-harness'
 
 const HEADER =
-  'Naziv usluge,Maloprodajna cijena,Valuta,Poseban oblik prodaje,Dodatna cijena,Datum dodatne cijene'
+  'NAZIV USLUGE;MALOPRODAJNA CIJENA (EUR);POSEBNI OBLIK PRODAJE;BAZNA CIJENA (EUR)'
 
 interface Plan {
   id: string
@@ -102,6 +102,7 @@ beforeEach(() => {
     PUBLIC_COMPANY_NAME: 'Test Seller',
     PUBLIC_COMPANY_STREET: 'Test Street 1',
     PUBLIC_COMPANY_CITY: '10000 Test City',
+    SELLER_REGISTRY_NUMBER: '00000000',
   })
   h.sqlite.exec(`DELETE FROM pricingPlans WHERE kind IN ('pack', 'donation')`)
   sell(h.sqlite, 'pack-a', {
@@ -144,8 +145,8 @@ describe('the dated price', () => {
     ])
     expect(await today()).toEqual([
       HEADER,
-      'Small (7 credits),3.00,EUR,,3.00,10.09.2026.',
-      'Bell (30 days),7.00,EUR,,7.00,10.09.2026.',
+      'Small (7 credits);3,00;NE;3,00',
+      'Bell (30 days);7,00;NE;7,00',
     ])
 
     h.sqlite.exec(`UPDATE pricingPlans SET amount = 450 WHERE id = 'pack-a'`)
@@ -154,9 +155,7 @@ describe('the dated price', () => {
       amount: 450,
       reference: { amount: 300, date: '2026-09-10' },
     })
-    expect((await today())[1]).toBe(
-      'Small (7 credits),4.50,EUR,,3.00,10.09.2026.',
-    )
+    expect((await today())[1]).toBe('Small (7 credits);4,50;NE;3,00')
   })
 
   it("is the first price and its day in Zagreb for what's sold later", async () => {
@@ -177,9 +176,7 @@ describe('the dated price', () => {
       amount: 1000,
       reference: first,
     })
-    expect(await today()).toContain(
-      'Big (40 credits),10.00,EUR,,9.00,15.01.2027.',
-    )
+    expect(await today()).toContain('Big (40 credits);10,00;NE;9,00')
   })
 
   it('is kept by the first of two that read a new plan at once', async () => {
@@ -215,9 +212,7 @@ describe('the dated price', () => {
       amount: 300,
       reference: { amount: 250, date: '2026-09-09' },
     })
-    expect((await today())[1]).toBe(
-      'Small (7 credits),3.00,EUR,,2.50,09.09.2026.',
-    )
+    expect((await today())[1]).toBe('Small (7 credits);3,00;NE;2,50')
   })
 
   it("is on nothing that isn't sold for an amount of its own", async () => {
@@ -287,17 +282,57 @@ describe('who sees the dated price', () => {
 })
 
 describe('the published lists', () => {
-  it('names the file by the shop, its address, the number, the day and the time', async () => {
+  it('names the file with the registry number, shop, address, mark, kind, number and Zagreb time', async () => {
     const res = await file('/api/billing/price-list.csv')
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('text/csv; charset=utf-8')
     const [list] = (await prices()).lists
     expect(list.fileName).toBe(
-      'webshop_Test Street 1 10000 Test City_P-01_1_26.12.2026_11:00.csv',
+      '00000000_webshop_Test Street 1 10000 Test City_WEB1_USLUGE_1_20261226_1100.csv',
     )
     expect(res.headers.get('Content-Disposition')).toContain(
       encodeURIComponent(list.fileName),
     )
+  })
+
+  it('still publishes without SELLER_REGISTRY_NUMBER, starting the name at webshop', async () => {
+    delete h.env.SELLER_REGISTRY_NUMBER
+    const res = await file('/api/billing/price-list.csv')
+    expect(res.status).toBe(200)
+    const [list] = (await prices()).lists
+    expect(list.fileName).toBe(
+      'webshop_Test Street 1 10000 Test City_WEB1_USLUGE_1_20261226_1100.csv',
+    )
+  })
+
+  it('leaves earlier published lists untouched and publishes the new form as the next number', async () => {
+    const oldName =
+      'webshop_Test Street 1 10000 Test City_P-01_1_25.12.2026_11:00.csv'
+    const oldCsv =
+      'Naziv usluge,Maloprodajna cijena,Valuta,Poseban oblik prodaje,Dodatna cijena,Datum dodatne cijene\r\n' +
+      'Small (7 credits),3.00,EUR,,3.00,10.09.2026.\r\n'
+    h.sqlite
+      .prepare(
+        `INSERT INTO priceLists (number, publishedAt, fileName, csv)
+         VALUES (1, '2026-12-25T10:00:00.000Z', ?, ?)`,
+      )
+      .run(oldName, oldCsv)
+
+    expect(await today()).toEqual([
+      HEADER,
+      'Small (7 credits);3,00;NE;3,00',
+      'Bell (30 days);7,00;NE;7,00',
+    ])
+
+    const { lists } = await prices()
+    expect(lists.map((list) => list.fileName)).toEqual([
+      '00000000_webshop_Test Street 1 10000 Test City_WEB1_USLUGE_2_20261226_1100.csv',
+      oldName,
+    ])
+    expect(lists[0].path).toBe('/api/billing/price-list.csv')
+    const archived = await file(lists[1].path)
+    expect(archived.status).toBe(200)
+    expect(await archived.text()).toBe(oldCsv)
   })
 
   it('publishes once for the same prices, however often they are read', async () => {
@@ -367,12 +402,12 @@ describe('the published lists', () => {
     expect(post.status).toBe(403)
   })
 
-  it('quotes a name with a comma or a quote in it', async () => {
+  it('quotes a name with a semicolon or a quote in it, and leaves commas alone', async () => {
     h.sqlite.exec(
-      `UPDATE pricingPlans SET label = 'Small, "odd"' WHERE id = 'pack-a'`,
+      `UPDATE pricingPlans SET label = 'Small, "odd"; a' WHERE id = 'pack-a'`,
     )
     expect((await today())[1]).toBe(
-      '"Small, ""odd"" (7 credits)",3.00,EUR,,3.00,10.09.2026.',
+      '"Small, ""odd""; a (7 credits)";3,00;NE;3,00',
     )
   })
 

@@ -278,10 +278,11 @@
         // a sole trader outside the VAT system leaves it unset, and the
         // mails leave the VAT sentence out.
         // The sender every mail's footer names (PUBLIC_COMPANY_NAME, _STREET,
-        // _CITY and _COUNTRY) is not here either: deploy-db.yml passes it
-        // from GitHub repository secrets, so it is never committed, and
-        // will not deploy without it. A deploy from a laptop drops it, and
-        // mails then go out without the line until the next CI deploy.
+        // _CITY and _COUNTRY) and the price list's SELLER_REGISTRY_NUMBER are
+        // not here either: deploy-db.yml passes them from GitHub repository
+        // secrets, so they are never committed. Without the four PUBLIC_COMPANY_*
+        // secrets nothing deploys; without SELLER_REGISTRY_NUMBER production
+        // stops before anything is uploaded. A deploy from a laptop drops them.
         "TRADER_EMAIL": "hello@mercurypitch.com",
         // Dev is the testing environment: the dev frontend, any localhost port
         // (local vite, tour walks), and per-PR preview Workers may call it.

@@ -34,10 +34,12 @@ export interface PricingRow {
   customAmount?: number | null
   /** Donations: JSON array of perk strings. */
   perks?: string | null
-  /** The price of `referenceDate`, in minor units (price-list.ts). */
+  /** The base price of `referenceDate`, in minor units (price-list.ts). */
   referenceAmount?: number | null
   /** YYYY-MM-DD in Zagreb. */
   referenceDate?: string | null
+  /** Whether the current price is a special form of sale (price-list.ts). */
+  specialSale?: boolean | number | null
 }
 
 export interface PricingPlanDto {
