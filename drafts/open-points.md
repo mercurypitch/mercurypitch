@@ -4,25 +4,25 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## Where things stand
 
-- **Spanish** is in the app. On your word I merged the change that turns it on (#1680) on 27 December. The next tag on main brings it to
-  TestFlight; the command stands under "Reading the Spanish". You tried it on the tablet: all 17 points of the checklist's Android part are
-  good, and your one note is mended (#1762, #1763).
-- **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
-  store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
-  `feat/german-release`. Now that the Spanish is merged, it stands on main.
+- **Spanish** is in the app. On your word I merged the change that turns it on (#1680) on 27 December, and your tag `mp-v0.8.67` brings it to
+  TestFlight. You tried it on the tablet: all 17 points of the checklist's Android part are good, and your one note is mended (#1762, #1763).
+- **German** is with you to try: the APK and its checklist page, both under "Reading the German". The change that turns it on is a draft pull
+  request, #1827. Its tests, a look through the store build, 46 store pictures and the store listing are done. It is merged when you say
+  that the German is fine.
 - **French** is written: about 6,050 texts, all on main since 26 December, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
   a second reader (another agent of mine) and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
-  the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
-  questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
-  recommendations in it. What you change there, I change in the texts, and then I take the store pictures again. No French speaker has read it yet.
+  the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. On your word of 27 December it is
+  merged right after the German one. Your ten answers are in (https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD): every recommended word
+  stays, so the texts and the store pictures stay as they are. No French speaker has read it yet.
 - **Italian** is being written, in five parts like the French. On main are its glossary (#1813), what it asks of the code (#1812: `1º gennaio`, numbers
   of four digits together on every phone) and the first three parts: everything around the rooms (#1816: the welcome, Settings, the account, song sync), singing
   (#1818: Merc's nine exercises, the Warm-up, the Sing room, the microphone) and the Ear Lab (#1821). Second readers, other agents of mine, read the glossary and
-  all three parts, and I walked their screens on phones 320 and 360 px wide. Two parts are left: Karaoke with the Piano and Guitar rooms and Mercury Pitch Cloud,
-  then Progress with the Leagues. They wait for the new week's allowance (Thursday 31 December, 01:00 UTC) or for your word to go on before it.
-  **Eight questions for you** stand on a page like the French one: https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG . Nothing waits for
-  them: the texts are written with my recommendations, and what you change there, I change in the texts. No Italian singer has read it yet.
-- **Croatian** follows, the same way. The one change it asks of the code, how it groups thousands (`1240`, `12 400`), is on main (#1820).
+  all three parts, and I walked their screens on phones 320 and 360 px wide. The last two parts are being written now: Karaoke with the Piano and Guitar
+  rooms and Mercury Pitch Cloud, and Progress with the Leagues. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
+  recommended word stays. It is merged after the French, on the same word of yours. No Italian singer has read it yet.
+- **Croatian** follows, the same way. Its glossary is being written now; a page with a few questions for you comes with it. The one change it asks of
+  the code, how it groups thousands (`1240`, `12 400`), is on main (#1820).
+- **The one line that says what the note letters mean** (C = do, D = re ...) comes in Spanish and Italian too, as you chose on the French page.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -30,14 +30,14 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## What waits for you
 
-1. A tag on main, when you want the Spanish in TestFlight (the command stands under "Reading the Spanish"). The Android part of **the
-   checklist** is done. The 268 lines to read, the iPhone part and four questions are still there, if you want them:
-   https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . It keeps your marks and notes, and I read them from here.
-2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
-3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
-   They stand in the checklist too, as "Four small questions".
-4. The ten French questions and the eight Italian ones, whenever you like (the two pages above). And before French ships, and later Italian, three lines on the page where
-   a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
+1. **The German, in the test build** (links under "Reading the German"). Tell me when it is fine: then I merge it, and the French right behind it.
+2. The Spanish on an iPhone, once 0.8.67 is in TestFlight. The Android part of **its checklist** is done. The 268 lines to read, the iPhone
+   part and four questions are still there, if you want them: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks
+   and notes, and I read them from here.
+3. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
+4. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
+   They stand in the Spanish checklist too, as "Four small questions".
+5. Before a store version with French, and later with Italian: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
    deleting an account has to say the same in each language:
 
    | English | French | Italian |
@@ -45,7 +45,6 @@ Everything here can wait until you have time for it. Each decision comes with wh
    | If you subscribe to Mercury Pitch Cloud | Si tu as un abonnement Mercury Pitch Cloud | Se hai un abbonamento a Mercury Pitch Cloud |
    | Deleting your account does not cancel it | Si tu supprimes ton compte, l’abonnement continue | Se elimini l’account, l’abbonamento continua |
    | Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | Apple ou Google facture l’abonnement et continue de le facturer tant que tu ne l’as pas annulé chez eux. Annule donc l’abonnement avant de supprimer ton compte. | L’abbonamento è addebitato da Apple o da Google, e gli addebiti continuano finché non lo annulli tramite Apple o Google. Quindi annulla l’abbonamento prima di eliminare l’account. |
-5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too.
 
 ## Reading the Spanish
 
@@ -62,23 +61,25 @@ pages, the text for support and the Developer screen.
   Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762), and what
   was merged after them (the end of "Faults found while translating").
 
-- **On an iPhone** it comes with the next tag on main. 0.8.66, in TestFlight since 26 December, 04:26 UTC, is in English alone, like the
-  four before it. The next free name is `mp-v0.8.67`, unless you have used it since. Look at the newest tag before you name one.
-
-  ```
-  git fetch origin main
-  git tag -a mp-v0.8.67 origin/main -m "TestFlight 0.8.67: Spanish"
-  git push origin mp-v0.8.67
-  ```
+- **On an iPhone** it comes with your tag `mp-v0.8.67`. 0.8.66 and the four before it are in English alone. The next free name is `mp-v0.8.68`.
+  Look at the newest tag before you name one.
 
   **If a build does not arrive in TestFlight**: a tag asks GitHub for one Mac now, not two, and needs it for about ten minutes
-  (#1759). If GitHub has none, the run starts again by itself, up to 16 times, which is about four hours. That second part has not
-  met a real case yet. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
+  (#1759). If GitHub has none, the run starts again by itself, up to 16 times, which is about four hours. 0.8.67 was the first
+  real case: it got no Mac at 17:58 UTC and asked again by itself at 18:13. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
   workflow of the commit it stands on, so this holds for every tag on today's main.
 
 Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
 groups. For 178 of them a second reader's verdict stands in
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-es-reader-5/FINDINGS.md`
+
+## Reading the German
+
+- **The APK** of 27 December, kept until 26 January:
+  https://github.com/mercurypitch/mercurypitch/actions/runs/52148559662/artifacts/17991748116 . It holds English, Spanish and German, and installs
+  over the Spanish test APK. A phone set to German starts in German; on any other, choose Deutsch under Settings, Language.
+- **The checklist**: https://claude.ai/artifact/CQ6pcTRQmsLvkjKhU3C8h8 , 18 points to try on the phone and 268 lines beside their English, the ones
+  about money, the server and deleting things first.
 
 ## What main builds since 25 December
 
@@ -123,12 +124,12 @@ einen Ton von dir".
 
 ## Before French can go to the stores
 
-Your ten answers and the three lines about money (above), a French build you have tried, and then the same steps as for Spanish and German:
+The three lines about money (above), a French build you have tried, and then the same steps as for Spanish and German:
 RevenueCat's Customer Center in French, the subscription's French in both stores
 (`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
 (`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-fr-release.md`) and the 46 screenshots, taken on 26 December:
 `/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-phones.zip` and
-`/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-tablets.zip`. They show the names as I recommend them, so they wait for your answers.
+`/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-tablets.zip`. They show the names as you chose them.
 
 ## Decisions still open
 
@@ -316,7 +317,7 @@ descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für d
   the app alone, so that part of #1736 changes nothing a singer sees today. Its other parts (Ear Lab, Manage songs, sheets) do.
 - I said that RevenueCat's paywall needs Spanish texts. It does not: the offer is the app's own screen and is translated.
 - I gave you the tag names mp-v0.8.63, mp-v0.8.64 and mp-v0.8.65 for the Spanish. All three were taken by tags on main, so all
-  three are in English alone, and so is mp-v0.8.66, the name I had planned next. The next free one is mp-v0.8.67.
+  three are in English alone, and so is mp-v0.8.66, the name I had planned next. 
 - I said that a build started between 1:00 and 8:00 UTC gets a Mac at GitHub. That was so on 24 December. In the night after it
   three builds in a row got none, and then three got one.
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It

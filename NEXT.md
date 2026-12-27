@@ -10876,3 +10876,41 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **German: `feat/german-release` = d0c473ad0f8f9baae8ab70bbd1a05f8d6f065ea3** on 1fd05298d, tree 3b1ba4a4c = the tested 12980cc39's; pushed; **draft pull request #1827**, subscribed. Base for the next move: `rebase-onto.sh /home/user/wt/german-release <main> 1fd05298d16cb02794b98ebe7bdb5ef3d7828e2b`. French then: `rebase-onto.sh /home/user/wt/french-release <new German head> ab75b728f7a0ce6519a6bc1c0b17d27e93d6bf05` (not done yet).
 - Waiting for: main's "Mercury Pitch Mobile" 52146283408 (the first with the Spanish iPhone files, archives iOS too); #1827's checks; the owner's word on the German Android build and on Italian before Thursday; their answers on the two pages; their tag (next free mp-v0.8.67).
 - After a tag with Spanish: the checklist page's iPhone part gets its two points and "0.8.65 or newer" (section 1 of the summary).
+
+## 27 Dec 2026, 17:50 UTC: main's first iPhone build with Spanish passed
+
+- Run 52146283408 ("Mercury Pitch Mobile" on 1fd05298d): iOS Release and Android both success. The iPhone archive compiled `es.lproj/InfoPlist.strings`; "the store build has its es catalog for each of its 221 surfaces" (Android 222: one surface belongs to Android alone). So the owner can tag `mp-v0.8.67` on main.
+- #1827 (German, draft): 6 success, 9 skipped, clean, 0 threads. The Android build waits for the owner's word.
+
+## 27 Dec 2026, 18:03 UTC: THE OWNER: FINISH FRENCH AND ITALIAN, THEN CROATIAN; NO WORRY ABOUT THE ALLOWANCE
+
+- **17:56 UTC, verbatim: "Yes start android build and send me link so I try it thanks"** (the German Android test build: run 52148559662, number 2197, on d0c473ad0).
+- **18:02 UTC, verbatim: "Finished the French and Italian recommendations selection, you can start whatever else is needed to finish those and merge them to dev, once that is done, we can focus on Croatian , so no worry about limit usage resets for now, I will test android build and tag is in progress for TestFlight too"**.
+- **Their answers (18:01 UTC): choice 0 (the recommended one) for all ten French (q1 to q10) and all eight Italian questions (q1 to q8); no `names` note, no `done`.** So: no name and no text changes. French q1 "one line, once, on what the letters mean" holds for Spanish and Italian too (the page said so): `SAYS_DO` in `src/lib/note-b.ts` gets es and it, a small pull request.
+- **How I read "merge them to dev"**: French and Italian go into main, switched on in the store column too, after the German one (which waits for their reading of the APK); main feeds the dev server and TestFlight only, nothing reaches a store without their own dispatch. The money lines (three French, three Italian) must be read by them before a store version. Told them so.
+- **The allowance no longer holds the work back**: go on at `allowed_warning` too. The hourly check is ON again (trig_01JGQdH9F56vCzkd9UvFFRJv), the Thursday task is deleted.
+- They tagged **mp-v0.8.67** on 1fd05298d (main with Spanish) at 17:57; run 52148627066 (push), and a dispatch on the tag 52148643400 (theirs). After it: the Spanish checklist page's iPhone part.
+- **Order now**: Italian parts 4 and 5 at the same time (two writers); the German APK's check, link and page; the letters' line for es and it; the French release after the German one; Italian's small code change, release change, pictures, page; then Croatian (brief `$S/briefs/glossary-hr.md`).
+
+## 27 Dec 2026, 18:07 UTC: the German APK and its checklist are with the owner; both Italian writers run
+
+- **German APK**: run 52148559662 (2197) on d0c473ad0, artifact 17991748116 `mercurypitch-debug-0.0.0-feat-german-release-run2197.apk`, https://github.com/mercurypitch/mercurypitch/actions/runs/52148559662/artifacts/17991748116 (kept until 26 Jan 2027). Checked (`$S/german-release/apk/{check-2197.log,run-2197/}`): whole, the shared debug key, localeConfig, web part the same as my gate build, starts in German / Spanish / English by the phone's language, Settings row "Sprache (Language) Deutsch", no page error. iOS Release of the same run passed too.
+- **German checklist page**: https://claude.ai/artifact/CQ6pcTRQmsLvkjKhU3C8h8 (slug `5c4e381e-a206-419e-94c7-8f260d0751cb`, version `1798394845-eacf`, contract 0.2.113, db declared, collection `answers`). Its 268 lines were gathered again from d0c473ad0: none had changed. Links sent to the owner.
+- **Italian writers**: part 4 `(builder)` (/home/user/wt/i18n-it-4), part 5 `(builder)` (/home/user/wt/i18n-it-5), both from main 1fd05298d (`refs/keep/it-base-4`, `-5`), started 18:05, effort max. Prompts `$S/briefs/prompts/{agent,sent}-it-{4,5}.txt`; facts.py says the eight questions are answered.
+- Next for me: the letters' line for es and it (small pull request); the glossaries' "open question" notes in fr and it settled; the Spanish checklist's iPhone part once 0.8.67 is in TestFlight; the hourly check's prompt brought up to date.
+
+## 27 Dec, 18:22 UTC: what runs now, and the letters' line
+
+- **Four things run in the background**: the two Italian writers (part 4 `(builder)`, part 5 `(builder)`, since 18:05), the Croatian glossary's
+  writer `(builder)` (since 18:18; worktree `/home/user/wt/glossary-hr`, branch `feat/native-v1-glossary-hr` on 91fb405c5, base kept as
+  `refs/keep/glossary-hr-base`; brief `briefs/glossary-hr.md`, start message `briefs/prompts/agent-hr-glossary.txt`, scratch `glossary-hr/` with the lists
+  all-{de,it,fr,es}.md). Its branch must be rebased with `rebase-onto.sh` onto main once the letters' line is merged as a squash.
+- **The letters' line** (Spanish and Italian, task #113): commit 91fb405c5 in `/home/user/wt/note-letters`; all its gates passed (related, tsc, store build, app
+  tests 2,446 and 1,859 of 1,862 with the three known ones). Looked at in the Spanish store build at 320, 360, 390 px: three rows, three rows, two rows, each letter
+  with its syllable. In Long note's room nothing shows while "any comfortable note" stands there: right, no letter is on the screen. On the Language screen at
+  320 px "B = si." stood alone on the third row: `text-wrap: pretty` for `.mp-set__caption` cures it (measured).
+- **The French release** stands on the German head (173c09763, not pushed, its gates not run yet).
+- **The tag mp-v0.8.67**: Android passed at 18:04; the iPhone half got no Mac within 15 minutes, was cancelled at 18:13 and "Ask for a Mac again" started attempt 2 by
+  itself: the first real case of #1759's second part. The owner's own dispatch on the tag (52148643400) holds the queue before it. Leave both alone.
+- main on 1fd05298d: Mobile, Beside Cue, Build & Deploy, Party Worker success; PR Gate's browser tests still run.
+- open-points.md is up to date (18:22): German's links, French and Italian answered, the tag, what waits for the owner.
