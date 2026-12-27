@@ -18,6 +18,7 @@ import type { SongNews } from './guest-songs'
 import { hasSong, retry, tripNews } from './guest-songs'
 import { hidesTvPage, isHost, isMine, phone } from './guest-state'
 import { myTurn } from './guest-turn'
+import { onVideoLyricsTap, renderHostVideoLyrics } from './guest-video-lyrics'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
@@ -104,6 +105,7 @@ export function onPartyClick(event: Event): void {
   else if (act === 'original') onOriginalTap()
   else if (act === 'song-layout') onLayoutTap('song', button)
   else if (act === 'party-layout') onLayoutTap('party', button)
+  else if (onVideoLyricsTap(act, button)) return
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip') askToSkip(phone.party.current)
@@ -190,9 +192,10 @@ function renderNow(state: PublicState): void {
     now.className = 'card now'
     const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
     setHtml(
-      'now',
+      'now-main',
       `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
     )
+    renderHostVideoLyrics(state)
     return
   }
   const mine = isMine(current)
@@ -206,11 +209,12 @@ function renderNow(state: PublicState): void {
   const buttons = mine || isHost() ? playbackButtons(state, current) : ''
   const layout = stageLayoutHtml(state, current, isHost())
   setHtml(
-    'now',
+    'now-main',
     `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
+  renderHostVideoLyrics(state)
   showLevel()
 }
 

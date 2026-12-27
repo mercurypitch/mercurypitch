@@ -33,6 +33,7 @@ declare namespace YT {
     getDuration(): number
     getVideoLoadedFraction(): number
     getPlaybackQuality(): string
+    getVideoData?(): { video_id?: string; title?: string; author?: string }
   }
 }
 

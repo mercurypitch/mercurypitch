@@ -628,7 +628,9 @@ p {
   max-width: none;
   height: 93.5vh;
 }
+.is-song.is-wide .player-wrap,
 .is-song.is-wide .player-ratio {
+  width: 100%;
   height: 100%;
   padding-top: 0;
   background: none;
@@ -640,6 +642,13 @@ p {
   left: 5vw;
   margin: 0;
 }
+/* Wrapper around the player's 16:9 box so video lyrics sit strictly beside or
+   below it as a sibling, never overlapping a single pixel or rounding its
+   corners. */
+.player-wrap {
+  flex: none;
+  width: 100%;
+}
 /* Square corners: YouTube's terms forbid hiding any part of the player,
    its rounded-off corners included. */
 .player-ratio {
@@ -647,6 +656,133 @@ p {
   width: 100%;
   padding-top: 56.25%;
   background: #000;
+}
+/* Video lyrics beside or below a YouTube video (strictly sibling, never over
+   #player). Flexbox + margins only for Chromium 53+ compatibility. */
+.screen-playing.has-video-lyrics:not(.is-wide) .columns {
+  height: 100%;
+}
+.screen-playing.has-video-lyrics:not(.is-wide) .stage {
+  justify-content: center;
+}
+.screen-playing.has-video-lyrics:not(.is-song) .player-box {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+.screen-playing.has-video-lyrics.is-vl-below:not(.is-song) .player-box {
+  flex-direction: column;
+  align-items: center;
+}
+.video-lyrics {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.8vw;
+  background: var(--surface);
+  --vl-cur: 44px;
+  --vl-sub: 34px;
+  --vl-ctx: 32px;
+  --vl-plain: 40px;
+  --vl-pad-x: 26px;
+  --vl-pad-y: 16px;
+  --vl-head-h: 50px;
+  --vl-head-px: 26px;
+}
+.vl-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--vl-head-h);
+  padding: 0 var(--vl-pad-x);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--vl-head-px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-2);
+}
+.video-lyrics[hidden],
+.vl-head[hidden] {
+  display: none;
+}
+.vl-badge {
+  color: var(--warm);
+  font-variant-numeric: tabular-nums;
+}
+.vl-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--vl-pad-y) var(--vl-pad-x);
+}
+.vl-timed,
+.vl-plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+.vl-timed.is-below,
+.is-vl-below .vl-plain {
+  text-align: center;
+  align-items: center;
+}
+.vl-line,
+.vl-plain-line {
+  margin: 0;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+.vl-prev,
+.vl-after {
+  font-size: var(--vl-ctx);
+  font-weight: 500;
+  line-height: 1.22;
+  color: rgba(244, 236, 255, 0.58);
+}
+.vl-prev {
+  margin-bottom: 0.35em;
+}
+.vl-after {
+  margin-top: 0.32em;
+}
+.vl-current {
+  font-size: var(--vl-cur);
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--warm);
+}
+.vl-current.is-empty {
+  height: 0.35em;
+}
+.vl-next {
+  margin-top: 0.38em;
+  font-size: var(--vl-sub);
+  font-weight: 600;
+  line-height: 1.22;
+  color: rgba(244, 236, 255, 0.86);
+}
+.vl-plain-line {
+  margin-bottom: 0.42em;
+  font-size: var(--vl-plain);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.vl-plain-line:last-child {
+  margin-bottom: 0;
 }
 /* Our own stage beside the queue fills the left column cleanly without
    letterboxing or double margins (YouTube videos stay strictly 16:9 above),
@@ -662,6 +798,10 @@ p {
   min-height: 0;
   max-width: none;
   margin: 0;
+}
+.screen-playing.is-song:not(.is-wide) .player-wrap {
+  width: 100%;
+  height: 100%;
 }
 .screen-playing.is-song:not(.is-wide) .player-ratio {
   height: 100%;
@@ -953,11 +1093,14 @@ p {
   text-overflow: ellipsis;
 }
 .song {
-  margin-top: 0.2vw;
+  display: -webkit-box;
+  margin-top: 0.25vw;
   overflow: hidden;
   font-size: 1.4vw;
   line-height: 1.25;
   color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .next {
   flex: 1;
@@ -1025,6 +1168,19 @@ p {
   max-width: none;
   margin-right: 0;
 }
+.is-first .what {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* With many waiting, a row more is worth more than a title's second line. */
+.is-tight .song,
+.is-tight .is-first .what {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .is-first .who {
   font-size: 1.6vw;
 }
@@ -1065,8 +1221,7 @@ p {
   white-space: nowrap;
 }
 .side-host {
-  display: -webkit-box;
-  margin-top: 0.25vw;
+  margin-top: 0.2vw;
   overflow: hidden;
   font-size: 1.25vw;
   text-overflow: ellipsis;
@@ -1099,8 +1254,6 @@ p {
   align-items: center;
   justify-content: center;
   max-width: 100%;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   margin-top: -0.8vh;
 }
 .hint.has-controls .controls {
@@ -1168,19 +1321,6 @@ p {
 .pill.shows-play .icon-play,
 .pill.shows-again .icon-again,
 .pill.is-on .icon-shrink {
-.is-first .what {
-  display: -webkit-box;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-/* With many waiting, a row more is worth more than a title's second line. */
-.is-tight .song,
-.is-tight .is-first .what {
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
   display: block;
 }
 /* The song "Sing again" brings back, cut short if it runs long. */

@@ -7,6 +7,7 @@
 
 import { byId } from './common'
 import type { PlayerEvents, StagePlayer } from './tv-player'
+import type { VideoPlayback } from './video-lyrics-api'
 
 // YouTube's player states.
 const ENDED = 0
@@ -35,6 +36,8 @@ export interface YouTubePlayer extends StagePlayer {
   isMissing(): boolean
   /** The same for every video: its player takes orders. */
   isReady(): boolean
+  /** Current player time, duration and active video id (for ad detection). */
+  playback(): VideoPlayback | null
 }
 
 export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
@@ -142,6 +145,19 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     isStuck: () => {
       const state = player === null ? null : player.getPlayerState()
       return state === -1 || state === 5
+    },
+    playback: () => {
+      if (player === null) return null
+      const data =
+        typeof player.getVideoData === 'function' ? player.getVideoData() : null
+      return {
+        time: player.getCurrentTime(),
+        duration: player.getDuration(),
+        videoId:
+          data !== null && typeof data.video_id === 'string'
+            ? data.video_id
+            : '',
+      }
     },
     describe,
   }

@@ -17,6 +17,7 @@ import { bindMic, followMic, hasMicrophone, onVoiceAnswer, onVoiceRelay, } from 
 import { onSlide } from './guest-original'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
+import { bindVideoLyrics } from './guest-video-lyrics'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
 type Section = 'join' | 'name' | 'party' | 'gone'
@@ -258,6 +259,7 @@ function bind(): void {
   bindAdd()
   bindSongs(render)
   bindMic(render)
+  bindVideoLyrics(render)
   bindCheer()
   byId('party').addEventListener('click', onPartyClick)
   byId('party').addEventListener('input', onSlide)

@@ -1,5 +1,5 @@
 // ============================================================
-// Party host TV layout switch — single "On the TV" switch in the stage card
+// Party host TV switches — shared "On the TV" / "Lyrics on the TV" control
 // ============================================================
 //
 // Reuses the phone page's segmented switch (.tabs/.tab) and text button
@@ -8,14 +8,53 @@
 
 import type { PublicItem, PublicState } from '../src/protocol'
 import type { StageLayout } from '../src/stage-layout'
-import { activeStageLayout, readStageLayout, STAGE_LAYOUTS, } from '../src/stage-layout'
+import { activeStageLayout, readStageLayout } from '../src/stage-layout'
 import { escapeHtml } from './common'
 import { isHost, phone } from './guest-state'
 
-const LABELS: Record<StageLayout, string> = {
-  both: 'Both',
-  'big-lyrics': 'Big lyrics',
-  'big-pitch': 'Big pitch',
+export const CHEV =
+  '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>'
+
+export interface TvSwitchOption<T extends string> {
+  readonly value: T
+  readonly label: string
+}
+
+const STAGE_OPTIONS: readonly TvSwitchOption<StageLayout>[] = [
+  { value: 'both', label: 'Both' },
+  { value: 'big-lyrics', label: 'Big lyrics' },
+  { value: 'big-pitch', label: 'Big pitch' },
+]
+
+/** Shared segmented switch + conditional "This song only / Keep for every song"
+ * row used by both stage layouts ("On the TV") and video lyrics ("Lyrics on the TV"). */
+export function tvSwitchHtml<T extends string>(opts: {
+  readonly heading: string
+  readonly groupLabel: string
+  readonly songAct: string
+  readonly partyAct: string
+  readonly attr: 'data-layout' | 'data-mode'
+  readonly itemId: string
+  readonly active: T
+  readonly party: T
+  readonly options: readonly TvSwitchOption<T>[]
+}): string {
+  const idAttr = escapeHtml(opts.itemId)
+  const buttons = opts.options
+    .map(
+      ({ value, label }) =>
+        `<button type="button" class="tab" data-act="${opts.songAct}" ` +
+        `data-id="${idAttr}" ${opts.attr}="${value}" ` +
+        `aria-pressed="${String(value === opts.active)}">${label}</button>`,
+    )
+    .join('')
+  const note =
+    opts.active !== opts.party
+      ? `<div class="layout-note"><span>This song only</span>` +
+        `<button type="button" class="link" data-act="${opts.partyAct}" ` +
+        `${opts.attr}="${opts.active}">Keep for every song</button></div>`
+      : ''
+  return `<div class="layout-head"><span>${opts.heading}</span></div><div class="tabs layout-tabs" role="group" aria-label="${opts.groupLabel}">${buttons}</div>${note}`
 }
 
 /** Host-only "On the TV" switch inside #now for our own songs while the TV is
@@ -36,22 +75,18 @@ export function stageLayoutHtml(
   }
   const active = activeStageLayout(state.layout)
   const party = readStageLayout(state.layout?.party)
-  const idAttr = escapeHtml(current.id)
-  const buttons = STAGE_LAYOUTS.map((layout) => {
-    const pressed = layout === active
-    return (
-      `<button type="button" class="tab" data-act="song-layout" ` +
-      `data-id="${idAttr}" data-layout="${layout}" ` +
-      `aria-pressed="${String(pressed)}">${LABELS[layout]}</button>`
-    )
-  }).join('')
-  const note =
-    active !== party
-      ? `<div class="layout-note"><span>This song only</span>` +
-        `<button type="button" class="link" data-act="party-layout" ` +
-        `data-layout="${active}">Keep for every song</button></div>`
-      : ''
-  return `<div class="layout-row"><div class="layout-head"><span>On the TV</span></div><div class="tabs layout-tabs" role="group" aria-label="Layout on the TV">${buttons}</div>${note}</div>`
+  const inner = tvSwitchHtml({
+    heading: 'On the TV',
+    groupLabel: 'Layout on the TV',
+    songAct: 'song-layout',
+    partyAct: 'party-layout',
+    attr: 'data-layout',
+    itemId: current.id,
+    active,
+    party,
+    options: STAGE_OPTIONS,
+  })
+  return `<div class="layout-row">${inner}</div>`
 }
 
 /** Sends a host layout tap for either this song or the whole party. */
