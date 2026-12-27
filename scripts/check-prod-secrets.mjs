@@ -129,6 +129,7 @@ export const WORKERS = {
       'PUBLIC_COMPANY_STREET',
       'PUBLIC_COMPANY_CITY',
       'PUBLIC_COMPANY_COUNTRY',
+      'SELLER_REGISTRY_NUMBER',
     ],
   },
   site: {

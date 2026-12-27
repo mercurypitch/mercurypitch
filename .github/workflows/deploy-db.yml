@@ -17,6 +17,9 @@ name: Deploy DB Worker
 #   variables: this repository's logs are public, and GitHub hides only a
 #   secret's value in them. They reach the worker as vars of the same names.
 #   Without one of them nothing deploys (check-seller-details, first step).
+#   SELLER_REGISTRY_NUMBER follows the same path for the published CSV price
+#   list file name: optional on dev (when unset the file name starts at the
+#   shop kind), required on prod before anything is uploaded.
 #
 # Schema changes ship as tracked migrations in workers/db-worker/migrations/,
 # applied here by `wrangler d1 migrations apply` (wrangler records applied
@@ -121,6 +124,21 @@ jobs:
             fi
           done
           exit "$missing"
+
+      # The published CSV price list file name begins with the seller's
+      # registry number (workers/db-worker/src/price-list.ts). Dev still
+      # deploys without it (the file name starts at the shop kind); prod stops
+      # here before anything is uploaded.
+      - name: Check the seller registry number for production
+        if: env.DEPLOY_ENV == 'prod'
+        shell: bash
+        env:
+          SELLER_REGISTRY_NUMBER: ${{ secrets.SELLER_REGISTRY_NUMBER != '' }}
+        run: |
+          if [[ "${SELLER_REGISTRY_NUMBER:-}" != 'true' ]]; then
+            echo "::error::Production deploy requires repository secret SELLER_REGISTRY_NUMBER"
+            exit 1
+          fi
 
       - name: Checkout code
         if: env.DEPLOY_ENV == 'prod'
@@ -365,10 +383,13 @@ jobs:
           command: d1 migrations apply mercurypitch-perks --remote --env prod
           packageManager: 'pnpm'
 
-      # The env is the sender every mail names (mailSender in
-      # workers/db-worker/src/email.ts), for this step alone. CITY holds the
-      # postcode and the city. `vars` adds `--var NAME:value` for each name,
-      # with the value as *** in the log.
+      # The env carries the sender every mail names (mailSender in
+      # workers/db-worker/src/email.ts) and the seller's registry number for
+      # the published price list file name (price-list.ts), for this step
+      # alone. CITY holds the postcode and the city. `vars` adds
+      # `--var NAME:value` for each name, with the value as *** in the log.
+      # SELLER_REGISTRY_NUMBER is listed conditionally so dev deploys still
+      # succeed when it is unset; prod already checked it above.
       # A deploy replaces every var the worker had, so each deploy passes them
       # again; a deploy from a laptop drops them.
       - name: Deploy worker
@@ -379,6 +400,7 @@ jobs:
           PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET }}
           PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY }}
           PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY }}
+          SELLER_REGISTRY_NUMBER: ${{ secrets.SELLER_REGISTRY_NUMBER }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -390,6 +412,7 @@ jobs:
             PUBLIC_COMPANY_STREET
             PUBLIC_COMPANY_CITY
             PUBLIC_COMPANY_COUNTRY
+            ${{ secrets.SELLER_REGISTRY_NUMBER != '' && 'SELLER_REGISTRY_NUMBER' || '' }}
 
       # DEV ONLY. Cloudflare's documented dummy token is accepted by the
       # public always-pass test secret and rejected by every real widget
