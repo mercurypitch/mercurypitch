@@ -1,5 +1,5 @@
 // ============================================================
-// The banned words: each language's list, and what four glossaries say of theirs
+// The banned words: each language's list, and what its glossary says of it
 // ============================================================
 
 import { readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { BANNED_WORDS, bannedWordsIn } from './banned-words'
 
 /** The languages with a glossary, so with a list held to one. */
-const GLOSSARIES = ['es', 'de', 'fr', 'it'] as const
+const GLOSSARIES = ['es', 'de', 'fr', 'it', 'hr'] as const
 
 const quoted = (text: string): string[] =>
   [...text.matchAll(/`([^`]+)`/gu)].map((match) => match[1])
@@ -108,6 +108,7 @@ describe.each(GLOSSARIES)(
         de: 'künstlicher Intelligenz',
         fr: 'tranquillement',
         it: 'tranquillamente',
+        hr: 'spokojno',
       }
       expect(examples).toContain(known[language])
       expect(
@@ -338,5 +339,104 @@ describe('the Italian banned words', () => {
       bannedWordsIn('E’ calante, perchè scende un pò', 'it'),
       bannedWordsIn('È calante, perché scende un po’', 'it'),
     ]).toEqual([['E’', 'perchè', 'pò'], []])
+  })
+})
+
+describe('the Croatian banned words', () => {
+  it('ban what unlocks everywhere, and let a singer be unblocked', () => {
+    expect([
+      bannedWordsIn('Otključano', 'hr', 'i18n:shell.hr'),
+      bannedWordsIn('Otključaj', 'hr', 'i18n:blocked-list.hr'),
+      bannedWordsIn('Deblokiraj', 'hr', 'i18n:blocked-list.hr'),
+    ]).toEqual([['Otključano'], ['Otključaj'], []])
+  })
+
+  it('ban a recording for a take, and let a real one through', () => {
+    expect([
+      bannedWordsIn('Sačuvaj snimku', 'hr', 'i18n:sing-take.hr'),
+      bannedWordsIn('Snimke iz sobe Karaoke', 'hr', 'i18n:storage.hr'),
+      bannedWordsIn('Snimke iz sobe Karaoke', 'hr'),
+    ]).toEqual([['snimku'], [], []])
+  })
+
+  it('tell the polite "you" from a chord, and know its verbs by their end', () => {
+    expect([
+      bannedWordsIn('Pjevajte, Vi ste na redu', 'hr'),
+      bannedWordsIn('Dodirnite mikrofon', 'hr'),
+      bannedWordsIn('Progresija I-V-vi-IV', 'hr'),
+      bannedWordsIn('Tvoje vlastite ljestvice i različite boje', 'hr'),
+    ]).toEqual([['Vi', 'ste', 'Pjevajte'], ['Dodirnite'], [], []])
+  })
+
+  it('catch a gender in the past, on either side of its short word', () => {
+    expect([
+      bannedWordsIn('Otpjevao si frazu', 'hr'),
+      bannedWordsIn('Kad si otpjevala frazu', 'hr'),
+      bannedWordsIn('Ako si ga promašio, ponovi', 'hr'),
+      bannedWordsIn('Nisi pogodila ton', 'hr'),
+      bannedWordsIn('{name} te prestigao', 'hr'),
+    ]).toEqual([
+      ['Otpjevao si'],
+      ['si otpjevala'],
+      ['si ga promašio'],
+      ['Nisi pogodila'],
+      ['prestigao'],
+    ])
+  })
+
+  it('let the past of a thing through, and that of Merc', () => {
+    expect([
+      bannedWordsIn('Pjesma je sačuvana, a krug je stao', 'hr'),
+      bannedWordsIn('Nisam te čuo. Pokušaj ponovo.', 'hr'),
+      bannedWordsIn('Promakao ti je jedan ton', 'hr'),
+      bannedWordsIn('{name} te prestiže', 'hr'),
+    ]).toEqual([[], [], [], []])
+  })
+
+  it('catch a gender in a state, and let a place through', () => {
+    expect([
+      bannedWordsIn('Jesi li spremna?', 'hr'),
+      bannedWordsIn('Prijavljen si', 'hr'),
+      bannedWordsIn('Spreman/na za pjevanje', 'hr'),
+      bannedWordsIn('Pjesma je spremna, i ti si na redu', 'hr'),
+      bannedWordsIn('Ako si na pola pjesme, stani', 'hr'),
+      bannedWordsIn('Mikrofon je spreman', 'hr'),
+    ]).toEqual([
+      ['Jesi li spremna'],
+      ['Prijavljen si'],
+      ['Spreman/na'],
+      [],
+      [],
+      [],
+    ])
+  })
+
+  it('know a future written in one word, or with a letter too many', () => {
+    expect([
+      bannedWordsIn('Čućeš ga opet', 'hr'),
+      bannedWordsIn('Čuti ćeš ga opet', 'hr'),
+      bannedWordsIn('Izbrisati će se samo playlista', 'hr'),
+      bannedWordsIn('Čut ćeš ga opet, a ti ćeš pjevati', 'hr'),
+      bannedWordsIn('Rezultati će se izbrisati', 'hr'),
+    ]).toEqual([['Čućeš'], ['Čuti ćeš'], ['Izbrisati će'], [], []])
+  })
+
+  it('let no name take an ending', () => {
+    expect([
+      bannedWordsIn('Pjevaj s Mercom u Cloudu', 'hr'),
+      bannedWordsIn('Mercova soba na Karaokeu', 'hr'),
+      bannedWordsIn('Sobe koje vodi Merc i soba Karaoke', 'hr'),
+      bannedWordsIn('Pokušaj za tablicu Legend', 'hr'),
+    ]).toEqual([['Mercom', 'Cloudu'], ['Mercova', 'Karaokeu'], [], []])
+  })
+
+  it('let the names that hold a banned word through', () => {
+    expect([
+      bannedWordsIn('Isključi AI Sound na televizoru', 'hr'),
+      bannedWordsIn('Audio sesija', 'hr', 'i18n:this-phone.hr'),
+      bannedWordsIn('Korisničko ime u aplikaciji Mercury\u00a0Pitch', 'hr'),
+      bannedWordsIn('Nije loše!', 'hr'),
+      bannedWordsIn('Loše otpjevano', 'hr'),
+    ]).toEqual([[], [], [], [], ['Loše']])
   })
 })
