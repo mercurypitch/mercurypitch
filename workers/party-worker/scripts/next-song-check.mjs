@@ -214,7 +214,9 @@ async function behind(browser) {
   const still = await phoneSays(stopped)
   check('and nothing starts there if it is pressed', still === true, still)
   await turn('visible')
-  const goesOn = await phoneSays(/^You’re on .* You Pause Skip$/)
+  const goesOn = await phoneSays(
+    /^You’re on .* You Pause Skip( Lyrics on the TV Off Beside Below)?$/,
+  )
   check('in front again, the video goes on by itself', goesOn === true, goesOn)
 
   /** A browser that calls the page hidden while somebody uses the remote. */
@@ -224,18 +226,22 @@ async function behind(browser) {
     await tv.keyboard.press('Enter')
     await tv.waitForTimeout(1500)
     return phoneSays(
-      /^You’re on .* You .*Pause Skip( On the TV Both Big lyrics Big pitch)?$/,
+      /^You’re on .* You .*Pause Skip( (On|Lyrics on) the TV .*)?$/,
     )
   }
   const video = await pressed()
   check('whoever presses OK there sees the video', video === true, video)
   // YouTube's own buttons, under a TV's pointer.
   await tv.evaluate(() => window.__press('pause'))
-  const byHand = await phoneSays(/^Paused .* You Resume Skip$/)
+  const byHand = await phoneSays(
+    /^Paused .* You Resume Skip( Lyrics on the TV Off Beside Below)?$/,
+  )
   // As slow as a hand.
   await tv.waitForTimeout(400)
   await tv.evaluate(() => window.__press('play'))
-  const andOn = await phoneSays(/^You’re on .* You Pause Skip$/)
+  const andOn = await phoneSays(
+    /^You’re on .* You Pause Skip( Lyrics on the TV Off Beside Below)?$/,
+  )
   check(
     'the phones hear of a press on YouTube’s own buttons',
     byHand === true && andOn === true,

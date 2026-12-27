@@ -110,6 +110,15 @@ and the voiceprint the app keeps in that browser.
   (nobody is sending voice), Connecting (handshake in flight), Listening (voice
   arriving, with waves reacting to loudness) and Mic lost (the connection broke, or
   brought nothing for 3.5 seconds; never after a tap on Stop).
+- While a YouTube video plays, a host can put its lyrics beside or below it
+  (`client/guest-video-lyrics.ts` on the phone, `client/tv-video-lyrics.ts` on
+  the TV). The TV and that phone ask LRCLIB themselves, with
+  `stage/video-lyrics.ts`, which loads only once lyrics are on; the room keeps
+  the setting, the version's number and the timing (`src/video-lyrics.ts`), never
+  a word. Nothing may lie over YouTube's player or make it smaller than 480 by
+  270: `client/lyrics-box.ts` moves words below the video or leaves them out
+  first. The video and the words don't know each other's timing: a tap on the
+  line being sung sets it.
 - After such a song `client/score-orb.ts` fills up to the score, on the TV and
   on the singer's phone, and `client/score-sky.ts` plays what happens round it:
   the singer's pitch as a ring of stars (`voice-print.ts`, `voice-corona.ts`),
@@ -168,6 +177,8 @@ With `pnpm dev:party` running:
 node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
+node workers/party-worker/scripts/layout-check.mjs [out-dir] [width] [height]
+node workers/party-worker/scripts/video-lyrics-check.mjs [out-dir] [width] [height]
 node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
 node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
