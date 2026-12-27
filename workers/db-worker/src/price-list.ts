@@ -122,7 +122,7 @@ export function priceListCsv(rows: readonly PricingRow[]): string {
     return [
       serviceName(row),
       major(row.amount ?? 0),
-      Boolean(row.specialSale) ? 'DA' : 'NE',
+      row.specialSale === true || row.specialSale === 1 ? 'DA' : 'NE',
       referenceAmount == null ? '' : major(referenceAmount),
     ]
   })
