@@ -297,7 +297,9 @@ async function byArrows() {
   const besideQr = await tv.evaluate(() => {
     const qr = document.querySelector('.side-join').getBoundingClientRect()
     const items = [
-      ...document.querySelectorAll('#controls .pill, #original-slider'),
+      ...document.querySelectorAll(
+        '#controls .pill, #original-slider, .slider-keys-pill',
+      ),
     ]
       .filter((el) => el.offsetWidth > 0)
       .map((el) => el.getBoundingClientRect())
@@ -312,16 +314,17 @@ async function byArrows() {
     besideQr,
   )
   await tv.keyboard.press('Enter')
-  const off = await until(
+  const kept = await until(
     () => onTv(tv),
     (is) => !is.slider,
   )
   check(
-    'OK turns it off there, and the song goes on',
-    off.button &&
-      !off.slider &&
+    'OK keeps it and closes the slider, and the song goes on',
+    kept.button &&
+      kept.lit &&
+      !kept.slider &&
       (await ana.locator('[data-act="pause"]').count()) === 1,
-    off,
+    kept,
   )
   await tv.keyboard.press('Enter')
   await ana.waitForSelector('[data-act="resume"]', { timeout: 5000 })
