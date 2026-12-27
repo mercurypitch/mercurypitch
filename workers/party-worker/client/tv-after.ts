@@ -21,9 +21,14 @@ const MOST_MS = 16_000
 const VOLLEY = 8
 const VOLLEY_MS = 360
 
+/** Why an unscored end card opens when the singer was heard: the original
+ * singer was on, or too few notes were counted. */
+export type AfterVoice = 'original' | 'few'
+
 export interface AfterCard {
   item: PublicItem
   score: number | null
+  voice?: AfterVoice
   cheers: Cheers
 }
 
@@ -39,7 +44,7 @@ export interface AfterSong {
   card(): AfterCard | null
   onCheer(cheer: Extract<ServerMessage, { t: 'cheer' }>): void
   /** A song was sung to its end. */
-  sung(item: PublicItem, score: number | null): void
+  sung(item: PublicItem, score: number | null, voice?: AfterVoice): void
   /** The next song plays: from now on cheers are for that. */
   next(): void
   /** Takes the card down before its time. */
@@ -49,7 +54,11 @@ export interface AfterSong {
 export function createAfterSong(events: AfterEvents): AfterSong {
   /** Cheers since this page was loaded, by song and guest. */
   const heard: Record<string, Record<string, number> | undefined> = {}
-  let last: { item: PublicItem; score: number | null } | null = null
+  let last: {
+    item: PublicItem
+    score: number | null
+    voice?: AfterVoice
+  } | null = null
   let isUp = false
   let endsAt = 0
   let latest = 0
@@ -98,19 +107,21 @@ export function createAfterSong(events: AfterEvents): AfterSong {
       if (clapping > endsAt) standUntil(clapping)
       events.onChange()
     },
-    sung(item, score) {
-      last = { item, score }
+    sung(item, score, voice) {
+      last = voice === undefined ? { item, score } : { item, score, voice }
       const cheers = cheersFor(item)
-      if (score === null && cheersOf({ cheers }) === 0) return
+      const hasOrb = score !== null || voice !== undefined
+      if (!hasOrb && cheersOf({ cheers }) === 0) return
       open(score)
-      // A score has fireworks of its own.
-      const fans = Object.keys(cheers)
-        .map((guestId) => ({ guestId, count: cheers[guestId] }))
-        .sort((one, other) => other.count - one.count)
-      if (score === null)
+      // A score or voice card has fireworks of its own.
+      if (!hasOrb) {
+        const fans = Object.keys(cheers)
+          .map((guestId) => ({ guestId, count: cheers[guestId] }))
+          .sort((one, other) => other.count - one.count)
         sharesOf(fans, VOLLEY).forEach((guestId, n) => {
           window.setTimeout(() => events.light(guestId, 1), n * VOLLEY_MS)
         })
+      }
       events.onChange()
     },
     next() {

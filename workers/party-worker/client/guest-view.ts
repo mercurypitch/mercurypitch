@@ -7,7 +7,7 @@
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
 import { sameMedia } from '../src/protocol'
-import { bestOf, cheersLine, cheersOf, fansOf, setList, setListLine, } from '../src/set-list'
+import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
@@ -440,17 +440,6 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
   return !live
     .concat(state.queue)
     .some((song) => sameMedia(song.media, item.media))
-}
-
-function playedNote(item: PublicPlayed): string {
-  if (item.ended === 'skipped') return ' · Skipped'
-  if (item.ended === 'failed') return ' · Couldn’t play here'
-  const score = item.score === null ? '' : ` · ${item.score}% of the notes`
-  const cheers = cheersOf(item)
-  // A comma may end a line, and a dot may not.
-  return cheers === 0
-    ? score
-    : `${score}${score === '' ? ' ·' : ','} ${cheersLine(cheers)}`
 }
 
 function renderPlayed(state: PublicState): void {

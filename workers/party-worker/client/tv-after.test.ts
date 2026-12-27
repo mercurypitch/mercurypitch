@@ -176,4 +176,32 @@ describe('after a song', () => {
     cheer()
     expect(onChange).toHaveBeenCalledTimes(2)
   })
+
+  it('brings up the end screen whenever the singer was heard without a score', () => {
+    after.sung(ana, null, 'original')
+    expect(after.card()).toEqual({
+      item: ana,
+      score: null,
+      voice: 'original',
+      cheers: {},
+    })
+    vi.advanceTimersByTime(CHEERS_MS - 1)
+    expect(after.card()?.voice).toBe('original')
+    vi.advanceTimersByTime(1)
+    expect(after.card()).toBe(null)
+    expect(onOver).toHaveBeenCalledTimes(1)
+
+    cheer(2, 'g2', 'i2')
+    light.mockClear()
+    after.sung({ ...ana, id: 'i2' }, null, 'few')
+    expect(after.card()).toEqual({
+      item: { ...ana, id: 'i2' },
+      score: null,
+      voice: 'few',
+      cheers: { g2: 2 },
+    })
+    // A voice card has fireworks of its own, not the cheers-only volley.
+    vi.advanceTimersByTime(CHEERS_MS)
+    expect(light).not.toHaveBeenCalled()
+  })
 })

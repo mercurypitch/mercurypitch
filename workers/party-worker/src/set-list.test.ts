@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Cheers, PublicPlayed } from './protocol'
-import { bestOf, cheersLine, fansOf, favouriteOf, setListLine, sharesOf, } from './set-list'
+import { bestOf, cheersLine, fansOf, favouriteOf, playedNote, setListLine, sharesOf, } from './set-list'
 
 let seq = 0
 const sung = (
@@ -73,6 +73,29 @@ describe('a night', () => {
     )
     expect(setListLine([sung('ben', 90)])).toBe('1\u00a0song, 1\u00a0singer')
     expect(cheersLine(1)).toBe('1\u00a0cheer')
+  })
+
+  it('says Not scored in a phone list for our own unscored songs, not for videos', () => {
+    const ours = (
+      score: number | null,
+      cheers?: Cheers,
+      ended: PublicPlayed['ended'] = 'sung',
+    ): PublicPlayed => ({
+      ...sung('ana', score, cheers),
+      media: { kind: 'example', id: 'one' },
+      ended,
+    })
+    expect(playedNote(ours(null))).toBe(' · Not scored')
+    expect(playedNote(ours(null, { ben: 3 }))).toBe(
+      ' · Not scored, 3\u00a0cheers',
+    )
+    expect(playedNote(ours(0))).toBe(' · 0% of the notes')
+    expect(playedNote(ours(92, { ben: 1 }))).toBe(
+      ' · 92% of the notes, 1\u00a0cheer',
+    )
+    expect(playedNote(ours(null, undefined, 'skipped'))).toBe(' · Skipped')
+    expect(playedNote(sung('ana', null))).toBe('')
+    expect(playedNote(sung('ana', null, { ben: 2 }))).toBe(' · 2\u00a0cheers')
   })
 })
 

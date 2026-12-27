@@ -13,14 +13,26 @@ import type { VoicePrint } from './voice-print'
 /** State of the singer's phone microphone sign on the TV stage. */
 export type MicSignState = 'off' | 'connecting' | 'listening' | 'lost'
 
+/** End-of-song voice report from the stage: why an unscored voice card
+ * should open, and one log line with no song name. */
+export interface VoiceEnd {
+  voice: 'original' | 'few' | null
+  line: string
+}
+
 export interface PartyStage {
   /** Takes a song's notes and lyrics, and its singer's name with the colour
    * that is written in. False if they can't be read. */
   song(message: unknown, singer: string, ink: string): boolean
   /** Where the song is now, in seconds, and whether it runs. One that `waits`
    * was told to play and has no sound yet: it stands there, and nobody paused
-   * it. */
-  frame(position: number, playing: boolean, waits?: boolean): void
+   * it. `original` is true while the original singer is heard. */
+  frame(
+    position: number,
+    playing: boolean,
+    waits?: boolean,
+    original?: boolean,
+  ): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
    * heard, on this page's clock. One that doesn't `count` is drawn, and nothing
    * more: the phone may hear the original singer from the TV. `level` is the
@@ -34,6 +46,8 @@ export interface PartyStage {
   layout?(mode: StageLayout): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */
   score(): number | null
+  /** Counts and end-screen kind when the song ends. */
+  finish?(): VoiceEnd
   /** The singer's voice through the song so far. `own` is their own portrait,
    * where their phone named one. */
   print(own: string | null): VoicePrint

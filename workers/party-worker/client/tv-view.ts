@@ -13,6 +13,7 @@ import { byId, escapeHtml, setHtml, setText } from './common'
 import { inkAttr, nameHtml, namesHtml, setName } from './guest-light'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
+import { VOICE_SHOW } from './score-show'
 import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
 import type { AfterCard } from './tv-after'
@@ -202,21 +203,22 @@ function fansHtml(fans: readonly Fan[]): string {
     : `${names}<span class="fan">and ${more} more</span>`
 }
 
-/** What the others cheered. Without a score the count has the orb's place, and
- * jumps a little with every cheer that comes in. */
+/** What the others cheered. Without an orb the count has its place, and jumps
+ * a little with every cheer that comes in. */
 function renderCheers(
-  { cheers, score }: AfterCard,
+  { cheers, score, voice }: AfterCard,
   guests: readonly PublicGuest[],
 ): void {
+  const hasOrb = score !== null || voice !== undefined
   const line = cheersLine(cheersOf({ cheers }))
   const fans = fansOf([{ cheers }], guests)
   const [count, what] = line.split(/\s/)
   setHtml(
     'score-count',
-    score === null ? `<span class="count">${count}</span> ${what}` : '',
+    hasOrb ? '' : `<span class="count">${count}</span> ${what}`,
   )
   let who = ''
-  if (score === null) who = fansHtml(fans)
+  if (!hasOrb) who = fansHtml(fans)
   else if (fans.length > 0) who = `${line} from ${namesHtml(fans)}`
   setHtml('score-fans', who)
 }
@@ -230,23 +232,24 @@ function skyOf(): ScoreSky {
 function renderScore(view: TvView): void {
   if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
   const card = view.screen === 'score' ? view.after : null
+  const hasOrb =
+    card !== null && (card.score !== null || card.voice !== undefined)
   if (card !== null) {
-    byId('score').className =
-      card.score === null ? 'intro score is-cheered' : 'intro score'
+    byId('score').className = hasOrb ? 'intro score' : 'intro score is-cheered'
     setName('score-singer', card.item)
     setText('score-title', displayTitle(card.item.title))
-    renderCheers(card, view.party === null ? [] : view.party.guests)
+    renderCheers(card, view.party?.guests ?? [])
   }
-  if (card === null || card.score === null) {
+  if (!hasOrb) {
     scoreOrb.clear()
     if (view.screen !== 'ended') skyOf().clear()
     return
   }
-  scoreOrb.show(card.item.id, card.score)
+  scoreOrb.show(card.item.id, card.score, card.voice)
   skyOf().play(card.item.id, {
     scene: 'score',
     orb: orbIn('score-orb'),
-    score: card.score,
+    score: card.score ?? VOICE_SHOW,
     print: view.print(card.item.id),
     quiet: SCORE_WORDS.map((id) => byId(id)),
   })

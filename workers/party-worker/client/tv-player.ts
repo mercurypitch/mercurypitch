@@ -7,6 +7,7 @@
 // intro, the pause, a skip and a failure work alike for both.
 
 import type { PublicItem } from '../src/protocol'
+import type { VoiceEnd } from './stage-api'
 import type { VoicePrint } from './voice-print'
 
 /** So long without a sound, a song that was told to play is stuck. */
@@ -28,6 +29,8 @@ export interface StagePlayer {
   isStuck(): boolean
   /** The notes the singer hit, 0 to 100, or null for no score. */
   score(): number | null
+  /** End-of-song voice summary and non-scored card kind, or null for videos. */
+  finish(): VoiceEnd | null
   /** The singer's voice through the song, or null for a song without a score.
    * `own` is their own portrait, where their phone named one. */
   print(own: string | null): VoicePrint | null

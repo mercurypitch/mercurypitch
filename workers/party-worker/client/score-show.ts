@@ -21,6 +21,9 @@ export const VOICE_FROM = 50
 /** From this one on the orb is gold, and so is a voice that only a phone
  * heard. */
 export const GOLD_FROM = 90
+/** The fireworks and portraits played when a guest was heard without a number:
+ * star burst and two portraits in colour, without gold. */
+export const VOICE_SHOW = 70
 
 /** How long a score stands on the TV before the next singer is called up. */
 export function scoreMs(score: number): number {
