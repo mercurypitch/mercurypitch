@@ -75,60 +75,60 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `lessons` | [staff-draw.ts](../../src/features/lessons/kit/staff-draw.ts) | 124.9k | Staff drawing — staves, clefs, notes and the pitch line, engraved as SVG The staff toy's picture (staff.ts; Lesson 15's WEB-SPEC, Toys 1... |
-| `ear-lab` | [index.ts](../../src/features/ear-lab/merc/lit/index.ts) | 50.6k | The room's lit instruments, by the name each of the older stage's instruments exports itself under (instrument-skin.ts). |
+| `ear-lab` | [index.ts](../../src/features/ear-lab/merc/lit/index.ts) | 53.8k | The room's lit instruments, by the name each of the older stage's instruments exports itself under (instrument-skin.ts). |
 | `guitar-night` | [guitar-night-score-voice-commands.ts](../../src/features/guitar-night/guitar-night-score-voice-commands.ts) | 44.2k | Guitar Night score voice commands — hands-free Rehearse controls The score room and its command overlay share this one capability-shaped... |
 | `studio` | [StudioTimeline.tsx](../../src/features/studio/timeline/StudioTimeline.tsx) | 39.7k | Studio timeline — one aligned scroll surface for real audio clips, track headers and silent seeking. |
-| `drum-night` | [index.ts](../../src/features/drum-night/session/index.ts) | 32.3k | Drum Night session boundary — import, score, kit, and evidence coaching. |
+| `drum-night` | [index.ts](../../src/features/drum-night/session/index.ts) | 32.4k | Drum Night session boundary — import, score, kit, and evidence coaching. |
 | `exercises` | [ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 24.7k | ExerciseShell — shared chrome for every exercise runner Owns the layout that used to be duplicated across all 18 exercise components: the... |
 | `stem-mixer` | [stem-mixer-voice-commands.ts](../../src/features/stem-mixer/stem-mixer-voice-commands.ts) | 20.5k | StemMixer voice commands — the karaoke tab's own spoken set Registered by StemMixer for exactly its mount lifetime, which ends the global... |
 | `admin` | [AdminPremiumPerksPage.tsx](../../src/features/admin/AdminPremiumPerksPage.tsx) | 15.7k | AdminPremiumPerksPage — protected art and supporter access console THESIS: a premium background is not live until its exact art revision... |
+| `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 12.1k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
 | `progress` | [ProgressPage.tsx](../../src/features/progress/ProgressPage.tsx) | 12.0k | Progress — the Resonance Atlas THESIS: The Atlas is the interface: practice leaves physical pressure in a personal record, instead of bec... |
-| `karaoke-room` | [karaoke-room-find.ts](../../src/features/karaoke-room/karaoke-room-find.ts) | 11.4k | Find a song by singing it, in the Karaoke room The web's Mercury Sing listens for every separated song and opens Karaoke Night by its add... |
-| `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.0k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
+| `echo` | [echo-celebration.ts](../../src/features/echo/echo-celebration.ts) | 11.2k | Echo's celebration star, in numbers (generated) Written by scripts/sync-echo-art.mjs from the Echo A0 art's echo-celebration-star.json (i... |
 | `voice-history` | [VoiceHistoryPage.tsx](../../src/features/voice-history/VoiceHistoryPage.tsx) | 10.3k | Hear Yourself History — local listening desk for kept performance takes |
-| `first-note` | [first-note-own-songs.ts](../../src/features/first-note/first-note-own-songs.ts) | 9.8k | First note's own songs — which the phone has read, and a run's songs A song the singer imported and split in the Karaoke room is a song o... |
+| `first-note` | [first-note-own-songs.ts](../../src/features/first-note/first-note-own-songs.ts) | 10.2k | First note's own songs — which the phone has read, and a run's songs A song the singer imported and split in the Karaoke room is a song o... |
 | `piano-night` | [piano-night-music-source.ts](../../src/features/piano-night/piano-night-music-source.ts) | 8.5k | Piano Night music source — lazy, failure-bearing local catalogue boundary Piano Night discovers canonical projects and lightweight compos... |
+| `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 8.0k | Rooms page: a header like the app's, and a room under it |
 | `mirror` | [MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 7.9k | Voice Mirror — the guided 3-task flow (spec §2). |
-| `instrument-rooms` | [RoomsPage.tsx](../../src/features/instrument-rooms/page/RoomsPage.tsx) | 7.7k | Rooms page: a header like the app's, and a room under it |
 | `plan` | [PlanQuestions.tsx](../../src/features/plan/PlanQuestions.tsx) | 7.0k | PlanQuestions — the four question screens What Merc asks after First Light: the instrument (Q1), what the person is working toward (Q2),... |
-| `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 6.8k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
-| `guitar-tab-3d` | [GuitarTab3DView.tsx](../../src/features/guitar-tab-3d/GuitarTab3DView.tsx) | 6.4k | GuitarTab3DView — 3D-style falling-notes guitar tab playback A drop-in alternate renderer for the same falling-notes data the 2D "hero" v... |
+| `onboarding` | [FirstLight.tsx](../../src/features/onboarding/FirstLight.tsx) | 6.9k | First Light — the beat orchestrator Owns the shared frame (sky, progress hairline, escape) and swaps the current beat inside it. |
+| `guitar-tab-3d` | [GuitarTab3DView.tsx](../../src/features/guitar-tab-3d/GuitarTab3DView.tsx) | 6.5k | GuitarTab3DView — 3D-style falling-notes guitar tab playback A drop-in alternate renderer for the same falling-notes data the 2D "hero" v... |
 | `karaoke-night` | [KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 6.3k | KaraokeNightApp — the standalone Karaoke Night shell A separate entry surface from the in-app Karaoke tab: its own stage, song rails and... |
 | `guitar` | [guitar-room-band.ts](../../src/features/guitar/backing/guitar-room-band.ts) | 6.1k | Guitar room band schedules count-ins and synthesized grooves on the shared room buses. |
 | `voice-control` | [useVoiceControlController.ts](../../src/features/voice-control/useVoiceControlController.ts) | 6.1k | useVoiceControlController — voice control's dispatcher and lifecycle Owns the listener (started/stopped with the persisted enable flag, e... |
-| `long-note` | [long-note-machine.ts](../../src/features/long-note/long-note-machine.ts) | 5.8k | Long note's room states — a pure reducer intro → starting → listen → hold → result, and Again round through starting with the same note (... |
+| `long-note` | [long-note-machine.ts](../../src/features/long-note/long-note-machine.ts) | 6.0k | Long note's room states — a pure reducer intro → starting → listen → hold → result, and Again round through starting with the same note (... |
+| `harmony` | [HarmonyRoom.tsx](../../src/features/harmony/HarmonyRoom.tsx) | 5.9k | HarmonyRoom — Merc sings a line; sing it a third above him The fourth Ear room (docs/plans/ear-rooms.md, Room 4). |
 | `piano` | [piano-sampled-instrument.ts](../../src/features/piano/instrument/piano-sampled-instrument.ts) | 5.8k | Piano sampled instrument — lazy Salamander playback on one bounded graph Construction is deliberately inert. |
-| `harmony` | [HarmonyRoom.tsx](../../src/features/harmony/HarmonyRoom.tsx) | 5.7k | HarmonyRoom — Merc sings a line; sing it a third above him The fourth Ear room (docs/plans/ear-rooms.md, Room 4). |
+| `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.6k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
 | `challenges` | [ChallengeStage.tsx](../../src/features/challenges/ChallengeStage.tsx) | 5.5k | ChallengeStage — the Legend Attempt performed on the zen canvas "Sing it" no longer runs the plain sight-singing drill: the challenge's m... |
 | `play-along` | [useSongController.ts](../../src/features/play-along/useSongController.ts) | 5.5k | Shared song selection controller owns lazy catalogs, stale-safe staging, and leases. |
-| `sing-room` | [sing-room-store.ts](../../src/features/sing-room/sing-room-store.ts) | 5.4k | The Sing room's state, held where the room is not AT MODULE SCOPE, and that is the whole point. |
+| `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 5.1k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
 | `zen` | [ZenPitchStage.tsx](../../src/features/zen/ZenPitchStage.tsx) | 5.0k | _(no header comment)_ |
-| `leap` | [LeapRoom.tsx](../../src/features/leap/LeapRoom.tsx) | 4.9k | LeapRoom — Merc sings a note and names a leap; sing his note, then leap The third Ear room (docs/plans/ear-rooms.md, Room 3). |
-| `warm-up` | [warm-up-store.ts](../../src/features/warm-up/warm-up-store.ts) | 4.7k | The Warm-up's store: today's run, on this device The path screen is gone while a room is up (ShellScreens draws only the top screen), so... |
+| `warm-up` | [warm-up-store.ts](../../src/features/warm-up/warm-up-store.ts) | 4.8k | The Warm-up's store: today's run, on this device The path screen is gone while a room is up (ShellScreens draws only the top screen), so... |
+| `lip-roll` | [useLipController.ts](../../src/features/lip-roll/useLipController.ts) | 4.7k | useLipController: one Lip roll run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
 | `glass` | [GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 4.6k | Glass — the shattering voice mirror (P2: self-voice loop). |
-| `lip-roll` | [useLipController.ts](../../src/features/lip-roll/useLipController.ts) | 4.6k | useLipController: one Lip roll run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
-| `home-note` | [home-note-band.ts](../../src/features/home-note/home-note-band.ts) | 4.4k | Home note's band — the intro's chords, Merc's home note, the resolve The band is a soft organ: each chord a bass and a close triad (home-... |
-| `ng-slides` | [useNgController.ts](../../src/features/ng-slides/useNgController.ts) | 3.6k | useNgController: one Ng slides run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
+| `home-note` | [home-note-band.ts](../../src/features/home-note/home-note-band.ts) | 4.6k | Home note's band — the intro's chords, Merc's home note, the resolve The band is a soft organ: each chord a bass and a close triad (home-... |
+| `ng-slides` | [useNgController.ts](../../src/features/ng-slides/useNgController.ts) | 3.7k | useNgController: one Ng slides run, from the tap to the result The glide rooms' core (room-kit glide/useGlideRoom.ts) runs the run: the m... |
 | `lab` | [LabSurface.tsx](../../src/features/lab/LabSurface.tsx) | 3.3k | Lab — hidden audio-research surface Not in tabGroups(), so it never appears in the tab bar. |
 | `ear-quiz` | [EarQuizApp.tsx](../../src/features/ear-quiz/EarQuizApp.tsx) | 3.2k | EarQuizApp — the Ear Quiz's one page: start, rounds, result |
 | `piano-project` | [piano-project.ts](../../src/features/piano-project/piano-project.ts) | 3.2k | PianoProject — lossless-enough, tick-native Standard MIDI authority Source-track order and absolute ticks stay authoritative. |
 | `guitar-practice` | [useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 3.1k | useGuitarPracticeController — Guitar Hero-style game logic |
 | `mic-check` | [useMicCheckController.ts](../../src/features/mic-check/useMicCheckController.ts) | 3.1k | useMicCheckController — one mic check, from Start to cleanup Owns the check's capture and everything it watches. |
+| `premium-exercises` | [catalogue.ts](../../src/features/premium-exercises/catalogue.ts) | 2.1k | The premium exercises the Sing screen offers, one entry each The exercise row and the picker read only this list: a name, one line about... |
 | `analysis` | [AnalysisDashboard.tsx](../../src/features/analysis/AnalysisDashboard.tsx) | 2.0k | Analysis dashboard — one responsive page for every take Replaces VocalAnalysis.tsx (3,102 lines) and AnalysisMobileOverview.tsx. |
-| `premium-exercises` | [catalogue.ts](../../src/features/premium-exercises/catalogue.ts) | 2.0k | The premium exercises the Sing screen offers, one entry each The exercise row and the picker read only this list: a name, one line about... |
 | `routines` | [use-daily-routine.ts](../../src/features/routines/use-daily-routine.ts) | 2.0k | Runs banked against the segment now in progress, cleared when it ticks off. |
+| `mic-feedback` | [MicLatencyWizard.tsx](../../src/features/mic-feedback/MicLatencyWizard.tsx) | 1.8k | MicLatencyWizard — measure the speaker-to-microphone round trip Plays a short click track through the speakers and records what comes bac... |
 | `voice-constellation` | [useVoiceConstellation.ts](../../src/features/voice-constellation/useVoiceConstellation.ts) | 1.8k | Voice Constellation state — saved history read once, shared by every host. |
-| `mic-feedback` | [MicLatencyWizard.tsx](../../src/features/mic-feedback/MicLatencyWizard.tsx) | 1.7k | MicLatencyWizard — measure the speaker-to-microphone round trip Plays a short click track through the speakers and records what comes bac... |
 | `path` | [path-content.ts](../../src/features/path/path-content.ts) | 1.7k | The Ascent — guided-path content (data, not code) One path = an ordered list of themed weeks (the celestial orbs). |
 | `mercury-sing` | [mercury-sing-engine.ts](../../src/features/mercury-sing/mercury-sing-engine.ts) | 1.6k | Mercury Sing engine — listen, match, decide, hand off The headless controller behind the stage: owns its own AudioEngine + LivePitchBuffe... |
 | `practice-intelligence` | [weakness-analyzer.ts](../../src/features/practice-intelligence/weakness-analyzer.ts) | 1.5k | Weakness Analyzer — Detect problem areas from practice history Scans exercise history and session results to identify: - Low-scoring exer... |
 | `sidebar` | [sidebar-registry.ts](../../src/features/sidebar/sidebar-registry.ts) | 1.3k | ── Sidebar panel registry One AppSidebar shell; WHAT it shows is this file's decision, per tab. |
 | `tours` | [TourScreenHost.tsx](../../src/features/tours/TourScreenHost.tsx) | 1.3k | TourScreenHost — what a tour asks before it changes the screen Draws the question a door asks before a tour closes what the singer has op... |
 | `playback` | [usePlaybackController.ts](../../src/features/playback/usePlaybackController.ts) | 1.2k | usePlaybackController — the Singing tab's transport Start/stop/seek across the three playback modes (free practice, session, backing track). |
+| `backgrounds` | [PremiumBackgroundPicker.tsx](../../src/features/backgrounds/PremiumBackgroundPicker.tsx) | 1.1k | PremiumBackgroundPicker — compact accessible stage gallery Locked cards intentionally render an atmospheric placeholder and never ask the... |
 | `home` | [DestinationGallery.tsx](../../src/features/home/DestinationGallery.tsx) | 1.1k | DestinationGallery — the Home page's card grid `HOME_DESTINATIONS` is the content; the component is the renderer. |
 | `session-drummer` | [session-drummer-engine.ts](../../src/features/session-drummer/session-drummer-engine.ts) | 1.1k | A session-scoped drummer borrows the room graph and either scheduled score beats or one manual-tempo clock. |
 | `account` | [native-sign-in.ts](../../src/features/account/native-sign-in.ts) | 1.0k | Native sign-in — the phone's own Apple and Google ceremonies On the web, Google sign-in is a full-page redirect (the app's `COOP: same-or... |
-| `backgrounds` | [PremiumBackgroundPicker.tsx](../../src/features/backgrounds/PremiumBackgroundPicker.tsx) | 1.0k | PremiumBackgroundPicker — compact accessible stage gallery Locked cards intentionally render an atmospheric placeholder and never ask the... |
 | `falling-notes` | [useFallingNotesController.ts](../../src/features/falling-notes/useFallingNotesController.ts) | 1.0k | useFallingNotesController — Game logic for Synthesia-style piano practice |
 | `practice` | [usePracticeController.ts](../../src/features/practice/usePracticeController.ts) | 1.0k | usePracticeController — mic capture and scoring for the Singing tab Owns one mic lease for the duration of the practice run. |
 | `community` | [ProfileView.tsx](../../src/features/community/ProfileView.tsx) | 700 | ProfileView — your voice, so far Lifted out of CommunityShare, where it was ~200 lines inside an 1100-line component and could not be loo... |
@@ -154,16 +154,16 @@ These are the rules that break things when ignored.
 | `studio` | [studio-recorder.ts](../../src/lib/studio/record/studio-recorder.ts) | 26.9k | Studio recorder — arm lanes, count in, record every armed lane's take on the song's clock, and hand each take over to be kept Arming a la... |
 | `guitar` | [guitar-live-score.ts](../../src/lib/guitar/guitar-live-score.ts) | 12.5k | Guitar live score — bounded, evidence-honest feedback while a take is running. |
 | `jam` | [jam-net-stats.ts](../../src/lib/jam/jam-net-stats.ts) | 11.0k | ── Jam network stats One RTCStatsReport, reduced to the numbers that decide whether two people can play together. |
-| `ear` | [banks.ts](../../src/lib/ear/banks.ts) | 8.1k | Ear Lab — identification item banks (Leap, Stack, Contour). |
+| `ear` | [banks.ts](../../src/lib/ear/banks.ts) | 8.5k | Ear Lab — identification item banks (Leap, Stack, Contour). |
 | `studio-fx` | [index.ts](../../src/lib/studio-fx/index.ts) | 6.9k | Studio FX — insert effect chains for Studio tracks and the master bus For a beginner, nothing needs choosing: `autoMixChain(role, clip)`... |
 | `merc` | [renderer.ts](../../src/lib/merc/renderer.ts) | 5.4k | Merc renderer — one canvas, one WebGL2 context, one simulated Merc mount() draws Merc into a container. |
+| `tv-stage` | [renderer.ts](../../src/lib/tv-stage/renderer.ts) | 4.9k | TV stage renderer — the stage, drawn on a canvas at the TV's size One frame of the stage from its state (model.ts) and the wall clock: th... |
 | `guided-voice` | [index.ts](../../src/lib/guided-voice/index.ts) | 4.7k | Guided Voice — local assessment science and safety foundation |
-| `tv-stage` | [lane.ts](../../src/lib/tv-stage/lane.ts) | 4.5k | TV stage lane — the phone's zen ribbon, drawn for a TV The pitch lane above the lyrics, made to look like the ribbon over the phone's lyr... |
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
-| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 2.8k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
+| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 3.2k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.6k | Voice Mirror — pure metrics over F0 frame streams. |
+| `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.6k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
-| `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.4k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `song-name` | [song-name.ts](../../src/lib/song-name/song-name.ts) | 2.2k | A song file's name, read into the words that name the song A song is saved under the name of the file it came from, and a downloaded file... |
 | `shazam` | [melody-matcher.ts](../../src/lib/shazam/melody-matcher.ts) | 2.1k | Melody Matcher — Multi-feature DTW scoring against fingerprints Phase 3 of Shazam Sing Takes a LivePitchContour (from the live pitch buff... |
 | `pitch-algorithms` | [index.ts](../../src/lib/pitch-algorithms/index.ts) | 2.0k | Pitch Algorithms Library Export |
@@ -294,6 +294,7 @@ These are the rules that break things when ignored.
 | [exercise-level.messages.de.ts](../../src/stores/exercise-level.messages.de.ts) | 50 | The exercise levels' names, in German (de-DE): Einstieg, Mittel, Profi The words and the rules are the glossary's (docs/i18n/glossary-de.... |
 | [exercise-level.messages.es.ts](../../src/stores/exercise-level.messages.es.ts) | 50 | The exercises' levels, in Spanish (es-ES) Each has one form for every singer (docs/i18n/glossary-es.md). |
 | [exercise-level.messages.fr.ts](../../src/stores/exercise-level.messages.fr.ts) | 50 | The exercise levels' names, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |
+| [exercise-level.messages.it.ts](../../src/stores/exercise-level.messages.it.ts) | 50 | The exercise levels' names, in Italian (it-IT): Base, Normale, Pro The words and the rules are the glossary's (docs/i18n/glossary-it.md). |
 | [exercise-level.messages.ts](../../src/stores/exercise-level.messages.ts) | 50 | The exercise levels' names, the messages: Learning, Singer, Professional TRANSLATOR NOTE. |
 | [exercise-names.ts](../../src/stores/exercise-names.ts) | 50 | Merc's nine exercises by name, as the shell titles their rooms An exercise opens as a room the shell pushes, and the room's name is that... |
 | [karaoke-key-store.ts](../../src/stores/karaoke-key-store.ts) | 50 | Karaoke key store — the key each song was last sung in A per-song key shift (semitones, −6..+6), remembered on this device so a song come... |
@@ -312,10 +313,12 @@ These are the rules that break things when ignored.
 | [sync-summary.messages.de.ts](../../src/stores/sync-summary.messages.de.ts) | 50 | A sync session in one line, in German (de-DE): what it is doing now The words and the rules are the glossary's (docs/i18n/glossary-de.md). |
 | [sync-summary.messages.es.ts](../../src/stores/sync-summary.messages.es.ts) | 50 | A sync session in one line, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [sync-summary.messages.fr.ts](../../src/stores/sync-summary.messages.fr.ts) | 50 | What the song sync is doing, on one line, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |
+| [sync-summary.messages.it.ts](../../src/stores/sync-summary.messages.it.ts) | 50 | What the song sync is doing, on one line, in Italian (it-IT) The words and the rules are the glossary's (docs/i18n/glossary-it.md). |
 | [sync-summary.messages.ts](../../src/stores/sync-summary.messages.ts) | 50 | A sync session in one line, the messages: what it is doing now TRANSLATOR NOTE. |
 | [theme-names.messages.de.ts](../../src/stores/theme-names.messages.de.ts) | 50 | The appearances, in German (de-DE): the name of each The words and the rules are the glossary's (docs/i18n/glossary-de.md). |
 | [theme-names.messages.es.ts](../../src/stores/theme-names.messages.es.ts) | 50 | The appearances, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [theme-names.messages.fr.ts](../../src/stores/theme-names.messages.fr.ts) | 50 | The names of the app's colors, in French (fr-FR) The words and the rules are the glossary's (docs/i18n/glossary-fr.md). |
+| [theme-names.messages.it.ts](../../src/stores/theme-names.messages.it.ts) | 50 | The names of the app's colors, in Italian (it-IT) The words and the rules are the glossary's (docs/i18n/glossary-it.md). |
 | [theme-names.messages.ts](../../src/stores/theme-names.messages.ts) | 50 | The appearances, the messages: the name of each TRANSLATOR NOTE. |
 | [transport-store.ts](../../src/stores/transport-store.ts) | 50 | Transport Store — persisted tempo, count-in and playback speed Every setter clamps to a musically valid range (bpm 40-280, speed 0.25-2.0x). |
 | [tv-stage-store.ts](../../src/stores/tv-stage-store.ts) | 50 | TV stage store — how far ahead a connected TV draws the stage A TV that draws the Karaoke room's stage (src/lib/tv-stage/) shows the song... |
@@ -325,6 +328,7 @@ These are the rules that break things when ignored.
 | [voice-rest.messages.de.ts](../../src/stores/voice-rest.messages.de.ts) | 50 | The voice rest, in German (de-DE): a clock that says when to pause The words and the rules are the glossary's (docs/i18n/glossary-de.md). |
 | [voice-rest.messages.es.ts](../../src/stores/voice-rest.messages.es.ts) | 50 | The voice rest, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [voice-rest.messages.fr.ts](../../src/stores/voice-rest.messages.fr.ts) | 50 | The voice rest, in French (fr-FR): a clock that says when to stop singing The words and the rules are the glossary's (docs/i18n/glossary-... |
+| [voice-rest.messages.it.ts](../../src/stores/voice-rest.messages.it.ts) | 50 | The voice rest, in Italian (it-IT): when to stop singing, and for how long The words and the rules are the glossary's (docs/i18n/glossary... |
 
 #### Pages (`src/pages/`) — route-level shells
 
@@ -353,8 +357,8 @@ These are the rules that break things when ignored.
 
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
-| `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.8k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 15.9k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 17.9k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->
@@ -466,8 +470,8 @@ Grep for the symbol and read the surrounding range instead.
 | [src/stores/app-store.ts](../../src/stores/app-store.ts) | 2.6k |
 | [src/features/admin/AdminPremiumPerksPage.tsx](../../src/features/admin/AdminPremiumPerksPage.tsx) | 2.5k |
 | [src/components/PitchCanvas.tsx](../../src/components/PitchCanvas.tsx) | 2.4k |
+| [src/features/mirror/MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 2.4k |
 | [src/features/glass/GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 2.3k |
-| [src/features/mirror/MirrorApp.tsx](../../src/features/mirror/MirrorApp.tsx) | 2.3k |
 | [workers/db-worker/src/premium-background-admin.ts](../../workers/db-worker/src/premium-background-admin.ts) | 2.3k |
 | [src/features/stem-mixer/useStemMixerLyricsController.ts](../../src/features/stem-mixer/useStemMixerLyricsController.ts) | 2.2k |
 | [src/features/piano-night/PianoNightApp.tsx](../../src/features/piano-night/PianoNightApp.tsx) | 2.1k |
