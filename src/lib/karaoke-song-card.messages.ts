@@ -181,7 +181,9 @@ export type KaraokeSongCardMessages = typeof EN
  *                 Inter 600 at 11 px (5.53). `{percent}` draws 4 characters
  *                 at the most ("100%") and counts 9 as written, so
  *                 `processing` and `finishing` get 5 back. After `completed`
- *                 stand the seconds it took ("184s"), so it has 5 fewer
+ *                 stand the seconds it took ("184s"), so it has 5 fewer.
+ *                 Italian's "La tua canzone", of 14, is 80.5 px: 149.2 px
+ *                 with "Completata" beside it
  *   compactCopy   a second mark in that bar, behind `completed` and
  *                 `yourSong`: 222 px for the three words, so 92 px beside
  *                 "Completada" and "Tu canción", of Inter 600 at 11 px (6.21
@@ -225,7 +227,7 @@ export type KaraokeSongCardMessages = typeof EN
  */
 const BUDGETS = {
   example: 10,
-  yourSong: 10,
+  yourSong: 14,
   compactCopy: 14,
   waiting: 33,
   processing: 38,
@@ -265,6 +267,7 @@ export const KARAOKE_SONG_CARD = /* @__PURE__ */ defineCopy(
     es: () => import('./karaoke-song-card.messages.es'),
     de: () => import('./karaoke-song-card.messages.de'),
     fr: () => import('./karaoke-song-card.messages.fr'),
+    it: () => import('./karaoke-song-card.messages.it'),
   },
   { budgets: BUDGETS },
 )

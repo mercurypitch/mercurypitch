@@ -238,14 +238,16 @@ export type InstrumentRoomsMessages = typeof EN
 /**
  * Characters each of these may have, measured on a phone 360 px wide.
  *
- *   left, both, right   a third of 174 px each, beside the octave's steps
+ *   left, both, right   a third of 174 px each, beside the octave's steps.
+ *                       Italian's "Sinistra", of 8, is 47.5 px: the three
+ *                       take 187, and the row still ends inside its margin
  *   speaker             a second line under the bar, clear of the neck, on a
  *                       phone held sideways
  *   pausedAt            the plate's one line
  *   playFrom, playBar   a button beside another
  */
 const BUDGETS = {
-  left: 6,
+  left: 8,
   both: 6,
   right: 6,
   speaker: 28,
@@ -261,6 +263,7 @@ export const ROOMS = /* @__PURE__ */ defineCopy(
     es: () => import('./instrument-rooms.messages.es'),
     de: () => import('./instrument-rooms.messages.de'),
     fr: () => import('./instrument-rooms.messages.fr'),
+    it: () => import('./instrument-rooms.messages.it'),
   },
   { budgets: BUDGETS },
 )

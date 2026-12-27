@@ -129,6 +129,7 @@ export const KARAOKE_ROOM_CLOUD = /* @__PURE__ */ defineCopy(
     es: () => import('./karaoke-room.cloud.messages.es'),
     de: () => import('./karaoke-room.cloud.messages.de'),
     fr: () => import('./karaoke-room.cloud.messages.fr'),
+    it: () => import('./karaoke-room.cloud.messages.it'),
   },
   { budgets: BUDGETS },
 )

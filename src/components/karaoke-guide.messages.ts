@@ -142,6 +142,7 @@ export const KARAOKE_GUIDE = /* @__PURE__ */ defineCopy(
     es: () => import('./karaoke-guide.messages.es'),
     de: () => import('./karaoke-guide.messages.de'),
     fr: () => import('./karaoke-guide.messages.fr'),
+    it: () => import('./karaoke-guide.messages.it'),
   },
   { budgets: BUDGETS },
 )

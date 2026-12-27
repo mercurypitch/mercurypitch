@@ -252,6 +252,7 @@ export const KARAOKE_QUEUE = /* @__PURE__ */ defineCopy(
     es: () => import('./karaoke-queue.cloud.messages.es'),
     de: () => import('./karaoke-queue.cloud.messages.de'),
     fr: () => import('./karaoke-queue.cloud.messages.fr'),
+    it: () => import('./karaoke-queue.cloud.messages.it'),
   },
   { budgets: BUDGETS },
 )
