@@ -132,7 +132,10 @@ async function readPricedPlans(env: Env, now: Date): Promise<PricingRow[]> {
     return await publishPriceList(
       env.DB,
       results,
-      seller && `${seller.street} ${seller.city}`,
+      {
+        address: seller && `${seller.street} ${seller.city}`,
+        registryNumber: env.SELLER_REGISTRY_NUMBER,
+      },
       now,
     )
   } catch (error) {

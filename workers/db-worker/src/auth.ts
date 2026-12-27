@@ -337,6 +337,12 @@ export interface Env {
   PUBLIC_COMPANY_STREET?: string
   PUBLIC_COMPANY_CITY?: string
   PUBLIC_COMPANY_COUNTRY?: string
+  /** The seller's registry number prefixed to the published CSV price list
+   *  file name (price-list.ts). Never committed: deploy-db.yml passes it as a
+   *  var from the GitHub repository secret of the same name when set, and a
+   *  production deploy stops without it. Unset, the list still publishes and
+   *  its file name starts at the shop kind. */
+  SELLER_REGISTRY_NUMBER?: string
   /** Operator address for billing-reconciliation alerts (a recovery email
    *  means Stripe webhook delivery is broken). Optional — unset logs only.
    *  `wrangler secret put BILLING_ALERT_EMAIL` (kept out of the public repo). */

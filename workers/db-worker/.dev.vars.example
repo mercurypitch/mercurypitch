@@ -104,6 +104,11 @@ GOOGLE_CLIENT_SECRET=
 #PUBLIC_COMPANY_CITY=
 #PUBLIC_COMPANY_COUNTRY=
 
+# The seller's registry number prefixed to the CSV price list file name
+# (src/price-list.ts). Passed at deploy from the GitHub repository secret of
+# the same name; required on production deploys, optional locally.
+#SELLER_REGISTRY_NUMBER=
+
 # RevenueCat's REST API, for deleting a deleted account's customer there too
 # (src/revenuecat-customer.ts) and for a purchase whose webhook never came
 # (src/revenuecat-check.ts): a v2 secret key with only the permissions
