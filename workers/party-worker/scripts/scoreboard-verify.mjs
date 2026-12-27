@@ -1,18 +1,21 @@
-// Verifies out/scoreboard/a.html and out/scoreboard/b.html in headless
-// Chromium:
+// Verifies out/scoreboard/a.html, out/scoreboard/b.html and the side-by-side
+// real end-screen voiceprint comparison in headless Chromium:
+//   - Side-by-side screenshot of real TV end screen vs baked scoreboard ring
 //   - Zero external requests and zero console/page errors from file://
-//   - Name heights >= 36px at 1920x1080 for 3, 8, 15 and 20 singers
-//   - Measured WCAG text contrast >= 4.5:1 against the brightest rendered
-//     background pixel behind every text box across 5 animation moments
-//   - Frame times at 1920x1080 with 20 singers and 6x CPU throttling
+//   - All text >= 26px and singer names >= 36px at 1920x1080 (3, 8, 15, 20)
+//   - Measured WCAG text contrast >= 4.5:1 against brightest background pixel
+//     behind every visible text box across t = 2s, 7s, 14s and peak swells
+//   - Visible movement check over 5s: near rings move >= 60px or turn >= 12deg
+//   - Zero overlap between the bottom trial switch strip and any row/podium
+//   - Frame times at 1920x1080 with 20 singers and 6x CPU throttling (>= 30 fps)
 //   - prefers-reduced-motion: reduce stands completely still
-//   - Screenshots across 3/8/15/20 singers, 1920x1080, 1180x820, 820x1180,
-//     390x844 and three moments 5 seconds apart (t=0s, t=5s, t=10s)
+//   - Screenshots at 1920x1080 (3, 8, 15, 20 singers; t=2s, 7s, 14s; last page),
+//     1180x820, 820x1180 and 390x844
 //
 // Run:
 //   node workers/party-worker/scripts/scoreboard-verify.mjs [out-dir]
 
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -47,40 +50,54 @@ function percentile(sorted, p) {
   return sorted[idx]
 }
 
-/** Measures worst-case WCAG contrast of every visible text node against the
- * actual brightest background pixel rendered behind its bounding box across
- * several animation timestamps. */
+async function captureComparison(browser) {
+  const cmpPath = join(OUT, 'compare-voiceprint.html')
+  if (!existsSync(cmpPath)) return
+  const ctx = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 1,
+  })
+  const page = await ctx.newPage()
+  await page.goto(pathToFileURL(cmpPath).href)
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(2400)
+  await page.screenshot({ path: join(SHOTS, 'compare-voiceprint.png') })
+  await ctx.close()
+}
+
+/** Measures worst-case WCAG contrast of every visible leaf text box against
+ * the actual brightest rendered background pixel behind its exact glyph rects
+ * across multiple timestamps. */
 async function measureContrast(page, timestamps) {
   const SELECTOR = [
     '.singer-name',
     '.hero-name',
     '.pod-meta',
     '.pod-song',
+    '.champ-meta',
+    '.champ-song',
+    '.runner-meta',
     '.r-sub',
     '.r-score',
     '.r-place',
     '.lb-sub',
     '.lb-score',
     '.lb-rank',
-    '.hero-song',
-    '.hero-meta',
+    '.trio-song',
+    '.trio-meta',
     '.sb-brand span',
     '.sb-totals',
-    '.place-pill',
+    '.corner-btn',
   ].join(',')
 
   let worst = { ratio: 99, detail: null }
 
   for (const t of timestamps) {
     await page.evaluate((sec) => window.__sb.jumpTo(sec), t)
-    // Wait one rAF so compositing settles.
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => r())),
     )
 
-    // Collect exact glyph bounding rectangles via Range.getClientRects() so we
-    // sample the true rendered background directly behind each text line (never
-    // transparent pixels outside a rounded pill's corner radius!).
     const boxes = await page.evaluate((sel) => {
       const els = [...document.querySelectorAll(sel)]
       const out = []
@@ -89,6 +106,7 @@ async function measureContrast(page, timestamps) {
         const text = (el.textContent || '').trim()
         if (!text) continue
         const cs = getComputedStyle(el)
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue
         const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(cs.color)
         if (!m) continue
         const range = document.createRange()
@@ -110,7 +128,6 @@ async function measureContrast(page, timestamps) {
       return out
     }, SELECTOR)
 
-    // Hide text glyphs ONLY while preserving background voiceprints + scrims!
     await page.addStyleTag({
       content:
         'body.measure-bg * { color: transparent !important; text-shadow: none !important; } body.measure-bg svg text { fill: transparent !important; }',
@@ -152,7 +169,6 @@ async function measureContrast(page, timestamps) {
           const h = Math.min(cv.height - y, box.height)
           if (w <= 0 || h <= 0) continue
           const data = ctx.getImageData(x, y, w, h).data
-          // Find the brightest pixel behind this text box (strict max luminance).
           let maxLum = -1
           let brightestRgb = [0, 0, 0]
           for (let p = 0; p < data.length; p += 16) {
@@ -187,6 +203,29 @@ async function measureContrast(page, timestamps) {
   return worst
 }
 
+async function checkStripOverlap(page) {
+  return page.evaluate(() => {
+    const strip = document.querySelector('.trial-strip')
+    if (!strip) return 0
+    const sr = strip.getBoundingClientRect()
+    const targets = document.querySelectorAll(
+      '.pod-plate, .roster-row, .lb-row, .champ-plate, .runner-plate, .trio-card',
+    )
+    let hits = 0
+    for (const el of targets) {
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) continue
+      const hit =
+        r.left < sr.right &&
+        r.right > sr.left &&
+        r.top < sr.bottom - 1 &&
+        r.bottom > sr.top + 1
+      if (hit) hits += 1
+    }
+    return hits
+  })
+}
+
 async function auditProposal(browser, key) {
   const filePath = join(OUT, `${key}.html`)
   const fileUrl = pathToFileURL(filePath).href
@@ -194,14 +233,16 @@ async function auditProposal(browser, key) {
     key,
     externalRequests: [],
     errors: [],
-    nameSizes1080: {},
+    minName1080: {},
+    minText1080: {},
     fit1080: {},
+    nearMotion5s: null,
     contrast: null,
     perf6x: null,
     reducedMotionStill: false,
+    stripOverlaps: {},
   }
 
-  // 1. Desktop 1920x1080 audit: zero network, sizes, screenshots, 3 moments, contrast
   const ctx1080 = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
@@ -224,9 +265,8 @@ async function auditProposal(browser, key) {
 
   for (const n of [3, 8, 15, 20]) {
     await page.evaluate((cnt) => window.__sb.setCount(cnt), n)
-    // Wait for orb count-up (~1.9s) to land cleanly for crisp screenshots.
     await page.waitForTimeout(2200)
-    await page.evaluate(() => window.__sb.jumpTo(1.2))
+    await page.evaluate(() => window.__sb.jumpTo(2.0))
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => r())),
     )
@@ -234,75 +274,117 @@ async function auditProposal(browser, key) {
     const metrics = await page.evaluate(() => {
       const names = [
         ...document.querySelectorAll('.singer-name, .hero-name'),
-      ].map((el) => ({
-        text: el.textContent.trim(),
-        fontSize: parseFloat(getComputedStyle(el).fontSize),
-        height: Math.round(el.getBoundingClientRect().height),
-      }))
-      const minFont = names.reduce((m, x) => Math.min(m, x.fontSize), 999)
+      ].map((el) => parseFloat(getComputedStyle(el).fontSize))
+      const allTextEls = [
+        ...document.querySelectorAll(
+          '.singer-name, .hero-name, .pod-meta, .pod-song, .champ-meta, .champ-song, .runner-meta, .r-sub, .r-score, .r-place, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta, .sb-brand span, .sb-totals, .corner-btn',
+        ),
+      ].filter((el) => {
+        const cs = getComputedStyle(el)
+        return (
+          cs.display !== 'none' &&
+          cs.visibility !== 'hidden' &&
+          (el.textContent || '').trim().length > 0 &&
+          el.getBoundingClientRect().width > 0
+        )
+      })
+      const minText = allTextEls.reduce(
+        (m, el) => Math.min(m, parseFloat(getComputedStyle(el).fontSize)),
+        999,
+      )
+      const minName = names.reduce((m, v) => Math.min(m, v), 999)
+      const rowOrbText = [
+        ...document.querySelectorAll('.mini-orb-wrap .orb-value'),
+      ].length
       const bodyText = document.body.innerText
       return {
-        minFont,
-        namesCount: names.length,
+        minName,
+        minText,
+        rowOrbText,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overflowY: document.documentElement.scrollHeight - window.innerHeight,
         hasZeroPct: /\b0%/.test(bodyText),
       }
     })
-    report.nameSizes1080[n] = metrics.minFont
+    report.minName1080[n] = metrics.minName
+    report.minText1080[n] = metrics.minText
     report.fit1080[n] = {
       overflowX: metrics.overflowX,
       overflowY: metrics.overflowY,
       hasZeroPct: metrics.hasZeroPct,
+      rowOrbNumbers: metrics.rowOrbText,
     }
+    report.stripOverlaps[`1080-${n}`] = await checkStripOverlap(page)
     await page.screenshot({ path: join(SHOTS, `${key}-1080-${n}.png`) })
 
-    // Also inspect the last page on 20 singers to verify unscored singers & ties.
+    // Inspect last page on 20 singers to verify balanced paging & unscored rows.
     if (n === 20) {
-      const lastPage = key === 'b' ? 2 : 1
-      await page.evaluate((p) => window.__sb.setPage(p), lastPage)
-      await page.waitForTimeout(300)
-      await page.evaluate(() => window.__sb.jumpTo(3.4))
+      const lastP = (await page.evaluate(() => window.__sb.pageCount())) - 1
+      await page.evaluate((p) => window.__sb.setPage(p), lastP)
+      await page.waitForTimeout(250)
+      await page.evaluate(() => window.__sb.jumpTo(7.0))
       await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => r())),
       )
-      const p2 = await page.evaluate(() => ({
+      const pLast = await page.evaluate(() => ({
+        rowsOnLastPage: document.querySelectorAll('.roster-row, .lb-row')
+          .length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overflowY: document.documentElement.scrollHeight - window.innerHeight,
         hasZeroPct: /\b0%/.test(document.body.innerText),
         hasNotScored: document.body.innerText.includes('Not scored'),
       }))
-      report.fit1080['20-last'] = p2
-      await page.screenshot({ path: join(SHOTS, `${key}-1080-20-p2.png`) })
+      report.fit1080['20-last'] = pLast
+      await page.screenshot({ path: join(SHOTS, `${key}-1080-20-last.png`) })
       await page.evaluate(() => window.__sb.setPage(0))
     }
   }
 
-  // 2. Three moments 5 seconds apart (8 singers at 1920x1080, letting real time flow!)
+  // Three moments at 2, 7 and 14 seconds (8 singers on 1920x1080) + measure near-ring motion!
   await page.evaluate(() => window.__sb.setCount(8))
   await page.waitForTimeout(2200)
-  await page.evaluate(() => window.__sb.jumpTo(1.0))
+  await page.evaluate(() => window.__sb.jumpTo(2.0))
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => r())),
   )
-  await page.screenshot({ path: join(SHOTS, `${key}-1080-t0.png`) })
-  await page.evaluate(() => window.__sb.jumpTo(6.0))
-  await page.evaluate(
-    () => new Promise((r) => requestAnimationFrame(() => r())),
-  )
-  await page.screenshot({ path: join(SHOTS, `${key}-1080-t5.png`) })
-  await page.evaluate(() => window.__sb.jumpTo(11.0))
-  await page.evaluate(
-    () => new Promise((r) => requestAnimationFrame(() => r())),
-  )
-  await page.screenshot({ path: join(SHOTS, `${key}-1080-t10.png`) })
+  const m2 = await page.evaluate(() => window.__sb.getRingMetrics())
+  await page.screenshot({ path: join(SHOTS, `${key}-1080-t2.png`) })
 
-  // 3. Measure WCAG contrast across 5 moments on densest 20-singer sky (54 prints).
+  await page.evaluate(() => window.__sb.jumpTo(7.0))
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => r())),
+  )
+  const m7 = await page.evaluate(() => window.__sb.getRingMetrics())
+  await page.screenshot({ path: join(SHOTS, `${key}-1080-t7.png`) })
+
+  await page.evaluate(() => window.__sb.jumpTo(14.0))
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => r())),
+  )
+  await page.screenshot({ path: join(SHOTS, `${key}-1080-t14.png`) })
+
+  const nearDeltas = m2
+    .map((r2, idx) => ({ r2, r7: m7[idx] }))
+    .filter(({ r2 }) => r2.layer === 2)
+    .map(({ r2, r7 }) => ({
+      movePx: Number(Math.hypot(r7.x - r2.x, r7.y - r2.y).toFixed(1)),
+      turnDeg: Number(Math.abs(r7.rotDeg - r2.rotDeg).toFixed(1)),
+      diamPx: r2.diamPx,
+    }))
+  report.nearMotion5s = {
+    ringCount: m2.length,
+    minDiamPx: Math.min(...m2.map((r) => r.diamPx)),
+    maxDiamPx: Math.max(...m2.map((r) => r.diamPx)),
+    minNearMovePx: Math.min(...nearDeltas.map((d) => d.movePx)),
+    minNearTurnDeg: Math.min(...nearDeltas.map((d) => d.turnDeg)),
+  }
+
+  // Contrast measurement on densest 20-singer view across t = 2s, 7s, 14s + intermediate peaks.
   await page.evaluate(() => window.__sb.setCount(20))
   await page.waitForTimeout(2200)
-  report.contrast = await measureContrast(page, [0.8, 3.1, 5.6, 8.2, 10.7])
+  report.contrast = await measureContrast(page, [2.0, 4.5, 7.0, 10.5, 14.0])
 
-  // 4. Performance measurement at 1920x1080, 20 singers, CPU throttled 6x.
+  // 6x CPU throttle at 1920x1080 with 20 singers.
   const cdp = await ctx1080.newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
   await page.waitForTimeout(400)
@@ -329,7 +411,7 @@ async function auditProposal(browser, key) {
   }
   await ctx1080.close()
 
-  // 5. Tablet landscape (1180x820), Tablet portrait (820x1180), Phone (390x844)
+  // Responsive check: 1180x820, 820x1180, 390x844
   for (const vp of [
     { tag: 'tablet-1180x820', width: 1180, height: 820, n: 8 },
     { tag: 'tablet-820x1180', width: 820, height: 1180, n: 8 },
@@ -346,17 +428,17 @@ async function auditProposal(browser, key) {
     await p.goto(`${fileUrl}?n=${vp.n}`)
     await p.evaluate(() => document.fonts.ready)
     await p.waitForTimeout(2200)
-    await p.evaluate(() => window.__sb.jumpTo(1.4))
+    await p.evaluate(() => window.__sb.jumpTo(2.0))
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
-    const ov = await p.evaluate(
+    report[`overflow_${vp.tag}`] = await p.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
-    report[`overflow_${vp.tag}`] = ov
+    report.stripOverlaps[vp.tag] = await checkStripOverlap(p)
     await p.screenshot({ path: join(SHOTS, `${key}-${vp.tag}.png`) })
     await c.close()
   }
 
-  // 6. prefers-reduced-motion: reduce -> background stands completely still!
+  // prefers-reduced-motion: reduce -> byte-identical screenshots!
   const ctxRed = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
@@ -377,6 +459,7 @@ async function auditProposal(browser, key) {
 
 const browser = await launchBrowser()
 try {
+  await captureComparison(browser)
   const resA = await auditProposal(browser, 'a')
   const resB = await auditProposal(browser, 'b')
   console.log(JSON.stringify({ a: resA, b: resB }, null, 2))

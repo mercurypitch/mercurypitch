@@ -1,5 +1,6 @@
 // Builds two self-contained moving scoreboard proposals (out/scoreboard/a.html
-// and out/scoreboard/b.html) using the real client/score-orb.ts,
+// and out/scoreboard/b.html) plus a side-by-side voiceprint comparison page
+// (out/scoreboard/compare-voiceprint.html) using the real client/score-orb.ts,
 // client/score-sky.ts, client/voice-corona.ts, client/fireworks.ts and
 // client/guest-light.ts code, with all fonts and orb images inlined as data
 // URLs so each file makes zero external requests.
@@ -79,12 +80,10 @@ async function buildRealPartyBundle() {
     import { createScoreOrb, waveHigh } from './client/score-orb'
     import { createScoreSky } from './client/score-sky'
     import {
-      arcStars,
       CORONA_REACH,
       coronaStars,
-      paintArc,
+      HIT,
       paintRing,
-      paintSweep,
       paintWholeRing,
     } from './client/voice-corona'
     import {
@@ -103,12 +102,10 @@ async function buildRealPartyBundle() {
       createScoreOrb,
       waveHigh,
       createScoreSky,
-      arcStars,
       CORONA_REACH,
       coronaStars,
-      paintArc,
+      HIT,
       paintRing,
-      paintSweep,
       paintWholeRing,
       BRUSH,
       createDice,
@@ -146,16 +143,23 @@ const MARK_SVG =
   '<ellipse class="mark-shine" cx="8.25" cy="5.8" rx="2.625" ry="1.4" transform="rotate(-20 8.25 5.8)"/>' +
   '</g><circle class="mark-rim" cx="12" cy="12" r="11.55"/></svg>'
 
-/** Shared runtime logic embedded inside both a.html and b.html. */
-function sharedRuntimeJs(mode) {
+/** Shared runtime embedded in a.html, b.html and compare-voiceprint.html:
+ *  - Made-up casts for 3, 8, 15 and 20 singers (ties, long names, unscored)
+ *  - Real-shape vocal contour generator (~210-235 points, sustained holds,
+ *    smooth slides, vibrato, natural breath phrases)
+ *  - Exact full-quality voice-corona.ts ring baking (resting + lit canvases)
+ *  - Pure drawImage background sky engine (16-18 large rings at 3 depths,
+ *    full-screen coverage including bottom third and corners, visible drift &
+ *    turn, smooth swell + traveling soft light wave + neighbour colour bleed)
+ *  - Balanced page splitting (never a 1-2 person stub page)
+ *  - Number-free liquid mini bubbles & clean unscored rows
+ */
+function sharedRuntimeJs() {
   return `
 (function () {
   var P = window.PartyEngine;
-  var MODE = ${JSON.stringify(mode)};
 
   // ── Made-up singers for 3, 8, 15 and 20 ────────────────────
-  // Includes ties in top 3 and mid-table, long accented names, and unscored
-  // singers (never 0%, last in the list with their cheers or "Not scored").
   var ALL_SINGERS = [
     { id: 's1',  guestId: 'g1', name: 'Marta',                   score: 97,   songs: 4, cheers: 24, bestSong: 'Lanterns on the Quay', style: 'ballad',  seed: 0.13 },
     { id: 's2',  guestId: 'g2', name: 'Tomáš',                   score: 92,   songs: 3, cheers: 18, bestSong: 'Paper Boats',          style: 'anthem',  seed: 0.24 },
@@ -227,53 +231,79 @@ function sharedRuntimeJs(mode) {
     return out;
   }
 
-  // ── Real-shape vocal contour generator ─────────────────────
+  /** Splits items into evenly balanced pages (e.g. 11 -> 6 and 5, 17 -> 6, 6, 5;
+   * never leaving a tiny 1- or 2-person stub page). */
+  function splitBalanced(items, maxPerPage) {
+    if (items.length === 0) return [];
+    var pages = Math.max(1, Math.ceil(items.length / maxPerPage));
+    var base = Math.floor(items.length / pages);
+    var extra = items.length % pages;
+    var out = [];
+    var idx = 0;
+    for (var p = 0; p < pages; p += 1) {
+      var len = base + (p < extra ? 1 : 0);
+      out.push(items.slice(idx, idx + len));
+      idx += len;
+    }
+    return out;
+  }
+
+  // ── Full-Density Real-Shape Vocal Contours (~210-230 pts) ──
+  // Matches voice-print.ts PRINT_POINTS = 240: sustained vocal holds where
+  // voice-corona.ts weightOf() blooms into bright pearls, smooth glides, and
+  // clear natural breath spaces between phrases.
   var STYLE_INTERVALS = {
-    ballad: [0, 2, 4, 7, 7, 9, 7, 5, 4, 2, 0],
-    anthem: [0, 0, 5, 7, 12, 12, 10, 7, 5, 7, 5],
-    soul:   [0, 3, 5, 6, 7, 10, 7, 5, 3, 2, 0],
-    pop:    [0, 2, 4, 4, 7, 9, 7, 4, 5, 4, 2]
+    ballad: [0, 2, 4, 5, 7, 7, 9, 7, 5, 4, 2, 0],
+    anthem: [0, 0, 4, 5, 7, 9, 12, 12, 9, 7, 5, 4],
+    soul:   [0, 3, 5, 6, 7, 10, 7, 5, 3, 2, 0, 3],
+    pop:    [0, 2, 4, 4, 7, 9, 7, 5, 4, 2, 4, 2]
   };
 
   function makeVoicePoints(seed, style, score) {
     var dice = P.createDice(seed);
     var scale = STYLE_INTERVALS[style] || STYLE_INTERVALS.ballad;
-    var baseMidi = 54 + Math.floor(dice() * 10);
-    var phraseCount = style === 'pop' ? 6 : style === 'ballad' ? 4 : 5;
-    if (dice() > 0.55) phraseCount += 1;
+    var baseMidi = 55 + Math.floor(dice() * 9);
+    var phraseCount = style === 'ballad' ? 5 : style === 'pop' ? 7 : 6;
 
-    var breathSpan = 0.042 + dice() * 0.022;
-    var totalBreath = breathSpan * (phraseCount - 1);
-    var singSpan = Math.max(0.55, 0.94 - totalBreath);
-    var phraseDur = singSpan / phraseCount;
-
+    // 236 uniform time bins across [0.008, 0.992], leaving clean 2.2-3.6%
+    // breath spaces between phrases so voice-corona.ts sees real sung phrases.
+    var totalBins = 236;
+    var breathBins = Math.round(totalBins * (0.024 + dice() * 0.012));
+    var usableBins = totalBins - breathBins * (phraseCount - 1);
     var raw = [];
-    var cursor = 0.025;
-    var chorusIdx = Math.floor(phraseCount * 0.58);
-    var stepDt = 0.0044;
+    var binCursor = 1;
+    var chorusIdx = Math.floor(phraseCount * 0.56);
 
     for (var p = 0; p < phraseCount; p += 1) {
-      var pLen = phraseDur * (0.86 + dice() * 0.24);
-      var pEnd = Math.min(0.975, cursor + pLen);
-      var steps = Math.max(16, Math.floor((pEnd - cursor) / stepDt));
-      var lift = p === chorusIdx ? 4.5 : p === chorusIdx + 1 ? 2.5 : p === 0 ? -1.5 : 0;
+      var remainPhrases = phraseCount - p;
+      var ideal = Math.floor(usableBins / phraseCount);
+      var pBins = p === phraseCount - 1
+        ? Math.max(20, totalBins - 2 - binCursor)
+        : Math.max(20, Math.round(ideal * (0.88 + dice() * 0.24)));
+      if (binCursor + pBins > totalBins - 2) pBins = Math.max(0, totalBins - 2 - binCursor);
+      if (pBins < 14) break;
 
-      var events = [];
-      var noteCount = 3 + Math.floor(dice() * 3);
+      var lift = p === chorusIdx ? 4 : p === chorusIdx + 1 ? 2 : p === 0 ? -1 : 0;
+      var noteCount = 3 + Math.floor(dice() * 2); // 3-4 held notes per phrase -> long lush holds!
       var offset = Math.floor(dice() * scale.length);
       var prevPitch = baseMidi + lift + scale[offset % scale.length];
+      var events = [];
 
       for (var n = 0; n < noteCount; n += 1) {
         var idx = (offset + n * 2 + Math.floor(dice() * 2)) % scale.length;
         var target = baseMidi + lift + scale[idx];
-        if (p === chorusIdx && n === Math.floor(noteCount / 2)) {
-          target = baseMidi + 11 + Math.floor(dice() * 3);
+        // Keep leaps musical (<= 6 semitones inside a phrase so voice-corona joins smoothly).
+        if (Math.abs(target - prevPitch) > 6) {
+          target = prevPitch + (target > prevPitch ? 5 : -5);
+        }
+        if (p === chorusIdx && n === noteCount - 2) {
+          target = Math.min(prevPitch + 5, baseMidi + 11);
         }
         if (n === noteCount - 1 && style !== 'anthem') {
-          target = Math.max(baseMidi - 2, prevPitch - (1.5 + dice() * 2.5));
+          target = Math.max(baseMidi - 2, prevPitch - (1 + dice() * 2.5));
         }
-        var isSlide = n > 0 && Math.abs(target - prevPitch) >= 2.5 && dice() > 0.35;
-        var weight = n === noteCount - 1 || (p === chorusIdx && n === Math.floor(noteCount / 2)) ? 1.85 : 1.0;
+        var isSlide = n > 0 && Math.abs(target - prevPitch) >= 2 && dice() > 0.3;
+        var weight = n === noteCount - 1 ? 2.0 : (p === chorusIdx && n === noteCount - 2 ? 1.85 : 1.0);
         events.push({ from: prevPitch, to: target, slide: isSlide, weight: weight });
         prevPitch = target;
       }
@@ -282,36 +312,34 @@ function sharedRuntimeJs(mode) {
       for (var ew = 0; ew < events.length; ew += 1) totalW += events[ew].weight;
 
       var hitRate = score === null ? null : score / 100;
-      var sCursor = 0;
+      var localBin = 0;
       for (var e = 0; e < events.length; e += 1) {
         var ev = events[e];
-        var eSteps = Math.max(4, Math.round((ev.weight / totalW) * steps));
-        var vibAmp = ev.weight > 1.3 ? 0.24 : 0.14;
-        var vibFreq = 0.55 + dice() * 0.25;
-        var slideFrac = ev.slide ? 0.34 : 0.12;
+        var eBins = Math.max(6, Math.round((ev.weight / totalW) * pBins));
+        var vibAmp = ev.weight > 1.3 ? 0.22 : 0.12;
+        var vibFreq = 0.45 + dice() * 0.2;
+        var slideFrac = ev.slide ? 0.26 : 0.08;
         var noteHit = hitRate === null ? null : (score === 100 ? 1 : (dice() < hitRate ? 1 : 0));
 
-        for (var k = 0; k < eSteps && sCursor < steps; k += 1, sCursor += 1) {
-          var at = cursor + (sCursor / steps) * (pEnd - cursor);
-          var local = k / Math.max(1, eSteps - 1);
+        for (var k = 0; k < eBins && localBin < pBins; k += 1, localBin += 1) {
+          var at = (binCursor + localBin + 0.5) / totalBins;
+          var u = k / Math.max(1, eBins - 1);
           var midi;
-          if (local < slideFrac) {
-            var u = P.ease(0, slideFrac, local);
-            midi = ev.from + (ev.to - ev.from) * u;
+          if (u < slideFrac) {
+            midi = ev.from + (ev.to - ev.from) * P.ease(0, slideFrac, u);
           } else {
-            var holdU = (local - slideFrac) / Math.max(0.01, 1 - slideFrac);
-            var vib = Math.sin(k * vibFreq) * vibAmp * Math.min(1, holdU * 2.4);
-            midi = ev.to + vib;
+            var holdU = (u - slideFrac) / Math.max(0.01, 1 - slideFrac);
+            midi = ev.to + Math.sin(k * vibFreq) * vibAmp * Math.min(1, holdU * 2.2);
           }
           var hit = noteHit;
-          if (hitRate !== null && score < 100 && local < slideFrac && Math.abs(ev.to - ev.from) >= 4 && dice() > hitRate + 0.12) {
+          if (hitRate !== null && score < 100 && u < slideFrac && Math.abs(ev.to - ev.from) >= 4 && dice() > hitRate + 0.1) {
             hit = 0;
           }
-          raw.push([at, Math.max(46, Math.min(82, midi)), hit]);
+          raw.push([at, Math.max(48, Math.min(82, midi)), hit]);
         }
       }
-      cursor = pEnd + breathSpan * (0.75 + dice() * 0.55);
-      if (cursor >= 0.94) break;
+      binCursor += pBins + Math.max(4, Math.round(breathBins * (0.8 + dice() * 0.4)));
+      if (remainPhrases <= 1 || binCursor >= totalBins - 16) break;
     }
 
     if (score !== null && raw.length > 0) {
@@ -331,46 +359,7 @@ function sharedRuntimeJs(mode) {
     return raw;
   }
 
-  /** Builds 26 to 54 evening voice prints representing all songs sung tonight. */
-  function buildEveningPrints(ranked) {
-    var totalTarget = ranked.length <= 3 ? 28 : ranked.length <= 8 ? 36 : ranked.length <= 15 ? 46 : 54;
-    var styles = ['ballad', 'pop', 'soul', 'anthem'];
-    var prints = [];
-    for (var i = 0; i < ranked.length; i += 1) {
-      var s = ranked[i].singer;
-      for (var k = 0; k < s.songs; k += 1) {
-        var subSeed = ((s.seed * 7.13 + k * 0.193 + i * 0.041) % 0.96) + 0.02;
-        var st = k === 0 ? s.style : styles[(i + k) % styles.length];
-        var subScore = s.score === null ? null : Math.max(48, Math.min(100, s.score - k * 5));
-        prints.push({
-          singerId: s.id,
-          guestId: s.guestId,
-          rgb: P.lightOf(s.guestId),
-          score: subScore,
-          points: makeVoicePoints(subSeed, st, subScore),
-          seed: subSeed
-        });
-      }
-    }
-    var extra = 0;
-    while (prints.length < totalTarget) {
-      var pick = ranked[extra % ranked.length].singer;
-      var eSeed = ((pick.seed * 11.3 + extra * 0.137 + 0.09) % 0.95) + 0.03;
-      var eStyle = styles[(extra + 1) % styles.length];
-      prints.push({
-        singerId: pick.id,
-        guestId: pick.guestId,
-        rgb: P.lightOf(pick.guestId),
-        score: pick.score,
-        points: makeVoicePoints(eSeed, eStyle, pick.score),
-        seed: eSeed
-      });
-      extra += 1;
-    }
-    return prints.slice(0, 60);
-  }
-
-  // ── Formatting helpers ─────────────────────────────────────
+  // ── Formatting & colour helpers ────────────────────────────
   function escapeHtml(s) {
     return String(s)
       .replace(/&/g, '&amp;')
@@ -383,10 +372,6 @@ function sharedRuntimeJs(mode) {
     return n === 1 ? '1\\u00a0' + one : n + '\\u00a0' + one + 's';
   }
 
-  function rgbaStr(rgb, a) {
-    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a.toFixed(3) + ')';
-  }
-
   function mixRgb(a, b, t) {
     return [
       Math.round(a[0] + (b[0] - a[0]) * t),
@@ -395,486 +380,342 @@ function sharedRuntimeJs(mode) {
     ];
   }
 
-  // ── Pre-rendered Voiceprint Sprites ────────────────────────
-  // Baked ONCE at a unique angle/arch so per-frame drawing is pure integer
-  // axis-aligned drawImage blits (zero per-frame rotation resampling -> ~2-3 ms
-  // even at 6x CPU throttle on 1920x1080!).
-
-  function makeRingSprite(print, sizePx, layer, baseRot) {
-    var stars = P.coronaStars(print.points, print.score !== null && print.score >= 90);
-    // Tight 1.84x sprite side keeps full corona glow unclipped while cutting
-    // offscreen blended pixel area by >25% for 30 fps at 6x CPU throttle.
-    var side = Math.max(84, Math.round(sizePx * 1.84));
-    var canvas = document.createElement('canvas');
-    canvas.width = side;
-    canvas.height = side;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return { canvas: canvas, stars: stars, scale: sizePx, half: side / 2, rot: baseRot };
-
-    var rgb = print.rgb;
-    var coreRgb = mixRgb(rgb, [255, 250, 244], 0.6);
-    var half = side / 2;
-    ctx.translate(half, half);
-    ctx.rotate(baseRot);
-    ctx.globalCompositeOperation = 'lighter';
-
-    var sky = { ctx: ctx, scale: sizePx, detail: 1, grain: 1, brush: P.BRUSH };
-
-    // Soft ambient singer-colour bloom inside the ring so rings blend like light.
-    P.paintLight(sky, { x: 0, y: 0, radius: 0.72 }, rgb, layer === 0 ? 0.22 : 0.15);
-
-    // Subtle luminous inner halo ring.
-    ctx.beginPath();
-    ctx.arc(0, 0, 0.505 * sizePx, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(1.2, 0.01 * sizePx);
-    ctx.strokeStyle = rgbaStr(rgb, 0.15);
-    ctx.stroke();
-
-    var rim = 0.51;
-    var isFar = layer === 0;
-    for (var i = 0; i < stars.length; i += 1) {
-      var st = stars[i];
-      if (st.phrase < 4) {
-        P.paintLight(sky, { x: st.x, y: st.y, radius: 0.025 }, rgb, 0.24);
-        continue;
-      }
-      if (!isFar || i % 2 === 0) {
-        var dist = Math.sqrt(st.x * st.x + st.y * st.y) || 1;
-        var fx = (st.x / dist) * rim * sizePx;
-        var fy = (st.y / dist) * rim * sizePx;
-        var tx = st.x * sizePx;
-        var ty = st.y * sizePx;
-        var grad = ctx.createLinearGradient(fx, fy, tx, ty);
-        grad.addColorStop(0, rgbaStr(rgb, 0));
-        grad.addColorStop(1, rgbaStr(rgb, (isFar ? 0.18 : 0.25) + 0.14 * st.weight));
-        ctx.beginPath();
-        ctx.moveTo(fx, fy);
-        ctx.lineTo(tx, ty);
-        ctx.lineWidth = Math.max(1.4, (isFar ? 0.012 : 0.007) * sizePx);
-        ctx.strokeStyle = grad;
-        ctx.stroke();
-      }
-
-      var tx2 = st.x * sizePx;
-      var ty2 = st.y * sizePx;
-      if (st.joined) {
-        var prev = stars[i - 1];
-        ctx.beginPath();
-        ctx.moveTo(prev.x * sizePx, prev.y * sizePx);
-        ctx.lineTo(tx2, ty2);
-        ctx.lineCap = 'round';
-        ctx.lineWidth = Math.max(3.2, (isFar ? 0.044 : 0.032) * sizePx);
-        ctx.strokeStyle = rgbaStr(rgb, isFar ? 0.16 : 0.15);
-        ctx.stroke();
-        ctx.lineWidth = Math.max(1.2, (isFar ? 0.01 : 0.009) * sizePx);
-        ctx.strokeStyle = rgbaStr(coreRgb, isFar ? 0.58 : 0.74);
-        ctx.stroke();
-      }
-      var w = st.weight;
-      if (w > 0.18 || (!isFar && i % 3 === 0)) {
-        P.paintLight(sky, { x: st.x, y: st.y, radius: 0.025 + 0.055 * w }, rgb, 0.38 + 0.5 * w);
-        ctx.beginPath();
-        ctx.arc(tx2, ty2, Math.max(0.9, (0.0038 + 0.0056 * w) * sizePx), 0, Math.PI * 2);
-        ctx.fillStyle = rgbaStr(coreRgb, 0.9);
-        ctx.fill();
-      }
-    }
-    return { canvas: canvas, stars: stars, scale: sizePx, half: half, rot: baseRot };
+  function rgbHex(rgb) {
+    return '#' + rgb.map(function (v) {
+      var h = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+      return h.length === 1 ? '0' + h : h;
+    }).join('');
   }
 
-  function ribbonStars(points, archAmount) {
-    if (points.length === 0) return [];
-    var midis = points.map(function (pt) { return pt[1]; }).sort(function (a, b) { return a - b; });
-    var low = midis[Math.floor(midis.length * 0.03)];
-    var high = midis[Math.ceil(midis.length * 0.97) - 1];
-    var pad = Math.max(0, 9 - (high - low)) / 2;
-    low -= pad;
-    high += pad;
+  function rgbaStr(rgb, a) {
+    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a.toFixed(3) + ')';
+  }
 
-    var minStep = 1;
-    for (var i = 1; i < points.length; i += 1) {
-      var d = points[i][0] - points[i - 1][0];
-      if (d > 0 && d < minStep) minStep = d;
-    }
-    var phraseGap = minStep * 2.8;
+  // ── Singer-coloured StarLook matching client/voice-corona.ts ─
+  // Keeps the exact visual DNA of voice-corona.ts (radial pleated rays, double
+  // luminous thread, bright star cores, held-note blooms) tinted to each
+  // singer's light colour (never grey or muddy on deep plum).
+  function makeStarLooks(rgb) {
+    // Rich on-note look: singer light slightly warmed toward luminous cream.
+    var main = mixRgb(rgb, [255, 236, 198], 0.16);
+    var mainCore = mixRgb(rgb, [255, 252, 245], 0.72);
+    // Companion off-note look: shifts harmoniously toward luminous sky-violet
+    // (like gold + blue in voice-corona.ts).
+    var cool = mixRgb(rgb, [118, 162, 255], 0.42);
+    var coolCore = mixRgb(cool, [238, 244, 255], 0.65);
 
-    var out = [];
-    for (var n = 0; n < points.length; n += 1) {
-      var at = points[n][0];
-      var midi = points[n][1];
-      var hit = points[n][2];
-      var norm = Math.max(0, Math.min(1, (midi - low) / Math.max(1, high - low)));
-      var joined = n > 0 && (at - points[n - 1][0]) <= phraseGap && Math.abs(midi - points[n - 1][1]) <= 7;
-      var reach = 0;
-      for (var dir = -1; dir <= 1; dir += 2) {
-        for (var j = n + dir; Math.abs(j - n) <= 4; j += dir) {
-          if (!points[j]) break;
-          if (Math.abs(points[j][1] - midi) > 0.7) break;
-          if (Math.abs(points[j][0] - at) > phraseGap * 4) break;
-          reach += 1;
+    // Lit (swollen) look: warmer, brighter, glowing toward golden white.
+    var warm = mixRgb(rgb, [255, 224, 152], 0.36);
+    var warmCore = mixRgb(warm, [255, 254, 248], 0.84);
+    var warmCool = mixRgb(rgb, [202, 224, 255], 0.34);
+
+    return {
+      restHit: {
+        color: main,
+        later: main,
+        bright: 1,
+        line: main.join(','),
+        glow: rgb,
+        core: rgbHex(mainCore),
+        ray: 0.38,
+        shine: 1.0
+      },
+      restMiss: {
+        color: cool,
+        later: cool,
+        bright: 0.82,
+        line: cool.join(','),
+        glow: cool,
+        core: rgbHex(coolCore),
+        ray: 0.28,
+        shine: 0.74
+      },
+      litHit: {
+        color: warm,
+        later: warm,
+        bright: 1.2,
+        line: warm.join(','),
+        glow: warm,
+        core: rgbHex(warmCore),
+        ray: 0.62,
+        shine: 1.45
+      },
+      litMiss: {
+        color: warmCool,
+        later: warmCool,
+        bright: 1.0,
+        line: warmCool.join(','),
+        glow: warmCool,
+        core: '#f4f8ff',
+        ray: 0.44,
+        shine: 1.05
+      }
+    };
+  }
+
+  function tintStars(stars, hitLook, missLook) {
+    return stars.map(function (st) {
+      var isHit = st.light === P.HIT;
+      return {
+        at: st.at,
+        x: st.x,
+        y: st.y,
+        light: isHit ? hitLook : missLook,
+        weight: st.weight,
+        joined: st.joined,
+        phrase: st.phrase
+      };
+    });
+  }
+
+  /** Bakes ONE evening voiceprint ring TWICE at full voice-corona.ts quality
+   * (resting + lit) into its own pair of offscreen canvases. Zero thinning,
+   * zero skipped stars, exact paintRing / paintWholeRing from voice-corona.ts. */
+  function bakeVoiceRing(points, rgb, isGold, renderSidePx, softBlurPx) {
+    var baseStars = P.coronaStars(points, isGold);
+    var looks = makeStarLooks(rgb);
+    var restStars = tintStars(baseStars, looks.restHit, looks.restMiss);
+    var litStars = tintStars(baseStars, looks.litHit, looks.litMiss);
+
+    var side = Math.max(128, Math.round(renderSidePx));
+    // Matches score-sky.ts ringSky(): side = orbWidth * 2 * CORONA_REACH.
+    var scale = side / (2 * P.CORONA_REACH);
+
+    function paintOne(stars, isLit) {
+      var cv = document.createElement('canvas');
+      cv.width = side;
+      cv.height = side;
+      var ctx = cv.getContext('2d');
+      if (!ctx) return cv;
+      ctx.save();
+      ctx.translate(side / 2, side / 2);
+      ctx.globalCompositeOperation = 'lighter';
+      var sky = { ctx: ctx, scale: scale, detail: 1, grain: 1, brush: P.BRUSH };
+
+      // Soft ambient plum-harmonious glow behind the ring (no bright center dot,
+      // keeping the hollow luminous ring feel of the real TV end screen).
+      if (isLit) {
+        var warmRgb = mixRgb(rgb, [255, 214, 134], 0.34);
+        P.paintLight(sky, { x: 0, y: 0, radius: 0.9 }, warmRgb, 0.2);
+      } else {
+        P.paintLight(sky, { x: 0, y: 0, radius: 0.84 }, rgb, 0.1);
+      }
+
+      // Call the EXACT unmodified client/voice-corona.ts whole-ring painter!
+      P.paintWholeRing(sky, stars, 0, stars.length);
+      if (isLit) {
+        // Second warm shimmer pass on the lit bake so swelling rings glow deeply.
+        P.paintRing(sky, stars, 0, stars.length);
+      }
+      ctx.restore();
+
+      // Optional one-time soft optical blur for far atmospheric depth rings
+      // (baked ONCE at init, zero per-frame cost).
+      if (softBlurPx > 0) {
+        var blurred = document.createElement('canvas');
+        blurred.width = side;
+        blurred.height = side;
+        var bctx = blurred.getContext('2d');
+        if (bctx) {
+          try {
+            bctx.filter = 'blur(' + softBlurPx + 'px)';
+          } catch (e) {
+            // Older browser without ctx.filter: keeps clean unblurred ring.
+          }
+          bctx.drawImage(cv, 0, 0);
+          cv.width = cv.height = 0;
+          return blurred;
         }
       }
-      var weight = Math.min(1, reach / 6);
-      var arch = Math.sin(at * Math.PI) * archAmount;
-      var x = (at - 0.5) * 0.88;
-      var y = (0.5 - norm) * 0.44 - arch;
-      out.push({ at: at, x: x, y: y, weight: weight, joined: joined, hit: hit });
+      return cv;
     }
-    return out;
+
+    return {
+      resting: paintOne(restStars, false),
+      lit: paintOne(litStars, true),
+      side: side
+    };
   }
 
-  function makeRibbonSprite(print, widthPx, heightPx, archAmount) {
-    var stars = ribbonStars(print.points, archAmount);
-    var w = Math.max(180, Math.round(widthPx));
-    var h = Math.max(96, Math.round(heightPx));
-    var canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return { canvas: canvas, stars: stars, w: w, h: h };
-
-    var rgb = print.rgb;
-    var coreRgb = mixRgb(rgb, [255, 250, 242], 0.64);
-    ctx.translate(w / 2, h / 2);
-    ctx.globalCompositeOperation = 'lighter';
-
-    var sky = { ctx: ctx, scale: h, detail: 1, grain: 1, brush: P.BRUSH };
-
-    var glow = ctx.createRadialGradient(0, 0, h * 0.04, 0, 0, w * 0.46);
-    glow.addColorStop(0, rgbaStr(rgb, 0.15));
-    glow.addColorStop(0.55, rgbaStr(rgb, 0.05));
-    glow.addColorStop(1, rgbaStr(rgb, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(-w / 2, -h / 2, w, h);
-
-    for (var i = 0; i < stars.length; i += 1) {
-      var st = stars[i];
-      var px = st.x * w;
-      var py = st.y * h;
-
-      var drop = (0.14 + 0.2 * st.weight) * h;
-      var rg = ctx.createLinearGradient(px, py, px, py + drop);
-      rg.addColorStop(0, rgbaStr(rgb, 0.24 + 0.16 * st.weight));
-      rg.addColorStop(1, rgbaStr(rgb, 0));
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(px, py + drop);
-      ctx.lineWidth = Math.max(1.2, w * 0.0028);
-      ctx.strokeStyle = rg;
-      ctx.stroke();
-
-      if (st.joined) {
-        var prev = stars[i - 1];
-        var ppx = prev.x * w;
-        var ppy = prev.y * h;
-        ctx.beginPath();
-        ctx.moveTo(ppx, ppy);
-        ctx.lineTo(px, py);
-        ctx.lineCap = 'round';
-        ctx.lineWidth = Math.max(3.6, h * 0.068);
-        ctx.strokeStyle = rgbaStr(rgb, 0.13);
-        ctx.stroke();
-        ctx.lineWidth = Math.max(1.8, h * 0.024);
-        ctx.strokeStyle = rgbaStr(rgb, 0.36);
-        ctx.stroke();
-        ctx.lineWidth = Math.max(1.0, h * 0.01);
-        ctx.strokeStyle = rgbaStr(coreRgb, 0.8);
-        ctx.stroke();
-      }
-
-      if (st.weight > 0.24) {
-        P.paintLight(
-          sky,
-          { x: px / h, y: py / h, radius: 0.045 + 0.095 * st.weight },
-          rgb,
-          0.34 + 0.44 * st.weight
-        );
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(1.0, (0.007 + 0.014 * st.weight) * h), 0, Math.PI * 2);
-        ctx.fillStyle = rgbaStr(coreRgb, 0.9);
-        ctx.fill();
-      }
-    }
-    return { canvas: canvas, stars: stars, w: w, h: h };
-  }
-
-  /** Renders a crisp mini static voice corona canvas around a small list orb. */
-  function drawMiniCorona(canvas, points, isGold, rgb) {
-    var w = canvas.width;
-    var h = canvas.height;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.globalCompositeOperation = 'lighter';
-    var scale = w / (2 * P.CORONA_REACH);
-    var sky = { ctx: ctx, scale: scale, detail: 1, grain: 1, brush: P.BRUSH };
-    if (points && points.length > 0 && rgb === null) {
-      var stars = P.coronaStars(points, isGold);
-      P.paintRing(sky, stars, 0, stars.length);
-    } else if (rgb !== null) {
-      var starsU = P.coronaStars(points, false);
-      var core = mixRgb(rgb, [255, 250, 245], 0.55);
-      for (var i = 0; i < starsU.length; i += 1) {
-        var st = starsU[i];
-        if (st.joined) {
-          var prev = starsU[i - 1];
-          ctx.beginPath();
-          ctx.moveTo(prev.x * scale, prev.y * scale);
-          ctx.lineTo(st.x * scale, st.y * scale);
-          ctx.lineCap = 'round';
-          ctx.lineWidth = Math.max(1, 0.013 * scale);
-          ctx.strokeStyle = rgbaStr(core, 0.66);
-          ctx.stroke();
-        }
-        if (st.weight > 0.35) {
-          P.paintLight(sky, { x: st.x, y: st.y, radius: 0.055 }, rgb, 0.58);
+  /** Pre-bakes a completely soft, zero-edge-artefact circular comet arc sprite
+   * per singer colour. Rotated once around a swelling ring with drawImage +
+   * 'lighter', it makes the ring's notes run round softly with zero clipping,
+   * zero wedges, and zero per-star work per frame! */
+  var cometCache = {};
+  function getCometSprite(rgb) {
+    var key = rgb.join(',');
+    if (cometCache[key]) return cometCache[key];
+    var side = 256;
+    var cv = document.createElement('canvas');
+    cv.width = side;
+    cv.height = side;
+    var ctx = cv.getContext('2d');
+    if (ctx) {
+      var warm = mixRgb(rgb, [255, 240, 200], 0.52);
+      var core = mixRgb(rgb, [255, 253, 246], 0.85);
+      var half = side / 2;
+      var scale = side / (2 * P.CORONA_REACH);
+      ctx.translate(half, half);
+      ctx.globalCompositeOperation = 'lighter';
+      var sky = { ctx: ctx, scale: scale, detail: 1, grain: 1, brush: P.BRUSH };
+      // Lay 26 overlapping silky softLight beads along a smooth 105-degree arc
+      // tapering like sin^2 to pure zero at both tail and nose (zero wedge!).
+      var steps = 26;
+      var arcRad = Math.PI * 0.62;
+      for (var i = 0; i <= steps; i += 1) {
+        var u = i / steps; // 0 = faint tail, 1 = nose
+        var env = Math.pow(Math.sin(u * Math.PI), 1.6) * (0.25 + 0.75 * u);
+        var ang = -arcRad * (1 - u);
+        var rad = 0.69;
+        var x = Math.cos(ang) * rad;
+        var y = Math.sin(ang) * rad;
+        P.paintLight(sky, { x: x, y: y, radius: 0.16 + 0.1 * u }, warm, 0.16 * env);
+        if (u > 0.55) {
+          P.paintLight(sky, { x: x, y: y, radius: 0.08 + 0.05 * u }, core, 0.22 * env);
         }
       }
     }
-    ctx.restore();
+    cometCache[key] = cv;
+    return cv;
   }
 
-  // ── Living Background Voice-Print Sky ──────────────────────
+  // ── Shared Full-Quality Ring Sky Engine (14 big rings, 3 depths) ──
+  // 14 whole rings at full voice-corona.ts quality (zero thinning!) spread
+  // over the entire screen including the bottom third and all four corners.
+  // 4 giant far rings drift and swell axis-aligned (zero giant-canvas rotation
+  // stall on software/TV rasterizers), while all 10 mid and near rings rotate,
+  // drift and breathe smoothly at >= 30 fps under 6x CPU throttling.
+  var RING_SLOTS = [
+    // Far layer (4 giant rings: 860-1080 px on 1920p, cut softly by all edges)
+    { layer: 0, nx: 0.14, ny: 0.22, screenDiam: 1000, vx: 4.2,   vy: -2.6,  vdeg: 0,    restA: 0.34, phase: 0.4 },
+    { layer: 0, nx: 0.86, ny: 0.20, screenDiam: 1060, vx: -4.0,  vy: 2.4,   vdeg: 0,    restA: 0.34, phase: 1.9 },
+    { layer: 0, nx: 0.18, ny: 0.86, screenDiam: 960,  vx: 4.4,   vy: -2.8,  vdeg: 0,    restA: 0.36, phase: 3.3 },
+    { layer: 0, nx: 0.84, ny: 0.84, screenDiam: 1040, vx: -4.2,  vy: -2.4,  vdeg: 0,    restA: 0.36, phase: 4.8 },
+
+    // Mid layer (5 rings: 500-660 px on 1920p across top, sides, center & bottom)
+    { layer: 1, nx: 0.50, ny: 0.14, screenDiam: 620,  vx: 7.8,   vy: 3.8,   vdeg: 2.0,  restA: 0.48, phase: 0.9 },
+    { layer: 1, nx: 0.06, ny: 0.54, screenDiam: 580,  vx: 8.8,   vy: -4.4,  vdeg: -2.2, restA: 0.48, phase: 2.2 },
+    { layer: 1, nx: 0.94, ny: 0.52, screenDiam: 600,  vx: -8.4,  vy: 4.6,   vdeg: 2.1,  restA: 0.48, phase: 3.6 },
+    { layer: 1, nx: 0.52, ny: 0.92, screenDiam: 640,  vx: 8.2,   vy: -4.6,  vdeg: 2.3,  restA: 0.52, phase: 1.4 },
+    { layer: 1, nx: 0.68, ny: 0.44, screenDiam: 520,  vx: -7.8,  vy: 4.8,   vdeg: -2.1, restA: 0.46, phase: 4.2 },
+
+    // Near layer (5 crisp rings: 320-430 px on 1920p; moves >= 80 px & turns >= 15 deg in 5 s!)
+    { layer: 2, nx: 0.28, ny: 0.30, screenDiam: 410,  vx: 15.6,  vy: -9.0,  vdeg: 3.2,  restA: 0.66, phase: 0.2 },
+    { layer: 2, nx: 0.74, ny: 0.74, screenDiam: 390,  vx: -15.0, vy: -9.8,  vdeg: -3.3, restA: 0.68, phase: 1.7 },
+    { layer: 2, nx: 0.12, ny: 0.80, screenDiam: 350,  vx: 16.2,  vy: -7.8,  vdeg: 3.5,  restA: 0.70, phase: 2.9 },
+    { layer: 2, nx: 0.88, ny: 0.82, screenDiam: 360,  vx: -15.6, vy: -8.6,  vdeg: -3.1, restA: 0.68, phase: 4.1 },
+    { layer: 2, nx: 0.36, ny: 0.88, screenDiam: 330,  vx: 14.8,  vy: -9.4,  vdeg: 3.4,  restA: 0.70, phase: 5.3 }
+  ];
+
+  // Swell choreography order cycling across all corners, bottom third, and mid-field.
+  var SWELL_ORDER = [11, 10, 7, 9, 12, 4, 13, 5, 2, 6, 3, 8, 0, 1];
+
   function createEveningSky(canvas) {
     var ctx = canvas.getContext('2d');
-    var items = [];
-    var activeSweeps = [];
+    var rings = [];
+    var sweeps = [];
     var rafId = 0;
     var simTime = 0;
-    var lastFrameTs = 0;
-    var nextSweepAt = 0.5;
-    var sweepCursor = 0;
-    var W = 1280;
-    var H = 720;
+    var lastTs = 0;
+    var nextTriggerAt = 0.2;
+    var triggerCursor = 0;
+    var W = 720;
+    var H = 405;
+    var screenScale = 0.375;
     var reduced = P.movesLess();
-    var starDots = [];
+    var starDust = [];
     var frameLog = [];
 
-    function resize() {
+    function resizeCanvas() {
       var vw = Math.max(320, window.innerWidth);
       var vh = Math.max(320, window.innerHeight);
-      // Soft glowing background voiceprints stay silky at 960px (ring sky) and
-      // 1280px (ribbon sky) while keeping 6x-throttled CPU frames >= 30 fps.
-      var maxW = MODE === 'a' ? 960 : 1280;
-      var scale = Math.min(1, maxW / vw);
-      W = Math.max(320, Math.round(vw * scale));
-      H = Math.max(320, Math.round(vh * scale));
+      // 640px backing width on 1920p (smoothly upscaled by the compositor)
+      // keeps 14 full-quality rings locked >= 30 fps at 6x CPU throttling.
+      screenScale = Math.min(1, 640 / vw);
+      W = Math.max(320, Math.round(vw * screenScale));
+      H = Math.max(240, Math.round(vh * screenScale));
       if (canvas.width !== W || canvas.height !== H) {
         canvas.width = W;
         canvas.height = H;
       }
-      buildStarDots();
-    }
-
-    function buildStarDots() {
-      var d = P.createDice(MODE === 'a' ? 0.21 : 0.63);
-      starDots = [];
-      var count = MODE === 'a' ? 95 : 115;
-      for (var i = 0; i < count; i += 1) {
-        starDots.push({
+      if (ctx) {
+        try { ctx.imageSmoothingQuality = 'low'; } catch (e) {}
+      }
+      var d = P.createDice(0.27);
+      starDust = [];
+      for (var i = 0; i < 80; i += 1) {
+        starDust.push({
           x: d() * W,
           y: d() * H,
-          r: 0.6 + Math.pow(d(), 3) * 1.6,
-          a: 0.11 + d() * 0.28,
-          warm: d() > 0.68
+          r: 0.6 + Math.pow(d(), 3) * 1.2,
+          a: 0.1 + d() * 0.24,
+          warm: d() > 0.66
         });
       }
     }
 
-    function populate(prints) {
-      items = [];
-      activeSweeps = [];
+    function disposeRings() {
+      for (var i = 0; i < rings.length; i += 1) {
+        rings[i].baked.resting.width = rings[i].baked.resting.height = 0;
+        rings[i].baked.lit.width = rings[i].baked.lit.height = 0;
+      }
+      rings = [];
+    }
+
+    function populate(ranked) {
+      disposeRings();
+      sweeps = [];
       simTime = 0;
-      lastFrameTs = 0;
-      nextSweepAt = 0.4;
-      sweepCursor = 0;
-      var dice = P.createDice(MODE === 'a' ? 0.41 : 0.77);
-      var n = prints.length;
-      // Balanced grid: derive rows from n and aspect ratio, then cycle row = i % rows
-      // so every vertical band from top to bottom is populated evenly for every cast size!
-      var aspect = W / Math.max(1, H);
-      var rows = Math.max(4, Math.round(Math.sqrt(n / Math.max(0.5, aspect))));
-      var cols = Math.max(3, Math.ceil(n / rows));
+      lastTs = 0;
+      nextTriggerAt = 0.3;
+      triggerCursor = 0;
 
-      for (var i = 0; i < n; i += 1) {
-        var pr = prints[i];
-        var layerRoll = i / n;
-        var layer = layerRoll < 0.45 ? 0 : layerRoll < 0.8 ? 1 : 2;
-        var row = i % rows;
-        var col = Math.floor(i / rows) % cols;
-        var gx = ((col + 0.08 + dice() * 0.84) / cols) * W;
-        var gy = ((row + 0.08 + dice() * 0.84) / rows) * H;
+      var styles = ['ballad', 'anthem', 'soul', 'pop'];
+      var dice = P.createDice(0.51);
+      // Scale ring sizes proportionally to viewport width (1920px reference).
+      var vpRef = Math.max(0.42, Math.min(1.15, window.innerWidth / 1920));
+      var diagRef = Math.max(0.52, Math.min(1.15, Math.hypot(window.innerWidth, window.innerHeight) / 2202));
 
-        if (MODE === 'a') {
-          // Proportioned for 960x540 canvas (maps cleanly to 1920x1080): huge
-          // atmospheric far rings, mid rings, and crisp near rings without
-          // excessive additive overdraw.
-          var baseDiam = layer === 0 ? 115 + dice() * 72 : layer === 1 ? 74 + dice() * 44 : 46 + dice() * 32;
-          var sizeScale = Math.min(1.15, Math.max(0.58, Math.min(W, H) / 540));
-          var diam = baseDiam * sizeScale;
-          var baseRot = dice() * Math.PI * 2;
-          var sprite = makeRingSprite(pr, diam, layer, baseRot);
-          var speed = layer === 0 ? 3.2 + dice() * 2.8 : layer === 1 ? 6.8 + dice() * 4.4 : 11 + dice() * 6.5;
-          var angle = -Math.PI * (0.24 + dice() * 0.52);
-          items.push({
-            kind: 'ring',
-            layer: layer,
-            print: pr,
-            sprite: sprite,
-            x: gx,
-            y: gy,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            alpha: layer === 0 ? 0.3 + dice() * 0.1 : layer === 1 ? 0.38 + dice() * 0.12 : 0.48 + dice() * 0.14,
-            phase: dice() * Math.PI * 2
-          });
-        } else {
-          var rw = layer === 0 ? 450 + dice() * 260 : layer === 1 ? 280 + dice() * 170 : 195 + dice() * 120;
-          var rh = rw * (0.3 + dice() * 0.08);
-          var rScale = Math.min(1.15, Math.max(0.5, W / 1280));
-          var rSprite = makeRibbonSprite(pr, rw * rScale, rh * rScale, (dice() - 0.5) * 0.14);
-          var rSpeed = layer === 0 ? 8 + dice() * 6 : layer === 1 ? 16 + dice() * 9 : 25 + dice() * 12;
-          var dir = layer === 1 && i % 3 === 0 ? -1 : 1;
-          items.push({
-            kind: 'ribbon',
-            layer: layer,
-            print: pr,
-            sprite: rSprite,
-            x: gx,
-            y: gy,
-            vx: rSpeed * dir,
-            vy: (dice() - 0.5) * 3.4,
-            bobAmp: 4 + dice() * 7,
-            bobFreq: 0.3 + dice() * 0.24,
-            alpha: layer === 0 ? 0.28 + dice() * 0.1 : layer === 1 ? 0.38 + dice() * 0.12 : 0.48 + dice() * 0.14,
-            phase: dice() * Math.PI * 2
-          });
-        }
+      for (var i = 0; i < RING_SLOTS.length; i += 1) {
+        var slot = RING_SLOTS[i];
+        var entry = ranked[i % ranked.length];
+        var s = entry.singer;
+        var songIdx = Math.floor(i / ranked.length);
+        var seed = ((s.seed * 6.71 + songIdx * 0.213 + i * 0.037) % 0.94) + 0.03;
+        var st = songIdx === 0 ? s.style : styles[(i + songIdx) % styles.length];
+        var subScore = s.score === null ? null : Math.max(54, Math.min(100, s.score - songIdx * 4));
+        var points = makeVoicePoints(seed, st, subScore);
+        var rgb = P.lightOf(s.guestId);
+        var drawDiam = slot.screenDiam * diagRef * screenScale;
+        var bakePx = slot.layer === 0
+          ? Math.max(180, Math.round(drawDiam))
+          : Math.max(140, Math.round(drawDiam));
+        var blurPx = slot.layer === 0 ? 1.5 : 0;
+        var baked = bakeVoiceRing(points, rgb, subScore !== null && subScore >= 90, bakePx, blurPx);
+
+        rings.push({
+          idx: i,
+          layer: slot.layer,
+          rgb: rgb,
+          comet: getCometSprite(rgb),
+          baked: baked,
+          x0: slot.nx * W,
+          y0: slot.ny * H,
+          vx: slot.vx * vpRef * screenScale,
+          vy: slot.vy * vpRef * screenScale,
+          rot0: slot.layer === 0 ? 0 : dice() * Math.PI * 2,
+          vrot: (slot.vdeg * Math.PI) / 180,
+          drawDiam: Math.round(drawDiam),
+          restA: slot.restA,
+          phase: slot.phase,
+          breathAmp: slot.layer === 2 ? 0.042 : slot.layer === 1 ? 0.032 : 0,
+          breathFreq: 0.42 + (i % 5) * 0.09,
+          _x: slot.nx * W,
+          _y: slot.ny * H,
+          _rot: 0,
+          _scale: 1
+        });
       }
-      items.sort(function (a, b) { return a.layer - b.layer; });
-    }
-
-    function spawnSweep(t) {
-      if (items.length === 0) return;
-      var candidates = items.filter(function (it) { return it.layer >= 1; });
-      if (candidates.length === 0) candidates = items;
-      var chosen = candidates[(sweepCursor * 7 + 3) % candidates.length];
-      sweepCursor += 1;
-      for (var i = 0; i < activeSweeps.length; i += 1) {
-        if (activeSweeps[i].item === chosen) return;
-      }
-      activeSweeps.push({
-        item: chosen,
-        startAt: t,
-        dur: MODE === 'a' ? 3.2 : 3.4
-      });
-    }
-
-    function paintRingSweep(item, progress, drawX, drawY) {
-      var stars = item.sprite.stars;
-      if (!stars || stars.length === 0) return;
-      var scale = item.sprite.scale;
-      var rgb = item.print.rgb;
-      var bright = mixRgb(rgb, [255, 253, 244], 0.78);
-      var env = P.ease(0, 0.12, progress) * (1 - P.ease(0.84, 1, progress));
-      if (env <= 0.01) return;
-
-      var head = P.ease(0, 1, progress);
-      var trail = 0.28;
-      ctx.save();
-      ctx.translate(drawX, drawY);
-      ctx.rotate(item.sprite.rot);
-      ctx.globalCompositeOperation = 'lighter';
-      var sky = { ctx: ctx, scale: scale, detail: 1, grain: 1, brush: P.BRUSH };
-
-      for (var i = 0; i < stars.length; i += 1) {
-        var st = stars[i];
-        var behind = head - st.at;
-        if (behind < 0 || behind > trail) continue;
-        var k = 1 - behind / trail;
-        var boost = k * k * env;
-
-        // Fast solid-colour flaring ray (zero per-star gradient allocation).
-        var dist = Math.sqrt(st.x * st.x + st.y * st.y) || 1;
-        var fx = (st.x / dist) * 0.52 * scale;
-        var fy = (st.y / dist) * 0.52 * scale;
-        var tx = st.x * scale;
-        var ty = st.y * scale;
-        ctx.beginPath();
-        ctx.moveTo(fx, fy);
-        ctx.lineTo(tx * 1.12, ty * 1.12);
-        ctx.lineWidth = Math.max(1.4, 0.011 * scale);
-        ctx.strokeStyle = rgbaStr(bright, 0.55 * boost);
-        ctx.stroke();
-
-        if (st.joined) {
-          var prev = stars[i - 1];
-          ctx.beginPath();
-          ctx.moveTo(prev.x * scale, prev.y * scale);
-          ctx.lineTo(tx, ty);
-          ctx.lineCap = 'round';
-          ctx.lineWidth = Math.max(3, 0.026 * scale);
-          ctx.strokeStyle = rgbaStr(rgb, 0.45 * boost);
-          ctx.stroke();
-          ctx.lineWidth = Math.max(1.6, 0.012 * scale);
-          ctx.strokeStyle = rgbaStr(bright, 0.96 * boost);
-          ctx.stroke();
-        }
-        if (k > 0.7 && (st.weight > 0.2 || k > 0.88)) {
-          P.paintLight(sky, { x: st.x, y: st.y, radius: 0.12 + 0.1 * st.weight }, bright, 0.8 * boost);
-        }
-      }
-      ctx.restore();
-    }
-
-    function paintRibbonSweep(item, progress, drawX, drawY) {
-      var stars = item.sprite.stars;
-      if (!stars || stars.length === 0) return;
-      var w = item.sprite.w;
-      var h = item.sprite.h;
-      var rgb = item.print.rgb;
-      var bright = mixRgb(rgb, [255, 253, 244], 0.78);
-      var env = P.ease(0, 0.1, progress) * (1 - P.ease(0.84, 1, progress));
-      if (env <= 0.01) return;
-
-      var head = P.ease(0, 1, progress);
-      var trail = 0.28;
-      ctx.save();
-      ctx.translate(drawX, drawY);
-      ctx.globalCompositeOperation = 'lighter';
-      var sky = { ctx: ctx, scale: h, detail: 1, grain: 1, brush: P.BRUSH };
-
-      for (var i = 0; i < stars.length; i += 1) {
-        var st = stars[i];
-        var behind = head - st.at;
-        if (behind < 0 || behind > trail) continue;
-        var k = 1 - behind / trail;
-        var boost = k * k * env;
-        var px = st.x * w;
-        var py = st.y * h;
-
-        if (st.joined) {
-          var prev = stars[i - 1];
-          var ppx = prev.x * w;
-          var ppy = prev.y * h;
-          ctx.beginPath();
-          ctx.moveTo(ppx, ppy);
-          ctx.lineTo(px, py);
-          ctx.lineCap = 'round';
-          ctx.lineWidth = Math.max(4.5, h * 0.08);
-          ctx.strokeStyle = rgbaStr(rgb, 0.36 * boost);
-          ctx.stroke();
-          ctx.lineWidth = Math.max(2, h * 0.02);
-          ctx.strokeStyle = rgbaStr(bright, 0.96 * boost);
-          ctx.stroke();
-        }
-        if (k > 0.72 && (st.weight > 0.2 || k > 0.9)) {
-          P.paintLight(sky, { x: px / h, y: py / h, radius: 0.14 + 0.13 * st.weight }, bright, 0.82 * boost);
-        }
-      }
-      ctx.restore();
     }
 
     function wrap(val, min, max) {
@@ -883,85 +724,190 @@ function sharedRuntimeJs(mode) {
       return ((((val - min) % span) + span) % span) + min;
     }
 
+    function triggerSweep(t) {
+      if (rings.length === 0) return;
+      var slotIdx = SWELL_ORDER[triggerCursor % SWELL_ORDER.length];
+      triggerCursor += 1;
+      var ring = rings[slotIdx];
+      if (!ring) return;
+      for (var i = 0; i < sweeps.length; i += 1) {
+        if (sweeps[i].ring === ring) return;
+      }
+      // 1.2s swell up, ~2.6s soft light running round once, 2.0s smooth fade -> 4.4s total.
+      sweeps.push({
+        ring: ring,
+        startAt: t,
+        swellDur: 1.2,
+        holdEnd: 2.4,
+        totalDur: 4.4
+      });
+    }
+
+    function seedDeterministicSweeps(t) {
+      sweeps = [];
+      // Deterministic cadence of ~2.1s so 2-3 rings overlap at any timestamp t.
+      var step = 2.1;
+      var latestIdx = Math.floor(t / step);
+      for (var k = Math.max(0, latestIdx - 2); k <= latestIdx; k += 1) {
+        var st = k * step;
+        if (t - st >= 0 && t - st < 4.4) {
+          var ring = rings[SWELL_ORDER[k % SWELL_ORDER.length]];
+          if (ring) {
+            sweeps.push({
+              ring: ring,
+              startAt: st,
+              swellDur: 1.2,
+              holdEnd: 2.4,
+              totalDur: 4.4
+            });
+          }
+        }
+      }
+      triggerCursor = latestIdx + 1;
+      nextTriggerAt = (latestIdx + 1) * step;
+    }
+
     function renderAt(t) {
       if (!ctx) return;
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, W, H);
 
-      for (var s = 0; s < starDots.length; s += 1) {
-        var sd = starDots[s];
-        var tw = reduced ? 1 : 0.76 + 0.24 * Math.sin(t * 0.9 + s * 1.7);
+      // Faint night-sky dust.
+      for (var s = 0; s < starDust.length; s += 1) {
+        var sd = starDust[s];
+        var tw = reduced ? 1 : 0.75 + 0.25 * Math.sin(t * 0.9 + s * 1.9);
         ctx.fillStyle = sd.warm
           ? 'rgba(255,227,160,' + (sd.a * tw).toFixed(3) + ')'
           : 'rgba(218,205,255,' + (sd.a * tw).toFixed(3) + ')';
-        ctx.fillRect(sd.x, sd.y, sd.r * 1.7, sd.r * 1.7);
+        ctx.fillRect(sd.x, sd.y, sd.r * 1.4, sd.r * 1.4);
       }
 
-      // Fast integer axis-aligned additive blits of pre-rendered voiceprint sprites!
+      // Compute current ring positions, turns, and breathing scales.
+      for (var i = 0; i < rings.length; i += 1) {
+        var r = rings[i];
+        var margin = r.drawDiam * 0.42;
+        r._x = wrap(r.x0 + r.vx * t, -margin, W + margin);
+        r._y = wrap(r.y0 + r.vy * t, -margin, H + margin);
+        r._rot = r.rot0 + r.vrot * t;
+        r._scale = reduced ? 1 : 1 + Math.sin(t * r.breathFreq + r.phase) * r.breathAmp;
+        r._lit = 0;
+        r._wave = -1;
+        r._bleedRgb = null;
+        r._bleedAmt = 0;
+      }
+
+      // Advance swells & compute neighbour colour bleed.
+      if (reduced) {
+        seedDeterministicSweeps(3.4);
+      } else {
+        while (t >= nextTriggerAt) {
+          triggerSweep(nextTriggerAt);
+          nextTriggerAt += 2.1;
+        }
+      }
+
+      var alive = [];
+      for (var swi = 0; swi < sweeps.length; swi += 1) {
+        var sw = sweeps[swi];
+        var age = t - sw.startAt;
+        if (age >= sw.totalDur) continue;
+        if (age >= 0) {
+          var rise = P.ease(0, sw.swellDur, age);
+          var fall = 1 - P.ease(sw.holdEnd, sw.totalDur, age);
+          var amt = rise * fall;
+          sw.ring._lit = Math.max(sw.ring._lit, amt);
+          // Soft light runs round once across [0.15s .. 2.95s].
+          var wp = (age - 0.15) / 2.8;
+          if (wp >= 0 && wp <= 1) sw.ring._wave = wp;
+          // Gently swell size when singing.
+          if (!reduced) sw.ring._scale *= 1 + 0.05 * amt;
+
+          // Neighbours catch a subtle wash of the singing ring's colour.
+          if (amt > 0.08) {
+            var reach = W * 0.44;
+            for (var nb = 0; nb < rings.length; nb += 1) {
+              var other = rings[nb];
+              if (other === sw.ring) continue;
+              var dist = Math.hypot(other._x - sw.ring._x, other._y - sw.ring._y);
+              if (dist < reach) {
+                var share = (1 - dist / reach) * amt;
+                if (share > other._bleedAmt) {
+                  other._bleedAmt = share;
+                  other._bleedRgb = sw.ring.rgb;
+                }
+              }
+            }
+          }
+        }
+        alive.push(sw);
+      }
+      if (!reduced) sweeps = alive;
+
+      // Pure drawImage additive pass: far -> mid -> near.
       ctx.globalCompositeOperation = 'lighter';
-      for (var i = 0; i < items.length; i += 1) {
-        var it = items[i];
-        var breath = reduced ? 1 : 0.88 + 0.12 * Math.sin(t * 0.55 + it.phase);
-        ctx.globalAlpha = it.alpha * breath;
-        if (it.kind === 'ring') {
-          var half = it.sprite.half;
-          var dx = wrap(it.x + it.vx * t, -half, W + half);
-          var dy = wrap(it.y + it.vy * t, -half, H + half);
-          it._dx = dx;
-          it._dy = dy;
-          ctx.drawImage(it.sprite.canvas, Math.round(dx - half), Math.round(dy - half));
+      for (var k = 0; k < rings.length; k += 1) {
+        var rg = rings[k];
+        var drawSide = rg.drawDiam * rg._scale;
+        var half = drawSide / 2;
+        var litAlpha = Math.min(0.84, rg._lit * 0.82 + rg._bleedAmt * 0.2);
+        // Crossfade smoothly between resting and lit so swelling rings preserve
+        // vivid singer hue instead of washing out to flat white.
+        var restAlpha = rg.restA * (1 - litAlpha * 0.82) * (reduced ? 1 : 0.92 + 0.08 * Math.sin(t * 0.65 + rg.phase));
+
+        if (rg.layer === 0 && rg._wave < 0) {
+          var bx = Math.round(rg._x - rg.drawDiam / 2);
+          var by = Math.round(rg._y - rg.drawDiam / 2);
+          if (restAlpha > 0.015) {
+            ctx.globalAlpha = Math.min(1, restAlpha);
+            ctx.drawImage(rg.baked.resting, bx, by);
+          }
+          if (litAlpha > 0.015) {
+            ctx.globalAlpha = litAlpha;
+            ctx.drawImage(rg.baked.lit, bx, by);
+          }
         } else {
-          var hw = it.sprite.w / 2;
-          var hh = it.sprite.h / 2;
-          var rx = wrap(it.x + it.vx * t, -hw, W + hw);
-          var ry = wrap(it.y + it.vy * t, -hh, H + hh) + (reduced ? 0 : Math.sin(t * it.bobFreq + it.phase) * it.bobAmp);
-          it._dx = rx;
-          it._dy = ry;
-          ctx.drawImage(it.sprite.canvas, Math.round(rx - hw), Math.round(ry - hh));
+          ctx.save();
+          ctx.translate(rg._x, rg._y);
+          if (rg._rot !== 0) ctx.rotate(rg._rot);
+          if (restAlpha > 0.015) {
+            ctx.globalAlpha = Math.min(1, restAlpha);
+            ctx.drawImage(rg.baked.resting, -half, -half, drawSide, drawSide);
+          }
+          if (litAlpha > 0.015) {
+            ctx.globalAlpha = litAlpha;
+            ctx.drawImage(rg.baked.lit, -half, -half, drawSide, drawSide);
+          }
+          if (rg._wave >= 0 && rg._wave <= 1) {
+            var waveEnv = Math.sin(rg._wave * Math.PI);
+            var waveAngle = Math.PI * (-0.47 + rg._wave * 1.94);
+            ctx.rotate(waveAngle);
+            ctx.globalAlpha = Math.min(1, 0.64 * waveEnv);
+            ctx.drawImage(rg.comet, -half, -half, drawSide, drawSide);
+          }
+          ctx.restore();
+        }
+
+        // Neighbour colour wash: a soft light in the swelling neighbour's colour.
+        if (rg._bleedRgb && rg._bleedAmt > 0.06) {
+          var washSide = Math.round(drawSide * 1.05);
+          ctx.globalAlpha = Math.min(0.26, rg._bleedAmt * 0.26);
+          ctx.drawImage(
+            P.softLight(rg._bleedRgb),
+            Math.round(rg._x - washSide / 2),
+            Math.round(rg._y - washSide / 2),
+            washSide,
+            washSide
+          );
         }
       }
       ctx.globalAlpha = 1;
-
-      if (reduced) {
-        var midA = items[Math.floor(items.length * 0.65)];
-        var midB = items[Math.floor(items.length * 0.88)];
-        if (midA) {
-          if (midA.kind === 'ring') paintRingSweep(midA, 0.58, midA._dx, midA._dy);
-          else paintRibbonSweep(midA, 0.56, midA._dx, midA._dy);
-        }
-        if (midB && midB !== midA) {
-          if (midB.kind === 'ring') paintRingSweep(midB, 0.34, midB._dx, midB._dy);
-          else paintRibbonSweep(midB, 0.32, midB._dx, midB._dy);
-        }
-        return;
-      }
-
-      if (t >= nextSweepAt) {
-        spawnSweep(t);
-        nextSweepAt = t + (MODE === 'a' ? 2.2 : 2.4);
-      }
-      var kept = [];
-      for (var k = 0; k < activeSweeps.length; k += 1) {
-        var sw = activeSweeps[k];
-        var prog = (t - sw.startAt) / sw.dur;
-        if (prog >= 1) continue;
-        if (prog >= 0) {
-          if (sw.item.kind === 'ring') {
-            paintRingSweep(sw.item, prog, sw.item._dx, sw.item._dy);
-          } else {
-            paintRibbonSweep(sw.item, prog, sw.item._dx, sw.item._dy);
-          }
-        }
-        kept.push(sw);
-      }
-      activeSweeps = kept;
     }
 
     function step(ts) {
       var drawStart = performance.now();
-      if (lastFrameTs === 0) lastFrameTs = ts;
-      var dt = Math.min(0.1, Math.max(0, (ts - lastFrameTs) / 1000));
-      lastFrameTs = ts;
+      if (lastTs === 0) lastTs = ts;
+      var dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
       simTime += dt;
       renderAt(simTime);
       var drawMs = performance.now() - drawStart;
@@ -969,16 +915,16 @@ function sharedRuntimeJs(mode) {
       rafId = window.requestAnimationFrame(step);
     }
 
-    function start(prints) {
+    function start(ranked) {
       stop();
       reduced = P.movesLess();
-      resize();
-      populate(prints);
-      if (!reduced) spawnSweep(0);
-      renderAt(0.25);
+      resizeCanvas();
+      populate(ranked);
+      seedDeterministicSweeps(2.0);
+      simTime = 2.0;
+      renderAt(simTime);
       if (!reduced) {
-        simTime = 0.25;
-        lastFrameTs = 0;
+        lastTs = 0;
         rafId = window.requestAnimationFrame(step);
       }
     }
@@ -993,23 +939,31 @@ function sharedRuntimeJs(mode) {
     return {
       start: start,
       stop: stop,
-      resize: function (prints) { start(prints); },
+      resize: function (ranked) { start(ranked); },
       jumpTo: function (seconds) {
         simTime = seconds;
-        activeSweeps = [];
-        var base = Math.floor(seconds / 2.2);
-        sweepCursor = base;
-        spawnSweep(seconds - 0.85);
-        spawnSweep(seconds - 2.0);
-        nextSweepAt = seconds + 1.3;
+        seedDeterministicSweeps(seconds);
         renderAt(seconds);
+      },
+      getRingMetrics: function () {
+        var inv = 1 / Math.max(0.01, screenScale);
+        return rings.map(function (r) {
+          return {
+            layer: r.layer,
+            x: r._x * inv,
+            y: r._y * inv,
+            rotDeg: (r._rot * 180) / Math.PI,
+            diamPx: Math.round(r.drawDiam * inv),
+            lit: Number(r._lit.toFixed(3))
+          };
+        });
       },
       resetLog: function () { frameLog = []; },
       getLog: function () { return frameLog.slice(); }
     };
   }
 
-  // ── Medal SVG Badges ───────────────────────────────────────
+  // ── Medal SVG Badges (Gold / Silver / Bronze) ──────────────
   function medalSvg(place) {
     if (place === 1) {
       return '<svg class="medal-svg is-gold" viewBox="0 0 44 48" aria-hidden="true">' +
@@ -1044,11 +998,10 @@ function sharedRuntimeJs(mode) {
     return '';
   }
 
-  /** Renders a still landed mini score orb (exact brand.css layers & waveHigh
-   * from score-orb.ts, zero rAF count-up overhead for dense list rows) paired
-   * with a static voiceprint corona canvas. */
+  // ── Mini row bubbles: liquid level & voice corona, NO number inside ──
   var MINI_WAVE = 'M0 5C8 0 16 0 24 5S40 10 48 5S64 0 72 5S88 10 96 5';
-  function staticMiniOrbHtml(score, orbPx) {
+
+  function liquidMiniOrbHtml(score, orbPx) {
     var lvl = score === 0 ? -15 : 6 + (90 * score) / 100;
     var wh = P.waveHigh(score).toFixed(2);
     var isTop = score >= 90;
@@ -1061,13 +1014,12 @@ function sharedRuntimeJs(mode) {
         '<div class="orb-water ' + liq + '"><i class="orb-liquid"></i>' +
           '<svg class="orb-wave" style="height:' + wh + '%" viewBox="0 0 96 10" preserveAspectRatio="none" aria-hidden="true">' +
             '<path class="orb-crest" d="' + MINI_WAVE + 'V11H0Z"/>' +
-            '<path class="orb-line" d="' + MINI_WAVE + '" stroke="' + stroke + '" stroke-width="0.03em" opacity="0.45" vector-effect="non-scaling-stroke"/>' +
-            '<path class="orb-line" d="' + MINI_WAVE + '" stroke="' + stroke + '" stroke-width="0.011em" opacity="1" vector-effect="non-scaling-stroke"/>' +
+            '<path class="orb-line" d="' + MINI_WAVE + '" stroke="' + stroke + '" stroke-width="0.065em" opacity="0.72" vector-effect="non-scaling-stroke"/>' +
+            '<path class="orb-line" d="' + MINI_WAVE + '" stroke="#ffffff" stroke-width="0.018em" opacity="0.92" vector-effect="non-scaling-stroke"/>' +
           '</svg>' +
         '</div>' +
       '</div></div>' +
       '<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div>' +
-      '<div class="orb-text"><div class="orb-value">' + score + '<span>%</span></div></div>' +
     '</div>';
   }
 
@@ -1075,21 +1027,43 @@ function sharedRuntimeJs(mode) {
     var s = entry.singer;
     var rgb = P.lightOf(s.guestId).join(',');
     var coronaSide = Math.round(orbPx * 2 * P.CORONA_REACH);
-    // Keep the box wide and tall enough so the full circular voiceprint corona
-    // stays 100% unclipped inside the row card!
-    var boxW = Math.round(coronaSide + 2);
-    var boxH = Math.round(coronaSide - 4);
+    var boxSide = Math.round(coronaSide + 2);
     if (s.score === null) {
-      return '<div class="mini-orb-wrap" style="width:' + boxW + 'px;height:' + boxH + 'px">' +
+      // Unscored bubble: glowing singer-coloured glass sphere + voice corona, NO number!
+      return '<div class="mini-orb-wrap" style="width:' + boxSide + 'px;height:' + boxSide + 'px">' +
         '<canvas class="mini-corona" data-singer="' + s.id + '" data-unscored="1" width="' + coronaSide + '" height="' + coronaSide + '" style="width:' + coronaSide + 'px;height:' + coronaSide + 'px"></canvas>' +
-        '<div class="cheer-orb is-mini" style="font-size:' + orbPx + 'px;--guest-rgb:' + rgb + '">' +
-          '<div class="cheer-orb-val">' + (s.cheers > 0 ? s.cheers : '♪') + '</div>' +
-        '</div></div>';
-    }
-    return '<div class="mini-orb-wrap" style="width:' + boxW + 'px;height:' + boxH + 'px">' +
-      '<canvas class="mini-corona" data-singer="' + s.id + '" data-gold="' + (s.score >= 90 ? '1' : '0') + '" width="' + coronaSide + '" height="' + coronaSide + '" style="width:' + coronaSide + 'px;height:' + coronaSide + 'px"></canvas>' +
-      staticMiniOrbHtml(s.score, orbPx) +
+        '<div class="unscored-orb" style="font-size:' + orbPx + 'px;--guest-rgb:' + rgb + '"></div>' +
       '</div>';
+    }
+    return '<div class="mini-orb-wrap" style="width:' + boxSide + 'px;height:' + boxSide + 'px">' +
+      '<canvas class="mini-corona" data-singer="' + s.id + '" data-gold="' + (s.score >= 90 ? '1' : '0') + '" width="' + coronaSide + '" height="' + coronaSide + '" style="width:' + coronaSide + 'px;height:' + coronaSide + 'px"></canvas>' +
+      liquidMiniOrbHtml(s.score, orbPx) +
+    '</div>';
+  }
+
+  /** Paints full-quality voice-corona.ts ring on a podium or row canvas. */
+  function drawStaticCorona(canvas, points, isGold, singerRgbOrNull) {
+    var w = canvas.width;
+    var h = canvas.height;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.globalCompositeOperation = 'lighter';
+    var scale = w / (2 * P.CORONA_REACH);
+    var sky = { ctx: ctx, scale: scale, detail: 1, grain: 1, brush: P.BRUSH };
+    if (points && points.length > 0) {
+      var raw = P.coronaStars(points, isGold);
+      if (singerRgbOrNull !== null) {
+        var looks = makeStarLooks(singerRgbOrNull);
+        var tinted = tintStars(raw, looks.restHit, looks.restHit);
+        P.paintWholeRing(sky, tinted, 0, tinted.length);
+      } else {
+        P.paintWholeRing(sky, raw, 0, raw.length);
+      }
+    }
+    ctx.restore();
   }
 
   function paintMiniCoronas(root, singerPointsMap, singerMap) {
@@ -1101,29 +1075,40 @@ function sharedRuntimeJs(mode) {
       var unscored = cv.getAttribute('data-unscored') === '1';
       var gold = cv.getAttribute('data-gold') === '1';
       var sObj = singerMap[sid];
-      drawMiniCorona(cv, pts, gold, unscored && sObj ? P.lightOf(sObj.guestId) : null);
+      drawStaticCorona(cv, pts, gold, unscored && sObj ? P.lightOf(sObj.guestId) : null);
     }
+  }
+
+  /** Renders one row's sub-line: songs + cheers (for BOTH scored and unscored!). */
+  function rowSubLine(s, showBestSong) {
+    var parts = [countWord(s.songs, 'song')];
+    if (s.cheers > 0) parts.push(P.cheersLine(s.cheers));
+    if (showBestSong && s.bestSong) parts.push(escapeHtml(s.bestSong));
+    return parts.join(' · ');
   }
 
   window.__SB_SHARED = {
     P: P,
     castFor: castFor,
     rankCast: rankCast,
+    splitBalanced: splitBalanced,
     makeVoicePoints: makeVoicePoints,
-    buildEveningPrints: buildEveningPrints,
+    bakeVoiceRing: bakeVoiceRing,
+    getCometSprite: getCometSprite,
     escapeHtml: escapeHtml,
     countWord: countWord,
     medalSvg: medalSvg,
     miniBubbleHtml: miniBubbleHtml,
     paintMiniCoronas: paintMiniCoronas,
-    drawMiniCorona: drawMiniCorona,
+    drawStaticCorona: drawStaticCorona,
+    rowSubLine: rowSubLine,
     createEveningSky: createEveningSky
   };
 })();
 `
 }
 
-function proposalAStyle(glassDataUrl) {
+function sharedBaseCss(glassDataUrl) {
   return `
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -1131,7 +1116,7 @@ html, body {
   margin: 0;
   width: 100%;
   min-height: 100%;
-  background: #10071c;
+  background: #0d051a;
   color: #f7f1ff;
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
@@ -1147,10 +1132,10 @@ body {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 52% at 50% 24%, rgba(88, 34, 150, 0.48), rgba(16, 7, 28, 0) 72%),
-    radial-gradient(ellipse 56% 46% at 16% 84%, rgba(45, 160, 180, 0.16), rgba(16, 7, 28, 0) 72%),
-    radial-gradient(ellipse 56% 46% at 84% 82%, rgba(220, 86, 152, 0.16), rgba(16, 7, 28, 0) 72%),
-    linear-gradient(180deg, #1b0c30 0%, #10071c 56%, #090412 100%);
+    radial-gradient(ellipse 75% 58% at 50% 24%, rgba(76, 26, 134, 0.52), rgba(13, 5, 26, 0) 74%),
+    radial-gradient(ellipse 62% 52% at 15% 84%, rgba(62, 22, 118, 0.36), rgba(13, 5, 26, 0) 74%),
+    radial-gradient(ellipse 62% 52% at 86% 82%, rgba(92, 28, 122, 0.34), rgba(13, 5, 26, 0) 74%),
+    linear-gradient(180deg, #160929 0%, #0d051a 56%, #080312 100%);
 }
 #voice-sky {
   position: fixed;
@@ -1175,25 +1160,37 @@ body {
   flex-direction: column;
   width: 100%;
   min-height: 100vh;
-  padding: 22px 52px 66px;
+}
+@media (min-width: 1361px) {
+  .shell {
+    height: 100vh;
+    overflow: hidden;
+  }
 }
 
-/* Header */
+/* Header & main stage fill */
 .sb-head {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex: none;
-  margin-bottom: 8px;
+}
+.scrim-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .sb-brand {
   display: flex;
   align-items: center;
-  padding: 7px 18px 7px 12px;
+  padding: 8px 20px 8px 14px;
   border-radius: 999px;
-  background: rgba(13, 5, 25, 0.86);
-  border: 1px solid rgba(218, 200, 248, 0.16);
-  font-size: 25px;
+  background: rgba(11, 4, 22, 0.82);
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: #f7f1ff;
@@ -1206,55 +1203,190 @@ body {
 .sb-tag {
   margin-left: 14px;
   padding-left: 14px;
-  border-left: 1px solid rgba(218, 200, 248, 0.24);
+  border-left: 1px solid rgba(218, 200, 248, 0.28);
   color: #ffe2a8;
   font-weight: 600;
 }
 .sb-totals {
-  padding: 9px 18px;
+  padding: 9px 20px;
   border-radius: 999px;
-  background: rgba(13, 5, 25, 0.86);
-  border: 1px solid rgba(218, 200, 248, 0.16);
-  font-size: 21px;
+  background: rgba(11, 4, 22, 0.82);
+  font-size: 26px;
   font-weight: 600;
-  color: #e4d8fa;
+  color: #e6dbfa;
   font-variant-numeric: tabular-nums;
 }
 
-/* Proposal A: Top-3 Big-Bubble Podium (aligned by orb tops so 2-line names
-   never skew bubble symmetry!) */
+/* Hide sub-26px "of the notes" label inside hero orbs so every glyph on 1080p >= 26px */
+.orb .orb-unit { display: none; }
+.orb .orb-text { transform: translateY(-50%); }
+
+/* Mini liquid orb & unscored glass sphere (NO number inside!) */
+.mini-orb-wrap {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.mini-corona {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.orb.is-mini-orb .orb-liquid,
+.orb.is-mini-orb .orb-wave,
+.orb.is-mini-orb .orb-glint,
+.orb.is-mini-orb .orb-glow.is-gold {
+  animation: none;
+}
+.unscored-orb {
+  position: relative;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 44%),
+    radial-gradient(circle at 50% 58%, rgba(var(--guest-rgb), 0.36), rgba(15, 7, 29, 0.90) 78%);
+  border: 2px solid rgba(var(--guest-rgb), 0.72);
+  box-shadow: 0 0 0.28em rgba(var(--guest-rgb), 0.45);
+}
+.unscored-orb::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: 50%;
+  background: url('${glassDataUrl}') center / 100% 100% no-repeat;
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+/* Let secondary #2/#3 podium orbs settle after landing so only the hero #1
+   orb runs continuous CSS liquid-scroll animations on low-end TVs. */
+.pod-slot:not(.is-first) .orb.is-landed .orb-liquid,
+.pod-slot:not(.is-first) .orb.is-landed .orb-wave,
+.runner-card .orb.is-landed .orb-liquid,
+.runner-card .orb.is-landed .orb-wave,
+.trio-card .orb.is-landed .orb-liquid,
+.trio-card .orb.is-landed .orb-wave {
+  animation: none;
+}
+
+/* Dedicated bottom trial strip (always above feathered scrims, NEVER overlaps rows!) */
+.trial-strip {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.pager-pill,
+.count-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(11, 4, 22, 0.86);
+}
+.count-switch {
+  margin-left: auto;
+}
+.corner-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #e2d6f8;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.1;
+}
+.corner-btn.is-on {
+  background: #58a6ff;
+  color: #0b111a;
+}
+
+@media (max-width: 1360px) {
+  .sb-brand { font-size: 20px; padding: 6px 14px 6px 10px; }
+  .sb-brand .mark { width: 28px; height: 28px; margin-right: 9px; }
+  .sb-totals { font-size: 18px; padding: 7px 14px; }
+  .corner-btn { font-size: 16px; padding: 6px 12px; }
+}
+@media (max-width: 640px) {
+  .sb-head { flex-direction: column; align-items: flex-start; }
+  .sb-totals { margin-top: 8px; font-size: 15px; }
+  .trial-strip { margin-top: 12px; }
+  .corner-btn { font-size: 15px; padding: 6px 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-liquid, .orb-wave, .orb-glint, .orb-glow.is-gold, .orb-value,
+  .sky-corona, .sky-face {
+    animation: none !important;
+  }
+}
+`
+}
+
+function proposalAStyle(glassDataUrl) {
+  return (
+    sharedBaseCss(glassDataUrl) +
+    `
+.shell {
+  padding: 20px 54px 16px;
+}
+
+/* Soft edge-less dimming atmosphere behind the foreground stage (no box edge!) */
+.scrim-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Proposal A: Top-3 Podium with three medals + big orbs */
 .podium {
   display: flex;
   align-items: flex-start;
   justify-content: center;
   flex: none;
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
   width: 100%;
-  max-width: 1740px;
+  max-width: 1760px;
 }
 .podium.is-solo3 {
   flex: 1;
   align-items: flex-start;
-  padding-top: 72px;
-  margin-top: 8px;
-  margin-bottom: 12px;
+  padding-top: 96px;
+  margin-bottom: 0;
 }
 .pod-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 32%;
-  max-width: 540px;
+  max-width: 560px;
   padding: 0 12px;
-  margin-top: 44px;
+  margin-top: 34px;
 }
 .pod-slot.is-first {
   width: 36%;
-  max-width: 600px;
+  max-width: 620px;
   margin-top: 0;
 }
 .podium.is-solo3 .pod-slot {
-  margin-top: 68px;
+  margin-top: 74px;
 }
 .podium.is-solo3 .pod-slot.is-first {
   margin-top: 0;
@@ -1272,61 +1404,47 @@ body {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.pod-orb-host .orb-unit {
-  font-size: 0.085em;
-}
-.pod-card {
+
+/* Softly dimmed borderless nameplate behind podium text (no hard box edge!) */
+.pod-plate {
   position: relative;
   z-index: 2;
   width: 100%;
-  margin-top: 4px;
-  padding: 10px 18px 11px;
-  border-radius: 18px;
-  background: rgba(13, 5, 25, 0.87);
-  border: 1px solid rgba(218, 200, 248, 0.18);
+  margin-top: 2px;
+  padding: 12px 24px 14px;
   text-align: center;
 }
-.podium.is-solo3 .pod-card {
-  padding: 16px 22px 18px;
-  min-height: 152px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.pod-plate::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  bottom: 4px;
+  left: 12px;
+  z-index: -1;
+  border-radius: 26px;
+  pointer-events: none;
+  background: rgba(11, 4, 22, 0.84);
+  box-shadow: 0 0 42px 22px rgba(11, 4, 22, 0.84);
+  transform: translateZ(0);
 }
-.pod-slot.is-first .pod-card {
-  border-color: rgba(255, 214, 130, 0.44);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+.podium.is-solo3 .pod-plate {
+  padding: 18px 28px 22px;
 }
 .pod-head-row {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.place-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 10px;
+.pod-head-row .medal-svg {
+  width: 42px;
+  height: 46px;
   margin-right: 11px;
-  border-radius: 999px;
-  font-size: 21px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
   flex: none;
 }
-.place-pill.is-p1 {
-  background: linear-gradient(135deg, #ffe9a3 0%, #f5b43c 100%);
-  color: #241002;
-}
-.place-pill.is-p2 {
-  background: linear-gradient(135deg, #f1f5f9 0%, #aebdd0 100%);
-  color: #0e1626;
-}
-.place-pill.is-p3 {
-  background: linear-gradient(135deg, #fed7aa 0%, #d47944 100%);
-  color: #260c02;
+.podium.is-solo3 .pod-head-row .medal-svg {
+  width: 48px;
+  height: 52px;
 }
 .pod-dot {
   width: 11px;
@@ -1337,7 +1455,7 @@ body {
   box-shadow: 0 0 10px currentColor;
 }
 .singer-name {
-  font-size: 36px;
+  font-size: 38px;
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.018em;
@@ -1346,278 +1464,199 @@ body {
   overflow-wrap: break-word;
 }
 .pod-slot.is-first .singer-name {
-  font-size: 40px;
-}
-.podium.is-solo3 .singer-name {
   font-size: 42px;
 }
+.podium.is-solo3 .singer-name {
+  font-size: 44px;
+}
 .podium.is-solo3 .pod-slot.is-first .singer-name {
-  font-size: 48px;
+  font-size: 50px;
 }
 .pod-meta {
   margin-top: 4px;
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 600;
-  color: #dfd3f6;
+  color: #e4d8fa;
   font-variant-numeric: tabular-nums;
 }
 .pod-song {
   margin-top: 2px;
-  font-size: 18px;
+  font-size: 26px;
   font-weight: 500;
-  color: #d2c4ed;
+  color: #d6c8f2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Proposal A: 2-Column Floating Roster Deck below the Podium */
-.roster-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  width: 100%;
-  max-width: 1816px;
-  margin: 0 auto;
-}
-.roster-card {
+/* Proposal A: Full-height soft-dimmed roster below the podium (no hard box edge!) */
+.roster-zone {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
   display: flex;
-  align-items: center;
-  width: calc(50% - 10px);
-  margin: 4px 5px;
-  padding: 5px 22px 5px 12px;
-  border-radius: 17px;
-  background: rgba(13, 5, 25, 0.86);
-  border: 1px solid rgba(218, 200, 248, 0.15);
-  overflow: hidden;
+  flex-direction: column;
+  justify-content: stretch;
+  padding: 12px 34px;
 }
-.roster-card::before {
+.roster-zone::before {
   content: '';
   position: absolute;
-  top: 9px;
-  bottom: 9px;
-  left: 0;
+  top: 4px;
+  right: 8px;
+  bottom: 4px;
+  left: 8px;
+  z-index: 0;
+  border-radius: 30px;
+  pointer-events: none;
+  background: rgba(11, 4, 22, 0.85);
+  box-shadow: 0 0 56px 36px rgba(11, 4, 22, 0.85);
+  transform: translateZ(0);
+}
+.roster-row {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  padding: 4px 22px 4px 12px;
+  border-bottom: 1px solid rgba(218, 200, 248, 0.12);
+}
+.roster-row:last-child {
+  border-bottom: 0;
+}
+.r-bar {
   width: 5px;
-  border-radius: 0 4px 4px 0;
+  height: 54%;
+  min-height: 36px;
+  max-height: 58px;
+  border-radius: 999px;
+  margin-right: 16px;
+  flex: none;
   background: var(--singer-ink);
   box-shadow: 0 0 12px var(--singer-ink);
 }
 .r-place {
-  width: 44px;
+  width: 54px;
   flex: none;
   text-align: center;
-  font-size: 27px;
+  font-size: 32px;
   font-weight: 800;
-  color: #e4d7fa;
+  color: #e6dbfa;
   font-variant-numeric: tabular-nums;
 }
-.r-place.is-unscored {
-  color: #c7b8e4;
+.roster-row .mini-orb-wrap {
+  margin-right: 18px;
 }
-.mini-orb-wrap {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 12px;
-  overflow: visible;
-}
-.mini-corona {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.orb.is-mini-orb .orb-unit { display: none; }
-.orb.is-mini-orb .orb-liquid,
-.orb.is-mini-orb .orb-wave,
-.orb.is-mini-orb .orb-glint,
-.orb.is-mini-orb .orb-glow.is-gold,
-.orb.is-mini-orb .orb-value {
-  animation: none;
-}
-.orb.is-mini-orb .orb-text { transform: translateY(-50%); }
-.orb.is-mini-orb .orb-value { font-size: 0.37em; }
-
-/* Unscored medallion: luminous cheer light, never 0% */
-.cheer-orb {
-  position: relative;
-  width: 1em;
-  height: 1em;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 44%),
-    radial-gradient(circle at 50% 56%, rgba(var(--guest-rgb), 0.32), rgba(16, 8, 30, 0.92) 76%);
-  border: 2px solid rgba(var(--guest-rgb), 0.68);
-  box-shadow: 0 0 0.28em rgba(var(--guest-rgb), 0.42);
-}
-.cheer-orb::after {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; width: 100%; height: 100%;
-  border-radius: 50%;
-  background: url('${glassDataUrl}') center / 100% 100% no-repeat;
-  opacity: 0.45;
-  pointer-events: none;
-}
-.cheer-orb-val {
-  position: relative;
-  z-index: 1;
-  font-size: 0.38em;
-  font-weight: 800;
-  line-height: 1;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
 .r-main {
   flex: 1;
   min-width: 0;
-  padding-right: 12px;
+  padding-right: 18px;
 }
 .r-main .singer-name {
-  font-size: 36px;
+  font-size: 38px;
+}
+.roster-zone.is-roomy .r-main .singer-name {
+  font-size: 40px;
 }
 .r-sub {
   margin-top: 2px;
-  font-size: 19px;
+  font-size: 26px;
   font-weight: 500;
-  color: #d9ccf2;
+  color: #ded2f6;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .r-score {
   flex: none;
   text-align: right;
-  font-size: 36px;
+  font-size: 42px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
   color: #f7f1ff;
+  min-width: 150px;
 }
 .r-score.is-gold {
   color: #ffe29e;
 }
 .r-score.is-unscored {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: 0;
-  color: #e0d4f7;
-}
-
-/* Corner controls */
-.corner-bar {
-  position: fixed;
-  right: 22px;
-  bottom: 14px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-}
-.pager-pill,
-.count-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(13, 5, 25, 0.90);
-  border: 1px solid rgba(218, 200, 248, 0.22);
-}
-.pager-pill { margin-right: 10px; }
-.corner-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #d9ccf2;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  padding: 6px 11px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.corner-btn.is-on {
-  background: #58a6ff;
-  color: #0b111a;
+  color: #e4d8fa;
 }
 
 /* ── Responsive: Tablet Landscape (<= 1360px) ──────────────── */
 @media (max-width: 1360px) {
-  .shell { padding: 16px 22px 66px; }
-  .sb-brand { font-size: 20px; padding: 6px 14px 6px 10px; }
-  .sb-brand .mark { width: 28px; height: 28px; margin-right: 9px; }
-  .sb-totals { font-size: 16px; padding: 8px 14px; }
-  .pod-slot { margin-top: 16px; }
-  .pod-slot.is-first { margin-top: 0; }
-  .pod-card { padding: 9px 14px; }
+  .shell { padding: 14px 22px 14px; }
+  .podium.is-solo3 { padding-top: 24px; }
+  .pod-slot { margin-top: 18px; }
+  .podium.is-solo3 .pod-slot { margin-top: 34px; }
+  .pod-head-row .medal-svg { width: 32px; height: 35px; margin-right: 8px; }
   .singer-name,
-  .r-main .singer-name { font-size: 24px; }
-  .pod-slot.is-first .singer-name { font-size: 27px; }
+  .r-main .singer-name,
+  .roster-zone.is-roomy .r-main .singer-name { font-size: 24px; }
+  .pod-slot.is-first .singer-name { font-size: 28px; }
   .podium.is-solo3 .singer-name { font-size: 28px; }
-  .podium.is-solo3 .pod-slot.is-first .singer-name { font-size: 32px; }
+  .podium.is-solo3 .pod-slot.is-first .singer-name { font-size: 34px; }
   .pod-meta { font-size: 16px; }
   .pod-song { font-size: 15px; }
-  .r-place { width: 34px; font-size: 20px; }
-  .r-sub { font-size: 15px; }
-  .r-score { font-size: 26px; }
-  .r-score.is-unscored { font-size: 16px; }
-  .place-pill { min-width: 30px; height: 30px; font-size: 16px; margin-right: 8px; }
-}
-
-/* ── Responsive: Tablet Portrait (<= 960px) ────────────────── */
-@media (max-width: 960px) {
-  .roster-card { width: 100%; margin: 5px 0; }
-  .pod-slot { width: 33.3%; padding: 0 6px; }
-  .pod-slot.is-first { width: 34%; }
+  .roster-zone { padding: 8px 14px; }
+  .roster-row { padding: 6px 10px 6px 8px; }
+  .r-place { width: 36px; font-size: 22px; }
+  .r-sub { font-size: 16px; }
+  .r-score { font-size: 28px; min-width: 96px; }
+  .r-score.is-unscored { font-size: 17px; }
 }
 
 /* ── Responsive: Phone (<= 640px) ──────────────────────────── */
 @media (max-width: 640px) {
-  .shell { padding: 14px 12px 72px; }
-  .sb-head { flex-direction: column; align-items: flex-start; }
-  .sb-totals { margin-top: 8px; font-size: 14px; }
-  .podium { flex-wrap: wrap; align-items: stretch; margin-bottom: 10px; }
+  .shell { padding: 12px 12px 14px; }
+  .podium { flex-wrap: wrap; }
+  .podium.is-solo3 { padding-top: 10px; }
   .pod-slot.is-first {
     order: -1;
     width: 100%;
     max-width: none;
     margin-top: 0;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
-  .pod-slot {
+  .pod-slot,
+  .podium.is-solo3 .pod-slot {
     width: 50%;
-    padding: 0 5px;
+    padding: 0 4px;
     margin-top: 0;
   }
+  .pod-plate { padding: 8px 8px 10px; }
+  .pod-head-row .medal-svg { width: 26px; height: 28px; margin-right: 6px; }
+  .pod-dot { display: none; }
   .singer-name,
   .r-main .singer-name,
+  .roster-zone.is-roomy .r-main .singer-name,
   .pod-slot.is-first .singer-name,
   .podium.is-solo3 .singer-name,
   .podium.is-solo3 .pod-slot.is-first .singer-name { font-size: 19px; }
   .pod-meta { font-size: 14px; }
   .pod-song { display: none; }
-  .roster-card { padding: 6px 12px 6px 10px; }
-  .r-place { width: 28px; font-size: 18px; }
+  .roster-zone { padding: 6px 2px; }
+  .roster-row { padding: 8px 6px 8px 4px; }
+  .r-bar { margin-right: 8px; }
+  .r-place { width: 26px; font-size: 18px; }
+  .roster-row .mini-orb-wrap { margin-right: 10px; }
+  .r-main { padding-right: 8px; }
   .r-sub { font-size: 14px; white-space: normal; }
-  .r-score { font-size: 22px; }
+  .r-score { font-size: 22px; min-width: 68px; }
   .r-score.is-unscored { font-size: 14px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .orb-liquid, .orb-wave, .orb-glint, .orb-glow.is-gold, .orb-value,
-  .sky-corona, .sky-face {
-    animation: none !important;
-  }
-}
 `
+  )
 }
 
 function proposalAScript() {
@@ -1631,8 +1670,8 @@ function proposalAScript() {
   var pageTimer = 0;
   var heroSkies = [];
   var voiceSky = S.createEveningSky(document.getElementById('voice-sky'));
-  var currentPrints = [];
   var currentRanked = [];
+  var currentPages = [];
   var currentSingerMap = {};
   var currentSingerPoints = {};
   var reduced = P.movesLess();
@@ -1642,16 +1681,17 @@ function proposalAScript() {
     return m ? parseInt(m[1], 10) : 8;
   }
 
-  function pageSizeForViewport(total) {
+  function maxPerPageForViewport(total) {
     if (window.innerWidth <= 1200) return Math.max(20, total);
-    return 10; // 5 compact rows x 2 columns fits comfortably inside 1080px
+    return 6; // 12 -> 6 & 6, 17 -> 6, 6 & 5 (balanced, full height!)
   }
 
-  function orbSizes(total) {
+  function orbSizes(total, rowCount) {
     var w = window.innerWidth;
     if (w <= 640) return { p1: 112, p2: 80, row: 40 };
-    if (w <= 1360) return total <= 3 ? { p1: 164, p2: 128, row: 44 } : { p1: 118, p2: 94, row: 42 };
-    return total <= 3 ? { p1: 236, p2: 188, row: 48 } : { p1: 148, p2: 118, row: 44 };
+    if (w <= 1360) return total <= 3 ? { p1: 164, p2: 126, row: 42 } : { p1: 116, p2: 92, row: 40 };
+    if (total <= 3) return { p1: 248, p2: 196, row: 52 };
+    return { p1: 146, p2: 118, row: rowCount <= 5 ? 50 : 42 };
   }
 
   function stopHeroSkies() {
@@ -1665,40 +1705,38 @@ function proposalAScript() {
   }
 
   function renderRosterOnly() {
-    var rest = currentRanked.slice(3);
-    var grid = document.getElementById('roster-grid');
-    if (!grid) return;
-    var perPage = pageSizeForViewport(rest.length);
-    var totalPages = rest.length === 0 ? 1 : Math.ceil(rest.length / perPage);
+    var zone = document.getElementById('roster-zone');
+    if (!zone) return;
+    var totalPages = Math.max(1, currentPages.length);
     if (page >= totalPages) page = 0;
-    var shownRest = rest.slice(page * perPage, (page + 1) * perPage);
-    var sizes = orbSizes(currentRanked.length);
+    var shown = currentPages[page] || [];
+    var sizes = orbSizes(currentRanked.length, shown.length);
+    var roomy = shown.length <= 5;
 
-    grid.innerHTML = shownRest.map(function (entry) {
+    zone.className = 'roster-zone' + (roomy ? ' is-roomy' : '');
+    zone.innerHTML = shown.map(function (entry) {
       var s = entry.singer;
       var ink = P.inkOf(s.guestId);
       var isUnscored = s.score === null;
-      var placeText = entry.place !== null ? String(entry.place) : '·';
-      var subParts = [S.countWord(s.songs, 'song')];
-      if (!isUnscored && s.cheers > 0) subParts.push(P.cheersLine(s.cheers));
-      var rightText = !isUnscored
-        ? s.score + '%'
-        : (s.cheers > 0 ? P.cheersLine(s.cheers) : 'Not scored');
+      // Unscored singers: NO dot as place, NO ball number, cheers in sub-line, "Not scored" on right!
+      var placeText = entry.place !== null ? String(entry.place) : '';
+      var rightText = isUnscored ? 'Not scored' : (s.score + '%');
       var scoreCls = isUnscored ? ' is-unscored' : (s.score >= 90 ? ' is-gold' : '');
 
-      return '<div class="roster-card" style="--singer-ink:' + ink + '">' +
-        '<div class="r-place' + (isUnscored ? ' is-unscored' : '') + '">' + placeText + '</div>' +
+      return '<div class="roster-row" style="--singer-ink:' + ink + '">' +
+        '<div class="r-bar" aria-hidden="true"></div>' +
+        '<div class="r-place">' + placeText + '</div>' +
         S.miniBubbleHtml(entry, sizes.row) +
         '<div class="r-main">' +
           '<div class="singer-name">' + S.escapeHtml(s.name) + '</div>' +
-          '<div class="r-sub">' + subParts.join(' · ') + '</div>' +
+          '<div class="r-sub">' + S.rowSubLine(s, roomy && window.innerWidth > 960) + '</div>' +
         '</div>' +
         '<div class="r-score' + scoreCls + '">' + rightText + '</div>' +
       '</div>';
     }).join('');
 
-    S.paintMiniCoronas(grid, currentSingerPoints, currentSingerMap);
-    renderCorner(totalPages);
+    S.paintMiniCoronas(zone, currentSingerPoints, currentSingerMap);
+    renderStrip(totalPages);
   }
 
   function renderAll(rebuildSky) {
@@ -1714,8 +1752,7 @@ function proposalAScript() {
     }
 
     if (rebuildSky) {
-      currentPrints = S.buildEveningPrints(currentRanked);
-      voiceSky.start(currentPrints);
+      voiceSky.start(currentRanked);
     }
 
     var totalSongs = 0;
@@ -1727,7 +1764,10 @@ function proposalAScript() {
 
     var top3 = currentRanked.slice(0, 3);
     var rest = currentRanked.slice(3);
-    var sizes = orbSizes(currentRanked.length);
+    currentPages = S.splitBalanced(rest, maxPerPageForViewport(rest.length));
+    if (page >= currentPages.length) page = 0;
+
+    var sizes = orbSizes(currentRanked.length, currentPages[0] ? currentPages[0].length : 0);
     var podOrder = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
 
     var podHtml = podOrder.map(function (entry) {
@@ -1735,10 +1775,9 @@ function proposalAScript() {
       var isFirst = entry === top3[0];
       var orbPx = isFirst ? sizes.p1 : sizes.p2;
       var coronaSide = Math.round(orbPx * 2 * P.CORONA_REACH);
-      var stageH = Math.round(orbPx * (rest.length === 0 ? 1.56 : 1.44));
+      var stageH = Math.round(orbPx * (rest.length === 0 ? 1.56 : 1.38));
       var ink = P.inkOf(s.guestId);
-      var pClass = entry.place === 1 ? 'is-p1' : entry.place === 2 ? 'is-p2' : 'is-p3';
-      var meta = S.countWord(s.songs, 'song') + (s.cheers > 0 ? ' · ' + P.cheersLine(s.cheers) : '');
+      var meta = S.rowSubLine(s, false);
       var coronaTag = isFirst
         ? ''
         : '<canvas class="pod-corona" data-singer="' + s.id + '" data-gold="' + (s.score >= 90 ? '1' : '0') + '" width="' + coronaSide + '" height="' + coronaSide + '" style="width:' + coronaSide + 'px;height:' + coronaSide + 'px"></canvas>';
@@ -1748,33 +1787,29 @@ function proposalAScript() {
           coronaTag +
           '<div class="pod-orb-host" data-podium-id="' + s.id + '" data-score="' + s.score + '" data-first="' + (isFirst ? '1' : '0') + '" style="font-size:' + orbPx + 'px"></div>' +
         '</div>' +
-        '<div class="pod-card">' +
+        '<div class="pod-plate">' +
           '<div class="pod-head-row">' +
-            '<span class="place-pill ' + pClass + '">' + entry.place + '</span>' +
+            S.medalSvg(entry.place || 1) +
             '<span class="pod-dot" style="background:' + ink + ';color:' + ink + '"></span>' +
             '<span class="singer-name">' + S.escapeHtml(s.name) + '</span>' +
           '</div>' +
           '<div class="pod-meta">' + meta + '</div>' +
-          '<div class="pod-song">' + S.escapeHtml(s.bestSong) + '</div>' +
+          (rest.length === 0 ? '<div class="pod-song">' + S.escapeHtml(s.bestSong) + '</div>' : '') +
         '</div>' +
       '</div>';
     }).join('');
 
-    var root = document.getElementById('app');
-    root.innerHTML =
-      '<header class="sb-head">' +
-        '<div class="sb-brand">${MARK_SVG}<span>MercuryPitch</span><span class="sb-tag">Scoreboard</span></div>' +
-        '<div class="sb-totals">' +
-          S.countWord(currentRanked.length, 'singer') + ' · ' +
-          S.countWord(totalSongs, 'song') + ' · ' +
-          P.cheersLine(totalCheers) +
-        '</div>' +
-      '</header>' +
-      '<section class="podium' + (rest.length === 0 ? ' is-solo3' : '') + '">' + podHtml + '</section>' +
-      (rest.length > 0 ? '<section id="roster-grid" class="roster-grid"></section>' : '');
+    var main = document.getElementById('stage-main');
+    document.getElementById('sb-totals').textContent =
+      S.countWord(currentRanked.length, 'singer') + ' · ' +
+      S.countWord(totalSongs, 'song') + ' · ' +
+      P.cheersLine(totalCheers);
 
-    // Hydrate Top-3 real createScoreOrb bubbles + live createScoreSky on #1.
-    var podHosts = root.querySelectorAll('.pod-orb-host');
+    main.innerHTML =
+      '<section class="podium' + (rest.length === 0 ? ' is-solo3' : '') + '">' + podHtml + '</section>' +
+      (rest.length > 0 ? '<section id="roster-zone" class="roster-zone"></section>' : '');
+
+    var podHosts = main.querySelectorAll('.pod-orb-host');
     var firstOrbEl = null;
     var firstEntry = top3[0];
     for (var k = 0; k < podHosts.length; k += 1) {
@@ -1787,24 +1822,23 @@ function proposalAScript() {
         firstOrbEl = host.firstElementChild;
       }
     }
-    var podCoronas = root.querySelectorAll('canvas.pod-corona');
+    var podCoronas = main.querySelectorAll('canvas.pod-corona');
     for (var c = 0; c < podCoronas.length; c += 1) {
       var pc = podCoronas[c];
       var psid = pc.getAttribute('data-singer');
-      S.drawMiniCorona(pc, currentSingerPoints[psid] || [], pc.getAttribute('data-gold') === '1', null);
+      S.drawStaticCorona(pc, currentSingerPoints[psid] || [], pc.getAttribute('data-gold') === '1', null);
     }
 
     if (rest.length > 0) {
       renderRosterOnly();
     } else {
-      renderCorner(1);
+      renderStrip(1);
     }
 
     if (firstOrbEl && firstEntry && firstEntry.singer.score !== null) {
-      var heroSkyHost = document.getElementById('hero-sky');
-      var sky = P.createScoreSky(heroSkyHost);
+      var sky = P.createScoreSky(document.getElementById('hero-sky'));
       heroSkies.push(sky);
-      var quiet = Array.prototype.slice.call(root.querySelectorAll('.pod-card, .roster-card, .sb-head'));
+      var quiet = Array.prototype.slice.call(document.querySelectorAll('.pod-plate, .roster-zone, .sb-head'));
       sky.play('hero-a-' + count, {
         scene: 'best',
         orb: firstOrbEl,
@@ -1815,7 +1849,7 @@ function proposalAScript() {
     }
   }
 
-  function renderCorner(totalPages) {
+  function renderStrip(totalPages) {
     var pager = document.getElementById('pager');
     if (totalPages > 1) {
       pager.hidden = false;
@@ -1860,7 +1894,7 @@ function proposalAScript() {
   window.addEventListener('resize', function () {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
-      voiceSky.resize(currentPrints);
+      voiceSky.resize(currentRanked);
       renderAll(false);
     }, 120);
   });
@@ -1868,7 +1902,9 @@ function proposalAScript() {
   window.__sb = {
     setCount: function (n) { count = n; page = 0; renderAll(true); },
     setPage: function (p) { page = p; renderRosterOnly(); },
+    pageCount: function () { return Math.max(1, currentPages.length); },
     jumpTo: function (sec) { voiceSky.jumpTo(sec); },
+    getRingMetrics: function () { return voiceSky.getRingMetrics(); },
     resetPerf: function () { voiceSky.resetLog(); },
     getPerf: function () { return voiceSky.getLog(); }
   };
@@ -1880,148 +1916,76 @@ function proposalAScript() {
 }
 
 function proposalBStyle(glassDataUrl) {
-  return `
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html, body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-  background: #0d0618;
-  color: #f7f1ff;
-  font-family: var(--font);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-body {
-  position: relative;
-  min-height: 100vh;
-}
-.stage-bg {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 46% 56% at 20% 48%, rgba(255, 190, 88, 0.13), rgba(13, 6, 24, 0) 70%),
-    radial-gradient(ellipse 68% 58% at 72% 40%, rgba(78, 34, 146, 0.44), rgba(13, 6, 24, 0) 72%),
-    radial-gradient(ellipse 60% 46% at 50% 90%, rgba(45, 212, 191, 0.14), rgba(13, 6, 24, 0) 72%),
-    linear-gradient(150deg, #160a29 0%, #0d0618 55%, #070310 100%);
-}
-#voice-sky {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  pointer-events: none;
-}
-#hero-sky {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
+  return (
+    sharedBaseCss(glassDataUrl) +
+    `
 .shell {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-height: 100vh;
-  padding: 22px 48px 66px;
+  padding: 20px 50px 16px;
 }
 
-/* Header */
-.sb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  margin-bottom: 14px;
-}
-.sb-brand {
-  display: flex;
-  align-items: center;
-  padding: 7px 18px 7px 12px;
-  border-radius: 999px;
-  background: rgba(12, 5, 23, 0.86);
-  border: 1px solid rgba(218, 200, 248, 0.16);
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #f7f1ff;
-}
-.sb-brand .mark {
-  width: 34px;
-  height: 34px;
-  margin-right: 12px;
-}
-.sb-tag {
-  margin-left: 14px;
-  padding-left: 14px;
-  border-left: 1px solid rgba(218, 200, 248, 0.24);
-  color: #ffe2a8;
-  font-weight: 600;
-}
-.sb-totals {
-  padding: 9px 18px;
-  border-radius: 999px;
-  background: rgba(12, 5, 23, 0.86);
-  border: 1px solid rgba(218, 200, 248, 0.16);
-  font-size: 21px;
-  font-weight: 600;
-  color: #e4d8fa;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Proposal B: Asymmetric Split — Open Left Champion Stage + Right Medal Board */
 .split {
-  display: flex;
-  align-items: center;
   flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
   width: 100%;
-  max-width: 1824px;
-  margin: 0 auto;
+  max-width: 1820px;
+  margin: 12px auto 0;
 }
-.hero-col {
-  width: 35%;
+
+/* Proposal B: Left Column = Persistent Top-3 Podium (always on screen while
+   the right-hand list of places 4..N pages!) */
+.podium-rail {
+  width: 39%;
   flex: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  padding-right: 32px;
+  padding-right: 36px;
 }
-.hero-orb-stage {
+.split.is-trio-only .podium-rail {
+  width: 44%;
+  padding-right: 44px;
+}
+
+.champ-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.champ-stage {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
 }
-.hero-orb-host .orb-unit {
-  font-size: 0.082em;
-}
-.hero-plaque {
+.champ-plate {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 500px;
-  padding: 18px 24px 20px;
-  border-radius: 22px;
-  background: rgba(12, 5, 23, 0.87);
-  border: 1px solid rgba(255, 214, 130, 0.38);
+  padding: 12px 22px 14px;
   text-align: center;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
 }
-.hero-medal-row {
+.champ-plate::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  bottom: 4px;
+  left: 16px;
+  z-index: -1;
+  border-radius: 26px;
+  pointer-events: none;
+  background: rgba(11, 4, 22, 0.84);
+  box-shadow: 0 0 42px 22px rgba(11, 4, 22, 0.84);
+  transform: translateZ(0);
+}
+.champ-title-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
 }
-.hero-medal-row .medal-svg {
+.champ-title-row .medal-svg {
   width: 44px;
   height: 48px;
   margin-right: 12px;
@@ -2030,151 +1994,151 @@ body {
 .hero-name {
   font-size: 46px;
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: #f7f1ff;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-.hero-song {
-  margin-top: 8px;
-  font-size: 22px;
+.champ-meta {
+  margin-top: 5px;
+  font-size: 26px;
+  font-weight: 600;
+  color: #e4d8fa;
+  font-variant-numeric: tabular-nums;
+}
+.champ-song {
+  margin-top: 3px;
+  font-size: 26px;
   font-weight: 600;
   color: #ffe2a8;
 }
-.hero-meta {
-  margin-top: 5px;
-  font-size: 21px;
-  font-weight: 500;
-  color: #dcd0f5;
-  font-variant-numeric: tabular-nums;
-}
 
-/* Right Full Ranked Medal Leaderboard */
-.board-col {
-  flex: 1;
-  min-width: 0;
+/* Runners-up (#2 and #3) on the left podium rail */
+.runners-pair {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.runner-card {
+  width: 48.5%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  text-align: center;
 }
-.board-panel {
-  width: 100%;
-  padding: 12px 16px;
-  border-radius: 26px;
-  background: rgba(12, 5, 23, 0.85);
-  border: 1px solid rgba(218, 200, 248, 0.16);
-  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.45);
-}
-.lb-row {
+.runner-stage {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 7px 18px 7px 12px;
-  margin: 6px 0;
-  border-radius: 16px;
-  background: rgba(24, 12, 44, 0.74);
-  border: 1px solid rgba(218, 200, 248, 0.10);
-}
-.lb-row.is-p1 {
-  background: linear-gradient(90deg, rgba(64, 38, 12, 0.88) 0%, rgba(28, 15, 48, 0.82) 55%);
-  border-color: rgba(255, 214, 130, 0.44);
-}
-.lb-row.is-p2 {
-  background: linear-gradient(90deg, rgba(36, 44, 66, 0.86) 0%, rgba(25, 13, 46, 0.80) 55%);
-  border-color: rgba(203, 213, 225, 0.36);
-}
-.lb-row.is-p3 {
-  background: linear-gradient(90deg, rgba(58, 26, 16, 0.86) 0%, rgba(25, 13, 46, 0.80) 55%);
-  border-color: rgba(234, 146, 94, 0.36);
-}
-.board-panel.is-trio .lb-row {
-  padding: 20px 24px 20px 18px;
-  margin: 12px 0;
-  border-radius: 22px;
-}
-
-.lb-rank {
-  width: 54px;
-  flex: none;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 28px;
-  font-weight: 800;
-  color: #dfd3f6;
-  font-variant-numeric: tabular-nums;
 }
-.lb-rank .medal-svg {
-  width: 40px;
-  height: 44px;
-}
-.board-panel.is-trio .lb-rank .medal-svg {
-  width: 48px;
-  height: 52px;
-}
-
-.mini-orb-wrap {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 14px 0 4px;
-  overflow: visible;
-}
-.mini-corona {
+.runner-corona {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.orb.is-mini-orb .orb-unit { display: none; }
-.orb.is-mini-orb .orb-liquid,
-.orb.is-mini-orb .orb-wave,
-.orb.is-mini-orb .orb-glint,
-.orb.is-mini-orb .orb-glow.is-gold,
-.orb.is-mini-orb .orb-value {
-  animation: none;
-}
-.orb.is-mini-orb .orb-text { transform: translateY(-50%); }
-.orb.is-mini-orb .orb-value { font-size: 0.37em; }
-
-.cheer-orb {
+.runner-plate {
   position: relative;
-  width: 1em;
-  height: 1em;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 44%),
-    radial-gradient(circle at 50% 56%, rgba(var(--guest-rgb), 0.32), rgba(16, 8, 30, 0.92) 76%);
-  border: 2px solid rgba(var(--guest-rgb), 0.68);
-  box-shadow: 0 0 0.28em rgba(var(--guest-rgb), 0.42);
+  z-index: 2;
+  width: 100%;
+  margin-top: 2px;
+  padding: 10px 12px 12px;
 }
-.cheer-orb::after {
+.runner-plate::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; width: 100%; height: 100%;
-  border-radius: 50%;
-  background: url('${glassDataUrl}') center / 100% 100% no-repeat;
-  opacity: 0.45;
+  top: 4px;
+  right: 6px;
+  bottom: 4px;
+  left: 6px;
+  z-index: -1;
+  border-radius: 22px;
   pointer-events: none;
+  background: rgba(11, 4, 22, 0.84);
+  box-shadow: 0 0 36px 18px rgba(11, 4, 22, 0.84);
+  transform: translateZ(0);
 }
-.cheer-orb-val {
-  position: relative;
-  z-index: 1;
-  font-size: 0.38em;
-  font-weight: 800;
-  line-height: 1;
-  color: #ffffff;
+.runner-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.runner-head .medal-svg {
+  width: 34px;
+  height: 38px;
+  margin-right: 8px;
+  flex: none;
+}
+.runner-card .singer-name {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+  color: #f7f1ff;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.runner-meta {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 500;
+  color: #dfd2f7;
   font-variant-numeric: tabular-nums;
 }
 
+/* Right Column: Full-height softly dimmed ranked list starting at Place 4 (NO box edge!) */
+.board-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
+  padding: 14px 32px;
+}
+.board-col::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  bottom: 4px;
+  left: 8px;
+  z-index: 0;
+  border-radius: 30px;
+  pointer-events: none;
+  background: rgba(11, 4, 22, 0.85);
+  box-shadow: 0 0 56px 36px rgba(11, 4, 22, 0.85);
+  transform: translateZ(0);
+}
+.lb-row {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  padding: 6px 14px 6px 8px;
+  border-bottom: 1px solid rgba(218, 200, 248, 0.12);
+}
+.lb-row:last-child {
+  border-bottom: 0;
+}
+.lb-rank {
+  width: 56px;
+  flex: none;
+  text-align: center;
+  font-size: 32px;
+  font-weight: 800;
+  color: #e4d8fa;
+  font-variant-numeric: tabular-nums;
+}
+.lb-row .mini-orb-wrap {
+  margin: 0 18px 0 6px;
+}
 .lb-main {
   flex: 1;
   min-width: 0;
@@ -2188,12 +2152,12 @@ body {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  margin-right: 11px;
+  margin-right: 12px;
   flex: none;
   box-shadow: 0 0 10px currentColor;
 }
-.singer-name {
-  font-size: 36px;
+.lb-row .singer-name {
+  font-size: 38px;
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.018em;
@@ -2201,34 +2165,29 @@ body {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-.board-panel.is-trio .singer-name {
+.board-col.is-roomy .lb-row .singer-name {
   font-size: 42px;
 }
 .lb-sub {
-  margin-top: 2px;
-  padding-left: 22px;
-  font-size: 19px;
+  margin-top: 3px;
+  padding-left: 23px;
+  font-size: 26px;
   font-weight: 500;
-  color: #dad0f4;
+  color: #ded2f6;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.board-panel.is-trio .lb-sub {
-  font-size: 22px;
-  margin-top: 5px;
-}
-
 .lb-right {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-width: 164px;
+  min-width: 170px;
 }
 .lb-score {
-  font-size: 38px;
+  font-size: 42px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
@@ -2239,17 +2198,17 @@ body {
   color: #ffe29e;
 }
 .lb-score.is-unscored {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: 0;
-  color: #e0d4f7;
+  color: #e4d8fa;
 }
 .lb-bar {
-  width: 146px;
-  height: 7px;
-  margin-top: 6px;
+  width: 152px;
+  height: 8px;
+  margin-top: 8px;
   border-radius: 999px;
-  background: rgba(218, 200, 248, 0.14);
+  background: rgba(218, 200, 248, 0.16);
   overflow: hidden;
 }
 .lb-bar-fill {
@@ -2261,110 +2220,135 @@ body {
   background: linear-gradient(90deg, #f59e0b 0%, #ffe69a 100%);
 }
 
-/* Corner controls */
-.corner-bar {
-  position: fixed;
-  right: 22px;
-  bottom: 14px;
-  z-index: 10;
+/* 3-singer asymmetric mode in B: #1 huge on left, #2 & #3 huge podium cards filling right */
+.trio-right {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 12px 24px;
+}
+.trio-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 20px 28px;
+}
+.trio-card::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  bottom: 8px;
+  left: 14px;
+  z-index: -1;
+  border-radius: 28px;
+  pointer-events: none;
+  background: rgba(11, 4, 22, 0.84);
+  box-shadow: 0 0 48px 26px rgba(11, 4, 22, 0.84);
+  transform: translateZ(0);
+}
+.trio-orb-stage {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 28px;
+}
+.trio-info {
+  flex: 1;
+  min-width: 0;
+}
+.trio-head {
   display: flex;
   align-items: center;
 }
-.pager-pill,
-.count-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(12, 5, 23, 0.90);
-  border: 1px solid rgba(218, 200, 248, 0.22);
+.trio-head .medal-svg {
+  width: 46px;
+  height: 50px;
+  margin-right: 12px;
+  flex: none;
 }
-.pager-pill { margin-right: 10px; }
-.corner-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #dad0f4;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  padding: 6px 11px;
-  border-radius: 999px;
-  cursor: pointer;
+.trio-info .singer-name {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.12;
+  color: #f7f1ff;
 }
-.corner-btn.is-on {
-  background: #58a6ff;
-  color: #0b111a;
+.trio-song {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 600;
+  color: #ffe2a8;
+}
+.trio-meta {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 500;
+  color: #e2d6f8;
 }
 
 /* ── Responsive: Tablet Landscape (<= 1360px) ──────────────── */
 @media (max-width: 1360px) {
-  .shell { padding: 14px 22px 66px; }
-  .sb-head { margin-bottom: 10px; }
-  .sb-brand { font-size: 20px; padding: 6px 14px 6px 10px; }
-  .sb-brand .mark { width: 28px; height: 28px; margin-right: 9px; }
-  .sb-totals { font-size: 16px; padding: 8px 14px; }
-  .hero-col { width: 34%; padding-right: 20px; }
-  .hero-plaque { padding: 14px 16px; }
+  .shell { padding: 14px 20px 14px; }
+  .podium-rail { width: 41%; padding-right: 20px; }
   .hero-name { font-size: 30px; }
-  .hero-song { font-size: 16px; }
-  .hero-meta { font-size: 15px; }
-  .board-panel { padding: 8px 12px; }
-  .lb-row { padding: 4px 12px 4px 8px; margin: 4px 0; }
-  .lb-rank { width: 42px; font-size: 20px; }
-  .lb-rank .medal-svg { width: 32px; height: 35px; }
-  .singer-name,
-  .board-panel.is-trio .singer-name { font-size: 24px; }
-  .lb-sub,
-  .board-panel.is-trio .lb-sub { font-size: 15px; }
-  .lb-right { min-width: 120px; }
-  .lb-score { font-size: 26px; }
-  .lb-score.is-unscored { font-size: 16px; }
-  .lb-bar { width: 104px; height: 6px; }
+  .champ-meta, .champ-song { font-size: 16px; }
+  .champ-title-row .medal-svg { width: 32px; height: 35px; margin-right: 8px; }
+  .runner-head .medal-svg { width: 26px; height: 29px; margin-right: 6px; }
+  .runner-card .singer-name { font-size: 22px; }
+  .runner-meta { font-size: 15px; }
+  .board-col { padding: 8px 14px; }
+  .lb-row { padding: 6px 8px 6px 4px; }
+  .lb-rank { width: 38px; font-size: 22px; }
+  .lb-row .mini-orb-wrap { margin: 0 12px 0 4px; }
+  .lb-row .singer-name,
+  .board-col.is-roomy .lb-row .singer-name { font-size: 24px; }
+  .lb-sub { font-size: 15px; padding-left: 18px; }
+  .lb-right { min-width: 112px; }
+  .lb-score { font-size: 28px; }
+  .lb-score.is-unscored { font-size: 17px; }
+  .lb-bar { width: 102px; height: 6px; margin-top: 6px; }
+  .trio-info .singer-name { font-size: 30px; }
+  .trio-song, .trio-meta { font-size: 17px; }
 }
 
 /* ── Responsive: Tablet Portrait (<= 960px) & Phone ────────── */
 @media (max-width: 960px) {
   .split { flex-direction: column; }
-  .hero-col { width: 100%; padding-right: 0; margin-bottom: 18px; }
-  .hero-plaque { max-width: 680px; }
+  .podium-rail,
+  .split.is-trio-only .podium-rail { width: 100%; padding-right: 0; margin-bottom: 14px; }
+  .runners-pair { max-width: 680px; margin: 12px auto 0; width: 100%; }
+  .champ-plate { max-width: 680px; }
 }
 @media (max-width: 640px) {
-  .shell { padding: 14px 12px 72px; }
-  .sb-head { flex-direction: column; align-items: flex-start; }
-  .sb-totals { margin-top: 8px; font-size: 14px; }
-  .hero-name { font-size: 26px; }
-  .board-panel { padding: 8px; border-radius: 18px; }
-  .board-panel.is-trio .lb-row { padding: 10px 12px 10px 8px; margin: 6px 0; }
-  .lb-row { padding: 7px 10px 7px 6px; }
-  .lb-rank { width: 30px; font-size: 18px; }
-  .lb-rank .medal-svg { width: 26px; height: 28px; }
-  .mini-orb-wrap { margin: 0 8px 0 2px; }
-  .singer-name,
-  .board-panel.is-trio .singer-name { font-size: 19px; }
-  .lb-sub,
-  .board-panel.is-trio .lb-sub {
-    font-size: 13px;
-    padding-left: 0;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
+  .shell { padding: 12px 12px 14px; }
+  .hero-name { font-size: 24px; }
+  .runner-card .singer-name { font-size: 19px; }
+  .runner-meta { font-size: 13px; }
+  .board-col { padding: 6px 4px; }
+  .lb-row { padding: 8px 6px 8px 2px; }
+  .lb-rank { width: 28px; font-size: 18px; }
+  .lb-row .mini-orb-wrap { margin: 0 8px 0 2px; }
   .lb-dot { width: 8px; height: 8px; margin-right: 7px; }
-  .lb-right { min-width: 68px; }
-  .lb-score { font-size: 21px; }
-  .lb-score.is-unscored { font-size: 13px; }
+  .lb-row .singer-name,
+  .board-col.is-roomy .lb-row .singer-name { font-size: 19px; }
+  .lb-sub { font-size: 14px; padding-left: 0; white-space: normal; overflow: visible; text-overflow: clip; }
+  .lb-right { min-width: 72px; }
+  .lb-score { font-size: 22px; }
+  .lb-score.is-unscored { font-size: 14px; }
   .lb-bar { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orb-liquid, .orb-wave, .orb-glint, .orb-glow.is-gold, .orb-value,
-  .sky-corona, .sky-face {
-    animation: none !important;
-  }
+  .trio-card { padding: 12px; }
+  .trio-orb-stage { margin-right: 14px; }
+  .trio-info .singer-name { font-size: 22px; }
+  .trio-song, .trio-meta { font-size: 14px; }
 }
 `
+  )
 }
 
 function proposalBScript() {
@@ -2378,8 +2362,8 @@ function proposalBScript() {
   var pageTimer = 0;
   var heroSky = null;
   var voiceSky = S.createEveningSky(document.getElementById('voice-sky'));
-  var currentPrints = [];
   var currentRanked = [];
+  var currentPages = [];
   var currentSingerMap = {};
   var currentSingerPoints = {};
   var reduced = P.movesLess();
@@ -2389,16 +2373,17 @@ function proposalBScript() {
     return m ? parseInt(m[1], 10) : 8;
   }
 
-  function pageSizeForViewport(total) {
+  function maxPerPageForViewport(total) {
     if (window.innerWidth <= 1200) return Math.max(20, total);
-    return 8; // 8 spacious rows per page -> 8 fits on 1 page with zero overflow!
+    return 6; // 5 -> 5, 12 -> 6 & 6, 17 -> 6, 6 & 5 (balanced, full height!)
   }
 
-  function sizesFor(total) {
+  function sizesFor(total, rowCount) {
     var w = window.innerWidth;
-    if (w <= 640) return { hero: 126, row: 38 };
-    if (w <= 1360) return { hero: 162, row: 42 };
-    return total <= 3 ? { hero: 244, row: 68 } : { hero: 232, row: 46 };
+    if (w <= 640) return { c1: 118, r2: 78, row: 38, trio: 94 };
+    if (w <= 1360) return { c1: 148, r2: 92, row: 42, trio: 122 };
+    if (total <= 3) return { c1: 256, r2: 148, row: 60, trio: 162 };
+    return { c1: 186, r2: 114, row: rowCount <= 5 ? 58 : 48, trio: 162 };
   }
 
   function stopAutoPage() {
@@ -2407,49 +2392,42 @@ function proposalBScript() {
   }
 
   function renderRowsOnly() {
-    var panel = document.getElementById('board-panel');
-    if (!panel) return;
-    var perPage = pageSizeForViewport(currentRanked.length);
-    var totalPages = Math.max(1, Math.ceil(currentRanked.length / perPage));
+    var col = document.getElementById('board-col');
+    if (!col) return;
+    var totalPages = Math.max(1, currentPages.length);
     if (page >= totalPages) page = 0;
-    var shown = currentRanked.slice(page * perPage, (page + 1) * perPage);
-    var sz = sizesFor(currentRanked.length);
+    var shown = currentPages[page] || [];
+    var sz = sizesFor(currentRanked.length, shown.length);
+    var roomy = shown.length <= 5;
 
-    panel.className = 'board-panel' + (currentRanked.length <= 3 ? ' is-trio' : '');
-    panel.innerHTML = shown.map(function (entry) {
+    col.className = 'board-col' + (roomy ? ' is-roomy' : '');
+    col.innerHTML = shown.map(function (entry) {
       var s = entry.singer;
       var ink = P.inkOf(s.guestId);
       var isUnscored = s.score === null;
-      var pCls = entry.place === 1 ? ' is-p1' : entry.place === 2 ? ' is-p2' : entry.place === 3 ? ' is-p3' : '';
-      var rankInner = entry.place !== null && entry.place <= 3
-        ? S.medalSvg(entry.place)
-        : (entry.place !== null ? String(entry.place) : '·');
+      // Unscored rows: NO dot as place, NO ball number, cheers in sub-line, "Not scored" on right!
+      var rankText = entry.place !== null ? String(entry.place) : '';
+      var rightHtml = isUnscored
+        ? '<div class="lb-score is-unscored">Not scored</div>'
+        : '<div class="lb-score' + (s.score >= 90 ? ' is-gold' : '') + '">' + s.score + '%</div>' +
+          '<div class="lb-bar"><div class="lb-bar-fill' + (s.score >= 90 ? ' is-gold' : '') + '" style="width:' + s.score + '%"></div></div>';
 
-      var subBits = [S.countWord(s.songs, 'song')];
-      if (!isUnscored && s.cheers > 0) subBits.push(P.cheersLine(s.cheers));
-      if (currentRanked.length <= 3 && s.bestSong) subBits.push(S.escapeHtml(s.bestSong));
-
-      var rightHtml = !isUnscored
-        ? '<div class="lb-score' + (s.score >= 90 ? ' is-gold' : '') + '">' + s.score + '%</div>' +
-          '<div class="lb-bar"><div class="lb-bar-fill' + (s.score >= 90 ? ' is-gold' : '') + '" style="width:' + s.score + '%"></div></div>'
-        : '<div class="lb-score is-unscored">' + (s.cheers > 0 ? P.cheersLine(s.cheers) : 'Not scored') + '</div>';
-
-      return '<div class="lb-row' + pCls + '">' +
-        '<div class="lb-rank">' + rankInner + '</div>' +
+      return '<div class="lb-row">' +
+        '<div class="lb-rank">' + rankText + '</div>' +
         S.miniBubbleHtml(entry, sz.row) +
         '<div class="lb-main">' +
           '<div class="lb-name-line">' +
             '<span class="lb-dot" style="background:' + ink + ';color:' + ink + '"></span>' +
             '<span class="singer-name">' + S.escapeHtml(s.name) + '</span>' +
           '</div>' +
-          '<div class="lb-sub">' + subBits.join(' · ') + '</div>' +
+          '<div class="lb-sub">' + S.rowSubLine(s, roomy && window.innerWidth > 1200) + '</div>' +
         '</div>' +
         '<div class="lb-right">' + rightHtml + '</div>' +
       '</div>';
     }).join('');
 
-    S.paintMiniCoronas(panel, currentSingerPoints, currentSingerMap);
-    renderCorner(totalPages);
+    S.paintMiniCoronas(col, currentSingerPoints, currentSingerMap);
+    renderStrip(totalPages);
   }
 
   function renderAll(rebuildSky) {
@@ -2468,8 +2446,7 @@ function proposalBScript() {
     }
 
     if (rebuildSky) {
-      currentPrints = S.buildEveningPrints(currentRanked);
-      voiceSky.start(currentPrints);
+      voiceSky.start(currentRanked);
     }
 
     var totalSongs = 0;
@@ -2479,46 +2456,100 @@ function proposalBScript() {
       totalCheers += currentRanked[t].singer.cheers;
     }
 
-    var sz = sizesFor(currentRanked.length);
-    var champ = currentRanked[0];
+    var top3 = currentRanked.slice(0, 3);
+    var rest = currentRanked.slice(3);
+    currentPages = S.splitBalanced(rest, maxPerPageForViewport(rest.length));
+    if (page >= currentPages.length) page = 0;
+
+    var sz = sizesFor(currentRanked.length, currentPages[0] ? currentPages[0].length : 0);
+    var champ = top3[0];
     var cs = champ.singer;
-    var champMeta = S.countWord(cs.songs, 'song') + (cs.cheers > 0 ? ' · ' + P.cheersLine(cs.cheers) : '');
+    var champStageSide = Math.round(sz.c1 * 2 * P.CORONA_REACH);
 
-    var heroStageSide = Math.round(sz.hero * 2 * P.CORONA_REACH);
-    var root = document.getElementById('app');
-    root.innerHTML =
-      '<header class="sb-head">' +
-        '<div class="sb-brand">${MARK_SVG}<span>MercuryPitch</span><span class="sb-tag">Scoreboard</span></div>' +
-        '<div class="sb-totals">' +
-          S.countWord(currentRanked.length, 'singer') + ' · ' +
-          S.countWord(totalSongs, 'song') + ' · ' +
-          P.cheersLine(totalCheers) +
-        '</div>' +
-      '</header>' +
-      '<main class="split">' +
-        '<aside class="hero-col">' +
-          '<div class="hero-orb-stage" style="width:' + heroStageSide + 'px;height:' + Math.round(sz.hero * 1.66) + 'px">' +
-            '<div class="hero-orb-host" id="champ-orb" style="font-size:' + sz.hero + 'px"></div>' +
+    document.getElementById('sb-totals').textContent =
+      S.countWord(currentRanked.length, 'singer') + ' · ' +
+      S.countWord(totalSongs, 'song') + ' · ' +
+      P.cheersLine(totalCheers);
+
+    var main = document.getElementById('stage-main');
+
+    if (rest.length === 0) {
+      // 3 singers: #1 monumental on left, #2 and #3 spacious podium cards filling the right.
+      var rightTrio = top3.slice(1).map(function (entry) {
+        var s = entry.singer;
+        var cSide = Math.round(sz.trio * 2 * P.CORONA_REACH);
+        return '<div class="trio-card">' +
+          '<div class="trio-orb-stage" style="width:' + cSide + 'px;height:' + Math.round(sz.trio * 1.66) + 'px">' +
+            '<canvas class="runner-corona" data-singer="' + s.id + '" data-gold="' + (s.score >= 90 ? '1' : '0') + '" width="' + cSide + '" height="' + cSide + '" style="width:' + cSide + 'px;height:' + cSide + 'px"></canvas>' +
+            '<div class="podium-orb-host" data-pid="' + s.id + '" data-score="' + s.score + '" style="font-size:' + sz.trio + 'px"></div>' +
           '</div>' +
-          '<div class="hero-plaque">' +
-            '<div class="hero-medal-row">' + S.medalSvg(1) + '<span class="hero-name">' + S.escapeHtml(cs.name) + '</span></div>' +
-            '<div class="hero-song">' + S.escapeHtml(cs.bestSong) + '</div>' +
-            '<div class="hero-meta">' + champMeta + '</div>' +
+          '<div class="trio-info">' +
+            '<div class="trio-head">' + S.medalSvg(entry.place || 2) + '<span class="singer-name">' + S.escapeHtml(s.name) + '</span></div>' +
+            '<div class="trio-song">' + S.escapeHtml(s.bestSong) + '</div>' +
+            '<div class="trio-meta">' + S.rowSubLine(s, false) + '</div>' +
           '</div>' +
-        '</aside>' +
-        '<section class="board-col">' +
-          '<div id="board-panel" class="board-panel"></div>' +
-        '</section>' +
-      '</main>';
+        '</div>';
+      }).join('');
 
-    renderRowsOnly();
+      main.innerHTML =
+        '<main class="split is-trio-only">' +
+          '<aside class="podium-rail">' +
+            '<div class="champ-block">' +
+              '<div class="champ-stage" style="width:' + champStageSide + 'px;height:' + Math.round(sz.c1 * 1.62) + 'px">' +
+                '<div class="hero-orb-host" id="champ-orb" style="font-size:' + sz.c1 + 'px"></div>' +
+              '</div>' +
+              '<div class="champ-plate">' +
+                '<div class="champ-title-row">' + S.medalSvg(champ.place || 1) + '<span class="hero-name">' + S.escapeHtml(cs.name) + '</span></div>' +
+                '<div class="champ-song">' + S.escapeHtml(cs.bestSong) + '</div>' +
+                '<div class="champ-meta">' + S.rowSubLine(cs, false) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</aside>' +
+          '<section class="trio-right">' + rightTrio + '</section>' +
+        '</main>';
+    } else {
+      // 8 / 15 / 20 singers: Left rail holds ALL THREE podium winners permanently;
+      // Right column starts at Place 4 and fills the full height!
+      var runnersHtml = top3.slice(1).map(function (entry) {
+        var s = entry.singer;
+        var rSide = Math.round(sz.r2 * 2 * P.CORONA_REACH);
+        return '<div class="runner-card">' +
+          '<div class="runner-stage" style="width:' + rSide + 'px;height:' + Math.round(sz.r2 * 1.54) + 'px">' +
+            '<canvas class="runner-corona" data-singer="' + s.id + '" data-gold="' + (s.score >= 90 ? '1' : '0') + '" width="' + rSide + '" height="' + rSide + '" style="width:' + rSide + 'px;height:' + rSide + 'px"></canvas>' +
+            '<div class="podium-orb-host" data-pid="' + s.id + '" data-score="' + s.score + '" style="font-size:' + sz.r2 + 'px"></div>' +
+          '</div>' +
+          '<div class="runner-plate">' +
+            '<div class="runner-head">' + S.medalSvg(entry.place || 2) + '<span class="singer-name">' + S.escapeHtml(s.name) + '</span></div>' +
+            '<div class="runner-meta">' + S.rowSubLine(s, false) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
 
+      main.innerHTML =
+        '<main class="split">' +
+          '<aside class="podium-rail">' +
+            '<div class="champ-block">' +
+              '<div class="champ-stage" style="width:' + champStageSide + 'px;height:' + Math.round(sz.c1 * 1.48) + 'px">' +
+                '<div class="hero-orb-host" id="champ-orb" style="font-size:' + sz.c1 + 'px"></div>' +
+              '</div>' +
+              '<div class="champ-plate">' +
+                '<div class="champ-title-row">' + S.medalSvg(champ.place || 1) + '<span class="hero-name">' + S.escapeHtml(cs.name) + '</span></div>' +
+                '<div class="champ-meta">' + S.rowSubLine(cs, false) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="runners-pair">' + runnersHtml + '</div>' +
+          '</aside>' +
+          '<section id="board-col" class="board-col"></section>' +
+        '</main>';
+    }
+
+    // Hydrate #1 live createScoreOrb + createScoreSky, plus #2 and #3 real orbs & full coronas.
     var champHost = document.getElementById('champ-orb');
     if (champHost && cs.score !== null) {
-      var orb = P.createScoreOrb(champHost);
-      orb.show('champ-b-' + count + '-' + cs.id, cs.score);
+      var orb1 = P.createScoreOrb(champHost);
+      orb1.show('champ-b-' + count + '-' + cs.id, cs.score);
       heroSky = P.createScoreSky(document.getElementById('hero-sky'));
-      var quiet = Array.prototype.slice.call(root.querySelectorAll('.hero-plaque, .board-panel, .sb-head'));
+      var quiet = Array.prototype.slice.call(document.querySelectorAll('.champ-plate, .runner-plate, .board-col, .trio-card, .sb-head'));
       heroSky.play('hero-b-' + count, {
         scene: 'best',
         orb: champHost.firstElementChild,
@@ -2527,9 +2558,30 @@ function proposalBScript() {
         quiet: quiet
       });
     }
+
+    var otherOrbs = main.querySelectorAll('.podium-orb-host');
+    for (var k = 0; k < otherOrbs.length; k += 1) {
+      var h = otherOrbs[k];
+      var pid = h.getAttribute('data-pid');
+      var sc = parseInt(h.getAttribute('data-score') || '0', 10);
+      var orb = P.createScoreOrb(h);
+      orb.show('pod-b-' + count + '-' + pid, sc);
+    }
+    var rCoronas = main.querySelectorAll('canvas.runner-corona');
+    for (var c = 0; c < rCoronas.length; c += 1) {
+      var rc = rCoronas[c];
+      var sid = rc.getAttribute('data-singer');
+      S.drawStaticCorona(rc, currentSingerPoints[sid] || [], rc.getAttribute('data-gold') === '1', null);
+    }
+
+    if (rest.length > 0) {
+      renderRowsOnly();
+    } else {
+      renderStrip(1);
+    }
   }
 
-  function renderCorner(totalPages) {
+  function renderStrip(totalPages) {
     var pager = document.getElementById('pager');
     if (totalPages > 1) {
       pager.hidden = false;
@@ -2574,7 +2626,7 @@ function proposalBScript() {
   window.addEventListener('resize', function () {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
-      voiceSky.resize(currentPrints);
+      voiceSky.resize(currentRanked);
       renderAll(false);
     }, 120);
   });
@@ -2582,7 +2634,9 @@ function proposalBScript() {
   window.__sb = {
     setCount: function (n) { count = n; page = 0; renderAll(true); },
     setPage: function (p) { page = p; renderRowsOnly(); },
+    pageCount: function () { return Math.max(1, currentPages.length); },
     jumpTo: function (sec) { voiceSky.jumpTo(sec); },
+    getRingMetrics: function () { return voiceSky.getRingMetrics(); },
     resetPerf: function () { voiceSky.resetLog(); },
     getPerf: function () { return voiceSky.getLog(); }
   };
@@ -2593,14 +2647,7 @@ function proposalBScript() {
 `
 }
 
-function buildPageHtml({
-  title,
-  brandCss,
-  pageCss,
-  partyBundle,
-  mode,
-  pageScript,
-}) {
+function buildPageHtml({ title, brandCss, pageCss, partyBundle, pageScript }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -2613,19 +2660,122 @@ function buildPageHtml({
   <div class="stage-bg" aria-hidden="true"></div>
   <canvas id="voice-sky" aria-hidden="true"></canvas>
   <div id="hero-sky" class="sky" aria-hidden="true"></div>
-  <div id="app" class="shell"></div>
-  <div class="corner-bar">
-    <div id="pager" class="pager-pill" hidden></div>
-    <div id="switcher" class="count-switch" role="group" aria-label="Singers">
-      <button type="button" class="corner-btn" data-n="3">3</button>
-      <button type="button" class="corner-btn is-on" data-n="8">8</button>
-      <button type="button" class="corner-btn" data-n="15">15</button>
-      <button type="button" class="corner-btn" data-n="20">20</button>
+  <div class="shell">
+    <header class="sb-head">
+      <div class="sb-brand">${MARK_SVG}<span>MercuryPitch</span><span class="sb-tag">Scoreboard</span></div>
+      <div id="sb-totals" class="sb-totals"></div>
+    </header>
+    <div id="stage-main" class="scrim-stage"></div>
+    <footer class="trial-strip">
+      <div id="pager" class="pager-pill" hidden></div>
+      <div id="switcher" class="count-switch" role="group" aria-label="Singers">
+        <button type="button" class="corner-btn" data-n="3">3</button>
+        <button type="button" class="corner-btn is-on" data-n="8">8</button>
+        <button type="button" class="corner-btn" data-n="15">15</button>
+        <button type="button" class="corner-btn" data-n="20">20</button>
+      </div>
+    </footer>
+  </div>
+  <script>${partyBundle}</script>
+  <script>${sharedRuntimeJs()}</script>
+  <script>${pageScript}</script>
+</body>
+</html>`
+}
+
+/** Side-by-side comparison page: real TV end-screen voice print (left) beside
+ * our baked resting ring (center) and baked lit + traveling soft light ring
+ * (right) using the exact same voiceprint points. */
+function buildCompareHtml({ brandCss, partyBundle }) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Voiceprint Comparison</title>
+  <style>
+    ${brandCss}
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 1920px; height: 1080px; overflow: hidden;
+      background: radial-gradient(ellipse 70% 60% at 50% 42%, #241042 0%, #12081f 62%, #090412 100%);
+      color: #f7f1ff; font-family: var(--font);
+    }
+    .grid {
+      position: relative; width: 1920px; height: 1080px;
+      display: flex; align-items: center; justify-content: space-around;
+      padding: 40px;
+    }
+    .col {
+      position: relative; width: 600px; height: 920px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .lbl {
+      position: absolute; top: 24px; left: 0; right: 0; text-align: center;
+      font-size: 28px; font-weight: 700; color: #ffe2a8;
+    }
+    .box {
+      position: relative; width: 600px; height: 660px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #real-sky { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    #real-orb { font-size: 320px; }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div class="col">
+      <div class="lbl">Real TV end screen (score-orb + score-sky)</div>
+      <div class="box">
+        <div id="real-sky" class="sky"></div>
+        <div id="real-orb"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="lbl">Scoreboard ring: resting bake (voice-corona.ts)</div>
+      <div class="box"><canvas id="cmp-rest" width="580" height="580"></canvas></div>
+    </div>
+    <div class="col">
+      <div class="lbl">Scoreboard ring: lit bake + soft light wave</div>
+      <div class="box"><canvas id="cmp-lit" width="580" height="580"></canvas></div>
     </div>
   </div>
   <script>${partyBundle}</script>
-  <script>${sharedRuntimeJs(mode)}</script>
-  <script>${pageScript}</script>
+  <script>${sharedRuntimeJs()}</script>
+  <script>
+    (function () {
+      var S = window.__SB_SHARED;
+      var P = S.P;
+      var pts = S.makeVoicePoints(0.13, 'ballad', 94);
+      var orbHost = document.getElementById('real-orb');
+      var orb = P.createScoreOrb(orbHost);
+      orb.show('cmp-real', 94);
+      var sky = P.createScoreSky(document.getElementById('real-sky'));
+      sky.play('cmp-real', {
+        scene: 'best',
+        orb: orbHost.firstElementChild,
+        score: 94,
+        print: { points: pts, faces: [] },
+        quiet: []
+      });
+
+      var rgb = P.lightOf('g1'); // Rose pink singer colour
+      var baked = S.bakeVoiceRing(pts, rgb, true, 580, 0);
+      var c1 = document.getElementById('cmp-rest').getContext('2d');
+      c1.globalCompositeOperation = 'lighter';
+      c1.drawImage(baked.resting, 0, 0);
+
+      var c2 = document.getElementById('cmp-lit').getContext('2d');
+      c2.globalCompositeOperation = 'lighter';
+      c2.drawImage(baked.resting, 0, 0);
+      c2.drawImage(baked.lit, 0, 0);
+      c2.save();
+      c2.translate(290, 290);
+      c2.rotate(0.4);
+      c2.globalAlpha = 0.85;
+      c2.drawImage(S.getCometSprite(rgb), -290, -290, 580, 580);
+      c2.restore();
+    })();
+  </script>
 </body>
 </html>`
 }
@@ -2638,7 +2788,6 @@ const htmlA = buildPageHtml({
   brandCss,
   pageCss: proposalAStyle(glassDataUrl),
   partyBundle,
-  mode: 'a',
   pageScript: proposalAScript(),
 })
 
@@ -2647,14 +2796,17 @@ const htmlB = buildPageHtml({
   brandCss,
   pageCss: proposalBStyle(glassDataUrl),
   partyBundle,
-  mode: 'b',
   pageScript: proposalBScript(),
 })
 
+const htmlCompare = buildCompareHtml({ brandCss, partyBundle })
+
 const pathA = join(OUT, 'a.html')
 const pathB = join(OUT, 'b.html')
+const pathCmp = join(OUT, 'compare-voiceprint.html')
 writeFileSync(pathA, htmlA, 'utf8')
 writeFileSync(pathB, htmlB, 'utf8')
+writeFileSync(pathCmp, htmlCompare, 'utf8')
 console.log(
-  `built ${pathA} (${Math.round(Buffer.byteLength(htmlA) / 1024)} KB) and ${pathB} (${Math.round(Buffer.byteLength(htmlB) / 1024)} KB)`,
+  `built ${pathA} (${Math.round(Buffer.byteLength(htmlA) / 1024)} KB), ${pathB} (${Math.round(Buffer.byteLength(htmlB) / 1024)} KB), and ${pathCmp}`,
 )
