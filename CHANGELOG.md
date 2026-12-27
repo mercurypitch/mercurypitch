@@ -5,6 +5,30 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.39] - 2026-12-27
+
+Karaoke Night opens on televisions from 2022, and the purchase email says when
+your receipt comes.
+
+### Added
+
+- **Prices in Croatia.** In Croatia, each price also shows what it was on
+  10 September 2026, and the whole price list is there as a file.
+
+### Changed
+
+- **The email after a purchase.** It says that your receipt follows in a
+  separate email, as a PDF.
+
+### Fixed
+
+- **Karaoke Night on an older TV.** On an LG television from 2022 it stayed on
+  a page of plain text, and the home page didn't open. Both do now.
+- **The lyrics screen on an older TV.** On the same televisions it ran past the
+  bottom edge and took the time bar and Play with it. It fits now.
+- **Pause with the remote.** The arrows of a TV remote got stuck on the time bar
+  and the music level of the lyrics screen. Now they go on to Play from both.
+
 ## [0.9.38] - 2026-12-25
 
 The Ear Quiz tells you how sharp your ear is, Merc listens to your first verse
