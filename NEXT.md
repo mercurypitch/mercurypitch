@@ -10923,3 +10923,27 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Italian release change written ahead**: $S/release-stack/edit-italian.py <tree> (on top of the French release: both columns, iOS, Android, pseudo-row.it, the picture tool, tests; tried on 173c09763: 84 tests of the six files pass, prettier wants one --write in store-contents-build.test.ts). Its Cloud words (cloud-words.mjs) come with part 4 or 5, whichever merges last.
 - **Italian checklist page prepared**: $S/checklist-it/ (made by $S/make-checklist-it.py out of checklist-fr as it stood; do not run that again after edits). Wait for all of Italian on main: node books.mjs <tree> lines.json, node groups.mjs, pictures (shots-it.mjs, pics-it.py), node build.mjs <APK link>, try.mjs.
 - **Second readers of Italian parts 4 and 5**: $S/briefs/prompts/agent-it-reader-{4,5}.txt (made by make-it-readers.py) hold @@SETTLED@@ and @@JUDGE@@ to fill from the writers' hand-backs; lists with side-by-side.mjs. While they read, a walk at 320 px of the writers' texts goes to lang-walk/walk/it-320-p4a, it-360-p4a (cloud, import) and it-320-p5a.
+
+## Sun 27 Dec, 18:49 UTC (lead)
+- main is 346032c9f (website release 0.9.39: CHANGELOG, dev-changelog, version). The release deployed the db worker to production (run 52147186809): "Release the worker" is struck in open-points.md, ticked in #1827's text and in french-release/PR-BODY.md. NOT TOLD to the owner yet in a real message.
+- The owner's dispatch 2199 (dev server, on mp-v0.8.67) ended with success; the tag's run 52148627066 attempt 2 builds "iOS Release".
+- #1829: GitHub's "Scope" job hung 10 minutes in git fetch (no test had run): re-run once at 18:42 (the ONE re-run is spent). `wait-checks` bkvbv0ufg goes on.
+- it-finds 20ca60183: tsc 0, validate, i18n, build, appcat 0, lint 0, suite 2,435 of 2,435 and 1,859 of 1,862 (the three known). Looked at in a trial build with Italian (i18n-it/trial-9: plates.png, slips.png): "3% di deriva", "3: hai sentito 1" with the colon at the name, French as before. Related tests run (lane a, b51ou16xl). PR-BODY.md is written but for @@FILES@@ and @@TESTS@@.
+- release-stack/edit-italian-all.py <tree>: Italian's Cloud words for the CLOUD OFF check (24 phrases in assert-bundle.test.mjs), to go with part 4. Measured on part 4's commits: 134 of 293 Cloud texts found, none outside. MY DECISION: Italian does not enter the "all" column with its last part; edit-italian.py sets both columns on top of French (otherwise the German and the French release would both meet a conflict).
+
+## 27 December, 19:02 UTC: the Spanish checklist is updated; Italian part 5 is written, its second reader runs
+
+- **Spanish checklist page updated** (slug 4f2e5bc8-b42d-4afc-bcb6-5986f169cd5a, version `1798397544-8a57`): iPhone 0.8.67, two new points at the head of the iPhone part (its own
+  language setting; the microphone question in Spanish). All 299 Spanish texts on the page still stand in main's catalogs (`$S/checklist/now/es.json`). open-points.md says that 0.8.67 is in TestFlight.
+- **#1830** (https://github.com/mercurypitch/mercurypitch/pull/1830, Italian's three code fixes, head 20ca60183) is open; waiter `b7mzv0yc1`. #1829 (letters' line, de5e7d02e): waiter `bkvbv0ufg`.
+- **Italian part 5 is written** (`aeaf9ef36`, six commits on 1fd05298d, 21 surfaces, 978 texts, HANDBACK in `$S/i18n-it-5/`). Its second reader runs since 19:01: agent `(builder)`,
+  message `$S/briefs/prompts/sent-it-reader-5.txt`, list `$S/i18n-it-reader-5/list.md` (made from aeaf9ef36).
+- **Trial build** `$S/i18n-it/trial-10` (`go.sh <base> "<parts>" <name>`; bundle `all` = 346032c9f + part 4 at 9da2d1f99 + part 5 at aeaf9ef36), served on 4692; `walk-a.sh` walks it for the readers:
+  `it-320-p5a`, `it-320-p4a`, the new rooms (`rooms-walk/new/it`), `it-360-p4a`.
+- **Decided for part 5, to do after its reader**: `constellation.next` = `Successivo` (glossary row line 1040 with it; line 732 the width 74.2; line 738 the rule with `di`); `progress-record.semitones`: a plain
+  space between the figure and `semitoni` (the tile at 320 px broke `21 semiton/i`; Spanish wraps there too), with a note.
+- **Finds in English for the next small copy fix, after both Italian parts are merged (then all six languages change in one pull request)**: six lines that credit Voice Mirror on a phone, which has none
+  (`constellation` matchStory.current/past, hidden.unmatched, emptyText, privacy; `progress-record` voiceNoneText); `Perfect Run: line` says accuracy, the code wants a score of 100
+  (`badge-grant-engine.ts:197`); `leagueZone.hold` on the lowest rung (Mercling, nobody drops); `momentCompletedChallenge` for a run that missed its goal; the note about one old Legend's English.
+- New in open-points.md, "Decisions still open": 5 (goals counted over the newest 200 runs), 6 (no way to measure the voice later on a phone).
+- The task list is cut down to the open ones (each reminder of the harness repeated all 113); the old list stands in `$S/tasks-list-27-dec.md`.

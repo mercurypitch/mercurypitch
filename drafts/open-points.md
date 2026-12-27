@@ -4,8 +4,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## Where things stand
 
-- **Spanish** is in the app. On your word I merged the change that turns it on (#1680) on 27 December, and your tag `mp-v0.8.67` brings it to
-  TestFlight. You tried it on the tablet: all 17 points of the checklist's Android part are good, and your one note is mended (#1762, #1763).
+- **Spanish** is in the app. On your word I merged the change that turns it on (#1680) on 27 December, and your tag `mp-v0.8.67` brought it to
+  TestFlight the same evening. You tried it on the tablet: all 17 points of the checklist's Android part are good, and your one note is mended (#1762, #1763).
 - **German** is with you to try: the APK and its checklist page, both under "Reading the German". The change that turns it on is a draft pull
   request, #1827. Its tests, a look through the store build, 46 store pictures and the store listing are done. It is merged when you say
   that the German is fine.
@@ -31,10 +31,11 @@ Everything here can wait until you have time for it. Each decision comes with wh
 ## What waits for you
 
 1. **The German, in the test build** (links under "Reading the German"). Tell me when it is fine: then I merge it, and the French right behind it.
-2. The Spanish on an iPhone, once 0.8.67 is in TestFlight. The Android part of **its checklist** is done. The 268 lines to read, the iPhone
-   part and four questions are still there, if you want them: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks
-   and notes, and I read them from here.
-3. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
+2. The Spanish on an iPhone: build 0.8.67 is in TestFlight (uploaded on 27 December, 18:43 UTC). The Android part of **its checklist** is done.
+   The iPhone part starts with two new points, the iPhone's own language setting and the microphone question in Spanish. The 268 lines to read
+   and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
+   them from here.
+3. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
 4. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the Spanish checklist too, as "Four small questions".
 5. Before a store version with French, and later with Italian: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
@@ -66,7 +67,7 @@ pages, the text for support and the Developer screen.
 
   **If a build does not arrive in TestFlight**: a tag asks GitHub for one Mac now, not two, and needs it for about ten minutes
   (#1759). If GitHub has none, the run starts again by itself, up to 16 times, which is about four hours. 0.8.67 was the first
-  real case: it got no Mac at 17:58 UTC and asked again by itself at 18:13. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
+  real case: it got no Mac at 17:58 UTC, asked again by itself at 18:13, and that second try uploaded it at 18:43. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
   workflow of the commit it stands on, so this holds for every tag on today's main.
 
 Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
@@ -105,8 +106,8 @@ groups. For 178 of them a second reader's verdict stands in
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack-release/spanish-phones.zip` and
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack-release/spanish-tablets.zip`. The Google Play phone ones are made to stand in
   a 1080 x 1920 frame with one line above. If that frame has English lines, send them to me and I write the Spanish.
-- Release the worker before the first Spanish build. Until then a Spanish singer reads "it did not work" where the server
-  knows why.
+- Done: the worker that tells the app why something was refused went live with your website release 0.9.39 (27 December), so a
+  Spanish singer reads the reason in Spanish.
 - One check on a real iPhone and one on a phone with Android 13 or later: the system's own language setting for the app
   should feed "Match this phone".
 
@@ -148,6 +149,17 @@ RevenueCat's Customer Center in French, the subscription's French in both stores
    put those words together while it ran, or read them from data, and the script cannot follow that. Tests hold the English
    there instead. I recommend teaching the script these cases before the website's texts move. It checks my own work, so I do
    not change it without your word.
+
+5. **Goals about many days that a busy singer never reaches.** "Fifty Days", "Hundred Days" and "Ten Thousand Notes" are counted over the
+   newest 200 runs alone, on the server and in the app. Somebody who sings five runs a day has 40 days in those 200, however many months
+   they go on. Found on 27 December, while the Italian was written; I read it in the code (`workers/db-worker/src/grants.ts`,
+   `src/db/services/badge-grant-engine.ts`) and have not tried it. I recommend that the server counts days and notes over everything a singer has
+   sung. That is a change of the worker, with a release of yours, so I have not started it.
+
+6. **A singer who skips the measuring in the welcome cannot measure their voice later on the phone.** The voice constellation then says "Make a Voice
+   Mirror print to reveal your first personal twin", but Voice Mirror is a page of the website, and the phone shows no button there. Found on 27 December, read in the
+   code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then I would only make its lines true on a phone, in
+   the next small copy fix.
 
 ## Answered on 24 December
 
