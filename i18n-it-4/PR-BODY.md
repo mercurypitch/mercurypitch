@@ -16,7 +16,7 @@ In the English files only the Italian loader is new, and four length limits, eac
 
 ## How it was checked
 
-- **Walked in a phone build with Italian in it**: Karaoke's stage, room, studio and finder on phones 320 and 360 px wide; the Cloud offer, importing songs and the queue; the Piano and Guitar rooms at 320 x 568 and 360 x 740. At 360 px, with the offer and the import in their own sizes, 266 pictures, each looked at: every word whole. One find, mended: at 320 px a label of the options broke inside its word without a hyphen. At 320 px and in the Piano and Guitar rooms the first version was looked at whole; the corrected texts are being walked there now.
+- **Walked in a phone build with Italian in it**: Karaoke's stage, room, studio and finder on phones 320 and 360 px wide; the Cloud offer, importing songs and the queue; the Piano and Guitar rooms at 320 x 568 and 360 x 740. Both versions were walked, the first as written and the corrected one, 490 pictures: the first looked at whole, of the second every picture that had changed. Every word is whole. One find, mended: at 320 px a label of the options broke inside its word without a hyphen.
 - The Cloud offer measured in its states on phones of 320 x 568, 360 x 640 and 390 x 844: on each, in both stores, with and without an account, Subscribe, the renewal terms and the links under them stand in view without a scroll.
 - Every text read by an Italian spell checker: no misspelling. Every button or list a text names compared with the words that are really shown there.
 - The catalog tests (no missing key, no banned word, no length over its limit, curly apostrophes).
