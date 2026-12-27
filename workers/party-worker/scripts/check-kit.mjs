@@ -10,15 +10,21 @@ export const BASE = process.env.PARTY_BASE || 'http://127.0.0.1:8791'
 /** The app's dev server makes its own certificate. */
 const CERTIFICATE = { ignoreHTTPSErrors: true }
 
-/** `channel: 'chrome'` for the installed Chrome, which decodes AAC. */
-export async function launch(channel) {
+/** `channel: 'chrome'` for the installed Chrome, which decodes AAC.
+ * `executablePath` for a browser of another age. */
+export async function launch(channel, args, executablePath) {
   let pw
   try {
     pw = require('playwright')
   } catch {
     pw = require('@playwright/test')
   }
-  return pw.chromium.launch({ headless: true, channel })
+  return pw.chromium.launch({
+    headless: true,
+    channel,
+    args,
+    executablePath,
+  })
 }
 
 /** Collects the results. `done()` prints the verdict and sets the exit code. */
@@ -45,13 +51,14 @@ export function results(label) {
  * doesn't load, as behind a filter. */
 export async function openTv(
   browser,
-  { width, height, query = '', fails, prepare, noYouTube = false },
+  { width, height, query = '', fails, prepare, noYouTube = false, old },
 ) {
   const context = await browser.newContext({
     viewport: { width, height },
     ...CERTIFICATE,
   })
   if (prepare !== undefined) await context.addInitScript(prepare)
+  await old?.(context)
   await context.route('**/iframe_api', (route) =>
     noYouTube
       ? route.abort()
@@ -90,7 +97,7 @@ export async function joinPhone(
   browser,
   code,
   name,
-  { width = 390, fails, prepare },
+  { width = 390, fails, prepare, old },
 ) {
   const context = await browser.newContext({
     viewport: { width, height: 800 },
@@ -100,6 +107,7 @@ export async function joinPhone(
     ...CERTIFICATE,
   })
   if (prepare !== undefined) await context.addInitScript(prepare)
+  await old?.(context)
   const page = await context.newPage()
   page.on('pageerror', (error) => fails.push(`${name} error: ${error.message}`))
   await page.goto(`${BASE}/P/${code}`)
