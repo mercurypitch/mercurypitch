@@ -33,6 +33,16 @@ const BILLING_PREFIX = '/api/billing/'
 const LIST_ROUTE = 'price-list.csv'
 const LISTS_ROUTE = 'price-lists/'
 
+/** API robots.txt: allows automated programs to fetch the published price lists
+ *  (NN 132/2026 item 1584 art. 5) and disallows every other API path. */
+export const PRICE_LIST_ROBOTS_TXT = [
+  'User-agent: *',
+  `Allow: ${BILLING_PREFIX}${LIST_ROUTE}`,
+  `Allow: ${BILLING_PREFIX}${LISTS_ROUTE}`,
+  'Disallow: /',
+  '',
+].join('\n')
+
 const SHOP_KIND = 'webshop'
 const POINT_OF_SALE = 'WEB1'
 const LIST_KIND = 'USLUGE'

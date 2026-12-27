@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { PricingRow } from './billing-core'
-import { isPriceListPath, isPriceListRoute, priceListCsv, priceListFileName, zagrebTime, } from './price-list'
+import { isPriceListPath, isPriceListRoute, PRICE_LIST_ROBOTS_TXT, priceListCsv, priceListFileName, zagrebTime, } from './price-list'
 
 const HEADER =
   'NAZIV USLUGE;MALOPRODAJNA CIJENA (EUR);POSEBNI OBLIK PRODAJE;BAZNA CIJENA (EUR)'
@@ -166,5 +166,17 @@ describe('zagrebTime and routes', () => {
     expect(isPriceListPath('/api/billing/price-list.csv')).toBe(true)
     expect(isPriceListPath('/api/billing/price-lists/list.csv')).toBe(true)
     expect(isPriceListPath('/api/billing/pricing')).toBe(false)
+  })
+
+  it('publishes a robots.txt allowing only the price list paths', () => {
+    expect(PRICE_LIST_ROBOTS_TXT).toBe(
+      [
+        'User-agent: *',
+        'Allow: /api/billing/price-list.csv',
+        'Allow: /api/billing/price-lists/',
+        'Disallow: /',
+        '',
+      ].join('\n'),
+    )
   })
 })
