@@ -1431,7 +1431,7 @@ body:not(.is-wide).is-sliding .original-group {
   background: rgba(255, 217, 160, 0.12);
   color: var(--warm);
 }
-.is-sliding .pill.is-lit {
+.is-sliding .original-group .pill {
   margin-right: 0;
   padding-right: 0.6vh;
 }
@@ -1440,8 +1440,8 @@ body:not(.is-wide).is-sliding .original-group {
   background: var(--warm);
   color: var(--signal-ink);
 }
-.is-sliding .pill.is-lit .pill-icon,
-.is-sliding .controls.has-pointer .pill.is-lit:hover .pill-icon {
+.is-sliding .original-group .pill .pill-icon,
+.is-sliding .controls.has-pointer .original-group .pill:hover .pill-icon {
   margin-right: 0;
 }
 .controls.has-pointer .pill.is-lit:hover {
@@ -1449,36 +1449,29 @@ body:not(.is-wide).is-sliding .original-group {
   background: rgba(255, 217, 160, 0.2);
   color: var(--warm);
 }
-.is-sliding .pill.is-lit .pill-label,
-.keycap .key-ok,
-.is-sliding .pill.is-lit .key-left {
+.is-sliding .original-group .pill .pill-label,
+.is-sliding .original-group .pill .keycap {
   display: none;
 }
 .pill.is-lit .keycap {
   border-color: rgba(255, 217, 160, 0.45);
   color: var(--warm);
 }
-.is-sliding .pill.is-lit .key-ok {
-  display: inline;
-}
 /* OK and the arrows are the slider's for now. */
 .is-sliding .pill .keycap {
   opacity: 0.25;
-}
-.is-sliding .pill.is-lit .keycap {
-  opacity: 1;
 }
 .slider {
   display: flex;
   align-items: center;
   height: 5vh;
   margin: 0 0.5vw 0 0.4vw;
-  padding: 0 1.2vw;
+  padding: 0 1.2vw 0 0.45vh;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(244, 236, 255, 0.05);
   color: var(--ink-2);
-  font-size: 1.1vw;
+  font-size: 1.25vw;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -1490,14 +1483,59 @@ body:not(.is-wide).is-sliding .original-group {
   border-color: var(--warm);
   box-shadow: 0 0 0 0.2vh var(--warm);
 }
+.slider-off {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 3.9vh;
+  margin-right: 0.8vw;
+  padding: 0 0.85vw 0 0.7vw;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(244, 236, 255, 0.06);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 1.25vw;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.slider-off:focus {
+  outline: 0;
+}
+.slider-off svg {
+  display: block;
+  flex: none;
+  width: 2.1vh;
+  height: 2.1vh;
+  margin-right: 0.35vw;
+}
+.controls.has-pointer .slider-off:hover {
+  border-color: rgba(255, 217, 160, 0.6);
+  background: rgba(255, 217, 160, 0.16);
+  color: var(--warm);
+}
+.slider.is-off .slider-off,
+.controls.has-pointer .slider.is-off .slider-off:hover {
+  border-color: var(--warm);
+  background: var(--warm);
+  color: var(--signal-ink);
+}
+.slider.is-off .slider-knob {
+  display: none;
+}
 /* Nine places from 10 to 90, each as tall as the row for a TV's pointer. The
    track runs from 5 to 95, so the knob stands in the middle of its place. */
 .slider-track {
   position: relative;
   display: flex;
-  width: 17vw;
+  width: 15vw;
   height: 100%;
-  margin: 0 0.4vw;
+  margin: 0 0.5vw;
 }
 .slider-track::before {
   content: '';
@@ -1549,6 +1587,52 @@ body:not(.is-wide).is-sliding .original-group {
   border-radius: 50%;
   background: var(--warm);
   pointer-events: none;
+}
+/* One short line over the open slider naming its keys. */
+.slider-keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 100%;
+  order: 2;
+  margin: 0.8vh 0 0.2vh;
+}
+.slider-keys.is-hidden {
+  display: none;
+}
+.slider-keys-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 4.2vh;
+  padding: 0 0.8vw;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(18, 8, 31, 0.9);
+  color: var(--ink-2);
+  font-size: 1.25vw;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.slider-key {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0.7vw;
+}
+.slider-key .keycap {
+  min-width: 3vh;
+  height: 3vh;
+  margin-left: 0;
+  margin-right: 0.45vw;
+  padding: 0 0.6vh;
+  font-size: 1.25vw;
+}
+.slider-key.is-keep {
+  color: var(--ink);
+}
+.slider-key.is-keep .keycap {
+  border-color: rgba(255, 217, 160, 0.55);
+  color: var(--warm);
 }
 
 /* On a phone (tv-on-phone.ts), so sized for a hand and not for a sofa: the
