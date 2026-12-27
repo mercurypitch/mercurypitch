@@ -77,6 +77,25 @@ describe('the purchase mail', () => {
     expect(text).toContain('€5.00 · 8 October 2026')
   })
 
+  it('says under the payment that the receipt is another mail', () => {
+    for (const terms of ['refund_unused', 'waiver', 'no_consent'] as const) {
+      const { html, text } = purchase({ terms })
+      for (const copy of [visibleText(html), text.replace(/\s+/g, ' ')]) {
+        expect(copy).toContain(
+          "€5.00 · 8 October 2026 OVO NIJE FISKALIZIRANI RAČUN This email isn't your receipt. Your receipt follows in a separate email, as a PDF.",
+        )
+        expect(copy.match(/your receipt/gi)).toHaveLength(2)
+        expect(copy).not.toContain('Stripe')
+      }
+    }
+  })
+
+  it('marks the Croatian line as Croatian for a screen reader', () => {
+    expect(purchase().html).toMatch(
+      /<div lang="hr"[^>]*>OVO NIJE FISKALIZIRANI RAČUN<\/div>/,
+    )
+  })
+
   it('puts the credits picture on top and opens Karaoke Night from it', () => {
     const { html } = purchase()
     expect(html).toContain(`src="${PICTURES}${MAIL_ART.credits.path}"`)
