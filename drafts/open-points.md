@@ -17,12 +17,13 @@ Everything here can wait until you have time for it. Each decision comes with wh
 - **Italian** is being written, in five parts like the French. On main are its glossary (#1813), what it asks of the code (#1812: `1º gennaio`, numbers
   of four digits together on every phone) and the first three parts: everything around the rooms (#1816: the welcome, Settings, the account, song sync), singing
   (#1818: Merc's nine exercises, the Warm-up, the Sing room, the microphone) and the Ear Lab (#1821). Second readers, other agents of mine, read the glossary and
-  all three parts, and I walked their screens on phones 320 and 360 px wide. The last two parts are being written now: Karaoke with the Piano and Guitar
-  rooms and Mercury Pitch Cloud, and Progress with the Leagues. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
+  all three parts, and I walked their screens on phones 320 and 360 px wide. The last two parts are written, and second readers go over them now: Karaoke with the Piano
+  and Guitar rooms and Mercury Pitch Cloud, and Progress with the Leagues. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
   recommended word stays. It is merged after the French, on the same word of yours. No Italian singer has read it yet.
 - **Croatian** follows, the same way. Its glossary is being written now; a page with a few questions for you comes with it. The one change it asks of
   the code, how it groups thousands (`1240`, `12 400`), is on main (#1820).
-- **The one line that says what the note letters mean** (C = do, D = re ...) comes in Spanish and Italian too, as you chose on the French page.
+- **The one line that says what the note letters mean** (C = do, D = re ...) is in Spanish and Italian too now, as you chose on the French page (#1829, on main).
+  Your TestFlight build 0.8.67 is older and does not have it; the next tag does.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -136,6 +137,8 @@ RevenueCat's Customer Center in French, the subscription's French in both stores
 
 1. **Two goals nobody can get right.** "Full Set" asks for 20 badges and the app has 19. "Summit" ("Finish every week of the
    Ascent") is awarded after 6 weeks, and the Ascent has 7. I recommend 19 and 7. Both are numbers in `src/db/seed-data.json`.
+   A third line there is not quite true: "Perfect Run" says "Get 100% accuracy on a run", and the app wants a score of 100. I recommend
+   "Score 100% on a run".
 
 2. **Importing a MIDI song on a phone held upright.** The Sing room has no button for it there. The new Piano room opens MIDI and Guitar
    Pro files itself ("Open a file" in its list of songs), so I recommend leaving it at that. The Piano room is out of the store build

@@ -10947,3 +10947,11 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   (`badge-grant-engine.ts:197`); `leagueZone.hold` on the lowest rung (Mercling, nobody drops); `momentCompletedChallenge` for a run that missed its goal; the note about one old Legend's English.
 - New in open-points.md, "Decisions still open": 5 (goals counted over the newest 200 runs), 6 (no way to measure the voice later on a phone).
 - The task list is cut down to the open ones (each reminder of the harness repeated all 113); the old list stands in `$S/tasks-list-27-dec.md`.
+
+## Sun 27 Dec, 19:11 UTC: #1829 is on main; part 4's second reader reads
+- **#1829 (the letters' line) merged** as 2fe4a536fee83299f16762e8f971ffe34050dfef, tree 588fe0f1 = the tested one. Worktree, branch and both gates' builds removed.
+- **Italian part 4 handed back** (writer (builder), never resume): 33 files, 919 keys, 1,150 texts, eight commits, last e5597b445; `i18n-it-4/HANDBACK.md`.
+  My decisions, in the reader's message: purchaseFailed = `completare` (glossary row 845 with it); rows 568, 584, 556, 597 follow the texts; English lines not true of the
+  screen (section 8) and notices that end in an error's own words are the code's.
+- **Second reader of part 4: agent (builder)**, started 19:11, message `briefs/prompts/sent-it-reader-4.txt`, list `i18n-it-reader-4/list.md` (from e5597b445).
+- Running: reader 5 (builder), Croatian glossary (builder), #1830's checks (b7mzv0yc1), walk-a (bww0klpmw).
