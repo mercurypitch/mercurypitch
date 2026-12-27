@@ -9,6 +9,56 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.39] - 2026-12-27
+
+`v0.9.38` (a9da3e769) and six pull requests, nothing else from `main`. One
+database migration (`0075_price_list.sql`), one new secret of the repository
+(`SELLER_REGISTRY_NUMBER`).
+
+### Added
+
+- **The price of 10 September 2026 beside each price, for visitors in Croatia
+  (#1797).** `pricingPlans` gains `referenceAmount` and `referenceDate`; the plans on sale
+  got theirs from today's amount, which none of them has changed since then. A
+  later change of a price touches neither. The worker says which country the
+  visitor is in, and the page words the line in its own language.
+- **The price list as a file (#1797, #1824).** `/api/billing/price-list.csv`
+  is the newest list, and earlier ones stay under their own names. A new list is
+  written when the prices differ from the last one; a published row is never
+  changed. Any site may fetch it, and the API's `robots.txt` allows those paths.
+- **A production deploy stops without `SELLER_REGISTRY_NUMBER` (#1824),**
+  before anything is built or uploaded. The number is part of the list's file
+  name. Dev deploys without it.
+
+### Changed
+
+- **The purchase email announces the receipt (#1825).** Two lines under the
+  payment, and the line about Stripe sending the receipt is gone. Each line has
+  its own font and colour, for mail apps that don't pass them on to a nested
+  block.
+
+### Fixed
+
+- **The site stopped in Chromium 87 (#1788),** the browser LG's televisions of
+  2022 came with (webOS 22). Karaoke Night called `list.at(-1)` on the way to
+  its first screen since 25c5b1b5a, first released in 0.9.38. Every page now
+  carries `src/lib/older-browsers.ts` in its head, ahead of every module; it
+  adds `at`, `findLast`, `findLastIndex`, `Object.hasOwn`,
+  `crypto.randomUUID`, `structuredClone`, `throwIfAborted` and the canvas's
+  `roundRect` where the browser has none. The Cast receiver imports it, since
+  its policy blocks a script in the page.
+- **The lyrics stage ran off the screen there (#1789).** Its height is `100dvh`
+  less a variable, and a browser without `dvh` (before Chrome 108) refuses such
+  a value only after it has won over the `vh` line above it. The stage grew to
+  the length of the lyrics. The build now writes a `vh` value behind `@supports`
+  for every such declaration (`tools/css-legacy-fallbacks.ts`).
+- **A remote got stuck on the seek bar and the music level (#1790).** A TV
+  browser moves the focus with the arrow keys the page leaves alone, and both
+  cancelled all four. On a television they now keep only the two along their own
+  axis (`drag-gesture.ts`, `PillControl.tsx`).
+- **A check over every build.** `scripts/assert-oldest-browser.mjs` fails on
+  syntax or functions later than Chrome 87 that nothing stands in for.
+
 ## [0.9.38] - 2026-12-25
 
 429 commits since `v0.9.37` (abef70b3e) before these notes, up to c5a79e70e.
