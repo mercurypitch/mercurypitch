@@ -572,7 +572,7 @@ is cut before a vowel (`l’étape`), the gender is written beside it: (f) or (m
 | a drill's task (on its row)                                                                                                      | an infinitive: `Nommer le degré`, `Trouver les battements`                                                                                                                                                          | What one does, in three words. The help under it has `tu`.                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `Nomme le degré` (an order in a list)                                                                                                           |
 | What was that? (a naming drill, once the note has sounded)                                                                       | `C’était quel degré ?`, `C’était quel intervalle ?`                                                                                                                                                                 | Merc asks, as one talks.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `Quel degré était-ce ?` (a schoolbook's)                                                                                                        |
 | your call (beside the second tone's trace)                                                                                       | `à toi de dire`                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `à toi de jouer` (one plays nothing)                                                                                                            |
-| reading; rating (an Ear Lab number)                                                                                              | `le résultat`; `la cote`: `Cote de « Saut »`                                                                                                                                                                        | A calibration gives a reading. A naming drill gives a rating, a number that rises and falls with the answers as a chess player's does. French chess sites say `cote` and `classement` for it, and the second is a board here (section 11). A `cote` is also a bookmaker's odds, a height on a map and, in Belgium, a school mark, so the first line that explains it says `ta cote, comme aux échecs`.                                                                                                       | `le score` (the Ear Lab says it has none), `la note` (at school, and a sung one), `le classement` (a board), `la côte` (a rib, a hill, a coast) |
+| reading; rating (an Ear Lab number)                                                                                              | `le résultat`; `la cote`: `Cote de « Saut »`                                                                                                                                                                        | A calibration gives a reading. A naming drill gives a rating, a number that rises and falls with the answers as a chess player's does. French chess sites say `cote` and `classement` for it, and the second is a board here (section 11). A `cote` is also a bookmaker's odds, a height on a map and, in Belgium, a school mark, so the first line that explains it says `des cotes (comme aux échecs)`.                                                                                                    | `le score` (the Ear Lab says it has none), `la note` (at school, and a sung one), `le classement` (a board), `la côte` (a rib, a hill, a coast) |
 | staircase; it turns; threshold                                                                                                   | `l’escalier` (m); `change de sens`; `le seuil`                                                                                                                                                                      | What a practice run and a calibration climb.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                                                                                                                 |
 | the ladder (the pads a phrase is tapped back on)                                                                                 | `la gamme`: `Reproduis-la sur la gamme`                                                                                                                                                                             | From `1` to `8`: the pads are the notes of the scale.                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `l’échelle` (the leagues')                                                                                                                      |
 | a turn, counted                                                                                                                  | `le changement de sens`, plural `les changements de sens`; in small print, `l’inversion` (f): `14 questions · 4 inversions`                                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `le virage`                                                                                                                                     |
@@ -1081,7 +1081,7 @@ the margin, is drawn whole, and stays. On the Sing room's door, in Outfit, the a
 
 | Thing                          | Write                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Note names                     | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                                                                                                                                 | Letters in every language. Merc says them in English, so the bubble matches. A French music lesson says `do, ré, mi`; most tuners and many chord charts sold in France have the letters. How the app could tell a singer who knows only the first is question 1 in section 11.          |
+| Note names                     | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                                                                                                                                 | Letters in every language. Merc says them in English, so the bubble matches. A French music lesson says `do, ré, mi`; most tuners and many chord charts sold in France have the letters. One line tells a singer who knows only the first what they mean (section 11).                  |
 | The octave's number            | The app's: `C4` is middle C, `A4` the tuning fork's 440 Hz                                                                                                                                                              | French books count one lower: middle C is their `do 3`, and the tuning fork gives their `la 3`. So no text puts a number after a syllable: `do 4` would be one note to the app and another to a French teacher.                                                                         |
 | A note in a sentence           | Bare after a preposition or a colon: `de C4 à G4`, `Maison : C4`, `Nouveau record sur C4 !` With an article, masculine as in `le do`: `le C4`, `un A3`, `E4 manqué`.                                                    | The letter never shortens the word before it, just as one says `de A à Z`: `de A3 à E4`, `le E4`. The pronoun belongs to `la note`, so it is `la`: `Tiens-la.` Where that is not clear, say the noun: `Appuie sur A3 pour entendre la note.`                                            |
 | A range                        | `de E2 à G4` in a sentence; `E2-E4` with a hyphen in a compact label                                                                                                                                                    |                                                                                                                                                                                                                                                                                         |
@@ -1457,94 +1457,62 @@ so each can be pasted as it is.
    Cloud, 3213 (3248) and 3100 (3135).
 6. Retake the screenshots in French.
 
-## 11. Questions for the owner
+## 11. What the owner decided
 
-Ten choices are the owner's. The sections above already follow the first option of each, which is
-the one recommended. Beside each option stands how it sounds to a French ear.
+Ten choices were the owner's to make. The sections above follow these answers.
 
-1. **Does the app say what its note letters mean?** French schools teach the notes as do, ré, mi.
-   The letters are known from chord charts, and not to every singer. Merc says them aloud, so they
-   stay on the screen in either case.
-   - **One line, shown once (recommended).** It comes up with the first note name a singer meets,
-     and from then on it stands under each room's "?" and on the Language screen.
-   - **Nothing.** A singer who learned do, ré, mi reads `Tiens C4` and has only the sound to go by.
-
-   The line, which fits its place, has a no-break space on each side of every `=`:
-   `Ici, les notes s’écrivent en lettres : C = do, D = ré, E = mi, F = fa, G = sol, A = la, B = si.`
-   The app has that place (`src/lib/note-b.ts`), and in French any of the seven notes brings the
-   line. One thing is left out: a French teacher counts the octaves one lower, so the tuning fork's
+1. **The app says once what its note letters mean.** French schools teach the notes as do, ré, mi.
+   The letters are known from chord charts, and not to every singer; Merc says them aloud, so they
+   stay on the screen. The first time a note shows, one line says what they mean, and after that it
+   stands under each room's "?" and in Settings, on the Language screen, with a no-break space on
+   each side of every `=`:
+   `Ici, les notes s’écrivent en lettres : C = do, D = ré, E = mi, F = fa, G = sol, A = la, B = si.`
+   Not nothing: a singer who learned do, ré, mi would read `Tiens C4` and have only the sound to go
+   by. One thing is left out. A French teacher counts the octaves one lower, so the tuning fork's
    note is `la 3` in a lesson and `A4` here. Only somebody who has had lessons would notice, and
    saying it would double the line.
-
-2. **What is Home note called?**
-   - **`Note maison` (recommended).** Word for word "home note", as some French teachers say it, and
-     with a smile in it, because `maison` on a menu is "homemade".
-   - **`Tonique`.** The exact word of music theory, which names the note and says nothing of the
-     feeling, and to somebody without lessons is a tonic, for the hair or the nerves.
-   - **`Note d’attache`.** Made up after `port d’attache`, a ship's home port: a pretty picture that
-     nobody has met before, so it needs its explanation each time.
-3. **What is Lip roll called?**
-   - **`Trille de lèvres` (recommended).** "Lip trill", as many French singing schools say it, and
-     the name says what one does. On the Warm-up path it would run off the screen (125 px where
-     there are 121), so there it is `Trille`, as First note is `1re note`.
-   - **`Trille labial`.** "Labial trill", exact, and short enough for every screen, but it is a
-     speech therapist's word, and `labial` is one that people meet at the chemist's (`stick labial`,
-     `herpès labial`).
-   - **`Lip trill`.** The English words, which French coaches use too: at home among singers, and
-     closed to a beginner.
-4. **What are the three levels called (Learning, Singer, Professional)?**
-   - **`Initiation`, `Normal`, `Pro` (recommended).** A first course, a video game's middle setting
-     and a pro: each is the same word for a man and a woman, and `Normal` says how strict the room
-     is, not how good the singer is.
-   - **`Découverte`, `Intermédiaire`, `Expert`.** The words of a course catalog, where
-     `Intermédiaire` is so long that two room names are cut beside it on a small phone, and `Expert`
-     is a man (a woman is `Experte`).
-   - **`Facile`, `Moyen`, `Difficile`.** Easy, medium, hard, as in any game, so somebody who
-     struggles at the first one is told that it was the easy one.
-5. **What is a take called?** In the Sing room it is one pass from start to stop. Its numbers are
-   kept, its sound is not.
-   - **`prise` (recommended).** What a film set and a recording studio call a take, and the store
-     listing's word (`C’est une prise, pas un score`); by itself it is also a socket in the wall,
-     which nobody sees in `Garder la prise`.
-   - **`passage`.** A pass, plain and mild, but it is first of all an excerpt of a song, and the
-     listing asks the singer to hum one.
-   - **`essai`.** A try, which everybody understands and which one can fail.
-6. **What is the Progress tab called?**
-   - **`Progrès` (recommended).** Getting better, as a teacher says it of a pupil
-     (`Tu fais des progrès`), and whole on every phone.
-   - **`Progression`.** The store listing's word today, moving forward step by step: a musician also
-     calls a row of chords so, and on the narrowest phones (320 px wide) it is cut.
-7. **What is the Ear Lab's Resolution called?** It measures how small a difference an ear still
-   hears.
-   - **`Finesse` (recommended).** Fineness, which French says of hearing (`avoir l’oreille fine` is
-     to have a keen ear) as well as of a dish or a joke.
-   - **`Résolution`.** The English word, which in French is the dots of a screen, a promise made at
-     New Year, or a chord that comes to rest.
-   - **`Acuité`.** Sharpness, exact, and an ear doctor's word: it sounds like a hearing test.
-8. **Which titles do Leap's three songs take?** Leap names a song that opens on the leap, so that
-   the singer has the tune in mind.
-   - **The titles France knows (recommended).** `Marche nuptiale de Wagner` for "Here Comes the
-     Bride", `Ah ! vous dirai-je, maman` for "Twinkle, Twinkle, Little Star", and `My Bonnie`; the
-     composer has to be named, because Mendelssohn's `Marche nuptiale` is played at weddings too and
-     does not open on this leap.
-   - **The same, with `Chœur des fiançailles` for the first.** The piece's own title, which choirs
-     and opera lovers know and others seldom do.
-   - **The English titles.** The tunes are known in France, but of the three titles only `My Bonnie`
-     is.
-9. **What is an Ear Lab rating called?** The number goes up and down with the answers, as a chess
-   player's does.
-   - **`cote` (recommended).** What something is worth at the moment, which French chess sites say
-     beside `classement`; it is also a bookmaker's odds and, in Belgium, a school mark, so the line
-     that explains it says `ta cote, comme aux échecs`.
-   - **`classement`.** The more common word among French chess players, but it is also a list of
-     people in order, and the app's word for its boards, while the Ear Lab ranks nobody.
-   - **`niveau`.** A level, clear to all, but it is the word for the three settings of a room, so
-     `ton niveau` would be read as `Normal` or `Pro`.
-10. **What is Settings called?**
-    - **`Réglages` (recommended).** The iPhone's word, plain French for what one adjusts on any
-      device, and the store listing's.
-    - **`Paramètres`.** Android's word, which sounds a little more like a computer, and on an iPhone
-      like another system.
+2. **Home note is `Note maison`.** Word for word "home note", as some French teachers say it, and
+   with a smile in it, because `maison` on a menu is "homemade". Not `Tonique` (the exact theory
+   word, which names the note and not the feeling, and to somebody without lessons is a tonic for the
+   hair or the nerves) or `Note d’attache` (made up after `port d’attache`, a ship's home port: a
+   pretty picture that nobody has met before, so it needs its explanation each time).
+3. **Lip roll is `Trille de lèvres`.** "Lip trill", as many French singing schools say it, and the
+   name says what one does. On the Warm-up path it would run off the screen (125 px where there are
+   121), so there it is `Trille`, as First note is `1re note`. Not `Trille labial` (short enough for
+   every screen, but a speech therapist's word, and `labial` is one that people meet at the pharmacy)
+   or `Lip trill` (at home among singers, and closed to a beginner).
+4. **The three levels are `Initiation`, `Normal` and `Pro`.** A first course, a video game's middle
+   setting and a pro: each is the same word for a man and a woman, and `Normal` says how strict the
+   room is, not how good the singer is. Not `Découverte`, `Intermédiaire`, `Expert` (a course
+   catalog's words, where `Intermédiaire` is so long that two room names are cut beside it on a small
+   phone, and `Expert` is a man) or `Facile`, `Moyen`, `Difficile` (somebody who struggles at the
+   first one is told that it was the easy one).
+5. **A take is a `prise`**, what a film set and a recording studio call it, and the store listing's
+   word (`C’est une prise, pas un score`). By itself it is also a socket in the wall, which nobody
+   sees in `Ta prise`. Not `passage` (first of all an excerpt of a song, and the listing asks
+   the singer to hum one) or `essai` (a try, which one can fail).
+6. **The Progress tab is `Progrès`.** Getting better, as a teacher says it of a pupil
+   (`Tu fais des progrès`), and whole on every phone. Not `Progression` (moving forward step by
+   step: a musician also calls a row of chords so, and on the narrowest phones, 320 px wide, it is
+   cut).
+7. **Resolution is `Finesse`.** Fineness, which French says of hearing (`avoir l’oreille fine` is to
+   have a keen ear) as well as of a dish or a joke. Not `Résolution` (the dots of a screen, a promise
+   made at New Year, or a chord that comes to rest) or `Acuité` (an ear doctor's word, so it sounds
+   like a hearing test).
+8. **Leap's songs take the titles France knows them by**: `Marche nuptiale de Wagner` for
+   `Here Comes the Bride`, `Ah ! vous dirai-je, maman` for `Twinkle, Twinkle, Little Star`, and
+   `My Bonnie`. The first names its composer, because Mendelssohn's `Marche nuptiale` is played at
+   weddings too and does not open on this leap. Not `Chœur des fiançailles` (the piece's own title,
+   which choirs and opera lovers know and others seldom do) or the English titles, of which France
+   knows only `My Bonnie`.
+9. **An Ear Lab rating is a `cote`.** What something is worth at the moment, which French chess sites
+   say beside `classement`. It is also a bookmaker's odds and, in Belgium, a school mark, so the line
+   that explains it says `des cotes (comme aux échecs)`. Not `classement` (a list of people in order,
+   and the app's word for its boards, while the Ear Lab ranks nobody) or `niveau` (the word for the
+   three settings of a room, so `ton niveau` would be read as `Normal` or `Pro`).
+10. **Settings is `Réglages`.** The iPhone's word, plain French for what one adjusts on any device,
+    and the store listing's. Not `Paramètres` (Android's word, which sounds a little more like a
+    computer, and on an iPhone like another system).
 
 What was decided for every language holds in French too: one word for every voice twin (`la voix
 jumelle`), every drill translated, `Founder` in English, Wild named for where it listens

@@ -89,17 +89,20 @@ describe('the line about the note names', () => {
     })
   })
 
-  // In English here: no French or Croatian is loaded.
-  it.each<Locale>(['fr', 'hr'])('stands there in %s too', (locale) => {
-    expect(lines(locale)).toEqual({
-      'First note': NOTE_B.line,
-      'the Ear Lab': NOTE_B.line,
-      'a demo that was asked for': NOTE_B.line,
-      "a first visit's own demo": undefined,
-    })
-  })
+  // In English here: only the German is loaded.
+  it.each<Locale>(['es', 'fr', 'it', 'hr'])(
+    'stands there in %s too',
+    (locale) => {
+      expect(lines(locale)).toEqual({
+        'First note': NOTE_B.line,
+        'the Ear Lab': NOTE_B.line,
+        'a demo that was asked for': NOTE_B.line,
+        "a first visit's own demo": undefined,
+      })
+    },
+  )
 
-  it.each<Locale>(['en', 'es', 'it'])('stands nowhere in %s', (locale) => {
-    expect(Object.values(lines(locale)).filter(Boolean)).toEqual([])
+  it('stands nowhere in English', () => {
+    expect(Object.values(lines('en')).filter(Boolean)).toEqual([])
   })
 })

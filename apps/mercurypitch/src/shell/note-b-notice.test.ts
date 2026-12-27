@@ -155,23 +155,28 @@ describe('a German singer', () => {
   })
 })
 
-describe('a French singer, to whom no letter is a note', () => {
+describe.each<[Locale, string, string, string]>([
+  ['es', 'Tonalidad: C mayor', 'A menor natural', 'A, B o C'],
+  ['fr', 'Tonalité\u00a0: C\u00a0majeur', 'A\u00a0mineur naturel', 'A, B ou C'],
+  ['it', 'Tonalità: C maggiore', 'A minore naturale', 'A, B o C'],
+])('a singer who learned do re mi, in %s', (locale, major, minor, answers) => {
   it.each([
     ['a note', '<b>D4</b>'],
     ['a sharp', '<b>F♯</b>'],
-    ['a key', '<span>Tonalité\u00a0: C\u00a0majeur</span>'],
+    ['a major key', `<span>${major}</span>`],
+    ['a minor key', `<span>${minor}</span>`],
     ['a key of the Piano', '<span data-note-name="">G</span>'],
   ])('reads the line the first time the app writes %s', async (_what, html) => {
-    start('fr')
+    start(locale)
     // The ends of a loop, and three answers to choose from.
     expect(
-      await show('<button>A</button><button>B</button><p>A, B ou C</p>'),
+      await show(`<button>A</button><button>B</button><p>${answers}</p>`),
     ).toEqual([])
     expect(await show(html)).toEqual([LINE])
   })
 
   it('reads it where a canvas has written any note', async () => {
-    start('fr')
+    start(locale)
     expect(await show('<canvas></canvas>')).toEqual([])
     const canvas = document.createElement('canvas')
     wroteNote(canvas, 'E')
@@ -182,8 +187,8 @@ describe('a French singer, to whom no letter is a note', () => {
 })
 
 describe('a singer whose language has no such line', () => {
-  it.each<Locale>(['en', 'es', 'it'])('reads nothing in %s', async (locale) => {
-    start(locale)
+  it('reads nothing', async () => {
+    start('en')
     expect(await show('<b>B4</b><span>B♭ major</span>')).toEqual([])
   })
 

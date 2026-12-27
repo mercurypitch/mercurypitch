@@ -197,8 +197,8 @@ at home. It keeps the store listing's feeling (`la nota che sa di casa`) and giv
 their word, `casa`.
 
 `Prima nota` is also a word of Italian bookkeeping, the daybook in which a shop writes its cash. On a
-door with a singer on it nobody is asked for receipts, and an accountant smiles. Section 11 asks the
-owner about it, and about `Nota tenuta` and `Trillo di labbra`.
+door with a singer on it nobody is asked for receipts, and an accountant smiles. Section 11 has
+what else was weighed for it, for `Nota tenuta` and for `Trillo di labbra`.
 
 On the path `Trillo di labbra` is 121.7 px wide, past the edge of the screen. There, and on the button
 that leads on to it, it is `Labbra`, a short form with a message of its own (`lipRoll`, in the
@@ -226,7 +226,7 @@ Each card's title has 98 px at Inter 600, 15 px before it wraps to a second line
 `Finezza` comes from an everyday phrase about hearing, `avere l’orecchio fine`, and its readings say
 `più piccolo, più fine`. `Il colore di un accordo` is what a harmony teacher says for what a chord
 sounds like, so Italian needs no longer word here. `Funzione` is that teacher's word too: tonic,
-dominant and their pull. Section 11 asks the owner about `Finezza`.
+dominant and their pull. Section 11 has what else was weighed for `Finezza`.
 
 ### 3.5 Other names
 
@@ -1185,7 +1185,7 @@ tenth), and `Conserva in “Ascolta la tua voce”`, the website's button (238.1
 
 | Thing                                      | Write                                                                                                                                                                                                                 | Why                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Note names                                 | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                                                                                                                               | Letters in every language. Merc says them in English, so the bubble matches. An Italian music lesson says `do, re, mi`; tuners, chord charts and recording programs have the letters. How the app could tell a singer who knows only the first is a question in section 11.                                                                   |
+| Note names                                 | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                                                                                                                               | Letters in every language. Merc says them in English, so the bubble matches. An Italian music lesson says `do, re, mi`; tuners, chord charts and recording programs have the letters. One line tells a singer who knows only the first what they mean (section 11).                                                                           |
 | The octave's number                        | The app's: `C4` is middle C, `A4` the tuning fork's 440 Hz                                                                                                                                                            | Italian books mostly count one lower: middle C is their `do3`, and the tuning fork gives their `la3`. So no text puts a number after a syllable: `do4` would be one note to the app and another to an Italian teacher.                                                                                                                        |
 | A note in a sentence                       | Bare after a verb, a preposition or a colon: `Tieni C4`, `da C4 a G4`, `Casa: C4`, `Nuovo record su C4!` Never with an article.                                                                                       | One says `il C4`, but `l’A3`, `l’E4` and `l’F4`, and the code writes the note (section 2). `A` and `e` before a note stay as they are: `da C4 a A4`, `C4 e E4`. The pronoun belongs to `la nota`, so it is `la`: `Tienila.` Where that is not clear, say the noun: `Tocca A3 per sentire la nota.`                                            |
 | A range                                    | `da E2 a G4` in a sentence; `E2-G4` with a hyphen in a compact label                                                                                                                                                  | Between two dates the hyphen has a space on each side, since a date has one inside: `30 nov - 6 dic`.                                                                                                                                                                                                                                         |
@@ -1611,85 +1611,56 @@ so each can be pasted as it is.
    Cloud, 3230 (3265) and 3142 (3177).
 6. Retake the screenshots in Italian.
 
-## 11. Questions for the owner
+## 11. What the owner decided
 
-Eight choices are the owner's. The sections above already follow the first option of each, which is
-the one recommended. Beside each option stands how it sounds to an Italian ear.
+Eight choices were the owner's to make. The sections above follow these answers.
 
-1. **Does the app say what its note letters mean?** Italian schools teach the notes as do, re, mi.
-   The letters are known from tuners, chord charts and recording programs, and not to every singer.
-   Merc says them aloud, so they stay on the screen in either case.
-   - **One line, shown once (recommended).** It comes up with the first note name a singer meets,
-     and from then on it stands under each room's "?" and on the Language screen.
-   - **Nothing.** A singer who learned do, re, mi reads `Tieni C4` and has only the sound to go by.
-
-   The line, which fits its place, has a no-break space on each side of every `=`:
-   `Qui le note sono lettere: C = do, D = re, E = mi, F = fa, G = sol, A = la, B = si.`
-   The app has that place and uses it in French (`src/lib/note-b.ts`). One thing is left out: an
-   Italian teacher counts the octaves one lower, so the tuning fork's note is `la3` in a lesson and
-   `A4` here. Only somebody who has had lessons would notice, and saying it would double the line.
-
-2. **What are the three levels called (Learning, Singer, Professional)?** Everyone starts on the
-   middle one. The first is `Base` in each set. Singers also call a song's backing track `la base`,
-   and so does Karaoke, but a level stands in a control of its own or behind the word `livello`.
-   - **`Base`, `Normale`, `Pro` (recommended).** The first level of a course, a video game's middle
-     setting and a pro: each is the same word for a man and a woman, and `Normale` says how strict
-     the room is, not how good the singer is.
-   - **`Base`, `Cantante`, `Pro`.** Closest to the English, and it fits, but `Cantante` is first of
-     all the artist who sings a song, and whoever picks `Base` is told that they are not a singer
-     yet.
-   - **`Base`, `Intermedio`, `Avanzato`.** The words of a course catalog, plain and a little like
-     school, and `Intermedio` is so long that `Riscaldamento` and `Trillo di labbra` are cut beside
-     it on a phone 360 px wide.
-3. **What is a take called?** In the Sing room it is one pass from start to stop. Its numbers are
-   kept, its sound is not.
-   - **`esecuzione` (recommended).** What a concert program calls one playing of a piece, and the
-     store listing's word (`È un’esecuzione, non un punteggio`): a little formal. In the news it is
-     also an execution, and on a computer a program that is running; beside a song nobody hears
-     either.
-   - **`take`.** The recording studio's English (`la take`), at home among people who record and
-     unknown to the rest.
-   - **`prova`.** A try, or a band's rehearsal, the most everyday of the three, but the Ear Lab's
-     drills have the word already and would need another.
-4. **What is First note called?**
-   - **`Prima nota` (recommended).** Word for word "first note", clear to every singer; whoever has
-     worked in a shop or an office also knows it as the book where the day's cash is written down,
-     and will smile.
-   - **`Attacco`.** The musician's word for coming in, short and exact, but alone on a door it is an
-     attack, of an army or of the heart.
-   - **`Entrata`.** Coming in, as a conductor says it, but alone on a door it is the way in.
-5. **What is Long note called?**
-   - **`Nota tenuta` (recommended).** "Held note", as a choir handbook or a conservatory writes it,
-     and it says what the singer does.
-   - **`Nota lunga`.** "Long note", as plain as the English and what wind players practice
-     (`le note lunghe`), but it says how long the note is, and not that somebody holds it.
-6. **What is Lip roll called?**
-   - **`Trillo di labbra` (recommended).** "Lip trill" in everyday Italian, so the name says what one
-     does. On the Warm-up path it would touch the edge of the screen, so there it is `Labbra`.
-   - **`Lip trill`.** The English words, which Italian coaches use too: at home among singers, and
-     closed to a beginner.
-   - **`Trillo labiale`.** "Labial trill", exact, used by singing pages too, and narrow enough for
-     every screen, so it would need no short form. `Labiale` is a textbook's word, where `di labbra`
-     is everyday Italian.
-7. **What is the Ear Lab's Resolution called?** It measures how small a difference an ear still
-   hears.
-   - **`Finezza` (recommended).** Fineness: Italian says of a keen ear that it is fine
-     (`avere l’orecchio fine`), and alone the word is also the refinement of a person or of a piece
-     of work.
-   - **`Precisione`.** Accuracy, which everybody understands at once, but the app says it of how
-     close a singer holds a note, so one word would stand for two measurements.
-   - **`Risoluzione`.** The English word, which in Italian is the dots of a screen, a decision of
-     the United Nations, or a chord that comes to rest.
-8. **What is an Ear Lab rating called?** The number goes up and down with the answers, as a chess
-   player's does.
-   - **`valutazione` (recommended).** An assessment, clear to everybody: it is what a school gives a
-     pupil, and what the App Store calls the stars that people give an app, so the line that
-     explains it says
-     `la tua valutazione, un numero che sale e scende con le risposte, come l’Elo degli scacchi`.
-   - **`rating`.** Short, exact, and one of the two words of Italy's chess federation, but most
-     Italians know it from the news, where agencies give one to a country's debt.
-   - **`punteggio`.** "Score", the chess federation's other word, but the app says it of Karaoke's
-     points, while the Ear Lab says that it keeps no score.
+1. **The app says once what its note letters mean.** Italian schools teach the notes as do, re, mi.
+   The letters are known from tuners, chord charts and recording programs, and not to every singer;
+   Merc says them aloud, so they stay on the screen. The first time a note shows, one line says what
+   they mean, and after that it stands under each room's "?" and in Settings, on the Language screen,
+   with a no-break space on each side of every `=`:
+   `Qui le note sono lettere: C = do, D = re, E = mi, F = fa, G = sol, A = la, B = si.`
+   Not nothing: a singer who learned do, re, mi would read `Tieni C4` and have only the sound to go
+   by. One thing is left out. An Italian teacher counts the octaves one lower, so the tuning fork's
+   note is `la3` in a lesson and `A4` here. Only somebody who has had lessons would notice, and saying
+   it would double the line.
+2. **The three levels are `Base`, `Normale` and `Pro`.** The first level of a course, a video game's
+   middle setting and a pro: each is the same word for a man and a woman, and `Normale` says how
+   strict the room is, not how good the singer is. Everyone starts on the middle one. Singers also
+   call a song's backing track `la base`, and so does Karaoke, but a level stands in a control of its
+   own or behind the word `livello`. Not `Cantante` for the middle one (first of all the artist who
+   sings a song, and whoever picks `Base` is told that they are not a singer yet) or `Base`,
+   `Intermedio`, `Avanzato` (a course catalog's words, and `Intermedio` is so long that
+   `Riscaldamento` and `Trillo di labbra` are cut beside it on a phone 360 px wide).
+3. **A take is an `esecuzione`**, what a concert program calls one playing of a piece, and the store
+   listing's word (`È un’esecuzione, non un punteggio`): a little formal. In the news it is also an
+   execution, and on a computer a program that is running; beside a song nobody hears either. Where a
+   take has its sound (Karaoke, Settings), it is a `registrazione`. Not `take` (the recording studio's
+   English, unknown to the rest) or `prova` (the Ear Lab's drills have the word already).
+4. **First note is `Prima nota`.** Word for word, and clear to every singer; whoever has worked in a
+   shop or an office also knows it as the book where the day's cash is written down, and will smile.
+   Not `Attacco` (the musician's word for coming in, but alone on a door it is an attack, of an army
+   or of the heart) or `Entrata` (alone on a door it is the way in).
+5. **Long note is `Nota tenuta`.** "Held note", as a choir handbook or a conservatory writes it, and
+   it says what the singer does. Not `Nota lunga` (what wind players practice, but it says how long
+   the note is, and not that somebody holds it).
+6. **Lip roll is `Trillo di labbra`.** "Lip trill" in everyday Italian, so the name says what one
+   does. On the Warm-up path it would touch the edge of the screen, so there it is `Labbra`. Not
+   `Lip trill` (at home among singers, and closed to a beginner) or `Trillo labiale` (narrow enough
+   for every screen, but `labiale` is a textbook's word).
+7. **Resolution is `Finezza`.** Fineness: Italian says of a keen ear that it is fine
+   (`avere l’orecchio fine`), and alone the word is also the refinement of a person or of a piece of
+   work. Not `Precisione` (the app says it of how close a singer holds a note, so one word would
+   stand for two measurements) or `Risoluzione` (the dots of a screen, a decision of the United
+   Nations, or a chord that comes to rest).
+8. **An Ear Lab rating is a `valutazione`.** An assessment, clear to everybody: it is what a school
+   gives a pupil, and what the App Store calls the stars that people give an app, so the line that
+   explains it says
+   `Una valutazione è un numero che si muove con le tue risposte, come l’Elo degli scacchi.` Not
+   `rating` (one of the two words of Italy's chess federation, but most Italians know it from the
+   news, where agencies give one to a country's debt) or `punteggio` (the app says it of Karaoke's
+   points, while the Ear Lab says that it keeps no score).
 
 What was decided for every language holds in Italian too: one word for every voice twin (`la voce
 gemella`), every drill translated, `Founder` in English, Wild named for where it listens

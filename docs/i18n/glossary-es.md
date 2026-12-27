@@ -751,7 +751,7 @@ only takes a hair of the button's padding.
 
 | Thing                | Write                                                                                                  | Why                                                                                                                                                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Note names           | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                | Letters in every language, with the octave numbers the app shows (C4 is middle C). Merc says them in English, so the bubble matches.                                                                                                       |
+| Note names           | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                | Letters in every language, with the octave numbers the app shows (C4 is middle C). Merc says them in English, so the bubble matches. One line tells a singer who knows `do, re, mi` what they mean (section 11).                           |
 | A note in a sentence | Masculine, like `el do`: `el C4`, `un A3`, `del G4`, `al E3`; `la nota C4` where the word `nota` helps | Spanish note names are masculine and the letter takes their gender. The English `a` or `an` before a note is always `un`. So does its pronoun: `Toca A3 para oírlo`; but `la`, for `la nota`, in a line about holding it: `Mantenla ahí.`  |
 | A range              | `de E2 a G4` in a sentence; `E2-E4` with a hyphen in a compact label                                   |                                                                                                                                                                                                                                            |
 | Keys                 | `C mayor`, `A menor`, `en C mayor`                                                                     |                                                                                                                                                                                                                                            |
@@ -951,7 +951,7 @@ The Spanish store listing changes in the same release:
 
 ## 11. What the owner decided
 
-Ten choices were the owner's to make. The sections above follow these answers.
+Eleven choices were the owner's to make. The sections above follow these answers.
 
 1. **Ng slides is `Sirenas ng`.** Voice teachers' word for sliding up and back. Not `Glisandos ng`
    (the musical term, which voice teachers rarely use for this) or `Sirenas en ng` (3.7 px to spare at
@@ -987,3 +987,10 @@ Ten choices were the owner's to make. The sections above follow these answers.
     (the phone's model, its system and its sound settings) and the first line some buttons write in
     the contact form. Whoever answers reads them, and the singer adds their own words in their own
     language.
+11. **The app says once what its note letters mean.** Spanish schools teach the notes as do, re, mi.
+    The first time a note shows, one line says what the letters mean, and after that it stands under
+    each room's "?" and in Settings, on the Language screen, with a no-break space on each side of
+    every `=`:
+    `Aquí las notas se escriben con letras: C = do, D = re, E = mi, F = fa, G = sol, A = la, B = si.`
+    Not nothing: a singer who learned do, re, mi would read `C4` and have only the sound to go by.
+    French and Italian have the same line.

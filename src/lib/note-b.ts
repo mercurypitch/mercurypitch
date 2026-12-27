@@ -7,8 +7,8 @@
 //
 //   B      A German singer reads B as the note a half step lower: German calls
 //          B "H", and B flat "B", and so does Croatian.
-//   all    A French singer learned do ré mi fa sol la si, and a letter names no
-//          note there.
+//   all    A Spanish, French or Italian singer learned do re mi fa sol la si,
+//          and a letter names no note there.
 //
 // One line says what the names mean (note-b.messages.ts), in the rooms' "?",
 // in Settings, and once by itself, the first time such a note shows (the app's
@@ -23,11 +23,8 @@ export type NotesExplained = 'B' | 'all'
 /** The languages that call the note H. */
 const SAYS_H: ReadonlySet<Locale> = new Set<Locale>(['de', 'hr'])
 
-/**
- * The languages that call the notes do, re, mi, and have a line about it.
- * Spanish and Italian call them so too, and have none.
- */
-const SAYS_DO: ReadonlySet<Locale> = new Set<Locale>(['fr'])
+/** The languages that call the notes do, re, mi. */
+const SAYS_DO: ReadonlySet<Locale> = new Set<Locale>(['es', 'fr', 'it'])
 
 /** The notes whose names the app's language needs explained, or null. */
 export function notesExplained(): NotesExplained | null {
