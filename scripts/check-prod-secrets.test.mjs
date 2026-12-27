@@ -201,8 +201,17 @@ test('the deploy hands the API worker every setting the table leaves to it', () 
   const steps = Object.values(jobsOf('deploy-db.yml')).flatMap(
     (job) => job.steps ?? [],
   )
-  const passed = steps.flatMap(
-    (step) => step.with?.vars?.trim().split(/\s+/) ?? [],
+  const varName = (line) => {
+    const conditional = line.match(
+      /^\$\{\{\s*secrets\.([A-Z0-9_]+)\s*!=\s*''\s*&&\s*'([A-Z0-9_]+)'\s*\|\|\s*''\s*\}\}$/,
+    )
+    if (conditional && conditional[1] === conditional[2]) return conditional[1]
+    return line
+  }
+  const passed = steps.flatMap((step) =>
+    (step.with?.vars?.trim().split('\n') ?? []).map((line) =>
+      varName(line.trim()),
+    ),
   )
 
   assert.deepEqual(passed, api.passed)
