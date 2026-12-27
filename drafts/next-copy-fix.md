@@ -22,4 +22,24 @@ Check before: a voiceprint from the welcome has a range alone (`summarize({ rang
 
 `leagueZoneOf` answers `hold` where nobody can drop (Mercling: `relegateCount` 0). es `Zona de permanencia`?, de, fr, it `Zona salvezza` promise a safety from nothing. A case of its own ("Holding your rung")?
 
-## 3. More, from Italian part 4 and the readers: add here
+## 2b. The better way for `leagueZone.hold` (27 Dec)
+
+Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung: no code. en "You stay on your rung", es, de, fr with the words their Leagues page has for `holding`.
+
+## 3. From Italian part 4 (its hand-back, section 7): lines that are not true of the screen. Check each in the code first
+
+- `instrument-rooms.micBusy` "The microphone is in use elsewhere." stands for every failure but a refusal (`src/features/instrument-rooms/ui/Listening.tsx:55`; kinds in `src/lib/mic-errors.ts:10`).
+- `karaoke-songs-cloud.rowNone` "None left" also to a singer who never had any (`src/features/karaoke-room/karaoke-songs.ts:231-239`).
+- `karaoke-guide.whatItDoes` "What the Karaoke tab does": in the app Karaoke is a room, not a tab.
+- `karaoke-room.musicLevelHint` "The pill on the stage": a round button at rest.
+- `midi-picker.preserved`: the box of a drum track is always empty (`src/components/shared/MidiTrackPickerModal.tsx:107-121`).
+- Three notices end in the error's own English: `karaoke-stage.loadFailedWhy` (`src/features/stem-mixer/useStemMixerAudioController.ts:1499-1504`), `midi-picker-status.importFailed`, `.trackNotSaved` (`src/lib/use-midi-song-picker.ts:116,297,424`).
+- `instrument-rooms` file sheet, broken file: it `Forse è\u00a0danneggiato.` stands in the middle of a paragraph, so its tie only leaves a short row (seen at 320 px): drop the tie with part 4's own changes.
+
+
+## 4. French, found by the Italian reader (27 Dec)
+
+- `karaoke-queue-cloud.waitingSongs` 'En attente de tes chansons du mois prochain' names a month in which the songs may not come (a plan renews on any day; a free song comes on the 1st): `En attente de tes prochaines chansons`.
+- `karaoke-room-cloud.nothingStreamed` 'Ni streaming ni téléchargement.' where Cloud is: the English says "for you"; the room itself says `Télécharger`. Something like `L’app ne diffuse pas de musique depuis internet et n’en télécharge pas pour toi.` German and Spanish say it.
+- The stage's mark `separating` ("Separating 2") counts the songs that are still being sent too, in en, es, de, fr. Italian says `2 in arrivo`. English "2 on the way"? Look at the width first (21 characters, beside the song's title).
+- `partsAdded` in fr/es: does the participle stand beside a noun of the other gender? Look.

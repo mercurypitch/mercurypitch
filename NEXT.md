@@ -10955,3 +10955,26 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   screen (section 8) and notices that end in an error's own words are the code's.
 - **Second reader of part 4: agent (builder)**, started 19:11, message `briefs/prompts/sent-it-reader-4.txt`, list `i18n-it-reader-4/list.md` (from e5597b445).
 - Running: reader 5 (builder), Croatian glossary (builder), #1830's checks (b7mzv0yc1), walk-a (bww0klpmw).
+
+## Sun 27 Dec, 19:16 UTC: #1830 is on main; part 5's findings are in
+- **#1830 merged** as 797a1306d3005cdcd3e682d4e924e9737ea47fb1, tree c2b053c8 = the checked one. Worktree, branch, builds removed. main holds both now; next free base for everything: 797a1306d.
+- **Part 5's second reader handed back** ((builder), never resume): 32 findings (1 must, 13 should, 18 could), `i18n-it-reader-5/FINDINGS.md`. All taken but #23 (`Gemella precedente` would take two
+  rows where `Gemella passata` takes one); #24 in my own words (`la tua serie più lunga, in giorni`: right at 1 too). `i18n-it/make-lead-5.py` made `lead-5.json` (71 texts) and `glossary-5.json`
+  (9 rows, 11 changes); both applied, and `i18n-it/notes-5.py`: **never run these three again**.
+- Branch feat/native-v1-i18n-it-5 stands on 797a1306d: 1729711d4 (texts), ea1cc9c5a (index). Catalog test 3 of 3.
+- Trial build all-2 (main + part 4 as handed back + part 5 corrected): `i18n-it/trial-10/go-2.log`. Then the walk of part 5 at 360 and 320 px on it (TAG -p5b), part 4 again once its reader is done.
+- **For the small copy fix**: Italian's `leagueZone.hold` is `Resti sul tuo gradino` now, as the Leagues page says it: true on every rung, no code needed. Do the same in en, es, de, fr
+  ("You stay on your rung"), instead of a case for the lowest rung.
+
+## Sun 27 Dec, 19:31 UTC: Italian part 4's findings are in; part 5's lanes nearly through
+- **Part 4's second reader handed back** ((builder), never resume): 14 findings (1 must, 7 should, 6 could; 18 forms), `i18n-it-reader-4/FINDINGS.md`. All 14 taken up, five in my own words:
+  `In attesa delle tue prossime canzoni` (a free song comes on the 1st, a plan's on its own day), `{n} in arrivo` on the stage's mark, `3 tracce · aggiunte: {date}`, `Finché Mercury Sing è aperto …` twice.
+  Mine besides: `completare`, `Ear⍽Lab` in the offer, `Dimen~sio~ni testo` with soft hyphens (320 px), no tie in `Forse è danneggiato`. The money line is now `L’abbonamento si rinnova ogni mese finché non lo
+  annulli: quando vuoi, nelle impostazioni.` (glossary section 10 and its catalog note say why).
+  `i18n-it/make-lead-4.py` made `lead-4.json` (22 texts), `glossary-4.json` (19 rows, 12 changes); both and `notes-4.py` applied: **never run them again**. Cloud's words: `edit-italian-all.py` run on the tree
+  (134 of 293 Cloud texts found, 0 of 5,761 others; four phrases of its test brought up to date).
+- **Part 4's branch stands on part 5's commit** 3f798d72d (local only; kept before: refs/keep/it-4-before-rebase): de3ba44f2 + 284e6463d. Push it only when part 5 is on main (then `rebase-onto.sh` from 3f798d72d).
+- Part 5: one commit 3f798d72d on 797a1306d (working commits: refs/keep/it-5-working). Lane b exit 0 (suite 2446 of 2446, 1860 of 1863, the three known ones); lane a: tsc 0, related runs. Walk -p5b at 360 px runs on 4693.
+- Trial build all-3 = both corrected parts: `i18n-it/trial-10/go-3.log`; then the walk of part 4 again (-p4b).
+- French has the same fault as Italian's must: `karaoke-queue-cloud.waitingSongs` 'En attente de tes chansons du mois prochain' names a month: for the copy fix (`En attente de tes prochaines chansons`), and
+  `karaoke-room-cloud.nothingStreamed` 'Ni streaming ni téléchargement.' loses "for you" (Cloud's songs do come down from our server).
