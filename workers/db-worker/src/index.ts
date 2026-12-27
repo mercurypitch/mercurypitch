@@ -30,7 +30,7 @@ import { handleNewsletterRoute } from './newsletter'
 import { handlePasskeyRoute } from './passkey-routes'
 import { handleTwofaRoute } from './twofa-routes'
 import { handleBilling, reconcileBilling, refreshPriceList } from './billing'
-import { isPriceListPath } from './price-list'
+import { isPriceListPath, PRICE_LIST_ROBOTS_TXT } from './price-list'
 import { handleBlocks, hiddenSingers, shareVisible, visibleShareSql, withoutHidden, } from './blocks'
 import type { DemoSongRow } from './demo-song'
 import { DEMO_SONG_FIELDS, demoSongValues, nextLyricsRevision, normalizeDemoSlug, publicDemoSong, } from './demo-song'
@@ -2934,6 +2934,22 @@ async function handleRequest(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
+
+  if (
+    url.pathname === '/robots.txt' &&
+    (request.method === 'GET' || request.method === 'HEAD')
+  ) {
+    return new Response(
+      request.method === 'HEAD' ? null : PRICE_LIST_ROBOTS_TXT,
+      {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    )
+  }
 
   const testingAccountResponse = await handleTestingAccountRequest(
     request,

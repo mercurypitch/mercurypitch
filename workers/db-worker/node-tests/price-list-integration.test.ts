@@ -402,6 +402,46 @@ describe('the published lists', () => {
     expect(post.status).toBe(403)
   })
 
+  it('serves robots.txt allowing only the price list paths and nothing else', async () => {
+    const res = await file('/robots.txt')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+    expect(await res.text()).toBe(
+      [
+        'User-agent: *',
+        'Allow: /api/billing/price-list.csv',
+        'Allow: /api/billing/price-lists/',
+        'Disallow: /',
+        '',
+      ].join('\n'),
+    )
+
+    const head = await worker.fetch(
+      new Request('https://api.test/robots.txt', { method: 'HEAD' }),
+      h.env,
+      {} as ExecutionContext,
+    )
+    expect(head.status).toBe(200)
+    expect(head.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+    expect(await head.text()).toBe('')
+
+    const post = await worker.fetch(
+      new Request('https://api.test/robots.txt', { method: 'POST' }),
+      h.env,
+      {} as ExecutionContext,
+    )
+    expect(post.status).toBe(404)
+
+    const crossOrigin = await worker.fetch(
+      new Request('https://api.test/robots.txt', {
+        headers: { Origin: 'https://prices.example' },
+      }),
+      h.env,
+      {} as ExecutionContext,
+    )
+    expect(crossOrigin.status).toBe(403)
+  })
+
   it('quotes a name with a semicolon or a quote in it, and leaves commas alone', async () => {
     h.sqlite.exec(
       `UPDATE pricingPlans SET label = 'Small, "odd"; a' WHERE id = 'pack-a'`,
