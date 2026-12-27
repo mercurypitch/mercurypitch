@@ -15,11 +15,11 @@ In the English files only the Italian loader is new, and four length limits, eac
 
 ## How it was checked
 
-- **Walked in a phone build with Italian in it, 360 and 320 px wide**: Progress with its history and what counts, the voice constellation with its portraits, the Leagues, the Legend's room with its takes and results, the share sheet with its cards, and the notices of new badges and achievements. @@WALK@@
+- **Walked in a phone build with Italian in it, 360 and 320 px wide**: Progress with its history and what counts, the voice constellation with its portraits, the Leagues, the Legend's room with its takes and results, the share sheet with its cards, and the notices of new badges and achievements. 533 pictures at 360 px, every word whole. One find, mended: under two badges the word `di` stood alone on a row. At 320 px both versions were walked, 619 pictures each: the first looked at whole, of the second every kind of picture that had changed. Every word is whole there too.
 - The names of all 78 badges and achievements measured in the notice that announces them: the widest takes 226 of 265 px.
 - Every text read by an Italian spell checker: no misspelling.
 - The catalog tests (no missing key, no banned word, no length over its limit, curly apostrophes).
-- The @@FILES@@ test files that reach the changed files: @@TESTS@@ tests passed. Both type checks, lint and format, and the app's whole suite, 4,306 of 4,309. The other three are `store-upload-workflow.test.ts`, whose shell has no `HOME` where I ran it; they pass in CI.
+- The 1,241 test files that reach the changed files: 15,984 tests passed. Both type checks, lint and format, and the app's whole suite, 4,306 of 4,309. The other three are `store-upload-workflow.test.ts`, whose shell has no `HOME` where I ran it; they pass in CI.
 - Of 717 Italian texts searched in it, a store build holds one, a song's English title that a nickname quotes. The build with Italian in it holds all 717.
 - `scripts/i18n-english-diff.mjs`: "the static English held" (636 strings on both sides).
 
