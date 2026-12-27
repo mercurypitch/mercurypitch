@@ -18,7 +18,7 @@ import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songId
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setOriginal, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
@@ -450,6 +450,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return setPaused(party, actor, false, msg.itemId)
       case 'original':
         return setOriginal(party, actor, msg)
+      case 'layout':
+        return setLayout(party, actor, {
+          layout: msg.layout,
+          scope: msg.scope,
+          itemId: msg.itemId === undefined ? undefined : text(msg.itemId),
+        })
       case 'ended':
         return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
       case 'failed':
@@ -510,6 +516,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         role: 'guest',
         guestId: joined.guest.id,
         songIds: songIdList(msg.songIds, MAX_PAGE_SONGS),
+        ...(typeof msg.canMic === 'boolean' ? { canMic: msg.canMic } : {}),
       }
     } else {
       this.sendError(ws, 'bad_message')
@@ -672,6 +679,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       tvReceives: tvs.some((tv) => tv.receives === true),
       originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
       online: new Set(guests.map((page) => page.guestId)),
+      canMic: new Set(
+        guests
+          .filter((page) => page.canMic !== false)
+          .map((page) => page.guestId),
+      ),
       sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
     }
   }

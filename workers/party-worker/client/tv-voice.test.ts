@@ -43,19 +43,25 @@ const song = (id: string): PublicItem => ({ id }) as unknown as PublicItem
 function setUp() {
   const sent: ClientMessage[] = []
   const heard: number[] = []
+  const levels: number[] = []
   const links: boolean[] = []
+  const states: string[] = []
   const notes: string[] = []
   const voice = createTvVoice({
     send: (message) => sent.push(message),
-    onPitch: (_, midi) => heard.push(midi),
+    onPitch: (_, midi, level) => {
+      heard.push(midi)
+      levels.push(level)
+    },
     onLink: (isOn) => links.push(isOn),
+    onState: (state) => states.push(state),
     onNote: (line) => notes.push(line),
   })
   const offer = (itemId: string, n?: number, wait?: number): void =>
     voice.onMessage({ t: 'voice', itemId, n, sdp: 'offer', wait })
   const lend = (itemId: string): void =>
     voice.onMessage({ t: 'voiceRelay', itemId, servers: RELAY })
-  return { voice, sent, heard, links, notes, offer, lend }
+  return { voice, sent, heard, levels, links, states, notes, offer, lend }
 }
 const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
 
@@ -143,5 +149,98 @@ describe('the singer’s phone at the TV', () => {
     expect(notes).toEqual([
       'the singer’s phone is the microphone (offer 210 ms, answer 0 ms, open 45 ms)',
     ])
+  })
+
+  it('tracks connecting, listening with voice level, clean off on bye, and lost on drop', async () => {
+    const { voice, levels, states, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 1)
+    await settle()
+    const [first] = FakeLink.all
+    first.ondatachannel?.({ channel: first.channel })
+    first.channel.onmessage?.({ data: '[1,60.5,0.72]' })
+    first.channel.onmessage?.({ data: '[2,62]' })
+    expect(levels).toEqual([0.72, 0.65])
+    // Singer tapped Stop: repeated 'bye' packets return cleanly to 'off' once.
+    first.channel.onmessage?.({ data: 'bye' })
+    first.channel.onmessage?.({ data: 'bye' })
+    first.channel.onmessage?.({ data: 'bye' })
+    first.channel.onclose?.()
+    expect(states).toEqual(['connecting', 'listening', 'off'])
+
+    // Connection drops mid-song without 'bye': becomes 'lost', then recovers.
+    offer('i1', 2)
+    await settle()
+    const [, second] = FakeLink.all
+    second.ondatachannel?.({ channel: second.channel })
+    second.channel.onmessage?.({ data: '[1,64,0.6]' })
+    second.channel.onclose?.()
+    expect(states).toEqual([
+      'connecting',
+      'listening',
+      'off',
+      'connecting',
+      'listening',
+      'lost',
+    ])
+
+    // Stale silence without frames for > 3.5 s while listening marks 'lost'.
+    offer('i1', 3)
+    await settle()
+    const [, , third] = FakeLink.all
+    third.ondatachannel?.({ channel: third.channel })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(states[states.length - 1]).toBe('lost')
+  })
+
+  it('keeps an open channel alive across silence and recovers on the next pitch', async () => {
+    const { voice, heard, links, states, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 1)
+    await settle()
+    const [link] = FakeLink.all
+    link.ondatachannel?.({ channel: link.channel })
+    link.channel.onmessage?.({ data: '[100,60,0.5]' })
+
+    // 3.5 s of silence reports lost + onLink(false) without closing the peer connection.
+    await vi.advanceTimersByTimeAsync(3600)
+    expect(link.isClosed).toBe(false)
+    expect(states).toEqual(['connecting', 'listening', 'lost'])
+    expect(links).toEqual([true, false])
+
+    // Next pitch on the same connection restores listening + onLink(true).
+    link.channel.onmessage?.({ data: '[4000,64,0.7]' })
+    expect(link.isClosed).toBe(false)
+    expect(states).toEqual(['connecting', 'listening', 'lost', 'listening'])
+    expect(links).toEqual([true, false, true])
+    expect(heard).toEqual([60, 64])
+
+    // Next song still closes the connection cleanly.
+    voice.follow(song('i2'))
+    expect(link.isClosed).toBe(true)
+    expect(states).toEqual([
+      'connecting',
+      'listening',
+      'lost',
+      'listening',
+      'off',
+    ])
+    expect(links).toEqual([true, false, true, false])
+  })
+
+  it('treats a closed channel on legacy 2-field frames as off rather than lost', async () => {
+    const { voice, states, links, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 1)
+    await settle()
+    const [legacy] = FakeLink.all
+    legacy.ondatachannel?.({ channel: legacy.channel })
+    legacy.channel.onmessage?.({ data: '[1,60.5]' })
+    legacy.channel.onmessage?.({ data: '[2,62]' })
+    legacy.channel.onclose?.()
+
+    expect(legacy.isClosed).toBe(true)
+    expect(states).toEqual(['connecting', 'listening', 'off'])
+    expect(links).toEqual([true, false])
   })
 })

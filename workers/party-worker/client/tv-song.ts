@@ -9,11 +9,12 @@
 
 import { exampleAudioUrl } from '../src/example-songs'
 import type { PublicItem } from '../src/protocol'
+import type { StageLayout } from '../src/stage-layout'
 import { byId, loadScript } from './common'
 import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
 import { createSongSound } from './song-sound'
-import type { PaintBehind, PartyStage } from './stage-api'
+import type { MicSignState, PaintBehind, PartyStage } from './stage-api'
 import type { TvOriginal } from './tv-original'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
@@ -28,9 +29,12 @@ const NOT_LOADED = 0
 
 export interface SongPlayer extends StagePlayer {
   /** The singer's pitch, for the stage. */
-  hear(at: number, midi: number): void
+  hear(at: number, midi: number, level?: number): void
   /** The singer's phone is the microphone, or no longer. */
   listen(isOn: boolean): void
+  /** The TV mic sign state, or null when hidden. */
+  micState(state: MicSignState | null): void
+  layout(mode: StageLayout): void
 }
 
 export function createSongPlayer(
@@ -44,6 +48,8 @@ export function createSongPlayer(
   /** It could not be had for the song that is up now. */
   let stageFailed = false
   let listening = false
+  let mic: MicSignState | null = null
+  let stageLayout: StageLayout = 'both'
   /** Notes and lyrics by song id; null for one that could not be had. */
   const songs: Record<string, unknown> = {}
   const asked: Record<string, boolean> = {}
@@ -82,6 +88,8 @@ export function createSongPlayer(
       .then((ready) => {
         stage = ready
         ready.listen(listening)
+        ready.micState?.(mic)
+        ready.layout?.(stageLayout)
         events.onReady()
       })
       .catch((error: unknown) => {
@@ -199,10 +207,19 @@ export function createSongPlayer(
     isStuck: () => refused || sound.position() === 0,
     score: () => (stage === null ? null : stage.score()),
     print: (own) => (stage === null ? null : stage.print(own)),
-    hear: (at, midi) => stage?.hear(at, midi, !original.isHeard()),
+    hear: (at, midi, level) =>
+      stage?.hear(at, midi, !original.isHeard(), level),
     listen(isOn) {
       listening = isOn
       stage?.listen(isOn)
+    },
+    micState(state) {
+      mic = state
+      stage?.micState?.(state)
+    },
+    layout(mode) {
+      stageLayout = mode
+      stage?.layout?.(mode)
     },
     describe: () =>
       `song ${sound.describe()}${original.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,

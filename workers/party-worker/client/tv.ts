@@ -10,12 +10,15 @@
 // calls the singer up, hands the song to a player and follows the room.
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
+import { activeStageLayout } from '../src/stage-layout'
 import type { PartyConnection } from './common'
 import { byId, connectParty, randomHex } from './common'
 import type { Trouble } from './song-link'
+import type { MicSignState } from './stage-api'
 import { createAfterSong } from './tv-after'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
+import { tvMicSignState } from './tv-mic-state'
 import { stageIsHere } from './tv-on-phone'
 import { createOriginal } from './tv-original'
 import { createPause } from './tv-pause'
@@ -29,11 +32,11 @@ import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { createWideEntry } from './tv-wide'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
+import { createWideEntry } from './tv-wide'
 import { createYouTubePlayer } from './tv-youtube'
 import type { VoicePrint } from './voice-print'
 
@@ -92,6 +95,7 @@ let outcome: Extract<ClientMessage, { t: 'ended' | 'failed' }> | null = null
 const prints: Record<string, VoicePrint | undefined> = {}
 /** The singer's phone is the microphone. */
 let mic = false
+let voiceState: MicSignState = 'off'
 let stuck = false
 let probeTimer = 0
 
@@ -167,10 +171,14 @@ const pause = createPause(
 
 const voice = createTvVoice({
   send: (message) => connection?.send(message),
-  onPitch: songs.hear,
+  onPitch: (at, midi, level) => songs.hear(at, midi, level),
   onLink: (isOn) => {
     mic = isOn
     songs.listen(isOn)
+    render()
+  },
+  onState: (next) => {
+    voiceState = next
     render()
   },
   onNote: probe,
@@ -711,11 +719,14 @@ function render(): void {
     window.clearTimeout(hostCodeTimer)
   }
   const orig = original.view()
+  const current = currentItem()
+  songs.micState(tvMicSignState(party, current, voiceState))
+  songs.layout(activeStageLayout(party === null ? undefined : party.layout))
   renderTv({
     screen: now,
     session,
     party,
-    current: currentItem(),
+    current,
     again: againItem(),
     mic,
     after: after.card(),

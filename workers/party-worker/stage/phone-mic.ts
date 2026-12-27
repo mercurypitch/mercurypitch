@@ -7,6 +7,7 @@
 // times a second (client/voice-link.ts). The page keeps the same numbers, to
 // draw the voice round its own score.
 
+import { levelFromRms } from '@/components/room-kit/voice-level'
 import type { MicErrorKind, MicReleaseReason } from '@/lib/mic-manager'
 import { micManager } from '@/lib/mic-manager'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
@@ -70,19 +71,20 @@ function listen(
   const heard: PrintReading[] = []
   const own = ownFace()
 
-  const stop = (): void => {
+  const tearDown = (byHand: boolean): void => {
     if (over) return
     over = true
     window.clearInterval(sendTimer)
     stopWatching()
-    link.close()
+    link.close(byHand ? 'bye' : undefined)
     voice?.dispose()
     micManager.release(holder)
     void sound.close().catch(() => undefined)
   }
+  const stop = (): void => tearDown(true)
   const giveUp = (why: MicProblem): void => {
     if (over) return
-    stop()
+    tearDown(false)
     events.onStopped(why)
   }
 
@@ -113,10 +115,12 @@ function listen(
       const midi = read()
       if (midi === null || voice === null) return
       heard.push({ time: performance.now() / 1000, midi, hit: null })
+      const rms = voice.latestLevel()
       ticks += 1
       if (ticks % LEVEL_EVERY === 0)
-        events.onLevel(Math.min(1, 2 * Math.sqrt(voice.latestLevel())))
-      link.say(JSON.stringify([Math.round(performance.now()), midi]))
+        events.onLevel(Math.min(1, 2 * Math.sqrt(rms)))
+      const level = Math.round(levelFromRms(rms) * 1000) / 1000
+      link.say(JSON.stringify([Math.round(performance.now()), midi, level]))
     }, SEND_MS)
     // With the microphone allowed, the browser also gives out this phone's own
     // address, so the TV is easier to reach than for a song.

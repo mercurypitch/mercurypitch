@@ -10,8 +10,9 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LaneGeometry } from '@/lib/tv-stage/lane'
-import { drawLane, laneFrame, laneGeometry, noteBoxes, noteName, pitchY, timeX, } from '@/lib/tv-stage/lane'
+import { drawLane, drawStageBackdrop, laneFrame, laneGeometry, noteBoxes, noteName, pitchY, timeX, } from '@/lib/tv-stage/lane'
 import { LANE_NOW_RATIO } from '@/lib/tv-stage/lane-band'
+import { fogSprite, panelSprite } from '@/lib/tv-stage/lane-paint'
 import { tvStageLayout } from '@/lib/tv-stage/layout'
 import type { TvStageState } from '@/lib/tv-stage/model'
 import { LONG_AGO } from '@/lib/tv-stage/model'
@@ -170,5 +171,86 @@ describe('the names', () => {
     const texts = draw([], 10).texts.filter((text) => text.x < LANE.nowX - 60)
 
     expect(texts.map((text) => text.text)).toEqual(['C4', 'C5'])
+  })
+
+  it('keeps C4 masked behind solid left fog and inside the panel in big-lyrics', () => {
+    const bigLyrics = tvStageLayout(1920, 1080, { mode: 'big-lyrics' })
+    const lane = laneGeometry(bigLyrics)
+    const recording = recordingContext()
+    const sprites = createSpriteCache(recordingSprites().factory)
+
+    drawLane(recording.ctx, bigLyrics, stateAt([]), 10, sprites)
+
+    const leftFog = recording.images.find((image) =>
+      image.key.startsWith('fog:left:'),
+    )
+    const c4 = recording.texts.find((text) => text.text === 'C4')
+    expect(c4).toBeDefined()
+    expect(leftFog).toBeDefined()
+    // Solid fog reaches well past C4's right edge while stopping clear of nowX.
+    expect(leftFog?.box.w ?? 0).toBeGreaterThanOrEqual(150 * bigLyrics.unit)
+    expect((leftFog?.box.x ?? 0) + (leftFog?.box.w ?? 0)).toBeLessThan(
+      lane.nowX,
+    )
+    expect(c4?.y ?? 0).toBeGreaterThanOrEqual(bigLyrics.lane.y + 38)
+    expect(c4?.y ?? 0).toBeLessThanOrEqual(
+      bigLyrics.lane.y + bigLyrics.lane.h - 6,
+    )
+    // Notes stay cleanly inside the slim pitch strip below the top bar.
+    expect(lane.top).toBe(bigLyrics.lane.y + 84)
+    expect(lane.bottom).toBeGreaterThan(lane.top + 80)
+    expect(lane.bottom + 15).toBeLessThanOrEqual(
+      bigLyrics.lane.y + bigLyrics.lane.h,
+    )
+  })
+
+  it('keeps exact app fog gradient stops and uses distinct backdrop cache keys per layout', () => {
+    const stopsByKey = new Map<string, number[]>()
+    const factory = (width: number, height: number, key: string) => {
+      const { ctx } = recordingContext()
+      const stops: number[] = []
+      ctx.createLinearGradient = () =>
+        ({
+          addColorStop: (offset: number) => {
+            stops.push(offset)
+          },
+        }) as unknown as CanvasGradient
+      stopsByKey.set(key, stops)
+      return {
+        ctx,
+        done: () => ({ key, width, height }) as unknown as CanvasImageSource,
+      }
+    }
+    const sprites = createSpriteCache(factory)
+    const panel = panelSprite(
+      sprites,
+      { w: LANE.panel.w, h: LANE.panel.h, unit: LANE.unit },
+      LANE_NOW_RATIO,
+    )!
+    const leftFog = fogSprite(sprites, panel, {
+      side: 'left',
+      width: 110,
+      height: Math.round(LANE.panel.h),
+    })!
+    const rightFog = fogSprite(sprites, panel, {
+      side: 'right',
+      width: 110,
+      height: Math.round(LANE.panel.h),
+    })!
+    const leftKey = (leftFog.image as unknown as { key: string }).key
+    const rightKey = (rightFog.image as unknown as { key: string }).key
+    expect(stopsByKey.get(leftKey)).toEqual([0, 0.2, 0.45, 1])
+    expect(stopsByKey.get(rightKey)).toEqual([0, 0.55, 0.8, 1])
+
+    const bothCtx = recordingContext()
+    const bigCtx = recordingContext()
+    drawStageBackdrop(bothCtx.ctx, LAYOUT, sprites, '#0b0d12')
+    drawStageBackdrop(
+      bigCtx.ctx,
+      tvStageLayout(1920, 1080, { mode: 'big-lyrics' }),
+      sprites,
+      '#0b0d12',
+    )
+    expect(bothCtx.images[0]?.key).not.toBe(bigCtx.images[0]?.key)
   })
 })

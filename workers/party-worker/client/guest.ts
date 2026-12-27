@@ -13,7 +13,7 @@ import { byId, connectParty, formatCode, randomHex, setText, store, } from './co
 import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
 import { bindCheer, renderCheer } from './guest-cheer'
 import { setName } from './guest-light'
-import { bindMic, followMic, onVoiceAnswer, onVoiceRelay } from './guest-mic'
+import { bindMic, followMic, hasMicrophone, onVoiceAnswer, onVoiceRelay, } from './guest-mic'
 import { onSlide } from './guest-original'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
@@ -142,6 +142,7 @@ function onOpen(): void {
     name: myName(),
     hostToken: hostToken === '' ? undefined : hostToken,
     songIds: mySongIds(),
+    canMic: hasMicrophone(),
   })
 }
 

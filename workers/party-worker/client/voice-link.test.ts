@@ -314,4 +314,37 @@ describe('a voice on its way to the TV', () => {
     expect(FakeLink.all).toHaveLength(1)
     expect(log).toEqual(['off', 'offer 1', 'on', 'direct'])
   })
+
+  it('sends bye three times at 0, 50 and 100 ms while open, then closes at 150 ms', async () => {
+    start()
+    await pass(1)
+    const conn = last()
+    link.close('bye')
+    expect(conn.channel.sent).toEqual(['bye'])
+    expect(conn.isClosed).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(50)
+    expect(conn.channel.sent).toEqual(['bye', 'bye'])
+    expect(conn.isClosed).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(50)
+    expect(conn.channel.sent).toEqual(['bye', 'bye', 'bye'])
+    expect(conn.isClosed).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(50)
+    expect(conn.isClosed).toBe(true)
+  })
+
+  it('stops sending bye once the channel is no longer open', async () => {
+    start()
+    await pass(1)
+    const conn = last()
+    link.close('bye')
+    expect(conn.channel.sent).toEqual(['bye'])
+
+    conn.channel.readyState = 'closed'
+    await vi.advanceTimersByTimeAsync(150)
+    expect(conn.channel.sent).toEqual(['bye'])
+    expect(conn.isClosed).toBe(true)
+  })
 })

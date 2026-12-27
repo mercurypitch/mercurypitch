@@ -334,7 +334,7 @@ function renderSide(view: TvView): void {
     current === null
       ? ''
       : `<div class="label">${nowLabel(view)}</div>` +
-          `<div class="singer" ${inkAttr(current.guestId)}>${escapeHtml(current.guestName)}${view.mic ? ICON_MIC : ''}</div>` +
+          `<div class="singer" ${inkAttr(current.guestId)}>${escapeHtml(current.guestName)}</div>` +
           `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
   )
   const { waiting } = view

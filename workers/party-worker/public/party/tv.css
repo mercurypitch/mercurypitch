@@ -648,10 +648,27 @@ p {
   padding-top: 56.25%;
   background: #000;
 }
-/* Our own stage beside the queue, rounded like the cards there. */
-.screen-playing.is-song .player-ratio {
+/* Our own stage beside the queue fills the left column cleanly without
+   letterboxing or double margins (YouTube videos stay strictly 16:9 above),
+   and shares one common lower edge with the QR card beside it. */
+.screen-playing.is-song:not(.is-wide) .columns {
+  height: 100%;
+}
+.screen-playing.is-song:not(.is-wide) .side-in {
+  bottom: 6.9vh;
+}
+.screen-playing.is-song:not(.is-wide) .player-box {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+}
+.screen-playing.is-song:not(.is-wide) .player-ratio {
+  height: 100%;
+  padding-top: 0;
   border-radius: 0.8vw;
   overflow: hidden;
+  background: #0b0d12;
 }
 .screen-playing.is-song.is-wide .player-ratio {
   border-radius: 0;

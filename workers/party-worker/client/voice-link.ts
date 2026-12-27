@@ -21,6 +21,10 @@ const RETRY_MS = 1_500
 const TRIES = 3
 /** More than this still waiting to go: the connection is stuck. */
 const MAX_WAITING_BYTES = 2_000
+/** Wait this long after sending a closing word so it leaves before SCTP closes. */
+const BYE_FLUSH_MS = 150
+/** Retransmits inside BYE_FLUSH_MS because the channel has maxRetransmits: 0. */
+const BYE_AT_MS = [0, 50, 100]
 
 /** The number of the last offer. From the clock, or an answer to the page
  * before a reload would pass for one to this page. */
@@ -47,7 +51,8 @@ export interface VoiceLink {
   onRelay(relay: IceServer[] | null): void
   /** Sends a word if it can go right now. */
   say(word: string): void
-  close(): void
+  /** Closes the link; when `word` is given on an open channel, sends it first. */
+  close(word?: string): void
 }
 
 /** The TV reads `name` off the channel. With `needsRelay`, as this phone's last
@@ -65,13 +70,33 @@ export function createVoiceLink(
   let connectTimer = 0
   let askTimer = 0
 
-  function hangUp(): void {
+  function hangUp(word?: string): void {
     window.clearTimeout(connectTimer)
     window.clearTimeout(askTimer)
     const old = link
+    const oldChannel = channel
     link = null
     channel = null
-    old?.close()
+    if (old === null) return
+    if (oldChannel !== null) oldChannel.onclose = null
+    old.onconnectionstatechange = null
+    if (word !== undefined && oldChannel?.readyState === 'open') {
+      const sendBye = (): void => {
+        if (oldChannel.readyState !== 'open') return
+        try {
+          oldChannel.send(word)
+        } catch {
+          // Channel already closing.
+        }
+      }
+      for (const delay of BYE_AT_MS) {
+        if (delay === 0) sendBye()
+        else window.setTimeout(sendBye, delay)
+      }
+      window.setTimeout(() => old.close(), BYE_FLUSH_MS)
+      return
+    }
+    old.close()
   }
 
   function connect(relay: IceServer[] | null): void {
@@ -144,6 +169,6 @@ export function createVoiceLink(
       if (channel?.readyState !== 'open') return
       if (channel.bufferedAmount <= MAX_WAITING_BYTES) channel.send(word)
     },
-    close: hangUp,
+    close: (word) => hangUp(word),
   }
 }

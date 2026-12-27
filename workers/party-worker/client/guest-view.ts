@@ -10,6 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, fansOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
@@ -101,6 +102,8 @@ export function onPartyClick(event: Event): void {
   else if (act === 'remove') askToRemove(id)
   else if (act === 'mic') onMicTap()
   else if (act === 'original') onOriginalTap()
+  else if (act === 'song-layout') onLayoutTap('song', button)
+  else if (act === 'party-layout') onLayoutTap('party', button)
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip') askToSkip(phone.party.current)
@@ -201,11 +204,12 @@ function renderNow(state: PublicState): void {
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
   // The singer may pause or skip their own song, a host any.
   const buttons = mine || isHost() ? playbackButtons(state, current) : ''
+  const layout = stageLayoutHtml(state, current, isHost())
   setHtml(
     'now',
     `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
+      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   showLevel()
 }
@@ -335,13 +339,10 @@ function rowMenu(item: PublicItem, index: number, count: number): string {
   const id = escapeHtml(item.id)
   const entry = (act: string, icon: string, label: string): string =>
     `<button type="button" data-act="${act}" data-id="${id}">${icon}<span>${label}</span></button>`
-  return (
-    '<div class="menu">' +
-    (index > 0 ? entry('next', ICON_FIRST, 'Play next') : '') +
-    (index > 0 ? entry('up', ICON_UP, 'Move up') : '') +
-    (index < count - 1 ? entry('down', ICON_DOWN, 'Move down') : '') +
-    `${removeButton(item, true)}</div>`
-  )
+  const first = index > 0 ? entry('next', ICON_FIRST, 'Play next') : ''
+  const up = index > 0 ? entry('up', ICON_UP, 'Move up') : ''
+  const down = index < count - 1 ? entry('down', ICON_DOWN, 'Move down') : ''
+  return `<div class="menu">${first}${up}${down}${removeButton(item, true)}</div>`
 }
 
 function songText(item: PublicItem, note: string): string {

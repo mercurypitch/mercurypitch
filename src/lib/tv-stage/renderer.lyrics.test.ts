@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LyricWindowSegment } from '@/lib/lyric-window-script'
-import { tvStageLayout } from '@/lib/tv-stage/layout'
+import { fitText, stageFont, tvStageLayout } from '@/lib/tv-stage/layout'
 import type { TvStageState } from '@/lib/tv-stage/model'
 import { LONG_AGO } from '@/lib/tv-stage/model'
 import type { Written } from '@/lib/tv-stage/recording-context.fixture'
@@ -348,4 +348,235 @@ describe('the next line', () => {
       )
     },
   )
+})
+
+describe('big-lyrics and big-pitch layouts', () => {
+  const FOUR_LINES: readonly LyricWindowSegment[] = [
+    sungSegment(2, 'First lantern along the harbour wall', LONG),
+    sungSegment(10, LONG, NEXT),
+    sungSegment(18, NEXT, 'Fourth verse waits until the chorus lands'),
+    sungSegment(26, 'Fourth verse waits until the chorus lands', null),
+  ]
+
+  const ALL_SCREENS = [
+    { name: '720p', width: 1280, height: 720, inset: 0.05 },
+    { name: '1080p', width: 1920, height: 1080, inset: 0.05 },
+    { name: '4K', width: 3840, height: 2160, inset: 0.05 },
+    { name: '1080p queue', width: 1190, height: 820, inset: 0.025 },
+  ] as const
+
+  it.each(ALL_SCREENS)(
+    'draws prev, 2-row current, next and after at >= 32u without overlap in big-lyrics at $name',
+    ({ width, height, inset }) => {
+      const { ctx, texts } = recordingContext()
+      const layout = tvStageLayout(width, height, { mode: 'big-lyrics', inset })
+      const view = {
+        ...createTvStageView(recordingSprites().factory),
+        layoutOf: () => layout,
+      }
+      const state: TvStageState = {
+        ...lyricState(FOUR_LINES, 11),
+        song: {
+          ...lyricState(FOUR_LINES, 11).song!,
+          title:
+            'A Very Long Song Title That Must Stay Strictly Inside The Safe Header Area',
+        },
+      }
+
+      drawTvStage(ctx, state, 0, { width, height }, view)
+
+      const prev = texts.find((t) => t.text.startsWith('First lantern'))
+      const cur = writtenOf(texts, FOUR_LINES[1].current)
+      const next = texts.find((t) => t.text.startsWith('and the water'))
+      const after = texts.find((t) => t.text.startsWith('Fourth verse'))
+      expect(prev).toBeDefined()
+      expect(cur.length).toBeGreaterThanOrEqual(FOUR_LINES[1].current.length)
+      expect(next).toBeDefined()
+      expect(after).toBeDefined()
+
+      const floor = Math.ceil(LYRIC_FLOOR_PX * layout.unit - 1e-9)
+      for (const piece of [prev!, ...cur, next!, after!]) {
+        expect(piece.px).toBeGreaterThanOrEqual(floor)
+        expect(piece.y - piece.px / 2).toBeGreaterThanOrEqual(
+          layout.lyrics.y - 1,
+        )
+        expect(piece.y + piece.px / 2).toBeLessThanOrEqual(
+          layout.lyrics.y + layout.lyrics.h + 1,
+        )
+      }
+
+      // Context lines (prev/after) must keep readable sofa contrast (alpha >= 0.5).
+      const alphaOf = (color: string): number => {
+        const match = /rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/.exec(color)
+        return match === null ? 1 : Number(match[1])
+      }
+      expect(alphaOf(prev!.color)).toBeGreaterThanOrEqual(0.5)
+      expect(alphaOf(after!.color)).toBeGreaterThanOrEqual(0.5)
+
+      // Strict top-to-bottom non-overlap even when current wraps onto two rows.
+      const curTop = Math.min(...cur.map((p) => p.y - p.px / 2))
+      const curBottom = Math.max(...cur.map((p) => p.y + p.px / 2))
+      expect(prev!.y + prev!.px / 2).toBeLessThan(curTop)
+      expect(curBottom).toBeLessThan(next!.y - next!.px / 2)
+      expect(next!.y + next!.px / 2).toBeLessThan(after!.y - after!.px / 2)
+    },
+  )
+
+  it.each(ALL_SCREENS)(
+    'draws 2-row current and next cleanly inside big-pitch lyrics box at $name',
+    ({ width, height, inset }) => {
+      const { ctx, texts } = recordingContext()
+      const layout = tvStageLayout(width, height, { mode: 'big-pitch', inset })
+      const view = {
+        ...createTvStageView(recordingSprites().factory),
+        layoutOf: () => layout,
+      }
+
+      drawTvStage(ctx, lyricState(FOUR_LINES, 11), 0, { width, height }, view)
+
+      const cur = writtenOf(texts, FOUR_LINES[1].current)
+      const next = texts.find((t) => t.text.startsWith('and the water'))
+      expect(cur.length).toBeGreaterThanOrEqual(FOUR_LINES[1].current.length)
+      expect(next).toBeDefined()
+
+      const floor = Math.ceil(LYRIC_FLOOR_PX * layout.unit - 1e-9)
+      for (const piece of [...cur, next!]) {
+        expect(piece.px).toBeGreaterThanOrEqual(floor)
+        expect(piece.y - piece.px / 2).toBeGreaterThanOrEqual(
+          layout.lyrics.y - 1,
+        )
+        expect(piece.y + piece.px / 2).toBeLessThanOrEqual(
+          layout.lyrics.y + layout.lyrics.h + 1,
+        )
+      }
+      const curBottom = Math.max(...cur.map((p) => p.y + p.px / 2))
+      expect(curBottom).toBeLessThan(next!.y - next!.px / 2)
+    },
+  )
+
+  it('keeps main’s 60% header title cut on the default view and lets the party view use free width', () => {
+    const title =
+      'Northern Lights Over The Old Harbour Promenade On A Quiet Winter Evening At The Edge Of The Northern'
+    expect(title).toHaveLength(100)
+
+    const measure = recordingContext()
+    measure.ctx.font = stageFont(600, 44 * LAYOUT.unit)
+    const mainCut = fitText(measure.ctx, title, LAYOUT.header.w * 0.6)
+
+    const state: TvStageState = {
+      ...lyricState(FOUR_LINES, 11),
+      song: { ...lyricState(FOUR_LINES, 11).song!, title },
+    }
+
+    const app = recordingContext()
+    drawTvStage(app.ctx, state, 0, { width: 1920, height: 1080 }, VIEW)
+    const appTitle = app.texts.find((t) => t.text.startsWith('Northern Lights'))
+    expect(appTitle?.text).toBe(mainCut)
+
+    const party = recordingContext()
+    const partyView = {
+      ...createTvStageView(recordingSprites().factory),
+      headerRightWidth: () => 260,
+    }
+    drawTvStage(party.ctx, state, 0, { width: 1920, height: 1080 }, partyView)
+    const partyTitle = party.texts.find((t) =>
+      t.text.startsWith('Northern Lights'),
+    )
+    expect(partyTitle).toBeDefined()
+    expect(partyTitle!.text.length).toBeGreaterThan(mainCut.length)
+  })
+
+  it('keeps every queue-open text >= 24 px at 720p and >= 32 px at 1080p, hides duplicate title, and drops context before shrinking', () => {
+    const cases = [
+      { width: 793, height: 544, unit: 0.75, minPx: 24 },
+      { width: 1190, height: 816, unit: 1.0, minPx: 32 },
+    ] as const
+    for (const { width, height, unit, minPx } of cases) {
+      for (const mode of ['both', 'big-lyrics', 'big-pitch'] as const) {
+        const { ctx, texts } = recordingContext()
+        const view = {
+          ...createTvStageView(recordingSprites().factory),
+          layoutOf: (s: { readonly width: number; readonly height: number }) =>
+            tvStageLayout(s.width, s.height, {
+              mode,
+              inset: 0.025,
+              hideHeader: true,
+              unit,
+            }),
+        }
+        drawTvStage(ctx, lyricState(FOUR_LINES, 11), 0, { width, height }, view)
+
+        expect(texts.some((t) => t.text === 'River Road')).toBe(false)
+        for (const piece of texts) {
+          if (piece.text.trim() === '') continue
+          expect(piece.px).toBeGreaterThanOrEqual(minPx)
+        }
+      }
+    }
+
+    // In a deliberately shallow big-lyrics box, drop after/prev rather than shrink under floor.
+    const { ctx, texts } = recordingContext()
+    const view = {
+      ...createTvStageView(recordingSprites().factory),
+      layoutOf: (s: { readonly width: number; readonly height: number }) =>
+        tvStageLayout(s.width, s.height, {
+          mode: 'big-lyrics',
+          inset: 0.025,
+          hideHeader: true,
+          unit: 1.0,
+        }),
+    }
+    drawTvStage(
+      ctx,
+      lyricState(FOUR_LINES, 11),
+      0,
+      { width: 900, height: 300 },
+      view,
+    )
+    expect(texts.some((t) => t.text.startsWith('Fourth verse'))).toBe(false)
+    for (const piece of texts) {
+      if (piece.text.trim() === '') continue
+      expect(piece.px).toBeGreaterThanOrEqual(32)
+    }
+  })
+
+  it('does not skip a repeated line in big-lyrics when three equal lines follow in a row', () => {
+    const repeated: readonly LyricWindowSegment[] = [
+      sungSegment(0, 'Opening line', 'Hold on tonight'),
+      sungSegment(2, 'Hold on tonight', 'Hold on tonight'),
+      sungSegment(8, 'Hold on tonight', 'Hold on tonight'),
+      sungSegment(14, 'Hold on tonight', 'Until the morning comes'),
+      sungSegment(20, 'Until the morning comes', null),
+    ]
+    const layout = tvStageLayout(1920, 1080, { mode: 'big-lyrics' })
+    const view = {
+      ...createTvStageView(recordingSprites().factory),
+      layoutOf: () => layout,
+    }
+    const spots = lyricSpots(layout)
+
+    // At the first of the three equal lines, next and after are both 'Hold on tonight'.
+    const first = recordingContext()
+    drawTvStage(first.ctx, lyricState(repeated, 3), 0, LAYOUT, view)
+    const afterFirst = first.texts.find(
+      (t) => Math.abs(t.y - (spots.after ?? 0)) < 1,
+    )
+    expect(afterFirst?.text).toBe('Hold on tonight')
+
+    // At the second of the three equal lines, after is 'Until the morning comes'.
+    const second = recordingContext()
+    drawTvStage(second.ctx, lyricState(repeated, 9), 0, LAYOUT, view)
+    const afterSecond = second.texts.find(
+      (t) => Math.abs(t.y - (spots.after ?? 0)) < 1,
+    )
+    expect(afterSecond?.text).toBe('Until the morning comes')
+
+    // At line 0 (no prev line), after is still shown rather than dropped.
+    const intro = recordingContext()
+    drawTvStage(intro.ctx, lyricState(repeated, 0.5), 0, LAYOUT, view)
+    const afterIntro = intro.texts.find(
+      (t) => Math.abs(t.y - (spots.after ?? 0)) < 1,
+    )
+    expect(afterIntro?.text).toBe('Hold on tonight')
+  })
 })

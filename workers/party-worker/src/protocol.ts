@@ -6,6 +6,7 @@
 // is a few dozen rows at most.
 
 import type { OriginalSinger } from './original'
+import type { StageLayout, StageLayoutState } from './stage-layout'
 
 export const PARTY_LIMITS = {
   /** People in one party; the TV does not count. */
@@ -92,6 +93,8 @@ export interface PublicGuest {
   isHost: boolean
   /** Their phone is connected now. */
   online: boolean
+  /** False when none of this guest's online tabs can offer a microphone. */
+  canMic?: boolean
 }
 
 /** How a song left the stage. */
@@ -130,6 +133,9 @@ export interface PublicState {
   /** The original singer under the guest's voice. `here`: the TV has that voice
    * for the song on stage. Absent from a room that knows nothing of it. */
   original?: OriginalSinger & { here: boolean }
+  /** Which TV layout our songs use (party default and optional per-song pick).
+   * Absent from an older room; unknown values mean Both. */
+  layout?: StageLayoutState
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
   notice: PublicNotice | null
@@ -173,6 +179,8 @@ export type ClientMessage =
       hostToken?: string
       /** Phone songs this page can send. */
       songIds?: string[]
+      /** Whether this browser can offer a microphone to the TV. */
+      canMic?: boolean
     }
   /** A YouTube link. */
   | { t: 'add'; text: string; req: number }
@@ -205,6 +213,13 @@ export type ClientMessage =
   | { t: 'videos'; play: boolean; itemId?: string }
   /** The TV or a host: the original singer on or off, and how loud. */
   | { t: 'original'; on?: boolean; level?: number }
+  /** Host or TV: set the TV stage layout for the whole party or this song. */
+  | {
+      t: 'layout'
+      layout: StageLayout
+      scope?: 'party' | 'song'
+      itemId?: string
+    }
   /** TV only: it has the original singer of this song on stage, or of none. */
   | { t: 'originalHere'; itemId: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */

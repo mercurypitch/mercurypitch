@@ -479,9 +479,62 @@ button.link {
   font-weight: 600;
   color: var(--ink-2);
 }
-.tab[aria-selected='true'] {
+.tab[aria-selected='true'],
+.tab[aria-pressed='true'] {
   background: rgba(205, 189, 230, 0.16);
   color: var(--ink);
+}
+/* Host TV layout switch inside the stage card (#now): one "On the TV" switch,
+   with one override line below only while this song differs from the party. */
+.layout-row {
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+.layout-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.layout-tabs {
+  margin-bottom: 0;
+}
+.layout-tabs .tab {
+  min-width: 0;
+  padding: 0 0.4rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.layout-tabs .tab[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px rgba(205, 189, 230, 0.24);
+}
+.layout-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  margin-bottom: -0.45rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.layout-note .link {
+  flex: none;
+  margin-left: 0.5rem;
+  font-size: inherit;
+  text-align: right;
+}
+@media (max-width: 340px) {
+  .layout-tabs .tab {
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+  .layout-note {
+    font-size: 0.8125rem;
+  }
 }
 .list-title {
   margin: 0;
