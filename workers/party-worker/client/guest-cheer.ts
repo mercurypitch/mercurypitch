@@ -45,6 +45,20 @@ export function createAudience(): Audience {
         until = now + AFTER_MS - (party.sinceSong ?? AFTER_MS)
       known = party
       if (!party.tvOnline || !party.tvReady || party.tvBehind) return null
+      // While the room holds an end card between songs, keep cheering for its
+      // singer for as long as the card stands.
+      if (party.after !== undefined) {
+        const card = party.history.find(
+          (item) => item.id === party.after?.itemId,
+        )
+        if (card === undefined || isMine(card)) return null
+        return {
+          itemId: card.id,
+          guestName: card.guestName,
+          mine: card.cheers?.[phone.guestId ?? ''] ?? 0,
+          until: null,
+        }
+      }
       const isOver = ended?.ended === 'sung' && !isMine(ended) && now < until
       const song = isOver ? ended : party.current
       if (song === null || isMine(song)) return null
