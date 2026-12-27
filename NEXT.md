@@ -11026,3 +11026,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   `pics-it.py it-release`, `build.mjs`, `try.mjs`.
 - Italian sideways (740 x 360): constellation looked at too (61 pictures, whole). Left: time, stage, bench, share, studio, cloud, marks, shape-, room-, import-, color-, sync, account, left, failed, notices.
 - open-points.md: Italian "is written", six decisions, #1833 named in decision 6.
+
+## 27 Dec, 20:50 UTC: Italian's store pictures and checklist page are done; the Croatian questions page is drafted
+
+- **Italian release** is now 365432ce84f9bd1744f7c87c5b099f529d4c2d11 (before: `refs/keep/italian-4419265d3`): the store pictures' look at the take card asks for any space before a
+  note's name (`shots/store.shots.ts`; Italian ties `a E5` with a no-break space, so the first run failed at 05 on two phones; the re-run passed). COMMIT.txt, merge-message.txt and
+  PR-BODY.md say so. 14 files. Left in PR-BODY.md: @@DEPR@@, @@FRPR@@, @@FIRST@@, @@SIDE@@.
+- **Store pictures, Italian**: `$S/store-shots/out/it-release` (46 pictures, the two retaken ones put in), looked at; packed: `$S/italian-release/pack/` (not sent).
+- **Checklist page, Italian**: pictures made, built without the APK link, tried at 1240, 740, 390, 360 px: fine. After the Italian merge: `node build.mjs <link>`, `node try.mjs`, publish.
+- **Croatian questions page**: `$S/gloss-page-hr/` (make.py from the Italian page and the nine questions of the draft's section 11; try.mjs; looked at at 1240 and 360 px). After the second
+  reader: `python3 -I make.py <glossary-hr.md>` names every word of the page the glossary does not hold (now only `Trajanje`), then @@LINK@@ and publish.
+- Sideways, looked at and whole: constellation, time (25), stage (27).
