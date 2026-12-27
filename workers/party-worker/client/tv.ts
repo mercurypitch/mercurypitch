@@ -30,9 +30,10 @@ import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
+import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { renderTv } from './tv-view'
+import { fitQueue, renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
@@ -138,21 +139,25 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
   }
 }
 
+const send = (message: ClientMessage): void => {
+  connection?.send(message)
+}
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
+const videoLyrics = createTvVideoLyrics(youtube.playback, send, probe, fitQueue)
 const videos = createVideos({
-  send: (message) => connection?.send(message),
+  send,
   isMissing: youtube.isMissing,
   isHere: youtube.isReady,
   fetch: youtube.prepare,
 })
 const receiver = createReceiver({
-  send: (message) => connection?.send(message),
+  send,
   onChange: render,
   onNote: probe,
 })
 const lights = createCheerLights()
 const original = createOriginal({
-  send: (message) => connection?.send(message),
+  send,
   onChange: render,
   onNote: probe,
 })
@@ -164,13 +169,10 @@ const songs = createSongPlayer(
   (...frame) => screen() === 'playing' && lights.paintOnStage(...frame),
 )
 
-const pause = createPause(
-  (message) => connection?.send(message),
-  document.visibilityState === 'hidden',
-)
+const pause = createPause(send, document.visibilityState === 'hidden')
 
 const voice = createTvVoice({
-  send: (message) => connection?.send(message),
+  send,
   onPitch: (at, midi, level) => songs.hear(at, midi, level),
   onLink: (isOn) => {
     mic = isOn
@@ -297,6 +299,7 @@ function onMessage(message: ServerMessage): void {
     voice.onMessage(message)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
   if (message.t === 'cheer') after.onCheer(message)
+  videoLyrics.onMessage(message)
   if (message.t === 'moved') {
     // To this very page: the hello of a connection it gave up came in late.
     if (message.page === PAGE) onOpen()
@@ -753,6 +756,7 @@ function render(): void {
     isTrying: waiting()?.item.id === tried,
     isStuck: (item) => troubleOf(item) !== null,
   })
+  videoLyrics.follow(now === 'playing', current, party)
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))

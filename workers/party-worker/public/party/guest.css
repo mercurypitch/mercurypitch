@@ -517,9 +517,11 @@ button.link {
   align-items: center;
   justify-content: space-between;
   margin-top: 0.2rem;
-  margin-bottom: -0.45rem;
   font-size: 0.875rem;
   color: var(--ink-2);
+}
+.layout-row > .layout-note:last-child {
+  margin-bottom: -0.45rem;
 }
 .layout-note .link {
   flex: none;
@@ -527,12 +529,191 @@ button.link {
   font-size: inherit;
   text-align: right;
 }
+#now-video-lyrics:not([hidden]) {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.vl-subfold summary {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+#vl-fold-timing[open] #vl-timing-val {
+  display: none;
+}
+.vl-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.vl-status.is-warn {
+  color: var(--warm);
+}
+.vl-status .link {
+  flex: none;
+  margin-left: 0.5rem;
+  font-size: inherit;
+}
+.vl-tools {
+  margin-top: 0.35rem;
+}
+.vl-subfold {
+  border-top: 1px solid var(--line);
+}
+.vl-subfold:first-child {
+  border-top: 0;
+}
+.vl-subbody {
+  padding-bottom: 0.55rem;
+}
+.vl-align-head {
+  margin: 0 0 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vl-align-list {
+  max-height: 14.5rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-sunk);
+}
+.vl-align-list li + li {
+  border-top: 1px solid var(--line);
+}
+.vl-align-line {
+  width: 100%;
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.vl-align-line:active {
+  background: rgba(255, 217, 160, 0.16);
+  color: var(--warm);
+}
+.vl-shift-row {
+  display: flex;
+  align-items: center;
+  margin-top: 0.55rem;
+}
+.vl-shift-row button {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+}
+.vl-shift-val {
+  flex: none;
+  min-width: 4.5rem;
+  padding: 0 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ink);
+}
+.vl-search-stack input {
+  height: 2.75rem;
+  /* Below 16 px an iPhone zooms into it. */
+  font-size: 1rem;
+}
+#vl-versions-body:not(:empty) + .vl-search-stack {
+  margin-top: 0.7rem;
+}
+.vl-reset,
+.vl-find {
+  width: 100%;
+  margin-top: 0.45rem;
+}
+.vl-reset {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.vl-find {
+  font-size: 0.9375rem;
+}
+.vl-align-list,
+.vl-picks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vl-picks li + li {
+  margin-top: 0.35rem;
+}
+.vl-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+  font-weight: 500;
+}
+.vl-pick[aria-pressed='true'] {
+  border-color: rgba(255, 217, 160, 0.55);
+  background: rgba(255, 217, 160, 0.12);
+}
+.vl-pick-text {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0.6rem;
+}
+.vl-pick-title,
+.vl-pick-artist {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vl-pick-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.vl-pick-artist {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.vl-pick-kind {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(205, 189, 230, 0.12);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vl-pick-kind.is-timed {
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--signal);
+}
 @media (max-width: 340px) {
   .layout-tabs .tab {
     padding: 0 0.25rem;
     font-size: 0.8125rem;
   }
   .layout-note {
+    font-size: 0.8125rem;
+  }
+  .vl-shift-val {
+    min-width: 4rem;
     font-size: 0.8125rem;
   }
 }

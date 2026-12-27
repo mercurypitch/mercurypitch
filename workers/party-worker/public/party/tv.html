@@ -251,10 +251,19 @@
               </section>
             </div>
             <div id="player-box" class="player-box">
-              <div class="player-ratio">
-                <div id="player"></div>
-                <canvas id="song-stage" class="song-stage"></canvas>
+              <div id="player-wrap" class="player-wrap">
+                <div class="player-ratio">
+                  <div id="player"></div>
+                  <canvas id="song-stage" class="song-stage"></canvas>
+                </div>
               </div>
+              <aside id="video-lyrics" class="video-lyrics" hidden>
+                <div id="vl-head" class="vl-head" hidden>
+                  <span id="vl-meta" class="vl-meta"></span>
+                  <span id="vl-badge" class="vl-badge"></span>
+                </div>
+                <div id="vl-body" class="vl-body"></div>
+              </aside>
             </div>
             <div id="hint" class="hint">
               <p id="hint-text" class="hint-text" role="status"></p>

@@ -552,11 +552,17 @@ function renderRow(view: TvView): void {
 
 export function renderTv(view: TvView): void {
   const playing = view.screen === 'playing'
+  // The lyrics panel puts these on and takes them off itself. Without them here
+  // the queue would be counted for a column that isn't there.
+  const lyrics = ['has-video-lyrics', 'is-vl-below']
+    .filter((name) => document.body.classList.contains(name))
+    .map((name) => ` ${name}`)
+    .join('')
   document.body.className =
     `screen-${view.screen}${view.song ? ' is-song' : ''}` +
     `${playing && view.wide ? ' is-wide' : ''}` +
     `${playing && view.wide && view.bare ? ' is-bare' : ''}` +
-    `${playing && view.original.hasArrows ? ' is-sliding' : ''}`
+    `${playing && view.original.hasArrows ? ' is-sliding' : ''}${lyrics}`
   // The mark's waterline and the pill beside it show while there is no
   // connection; a party that works needs no word about it.
   byId('top').className = view.online ? 'top is-online' : 'top is-waiting'
