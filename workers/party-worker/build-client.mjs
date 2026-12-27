@@ -61,6 +61,17 @@ await Promise.all([
     minifySyntax: true,
     minifyWhitespace: true,
   }),
+  // Direct LRCLIB lookup and sync for YouTube videos: loaded lazily on the TV
+  // and host phone only after the host switches video lyrics on.
+  esbuild.build({
+    ...pages,
+    ...appCode,
+    define: { ...appCode.define, globalThis: 'window' },
+    entryPoints: { 'video-lyrics': 'stage/video-lyrics.ts' },
+    target: ['chrome64', 'safari12'],
+    minifySyntax: true,
+    minifyWhitespace: true,
+  }),
   // Reads a song on a phone and sends it, and hears its singer. Phones are
   // newer than TVs.
   esbuild.build({
