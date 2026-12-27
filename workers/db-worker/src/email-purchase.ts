@@ -93,7 +93,7 @@ function creditsPanel(vars: PurchaseEmailVars): string {
     bonus === null
       ? ''
       : `<div style="margin-top:8px;font:600 15px/1.5 ${SANS};color:${W.text};">${escapeHtml(bonus)}</div>`
-  const receipt = `<div lang="hr" style="margin-top:10px;font-weight:700;color:${W.text};">${escapeHtml(NOT_THE_RECEIPT)}</div><div style="margin-top:2px;">${escapeHtml(RECEIPT_FOLLOWS)}</div>`
+  const receipt = `<div lang="hr" style="margin-top:10px;font:700 13px/1.5 ${SANS};color:${W.text};">${escapeHtml(NOT_THE_RECEIPT)}</div><div style="margin-top:2px;font:13px/1.5 ${SANS};color:${W.muted};">${escapeHtml(RECEIPT_FOLLOWS)}</div>`
   return `<tr><td style="padding:22px 24px 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${W.panel};border:1px solid ${W.panelLine};border-radius:16px;"><tr><td style="padding:20px 22px;">${eyebrow('Added to your account', W.violet)}<div style="font:700 34px/1.1 ${DISPLAY};color:${W.teal};">+${added}</div>${bonusHtml}<div style="margin-top:8px;font:15px/1.5 ${SANS};color:${W.text};">New balance: <strong>${balance}</strong></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid ${W.panelLine};font:13px/1.5 ${SANS};color:${W.muted};">${paid}${receipt}</div></td></tr></table></td></tr>`
 }
 
