@@ -117,9 +117,9 @@ export const KEY_SHIFT_ENGLISH: KeyShiftMessages = EN
  *   findMyKey, tryKey
  *                 one button, beside the stepper in the room's options:
  *                 154.8 px of Inter 400 at 15.2 px (7.5 px a character), 20
- *                 characters. A longer one goes under the stepper. `{key}`
- *                 draws 2 characters ("−3") and counts 5 as written, so
- *                 `tryKey` gets 3 back
+ *                 characters. A longer one goes under the stepper. Italian's
+ *                 21 for `findMyKey` are 143.1 px. `{key}` draws 2 characters
+ *                 ("−3") and counts 5 as written, so `tryKey` gets 3 back
  *   keyName       a line of its own over the stepper, which never wraps:
  *                 350 px in the same font, 46 characters. `{note}` draws 2
  *                 ("B♭") and counts 6, so 4 come back
@@ -134,7 +134,7 @@ export const KEY_SHIFT_ENGLISH: KeyShiftMessages = EN
  * What Find my key says wraps.
  */
 const BUDGETS = {
-  findMyKey: 20,
+  findMyKey: 21,
   tryKey: 23,
   keyName: 50,
   voiceTitle: 37,
@@ -149,6 +149,7 @@ export const KEY_SHIFT = /* @__PURE__ */ defineCopy(
     es: () => import('./key-shift.messages.es'),
     de: () => import('./key-shift.messages.de'),
     fr: () => import('./key-shift.messages.fr'),
+    it: () => import('./key-shift.messages.it'),
   },
   { budgets: BUDGETS },
 )

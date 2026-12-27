@@ -145,7 +145,35 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
     /\b(?:dans|depuis|de) « Fichiers »/u,
     /\bnotre serveur\b|\bnos serveurs\b/iu,
   ],
-  it: [/\babbonament/iu, /\bimporta(?:re)? (?:una|la tua) canzon/iu],
+  it: [
+    /\babbon(?:ament|at[oi]\b|arsi\b)/iu,
+    /\bripristin(?:a|are|ato|o) (?:gli )?acquisti\b/iu,
+    /\bimporta(?:re)?(?: di nuovo)? (?:una|la|la tua|le tue) canzon/iu,
+    /\bimportane una\b|\bimportala di nuovo\b/iu,
+    /\bcanzoni che (?:importi|hai importato)\b/iu,
+    // The month's songs, and what is left of them.
+    /\bcanzon[ei] (?:al|del) mese\b/iu,
+    /\bcanzoni di questo mese\b|\bcanzoni questo mese\b/iu,
+    /\bresta(?:no)? (?:(?:\{n\}|\d+)(?: di)?|abbastanza) canzon[ei]\b/iu,
+    // What an import uses, and that nothing was used.
+    /\buserai\b[^.]*\bcanzon[ei]\b/iu,
+    /\bnessuna canzone usata\b/iu,
+    // The free song, the free warm-up and free runs, and the launch gift.
+    /\bcanzon[ei] (?:karaoke )?gratuit[ae]\b/iu,
+    /\bsession[ei] gratuit[ae]\b|\briscaldamento gratuito\b/iu,
+    /\bregalo di lancio\b/iu,
+    // A song the singer separates, or has, and one of their own. A number of
+    // songs is not here: two badges are earned by separating 5 and 25.
+    /\bsepar(?:a|are) (?:prima )?(?:una|questa|ogni|la|la tua|le tue|\{n\}(?: di)?) canzon[ei]\b/iu,
+    /\bsepar(?:a|are|i) di nuovo\b/iu,
+    /\bcanzon[ei] che hai separato\b/iu,
+    /\bcanta le tue canzoni\b|\buna delle tue canzoni\b/iu,
+    // The onboarding's song door, where Cloud is in the build.
+    /\bsenza la voce originale\b/iu,
+    // Files, by the name an iPhone set to Italian gives it.
+    /\bda “File”/u,
+    /\bnostr[oi] server\b/iu,
+  ],
   hr: [/\bpretplat/iu, /\buvez(?:i|ite)? pjesm/iu],
 }
 

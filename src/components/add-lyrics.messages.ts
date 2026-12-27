@@ -126,6 +126,7 @@ export const ADD_LYRICS = /* @__PURE__ */ defineCopy(
     es: () => import('./add-lyrics.messages.es'),
     de: () => import('./add-lyrics.messages.de'),
     fr: () => import('./add-lyrics.messages.fr'),
+    it: () => import('./add-lyrics.messages.it'),
   },
   { budgets: BUDGETS },
 )

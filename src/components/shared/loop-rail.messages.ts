@@ -53,4 +53,5 @@ export const LOOP_RAIL = /* @__PURE__ */ defineCopy('i18n:loop-rail', EN, {
   es: () => import('./loop-rail.messages.es'),
   de: () => import('./loop-rail.messages.de'),
   fr: () => import('./loop-rail.messages.fr'),
+  it: () => import('./loop-rail.messages.it'),
 })

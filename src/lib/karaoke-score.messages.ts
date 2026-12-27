@@ -118,7 +118,8 @@ export type KaraokeScoreMessages = typeof EN
  *                 55 px ("±1200¢")
  *   preparing, keep, keeping, kept
  *                 the first button: 255.8 px of Inter 700 at 14.72 px (7.75).
- *                 Within 22 characters it keeps its width as its words change
+ *                 Within 22 characters it keeps its width as its words change.
+ *                 Italian's 33 for `keep` are 239.8 px
  *   notNow, close the other button, under it: 253.8 px in the same font
  *   replayHeading over the replay's line: 266.6 px of Inter 750 at 10.88 px
  *                 in capitals, 1.31 px apart (7.98)
@@ -133,7 +134,7 @@ const BUDGETS = {
   inTune: 22,
   deviation: 24,
   preparing: 32,
-  keep: 32,
+  keep: 33,
   keeping: 32,
   kept: 32,
   notNow: 32,
@@ -148,6 +149,7 @@ export const KARAOKE_SCORE = /* @__PURE__ */ defineCopy(
     es: () => import('./karaoke-score.messages.es'),
     de: () => import('./karaoke-score.messages.de'),
     fr: () => import('./karaoke-score.messages.fr'),
+    it: () => import('./karaoke-score.messages.it'),
   },
   { budgets: BUDGETS },
 )
