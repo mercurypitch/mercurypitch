@@ -112,13 +112,9 @@ export const HR: BannedList = [
 
   // The same, in the ending of a past, with "si" behind it or in front.
   '*ao si',
-  '*io si',
   '*uo si',
-  '*la si',
-  'si *io',
   'si *uo',
   'si *la',
-  'si * *io',
   'nisi *ao',
   'nisi *io',
   'nisi *uo',
@@ -129,14 +125,17 @@ export const HR: BannedList = [
   'prestigao',
   'prestigla',
 
-  // "si kao" ("you are like") and "si na pola" ("you are halfway") say no
-  // gender.
+  // "Kao" (like), "dio" (a part) and "pola" (half) end so too, and are no
+  // verbs.
   { entry: 'si *ao', unless: ['kao'] },
   { entry: 'si * *ao', unless: ['kao'] },
-  { entry: 'si * *la', unless: ['na pola'] },
+  { entry: '*io si', unless: ['dio'] },
+  { entry: 'si *io', unless: ['dio'] },
+  { entry: 'si * *io', unless: ['dio'] },
+  { entry: '*la si', unless: ['pola'] },
+  { entry: 'si * *la', unless: ['pola'] },
 
   // The same, in a state: ready, sure, signed in, subscribed.
-  '*an si',
   '*en si',
   '*na si',
   'si *en',
@@ -146,10 +145,15 @@ export const HR: BannedList = [
   'jesi li *en',
   'prijavljen* kao',
   'sprem* za pjevanje',
+  'najbolji si',
+  'si najbolji',
+  'prvi si',
+  'si prvi',
   'sam* sebe',
 
-  // A place passes: "Ti si na redu", "Ako si izvan sobe".
-  { entry: 'si *an', unless: ['izvan'] },
+  // A place, a day and a number pass: "Ti si na redu", "Svaki dan si bliže".
+  { entry: '*an si', unless: ['dan', 'izvan'] },
+  { entry: 'si *an', unless: ['dan', 'izvan', 'jedan'] },
   { entry: 'si *na', unless: ['si na'] },
   { entry: 'nisi *na', unless: ['nisi na'] },
   { entry: 'jesi li *na', unless: ['jesi li na'] },

@@ -371,12 +371,14 @@ describe('the Croatian banned words', () => {
   it('catch a gender in the past, on either side of its short word', () => {
     expect([
       bannedWordsIn('Otpjevao si frazu', 'hr'),
+      bannedWordsIn('Pogodio si ton', 'hr'),
       bannedWordsIn('Kad si otpjevala frazu', 'hr'),
       bannedWordsIn('Ako si ga promašio, ponovi', 'hr'),
       bannedWordsIn('Nisi pogodila ton', 'hr'),
       bannedWordsIn('{name} te prestigao', 'hr'),
     ]).toEqual([
       ['Otpjevao si'],
+      ['Pogodio si'],
       ['si otpjevala'],
       ['si ga promašio'],
       ['Nisi pogodila'],
@@ -390,21 +392,26 @@ describe('the Croatian banned words', () => {
       bannedWordsIn('Nisam te čuo. Pokušaj ponovo.', 'hr'),
       bannedWordsIn('Promakao ti je jedan ton', 'hr'),
       bannedWordsIn('{name} te prestiže', 'hr'),
-    ]).toEqual([[], [], [], []])
+      bannedWordsIn('Na pola si puta, i ti si dio benda', 'hr'),
+    ]).toEqual([[], [], [], [], []])
   })
 
   it('catch a gender in a state, and let a place through', () => {
     expect([
       bannedWordsIn('Jesi li spremna?', 'hr'),
       bannedWordsIn('Prijavljen si', 'hr'),
+      bannedWordsIn('Spreman si', 'hr'),
       bannedWordsIn('Spreman/na za pjevanje', 'hr'),
       bannedWordsIn('Pjesma je spremna, i ti si na redu', 'hr'),
       bannedWordsIn('Ako si na pola pjesme, stani', 'hr'),
+      bannedWordsIn('Svaki dan si bliže, još si jedan ton iza', 'hr'),
       bannedWordsIn('Mikrofon je spreman', 'hr'),
     ]).toEqual([
       ['Jesi li spremna'],
       ['Prijavljen si'],
+      ['Spreman si'],
       ['Spreman/na'],
+      [],
       [],
       [],
       [],
