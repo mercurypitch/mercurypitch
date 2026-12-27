@@ -11037,3 +11037,12 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Croatian questions page**: `$S/gloss-page-hr/` (make.py from the Italian page and the nine questions of the draft's section 11; try.mjs; looked at at 1240 and 360 px). After the second
   reader: `python3 -I make.py <glossary-hr.md>` names every word of the page the glossary does not hold (now only `Trajanje`), then @@LINK@@ and publish.
 - Sideways, looked at and whole: constellation, time (25), stage (27).
+
+## 27 Dec, 21:02 UTC: the wording fix is on main, German stands on it
+
+- **#1833 merged** as 28484b81875e16d8ee01fb4b0e8b2940fac51711 at 21:00, tree equal to the tested 314882664. Worktree and branch gone, its trial builds removed; `$S/copy-fix/gates/out/bundles/store-314882664` is kept as main's own store build (es alone) for the size comparisons of the three releases (`python3 -I $S/release-stack/sizes.py <without> <with> <a word of the language>`), remove it after the Italian merge.
+- **German release** `feat/german-release` = 23a93c4f612db111e1742ca6d8001e1a7f46fb16 on 28484b818 (made with commit-tree: same tree as b5cad2773, on which the lanes ran: `$S/german-release/gates-33/`). tsc, app, validate, i18n (250 tests in 9 files), store build, appcat exit 0; suite 4,309 of 4,312 in 381 files (the three known); first file 8,676 bytes more (1,226 gzipped), German file 325,092 (90,859). Pushed at 21:02 with the lease; its text has the new numbers; a draft still, waits for the owner's yes.
+- **French** (local) d3375baf61fcd53ae5825b67059e1c21b935fbfb on b5cad2773; **Italian** (local) 451fbb4f85ba2783ee848efb3822888bee966e5c on d3375baf6. Kept refs: `refs/keep/{french-173c09763,italian-365432ce8}`. One script runs the lanes for all three: `$S/release-stack/lane.sh <german|french|italian> <a|b>` (logs `$S/<language>-release/gates-33/{a,b}/`; make the folders first). French lanes run since 20:58; Italian after them.
+- After German's merge: French `rebase-onto.sh /home/user/wt/french-release <main> b5cad27737e64edd94a5473a7888a624b66b5898`; Italian `rebase-onto.sh /home/user/wt/italian-release <new French or main> d3375baf61fcd53ae5825b67059e1c21b935fbfb`.
+- **Croatian**: `$S/i18n-hr/facts.py` written (five parts and the readers); HARD.md waits for the glossary writer's hand-back.
+- Italian sideways: looked at and whole now also function (48) and time (38). Second run beside it for the last steps (tag -side2).
