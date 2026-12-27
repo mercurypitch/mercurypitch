@@ -67,47 +67,92 @@ const ORB =
   `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div><div class="orb-glint"></div>` +
   `<div class="orb-text"><div class="orb-value"></div><div class="orb-unit">of the notes</div></div></div>`
 
+/** Liquid level for a song without a number: the mark's own half-full waterline. */
+const VOICE_LEVEL = 50
+
+export type OrbKind = 'original' | 'few'
+
+/** What the orb shows for a score or an unscored voice card. */
+export function orbDisplay(
+  score: number | null,
+  kind?: OrbKind,
+): {
+  target: number
+  gold: boolean
+  extraClass: string
+  value: string
+  unit: string
+} {
+  if (score !== null) {
+    return {
+      target: score,
+      gold: score >= GOLD_FROM,
+      extraClass: score === 100 ? ' is-full' : '',
+      value: `${score}%`,
+      unit: 'of the notes',
+    }
+  }
+  return {
+    target: VOICE_LEVEL,
+    gold: false,
+    extraClass: ' is-unscored',
+    value: 'Not scored',
+    unit:
+      kind === 'original'
+        ? 'The original singer was on'
+        : 'Too few notes to count',
+  }
+}
+
 export interface ScoreOrb {
-  /** Fills up to `score`, 0 to 100, once for each `key`: drawing the page
-   * again mustn't start it over. */
-  show(key: string, score: number): void
+  /** Fills up to `score` (0 to 100), or to half full for a song without a
+   * number ('original' or 'few'), once for each `key`: drawing the page again
+   * mustn't start it over. */
+  show(key: string, score: number | null, kind?: OrbKind): void
   clear(): void
 }
 
 export function createScoreOrb(box: HTMLElement): ScoreOrb {
   let filledFor: string | null = null
 
-  function paint(orb: HTMLElement, shown: number): void {
+  function paint(orb: HTMLElement, shown: number, numbered: boolean): void {
     const fill = orb.querySelector<HTMLElement>('.orb-fill')
     const value = orb.querySelector('.orb-value')
     if (fill === null || value === null) return
     fill.style.transform = `translateY(${(100 - levelOf(shown)).toFixed(2)}%)`
+    if (!numbered) return
     const text = `${Math.round(shown)}<span>%</span>`
     if (value.innerHTML !== text) value.innerHTML = text
   }
 
   return {
-    show(key, score) {
+    show(key, score, kind) {
       if (key === filledFor) return
       filledFor = key
       box.innerHTML = ORB
       const orb = box.firstElementChild as HTMLElement
+      const display = orbDisplay(score, kind)
+      const numbered = score !== null
       orb.querySelectorAll<SVGElement>('.orb-wave').forEach((wave) => {
-        wave.style.height = `${waveHigh(score).toFixed(2)}%`
+        wave.style.height = `${waveHigh(display.target).toFixed(2)}%`
       })
-      // Three digits are smaller from the start: a number that shrinks as it
-      // lands would spoil its moment.
-      if (score === 100) orb.className += ' is-full'
+      orb.className += display.extraClass
+      if (!numbered) {
+        const value = orb.querySelector('.orb-value')
+        const unit = orb.querySelector('.orb-unit')
+        if (value !== null) value.textContent = display.value
+        if (unit !== null) unit.textContent = display.unit
+      }
       const land = (): void => {
-        paint(orb, score)
+        paint(orb, display.target, numbered)
         orb.className += ' is-landed'
-        if (score >= GOLD_FROM) orb.className += ' is-top'
+        if (display.gold) orb.className += ' is-top'
       }
       if (movesLess()) {
         land()
         return
       }
-      paint(orb, 0)
+      paint(orb, 0, numbered)
       let began = 0
       const step = (): void => {
         if (filledFor !== key) return
@@ -117,7 +162,7 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
           land()
           return
         }
-        paint(orb, score * (1 - Math.pow(1 - done, 3)))
+        paint(orb, display.target * (1 - Math.pow(1 - done, 3)), numbered)
         window.requestAnimationFrame(step)
       }
       onceDrawn(step)

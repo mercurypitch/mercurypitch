@@ -419,6 +419,16 @@
   font-weight: 600;
   color: #f4ecff;
 }
+/* Without a score: "Not scored" and the reason in one short line. */
+.orb.is-unscored .orb-value {
+  font-size: 0.145em;
+  letter-spacing: -0.02em;
+}
+.orb.is-unscored .orb-unit {
+  max-width: 58%;
+  margin: 0.48em auto 0;
+  line-height: 1.25;
+}
 .no-inter .orb-value {
   letter-spacing: 0;
 }

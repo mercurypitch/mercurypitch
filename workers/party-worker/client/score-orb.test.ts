@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { waveHigh } from './score-orb'
+import { orbDisplay, waveHigh } from './score-orb'
 
 /** Where the glass ends, and the liquid of a score begins, from the bottom, in
  * hundredths. */
@@ -17,5 +17,29 @@ describe('the orb', () => {
     expect([0, 30, 60].map(waveHigh)).toEqual([13, 13, 13])
     expect(waveHigh(94)).toBeLessThan(7)
     expect(waveHigh(99)).toBeGreaterThan(2)
+  })
+
+  it('shows Not scored and the reason without a number, and still shows a real 0%', () => {
+    expect(orbDisplay(null, 'original')).toEqual({
+      target: 50,
+      gold: false,
+      extraClass: ' is-unscored',
+      value: 'Not scored',
+      unit: 'The original singer was on',
+    })
+    expect(orbDisplay(null, 'few')).toEqual({
+      target: 50,
+      gold: false,
+      extraClass: ' is-unscored',
+      value: 'Not scored',
+      unit: 'Too few notes to count',
+    })
+    expect(orbDisplay(0)).toMatchObject({
+      target: 0,
+      gold: false,
+      value: '0%',
+      unit: 'of the notes',
+    })
+    expect(orbDisplay(94)).toMatchObject({ target: 94, gold: true })
   })
 })

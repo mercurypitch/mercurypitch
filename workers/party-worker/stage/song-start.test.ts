@@ -3,8 +3,8 @@ import type { TvStageState } from '@/lib/tv-stage/model'
 import { applyTvStageMessage, EMPTY_TV_STAGE, tvStagePosition, } from '@/lib/tv-stage/model'
 import { pauseScreenOf } from '@/lib/tv-stage/pause-screen'
 import type { TvStageMessage } from '@/lib/tv-stage/protocol'
-import { STALL_MS } from '../client/tv-player'
 import type { TvOriginal } from '../client/tv-original'
+import { STALL_MS } from '../client/tv-player'
 import { createSongPlayer } from '../client/tv-song'
 import type { PublicItem } from '../src/protocol'
 
@@ -58,10 +58,20 @@ vi.mock('@/lib/tv-stage/stage-loop', () => ({
 const judged = vi.hoisted(() => vi.fn())
 vi.mock('./voice-judge', () => ({
   createVoiceJudge: () => ({
+    pass: () => undefined,
     hear: judged,
     takeTrail: () => [],
     score: () => null,
+    summary: () => ({
+      passed: 0,
+      counted: 0,
+      hit: 0,
+      originalSec: 0,
+      lag: 0,
+      heard: false,
+    }),
   }),
+  voiceEndLine: () => '',
 }))
 
 const SONG = {

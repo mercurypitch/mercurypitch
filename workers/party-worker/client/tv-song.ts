@@ -134,7 +134,12 @@ export function createSongPlayer(
     if (running) soundedAt = now
     const waits =
       sound.isOn() && !running && !refused && now - soundedAt < STALL_MS
-    stage?.frame(clock.read(sound.position(), now, running), running, waits)
+    stage?.frame(
+      clock.read(sound.position(), now, running),
+      running,
+      waits,
+      original.isHeard(),
+    )
     original.tick(voiceOf())
   }
 
@@ -206,6 +211,8 @@ export function createSongPlayer(
     isPaused: sound.isPaused,
     isStuck: () => refused || sound.position() === 0,
     score: () => (stage === null ? null : stage.score()),
+    finish: () =>
+      stage === null || stage.finish === undefined ? null : stage.finish(),
     print: (own) => (stage === null ? null : stage.print(own)),
     hear: (at, midi, level) =>
       stage?.hear(at, midi, !original.isHeard(), level),

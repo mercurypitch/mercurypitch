@@ -98,3 +98,17 @@ export function setListLine(songs: readonly PublicPlayed[]): string {
   const line = `${count(songs.length, 'song')}, ${count(singers, 'singer')}`
   return cheers === 0 ? line : `${line}, ${cheersLine(cheers)}`
 }
+
+/** What stands beside the singer's name in a phone's Played or set list. */
+export function playedNote(item: PublicPlayed): string {
+  if (item.ended === 'skipped') return ' · Skipped'
+  if (item.ended === 'failed') return ' · Couldn’t play here'
+  let score = ''
+  if (item.score !== null) score = ` · ${item.score}% of the notes`
+  else if (item.media.kind !== 'youtube') score = ' · Not scored'
+  const cheers = cheersOf(item)
+  // A comma may end a line, and a dot may not.
+  if (cheers === 0) return score
+  const join = score === '' ? ' ·' : ','
+  return `${score}${join} ${cheersLine(cheers)}`
+}
