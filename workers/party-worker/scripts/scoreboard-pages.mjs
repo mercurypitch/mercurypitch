@@ -189,8 +189,8 @@ body {
   min-height: 100vh;
 }
 
-/* Portrait sky: GPU-composited img + tiny glow + small arc layers only.
-   No mix-blend-mode, no filter while moving, no large canvas repainted per frame. */
+/* Portrait sky: GPU-composited img + pop-out light + burst + star halo layers.
+   No mix-blend-mode, no moving filter, no full-screen canvas repainted per frame. */
 .portrait-sky {
   position: fixed;
   top: 0;
@@ -227,31 +227,34 @@ body {
 .sky-dot {
   position: absolute;
   border-radius: 50%;
-  background: rgba(235, 224, 255, 0.68);
+  background: rgba(242, 232, 255, 0.80);
+  box-shadow: 0 0 6px rgba(210, 190, 255, 0.65);
 }
 .sky-dot.is-warm {
-  background: rgba(255, 228, 168, 0.74);
+  background: rgba(255, 236, 184, 0.88);
+  box-shadow: 0 0 8px rgba(255, 208, 120, 0.72);
 }
 @-webkit-keyframes star-drift {
   0% { opacity: 0.45; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.85; -webkit-transform: translate3d(14px, -10px, 0); transform: translate3d(14px, -10px, 0); }
+  100% { opacity: 0.88; -webkit-transform: translate3d(14px, -10px, 0); transform: translate3d(14px, -10px, 0); }
 }
 @keyframes star-drift {
   0% { opacity: 0.45; transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.85; transform: translate3d(14px, -10px, 0); }
+  100% { opacity: 0.88; transform: translate3d(14px, -10px, 0); }
 }
 @-webkit-keyframes star-drift-alt {
-  0% { opacity: 0.78; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.38; -webkit-transform: translate3d(-12px, 8px, 0); transform: translate3d(-12px, 8px, 0); }
+  0% { opacity: 0.82; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
+  100% { opacity: 0.40; -webkit-transform: translate3d(-12px, 8px, 0); transform: translate3d(-12px, 8px, 0); }
 }
 @keyframes star-drift-alt {
-  0% { opacity: 0.78; transform: translate3d(0, 0, 0); }
-  100% { opacity: 0.38; transform: translate3d(-12px, 8px, 0); }
+  0% { opacity: 0.82; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0.40; transform: translate3d(-12px, 8px, 0); }
 }
 
 .p-glow,
+.p-burst,
 .p-face,
-.p-arc {
+.p-fx {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -268,7 +271,7 @@ body {
   flex-direction: column;
   width: 100%;
   min-height: 100vh;
-  padding: 18px 50px 14px;
+  padding: 16px 36px 12px;
 }
 @media (min-width: 1361px) {
   .shell {
@@ -298,11 +301,11 @@ body {
   align-items: center;
   padding: 6px 18px 6px 12px;
   border-radius: 999px;
-  background: rgba(11, 4, 22, 0.80);
+  background: rgba(14, 6, 26, 0.78);
   font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #f7f1ff;
+  color: #f9f5ff;
 }
 .sb-brand .mark {
   width: 34px;
@@ -319,15 +322,15 @@ body {
 .sb-totals {
   padding: 7px 18px;
   border-radius: 999px;
-  background: rgba(11, 4, 22, 0.80);
+  background: rgba(14, 6, 26, 0.78);
   font-size: 26px;
   font-weight: 600;
-  color: #e6dbfa;
+  color: #f1eaff;
   font-variant-numeric: tabular-nums;
 }
 
-/* Tight soft edge-less dimming strictly behind static text blocks (zero boxes,
-   zero large panels — portraits and arcs blend right up to the lettering). */
+/* Compact whisper-soft backing behind text blocks — shrunk sharply now that
+   portraits stay out of the way, leaving zero dark smudges on faces. */
 .txt-soft {
   position: relative;
   display: inline-block;
@@ -337,26 +340,26 @@ body {
 .txt-soft::before {
   content: '';
   position: absolute;
-  top: -11px;
-  right: -22px;
-  bottom: -11px;
-  left: -22px;
+  top: -2px;
+  right: -6px;
+  bottom: -2px;
+  left: -6px;
   z-index: -1;
-  border-radius: 26px;
+  border-radius: 18px;
   pointer-events: none;
-  background: rgba(10, 4, 20, 0.86);
-  -webkit-filter: blur(16px);
-  filter: blur(16px);
+  background: rgba(12, 5, 24, 0.78);
+  -webkit-filter: blur(7px);
+  filter: blur(7px);
 }
 .txt-soft.is-tight::before {
-  top: -10px;
-  right: -18px;
-  bottom: -10px;
-  left: -18px;
+  top: -3px;
+  right: -6px;
+  bottom: -3px;
+  left: -6px;
   border-radius: 999px;
-  background: rgba(10, 4, 20, 0.90);
-  -webkit-filter: blur(13px);
-  filter: blur(13px);
+  background: rgba(12, 5, 24, 0.80);
+  -webkit-filter: blur(6px);
+  filter: blur(6px);
 }
 
 .singer-name,
@@ -370,16 +373,13 @@ body {
 .trio-song,
 .trio-meta {
   text-shadow:
-    0 2px 8px rgba(7, 2, 16, 0.98),
-    0 0 22px rgba(7, 2, 16, 0.90),
-    0 0 38px rgba(7, 2, 16, 0.72);
+    0 2px 7px rgba(8, 3, 18, 0.96),
+    0 0 16px rgba(8, 3, 18, 0.80);
 }
 
-/* Hide sub-26px "of the notes" label inside hero orbs so every glyph >= 26px on 1080p */
 .orb .orb-unit { display: none; }
 .orb .orb-text { transform: translateY(-50%); }
 
-/* Let secondary orbs settle after landing so only #1's water keeps flowing */
 .runner-card .orb.is-landed .orb-liquid,
 .runner-card .orb.is-landed .orb-wave,
 .trio-card .orb.is-landed .orb-liquid,
@@ -485,8 +485,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
-  padding-top: 6px;
+  margin-top: 6px;
+  padding-top: 4px;
 }
 .pager-pill,
 .count-switch {
@@ -494,7 +494,7 @@ body {
   align-items: center;
   padding: 4px 6px;
   border-radius: 999px;
-  background: rgba(11, 4, 22, 0.86);
+  background: rgba(14, 6, 26, 0.84);
 }
 .count-switch {
   margin-left: auto;
@@ -503,7 +503,7 @@ body {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #e2d6f8;
+  color: #ede4ff;
   font-family: inherit;
   font-size: 26px;
   font-weight: 700;
@@ -518,28 +518,36 @@ body {
   color: #0b111a;
 }
 
-/* Proposal B layout: left persistent podium rail + right ranked list */
+/* Proposal B layout — keeps exact order and hierarchy while carving generous
+   open sky pockets (outer-left, center valley, outer-right, below-list) so
+   portraits pop out with clean air and zero orb/text overlap. */
 .split {
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   width: 100%;
-  max-width: 1820px;
-  margin: 10px auto 0;
+  margin: 12px auto 0;
+  padding: 0 216px 0 206px;
+}
+.split.is-trio-only {
+  align-items: center;
+  padding: 0 220px 104px 216px;
 }
 
 .podium-rail {
-  width: 39%;
+  width: 526px;
   flex: none;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-right: 36px;
+  justify-content: flex-start;
+  margin-top: 14px;
+  margin-right: 152px;
 }
 .split.is-trio-only .podium-rail {
-  width: 44%;
-  padding-right: 32px;
+  width: 410px;
+  margin-top: 0;
+  margin-right: 178px;
 }
 
 .champ-block {
@@ -565,12 +573,12 @@ body {
   position: relative;
   z-index: 2;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 10px;
   text-align: center;
   transform: translateZ(0);
 }
 .champ-plate .txt-soft {
-  padding: 6px 16px 8px;
+  padding: 4px 12px 5px;
 }
 .champ-title-row {
   display: flex;
@@ -580,15 +588,15 @@ body {
 .champ-title-row .medal-svg {
   width: 54px;
   height: 58px;
-  margin-right: 12px;
+  margin-right: 11px;
   flex: none;
 }
 .hero-name {
   font-size: 46px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.02em;
-  color: #f7f1ff;
+  color: #faf6ff;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -596,21 +604,21 @@ body {
   margin-top: 4px;
   font-size: 26px;
   font-weight: 600;
-  color: #e6dbfa;
+  color: #f3ecff;
   font-variant-numeric: tabular-nums;
 }
 .champ-song {
   margin-top: 4px;
   font-size: 27px;
   font-weight: 600;
-  color: #ffe2a8;
+  color: #ffe4ab;
 }
 .champ-bar {
-  width: 240px;
+  width: 224px;
   height: 9px;
   margin: 10px auto 0;
   border-radius: 999px;
-  background: rgba(218, 200, 248, 0.22);
+  background: rgba(226, 212, 255, 0.24);
   overflow: hidden;
 }
 .champ-bar-fill {
@@ -623,7 +631,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .runner-card {
   width: 48.5%;
@@ -642,11 +650,11 @@ body {
   position: relative;
   z-index: 2;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 8px;
   transform: translateZ(0);
 }
 .runner-plate .txt-soft {
-  padding: 5px 10px 6px;
+  padding: 4px 8px 5px;
 }
 .runner-head {
   display: flex;
@@ -656,35 +664,37 @@ body {
 .runner-head .medal-svg {
   width: 46px;
   height: 50px;
-  margin-right: 9px;
+  margin-right: 8px;
   flex: none;
 }
 .runner-card .singer-name {
   font-size: 36px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.018em;
-  color: #f7f1ff;
+  color: #faf6ff;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 .runner-meta {
   margin-top: 4px;
   font-size: 26px;
-  font-weight: 500;
-  color: #e4d8fa;
+  font-weight: 600;
+  color: #f1eaff;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Right Column: Open-sky ranked list starting at Place 4 */
+/* Right Column: compact open-sky ranked list starting at Place 4 */
 .board-col {
   position: relative;
   flex: 1;
   min-width: 0;
+  height: 700px;
   display: flex;
   flex-direction: column;
-  justify-content: stretch;
-  padding: 6px 20px;
+  justify-content: space-between;
+  padding: 2px 4px;
   transform: translateZ(0);
 }
 .lb-row {
@@ -694,58 +704,58 @@ body {
   min-height: 0;
   display: flex;
   align-items: center;
-  padding: 6px 10px 6px 6px;
+  padding: 4px 4px 4px 0;
 }
 .lb-rank {
-  width: 56px;
+  width: 46px;
   flex: none;
   text-align: center;
   font-size: 32px;
   font-weight: 800;
-  color: #ece2fc;
+  color: #f3ecff;
   font-variant-numeric: tabular-nums;
 }
 .lb-row .mini-orb-wrap {
-  margin: 0 18px 0 6px;
+  margin: 0 14px 0 4px;
 }
 .lb-main {
   flex: 1;
   min-width: 0;
-  padding-right: 16px;
+  padding-right: 12px;
 }
 .lb-main .txt-soft {
-  padding: 4px 12px 5px;
+  padding: 3px 9px 4px;
 }
 .lb-name-line {
   display: flex;
   align-items: center;
 }
 .lb-dot {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  margin-right: 12px;
+  margin-right: 10px;
   flex: none;
   box-shadow: 0 0 10px currentColor;
 }
 .lb-row .singer-name {
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.018em;
-  color: #f7f1ff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #faf6ff;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 .board-col.is-roomy .lb-row .singer-name {
-  font-size: 42px;
+  font-size: 38px;
 }
 .lb-sub {
   margin-top: 3px;
-  padding-left: 23px;
+  padding-left: 20px;
   font-size: 26px;
-  font-weight: 500;
-  color: #e4d8fa;
+  font-weight: 600;
+  color: #f1eaff;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -756,10 +766,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-width: 170px;
+  min-width: 148px;
 }
 .lb-right .txt-soft {
-  padding: 5px 10px;
+  padding: 4px 8px;
 }
 .lb-score-inner {
   display: flex;
@@ -767,28 +777,28 @@ body {
   align-items: flex-end;
 }
 .lb-score {
-  font-size: 42px;
+  font-size: 40px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
-  color: #f7f1ff;
+  color: #faf6ff;
   line-height: 1;
 }
 .lb-score.is-gold {
-  color: #ffe29e;
+  color: #ffe3a0;
 }
 .lb-score.is-unscored {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: 0;
-  color: #e6dbfa;
+  color: #f3ecff;
 }
 .lb-bar {
-  width: 146px;
+  width: 132px;
   height: 8px;
-  margin-top: 8px;
+  margin-top: 7px;
   border-radius: 999px;
-  background: rgba(218, 200, 248, 0.22);
+  background: rgba(226, 212, 255, 0.24);
   overflow: hidden;
 }
 .lb-bar-fill {
@@ -796,7 +806,7 @@ body {
   border-radius: 999px;
 }
 
-/* 3-singer mode in B: spacious balanced right side, full-width presence */
+/* 3-singer mode in B: spacious balanced right side, clean outer & center sky */
 .trio-right {
   position: relative;
   flex: 1;
@@ -804,14 +814,14 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  padding: 18px 24px 18px 10px;
+  padding: 6px 0;
 }
 .trio-card {
   position: relative;
   z-index: 2;
   display: flex;
   align-items: center;
-  padding: 16px 12px;
+  padding: 16px 0;
 }
 .trio-orb-stage {
   position: relative;
@@ -819,14 +829,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 32px;
+  margin-right: 26px;
 }
 .trio-info {
   flex: 1;
   min-width: 0;
 }
 .trio-info .txt-soft {
-  padding: 10px 18px 12px;
+  padding: 6px 12px 8px;
 }
 .trio-head {
   display: flex;
@@ -835,37 +845,37 @@ body {
 .trio-head .medal-svg {
   width: 52px;
   height: 56px;
-  margin-right: 14px;
+  margin-right: 12px;
   flex: none;
 }
 .trio-info .singer-name {
-  font-size: 46px;
+  font-size: 42px;
   font-weight: 800;
-  line-height: 1.1;
-  color: #f7f1ff;
+  line-height: 1.08;
+  color: #faf6ff;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 .trio-song {
-  margin-top: 8px;
-  font-size: 28px;
+  margin-top: 7px;
+  font-size: 27px;
   font-weight: 600;
-  color: #ffe2a8;
+  color: #ffe4ab;
 }
 .trio-meta {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 26px;
-  font-weight: 500;
-  color: #e6dbfa;
+  font-weight: 600;
+  color: #f3ecff;
   font-variant-numeric: tabular-nums;
 }
 .trio-bar {
-  width: 300px;
+  width: 260px;
   max-width: 100%;
   height: 9px;
-  margin-top: 12px;
+  margin-top: 10px;
   border-radius: 999px;
-  background: rgba(218, 200, 248, 0.22);
+  background: rgba(226, 212, 255, 0.24);
   overflow: hidden;
 }
 .trio-bar-fill {
@@ -873,49 +883,56 @@ body {
   border-radius: 999px;
 }
 
-/* Responsive: Tablet Landscape (<= 1360px) */
+/* Responsive: Tablet Landscape (<= 1360px) — keeps real open pockets for portraits! */
 @media (max-width: 1360px) {
-  .shell { padding: 10px 20px 10px; }
+  .shell { padding: 10px 18px 10px; }
   .sb-brand { font-size: 20px; padding: 5px 14px 5px 10px; }
   .sb-brand .mark { width: 26px; height: 26px; margin-right: 9px; }
   .sb-totals { font-size: 17px; padding: 6px 14px; }
   .corner-btn { font-size: 16px; padding: 5px 11px; }
   .trial-strip { margin-top: 4px; padding-top: 4px; }
-  .split { margin-top: 6px; }
-  .podium-rail { width: 41%; padding-right: 18px; }
-  .hero-name { font-size: 28px; }
+  .split { margin-top: 6px; padding: 0 150px 0 144px; }
+  .split.is-trio-only { padding: 0 146px 56px 144px; }
+  .podium-rail { width: 300px; margin-top: 8px; margin-right: 112px; }
+  .split.is-trio-only .podium-rail { width: 280px; margin-right: 120px; }
+  .hero-name { font-size: 26px; }
   .champ-meta, .champ-song { font-size: 16px; }
   .champ-title-row .medal-svg { width: 34px; height: 37px; margin-right: 8px; }
-  .runner-head .medal-svg { width: 30px; height: 33px; margin-right: 7px; }
-  .runner-card .singer-name { font-size: 22px; }
+  .runner-head .medal-svg { width: 30px; height: 33px; margin-right: 6px; }
+  .runner-card .singer-name { font-size: 21px; }
   .runner-meta { font-size: 15px; }
-  .board-col { padding: 4px 10px; }
-  .lb-row { padding: 4px 6px 4px 4px; }
-  .lb-rank { width: 36px; font-size: 21px; }
-  .lb-row .mini-orb-wrap { margin: 0 12px 0 4px; }
-  .lb-main .txt-soft { padding: 2px 8px 3px; }
+  .board-col { height: 530px; padding: 2px 0; }
+  .lb-row { padding: 3px 0; }
+  .lb-rank { width: 28px; font-size: 19px; }
+  .lb-row .mini-orb-wrap { margin: 0 9px 0 3px; }
+  .lb-main { padding-right: 8px; }
+  .lb-main .txt-soft { padding: 2px 6px 3px; }
+  .lb-dot { width: 8px; height: 8px; margin-right: 7px; }
   .lb-row .singer-name,
-  .board-col.is-roomy .lb-row .singer-name { font-size: 23px; }
-  .lb-sub { font-size: 15px; padding-left: 18px; }
-  .lb-right { min-width: 110px; }
-  .lb-score { font-size: 27px; }
-  .lb-score.is-unscored { font-size: 17px; }
-  .lb-bar { width: 98px; height: 6px; margin-top: 5px; }
-  .trio-head .medal-svg { width: 36px; height: 39px; margin-right: 10px; }
-  .trio-info .singer-name { font-size: 30px; }
-  .trio-song, .trio-meta { font-size: 17px; }
-  .trio-bar { width: 190px; height: 7px; margin-top: 8px; }
+  .board-col.is-roomy .lb-row .singer-name { font-size: 20px; }
+  .lb-sub { font-size: 14px; padding-left: 15px; }
+  .lb-right { min-width: 86px; }
+  .lb-score { font-size: 24px; }
+  .lb-score.is-unscored { font-size: 15px; }
+  .lb-bar { width: 78px; height: 6px; margin-top: 4px; }
+  .trio-head .medal-svg { width: 36px; height: 39px; margin-right: 9px; }
+  .trio-info .singer-name { font-size: 28px; }
+  .trio-song, .trio-meta { font-size: 16px; }
+  .trio-bar { width: 170px; height: 7px; margin-top: 7px; }
 }
 
 /* Responsive: Tablet Portrait (<= 960px) */
 @media (max-width: 960px) {
-  .split { flex-direction: column; }
+  .split,
+  .split.is-trio-only { flex-direction: column; padding: 0; align-items: stretch; }
   .podium-rail,
-  .split.is-trio-only .podium-rail { width: 100%; padding-right: 0; margin-bottom: 10px; }
+  .split.is-trio-only .podium-rail { width: 100%; margin: 0 0 8px 0; }
   .runners-pair { max-width: 680px; margin: 8px auto 0; width: 100%; }
+  .board-col { height: auto; }
 }
 
-/* Responsive: Phone (<= 640px) — all 8 singers + trial strip fit cleanly in 390x844! */
+/* Responsive: Phone (<= 640px) — all 8 singers + trial strip fit cleanly in 390x844
+   with room for two whole, clear, turn-taking faces (top beside #1, lower open pocket). */
 @media (max-width: 640px) {
   .shell { padding: 8px 10px 8px; min-height: 100vh; }
   .sb-head { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -927,7 +944,7 @@ body {
   .podium-rail,
   .split.is-trio-only .podium-rail { margin-bottom: 4px; }
   .champ-plate { margin-top: -2px; }
-  .champ-plate .txt-soft { padding: 2px 10px 3px; }
+  .champ-plate .txt-soft { padding: 2px 8px 3px; }
   .champ-title-row .medal-svg { width: 26px; height: 28px; margin-right: 6px; }
   .hero-name { font-size: 20px; }
   .champ-meta, .champ-song { font-size: 14px; margin-top: 1px; }
@@ -973,8 +990,7 @@ body {
   .trio-bar { width: 140px; height: 6px; margin-top: 6px; }
   .trial-strip { margin-top: 4px; padding-top: 2px; }
   .corner-btn { font-size: 14px; padding: 4px 10px; }
-  .txt-soft::before { top: -6px; right: -12px; bottom: -6px; left: -12px; -webkit-filter: blur(11px); filter: blur(11px); }
-  .txt-soft.is-tight::before { top: -5px; right: -9px; bottom: -5px; left: -9px; -webkit-filter: blur(9px); filter: blur(9px); }
+  .txt-soft::before { top: -2px; right: -5px; bottom: -2px; left: -5px; -webkit-filter: blur(6px); filter: blur(6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1076,7 +1092,7 @@ function proposalBRuntimeJs() {
     return out;
   }
 
-  // ── Real-shape vocal contours (for orb coronas & near portrait arcs) ──
+  // ── Real-shape vocal contours (for orb coronas & full-room arcs) ──
   var STYLE_INTERVALS = {
     ballad: [0, 2, 4, 5, 7, 7, 9, 7, 5, 4, 2, 0],
     anthem: [0, 0, 4, 5, 7, 9, 12, 12, 9, 7, 5, 4],
@@ -1182,7 +1198,7 @@ function proposalBRuntimeJs() {
     return raw;
   }
 
-  // ── Helpers & colour tinting ───────────────────────────────
+  // ── Colour & formatting helpers ────────────────────────────
   function escapeHtml(s) {
     return String(s)
       .replace(/&/g, '&amp;')
@@ -1210,7 +1226,10 @@ function proposalBRuntimeJs() {
     }).join('');
   }
 
-  // Matches client/sky-glows.ts onGround() so singer colours never turn muddy on plum.
+  function rgbaStr(rgb, a) {
+    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a.toFixed(3) + ')';
+  }
+
   var GROUND = [0.62, 0.36, 0.9];
   function onGround(rgb) {
     var back = [rgb[0] * GROUND[0], rgb[1] * GROUND[1], rgb[2] * GROUND[2]];
@@ -1223,10 +1242,10 @@ function proposalBRuntimeJs() {
   }
 
   function makeStarLooks(rgb) {
-    var main = mixRgb(rgb, [255, 240, 210], 0.20);
-    var mainCore = mixRgb(rgb, [255, 253, 246], 0.80);
-    var cool = mixRgb(rgb, [130, 174, 255], 0.40);
-    var coolCore = mixRgb(cool, [242, 247, 255], 0.72);
+    var main = mixRgb(rgb, [255, 240, 210], 0.24);
+    var mainCore = mixRgb(rgb, [255, 253, 246], 0.84);
+    var cool = mixRgb(rgb, [142, 184, 255], 0.38);
+    var coolCore = mixRgb(cool, [246, 250, 255], 0.78);
     return {
       hit: {
         color: main,
@@ -1236,17 +1255,17 @@ function proposalBRuntimeJs() {
         glow: rgb,
         core: rgbHex(mainCore),
         ray: 0.4,
-        shine: 1.05
+        shine: 1.15
       },
       miss: {
         color: cool,
         later: cool,
-        bright: 0.82,
+        bright: 0.85,
         line: cool.join(','),
         glow: cool,
         core: rgbHex(coolCore),
         ray: 0.28,
-        shine: 0.78
+        shine: 0.86
       }
     };
   }
@@ -1267,16 +1286,15 @@ function proposalBRuntimeJs() {
     });
   }
 
-  // ── Evening portrait roster using the real stage/legend-faces.ts rules ──
-  // Each singer's own voiceprint twin comes first (marked isOwn: true so it
-  // emerges larger and stays longer), followed by band-matched song companions
-  // picked by legendFaces() (which enforces OWN_ONLY and smilesFirst).
+  // ── Evening portrait roster via real stage/legend-faces.ts rules ──
+  // Every singer's own twin first (isOwn: true), then band-matched companions
+  // picked by legendFaces() (OWN_ONLY + smilesFirst). Pool capped at 21 so
+  // decoded bitmap RAM always stays comfortably under 60 MB.
   function buildEveningPortraits(ranked, singerPointsMap) {
     var seen = {};
     var roster = [];
-    var MAX_POOL = 22; // Keeps decoded bitmap memory well under 60 MB.
+    var MAX_POOL = 21;
 
-    // Pass 1: every singer's own twin first (ranked order: podium first).
     for (var i = 0; i < ranked.length; i += 1) {
       var s = ranked[i].singer;
       if (s.ownFace && ASSETS.faces[s.ownFace] && !seen[s.ownFace]) {
@@ -1291,8 +1309,6 @@ function proposalBRuntimeJs() {
       }
     }
 
-    // Pass 2: song companions from the real legendFaces(sung, ownFace) function
-    // (deterministic Math.random override during build for repeatable screenshots).
     var origRandom = Math.random;
     var det = P.createDice(0.41);
     Math.random = function () { return det(); };
@@ -1303,10 +1319,8 @@ function proposalBRuntimeJs() {
         var pts = singerPointsMap[sg.id] || [];
         var sung = [];
         for (var p = 0; p < pts.length; p += 1) sung.push(pts[p][1]);
-        var names = P.legendFaces(sung, sg.ownFace);
-        perSingerLists.push({ singer: sg, names: names });
+        perSingerLists.push({ singer: sg, names: P.legendFaces(sung, sg.ownFace) });
       }
-      // Interleave round-robin so every singer contributes companions evenly.
       for (var depth = 0; depth < 8 && roster.length < MAX_POOL; depth += 1) {
         for (var k = 0; k < perSingerLists.length && roster.length < MAX_POOL; k += 1) {
           var cand = perSingerLists[k].names[depth];
@@ -1330,65 +1344,197 @@ function proposalBRuntimeJs() {
     return roster;
   }
 
-  // ── Portrait Sky Engine (GPU-only img/canvas layers, 3 depths, < 60 MB) ──
-  // Matches client/sky-faces.ts anatomy: 580x720, hair at 0.24, eyes/arc middle
-  // at 0.46, chin at 0.685, shoulders fading out 0.66..0.93.
+  // ── Geometry helpers (overlap = 0 guaranteed!) ─────────────
   var FACE_SHAPE = 580 / 720;
   var FACE_HAIR = 0.24;
   var ARC_MIDDLE = 0.46;
   var ARC_REACH = P.ARC.highest + 0.03;
 
-  // Desktop / tablet landscape: 11 slots across 3 depths (3 far, 5 mid, 3 near).
-  // Near slots sit strictly where names & rows are not: left margin beside #1,
-  // open center valley between podium and list, and open corridor between list
-  // names and right-hand scores. Mid slots frame corners & open gaps without
-  // placing faces behind the percentage column.
-  var DESKTOP_SLOTS_LIST = [
-    // Far depth (3 large, faint atmospheric portraits)
-    { depth: 0, nx: 0.21,  ny: 0.46, nh: 0.60, peak: 0.19, dx: 24,  dy: -16, period: 17.5, phase: 2.2,  arcSide: 1 },
-    { depth: 0, nx: 0.59,  ny: 0.54, nh: 0.62, peak: 0.18, dx: -22, dy: -14, period: 18.8, phase: 9.4,  arcSide: -1 },
-    { depth: 0, nx: 0.77,  ny: 0.30, nh: 0.56, peak: 0.18, dx: -20, dy: 14,  period: 16.6, phase: 13.0, arcSide: -1 },
+  function rectOverlapArea(a, b) {
+    var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
 
-    // Mid depth (5 medium soft portraits filling corners & open zones)
-    { depth: 1, nx: 0.09,  ny: 0.76, nh: 0.43, peak: 0.31, dx: 28,  dy: -20, period: 14.2, phase: 4.5,  arcSide: 1 },
-    { depth: 1, nx: 0.38,  ny: 0.77, nh: 0.43, peak: 0.30, dx: -24, dy: -18, period: 15.0, phase: 11.2, arcSide: 1 },
-    { depth: 1, nx: 0.57,  ny: 0.25, nh: 0.40, peak: 0.26, dx: 24,  dy: 14,  period: 13.8, phase: 7.4,  arcSide: -1 },
-    { depth: 1, nx: 0.77,  ny: 0.25, nh: 0.42, peak: 0.29, dx: -26, dy: 16,  period: 14.6, phase: 1.6,  arcSide: -1 },
-    { depth: 1, nx: 0.67,  ny: 0.80, nh: 0.42, peak: 0.28, dx: -24, dy: -18, period: 15.4, phase: 8.8,  arcSide: -1 },
+  function expandRect(r, pad) {
+    return { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad };
+  }
 
-    // Near depth (3 clear hero portraits with singer voice arc & soft coloured light!)
-    { depth: 2, nx: 0.095, ny: 0.32, nh: 0.48, peak: 0.50, dx: 34,  dy: -22, period: 12.6, phase: 1.6,  arcSide: 1 },
-    { depth: 2, nx: 0.365, ny: 0.32, nh: 0.48, peak: 0.49, dx: -28, dy: -20, period: 13.6, phase: 6.4,  arcSide: 1 },
-    { depth: 2, nx: 0.785, ny: 0.61, nh: 0.50, peak: 0.52, dx: -34, dy: -24, period: 13.0, phase: 10.2, arcSide: -1 }
+  function faceRectOf(cx, cy, h) {
+    var w = h * FACE_SHAPE;
+    var top = cy - h / 2;
+    return {
+      left: cx - 0.30 * w,
+      right: cx + 0.30 * w,
+      top: top + 0.22 * h,
+      bottom: top + 0.70 * h
+    };
+  }
+
+  function eyesRectOf(cx, cy, h) {
+    var w = h * FACE_SHAPE;
+    var top = cy - h / 2;
+    return {
+      left: cx - 0.26 * w,
+      right: cx + 0.26 * w,
+      top: top + 0.33 * h,
+      bottom: top + 0.68 * h
+    };
+  }
+
+  function softRectOf(cx, cy, h) {
+    var w = h * FACE_SHAPE;
+    var top = cy - h / 2;
+    return {
+      left: cx - 0.43 * w,
+      right: cx + 0.43 * w,
+      top: top + 0.12 * h,
+      bottom: top + 0.85 * h
+    };
+  }
+
+  function arcBoxOf(cx, cy, h) {
+    var r = ARC_REACH * h;
+    var arcCy = cy + (ARC_MIDDLE - 0.5) * h;
+    return {
+      left: cx - r,
+      right: cx + r,
+      top: arcCy - r,
+      bottom: arcCy + 0.10 * h
+    };
+  }
+
+  // Draws bright tapered 4-point star glints matching client/fireworks.ts GLINT
+  // plus luminous soft-light star halos (same sizes & feel as score-sky.ts!).
+  var GLINT_PASSES = [
+    { arm: 1.0, thick: 0.5, light: 0.34 },
+    { arm: 0.52, thick: 0.85, light: 0.56 },
+    { arm: 0.18, thick: 1.5, light: 0.96 }
   ];
 
-  // Desktop / tablet 3-singer layout: near slots frame Marta on the left,
-  // the lower-middle valley, and the open right margin beside the 2 runner cards.
-  var DESKTOP_SLOTS_TRIO = [
-    { depth: 0, nx: 0.23,  ny: 0.48, nh: 0.62, peak: 0.19, dx: 24,  dy: -16, period: 17.5, phase: 2.2,  arcSide: 1 },
-    { depth: 0, nx: 0.64,  ny: 0.50, nh: 0.62, peak: 0.18, dx: -22, dy: -14, period: 18.8, phase: 9.4,  arcSide: -1 },
-    { depth: 0, nx: 0.82,  ny: 0.32, nh: 0.56, peak: 0.18, dx: -20, dy: 14,  period: 16.6, phase: 13.0, arcSide: -1 },
+  function paintFourPointStar(ctx, x, y, armPx, sparkThick, color, strength) {
+    ctx.lineCap = 'round';
+    for (var i = 0; i < GLINT_PASSES.length; i += 1) {
+      var g = GLINT_PASSES[i];
+      var r = armPx * g.arm;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x, y + r);
+      ctx.lineWidth = Math.max(0.8, sparkThick * g.thick);
+      ctx.strokeStyle = rgbaStr(color, Math.min(1, g.light * strength));
+      ctx.stroke();
+    }
+  }
 
-    { depth: 1, nx: 0.09,  ny: 0.74, nh: 0.43, peak: 0.32, dx: 28,  dy: -20, period: 14.2, phase: 4.5,  arcSide: 1 },
-    { depth: 1, nx: 0.42,  ny: 0.26, nh: 0.42, peak: 0.31, dx: -24, dy: 14,  period: 15.0, phase: 11.2, arcSide: 1 },
-    { depth: 1, nx: 0.72,  ny: 0.22, nh: 0.40, peak: 0.27, dx: 22,  dy: 14,  period: 13.8, phase: 7.4,  arcSide: -1 },
-    { depth: 1, nx: 0.89,  ny: 0.25, nh: 0.43, peak: 0.32, dx: -26, dy: 16,  period: 14.6, phase: 1.6,  arcSide: -1 },
-    { depth: 1, nx: 0.73,  ny: 0.79, nh: 0.42, peak: 0.30, dx: -24, dy: -16, period: 15.4, phase: 8.8,  arcSide: -1 },
+  // Paints the 1-shot pop-out spark burst (organic firework streaks + bright
+  // 4-point glints matching client/fireworks.ts) expanding via GPU transform.
+  function paintBurstCanvas(canvas, rgb, seed, hPx, matte) {
+    var side = Math.min(320, Math.max(190, Math.round(hPx * 1.02)));
+    canvas.width = side;
+    canvas.height = side;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var mid = side / 2;
+    ctx.translate(mid, mid);
+    ctx.globalCompositeOperation = 'lighter';
+    var dice = P.createDice(seed);
+    var warm = mixRgb(rgb, P.LIGHT.white, 0.44);
+    var cream = P.LIGHT.cream;
+    var sky = { ctx: ctx, scale: side, detail: 1, grain: 1, brush: P.BRUSH };
 
-    { depth: 2, nx: 0.095, ny: 0.32, nh: 0.50, peak: 0.52, dx: 34,  dy: -22, period: 12.6, phase: 1.6,  arcSide: 1 },
-    { depth: 2, nx: 0.375, ny: 0.73, nh: 0.50, peak: 0.50, dx: -28, dy: -20, period: 13.6, phase: 6.4,  arcSide: 1 },
-    { depth: 2, nx: 0.90,  ny: 0.56, nh: 0.52, peak: 0.52, dx: -30, dy: -24, period: 13.0, phase: 10.2, arcSide: -1 }
-  ];
+    P.paintLight(sky, { x: 0, y: 0, radius: 0.34 }, P.LIGHT.white, 0.48);
+    P.paintLight(sky, { x: 0, y: 0, radius: 0.46 }, onGround(rgb), 0.42);
 
-  // Phone (<= 640px): 5 portrait slots (1 far, 2 mid, 2 near flanking #1 orb).
-  var PHONE_SLOTS = [
-    { depth: 0, nx: 0.50, ny: 0.48, nh: 0.42, peak: 0.18, dx: 14,  dy: -12, period: 17.0, phase: 3.0,  arcSide: 1 },
-    { depth: 1, nx: 0.22, ny: 0.73, nh: 0.31, peak: 0.28, dx: 16,  dy: -14, period: 14.5, phase: 6.4,  arcSide: 1 },
-    { depth: 1, nx: 0.79, ny: 0.62, nh: 0.31, peak: 0.28, dx: -16, dy: -12, period: 15.2, phase: 10.5, arcSide: -1 },
-    { depth: 2, nx: 0.20, ny: 0.22, nh: 0.31, peak: 0.46, dx: 16,  dy: -12, period: 12.8, phase: 1.8,  arcSide: 1 },
-    { depth: 2, nx: 0.80, ny: 0.22, nh: 0.31, peak: 0.46, dx: -16, dy: -12, period: 13.6, phase: 6.8,  arcSide: -1 }
-  ];
+    // Organic, varied spark trails (irregular angles & reaches, never stiff spokes)
+    var rays = 18;
+    for (var i = 0; i < rays; i += 1) {
+      var ang = -Math.PI * 1.12 + dice() * Math.PI * 1.24;
+      var inner = side * (0.19 + dice() * 0.08);
+      var outer = side * (0.28 + Math.pow(dice(), 0.7) * 0.17);
+      var sx = Math.cos(ang) * inner;
+      var sy = Math.sin(ang) * inner;
+      var ex = Math.cos(ang) * outer;
+      var ey = Math.sin(ang) * outer;
+      var col = dice() > 0.38 ? warm : cream;
 
+      var grad = ctx.createLinearGradient(sx, sy, ex, ey);
+      grad.addColorStop(0, rgbaStr(col, 0));
+      grad.addColorStop(0.65, rgbaStr(col, 0.44));
+      grad.addColorStop(1, rgbaStr(P.LIGHT.white, 0.80));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.0, side * (0.0038 + dice() * 0.0028));
+      ctx.strokeStyle = grad;
+      ctx.stroke();
+
+      var arm = side * (0.022 + Math.pow(dice(), 2.2) * 0.044);
+      paintFourPointStar(ctx, ex, ey, arm, Math.max(1.0, side * 0.0048), col, 0.88);
+    }
+
+    if (matte && matte.complete && matte.naturalWidth > 0) {
+      var scaleRatio = side / (hPx * 1.02);
+      var mh = hPx * scaleRatio;
+      var mw = mh * FACE_SHAPE;
+      var mtop = (0.5 - ARC_MIDDLE) * mh - mh / 2;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(matte, -mw / 2, mtop, mw, mh);
+    }
+  }
+
+  // Paints the lingering star halo (+ full singer paintArc ONLY when hasArc is
+  // verified to fit cleanly with zero edge clip and zero obstacle crossing).
+  function paintHaloCanvas(canvas, entry, hPx, hasArc, seed, matte) {
+    var reachMult = hasArc ? 2 * ARC_REACH : 0.94;
+    var side = Math.min(440, Math.max(190, Math.round(hPx * reachMult)));
+    canvas.width = side;
+    canvas.height = side;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return side;
+    var mid = side / 2;
+    ctx.translate(mid, mid);
+    ctx.globalCompositeOperation = 'lighter';
+    var drawScale = side / reachMult;
+    var sky = { ctx: ctx, scale: drawScale, detail: 1, grain: 1, brush: P.BRUSH };
+
+    if (hasArc && entry.points && entry.points.length > 0) {
+      var rawArc = P.arcStars(entry.points);
+      var tinted = tintStars(rawArc, entry.rgb);
+      P.paintArc(sky, tinted, 0, tinted.length);
+    }
+
+    // Bright lingering 4-point star glints strictly inside safe halo radius
+    var dice = P.createDice(seed + 0.17);
+    var starCount = hasArc ? 12 : 18;
+    var warm = mixRgb(entry.rgb, P.LIGHT.white, 0.48);
+    var starBase = Math.max(1.1, drawScale * 0.0052);
+    for (var i = 0; i < starCount; i += 1) {
+      var u = i / Math.max(1, starCount - 1);
+      var ang = -Math.PI * 1.06 + u * Math.PI * 1.12 + (dice() - 0.5) * 0.18;
+      var rad = (hasArc ? 0.33 : 0.28) + dice() * 0.12;
+      var px = Math.cos(ang) * rad * drawScale;
+      var py = Math.sin(ang) * rad * drawScale;
+      if (Math.abs(px) > mid - 14 || Math.abs(py) > mid - 14) continue;
+      var col = dice() > 0.38 ? warm : P.LIGHT.cream;
+      var isBig = dice() > 0.60;
+      var armPx = drawScale * (isBig ? (0.032 + dice() * 0.022) : (0.016 + dice() * 0.014));
+      P.paintLight(sky, { x: px / drawScale, y: py / drawScale, radius: isBig ? 0.05 : 0.028 }, col, isBig ? 0.48 : 0.32);
+      paintFourPointStar(ctx, px, py, armPx, starBase, col, isBig ? 0.94 : 0.76);
+    }
+
+    if (matte && matte.complete && matte.naturalWidth > 0) {
+      ctx.globalCompositeOperation = 'destination-out';
+      var mw = drawScale * FACE_SHAPE;
+      var mtop = (0.5 - ARC_MIDDLE) * drawScale - drawScale / 2;
+      ctx.drawImage(matte, -mw / 2, mtop, mw, drawScale);
+    }
+    return side;
+  }
+
+  // ── Portrait Sky Engine: Zero-Overlap Free-Area Placement + Turn-Taking ──
   function createPortraitSky(host) {
     var imgCache = {};
     var matteCache = {};
@@ -1396,14 +1542,13 @@ function proposalBRuntimeJs() {
     var roster = [];
     var reduced = P.movesLess();
     var rafId = 0;
-    var simTime = 2.0;
+    var simTime = 3.0;
     var lastTs = 0;
     var frameLog = [];
     var isTrioMode = false;
     var starFieldEl = null;
 
     function preloadRoster(list) {
-      // Evict portraits not in the current evening so decoded memory stays low.
       var keep = {};
       for (var i = 0; i < list.length; i += 1) keep[list[i].face] = true;
       var oldKeys = Object.keys(imgCache);
@@ -1437,12 +1582,7 @@ function proposalBRuntimeJs() {
       return !!(im && im.complete && im.naturalWidth > 0);
     }
 
-    function isMatteLoaded(name) {
-      var mt = matteCache[name];
-      return !!(mt && mt.complete && mt.naturalWidth > 0);
-    }
-
-    function buildStars() {
+    function buildStars(obs) {
       if (starFieldEl && starFieldEl.parentNode) {
         starFieldEl.parentNode.removeChild(starFieldEl);
       }
@@ -1453,16 +1593,34 @@ function proposalBRuntimeJs() {
       var layerB = document.createElement('div');
       layerB.className = 'star-layer is-alt';
       var dice = P.createDice(0.29);
-      var count = window.innerWidth <= 640 ? 12 : 24;
-      for (var i = 0; i < count; i += 1) {
+      var vw = Math.max(320, window.innerWidth);
+      var vh = Math.max(320, window.innerHeight);
+      var count = vw <= 640 ? 18 : 34;
+      var texts = obs ? obs.texts : [];
+      var placed = 0;
+      for (var tries = 0; tries < count * 4 && placed < count; tries += 1) {
+        var lx = 2 + dice() * 96;
+        var ty = 4 + dice() * 92;
+        var px = (lx / 100) * vw;
+        var py = (ty / 100) * vh;
+        var blocked = false;
+        for (var ti = 0; ti < texts.length; ti += 1) {
+          var tr = texts[ti];
+          if (px >= tr.left - 18 && px <= tr.right + 18 && py >= tr.top - 18 && py <= tr.bottom + 18) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
         var dot = document.createElement('span');
-        var sz = 1.6 + Math.pow(dice(), 2) * 2.1;
-        dot.className = 'sky-dot' + (dice() > 0.62 ? ' is-warm' : '');
+        var sz = 2.0 + Math.pow(dice(), 2) * 2.8;
+        dot.className = 'sky-dot' + (dice() > 0.52 ? ' is-warm' : '');
         dot.style.width = sz.toFixed(1) + 'px';
         dot.style.height = sz.toFixed(1) + 'px';
-        dot.style.left = (2 + dice() * 96).toFixed(2) + '%';
-        dot.style.top = (4 + dice() * 92).toFixed(2) + '%';
-        (i % 2 === 0 ? layerA : layerB).appendChild(dot);
+        dot.style.left = lx.toFixed(2) + '%';
+        dot.style.top = ty.toFixed(2) + '%';
+        (placed % 2 === 0 ? layerA : layerB).appendChild(dot);
+        placed += 1;
       }
       wrap.appendChild(layerA);
       wrap.appendChild(layerB);
@@ -1470,69 +1628,360 @@ function proposalBRuntimeJs() {
       starFieldEl = wrap;
     }
 
-    // Clamp portrait center so forehead (0.24*H), chin (0.685*H), and face
-    // sides (+/-0.30*W) NEVER clip off any viewport edge even at max drift & scale.
-    function safeCenter(def, hPx, vw, vh) {
-      var wPx = hPx * FACE_SHAPE;
-      var maxScale = 1.08;
-      var maxDx = Math.abs(def.dx) * (vw / 1920) * 0.6;
-      var maxDy = Math.abs(def.dy) * (vh / 1080) * 0.6;
-      var minCx = 0.32 * wPx * maxScale + maxDx + 10;
-      var maxCx = vw - 0.32 * wPx * maxScale - maxDx - 10;
-      var minCy = 0.27 * hPx * maxScale + maxDy + 10;
-      var maxCy = vh - 0.20 * hPx * maxScale - maxDy - 10;
-      var cx = Math.max(minCx, Math.min(maxCx, def.nx * vw));
-      var cy = Math.max(minCy, Math.min(maxCy, def.ny * vh));
-      return { cx: cx, cy: cy, w: wPx, h: hPx };
+    // Measures REAL DOM obstacle boxes (every orb + corona, every text block,
+    // header, trial strip) so portrait windows are solved strictly in open air.
+    function measureObstacles() {
+      var orbRects = [];
+      var orbs = document.querySelectorAll('.orb');
+      for (var i = 0; i < orbs.length; i += 1) {
+        var r = orbs[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          // Include subtle breathing pad around the glass orb itself.
+          orbRects.push(expandRect(r, Math.round(r.width * 0.10)));
+        }
+      }
+      var textRects = [];
+      var texts = document.querySelectorAll(
+        '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta, .sb-head, .trial-strip'
+      );
+      for (var j = 0; j < texts.length; j += 1) {
+        var tr = texts[j].getBoundingClientRect();
+        if (tr.width > 0 && tr.height > 0) {
+          textRects.push(expandRect(tr, 4));
+        }
+      }
+      var arcBlockers = orbRects.slice();
+      var rows = document.querySelectorAll('.lb-row, .trio-card, .champ-plate, .runner-plate, .sb-head, .trial-strip');
+      for (var k = 0; k < rows.length; k += 1) {
+        var rr = rows[k].getBoundingClientRect();
+        if (rr.width > 0 && rr.height > 0) arcBlockers.push(rr);
+      }
+      return { orbs: orbRects, texts: textRects, arcBlockers: arcBlockers };
+    }
+
+    // Fits a portrait cleanly into its free-area pocket: largest h in
+    // [minH .. targetH] whose max-scale+drift face box clears EVERY orb, EVERY
+    // text block, EVERY viewport edge, AND EVERY previously placed slot's soft box!
+    function solveFreeSlot(cand, placedSoftBoxes, obs, vw, vh) {
+      var maxScale = 1.07; // Accounts for own-twin + growth peak
+      var driftPadX = Math.abs(cand.dx) * 0.65;
+      var driftPadY = Math.abs(cand.dy) * 0.65;
+
+      function fitsAt(cx, cy, h) {
+        var hMax = h * maxScale;
+        var fBox = expandRect(faceRectOf(cx, cy, hMax), 2);
+        var fDrift = {
+          left: fBox.left - driftPadX,
+          right: fBox.right + driftPadX,
+          top: fBox.top - driftPadY,
+          bottom: fBox.bottom + driftPadY
+        };
+        if (fDrift.left < 8 || fDrift.right > vw - 8 || fDrift.top < 8 || fDrift.bottom > vh - 8) {
+          return false;
+        }
+        // Face (hair to chin, ears included) must NEVER touch any orb!
+        for (var i = 0; i < obs.orbs.length; i += 1) {
+          if (rectOverlapArea(fDrift, obs.orbs[i]) > 0) return false;
+        }
+        // Eyes/nose/mouth must NEVER be crossed by any text block!
+        var eBox = eyesRectOf(cx, cy, hMax);
+        var eDrift = {
+          left: eBox.left - driftPadX,
+          right: eBox.right + driftPadX,
+          top: eBox.top - driftPadY,
+          bottom: eBox.bottom + driftPadY
+        };
+        for (var j = 0; j < obs.texts.length; j += 1) {
+          if (rectOverlapArea(eDrift, obs.texts[j]) > 0) return false;
+        }
+        // Soft outer portrait box (with drift + max scale) must NOT overlap any
+        // already-placed slot's soft box — guarantees 0 double-exposures!
+        var sBox = softRectOf(cx, cy, hMax);
+        var sDrift = {
+          left: sBox.left - driftPadX,
+          right: sBox.right + driftPadX,
+          top: sBox.top - driftPadY,
+          bottom: sBox.bottom + driftPadY
+        };
+        for (var p = 0; p < placedSoftBoxes.length; p += 1) {
+          if (rectOverlapArea(sDrift, placedSoftBoxes[p]) > 0) return false;
+        }
+        return true;
+      }
+
+      var offsets = [
+        [0, 0],
+        [-14, 0], [14, 0], [0, -14], [0, 14],
+        [-28, 0], [28, 0], [0, -28], [0, 28],
+        [-18, -18], [18, -18], [-18, 18], [18, 18],
+        [-42, 0], [42, 0], [0, -42], [0, 42]
+      ];
+      for (var h = Math.round(cand.maxH); h >= Math.round(cand.minH); h -= 12) {
+        for (var oi = 0; oi < offsets.length; oi += 1) {
+          var cx = cand.cx + offsets[oi][0];
+          var cy = cand.cy + offsets[oi][1];
+          if (fitsAt(cx, cy, h)) {
+            var hMax = h * maxScale;
+            var sBox = softRectOf(cx, cy, hMax);
+            var sDrift = {
+              left: sBox.left - driftPadX,
+              right: sBox.right + driftPadX,
+              top: sBox.top - driftPadY,
+              bottom: sBox.bottom + driftPadY
+            };
+            // Check whether a full voice arc fits 100% inside viewport AND clear
+            // of orbs/list rows (Requirement 5: never stray scribbles!).
+            var aBox = expandRect(arcBoxOf(cx, cy, hMax), 2);
+            var hasArc = !!(cand.wantArc &&
+              aBox.left >= 6 && aBox.right <= vw - 6 &&
+              aBox.top >= 6 && aBox.bottom <= vh - 6);
+            if (hasArc) {
+              for (var ab = 0; ab < obs.arcBlockers.length; ab += 1) {
+                if (rectOverlapArea(aBox, obs.arcBlockers[ab]) > 0) {
+                  hasArc = false;
+                  break;
+                }
+              }
+            }
+            return {
+              cx: cx,
+              cy: cy,
+              h: h,
+              w: h * FACE_SHAPE,
+              hasArc: hasArc,
+              softDriftBox: sDrift
+            };
+          }
+        }
+      }
+      return null;
     }
 
     function clearDom() {
-      // Evaluate near slots FIRST so top singers' own twins claim near hero
-      // slots before mid/far slots draw from the evening roster.
-      var order = [];
-      for (var oi = slots.length - 1; oi >= 0; oi -= 1) order.push(oi);
-
-      for (var oi2 = 0; oi2 < order.length; oi2 += 1) {
-        var i = order[oi2];
+      for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
-        if (sl.glow) {
-          sl.glow.width = sl.glow.height = 0;
-          if (sl.glow.parentNode) sl.glow.parentNode.removeChild(sl.glow);
-        }
-        if (sl.img && sl.img.parentNode) sl.img.parentNode.removeChild(sl.img);
-        if (sl.arc) {
-          sl.arc.width = sl.arc.height = 0;
-          if (sl.arc.parentNode) sl.arc.parentNode.removeChild(sl.arc);
-        }
-        if (sl.arcWhole) {
-          sl.arcWhole.width = sl.arcWhole.height = 0;
-          sl.arcWhole = null;
+        var els = [sl.glow, sl.burst, sl.img, sl.fx];
+        for (var e = 0; e < els.length; e += 1) {
+          var el = els[e];
+          if (!el) continue;
+          if (el.tagName === 'CANVAS') el.width = el.height = 0;
+          if (el.parentNode) el.parentNode.removeChild(el);
         }
       }
       slots = [];
     }
 
-    function pickEntryFor(slotIdx, cycleNum, excludeMap) {
-      if (roster.length === 0) return null;
-      var len = roster.length;
-      var sl = slots[slotIdx];
-      var nearCount = window.innerWidth <= 640 ? 2 : 3;
-      var nearStart = slots.length - nearCount;
-      var base;
-      if (sl && sl.def.depth === 2) {
-        // Near slots open directly with the evening's top singers' own twins!
-        var nearRank = Math.max(0, slotIdx - nearStart);
-        base = (nearRank + cycleNum * 3) % len;
+    function candidateDefs(vw, vh, obs) {
+      var headerBottom = 72;
+      var stripTop = vh - 56;
+      var headEl = document.querySelector('.sb-head');
+      if (headEl) headerBottom = Math.max(48, Math.round(headEl.getBoundingClientRect().bottom));
+      var stripEl = document.querySelector('.trial-strip');
+      if (stripEl) stripTop = Math.min(vh - 36, Math.round(stripEl.getBoundingClientRect().top));
+
+      if (vw <= 640) {
+        // Phone: 2 whole, clear faces — one at the top beside Marta's orb, and
+        // one lower down, half-period staggered so both share the stage cleanly
+        // and the lower two thirds is alive at 3, 9, 18 and 27 s.
+        var champOrb = document.querySelector('#champ-orb .orb');
+        var topY = champOrb ? Math.round(champOrb.getBoundingClientRect().top + champOrb.getBoundingClientRect().height * 0.56) : Math.round(vh * 0.19);
+        return [
+          {
+            id: 'phone-top', tier: 'near', side: 'top',
+            cx: Math.round(vw * 0.19), altCx: Math.round(vw * 0.81), cy: topY,
+            maxH: 215, minH: 145, peak: 0.56, dx: 12, dy: -10,
+            period: 7.4, phase: 0.8, wantArc: false
+          },
+          {
+            id: 'phone-low', tier: 'near', side: 'bottom',
+            cx: Math.round(vw * (isTrioMode ? 0.24 : 0.67)),
+            cy: Math.round(vh * (isTrioMode ? 0.82 : 0.74)),
+            maxH: 220, minH: 120, peak: 0.52, dx: -12, dy: -10,
+            period: 7.4, phase: 3.6, wantArc: false
+          }
+        ];
+      }
+
+      // Measure live layout columns so 1920x1080 and 1180x820 both carve exact gaps!
+      var rail = document.querySelector('.podium-rail');
+      var list = document.querySelector('#board-col, .trio-right');
+      var rr = rail ? rail.getBoundingClientRect() : { left: vw * 0.14, right: vw * 0.38, bottom: vh * 0.74 };
+      var lr = list ? list.getBoundingClientRect() : { left: vw * 0.48, right: vw * 0.86, bottom: vh * 0.78 };
+
+      var leftCenter = Math.round(rr.left * 0.50);
+      var gapCenter = Math.round((rr.right + lr.left) * 0.50);
+      var rightCenter = Math.round((lr.right + vw) * 0.50);
+      var upperY = Math.round(headerBottom + (stripTop - headerBottom) * 0.25);
+      var lowerY = Math.round(headerBottom + (stripTop - headerBottom) * 0.74);
+
+      var bigH = Math.round(vh * 0.41);
+      var midH = Math.round(vh * 0.37);
+      var lowH = Math.round(vh * 0.31);
+      var minH = Math.round(vh * 0.21);
+      var driftX = Math.round(vw * 0.015);
+      var driftY = Math.round(vh * 0.020);
+
+      // 7 completely disjoint open pockets phase-locked on 7.7 s period (1.1 s
+      // apart!): keeps 5-7 faces bright at EVERY instant, 0 empty-side moments,
+      // and pops a fresh portrait every ~1.1 s (15-21 unique faces in 20 s!).
+      var cands = [
+        // 3 NEAR clear hero slots (left upper, center gap upper, right upper)
+        {
+          id: 'left-upper', tier: 'near', side: 'left',
+          cx: leftCenter, cy: upperY,
+          maxH: bigH, minH: minH, peak: 0.58, dx: driftX, dy: -driftY,
+          period: 7.7, phase: 0.0, wantArc: true
+        },
+        {
+          id: 'gap-upper', tier: 'near', side: 'center',
+          cx: gapCenter, cy: upperY,
+          maxH: bigH, minH: minH, peak: 0.56, dx: -driftX * 0.7, dy: -driftY,
+          period: 7.7, phase: 2.2, wantArc: true
+        },
+        {
+          id: 'right-upper', tier: 'near', side: 'right',
+          cx: rightCenter, cy: upperY,
+          maxH: bigH, minH: minH, peak: 0.56, dx: -driftX, dy: -driftY,
+          period: 7.7, phase: 4.4, wantArc: true
+        },
+        // 4 MID recognisable slots (never ghosts < 0.30 — peak 0.40-0.44!)
+        {
+          id: 'left-lower', tier: 'mid', side: 'left',
+          cx: leftCenter, cy: lowerY,
+          maxH: midH, minH: minH, peak: 0.44, dx: driftX, dy: -driftY,
+          period: 7.7, phase: 3.3, wantArc: false
+        },
+        {
+          id: 'gap-lower', tier: 'mid', side: 'center',
+          cx: gapCenter, cy: lowerY,
+          maxH: midH, minH: minH, peak: 0.42, dx: driftX * 0.7, dy: -driftY,
+          period: 7.7, phase: 5.5, wantArc: false
+        },
+        {
+          id: 'right-lower', tier: 'mid', side: 'right',
+          cx: rightCenter, cy: lowerY,
+          maxH: midH, minH: minH, peak: 0.44, dx: -driftX, dy: -driftY,
+          period: 7.7, phase: 1.1, wantArc: false
+        }
+      ];
+
+      // 7th slot: open sky pocket below the list (on 8/15/20 singers) or below
+      // the podium (on 3 singers), giving 6-7 active faces on 1920x1080!
+      if (!isTrioMode) {
+        cands.push({
+          id: 'below-list', tier: 'mid', side: 'right',
+          cx: Math.round((lr.left + lr.right) * 0.52),
+          cy: Math.round(lr.bottom + (stripTop - lr.bottom) * 0.52),
+          maxH: lowH, minH: Math.round(vh * 0.19), peak: 0.42, dx: driftX, dy: -Math.round(vh * 0.012),
+          period: 7.7, phase: 6.6, wantArc: false
+        });
       } else {
-        // Mid & far slots start right after the podium twins and step cleanly.
-        var step = slotIdx < 3 ? 5 : 3;
-        base = (nearCount + slotIdx * 2 + cycleNum * step) % len;
+        cands.push({
+          id: 'below-podium', tier: 'mid', side: 'left',
+          cx: Math.round((rr.left + rr.right) * 0.50),
+          cy: Math.round(rr.bottom + (stripTop - rr.bottom) * 0.50),
+          maxH: lowH, minH: Math.round(vh * 0.19), peak: 0.42, dx: driftX, dy: -Math.round(vh * 0.012),
+          period: 7.7, phase: 6.6, wantArc: false
+        });
       }
-      for (var tries = 0; tries < len; tries += 1) {
-        var cand = roster[(base + tries) % len];
-        if (!excludeMap[cand.face]) return cand;
+
+      return cands;
+    }
+
+    var cachedTextObs = [];
+
+    function hushCanvasOverText(canvas, domLeft, domTop, domSide) {
+      if (!cachedTextObs.length || canvas.width <= 0) return;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var sx = canvas.width / Math.max(1, domSide);
+      var pad = 26;
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      for (var i = 0; i < cachedTextObs.length; i += 1) {
+        var r = cachedTextObs[i];
+        var x0 = (r.left - pad - domLeft) * sx;
+        var y0 = (r.top - pad - domTop) * sx;
+        var x1 = (r.right + pad - domLeft) * sx;
+        var y1 = (r.bottom + pad - domTop) * sx;
+        if (x1 <= 0 || y1 <= 0 || x0 >= canvas.width || y0 >= canvas.height) continue;
+        ctx.fillStyle = 'rgba(0,0,0,1)';
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
-      return roster[base];
+      ctx.restore();
+    }
+
+    function buildSlotsFromDom() {
+      clearDom();
+      var vw = Math.max(320, window.innerWidth);
+      var vh = Math.max(320, window.innerHeight);
+      var obs = measureObstacles();
+      cachedTextObs = obs.texts;
+      buildStars(obs);
+      var cands = candidateDefs(vw, vh, obs);
+      var placedSoft = [];
+
+      for (var i = 0; i < cands.length; i += 1) {
+        var cand = cands[i];
+        var solved = solveFreeSlot(cand, placedSoft, obs, vw, vh);
+        if (!solved) continue;
+        placedSoft.push(solved.softDriftBox);
+
+        // On phone top slot, also check alternate side (top-right beside winner)
+        // so the top face can alternate cleanly left/right of the winner's orb!
+        var altSolved = null;
+        if (cand.altCx) {
+          var altCand = {
+            id: cand.id + '-alt', tier: cand.tier, side: cand.side,
+            cx: cand.altCx, cy: cand.cy, maxH: cand.maxH, minH: cand.minH,
+            peak: cand.peak, dx: -cand.dx, dy: cand.dy,
+            period: cand.period, phase: cand.phase, wantArc: cand.wantArc
+          };
+          altSolved = solveFreeSlot(altCand, placedSoft.slice(0, placedSoft.length - 1), obs, vw, vh);
+        }
+
+        var zBase = cand.tier === 'near' ? 8 : 3;
+
+        var glow = document.createElement('canvas');
+        glow.className = 'p-glow';
+        glow.style.zIndex = String(zBase);
+        host.appendChild(glow);
+
+        var burst = document.createElement('canvas');
+        burst.className = 'p-burst';
+        burst.style.zIndex = String(zBase + 1);
+        host.appendChild(burst);
+
+        var img = document.createElement('img');
+        img.className = 'sky-face p-face';
+        img.alt = '';
+        img.decoding = 'sync';
+        img.style.zIndex = String(zBase + 2);
+        host.appendChild(img);
+
+        var fx = document.createElement('canvas');
+        fx.className = 'p-fx';
+        fx.style.zIndex = String(zBase + 3);
+        host.appendChild(fx);
+
+        slots.push({
+          idx: slots.length,
+          def: cand,
+          solved: solved,
+          altSolved: altSolved,
+          box: { cx: solved.cx, cy: solved.cy, w: solved.w, h: solved.h, hasArc: solved.hasArc },
+          glow: glow,
+          burst: burst,
+          img: img,
+          fx: fx,
+          entry: null,
+          cycleNum: -1,
+          _op: 0,
+          _dx: 0,
+          _dy: 0,
+          _scale: 1
+        });
+      }
     }
 
     function paintGlowCanvas(canvas, rgb) {
@@ -1548,199 +1997,94 @@ function proposalBRuntimeJs() {
       }
     }
 
-    // Prepares the offscreen full arc (exact client/voice-corona.ts paintArc +
-    // destination-out matte cut matching client/sky-faces.ts) for a near slot.
-    function prepareArc(sl, entry, hPx) {
-      if (!sl.arc || !entry || !entry.points || entry.points.length === 0) {
-        sl.arcReady = false;
-        return;
+    function pickEntryFor(slotIdx, cycleNum, excludeMap) {
+      if (roster.length === 0) return null;
+      var len = roster.length;
+      // Cycle 0 opens with the top singers' own twins in the 3 near slots;
+      // subsequent cycles step cleanly through the entire evening roster so
+      // 15+ different portraits pop out within 20 s without ever duplicating.
+      var stride = Math.max(5, slots.length);
+      var base = (slotIdx + cycleNum * stride) % len;
+      for (var tries = 0; tries < len; tries += 1) {
+        var cand = roster[(base + tries) % len];
+        if (!excludeMap[cand.face]) return cand;
       }
-      var side = Math.round(2 * ARC_REACH * hPx);
-      sl.arcSide = side;
-      sl.arc.width = side;
-      sl.arc.height = side;
-      sl.arc.style.width = side + 'px';
-      sl.arc.style.height = side + 'px';
-      var arcCy = sl.box.cy + (ARC_MIDDLE - 0.5) * hPx;
-      sl.arc.style.left = (sl.box.cx - side / 2).toFixed(1) + 'px';
-      sl.arc.style.top = (arcCy - side / 2).toFixed(1) + 'px';
-      var below = (0.5 - ARC_MIDDLE) * hPx;
-      sl.arc.style.transformOrigin = '50% ' + (side / 2 + below).toFixed(1) + 'px';
-
-      var whole = document.createElement('canvas');
-      whole.width = side;
-      whole.height = side;
-      var ctx = whole.getContext('2d');
-      if (!ctx) {
-        sl.arcReady = false;
-        return;
-      }
-      ctx.translate(side / 2, side / 2);
-      ctx.globalCompositeOperation = 'lighter';
-      var sky = { ctx: ctx, scale: hPx, detail: 1, grain: 1, brush: P.BRUSH };
-      var rawArc = P.arcStars(entry.points);
-      var tinted = tintStars(rawArc, entry.rgb);
-      P.paintArc(sky, tinted, 0, tinted.length);
-
-      // Cut out the person using their real *-matte.webp so stars sit behind hair.
-      var matte = matteCache[entry.face];
-      if (matte && matte.complete && matte.naturalWidth > 0) {
-        ctx.globalCompositeOperation = 'destination-out';
-        var mw = hPx * FACE_SHAPE;
-        var mtop = (0.5 - ARC_MIDDLE) * hPx - hPx / 2;
-        ctx.drawImage(matte, -mw / 2, mtop, mw, hPx);
-      }
-
-      if (sl.arcWhole) sl.arcWhole.width = sl.arcWhole.height = 0;
-      sl.arcWhole = whole;
-      sl.arcShareDrawn = -1;
-      sl.arcReady = true;
+      return roster[base];
     }
 
-    function revealArcShare(sl, share) {
-      if (!sl.arc || !sl.arcWhole || !sl.arcReady) return;
-      var q = Math.round(share * 32) / 32;
-      if (q === sl.arcShareDrawn) return;
-      sl.arcShareDrawn = q;
-      var shown = sl.arc.getContext('2d');
-      if (!shown) return;
-      var side = sl.arcSide;
-      var middle = side / 2;
-      shown.clearRect(0, 0, side, side);
-      if (q <= 0.001) return;
-      if (q >= 0.999) {
-        shown.drawImage(sl.arcWhole, 0, 0);
-        // Free temporary whole buffer once arc is 100% painted (saves RAM!).
-        sl.arcWhole.width = sl.arcWhole.height = 0;
-        sl.arcWhole = null;
-        return;
-      }
-      var from = (P.ARC.from - 0.1) * Math.PI;
-      var to = (P.ARC.to + 0.1) * Math.PI;
-      var open = q * (to - from);
-      var isLeft = sl.def.arcSide > 0;
-      shown.save();
-      shown.beginPath();
-      shown.moveTo(middle, middle);
-      shown.arc(middle, middle, side, isLeft ? to - open : from, isLeft ? to : from + open);
-      shown.closePath();
-      shown.clip();
-      shown.drawImage(sl.arcWhole, 0, 0);
-      shown.restore();
-    }
-
-    function applySlotEntry(sl, entry, vw, vh) {
+    function applySlotEntry(sl, entry, cyc) {
       sl.entry = entry;
-      // Own twins emerge slightly larger (+7%) and linger longer!
-      var ownBoost = entry.isOwn ? 1.07 : 1.0;
-      var hPx = Math.round(sl.def.nh * vh * ownBoost);
-      sl.box = safeCenter(sl.def, hPx, vw, vh);
-      sl.img.style.width = sl.box.w.toFixed(1) + 'px';
-      sl.img.style.height = sl.box.h.toFixed(1) + 'px';
-      sl.img.style.left = (sl.box.cx - sl.box.w / 2).toFixed(1) + 'px';
-      sl.img.style.top = (sl.box.cy - sl.box.h / 2).toFixed(1) + 'px';
-      if (ASSETS.faces[entry.face]) {
-        sl.img.src = ASSETS.faces[entry.face];
-      }
+      // Alternate left/right of winner on phone top slot when both sides fit!
+      var useBox = (sl.altSolved && cyc % 2 === 1) ? sl.altSolved : sl.solved;
+      var ownBoost = entry.isOwn ? 1.03 : 1.0;
+      var hPx = Math.round(useBox.h * ownBoost);
+      var wPx = hPx * FACE_SHAPE;
+      sl.box = {
+        cx: useBox.cx,
+        cy: useBox.cy,
+        w: wPx,
+        h: hPx,
+        hasArc: useBox.hasArc
+      };
 
-      // Coloured soft light behind near portraits (128x128 stretched by GPU).
-      if (sl.glow) {
-        var glowSide = Math.round(hPx * 1.48);
-        var glowCy = sl.box.cy + (ARC_MIDDLE - 0.5) * hPx;
-        sl.glow.style.width = glowSide + 'px';
-        sl.glow.style.height = glowSide + 'px';
-        sl.glow.style.left = (sl.box.cx - glowSide / 2).toFixed(1) + 'px';
-        sl.glow.style.top = (glowCy - glowSide / 2).toFixed(1) + 'px';
-        paintGlowCanvas(sl.glow, entry.rgb);
-      }
+      sl.img.style.width = wPx.toFixed(1) + 'px';
+      sl.img.style.height = hPx.toFixed(1) + 'px';
+      sl.img.style.left = (useBox.cx - wPx / 2).toFixed(1) + 'px';
+      sl.img.style.top = (useBox.cy - hPx / 2).toFixed(1) + 'px';
+      if (ASSETS.faces[entry.face]) sl.img.src = ASSETS.faces[entry.face];
 
-      if (sl.arc) {
-        prepareArc(sl, entry, hPx);
-      }
+      var headCy = useBox.cy + (ARC_MIDDLE - 0.5) * hPx;
+      var below = (0.5 - ARC_MIDDLE) * hPx;
+
+      // Bright pop-out light behind the head (128x128 stretched by GPU).
+      var glowSide = Math.round(hPx * 1.48);
+      sl.glow.style.width = glowSide + 'px';
+      sl.glow.style.height = glowSide + 'px';
+      sl.glow.style.left = (useBox.cx - glowSide / 2).toFixed(1) + 'px';
+      sl.glow.style.top = (headCy - glowSide / 2).toFixed(1) + 'px';
+      sl.glow.style.transformOrigin = '50% ' + (glowSide / 2 + below).toFixed(1) + 'px';
+      paintGlowCanvas(sl.glow, entry.rgb);
+
+      // 1-shot pop-out spark burst around the head (expands via GPU scale!),
+      // hushed cleanly over text boxes so sparks never wash out names/ranks.
+      var matte = matteCache[entry.face];
+      var burstDomSide = Math.round(hPx * 1.02);
+      var burstLeft = useBox.cx - burstDomSide / 2;
+      var burstTop = headCy - burstDomSide / 2;
+      paintBurstCanvas(sl.burst, entry.rgb, entry.singer.seed + cyc * 0.13, hPx, matte);
+      hushCanvasOverText(sl.burst, burstLeft, burstTop, burstDomSide);
+      sl.burst.style.width = burstDomSide + 'px';
+      sl.burst.style.height = burstDomSide + 'px';
+      sl.burst.style.left = burstLeft.toFixed(1) + 'px';
+      sl.burst.style.top = burstTop.toFixed(1) + 'px';
+      sl.burst.style.transformOrigin = '50% 50%';
+
+      // Lingering crisp 4-point star halo (+ verified unclipped arc if hasArc).
+      var reachMult = useBox.hasArc ? 2 * ARC_REACH : 0.94;
+      var fxDomSide = Math.round(hPx * reachMult);
+      var fxLeft = useBox.cx - fxDomSide / 2;
+      var fxTop = headCy - fxDomSide / 2;
+      paintHaloCanvas(sl.fx, entry, hPx, useBox.hasArc, entry.singer.seed + sl.idx * 0.09 + cyc * 0.17, matte);
+      hushCanvasOverText(sl.fx, fxLeft, fxTop, fxDomSide);
+      sl.fx.style.width = fxDomSide + 'px';
+      sl.fx.style.height = fxDomSide + 'px';
+      sl.fx.style.left = fxLeft.toFixed(1) + 'px';
+      sl.fx.style.top = fxTop.toFixed(1) + 'px';
+      sl.fx.style.transformOrigin = '50% ' + (fxDomSide / 2 + below).toFixed(1) + 'px';
     }
 
-    function buildSlots() {
-      clearDom();
-      buildStars();
-      var vw = Math.max(320, window.innerWidth);
-      var vh = Math.max(320, window.innerHeight);
-      var defs = vw <= 640
-        ? PHONE_SLOTS
-        : (isTrioMode ? DESKTOP_SLOTS_TRIO : DESKTOP_SLOTS_LIST);
-
-      for (var i = 0; i < defs.length; i += 1) {
-        var def = defs[i];
-        var zBase = def.depth === 0 ? 1 : def.depth === 1 ? 4 : 8;
-
-        var glow = null;
-        if (def.depth === 2) {
-          glow = document.createElement('canvas');
-          glow.className = 'p-glow';
-          glow.style.zIndex = String(zBase);
-          host.appendChild(glow);
-        }
-
-        var img = document.createElement('img');
-        img.className = 'sky-face p-face';
-        img.alt = '';
-        img.decoding = 'sync';
-        img.style.zIndex = String(zBase + 1);
-        host.appendChild(img);
-
-        var arc = null;
-        if (def.depth === 2) {
-          arc = document.createElement('canvas');
-          arc.className = 'sky-face p-arc';
-          arc.style.zIndex = String(zBase + 2);
-          host.appendChild(arc);
-        }
-
-        slots.push({
-          idx: i,
-          def: def,
-          glow: glow,
-          img: img,
-          arc: arc,
-          arcWhole: null,
-          arcReady: false,
-          arcSide: 0,
-          arcShareDrawn: -1,
-          entry: null,
-          cycleNum: -1,
-          box: { cx: def.nx * vw, cy: def.ny * vh, w: 300, h: 372 },
-          _op: 0,
-          _dx: 0,
-          _dy: 0,
-          _scale: 1
-        });
-      }
-    }
-
-    // Evaluates all slots at wall time t (seconds) with zero duplicate faces.
     function renderAt(t) {
-      var vw = Math.max(320, window.innerWidth);
-      var vh = Math.max(320, window.innerHeight);
-      var sx = vw / 1920;
-      var sy = vh / 1080;
-
-      // Track currently active face names so no two slots show the same portrait.
       var activeFaces = {};
       for (var a = 0; a < slots.length; a += 1) {
         if (slots[a].entry) activeFaces[slots[a].entry.face] = true;
       }
 
-      // Evaluate near slots FIRST so top singers' own twins claim near hero
-      // slots before mid/far slots draw from the evening roster.
-      var order = [];
-      for (var oi = slots.length - 1; oi >= 0; oi -= 1) order.push(oi);
-
-      for (var oi2 = 0; oi2 < order.length; oi2 += 1) {
-        var i = order[oi2];
+      for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
         var def = sl.def;
-        var basePeriod = def.period;
-        // Own twins linger ~25% longer than companions.
-        var period = (sl.entry && sl.entry.isOwn) ? basePeriod * 1.24 : basePeriod;
+        // Phase-locked period keeps all 7 slots evenly staggered forever
+        // (zero empty-side moments, 5-7 visible at every instant, fresh pop every 1.1 s).
+        var period = def.period;
         var shifted = t + def.phase;
         var cyc = Math.floor(shifted / period);
         var age = shifted - cyc * period;
@@ -1751,62 +2095,63 @@ function proposalBRuntimeJs() {
           if (next) {
             activeFaces[next.face] = true;
             sl.cycleNum = cyc;
-            applySlotEntry(sl, next, vw, vh);
-            // Recompute age with the chosen entry's own/companion period cleanly.
-            period = next.isOwn ? basePeriod * 1.24 : basePeriod;
-            age = shifted - cyc * period;
-            if (age < 0) age = ((age % period) + period) % period;
+            applySlotEntry(sl, next, cyc);
           }
         }
 
         if (!sl.entry) continue;
-        // Never show a portrait before its image is decoded.
         var ready = isLoaded(sl.entry.face);
         var u = Math.max(0, Math.min(1, age / period));
 
         var op = 0;
         var glowOp = 0;
-        var arcOp = 0;
-        var arcGrow = 1;
+        var burstOp = 0;
+        var burstScale = 1;
+        var fxOp = 0;
         var scale = 1;
         var dx = 0;
         var dy = 0;
 
         if (reduced) {
-          // Still, serene gallery portrait composition under prefers-reduced-motion.
           op = ready ? def.peak : 0;
-          glowOp = ready ? (def.depth === 2 ? 0.24 : def.depth === 1 ? 0.14 : 0.08) : 0;
-          arcOp = ready && sl.arc ? 0.80 : 0;
-          arcGrow = 1;
+          glowOp = ready ? (def.tier === 'near' ? 0.32 : 0.24) : 0;
+          burstOp = 0;
+          fxOp = ready ? (def.tier === 'near' ? 0.90 : 0.72) : 0;
           scale = 1;
           dx = 0;
           dy = 0;
         } else if (ready) {
-          var fadeIn = 2.1;
-          var fadeOut = 2.7;
-          var rise = P.ease(0, fadeIn, age);
-          var fall = 1 - P.ease(period - fadeOut, period, age);
+          // Pops out like score-sky.ts / sky-faces.ts: bright light flash opens
+          // first (0..0.42 s), sparks let go round the head (0..1.9 s), face
+          // rises sharply with the flash, drifts & grows 8% (0.95 -> 1.03),
+          // then sinks smoothly back into the dark over the last 1.15 s so
+          // 5-7 faces stay bright at once with zero empty-side moments.
+          var rise = P.ease(0.04, 0.62, age);
+          var fall = 1 - P.ease(period - 1.15, period, age);
           var env = rise * fall;
-          // Soft gentle arrival lift on entry, settling into luminous afterglow
-          // (just like sky-faces.ts AFTERGLOW + FLASH).
-          var flash = age < 3.0 ? 0.14 * P.ease(0, 0.7, age) * Math.exp(-age * 1.1) : 0;
-          op = Math.min(0.62, (def.peak + flash) * env);
+          var flash = age < 2.2 ? 0.16 * P.ease(0, 0.38, age) * Math.exp(-age * 1.55) : 0;
+          op = Math.min(0.68, (def.peak + flash) * env);
 
-          var gBase = def.depth === 2 ? 0.28 : def.depth === 1 ? 0.17 : 0.10;
-          var gLift = age < 3.4 ? 0.18 * P.ease(0, 0.65, age) * Math.exp(-age * 0.9) : 0;
-          glowOp = (gBase + gLift) * env;
+          var gRise = P.ease(0, 0.36, age);
+          var gFlash = 0.44 * gRise * Math.exp(-age * 1.65);
+          var gHold = (def.tier === 'near' ? 0.30 : 0.22) * env;
+          glowOp = Math.min(0.76, (gFlash + gHold) * fall);
 
-          // Gentle continuous drift and subtle growth while emerging & lingering.
-          var driftU = u - 0.5;
-          dx = def.dx * sx * driftU;
-          dy = def.dy * sy * driftU;
-          scale = 0.96 + 0.08 * P.ease(0, 1, u);
-
-          if (sl.arc) {
-            // Voice arc draws itself over 0.95 s as the portrait rises, then fades with it.
-            arcGrow = P.ease(0, 0.95, age);
-            arcOp = 0.84 * rise * fall;
+          if (age >= 0.04 && age <= 2.0) {
+            var bu = (age - 0.04) / 1.96;
+            burstOp = P.ease(0, 0.18, bu) * (1 - P.ease(0.36, 1, bu)) * 0.86;
+            burstScale = 0.64 + 0.44 * P.ease(0, 1, bu);
           }
+
+          var fxRise = P.ease(0.10, 0.65, age);
+          fxOp = (def.tier === 'near' ? 0.92 : 0.78) * fxRise * fall;
+
+          var driftSign = (sl.altSolved && sl.cycleNum % 2 === 1) ? -1 : 1;
+          var driftU = u - 0.5;
+          dx = def.dx * driftSign * driftU;
+          dy = def.dy * driftU;
+          // Visible 8% growth over each stay (0.95 -> 1.03).
+          scale = 0.95 + 0.08 * P.ease(0, 1, u);
         }
 
         sl._op = op;
@@ -1814,29 +2159,33 @@ function proposalBRuntimeJs() {
         sl._dy = dy;
         sl._scale = scale;
 
-        var visible = op >= 0.004;
         var tf = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
-        sl.img.style.visibility = visible ? 'visible' : 'hidden';
-        if (visible) {
+        var showImg = op >= 0.005;
+        sl.img.style.visibility = showImg ? 'visible' : 'hidden';
+        if (showImg) {
           sl.img.style.opacity = op.toFixed(3);
           sl.img.style.transform = tf;
         }
-        if (sl.glow) {
-          sl.glow.style.visibility = glowOp >= 0.004 ? 'visible' : 'hidden';
-          if (glowOp >= 0.004) {
-            sl.glow.style.opacity = glowOp.toFixed(3);
-            sl.glow.style.transform = tf;
-          }
+
+        var showGlow = glowOp >= 0.005;
+        sl.glow.style.visibility = showGlow ? 'visible' : 'hidden';
+        if (showGlow) {
+          sl.glow.style.opacity = glowOp.toFixed(3);
+          sl.glow.style.transform = tf;
         }
-        if (sl.arc) {
-          if (sl.arcWhole && ready && isMatteLoaded(sl.entry.face)) {
-            revealArcShare(sl, reduced ? 1 : arcGrow);
-          }
-          sl.arc.style.visibility = arcOp >= 0.004 ? 'visible' : 'hidden';
-          if (arcOp >= 0.004) {
-            sl.arc.style.opacity = arcOp.toFixed(3);
-            sl.arc.style.transform = tf;
-          }
+
+        var showBurst = burstOp >= 0.005;
+        sl.burst.style.visibility = showBurst ? 'visible' : 'hidden';
+        if (showBurst) {
+          sl.burst.style.opacity = burstOp.toFixed(3);
+          sl.burst.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + burstScale.toFixed(4) + ')';
+        }
+
+        var showFx = fxOp >= 0.005;
+        sl.fx.style.visibility = showFx ? 'visible' : 'hidden';
+        if (showFx) {
+          sl.fx.style.opacity = fxOp.toFixed(3);
+          sl.fx.style.transform = tf;
         }
       }
     }
@@ -1861,22 +2210,17 @@ function proposalBRuntimeJs() {
       roster = eveningRoster;
       isTrioMode = !!trioMode;
       preloadRoster(roster);
-      buildSlots();
-      simTime = 2.0;
+      buildSlotsFromDom();
+      simTime = 3.0;
       renderAt(simTime);
-      // Re-run once images decode (data URLs decode almost immediately, async).
-      var checkDecodes = function () {
-        renderAt(simTime);
-      };
+      var recheck = function () { renderAt(simTime); };
       var keys = Object.keys(imgCache);
       for (var i = 0; i < keys.length; i += 1) {
-        var im = imgCache[keys[i]];
-        if (!im.complete) im.onload = checkDecodes;
+        if (!imgCache[keys[i]].complete) imgCache[keys[i]].onload = recheck;
       }
       var mkeys = Object.keys(matteCache);
       for (var m = 0; m < mkeys.length; m += 1) {
-        var mt = matteCache[mkeys[m]];
-        if (!mt.complete) mt.onload = checkDecodes;
+        if (!matteCache[mkeys[m]].complete) matteCache[mkeys[m]].onload = recheck;
       }
       if (!reduced) {
         lastTs = 0;
@@ -1895,34 +2239,34 @@ function proposalBRuntimeJs() {
       var vw = window.innerWidth;
       var vh = window.innerHeight;
       var items = [];
-      // Evaluate near slots FIRST so top singers' own twins claim near hero
-      // slots before mid/far slots draw from the evening roster.
-      var order = [];
-      for (var oi = slots.length - 1; oi >= 0; oi -= 1) order.push(oi);
-
-      for (var oi2 = 0; oi2 < order.length; oi2 += 1) {
-        var i = order[oi2];
+      for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
         var h = sl.box.h * sl._scale;
         var w = sl.box.w * sl._scale;
         var cx = sl.box.cx + sl._dx;
         var cy = sl.box.cy + sl._dy;
-        var top = cy - h / 2;
+        var fBox = faceRectOf(cx, cy, h);
+        var eBox = eyesRectOf(cx, cy, h);
+        var sBox = softRectOf(cx, cy, h);
+        var aBox = sl.box.hasArc ? arcBoxOf(cx, cy, h) : null;
         items.push({
           idx: i,
-          depth: sl.def.depth,
+          id: sl.def.id,
+          tier: sl.def.tier,
+          side: sl.def.side,
           face: sl.entry ? sl.entry.face : null,
           isOwn: sl.entry ? sl.entry.isOwn : false,
+          peak: sl.def.peak,
+          hasArc: sl.box.hasArc,
           opacity: Number(sl._op.toFixed(3)),
           cx: Number(cx.toFixed(1)),
           cy: Number(cy.toFixed(1)),
           w: Number(w.toFixed(1)),
           h: Number(h.toFixed(1)),
-          foreheadY: Number((top + FACE_HAIR * h).toFixed(1)),
-          eyesY: Number((top + ARC_MIDDLE * h).toFixed(1)),
-          chinY: Number((top + 0.685 * h).toFixed(1)),
-          leftFaceX: Number((cx - 0.30 * w).toFixed(1)),
-          rightFaceX: Number((cx + 0.30 * w).toFixed(1)),
+          faceBox: fBox,
+          eyesBox: eBox,
+          softBox: sBox,
+          arcBox: aBox,
           vw: vw,
           vh: vh
         });
@@ -1959,10 +2303,8 @@ function proposalBRuntimeJs() {
       var totalBytes = portraitBytes + matteBytes + canvasBytes;
       return {
         portraitSlots: slots.length,
-        glowLayers: host.querySelectorAll('.p-glow').length,
-        faceLayers: host.querySelectorAll('.p-face').length,
-        arcLayers: host.querySelectorAll('.p-arc').length,
-        totalSkyLayers: host.querySelectorAll('.p-glow, .p-face, .p-arc').length,
+        arcSlots: slots.filter(function (s) { return s.box.hasArc; }).length,
+        totalSkyLayers: host.querySelectorAll('.p-glow, .p-burst, .p-face, .p-fx').length,
         uniqueDecodedPortraits: uniquePortraits,
         uniqueDecodedMattes: uniqueMattes,
         liveCanvases: allCanvases.length,
@@ -1978,10 +2320,11 @@ function proposalBRuntimeJs() {
       stop: stop,
       jumpTo: function (sec) {
         simTime = sec;
-        // Re-prepare arcs cleanly at target timestamp so screenshots show full arcs.
-        for (var i = 0; i < slots.length; i += 1) {
-          slots[i].cycleNum = -1;
-        }
+        for (var i = 0; i < slots.length; i += 1) slots[i].cycleNum = -1;
+        renderAt(sec);
+      },
+      evalAt: function (sec) {
+        simTime = sec;
         renderAt(sec);
       },
       getState: getState,
@@ -2058,7 +2401,7 @@ function proposalBRuntimeJs() {
     var s = entry.singer;
     var rgb = P.lightOf(s.guestId);
     var coronaSide = Math.round(orbPx * 2 * P.CORONA_REACH);
-    var boxSide = Math.round(orbPx * 1.52);
+    var boxSide = Math.round(orbPx * 1.48);
     if (s.score === null) {
       return '<div class="mini-orb-wrap" style="width:' + boxSide + 'px;height:' + boxSide + 'px">' +
         '<canvas class="mini-corona" data-singer="' + s.id + '" width="' + coronaSide + '" height="' + coronaSide + '" style="width:' + coronaSide + 'px;height:' + coronaSide + 'px"></canvas>' +
@@ -2138,9 +2481,9 @@ function proposalBRuntimeJs() {
   function sizesFor(total, rowCount) {
     var w = window.innerWidth;
     if (w <= 640) return { c1: 92, r2: 64, row: 30, trio: 96 };
-    if (w <= 1360) return { c1: 140, r2: 86, row: 38, trio: 126 };
-    if (total <= 3) return { c1: 262, r2: 152, row: 60, trio: 196 };
-    return { c1: 184, r2: 112, row: rowCount <= 5 ? 56 : 46, trio: 196 };
+    if (w <= 1360) return { c1: 118, r2: 76, row: 32, trio: 112 };
+    if (total <= 3) return { c1: 230, r2: 146, row: 56, trio: 174 };
+    return { c1: 170, r2: 106, row: rowCount <= 5 ? 50 : 44, trio: 174 };
   }
 
   function stopAutoPage() {
@@ -2181,7 +2524,7 @@ function proposalBRuntimeJs() {
               '<span class="lb-dot" style="background:' + ink + ';color:' + ink + '"></span>' +
               '<span class="singer-name">' + escapeHtml(s.name) + '</span>' +
             '</div>' +
-            '<div class="lb-sub">' + rowSubLine(s, roomy && window.innerWidth > 1200) + '</div>' +
+            '<div class="lb-sub">' + rowSubLine(s, false) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="lb-right">' + rightHtml + '</div>' +
@@ -2215,11 +2558,6 @@ function proposalBRuntimeJs() {
     currentPages = splitBalanced(rest, maxPerPageForViewport(rest.length));
     if (page >= currentPages.length) page = 0;
 
-    if (rebuildSky) {
-      currentEveningRoster = buildEveningPortraits(currentRanked, currentSingerPoints);
-      portraitSky.start(currentEveningRoster, rest.length === 0);
-    }
-
     var sz = sizesFor(currentRanked.length, currentPages[0] ? currentPages[0].length : 0);
     var champ = top3[0];
     var cs = champ.singer;
@@ -2240,7 +2578,7 @@ function proposalBRuntimeJs() {
         var ink = P.inkOf(sg.guestId);
         var cSide = Math.round(sz.trio * 2 * P.CORONA_REACH);
         return '<div class="trio-card">' +
-          '<div class="trio-orb-stage" style="width:' + cSide + 'px;height:' + Math.round(sz.trio * 1.56) + 'px">' +
+          '<div class="trio-orb-stage" style="width:' + cSide + 'px;height:' + Math.round(sz.trio * 1.48) + 'px">' +
             '<canvas class="runner-corona" data-singer="' + sg.id + '" data-gold="' + (sg.score >= 90 ? '1' : '0') + '" width="' + cSide + '" height="' + cSide + '" style="width:' + cSide + 'px;height:' + cSide + 'px"></canvas>' +
             '<div class="podium-orb-host" data-pid="' + sg.id + '" data-score="' + sg.score + '" style="font-size:' + sz.trio + 'px"></div>' +
           '</div>' +
@@ -2259,7 +2597,7 @@ function proposalBRuntimeJs() {
         '<main class="split is-trio-only">' +
           '<aside class="podium-rail">' +
             '<div class="champ-block">' +
-              '<div class="champ-stage" style="width:' + champCoronaSide + 'px;height:' + Math.round(sz.c1 * (isPhone ? 1.32 : 1.54)) + 'px">' +
+              '<div class="champ-stage" style="width:' + champCoronaSide + 'px;height:' + Math.round(sz.c1 * (isPhone ? 1.30 : 1.48)) + 'px">' +
                 '<canvas class="champ-corona" data-singer="' + cs.id + '" data-gold="' + (cs.score >= 90 ? '1' : '0') + '" width="' + champCoronaSide + '" height="' + champCoronaSide + '" style="width:' + champCoronaSide + 'px;height:' + champCoronaSide + 'px"></canvas>' +
                 '<div class="hero-orb-host" id="champ-orb" style="font-size:' + sz.c1 + 'px"></div>' +
               '</div>' +
@@ -2279,7 +2617,7 @@ function proposalBRuntimeJs() {
       var runnersHtml = top3.slice(1).map(function (entry) {
         var sg = entry.singer;
         var rSide = Math.round(sz.r2 * 2 * P.CORONA_REACH);
-        var rStageH = Math.round(sz.r2 * (isPhone ? 1.24 : 1.44));
+        var rStageH = Math.round(sz.r2 * (isPhone ? 1.24 : 1.38));
         return '<div class="runner-card">' +
           '<div class="runner-stage" style="width:' + rSide + 'px;height:' + rStageH + 'px">' +
             '<canvas class="runner-corona" data-singer="' + sg.id + '" data-gold="' + (sg.score >= 90 ? '1' : '0') + '" width="' + rSide + '" height="' + rSide + '" style="width:' + rSide + 'px;height:' + rSide + 'px"></canvas>' +
@@ -2294,7 +2632,7 @@ function proposalBRuntimeJs() {
         '</div>';
       }).join('');
 
-      var cStageH = Math.round(sz.c1 * (isPhone ? 1.22 : 1.40));
+      var cStageH = Math.round(sz.c1 * (isPhone ? 1.22 : 1.56));
       main.innerHTML =
         '<main class="split">' +
           '<aside class="podium-rail">' +
@@ -2342,6 +2680,12 @@ function proposalBRuntimeJs() {
       renderRowsOnly();
     } else {
       renderStrip(1);
+    }
+
+    // Measure live DOM boxes AFTER layout so portrait pockets avoid every orb & text!
+    if (rebuildSky) {
+      currentEveningRoster = buildEveningPortraits(currentRanked, currentSingerPoints);
+      portraitSky.start(currentEveningRoster, rest.length === 0);
     }
   }
 
@@ -2399,6 +2743,7 @@ function proposalBRuntimeJs() {
     setPage: function (p) { page = p; renderRowsOnly(); },
     pageCount: function () { return Math.max(1, currentPages.length); },
     jumpTo: function (sec) { portraitSky.jumpTo(sec); },
+    evalAt: function (sec) { portraitSky.evalAt(sec); },
     getPortraits: function () { return portraitSky.getState(); },
     getRoster: function () {
       return currentEveningRoster.map(function (r) {

@@ -1,21 +1,19 @@
-// Verifies out/scoreboard/b.html (portrait-sky scoreboard) in headless Chromium:
+// Verifies out/scoreboard/b.html in headless Chromium:
 //   - Zero external requests and zero console/page errors from file://
+//   - 60-second simulated sweep (0..60 s every 0.5 s) across 3, 8, 15 and 20
+//     singers at 1920x1080, 1180x820 and 390x844 measuring:
+//       * worst face-to-face overlap (MUST be 0)
+//       * worst soft-edge overlap ratio (MUST be ~0)
+//       * worst orb-to-face overlap and text-to-eyes/nose/mouth overlap (MUST be 0)
+//       * unique faces popped out in first 20 s (>= 15 on 1920x1080)
+//       * simultaneous visible count (5..7 on 1920x1080, 2 on phone)
+//       * zero duplicates, zero forehead/chin clips, zero stray arcs
 //   - Frame times at 1920x1080 with 20 singers at 1x CPU and 6x CPU throttling
-//   - Layer counts & exact decoded picture memory (< 60 MB ceiling)
-//   - OWN_ONLY rule: bruce-dickinson, johnny-cash, michael-jackson never appear
-//     unless owned by a singer in the active cast; no portrait named on screen
-//   - No duplicate portrait visible at the same moment; no face clipped at
-//     forehead or chin while clear; near faces keep eyes clear of singer names
-//   - Measured WCAG text contrast >= 4.5:1 against brightest background pixel
-//     behind every visible text box across t = 2s, 7s, 14s, 25s (with portraits!)
-//   - All text >= 26px and singer names >= 36px at 1920x1080
-//   - Tablet 1180x820 (8 singers): zero scroll, zero strip overlap
-//   - Phone 390x844 (8 singers): last singer not cut off, max 2 name lines,
-//     2nd/3rd subline >= 15px, 4-5 portraits, zero strip overlap
-//   - prefers-reduced-motion: reduce stands byte-identical with portraits visible
-//   - Screenshots: 1920x1080 (3, 8, 20 singers at t=2, 7, 14, 25s; 20 last page),
-//     1180x820 (8), 390x844 (8), plus a side-by-side comparison against the real
-//     TV end screen (createScoreSky + createScoreOrb + real faces/*.webp)
+//   - Decoded picture memory (< 60 MB ceiling) and sky layer count
+//   - Measured WCAG text contrast >= 4.5:1 across t = 3, 9, 18, 27 s
+//   - Screenshots: 1920x1080 (3, 8, 20 singers at t = 3, 9, 18, 27 s + last page),
+//     1180x820 (8 singers), 390x844 (8 singers at 3, 9, 18 s), plus side-by-side
+//     comparison against the real TV end screen
 //
 // Run:
 //   node workers/party-worker/scripts/scoreboard-verify.mjs [out-dir]
@@ -212,62 +210,150 @@ async function checkStripOverlap(page) {
   })
 }
 
-async function checkPortraitsAtMoment(page) {
+/** Sweeps 60 simulated seconds (0.0 .. 60.0 s in 0.5 s steps) and measures
+ * exact worst face-to-face overlap, soft-edge overlap, orb-to-face overlap,
+ * text-to-eyes/nose/mouth overlap, stray arcs, duplicates, and turn-taking rate. */
+async function sweep60Seconds(page) {
   return page.evaluate(() => {
-    const ps = window.__sb.getPortraits()
-    const seen = {}
-    let dupes = 0
-    let clipped = 0
-    let nearEyeHits = 0
-    const nameRects = [
-      ...document.querySelectorAll('.singer-name, .hero-name'),
-    ].map((el) => el.getBoundingClientRect())
-
-    for (const p of ps) {
-      if (p.opacity > 0.05 && p.face) {
-        if (seen[p.face]) dupes += 1
-        seen[p.face] = true
-      }
-      if (p.opacity > 0.12) {
-        if (
-          p.foreheadY < 0 ||
-          p.chinY > p.vh ||
-          p.leftFaceX < 0 ||
-          p.rightFaceX > p.vw
-        ) {
-          clipped += 1
-        }
-      }
-      if (p.depth === 2 && p.opacity > 0.15) {
-        const eyeBox = {
-          left: p.cx - p.w * 0.22,
-          right: p.cx + p.w * 0.22,
-          top: p.eyesY - p.h * 0.05,
-          bottom: p.eyesY + p.h * 0.06,
-        }
-        for (const nr of nameRects) {
-          const hit =
-            nr.left < eyeBox.right &&
-            nr.right > eyeBox.left &&
-            nr.top < eyeBox.bottom &&
-            nr.bottom > eyeBox.top
-          if (hit) nearEyeHits += 1
-        }
-      }
+    function area(a, b) {
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+      return w > 0 && h > 0 ? w * h : 0
     }
+    function rectArea(r) {
+      return Math.max(1, (r.right - r.left) * (r.bottom - r.top))
+    }
+
+    const orbRects = [...document.querySelectorAll('.orb')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+    const textRects = [
+      ...document.querySelectorAll(
+        '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta',
+      ),
+    ]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+    const arcBlockers = [
+      ...orbRects,
+      ...[
+        ...document.querySelectorAll(
+          '.lb-row, .trio-card, .sb-head, .trial-strip',
+        ),
+      ]
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0),
+    ]
+
+    let worstFaceOverlapPx2 = 0
+    let worstSoftOverlapRatio = 0
+    let worstOrbFaceOverlapPx2 = 0
+    let worstTextEyesOverlapPx2 = 0
+    let maxDupes = 0
+    let maxClipped = 0
+    let maxArcIssues = 0
+    let minVisible = 99
+    let maxVisible = 0
+    let minPeak = 99
+    let emptySideMoments = 0
+    const seenIn20s = new Set()
+
+    for (let step = 0; step <= 120; step += 1) {
+      const t = step * 0.5
+      window.__sb.evalAt(t)
+      const ps = window.__sb.getPortraits()
+      const active = ps.filter((p) => p.opacity > 0.05)
+      minVisible = Math.min(minVisible, active.length)
+      maxVisible = Math.max(maxVisible, active.length)
+
+      const names = new Set()
+      let dupes = 0
+      let hasLeft = false
+      let hasRight = false
+
+      for (let i = 0; i < active.length; i += 1) {
+        const a = active[i]
+        minPeak = Math.min(minPeak, a.peak)
+        if (t <= 20 && a.opacity >= 0.25 && a.face) seenIn20s.add(a.face)
+        if (a.face) {
+          if (names.has(a.face)) dupes += 1
+          names.add(a.face)
+        }
+        if (a.cx < a.vw * 0.5) hasLeft = true
+        else hasRight = true
+
+        if (a.opacity > 0.12) {
+          if (
+            a.faceBox.left < 0 ||
+            a.faceBox.right > a.vw ||
+            a.faceBox.top < 0 ||
+            a.faceBox.bottom > a.vh
+          ) {
+            maxClipped += 1
+          }
+          for (const ob of orbRects) {
+            worstOrbFaceOverlapPx2 = Math.max(
+              worstOrbFaceOverlapPx2,
+              area(a.faceBox, ob),
+            )
+          }
+          for (const tb of textRects) {
+            worstTextEyesOverlapPx2 = Math.max(
+              worstTextEyesOverlapPx2,
+              area(a.eyesBox, tb),
+            )
+          }
+          if (a.hasArc && a.arcBox) {
+            if (
+              a.arcBox.left < 0 ||
+              a.arcBox.right > a.vw ||
+              a.arcBox.top < 0 ||
+              a.arcBox.bottom > a.vh
+            ) {
+              maxArcIssues += 1
+            }
+            for (const ab of arcBlockers) {
+              if (area(a.arcBox, ab) > 0) maxArcIssues += 1
+            }
+          }
+        }
+
+        for (let j = i + 1; j < active.length; j += 1) {
+          const b = active[j]
+          worstFaceOverlapPx2 = Math.max(
+            worstFaceOverlapPx2,
+            area(a.faceBox, b.faceBox),
+          )
+          const softArea = area(a.softBox, b.softBox)
+          if (softArea > 0) {
+            const ratio =
+              softArea / Math.min(rectArea(a.softBox), rectArea(b.softBox))
+            worstSoftOverlapRatio = Math.max(worstSoftOverlapRatio, ratio)
+          }
+        }
+      }
+      maxDupes = Math.max(maxDupes, dupes)
+      if (ps.length >= 4 && (!hasLeft || !hasRight)) emptySideMoments += 1
+    }
+
     return {
-      total: ps.length,
-      visible: ps.filter((p) => p.opacity > 0.08).length,
-      dupes,
-      clipped,
-      nearEyeHits,
+      slots: window.__sb.getPortraits().length,
+      minVisible,
+      maxVisible,
+      minPeak: Number(minPeak.toFixed(2)),
+      uniqueIn20s: seenIn20s.size,
+      worstFaceOverlapPx2: Math.round(worstFaceOverlapPx2),
+      worstSoftOverlapRatio: Number(worstSoftOverlapRatio.toFixed(4)),
+      worstOrbFaceOverlapPx2: Math.round(worstOrbFaceOverlapPx2),
+      worstTextEyesOverlapPx2: Math.round(worstTextEyesOverlapPx2),
+      dupes: maxDupes,
+      clipped: maxClipped,
+      arcIssues: maxArcIssues,
+      emptySideMoments,
     }
   })
 }
 
-/** Captures the real TV end screen (createScoreOrb + createScoreSky scene='score'
- * with real portraits and arcs) via a short-lived local static server, then
- * composites it side by side with b-1080-8-t7.png for direct visual comparison. */
 async function captureRealEndScreenComparison(browser) {
   const realBundle = (
     await esbuild.build({
@@ -379,14 +465,12 @@ async function captureRealEndScreenComparison(browser) {
     const p = await ctx.newPage()
     await p.goto(`http://127.0.0.1:${port}/real.html`)
     await p.evaluate(() => document.fonts.ready)
-    // Wait until the real score orb lands (1.9s) + portraits & arcs emerge (~3.6s total).
     await p.waitForTimeout(3700)
     const realShotPath = join(SHOTS, 'real-endscreen-1080.png')
     await p.screenshot({ path: realShotPath })
 
-    // Stitch real-endscreen-1080.png (left) beside b-1080-8-t7.png (right) for side-by-side review.
     const leftB64 = readFileSync(realShotPath).toString('base64')
-    const rightB64 = readFileSync(join(SHOTS, 'b-1080-8-t7.png')).toString(
+    const rightB64 = readFileSync(join(SHOTS, 'b-1080-8-t9.png')).toString(
       'base64',
     )
     const cmpPage = await ctx.newPage()
@@ -397,7 +481,7 @@ async function captureRealEndScreenComparison(browser) {
         <img src="data:image/png;base64,${leftB64}" style="width:100%;display:block;border:1px solid rgba(255,255,255,0.16);" />
       </div>
       <div style="width:50%;padding-left:6px;text-align:center;">
-        <div style="font-size:18px;font-weight:700;margin-bottom:8px;">Scoreboard B (Portrait Sky, 8 singers, t=7s)</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px;">Scoreboard B (Pop-Out Portraits, 8 singers, t=9s)</div>
         <img src="data:image/png;base64,${rightB64}" style="width:100%;display:block;border:1px solid rgba(255,255,255,0.16);" />
       </div>
     </body></html>`)
@@ -420,10 +504,12 @@ async function auditB(browser) {
     portraitNamesHidden: true,
     normal1x: null,
     throttled6x: null,
+    sweep1080: {},
+    sweep1180: {},
+    sweep390: {},
     minName1080: {},
     minText1080: {},
     fit1080: {},
-    portraitChecks: {},
     contrast: null,
     tablet1180: null,
     phone390: null,
@@ -472,7 +558,6 @@ async function auditB(browser) {
   }
   report.memory20 = await page.evaluate(() => window.__sb.getMemory())
 
-  // Check that NO legend portrait name appears in visible page text
   report.portraitNamesHidden = await page.evaluate(() => {
     const body = document.body.innerText.toLowerCase()
     const legends = [
@@ -493,100 +578,81 @@ async function auditB(browser) {
     return legends.every((name) => !body.includes(name))
   })
 
-  // 2. Capture 1920x1080 screenshots for 3, 8, and 20 singers at t = 2, 7, 14, 25s
+  // 2. 60-second overlap sweeps on 1920x1080 for 3, 8, 15, 20 singers + shots at 3, 9, 18, 27 s
   const OWN_ONLY = ['bruce-dickinson', 'johnny-cash', 'michael-jackson']
-  for (const n of [3, 8, 20]) {
+  for (const n of [3, 8, 15, 20]) {
     await page.evaluate((cnt) => window.__sb.setCount(cnt), n)
-    await page.waitForTimeout(2100)
+    await page.waitForTimeout(2000)
 
     const roster = await page.evaluate(() => window.__sb.getRoster())
-    const badOwnOnly = roster.filter(
-      (r) => OWN_ONLY.includes(r.face) && !r.isOwn,
-    )
     report.ownOnlyCheck[n] = {
       poolSize: roster.length,
-      ownOnlyViolations: badOwnOnly.length,
-      ownOnlyPresent: roster
-        .filter((r) => OWN_ONLY.includes(r.face))
-        .map((r) => `${r.face}(${r.singer})`),
+      ownOnlyViolations: roster.filter(
+        (r) => OWN_ONLY.includes(r.face) && !r.isOwn,
+      ).length,
     }
 
-    const metrics = await page.evaluate(() => {
-      const names = [
-        ...document.querySelectorAll('.singer-name, .hero-name'),
-      ].map((el) => parseFloat(getComputedStyle(el).fontSize))
-      const allTextEls = [
-        ...document.querySelectorAll(
-          '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta, .sb-brand span, .sb-totals, .corner-btn',
-        ),
-      ].filter((el) => {
-        const cs = getComputedStyle(el)
-        return (
-          cs.display !== 'none' &&
-          cs.visibility !== 'hidden' &&
-          (el.textContent || '').trim().length > 0 &&
-          el.getBoundingClientRect().width > 0
-        )
+    report.sweep1080[n] = await sweep60Seconds(page)
+
+    if (n !== 15) {
+      const metrics = await page.evaluate(() => {
+        const names = [
+          ...document.querySelectorAll('.singer-name, .hero-name'),
+        ].map((el) => parseFloat(getComputedStyle(el).fontSize))
+        const allTextEls = [
+          ...document.querySelectorAll(
+            '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta, .sb-brand span, .sb-totals, .corner-btn',
+          ),
+        ].filter((el) => {
+          const cs = getComputedStyle(el)
+          return (
+            cs.display !== 'none' &&
+            cs.visibility !== 'hidden' &&
+            (el.textContent || '').trim().length > 0 &&
+            el.getBoundingClientRect().width > 0
+          )
+        })
+        return {
+          minName: names.reduce((m, v) => Math.min(m, v), 999),
+          minText: allTextEls.reduce(
+            (m, el) => Math.min(m, parseFloat(getComputedStyle(el).fontSize)),
+            999,
+          ),
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          overflowY: document.documentElement.scrollHeight - window.innerHeight,
+          hasZeroPct: /\b0%/.test(document.body.innerText),
+        }
       })
-      return {
-        minName: names.reduce((m, v) => Math.min(m, v), 999),
-        minText: allTextEls.reduce(
-          (m, el) => Math.min(m, parseFloat(getComputedStyle(el).fontSize)),
-          999,
-        ),
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        overflowY: document.documentElement.scrollHeight - window.innerHeight,
-        hasZeroPct: /\b0%/.test(document.body.innerText),
+      report.minName1080[n] = metrics.minName
+      report.minText1080[n] = metrics.minText
+      report.fit1080[n] = {
+        overflowX: metrics.overflowX,
+        overflowY: metrics.overflowY,
+        hasZeroPct: metrics.hasZeroPct,
+        stripOverlap: await checkStripOverlap(page),
       }
-    })
-    report.minName1080[n] = metrics.minName
-    report.minText1080[n] = metrics.minText
-    report.fit1080[n] = {
-      overflowX: metrics.overflowX,
-      overflowY: metrics.overflowY,
-      hasZeroPct: metrics.hasZeroPct,
-      stripOverlap: await checkStripOverlap(page),
-    }
 
-    let maxDupes = 0
-    let maxClipped = 0
-    let maxNearEyeHits = 0
-    let minVisible = 99
-    let maxVisible = 0
-    for (const t of [2, 7, 14, 25]) {
-      await page.evaluate((sec) => window.__sb.jumpTo(sec), t)
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => r())),
-      )
-      const pc = await checkPortraitsAtMoment(page)
-      maxDupes = Math.max(maxDupes, pc.dupes)
-      maxClipped = Math.max(maxClipped, pc.clipped)
-      maxNearEyeHits = Math.max(maxNearEyeHits, pc.nearEyeHits)
-      minVisible = Math.min(minVisible, pc.visible)
-      maxVisible = Math.max(maxVisible, pc.visible)
-      await page.screenshot({
-        path: join(SHOTS, `b-1080-${n}-t${t}.png`),
-      })
-    }
-    report.portraitChecks[n] = {
-      minVisible,
-      maxVisible,
-      dupes: maxDupes,
-      clipped: maxClipped,
-      nearEyeHits: maxNearEyeHits,
-    }
-
-    if (n === 20) {
-      report.contrast = await measureContrast(page, [2, 7, 14, 25])
-      const lastP = (await page.evaluate(() => window.__sb.pageCount())) - 1
-      await page.evaluate((p) => window.__sb.setPage(p), lastP)
-      await page.waitForTimeout(200)
-      await page.evaluate(() => window.__sb.jumpTo(7))
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => r())),
-      )
-      await page.screenshot({ path: join(SHOTS, 'b-1080-20-last.png') })
-      await page.evaluate(() => window.__sb.setPage(0))
+      for (const t of [3, 9, 18, 27]) {
+        await page.evaluate((sec) => window.__sb.jumpTo(sec), t)
+        await page.evaluate(
+          () => new Promise((r) => requestAnimationFrame(() => r())),
+        )
+        await page.screenshot({
+          path: join(SHOTS, `b-1080-${n}-t${t}.png`),
+        })
+      }
+      if (n === 20) {
+        report.contrast = await measureContrast(page, [3, 9, 18, 27])
+        const lastP = (await page.evaluate(() => window.__sb.pageCount())) - 1
+        await page.evaluate((p) => window.__sb.setPage(p), lastP)
+        await page.waitForTimeout(200)
+        await page.evaluate(() => window.__sb.jumpTo(9))
+        await page.evaluate(
+          () => new Promise((r) => requestAnimationFrame(() => r())),
+        )
+        await page.screenshot({ path: join(SHOTS, 'b-1080-20-last.png') })
+        await page.evaluate(() => window.__sb.setPage(0))
+      }
     }
   }
 
@@ -623,7 +689,7 @@ async function auditB(browser) {
   await ctx6x.close()
   await ctx1080.close()
 
-  // 4. Tablet landscape 1180x820 (8 singers)
+  // 4. Tablet landscape 1180x820 — 60s overlap sweep for 3, 8, 15, 20 + shot for 8
   {
     const c = await browser.newContext({
       viewport: { width: 1180, height: 820 },
@@ -633,20 +699,25 @@ async function auditB(browser) {
     p.on('pageerror', (err) => report.errors.push(`1180x820: ${err.message}`))
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
-    await p.waitForTimeout(2100)
-    await p.evaluate(() => window.__sb.jumpTo(7))
+    for (const n of [3, 8, 15, 20]) {
+      await p.evaluate((cnt) => window.__sb.setCount(cnt), n)
+      await p.waitForTimeout(600)
+      report.sweep1180[n] = await sweep60Seconds(p)
+    }
+    await p.evaluate(() => window.__sb.setCount(8))
+    await p.waitForTimeout(2000)
+    await p.evaluate(() => window.__sb.jumpTo(9))
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
     report.tablet1180 = await p.evaluate(() => ({
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
       overflowY: document.documentElement.scrollHeight - window.innerHeight,
     }))
     report.tablet1180.stripOverlap = await checkStripOverlap(p)
-    report.tablet1180.portraits = await checkPortraitsAtMoment(p)
     await p.screenshot({ path: join(SHOTS, 'b-tablet-1180x820.png') })
     await c.close()
   }
 
-  // 5. Phone 390x844 (8 singers)
+  // 5. Phone 390x844 — 60s overlap sweep for 3, 8, 15, 20 + shots for 8 at 3, 9, 18 s
   {
     const c = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -656,9 +727,25 @@ async function auditB(browser) {
     p.on('pageerror', (err) => report.errors.push(`390x844: ${err.message}`))
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
-    await p.waitForTimeout(2100)
-    await p.evaluate(() => window.__sb.jumpTo(7))
-    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+    for (const n of [3, 8, 15, 20]) {
+      await p.evaluate((cnt) => window.__sb.setCount(cnt), n)
+      await p.waitForTimeout(600)
+      report.sweep390[n] = await sweep60Seconds(p)
+    }
+    await p.evaluate(() => window.__sb.setCount(8))
+    await p.waitForTimeout(2000)
+    const lowerVis = {}
+    for (const t of [3, 9, 18]) {
+      await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
+      await p.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => r())),
+      )
+      lowerVis[t] = await p.evaluate(() => {
+        const low = window.__sb.getPortraits().find((x) => x.side === 'bottom')
+        return low ? { face: low.face, opacity: low.opacity } : null
+      })
+      await p.screenshot({ path: join(SHOTS, `b-phone-390x844-t${t}.png`) })
+    }
     report.phone390 = await p.evaluate(() => {
       const nameLines = [...document.querySelectorAll('.singer-name')].map(
         (el) => {
@@ -685,13 +772,11 @@ async function auditB(browser) {
         lastRowBottomPx: lastBottom,
         stripBottomPx: Math.round(stripRect.bottom),
         maxNameLines: Math.max(...nameLines.map((x) => x.lines)),
-        worstName: nameLines.sort((a, b) => b.lines - a.lines)[0],
         minSub23Px: Math.min(...sub23),
       }
     })
     report.phone390.stripOverlap = await checkStripOverlap(p)
-    report.phone390.portraits = await checkPortraitsAtMoment(p)
-    await p.screenshot({ path: join(SHOTS, 'b-phone-390x844.png') })
+    report.phone390.lowerAt = lowerVis
     await c.close()
   }
 
@@ -705,9 +790,9 @@ async function auditB(browser) {
   await pRed.goto(`${fileUrl}?n=8`)
   await pRed.evaluate(() => document.fonts.ready)
   await pRed.waitForTimeout(700)
-  report.reducedMotionVisiblePortraits = (
-    await checkPortraitsAtMoment(pRed)
-  ).visible
+  report.reducedMotionVisiblePortraits = await pRed.evaluate(
+    () => window.__sb.getPortraits().filter((p) => p.opacity > 0.1).length,
+  )
   const buf1 = await pRed.screenshot({ type: 'png' })
   await pRed.waitForTimeout(1800)
   const buf2 = await pRed.screenshot({ type: 'png' })
