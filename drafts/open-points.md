@@ -1,16 +1,16 @@
-# Open points, 26 December
+# Open points, 27 December
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
 ## Where things stand
 
-- **Spanish** is finished and tested, by you on the tablet too: all 17 points of the checklist's Android part are good, and your one
-  note is mended (#1762, #1763). One change turns Spanish on in the store build, and it waits as a draft:
-  https://github.com/mercurypitch/mercurypitch/pull/1680 . I merge it on your word.
+- **Spanish** is in the app. On your word I merged the change that turns it on (#1680) on 27 December. The next tag on main brings it to
+  TestFlight; the command stands under "Reading the Spanish". You tried it on the tablet: all 17 points of the checklist's Android part are
+  good, and your one note is mended (#1762, #1763).
 - **German** is ready to be tested. The change that turns it on, its tests, a look through the store build, 46 store pictures and the
   store listing are done, and a checklist page like the Spanish one waits for a German APK. The change is on the branch
-  `feat/german-release`. Its pull request comes after the Spanish one is merged, because it stands on it.
-- **French** is written: about 6,050 texts, all on main since today, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
+  `feat/german-release`. Now that the Spanish is merged, it stands on main.
+- **French** is written: about 6,050 texts, all on main since 26 December, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
   a second reader (another agent of mine) and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. It comes after the German one. **Ten
   questions for you** stand on a page like the German one: https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD . The French is written with my
@@ -30,9 +30,9 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## What waits for you
 
-1. Your word on the Spanish. The Android part of **the checklist** is done. The 268 lines to read, the iPhone part (for 0.8.65) and
-   four questions are still there, if you want them: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . It keeps your marks and
-   notes, and I read them from here.
+1. A tag on main, when you want the Spanish in TestFlight (the command stands under "Reading the Spanish"). The Android part of **the
+   checklist** is done. The 268 lines to read, the iPhone part and four questions are still there, if you want them:
+   https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . It keeps your marks and notes, and I read them from here.
 2. The store entries for Spanish, the look at RevenueCat, the worker release and two checks on real phones. The section after it.
 3. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
    They stand in the checklist too, as "Four small questions".
@@ -45,8 +45,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
    | If you subscribe to Mercury Pitch Cloud | Si tu as un abonnement Mercury Pitch Cloud | Se hai un abbonamento a Mercury Pitch Cloud |
    | Deleting your account does not cancel it | Si tu supprimes ton compte, l’abonnement continue | Se elimini l’account, l’abbonamento continua |
    | Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | Apple ou Google facture l’abonnement et continue de le facturer tant que tu ne l’as pas annulé chez eux. Annule donc l’abonnement avant de supprimer ton compte. | L’abbonamento è addebitato da Apple o da Google, e gli addebiti continuano finché non lo annulli tramite Apple o Google. Quindi annulla l’abbonamento prima di eliminare l’account. |
-5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too, so it does not
-   have to wait for the merge.
+5. The German, read in a test build. I start one Android build of its branch on your word. It holds the Spanish too.
 
 ## Reading the Spanish
 
@@ -63,22 +62,19 @@ pages, the text for support and the Developer screen.
   Not in it yet: Merc's first line that stays until you have read it (#1763), "Idioma (Language)" in Settings (#1762), and what
   was merged after them (the end of "Faults found while translating").
 
-- **On an iPhone** there is no Spanish build so far. 0.8.66 is in TestFlight since 26 December, 04:26 UTC; it stands on main and is in
-  English alone, like the four before it. You chose the APK for the Spanish, so no tag is needed. If you want it on an iPhone after all, it takes a
-  tag on the release branch, because TestFlight takes builds from tags only. The next free name was `mp-v0.8.67` on the morning
-  of 26 December. Look at the newest tag before you name one.
+- **On an iPhone** it comes with the next tag on main. 0.8.66, in TestFlight since 26 December, 04:26 UTC, is in English alone, like the
+  four before it. The next free name is `mp-v0.8.67`, unless you have used it since. Look at the newest tag before you name one.
 
   ```
-  git fetch origin feat/spanish-release
-  git tag -a mp-v0.8.67 FETCH_HEAD -m "TestFlight 0.8.67: the Spanish release draft (#1680)"
+  git fetch origin main
+  git tag -a mp-v0.8.67 origin/main -m "TestFlight 0.8.67: Spanish"
   git push origin mp-v0.8.67
   ```
 
   **If a build does not arrive in TestFlight**: a tag asks GitHub for one Mac now, not two, and needs it for about ten minutes
   (#1759). If GitHub has none, the run starts again by itself, up to 16 times, which is about four hours. That second part has not
   met a real case yet. If the tag's run stays red, open it and press "Re-run failed jobs", or tell me and I do it. A tag uses the
-  workflow of its own branch, so this holds for tags on main and for the release branch, which has it since the evening of
-  25 December.
+  workflow of the commit it stands on, so this holds for every tag on today's main.
 
 Read the lines about money, the server and deleting things first. The checklist has them beside their English, 268 lines in ten
 groups. For 178 of them a second reader's verdict stands in
@@ -130,7 +126,7 @@ einen Ton von dir".
 Your ten answers and the three lines about money (above), a French build you have tried, and then the same steps as for Spanish and German:
 RevenueCat's Customer Center in French, the subscription's French in both stores
 (`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
-(`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-fr-release.md`) and the 46 screenshots, taken today:
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-fr-release.md`) and the 46 screenshots, taken on 26 December:
 `/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-phones.zip` and
 `/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-tablets.zip`. They show the names as I recommend them, so they wait for your answers.
 

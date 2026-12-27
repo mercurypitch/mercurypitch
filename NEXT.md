@@ -10856,3 +10856,23 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Main's runs on 3c570c17c and 3b550b9d3 all ended in success, PR Gate with the long browser tests too; newest red run is still 17:22 on 26 Dec (before #1814). #1680: head ca8ebc6c0, `clean`, draft.
 - Owner's pages: French and Italian empty, Spanish its 17 documents, all "good", unchanged. Nothing from the owner since 25 Dec, about 23:45 UTC.
 - Nothing runs. Next: Thu 31 Dec 01:03 UTC (`trig_01J4VLEzqRifgjP5s76vFbQD`), or the owner's word.
+
+## 27 Dec 2026, 17:14 UTC: THE OWNER'S YES TO MERGING THE SPANISH RELEASE
+
+- **The owner, about 17:10 UTC, verbatim: "Yeah you can merge things if not already , I will check artifacts now, when I decide what is next?"** It answers my question of 26 Dec 23:47 (merge the Spanish release into main; one Android test build of the German branch; go on with Italian before Thursday). Read as: **yes to merging #1680**. Not covered: the German test build, the German and French releases (not read by them yet), Italian before Thursday, a tag.
+- They look at the French and Italian pages now. Answered them what comes next: their answers into the texts; they tag main for TestFlight; German build on their word, then German, French, Italian (2 parts left), Croatian.
+- #1680 moved from 901bfcfdf onto main a801436e3 (14 commits of the owner's: party lyrics, purchase mail, price list; no message file, no app file, no lockfile): new head 8ee5d9661decc88f455ffd5e223986f36e5d4dd9, range-diff equal; old head kept as `refs/keep/spanish-ca8ebc6c0`. Lanes `$S/spanish-release/lane-{a,b}.sh` run, results `gates-merge/`.
+- Then: PR text brought up to date (its first line and "Before it can be merged"), push with lease (remote ca8ebc6c0), ready_for_review, checks, merge, clean-up; tell them the tag command (next free name mp-v0.8.67), and what is still theirs before a store version (subscription texts, listing and pictures, RevenueCat, worker release).
+
+## 27 Dec 2026, 17:31 UTC: the German branch stands on main with the Spanish
+
+- `feat/german-release` moved (locally, not pushed yet) onto `4c9a15b2970c3f293d31fa367e5aae296dc775f4` (`refs/keep/main-with-spanish-2`, `$S/release-stack/base-german-2.txt`: the tree of #1680's head 8ee5d9661 as one commit on a801436e3); new head `12980cc396f237dd2fe9ad5491309e92f40ddbcf`, range-diff equal, old head `refs/keep/german-ab75b728f`.
+- Its gates (`$S/german-release/gates-merge/`): validate, i18n (249 in 9 files), tsc, app, store build ("its de catalog for each of its 222 surfaces", the same for es), appcat exit 0; the app's suite 2,438 of 2,438 and 1,859 of 1,862 (the three known). `PR-BODY-2.md` brought up to date.
+- After the merge of #1680: `rebase-onto.sh /home/user/wt/german-release <main> 4c9a15b2970c3f293d31fa367e5aae296dc775f4`, compare the tree with 12980cc39's, push (`--force-with-lease` against the remote's ab75b728f), open the DRAFT pull request. The Android build only on the owner's word.
+
+## 27 Dec 2026, 17:38 UTC: SPANISH IS MERGED (#1680), German has its draft (#1827)
+
+- **#1680 merged at 17:37 UTC**, on the owner's word of about 17:10: squash commit `1fd05298d16cb02794b98ebe7bdb5ef3d7828e2b`, tree 67e549fca = the tested head's (8ee5d9661: 14 success, 6 skipped, clean, 0 threads; here: validate, i18n, tsc, app, related 20,309 tests in 1,587 files, store build with "its es catalog for each of its 222 surfaces", appcat exit 0, the app's suite 2,435 + 1,859 of 1,862, the three known). Worktree, branch and builds removed, unsubscribed, task #38 done, open-points.md brought up to date (`open-points-merged.py`, applied, do not run again).
+- **German: `feat/german-release` = d0c473ad0f8f9baae8ab70bbd1a05f8d6f065ea3** on 1fd05298d, tree 3b1ba4a4c = the tested 12980cc39's; pushed; **draft pull request #1827**, subscribed. Base for the next move: `rebase-onto.sh /home/user/wt/german-release <main> 1fd05298d16cb02794b98ebe7bdb5ef3d7828e2b`. French then: `rebase-onto.sh /home/user/wt/french-release <new German head> ab75b728f7a0ce6519a6bc1c0b17d27e93d6bf05` (not done yet).
+- Waiting for: main's "Mercury Pitch Mobile" 52146283408 (the first with the Spanish iPhone files, archives iOS too); #1827's checks; the owner's word on the German Android build and on Italian before Thursday; their answers on the two pages; their tag (next free mp-v0.8.67).
+- After a tag with Spanish: the checklist page's iPhone part gets its two points and "0.8.65 or newer" (section 1 of the summary).
