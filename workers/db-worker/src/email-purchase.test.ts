@@ -79,13 +79,15 @@ describe('the purchase mail', () => {
 
   it('says under the payment that the receipt is another mail', () => {
     for (const terms of ['refund_unused', 'waiver', 'no_consent'] as const) {
-      const { html, text } = purchase({ terms })
-      for (const copy of [visibleText(html), text.replace(/\s+/g, ' ')]) {
-        expect(copy).toContain(
-          "€5.00 · 8 October 2026 OVO NIJE FISKALIZIRANI RAČUN This email isn't your receipt. Your receipt follows in a separate email, as a PDF.",
-        )
-        expect(copy.match(/your receipt/gi)).toHaveLength(2)
-        expect(copy).not.toContain('Stripe')
+      for (const bonusCredits of [undefined, 30]) {
+        const { html, text } = purchase({ terms, bonusCredits })
+        for (const copy of [visibleText(html), text.replace(/\s+/g, ' ')]) {
+          expect(copy).toContain(
+            "€5.00 · 8 October 2026 OVO NIJE FISKALIZIRANI RAČUN This email isn't your receipt. Your receipt follows in a separate email, as a PDF.",
+          )
+          expect(copy.match(/your receipt/gi)).toHaveLength(2)
+          expect(copy).not.toContain('Stripe')
+        }
       }
     }
   })
@@ -94,6 +96,26 @@ describe('the purchase mail', () => {
     expect(purchase().html).toMatch(
       /<div lang="hr"[^>]*>OVO NIJE FISKALIZIRANI RAČUN<\/div>/,
     )
+  })
+
+  it('gives both receipt lines a font and a color of their own', () => {
+    const { html } = purchase()
+    const lines: ReadonlyArray<[string, RegExp]> = [
+      [
+        'Croatian line',
+        /<div\b[^>]*\sstyle="([^"]*)"[^>]*>OVO NIJE FISKALIZIRANI RAČUN<\/div>/,
+      ],
+      [
+        'English line',
+        /<div\b[^>]*\sstyle="([^"]*)"[^>]*>This email isn&#39;t your receipt\. Your receipt follows in a separate email, as a PDF\.<\/div>/,
+      ],
+    ]
+    for (const [name, tag] of lines) {
+      const style = html.match(tag)?.[1]
+      expect(style, name).toBeDefined()
+      expect(style, name).toMatch(/(?:^|;)\s*font\s*:/)
+      expect(style, name).toMatch(/(?:^|;)\s*color\s*:\s*#[0-9a-f]{3,6}\b/i)
+    }
   })
 
   it('puts the credits picture on top and opens Karaoke Night from it', () => {
