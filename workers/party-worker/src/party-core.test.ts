@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, checkCanAdd, continueAfter, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
 import { activeStageLayout, readStageLayout } from './stage-layout'
@@ -63,6 +63,13 @@ function order(state: PartyState): string[] {
   return state.queue.map((item) => names.get(item.guestId) ?? '?')
 }
 
+/** Finishes the song on stage and moves past its end card to the next one. */
+function finish(state: PartyState, score: number | null = null) {
+  const outcome = songEnded(state, TV, state.current?.id ?? '', score)
+  if (outcome.ok) continueAfter(state, TV)
+  return outcome
+}
+
 describe('fair order', () => {
   it('puts the first song on stage at once and interleaves the rest by round', () => {
     const party = newParty()
@@ -84,7 +91,7 @@ describe('fair order', () => {
     add(party, ana)
     add(party, ana)
     add(party, ben)
-    expect(songEnded(party, TV, party.current?.id ?? '')).toEqual({ ok: true })
+    expect(finish(party)).toEqual({ ok: true })
     const cleo = join(party, 'Cleo')
     add(party, cleo)
     expect(party.current?.guestId).toBe(ben.guestId)
@@ -210,7 +217,7 @@ describe('who may do what', () => {
     add(party, ana)
     add(party, ana)
     const first = party.current?.id ?? ''
-    songEnded(party, TV, first)
+    finish(party)
     expect(setPaused(party, HANA, true, first)).toEqual({ ok: true })
     expect(party.paused).toBe(false)
     setPaused(party, HANA, true, party.current?.id)
@@ -369,13 +376,13 @@ describe('played list', () => {
     add(party, ana, 'vidA')
     add(party, ana, 'vidB')
     add(party, ana, 'vidC')
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     songFailed(party, TV, party.current?.id ?? '', 150)
     skip(party, TV, party.current?.id ?? '')
     const lines = () => party.history.map((i) => `${i.media.id}:${i.ended}`)
     expect(lines()).toEqual(['vidC:skipped', 'vidB:failed', 'vidA:sung'])
     singAgain(party, TV, party.history[2]?.id ?? '', 50)
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(lines()).toEqual(['vidA:sung', 'vidC:skipped', 'vidB:failed'])
   })
 
@@ -384,7 +391,7 @@ describe('played list', () => {
     const ana = join(party, 'Ana')
     for (let n = 0; n < PARTY_LIMITS.maxHistory + 3; n += 1) {
       add(party, ana, `many${n}`)
-      songEnded(party, TV, party.current?.id ?? '')
+      finish(party)
     }
     expect(party.history).toHaveLength(PARTY_LIMITS.maxHistory)
     expect(party.history[0]?.media.id).toBe(
@@ -472,7 +479,7 @@ describe('the set list', () => {
       add(party, ana)
     }
     const sung: (string | undefined)[] = [party.current?.title]
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     skip(party, HANA, party.current?.id ?? '')
     sung.push(party.current?.title)
     endParty(party, HANA)
@@ -489,7 +496,7 @@ describe('a song two people sing', () => {
     const ana = join(party, 'Ana')
     const sing = (who: Phone, score: number) => {
       add(party, who, 'duet')
-      songEnded(party, TV, party.current?.id ?? '', score)
+      finish(party, score)
     }
     sing(HANA, 40)
     sing(ana, 70)
@@ -525,7 +532,7 @@ describe('songs from phones', () => {
     expect(titles(party)).toEqual({ on: video, waiting: ['Song a'] })
     setHeld(party, ['a'])
     expect(titles(party)).toEqual({ on: video, waiting: ['Song a'] })
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(titles(party)).toEqual({ on: 'Song a', waiting: [] })
   })
 
@@ -581,7 +588,7 @@ describe('songs from phones', () => {
     setHeld(party, [])
     expect(titles(party)).toEqual({ on: first, waiting: ['Song a', second] })
     setHeld(party, ['a'])
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(titles(party)).toEqual({ on: 'Song a', waiting: [second] })
   })
 })
@@ -615,7 +622,7 @@ describe('when YouTube plays nothing on the TV', () => {
     expect(queue.map((item) => item.arrival)).toEqual(['refused', 'refused'])
     expect(notice?.text).toContain('YouTube')
 
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(lineUp(party)).toEqual(['-', 'one', 'two'])
     setVideos(party, TV, true)
     expect(lineUp(party)).toEqual(['one', 'two'])
@@ -679,7 +686,7 @@ describe('when YouTube plays nothing on the TV', () => {
     const { party } = outage()
     setVideos(party, HANA, true)
     expect(lineUp(party)).toEqual(['two', 'one', 'three'])
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(lineUp(party)).toEqual(['one', 'three'])
   })
 
@@ -707,7 +714,7 @@ describe('when YouTube plays nothing on the TV', () => {
     addOurs(party)
     setVideos(party, HANA, true)
     expect(shown(party)).toEqual(['two', 'one', 'three'])
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(party.current?.media.id).toBe('two')
     // It plays, so the first in line is next, also when it is skipped.
     expect(shown(party)).toEqual(['one', 'three'])
@@ -737,9 +744,14 @@ describe('when YouTube plays nothing on the TV', () => {
 
   const songGone = (...[party, who, itemId]: Parameters<typeof skip>) =>
     songFailed(party, who, itemId, 100)
+  const songDone = (...[party, who, itemId]: Parameters<typeof skip>) => {
+    const outcome = songEnded(party, who, itemId)
+    if (outcome.ok) continueAfter(party, who)
+    return outcome
+  }
 
   it.each([
-    ['played to its end', songEnded],
+    ['played to its end', songDone],
     ['was skipped', skip],
     ['was taken out', removeItem],
     ['could not play', songGone],
@@ -786,7 +798,7 @@ describe('when YouTube plays nothing on the TV', () => {
     tryNext(party)
     const media = { kind: 'example', id: 'ours' } as const
     addItem(party, HANA.guestId, { media, title: 'Ours', by: '' }, 0)
-    songEnded(party, TV, party.current?.id ?? '')
+    finish(party)
     expect(lineUp(party)).toEqual(['-', 'one', 'two', 'three'])
     expect(tryNext(party)).toBe('three')
   })

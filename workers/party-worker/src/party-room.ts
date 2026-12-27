@@ -18,7 +18,7 @@ import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songId
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, continueAfter, createParty, endParty, holdAfter, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setAutoAdvance, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, tickAfter, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
@@ -206,13 +206,16 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   override async alarm(): Promise<void> {
     const party = this.party
     const now = Date.now()
-    if (
-      party !== null &&
-      party.status === 'open' &&
-      now - party.lastActiveAt < IDLE_EXPIRY_MS
-    ) {
-      await this.ctx.storage.setAlarm(party.lastActiveAt + IDLE_EXPIRY_MS)
-      return
+    if (party !== null && party.status === 'open') {
+      if (tickAfter(party, now)) {
+        touch(party, now)
+        await this.commit()
+        return
+      }
+      if (now - party.lastActiveAt < IDLE_EXPIRY_MS) {
+        await this.scheduleAlarm(party, now)
+        return
+      }
     }
     for (const ws of this.ctx.getWebSockets()) {
       try {
@@ -394,7 +397,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.broadcast()
       return
     }
-    const outcome = this.apply(party, actor, msg)
+    const outcome = this.apply(party, actor, msg, ws)
     if (!outcome.ok) {
       this.sendError(ws, outcome.error)
       return
@@ -464,21 +467,27 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     this.broadcast()
   }
 
-  private apply(party: PartyState, actor: Actor, msg: ClientMessage): Outcome {
+  private apply(
+    party: PartyState,
+    actor: Actor,
+    msg: ClientMessage,
+    ws: WebSocket,
+  ): Outcome {
+    const now = Date.now()
     switch (msg.t) {
       case 'have':
-        setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
+        setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS), now)
         return { ok: true }
       case 'videos':
-        return setVideos(party, actor, msg.play === true, text(msg.itemId))
+        return setVideos(party, actor, msg.play === true, text(msg.itemId), now)
       case 'remove':
-        return removeItem(party, actor, text(msg.itemId))
+        return removeItem(party, actor, text(msg.itemId), now)
       case 'playNext':
         return playNext(party, actor, text(msg.itemId))
       case 'move':
         return moveItem(party, actor, text(msg.itemId), Number(msg.by) || 0)
       case 'again':
-        return singAgain(party, actor, text(msg.itemId), Date.now())
+        return singAgain(party, actor, text(msg.itemId), now)
       case 'skip':
         return skip(party, actor, text(msg.itemId))
       case 'pause':
@@ -502,8 +511,41 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           shiftMs: msg.shiftMs,
           shiftBy: msg.shiftBy,
         })
-      case 'ended':
-        return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
+      case 'autoAdvance':
+        return setAutoAdvance(party, actor, msg.on, now)
+      case 'hold':
+        return holdAfter(
+          party,
+          actor,
+          msg.itemId === undefined ? undefined : text(msg.itemId),
+        )
+      case 'continue':
+        return continueAfter(
+          party,
+          actor,
+          msg.itemId === undefined ? undefined : text(msg.itemId),
+        )
+      case 'ended': {
+        const outcome = songEnded(
+          party,
+          actor,
+          text(msg.itemId),
+          scoreOf(msg.score),
+          now,
+        )
+        // An older TV page doesn't draw or dismiss the room's between-songs
+        // screen, so move straight on rather than stranding it on a free stage.
+        const page = readAttachment(ws)
+        if (
+          outcome.ok &&
+          page.role === 'tv' &&
+          page.after !== true &&
+          party.after !== undefined
+        ) {
+          continueAfter(party, actor)
+        }
+        return outcome
+      }
       case 'failed':
         return songFailed(party, actor, text(msg.itemId), Number(msg.code) || 0)
       case 'rename':
@@ -537,10 +579,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         ready: msg.ready === true,
         behind: msg.behind === true,
         receives: msg.receives === true,
+        after: msg.after === true,
       }
       this.takeOver(ws, text(msg.page, 32))
-      setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
-      setVideos(party, { kind: 'tv' }, msg.videos !== false)
+      const now = Date.now()
+      setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS), now)
+      setVideos(party, { kind: 'tv' }, msg.videos !== false, '', now)
+      if (attachment.after !== true && party.after !== undefined) {
+        continueAfter(party, { kind: 'tv' })
+      }
     } else if (msg.role === 'guest') {
       const secret = text(msg.secret, 64)
       if (secret.length < 16) {
@@ -700,10 +747,26 @@ export class PartyRoom extends DurableObject<PartyEnv> {
 
   private async save(party: PartyState): Promise<void> {
     await this.ctx.storage.put(STATE_KEY, party)
+    await this.scheduleAlarm(party, Date.now())
+  }
+
+  /** Keeps one Durable Object alarm for both the countdown between two songs
+   * and the party's idle expiry. */
+  private async scheduleAlarm(party: PartyState, now: number): Promise<void> {
+    const current = await this.ctx.storage.getAlarm()
     if (party.status === 'ended') {
-      await this.ctx.storage.setAlarm(Date.now() + ENDED_GRACE_MS)
-    } else if ((await this.ctx.storage.getAlarm()) === null) {
-      await this.ctx.storage.setAlarm(party.lastActiveAt + IDLE_EXPIRY_MS)
+      await this.ctx.storage.setAlarm(now + ENDED_GRACE_MS)
+      return
+    }
+    if (party.after?.kind === 'counting' && party.after.endsAt !== undefined) {
+      if (current !== party.after.endsAt) {
+        await this.ctx.storage.setAlarm(party.after.endsAt)
+      }
+      return
+    }
+    const idleAt = party.lastActiveAt + IDLE_EXPIRY_MS
+    if (current === null || current < idleAt - 60_000) {
+      await this.ctx.storage.setAlarm(idleAt)
     }
   }
 

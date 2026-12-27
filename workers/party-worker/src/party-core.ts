@@ -14,6 +14,8 @@
 // place and the first song behind it that can play goes on. The same goes for
 // videos while YouTube plays none.
 
+import type { AfterState } from './after-song'
+import { AFTER_SONG_MS, isAutoAdvance, publicAfter, revealMs, } from './after-song'
 import type { OriginalSinger } from './original'
 import { ORIGINAL_AT_FIRST, originalLevel } from './original'
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
@@ -90,6 +92,10 @@ export interface PartyState {
   layout?: StageLayoutState
   /** Video lyrics beside/below YouTube: toggle, place, record id and shift only. */
   videoLyrics?: VideoLyricsState
+  /** Whether the next song starts by itself after the end card; on if absent. */
+  autoAdvance?: boolean
+  /** State between two songs while an end card stands; absent while playing or idle. */
+  after?: AfterState
   played: number
   seq: number
   boostSeq: number
@@ -299,9 +305,8 @@ function inTurn(state: PartyState): QueueItem[] {
   ]
 }
 
-/** Puts the next song that can play on stage, or clears the stage when none
- * can. The song leaving the stage goes to the top of the Played list. */
-export function advance(
+/** Moves the song on stage into history and clears per-song overrides. */
+function leaveStage(
   state: PartyState,
   ended?: SongEnd,
   score: number | null = null,
@@ -322,11 +327,7 @@ export function advance(
     if (ended === 'sung') state.wereRefused = false
     for (const item of state.queue) delete item.refused
   }
-  const canPlay = (item: QueueItem): boolean => isReady(state, item)
-  const first = state.queue.find(canPlay)
-  const next = inTurn(state).find(canPlay) ?? null
-  state.queue = state.queue.filter((item) => item !== next)
-  state.current = next
+  state.current = null
   state.paused = false
   if (state.layout !== undefined && state.layout.song !== undefined) {
     state.layout = { party: state.layout.party }
@@ -334,6 +335,62 @@ export function advance(
   if (state.videoLyrics !== undefined && state.videoLyrics.song !== undefined) {
     state.videoLyrics = { party: state.videoLyrics.party }
   }
+}
+
+function hasReady(state: PartyState): boolean {
+  return state.queue.some((item) => isReady(state, item))
+}
+
+function startAfter(
+  state: PartyState,
+  itemId: string,
+  revealUntil: number,
+  now: number,
+): AfterState {
+  if (!hasReady(state)) return { itemId, kind: 'waiting', revealUntil }
+  if (!isAutoAdvance(state.autoAdvance)) {
+    return { itemId, kind: 'held', revealUntil }
+  }
+  const startsAt = Math.max(now, revealUntil)
+  return {
+    itemId,
+    kind: 'counting',
+    revealUntil,
+    endsAt: startsAt + AFTER_SONG_MS,
+  }
+}
+
+/** Keeps the between-songs state honest when the queue changes underneath it. */
+function syncAfter(state: PartyState, now: number): void {
+  const after = state.after
+  if (after === undefined) return
+  if (!hasReady(state)) {
+    state.after = {
+      itemId: after.itemId,
+      kind: 'waiting',
+      revealUntil: after.revealUntil,
+    }
+    return
+  }
+  if (after.kind === 'waiting') {
+    state.after = startAfter(state, after.itemId, after.revealUntil, now)
+  }
+}
+
+/** Puts the next song that can play on stage, or clears the stage when none
+ * can. The song leaving the stage goes to the top of the Played list. */
+export function advance(
+  state: PartyState,
+  ended?: SongEnd,
+  score: number | null = null,
+): void {
+  leaveStage(state, ended, score)
+  state.after = undefined
+  const canPlay = (item: QueueItem): boolean => isReady(state, item)
+  const first = state.queue.find(canPlay)
+  const next = inTurn(state).find(canPlay) ?? null
+  state.queue = state.queue.filter((item) => item !== next)
+  state.current = next
   if (next === null) return
   // One that is tried out of its turn takes the party no further.
   state.currentRound = Math.max(state.currentRound, (first ?? next).round)
@@ -384,15 +441,22 @@ function enqueue(
   if (isVideo(item) && least > 0 && least < Infinity) item.refused = least
   state.queue.push(item)
   sortQueue(state)
-  if (state.current === null) advance(state)
+  if (state.current === null) {
+    if (state.after !== undefined) syncAfter(state, now)
+    else advance(state)
+  }
   return OK
 }
 
 /** The TV says which phone songs it has: one arrived, or it was reloaded and
  * has none. */
-export function setHeld(state: PartyState, songIds: readonly string[]): void {
+export function setHeld(
+  state: PartyState,
+  songIds: readonly string[],
+  now = Date.now(),
+): void {
   state.held = [...songIds]
-  restage(state)
+  restage(state, now)
 }
 
 /** The TV says that YouTube plays nothing there, and which video it refused. A
@@ -402,6 +466,7 @@ export function setVideos(
   actor: Actor,
   play: boolean,
   refusedId = '',
+  now = Date.now(),
 ): Outcome {
   const waits = (item: QueueItem): boolean =>
     actor.kind === 'guest' &&
@@ -414,7 +479,7 @@ export function setVideos(
   if (!play) state.wereRefused = true
   const item = state.current
   if (item?.id === refusedId) item.refused = (item.refused ?? 0) + 1
-  restage(state)
+  restage(state, now)
   // With nothing else to play, the TV has a card that says so.
   if (
     state.noVideos &&
@@ -430,7 +495,7 @@ export function setVideos(
 
 /** What can play has changed. A song on stage that can't any more waits first
  * in line for its return; a video, which YouTube never began, where it was. */
-function restage(state: PartyState): void {
+function restage(state: PartyState, now = Date.now()): void {
   const current = state.current
   if (current !== null && !isReady(state, current)) {
     state.current = null
@@ -438,13 +503,17 @@ function restage(state: PartyState): void {
     if (isVideo(current)) sortQueue(state)
     else pin(state, [current])
   }
-  if (state.current === null && state.status === 'open') advance(state)
+  if (state.current === null && state.status === 'open') {
+    if (state.after !== undefined) syncAfter(state, now)
+    else advance(state)
+  }
 }
 
 export function removeItem(
   state: PartyState,
   actor: Actor,
   itemId: string,
+  now = Date.now(),
 ): Outcome {
   const current = state.current
   if (current !== null && current.id === itemId) {
@@ -459,6 +528,7 @@ export function removeItem(
   const own = actor.kind === 'guest' && item.guestId === actor.guestId
   if (!own && !isHostLike(state, actor)) return fail('not_allowed')
   state.queue.splice(index, 1)
+  syncAfter(state, now)
   return OK
 }
 
@@ -478,8 +548,10 @@ export function playNext(
 }
 
 /** A skip names its song, so a tap that lands after the song changed does
- * nothing. While the stage is free, it can be one that waits for its phone. */
+ * nothing. While the stage is free (and no end card stands), it can be one
+ * that waits for its phone. */
 export function skip(state: PartyState, actor: Actor, itemId: string): Outcome {
+  if (state.after !== undefined) return OK
   const { current, queue } = state
   const item = current ?? queue.find((each) => each.id === itemId)
   if (item === undefined || item.id !== itemId) return OK
@@ -631,18 +703,107 @@ export function setVideoLyrics(
   return OK
 }
 
+/** Host or TV: whether the next song starts by itself after the end card. */
+export function setAutoAdvance(
+  state: PartyState,
+  actor: Actor,
+  on: unknown,
+  now = Date.now(),
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (typeof on !== 'boolean') return fail('bad_message')
+  state.autoAdvance = on
+  const after = state.after
+  if (after !== undefined) {
+    if (!on && after.kind === 'counting') {
+      state.after = {
+        itemId: after.itemId,
+        kind: 'held',
+        revealUntil: after.revealUntil,
+      }
+    } else if (on && after.kind === 'held' && hasReady(state)) {
+      const startsAt = Math.max(now, after.revealUntil)
+      state.after = {
+        itemId: after.itemId,
+        kind: 'counting',
+        revealUntil: after.revealUntil,
+        endsAt: startsAt + AFTER_SONG_MS,
+      }
+    }
+  }
+  return OK
+}
+
+/** Host or TV: stop the countdown and stay on the end card until Continue. */
+export function holdAfter(
+  state: PartyState,
+  actor: Actor,
+  itemId?: string,
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const after = state.after
+  if (after === undefined) return OK
+  if (itemId !== undefined && itemId !== '' && after.itemId !== itemId) {
+    return OK
+  }
+  if (after.kind === 'counting') {
+    state.after = {
+      itemId: after.itemId,
+      kind: 'held',
+      revealUntil: after.revealUntil,
+    }
+  }
+  return OK
+}
+
+/** Host or TV: leave the end card and move on to the next ready song (or an
+ * empty stage when none is ready). */
+export function continueAfter(
+  state: PartyState,
+  actor: Actor,
+  itemId?: string,
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const after = state.after
+  if (after === undefined) return OK
+  if (itemId !== undefined && itemId !== '' && after.itemId !== itemId) {
+    return OK
+  }
+  state.after = undefined
+  advance(state)
+  return OK
+}
+
+/** Advances when a between-songs countdown has reached its deadline. */
+export function tickAfter(state: PartyState, now: number): boolean {
+  const after = state.after
+  if (
+    after === undefined ||
+    after.kind !== 'counting' ||
+    after.endsAt === undefined ||
+    now < after.endsAt
+  ) {
+    return false
+  }
+  state.after = undefined
+  advance(state)
+  return true
+}
+
 /** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
 export function songEnded(
   state: PartyState,
   actor: Actor,
   itemId: string,
   score: number | null = null,
+  now = Date.now(),
 ): Outcome {
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
   state.played += 1
-  state.sungAt = Date.now()
-  advance(state, 'sung', score)
+  state.sungAt = now
+  leaveStage(state, 'sung', score)
+  state.after = startAfter(state, itemId, now + revealMs(score), now)
   return OK
 }
 
@@ -676,6 +837,7 @@ export function songFailed(
 export function endParty(state: PartyState, actor: Actor): Outcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   // The last song belongs on the set list everyone sees now.
+  state.after = undefined
   state.queue = []
   advance(state, 'sung')
   state.status = 'ended'
@@ -703,6 +865,7 @@ export interface Presence {
 export function toPublicState(
   state: PartyState,
   presence: Presence,
+  now = Date.now(),
 ): PublicState {
   const names = new Map(state.guests.map((g) => [g.id, g.name]))
   const arrivalOf = (item: QueueItem): Arrival => {
@@ -720,6 +883,7 @@ export function toPublicState(
     arrival: arrivalOf(item),
     cheers: item.cheers,
   })
+  const after = publicAfter(state.after, now)
   return {
     code: state.code,
     status: state.status,
@@ -755,6 +919,8 @@ export function toPublicState(
               song: readStageLayout(state.layout.song),
             },
     videoLyrics: sanitizeVideoLyrics(state.videoLyrics),
+    autoAdvance: isAutoAdvance(state.autoAdvance),
+    ...(after === undefined ? {} : { after }),
     queue: inTurn(state).map(toPublic),
     played: state.played,
     history: state.history.map((item) => ({
@@ -763,7 +929,7 @@ export function toPublicState(
       score: item.score,
     })),
     sinceSong:
-      state.sungAt === undefined ? undefined : Date.now() - state.sungAt,
+      state.sungAt === undefined ? undefined : Math.max(0, now - state.sungAt),
     notice: state.notice,
   }
 }

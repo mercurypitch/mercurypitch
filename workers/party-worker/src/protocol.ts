@@ -5,6 +5,7 @@
 // JSON text frames, and the whole public state on every change: a party queue
 // is a few dozen rows at most.
 
+import type { PublicAfter } from './after-song'
 import type { OriginalSinger } from './original'
 import type { StageLayout, StageLayoutState } from './stage-layout'
 import type { VideoLyricsMode, VideoLyricsState } from './video-lyrics'
@@ -140,6 +141,12 @@ export interface PublicState {
   /** Lyrics beside or below a YouTube video (mode, record id and shift only;
    * never any lyric text). Absent means off. */
   videoLyrics?: VideoLyricsState
+  /** Whether the next song starts by itself after the end card. Absent from
+   * an older room, which means on. */
+  autoAdvance?: boolean
+  /** State between two songs while an end card stands. Absent while a song
+   * plays, in the lobby, or from an older room. */
+  after?: PublicAfter
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
   notice: PublicNotice | null
@@ -174,6 +181,8 @@ export type ClientMessage =
       songIds?: string[]
       /** Whether YouTube plays anything there. */
       videos?: boolean
+      /** It shows the end card between two songs from the room's state. */
+      after?: boolean
     }
   | {
       t: 'hello'
@@ -204,6 +213,12 @@ export type ClientMessage =
   | { t: 'resume'; itemId?: string }
   | { t: 'ended'; itemId: string; score?: number }
   | { t: 'failed'; itemId: string; code: number }
+  /** Host or TV: whether the next song starts by itself after the end card. */
+  | { t: 'autoAdvance'; on: boolean }
+  /** Host or TV: hold the end card between two songs until Continue. */
+  | { t: 'hold'; itemId?: string }
+  /** Host or TV: leave the end card and move on to the next song. */
+  | { t: 'continue'; itemId?: string }
   | { t: 'rename'; name: string }
   /** Host: another guest may run the party too. */
   | { t: 'makeHost'; guestId: string }

@@ -118,6 +118,10 @@ export interface TestRoom {
   refuseWrites(refuses: boolean): void
   /** What the storage holds of the party. */
   saved(): { queue: unknown[] }
+  /** When the Durable Object alarm is set for, or null. */
+  alarm(): number | null
+  /** Runs the Durable Object alarm, clearing the stored alarm first as the runtime does. */
+  fireAlarm(): Promise<void>
 }
 
 export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
@@ -155,6 +159,11 @@ export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
       ctx.refuses = refuses
     },
     saved: () => ctx.values.get('party') as { queue: unknown[] },
+    alarm: () => ctx.alarm,
+    fireAlarm: async () => {
+      ctx.alarm = null
+      await room.alarm()
+    },
     guest: async (name) => {
       const socket = open()
       const secret = `secret-of-${name}-0123456789`

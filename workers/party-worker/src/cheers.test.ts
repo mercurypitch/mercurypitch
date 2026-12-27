@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { cheerFor, MAX_AT_ONCE } from './cheers'
 import type { PartyState, SongMeta } from './party-core'
-import { addItem, createParty, joinGuest, skip, songEnded, toPublicState, } from './party-core'
+import { addItem, continueAfter, createParty, joinGuest, skip, songEnded, toPublicState, } from './party-core'
 
 const TV = { kind: 'tv' } as const
 
@@ -54,6 +54,7 @@ describe('cheers', () => {
     // The clapping starts when the singing stops.
     expect(cheerFor(state, 'g3', 'i1', 5)).toEqual({ n: 5, total: 5 })
     expect(shown(state).history[0]?.cheers).toEqual({ g2: 2, g3: 5 })
+    continueAfter(state, TV)
     songEnded(state, TV, 'i2')
     expect(cheerFor(state, 'g3', 'i1', 1)).toBe(null)
     expect(cheerFor(state, 'g3', 'i2', 1)).toEqual({ n: 1, total: 1 })
