@@ -956,8 +956,7 @@ p {
   margin-top: 0.2vw;
   overflow: hidden;
   font-size: 1.4vw;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.25;
   color: var(--ink-2);
 }
 .next {
@@ -1066,7 +1065,8 @@ p {
   white-space: nowrap;
 }
 .side-host {
-  margin-top: 0.2vw;
+  display: -webkit-box;
+  margin-top: 0.25vw;
   overflow: hidden;
   font-size: 1.25vw;
   text-overflow: ellipsis;
@@ -1099,6 +1099,8 @@ p {
   align-items: center;
   justify-content: center;
   max-width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   margin-top: -0.8vh;
 }
 .hint.has-controls .controls {
@@ -1166,6 +1168,19 @@ p {
 .pill.shows-play .icon-play,
 .pill.shows-again .icon-again,
 .pill.is-on .icon-shrink {
+.is-first .what {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* With many waiting, a row more is worth more than a title's second line. */
+.is-tight .song,
+.is-tight .is-first .what {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
   display: block;
 }
 /* The song "Sing again" brings back, cut short if it runs long. */
