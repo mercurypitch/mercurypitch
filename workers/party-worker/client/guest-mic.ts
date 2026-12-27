@@ -54,7 +54,7 @@ const SoundContext =
     : (window as WebKitWindow).webkitAudioContext
 
 /** Browsers hide the microphone from a page that didn't come over HTTPS. */
-function hasMicrophone(): boolean {
+export function hasMicrophone(): boolean {
   const devices = navigator.mediaDevices as MediaDevices | undefined
   return (
     devices !== undefined &&

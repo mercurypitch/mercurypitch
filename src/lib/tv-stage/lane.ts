@@ -45,9 +45,13 @@ import { catmullRom, smoothStroke } from './trail-spline'
 /** Room inside the panel above the band, for the chip, and below it, in units. */
 const BAND_TOP = 84
 const BAND_BOTTOM = 42
+const BIG_LYRICS_BAND_BOTTOM = 26
 
 /** How far in from the panel's ends the glass fogs over, in units. */
 const EDGE_FOG = 110
+/** Wider solid left fog in big-lyrics so C4 never sits over a passing note. */
+const BIG_LYRICS_LEFT_FOG = 165
+const BIG_LYRICS_LEFT_SOLID = 0.52
 
 /** A reading older than this, in seconds, is not where the singer is now. */
 const DOT_FRESH_SEC = 0.5
@@ -67,12 +71,14 @@ export interface LaneGeometry {
 export function laneGeometry(layout: TvStageLayout): LaneGeometry {
   const panel = layout.lane
   const unit = layout.unit
+  const bandBottom =
+    layout.mode === 'big-lyrics' ? BIG_LYRICS_BAND_BOTTOM : BAND_BOTTOM
   return {
     panel,
     nowX: panel.x + panel.w * LANE_NOW_RATIO,
     pxPerSec: panel.w / (LANE_BEHIND_SEC + LANE_AHEAD_SEC),
     top: panel.y + BAND_TOP * unit,
-    bottom: panel.y + panel.h - BAND_BOTTOM * unit,
+    bottom: panel.y + panel.h - bandBottom * unit,
     unit,
   }
 }
@@ -200,9 +206,10 @@ export function drawLane(
   ctx.restore()
   // Not cut to the panel: the fog is the panel's own glass, edge and all,
   // and laid whole over its ends it leaves no sliver of a note at the cut.
-  drawFog(ctx, lane, sprites)
+  const wideLeft = layout.mode !== 'both'
+  drawFog(ctx, lane, wideLeft, sprites)
   drawChip(ctx, lane, frame, sprites)
-  drawGuideNames(ctx, lane, band)
+  drawGuideNames(ctx, lane, band, wideLeft)
 }
 
 /**
@@ -221,8 +228,9 @@ export function drawStageBackdrop(
 ): boolean {
   const lane = laneGeometry(layout)
   const { width, height, safe } = layout
+  const key = `backdrop:${String(width)}x${String(height)}:${layout.mode}:${String(Math.round(safe.x))}:${String(Math.round(safe.y))}:${String(Math.round(lane.panel.y))}:${String(Math.round(lane.panel.h))}:${layout.unit.toFixed(3)}:${background}`
   const backdrop = sprites.get(
-    `backdrop:${String(width)}x${String(height)}`,
+    key,
     { width, height, opaque: true },
     (paint) => {
       paint.fillStyle = background
@@ -285,18 +293,19 @@ function drawGuideNames(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
   band: LaneBand,
+  clampInside: boolean,
 ): void {
   const unit = lane.unit
   ctx.font = stageFont(600, 32 * unit)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'
   ctx.fillStyle = 'rgba(238, 228, 255, 0.52)'
+  const minY = lane.panel.y + 44 * unit
+  const maxY = lane.panel.y + lane.panel.h - 10 * unit
   for (const c of cs(band)) {
-    ctx.fillText(
-      noteName(c),
-      lane.panel.x + 30 * unit,
-      pitchY(lane, band, c) - 6 * unit,
-    )
+    const rawY = pitchY(lane, band, c) - 6 * unit
+    const y = clampInside ? Math.min(maxY, Math.max(minY, rawY)) : rawY
+    ctx.fillText(noteName(c), lane.panel.x + 30 * unit, y)
   }
 }
 
@@ -494,6 +503,7 @@ function fadeBehind(
 function drawFog(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
+  wideLeft: boolean,
   sprites: SpriteCache,
 ): void {
   const panel = panelSprite(
@@ -502,12 +512,25 @@ function drawFog(
     LANE_NOW_RATIO,
   )
   if (panel === null) return
-  const width = EDGE_FOG * lane.unit
   const height = Math.round(lane.panel.h)
   const left = Math.round(lane.panel.x)
   const top = Math.round(lane.panel.y)
   for (const side of ['left', 'right'] as const) {
-    const fog = fogSprite(sprites, panel, { side, width, height })
+    const useWideLeft = wideLeft && side === 'left'
+    const maxLeft = Math.max(
+      EDGE_FOG * lane.unit,
+      (lane.nowX - lane.panel.x) * 0.72,
+    )
+    const width = useWideLeft
+      ? Math.min(BIG_LYRICS_LEFT_FOG * lane.unit, maxLeft)
+      : EDGE_FOG * lane.unit
+    const fog = fogSprite(
+      sprites,
+      panel,
+      useWideLeft
+        ? { side, width, height, solidShare: BIG_LYRICS_LEFT_SOLID }
+        : { side, width, height },
+    )
     if (fog === null) continue
     const x = side === 'left' ? left : left + panel.width - fog.width
     ctx.drawImage(fog.image, x, top)

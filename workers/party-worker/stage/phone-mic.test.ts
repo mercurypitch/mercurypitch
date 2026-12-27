@@ -11,17 +11,31 @@ const voices = vi.hoisted(() => ({
   createF0Stream: vi.fn(() => ({
     startTask: () => undefined,
     dispose: () => undefined,
-    latestLevel: () => 0,
-    latestSmoothed: () => null,
+    latestLevel: () => 0.1,
+    latestSmoothed: () => ({ t: 1, f0: 440, conf: 0.9 }),
   })),
 }))
 vi.mock('@/lib/pitch-f0-stream', () => voices)
 
-const links = vi.fn(() => ({
-  createDataChannel: () => ({}),
-  createOffer: () => new Promise(() => undefined),
-  close: () => undefined,
-}))
+const channel = {
+  readyState: 'open',
+  bufferedAmount: 0,
+  sent: [] as string[],
+  onopen: null as (() => void) | null,
+  onclose: null as (() => void) | null,
+  send(word: string) {
+    this.sent.push(word)
+  },
+}
+const links = vi.fn(function () {
+  return {
+    createDataChannel: () => channel,
+    createOffer: () => new Promise(() => undefined),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    close: () => undefined,
+  }
+})
 const events: MicEvents = {
   onSignal: () => undefined,
   onNoWay: () => undefined,
@@ -42,6 +56,7 @@ const settle = (): Promise<void> =>
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  channel.sent = []
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('RTCPeerConnection', links)
   await import('./phone-mic')
@@ -69,4 +84,19 @@ it('stays off when it was turned off just as the sound came on', async () => {
   expect(links).not.toHaveBeenCalled()
   expect(mic.release).toHaveBeenCalledOnce()
   expect(events.onStopped).not.toHaveBeenCalled()
+})
+
+it('sends level with each pitch frame and sends bye when stopped by hand', async () => {
+  const phone = listen(sound, events, false)
+  await settle()
+  comesOn()
+  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 45))
+  phone.stop()
+  expect(channel.sent.some((word) => word === 'bye')).toBe(true)
+  const pitch = channel.sent.find((word) => word.startsWith('['))
+  expect(pitch).toBeDefined()
+  const parts = JSON.parse(pitch ?? '[]') as number[]
+  expect(parts).toHaveLength(3)
+  expect(parts[2]).toBeGreaterThan(0.5)
 })

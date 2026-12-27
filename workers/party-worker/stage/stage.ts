@@ -9,18 +9,20 @@
 import './polyfills'
 import { createFrameMeter } from '@/lib/cast-receiver/frame-meter'
 import { tvStageFrame } from '@/lib/tv-stage/feed'
-import { setStageFace } from '@/lib/tv-stage/layout'
+import type { TvStageLayout, TvStageLayoutMode, TvStageSize, } from '@/lib/tv-stage/layout'
+import { setStageFace, tvStageLayout } from '@/lib/tv-stage/layout'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { createTvStageView } from '@/lib/tv-stage/renderer'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
-import type { PaintBehind, PartyStage, PartyStageModule, } from '../client/stage-api'
+import type { MicSignState, PaintBehind, PartyStage, PartyStageModule, } from '../client/stage-api'
 import { NEXT_LINE_SHARE } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
 import { legendFaces } from './legend-faces'
-import { drawParty } from './party-paint'
+import { createMicSign } from './mic-sign'
+import { drawParty, partyHeaderRightWidth } from './party-paint'
 import { stageClock } from './stage-clock'
 import { createVoiceJudge } from './voice-judge'
 
@@ -57,10 +59,32 @@ async function start(
   let singer = ''
   let ink = ''
   let listening = false
+  let mic: MicSignState | null = null
+  let micLevel = 0
+  let micLevelAt = 0
+  let layoutMode: TvStageLayoutMode = 'both'
+  const micSign = createMicSign()
   let judge = createVoiceJudge([])
-  /** Beside the queue, the card there already names the singer, and the cheers
-   * go up over that. */
+  /** Beside the queue, the card there already names the singer and title, and
+   * the cheers go up over that. */
   const isAlone = (): boolean => canvas.clientWidth > window.innerWidth * 0.9
+  /** Worked out once per frame for both the stage renderer and drawParty. */
+  let frameLayout: TvStageLayout | null = null
+  const layoutOf = (size: TvStageSize): TvStageLayout => {
+    const alone = isAlone()
+    // By the window's height, not the stage's own: type stays as large beside
+    // the queue, where the stage is smaller.
+    const unit =
+      (window.innerHeight / 1080) *
+      (size.width / Math.max(1, canvas.clientWidth))
+    frameLayout = tvStageLayout(size.width, size.height, {
+      mode: layoutMode,
+      inset: alone ? 0.05 : 0.025,
+      hideHeader: !alone,
+      unit,
+    })
+    return frameLayout
+  }
   const loop = startTvStageLoop(canvas, {
     view: {
       ...createTvStageView(),
@@ -68,18 +92,29 @@ async function start(
         if (isAlone()) paintBehind(ctx, size, nextWidth)
       },
       nextLineShare: () => (isAlone() ? NEXT_LINE_SHARE : 1),
+      layoutOf,
+      headerRightWidth: (ctx, layout) =>
+        partyHeaderRightWidth(ctx, layout, {
+          singer: isAlone() ? singer : '',
+          listening,
+        }),
     },
     pixelRatio: () => {
       const ratio = window.devicePixelRatio || 1
       return Math.min(ratio, MAX_WIDTH / Math.max(1, canvas.clientWidth))
     },
     afterDraw: (ctx, size, time) => {
-      drawParty(ctx, size, loop.state(), {
+      const now = Date.now()
+      const liveLevel = now - micLevelAt < 400 ? micLevel : 0
+      drawParty(ctx, frameLayout ?? layoutOf(size), loop.state(), {
         singer: isAlone() ? singer : '',
         ink,
         listening,
         score: judge.score(),
-        now: Date.now(),
+        now,
+        mic,
+        micLevel: liveLevel,
+        micSign,
       })
       meter.tick(time)
     },
@@ -109,12 +144,24 @@ async function start(
       )
       loop.receive(last)
     },
-    hear(at, midi, counts = true) {
+    hear(at, midi, counts = true, level) {
+      if (typeof level === 'number' && isFinite(level)) {
+        micLevel = level
+        micLevelAt = Date.now()
+      }
       if (last === null || !isHeard) return
       judge.hear(last.position + (at - last.at) / 1000, midi, counts)
     },
     listen(isOn) {
       listening = isOn
+      if (!isOn) micLevel = 0
+    },
+    micState(next) {
+      mic = next
+      if (next !== 'listening') micLevel = 0
+    },
+    layout(mode) {
+      layoutMode = mode
     },
     score: () => judge.score(),
     print: (own) => ({

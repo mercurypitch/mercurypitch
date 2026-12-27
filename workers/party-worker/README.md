@@ -101,6 +101,15 @@ and the voiceprint the app keeps in that browser.
   microphone only over HTTPS or on `localhost`. At home that is the app's dev
   server: `pnpm dev` beside `pnpm dev:party`, and its `https://` address with
   `/tv` on the TV.
+- While one of our songs plays, a host can switch the TV between Both, Big
+  lyrics and Big pitch from the stage card on their phone
+  (`client/guest-layout.ts`, `src/stage-layout.ts`). A tap changes only that
+  song unless they choose to keep it for every song, so the next song goes back
+  to the party's setting. On the TV's pitch lane, the mic sign
+  (`stage/mic-sign.ts`, `client/tv-mic-state.ts`) shows four states: Mic off
+  (nobody is sending voice), Connecting (handshake in flight), Listening (voice
+  arriving, with waves reacting to loudness) and Mic lost (the connection broke, or
+  brought nothing for 3.5 seconds; never after a tap on Stop).
 - After such a song `client/score-orb.ts` fills up to the score, on the TV and
   on the singer's phone, and `client/score-sky.ts` plays what happens round it:
   the singer's pitch as a ring of stars (`voice-print.ts`, `voice-corona.ts`),

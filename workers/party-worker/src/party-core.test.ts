@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
+import { activeStageLayout, readStageLayout } from './stage-layout'
 
 const TV: Actor = { kind: 'tv' }
 const HOST_TOKEN = 'HOSTTOKENHOSTTOKEN22'
@@ -832,5 +833,108 @@ describe('when YouTube plays nothing on the TV', () => {
       expect(setVideos(party, phone, true).ok).toBe(true)
       expect(party.noVideos).toBe(false)
     }
+  })
+})
+
+describe('TV stage layouts', () => {
+  it('defaults to Both and falls back to Both for unknown layout names', () => {
+    const party = newParty()
+    expect(toPublicState(party, PRESENCE).layout).toEqual({ party: 'both' })
+    expect(activeStageLayout(undefined)).toBe('both')
+    expect(readStageLayout('side-by-side')).toBe('both')
+    expect(readStageLayout('big-lyrics')).toBe('big-lyrics')
+    expect(readStageLayout('big-pitch')).toBe('big-pitch')
+  })
+
+  it('lets only hosts set the party default or this-song override, and resets per-song on next song', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    add(party, HANA)
+    add(party, ana)
+    const first = party.current?.id ?? ''
+
+    // Guests cannot change either party default or per-song layout.
+    expect(
+      setLayout(party, ana, { layout: 'big-lyrics', scope: 'party' }),
+    ).toEqual({ ok: false, error: 'not_allowed' })
+    expect(
+      setLayout(party, ana, {
+        layout: 'big-pitch',
+        scope: 'song',
+        itemId: first,
+      }),
+    ).toEqual({ ok: false, error: 'not_allowed' })
+
+    // Host sets party default to Big lyrics.
+    expect(
+      setLayout(party, HANA, { layout: 'big-lyrics', scope: 'party' }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-lyrics',
+    })
+    expect(activeStageLayout(toPublicState(party, PRESENCE).layout)).toBe(
+      'big-lyrics',
+    )
+
+    // Host overrides only this song to Big pitch; stale itemId is ignored.
+    expect(
+      setLayout(party, HANA, {
+        layout: 'big-pitch',
+        scope: 'song',
+        itemId: 'i999',
+      }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-lyrics',
+    })
+
+    expect(
+      setLayout(party, HANA, {
+        layout: 'big-pitch',
+        scope: 'song',
+        itemId: first,
+      }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-lyrics',
+      song: 'big-pitch',
+    })
+    expect(activeStageLayout(toPublicState(party, PRESENCE).layout)).toBe(
+      'big-pitch',
+    )
+
+    // Promoting this song's pick to the party drops the per-song override.
+    expect(
+      setLayout(party, HANA, { layout: 'big-pitch', scope: 'party' }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-pitch',
+    })
+
+    // Re-override this song, then advance to confirm next song resets to party.
+    expect(
+      setLayout(party, HANA, {
+        layout: 'both',
+        scope: 'song',
+        itemId: first,
+      }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-pitch',
+      song: 'both',
+    })
+    songEnded(party, TV, first)
+    expect(toPublicState(party, PRESENCE).layout).toEqual({
+      party: 'big-pitch',
+    })
+    expect(activeStageLayout(toPublicState(party, PRESENCE).layout)).toBe(
+      'big-pitch',
+    )
+
+    // Unknown layout value falls back to Both.
+    expect(
+      setLayout(party, HANA, { layout: 'side-by-side', scope: 'party' }),
+    ).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).layout).toEqual({ party: 'both' })
   })
 })

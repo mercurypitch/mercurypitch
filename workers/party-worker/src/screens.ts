@@ -14,8 +14,15 @@ export type Attachment =
       originalOf?: string
     }
   /** songIds: the phone songs this page can send. sings: the song it last
-   * offered to be the microphone for. */
-  | { role: 'guest'; guestId: string; songIds?: string[]; sings?: string }
+   * offered to be the microphone for. canMic: false when this browser has no
+   * microphone or WebRTC to offer the TV. */
+  | {
+      role: 'guest'
+      guestId: string
+      songIds?: string[]
+      sings?: string
+      canMic?: boolean
+    }
 
 export function readAttachment(ws: WebSocket): Attachment {
   return (

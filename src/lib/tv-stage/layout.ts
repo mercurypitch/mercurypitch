@@ -11,6 +11,19 @@
 //
 // Tests: src/lib/tv-stage/renderer.test.ts.
 
+export type TvStageLayoutMode = 'both' | 'big-lyrics' | 'big-pitch'
+
+export interface TvStageLayoutOptions {
+  /** Which balance of pitch lane and lyrics to show. Default `'both'`. */
+  readonly mode?: TvStageLayoutMode
+  /** Outer margin as a share of width and height. Default `0.05` (5% TV overscan). */
+  readonly inset?: number
+  /** Omits the top title header when the host page already shows it beside the stage. */
+  readonly hideHeader?: boolean
+  /** Explicit type/stroke unit override (only for the party page when needed). */
+  readonly unit?: number
+}
+
 export interface TvStageBox {
   readonly x: number
   readonly y: number
@@ -21,12 +34,13 @@ export interface TvStageBox {
 export interface TvStageLayout {
   readonly width: number
   readonly height: number
-  /** Everything drawn stays inside this box: 5% in from every edge. */
+  readonly mode: TvStageLayoutMode
+  /** Everything drawn stays inside this box: 5% in from every edge by default. */
   readonly safe: TvStageBox
   readonly header: TvStageBox
   readonly lane: TvStageBox
   readonly lyrics: TvStageBox
-  /** One unit of type: the screen's height over 1080, so 1 at 1080p. */
+  /** One unit of type: the screen's height over 1080 by default, so 1 at 1080p. */
   readonly unit: number
 }
 
@@ -35,25 +49,70 @@ export interface TvStageSize {
   readonly height: number
 }
 
-/** Where everything goes on a screen of this size. */
-export function tvStageLayout(width: number, height: number): TvStageLayout {
-  const safe = {
-    x: width * 0.05,
-    y: height * 0.05,
-    w: width * 0.9,
-    h: height * 0.9,
+const MODE_SHARES: Record<
+  TvStageLayoutMode,
+  {
+    readonly header: number
+    readonly gap1: number
+    readonly lane: number
+    readonly gap2: number
   }
-  const header = { x: safe.x, y: safe.y, w: safe.w, h: safe.h * 0.12 }
-  const laneTop = header.y + header.h + safe.h * 0.03
-  const lane = { x: safe.x, y: laneTop, w: safe.w, h: safe.h * 0.5 }
-  const lyricsTop = lane.y + lane.h + safe.h * 0.05
+> = {
+  both: { header: 0.12, gap1: 0.03, lane: 0.5, gap2: 0.05 },
+  'big-lyrics': { header: 0.1, gap1: 0.025, lane: 0.23, gap2: 0.035 },
+  'big-pitch': { header: 0.1, gap1: 0.025, lane: 0.64, gap2: 0.03 },
+}
+
+const NO_HEADER_SHARES: Record<
+  TvStageLayoutMode,
+  { readonly lane: number; readonly gap2: number }
+> = {
+  both: { lane: 0.56, gap2: 0.045 },
+  'big-lyrics': { lane: 0.28, gap2: 0.035 },
+  'big-pitch': { lane: 0.68, gap2: 0.035 },
+}
+
+/** Where everything goes on a screen of this size. */
+export function tvStageLayout(
+  width: number,
+  height: number,
+  options?: TvStageLayoutOptions,
+): TvStageLayout {
+  const mode = options?.mode ?? 'both'
+  const inset = options?.inset ?? 0.05
+  const hideHeader = options?.hideHeader === true
+  const safe = {
+    x: width * inset,
+    y: height * inset,
+    w: width * (1 - inset * 2),
+    h: height * (1 - inset * 2),
+  }
+  const unit = options?.unit ?? height / 1080
+  if (hideHeader) {
+    const shares = NO_HEADER_SHARES[mode]
+    const header = { x: safe.x, y: safe.y, w: safe.w, h: 0 }
+    const lane = { x: safe.x, y: safe.y, w: safe.w, h: safe.h * shares.lane }
+    const lyricsTop = lane.y + lane.h + safe.h * shares.gap2
+    const lyrics = {
+      x: safe.x,
+      y: lyricsTop,
+      w: safe.w,
+      h: safe.y + safe.h - lyricsTop,
+    }
+    return { width, height, mode, safe, header, lane, lyrics, unit }
+  }
+  const shares = MODE_SHARES[mode]
+  const header = { x: safe.x, y: safe.y, w: safe.w, h: safe.h * shares.header }
+  const laneTop = header.y + header.h + safe.h * shares.gap1
+  const lane = { x: safe.x, y: laneTop, w: safe.w, h: safe.h * shares.lane }
+  const lyricsTop = lane.y + lane.h + safe.h * shares.gap2
   const lyrics = {
     x: safe.x,
     y: lyricsTop,
     w: safe.w,
     h: safe.y + safe.h - lyricsTop,
   }
-  return { width, height, safe, header, lane, lyrics, unit: height / 1080 }
+  return { width, height, mode, safe, header, lane, lyrics, unit }
 }
 
 const DEVICE_FACE = '-apple-system, "SF Pro Display", system-ui, sans-serif'

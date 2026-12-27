@@ -337,41 +337,42 @@ export function fogSprite(
     readonly side: 'left' | 'right'
     readonly width: number
     readonly height: number
+    /** Share of `width` kept 100% opaque before fading (default 0.2). */
+    readonly solidShare?: number
   },
 ): Sprite | null {
   const width = Math.round(at.width)
   const height = Math.round(at.height)
-  return sprites.get(
-    `fog:${at.side}:${String(panel.width)}x${String(height)}:${String(width)}`,
-    { width, height },
-    (ctx) => {
-      const from = at.side === 'left' ? 0 : panel.width - width
-      ctx.drawImage(panel.image, from, 0, width, height, 0, 0, width, height)
-      ctx.globalCompositeOperation = 'destination-in'
-      const solid = 'rgba(0, 0, 0, 1)'
-      const clear = 'rgba(0, 0, 0, 0)'
-      ctx.fillStyle = horizontalGradient(
-        ctx,
-        0,
-        width,
-        at.side === 'left'
-          ? [
-              [0, solid],
-              [0.2, solid],
-              [0.45, 'rgba(0, 0, 0, 0.8)'],
-              [1, clear],
-            ]
-          : [
-              [0, clear],
-              [0.55, 'rgba(0, 0, 0, 0.8)'],
-              [0.8, solid],
-              [1, solid],
-            ],
-      )
-      ctx.fillRect(0, 0, width, height)
-      ctx.globalCompositeOperation = 'source-over'
-    },
-  )
+  const hold = at.solidShare ?? 0.2
+  const mid = hold + (1 - hold) * 0.3125
+  const key = `fog:${at.side}:${String(panel.width)}x${String(height)}:${String(width)}:${String(Math.round(hold * 100))}`
+  return sprites.get(key, { width, height }, (ctx) => {
+    const from = at.side === 'left' ? 0 : panel.width - width
+    ctx.drawImage(panel.image, from, 0, width, height, 0, 0, width, height)
+    ctx.globalCompositeOperation = 'destination-in'
+    const solid = 'rgba(0, 0, 0, 1)'
+    const clear = 'rgba(0, 0, 0, 0)'
+    ctx.fillStyle = horizontalGradient(
+      ctx,
+      0,
+      width,
+      at.side === 'left'
+        ? [
+            [0, solid],
+            [hold, solid],
+            [mid, 'rgba(0, 0, 0, 0.8)'],
+            [1, clear],
+          ]
+        : [
+            [0, clear],
+            [1 - mid, 'rgba(0, 0, 0, 0.8)'],
+            [1 - hold, solid],
+            [1, solid],
+          ],
+    )
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalCompositeOperation = 'source-over'
+  })
 }
 
 /** The singer's dot in a verdict's colour, its glow round it. */

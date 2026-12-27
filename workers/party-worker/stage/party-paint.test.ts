@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { countIn } from './party-paint'
+import { tvStageLayout } from '@/lib/tv-stage/layout'
+import { lyricSpots } from '@/lib/tv-stage/renderer'
+import { countIn, countInDot } from './party-paint'
 import { stageSong } from './stage-song'
 
 const { lyrics } = stageSong({
@@ -34,5 +36,32 @@ describe('the count-in', () => {
       null,
     ])
     expect(countIn([], 3)).toBeNull()
+  })
+
+  it('keeps count-in dots clear of the pitch panel and a two-row waiting line in every layout', () => {
+    const screens = [
+      { width: 1280, height: 720, inset: 0.05 },
+      { width: 1920, height: 1080, inset: 0.05 },
+      { width: 3840, height: 2160, inset: 0.05 },
+      { width: 1190, height: 820, inset: 0.025 },
+    ] as const
+    const waitingHalf: Record<'both' | 'big-lyrics' | 'big-pitch', number> = {
+      both: 60 * 1.1,
+      'big-lyrics': 68 * 1.1,
+      'big-pitch': 46 * 1.1,
+    }
+    for (const screen of screens) {
+      for (const mode of ['both', 'big-lyrics', 'big-pitch'] as const) {
+        const layout = tvStageLayout(screen.width, screen.height, {
+          mode,
+          inset: screen.inset,
+        })
+        const { y, radius } = countInDot(layout)
+        const waitingTop =
+          lyricSpots(layout).current - waitingHalf[mode] * layout.unit
+        expect(y - radius).toBeGreaterThan(layout.lane.y + layout.lane.h)
+        expect(y + radius).toBeLessThan(waitingTop)
+      }
+    }
   })
 })

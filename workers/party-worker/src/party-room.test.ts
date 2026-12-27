@@ -528,6 +528,31 @@ describe('the singer’s phone as the microphone', () => {
     await party.say(tv, { t: 'ended', itemId: 'i2', score: 870 })
     expect(ana.state().history.map((song) => song.score)).toEqual([null, 87])
   })
+
+  it('marks a guest as unable to offer a mic only when all their online tabs say so', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = party.open()
+    await party.say(ana, {
+      t: 'hello',
+      role: 'guest',
+      secret: 'secret-no-mic-0001',
+      name: 'Ana',
+      canMic: false,
+    })
+    expect(tv.state().guests[0]?.canMic).toBe(false)
+
+    // A second tab with a mic restores capability.
+    const anaWithMic = party.open()
+    await party.say(anaWithMic, {
+      t: 'hello',
+      role: 'guest',
+      secret: 'secret-no-mic-0001',
+      name: 'Ana',
+      canMic: true,
+    })
+    expect(tv.state().guests[0]?.canMic).toBeUndefined()
+  })
 })
 
 describe('songs of our own', () => {
@@ -641,5 +666,49 @@ describe('limits on one party', () => {
       )
     for (let n = 0; n < 100; n += 1) party.open()
     expect((await ask()).status).toBe(429)
+  })
+})
+
+describe('TV stage layout messages', () => {
+  it('broadcasts party and per-song layouts from host, refuses guests, and resets on advance', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const first = tv.state().current?.id ?? ''
+
+    await party.say(guest, {
+      t: 'layout',
+      layout: 'big-lyrics',
+      scope: 'party',
+    })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.state().layout).toEqual({ party: 'both' })
+
+    await party.say(host, { t: 'layout', layout: 'big-lyrics', scope: 'party' })
+    expect(tv.state().layout).toEqual({ party: 'big-lyrics' })
+
+    await party.say(host, {
+      t: 'layout',
+      layout: 'big-pitch',
+      scope: 'song',
+      itemId: first,
+    })
+    expect(tv.state().layout).toEqual({
+      party: 'big-lyrics',
+      song: 'big-pitch',
+    })
+
+    await party.say(tv, { t: 'ended', itemId: first })
+    expect(tv.state().layout).toEqual({ party: 'big-lyrics' })
   })
 })

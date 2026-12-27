@@ -7,13 +7,16 @@
 // count-in, three dots over a line that waits, one going out with each second
 // before it starts.
 
-import type { TvStageLayout, TvStageSize } from '@/lib/tv-stage/layout'
-import { fitText, stageFont, tvStageLayout } from '@/lib/tv-stage/layout'
+import type { TvStageLayout } from '@/lib/tv-stage/layout'
+import { fitText, stageFont } from '@/lib/tv-stage/layout'
 import type { TvStageState } from '@/lib/tv-stage/model'
 import { tvStagePosition } from '@/lib/tv-stage/model'
+import { pauseScreenOf } from '@/lib/tv-stage/pause-screen'
 import type { TvStageSong } from '@/lib/tv-stage/protocol'
 import { lyricSpots, segmentAt, TV_STAGE_COLORS } from '@/lib/tv-stage/renderer'
-import { roundedPath } from '@/lib/tv-stage/sprites'
+import type { MicSignState } from '../client/stage-api'
+import type { TvMicSign } from './mic-sign'
+import { micSignBounds } from './mic-sign'
 
 const DOTS = 3
 const DOT_GONE = 'rgba(237, 245, 255, 0.2)'
@@ -34,20 +37,31 @@ export function countIn(
   return left >= 1 && left <= DOTS ? left : null
 }
 
+/** Vertical centre and radius of the count-in dots, clear of lane and lyrics. */
+export function countInDot(layout: TvStageLayout): {
+  readonly y: number
+  readonly radius: number
+} {
+  const { unit } = layout
+  if (layout.mode === 'big-pitch') {
+    return { y: layout.lane.y + layout.lane.h + 15 * unit, radius: 9 * unit }
+  }
+  return { y: lyricSpots(layout).current - 100 * unit, radius: 11 * unit }
+}
+
 function drawDots(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   lit: number,
 ): void {
   const { unit } = layout
-  // Clear of a waiting line that takes two rows.
-  const y = lyricSpots(layout).current - 100 * unit
+  const { y, radius } = countInDot(layout)
   for (let dot = 0; dot < DOTS; dot += 1) {
     ctx.beginPath()
     ctx.arc(
       layout.width / 2 + (dot - (DOTS - 1) / 2) * 44 * unit,
       y,
-      11 * unit,
+      radius,
       0,
       Math.PI * 2,
     )
@@ -66,47 +80,75 @@ export interface PartySinger {
   /** The notes hit so far, 0 to 100, or null before there are enough. */
   readonly score: number | null
   readonly now: number
+  /** State of the TV mic sign on the pitch lane, or null when hidden. */
+  readonly mic?: MicSignState | null
+  /** Current voice loudness 0..1 (levelFromRms) for the listening waves. */
+  readonly micLevel?: number
+  /** Stateful mic sign painter shared across frames. */
+  readonly micSign?: TvMicSign
 }
 
-/** A microphone, `size` tall, its left edge at `left`. */
-function drawMic(
+/** Width used on the right side of the header by singer name + score reserve. */
+export function partyHeaderRightWidth(
   ctx: CanvasRenderingContext2D,
-  at: { readonly left: number; readonly middle: number },
-  size: number,
-): void {
-  const x = at.left + size * 0.33
-  const top = at.middle - size / 2
-  ctx.fillStyle = TV_STAGE_COLORS.sung
-  ctx.strokeStyle = TV_STAGE_COLORS.sung
-  ctx.lineWidth = size * 0.09
-  ctx.lineCap = 'round'
-  const head = { x: x - size * 0.14, y: top, w: size * 0.28, h: size * 0.56 }
-  roundedPath(ctx, head, head.w / 2)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(x, top + size * 0.42, size * 0.28, 0, Math.PI)
-  ctx.moveTo(x, top + size * 0.7)
-  ctx.lineTo(x, top + size * 0.95)
-  ctx.stroke()
+  { header, unit }: TvStageLayout,
+  party: Pick<PartySinger, 'singer' | 'listening'>,
+): number {
+  let width = 0
+  if (party.listening) {
+    ctx.font = stageFont(700, 64 * unit)
+    width += ctx.measureText('100%').width
+  }
+  if (party.singer !== '') {
+    ctx.font = stageFont(700, 44 * unit)
+    const nameWidth = Math.min(
+      ctx.measureText(party.singer).width,
+      header.w * 0.3,
+    )
+    width += (width > 0 ? 28 * unit : 0) + nameWidth
+  }
+  return width
 }
 
 function drawSinger(
   ctx: CanvasRenderingContext2D,
-  { header, unit }: TvStageLayout,
-  { singer, ink, listening, score }: PartySinger,
+  layout: TvStageLayout,
+  party: PartySinger,
 ): void {
+  const { header, unit } = layout
+  const { singer, ink, listening, score } = party
+  if (header.h <= 0) {
+    // Queue-open compact stage: title & singer live in the sidebar; place live
+    // percentage cleanly inside the pitch panel bar left of the mic sign.
+    if (!listening || score === null) return
+    ctx.save()
+    ctx.font = stageFont(600, 32 * unit)
+    const micText = party.mic === 'listening' ? 'Listening' : ''
+    const micWidth = micText === '' ? 0 : ctx.measureText(micText).width
+    const bounds = micSignBounds(layout, micWidth)
+    const right =
+      party.mic !== undefined && party.mic !== null
+        ? bounds.left - 18 * unit
+        : layout.lane.x + layout.lane.w - 30 * unit
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = TV_STAGE_COLORS.sung
+    ctx.font = stageFont(700, 34 * unit)
+    ctx.fillText(`${score}%`, right, bounds.cy)
+    ctx.restore()
+    return
+  }
   const middle = header.y + header.h / 2
   let right = header.x + header.w
   ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
-  if (listening) {
+  // The name moves once, for the first score, and then stands still: there is
+  // room for three digits.
+  if (listening && score !== null) {
     ctx.fillStyle = TV_STAGE_COLORS.sung
     ctx.font = stageFont(700, 64 * unit)
-    // Room for three digits, so the name stands still from the first note on.
-    const left = right - ctx.measureText('100%').width
-    if (score === null) drawMic(ctx, { left, middle }, 52 * unit)
-    else ctx.fillText(`${score}%`, right, middle)
-    right = left - 28 * unit
+    ctx.fillText(`${score}%`, right, middle)
+    right -= ctx.measureText('100%').width + 28 * unit
   }
   if (singer === '') return
   ctx.fillStyle = ink
@@ -116,13 +158,21 @@ function drawSinger(
 
 export function drawParty(
   ctx: CanvasRenderingContext2D,
-  size: TvStageSize,
+  layout: TvStageLayout,
   state: TvStageState,
   party: PartySinger,
 ): void {
   if (state.song === null) return
-  const layout = tvStageLayout(size.width, size.height)
   drawSinger(ctx, layout, party)
+  if (party.micSign !== undefined && party.mic !== undefined) {
+    const paused = pauseScreenOf(state, party.now)?.shown ?? 0
+    party.micSign.draw(ctx, layout, {
+      state: party.mic,
+      level: party.micLevel ?? 0,
+      nowMs: party.now,
+      paused,
+    })
+  }
   if (state.clock?.playing !== true) return
   const lit = countIn(state.song.lyrics, tvStagePosition(state, party.now))
   if (lit !== null) drawDots(ctx, layout, lit)

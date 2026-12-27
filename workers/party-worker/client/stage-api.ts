@@ -7,7 +7,11 @@
 // it is a script of its own, loaded when the first song of ours comes up, and
 // this is all the two sides share.
 
+import type { StageLayout } from '../src/stage-layout'
 import type { VoicePrint } from './voice-print'
+
+/** State of the singer's phone microphone sign on the TV stage. */
+export type MicSignState = 'off' | 'connecting' | 'listening' | 'lost'
 
 export interface PartyStage {
   /** Takes a song's notes and lyrics, and its singer's name with the colour
@@ -19,10 +23,15 @@ export interface PartyStage {
   frame(position: number, playing: boolean, waits?: boolean): void
   /** The singer's pitch as a MIDI number, 0 for silence, and when it was
    * heard, on this page's clock. One that doesn't `count` is drawn, and nothing
-   * more: the phone may hear the original singer from the TV. */
-  hear(at: number, midi: number, counts?: boolean): void
+   * more: the phone may hear the original singer from the TV. `level` is the
+   * mic's 0..1 loudness (levelFromRms). */
+  hear(at: number, midi: number, counts?: boolean, level?: number): void
   /** The singer's phone is the microphone, or no longer. */
   listen(isOn: boolean): void
+  /** Updates the TV microphone sign state, or hides it when null. */
+  micState?(state: MicSignState | null): void
+  /** Switches the stage layout (Both, Big lyrics, Big pitch). */
+  layout?(mode: StageLayout): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */
   score(): number | null
   /** The singer's voice through the song so far. `own` is their own portrait,

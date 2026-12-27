@@ -18,6 +18,8 @@ import type { OriginalSinger } from './original'
 import { ORIGINAL_AT_FIRST, originalLevel } from './original'
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
+import type { StageLayoutState } from './stage-layout'
+import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
 
 export interface Guest {
   id: string
@@ -82,6 +84,8 @@ export interface PartyState {
   paused: boolean
   /** The original singer, as first set if absent. */
   original?: OriginalSinger
+  /** TV stage layout: party default and optional per-song override. */
+  layout?: StageLayoutState
   played: number
   seq: number
   boostSeq: number
@@ -320,6 +324,9 @@ export function advance(
   state.queue = state.queue.filter((item) => item !== next)
   state.current = next
   state.paused = false
+  if (state.layout !== undefined && state.layout.song !== undefined) {
+    state.layout = { party: state.layout.party }
+  }
   if (next === null) return
   // One that is tried out of its turn takes the party no further.
   state.currentRound = Math.max(state.currentRound, (first ?? next).round)
@@ -566,6 +573,36 @@ export function setOriginal(
   return OK
 }
 
+/** Which TV layout our songs use: for the whole party, or just the song on
+ * stage (cleared automatically when the next song starts). */
+export function setLayout(
+  state: PartyState,
+  actor: Actor,
+  asked: { layout?: unknown; scope?: unknown; itemId?: string },
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const next = readStageLayout(asked.layout)
+  const party = readStageLayout(state.layout?.party)
+  if (asked.scope === 'song') {
+    if (state.current === null) return OK
+    if (
+      asked.itemId !== undefined &&
+      asked.itemId !== '' &&
+      state.current.id !== asked.itemId
+    ) {
+      return OK
+    }
+    state.layout = next === party ? { party } : { party, song: next }
+    return OK
+  }
+  const song = state.layout?.song
+  state.layout =
+    song !== undefined && song !== next
+      ? { party: next, song }
+      : { party: next }
+  return OK
+}
+
 /** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
 export function songEnded(
   state: PartyState,
@@ -628,6 +665,8 @@ export interface Presence {
   originalOf?: string
   /** Guests whose phone is connected now, by id. */
   online: ReadonlySet<string>
+  /** Guests with at least one connected tab that can offer a microphone. */
+  canMic?: ReadonlySet<string>
   /** Phone songs a connected phone can send now, by song id. */
   sendable: ReadonlySet<string>
 }
@@ -660,18 +699,33 @@ export function toPublicState(
     tvReady: presence.tvReady,
     tvBehind: presence.tvBehind,
     tvReceives: presence.tvReceives,
-    guests: state.guests.map((g) => ({
-      id: g.id,
-      name: g.name,
-      isHost: g.isHost,
-      online: presence.online.has(g.id),
-    })),
+    guests: state.guests.map((g) => {
+      const online = presence.online.has(g.id)
+      const noMic =
+        online && presence.canMic !== undefined && !presence.canMic.has(g.id)
+      return {
+        id: g.id,
+        name: g.name,
+        isHost: g.isHost,
+        online,
+        ...(noMic ? { canMic: false } : {}),
+      }
+    }),
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
     original: {
       ...(state.original ?? ORIGINAL_AT_FIRST),
       here: state.current !== null && presence.originalOf === state.current.id,
     },
+    layout:
+      state.layout === undefined
+        ? { ...STAGE_LAYOUT_AT_FIRST }
+        : state.layout.song === undefined
+          ? { party: readStageLayout(state.layout.party) }
+          : {
+              party: readStageLayout(state.layout.party),
+              song: readStageLayout(state.layout.song),
+            },
     queue: inTurn(state).map(toPublic),
     played: state.played,
     history: state.history.map((item) => ({
