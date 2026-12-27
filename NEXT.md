@@ -10850,3 +10850,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 4. Lanes as `$S/i18n-it-3/lane-{a,b}.sh`; pull request, merge; then part 5, which also puts Italian into the "all" column and its Cloud words into `cloud-words.mjs`.
 5. The small code change for Italian (a) to (e): a space before %, the slip row's colon, Span's help line, a bare degree after "Sì.", the Grid's `Soluzione` at 320 px.
 - One-time tasks set at 23:47 UTC: `trig_01YDAUq12rAjDH5Rg48y1RvS` (27 Dec 01:10 UTC, main's runs and the owner's pages), `trig_01J4VLEzqRifgjP5s76vFbQD` (31 Dec 01:03 UTC, take up part 4). If the owner says "go on" earlier: delete the second one, turn the hourly check on again, start with step 1 above.
+
+## 27 Dec 2026, 01:12 UTC: the one look after #1821
+
+- Main's runs on 3c570c17c and 3b550b9d3 all ended in success, PR Gate with the long browser tests too; newest red run is still 17:22 on 26 Dec (before #1814). #1680: head ca8ebc6c0, `clean`, draft.
+- Owner's pages: French and Italian empty, Spanish its 17 documents, all "good", unchanged. Nothing from the owner since 25 Dec, about 23:45 UTC.
+- Nothing runs. Next: Thu 31 Dec 01:03 UTC (`trig_01J4VLEzqRifgjP5s76vFbQD`), or the owner's word.
