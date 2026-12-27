@@ -127,6 +127,26 @@ describe('whom this phone cheers for', () => {
     const paused = party(song, [], { paused: true })
     expect(createAudience().follow(paused, 0)?.guestName).toBe('ANA')
   })
+
+  it('keeps cheering for the finished singer for as long as the end card stands', () => {
+    const audience = createAudience()
+    const held = party(null, [sung('i1', 'ana')], {
+      sinceSong: 60_000,
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    expect(audience.follow(held, 100_000)).toEqual({
+      itemId: 'i1',
+      guestName: 'ANA',
+      mine: 0,
+      until: null,
+    })
+    // Still never for my own song.
+    const mine = party(null, [sung('i1', 'mia')], {
+      sinceSong: 60_000,
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    expect(audience.follow(mine, 100_000)).toBe(null)
+  })
 })
 
 describe('taps', () => {

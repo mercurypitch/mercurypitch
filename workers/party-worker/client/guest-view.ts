@@ -10,6 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { afterCardHtml, autoAdvanceHtml, endedSong, followAfterClock, onAutoAdvanceTap, stopAfterCountdown, syncAfterCountdown, } from './guest-after'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -86,6 +87,8 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   if (act === 'host') return { t: 'makeHost', guestId: id }
   if (act === 'pause') return { t: 'pause', itemId: id }
   if (act === 'resume') return { t: 'resume', itemId: id }
+  if (act === 'hold') return { t: 'hold', itemId: id }
+  if (act === 'continue') return { t: 'continue', itemId: id }
   if (act === 'videos') return { t: 'videos', play: true }
   return null
 }
@@ -105,6 +108,7 @@ export function onPartyClick(event: Event): void {
   else if (act === 'original') onOriginalTap()
   else if (act === 'song-layout') onLayoutTap('song', button)
   else if (act === 'party-layout') onLayoutTap('party', button)
+  else if (act === 'auto-advance') onAutoAdvanceTap()
   else if (onVideoLyricsTap(act, button)) return
   else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
@@ -183,11 +187,41 @@ function nowHint(state: PublicState): string {
     : ''
 }
 
+function renderPartySetting(state: PublicState): void {
+  const box = byId('now-party')
+  const html = autoAdvanceHtml(state, isHost())
+  box.hidden = html === ''
+  setHtml('now-party', html)
+}
+
 function renderNow(state: PublicState): void {
   const now = byId('now')
   const current = state.current
   const why = nowHint(state)
   const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
+  if (current === null && state.after !== undefined) {
+    const leftMs = followAfterClock(state)
+    const ended = endedSong(state)
+    const kindClass =
+      state.after.kind === 'counting' ? ' is-counting' : ' is-held'
+    now.className = `card now is-after${kindClass}`
+    if (ended !== null) now.style.setProperty('--singer', inkOf(ended.guestId))
+    else now.style.removeProperty('--singer')
+    setHtml(
+      'now-main',
+      afterCardHtml(state, {
+        host: isHost(),
+        isMine,
+        leftMs,
+        hint,
+      }),
+    )
+    renderHostVideoLyrics(state)
+    renderPartySetting(state)
+    syncAfterCountdown(state)
+    return
+  }
+  stopAfterCountdown()
   if (current === null) {
     now.className = 'card now'
     const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
@@ -196,6 +230,7 @@ function renderNow(state: PublicState): void {
       `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
     )
     renderHostVideoLyrics(state)
+    renderPartySetting(state)
     return
   }
   const mine = isMine(current)
@@ -215,6 +250,7 @@ function renderNow(state: PublicState): void {
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   renderHostVideoLyrics(state)
+  renderPartySetting(state)
   showLevel()
 }
 

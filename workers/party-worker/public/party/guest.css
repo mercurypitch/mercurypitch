@@ -289,6 +289,21 @@ button.link {
   font-weight: 600;
   color: var(--singer);
 }
+.now-meta {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.after-next {
+  margin-top: 0.55rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.after-next-who {
+  font-weight: 600;
+}
 .now-hint {
   margin-top: 0.5rem;
   font-size: 0.875rem;
@@ -300,8 +315,16 @@ button.link {
 .now.is-mine .now-kicker {
   color: var(--warm);
 }
-.now.is-paused .now-kicker {
+.now.is-paused .now-kicker,
+.now.is-held .now-kicker {
   color: var(--warm);
+}
+.now.is-counting .now-kicker {
+  color: var(--signal);
+  font-variant-numeric: tabular-nums;
+}
+.now.is-held {
+  border-color: rgba(255, 217, 160, 0.35);
 }
 .eq {
   display: flex;
@@ -533,6 +556,72 @@ button.link {
   margin-top: 0.75rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
+}
+#now-party:not([hidden]) {
+  margin-top: 0.75rem;
+  padding-top: 0.35rem;
+  margin-bottom: -0.4rem;
+  border-top: 1px solid var(--line);
+}
+.setting-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-align: left;
+}
+.setting-toggle:active {
+  background: none;
+}
+.setting-label {
+  padding-right: 0.75rem;
+}
+.toggle {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.625rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  transition:
+    background-color 0.16s ease-out,
+    border-color 0.16s ease-out;
+}
+.toggle i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--ink-2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.16s ease-out,
+    background-color 0.16s ease-out;
+}
+.setting-toggle[aria-checked='true'] .toggle {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+.setting-toggle[aria-checked='true'] .toggle i {
+  transform: translateX(1.125rem);
+  background: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .toggle i {
+    transition: none;
+  }
 }
 .vl-subfold summary {
   min-height: 2.75rem;
