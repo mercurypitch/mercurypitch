@@ -50,4 +50,22 @@ describe('the language of a run of store shots', () => {
     expect(refused('Estás sin conexión, pero puedes cantar.')).toBe(true)
     expect(refused('Elige una sala. Hazla sonar.')).toBe(false)
   })
+
+  it('keeps the same out of a French frame, and an error in French', () => {
+    const refused = (text: string): boolean =>
+      SHOT_LANGUAGES.fr?.notInFrame.some((rule) => rule.test(text)) === true
+
+    expect(refused('The song could not be loaded.')).toBe(true)
+    expect(refused('La chanson n’a pas pu être chargée.')).toBe(true)
+    expect(refused('Les pistes n’ont pas pu être chargées.')).toBe(true)
+    expect(refused('Mercury Pitch ne répond pas pour le moment.')).toBe(true)
+    expect(refused('Tu es hors ligne, mais tu peux chanter.')).toBe(true)
+    expect(refused('Ta voix n’est envoyée à aucun serveur.')).toBe(true)
+    // The offer's own promise, and what a singer reads on a good day.
+    expect(refused('La chanson est là, même hors\u00a0ligne')).toBe(false)
+    expect(
+      refused('Ton oreille, dans un nombre qui ne sait pas te\u00a0flatter.'),
+    ).toBe(false)
+    expect(refused('Choisis ta salle. Fais-la vibrer.')).toBe(false)
+  })
 })
