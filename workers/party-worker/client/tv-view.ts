@@ -498,12 +498,17 @@ function pill(id: string, shown: boolean, state = ''): void {
 function renderOriginal(original: OriginalView, playing: boolean): void {
   const { here, on, level, hasArrows } = original
   const shown = playing && here
+  const open = shown && hasArrows
   byId('original-group').className = shown
     ? 'original-group'
     : 'original-group is-hidden'
   pill('pill-original', shown, on ? ' is-lit' : '')
   byId('original-slider').className =
-    `slider${shown && hasArrows ? '' : ' is-hidden'}${hasArrows ? ' has-arrows' : ''}`
+    `slider${open ? ' has-arrows' : ' is-hidden'}${on ? '' : ' is-off'}`
+  byId('original-off').setAttribute('aria-pressed', String(!on))
+  byId('original-keys').className = open
+    ? 'slider-keys'
+    : 'slider-keys is-hidden'
   // The track runs from 5 to 95 (tv.css).
   byId('original-knob').style.left = `${((level - 5) / 90) * 100}%`
 }
