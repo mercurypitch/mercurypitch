@@ -65,7 +65,12 @@ const KARAOKE_LINK: HeroLink = {
 // separation and the song's length (billing-core uvrJobCost).
 const SIGN_OFF =
   'Have a question about this order? Reply to this email. Merc reads every one.'
-const RECEIPT_NOTE = 'Stripe emails your receipt separately.'
+/** Under the payment: this mail names what was paid, and the receipt is a
+ *  mail of its own. The Croatian words are fixed (Zakon o fiskalizaciji,
+ *  čl. 29), capitals included. */
+const NOT_THE_RECEIPT = 'OVO NIJE FISKALIZIRANI RAČUN'
+const RECEIPT_FOLLOWS =
+  "This email isn't your receipt. Your receipt follows in a separate email, as a PDF."
 const REASON = "You're receiving this because you bought credits on"
 
 const count = (n: number, one: string, many: string): string =>
@@ -88,7 +93,8 @@ function creditsPanel(vars: PurchaseEmailVars): string {
     bonus === null
       ? ''
       : `<div style="margin-top:8px;font:600 15px/1.5 ${SANS};color:${W.text};">${escapeHtml(bonus)}</div>`
-  return `<tr><td style="padding:22px 24px 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${W.panel};border:1px solid ${W.panelLine};border-radius:16px;"><tr><td style="padding:20px 22px;">${eyebrow('Added to your account', W.violet)}<div style="font:700 34px/1.1 ${DISPLAY};color:${W.teal};">+${added}</div>${bonusHtml}<div style="margin-top:8px;font:15px/1.5 ${SANS};color:${W.text};">New balance: <strong>${balance}</strong></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid ${W.panelLine};font:13px/1.5 ${SANS};color:${W.muted};">${paid}</div></td></tr></table></td></tr>`
+  const receipt = `<div lang="hr" style="margin-top:10px;font-weight:700;color:${W.text};">${escapeHtml(NOT_THE_RECEIPT)}</div><div style="margin-top:2px;">${escapeHtml(RECEIPT_FOLLOWS)}</div>`
+  return `<tr><td style="padding:22px 24px 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${W.panel};border:1px solid ${W.panelLine};border-radius:16px;"><tr><td style="padding:20px 22px;">${eyebrow('Added to your account', W.violet)}<div style="font:700 34px/1.1 ${DISPLAY};color:${W.teal};">+${added}</div>${bonusHtml}<div style="margin-top:8px;font:15px/1.5 ${SANS};color:${W.text};">New balance: <strong>${balance}</strong></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid ${W.panelLine};font:13px/1.5 ${SANS};color:${W.muted};">${paid}${receipt}</div></td></tr></table></td></tr>`
 }
 
 /** The right to cancel, in the words of the purchase's terms, with the
@@ -157,7 +163,7 @@ export function renderPurchaseEmail(vars: PurchaseEmailVars): RenderedEmail {
       creditsPanel(vars),
       cancelPanel(vars),
       creditRow(vars.appOrigin),
-      signOffRow(SIGN_OFF, RECEIPT_NOTE),
+      signOffRow(SIGN_OFF, null),
     ],
     REASON.replace("'", '&#39;'),
   )
@@ -171,6 +177,8 @@ export function renderPurchaseEmail(vars: PurchaseEmailVars): RenderedEmail {
     ...(bonusLine(vars) === null ? [] : [bonusLine(vars) as string]),
     `New balance: ${count(vars.balance, 'credit', 'credits')}`,
     `${formatMoney(vars.amountMinor, vars.currency)} · ${formatDate(vars.orderDateIso)}`,
+    NOT_THE_RECEIPT,
+    RECEIPT_FOLLOWS,
     '',
     ...cancelText(vars),
     '',
@@ -178,7 +186,6 @@ export function renderPurchaseEmail(vars: PurchaseEmailVars): RenderedEmail {
     `See your balance and what each song costs in Settings > Credits: ${vars.appOrigin}${CREDITS_PATH}`,
     '',
     SIGN_OFF,
-    RECEIPT_NOTE,
     '',
     ...footerText(REASON, vars.sender),
   ].join('\n')
