@@ -14,8 +14,9 @@
 // The groups sit in one column upright and two on a phone on its side.
 //
 // Language sits under Appearance only in a build that offers more than one
-// language (`LANGUAGE_CHOICE`, a build constant); a store build offers
-// English alone and folds the row out, with the screen it opens.
+// language (`LANGUAGE_CHOICE`, a build constant), as the store build does.
+// One that offered English alone would fold the row out, with the screen it
+// opens.
 //
 // With nothing signed in, Save your progress sits between this phone's group
 // and Mercury Pitch Cloud, and opens Keep, the account offer (S7b §5,
@@ -176,8 +177,8 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
                 props.onPush('appearance')
               }}
             />
-            {/* Only where there is a choice to make: a store build offers
-                English alone and folds the row out (LANGUAGE_CHOICE). */}
+            {/* Only where there is a choice to make: a build that offers
+                English alone folds the row out (LANGUAGE_CHOICE). */}
             {LANGUAGE_CHOICE ? (
               <SettingsRow
                 id="language"

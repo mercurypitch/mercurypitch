@@ -210,7 +210,7 @@ describe('Settings', () => {
     heard.input = null
   })
 
-  it('has no Language row in a build that offers English alone, as the store build does', () => {
+  it('has no Language row in a build that offers English alone', () => {
     view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
 
     expect(row('appearance')).not.toBeNull()

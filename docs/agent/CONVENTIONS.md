@@ -326,8 +326,12 @@ requests: the English move, then the translation.
 
 The languages a build carries are the LOCALES row of
 `apps/mercurypitch/store-contents.mjs`; the pseudo-language comes with the
-Developer screen and never reaches a store binary. Message files are exempt
-from the file size ratchets ([METRICS.md](METRICS.md)).
+Developer screen and never reaches a store binary. A language joins the
+store column together with the lists the phones read themselves
+(`CFBundleLocalizations` and a `<lang>.lproj/InfoPlist.strings` on iOS,
+`locales_config.xml` on Android): `apps/mercurypitch/src/store-languages.test.ts`
+holds them to the column. Message files are exempt from the file size
+ratchets ([METRICS.md](METRICS.md)).
 
 **More patterns.**
 

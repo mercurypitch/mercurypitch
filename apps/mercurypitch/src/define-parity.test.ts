@@ -174,7 +174,7 @@ describe('the shipped languages constant', () => {
 
     expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
       '["en","es","de","fr","en-XA"]',
-      '["en"]',
+      '["en","es"]',
     ])
   }, 60000)
 
@@ -184,14 +184,13 @@ describe('the shipped languages constant', () => {
       VITE_PORTABLE_CONSOLE: 'false',
     })
 
-    expect(off.__SHIPPED_LOCALES__).toBe('["en"]')
+    expect(off.__SHIPPED_LOCALES__).toBe('["en","es"]')
   }, 60000)
 })
 
 // The Language screen, its Settings row and its push are a build's with a
 // language to choose, compiled out of one that offers English alone, never
-// hidden in it: the web, the store binary, and a test build of the store
-// column, whose pseudo-language is no language to choose.
+// hidden in it: the web. The pseudo-language is no language to choose.
 describe('the language choice constant', () => {
   it('is off in the web build, which offers English alone', async () => {
     const path = fileURLToPath(
@@ -204,7 +203,7 @@ describe('the language choice constant', () => {
     expect(web.__LANGUAGE_CHOICE__).toBe('false')
   }, 60000)
 
-  it('is off in the store binary, and in a test build of the store column', async () => {
+  it('is on in the store binary, and in a test build of the store column', async () => {
     const store = await nativeDefine({ MERCURYPITCH_API_TARGET: 'production' })
     const test = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
@@ -212,16 +211,16 @@ describe('the language choice constant', () => {
     })
 
     expect([store.__SHIPPED_LOCALES__, store.__LANGUAGE_CHOICE__]).toEqual([
-      '["en"]',
-      'false',
+      '["en","es"]',
+      'true',
     ])
     expect([test.__SHIPPED_LOCALES__, test.__LANGUAGE_CHOICE__]).toEqual([
-      '["en","en-XA"]',
-      'false',
+      '["en","es","en-XA"]',
+      'true',
     ])
   }, 60000)
 
-  it('is on in a build that carries all, which offers Spanish and German besides', async () => {
+  it('is on in a build that carries all, which offers German and French besides', async () => {
     const all = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
       MERCURYPITCH_CONTENTS: 'all',

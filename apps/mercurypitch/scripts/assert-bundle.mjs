@@ -148,8 +148,7 @@
 //            build that offers a choice of language (LANGUAGE_CHOICE), the
 //            words also beside the Developer screen's preview, and the
 //            pseudo-language's own words only beside that screen: a build
-//            that offers English alone, the store binary today, carries
-//            none of them.
+//            that offers English alone carries none of them.
 //            Cloud's messages live in *.cloud.messages.ts modules, each
 //            filed under KARAOKE_IMPORT in KARAOKE_STAGE_2, so STAGE 2
 //            holds them to Cloud's switch, and CLOUD OFF reads Cloud's

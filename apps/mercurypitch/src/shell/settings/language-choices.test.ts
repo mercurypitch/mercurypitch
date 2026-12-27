@@ -20,10 +20,17 @@ const shipped = (contents: 'store' | 'all', developer: boolean): Locale[] =>
 const complete = (): Locale[] => completeLocales() as Locale[]
 
 describe('the Language row', () => {
-  it('is in no build of the store column, with the Developer screen or without', () => {
+  it('is in every build of the store column, with the Developer screen or without', () => {
     expect([
       offersLanguageChoice(shipped('store', false)),
       offersLanguageChoice(shipped('store', true)),
+    ]).toEqual([true, true])
+  })
+
+  it('is in no build that offers English alone, the pseudo-language beside it or not', () => {
+    expect([
+      offersLanguageChoice(['en']),
+      offersLanguageChoice(['en', 'en-XA']),
     ]).toEqual([false, false])
   })
 
@@ -40,17 +47,23 @@ describe('the Language row', () => {
 })
 
 describe('the rows of the Language screen', () => {
-  it('mark the languages of the column being translated as in progress', () => {
-    const rows = languageRows('en', shipped('all', true), complete())
+  it('are English and Spanish in the store build, with nothing to mark', () => {
+    const rows = languageRows('en', shipped('store', false), complete())
 
     expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
       ['device', 'Match this phone (English)', undefined],
       ['en', 'English', undefined],
-      [
-        'es',
-        'Español',
-        'Translation in progress. Some screens are still in English.',
-      ],
+      ['es', 'Español', undefined],
+    ])
+  })
+
+  it('mark the language of the column being translated as in progress', () => {
+    const rows = languageRows('en', shipped('all', false), complete())
+
+    expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
+      ['device', 'Match this phone (English)', undefined],
+      ['en', 'English', undefined],
+      ['es', 'Español', undefined],
       [
         'de',
         'Deutsch',
