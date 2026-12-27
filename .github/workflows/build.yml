@@ -218,6 +218,20 @@ jobs:
           done
           exit "$missing"
 
+      # A production deploy of the DB worker also requires the seller's
+      # registry number for the published CSV price list file name; stop the
+      # website on a release tag here too so a release never ships half.
+      - name: Check the seller registry number for production
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+        shell: bash
+        env:
+          SELLER_REGISTRY_NUMBER: ${{ secrets.SELLER_REGISTRY_NUMBER != '' }}
+        run: |
+          if [[ "${SELLER_REGISTRY_NUMBER:-}" != 'true' ]]; then
+            echo "::error::Production deploy requires repository secret SELLER_REGISTRY_NUMBER"
+            exit 1
+          fi
+
       # PR Gate owns pull-request build validation. Direct main, tag, and
       # manual deployments keep a pre-deploy gate; PR previews skip it because
       # `wrangler versions upload` builds the exact artifact it uploads below.
