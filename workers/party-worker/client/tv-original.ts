@@ -21,6 +21,8 @@ import type { RemoteAction } from './tv-remote'
 const ASKED_MS = 2000
 /** How long the slider stays open after the last change or press. */
 const SLIDER_MS = 5000
+/** Held arrows send to the room at most this often; closing flushes at once. */
+const SEND_MS = 350
 /** The room and the phone hear it for a moment longer. */
 const ECHO_MS = 1000
 /** A backing that stops so soon after the voice came on was stopped by it. */
@@ -73,10 +75,198 @@ export interface TvOriginal {
   describe(): string
 }
 
-export function createOriginal(events: OriginalEvents): TvOriginal {
+/** The slider's setting, open window and undo snapshot, separate from audio. */
+function createSliderControl(
+  isHere: () => boolean,
+  events: Pick<OriginalEvents, 'send' | 'onChange'>,
+) {
   let setting = ORIGINAL_AT_FIRST
+  let sentSetting: OriginalSinger | null = null
   /** Pressed here, and not yet back from the room. */
   let askedAt = 0
+  let sendTimer = 0
+  let arrowsUntil = 0
+  let arrowsTimer = 0
+  /** What was set before the slider opened, so Back can put it back. */
+  let beforeOpen: OriginalSinger | null = null
+
+  const hasArrows = (): boolean => isHere() && Date.now() < arrowsUntil
+  const sameAs = (other: OriginalSinger | null): boolean =>
+    other !== null && other.on === setting.on && other.level === setting.level
+
+  function sendNow(): void {
+    if (sameAs(sentSetting)) return
+    sentSetting = { ...setting }
+    askedAt = Date.now()
+    events.send({ t: 'original', on: setting.on, level: setting.level })
+  }
+
+  function flush(): void {
+    window.clearTimeout(sendTimer)
+    sendTimer = 0
+    sendNow()
+  }
+
+  function cooldown(): void {
+    sendTimer = window.setTimeout(() => {
+      sendTimer = 0
+      if (!sameAs(sentSetting)) {
+        sendNow()
+        cooldown()
+      }
+    }, SEND_MS)
+  }
+
+  function set(next: Partial<OriginalSinger>, immediate = true): void {
+    setting = { ...setting, ...next }
+    askedAt = Date.now()
+    events.onChange()
+    if (immediate) {
+      flush()
+      return
+    }
+    if (sendTimer === 0) {
+      sendNow()
+      cooldown()
+    }
+  }
+
+  function holdArrows(ms: number): void {
+    arrowsUntil = Date.now() + ms
+    window.clearTimeout(arrowsTimer)
+    if (ms > 0) {
+      arrowsTimer = window.setTimeout(() => {
+        beforeOpen = null
+        flush()
+        events.onChange()
+      }, ms + 50)
+    } else {
+      beforeOpen = null
+    }
+  }
+
+  function open(): void {
+    if (!hasArrows()) beforeOpen = { ...setting }
+    holdArrows(SLIDER_MS)
+  }
+
+  function turnOffKeepingLevel(immediate = true): void {
+    set({ on: false, level: beforeOpen?.level ?? setting.level }, immediate)
+  }
+
+  function step(by: number): void {
+    const { least, most } = ORIGINAL
+    holdArrows(SLIDER_MS)
+    if (by < 0) {
+      if (!setting.on) events.onChange()
+      else if (setting.level <= least) turnOffKeepingLevel(false)
+      else set({ level: Math.max(least, setting.level + by) }, false)
+      return
+    }
+    if (!setting.on) {
+      set({ on: true, level: least }, false)
+      return
+    }
+    const level = Math.min(most, setting.level + by)
+    if (level === setting.level) events.onChange()
+    else set({ level }, false)
+  }
+
+  function cancel(): void {
+    const saved = beforeOpen
+    holdArrows(0)
+    if (
+      saved !== null &&
+      (saved.on !== setting.on || saved.level !== setting.level)
+    ) {
+      set(saved)
+    } else {
+      flush()
+      events.onChange()
+    }
+  }
+
+  function toggle(): void {
+    if (!setting.on) {
+      open()
+      set({ on: true })
+    } else if (!hasArrows()) {
+      open()
+      events.onChange()
+    } else {
+      holdArrows(0)
+      set({ on: false })
+    }
+  }
+
+  function slide(): void {
+    open()
+    if (setting.on) events.onChange()
+    else set({ on: true })
+  }
+
+  function pickOff(): void {
+    open()
+    if (setting.on) turnOffKeepingLevel()
+    else events.onChange()
+  }
+
+  function act(action: RemoteAction): boolean {
+    if (!isHere()) return false
+    switch (action) {
+      case 'original':
+        toggle()
+        return true
+      case 'slide':
+        slide()
+        return true
+      case 'softer':
+        step(-ORIGINAL.step)
+        return true
+      case 'louder':
+        step(ORIGINAL.step)
+        return true
+      case 'leave':
+        holdArrows(0)
+        flush()
+        events.onChange()
+        return true
+      case 'cancel':
+        cancel()
+        return true
+      case 'off':
+        pickOff()
+        return true
+      default:
+        open()
+        set({ on: true, level: Number(action.slice('level-'.length)) })
+        return true
+    }
+  }
+
+  return {
+    setting: () => setting,
+    hasArrows,
+    close: () => {
+      holdArrows(0)
+      flush()
+    },
+    follow(party: PublicState | null) {
+      const said = party === null ? undefined : party.original
+      if (said === undefined) return
+      const isSame = said.on === setting.on && said.level === setting.level
+      if (!isSame && (sendTimer !== 0 || Date.now() - askedAt < ASKED_MS))
+        return
+      askedAt = 0
+      setting = { on: said.on, level: said.level }
+      sentSetting = { ...setting }
+      if (!isSame && !setting.on) holdArrows(0)
+    },
+    act,
+  }
+}
+
+export function createOriginal(events: OriginalEvents): TvOriginal {
   let item: PublicItem | null = null
   let backing: Backing | null = null
   let sound: Mp4Sound | null = null
@@ -85,8 +275,6 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   let isAsked = false
   /** This TV can't. No song asks again. */
   let isBroken = contextMaker() === undefined
-  let arrowsUntil = 0
-  let arrowsTimer = 0
   let heardAt = 0
   let beganAt = 0
   let movedAt = 0
@@ -95,8 +283,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   let hasWaited = false
 
   const isHere = (): boolean => sound !== null && !isBroken
-  const hasArrows = (): boolean =>
-    isHere() && setting.on && Date.now() < arrowsUntil
+  const slider = createSliderControl(isHere, events)
 
   function tell(): void {
     if (item !== null)
@@ -136,7 +323,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
   function giveUp(why: string): void {
     events.onNote(`no original singer on this TV: ${why}`)
     isBroken = true
-    holdArrows(0)
+    slider.close()
     silence()
     tell()
     events.onChange()
@@ -167,7 +354,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
     if (hasWaited) {
       events.onNote('no original singer: the song waits for the connection')
       sound = null
-      holdArrows(0)
+      slider.close()
       tell()
       events.onChange()
     }
@@ -189,37 +376,8 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
     on.play()
   }
 
-  function set(next: Partial<OriginalSinger>): void {
-    setting = { ...setting, ...next }
-    askedAt = Date.now()
-    events.send({ t: 'original', on: setting.on, level: setting.level })
-    events.onChange()
-  }
-
-  function holdArrows(ms: number): void {
-    arrowsUntil = Date.now() + ms
-    window.clearTimeout(arrowsTimer)
-    if (ms > 0) arrowsTimer = window.setTimeout(events.onChange, ms + 50)
-  }
-
-  function step(by: number): void {
-    const { least, most } = ORIGINAL
-    const level = Math.min(most, Math.max(least, setting.level + by))
-    holdArrows(SLIDER_MS)
-    if (level === setting.level) events.onChange()
-    else set({ level })
-  }
-
   return {
-    follow(party) {
-      const said = party === null ? undefined : party.original
-      if (said === undefined) return
-      const isSame = said.on === setting.on && said.level === setting.level
-      if (!isSame && Date.now() - askedAt < ASKED_MS) return
-      askedAt = 0
-      setting = { on: said.on, level: said.level }
-      if (!setting.on) holdArrows(0)
-    },
+    follow: slider.follow,
     tellAgain: tell,
     load(next, beside) {
       item = next
@@ -238,6 +396,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       if (!isAsked && item.media.kind === 'example' && isRunning)
         take(fetchExample(item.media.id))
       if (sound === null) return
+      const setting = slider.setting()
       if (!setting.on) {
         playing?.rest()
         beganAt = 0
@@ -266,39 +425,17 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       item = null
       backing = null
       sound = null
-      holdArrows(0)
+      slider.close()
     },
     isHeard: () => Date.now() - heardAt < ECHO_MS,
-    view: () => ({ ...setting, here: isHere(), hasArrows: hasArrows() }),
-    act(action) {
-      if (!isHere()) return false
-      if (action === 'original') {
-        if (!setting.on) {
-          holdArrows(SLIDER_MS)
-          set({ on: true })
-        } else if (!hasArrows()) {
-          holdArrows(SLIDER_MS)
-          events.onChange()
-        } else {
-          holdArrows(0)
-          set({ on: false })
-        }
-      } else if (action === 'slide') {
-        holdArrows(SLIDER_MS)
-        if (setting.on) events.onChange()
-        else set({ on: true })
-      } else if (action === 'softer') step(-ORIGINAL.step)
-      else if (action === 'louder') step(ORIGINAL.step)
-      else if (action === 'leave') {
-        holdArrows(0)
-        events.onChange()
-      } else {
-        holdArrows(SLIDER_MS)
-        set({ on: true, level: Number(action.slice('level-'.length)) })
-      }
-      return true
-    },
+    view: () => ({
+      ...slider.setting(),
+      here: isHere(),
+      hasArrows: slider.hasArrows(),
+    }),
+    act: slider.act,
     describe: () => {
+      const setting = slider.setting()
       if (playing === null || !setting.on) return ''
       return ` | original singer ${setting.level}, ${playing.describe()}`
     },

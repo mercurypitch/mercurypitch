@@ -511,6 +511,105 @@ describe('the original singer on the TV', () => {
     expect(original.view()).toMatchObject({ on: false, hasArrows: false })
   })
 
+  it('has Off left of 10, keeps on leave, and restores prior setting on cancel', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    // Starts off at level 50. Left opens and turns on at 50.
+    original.act('slide')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 50,
+      hasArrows: true,
+    })
+    original.act('louder')
+    expect(original.view()).toMatchObject({ on: true, level: 60 })
+    // Back restores what was there before opening (off at 50) and closes.
+    original.act('cancel')
+    expect(original.view()).toMatchObject({
+      on: false,
+      level: 50,
+      hasArrows: false,
+    })
+    expect(sent[sent.length - 1]).toEqual({
+      t: 'original',
+      on: false,
+      level: 50,
+    })
+
+    // Open again, move to 60 and keep with OK ('leave').
+    original.act('slide')
+    original.act('louder')
+    original.act('leave')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 60,
+      hasArrows: false,
+    })
+
+    // Open at 60, step Left all the way down to 10, then one more Left -> Off.
+    original.act('slide')
+    for (let n = 0; n < 5; n += 1) original.act('softer')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 10,
+      hasArrows: true,
+    })
+    original.act('softer')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: true })
+    // Server echoing our own Off stop must not close the slider.
+    original.follow(said(false, original.view().level))
+    expect(original.view()).toMatchObject({ on: false, hasArrows: true })
+    // Right from Off returns to 10.
+    original.act('louder')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 10,
+      hasArrows: true,
+    })
+    // Back from here puts back on@60 from before the slider opened.
+    original.act('cancel')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 60,
+      hasArrows: false,
+    })
+
+    // Step to Off and keep with OK; later Left reopens at last kept level (60).
+    original.act('slide')
+    for (let n = 0; n < 6; n += 1) original.act('softer')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: true })
+    original.act('leave')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+    original.act('slide')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 60,
+      hasArrows: true,
+    })
+
+    // Clicking Off works too, keeping the slider open until closed or timed out.
+    original.act('off')
+    expect(original.view()).toMatchObject({ on: false, hasArrows: true })
+    await run(5100)
+    expect(original.view()).toMatchObject({ on: false, hasArrows: false })
+  })
+
+  it('coalesces rapid arrow steps and flushes the final setting on close', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('slide')
+    sent.length = 0
+    for (let n = 0; n < 4; n += 1) original.act('louder')
+    expect(original.view().level).toBe(90)
+    // Only the first step went out immediately; the rest wait or flush on OK.
+    expect(sent).toEqual([{ t: 'original', on: true, level: 60 }])
+    original.act('leave')
+    expect(sent).toEqual([
+      { t: 'original', on: true, level: 60 },
+      { t: 'original', on: true, level: 90 },
+    ])
+  })
+
   it('never opens the slider for a change from the host’s phone', async () => {
     original.load(song('one'), backing)
     await run(200)

@@ -85,13 +85,61 @@ describe('a key on the remote', () => {
     expect(actions).toEqual(['slide'])
   })
 
-  it('moves the slider while that has the arrows, and nothing else', () => {
+  it('moves the slider while that has the arrows, OK keeps, Back cancels', () => {
     isSliding = true
-    for (const code of [KEY.left, KEY.right, KEY.ok, KEY.up, KEY.pause]) {
+    for (const code of [
+      KEY.left,
+      KEY.right,
+      KEY.ok,
+      KEY.up,
+      KEY.down,
+      KEY.escape,
+      KEY.pause,
+    ]) {
       key('keydown', code)
       key('keyup', code)
     }
-    expect(actions).toEqual(['softer', 'louder', 'original', 'leave', 'pause'])
+    expect(actions).toEqual([
+      'softer',
+      'louder',
+      'leave',
+      'leave',
+      'leave',
+      'cancel',
+      'pause',
+    ])
+  })
+
+  it('keeps moving the slider while Left or Right is held, with or without repeat flags', async () => {
+    isSliding = true
+    key('keydown', KEY.left)
+    for (let n = 0; n < 12; n += 1) {
+      await vi.advanceTimersByTimeAsync(50)
+      expect(key('keydown', KEY.left, true).defaultPrevented).toBe(true)
+    }
+    key('keyup', KEY.left)
+    expect(actions.length).toBeGreaterThanOrEqual(4)
+    expect(actions.every((a) => a === 'softer')).toBe(true)
+
+    // TVs that mark no repeats still keep moving on held Right, not on held OK.
+    actions = []
+    key('keydown', KEY.right)
+    for (let n = 0; n < 6; n += 1) {
+      await vi.advanceTimersByTimeAsync(100)
+      key('keydown', KEY.right)
+    }
+    key('keyup', KEY.right)
+    expect(actions.length).toBeGreaterThanOrEqual(4)
+    expect(actions.every((a) => a === 'louder')).toBe(true)
+
+    actions = []
+    key('keydown', KEY.ok)
+    for (let n = 0; n < 6; n += 1) {
+      await vi.advanceTimersByTimeAsync(150)
+      key('keydown', KEY.ok, true)
+    }
+    key('keyup', KEY.ok)
+    expect(actions).toEqual(['leave'])
   })
 
   it('leaves OK to a pointer that rests on a button, beside the slider too', () => {
@@ -105,6 +153,6 @@ describe('a key on the remote', () => {
     key('keydown', KEY.left)
     key('keyup', KEY.left)
     key('keydown', KEY.ok)
-    expect(actions).toEqual(['skip', 'softer', 'original'])
+    expect(actions).toEqual(['skip', 'softer', 'leave'])
   })
 })

@@ -19,6 +19,8 @@ export const KEY = {
   playPauseTizen: 10252,
   fastForward: 417,
   nextTrack: 176,
+  backWebOs: 461,
+  backTizen: 10009,
 }
 
 /** The page's memory, where the engine tells, for the TV log. */

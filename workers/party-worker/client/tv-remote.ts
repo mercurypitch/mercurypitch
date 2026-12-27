@@ -26,6 +26,8 @@ export type RemoteAction =
   | 'softer'
   | 'louder'
   | 'leave'
+  | 'cancel'
+  | 'off'
   /** A place on the slider. */
   | `level-${number}`
 
@@ -47,51 +49,45 @@ const CLICK_AFTER_OK_MS = 600
 /** A held key comes again and again, and not every TV marks that as a repeat.
  * The same key this soon, with no key let go in between, is still held. */
 const HELD_MS = 700
+/** How fast a held Left or Right arrow steps along the open slider. */
+const SLIDE_REPEAT_MS = 140
 
-/** On the slider, the arrows go along it, and those across leave it. */
-function sliderAction(key: number): RemoteAction | null {
-  switch (key) {
-    case KEY.ok:
-      return 'original'
-    case KEY.left:
-      return 'softer'
-    case KEY.right:
-      return 'louder'
-    case KEY.up:
-    case KEY.down:
-    case KEY.escape:
-      return 'leave'
-    default:
-      return null
-  }
+const isSlideArrow = (key: number): boolean =>
+  key === KEY.left || key === KEY.right
+
+const SLIDER_ACTIONS: Record<number, RemoteAction | undefined> = {
+  [KEY.ok]: 'leave',
+  [KEY.up]: 'leave',
+  [KEY.down]: 'leave',
+  [KEY.left]: 'softer',
+  [KEY.right]: 'louder',
+  [KEY.escape]: 'cancel',
+  [KEY.backWebOs]: 'cancel',
+  [KEY.backTizen]: 'cancel',
 }
 
-function keyAction(key: number): RemoteAction | null {
-  switch (key) {
-    case KEY.left:
-      return 'slide'
-    case KEY.ok:
-      return 'ok'
-    case KEY.right:
-    case KEY.fastForward:
-    case KEY.nextTrack:
-      return 'skip'
-    case KEY.up:
-    case KEY.down:
-      return 'updown'
-    case KEY.escape:
-      return 'back'
-    case KEY.play:
-      return 'play'
-    case KEY.pause:
-      return 'pause'
-    case KEY.playPause:
-    case KEY.playPauseTizen:
-      return 'toggle'
-    default:
-      return null
-  }
+const KEY_ACTIONS: Record<number, RemoteAction | undefined> = {
+  [KEY.left]: 'slide',
+  [KEY.ok]: 'ok',
+  [KEY.right]: 'skip',
+  [KEY.fastForward]: 'skip',
+  [KEY.nextTrack]: 'skip',
+  [KEY.up]: 'updown',
+  [KEY.down]: 'updown',
+  [KEY.escape]: 'back',
+  [KEY.backWebOs]: 'back',
+  [KEY.backTizen]: 'back',
+  [KEY.play]: 'play',
+  [KEY.pause]: 'pause',
+  [KEY.playPause]: 'toggle',
+  [KEY.playPauseTizen]: 'toggle',
 }
+
+/** On the slider, the arrows go along it, OK/Up/Down keep it, and Back undoes. */
+const sliderAction = (key: number): RemoteAction | null =>
+  SLIDER_ACTIONS[key] ?? null
+
+const keyAction = (key: number): RemoteAction | null => KEY_ACTIONS[key] ?? null
 
 function actionAt(target: EventTarget | null): RemoteAction | null {
   if (!(target instanceof Element)) return null
@@ -108,7 +104,7 @@ export function bindRemote(handlers: RemoteHandlers): void {
   let pointerTimer = 0
   let ignoreClicksUntil = 0
   /** The key that is down, and whether it did something here. */
-  let down = { key: 0, at: 0, taken: false }
+  let down = { key: 0, at: 0, actedAt: 0, taken: false }
 
   function showPointer(shown: boolean): void {
     if (pointerShown === shown) return
@@ -123,17 +119,26 @@ export function bindRemote(handlers: RemoteHandlers): void {
     showPointer(false)
   }
 
-  /** One press is one action, however long it lasts: a skip needs two, and a
-   * held key would go through the whole queue. */
+  /** One press is one action, except Left/Right held while the slider is open:
+   * a skip needs two presses, and a held key must not race through the queue. */
   function onKey(event: KeyboardEvent): void {
     const key = event.keyCode || event.which
     const at = Date.now()
-    if (event.repeat || (key === down.key && at - down.at < HELD_MS)) {
+    const isHeld = event.repeat || (key === down.key && at - down.at < HELD_MS)
+    if (isHeld) {
       down.at = at
+      if (
+        isSlideArrow(key) &&
+        handlers.isSliding() &&
+        at - down.actedAt >= SLIDE_REPEAT_MS
+      ) {
+        down.actedAt = at
+        down.taken = press(key, event.key || '', true)
+      }
       if (down.taken) event.preventDefault()
       return
     }
-    down = { key, at, taken: press(key, event.key || '') }
+    down = { key, at, actedAt: at, taken: press(key, event.key || '', false) }
     if (down.taken) event.preventDefault()
   }
 
@@ -142,8 +147,8 @@ export function bindRemote(handlers: RemoteHandlers): void {
   }
 
   /** Whether the key did something, so that it isn't the browser's any more. */
-  function press(key: number, name: string): boolean {
-    handlers.onNote(`key ${key} ${name}`)
+  function press(key: number, name: string, isRepeat: boolean): boolean {
+    if (!isRepeat) handlers.onNote(`key ${key} ${name}`)
     // The arrows hide a TV pointer, so OK stops meaning a click.
     if (key >= KEY.left && key <= KEY.down) forgetPointer()
     handlers.onTouch()

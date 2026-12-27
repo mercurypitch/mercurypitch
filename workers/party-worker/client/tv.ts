@@ -110,7 +110,9 @@ let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
-const wideEntry = createWideEntry(() => setWide(false))
+const wideEntry = createWideEntry(() =>
+  original.view().hasArrows ? original.act('cancel') : setWide(false),
+)
 let controlsUntil = 0
 let controlsTimer = 0
 
@@ -761,7 +763,7 @@ function render(): void {
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
-  wideEntry.follow(started && currentItem() !== null && isWide())
+  wideEntry.follow(started && current !== null && (isWide() || orig.hasArrows))
 }
 
 function begin(): void {
