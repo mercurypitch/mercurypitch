@@ -20,6 +20,8 @@ import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } fro
 import { PARTY_LIMITS, sameMedia } from './protocol'
 import type { StageLayoutState } from './stage-layout'
 import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
+import type { VideoLyricsAsk, VideoLyricsState } from './video-lyrics'
+import { changeVideoLyrics, sanitizeVideoLyrics } from './video-lyrics'
 
 export interface Guest {
   id: string
@@ -86,6 +88,8 @@ export interface PartyState {
   original?: OriginalSinger
   /** TV stage layout: party default and optional per-song override. */
   layout?: StageLayoutState
+  /** Video lyrics beside/below YouTube: toggle, place, record id and shift only. */
+  videoLyrics?: VideoLyricsState
   played: number
   seq: number
   boostSeq: number
@@ -326,6 +330,9 @@ export function advance(
   state.paused = false
   if (state.layout !== undefined && state.layout.song !== undefined) {
     state.layout = { party: state.layout.party }
+  }
+  if (state.videoLyrics !== undefined && state.videoLyrics.song !== undefined) {
+    state.videoLyrics = { party: state.videoLyrics.party }
   }
   if (next === null) return
   // One that is tried out of its turn takes the party no further.
@@ -603,6 +610,27 @@ export function setLayout(
   return OK
 }
 
+export function setVideoLyrics(
+  state: PartyState,
+  actor: Actor,
+  asked: VideoLyricsAsk & { itemId?: string },
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (asked.scope === 'song') {
+    const current = state.current
+    if (current?.media.kind !== 'youtube') return OK
+    if (
+      asked.itemId !== undefined &&
+      asked.itemId !== '' &&
+      current.id !== asked.itemId
+    ) {
+      return OK
+    }
+  }
+  state.videoLyrics = changeVideoLyrics(state.videoLyrics, asked)
+  return OK
+}
+
 /** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
 export function songEnded(
   state: PartyState,
@@ -726,6 +754,7 @@ export function toPublicState(
               party: readStageLayout(state.layout.party),
               song: readStageLayout(state.layout.song),
             },
+    videoLyrics: sanitizeVideoLyrics(state.videoLyrics),
     queue: inTurn(state).map(toPublic),
     played: state.played,
     history: state.history.map((item) => ({

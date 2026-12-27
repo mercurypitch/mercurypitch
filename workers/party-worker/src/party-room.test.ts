@@ -712,3 +712,283 @@ describe('TV stage layout messages', () => {
     expect(tv.state().layout).toEqual({ party: 'big-lyrics' })
   })
 })
+
+describe('video lyrics messages', () => {
+  it('keeps video lyrics off until host enables them, relays only record id/place/shift, and forwards align to TV', async () => {
+    answerLookups()
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'add', text: freshLink(), req: 1 })
+    await party.say(guest, { t: 'add', text: freshLink(), req: 2 })
+    const first = tv.state().current?.id ?? ''
+
+    expect(tv.state().videoLyrics).toEqual({ party: 'off' })
+
+    // Guest is refused.
+    await party.say(guest, {
+      t: 'videoLyrics',
+      scope: 'party',
+      mode: 'side',
+    })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    await party.say(guest, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: first,
+      recordId: 404,
+      align: 2,
+    })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.got('videoLyricsAlign')).toEqual([])
+
+    // Host enables video lyrics and picks a record and shift.
+    await party.say(host, {
+      t: 'videoLyrics',
+      scope: 'party',
+      mode: 'side',
+    })
+    await party.say(host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: first,
+      recordId: 404,
+      shiftMs: -1000,
+    })
+    expect(tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 404, shiftMs: -1000 },
+    })
+
+    // Invalid align numbers or missing recordId are ignored and store nothing.
+    for (const bad of [
+      { align: -1, recordId: 404 },
+      { align: 1.5, recordId: 404 },
+      { align: 99999, recordId: 404 },
+      { align: 0 },
+      { align: 0, recordId: 0 },
+      { align: 0, recordId: 1.2 },
+    ]) {
+      await party.say(host, {
+        t: 'videoLyrics',
+        scope: 'song',
+        itemId: first,
+        ...bad,
+      })
+    }
+    expect(tv.got('videoLyricsAlign')).toEqual([])
+
+    // Host taps line 2: validated whole numbers forwarded to TV only, nothing stored.
+    await party.say(host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: first,
+      recordId: 404,
+      align: 2,
+    })
+    expect(tv.got('videoLyricsAlign')).toEqual([
+      { t: 'videoLyricsAlign', itemId: first, recordId: 404, align: 2 },
+    ])
+    expect(guest.got('videoLyricsAlign')).toEqual([])
+    expect(tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 404, shiftMs: -1000 },
+    })
+
+    // TV answers with the computed shift tied to its version.
+    await party.say(tv, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: first,
+      recordId: 404,
+      shiftMs: 2250,
+    })
+    expect(host.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 404, shiftMs: 2250 },
+    })
+
+    // Advancing clears per-song overrides.
+    await party.say(tv, { t: 'ended', itemId: first })
+    expect(tv.state().videoLyrics).toEqual({ party: 'side' })
+  })
+
+  it('adds shiftBy steps, ties timing to recordId, ignores stale versions in both orders, and preserves timing on same pick', async () => {
+    answerLookups()
+    const startVideo = async () => {
+      const party = await openRoom()
+      const tv = await party.tv()
+      const host = await party.guest('Ana')
+      const cohost = await party.guest('Ben')
+      await party.say(host, { t: 'makeHost', guestId: 'g2' })
+      await party.say(host, { t: 'add', text: freshLink(), req: 1 })
+      await party.say(host, { t: 'videoLyrics', scope: 'party', mode: 'side' })
+      return { party, tv, host, cohost, itemId: tv.state().current?.id ?? '' }
+    }
+
+    // A1: Two quick taps / two hosts accumulate; Later after align adds instead of wiping.
+    const a1 = await startVideo()
+    await a1.party.say(a1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: a1.itemId,
+      recordId: 501,
+      shiftBy: 500,
+    })
+    await a1.party.say(a1.cohost, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: a1.itemId,
+      recordId: 501,
+      shiftBy: 500,
+    })
+    expect(a1.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 501, shiftMs: 1000 },
+    })
+    // Tapping the already-marked version keeps its timing.
+    await a1.party.say(a1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: a1.itemId,
+      recordId: 501,
+    })
+    expect(a1.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 501, shiftMs: 1000 },
+    })
+
+    // A1 order 1: TV align lands, then host's Later step lands -> 8500.
+    const o1 = await startVideo()
+    await o1.party.say(o1.tv, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: o1.itemId,
+      recordId: 501,
+      shiftMs: 8000,
+    })
+    await o1.party.say(o1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: o1.itemId,
+      recordId: 501,
+      shiftBy: 500,
+    })
+    expect(o1.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 501, shiftMs: 8500 },
+    })
+
+    // A1 order 2: Later step lands first, then TV align sets the aligned time -> 8000.
+    const o2 = await startVideo()
+    await o2.party.say(o2.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: o2.itemId,
+      recordId: 501,
+      shiftBy: 500,
+    })
+    await o2.party.say(o2.tv, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: o2.itemId,
+      recordId: 501,
+      shiftMs: 8000,
+    })
+    expect(o2.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 501, shiftMs: 8000 },
+    })
+
+    // A2 order 1: host picks 602 first, then late align/step/reset for 501 arrives -> ignored.
+    const c1 = await startVideo()
+    await c1.party.say(c1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c1.itemId,
+      recordId: 602,
+    })
+    await c1.party.say(c1.tv, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c1.itemId,
+      recordId: 501,
+      shiftMs: 8000,
+    })
+    await c1.party.say(c1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c1.itemId,
+      recordId: 501,
+      shiftBy: 500,
+    })
+    await c1.party.say(c1.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c1.itemId,
+      recordId: 501,
+      shiftMs: 0,
+    })
+    expect(c1.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 602 },
+    })
+
+    // A2 order 2: TV align for 501 arrives first, then host picks 602 -> switches to 602 at 0.
+    const c2 = await startVideo()
+    await c2.party.say(c2.tv, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c2.itemId,
+      recordId: 501,
+      shiftMs: 8000,
+    })
+    await c2.party.say(c2.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c2.itemId,
+      recordId: 602,
+    })
+    expect(c2.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 602 },
+    })
+
+    // A2: Reset carries recordId and only clears when version matches; no-recordId timing ignored.
+    await c2.party.say(c2.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c2.itemId,
+      recordId: 602,
+      shiftBy: -500,
+    })
+    await c2.party.say(c2.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c2.itemId,
+      shiftMs: 4000,
+    })
+    expect(c2.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 602, shiftMs: -500 },
+    })
+    await c2.party.say(c2.host, {
+      t: 'videoLyrics',
+      scope: 'song',
+      itemId: c2.itemId,
+      recordId: 602,
+      shiftMs: 0,
+    })
+    expect(c2.tv.state().videoLyrics).toEqual({
+      party: 'side',
+      song: { recordId: 602 },
+    })
+  })
+})
