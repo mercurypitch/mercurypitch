@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.fr', {
     tablet:
       'En attente de connexion. La chanson est envoyée dès que la tablette est à nouveau en\u00a0ligne.',
   }),
-  waitingSongs: 'En attente de tes chansons du mois prochain',
+  waitingSongs: 'En attente de tes prochaines chansons',
   waitingSubscribe: 'En attente\u00a0: abonne-toi pour continuer',
   sending: 'Envoi · {percent}',
   sendingAgain: 'Nouvel envoi · {percent}',

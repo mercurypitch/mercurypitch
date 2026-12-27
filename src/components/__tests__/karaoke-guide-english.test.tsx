@@ -84,7 +84,7 @@ const FIND_IT = [
 describe("the phone's guide", () => {
   it('says how a song is added, with Mercury Pitch Cloud', () => {
     expect(guide(true)).toEqual([
-      step('What the Karaoke tab does', 1, [
+      step('What Karaoke does', 1, [
         'It turns a song file you own into a karaoke track: the vocals and the backing are split into separate stems, so you can mute the original singer, keep the band, and have the app score your pitch against the real melody.',
         'Bring your own MP3, M4A, WAV or FLAC',
         'Vocals and backing split apart',
@@ -113,7 +113,7 @@ describe("the phone's guide", () => {
 
   it('says where the example songs are, without it', () => {
     expect(guide(false)).toEqual([
-      step('What the Karaoke tab does', 1, [
+      step('What Karaoke does', 1, [
         'It plays the example songs as karaoke tracks: each one has its vocals and its backing as separate stems, so you can mute the original singer, keep the band, and have the app score your pitch against the real melody.',
         'Example songs, part of the app',
         'Vocals and backing split apart',

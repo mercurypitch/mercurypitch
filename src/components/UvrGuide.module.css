@@ -520,9 +520,9 @@
     text-wrap: balance;
   }
 
-  /* The longest title ("What the Karaoke tab does") plus both arrows is
-     wider than a 360px phone. The title area is what shrinks, and the title
-     takes a second line: the arrows are 44px touch targets and must not. */
+  /* A long title plus both arrows is wider than a 360px phone. The title
+     area is what shrinks, and the title takes a second line: the arrows are
+     44px touch targets and must not. */
   .guideStepTitleArea {
     min-width: 0;
   }

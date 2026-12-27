@@ -53,8 +53,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.de', {
     'Die ganze Sternkarte ist noch da. Alle Porträts bleiben verborgen, bis dein Verlauf verfügbar ist.',
   tryAgain: 'Noch mal versuchen',
   emptyLead: 'Dein Sternbild wartet auf dich.',
-  emptyText:
-    'Miss deine Stimme in Voice Mirror, um deinen ersten Stimmzwilling zu enthüllen.',
+  emptyText: 'Dein erster Stimmabdruck enthüllt deinen ersten Stimmzwilling.',
   makeVoiceprint: 'Stimmabdruck erstellen',
 
   // ── The map ──
@@ -79,7 +78,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.de', {
   }),
   matched: 'Enthüllt am {date}',
   hidden: select({
-    unmatched: 'Wird enthüllt, wenn Voice Mirror diesen Zwilling findet.',
+    unmatched: 'Wird durch einen gespeicherten Stimmabdruck enthüllt.',
     loading: 'Deine gespeicherten Zwillinge werden geprüft.',
     error: 'Der gespeicherte Verlauf ist nicht verfügbar.',
   }),
@@ -90,9 +89,8 @@ export const MESSAGES = registerCatalog('i18n:constellation.de', {
     'Gezeichnete Karikatur von {name} im Sternenhimmel-Stil von Mercury Pitch',
   closeDetails: 'Details zum Porträt schließen',
   matchStory: select({
-    current:
-      'Das ist dein neuester gespeicherter Stimmzwilling aus Voice Mirror.',
-    past: 'Dieses Porträt bleibt enthüllt, weil Voice Mirror diesen Stimmzwilling schon früher gespeichert hat.',
+    current: 'Das ist der Stimmzwilling zu deinem neuesten Stimmabdruck.',
+    past: 'Dieses Porträt bleibt enthüllt, weil ein früherer Stimmabdruck zu diesem Zwilling passte.',
   }),
   neighborhood: 'Ungefähre Stimmlage',
   referenceRange: 'Umfang zum Vergleich',
@@ -130,5 +128,5 @@ export const MESSAGES = registerCatalog('i18n:constellation.de', {
     'Sieh dir alle Porträts an und erfahre, wie Voice Mirror aus einem gemessenen Stimmumfang einen spielerischen Anhaltspunkt macht.',
   galleryLink: 'Ganze Galerie ansehen',
   privacy:
-    'Geheime Porträts werden in dieser Ansicht nicht geladen. Was enthüllt wird, entscheidet dein gespeicherter Verlauf aus Voice Mirror, keine neue Vermutung.',
+    'Geheime Porträts werden in dieser Ansicht nicht geladen. Was enthüllt wird, entscheiden deine gespeicherten Stimmabdrücke, keine neue Vermutung.',
 } satisfies Translation<VoiceConstellationMessages>)

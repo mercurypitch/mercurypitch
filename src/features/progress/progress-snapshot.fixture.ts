@@ -216,7 +216,7 @@ export function snapshot(): ProgressPageSnapshot {
       title: 'Silver League',
       rankLabel: 'Rank 7',
       periodLabel: 'This week',
-      zoneLabel: 'Holding zone',
+      zoneLabel: 'Holding your rung',
     },
     history: {
       summary: 'Every row states what was recorded and where it lives.',

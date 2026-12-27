@@ -152,7 +152,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   voiceNoneTitle: 'Miss deine Stimme, um dieses Kapitel zu beginnen.',
   voiceNone: 'Kein Stimmabdruck gespeichert',
   voiceNoneText:
-    'Mit einer gespeicherten Messung aus Voice Mirror können hier Stimmumfang, Genauigkeit und Stabilität neben deinem Verlauf stehen.',
+    'Mit einem gespeicherten Stimmabdruck kann hier dein gemessener Stimmumfang neben deinem Verlauf stehen.',
   voiceTitle: 'Dein zuletzt gemessener Stimmabdruck.',
   voiceTwinTitle:
     'Dein neuester Stimmabdruck überschneidet sich mit dem Stimmumfang von {singer}.',
@@ -290,7 +290,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.de', {
   leagueZone: select({
     promote: 'Aufstiegszone',
     demote: 'Abstiegszone',
-    hold: 'Mittelfeld',
+    hold: 'Du hältst deine Sprosse',
   }),
   leagueWeek: 'Woche vom {date}',
   leagueWeekUndated: 'Aktuelle Woche',

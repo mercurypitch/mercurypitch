@@ -52,8 +52,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
     'El mapa entero sigue aquí, con todos los retratos ocultos hasta que tu historial esté disponible.',
   tryAgain: 'Reintentar',
   emptyLead: 'Tu constelación te espera.',
-  emptyText:
-    'Haz una lectura de Voice Mirror para descubrir tu primera voz gemela.',
+  emptyText: 'Tu primera huella vocal descubre tu primera voz gemela.',
   makeVoiceprint: 'Crear una huella vocal',
 
   // ── The map ──
@@ -77,7 +76,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
   }),
   matched: 'Hallada el {date}',
   hidden: select({
-    unmatched: 'Se descubre con una lectura guardada de Voice Mirror.',
+    unmatched: 'Se descubre con una huella vocal guardada.',
     loading: 'Comprobando tus voces gemelas guardadas.',
     error: 'El historial guardado no está disponible.',
   }),
@@ -88,8 +87,8 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
     'Caricatura ilustrada de {name} al estilo del cielo estrellado de Mercury Pitch',
   closeDetails: 'Cerrar los detalles del retrato',
   matchStory: select({
-    current: 'Es tu última voz gemela guardada de Voice Mirror.',
-    past: 'Este retrato sigue a la vista gracias a una lectura anterior de Voice Mirror.',
+    current: 'Es la voz gemela de tu última huella vocal.',
+    past: 'Este retrato sigue a la vista gracias a una huella vocal anterior.',
   }),
   neighborhood: 'Zona de voz',
   referenceRange: 'Rango de referencia',
@@ -129,5 +128,5 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
     'Explora la colección completa de retratos y descubre cómo convierte Voice Mirror un rango medido en una referencia con la que jugar.',
   galleryLink: 'Ver la galería completa',
   privacy:
-    'Los retratos por descubrir no se cargan en esta vista. Lo que se muestra lo decide tu historial guardado de Voice Mirror, no una nueva suposición.',
+    'Los retratos por descubrir no se cargan en esta vista. Lo que se muestra lo deciden tus huellas vocales guardadas, no una nueva suposición.',
 } satisfies Translation<VoiceConstellationMessages>)

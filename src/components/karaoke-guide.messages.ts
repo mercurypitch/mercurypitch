@@ -3,14 +3,14 @@
 // ============================================================
 //
 // TRANSLATOR NOTE. "Guide" in the studio's options opens a short guide of
-// four steps, drawn one at a time: what the Karaoke tab does, where a song
+// four steps, drawn one at a time: what Karaoke does, where a song
 // comes from, how it is sung, and how one is found by singing it. Each step
 // has a heading at the top and a few short lines, most of them a phrase in
 // bold over a sentence. With Mercury Pitch Cloud the first two steps say how
 // a singer adds a song instead: those lines are in
 // karaoke-room.cloud.messages.ts.
 //
-//   the Karaoke tab    the Karaoke room and its studio, a tab of the app
+//   Karaoke            the Karaoke room and its studio
 //   the room           the Karaoke room, where a song plays and is sung
 //   the studio         "Manage songs", where this guide is
 //   the vocal          the recorded singer's voice; "vocals" is the same
@@ -46,7 +46,7 @@ const EN = {
 
   // ── The first step ──
   // Its heading, in every build.
-  whatItDoes: 'What the Karaoke tab does',
+  whatItDoes: 'What Karaoke does',
   // Without Cloud. `{examples}` is `theExamples`, drawn in bold.
   playsExamples:
     'It plays {examples} as karaoke tracks: each one has its vocals and its backing as separate stems, so you can mute the original singer, keep the band, and have the app score your pitch against the real melody.',

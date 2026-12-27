@@ -187,7 +187,7 @@ describe('the Progress page, word for word', () => {
       'Badges and achievements',
       '1 of 2 badges and 1 of 2 achievements earned, 1 under way.',
       'Silver League',
-      'Rank 7 · Holding zone · This week',
+      'Rank 7 · Holding your rung · This week',
       'History',
       'Every row states what was recorded and where it lives.',
       '[Filter history]',

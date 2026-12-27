@@ -54,7 +54,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   tryAgain: 'Réessayer',
   emptyLead: 'Ta constellation t’attend.',
   emptyText:
-    'Mesure ta voix dans Voice\u00a0Mirror pour dévoiler ta première voix\u00a0jumelle.',
+    'Ta première empreinte vocale dévoile ta première voix\u00a0jumelle.',
   makeVoiceprint: 'Créer une empreinte vocale',
 
   // ── The map ──
@@ -79,7 +79,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
   }),
   matched: 'Dévoilé le {date}',
   hidden: select({
-    unmatched: 'Se dévoile avec un résultat de Voice\u00a0Mirror.',
+    unmatched: 'Se dévoile avec une empreinte\u00a0vocale.',
     loading: 'Vérification de tes voix jumelles.',
     error: 'Historique indisponible.',
   }),
@@ -90,8 +90,8 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
     'Caricature dessinée dans le ciel étoilé de Mercury Pitch\u00a0: {name}',
   closeDetails: 'Fermer les détails du portrait',
   matchStory: select({
-    current: 'C’est ta dernière voix jumelle, trouvée par Voice\u00a0Mirror.',
-    past: 'Ce portrait reste dévoilé grâce à un résultat précédent de Voice\u00a0Mirror.',
+    current: 'C’est la voix jumelle de ta dernière empreinte\u00a0vocale.',
+    past: 'Ce portrait reste dévoilé grâce à une empreinte vocale\u00a0précédente.',
   }),
   neighborhood: 'Famille de voix',
   referenceRange: 'Tessiture de référence',
@@ -131,5 +131,5 @@ export const MESSAGES = registerCatalog('i18n:constellation.fr', {
     'Explore tous les portraits et découvre comment Voice\u00a0Mirror fait d’une tessiture mesurée un repère\u00a0ludique.',
   galleryLink: 'Voir toute la galerie',
   privacy:
-    'Les portraits mystère ne sont pas chargés dans cette vue. C’est ton historique de Voice\u00a0Mirror qui décide de ce qui est dévoilé, pas une nouvelle\u00a0supposition.',
+    'Les portraits mystère ne sont pas chargés dans cette vue. Ce sont tes empreintes vocales qui décident de ce qui est dévoilé, pas une nouvelle\u00a0supposition.',
 } satisfies Translation<VoiceConstellationMessages>)

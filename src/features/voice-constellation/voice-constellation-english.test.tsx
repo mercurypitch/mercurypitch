@@ -113,7 +113,7 @@ const FOOT = [
   'Curious about the faces still in shadow?',
   'Explore the full portrait collection and learn how Voice Mirror turns a measured range into a playful point of reference.',
   'Reveal the full gallery',
-  'Unmatched portraits are not loaded in this view. Your saved Voice Mirror history, not a new guess, decides what is revealed.',
+  'Unmatched portraits are not loaded in this view. Your saved voiceprints, not a new guess, decide what is revealed.',
 ]
 
 /** The six voices, low to high, each over its guide range. */
@@ -150,7 +150,7 @@ const cards = (
 
 const MYSTERY = [
   'Mystery portrait',
-  'Reveal through a saved Voice Mirror match.',
+  'Reveal through a saved voiceprint.',
 ] as const
 
 describe('the map, word for word', () => {
@@ -195,7 +195,7 @@ describe('the map, word for word', () => {
       '0',
       'saved matches',
       'Your constellation is waiting.',
-      'Make a Voice Mirror print to reveal your first personal twin.',
+      'Your first voiceprint reveals your first personal twin.',
       'Make a voiceprint',
       ...HEADING,
       ...cards(() => MYSTERY),
@@ -323,7 +323,7 @@ describe("a portrait's details, word for word", () => {
       'Tenor',
       'Freddie Mercury',
       'Champion of the mic stand',
-      'This is your latest saved Voice Mirror match.',
+      'This is the match from your latest voiceprint.',
       'Voice neighborhood',
       'Tenor',
       'Reference range',
@@ -355,7 +355,7 @@ describe("a portrait's details, word for word", () => {
       'Baritone',
       'Elvis Presley',
       'The King of Rock and Roll',
-      'This portrait remains revealed from an earlier saved Voice Mirror match.',
+      'This portrait remains revealed from an earlier voiceprint.',
     ])
     expect(wordsIn(dialog)).toContain('1 of 1 revealed')
   })
