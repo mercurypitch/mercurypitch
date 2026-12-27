@@ -72,6 +72,7 @@ export const WHAT_COUNTS = /* @__PURE__ */ defineCopy(
     es: () => import('./what-counts.messages.es'),
     de: () => import('./what-counts.messages.de'),
     fr: () => import('./what-counts.messages.fr'),
+    it: () => import('./what-counts.messages.it'),
   },
   { budgets: BUDGETS },
 )

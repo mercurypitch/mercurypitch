@@ -186,10 +186,13 @@ export type ProgressShareMessages = typeof EN
  *              16 px
  *   frame, frameUse
  *              a third of the row: 97.5 px of Inter 680 at 12 px, and under
- *              it 95.2 px of Inter 520 at 9.76 px
+ *              it 95.2 px of Inter 520 at 9.76 px. Italian's "Il nostro
+ *              consiglio", of 19, is 82.3 px
  *   evidence, includes, review
  *              one row of 350 px with a gap of 16: the first two, one over
- *              the other, across from the third
+ *              the other, across from the third. Italian's "Da
+ *              controllare", of 14, is 107.4 px in its capitals, beside an
+ *              `evidence` of 155.9
  *   period, trace
  *              cut with "…" where the row ends: 173.3 px beside two days,
  *              and 109.7 px beside the caption, of Inter 400 at 10.24 px
@@ -216,10 +219,10 @@ const BUDGETS = {
   title: 50,
   previewAgain: 25,
   frame: 14,
-  frameUse: 17,
+  frameUse: 19,
   evidence: 28,
   includes: 30,
-  review: 12,
+  review: 14,
   period: 31,
   trace: 19,
   notNow: 12,
@@ -261,6 +264,7 @@ export const PROGRESS_SHARE = /* @__PURE__ */ defineCopy(
     es: () => import('./progress-share.messages.es'),
     de: () => import('./progress-share.messages.de'),
     fr: () => import('./progress-share.messages.fr'),
+    it: () => import('./progress-share.messages.it'),
   },
   { budgets: BUDGETS },
 )

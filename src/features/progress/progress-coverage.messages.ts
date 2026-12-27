@@ -58,5 +58,6 @@ export const PROGRESS_COVERAGE = /* @__PURE__ */ defineCopy(
     es: () => import('./progress-coverage.messages.es'),
     de: () => import('./progress-coverage.messages.de'),
     fr: () => import('./progress-coverage.messages.fr'),
+    it: () => import('./progress-coverage.messages.it'),
   },
 )

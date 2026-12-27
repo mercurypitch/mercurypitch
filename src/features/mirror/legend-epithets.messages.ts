@@ -81,6 +81,7 @@ export const LEGEND_EPITHETS = /* @__PURE__ */ defineCopy(
     es: () => import('./legend-epithets.messages.es'),
     de: () => import('./legend-epithets.messages.de'),
     fr: () => import('./legend-epithets.messages.fr'),
+    it: () => import('./legend-epithets.messages.it'),
   },
   { budgets: BUDGETS },
 )

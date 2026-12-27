@@ -274,7 +274,8 @@ export type LegendRoomMessages = typeof EN
  *                 between them
  *   asksFor, founderScore, yourBest
  *                 a tile's label, 77 px of 500 at 13 px (6.48): one line
- *                 keeps the three numbers over them level
+ *                 keeps the three numbers over them level. Italian's "il
+ *                 tuo record", of 13, is 74.2 px
  *   founder       a row of the board, 229 px of 500 at 15 px (7.47), and
  *   nameWithheld  a line of a past podium, 193 px of 500 at 14 px (6.97):
  *                 longer ends in "…"
@@ -312,7 +313,7 @@ const BUDGETS = {
   stopLine: 40,
   asksFor: 11,
   founderScore: 11,
-  yourBest: 11,
+  yourBest: 13,
   founder: 30,
   nameWithheld: 27,
   you: 5,
@@ -339,6 +340,7 @@ export const LEGEND_ROOM = /* @__PURE__ */ defineCopy(
     es: () => import('./legend-room.messages.es'),
     de: () => import('./legend-room.messages.de'),
     fr: () => import('./legend-room.messages.fr'),
+    it: () => import('./legend-room.messages.it'),
   },
   { budgets: BUDGETS },
 )

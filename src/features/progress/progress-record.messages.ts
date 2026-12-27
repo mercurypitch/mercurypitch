@@ -444,7 +444,8 @@ export type ProgressRecordMessages = typeof EN
  *                 them, Inter 600 and 500 at 13 px, about 7 px a character
  *                 of these words, and both wrap if together they need more.
  *                 So the two budgets are a split of the row, not each the
- *                 row less the other's English
+ *                 row less the other's English. Italian's "Ultime 13
+ *                 settimane", of 19, is 121.6 px, beside a chip of 101.1
  *   open, startExercise, exploreConstellation
  *                 the moment's one button, beside Share: 195.5 px of Inter
  *                 600 at 15 px (7.53). A row of the page has 208 px
@@ -480,7 +481,7 @@ export type ProgressRecordMessages = typeof EN
  */
 const BUDGETS = {
   momentKind: 20,
-  periodLabel: 18,
+  periodLabel: 19,
   open: 25,
   startExercise: 25,
   exploreConstellation: 25,
@@ -529,6 +530,7 @@ export const PROGRESS_RECORD = /* @__PURE__ */ defineCopy(
     es: () => import('./progress-record.messages.es'),
     de: () => import('./progress-record.messages.de'),
     fr: () => import('./progress-record.messages.fr'),
+    it: () => import('./progress-record.messages.it'),
   },
   { budgets: BUDGETS },
 )
