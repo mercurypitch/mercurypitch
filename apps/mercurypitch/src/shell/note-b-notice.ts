@@ -3,12 +3,13 @@
 // ============================================================
 //
 // A German singer who reads "B4" sings a half step too low, and thinks the
-// app is wrong. A French singer who reads "D4" does not know that it is a ré.
-// So the first time a note the line is about (`notesExplained`, note-b.ts) is
-// on the screen, as a note or in the name of a key, one notice says what the
-// app's names mean (note-b.messages.ts). It comes once on a phone and never
-// again: after that the line stands under each room's "?" and in Settings. In
-// a language without the line, nothing here runs.
+// app is wrong. A singer who learned do re mi, in Spanish, French or Italian,
+// does not know that "D4" is a re. So the first time a note the line is about
+// (`notesExplained`, note-b.ts) is on the screen, as a note or in the name of
+// a key, one notice says what the app's names mean (note-b.messages.ts). It
+// comes once on a phone and never again: after that the line stands under
+// each room's "?" and in Settings. In a language without the line, nothing
+// here runs.
 //
 // HOW IT KNOWS. Some sixty components write a note's name, so no one tells.
 // The page is read instead, once it has been at rest for a moment
@@ -45,12 +46,12 @@ const READ_MS = 12_000
 /**
  * A note as the app writes it: with its octave ("B4"), its flat ("B♭") or its
  * sharp, or its scale ("B-Dur", with or without the joiner that keeps the two
- * together, "D majeur"). Never the letter alone, which is also the end of a
- * loop.
+ * together, "D mayor", "D majeur", "D maggiore"). Never the letter alone,
+ * which is also the end of a loop.
  */
 const NOTE_WRITTEN: Readonly<Record<NotesExplained, RegExp>> = {
   B: /(?:^|[^\p{L}\p{N}])B(?:♭|\d(?![\p{L}\p{N}])|-\u2060?(?:[Dd]ur|[Mm]oll?)(?!\p{L}))/u,
-  all: /(?:^|[^\p{L}\p{N}])[A-G](?:[♭♯]|\d(?![\p{L}\p{N}])|\s(?:majeur|mineur)(?!\p{L}))/u,
+  all: /(?:^|[^\p{L}\p{N}])[A-G](?:[♭♯]|\d(?![\p{L}\p{N}])|\s(?:mayor|menor|majeur|mineur|maggiore|minore)(?!\p{L}))/u,
 }
 
 /**
