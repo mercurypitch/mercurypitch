@@ -35,6 +35,9 @@ export interface AfterState {
   revealUntil: number
   /** Epoch ms when the next song starts by itself; only while 'counting'. */
   endsAt?: number
+  /** True after a host pressed "Stay here" on this card: toggling
+   * "Next song by itself" back on still leaves this card held until Continue. */
+  heldByHost?: boolean
 }
 
 /** Public view of the state between two songs, in relative milliseconds so a

@@ -370,11 +370,20 @@ function syncAfter(state: PartyState, now: number): void {
       itemId: after.itemId,
       kind: 'waiting',
       revealUntil: after.revealUntil,
+      ...(after.heldByHost === true ? { heldByHost: true } : {}),
     }
     return
   }
   if (after.kind === 'waiting') {
-    state.after = startAfter(state, after.itemId, after.revealUntil, now)
+    state.after =
+      after.heldByHost === true
+        ? {
+            itemId: after.itemId,
+            kind: 'held',
+            revealUntil: after.revealUntil,
+            heldByHost: true,
+          }
+        : startAfter(state, after.itemId, after.revealUntil, now)
   }
 }
 
@@ -727,7 +736,12 @@ export function setAutoAdvance(
         kind: 'held',
         revealUntil: after.revealUntil,
       }
-    } else if (on && after.kind === 'held' && hasReady(state)) {
+    } else if (
+      on &&
+      after.kind === 'held' &&
+      after.heldByHost !== true &&
+      hasReady(state)
+    ) {
       const startsAt = Math.max(now, after.revealUntil)
       state.after = {
         itemId: after.itemId,
@@ -752,11 +766,12 @@ export function holdAfter(
   if (itemId !== undefined && itemId !== '' && after.itemId !== itemId) {
     return OK
   }
-  if (after.kind === 'counting') {
+  if (after.kind === 'counting' || after.kind === 'held') {
     state.after = {
       itemId: after.itemId,
       kind: 'held',
       revealUntil: after.revealUntil,
+      heldByHost: true,
     }
   }
   return OK
