@@ -11012,3 +11012,17 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Italian release**: the last look is done and right (start-390, 360, 320; bench, a drill, the report, Echo's demo at 390 and 320): PR-BODY's LOOK and SLIPS (70 tests) filled; left DEPR, FRPR, FIRST, SIDE. Next: shots-it.mjs on 4694, store pictures (run.sh, 320 s, 4.5 GB), pics-it.py.
 - **Italian sideways** (4692): part1, part3, ear1, ear2, leagues, wild looked at: whole. (Echo's hint about the 8 is cut by the foot in every language: that part of the console scrolls.)
 - **Croatian**: part lists written ($S/i18n-hr/parts/1..5.txt: 58, 47, 66, 33, 21 files, the same as Italian). The glossary writer still works (851 kB at 20:18).
+
+## 27 Dec, 20:42 UTC: the wording fix is open as #1833; Italian's checklist screens taken; store pictures running
+
+- **#1833** (https://github.com/mercurypitch/mercurypitch/pull/1833, "fix(copy): What a phone says of a voiceprint, and a rung that is kept"): head
+  314882664ebfebee85f39daaa1e7cd23f769dfb8 on f054b4194, opened 20:41, subscribed, `wait-checks` runs. All gates passed; every changed line looked at in en, es, de, fr
+  and it (Italian out of a local build with Italian on) at 320 and 360 px: whole. When green: merge with `$S/copy-fix/merge-message.txt`, compare the trees,
+  unsubscribe, remove the worktree `/home/user/wt/copy-fix`, the branch and by literal path `copy-fix/out/bundles` and `copy-fix/gates/out/bundles` (servers 4695 and 4696 are
+  stopped already).
+- The owner's answers on the German page: none yet (20:37).
+- Italian checklist: seven screens in `$S/checklist-it/raw/` (progress, legend, offer, account, language, noteb), looked at: whole.
+- Italian store pictures: `$S/store-shots/run.sh /home/user/wt/italian-release it it-release` runs since 20:41 (log `$S/store-shots/logs/it-release.log`); then `pack.py`,
+  `pics-it.py it-release`, `build.mjs`, `try.mjs`.
+- Italian sideways (740 x 360): constellation looked at too (61 pictures, whole). Left: time, stage, bench, share, studio, cloud, marks, shape-, room-, import-, color-, sync, account, left, failed, notices.
+- open-points.md: Italian "is written", six decisions, #1833 named in decision 6.

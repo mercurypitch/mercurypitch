@@ -14,12 +14,11 @@ Everything here can wait until you have time for it. Each decision comes with wh
   the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. On your word of 27 December it is
   merged right after the German one. Your ten answers are in (https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD): every recommended word
   stays, so the texts and the store pictures stay as they are. No French speaker has read it yet.
-- **Italian** is being written, in five parts like the French. On main are its glossary (#1813), what it asks of the code (#1812: `1º gennaio`, numbers
-  of four digits together on every phone) and the first three parts: everything around the rooms (#1816: the welcome, Settings, the account, song sync), singing
-  (#1818: Merc's nine exercises, the Warm-up, the Sing room, the microphone) and the Ear Lab (#1821). Second readers, other agents of mine, read the glossary and
-  all three parts, and I walked their screens on phones 320 and 360 px wide. The last two parts are written, and second readers go over them now: Karaoke with the Piano
-  and Guitar rooms and Mercury Pitch Cloud, and Progress with the Leagues. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
-  recommended word stays. It is merged after the French, on the same word of yours. No Italian singer has read it yet.
+- **Italian** is written: about 6,050 texts, all on main since 27 December, in five parts (#1816, #1818, #1821, #1831, #1832), after its glossary (#1813) and what
+  it asks of the code (#1812: `1º gennaio`, numbers of four digits together on every phone). Second readers, other agents of mine, read the glossary and
+  every part, and I walked every screen on phones 320 and 360 px wide. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
+  recommended word stays. The change that turns it on has passed its tests on my machine, on top of the German and the French one. It is merged after the
+  French, on the same word of yours. No Italian singer has read it yet.
 - **Croatian** follows, the same way. Its glossary is being written now; a page with a few questions for you comes with it. The one change it asks of
   the code, how it groups thousands (`1240`, `12 400`), is on main (#1820).
 - **The one line that says what the note letters mean** (C = do, D = re ...) is in Spanish and Italian too now, as you chose on the French page (#1829, on main).
@@ -31,14 +30,14 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## What waits for you
 
-1. **The German, in the test build** (links under "Reading the German"). Tell me when it is fine: then I merge it, and the French right behind it.
+1. **The German, in the test build** (links under "Reading the German"). Tell me when it is fine: then I merge it, and the French and the Italian right behind it.
 2. The Spanish on an iPhone: build 0.8.67 is in TestFlight (uploaded on 27 December, 18:43 UTC). The Android part of **its checklist** is done.
    The iPhone part starts with two new points, the iPhone's own language setting and the microphone question in Spanish. The 268 lines to read
    and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
    them from here.
 3. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
-4. Four decisions. They are about neither language, so I did not read your "use recommended" of 24 December as an answer to them.
-   They stand in the Spanish checklist too, as "Four small questions".
+4. Six decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
+   The first four stand in the Spanish checklist too, as "Four small questions"; the last two are of 27 December.
 5. Before a store version with French, and later with Italian: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
    deleting an account has to say the same in each language:
 
@@ -161,8 +160,8 @@ RevenueCat's Customer Center in French, the subscription's French in both stores
 
 6. **A singer who skips the measuring in the welcome cannot measure their voice later on the phone.** The voice constellation then says "Make a Voice
    Mirror print to reveal your first personal twin", but Voice Mirror is a page of the website, and the phone shows no button there. Found on 27 December, read in the
-   code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then I would only make its lines true on a phone, in
-   the next small copy fix.
+   code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then only its lines change, so that they are true on a
+   phone (#1833, open since 27 December).
 
 ## Answered on 24 December
 
