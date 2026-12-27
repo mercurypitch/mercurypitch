@@ -11046,3 +11046,19 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - After German's merge: French `rebase-onto.sh /home/user/wt/french-release <main> b5cad27737e64edd94a5473a7888a624b66b5898`; Italian `rebase-onto.sh /home/user/wt/italian-release <new French or main> d3375baf61fcd53ae5825b67059e1c21b935fbfb`.
 - **Croatian**: `$S/i18n-hr/facts.py` written (five parts and the readers); HARD.md waits for the glossary writer's hand-back.
 - Italian sideways: looked at and whole now also function (48) and time (38). Second run beside it for the last steps (tag -side2).
+
+## 27 Dec, 21:04 UTC: French passes on the coming main, Italian's lanes run
+
+- **French d3375baf6** (logs `$S/french-release/gates-33/`): tsc, app, validate, i18n (250 in 9 files), store build (es, de, fr for each of its 222 surfaces), appcat exit 0; suite 4,312 of 4,315 in 381 files (the three known); first file 8,676 bytes more than German's (1,187 gzipped), French file 352,831 (94,145). `PR-BODY-2.md` has the numbers; left in it: `@@DEPR@@` = 1827.
+- **Italian 451fbb4f8**: lanes a (since 21:03) and b (since 21:04) run, logs `$S/italian-release/gates-33/`.
+- **Italian sideways**, looked at and whole now also bench (62), color (40, in side2), share (398: the 156 drawn cards equal the upright ones to the pixel, 127 different screens around them).
+- The Croatian second reader's start message is ready but for the numbers: `$S/briefs/prompts/hr-glossary-reader.txt` (@@COMMIT@@, @@COUNTS@@, names, @@NQ@@); its brief says now that the app keeps B.
+
+## 27 Dec, 21:15 UTC: French and Italian go to main WITHOUT waiting for German; the Croatian glossary is written
+
+- **New order (the owner asked on 27 Dec, 18:02, for French and Italian on dev; German waits for their reading):** French first, Italian on it, German last. The last one's tree is known: it is the tree of the stacked Italian release (`refs/keep/italian-stacked` = 451fbb4f8, all gates green: suite 4,315 of 4,318, 250 in 9 files, Italian file 341,472 bytes, 92,459 gzipped), so German's commit is made with `commit-tree` on the new main and needs no settling; compare `git diff` with the old one all the same.
+- **French alone**: `feat/french-release` = aaf777b2a0b80e5b87891f256d19ea9a92080ba5 on 28484b818 (13 files), made by `python3 -I $S/release-stack/alone.py <tree> french`; texts `$S/french-release/{COMMIT-3.txt,merge-message-3.txt,PR-BODY-3.md}`; logs `gates-alone/`: tsc, app, validate, i18n, store build (es, fr for 222 surfaces), appcat exit 0; suite 4,309 of 4,312 in 381 files; first file 8,676 bytes more (1,226 gzipped), French file 352,831 (94,144). Its remote branch holds an older head (b0c60ddcd unless backup-branches pushed): push with a lease.
+- **Italian alone**: `feat/italian-release` = 60ffd23c57dfd1404e509dce0054afc09ee30270 on it (14 files, `alone.py <tree> italian`), lanes since 21:14 in `$S/italian-release/gates-alone/`; texts `COMMIT-3.txt`, `merge-message-3.txt`, `PR-BODY-3.md`.
+- Stacked versions kept: `refs/keep/{french-stacked,italian-stacked}`. #1827's body needs the new order after both merges.
+- **Croatian glossary written**: `feat/native-v1-glossary-hr` = 1c5cdf73aba2d9db5a68667debc8c289d0f054d3 on 91fb405c5 (not pushed), 1,848 lines, 1,154 rows, 386 banned entries; hand-back `$S/glossary-hr/HANDBACK.md` (section 5: nine budgets and code needs; section 6: hard messages; section 7: doubts); 1,397 tried texts in `$S/glossary-hr/work/notes/trial-texts.md` (a start for the text writers). Writer (builder) done, never resume. **Second reader (builder) runs since 21:16** (`$S/briefs/prompts/sent-hr-glossary-reader.txt`), its files in `$S/glossary-hr-reader/`.
+- Italian sideways looked at and whole now also studio (30), cloud (50), marks (75; exit 1 is the same three clicks as in French).
