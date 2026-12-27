@@ -992,3 +992,227 @@ describe('video lyrics messages', () => {
     })
   })
 })
+
+describe('between two songs', () => {
+  const newTv = async (party: Awaited<ReturnType<typeof openRoom>>) => {
+    const socket = party.open()
+    await party.say(socket, {
+      t: 'hello',
+      role: 'tv',
+      tvToken: TV_TOKEN,
+      receives: true,
+      after: true,
+    })
+    return socket
+  }
+
+  it('toggles Next song by itself for hosts only and broadcasts the setting', async () => {
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+
+    expect(host.state().autoAdvance).toBe(true)
+    await party.say(guest, { t: 'autoAdvance', on: false })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.state().autoAdvance).toBe(true)
+
+    await party.say(host, { t: 'autoAdvance', on: false })
+    expect(tv.state().autoAdvance).toBe(false)
+    expect(guest.state().autoAdvance).toBe(false)
+
+    await party.say(tv, { t: 'autoAdvance', on: true })
+    expect(host.state().autoAdvance).toBe(true)
+  })
+
+  it('counts down via the room alarm and advances when the alarm fires', async () => {
+    vi.setSystemTime(100_000)
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const firstId = tv.state().current!.id
+    const secondId = tv.state().queue[0]!.id
+
+    await party.say(tv, { t: 'ended', itemId: firstId, score: 84 })
+    const after = host.state().after
+    expect(after).toBeDefined()
+    expect(after?.itemId).toBe(firstId)
+    expect(after?.kind).toBe('counting')
+    expect(after?.revealMs).toBeGreaterThan(0)
+    expect(after?.inMs).toBe((after?.revealMs ?? 0) + 15_000)
+    // Next singer's song stays at the head of queue while current is null.
+    expect(guest.state().current).toBeNull()
+    expect(guest.state().queue[0]?.id).toBe(secondId)
+    expect(party.alarm()).toBe(100_000 + (after?.inMs ?? 0))
+
+    // A reloaded TV comes back into the same between-songs state with remaining time.
+    vi.advanceTimersByTime(6000)
+    const reloaded = await newTv(party)
+    expect(reloaded.state().after).toEqual({
+      itemId: firstId,
+      kind: 'counting',
+      revealMs: Math.max(0, (after?.revealMs ?? 0) - 6000),
+      inMs: (after?.inMs ?? 0) - 6000,
+    })
+
+    // Alarm fires at deadline: advances to the next song and restores idle alarm.
+    vi.advanceTimersByTime((after?.inMs ?? 0) - 6000)
+    await party.fireAlarm()
+    expect(reloaded.state().after).toBeUndefined()
+    expect(reloaded.state().current?.id).toBe(secondId)
+    expect(host.state().current?.id).toBe(secondId)
+    expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
+  })
+
+  it('holds on Stay here, pushes the alarm back, keeps cheers working, and moves on with Continue', async () => {
+    vi.setSystemTime(50_000)
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const firstId = tv.state().current!.id
+    const secondId = tv.state().queue[0]!.id
+
+    await party.say(tv, { t: 'ended', itemId: firstId })
+    expect(host.state().after?.kind).toBe('counting')
+    expect(party.alarm()).toBe(50_000 + 15_000)
+
+    // Guest cannot hold or continue.
+    await party.say(guest, { t: 'hold', itemId: firstId })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(host.state().after?.kind).toBe('counting')
+
+    // Host holds: countdown stops and alarm moves back to idle expiry.
+    await party.say(host, { t: 'hold', itemId: firstId })
+    expect(host.state().after).toEqual({
+      itemId: firstId,
+      kind: 'held',
+      revealMs: 0,
+    })
+    expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
+
+    // Cheers keep working while held without leaving the held state.
+    vi.advanceTimersByTime(30_000)
+    await party.say(guest, { t: 'cheer', itemId: firstId, n: 3 })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(host.state().history[0]?.cheers).toEqual({ g2: 3 })
+    expect(host.state().after?.kind).toBe('held')
+
+    // Host continues: next song goes on stage.
+    await party.say(host, { t: 'continue', itemId: firstId })
+    expect(host.state().after).toBeUndefined()
+    expect(host.state().current?.id).toBe(secondId)
+  })
+
+  it('waits when the queue is empty and starts the 15s countdown when a guest adds a song', async () => {
+    vi.setSystemTime(10_000)
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    const firstId = tv.state().current!.id
+
+    await party.say(tv, { t: 'ended', itemId: firstId })
+    expect(host.state().after).toEqual({
+      itemId: firstId,
+      kind: 'waiting',
+      revealMs: 0,
+    })
+    expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
+
+    // Guest adds a song 20s later: 15s countdown begins and alarm is set.
+    vi.advanceTimersByTime(20_000)
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    expect(host.state().current).toBeNull()
+    expect(host.state().after).toEqual({
+      itemId: firstId,
+      kind: 'counting',
+      revealMs: 0,
+      inMs: 15_000,
+    })
+    expect(party.alarm()).toBe(30_000 + 15_000)
+
+    vi.advanceTimersByTime(15_000)
+    await party.fireAlarm()
+    expect(host.state().current?.media.id).toBe('goodbye-to-spring')
+    expect(host.state().after).toBeUndefined()
+  })
+
+  it('keeps skip straight to the next song with no end card', async () => {
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const firstId = tv.state().current!.id
+    const secondId = tv.state().queue[0]!.id
+
+    await party.say(host, { t: 'skip', itemId: firstId })
+    expect(host.state().after).toBeUndefined()
+    expect(host.state().current?.id).toBe(secondId)
+  })
+
+  it('keeps an older TV page working without stranding it on a between-songs state', async () => {
+    const party = await openRoom()
+    // Older TV: hello without `after: true`.
+    const oldTv = await party.tv()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'autoAdvance', on: false })
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const firstId = oldTv.state().current!.id
+    const secondId = oldTv.state().queue[0]!.id
+
+    // When the older TV reports ended, the room advances straight to the next song.
+    await party.say(oldTv, { t: 'ended', itemId: firstId, score: 88 })
+    expect(oldTv.state().after).toBeUndefined()
+    expect(oldTv.state().current?.id).toBe(secondId)
+
+    // If a new TV was between songs and an older TV takes over, the room advances cleanly.
+    const freshTv = await newTv(party)
+    await party.say(host, {
+      t: 'addExample',
+      songId: 'nothing-in-the-dark',
+      req: 3,
+    })
+    await party.say(freshTv, { t: 'ended', itemId: secondId })
+    expect(freshTv.state().after?.kind).toBe('held')
+    const olderTakeover = await party.tv()
+    expect(olderTakeover.state().after).toBeUndefined()
+    expect(olderTakeover.state().current?.media.id).toBe('nothing-in-the-dark')
+  })
+})
