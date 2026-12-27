@@ -1110,6 +1110,13 @@ describe('between two songs', () => {
     })
     expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
 
+    // Flipping autoAdvance off and back on still leaves this Stay here card held.
+    await party.say(host, { t: 'autoAdvance', on: false })
+    await party.say(host, { t: 'autoAdvance', on: true })
+    expect(host.state().autoAdvance).toBe(true)
+    expect(host.state().after?.kind).toBe('held')
+    expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
+
     // Cheers keep working while held without leaving the held state.
     vi.advanceTimersByTime(30_000)
     await party.say(guest, { t: 'cheer', itemId: firstId, n: 3 })

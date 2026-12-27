@@ -242,7 +242,7 @@ try {
     await guest.page.waitForTimeout(2200)
     await party.say(tv, { t: 'ended', itemId: firstId, score: 84 })
 
-    // Wait for counting state to render on both phones (and let the orb land).
+    // Wait for counting state to render on both phones.
     await host.page.waitForFunction(() =>
       /^Next in \d+ s/.test(
         document.getElementById('after-status')?.textContent ?? '',
@@ -253,13 +253,34 @@ try {
         document.getElementById('after-status')?.textContent ?? '',
       ),
     )
-    await host.page.waitForTimeout(2100)
+
+    // While Ana's own bubble is still counting up, #now must not spoil 84%.
+    const hBefore = await measureLayout(host.page)
+    const gBefore = await measureLayout(guest.page)
+    check(
+      `${vp.label} singer phone hides score in #now while bubble counts up; guest sees it`,
+      !hBefore.nowText.includes('84%') && gBefore.nowText.includes('84%'),
+      { hostNow: hBefore.nowText, guestNow: gBefore.nowText },
+    )
+
+    // Wait for Ana's orb count-up to finish, then confirm #now reveals 84%.
+    await host.page.waitForFunction(
+      () => document.querySelector('#scored-orb .orb.is-landed') !== null,
+      null,
+      { timeout: 5000 },
+    )
+    await host.page.waitForFunction(
+      () => (document.getElementById('now')?.textContent ?? '').includes('84%'),
+      null,
+      { timeout: 2000 },
+    )
 
     const hCount = await measureLayout(host.page)
     const gCount = await measureLayout(guest.page)
     check(
-      `${vp.label} host counting: Stay here + Continue + switch on, no overflow, >=44px targets`,
+      `${vp.label} host counting: Stay here + Continue + switch on + 84% after orb lands, no overflow, >=44px targets`,
       hCount.overflow <= 0 &&
+        hCount.nowText.includes('84%') &&
         hCount.switchChecked === 'true' &&
         hCount.buttons.some((b) => b.act === 'hold' && b.h >= 44 && b.inside) &&
         hCount.buttons.some(

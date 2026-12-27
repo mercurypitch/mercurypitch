@@ -13,6 +13,7 @@ import { displayTitle } from '../src/title-text'
 import { escapeHtml } from './common'
 import { inkAttr } from './guest-light'
 import { isHost, phone } from './guest-state'
+import { COUNT_SEC } from './score-show'
 
 export interface AfterClock {
   /** Updates the local deadline from a room state and returns remaining ms
@@ -67,8 +68,8 @@ export function nextReadySong(state: PublicState): PublicItem | null {
 }
 
 /** Score and cheers of the finished song, never showing 0% when unscored. */
-function afterSummary(song: PublicPlayed): string {
-  const score = song.score === null ? '' : `${song.score}%`
+function afterSummary(song: PublicPlayed, hideScore = false): string {
+  const score = hideScore || song.score === null ? '' : `${song.score}%`
   const cheers = cheersOf(song)
   const clap = cheers === 0 ? '' : cheersLine(cheers)
   if (score === '' && clap === '') return ''
@@ -93,6 +94,8 @@ export interface AfterCardOptions {
   readonly isMine: (item: { guestId: string }) => boolean
   readonly leftMs: number | null
   readonly hint: string
+  /** True while the singer’s own #scored bubble is still counting up. */
+  readonly hideScore?: boolean
 }
 
 /** Inner HTML for #now-main while a between-songs card stands. */
@@ -110,7 +113,7 @@ export function afterCardHtml(
     ended === null
       ? ''
       : `<div class="now-title">${escapeHtml(displayTitle(ended.title))}</div>` +
-        `<div class="now-who">${opts.isMine(ended) ? 'You' : escapeHtml(ended.guestName)}${afterSummary(ended)}</div>`
+        `<div class="now-who">${opts.isMine(ended) ? 'You' : escapeHtml(ended.guestName)}${afterSummary(ended, opts.hideScore)}</div>`
   let nextHtml = ''
   if (next !== null) {
     const who = opts.isMine(next) ? 'You' : escapeHtml(next.guestName)
@@ -145,6 +148,55 @@ export function afterCardHtml(
 
 const clock = createAfterClock()
 let tickTimer = 0
+let orbObserver: MutationObserver | null = null
+let orbFallback = 0
+let watchedOrb: Element | null = null
+
+/** True while #scored-orb holds an orb whose count-up has not landed yet. */
+export function isOrbCounting(orbBox: Element | null): boolean {
+  const orb = orbBox === null ? null : orbBox.querySelector('.orb')
+  return orb !== null && orb.className.indexOf('is-landed') === -1
+}
+
+export function stopOrbWatch(): void {
+  if (orbObserver !== null) {
+    orbObserver.disconnect()
+    orbObserver = null
+  }
+  window.clearTimeout(orbFallback)
+  orbFallback = 0
+  watchedOrb = null
+}
+
+/** Calls `onLand` once the #scored bubble finishes its count-up so #now can
+ * reveal the percentage without spoiling it early. */
+export function watchOrbLand(orbBox: Element | null, onLand: () => void): void {
+  const orb = orbBox === null ? null : orbBox.querySelector('.orb')
+  if (orb === null || orb.className.indexOf('is-landed') !== -1) {
+    stopOrbWatch()
+    return
+  }
+  if (watchedOrb === orb) return
+  stopOrbWatch()
+  watchedOrb = orb
+  const finish = (): void => {
+    stopOrbWatch()
+    onLand()
+  }
+  if (typeof MutationObserver === 'function') {
+    orbObserver = new MutationObserver(() => {
+      if (orb.className.indexOf('is-landed') !== -1) finish()
+    })
+    orbObserver.observe(orb, { attributes: true, attributeFilter: ['class'] })
+  }
+  // Safety net if the observer was not available.
+  orbFallback = window.setTimeout(
+    () => {
+      if (orb.className.indexOf('is-landed') !== -1) finish()
+    },
+    Math.ceil(COUNT_SEC * 1000) + 400,
+  )
+}
 
 export function followAfterClock(state: PublicState): number | null {
   return clock.follow(state, Date.now())

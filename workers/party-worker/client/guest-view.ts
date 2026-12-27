@@ -10,7 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, fansOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
-import { afterCardHtml, autoAdvanceHtml, endedSong, followAfterClock, onAutoAdvanceTap, stopAfterCountdown, syncAfterCountdown, } from './guest-after'
+import { afterCardHtml, autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -207,6 +207,12 @@ function renderNow(state: PublicState): void {
     now.className = `card now is-after${kindClass}`
     if (ended !== null) now.style.setProperty('--singer', inkOf(ended.guestId))
     else now.style.removeProperty('--singer')
+    const orbBox = byId('scored-orb')
+    const hideScore =
+      ended !== null &&
+      ended.score !== null &&
+      scored?.itemId === ended.id &&
+      isOrbCounting(orbBox)
     setHtml(
       'now-main',
       afterCardHtml(state, {
@@ -214,14 +220,23 @@ function renderNow(state: PublicState): void {
         isMine,
         leftMs,
         hint,
+        hideScore,
       }),
     )
+    if (hideScore) {
+      watchOrbLand(orbBox, () => {
+        if (phone.party !== null) renderNow(phone.party)
+      })
+    } else {
+      stopOrbWatch()
+    }
     renderHostVideoLyrics(state)
     renderPartySetting(state)
     syncAfterCountdown(state)
     return
   }
   stopAfterCountdown()
+  stopOrbWatch()
   if (current === null) {
     now.className = 'card now'
     const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'

@@ -211,6 +211,40 @@ describe('state between two songs', () => {
     expect(party.current?.id).toBe(nextId)
   })
 
+  it('keeps Stay here held when Next song by itself is toggled back on, until Continue', () => {
+    const { party, host, guest } = setup()
+    addVideo(party, host, 100)
+    addVideo(party, guest, 200)
+    const firstId = party.current!.id
+    const nextId = party.queue[0]!.id
+
+    songEnded(party, TV, firstId, 80, 10_000)
+    expect(party.after?.kind).toBe('counting')
+
+    // Host presses Stay here on this card.
+    expect(holdAfter(party, host, firstId)).toEqual({ ok: true })
+    expect(party.after?.kind).toBe('held')
+
+    // Toggling the party switch off and back on does not override Stay here on this card.
+    setAutoAdvance(party, host, false, 15_000)
+    setAutoAdvance(party, host, true, 16_000)
+    expect(party.autoAdvance).toBe(true)
+    expect(toPublicState(party, PRESENCE, 16_000).after).toEqual({
+      itemId: firstId,
+      kind: 'held',
+      revealMs: 0,
+    })
+    expect(tickAfter(party, 999_999)).toBe(false)
+    expect(party.current).toBeNull()
+
+    // Continue moves on, and the next song follows the switch (on) again.
+    continueAfter(party, host, firstId)
+    expect(party.current?.id).toBe(nextId)
+    addVideo(party, host, 17_000)
+    songEnded(party, TV, nextId, null, 20_000)
+    expect(party.after?.kind).toBe('counting')
+  })
+
   it('stays waiting when no song is ready, then starts counting down or holds when one arrives', () => {
     const { party, host, guest } = setup()
     addVideo(party, host, 100)

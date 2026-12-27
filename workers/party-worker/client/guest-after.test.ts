@@ -159,6 +159,33 @@ describe('between-songs card on the phone', () => {
     expect(html).not.toContain('data-act="hold"')
     expect(html).not.toContain('data-act="continue"')
   })
+
+  it('hides the percentage while the singer’s own bubble is still counting, keeping cheers visible', () => {
+    const html = afterCardHtml(makeState(), {
+      host: true,
+      isMine: (item) => item.guestId === 'g1',
+      leftMs: 14_500,
+      hint: '',
+      hideScore: true,
+    })
+    expect(html).toContain('You')
+    expect(html).not.toContain('84%')
+    expect(html).toContain('3\u00a0cheers')
+
+    const noCheers = makeState({
+      history: [{ ...PLAYED, cheers: undefined }],
+    })
+    const quiet = afterCardHtml(noCheers, {
+      host: true,
+      isMine: (item) => item.guestId === 'g1',
+      leftMs: 14_500,
+      hint: '',
+      hideScore: true,
+    })
+    expect(quiet).toContain('You')
+    expect(quiet).not.toContain('84%')
+    expect(quiet).not.toContain('now-meta')
+  })
 })
 
 describe('countdown clock', () => {
