@@ -164,7 +164,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   voiceNoneTitle: 'Mide tu voz para empezar este capítulo.',
   voiceNone: 'Sin huella vocal guardada',
   voiceNoneText:
-    'Una lectura guardada de Voice Mirror puede poner, junto a tu historial de práctica, el rango, la precisión y la estabilidad que ha medido.',
+    'Una huella vocal guardada puede poner el rango que ha medido junto a tu historial de práctica.',
   voiceTitle: 'Tu última huella vocal medida.',
   voiceTwinTitle:
     'Tu última huella vocal coincide en parte con la voz de {singer}.',
@@ -322,7 +322,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   leagueZone: select({
     promote: 'Zona de ascenso',
     demote: 'Zona de descenso',
-    hold: 'Zona de permanencia',
+    hold: 'Conservas tu peldaño',
   }),
   leagueWeek: 'Semana del {date}',
   leagueWeekUndated: 'Semana actual',

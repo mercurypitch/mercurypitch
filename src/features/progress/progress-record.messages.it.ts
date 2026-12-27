@@ -181,7 +181,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.it', {
   voiceNoneTitle: 'Misura la tua voce per cominciare questo\u00a0capitolo.',
   voiceNone: 'Nessuna impronta vocale',
   voiceNoneText:
-    'Con un risultato di Voice\u00a0Mirror, estensione, precisione e stabilità possono comparire accanto alla tua\u00a0cronologia.',
+    'Con un’impronta vocale, l’estensione misurata può comparire accanto alla tua\u00a0cronologia.',
   voiceTitle: 'La tua ultima impronta vocale\u00a0misurata.',
   // The singer's name stands after a colon, where nothing before it changes
   // with its first letter.

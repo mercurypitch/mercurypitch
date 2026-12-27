@@ -179,7 +179,7 @@ export const MESSAGES = registerCatalog(
     voiceNoneTitle: 'Mesure ta voix pour commencer ce chapitre.',
     voiceNone: 'Aucune empreinte vocale',
     voiceNoneText:
-      'Avec un résultat de Voice\u00a0Mirror, ta tessiture, ta précision et ta stabilité peuvent s’afficher à côté de ton\u00a0historique.',
+      'Avec une empreinte vocale, la tessiture mesurée peut s’afficher à côté de ton\u00a0historique.',
     voiceTitle: 'Ta dernière empreinte vocale mesurée.',
     // The singer's name stands after a colon, where nothing before it changes
     // with its first letter.
@@ -348,7 +348,7 @@ export const MESSAGES = registerCatalog(
     leagueZone: select({
       promote: 'Zone de\u00a0promotion',
       demote: 'Zone de\u00a0relégation',
-      hold: 'Zone de\u00a0maintien',
+      hold: 'Tu gardes ton\u00a0échelon',
     }),
     leagueWeek: 'Semaine du {date}',
     leagueWeekUndated: 'Semaine en cours',

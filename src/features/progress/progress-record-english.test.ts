@@ -620,7 +620,7 @@ describe('the voice', () => {
     expect(voice?.title).toBe('Map your voice to begin this chapter.')
     expect(voice?.measuredAtLabel).toBe('No saved voiceprint')
     expect(voice?.description).toBe(
-      'A saved Voice Mirror reading can place measured range, accuracy, and steadiness beside practice history.',
+      'A saved voiceprint can place your measured range beside your practice history.',
     )
     expect(voice?.actions.map((action) => action.label)).toEqual([
       'Map my voice again',
@@ -916,7 +916,7 @@ describe('the league', () => {
 
   it.each([
     [2, 124, 'Promotion zone'],
-    [10, 40, 'Holding zone'],
+    [10, 40, 'Holding your rung'],
     [19, 1, 'Relegation zone'],
   ])('names the zone of place %i', (rank, points, zone) => {
     expect(leagueOf({ rank, points, cohortSize: 20 })?.zoneLabel).toBe(zone)

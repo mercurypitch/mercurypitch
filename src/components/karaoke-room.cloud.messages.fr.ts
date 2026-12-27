@@ -38,7 +38,8 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room-cloud.fr', {
     'La salle transforme {song} en karaoké\u00a0: la voix et la musique sont séparées sur deux pistes. Tu peux donc couper la voix d’origine et garder le groupe, et l’app compte tes notes justes d’après la vraie\u00a0mélodie.',
   songFile: 'un de tes fichiers audio',
   bringYourOwn: 'Tes fichiers MP3, M4A, WAV ou\u00a0FLAC',
-  nothingStreamed: 'Ni streaming ni téléchargement.',
+  nothingStreamed:
+    'Pas de streaming, et rien n’est téléchargé à ta\u00a0place.',
   youSupply:
     'Tu fournis le fichier, et notre serveur sépare la voix et la\u00a0musique.',
 

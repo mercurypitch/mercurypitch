@@ -517,7 +517,7 @@ describe("the league card's zone", () => {
       { ...model, league: { ...league, points: 0 } },
       { accountHeld: true },
     )
-    expect(snapshot.league?.zoneLabel).toBe('Holding zone')
+    expect(snapshot.league?.zoneLabel).toBe('Holding your rung')
   })
 
   it('promotes the same place once it has points', () => {

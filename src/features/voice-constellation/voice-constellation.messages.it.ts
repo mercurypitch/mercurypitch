@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.it', {
   tryAgain: 'Riprova',
   emptyLead: 'La tua costellazione ti\u00a0aspetta.',
   emptyText:
-    'Misura la tua voce in Voice\u00a0Mirror per svelare la tua prima voce\u00a0gemella.',
+    'La tua prima impronta vocale svela la tua prima voce\u00a0gemella.',
   makeVoiceprint: 'Crea un’impronta vocale',
 
   // ── The map ──
@@ -81,7 +81,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.it', {
   }),
   matched: 'Svelato: {date}',
   hidden: select({
-    unmatched: 'Si svela con un risultato di Voice\u00a0Mirror.',
+    unmatched: 'Si svela con un’impronta\u00a0vocale.',
     loading: 'Verifica delle tue voci gemelle.',
     error: 'Cronologia non disponibile.',
   }),
@@ -92,8 +92,8 @@ export const MESSAGES = registerCatalog('i18n:constellation.it', {
     'Caricatura disegnata nel cielo stellato di Mercury Pitch: {name}',
   closeDetails: 'Chiudi i dettagli del ritratto',
   matchStory: select({
-    current: 'È la tua ultima voce gemella, trovata da Voice\u00a0Mirror.',
-    past: 'Questo ritratto resta svelato grazie a un risultato precedente di Voice\u00a0Mirror.',
+    current: 'È la voce gemella della tua ultima impronta\u00a0vocale.',
+    past: 'Questo ritratto resta svelato grazie a un’impronta vocale\u00a0precedente.',
   }),
   neighborhood: 'Famiglia di voci',
   referenceRange: 'Estensione di riferimento',
@@ -133,5 +133,5 @@ export const MESSAGES = registerCatalog('i18n:constellation.it', {
     'Esplora tutti i ritratti e scopri come Voice\u00a0Mirror trasforma un’estensione misurata in un riferimento per\u00a0gioco.',
   galleryLink: 'Vedi tutta la galleria',
   privacy:
-    'I ritratti misteriosi non vengono caricati in questa pagina. A decidere che cosa si svela è la tua cronologia di Voice\u00a0Mirror, non una nuova\u00a0ipotesi.',
+    'I ritratti misteriosi non vengono caricati in questa pagina. A decidere che cosa si svela sono le tue impronte vocali, non una nuova\u00a0ipotesi.',
 } satisfies Translation<VoiceConstellationMessages>)

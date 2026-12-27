@@ -93,7 +93,7 @@ describe('the options behind the gear', () => {
       'tip: Fit the song to your voice',
       'Find my key',
       'Music level',
-      'The pill on the stage sets it while you sing',
+      'The speaker button sets it while you sing',
       '70%',
       'name: Reset the music level to 100%',
       'Reset',

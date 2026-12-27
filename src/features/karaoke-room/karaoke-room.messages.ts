@@ -59,7 +59,7 @@ const EN = {
     "Moves the song to suit your voice. Tap the number for the song's own key.",
   // Under "Music level" (karaoke-stage.messages.ts): what sets it, then the
   // button that puts it back, by its name to a screen reader and its label.
-  musicLevelHint: 'The pill on the stage sets it while you sing',
+  musicLevelHint: 'The speaker button sets it while you sing',
   resetMusic: 'Reset the music level to 100%',
   reset: 'Reset',
 

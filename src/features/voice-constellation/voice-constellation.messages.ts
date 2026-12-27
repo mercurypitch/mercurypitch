@@ -13,8 +13,8 @@
 //   legend        a famous singer. Never the app's Legend, the melody
 //                 everyone sings, whose name stays in English: use another
 //                 word here ("una gran voz" in Spanish)
-//   voiceprint, print
-//                 the measure of a voice that Voice Mirror makes and saves
+//   voiceprint    the measure of a voice, saved: Voice Mirror makes one on the
+//                 website, the welcome makes one in the phone app
 //   match         the famous singer a voiceprint was nearest to
 //   twin          the same, said fondly: the voice you share a range with
 //   reveal        to show a portrait that was hidden. Nothing is unlocked,
@@ -80,7 +80,7 @@ const EN = {
   tryAgain: 'Try again',
   // Nothing saved yet: a line in bold and a line. The website adds a link.
   emptyLead: 'Your constellation is waiting.',
-  emptyText: 'Make a Voice Mirror print to reveal your first personal twin.',
+  emptyText: 'Your first voiceprint reveals your first personal twin.',
   makeVoiceprint: 'Make a voiceprint',
 
   // ── The map ──
@@ -114,7 +114,7 @@ const EN = {
   // hidden.
   matched: 'Matched {date}',
   hidden: select({
-    unmatched: 'Reveal through a saved Voice Mirror match.',
+    unmatched: 'Reveal through a saved voiceprint.',
     loading: 'Your saved matches are being checked.',
     error: 'Saved history is unavailable.',
   }),
@@ -128,8 +128,8 @@ const EN = {
     'Illustrated caricature of {name} in the Mercury Pitch starfield style',
   closeDetails: 'Close portrait details',
   matchStory: select({
-    current: 'This is your latest saved Voice Mirror match.',
-    past: 'This portrait remains revealed from an earlier saved Voice Mirror match.',
+    current: 'This is the match from your latest voiceprint.',
+    past: 'This portrait remains revealed from an earlier voiceprint.',
   }),
   // Three facts in small capitals, each with its value at the other end of
   // its line: a voice type, that type's range (`broadGuide` where it has
@@ -178,7 +178,7 @@ const EN = {
   galleryLink: 'Reveal the full gallery',
   // The page's last line, in small print.
   privacy:
-    'Unmatched portraits are not loaded in this view. Your saved Voice Mirror history, not a new guess, decides what is revealed.',
+    'Unmatched portraits are not loaded in this view. Your saved voiceprints, not a new guess, decide what is revealed.',
 } as const
 
 export type VoiceConstellationMessages = typeof EN

@@ -15,8 +15,8 @@
 //                 top. There are up to four, a swipe apart
 //   thread        the scores of one exercise or one song over time, drawn as
 //                 a line
-//   voiceprint    the measure of a voice made in Voice Mirror (a name, kept
-//                 in English): its range, its accuracy and its steadiness
+//   voiceprint    the measure of a voice, saved: its range, and from the
+//                 website's Voice Mirror its accuracy and its steadiness too
 //   path          a kind of practice the singer has done, one of the stops
 //                 on the line that card draws
 //   milestone, mark
@@ -122,7 +122,7 @@ const EN = {
   // ── The voice ──
   voice: 'Your voice',
   // Beside that heading, where the date of the voiceprint would be. To map a
-  // voice is to measure it in Voice Mirror.
+  // voice is to measure it.
   notMapped: 'Not mapped yet',
   voiceNone: 'Your voice begins with a voiceprint.',
   voiceNoneText:

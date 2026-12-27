@@ -13,8 +13,8 @@
 //   comparable, like for like
 //               of the same exercise or song with the same settings, so two
 //               scores can be set side by side
-//   voiceprint  the measure of a voice made in Voice Mirror (a name, kept
-//               in English): its range, its accuracy and its steadiness
+//   voiceprint  the measure of a voice, saved: its range, and from the
+//               website's Voice Mirror its accuracy and its steadiness too
 //   mark        a badge or an achievement the singer earned
 //   act         something done with an account that is not a scored run: a
 //               playlist made, a song's stems separated
@@ -198,7 +198,7 @@ const EN = {
   // Where the date of the voiceprint would be.
   voiceNone: 'No saved voiceprint',
   voiceNoneText:
-    'A saved Voice Mirror reading can place measured range, accuracy, and steadiness beside practice history.',
+    'A saved voiceprint can place your measured range beside your practice history.',
   voiceTitle: 'Your latest measured voiceprint.',
   voiceTwinTitle: 'Your latest voiceprint overlaps with {singer}.',
   // Beside the card's name: when the voice was measured.
@@ -355,7 +355,7 @@ const EN = {
   leagueZone: select({
     promote: 'Promotion zone',
     demote: 'Relegation zone',
-    hold: 'Holding zone',
+    hold: 'Holding your rung',
   }),
   leagueWeek: 'Week of {date}',
   leagueWeekUndated: 'Current week',

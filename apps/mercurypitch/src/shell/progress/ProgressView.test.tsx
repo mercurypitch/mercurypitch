@@ -124,7 +124,7 @@ describe('the native Progress page, from the fixture snapshot', () => {
     ).toBe('1 of 2 badges and 1 of 2 achievements earned, 1 under way.')
     expect(text(page, '.mp-prog-league__name')).toBe('Silver League')
     expect(text(page, '.mp-prog-league .mp-prog-meta')).toBe(
-      'Rank 7 · Holding zone · This week',
+      'Rank 7 · Holding your rung · This week',
     )
   })
 

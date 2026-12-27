@@ -117,7 +117,7 @@ describe('the Guide', () => {
 
     const { titles, said } = walk()
     expect(titles).toEqual([
-      'What the Karaoke tab does',
+      'What Karaoke does',
       'Add a song',
       'On-device or studio',
       'Sing it',
@@ -130,7 +130,7 @@ describe('the Guide', () => {
   it('says how a song comes in on the web: the Upload tab, separated where the singer chooses', () => {
     const { steps } = guide(false, false)
 
-    expect(steps['What the Karaoke tab does']).toBe(WHAT_IT_DOES)
+    expect(steps['What Karaoke does']).toBe(WHAT_IT_DOES)
     expect(steps['Add a song']).toBe(ADD_A_SONG)
     expect(steps['Sing it']).toBe(SING_IT)
   })
@@ -139,12 +139,12 @@ describe('the Guide', () => {
     const { titles, steps, said } = guide(true, true)
 
     expect(titles).toEqual([
-      'What the Karaoke tab does',
+      'What Karaoke does',
       'Add a song',
       'Sing it',
       'Mercury Sing',
     ])
-    expect(steps['What the Karaoke tab does']).toBe(NATIVE_WHAT_IT_DOES)
+    expect(steps['What Karaoke does']).toBe(NATIVE_WHAT_IT_DOES)
     expect(steps['Add a song']).toBe(NATIVE_ADD_A_SONG)
     // The web's tab, its box and its header are not drawn in the studio,
     // and nothing is separated on the phone.
@@ -167,7 +167,7 @@ describe('the Guide', () => {
     const { titles, said } = guide(true, false)
 
     expect(titles).toEqual([
-      'What the Karaoke tab does',
+      'What Karaoke does',
       'The example songs',
       'Sing it',
       'Mercury Sing',
@@ -198,7 +198,7 @@ describe('the Guide', () => {
   it('names the example songs in a native build without Cloud, and where to find them', () => {
     const { steps } = guide(true, false)
 
-    expect(steps['What the Karaoke tab does']).toBe(
+    expect(steps['What Karaoke does']).toBe(
       'It plays | the example songs | as karaoke tracks: each one has its vocals and its backing as separate stems, so you can mute the original singer, keep the band, and have the app score your pitch against the real melody. | Example songs, part of the app | Vocals and backing split apart | Lyrics, pitch trail and a score | Nothing is streamed or downloaded. | The example songs play offline.',
     )
     expect(steps['The example songs']).toBe(
