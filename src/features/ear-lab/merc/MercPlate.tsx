@@ -217,12 +217,33 @@ function RunDots(props: {
 
 /** A slip's two names and the words between them, in the order the language
  *  has them. The row is a flex line, so each stands an item of its own and
- *  the gap between them is the row's, not a space's. */
+ *  the gap between them is the row's, not a space's. A sign that follows a
+ *  name without a space, as the Italian colon does ("{expected}: hai
+ *  sentito"), stays in the name's item. */
 function slipWords(slip: PlateSlip): JSX.Element[] {
-  return withSlots(EAR_PLATE.heardAs(slots('expected', 'answered')), {
+  const items: JSX.Element[] = []
+  const parts = withSlots(EAR_PLATE.heardAs(slots('expected', 'answered')), {
     expected: () => <span class={styles.slipName}>{slip.expected}</span>,
     answered: () => <span class={styles.slipHeard}>{slip.answered}</span>,
-  }).map((part) => (typeof part === 'string' ? part.trim() : part))
+  })
+  for (const part of parts) {
+    if (typeof part !== 'string') {
+      items.push(part)
+      continue
+    }
+    const sign = items.length === 0 ? '' : (/^\S+/u.exec(part)?.[0] ?? '')
+    if (sign !== '') {
+      const name = items.pop()
+      items.push(
+        <span>
+          {name}
+          {sign}
+        </span>,
+      )
+    }
+    items.push(part.slice(sign.length).trim())
+  }
+  return items
 }
 
 /** "Where it slipped": the run's slips, counted, the most often first,
