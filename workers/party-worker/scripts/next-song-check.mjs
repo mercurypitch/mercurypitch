@@ -223,7 +223,9 @@ async function behind(browser) {
     await phoneSays(/^Paused .* You The TV is showing something else/)
     await tv.keyboard.press('Enter')
     await tv.waitForTimeout(1500)
-    return phoneSays(/^You’re on .* You .*Pause Skip$/)
+    return phoneSays(
+      /^You’re on .* You .*Pause Skip( On the TV Both Big lyrics Big pitch)?$/,
+    )
   }
   const video = await pressed()
   check('whoever presses OK there sees the video', video === true, video)
