@@ -49,6 +49,7 @@ export const CONSTELLATION_CURTAIN = /* @__PURE__ */ defineCopy(
     es: () => import('./constellation-curtain.messages.es'),
     de: () => import('./constellation-curtain.messages.de'),
     fr: () => import('./constellation-curtain.messages.fr'),
+    it: () => import('./constellation-curtain.messages.it'),
   },
   { budgets: BUDGETS },
 )

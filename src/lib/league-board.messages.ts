@@ -36,5 +36,6 @@ export const LEAGUE_BOARD = /* @__PURE__ */ defineCopy(
     es: () => import('./league-board.messages.es'),
     de: () => import('./league-board.messages.de'),
     fr: () => import('./league-board.messages.fr'),
+    it: () => import('./league-board.messages.it'),
   },
 )

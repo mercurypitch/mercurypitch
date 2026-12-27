@@ -83,6 +83,7 @@ export const UNLOCKS = /* @__PURE__ */ defineCopy(
     es: () => import('./unlocks.messages.es'),
     de: () => import('./unlocks.messages.de'),
     fr: () => import('./unlocks.messages.fr'),
+    it: () => import('./unlocks.messages.it'),
   },
   { budgets: BUDGETS },
 )
