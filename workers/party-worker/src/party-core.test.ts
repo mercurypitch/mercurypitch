@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
 import { activeStageLayout, readStageLayout } from './stage-layout'
+import { activeVideoLyrics, clampShiftMs, readRecordId, readVideoLyricsMode, } from './video-lyrics'
 
 const TV: Actor = { kind: 'tv' }
 const HOST_TOKEN = 'HOSTTOKENHOSTTOKEN22'
@@ -936,5 +937,103 @@ describe('TV stage layouts', () => {
       setLayout(party, HANA, { layout: 'side-by-side', scope: 'party' }),
     ).toEqual({ ok: true })
     expect(toPublicState(party, PRESENCE).layout).toEqual({ party: 'both' })
+  })
+})
+
+describe('video lyrics state', () => {
+  it('starts off, defaults unknown stored modes to off, and clamps numbers', () => {
+    const party = newParty()
+    expect(toPublicState(party, PRESENCE).videoLyrics).toEqual({ party: 'off' })
+    expect(activeVideoLyrics(undefined)).toEqual({ mode: 'off', shiftMs: 0 })
+    expect([
+      readVideoLyricsMode('overlay'),
+      readVideoLyricsMode('side'),
+      readVideoLyricsMode('below'),
+    ]).toEqual(['off', 'side', 'below'])
+    expect([readRecordId(42), readRecordId(-5), readRecordId('42')]).toEqual([
+      42,
+      undefined,
+      undefined,
+    ])
+    expect([
+      clampShiftMs(90_000),
+      clampShiftMs(-90_000),
+      clampShiftMs(700_000),
+      clampShiftMs(-700_000),
+      clampShiftMs(1250.4),
+    ]).toEqual([90_000, -90_000, 600_000, -600_000, 1250])
+  })
+
+  it('handles per-song overrides, unknown modes, promotion, version switch, advance, and field whitelisting', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    add(party, HANA)
+    add(party, ana)
+    const first = party.current?.id ?? ''
+    const pub = () => toPublicState(party, PRESENCE).videoLyrics
+
+    expect(
+      setVideoLyrics(party, ana, { scope: 'party', mode: 'side' }),
+    ).toEqual({ ok: false, error: 'not_allowed' })
+    expect(
+      setVideoLyrics(party, ana, {
+        scope: 'song',
+        itemId: first,
+        mode: 'side',
+      }),
+    ).toEqual({ ok: false, error: 'not_allowed' })
+
+    // Unknown mode ignored; single video can turn on while party is off.
+    expect(
+      setVideoLyrics(party, HANA, { scope: 'party', mode: 'overlay' }),
+    ).toEqual({ ok: true })
+    expect(pub()).toEqual({ party: 'off' })
+    setVideoLyrics(party, HANA, { scope: 'song', itemId: first, mode: 'side' })
+    expect(pub()).toEqual({ party: 'off', song: { mode: 'side' } })
+    expect(activeVideoLyrics(pub())).toEqual({ mode: 'side', shiftMs: 0 })
+
+    // Stale itemId ignored; valid pick + shift + stray fields stripped.
+    setVideoLyrics(party, HANA, {
+      scope: 'song',
+      itemId: 'i999',
+      recordId: 101,
+      shiftMs: 1500,
+    })
+    expect(pub()?.song).toEqual({ mode: 'side' })
+    setVideoLyrics(party, HANA, {
+      scope: 'song',
+      itemId: first,
+      recordId: 101,
+      shiftMs: 1500,
+      ...({ lyrics: 'never', text: 'nope' } as object),
+    })
+    expect(pub()).toEqual({
+      party: 'off',
+      song: { mode: 'side', recordId: 101, shiftMs: 1500 },
+    })
+    expect(Object.keys(pub()?.song ?? {})).toEqual([
+      'mode',
+      'recordId',
+      'shiftMs',
+    ])
+
+    // Promoting to party drops song.mode; switching version clears shift.
+    setVideoLyrics(party, HANA, { scope: 'party', mode: 'side' })
+    expect(pub()).toEqual({
+      party: 'side',
+      song: { recordId: 101, shiftMs: 1500 },
+    })
+    setVideoLyrics(party, HANA, {
+      scope: 'song',
+      itemId: first,
+      recordId: 202,
+    })
+    expect(pub()?.song).toEqual({ recordId: 202 })
+
+    // Per-song off leaves party on; advancing clears per-song overrides.
+    setVideoLyrics(party, HANA, { scope: 'song', itemId: first, mode: 'off' })
+    expect(activeVideoLyrics(pub()).mode).toBe('off')
+    songEnded(party, TV, first)
+    expect(pub()).toEqual({ party: 'side' })
   })
 })

@@ -7,6 +7,7 @@
 
 import type { OriginalSinger } from './original'
 import type { StageLayout, StageLayoutState } from './stage-layout'
+import type { VideoLyricsMode, VideoLyricsState } from './video-lyrics'
 
 export const PARTY_LIMITS = {
   /** People in one party; the TV does not count. */
@@ -136,6 +137,9 @@ export interface PublicState {
   /** Which TV layout our songs use (party default and optional per-song pick).
    * Absent from an older room; unknown values mean Both. */
   layout?: StageLayoutState
+  /** Lyrics beside or below a YouTube video (mode, record id and shift only;
+   * never any lyric text). Absent means off. */
+  videoLyrics?: VideoLyricsState
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
   notice: PublicNotice | null
@@ -220,6 +224,18 @@ export type ClientMessage =
       scope?: 'party' | 'song'
       itemId?: string
     }
+  /** Host or TV: video lyrics mode, LRCLIB record id, timing shift, or a
+   * one-shot tap on a line number for the TV to align. */
+  | {
+      t: 'videoLyrics'
+      scope?: 'party' | 'song'
+      itemId?: string
+      mode?: VideoLyricsMode
+      recordId?: number
+      shiftMs?: number
+      shiftBy?: -500 | 500
+      align?: number
+    }
   /** TV only: it has the original singer of this song on stage, or of none. */
   | { t: 'originalHere'; itemId: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */
@@ -287,6 +303,8 @@ export type ServerMessage =
     }
   /** To a TV page: the party is in this other one of the same browser now. */
   | { t: 'moved'; page: string }
+  /** To the TV: the host tapped a line number on the active record to align timing. */
+  | { t: 'videoLyricsAlign'; itemId: string; recordId: number; align: number }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 

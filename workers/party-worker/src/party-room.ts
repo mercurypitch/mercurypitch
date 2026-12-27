@@ -18,11 +18,12 @@ import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songId
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
 import { borrowRelay } from './song-relay'
+import { readAlignLine, readRecordId } from './video-lyrics'
 import type { VoiceRoom } from './voice'
 import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
@@ -375,6 +376,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'cheer':
         this.cheer(party, actor, msg)
         return
+      case 'videoLyrics':
+        if (msg.align !== undefined) {
+          this.alignVideoLyrics(ws, party, actor, msg)
+          return
+        }
+        break
       case 'add':
       case 'addExample':
       case 'addPhone':
@@ -413,6 +420,36 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       touch(party, Date.now())
       void this.commit()
     }, CHEERS_SAVED_MS)
+  }
+
+  /** Forwards a host's line-number tap straight to the TV without storing anything. */
+  private alignVideoLyrics(
+    ws: WebSocket,
+    party: PartyState,
+    actor: Actor,
+    msg: Extract<ClientMessage, { t: 'videoLyrics' }>,
+  ): void {
+    if (actor.kind !== 'tv' && !isHost(party, actor.guestId)) {
+      this.sendError(ws, 'not_allowed')
+      return
+    }
+    const current = party.current
+    if (current === null || current.media.kind !== 'youtube') return
+    const itemId = text(msg.itemId)
+    if (itemId !== '' && current.id !== itemId) return
+    const recordId = readRecordId(msg.recordId)
+    const align = readAlignLine(msg.align)
+    if (recordId === undefined || align === undefined) return
+    for (const socket of this.ctx.getWebSockets()) {
+      if (readAttachment(socket).role === 'tv') {
+        this.send(socket, {
+          t: 'videoLyricsAlign',
+          itemId: current.id,
+          recordId,
+          align,
+        })
+      }
+    }
   }
 
   /** Someone pressed OK on this TV, its page left the front or came back, or
@@ -455,6 +492,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           layout: msg.layout,
           scope: msg.scope,
           itemId: msg.itemId === undefined ? undefined : text(msg.itemId),
+        })
+      case 'videoLyrics':
+        return setVideoLyrics(party, actor, {
+          scope: msg.scope,
+          itemId: msg.itemId === undefined ? undefined : text(msg.itemId),
+          mode: msg.mode,
+          recordId: msg.recordId,
+          shiftMs: msg.shiftMs,
+          shiftBy: msg.shiftBy,
         })
       case 'ended':
         return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
