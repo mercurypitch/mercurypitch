@@ -344,4 +344,30 @@ describe('room-owned end card (party.after)', () => {
       code: 'ABCD2345',
     })
   })
+
+  it('handles a replayed card from Played always held and clears when closed', () => {
+    const roomAfter = createAfterSong({ onChange, onOver, light })
+    roomAfter.sync(
+      roomState({
+        queue: [],
+        after: {
+          itemId: 'i1',
+          kind: 'held',
+          revealMs: 850,
+          replay: true,
+        },
+      }),
+    )
+    expect(roomAfter.card()).toMatchObject({
+      item: { id: 'i1' },
+      score: 84,
+      cheers: { g2: 2 },
+      room: { kind: 'held', replay: true },
+    })
+    vi.advanceTimersByTime(60_000)
+    expect(roomAfter.card()).not.toBeNull()
+
+    roomAfter.sync(roomState({ queue: [], after: undefined }))
+    expect(roomAfter.card()).toBeNull()
+  })
 })

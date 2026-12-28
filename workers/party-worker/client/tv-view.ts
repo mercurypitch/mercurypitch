@@ -230,6 +230,8 @@ function renderCheers(
 const RING_C = 2 * Math.PI * 18
 /** Fast orb fill when a TV reloads into an already-revealed card. */
 const FAST_COUNT_SEC = 0.75
+/** Count-up duration (<= 1 s) when a host reopens a played song on the TV. */
+export const REPLAY_COUNT_SEC = 0.85
 let lastBarKey = ''
 
 function nextLineHtml(next: PublicItem): string {
@@ -265,7 +267,8 @@ export function renderScoreBar(card: AfterCard | null): void {
   const next = card.next ?? null
   const waitingSong = card.waitingSong ?? null
   const code = card.code ?? ''
-  const key = `${room.kind}|${next?.id ?? ''}|${next?.title ?? ''}|${next?.guestName ?? ''}|${waitingSong?.id ?? ''}|${code}`
+  const isReplay = room.replay === true
+  const key = `${room.kind}|${isReplay ? 'r' : ''}|${next?.id ?? ''}|${next?.title ?? ''}|${next?.guestName ?? ''}|${waitingSong?.id ?? ''}|${code}`
   if (key !== lastBarKey) {
     lastBarKey = key
     if (room.kind === 'counting') {
@@ -280,7 +283,7 @@ export function renderScoreBar(card: AfterCard | null): void {
         `${ring}${next === null ? '' : nextLineHtml(next)}`,
       )
     } else if (room.kind === 'held') {
-      const badge = `<span class="score-badge">Held</span>`
+      const badge = `<span class="score-badge">${isReplay ? 'Played earlier' : 'Held'}</span>`
       setHtml(
         'score-next-box',
         `${badge}${next === null ? '' : nextLineHtml(next)}`,
@@ -314,7 +317,8 @@ export function renderScoreBar(card: AfterCard | null): void {
     setText('score-act-label', 'Stay here')
     byId('score-act').className = 'pill'
   } else {
-    setText('score-act-label', 'Continue')
+    const label = isReplay && next === null ? 'Close' : 'Continue'
+    setText('score-act-label', label)
     byId('score-act').className =
       room.kind === 'held' ? 'pill shows-play is-primary' : 'pill shows-play'
   }
@@ -343,19 +347,22 @@ function renderScore(view: TvView): void {
     if (view.screen !== 'ended') skyOf().clear()
     return
   }
+  const isReplay = card.room?.replay === true
   const fastReload = card.room !== undefined && card.room.revealMs === 0
-  scoreOrb.show(
-    card.item.id,
-    card.score,
-    card.voice,
-    fastReload ? FAST_COUNT_SEC : COUNT_SEC,
-  )
-  skyOf().play(card.item.id, {
+  const countSec = isReplay
+    ? REPLAY_COUNT_SEC
+    : fastReload
+      ? FAST_COUNT_SEC
+      : COUNT_SEC
+  const key = isReplay ? `replay:${card.item.id}` : card.item.id
+  scoreOrb.show(key, card.score, card.voice, countSec)
+  skyOf().play(key, {
     scene: 'score',
     orb: orbIn('score-orb'),
     score: card.score ?? VOICE_SHOW,
     print: view.print(card.item.id),
     quiet: SCORE_WORDS.map((id) => byId(id)),
+    countSec,
   })
 }
 

@@ -12,6 +12,9 @@
  * next song starts by itself. */
 export const AFTER_SONG_MS = 15_000
 
+/** Fast orb count-up when a host brings a played song's card back onto the TV. */
+export const REPLAY_REVEAL_MS = 850
+
 /** Score from which the orb turns gold and its show runs longer (score-show.ts). */
 const GOLD_FROM = 90
 
@@ -46,12 +49,15 @@ export interface AfterState {
   /** True after a host pressed "Stay here" on this card: toggling
    * "Next song by itself" back on still leaves this card held until Continue. */
   heldByHost?: boolean
+  /** True when a host reopened a song from Played ("Show on TV"): always held,
+   * fast count-up, closes on Continue/Back or when a song starts. */
+  replay?: true
 }
 
 /** Public view of the state between two songs, in relative milliseconds so a
  * screen's own clock cannot throw off the countdown. */
 export interface PublicAfter {
-  /** The song whose end card is standing (matches the top of `history`). */
+  /** The song whose end card is standing (matches an entry in `history`). */
   itemId: string
   kind: AfterKind
   /** Milliseconds left of the score reveal before the wait begins. */
@@ -59,6 +65,8 @@ export interface PublicAfter {
   /** Milliseconds left until the next song starts by itself; only while
    * `kind === 'counting'`. Includes any remaining `revealMs`. */
   inMs?: number
+  /** True when reopened from Played by the host. */
+  replay?: true
 }
 
 /** Default is on when absent (parties stored before this setting existed). */
@@ -84,5 +92,6 @@ export function publicAfter(
     itemId: after.itemId,
     kind: after.kind === 'counting' ? 'held' : after.kind,
     revealMs: reveal,
+    ...(after.replay === true ? { replay: true } : {}),
   }
 }

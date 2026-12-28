@@ -110,7 +110,14 @@ let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
-const wideEntry = createWideEntry(() => original.cancel() || setWide(false))
+const wideEntry = createWideEntry(() => {
+  if (original.cancel()) return
+  if (screen() === 'score' && after.card()?.room?.replay === true) {
+    actOnScore('continue')
+    return
+  }
+  setWide(false)
+})
 let controlsUntil = 0
 let controlsTimer = 0
 
@@ -698,6 +705,8 @@ function onAction(action: RemoteAction): boolean {
       toggleHostCode()
       return true
     case 'back':
+      if (screen() === 'score' && after.card()?.room?.replay === true)
+        return actOnScore('continue')
       if (screen() !== 'playing' || !isWide()) return false
       setWide(false)
       return true
@@ -798,7 +807,10 @@ function render(): void {
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
-  wideEntry.follow(started && current !== null && (isWide() || orig.hasArrows))
+  wideEntry.follow(
+    (started && current !== null && (isWide() || orig.hasArrows)) ||
+      (now === 'score' && after.card()?.room?.replay === true),
+  )
 }
 
 function begin(): void {

@@ -1041,6 +1041,35 @@ button.row:active {
 .played .item .title {
   color: var(--ink-2);
 }
+.played-on-tv {
+  flex: none;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(255, 217, 160, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 217, 160, 0.12);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--warm);
+}
+.played-actions {
+  padding: 0 0 0.75rem;
+  scroll-margin: 1rem;
+}
+.played-actions .actions {
+  margin-top: 0.15rem;
+}
+.played-actions .actions button svg {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-right: 0.45rem;
+}
+.played-why {
+  margin: 0 0 0.45rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
 .again {
   flex: none;
   margin-left: 0.75rem;

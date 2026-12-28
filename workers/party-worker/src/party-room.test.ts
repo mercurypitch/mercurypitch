@@ -1257,4 +1257,51 @@ describe('between two songs', () => {
       inMs: 18_000,
     })
   })
+
+  it('lets a host show a played song on TV, keeps it across reload, and closes on Continue', async () => {
+    vi.setSystemTime(300_000)
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    const firstId = tv.state().current!.id
+    await party.say(guest, { t: 'cheer', itemId: firstId, n: 2 })
+    await vi.advanceTimersByTimeAsync(2000)
+    await party.say(tv, { t: 'ended', itemId: firstId, score: 93 })
+    await party.say(host, { t: 'continue', itemId: firstId })
+    expect(tv.state().after).toBeUndefined()
+    expect(tv.state().current).toBeNull()
+
+    // Guest cannot reopen a played card.
+    await party.say(guest, { t: 'showPlayed', itemId: firstId })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+
+    // Host reopens it: always held, fast reveal <= 1s, no countdown alarm.
+    await party.say(host, { t: 'showPlayed', itemId: firstId })
+    expect(tv.state().after).toMatchObject({
+      itemId: firstId,
+      kind: 'held',
+      replay: true,
+    })
+    expect(tv.state().after?.revealMs).toBeLessThanOrEqual(1000)
+    expect(party.alarm()).toBeGreaterThan(Date.now() + 60_000)
+
+    // Survives TV reload cleanly.
+    vi.advanceTimersByTime(2000)
+    const reloaded = await newTv(party)
+    expect(reloaded.state().after).toEqual({
+      itemId: firstId,
+      kind: 'held',
+      revealMs: 0,
+      replay: true,
+    })
+
+    // Closes cleanly on Continue.
+    await party.say(host, { t: 'continue', itemId: firstId })
+    expect(reloaded.state().after).toBeUndefined()
+  })
 })

@@ -10,10 +10,16 @@ import type { PartyState, QueueItem } from './party-core'
 /** Taps a phone may send at once. It gathers them for half a second. */
 export const MAX_AT_ONCE = 5
 
-/** The song on stage, or the last one sung: the clapping starts when the
- * singing stops. */
+/** The song on stage, any card standing on the TV, or the last one sung: the
+ * clapping starts when the singing stops. */
 function cheerable(state: PartyState, itemId: string): QueueItem | null {
   if (state.current?.id === itemId) return state.current
+  if (state.after?.itemId === itemId) {
+    const shown = state.history.find(
+      (item) => item.id === itemId && item.ended === 'sung',
+    )
+    if (shown !== undefined) return shown
+  }
   const [last] = state.history
   return last?.id === itemId && last.ended === 'sung' ? last : null
 }

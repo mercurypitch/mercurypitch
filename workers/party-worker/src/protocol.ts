@@ -222,6 +222,8 @@ export type ClientMessage =
   | { t: 'hold'; itemId?: string }
   /** Host or TV: leave the end card and move on to the next song. */
   | { t: 'continue'; itemId?: string }
+  /** Host: show a played song's end card on the TV again, always held. */
+  | { t: 'showPlayed'; itemId: string }
   | { t: 'rename'; name: string }
   /** Host: another guest may run the party too. */
   | { t: 'makeHost'; guestId: string }

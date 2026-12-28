@@ -18,7 +18,7 @@ import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songId
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, continueAfter, createParty, endParty, holdAfter, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setAutoAdvance, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, tickAfter, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, continueAfter, createParty, endParty, holdAfter, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setAutoAdvance, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, showPlayed, singAgain, skip, songEnded, songFailed, tickAfter, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import type { Attachment } from './screens'
 import { readAttachment } from './screens'
@@ -525,6 +525,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           actor,
           msg.itemId === undefined ? undefined : text(msg.itemId),
         )
+      case 'showPlayed': {
+        const tvs = this.presence().tvs
+        if (tvs.length > 0 && !tvs.some((tv) => tv.after === true))
+          return { ok: true }
+        return showPlayed(party, actor, text(msg.itemId), now)
+      }
       case 'ended': {
         const outcome = songEnded(
           party,

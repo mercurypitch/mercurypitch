@@ -3,10 +3,10 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { AFTER_SONG_MS, revealMs } from './after-song'
+import { AFTER_SONG_MS, REPLAY_REVEAL_MS, revealMs } from './after-song'
 import { cheerFor } from './cheers'
 import type { Actor, PartyState } from './party-core'
-import { addItem, continueAfter, createParty, endParty, holdAfter, joinGuest, moveItem, playNext, removeItem, setAutoAdvance, setHeld, setVideos, skip, songEnded, songFailed, tickAfter, toPublicState, } from './party-core'
+import { addItem, continueAfter, createParty, endParty, holdAfter, joinGuest, moveItem, playNext, removeItem, setAutoAdvance, setHeld, setVideos, showPlayed, skip, songEnded, songFailed, tickAfter, toPublicState, } from './party-core'
 
 const TV: Actor = { kind: 'tv' }
 type Phone = Actor & { kind: 'guest' }
@@ -432,5 +432,76 @@ describe('state between two songs', () => {
     expect(party.status).toBe('ended')
     expect(party.after).toBeUndefined()
     expect(party.history.map((h) => h.id)).toEqual([firstId])
+  })
+})
+
+describe('Show on TV for played songs', () => {
+  it('reopens a sung song always held with a <= 1s reveal, only for hosts and not while singing', () => {
+    const { party, host, guest } = setup()
+    addVideo(party, host, 100)
+    addVideo(party, guest, 200)
+    const firstId = party.current!.id
+    const secondId = party.queue[0]!.id
+
+    // Finish first song, then move on so second song is currently playing.
+    songEnded(party, TV, firstId, 91, 10_000)
+    continueAfter(party, host, firstId)
+    expect(party.current?.id).toBe(secondId)
+
+    // Guest is forbidden; host is ignored while a song plays.
+    expect(showPlayed(party, guest, firstId, 15_000)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    expect(showPlayed(party, host, firstId, 15_000)).toEqual({ ok: true })
+    expect(party.after).toBeUndefined()
+
+    // Finish second song, then dismiss to empty stage.
+    songEnded(party, TV, secondId, 74, 20_000)
+    continueAfter(party, host, secondId)
+    expect(party.current).toBeNull()
+    expect(party.after).toBeUndefined()
+
+    // Reopen the first song on TV: always held, fast reveal <= 1000ms.
+    expect(REPLAY_REVEAL_MS).toBeLessThanOrEqual(1000)
+    expect(showPlayed(party, host, firstId, 30_000)).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE, 30_000).after).toEqual({
+      itemId: firstId,
+      kind: 'held',
+      revealMs: REPLAY_REVEAL_MS,
+      replay: true,
+    })
+
+    // Never advances by itself, even if autoAdvance is toggled or a song is added.
+    setAutoAdvance(party, host, false, 31_000)
+    setAutoAdvance(party, host, true, 32_000)
+    addVideo(party, guest, 33_000)
+    const thirdId = party.queue[0]!.id
+    expect(party.current).toBeNull()
+    expect(party.after?.kind).toBe('held')
+    expect(party.after?.replay).toBe(true)
+    expect(tickAfter(party, 999_999)).toBe(false)
+
+    // Cheering still works for the replayed song.
+    expect(cheerFor(party, guest.guestId, firstId, 2)).toEqual({
+      n: 2,
+      total: 2,
+    })
+
+    // Closing the replayed card via Continue starts the waiting song.
+    continueAfter(party, host, firstId)
+    expect(party.after).toBeUndefined()
+    expect(party.current?.id).toBe(thirdId)
+  })
+
+  it('ignores skipped or failed songs when asked to show on TV', () => {
+    const { party, host } = setup()
+    addVideo(party, host, 100)
+    const skippedId = party.current!.id
+    skip(party, host, skippedId)
+    expect(party.current).toBeNull()
+
+    expect(showPlayed(party, host, skippedId, 5000)).toEqual({ ok: true })
+    expect(party.after).toBeUndefined()
   })
 })

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
-import { afterCardHtml, afterKickerText, autoAdvanceHtml, createAfterClock, } from './guest-after'
+import { afterCardHtml, afterKickerText, autoAdvanceHtml, createAfterClock, playedRowHtml, } from './guest-after'
 
 const PLAYED: PublicPlayed = {
   id: 'i1',
@@ -205,5 +205,86 @@ describe('countdown clock', () => {
     })
     expect(clock.follow(s2, 5000)).toBeNull()
     expect(afterKickerText(s2.after!, null)).toBe('Held')
+  })
+})
+
+describe('Played rows and Show on TV', () => {
+  const songHtml = '<span class="meta">Harbour Lights</span>'
+
+  it('offers Show on TV beside Sing again for a host when nobody sings', () => {
+    const idle = makeState({ current: null, after: undefined, queue: [] })
+    const closed = playedRowHtml(idle, PLAYED, {
+      host: true,
+      mine: true,
+      canAgain: true,
+      open: false,
+      songHtml,
+    })
+    expect(closed).toContain('data-act="open-played"')
+    expect(closed).toContain('aria-expanded="false"')
+    expect(closed).not.toContain('Show on TV')
+
+    const open = playedRowHtml(idle, PLAYED, {
+      host: true,
+      mine: true,
+      canAgain: true,
+      open: true,
+      songHtml,
+    })
+    expect(open).toContain('data-act="show-played" data-id="i1"')
+    expect(open).toContain('Show on TV')
+    expect(open).toContain('data-act="again" data-id="i1"')
+    expect(open).toContain('Sing again')
+  })
+
+  it('explains why Show on TV is not offered while somebody sings', () => {
+    const playing = makeState({ current: NEXT_SONG, after: undefined })
+    const open = playedRowHtml(playing, PLAYED, {
+      host: true,
+      mine: true,
+      canAgain: true,
+      open: true,
+      songHtml,
+    })
+    expect(open).not.toContain('data-act="show-played"')
+    expect(open).toContain('Available once this song finishes')
+    expect(open).toContain('Sing again')
+  })
+
+  it('shows On TV and Close on TV while the song is replaying, and keeps guests on simple rows', () => {
+    const replaying = makeState({
+      current: null,
+      queue: [],
+      after: { itemId: 'i1', kind: 'held', revealMs: 0, replay: true },
+    })
+    const open = playedRowHtml(replaying, PLAYED, {
+      host: true,
+      mine: true,
+      canAgain: true,
+      open: true,
+      songHtml,
+    })
+    expect(open).toContain('On TV')
+    expect(open).toContain('Close on TV')
+    expect(open).toContain('data-act="continue" data-id="i1"')
+
+    const card = afterCardHtml(replaying, {
+      host: true,
+      isMine: () => true,
+      leftMs: null,
+      hint: '',
+    })
+    expect(card).toContain('Showing on TV')
+    expect(card).toContain('>Close<')
+
+    const guestRow = playedRowHtml(replaying, PLAYED, {
+      host: false,
+      mine: true,
+      canAgain: true,
+      open: false,
+      songHtml,
+    })
+    expect(guestRow).not.toContain('open-played')
+    expect(guestRow).toContain('Again')
   })
 })

@@ -15,7 +15,7 @@
 // videos while YouTube plays none.
 
 import type { AfterState, AfterVoice } from './after-song'
-import { AFTER_SONG_MS, isAutoAdvance, publicAfter, revealMs, } from './after-song'
+import { AFTER_SONG_MS, isAutoAdvance, publicAfter, REPLAY_REVEAL_MS, revealMs, } from './after-song'
 import type { OriginalSinger } from './original'
 import { ORIGINAL_AT_FIRST, originalId, originalLevel } from './original'
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
@@ -372,7 +372,7 @@ function startAfter(
 /** Keeps the between-songs state honest when the queue changes underneath it. */
 function syncAfter(state: PartyState, now: number): void {
   const after = state.after
-  if (after === undefined) return
+  if (after === undefined || after.replay === true) return
   if (!hasReady(state)) {
     state.after = {
       itemId: after.itemId,
@@ -780,7 +780,33 @@ export function holdAfter(
       kind: 'held',
       revealUntil: after.revealUntil,
       heldByHost: true,
+      ...(after.replay === true ? { replay: true } : {}),
     }
+  }
+  return OK
+}
+
+/** Host or TV: reopen a sung song's end card on the TV, always held, until
+ * the host closes it or a song starts. Ignored while somebody is singing. */
+export function showPlayed(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+  now = Date.now(),
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.status === 'ended') return fail('ended')
+  if (state.current !== null) return OK
+  const played = state.history.find(
+    (item) => item.id === itemId && item.ended === 'sung',
+  )
+  if (played === undefined) return OK
+  state.after = {
+    itemId: played.id,
+    kind: 'held',
+    revealUntil: now + REPLAY_REVEAL_MS,
+    heldByHost: true,
+    replay: true,
   }
   return OK
 }
