@@ -359,9 +359,9 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
 | `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 22.7k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 13.1k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 13.6k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
-| `party-shared` | [socket.ts](../../workers/party-shared/client/socket.ts) | 750 | Party shared WebSocket client — reconnect, ping/pong, and instant wake Works with any Cloudflare Durable Object room using WebSocket Hibe... |
+| `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 1.2k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 
 <!-- END:GENERATED module-map -->
 

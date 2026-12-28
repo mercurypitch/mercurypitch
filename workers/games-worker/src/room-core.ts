@@ -9,7 +9,7 @@
 import { cleanName } from '../../party-shared/src/room-codes'
 import type { DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
 import { addCustomDebatePrompt, applyDebateAction, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
-import type { DebateConfig, DebateSessionState } from '../games/debate/types'
+import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
 import { addCustomQuizQuestion, applyQuizAction, defaultFlavorForIndex, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
@@ -23,6 +23,7 @@ export interface RoomPlayer extends DebateRoomPlayer {
   secret: string
   flavorId: QuizFlavorId
   teamId: QuizTeamId | null
+  lastPersonaId: DebatePersonaId | null
 }
 
 export interface GameRoomState {
@@ -134,6 +135,7 @@ export function joinPlayer(
     guessesCorrect: 0,
     flavorId: defaultFlavorForIndex(state.players.length),
     teamId: null,
+    lastPersonaId: null,
   }
   state.players.push(player)
   return { ok: true, player }
@@ -387,6 +389,7 @@ export function toRecipientState(
     guessesCorrect: p.guessesCorrect,
     flavorId: p.flavorId,
     teamId: p.teamId,
+    lastPersonaId: p.lastPersonaId ?? null,
   }))
   return {
     code: state.code,

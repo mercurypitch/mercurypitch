@@ -16,6 +16,8 @@ import { COPY_HR } from '../src/i18n-hr'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import type { TvControlSpec } from './tv-debate'
 import { formatRemaining } from './tv-debate'
+import type { ScoreboardEntry } from './tv-scoreboard'
+import { medalSvg, renderStageScoreboard } from './tv-scoreboard'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 
@@ -80,34 +82,75 @@ export function renderQuizLobbyPills(room: PublicRoomState): string {
 }
 
 export function renderQuizLobbyRoster(room: PublicRoomState): string {
-  if (room.players.length === 0) {
+  const count = room.players.length
+  if (count === 0) {
     return ''
   }
-  return room.players
+
+  // 1-4 players: Option B — large circular portrait medallion + extended plaque
+  if (count <= 4) {
+    const cards = room.players
+      .map((p) => {
+        const flavor = FLAVOR_BY_ID[p.flavorId]
+        const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
+        return `
+          <div class="medallion-card ${p.online ? '' : 'is-offline'}">
+            <div class="medallion-disc" style="border-color:${flavor.accent}">
+              <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" />
+            </div>
+            <div class="medallion-plaque">
+              <div class="medallion-name" style="color:${inkOf(p.id)}">
+                <span>${escapeHtml(p.name)}</span>
+                ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+                ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>` : ''}
+              </div>
+              <div class="medallion-flavor" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</div>
+              <div class="medallion-tag">${escapeHtml(flavor.tagline)}</div>
+            </div>
+          </div>`
+      })
+      .join('')
+    return `<div class="lobby-medallions ${count <= 2 ? 'is-duo' : ''}">${cards}</div>`
+  }
+
+  // 5+ players: Option C — full-bleed character poster cards, auto-scaled by group size
+  const tier =
+    count <= 8
+      ? 'is-p8'
+      : count <= 10
+        ? 'is-p10'
+        : count <= 12
+          ? 'is-p12'
+          : 'is-p20'
+  const posters = room.players
     .map((p) => {
       const flavor = FLAVOR_BY_ID[p.flavorId]
       const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
       return `
-        <div class="roster-chip is-quiz-chip ${p.online ? '' : 'is-offline'}">
-          <img class="roster-avatar" src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" style="border-color:${flavor.accent}" />
-          <div class="roster-quiz-meta">
-            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
-            <span class="roster-flavor-sub" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</span>
+        <div class="poster-card ${p.online ? '' : 'is-offline'}" style="border-color:${flavor.accent}">
+          <div class="poster-art">
+            <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" />
+            ${p.isHost ? `<span class="poster-badge">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+            ${team !== null ? `<span class="poster-team-dot" style="background:${team.color}"></span>` : ''}
           </div>
-          ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>` : ''}
-          ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+          <div class="poster-foot">
+            <div class="poster-name" style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</div>
+            <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</div>
+          </div>
         </div>`
     })
     .join('')
+  return `<div class="lobby-posters ${tier}">${posters}</div>`
 }
 
 function renderVisualBox(q: PublicQuizQuestion): string {
   if (q.kind !== 'image') return ''
-  if (q.visualId !== undefined && QUIZ_VISUALS[q.visualId] !== undefined) {
-    return `<div class="quiz-visual-box">${QUIZ_VISUALS[q.visualId]}</div>`
-  }
-  if (q.imageUrl !== undefined) {
-    return `<div class="quiz-visual-box"><img src="${escapeHtml(q.imageUrl)}" alt="" /></div>`
+  const src =
+    q.visualId !== undefined && QUIZ_VISUALS[q.visualId] !== undefined
+      ? QUIZ_VISUALS[q.visualId]
+      : q.imageUrl
+  if (src !== undefined) {
+    return `<div class="quiz-visual-box"><img src="${escapeHtml(src)}" alt="" /></div>`
   }
   return ''
 }
@@ -388,25 +431,33 @@ function correctCountLabel(n: number): string {
   return `${n} točnih`
 }
 
-export function renderQuizScoreboard(
-  room: PublicRoomState,
-  isPeek = false,
-): string {
-  const ranked = [...room.players].sort(
+function rankedQuizPlayers(room: PublicRoomState): PublicPlayer[] {
+  return [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
       b.roundsWon - a.roundsWon ||
       b.guessesCorrect - a.guessesCorrect,
   )
+}
 
-  let teamSection = ''
+export function quizScoreboardSkyImages(room: PublicRoomState): string[] {
+  const ranked = rankedQuizPlayers(room)
+  return ranked.slice(0, 3).map((p) => FLAVOR_BY_ID[p.flavorId].image)
+}
+
+export function renderQuizScoreboard(
+  room: PublicRoomState,
+  isPeek = false,
+): string {
+  const ranked = rankedQuizPlayers(room)
+
+  let teamBannerHtml = ''
   if (room.quizConfig.teamMode) {
     const teamTotals: {
       teamId: QuizTeamId
       name: string
       color: string
       points: number
-      members: string[]
     }[] = []
     for (const team of QUIZ_TEAMS) {
       const members = room.players.filter((p) => p.teamId === team.id)
@@ -417,59 +468,61 @@ export function renderQuizScoreboard(
         name: team.name,
         color: team.color,
         points: pts,
-        members: members.map((m) => m.name),
       })
     }
     teamTotals.sort((a, b) => b.points - a.points)
-    const teamRows = teamTotals
-      .map(
-        (t, idx) => `
-        <div class="podium-row ${idx === 0 ? 'rank-1' : ''}">
-          <div class="podium-left">
-            <span class="podium-rank">#${idx + 1}</span>
-            <span style="color:${t.color}">${escapeHtml(t.name)}</span>
-            <span class="podium-stats">${escapeHtml(t.members.join(', '))}</span>
-          </div>
-          <span class="podium-pts">${escapeHtml(COPY_HR.pointsShort(t.points))}</span>
-        </div>`,
-      )
-      .join('')
-    teamSection = `<div class="podium-list">${teamRows}</div>`
+    if (teamTotals.length > 0) {
+      const chips = teamTotals
+        .map((t, idx) => {
+          const badge =
+            idx < 3
+              ? medalSvg((idx + 1) as 1 | 2 | 3)
+              : `<span class="sb-team-rank">#${idx + 1}</span>`
+          return `
+            <div class="sb-team-chip ${idx === 0 ? 'is-first' : ''}" style="border-color:${t.color}">
+              ${badge}
+              <span class="sb-team-name" style="color:${t.color}">${escapeHtml(t.name)}</span>
+              <span class="sb-team-pts">${escapeHtml(COPY_HR.pointsShort(t.points))}</span>
+            </div>`
+        })
+        .join('')
+      teamBannerHtml = `<div class="sb-teams-strip">${chips}</div>`
+    }
   }
 
-  const playerRows = ranked
-    .slice(0, room.quizConfig.teamMode ? 4 : 8)
-    .map((p, idx) => {
-      const flavor = FLAVOR_BY_ID[p.flavorId]
-      const stats = [
-        flavor.name,
-        p.roundsWon > 0 ? correctCountLabel(p.roundsWon) : '',
-        p.guessesCorrect > 0 ? `${p.guessesCorrect} krađa` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-      return `
-        <div class="podium-row ${idx === 0 && !room.quizConfig.teamMode ? 'rank-1' : ''}">
-          <div class="podium-left">
-            <span class="podium-rank">#${idx + 1}</span>
-            <img class="podium-avatar" src="${escapeHtml(flavor.image)}" alt="" style="border-color:${flavor.accent}" />
-            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
-            <span class="podium-stats">${escapeHtml(stats)}</span>
-          </div>
-          <span class="podium-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</span>
-        </div>`
-    })
-    .join('')
+  const entries: ScoreboardEntry[] = ranked.map((p) => {
+    const flavor = FLAVOR_BY_ID[p.flavorId]
+    const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
+    const stats = [
+      flavor.name,
+      p.roundsWon > 0 ? correctCountLabel(p.roundsWon) : '',
+      p.guessesCorrect > 0 ? `${p.guessesCorrect} krađa` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return {
+      id: p.id,
+      name: p.name,
+      ink: inkOf(p.id),
+      points: p.points,
+      pointsLabel: COPY_HR.pointsShort(p.points),
+      image: flavor.image,
+      accent: flavor.accent,
+      roleLabel: flavor.name,
+      statsLine: stats,
+      teamBadgeHtml:
+        team !== null
+          ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>`
+          : '',
+    }
+  })
 
-  const heading = isPeek
-    ? COPY_HR.debate.liveStandingsTitle
-    : room.quizConfig.teamMode
-      ? COPY_HR.quiz.teamStandingsTitle
-      : COPY_HR.quiz.scoreboardTitle
-  return `
-    <h1 class="scoreboard-title">${escapeHtml(heading)}</h1>
-    ${teamSection}
-    <div class="podium-list ${room.quizConfig.teamMode ? 'is-sub-podium' : ''}">${playerRows}</div>`
+  return renderStageScoreboard({
+    entries,
+    skyImages: quizScoreboardSkyImages(room),
+    teamBannerHtml,
+    peekTitle: isPeek ? COPY_HR.debate.liveStandingsTitle : '',
+  })
 }
 
 export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {

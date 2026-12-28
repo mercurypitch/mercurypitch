@@ -232,13 +232,17 @@ button,
 }
 
 .me-host-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-left: 0.5rem;
-  padding: 0.14rem 0.5rem;
+  padding: 0.2rem 0.5rem;
   border-radius: 0.45rem;
   background: rgba(255, 217, 160, 0.14);
   color: var(--gold);
   font-size: 0.74rem;
   font-weight: 600;
+  line-height: 1;
 }
 
 .me-points {
@@ -933,9 +937,8 @@ button,
 .phone-visual-box svg,
 .phone-visual-box img {
   width: 100%;
-  height: auto;
-  max-height: 11rem;
-  object-fit: contain;
+  height: 11.5rem;
+  object-fit: cover;
   display: block;
 }
 

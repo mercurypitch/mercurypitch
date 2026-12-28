@@ -362,6 +362,15 @@ describe('Bez Filtera state machine', () => {
     expect(match.phase).toBe('persona_guess')
     expect(match.guessChoicesA).toContain(match.sideA.personaId)
     expect(match.guessChoicesB).toContain(match.sideB.personaId)
+    // Before masks drop, lastPersonaId stays null so mid-game scoreboard peek never leaks secrets
+    const preRevealTv = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      null,
+    )
+    expect(preRevealTv.players.every((p) => p.lastPersonaId === null)).toBe(
+      true,
+    )
 
     // Voter 0 guesses both right; Voter 1 guesses wrong
     const wrongA = match.guessChoicesA.find(
@@ -402,6 +411,12 @@ describe('Bez Filtera state machine', () => {
     expect(revealTv.debate!.personasRevealed).toBe(true)
     expect(revealTv.debate!.sideA.personaId).toBe(match.sideA.personaId)
     expect(revealTv.debate!.sideB.personaId).toBe(match.sideB.personaId)
+    expect(
+      revealTv.players.find((p) => p.id === match.sideA.guestId)!.lastPersonaId,
+    ).toBe(match.sideA.personaId)
+    expect(
+      revealTv.players.find((p) => p.id === match.sideB.guestId)!.lastPersonaId,
+    ).toBe(match.sideB.personaId)
 
     // Voter 0 got +2 guess points on top of starter 2
     expect(room.players.find((p) => p.id === voters[0])!.points).toBe(4)

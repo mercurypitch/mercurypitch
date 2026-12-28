@@ -5,9 +5,17 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
 import { PERSONA_BY_ID } from '../games/debate/personas'
-import type { DebateSide, PublicDebater, PublicDebateView, } from '../games/debate/types'
+import type { DebatePersonaId, DebateSide, PublicDebater, PublicDebateView, } from '../games/debate/types'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, PublicPlayer, PublicRoomState, } from '../src/protocol'
+import type { ScoreboardEntry } from './tv-scoreboard'
+import { renderStageScoreboard } from './tv-scoreboard'
+
+const FALLBACK_SKY_PERSONAS: readonly DebatePersonaId[] = [
+  'tajkun',
+  'kralj',
+  'detektiv',
+]
 
 export interface TvControlSpec {
   primaryLabel: string | null
@@ -313,41 +321,116 @@ function roundsLabel(n: number): string {
   return `${n} rundi`
 }
 
-export function renderScoreboard(
-  room: PublicRoomState,
-  isPeek = false,
-): string {
-  const ranked: PublicPlayer[] = [...room.players].sort(
+function rankedDebatePlayers(room: PublicRoomState): PublicPlayer[] {
+  return [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
       b.matchesWon - a.matchesWon ||
       b.roundsWon - a.roundsWon,
   )
-  const rows = ranked
-    .map((player, index) => {
-      const rank = index + 1
-      const stats = [
-        player.matchesWon > 0 ? `${player.matchesWon} pob.` : '',
-        player.roundsWon > 0 ? roundsLabel(player.roundsWon) : '',
-        player.guessesCorrect > 0 ? `${player.guessesCorrect} pogod.` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
+}
+
+export function renderDebateLobbyRoster(room: PublicRoomState): string {
+  const count = room.players.length
+  if (count === 0) return ''
+
+  // 1-4 players: Option B circular initial medallion + extended plaque
+  if (count <= 4) {
+    const cards = room.players
+      .map((p) => {
+        const ink = inkOf(p.id)
+        const initial =
+          p.name.trim() !== '' ? p.name.trim().charAt(0).toUpperCase() : '?'
+        return `
+          <div class="medallion-card is-debate-card ${p.online ? '' : 'is-offline'}">
+            <div class="medallion-disc is-monogram" style="border-color:${ink};color:${ink}">
+              <span>${escapeHtml(initial)}</span>
+            </div>
+            <div class="medallion-plaque">
+              <div class="medallion-name" style="color:${ink}">
+                <span>${escapeHtml(p.name)}</span>
+                ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+              </div>
+              <div class="medallion-tag">${p.isHost ? 'Vodi debatu' : 'Spreman za debatu'}</div>
+            </div>
+          </div>`
+      })
+      .join('')
+    return `<div class="lobby-medallions ${count <= 2 ? 'is-duo' : ''}">${cards}</div>`
+  }
+
+  // 5+ players: big sofa-legible cards with monogram badges
+  const tier = count <= 9 ? 'is-d9' : 'is-d16'
+  const cards = room.players
+    .map((p) => {
+      const ink = inkOf(p.id)
+      const initial =
+        p.name.trim() !== '' ? p.name.trim().charAt(0).toUpperCase() : '?'
       return `
-        <div class="podium-row ${rank === 1 ? 'rank-1' : ''}">
-          <div class="podium-left">
-            <span class="podium-rank">#${rank}</span>
-            <span style="color:${inkOf(player.id)}">${escapeHtml(player.name)}</span>
-            ${stats !== '' ? `<span class="podium-stats">${escapeHtml(stats)}</span>` : ''}
+        <div class="debate-lobby-card ${p.online ? '' : 'is-offline'}">
+          <div class="debate-lobby-disc" style="border-color:${ink};color:${ink}">${escapeHtml(initial)}</div>
+          <div class="debate-lobby-meta">
+            <span class="debate-lobby-name" style="color:${ink}">${escapeHtml(p.name)}</span>
+            ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
           </div>
-          <span class="podium-pts">${escapeHtml(COPY_HR.pointsShort(player.points))}</span>
         </div>`
     })
     .join('')
+  return `<div class="lobby-debate-grid ${tier}">${cards}</div>`
+}
 
-  return `
-    <h1 class="scoreboard-title">${escapeHtml(isPeek ? COPY_HR.debate.liveStandingsTitle : COPY_HR.debate.scoreboardTitle)}</h1>
-    <div class="podium-list">${rows}</div>`
+export function debateScoreboardSkyImages(room: PublicRoomState): string[] {
+  const ranked = rankedDebatePlayers(room)
+  const imgs: string[] = []
+  for (const p of ranked) {
+    if (p.lastPersonaId !== null) {
+      const img = PERSONA_BY_ID[p.lastPersonaId]?.image
+      if (img !== undefined && imgs.indexOf(img) === -1) imgs.push(img)
+    }
+    if (imgs.length >= 3) break
+  }
+  for (const fallbackId of FALLBACK_SKY_PERSONAS) {
+    if (imgs.length >= 3) break
+    const img = PERSONA_BY_ID[fallbackId].image
+    if (imgs.indexOf(img) === -1) imgs.push(img)
+  }
+  return imgs
+}
+
+export function renderScoreboard(
+  room: PublicRoomState,
+  isPeek = false,
+): string {
+  const ranked = rankedDebatePlayers(room)
+  const entries: ScoreboardEntry[] = ranked.map((player) => {
+    const persona =
+      player.lastPersonaId !== null ? PERSONA_BY_ID[player.lastPersonaId] : null
+    const stats = [
+      persona !== null ? persona.name : '',
+      player.matchesWon > 0 ? `${player.matchesWon} pob.` : '',
+      player.roundsWon > 0 ? roundsLabel(player.roundsWon) : '',
+      player.guessesCorrect > 0 ? `${player.guessesCorrect} pogod.` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return {
+      id: player.id,
+      name: player.name,
+      ink: inkOf(player.id),
+      points: player.points,
+      pointsLabel: COPY_HR.pointsShort(player.points),
+      image: persona !== null ? persona.image : null,
+      accent: inkOf(player.id),
+      roleLabel: persona !== null ? persona.name : '',
+      statsLine: stats,
+    }
+  })
+
+  return renderStageScoreboard({
+    entries,
+    skyImages: debateScoreboardSkyImages(room),
+    peekTitle: isPeek ? COPY_HR.debate.liveStandingsTitle : '',
+  })
 }
 
 export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {

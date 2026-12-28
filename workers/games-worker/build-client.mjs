@@ -53,3 +53,4 @@ function copyDirWebp(fromDir, toDir) {
 
 copyDirWebp(join(here, 'games/debate/art'), join(out, 'art/debate'))
 copyDirWebp(join(here, 'games/quiz/art'), join(out, 'art/quiz'))
+copyDirWebp(join(here, 'games/quiz/visuals'), join(out, 'art/quiz-visuals'))

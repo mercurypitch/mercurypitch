@@ -216,28 +216,29 @@ p {
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
 }
 
 .lobby-left {
   flex: none;
-  width: 28vw;
+  width: 24.5vw;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2vw;
-  margin-right: 3vw;
-  border-radius: 2vw;
+  justify-content: center;
+  padding: 1.8vw;
+  margin-right: 2.6vw;
+  border-radius: 1.8vw;
   border: 1px solid var(--line);
-  background: rgba(26, 11, 46, 0.82);
+  background: rgba(26, 11, 46, 0.84);
   text-align: center;
 }
 
 .qr-box {
-  width: 20vw;
-  height: 20vw;
-  padding: 0.9vw;
-  border-radius: 1.3vw;
+  width: 18vw;
+  height: 18vw;
+  padding: 0.8vw;
+  border-radius: 1.2vw;
   background: #ffffff;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -344,93 +345,383 @@ p {
 }
 
 .roster {
-  display: flex;
-  flex-wrap: wrap;
-  margin: -0.5vw;
-  max-height: 40vh;
-  overflow: hidden;
+  display: block;
 }
 
-.roster-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.7vw 1.3vw;
-  margin: 0.5vw;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(26, 11, 46, 0.92);
-  font-size: 1.45vw;
-  font-weight: 700;
-}
-
-.roster-chip.is-offline {
-  opacity: 0.45;
-}
-
-.roster-dot {
-  width: 0.75vw;
-  height: 0.75vw;
-  border-radius: 50%;
-  margin-right: 0.65vw;
-  flex: none;
+.roster[hidden] {
+  display: none;
 }
 
 .host-tag {
-  margin-left: 0.6vw;
-  padding: 0.14vw 0.55vw;
-  border-radius: 0.45vw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.55vw;
+  padding: 0.24vw 0.56vw;
+  border-radius: 0.42vw;
   background: rgba(255, 217, 160, 0.14);
   color: var(--gold);
-  font-size: 0.95vw;
+  font-size: 0.88vw;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-0.04vw);
+}
+
+/* ── Lobby Option B: Circular Medallion + Extended Plaque (1-4 players) ── */
+
+.lobby-medallions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: -0.65vw;
+}
+
+.medallion-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(50% - 1.3vw);
+  margin: 0.7vw 0.65vw;
+}
+
+.medallion-card.is-offline {
+  opacity: 0.45;
+}
+
+.medallion-disc {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 12.2vw;
+  height: 12.2vw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid var(--gold);
+  background: #130824;
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.48),
+    0 0 0 4px rgba(18, 8, 31, 0.9);
+}
+
+.medallion-disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+
+.medallion-disc.is-monogram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #130824
+    radial-gradient(
+      circle at 35% 30%,
+      rgba(255, 255, 255, 0.14),
+      rgba(19, 8, 36, 0) 72%
+    );
+  font-size: 5vw;
+  font-weight: 700;
+}
+
+.medallion-plaque {
+  flex: 1;
+  min-width: 0;
+  margin-left: -3.5vw;
+  padding: 1.25vw 1.5vw 1.25vw 4.6vw;
+  min-height: 9.4vw;
+  border-radius: 0 2vw 2vw 0;
+  border: 1.5px solid rgba(205, 189, 230, 0.28);
+  background: linear-gradient(
+    90deg,
+    rgba(36, 19, 61, 0.96) 0%,
+    rgba(24, 11, 44, 0.88) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.medallion-name {
+  font-size: 2.3vw;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.medallion-flavor {
+  margin-top: 0.35vw;
+  font-size: 1.38vw;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.medallion-tag {
+  margin-top: 0.38vw;
+  font-size: 1.06vw;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+/* ── Lobby Option C: Full-Bleed Poster Portrait Cards (5+ players & previews) ── */
+
+.quiz-preview {
+  margin-top: 0.4vw;
+}
+
+.quiz-preview[hidden] {
+  display: none;
+}
+
+.lobby-posters {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -0.45vw;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.1vw;
+  border: 1.5px solid var(--line-strong);
+  background: #170a28;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.poster-card.is-offline {
+  opacity: 0.45;
+}
+
+.poster-card.is-debate-preview {
+  border-color: rgba(255, 217, 160, 0.42);
+}
+
+.poster-art {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #130824;
+}
+
+.poster-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.poster-badge {
+  position: absolute;
+  top: 0.42vw;
+  right: 0.42vw;
+  padding: 0.14vw 0.45vw;
+  border-radius: 0.4vw;
+  background: rgba(18, 8, 31, 0.88);
+  border: 1px solid rgba(255, 217, 160, 0.55);
+  color: var(--gold);
+  font-size: 0.78vw;
   font-weight: 600;
 }
 
-.roster-empty {
-  padding: 1.8vw;
-  border-radius: 1.4vw;
-  border: 1px dashed var(--line-strong);
-  color: var(--ink-2);
-  font-size: 1.4vw;
+.poster-team-dot {
+  position: absolute;
+  top: 0.45vw;
+  left: 0.45vw;
+  width: 0.85vw;
+  height: 0.85vw;
+  border-radius: 50%;
+  border: 2px solid #12081f;
 }
 
-/* ── Quiz Flavor Preview inside Lobby ────────────────────────── */
-
-.quiz-preview {
-  margin-top: 1vw;
+.poster-foot {
+  padding: 0.55vw 0.55vw 0.65vw;
+  text-align: center;
 }
 
-.flavor-row {
+.poster-name {
+  font-weight: 700;
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poster-flavor {
+  margin-top: 0.16vw;
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tier 5-8 players: 4 columns */
+.lobby-posters.is-p8 .poster-card {
+  width: calc(25% - 1vw);
+  margin: 0.5vw;
+}
+.lobby-posters.is-p8 .poster-art {
+  height: 13.8vw;
+}
+.lobby-posters.is-p8 .poster-name {
+  font-size: 1.62vw;
+}
+.lobby-posters.is-p8 .poster-flavor {
+  font-size: 1.02vw;
+}
+
+/* Tier 9-10 players: 5 columns x 2 rows */
+.lobby-posters.is-p10 .poster-card {
+  width: calc(20% - 0.9vw);
+  margin: 0.45vw;
+}
+.lobby-posters.is-p10 .poster-art {
+  height: 11vw;
+}
+.lobby-posters.is-p10 .poster-name {
+  font-size: 1.42vw;
+}
+.lobby-posters.is-p10 .poster-flavor {
+  font-size: 0.92vw;
+}
+
+/* Tier 11-12 players: 6 columns x 2 rows */
+.lobby-posters.is-p12 .poster-card {
+  width: calc(16.666% - 0.8vw);
+  margin: 0.4vw;
+  border-radius: 0.9vw;
+}
+.lobby-posters.is-p12 .poster-art {
+  height: 9.8vw;
+}
+.lobby-posters.is-p12 .poster-foot {
+  padding: 0.45vw 0.4vw 0.55vw;
+}
+.lobby-posters.is-p12 .poster-name {
+  font-size: 1.24vw;
+}
+.lobby-posters.is-p12 .poster-flavor {
+  font-size: 0.84vw;
+}
+
+/* Tier 13-20 players: 5 columns compact */
+.lobby-posters.is-p20 .poster-card {
+  width: calc(20% - 0.7vw);
+  margin: 0.35vw;
+  border-radius: 0.85vw;
+}
+.lobby-posters.is-p20 .poster-art {
+  height: 6.2vw;
+}
+.lobby-posters.is-p20 .poster-foot {
+  padding: 0.35vw 0.4vw 0.4vw;
+}
+.lobby-posters.is-p20 .poster-name {
+  font-size: 1.15vw;
+}
+.lobby-posters.is-p20 .poster-flavor {
+  font-size: 0.78vw;
+}
+
+/* Empty 0-player lobby previews */
+.lobby-posters.is-preview-12 .poster-card {
+  width: calc(16.666% - 0.8vw);
+  margin: 0.4vw;
+  border-radius: 0.95vw;
+}
+.lobby-posters.is-preview-12 .poster-art {
+  height: 9.2vw;
+}
+.lobby-posters.is-preview-12 .poster-foot {
+  padding: 0.45vw 0.35vw 0.55vw;
+}
+.lobby-posters.is-preview-12 .poster-flavor {
+  margin-top: 0;
+  font-size: 0.92vw;
+  white-space: normal;
+}
+
+.lobby-posters.is-preview-6 .poster-card {
+  width: calc(16.666% - 0.8vw);
+  margin: 0.4vw;
+  border-radius: 1vw;
+}
+.lobby-posters.is-preview-6 .poster-art {
+  height: 15vw;
+}
+.lobby-posters.is-preview-6 .poster-foot {
+  padding: 0.5vw 0.4vw 0.6vw;
+}
+.lobby-posters.is-preview-6 .poster-flavor {
+  margin-top: 0;
+  font-size: 0.96vw;
+  white-space: normal;
+}
+
+/* Debate 5+ players large cards */
+.lobby-debate-grid {
   display: flex;
   flex-wrap: wrap;
-  margin: -0.35vw;
+  margin: -0.45vw;
 }
 
-.flavor-card {
-  width: calc(25% - 0.7vw);
-  margin: 0.35vw;
-  border-radius: 0.9vw;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface);
+.debate-lobby-card {
   display: flex;
   align-items: center;
-  padding: 0.42vw 0.55vw;
+  width: calc(33.333% - 0.9vw);
+  margin: 0.45vw;
+  padding: 0.65vw 0.95vw;
+  border-radius: 1.1vw;
+  border: 1px solid var(--line);
+  background: rgba(26, 11, 46, 0.9);
 }
 
-.flavor-card img {
-  width: 2.9vw;
-  height: 3.6vw;
-  border-radius: 0.5vw;
-  object-fit: cover;
-  object-position: center top;
-  margin-right: 0.6vw;
+.lobby-debate-grid.is-d16 .debate-lobby-card {
+  width: calc(25% - 0.8vw);
+  margin: 0.4vw;
+  padding: 0.5vw 0.75vw;
+}
+
+.debate-lobby-card.is-offline {
+  opacity: 0.45;
+}
+
+.debate-lobby-disc {
   flex: none;
+  width: 3.6vw;
+  height: 3.6vw;
+  border-radius: 50%;
+  border: 2.5px solid var(--gold);
+  background: #130824;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6vw;
+  font-weight: 700;
+  margin-right: 0.75vw;
 }
 
-.flavor-name {
-  font-size: 1.05vw;
+.debate-lobby-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.debate-lobby-name {
+  font-size: 1.48vw;
   font-weight: 700;
-  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Debate Live Stage ───────────────────────────────────────── */
@@ -868,74 +1159,610 @@ p {
   transition: width 0.5s ease-out;
 }
 
-/* ── Scoreboard / Podium ─────────────────────────────────────── */
+/* ── Scoreboard B: Starry Portrait Sky, Medals & Open-Sky Stage ── */
+
+.screen-scoreboard {
+  background: #0e051b
+    linear-gradient(180deg, #160928 0%, #0e051b 52%, #080312 100%) no-repeat;
+}
+
+.sb-sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sb-sky[hidden] {
+  display: none;
+}
+
+.sb-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(242, 232, 255, 0.85);
+  box-shadow: 0 0 6px rgba(210, 190, 255, 0.6);
+}
+
+.sb-dot.is-warm {
+  background: rgba(255, 236, 184, 0.9);
+  box-shadow: 0 0 8px rgba(255, 208, 120, 0.72);
+}
+
+.sb-sky-portrait {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0.25;
+  -webkit-mask-image: radial-gradient(
+    ellipse 68% 72% at 50% 42%,
+    #000 32%,
+    rgba(0, 0, 0, 0) 74%
+  );
+  mask-image: radial-gradient(
+    ellipse 68% 72% at 50% 42%,
+    #000 32%,
+    rgba(0, 0, 0, 0) 74%
+  );
+}
+
+.sb-sky-portrait::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(
+    ellipse 66% 68% at 50% 44%,
+    rgba(14, 5, 27, 0) 35%,
+    rgba(14, 5, 27, 0.92) 86%
+  );
+  pointer-events: none;
+}
+
+.sb-sky-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.sb-sky-portrait.is-left {
+  left: -4vw;
+  top: 4vh;
+  width: 32vw;
+  height: 76vh;
+  opacity: 0.28;
+}
+
+.sb-sky-portrait.is-right {
+  right: -3vw;
+  top: 5vh;
+  width: 31vw;
+  height: 74vh;
+  opacity: 0.26;
+}
+
+.sb-sky-portrait.is-mid {
+  left: 36vw;
+  top: 14vh;
+  width: 28vw;
+  height: 70vh;
+  opacity: 0.13;
+}
 
 .scoreboard-view {
   flex: 1;
   min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+}
+
+.txt-soft {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  z-index: 1;
+}
+
+.txt-soft::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -12px;
+  bottom: -4px;
+  left: -12px;
+  z-index: -1;
+  border-radius: 20px;
+  background: rgba(14, 5, 27, 0.62);
+  -webkit-filter: blur(12px);
+  filter: blur(12px);
+}
+
+.txt-soft.is-tight::before {
+  border-radius: 999px;
+  background: rgba(14, 5, 27, 0.66);
+}
+
+.sb-peek-kicker {
+  flex: none;
+  text-align: center;
+  margin-bottom: 0.5vh;
+  font-size: 1.35vw;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.sb-teams-strip {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.2vh;
+}
+
+.sb-team-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45vw 1.15vw;
+  margin: 0.25vw 0.5vw;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: rgba(18, 8, 31, 0.84);
+  font-size: 1.3vw;
+  font-weight: 700;
+}
+
+.sb-team-chip.is-first {
+  background: rgba(255, 217, 160, 0.14);
+}
+
+.sb-team-chip .medal-svg {
+  width: 1.7vw;
+  height: 1.85vw;
+  margin-right: 0.45vw;
+  flex: none;
+}
+
+.sb-team-rank {
+  color: var(--gold);
+  margin-right: 0.45vw;
+}
+
+.sb-team-pts {
+  margin-left: 0.7vw;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-solo {
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.scoreboard-title {
-  font-size: 3.2vw;
-  font-weight: 850;
-  margin-bottom: 2vh;
-  color: var(--gold);
+.sb-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
 }
 
-.podium-list {
-  width: 58vw;
-  max-height: 58vh;
+.sb-podium-rail {
+  width: 41%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: 2.2vw;
+}
+
+.sb-split.is-trio .sb-podium-rail {
+  width: 45%;
+  padding-right: 2.8vw;
+}
+
+.sb-champ-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.sb-champ-portrait {
+  width: 13.8vw;
+  height: 13.8vw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #ffd980;
+  background: #130824;
+  box-shadow: 0 0 50px rgba(255, 204, 92, 0.3);
+}
+
+.sb-split.has-teams .sb-champ-portrait {
+  width: 11.8vw;
+  height: 11.8vw;
+}
+
+.sb-champ-portrait.is-hero {
+  width: 19vw;
+  height: 19vw;
+  border-width: 5px;
+  box-shadow: 0 0 60px rgba(255, 204, 92, 0.34);
+}
+
+.sb-champ-portrait img,
+.sb-runner-portrait img,
+.sb-trio-portrait img,
+.sb-row-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+
+.sb-champ-portrait.is-monogram,
+.sb-runner-portrait.is-monogram,
+.sb-trio-portrait.is-monogram,
+.sb-row-avatar.is-monogram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #130824
+    radial-gradient(
+      circle at 35% 30%,
+      rgba(255, 255, 255, 0.14),
+      rgba(19, 8, 36, 0) 72%
+    );
+  font-weight: 700;
+}
+
+.sb-champ-portrait.is-monogram {
+  font-size: 5.5vw;
+}
+
+.sb-champ-portrait.is-hero.is-monogram {
+  font-size: 7.5vw;
+}
+
+.sb-runner-portrait.is-monogram {
+  font-size: 3.8vw;
+}
+
+.sb-trio-portrait.is-monogram {
+  font-size: 5.2vw;
+}
+
+.sb-row-avatar.is-monogram {
+  font-size: 2.2vw;
+}
+
+.sb-champ-plate {
+  margin-top: 0.75vw;
+}
+
+.sb-champ-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-champ-head .medal-svg {
+  width: 2.7vw;
+  height: 2.9vw;
+  margin-right: 0.55vw;
+  flex: none;
+}
+
+.sb-champ-name {
+  font-size: 2.5vw;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(8, 3, 18, 0.95);
+}
+
+.sb-split.is-trio .sb-champ-name,
+.sb-solo .sb-champ-name {
+  font-size: 2.95vw;
+}
+
+.sb-champ-pts {
+  margin-top: 0.25vw;
+  font-size: 1.95vw;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(8, 3, 18, 0.95);
+}
+
+.sb-split.is-trio .sb-champ-pts,
+.sb-solo .sb-champ-pts {
+  font-size: 2.3vw;
+}
+
+.sb-champ-meta {
+  margin-top: 0.2vw;
+  font-size: 1.2vw;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.sb-runners-pair {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: 1.6vw;
+}
+
+.sb-runner-card {
+  width: 48%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.sb-runner-portrait {
+  width: 9vw;
+  height: 9vw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3.5px solid #e2e8f0;
+  background: #130824;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+.sb-split.has-teams .sb-runner-portrait {
+  width: 7.6vw;
+  height: 7.6vw;
+}
+
+.sb-runner-plate {
+  margin-top: 0.55vw;
+}
+
+.sb-runner-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-runner-head .medal-svg {
+  width: 2.1vw;
+  height: 2.3vw;
+  margin-right: 0.4vw;
+  flex: none;
+}
+
+.sb-runner-name {
+  font-size: 1.9vw;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(8, 3, 18, 0.95);
+}
+
+.sb-runner-pts {
+  margin-top: 0.2vw;
+  font-size: 1.45vw;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-runner-role {
+  margin-top: 0.14vw;
+  font-size: 1.02vw;
+  font-weight: 600;
+}
+
+/* Trio showcase (#2 and #3 big horizontal cards on right) */
+.sb-trio-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 0.8vw 1vw 0.8vw 2vw;
+}
+
+.sb-trio-card {
+  display: flex;
+  align-items: center;
+  padding: 0.85vw 0.6vw;
+}
+
+.sb-trio-portrait {
+  flex: none;
+  width: 12.8vw;
+  height: 12.8vw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #e2e8f0;
+  margin-right: 1.8vw;
+  background: #130824;
+  box-shadow: 0 0 34px rgba(255, 217, 160, 0.18);
+}
+
+.sb-trio-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sb-trio-head {
+  display: flex;
+  align-items: center;
+}
+
+.sb-trio-head .medal-svg {
+  width: 2.75vw;
+  height: 2.95vw;
+  margin-right: 0.6vw;
+  flex: none;
+}
+
+.sb-trio-name {
+  font-size: 2.55vw;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 2px 10px rgba(8, 3, 18, 0.95);
+}
+
+.sb-trio-pts {
+  margin-top: 0.32vw;
+  font-size: 2vw;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-trio-meta {
+  margin-top: 0.22vw;
+  font-size: 1.28vw;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Open-sky ranked column (#4+) */
+.sb-board-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 0.4vw 0.8vw 0.4vw 1.6vw;
+}
+
+.sb-row {
+  display: flex;
+  align-items: center;
+  padding: 0.4vw 0.5vw;
+}
+
+.sb-row-rank {
+  width: 3vw;
+  flex: none;
+  text-align: center;
+  font-size: 1.7vw;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-row-avatar {
+  flex: none;
+  width: 5vw;
+  height: 5vw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--gold);
+  margin: 0 1.2vw 0 0.4vw;
+  background: #130824;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.sb-board-col.is-compact .sb-row-avatar {
+  width: 4.1vw;
+  height: 4.1vw;
+}
+
+.sb-row-main {
+  flex: 1;
+  min-width: 0;
+  padding-right: 1vw;
+}
+
+.sb-row-name-line {
+  display: flex;
+  align-items: center;
+}
+
+.sb-row-name {
+  font-size: 2vw;
+  font-weight: 700;
+  line-height: 1.12;
+  text-shadow: 0 2px 8px rgba(8, 3, 18, 0.95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-board-col.is-compact .sb-row-name {
+  font-size: 1.72vw;
+}
+
+.sb-row-sub {
+  margin-top: 0.2vw;
+  font-size: 1.18vw;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-row-right {
+  flex: none;
+  text-align: right;
+  min-width: 9.5vw;
+}
+
+.sb-row-score {
+  font-size: 2vw;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.sb-board-col.is-compact .sb-row-score {
+  font-size: 1.72vw;
+}
+
+.sb-row-more {
+  text-align: center;
+  font-size: 1.15vw;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-top: 0.3vw;
+}
+
+.sb-bar {
+  height: 0.46vw;
+  border-radius: 999px;
+  background: rgba(226, 212, 255, 0.22);
   overflow: hidden;
 }
 
-.podium-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1vw 1.6vw;
-  margin-bottom: 0.8vw;
-  border-radius: 1.2vw;
-  border: 1px solid var(--line);
-  background: rgba(26, 11, 46, 0.88);
-  font-size: 1.65vw;
-  font-weight: 750;
+.sb-bar.is-champ {
+  width: 14vw;
+  margin: 0.65vw auto 0;
 }
 
-.podium-row.rank-1 {
-  border: 2px solid var(--gold);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 217, 160, 0.2) 0%,
-    rgba(26, 11, 46, 0.95) 65%
-  );
-  font-size: 2.05vw;
+.sb-bar.is-trio {
+  width: 16vw;
+  margin-top: 0.6vw;
 }
 
-.podium-left {
-  display: flex;
-  align-items: center;
+.sb-bar.is-row {
+  width: 8.8vw;
+  margin: 0.38vw 0 0 auto;
+  height: 0.38vw;
 }
 
-.podium-rank {
-  width: 3.2vw;
-  font-weight: 850;
-  color: var(--gold);
-}
-
-.podium-stats {
-  font-size: 1.15vw;
-  font-weight: 500;
-  color: var(--ink-2);
-  margin-left: 1vw;
-}
-
-.podium-pts {
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
+.sb-bar-fill {
+  height: 100%;
+  border-radius: 999px;
 }
 
 /* ── Bottom Remote Bar ───────────────────────────────────────── */
@@ -1010,40 +1837,86 @@ p {
 .reaction-burst {
   position: absolute;
   bottom: 9vh;
-  display: inline-flex;
+  width: 3.9vw;
+  height: 3.9vw;
+  margin-left: -1.95vw;
+  display: flex;
   align-items: center;
-  padding: 0.55vw 1.1vw;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(18, 8, 31, 0.9);
-  font-size: 1.25vw;
-  font-weight: 750;
-  white-space: nowrap;
-  animation: react-float 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: rgba(18, 8, 31, 0.86);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.48),
+    0 0 20px rgba(255, 255, 255, 0.12);
+  animation: react-float-c 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.reaction-burst.is-drift-l {
+  animation-name: react-float-l;
+}
+
+.reaction-burst.is-drift-r {
+  animation-name: react-float-r;
 }
 
 .reaction-burst svg {
-  width: 1.5vw;
-  height: 1.5vw;
-  margin-right: 0.45vw;
+  width: 2vw;
+  height: 2vw;
   flex: none;
 }
 
-@keyframes react-float {
+@keyframes react-float-c {
   0% {
     opacity: 0;
-    transform: translateY(2vh) scale(0.8);
+    transform: translate(0, 2vh) scale(0.65);
   }
-  15% {
+  14% {
     opacity: 1;
-    transform: translateY(-4vh) scale(1.04);
+    transform: translate(0, -5vh) scale(1.08);
   }
-  80% {
+  78% {
     opacity: 0.92;
   }
   100% {
     opacity: 0;
-    transform: translateY(-38vh) scale(0.95);
+    transform: translate(0, -40vh) scale(0.88);
+  }
+}
+
+@keyframes react-float-l {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2vh) scale(0.65);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-1.2vw, -5vh) scale(1.08);
+  }
+  78% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3.4vw, -40vh) scale(0.88);
+  }
+}
+
+@keyframes react-float-r {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2vh) scale(0.65);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(1.2vw, -5vh) scale(1.08);
+  }
+  78% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3.4vw, -40vh) scale(0.88);
   }
 }
 
@@ -1114,32 +1987,6 @@ p {
 
 /* ── Kviz na Eks (Pub Quiz) TV Stage ─────────────────────────── */
 
-.roster-chip.is-quiz-chip {
-  padding: 0.45vw 1.1vw 0.45vw 0.55vw;
-}
-
-.roster-avatar {
-  width: 3vw;
-  height: 3vw;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center top;
-  border: 2px solid var(--gold);
-  margin-right: 0.65vw;
-  flex: none;
-}
-
-.roster-quiz-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.roster-flavor-sub {
-  font-size: 0.95vw;
-  font-weight: 600;
-}
-
 .team-tag {
   margin-left: 0.6vw;
   padding: 0.14vw 0.55vw;
@@ -1188,13 +2035,15 @@ p {
 
 .quiz-visual-box {
   flex: none;
-  width: 22vw;
-  max-height: 24vh;
+  width: 28vw;
+  height: 15.75vw;
+  max-height: 28vh;
   margin-left: 1.4vw;
   border-radius: 1.4vw;
   overflow: hidden;
-  border: 2px solid var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   background: #130824;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1204,7 +2053,7 @@ p {
 .quiz-visual-box img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
 }
 
@@ -1549,22 +2398,6 @@ p {
 .mini-pts {
   margin-left: 0.6vw;
   color: var(--gold);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.podium-avatar {
-  width: 2.8vw;
-  height: 2.8vw;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center top;
-  border: 2px solid var(--gold);
-  margin-right: 0.85vw;
-  flex: none;
-}
-
-.podium-list.is-sub-podium {
-  margin-top: 1.2vh;
-  max-height: 28vh;
 }

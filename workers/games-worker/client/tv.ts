@@ -5,19 +5,30 @@
 import { renderSVG } from 'uqr'
 import { createAudioCues } from '../../party-shared/client/audio-cues'
 import { byId, escapeHtml, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
-import { inkOf } from '../../party-shared/client/guest-light'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
 import { checkTypeface, fillScreen, holdScreen, KEY, setKeepAwakeVideo, } from '../../party-shared/client/tv-device'
 import type { TvSession } from '../../party-shared/client/tv-saved'
 import { createSavedSession } from '../../party-shared/client/tv-saved'
+import { PERSONA_BY_ID } from '../games/debate/personas'
+import type { DebatePersonaId } from '../games/debate/types'
 import { QUIZ_FLAVORS } from '../games/quiz/flavors'
 import type { PlayableGameId } from '../games/registry'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
 import { spawnReactionBurst } from './reactions'
-import { formatRemaining, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
-import { renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { debateScoreboardSkyImages, formatRemaining, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
+import { quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { renderScoreboardSky } from './tv-scoreboard'
+
+const DEBATE_LOBBY_PREVIEW_IDS: readonly DebatePersonaId[] = [
+  'tajkun',
+  'kratki-fitilj',
+  'baka',
+  'detektiv',
+  'kralj',
+  'pirat',
+]
 
 const savedStore = createSavedSession('mp-games-tv')
 const cues = createAudioCues()
@@ -135,31 +146,48 @@ function renderLobby(state: PublicRoomState): void {
 
   const rosterHtml = isQuiz
     ? renderQuizLobbyRoster(state)
-    : state.players.length === 0
-      ? `<div class="roster-empty">${escapeHtml(COPY_HR.waitingForHost)}</div>`
-      : state.players
-          .map(
-            (p) => `
-          <div class="roster-chip ${p.online ? '' : 'is-offline'}">
-            <span class="roster-dot" style="background:${inkOf(p.id)}"></span>
-            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
-            ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
-          </div>`,
-          )
-          .join('')
+    : renderDebateLobbyRoster(state)
+  const rosterEl = byId('lobby-roster')
+  rosterEl.hidden = state.players.length === 0
   setHtml('lobby-roster', rosterHtml)
 
-  const quizBox = byId('lobby-quiz-preview')
-  quizBox.hidden = !isQuiz || state.players.length > 0
-  if (isQuiz && state.players.length === 0) {
-    const cards = QUIZ_FLAVORS.map(
-      (f) => `
-        <div class="flavor-card">
-          <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
-          <div class="flavor-name" style="color:${f.accent}">${escapeHtml(f.name)}</div>
-        </div>`,
-    ).join('')
-    setHtml('lobby-quiz-preview', `<div class="flavor-row">${cards}</div>`)
+  const previewBox = byId('lobby-quiz-preview')
+  previewBox.hidden = state.players.length > 0
+  if (state.players.length === 0) {
+    if (isQuiz) {
+      const cards = QUIZ_FLAVORS.map(
+        (f) => `
+          <div class="poster-card" style="border-color:${f.accent}">
+            <div class="poster-art">
+              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(f.name)}</div>
+            </div>
+          </div>`,
+      ).join('')
+      setHtml(
+        'lobby-quiz-preview',
+        `<div class="lobby-posters is-preview-12">${cards}</div>`,
+      )
+    } else {
+      const cards = DEBATE_LOBBY_PREVIEW_IDS.map((id) => {
+        const persona = PERSONA_BY_ID[id]
+        return `
+          <div class="poster-card is-debate-preview">
+            <div class="poster-art">
+              <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor">${escapeHtml(persona.name)}</div>
+            </div>
+          </div>`
+      }).join('')
+      setHtml(
+        'lobby-quiz-preview',
+        `<div class="lobby-posters is-preview-6">${cards}</div>`,
+      )
+    }
   }
 }
 
@@ -185,6 +213,7 @@ function showView(
   for (const name of views) {
     byId(`view-${name}`).hidden = name !== active
   }
+  byId('sb-sky').hidden = active !== 'scoreboard'
   document.body.className = `screen-${active}`
 }
 
@@ -344,6 +373,17 @@ function render(): void {
     renderLobby(room)
   } else if (room.phase === 'playing' && room.scoreboardOpen) {
     showView('scoreboard')
+    const gameTitle =
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
+    setText('brand-game', `${gameTitle} · ${COPY_HR.debate.liveStandingsTitle}`)
+    setHtml(
+      'sb-sky',
+      renderScoreboardSky(
+        room.gameId === 'quiz'
+          ? quizScoreboardSkyImages(room)
+          : debateScoreboardSkyImages(room),
+      ),
+    )
     setHtml(
       'view-scoreboard',
       room.gameId === 'quiz'
@@ -364,6 +404,17 @@ function render(): void {
     )
   } else if (room.phase === 'scoreboard') {
     showView('scoreboard')
+    const gameTitle =
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
+    setText('brand-game', `${gameTitle} · ${COPY_HR.quiz.scoreboardTitle}`)
+    setHtml(
+      'sb-sky',
+      renderScoreboardSky(
+        room.gameId === 'quiz'
+          ? quizScoreboardSkyImages(room)
+          : debateScoreboardSkyImages(room),
+      ),
+    )
     setHtml(
       'view-scoreboard',
       room.gameId === 'quiz'
@@ -446,7 +497,12 @@ function bindEvents(): void {
     if (action === 'ok') triggerPrimary()
     else if (action === 'next') triggerSecondary()
     else if (action === 'mute') {
-      cues.setMuted(!cues.isMuted())
+      if (!cues.isMuted() && cues.isLocked()) {
+        cues.unlock()
+      } else {
+        cues.setMuted(!cues.isMuted())
+        if (!cues.isMuted()) cues.unlock()
+      }
       renderControls()
     } else if (action === 'scoreboard') {
       send({ t: 'toggleScoreboard' })
@@ -456,6 +512,15 @@ function bindEvents(): void {
       startFreshRoom()
     }
   })
+
+  // Unlock Web Audio on the very first interaction anywhere on the TV page.
+  const unlockOnce = (): void => {
+    cues.unlock()
+    document.removeEventListener('pointerdown', unlockOnce, true)
+    document.removeEventListener('keydown', unlockOnce, true)
+  }
+  document.addEventListener('pointerdown', unlockOnce, true)
+  document.addEventListener('keydown', unlockOnce, true)
 
   document.addEventListener('keydown', (event) => {
     const key = event.keyCode || event.which
@@ -492,8 +557,8 @@ function onServerMessage(msg: GamesServerMessage): void {
     handleAudioCues(room)
     render()
   } else if (msg.t === 'react') {
-    spawnReactionBurst(msg.guestId, msg.guestName, msg.kind)
-    cues.votePop()
+    spawnReactionBurst(msg.guestId, msg.kind)
+    cues.cheer(msg.kind)
   } else if (msg.t === 'moved') {
     hasMoved = true
     connection?.close()

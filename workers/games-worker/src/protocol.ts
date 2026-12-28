@@ -39,6 +39,7 @@ export interface PublicPlayer {
   guessesCorrect: number
   flavorId: QuizFlavorId
   teamId: QuizTeamId | null
+  lastPersonaId: DebatePersonaId | null
 }
 
 export interface PublicRoomState {

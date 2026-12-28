@@ -412,12 +412,35 @@ function renderAudienceView(
       </section>`
   }
 
+  const showPostReact =
+    debate.phase === 'round_result' || debate.phase === 'match_result'
+  const postReactHtml = showPostReact
+    ? `<div style="margin-top:0.85rem">
+        <div class="kicker">${escapeHtml(COPY_HR.debate.reactTitle)}</div>
+        <div class="react-row">
+          <button type="button" class="react-btn" data-react="applause">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
+            ${escapeHtml(COPY_HR.debate.reactApplause)}
+          </button>
+          <button type="button" class="react-btn" data-react="fire">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
+            ${escapeHtml(COPY_HR.debate.reactFire)}
+          </button>
+          <button type="button" class="react-btn" data-react="nonsense">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            ${escapeHtml(COPY_HR.debate.reactNonsense)}
+          </button>
+        </div>
+      </div>`
+    : ''
+
   return `
     ${personasBox}
     <section class="card">
       <div class="kicker">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))} · ${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</div>
       <h2 class="card-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</h2>
       <p style="color:var(--ink-2)">&ldquo;${escapeHtml(debate.statement)}&rdquo;</p>
+      ${postReactHtml}
     </section>`
 }
 

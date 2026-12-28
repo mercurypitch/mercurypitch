@@ -21,6 +21,7 @@ export interface DebateRoomPlayer {
   matchesWon: number
   roundsWon: number
   guessesCorrect: number
+  lastPersonaId?: DebatePersonaId | null
 }
 
 export interface DebateRoomHost {
@@ -347,6 +348,12 @@ function createMatch(
   const personas = shuffled(ALL_PERSONA_IDS, rng)
   const personaA = personas[0] ?? 'tajkun'
   const personaB = personas[1] ?? 'svorc'
+  if (room.debateConfig.personaMode === 'public') {
+    const pA = room.players.find((p) => p.id === guestA)
+    const pB = room.players.find((p) => p.id === guestB)
+    if (pA !== undefined) pA.lastPersonaId = personaA
+    if (pB !== undefined) pB.lastPersonaId = personaB
+  }
   const drawn = drawPrompt(session, room.debateConfig, null, rng)
 
   return {
@@ -391,6 +398,7 @@ export function startDebateSession(
     player.matchesWon = 0
     player.roundsWon = 0
     player.guessesCorrect = 0
+    player.lastPersonaId = null
   }
   room.debate = {
     matchesPlayed: 0,
@@ -550,6 +558,8 @@ function finalizeMatchResult(
 
   const playerA = room.players.find((p) => p.id === match.sideA.guestId)
   const playerB = room.players.find((p) => p.id === match.sideB.guestId)
+  if (playerA !== undefined) playerA.lastPersonaId = match.sideA.personaId
+  if (playerB !== undefined) playerB.lastPersonaId = match.sideB.personaId
   if (matchWinner === 'a' && playerA !== undefined) {
     playerA.points += DEBATE_SCORING.matchWinBonus
     playerA.matchesWon += 1
@@ -802,7 +812,7 @@ export function applyDebateAction(
         room.players.find((p) => p.id === opponent.guestId)?.name ?? 'Protivnik'
       setNotice(
         room,
-        `${oppName} mora ubaciti riječ "${opponent.forcedWord}" u govor!`,
+        `${oppName} mora ubaciti riječ "${opponent.forcedWord}" u govor`,
       )
       return OK
     }
@@ -831,6 +841,9 @@ export function applyDebateAction(
       player.points -= DEBATE_SHOP_COSTS.swapPersona
       self.personaId = pickRandom(candidates, rng)
       self.swappedPersona = true
+      if (room.debateConfig.personaMode === 'public') {
+        player.lastPersonaId = self.personaId
+      }
       return OK
     }
 
@@ -929,6 +942,10 @@ export function applyDebateAction(
 
     case 'finish_game': {
       if (!host) return fail('not_allowed')
+      const pA = room.players.find((p) => p.id === match.sideA.guestId)
+      const pB = room.players.find((p) => p.id === match.sideB.guestId)
+      if (pA !== undefined) pA.lastPersonaId = match.sideA.personaId
+      if (pB !== undefined) pB.lastPersonaId = match.sideB.personaId
       room.phase = 'scoreboard'
       return { ok: true, nextAlarmAt: null }
     }

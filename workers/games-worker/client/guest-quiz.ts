@@ -253,11 +253,12 @@ export function renderQuizLobbyPhone(
 
 function renderPhoneVisual(q: PublicQuizQuestion): string {
   if (q.kind !== 'image') return ''
-  if (q.visualId !== undefined && QUIZ_VISUALS[q.visualId] !== undefined) {
-    return `<div class="phone-visual-box">${QUIZ_VISUALS[q.visualId]}</div>`
-  }
-  if (q.imageUrl !== undefined) {
-    return `<div class="phone-visual-box"><img src="${escapeHtml(q.imageUrl)}" alt="" /></div>`
+  const src =
+    q.visualId !== undefined && QUIZ_VISUALS[q.visualId] !== undefined
+      ? QUIZ_VISUALS[q.visualId]
+      : q.imageUrl
+  if (src !== undefined) {
+    return `<div class="phone-visual-box"><img src="${escapeHtml(src)}" alt="" /></div>`
   }
   return ''
 }
@@ -559,6 +560,7 @@ export function renderQuizPhone(
       </div>
       ${hasExp ? `<p style="color:var(--ink-2);margin-top:0.65rem;font-size:0.92rem">${escapeHtml(q.explanation ?? '')}</p>` : ''}
       ${stealNotes}
+      ${renderReactionsBar()}
     </section>
     ${hostCard}`
 }

@@ -919,11 +919,11 @@ export const QUIZ_DECK_HR: QuizDeck = {
       ],
       correctIndex: 0,
       hints: [
-        'Crveni špic na dnu predstavlja najpoznatiju plažu u Hrvatskoj.',
+        'Bijeli špic na južnoj obali predstavlja najpoznatiju plažu u Hrvatskoj.',
         'Ime ima 4 slova i otok je poznat po bijelom kamenu.',
       ],
       explanation:
-        'Silueta prikazuje otok Brač s istaknutim rtom Zlatni rat u Bolu.',
+        'Slika prikazuje otok Brač s istaknutim rtom Zlatni rat u Bolu.',
     },
     {
       id: 'q-vis-2',
@@ -953,7 +953,7 @@ export const QUIZ_DECK_HR: QuizDeck = {
       tags: ['croatia', 'history'],
       visualId: 'vis-arena',
       prompt:
-        'Koji hrvatski spomenik prikazuje ova silueta, jedini rimski amfiteatar s potpuno sačuvana sva četiri tornja?',
+        'Koji hrvatski spomenik prikazuje ova fotografija, jedini rimski amfiteatar s potpuno sačuvana sva četiri tornja?',
       options: [
         { label: 'Dioklecijanova palača' },
         { label: 'Pulska Arena' },
