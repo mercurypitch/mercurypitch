@@ -1,0 +1,268 @@
+/* /games Hub selector — works on 1080p TV browsers (remote arrows + OK) and
+   desktop/mobile browsers. Flexbox and margins only (Chrome 53 safe). */
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--ground)
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(98, 49, 175, 0.42) 0%,
+      rgba(18, 8, 31, 0) 62%
+    )
+    no-repeat;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hub-shell {
+  max-width: 1480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 5vh 5vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand .mark {
+  width: 34px;
+  height: 34px;
+  margin-right: 12px;
+}
+
+.brand-sub {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-weight: 450;
+  color: var(--ink-2);
+}
+
+.hub-join-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(26, 11, 46, 0.85);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+
+.hub-join-btn svg {
+  margin-right: 8px;
+}
+
+.hub-join-btn:hover,
+.hub-join-btn:focus {
+  outline: none;
+  border-color: var(--signal);
+  background: rgba(88, 166, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.hub-main {
+  margin: 4vh 0;
+}
+
+.hub-title {
+  margin: 0 0 28px;
+  font-size: 42px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -14px;
+}
+
+.game-card {
+  position: relative;
+  flex: 1 1 310px;
+  margin: 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.game-card:hover,
+.game-card:focus,
+.game-card.is-selected {
+  outline: none;
+  border-color: var(--signal);
+  transform: translateY(-6px) scale(1.015);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(88, 166, 255, 0.3);
+}
+
+.card-art {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+
+.card-art img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-art::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: linear-gradient(180deg, rgba(26, 11, 46, 0) 0%, #1a0b2e 100%);
+}
+
+.card-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(18, 8, 31, 0.82);
+  border: 1px solid rgba(205, 189, 230, 0.28);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+.game-card.is-live .card-badge {
+  border-color: rgba(88, 166, 255, 0.5);
+  color: #b7dbff;
+}
+
+.card-body {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-name {
+  margin: 0 0 12px;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: auto;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.card-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  margin-right: 8px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+}
+
+.hub-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+}
+
+.keycap {
+  display: inline-block;
+  padding: 2px 8px;
+  margin: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .hub-shell {
+    padding: 20px 16px 32px;
+  }
+  .hub-title {
+    font-size: 28px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    font-size: 19px;
+    margin-bottom: 10px;
+  }
+  .hub-join-btn {
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .key-hint {
+    display: none;
+  }
+}

@@ -1,0 +1,373 @@
+// ============================================================
+// Games room core — shared lobby, players, hosts, game switching & redaction
+// ============================================================
+//
+// Pure functions over one GameRoomState object. Shared across all party games
+// hosted on /games so every game reuses join, reconnect, host handoff, scores,
+// and replay without touching Durable Object APIs.
+
+import { cleanName } from '../../party-shared/src/room-codes'
+import type { DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
+import { addCustomDebatePrompt, applyDebateAction, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
+import type { DebateConfig, DebateSessionState } from '../games/debate/types'
+import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
+import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
+import { addCustomQuizQuestion, applyQuizAction, defaultFlavorForIndex, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
+import type { QuizConfig, QuizFlavorId, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
+import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
+import type { PlayableGameId } from '../games/registry'
+import type { DebateAction, GamesErrorCode, PublicPlayer, PublicRoomState, QuizAction, RoomPhase, } from './protocol'
+import { GAMES_LIMITS } from './protocol'
+
+export interface RoomPlayer extends DebateRoomPlayer {
+  secret: string
+  flavorId: QuizFlavorId
+  teamId: QuizTeamId | null
+}
+
+export interface GameRoomState {
+  version: 1
+  code: string
+  createdAt: number
+  lastActiveAt: number
+  hostToken: string
+  tvToken: string
+  gameId: PlayableGameId
+  phase: RoomPhase
+  players: RoomPlayer[]
+  debateConfig: DebateConfig
+  debate: DebateSessionState | null
+  quizConfig: QuizConfig
+  quiz: QuizSessionState | null
+  notice: { id: number; text: string } | null
+}
+
+export interface RoomPresence {
+  tvOnline: boolean
+  tvReady: boolean
+  online: ReadonlySet<string>
+}
+
+export type RoomActor = DebateActor
+export type RoomOutcome = DebateOutcome
+
+const OK: RoomOutcome = { ok: true }
+const fail = (error: GamesErrorCode): RoomOutcome => ({ ok: false, error })
+
+export function isPlayableGame(raw: unknown): raw is PlayableGameId {
+  return raw === 'debate' || raw === 'quiz'
+}
+
+export function createGameRoomState(
+  code: string,
+  hostToken: string,
+  tvToken: string,
+  gameId: PlayableGameId,
+  now: number,
+): GameRoomState {
+  return {
+    version: 1,
+    code,
+    createdAt: now,
+    lastActiveAt: now,
+    hostToken,
+    tvToken,
+    gameId,
+    phase: 'lobby',
+    players: [],
+    debateConfig: {
+      ...DEFAULT_DEBATE_CONFIG,
+      selectedTopicIds: [],
+      customPrompts: [],
+    },
+    debate: null,
+    quizConfig: {
+      ...DEFAULT_QUIZ_CONFIG,
+      selectedTopicIds: [],
+      customQuestions: [],
+    },
+    quiz: null,
+    notice: null,
+  }
+}
+
+export function touchRoom(state: GameRoomState, now: number): void {
+  state.lastActiveAt = now
+}
+
+export function isHost(state: GameRoomState, guestId: string): boolean {
+  return state.players.some((p) => p.id === guestId && p.isHost)
+}
+
+function isHostLike(state: GameRoomState, actor: RoomActor): boolean {
+  return actor.kind === 'tv' || isHost(state, actor.guestId)
+}
+
+export function joinPlayer(
+  state: GameRoomState,
+  secret: string,
+  rawName: string,
+  asHost = false,
+): { ok: true; player: RoomPlayer } | { ok: false; error: GamesErrorCode } {
+  if (state.phase === 'ended') return { ok: false, error: 'ended' }
+  const known = state.players.find((p) => p.secret === secret)
+  if (known !== undefined) {
+    if (rawName.trim() !== '') {
+      known.name = cleanName(rawName, GAMES_LIMITS.maxNameLength, 'Igrač')
+    }
+    if (asHost) known.isHost = true
+    return { ok: true, player: known }
+  }
+  if (state.players.length >= GAMES_LIMITS.maxGuests) {
+    return { ok: false, error: 'room_full' }
+  }
+  const player: RoomPlayer = {
+    id: `g${state.players.length + 1}`,
+    secret,
+    name: cleanName(rawName, GAMES_LIMITS.maxNameLength, 'Igrač'),
+    isHost: asHost || state.players.length === 0,
+    points: 0,
+    matchesWon: 0,
+    roundsWon: 0,
+    guessesCorrect: 0,
+    flavorId: defaultFlavorForIndex(state.players.length),
+    teamId: null,
+  }
+  state.players.push(player)
+  return { ok: true, player }
+}
+
+export function renamePlayer(
+  state: GameRoomState,
+  guestId: string,
+  rawName: string,
+): RoomOutcome {
+  const player = state.players.find((p) => p.id === guestId)
+  if (player === undefined) return fail('not_joined')
+  player.name = cleanName(rawName, GAMES_LIMITS.maxNameLength, 'Igrač')
+  return OK
+}
+
+export function setRoomPlayerFlavor(
+  state: GameRoomState,
+  guestId: string,
+  flavorId: unknown,
+): RoomOutcome {
+  return setPlayerFlavor(state, guestId, flavorId)
+}
+
+export function setRoomPlayerTeam(
+  state: GameRoomState,
+  guestId: string,
+  teamId: unknown,
+): RoomOutcome {
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return setPlayerTeam(state, guestId, teamId)
+}
+
+export function makePlayerHost(
+  state: GameRoomState,
+  actor: RoomActor,
+  guestId: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const player = state.players.find((p) => p.id === guestId)
+  if (player !== undefined) player.isHost = true
+  return OK
+}
+
+export function selectGame(
+  state: GameRoomState,
+  actor: RoomActor,
+  gameId: PlayableGameId,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase === 'ended') return fail('ended')
+  state.gameId = gameId
+  state.phase = 'lobby'
+  state.debate = null
+  state.quiz = null
+  state.notice = null
+  return OK
+}
+
+export function updateDebateConfig(
+  state: GameRoomState,
+  actor: RoomActor,
+  patch: Partial<DebateConfig>,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  state.debateConfig = sanitizeDebateConfig(state.debateConfig, patch)
+  return OK
+}
+
+export function addRoomCustomPrompt(
+  state: GameRoomState,
+  actor: RoomActor,
+  statement: string,
+  stanceA: string,
+  stanceB: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return addCustomDebatePrompt(state.debateConfig, statement, stanceA, stanceB)
+}
+
+export function removeRoomCustomPrompt(
+  state: GameRoomState,
+  actor: RoomActor,
+  promptId: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return removeCustomDebatePrompt(state.debateConfig, promptId)
+}
+
+export function updateQuizConfig(
+  state: GameRoomState,
+  actor: RoomActor,
+  patch: Partial<QuizConfig>,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  state.quizConfig = sanitizeQuizConfig(state.quizConfig, patch)
+  return OK
+}
+
+export function addRoomCustomQuizQuestion(
+  state: GameRoomState,
+  actor: RoomActor,
+  input: CustomQuizQuestionInput,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return addCustomQuizQuestion(state.quizConfig, input)
+}
+
+export function removeRoomCustomQuizQuestion(
+  state: GameRoomState,
+  actor: RoomActor,
+  questionId: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return removeCustomQuizQuestion(state.quizConfig, questionId)
+}
+
+export function startRoomGame(
+  state: GameRoomState,
+  actor: RoomActor,
+  onlineIds: ReadonlySet<string>,
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby' && state.phase !== 'scoreboard') {
+    return fail('invalid_action')
+  }
+  if (state.gameId === 'debate') {
+    return startDebateSession(state, onlineIds, rng)
+  }
+  if (state.gameId === 'quiz') {
+    return startQuizSession(state, onlineIds, now, rng)
+  }
+  return fail('invalid_action')
+}
+
+export function handleDebateAction(
+  state: GameRoomState,
+  actor: RoomActor,
+  action: DebateAction,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+  rng: () => number = Math.random,
+): RoomOutcome {
+  return applyDebateAction(state, actor, action, onlineIds, now, rng)
+}
+
+export function handleQuizAction(
+  state: GameRoomState,
+  actor: RoomActor,
+  action: QuizAction,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+  rng: () => number = Math.random,
+): RoomOutcome {
+  return applyQuizAction(state, actor, action, onlineIds, now, rng)
+}
+
+export function tickRoomTimer(
+  state: GameRoomState,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+  rng: () => number = Math.random,
+): { changed: boolean; nextAlarmAt: number | null } {
+  if (state.gameId === 'debate') {
+    return tickDebateTimer(state, onlineIds, now, rng)
+  }
+  if (state.gameId === 'quiz') {
+    return tickQuizTimer(state, now)
+  }
+  return { changed: false, nextAlarmAt: null }
+}
+
+export function playAgainRoom(
+  state: GameRoomState,
+  actor: RoomActor,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase === 'ended') return fail('ended')
+  state.phase = 'lobby'
+  state.debate = null
+  state.quiz = null
+  state.notice = null
+  return { ok: true, nextAlarmAt: null }
+}
+
+export function endRoom(state: GameRoomState, actor: RoomActor): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  state.phase = 'ended'
+  state.debate = null
+  state.quiz = null
+  return { ok: true, nextAlarmAt: null }
+}
+
+/** Tailors room state to a specific recipient (null for TV, guestId for phone). */
+export function toRecipientState(
+  state: GameRoomState,
+  presence: RoomPresence,
+  recipientGuestId: string | null,
+): PublicRoomState {
+  const players: PublicPlayer[] = state.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    isHost: p.isHost,
+    online: presence.online.has(p.id),
+    points: p.points,
+    matchesWon: p.matchesWon,
+    roundsWon: p.roundsWon,
+    guessesCorrect: p.guessesCorrect,
+    flavorId: p.flavorId,
+    teamId: p.teamId,
+  }))
+  return {
+    code: state.code,
+    gameId: state.gameId,
+    phase: state.phase,
+    tvOnline: presence.tvOnline,
+    tvReady: presence.tvReady,
+    players,
+    debateConfig: state.debateConfig,
+    debate:
+      state.gameId === 'debate'
+        ? toPublicDebateView(state, recipientGuestId, presence.online)
+        : null,
+    quizConfig: state.quizConfig,
+    quiz:
+      state.gameId === 'quiz'
+        ? toPublicQuizView(state, recipientGuestId, presence.online)
+        : null,
+    notice: state.notice,
+  }
+}

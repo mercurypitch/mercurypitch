@@ -1,0 +1,163 @@
+// ============================================================
+// Games platform protocol — WebSocket frames between GameRoom, TV, and phones
+// ============================================================
+
+import type { DebateConfig, DebatePersonaId, DebateSide, PublicDebateView, ReactionKind, } from '../games/debate/types'
+import type { PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, } from '../games/quiz/types'
+import type { PlayableGameId } from '../games/registry'
+
+export const GAMES_LIMITS = {
+  maxGuests: 20,
+  maxNameLength: 24,
+  maxCustomPrompts: 20,
+  maxPromptLength: 180,
+  maxStanceLength: 60,
+} as const
+
+export type GamesErrorCode =
+  | 'bad_message'
+  | 'not_joined'
+  | 'room_full'
+  | 'not_allowed'
+  | 'ended'
+  | 'rate_limited'
+  | 'bad_token'
+  | 'need_players'
+  | 'insufficient_points'
+  | 'invalid_action'
+
+export type RoomPhase = 'lobby' | 'playing' | 'scoreboard' | 'ended'
+
+export interface PublicPlayer {
+  id: string
+  name: string
+  isHost: boolean
+  online: boolean
+  points: number
+  matchesWon: number
+  roundsWon: number
+  guessesCorrect: number
+  flavorId: QuizFlavorId
+  teamId: QuizTeamId | null
+}
+
+export interface PublicRoomState {
+  code: string
+  gameId: PlayableGameId
+  phase: RoomPhase
+  tvOnline: boolean
+  tvReady: boolean
+  players: PublicPlayer[]
+  debateConfig: DebateConfig
+  debate: PublicDebateView | null
+  quizConfig: QuizConfig
+  quiz: PublicQuizView | null
+  notice: { id: number; text: string } | null
+}
+
+export type QuizAction =
+  | { kind: 'start_answering' }
+  | {
+      kind: 'submit_answer'
+      choiceIndex?: number
+      estimateValue?: number
+      typedText?: string
+    }
+  | { kind: 'buy_hint1' }
+  | { kind: 'buy_hint2' }
+  | { kind: 'skip_shield' }
+  | { kind: 'set_steal'; targetId: string }
+  | { kind: 'close_question' }
+  | { kind: 'approve_answer'; guestId: string }
+  | { kind: 'next_question' }
+  | { kind: 'finish_game' }
+
+export type DebateAction =
+  | { kind: 'start_round' }
+  | { kind: 'skip_prep' }
+  | { kind: 'finish_turn' }
+  | { kind: 'buy_hint' }
+  | { kind: 'force_word' }
+  | { kind: 'swap_persona' }
+  | { kind: 'vote'; side: DebateSide }
+  | { kind: 'close_vote'; overrideWinner?: DebateSide | 'tie' }
+  | { kind: 'guess'; guessA?: DebatePersonaId; guessB?: DebatePersonaId }
+  | { kind: 'close_guess' }
+  | { kind: 'next_step' }
+  | { kind: 'finish_game' }
+
+export type GamesClientMessage =
+  | {
+      t: 'hello'
+      role: 'tv'
+      tvToken: string
+      page?: string
+      ready?: boolean
+    }
+  | {
+      t: 'hello'
+      role: 'guest'
+      secret: string
+      name: string
+      hostToken?: string
+    }
+  | { t: 'ready' }
+  | { t: 'rename'; name: string }
+  | { t: 'setFlavor'; flavorId: QuizFlavorId }
+  | { t: 'setTeam'; teamId: QuizTeamId | null }
+  | { t: 'makeHost'; guestId: string }
+  | { t: 'selectGame'; gameId: PlayableGameId }
+  | { t: 'configDebate'; patch: Partial<DebateConfig> }
+  | {
+      t: 'addCustomPrompt'
+      statement: string
+      stanceA: string
+      stanceB: string
+    }
+  | { t: 'removeCustomPrompt'; promptId: string }
+  | { t: 'configQuiz'; patch: Partial<QuizConfig> }
+  | {
+      t: 'addCustomQuizQuestion'
+      kind: 'choice' | 'type'
+      prompt: string
+      options?: string[]
+      correctIndex?: number
+      answerText?: string
+      hint?: string
+    }
+  | { t: 'removeCustomQuizQuestion'; questionId: string }
+  | { t: 'startGame' }
+  | { t: 'debate'; action: DebateAction }
+  | { t: 'quiz'; action: QuizAction }
+  | { t: 'react'; kind: ReactionKind }
+  | { t: 'playAgain' }
+  | { t: 'end' }
+
+export type GamesServerMessage =
+  | {
+      t: 'welcome'
+      role: 'tv' | 'guest'
+      guestId: string | null
+    }
+  | { t: 'state'; s: PublicRoomState }
+  | {
+      t: 'react'
+      guestId: string
+      guestName: string
+      kind: ReactionKind
+    }
+  | { t: 'moved'; page: string }
+  | { t: 'error'; error: GamesErrorCode }
+
+export const GAMES_ERROR_TEXT: Record<GamesErrorCode, string> = {
+  bad_message: 'Nešto je pošlo po zlu. Osvježi stranicu.',
+  not_joined: 'Još se spajamo. Pokušaj opet za sekundu.',
+  room_full: 'Ova soba je puna.',
+  not_allowed: 'Samo domaćin može to napraviti.',
+  ended: 'Ova igra je završena.',
+  rate_limited: 'Polako! Pričekaj trenutak pa pokušaj opet.',
+  bad_token: 'Link više ne vrijedi. Skeniraj kod s TV-a.',
+  need_players: 'Treba barem 2 igrača za početak (3+ preporučeno za publiku).',
+  insufficient_points: 'Nemaš dovoljno bodova za ovu akciju.',
+  invalid_action: 'Ova akcija trenutno nije dostupna.',
+}

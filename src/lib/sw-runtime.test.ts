@@ -742,11 +742,18 @@ describe('navigation', () => {
       '/H/ABCD2345/0123456789abcdef',
       '/party/',
       '/party/terms',
+      '/games',
+      '/games/',
+      '/games/tv',
+      '/G/ABCD2345',
+      '/GH/ABCD2345/0123456789abcdef',
     ]) {
       expect(app.runtime.handleFetch(navigation(path)), path).toBeUndefined()
     }
     const sibling = await app.runtime.handleFetch(navigation('/partying'))
     expect(sibling?.status).toBe(200)
+    const gamesSibling = await app.runtime.handleFetch(navigation('/gameshow'))
+    expect(gamesSibling?.status).toBe(200)
   })
 
   it('stays out of the way of Cloudflare Access admin and /cdn-cgi paths', async () => {

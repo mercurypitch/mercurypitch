@@ -1,0 +1,517 @@
+// ============================================================
+// Party Games TV stage controller — QR lobby, remote keys, Web Audio, live game
+// ============================================================
+
+import { renderSVG } from 'uqr'
+import { createAudioCues } from '../../party-shared/client/audio-cues'
+import { byId, escapeHtml, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
+import { inkOf } from '../../party-shared/client/guest-light'
+import type { RoomConnection } from '../../party-shared/client/socket'
+import { connectRoom } from '../../party-shared/client/socket'
+import { checkTypeface, fillScreen, holdScreen, KEY, setKeepAwakeVideo, } from '../../party-shared/client/tv-device'
+import type { TvSession } from '../../party-shared/client/tv-saved'
+import { createSavedSession } from '../../party-shared/client/tv-saved'
+import { QUIZ_FLAVORS } from '../games/quiz/flavors'
+import type { PlayableGameId } from '../games/registry'
+import { COPY_HR } from '../src/i18n-hr'
+import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
+import { spawnReactionBurst } from './reactions'
+import { formatRemaining, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
+import { renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+
+const savedStore = createSavedSession('mp-games-tv')
+const cues = createAudioCues()
+const PAGE_ID = randomHex(8)
+const HOST_CODE_MS = 30_000
+const NOTICE_MS = 7_000
+
+let session: TvSession | null = null
+let connection: RoomConnection<GamesClientMessage> | null = null
+let room: PublicRoomState | null = null
+let online = false
+let wasOnline = false
+let gone = false
+let hasMoved = false
+let failedToStart = false
+let hostCode = false
+let hostCodeTimer = 0
+let lastNoticeId = 0
+let noticeTimer = 0
+let lastPhaseKey = ''
+let lastTickSec = -1
+let lastQrUrl = ''
+
+function requestedGame(): PlayableGameId {
+  const raw = new URLSearchParams(window.location.search).get('game')
+  return raw === 'quiz' ? 'quiz' : 'debate'
+}
+
+function send(msg: GamesClientMessage): void {
+  connection?.send(msg)
+}
+
+function showPhoneGuardIfNeeded(): Promise<void> {
+  if (!isPhone()) return Promise.resolve()
+  setText('phone-card-address', `${window.location.host}/games`)
+  byId('phone-card').hidden = false
+  return new Promise((resolve) => {
+    byId('phone-card-go').addEventListener('click', () => {
+      byId('phone-card').hidden = true
+      resolve()
+    })
+  })
+}
+
+async function resumeOrCreateRoom(): Promise<TvSession | null> {
+  const saved = savedStore.read()
+  if (saved !== null) {
+    try {
+      const res = await fetch(`/api/games/${saved.code}`)
+      if (res.status !== 404) return saved
+    } catch {
+      return saved
+    }
+  }
+  try {
+    const res = await fetch('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameId: requestedGame() }),
+    })
+    if (!res.ok) return null
+    const created = (await res.json()) as TvSession
+    savedStore.write(created)
+    return created
+  } catch {
+    return null
+  }
+}
+
+function renderQr(ready: TvSession, forHost: boolean): void {
+  const origin = `${window.location.protocol}//${window.location.host}`
+  const target = forHost
+    ? `${origin}/GH/${ready.code}/${ready.hostToken}`
+    : `${origin}/G/${ready.code}`
+  if (lastQrUrl === target) return
+  lastQrUrl = target
+  setHtml('qr-big', renderSVG(target, { ecc: 'M', border: 2 }))
+  setText('qr-mode-label', forHost ? COPY_HR.hostCode : COPY_HR.scanToJoin)
+}
+
+function renderLobby(state: PublicRoomState): void {
+  const isQuiz = state.gameId === 'quiz'
+  setText('brand-game', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
+  setText('lobby-title', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
+  setText('lobby-count', COPY_HR.playersJoined(state.players.length))
+
+  if (session !== null) {
+    renderQr(session, hostCode)
+    setText('code-big', formatCode(session.code))
+    setText('join-host', `${window.location.host}/games/join`)
+  }
+
+  const cfg = state.debateConfig
+  const pillsHtml = isQuiz
+    ? renderQuizLobbyPills(state)
+    : [
+        `<span class="cfg-pill">Govor <strong>${cfg.speechSec}s</strong> · Replika <strong>${cfg.rebuttalSec}s</strong></span>`,
+        `<span class="cfg-pill"><strong>${cfg.roundsPerMatch}</strong> runde · <strong>${cfg.matchesCount}</strong> dvoboja</span>`,
+        `<span class="cfg-pill">Persone: <strong>${cfg.personaMode === 'secret' ? 'Tajne' : 'Javne'}</strong></span>`,
+        `<span class="cfg-pill">${cfg.rotationMode === 'winner_stays' ? 'Pobjednik ostaje' : 'Novi par svaki dvoboj'}</span>`,
+        cfg.twistRound
+          ? '<span class="cfg-pill"><strong>Preokret</strong> u zadnjoj rundi</span>'
+          : '',
+        cfg.personaMode === 'secret' && cfg.guessBonus
+          ? '<span class="cfg-pill"><strong>Pogađanje persona</strong> (+bod)</span>'
+          : '',
+      ]
+        .filter(Boolean)
+        .join('')
+  setHtml('lobby-config-summary', pillsHtml)
+
+  const rosterHtml = isQuiz
+    ? renderQuizLobbyRoster(state)
+    : state.players.length === 0
+      ? `<div class="roster-empty">${escapeHtml(COPY_HR.waitingForHost)}</div>`
+      : state.players
+          .map(
+            (p) => `
+          <div class="roster-chip ${p.online ? '' : 'is-offline'}">
+            <span class="roster-dot" style="background:${inkOf(p.id)}"></span>
+            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
+            ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+          </div>`,
+          )
+          .join('')
+  setHtml('lobby-roster', rosterHtml)
+
+  const quizBox = byId('lobby-quiz-preview')
+  quizBox.hidden = !isQuiz || state.players.length > 6
+  if (isQuiz && state.players.length <= 6) {
+    const cards = QUIZ_FLAVORS.map(
+      (f) => `
+        <div class="flavor-card">
+          <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
+          <div>
+            <div class="flavor-name" style="color:${f.accent}">${escapeHtml(f.name)}</div>
+            <div class="flavor-tag">${escapeHtml(f.tagline)}</div>
+          </div>
+        </div>`,
+    ).join('')
+    setHtml('lobby-quiz-preview', `<div class="flavor-row">${cards}</div>`)
+  }
+}
+
+function showView(
+  active:
+    | 'loading'
+    | 'lobby'
+    | 'game'
+    | 'scoreboard'
+    | 'moved'
+    | 'ended'
+    | 'error',
+): void {
+  const views = [
+    'loading',
+    'lobby',
+    'game',
+    'scoreboard',
+    'moved',
+    'ended',
+    'error',
+  ] as const
+  for (const name of views) {
+    byId(`view-${name}`).hidden = name !== active
+  }
+  document.body.className = `screen-${active}`
+}
+
+function handleAudioCues(state: PublicRoomState): void {
+  const phaseKey =
+    state.phase === 'playing' && state.debate !== null
+      ? `debate:${state.debate.matchNumber}:${state.debate.round}:${state.debate.phase}`
+      : state.phase === 'playing' && state.quiz !== null
+        ? `quiz:${state.quiz.questionIndex}:${state.quiz.phase}`
+        : state.phase
+  if (phaseKey === lastPhaseKey) return
+  lastPhaseKey = phaseKey
+  lastTickSec = -1
+  if (
+    state.phase === 'scoreboard' ||
+    state.phase === 'lobby' ||
+    state.quiz?.phase === 'topic_spin'
+  ) {
+    byId('notice-bar').hidden = true
+  }
+  if (state.phase === 'scoreboard') {
+    cues.revealFanfare()
+    return
+  }
+  if (state.phase !== 'playing') return
+  if (state.quiz !== null) {
+    if (state.quiz.phase === 'answering') {
+      cues.startChime()
+    } else if (state.quiz.phase === 'reveal') {
+      const anySteal = state.quiz.stealOutcomes.some((s) => s.succeeded)
+      if (anySteal) cues.twistHit()
+      else cues.revealFanfare()
+    }
+    return
+  }
+  if (state.debate === null) return
+  switch (state.debate.phase) {
+    case 'twist_reveal':
+      cues.twistHit()
+      break
+    case 'arguing':
+    case 'rebuttal':
+      cues.startChime()
+      break
+    case 'voting':
+      cues.buzzer()
+      break
+    case 'round_result':
+    case 'match_result':
+      cues.revealFanfare()
+      break
+    default:
+      break
+  }
+}
+
+function activeControlsFor(state: PublicRoomState | null) {
+  if (state !== null && state.gameId === 'quiz') {
+    return tvQuizControlsFor(state)
+  }
+  return tvControlsFor(state)
+}
+
+function showNotice(text: string): void {
+  const bar = byId('notice-bar')
+  bar.textContent = text
+  bar.hidden = false
+  window.clearTimeout(noticeTimer)
+  noticeTimer = window.setTimeout(() => {
+    bar.hidden = true
+  }, NOTICE_MS)
+}
+
+function renderControls(): void {
+  const spec = activeControlsFor(room)
+  const primary = byId('btn-primary')
+  const secondary = byId('btn-secondary')
+  primary.hidden = spec.primaryLabel === null
+  if (spec.primaryLabel !== null) {
+    setText('btn-primary-label', spec.primaryLabel)
+  }
+  secondary.hidden = spec.secondaryLabel === null
+  if (spec.secondaryLabel !== null) {
+    setText('btn-secondary-label', spec.secondaryLabel)
+  }
+  setText(
+    'btn-mute-label',
+    cues.isMuted() ? COPY_HR.muteAudio : COPY_HR.unmuteAudio,
+  )
+}
+
+function render(): void {
+  const top = byId('top')
+  top.className = online ? 'top is-online' : 'top is-waiting'
+  setText(
+    'conn',
+    online
+      ? COPY_HR.connected
+      : wasOnline
+        ? COPY_HR.reconnecting
+        : COPY_HR.connecting,
+  )
+
+  const chip = byId('room-chip')
+  if (session !== null && room !== null && room.phase !== 'lobby') {
+    chip.hidden = false
+    setText('room-code-top', formatCode(session.code))
+  } else {
+    chip.hidden = true
+  }
+
+  if (failedToStart) {
+    showView('error')
+    return
+  }
+  if (hasMoved) {
+    showView('moved')
+    return
+  }
+  if (gone || room?.phase === 'ended') {
+    showView('ended')
+    return
+  }
+  if (room === null) {
+    showView('loading')
+    return
+  }
+
+  if (room.notice !== null && room.notice.id !== lastNoticeId) {
+    lastNoticeId = room.notice.id
+    showNotice(room.notice.text)
+  }
+
+  if (room.phase === 'lobby') {
+    showView('lobby')
+    renderLobby(room)
+  } else if (room.phase === 'playing') {
+    showView('game')
+    setText(
+      'brand-game',
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title,
+    )
+    setHtml(
+      'view-game',
+      room.gameId === 'quiz'
+        ? renderQuizStage(room, Date.now())
+        : renderDebateStage(room, Date.now()),
+    )
+  } else if (room.phase === 'scoreboard') {
+    showView('scoreboard')
+    setHtml(
+      'view-scoreboard',
+      room.gameId === 'quiz'
+        ? renderQuizScoreboard(room)
+        : renderScoreboard(room),
+    )
+  }
+  renderControls()
+}
+
+function tickClock(): void {
+  if (room?.phase !== 'playing') return
+  const endsAt =
+    room.gameId === 'quiz'
+      ? (room.quiz?.phaseEndsAt ?? null)
+      : (room.debate?.phaseEndsAt ?? null)
+  if (endsAt === null) return
+  const now = Date.now()
+  const sec = Math.max(0, Math.ceil((endsAt - now) / 1000))
+  const el = document.getElementById('tv-timer')
+  if (el !== null) {
+    el.textContent = formatRemaining(endsAt, now)
+    el.className = sec <= 5 ? 'timer-box is-urgent' : 'timer-box'
+  }
+  const shouldTick =
+    room.gameId === 'quiz'
+      ? room.quiz?.phase === 'answering'
+      : room.debate?.phase === 'arguing' || room.debate?.phase === 'rebuttal'
+  if (sec !== lastTickSec && sec > 0 && sec <= 5 && shouldTick) {
+    lastTickSec = sec
+    if (sec <= 3) cues.urgentTick()
+    else cues.tick()
+  }
+}
+
+function triggerPrimary(): void {
+  cues.unlock()
+  holdScreen()
+  setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  if (hasMoved && session !== null) {
+    hasMoved = false
+    connectTo(session)
+    return
+  }
+  const spec = activeControlsFor(room)
+  if (spec.primaryMessage !== null) send(spec.primaryMessage)
+}
+
+function triggerSecondary(): void {
+  cues.unlock()
+  const spec = activeControlsFor(room)
+  if (spec.secondaryMessage !== null) send(spec.secondaryMessage)
+}
+
+function toggleHostQr(): void {
+  if (session === null) return
+  hostCode = !hostCode
+  window.clearTimeout(hostCodeTimer)
+  if (hostCode) {
+    hostCodeTimer = window.setTimeout(() => {
+      hostCode = false
+      if (session !== null) renderQr(session, false)
+    }, HOST_CODE_MS)
+  }
+  renderQr(session, hostCode)
+}
+
+function startFreshRoom(): void {
+  savedStore.write(null)
+  window.location.reload()
+}
+
+function bindEvents(): void {
+  document.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const btn = target.closest('[data-action]')
+    if (btn === null) return
+    const action = btn.getAttribute('data-action')
+    if (action === 'ok') triggerPrimary()
+    else if (action === 'next') triggerSecondary()
+    else if (action === 'mute') {
+      cues.setMuted(!cues.isMuted())
+      renderControls()
+    } else if (action === 'host') {
+      toggleHostQr()
+    } else if (action === 'new') {
+      startFreshRoom()
+    }
+  })
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.keyCode || event.which
+    if (key === KEY.ok) {
+      event.preventDefault()
+      fillScreen()
+      triggerPrimary()
+    } else if (key === KEY.right) {
+      event.preventDefault()
+      triggerSecondary()
+    } else if (key === KEY.down) {
+      event.preventDefault()
+      toggleHostQr()
+    } else if (key === KEY.escape || key === KEY.backTizen) {
+      event.preventDefault()
+      window.location.href = '/games'
+    }
+  })
+}
+
+function onServerMessage(msg: GamesServerMessage): void {
+  if (msg.t === 'welcome') {
+    const wanted = requestedGame()
+    if (room === null && wanted === 'quiz') {
+      // Initial welcome; state arrives immediately after.
+    }
+  } else if (msg.t === 'state') {
+    const first = room === null
+    room = msg.s
+    // If user navigated from /games with a specific ?game=... while room is idle in lobby, align it.
+    if (first && room.phase === 'lobby' && room.gameId !== requestedGame()) {
+      send({ t: 'selectGame', gameId: requestedGame() })
+    }
+    handleAudioCues(room)
+    render()
+  } else if (msg.t === 'react') {
+    spawnReactionBurst(msg.guestId, msg.guestName, msg.kind)
+    cues.votePop()
+  } else if (msg.t === 'moved') {
+    hasMoved = true
+    connection?.close()
+    render()
+  }
+}
+
+function connectTo(ready: TvSession): void {
+  connection?.close()
+  connection = connectRoom<GamesClientMessage, GamesServerMessage>(
+    `/api/games/${ready.code}/ws`,
+    `/api/games/${ready.code}`,
+    {
+      onOpen: () => {
+        send({
+          t: 'hello',
+          role: 'tv',
+          tvToken: ready.tvToken,
+          page: PAGE_ID,
+          ready: true,
+        })
+      },
+      onMessage: onServerMessage,
+      onStatus: (isOnline) => {
+        online = isOnline
+        if (isOnline) wasOnline = true
+        render()
+      },
+      onGone: () => {
+        gone = true
+        savedStore.write(null)
+        render()
+      },
+    },
+  )
+}
+
+async function boot(): Promise<void> {
+  checkTypeface()
+  bindEvents()
+  window.setInterval(tickClock, 250)
+  await showPhoneGuardIfNeeded()
+  const ready = await resumeOrCreateRoom()
+  if (ready === null) {
+    failedToStart = true
+    render()
+    return
+  }
+  session = ready
+  connectTo(ready)
+}
+
+void boot()
