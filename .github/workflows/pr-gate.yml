@@ -218,7 +218,7 @@ jobs:
                   workers/jam-worker/*)
                     jam=true
                     ;;
-                  workers/party-worker/*)
+                  workers/party-worker/*|workers/party-shared/*)
                     party=true
                     ;;
                   docs/*|*.md|.github/*.md|.github/workflows/*.md|.claude/*|.impeccable/*)
