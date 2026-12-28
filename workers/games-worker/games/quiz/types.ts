@@ -1,0 +1,316 @@
+// ============================================================
+// Kviz na Eks (Pub Quiz) types — 12 flavors, 5 party formats, presets, Steal
+// ============================================================
+
+export type QuizFlavorId =
+  | 'ljuti-feferon'
+  | 'kiseli-krastavac'
+  | 'slatki-muljator'
+  | 'gorki-genijalac'
+  | 'slani-kaos'
+  | 'hladni-spricer'
+  | 'dimljeni-blefer'
+  | 'pjenusavi-hype'
+  | 'papreni-osvetnik'
+  | 'kremasti-spavalica'
+  | 'trpki-skeptik'
+  | 'vatreni-takticar'
+
+export type QuizPresetId =
+  | 'all'
+  | 'party_fun'
+  | 'croatia'
+  | 'hard'
+  | 'world_history'
+  | 'estimates'
+
+export type QuizTag =
+  | 'party'
+  | 'spicy'
+  | 'guinness'
+  | 'croatia'
+  | 'world'
+  | 'history'
+  | 'hard'
+
+export type QuizTeamId = 't1' | 't2' | 't3' | 't4'
+
+export interface QuizTeamInfo {
+  id: QuizTeamId
+  name: string
+  color: string
+}
+
+export const QUIZ_TEAMS: readonly QuizTeamInfo[] = [
+  { id: 't1', name: 'Tim Vatreni', color: '#ff6bb0' },
+  { id: 't2', name: 'Tim Valovi', color: '#63f2dc' },
+  { id: 't3', name: 'Tim Limeta', color: '#b8f04a' },
+  { id: 't4', name: 'Tim Zlatni', color: '#ffd9a0' },
+]
+
+export interface QuizFlavor {
+  id: QuizFlavorId
+  name: string
+  enName: string
+  tagline: string
+  accent: string
+  image: string
+}
+
+export type QuizQuestionKind =
+  | 'choice'
+  | 'two_lies'
+  | 'estimate'
+  | 'type'
+  | 'image'
+
+export interface QuizQuestionBase {
+  id: string
+  topicId: string
+  kind: QuizQuestionKind
+  tags?: readonly QuizTag[]
+  prompt: string
+  hints: readonly [string, string]
+  explanation: string
+}
+
+export interface QuizChoiceQuestion extends QuizQuestionBase {
+  kind: 'choice' | 'two_lies'
+  options: readonly string[]
+  correctIndex: number
+}
+
+export interface QuizEstimateQuestion extends QuizQuestionBase {
+  kind: 'estimate'
+  answer: number
+  unit: string
+  min: number
+  max: number
+}
+
+export interface QuizTypeQuestion extends QuizQuestionBase {
+  kind: 'type'
+  accepted: readonly string[]
+  displayAnswer: string
+}
+
+export interface QuizImageOption {
+  label: string
+  imageUrl?: string
+  visualId?: string
+}
+
+export interface QuizImageQuestion extends QuizQuestionBase {
+  kind: 'image'
+  /** Visual clue shown big on TV (built-in SVG visualId or local art URL). */
+  visualId?: string
+  imageUrl?: string
+  options: readonly QuizImageOption[]
+  correctIndex: number
+}
+
+export type QuizQuestion =
+  | QuizChoiceQuestion
+  | QuizEstimateQuestion
+  | QuizTypeQuestion
+  | QuizImageQuestion
+
+export interface CustomQuizQuestion {
+  id: string
+  kind: 'choice' | 'type'
+  prompt: string
+  options?: string[]
+  correctIndex?: number
+  answerText?: string
+  hint: string
+}
+
+export interface QuizTopic {
+  id: string
+  name: string
+  enName: string
+}
+
+export interface QuizDeck {
+  id: string
+  locale: 'hr' | 'en'
+  title: string
+  topics: readonly QuizTopic[]
+  questions: readonly QuizQuestion[]
+}
+
+export interface QuizConfig {
+  /** Answer countdown in seconds (15..600 = 15s to 10 min). */
+  answerSec: number
+  /** Show the question first and wait for host to start the countdown. */
+  waitForRead: boolean
+  /** Number of questions in the show (5..25). */
+  questionCount: number
+  /** Quick party preset filter applied to the deck. */
+  preset: QuizPresetId
+  /** Selected topic IDs; empty means all topics enabled. */
+  selectedTopicIds: string[]
+  deckId: string
+  /** Solo players vs 4-team mode. */
+  teamMode: boolean
+  /** Enables the Krađa wager steal mechanic. */
+  stealEnabled: boolean
+  /** Host-authored custom questions mixed into the show. */
+  customQuestions: CustomQuizQuestion[]
+}
+
+export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
+  answerSec: 30,
+  waitForRead: false,
+  questionCount: 10,
+  preset: 'all',
+  selectedTopicIds: [],
+  deckId: 'hr-starter',
+  teamMode: false,
+  stealEnabled: true,
+  customQuestions: [],
+}
+
+export const QUIZ_SHOP_COSTS = {
+  hint1: 25,
+  hint2: 50,
+  skipShield: 40,
+  stealFee: 30,
+} as const
+
+export const QUIZ_SCORING = {
+  starterPoints: 100,
+  baseCorrect: 100,
+  maxSpeedBonus: 40,
+  streakThreshold: 3,
+  streakBonus: 25,
+  estimateWinner: 120,
+  estimateClose: 60,
+  stealAmount: 100,
+  stealCooldownRounds: 2,
+} as const
+
+export type QuizPhase = 'topic_spin' | 'reading' | 'answering' | 'reveal'
+
+export interface QuizSubmission {
+  guestId: string
+  choiceIndex?: number
+  estimateValue?: number
+  typedText?: string
+  skipped?: boolean
+  submittedAt: number
+  hintsBought: 0 | 1 | 2
+  eliminatedIndices: number[]
+  stealTargetId: string | null
+  /** Populated on reveal (or updated live by Host override on type questions). */
+  correct: boolean
+  hostApproved?: boolean
+  pointsDelta: number
+  speedBonus: number
+  streakBonus: number
+}
+
+export interface StealOutcome {
+  stealerId: string
+  targetId: string
+  succeeded: boolean
+  amount: number
+}
+
+export interface QuizRoundState {
+  questionIndex: number
+  totalQuestions: number
+  topicId: string
+  topicName: string
+  question: QuizQuestion
+  phase: QuizPhase
+  phaseStartedAt: number
+  phaseEndsAt: number | null
+  submissions: Record<string, QuizSubmission>
+  stealOutcomes: StealOutcome[]
+  closestEstimateGuestIds: string[]
+}
+
+export interface QuizSessionState {
+  usedQuestionIds: string[]
+  /** Last questionIndex where each guest triggered Krađa (for cooldown). */
+  lastStealAtIndex: Record<string, number>
+  /** Consecutive correct answers per guest. */
+  streaks: Record<string, number>
+  round: QuizRoundState | null
+}
+
+/** Question payload safe to send during answering (correct answer stripped!). */
+export interface PublicQuizQuestion {
+  id: string
+  topicId: string
+  kind: QuizQuestionKind
+  prompt: string
+  options?: readonly QuizImageOption[]
+  unit?: string
+  min?: number
+  max?: number
+  visualId?: string
+  imageUrl?: string
+  /** Populated ONLY once phase === 'reveal'. */
+  correctIndex?: number
+  correctAnswerDisplay?: string
+  explanation?: string
+}
+
+export interface PublicQuizAnswerRow {
+  guestId: string
+  displayValue: string
+  correct: boolean
+  skipped: boolean
+  hostApproved: boolean
+  pointsDelta: number
+}
+
+/** Private slice sent ONLY to the matching player's phone socket. */
+export interface PrivateQuizPlayerView {
+  locked: boolean
+  skipped: boolean
+  choiceIndex: number | null
+  estimateValue: number | null
+  typedText: string
+  hintsUnlocked: string[]
+  hintsBought: 0 | 1 | 2
+  eliminatedIndices: number[]
+  letterMask: string | null
+  stealTargetId: string | null
+  canBuyHint1: boolean
+  canBuyHint2: boolean
+  canSkipShield: boolean
+  canSteal: boolean
+  stealCooldownLeft: number
+  myStreak: number
+  myCorrect: boolean | null
+  myPointsDelta: number | null
+}
+
+export interface TeamStanding {
+  teamId: QuizTeamId
+  name: string
+  color: string
+  points: number
+  memberIds: string[]
+}
+
+export interface PublicQuizView {
+  questionIndex: number
+  totalQuestions: number
+  topicName: string
+  phase: QuizPhase
+  phaseEndsAt: number | null
+  question: PublicQuizQuestion
+  answeredCount: number
+  totalPlayersCount: number
+  /** Option distribution counts on reveal for choice/two_lies/image. */
+  optionCounts: number[]
+  answerRows: PublicQuizAnswerRow[]
+  stealOutcomes: StealOutcome[]
+  closestEstimateGuestIds: string[]
+  teamStandings: TeamStanding[]
+  myQuiz: PrivateQuizPlayerView | null
+}

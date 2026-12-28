@@ -1,0 +1,129 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Party games platform (docs/plans/party-games-platform.md).
+  // Top level is the home LAN server (`pnpm dev:games` on port 8792).
+  // `env.dev` serves dev.mercurypitch.com and `env.prod` serves mercurypitch.com.
+  "name": "mercury-pitch-games-home",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-30",
+  "build": {
+    "command": "node build-client.mjs",
+    "watch_dir": ["client", "src", "games", "../party-shared"],
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/games",
+      "/games/tv",
+      "/games/join",
+      "/api/*",
+      "/G/*",
+      "/GH/*",
+    ],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "GAME_ROOM", "class_name": "GameRoom" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "ratelimits": [
+    {
+      "name": "GAMES_CREATE_LIMIT",
+      "namespace_id": "4401",
+      "simple": { "limit": 15, "period": 60 },
+    },
+    {
+      "name": "GAMES_JOIN_LIMIT",
+      "namespace_id": "4402",
+      "simple": { "limit": 150, "period": 60 },
+    },
+  ],
+  "observability": { "enabled": false },
+  "env": {
+    "dev": {
+      "name": "mercury-pitch-games-dev",
+      "routes": [
+        {
+          "pattern": "dev.mercurypitch.com/api/games*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/G/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/GH/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/games*",
+          "zone_name": "mercurypitch.com",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "GAME_ROOM", "class_name": "GameRoom" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+      "ratelimits": [
+        {
+          "name": "GAMES_CREATE_LIMIT",
+          "namespace_id": "4403",
+          "simple": { "limit": 15, "period": 60 },
+        },
+        {
+          "name": "GAMES_JOIN_LIMIT",
+          "namespace_id": "4404",
+          "simple": { "limit": 150, "period": 60 },
+        },
+      ],
+      "observability": {
+        "enabled": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "invocation_logs": false,
+        },
+      },
+    },
+    "prod": {
+      "name": "mercury-pitch-games",
+      "routes": [
+        {
+          "pattern": "mercurypitch.com/api/games*",
+          "zone_name": "mercurypitch.com",
+        },
+        { "pattern": "mercurypitch.com/G/*", "zone_name": "mercurypitch.com" },
+        { "pattern": "mercurypitch.com/GH/*", "zone_name": "mercurypitch.com" },
+        {
+          "pattern": "mercurypitch.com/games*",
+          "zone_name": "mercurypitch.com",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "GAME_ROOM", "class_name": "GameRoom" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+      "ratelimits": [
+        {
+          "name": "GAMES_CREATE_LIMIT",
+          "namespace_id": "4405",
+          "simple": { "limit": 15, "period": 60 },
+        },
+        {
+          "name": "GAMES_JOIN_LIMIT",
+          "namespace_id": "4406",
+          "simple": { "limit": 150, "period": 60 },
+        },
+      ],
+      "observability": {
+        "enabled": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "invocation_logs": false,
+        },
+      },
+    },
+  },
+}

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="hr" data-theme="obsidian">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0c10" />
+    <title>Party Igre TV · MercuryPitch</title>
+    <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/games/brand.css" />
+    <link rel="stylesheet" href="/games/tv.css" />
+  </head>
+  <body class="screen-loading">
+    <section id="phone-card" class="phone-card" hidden>
+      <div class="phone-card-box">
+        <h1>Otvori ovo na TV-u ili računalu</h1>
+        <p id="phone-card-address" class="phone-card-address"></p>
+        <a class="phone-card-join" href="/games/join"
+          >Uđi u igru s ovog mobitela</a
+        >
+        <button id="phone-card-go" class="phone-card-go" type="button">
+          Koristi ovaj mobitel kao TV
+        </button>
+      </div>
+    </section>
+
+    <div id="sb-sky" class="sb-sky" hidden aria-hidden="true"></div>
+    <div id="reactions-layer" class="reactions-layer" aria-hidden="true"></div>
+
+    <div id="app">
+      <header id="top" class="top is-waiting">
+        <div class="brand">
+          <svg
+            class="mark"
+            viewBox="0 0 24 24"
+            width="32"
+            height="32"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <clipPath id="tv-orb">
+                <circle cx="12" cy="12" r="11.625" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#tv-orb)">
+              <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+              <path
+                class="mark-liquid"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+              />
+              <path
+                class="mark-wave"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+              />
+              <ellipse
+                class="mark-shine"
+                cx="8.25"
+                cy="5.8"
+                rx="2.625"
+                ry="1.4"
+                transform="rotate(-20 8.25 5.8)"
+              />
+            </g>
+            <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+          </svg>
+          <span>MercuryPitch</span>
+          <span id="brand-game" class="brand-sub grad-ink">Bez Filtera</span>
+        </div>
+
+        <div class="top-right">
+          <div id="room-chip" class="room-chip" hidden>
+            <span id="room-code-top" class="room-code-top"></span>
+          </div>
+          <div class="status" role="status">
+            <svg
+              class="wave"
+              viewBox="0 0 24 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+            </svg>
+            <span id="conn" class="conn">Spajanje</span>
+          </div>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn tv-corner-btn"
+            type="button"
+            aria-label="Tema"
+          ></button>
+          <button
+            id="btn-guide"
+            class="mp-icon-btn is-round tv-corner-btn"
+            type="button"
+            aria-label="Vodič i ikone"
+          ></button>
+        </div>
+      </header>
+
+      <div id="notice-bar" class="notice-bar" hidden></div>
+
+      <main class="stage">
+        <section id="view-loading" class="center-view">
+          <p class="loading-text">Pokrećemo sobu...</p>
+        </section>
+
+        <section id="view-lobby" class="lobby-view" hidden>
+          <div class="lobby-left">
+            <div id="qr-big" class="qr-box"></div>
+            <div class="qr-meta">
+              <p id="qr-mode-label" class="kicker">Skeniraj i uđi u igru</p>
+              <div id="code-big" class="code-big"></div>
+              <p class="join-alt">
+                ili otvori <strong id="join-host"></strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="lobby-right">
+            <div class="lobby-head">
+              <h1 id="lobby-title" class="grad-ink">Bez Filtera</h1>
+              <p id="lobby-count" class="lobby-count"></p>
+            </div>
+            <div id="lobby-config-summary" class="config-pills"></div>
+            <div id="lobby-roster" class="roster"></div>
+            <div id="lobby-quiz-preview" class="quiz-preview" hidden></div>
+          </div>
+        </section>
+
+        <section id="view-game" class="game-view" hidden></section>
+
+        <section id="view-scoreboard" class="scoreboard-view" hidden></section>
+
+        <section id="view-moved" class="center-view" hidden>
+          <h1>Soba se prebacila u drugu karticu</h1>
+          <button class="cta-btn" type="button" data-action="ok">
+            Vrati ovdje
+          </button>
+        </section>
+
+        <section id="view-ended" class="center-view" hidden>
+          <h1>Igra je završena</h1>
+          <div class="ended-actions">
+            <button class="cta-btn" type="button" data-action="new">
+              Nova soba
+            </button>
+            <a class="ghost-btn" href="/games">Sve igre</a>
+          </div>
+        </section>
+
+        <section id="view-error" class="center-view" hidden>
+          <h1>Server ne odgovara</h1>
+          <p class="muted">Pokušavamo opet. Je li TV na mreži?</p>
+        </section>
+      </main>
+
+      <footer id="controls" class="controls">
+        <div id="controls-left" class="controls-group">
+          <button
+            id="btn-primary"
+            class="pill is-primary"
+            type="button"
+            data-action="ok"
+            hidden
+          >
+            <span id="btn-primary-label">Kreni</span>
+            <span class="keycap">OK</span>
+          </button>
+          <button
+            id="btn-secondary"
+            class="pill"
+            type="button"
+            data-action="next"
+            hidden
+          >
+            <span id="btn-secondary-label">Dalje</span>
+            <span class="keycap">&rarr;</span>
+          </button>
+        </div>
+
+        <div class="controls-group">
+          <button
+            id="btn-scoreboard"
+            class="pill"
+            type="button"
+            data-action="scoreboard"
+            hidden
+          >
+            <span id="btn-scoreboard-icon" class="pill-ic"></span>
+            <span id="btn-scoreboard-label">Poredak</span>
+          </button>
+          <button
+            id="btn-mute"
+            class="pill is-icon-only"
+            type="button"
+            data-action="mute"
+            aria-label="Zvuk"
+          >
+            <span id="btn-mute-icon" class="pill-ic"></span>
+          </button>
+          <button
+            id="btn-host-qr"
+            class="pill"
+            type="button"
+            data-action="host"
+          >
+            <span id="btn-host-qr-icon" class="pill-ic"></span>
+            <span>Kod domaćina</span>
+            <span class="keycap">&darr;</span>
+          </button>
+          <a class="pill" href="/games" data-action="hub">Sve igre</a>
+        </div>
+      </footer>
+    </div>
+
+    <video id="keepawake" class="keepawake" muted loop playsinline></video>
+    <script src="/games/build/tv.js"></script>
+  </body>
+</html>

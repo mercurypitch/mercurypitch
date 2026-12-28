@@ -1,0 +1,683 @@
+// ============================================================
+// Party Games TV stage controller — QR lobby, themes, ? guide, audio & live play
+// ============================================================
+
+import { renderSVG } from 'uqr'
+import { createAudioCues } from '../../party-shared/client/audio-cues'
+import { byId, escapeHtml, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
+import { partyIconSvg } from '../../party-shared/client/icons'
+import type { RoomConnection } from '../../party-shared/client/socket'
+import { connectRoom } from '../../party-shared/client/socket'
+import { applyPartyTheme, bindTapTooltips, currentPartyTheme, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, readSavedTheme, } from '../../party-shared/client/themes'
+import { checkTypeface, fillScreen, holdScreen, KEY, setKeepAwakeVideo, } from '../../party-shared/client/tv-device'
+import type { TvSession } from '../../party-shared/client/tv-saved'
+import { createSavedSession } from '../../party-shared/client/tv-saved'
+import { PERSONA_BY_ID } from '../games/debate/personas'
+import type { DebatePersonaId } from '../games/debate/types'
+import { QUIZ_FLAVORS } from '../games/quiz/flavors'
+import type { PlayableGameId } from '../games/registry'
+import { COPY_HR } from '../src/i18n-hr'
+import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
+import { spawnReactionBurst } from './reactions'
+import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
+import { quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { renderScoreboardSky } from './tv-scoreboard'
+
+const DEBATE_LOBBY_PREVIEW_IDS: readonly DebatePersonaId[] = [
+  'tajkun',
+  'kratki-fitilj',
+  'baka',
+  'detektiv',
+  'kralj',
+  'pirat',
+]
+
+const savedStore = createSavedSession('mp-games-tv')
+const cues = createAudioCues()
+const PAGE_ID = randomHex(8)
+const HOST_CODE_MS = 30_000
+const NOTICE_MS = 7_000
+
+let session: TvSession | null = null
+let connection: RoomConnection<GamesClientMessage> | null = null
+let room: PublicRoomState | null = null
+let online = false
+let wasOnline = false
+let gone = false
+let hasMoved = false
+let failedToStart = false
+let hostCode = false
+let hostCodeTimer = 0
+let lastNoticeId = 0
+let noticeTimer = 0
+let lastPhaseKey = ''
+let lastTickSec = -1
+let lastQrUrl = ''
+
+function requestedGame(): PlayableGameId {
+  const raw = new URLSearchParams(window.location.search).get('game')
+  return raw === 'quiz' ? 'quiz' : 'debate'
+}
+
+function send(msg: GamesClientMessage): void {
+  connection?.send(msg)
+}
+
+function showPhoneGuardIfNeeded(): Promise<void> {
+  if (!isPhone()) return Promise.resolve()
+  setText('phone-card-address', `${window.location.host}/games`)
+  byId('phone-card').hidden = false
+  return new Promise((resolve) => {
+    byId('phone-card-go').addEventListener('click', () => {
+      byId('phone-card').hidden = true
+      resolve()
+    })
+  })
+}
+
+async function resumeOrCreateRoom(): Promise<TvSession | null> {
+  const saved = savedStore.read()
+  if (saved !== null) {
+    try {
+      const res = await fetch(`/api/games/${saved.code}`)
+      if (res.status !== 404) return saved
+    } catch {
+      return saved
+    }
+  }
+  try {
+    const res = await fetch('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        gameId: requestedGame(),
+        theme: readSavedTheme(),
+      }),
+    })
+    if (!res.ok) return null
+    const created = (await res.json()) as TvSession
+    savedStore.write(created)
+    return created
+  } catch {
+    return null
+  }
+}
+
+function renderQr(ready: TvSession, forHost: boolean): void {
+  const origin = `${window.location.protocol}//${window.location.host}`
+  const target = forHost
+    ? `${origin}/GH/${ready.code}/${ready.hostToken}`
+    : `${origin}/G/${ready.code}`
+  if (lastQrUrl === target) return
+  lastQrUrl = target
+  setHtml('qr-big', renderSVG(target, { ecc: 'M', border: 2 }))
+  setText('qr-mode-label', forHost ? COPY_HR.hostCode : COPY_HR.scanToJoin)
+}
+
+function renderDebateLobbyPills(state: PublicRoomState): string {
+  const cfg = state.debateConfig
+  const personaModeText =
+    cfg.personaMode === 'secret'
+      ? COPY_HR.debate.personaSecret
+      : cfg.personaMode === 'audience'
+        ? COPY_HR.debate.personaAudience
+        : COPY_HR.debate.personaPublic
+  return [
+    `${cfg.speechSec}s govor / ${cfg.rebuttalSec}s replika`,
+    `${cfg.roundsPerMatch} runde · ${cfg.matchesCount} dvoboja`,
+    `Persone: ${personaModeText}`,
+    cfg.rotationMode === 'winner_stays'
+      ? COPY_HR.debate.rotationWinnerStays
+      : COPY_HR.debate.rotationFresh,
+    cfg.twistRound ? 'Preokret uklj.' : '',
+  ]
+    .filter(Boolean)
+    .map((part) => `<span>${escapeHtml(part)}</span>`)
+    .join('<span class="spec-sep">·</span>')
+}
+
+function renderEmptyLobbyPreview(isQuiz: boolean): string {
+  if (isQuiz) {
+    const cards = QUIZ_FLAVORS.map(
+      (f) => `
+          <div class="poster-card" style="border-color:${f.accent}">
+            <div class="poster-art">
+              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(f.name)}</div>
+            </div>
+          </div>`,
+    ).join('')
+    return `<div class="lobby-posters is-preview-12">${cards}</div>`
+  }
+  const cards = DEBATE_LOBBY_PREVIEW_IDS.map((id) => {
+    const persona = PERSONA_BY_ID[id]
+    return `
+          <div class="poster-card is-debate-preview">
+            <div class="poster-art">
+              <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor">${escapeHtml(persona.name)}</div>
+            </div>
+          </div>`
+  }).join('')
+  return `<div class="lobby-posters is-preview-6">${cards}</div>`
+}
+
+function renderLobby(state: PublicRoomState): void {
+  const isQuiz = state.gameId === 'quiz'
+  setText('brand-game', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
+  setText('lobby-title', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
+  setText('lobby-count', COPY_HR.playersJoined(state.players.length))
+
+  if (session !== null) {
+    renderQr(session, hostCode)
+    setText('code-big', formatCode(session.code))
+    setText('join-host', `${window.location.host}/games/join`)
+  }
+
+  setHtml(
+    'lobby-config-summary',
+    isQuiz ? renderQuizLobbyPills(state) : renderDebateLobbyPills(state),
+  )
+
+  const rosterEl = byId('lobby-roster')
+  rosterEl.hidden = state.players.length === 0
+  setHtml(
+    'lobby-roster',
+    isQuiz ? renderQuizLobbyRoster(state) : renderDebateLobbyRoster(state),
+  )
+
+  const previewBox = byId('lobby-quiz-preview')
+  previewBox.hidden = state.players.length > 0
+  if (state.players.length === 0) {
+    setHtml('lobby-quiz-preview', renderEmptyLobbyPreview(isQuiz))
+  }
+}
+
+function showView(
+  active:
+    | 'loading'
+    | 'lobby'
+    | 'game'
+    | 'scoreboard'
+    | 'moved'
+    | 'ended'
+    | 'error',
+): void {
+  const views = [
+    'loading',
+    'lobby',
+    'game',
+    'scoreboard',
+    'moved',
+    'ended',
+    'error',
+  ] as const
+  for (const name of views) {
+    byId(`view-${name}`).hidden = name !== active
+  }
+  byId('sb-sky').hidden = active !== 'scoreboard'
+  document.body.className = `screen-${active}`
+}
+
+function handleAudioCues(state: PublicRoomState): void {
+  const phaseKey =
+    state.phase === 'playing' && state.debate !== null
+      ? `debate:${state.debate.matchNumber}:${state.debate.round}:${state.debate.phase}`
+      : state.phase === 'playing' && state.quiz !== null
+        ? `quiz:${state.quiz.questionIndex}:${state.quiz.phase}`
+        : state.phase
+  if (phaseKey === lastPhaseKey) return
+  lastPhaseKey = phaseKey
+  lastTickSec = -1
+  if (
+    state.phase === 'scoreboard' ||
+    state.phase === 'lobby' ||
+    state.quiz?.phase === 'topic_spin'
+  ) {
+    byId('notice-bar').hidden = true
+  }
+  if (state.phase === 'scoreboard') {
+    cues.revealFanfare()
+    return
+  }
+  if (state.phase !== 'playing') return
+  if (state.quiz !== null) {
+    if (state.quiz.phase === 'answering') {
+      cues.startChime()
+    } else if (state.quiz.phase === 'reveal') {
+      const anySteal = state.quiz.stealOutcomes.some((s) => s.succeeded)
+      if (anySteal) cues.twistHit()
+      else cues.revealFanfare()
+    }
+    return
+  }
+  if (state.debate === null) return
+  switch (state.debate.phase) {
+    case 'twist_reveal':
+      cues.twistHit()
+      break
+    case 'arguing':
+    case 'rebuttal':
+      cues.startChime()
+      break
+    case 'voting':
+      cues.buzzer()
+      break
+    case 'round_result':
+    case 'match_result':
+      cues.revealFanfare()
+      break
+    default:
+      break
+  }
+}
+
+function activeControlsFor(state: PublicRoomState | null) {
+  if (state !== null && state.phase === 'playing' && state.scoreboardOpen) {
+    return {
+      primaryLabel: COPY_HR.resumeGame,
+      primaryMessage: {
+        t: 'toggleScoreboard',
+        open: false,
+      } satisfies GamesClientMessage,
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  if (state !== null && state.gameId === 'quiz') {
+    return tvQuizControlsFor(state)
+  }
+  return tvControlsFor(state)
+}
+
+function showNotice(text: string): void {
+  const bar = byId('notice-bar')
+  bar.textContent = text
+  bar.hidden = false
+  window.clearTimeout(noticeTimer)
+  noticeTimer = window.setTimeout(() => {
+    bar.hidden = true
+  }, NOTICE_MS)
+}
+
+function renderControls(): void {
+  const spec = activeControlsFor(room)
+  const primary = byId('btn-primary')
+  const secondary = byId('btn-secondary')
+  primary.hidden = spec.primaryLabel === null
+  if (spec.primaryLabel !== null) {
+    setText('btn-primary-label', spec.primaryLabel)
+  }
+  secondary.hidden = spec.secondaryLabel === null
+  if (spec.secondaryLabel !== null) {
+    setText('btn-secondary-label', spec.secondaryLabel)
+  }
+  const scoreBtn = byId('btn-scoreboard')
+  const showScoreToggle = room !== null && room.phase === 'playing'
+  scoreBtn.hidden = !showScoreToggle
+  if (showScoreToggle && room !== null) {
+    setHtml('btn-scoreboard-icon', partyIconSvg('podium'))
+    setText(
+      'btn-scoreboard-label',
+      room.scoreboardOpen ? COPY_HR.resumeGame : COPY_HR.showScoreboard,
+    )
+  }
+  byId('btn-host-qr').hidden = room !== null && room.phase !== 'lobby'
+  setHtml('btn-host-qr-icon', partyIconSvg('qrCode'))
+  const muted = cues.isMuted()
+  setHtml('btn-mute-icon', partyIconSvg(muted ? 'soundOff' : 'soundOn'))
+  byId('btn-mute').setAttribute(
+    'aria-label',
+    muted ? COPY_HR.muteAudio : COPY_HR.unmuteAudio,
+  )
+}
+
+function render(): void {
+  const top = byId('top')
+  top.className = online ? 'top is-online' : 'top is-waiting'
+  setText(
+    'conn',
+    online
+      ? COPY_HR.connected
+      : wasOnline
+        ? COPY_HR.reconnecting
+        : COPY_HR.connecting,
+  )
+
+  const chip = byId('room-chip')
+  if (session !== null && room !== null && room.phase !== 'lobby') {
+    chip.hidden = false
+    setText('room-code-top', formatCode(session.code))
+  } else {
+    chip.hidden = true
+  }
+
+  if (failedToStart) {
+    showView('error')
+    return
+  }
+  if (hasMoved) {
+    showView('moved')
+    return
+  }
+  if (gone || room?.phase === 'ended') {
+    showView('ended')
+    return
+  }
+  if (room === null) {
+    showView('loading')
+    return
+  }
+
+  if (room.notice !== null && room.notice.id !== lastNoticeId) {
+    lastNoticeId = room.notice.id
+    showNotice(room.notice.text)
+  }
+
+  if (room.phase === 'lobby') {
+    showView('lobby')
+    renderLobby(room)
+  } else if (room.phase === 'playing' && room.scoreboardOpen) {
+    showView('scoreboard')
+    const gameTitle =
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
+    setText('brand-game', `${gameTitle} · ${COPY_HR.debate.liveStandingsTitle}`)
+    setHtml(
+      'sb-sky',
+      renderScoreboardSky(
+        room.gameId === 'quiz'
+          ? quizScoreboardSkyImages(room)
+          : debateScoreboardSkyImages(room),
+      ),
+    )
+    setHtml(
+      'view-scoreboard',
+      room.gameId === 'quiz'
+        ? renderQuizScoreboard(room, true)
+        : renderScoreboard(room, true),
+    )
+  } else if (room.phase === 'playing') {
+    showView('game')
+    setText(
+      'brand-game',
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title,
+    )
+    setHtml(
+      'view-game',
+      room.gameId === 'quiz'
+        ? renderQuizStage(room, Date.now())
+        : renderDebateStage(room, Date.now()),
+    )
+  } else if (room.phase === 'scoreboard') {
+    showView('scoreboard')
+    const gameTitle =
+      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
+    setText('brand-game', `${gameTitle} · ${COPY_HR.quiz.scoreboardTitle}`)
+    setHtml(
+      'sb-sky',
+      renderScoreboardSky(
+        room.gameId === 'quiz'
+          ? quizScoreboardSkyImages(room)
+          : debateScoreboardSkyImages(room),
+      ),
+    )
+    setHtml(
+      'view-scoreboard',
+      room.gameId === 'quiz'
+        ? renderQuizScoreboard(room, false)
+        : renderScoreboard(room, false),
+    )
+  }
+  renderControls()
+}
+
+function tickClock(): void {
+  if (room?.phase !== 'playing') return
+  const endsAt =
+    room.gameId === 'quiz'
+      ? (room.quiz?.phaseEndsAt ?? null)
+      : (room.debate?.phaseEndsAt ?? null)
+  if (endsAt === null) return
+  const now = Date.now()
+  const sec = Math.max(0, Math.ceil((endsAt - now) / 1000))
+  const el = document.getElementById('tv-timer')
+  if (el !== null) {
+    el.textContent = formatRemaining(endsAt, now)
+    const isChip = el.className.indexOf('d1-timer-chip') !== -1
+    const baseCls = isChip ? 'd1-timer-chip' : 'timer-pill-tv'
+    el.className = sec <= 5 ? `${baseCls} is-urgent` : baseCls
+  }
+  const ring = document.getElementById('tv-ring-arc')
+  if (ring !== null && room.gameId === 'debate') {
+    const offset = debateRingOffset(endsAt, debatePhaseDurationMs(room), now)
+    ring.style.strokeDashoffset = String(offset)
+    ring.setAttribute(
+      'class',
+      sec <= 5 ? 'd1-ring-arc is-urgent' : 'd1-ring-arc',
+    )
+  }
+  const shouldTick =
+    room.gameId === 'quiz'
+      ? room.quiz?.phase === 'answering'
+      : room.debate?.phase === 'arguing' || room.debate?.phase === 'rebuttal'
+  if (sec !== lastTickSec && sec > 0 && sec <= 5 && shouldTick) {
+    lastTickSec = sec
+    if (sec <= 3) cues.urgentTick()
+    else cues.tick()
+  }
+}
+
+function triggerPrimary(): void {
+  cues.unlock()
+  holdScreen()
+  setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  if (hasMoved && session !== null) {
+    hasMoved = false
+    connectTo(session)
+    return
+  }
+  const spec = activeControlsFor(room)
+  if (spec.primaryMessage !== null) send(spec.primaryMessage)
+}
+
+function triggerSecondary(): void {
+  cues.unlock()
+  const spec = activeControlsFor(room)
+  if (spec.secondaryMessage !== null) send(spec.secondaryMessage)
+}
+
+function toggleHostQr(): void {
+  if (session === null) return
+  hostCode = !hostCode
+  window.clearTimeout(hostCodeTimer)
+  if (hostCode) {
+    hostCodeTimer = window.setTimeout(() => {
+      hostCode = false
+      if (session !== null) renderQr(session, false)
+    }, HOST_CODE_MS)
+  }
+  renderQr(session, hostCode)
+}
+
+function startFreshRoom(): void {
+  savedStore.write(null)
+  window.location.reload()
+}
+
+let themeHandle: { isOpen: () => boolean } | null = null
+let guideHandle: { isOpen: () => boolean } | null = null
+
+function bindEvents(): void {
+  document.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const btn = target.closest('[data-action]')
+    if (btn === null) return
+    const action = btn.getAttribute('data-action')
+    if (action === 'ok') triggerPrimary()
+    else if (action === 'next') triggerSecondary()
+    else if (action === 'mute') {
+      if (!cues.isMuted() && cues.isLocked()) {
+        cues.unlock()
+      } else {
+        cues.setMuted(!cues.isMuted())
+        if (!cues.isMuted()) cues.unlock()
+      }
+      renderControls()
+    } else if (action === 'scoreboard') {
+      send({ t: 'toggleScoreboard' })
+    } else if (action === 'host') {
+      toggleHostQr()
+    } else if (action === 'new') {
+      startFreshRoom()
+    }
+  })
+
+  // Unlock Web Audio on the very first interaction anywhere on the TV page.
+  const unlockOnce = (): void => {
+    cues.unlock()
+    document.removeEventListener('pointerdown', unlockOnce, true)
+    document.removeEventListener('keydown', unlockOnce, true)
+  }
+  document.addEventListener('pointerdown', unlockOnce, true)
+  document.addEventListener('keydown', unlockOnce, true)
+
+  document.addEventListener('keydown', (event) => {
+    if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true) return
+    const key = event.keyCode || event.which
+    if (key === KEY.ok) {
+      event.preventDefault()
+      fillScreen()
+      triggerPrimary()
+    } else if (key === KEY.right) {
+      event.preventDefault()
+      triggerSecondary()
+    } else if (key === KEY.down) {
+      event.preventDefault()
+      toggleHostQr()
+    } else if (key === KEY.escape || key === KEY.backTizen) {
+      event.preventDefault()
+      window.location.href = '/games'
+    }
+  })
+}
+
+function onServerMessage(msg: GamesServerMessage): void {
+  if (msg.t === 'welcome') {
+    // State frame follows immediately.
+  } else if (msg.t === 'state') {
+    const first = room === null
+    room = msg.s
+    if (room.theme !== currentPartyTheme()) {
+      applyPartyTheme(room.theme, true)
+    }
+    if (first && room.phase === 'lobby' && room.gameId !== requestedGame()) {
+      send({ t: 'selectGame', gameId: requestedGame() })
+    }
+    handleAudioCues(room)
+    render()
+  } else if (msg.t === 'react') {
+    spawnReactionBurst(msg.guestId, msg.kind)
+    cues.cheer(msg.kind)
+  } else if (msg.t === 'moved') {
+    hasMoved = true
+    connection?.close()
+    render()
+  }
+}
+
+function connectTo(ready: TvSession): void {
+  connection?.close()
+  connection = connectRoom<GamesClientMessage, GamesServerMessage>(
+    `/api/games/${ready.code}/ws`,
+    `/api/games/${ready.code}`,
+    {
+      onOpen: () => {
+        send({
+          t: 'hello',
+          role: 'tv',
+          tvToken: ready.tvToken,
+          page: PAGE_ID,
+          ready: true,
+        })
+      },
+      onMessage: onServerMessage,
+      onStatus: (isOnline) => {
+        online = isOnline
+        if (isOnline) wasOnline = true
+        render()
+      },
+      onGone: () => {
+        gone = true
+        savedStore.write(null)
+        render()
+      },
+    },
+  )
+}
+
+async function boot(): Promise<void> {
+  initPartyTheme()
+  checkTypeface()
+  bindTapTooltips()
+  themeHandle = mountThemeSwitcher(byId('btn-theme'), (theme) => {
+    send({ t: 'setTheme', theme })
+  })
+  guideHandle = mountGuideOverlay(byId('btn-guide'), {
+    title: 'Kako se igra',
+    rules: [
+      'Skeniraj QR kod mobitelom. TV je pozornica, mobitel je tvoj kontroler.',
+      'Prvi igrač je domaćin i bira pravila. Ulogu domaćina možeš prenijeti bilo kome u listi igrača.',
+      'Dodirni ikonu ako želiš kratko objašnjenje što radi.',
+    ],
+    icons: [
+      {
+        icon: 'leadMic',
+        title: '1. Glavni argument',
+        desc: 'Govori prvi i otvara rundu u svojoj personi.',
+      },
+      {
+        icon: 'replicaBolt',
+        title: '2. Replika',
+        desc: 'Kratki protunapad odmah nakon protivnika.',
+      },
+      {
+        icon: 'secretMask',
+        title: 'Tajna persona',
+        desc: 'Samo govornik vidi ulogu, publika pogađa na kraju.',
+      },
+      {
+        icon: 'stealHeist',
+        title: 'Krađa bodova',
+        desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
+      },
+      {
+        icon: 'hintBulb',
+        title: 'Hint + 50/50',
+        desc: 'Otključava trag i briše dva kriva odgovora.',
+      },
+      {
+        icon: 'hostCrown',
+        title: 'Prenesi domaćina',
+        desc: 'Prebacuje vođenje igre drugom igraču.',
+      },
+    ],
+  })
+  bindEvents()
+  window.setInterval(tickClock, 250)
+  await showPhoneGuardIfNeeded()
+  const ready = await resumeOrCreateRoom()
+  if (ready === null) {
+    failedToStart = true
+    render()
+    return
+  }
+  session = ready
+  connectTo(ready)
+}
+
+void boot()

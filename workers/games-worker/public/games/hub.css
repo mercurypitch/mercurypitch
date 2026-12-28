@@ -1,0 +1,254 @@
+/* /games Hub selector — works on 1080p TV browsers (remote arrows + OK) and
+   desktop/mobile browsers. Flexbox and margins only (Chrome 53 safe). */
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--ground);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hub-shell {
+  max-width: 1520px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 4.5vh 4.5vw 3.5vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand .mark {
+  width: 34px;
+  height: 34px;
+  margin-right: 11px;
+}
+
+.brand-sub {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.hub-actions {
+  display: flex;
+  align-items: center;
+}
+
+.hub-actions > * + * {
+  margin-left: 10px;
+}
+
+.hub-join-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+
+.hub-join-btn svg {
+  margin-right: 7px;
+}
+
+.hub-join-btn:hover,
+.hub-join-btn:focus {
+  outline: none;
+  border-color: var(--cta-bg);
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-1px);
+}
+
+.hub-main {
+  margin: 4vh 0;
+}
+
+.hub-title {
+  margin: 0 0 28px;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1.1;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -14px;
+}
+
+.game-card {
+  position: relative;
+  flex: 1 1 310px;
+  margin: 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--card-shadow);
+  transition:
+    transform 0.22s cubic-bezier(0.3, 0.9, 0.3, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.game-card:hover,
+.game-card:focus,
+.game-card.is-selected {
+  outline: none;
+  border-color: var(--cta-bg);
+  background: var(--surface-lift);
+  transform: translateY(-3px);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.62),
+    0 0 0 1px var(--cta-bg);
+}
+
+.card-art {
+  position: relative;
+  width: 100%;
+  padding-top: 60%;
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+
+.card-art img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-art::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 16, 0) 0%,
+    var(--surface-solid) 100%
+  );
+}
+
+.card-body {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-name {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+}
+
+.card-meta {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.hub-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-2);
+}
+
+.keycap {
+  display: inline-block;
+  padding: 2px 8px;
+  margin: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .hub-shell {
+    padding: 20px 16px 32px;
+  }
+  .hub-title {
+    font-size: 32px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    font-size: 19px;
+    margin-bottom: 12px;
+  }
+  .hub-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .hub-join-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .key-hint {
+    display: none;
+  }
+}

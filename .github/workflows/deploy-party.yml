@@ -29,6 +29,7 @@ on:
       - main
     paths:
       - 'workers/party-worker/**'
+      - 'workers/party-shared/**'
       - 'src/lib/**'
       - 'src/db/stem-blob-data.ts'
       - 'src/features/stem-mixer/pitch-edit-model.ts'

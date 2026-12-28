@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="hr" data-theme="obsidian">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0c10" />
+    <title>Uđi u igru · MercuryPitch</title>
+    <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/games/brand.css" />
+    <link rel="stylesheet" href="/games/guest.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header id="top" class="top">
+        <div class="top-row">
+          <div class="brand">
+            <svg
+              class="mark"
+              viewBox="0 0 24 24"
+              width="28"
+              height="28"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <defs>
+                <clipPath id="g-orb">
+                  <circle cx="12" cy="12" r="11.625" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#g-orb)">
+                <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+                <path
+                  class="mark-liquid"
+                  d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+                />
+                <path
+                  class="mark-wave"
+                  d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+                />
+                <ellipse
+                  class="mark-shine"
+                  cx="8.25"
+                  cy="5.8"
+                  rx="2.625"
+                  ry="1.4"
+                  transform="rotate(-20 8.25 5.8)"
+                />
+              </g>
+              <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+            </svg>
+            <span class="brand-name">MercuryPitch</span>
+            <span id="brand-game" class="brand-sub grad-ink">Party Igre</span>
+          </div>
+          <div class="top-tools">
+            <button
+              id="btn-theme"
+              class="mp-icon-btn"
+              type="button"
+              aria-label="Tema"
+            ></button>
+            <button
+              id="btn-guide"
+              class="mp-icon-btn is-round"
+              type="button"
+              aria-label="Vodič i ikone"
+            ></button>
+          </div>
+        </div>
+        <div id="conn" class="conn" role="status" hidden>
+          <svg
+            class="wave"
+            viewBox="0 0 24 12"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+          </svg>
+          <span id="conn-text" class="conn-text">Spajanje</span>
+          <span id="room-code" class="conn-code"></span>
+        </div>
+      </header>
+
+      <section id="screen-join" class="screen" hidden>
+        <h1 class="grad-ink">Uđi u igru</h1>
+        <form id="join-form" class="stack">
+          <input
+            id="join-code"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="9"
+            placeholder="Kod s TV-a"
+            aria-label="Kod sobe s TV-a"
+          />
+          <button class="primary" type="submit">Uđi</button>
+        </form>
+        <p id="join-error" class="status is-error" role="alert"></p>
+        <p class="own-hint">
+          Nemaš sobu? Otvori <strong id="tv-address"></strong> na TV-u.
+        </p>
+      </section>
+
+      <section id="screen-name" class="screen" hidden>
+        <h1 class="grad-ink">Kako da te TV zove?</h1>
+        <form id="name-form" class="stack">
+          <input
+            id="name-input"
+            type="text"
+            maxlength="24"
+            autocomplete="nickname"
+            placeholder="Tvoje ime"
+            aria-label="Tvoje ime"
+          />
+          <button class="primary" type="submit">Dalje</button>
+        </form>
+      </section>
+
+      <section id="screen-room" hidden>
+        <div id="toast" class="toast" role="status" hidden></div>
+        <div id="player-strip" class="player-strip"></div>
+        <div id="room-body"></div>
+        <details id="players-fold" class="card fold">
+          <summary><span id="players-summary">Igrači</span></summary>
+          <ul id="players-list" class="players-list"></ul>
+        </details>
+        <div class="foot-actions">
+          <button id="btn-rename" class="link-btn" type="button">
+            Promijeni ime
+          </button>
+          <button id="btn-end" class="danger-link" type="button" hidden>
+            Završi sobu
+          </button>
+        </div>
+      </section>
+
+      <section id="screen-gone" class="screen" hidden>
+        <h1 id="gone-title">Igra je završena</h1>
+        <p id="gone-text" class="lead"></p>
+        <a class="primary btn-link" href="/games/join">Uđi u novu sobu</a>
+      </section>
+    </main>
+
+    <script src="/games/build/guest.js"></script>
+  </body>
+</html>
