@@ -101,6 +101,12 @@ export interface TvStageView {
     ctx: CanvasRenderingContext2D,
     layout: TvStageLayout,
   ) => number
+  /** Visual lag compensation in seconds for remote-mic stages (`lane` keeps the
+   * singer's live pitch dot on the now marker; `lyrics` follows TV speakers). */
+  readonly stageLag?: (nowMs: number) => {
+    readonly lane: number
+    readonly lyrics: number
+  }
 }
 
 /** A view for the stage page, its sprites on canvases from `factory`. */
@@ -690,13 +696,22 @@ export function drawTvStage(
     return
   }
   const position = tvStagePosition(state, nowMs)
+  const lag = view.stageLag?.(nowMs)
+  const lanePosition =
+    lag !== undefined && lag.lane > 0
+      ? Math.max(0, position - lag.lane)
+      : position
+  const lyricPosition =
+    lag !== undefined && lag.lyrics > 0
+      ? Math.max(0, position - lag.lyrics)
+      : position
   const paused = pauseScreenOf(state, nowMs)?.shown ?? 0
   drawHeader(ctx, layout, song.title, state, 1 - paused, view)
-  drawLane(ctx, layout, state, position, view.sprites)
+  drawLane(ctx, layout, state, lanePosition, view.sprites)
   const { lyrics } = song
-  const index = segmentAt(lyrics, position)
+  const index = segmentAt(lyrics, lyricPosition)
   const segment = lyrics[index] as LyricWindowSegment | undefined
-  const frame = { lyrics, index, position, size, view }
+  const frame = { lyrics, index, position: lyricPosition, size, view }
   const isSung = segment !== undefined && segment.current.length > 0
   if (layout.mode === 'big-lyrics' && isSung)
     drawBigLyrics(ctx, layout, segment, frame)

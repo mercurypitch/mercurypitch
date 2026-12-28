@@ -80,6 +80,8 @@ export interface PartySinger {
   /** The notes hit so far, 0 to 100, or null before there are enough. */
   readonly score: number | null
   readonly now: number
+  /** Song position in seconds for count-in dots (defaults to tvStagePosition). */
+  readonly position?: number
   /** State of the TV mic sign on the pitch lane, or null when hidden. */
   readonly mic?: MicSignState | null
   /** Current voice loudness 0..1 (levelFromRms) for the listening waves. */
@@ -174,6 +176,7 @@ export function drawParty(
     })
   }
   if (state.clock?.playing !== true) return
-  const lit = countIn(state.song.lyrics, tvStagePosition(state, party.now))
+  const position = party.position ?? tvStagePosition(state, party.now)
+  const lit = countIn(state.song.lyrics, position)
   if (lit !== null) drawDots(ctx, layout, lit)
 }

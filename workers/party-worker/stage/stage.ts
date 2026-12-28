@@ -11,6 +11,7 @@ import { createFrameMeter } from '@/lib/cast-receiver/frame-meter'
 import { tvStageFrame } from '@/lib/tv-stage/feed'
 import type { TvStageLayout, TvStageLayoutMode, TvStageSize, } from '@/lib/tv-stage/layout'
 import { setStageFace, tvStageLayout } from '@/lib/tv-stage/layout'
+import { tvStagePosition } from '@/lib/tv-stage/model'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { createTvStageView } from '@/lib/tv-stage/renderer'
@@ -24,6 +25,7 @@ import { legendFaces } from './legend-faces'
 import { createMicSign } from './mic-sign'
 import { drawParty, partyHeaderRightWidth } from './party-paint'
 import { stageClock } from './stage-clock'
+import { createStageLag } from './stage-lag'
 import { createVoiceJudge, unscoredReason, voiceEndLine } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
@@ -64,6 +66,7 @@ async function start(
   let micLevelAt = 0
   let layoutMode: TvStageLayoutMode = 'both'
   const micSign = createMicSign()
+  const stageLag = createStageLag()
   let judge = createVoiceJudge([])
   /** Beside the queue, the card there already names the singer and title, and
    * the cheers go up over that. */
@@ -98,6 +101,13 @@ async function start(
           singer: isAlone() ? singer : '',
           listening,
         }),
+      stageLag: (nowMs) =>
+        stageLag.step(
+          nowMs,
+          loop.state().clock?.playing === true,
+          listening,
+          judge.lag(),
+        ),
     },
     pixelRatio: () => {
       const ratio = window.devicePixelRatio || 1
@@ -106,12 +116,16 @@ async function start(
     afterDraw: (ctx, size, time) => {
       const now = Date.now()
       const liveLevel = now - micLevelAt < 400 ? micLevel : 0
-      drawParty(ctx, frameLayout ?? layoutOf(size), loop.state(), {
+      const state = loop.state()
+      const lag = stageLag.read()
+      const position = Math.max(0, tvStagePosition(state, now) - lag.lyrics)
+      drawParty(ctx, frameLayout ?? layoutOf(size), state, {
         singer: isAlone() ? singer : '',
         ink,
         listening,
         score: judge.score(),
         now,
+        position,
         mic,
         micLevel: liveLevel,
         micSign,
@@ -129,6 +143,7 @@ async function start(
       last = null
       singer = sungBy
       ink = inkOfSinger
+      stageLag.reset()
       judge = createVoiceJudge(song.notes, finePitchesOf(message))
       // Idle first: the same song sung twice in a row starts afresh.
       loop.receive(TV_STAGE_IDLE)
@@ -175,6 +190,7 @@ async function start(
     }),
     idle() {
       last = null
+      stageLag.reset()
       loop.receive(TV_STAGE_IDLE)
     },
     describe() {
