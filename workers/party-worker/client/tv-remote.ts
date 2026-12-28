@@ -55,39 +55,51 @@ const SLIDE_REPEAT_MS = 140
 const isSlideArrow = (key: number): boolean =>
   key === KEY.left || key === KEY.right
 
-const SLIDER_ACTIONS: Record<number, RemoteAction | undefined> = {
-  [KEY.ok]: 'leave',
-  [KEY.up]: 'leave',
-  [KEY.down]: 'leave',
-  [KEY.left]: 'softer',
-  [KEY.right]: 'louder',
-  [KEY.escape]: 'cancel',
-  [KEY.backWebOs]: 'cancel',
-  [KEY.backTizen]: 'cancel',
+/** On the slider, the arrows go along it, OK/Up/Down keep it, and Escape undoes. */
+function sliderAction(key: number): RemoteAction | null {
+  switch (key) {
+    case KEY.ok:
+      return 'leave'
+    case KEY.left:
+      return 'softer'
+    case KEY.right:
+      return 'louder'
+    case KEY.up:
+    case KEY.down:
+      return 'leave'
+    case KEY.escape:
+      return 'cancel'
+    default:
+      return null
+  }
 }
 
-const KEY_ACTIONS: Record<number, RemoteAction | undefined> = {
-  [KEY.left]: 'slide',
-  [KEY.ok]: 'ok',
-  [KEY.right]: 'skip',
-  [KEY.fastForward]: 'skip',
-  [KEY.nextTrack]: 'skip',
-  [KEY.up]: 'updown',
-  [KEY.down]: 'updown',
-  [KEY.escape]: 'back',
-  [KEY.backWebOs]: 'back',
-  [KEY.backTizen]: 'back',
-  [KEY.play]: 'play',
-  [KEY.pause]: 'pause',
-  [KEY.playPause]: 'toggle',
-  [KEY.playPauseTizen]: 'toggle',
+function keyAction(key: number): RemoteAction | null {
+  switch (key) {
+    case KEY.left:
+      return 'slide'
+    case KEY.ok:
+      return 'ok'
+    case KEY.right:
+    case KEY.fastForward:
+    case KEY.nextTrack:
+      return 'skip'
+    case KEY.up:
+    case KEY.down:
+      return 'updown'
+    case KEY.escape:
+      return 'back'
+    case KEY.play:
+      return 'play'
+    case KEY.pause:
+      return 'pause'
+    case KEY.playPause:
+    case KEY.playPauseTizen:
+      return 'toggle'
+    default:
+      return null
+  }
 }
-
-/** On the slider, the arrows go along it, OK/Up/Down keep it, and Back undoes. */
-const sliderAction = (key: number): RemoteAction | null =>
-  SLIDER_ACTIONS[key] ?? null
-
-const keyAction = (key: number): RemoteAction | null => KEY_ACTIONS[key] ?? null
 
 function actionAt(target: EventTarget | null): RemoteAction | null {
   if (!(target instanceof Element)) return null
