@@ -94,6 +94,54 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   return null
 }
 
+function handlePartyAction(
+  act: string,
+  id: string,
+  button: Element,
+  party: PublicState,
+): void {
+  switch (act) {
+    case 'open':
+      openMenu(id)
+      return
+    case 'open-played':
+      openPlayedMenu(id)
+      return
+    case 'remove':
+      askToRemove(id)
+      return
+    case 'mic':
+      onMicTap()
+      return
+    case 'original':
+      onOriginalTap()
+      return
+    case 'song-layout':
+      onLayoutTap('song', button)
+      return
+    case 'party-layout':
+      onLayoutTap('party', button)
+      return
+    case 'auto-advance':
+      onAutoAdvanceTap()
+      return
+    case 'retry':
+      retry(id)
+      return
+    case 'pick':
+      byId('pick-song').click()
+      return
+    case 'skip':
+      askToSkip(party.current)
+      return
+    case 'end':
+      if (confirmTap('end')) phone.send({ t: 'end' })
+      return
+    default:
+      onVideoLyricsTap(act, button)
+  }
+}
+
 export function onPartyClick(event: Event): void {
   const target = event.target as HTMLElement | null
   const button = target === null ? null : target.closest('button[data-act]')
@@ -103,19 +151,7 @@ export function onPartyClick(event: Event): void {
   const id = button.getAttribute('data-id') ?? ''
   const message = tapMessage(act, id)
   if (message !== null) phone.send(message)
-  else if (act === 'open') openMenu(id)
-  else if (act === 'open-played') openPlayedMenu(id)
-  else if (act === 'remove') askToRemove(id)
-  else if (act === 'mic') onMicTap()
-  else if (act === 'original') onOriginalTap()
-  else if (act === 'song-layout') onLayoutTap('song', button)
-  else if (act === 'party-layout') onLayoutTap('party', button)
-  else if (act === 'auto-advance') onAutoAdvanceTap()
-  else if (onVideoLyricsTap(act, button)) return
-  else if (act === 'retry') retry(id)
-  else if (act === 'pick') byId('pick-song').click()
-  else if (act === 'skip') askToSkip(phone.party.current)
-  else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
+  else handlePartyAction(act, id, button, phone.party)
 }
 
 function askToSkip(current: PublicItem | null): void {
@@ -207,57 +243,74 @@ function renderPartySetting(state: PublicState): void {
   setHtml('now-party', html)
 }
 
-function renderNow(state: PublicState): void {
-  const now = byId('now')
-  const current = state.current
-  const why = nowHint(state)
-  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
-  if (current === null && state.after !== undefined) {
-    const leftMs = followAfterClock(state)
-    const ended = endedSong(state)
-    const kindClass =
-      state.after.kind === 'counting' ? ' is-counting' : ' is-held'
-    now.className = `card now is-after${kindClass}`
-    if (ended !== null) now.style.setProperty('--singer', inkOf(ended.guestId))
-    else now.style.removeProperty('--singer')
-    const orbBox = byId('scored-orb')
-    const hideScore =
-      ended !== null &&
-      ended.score !== null &&
-      scored?.itemId === ended.id &&
-      isOrbCounting(orbBox)
-    renderAfterCard(state, {
-      host: isHost(),
-      isMine,
-      leftMs,
-      hint: why,
-      hideScore,
+function shouldHideAfterScore(
+  ended: PublicPlayed | null,
+  orbBox: HTMLElement,
+): boolean {
+  return (
+    ended !== null &&
+    ended.score !== null &&
+    scored?.itemId === ended.id &&
+    isOrbCounting(orbBox)
+  )
+}
+
+function renderNowAfter(
+  now: HTMLElement,
+  state: PublicState,
+  why: string,
+): void {
+  const after = state.after
+  if (after === undefined) return
+  const leftMs = followAfterClock(state)
+  const ended = endedSong(state)
+  const kindClass = after.kind === 'counting' ? ' is-counting' : ' is-held'
+  now.className = `card now is-after${kindClass}`
+  if (ended !== null) now.style.setProperty('--singer', inkOf(ended.guestId))
+  else now.style.removeProperty('--singer')
+  const orbBox = byId('scored-orb')
+  const hideScore = shouldHideAfterScore(ended, orbBox)
+  renderAfterCard(state, {
+    host: isHost(),
+    isMine,
+    leftMs,
+    hint: why,
+    hideScore,
+  })
+  if (hideScore) {
+    watchOrbLand(orbBox, () => {
+      if (phone.party !== null) renderNow(phone.party)
     })
-    if (hideScore) {
-      watchOrbLand(orbBox, () => {
-        if (phone.party !== null) renderNow(phone.party)
-      })
-    } else {
-      stopOrbWatch()
-    }
-    renderHostVideoLyrics(state)
-    renderPartySetting(state)
-    syncAfterCountdown(state)
-    return
+  } else {
+    stopOrbWatch()
   }
-  stopAfterCountdown()
-  stopOrbWatch()
-  if (current === null) {
-    now.className = 'card now'
-    const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
-    setHtml(
-      'now-main',
-      `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
-    )
-    renderHostVideoLyrics(state)
-    renderPartySetting(state)
-    return
-  }
+  renderHostVideoLyrics(state)
+  renderPartySetting(state)
+  syncAfterCountdown(state)
+}
+
+function renderNowIdle(
+  now: HTMLElement,
+  state: PublicState,
+  hint: string,
+): void {
+  now.className = 'card now'
+  const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
+  setHtml(
+    'now-main',
+    `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
+  )
+  renderHostVideoLyrics(state)
+  renderPartySetting(state)
+}
+
+function renderNowSinging(
+  now: HTMLElement,
+  state: PublicState,
+  current: PublicItem,
+  why: string,
+  hint: string,
+): void {
   const mine = isMine(current)
   const still = why !== '' || state.paused
   now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
@@ -277,6 +330,21 @@ function renderNow(state: PublicState): void {
   renderHostVideoLyrics(state)
   renderPartySetting(state)
   showLevel()
+}
+
+function renderNow(state: PublicState): void {
+  const now = byId('now')
+  const current = state.current
+  const why = nowHint(state)
+  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
+  if (current === null && state.after !== undefined) {
+    renderNowAfter(now, state, why)
+    return
+  }
+  stopAfterCountdown()
+  stopOrbWatch()
+  if (current === null) renderNowIdle(now, state, hint)
+  else renderNowSinging(now, state, current, why, hint)
 }
 
 const orbIn = (id: string): HTMLElement =>
