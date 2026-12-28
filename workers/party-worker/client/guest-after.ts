@@ -244,6 +244,46 @@ export interface PlayedRowOptions {
   readonly songHtml: string
 }
 
+function simplePlayedRowHtml(
+  id: string,
+  title: string,
+  ended: PublicPlayed['ended'],
+  opts: PlayedRowOptions,
+): string {
+  const [label, what] =
+    ended === 'failed'
+      ? ['Try again', `Try ${title} again`]
+      : ['Again', `Sing ${title} again`]
+  const again = opts.canAgain
+    ? `<button type="button" class="again" data-act="again" data-id="${id}" aria-label="${what}">${ICON_PLAYED_AGAIN}${label}</button>`
+    : ''
+  return (
+    `<li class="item${opts.mine ? ' is-mine' : ''}">` +
+    `<div class="row">${opts.songHtml}${again}</div></li>`
+  )
+}
+
+function playedActionsPanelHtml(
+  state: PublicState,
+  id: string,
+  title: string,
+  showing: boolean,
+  canAgain: boolean,
+): string {
+  const againBtn = canAgain
+    ? `<button type="button" data-act="again" data-id="${id}" aria-label="Sing ${title} again">${ICON_PLAYED_AGAIN}<span>Sing again</span></button>`
+    : ''
+  if (state.current !== null) {
+    const why = '<p class="played-why">Available once this song finishes.</p>'
+    const btns = againBtn === '' ? '' : `<div class="actions">${againBtn}</div>`
+    return `<div class="played-actions">${why}${btns}</div>`
+  }
+  const tvBtn = showing
+    ? `<button type="button" class="primary" data-act="continue" data-id="${id}">Close on TV</button>`
+    : `<button type="button" class="primary" data-act="show-played" data-id="${id}">${ICON_PLAYED_TV}<span>Show on TV</span></button>`
+  return `<div class="played-actions"><div class="actions">${tvBtn}${againBtn}</div></div>`
+}
+
 /** One row under "Played". For hosts on a sung song, tapping opens "Show on TV"
  * beside "Sing again" (or explains why it isn't offered while a song plays). */
 export function playedRowHtml(
@@ -253,44 +293,17 @@ export function playedRowHtml(
 ): string {
   const id = escapeHtml(item.id)
   const title = escapeHtml(displayTitle(item.title))
-  const canInspect = opts.host && canTvAfter(state) && item.ended === 'sung'
-  if (!canInspect) {
-    const [label, what] =
-      item.ended === 'failed'
-        ? ['Try again', `Try ${title} again`]
-        : ['Again', `Sing ${title} again`]
-    const again = opts.canAgain
-      ? `<button type="button" class="again" data-act="again" data-id="${id}" aria-label="${what}">${ICON_PLAYED_AGAIN}${label}</button>`
-      : ''
-    return (
-      `<li class="item${opts.mine ? ' is-mine' : ''}">` +
-      `<div class="row">${opts.songHtml}${again}</div></li>`
-    )
+  if (!opts.host || !canTvAfter(state) || item.ended !== 'sung') {
+    return simplePlayedRowHtml(id, title, item.ended, opts)
   }
-
   const showing = state.after?.itemId === item.id && state.after.replay === true
   const tag = showing ? '<span class="played-on-tv">On TV</span>' : ''
   const row =
     `<button type="button" class="row" data-act="open-played" data-id="${id}" aria-expanded="${String(opts.open)}">` +
     `${opts.songHtml}${tag}${ICON_PLAYED_MORE}</button>`
-
-  let panel = ''
-  if (opts.open) {
-    const againBtn = opts.canAgain
-      ? `<button type="button" data-act="again" data-id="${id}" aria-label="Sing ${title} again">${ICON_PLAYED_AGAIN}<span>Sing again</span></button>`
-      : ''
-    if (state.current !== null) {
-      const why = '<p class="played-why">Available once this song finishes.</p>'
-      const btns =
-        againBtn === '' ? '' : `<div class="actions">${againBtn}</div>`
-      panel = `<div class="played-actions">${why}${btns}</div>`
-    } else {
-      const tvBtn = showing
-        ? `<button type="button" class="primary" data-act="continue" data-id="${id}">Close on TV</button>`
-        : `<button type="button" class="primary" data-act="show-played" data-id="${id}">${ICON_PLAYED_TV}<span>Show on TV</span></button>`
-      panel = `<div class="played-actions"><div class="actions">${tvBtn}${againBtn}</div></div>`
-    }
-  }
+  const panel = opts.open
+    ? playedActionsPanelHtml(state, id, title, showing, opts.canAgain)
+    : ''
   return `<li class="item${opts.mine ? ' is-mine' : ''}${opts.open ? ' is-open' : ''}">${row}${panel}</li>`
 }
 
