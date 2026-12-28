@@ -8,7 +8,7 @@ import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
-import type { QuizFlavorId, QuizTeamId } from '../games/quiz/types'
+import type { QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, PublicPlayer, PublicRoomState, } from '../src/protocol'
 import { GAMES_ERROR_TEXT } from '../src/protocol'
@@ -393,6 +393,11 @@ function handleBodyClick(event: MouseEvent): void {
       send({ t: 'configQuiz', patch: { [field]: Number(raw) } })
     } else if (field === 'teamMode') {
       send({ t: 'configQuiz', patch: { teamMode: raw === 'true' } })
+    } else if (field === 'preset') {
+      send({
+        t: 'configQuiz',
+        patch: { preset: raw as QuizPresetId, selectedTopicIds: [] },
+      })
     }
     return
   }

@@ -359,7 +359,7 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
 | `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 22.7k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 11.7k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 13.1k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 | `party-shared` | [socket.ts](../../workers/party-shared/client/socket.ts) | 750 | Party shared WebSocket client — reconnect, ping/pong, and instant wake Works with any Cloudflare Durable Object room using WebSocket Hibe... |
 
@@ -476,6 +476,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/glass/GlassApp.tsx](../../src/features/glass/GlassApp.tsx) | 2.3k |
 | [workers/db-worker/src/premium-background-admin.ts](../../workers/db-worker/src/premium-background-admin.ts) | 2.3k |
 | [src/features/stem-mixer/useStemMixerLyricsController.ts](../../src/features/stem-mixer/useStemMixerLyricsController.ts) | 2.2k |
+| [workers/games-worker/games/quiz/content-hr.ts](../../workers/games-worker/games/quiz/content-hr.ts) | 2.2k |
 | [src/features/piano-night/PianoNightApp.tsx](../../src/features/piano-night/PianoNightApp.tsx) | 2.1k |
 | [src/features/piano-night/usePianoNightController.ts](../../src/features/piano-night/usePianoNightController.ts) | 2.0k |
 | [src/stores/uvr-store.ts](../../src/stores/uvr-store.ts) | 2.0k |
@@ -520,6 +521,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/guitar-practice/useGuitarPracticeController.ts](../../src/features/guitar-practice/useGuitarPracticeController.ts) | 1.3k |
 | [src/features/karaoke-night/KaraokeNightApp.tsx](../../src/features/karaoke-night/KaraokeNightApp.tsx) | 1.3k |
 | [src/features/sing-room/SingRoomStage.tsx](../../src/features/sing-room/SingRoomStage.tsx) | 1.3k |
+| [workers/games-worker/games/quiz/quiz-core.ts](../../workers/games-worker/games/quiz/quiz-core.ts) | 1.2k |
 <!-- END:GENERATED heavy-files -->
 
 CSS is the other trap: `src/styles/uvr.css`, `vocal-analysis.css`,

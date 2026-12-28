@@ -10,7 +10,8 @@ import type { GamesErrorCode, QuizAction } from '../../src/protocol'
 import { QUIZ_DECK_HR } from './content-hr'
 import { ALL_FLAVOR_IDS, isQuizFlavorId } from './flavors'
 import { buildLetterMask, matchesTypedAnswer } from './fuzzy-match'
-import type { CustomQuizQuestion, PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
+import { isQuizPresetId } from './topics'
+import type { CustomQuizQuestion, PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS, QUIZ_TEAMS } from './types'
 
 export interface QuizRoomPlayer {
@@ -132,14 +133,55 @@ function customToQuestion(custom: CustomQuizQuestion): QuizQuestion {
   }
 }
 
-function buildQuestionPool(config: QuizConfig): QuizQuestion[] {
+function matchesPreset(q: QuizQuestion, preset: QuizPresetId): boolean {
+  if (preset === 'all') return true
+  const tags = q.tags ?? []
+  switch (preset) {
+    case 'party_fun':
+      return (
+        q.kind === 'estimate' ||
+        q.kind === 'two_lies' ||
+        tags.indexOf('party') !== -1 ||
+        tags.indexOf('spicy') !== -1 ||
+        tags.indexOf('guinness') !== -1
+      )
+    case 'croatia':
+      return tags.indexOf('croatia') !== -1
+    case 'world_history':
+      return (
+        tags.indexOf('world') !== -1 ||
+        tags.indexOf('history') !== -1 ||
+        tags.indexOf('guinness') !== -1
+      )
+    case 'estimates':
+      return q.kind === 'estimate'
+  }
+}
+
+export function buildQuestionPool(config: QuizConfig): QuizQuestion[] {
   const customPool = config.customQuestions.map(customToQuestion)
   const selected = new Set(config.selectedTopicIds)
-  const deckPool =
+  const preset: QuizPresetId = isQuizPresetId(config.preset)
+    ? config.preset
+    : 'all'
+  const presetPool = QUIZ_DECK_HR.questions.filter((q) =>
+    matchesPreset(q, preset),
+  )
+  const combinedPool =
     selected.size === 0
-      ? [...QUIZ_DECK_HR.questions]
-      : QUIZ_DECK_HR.questions.filter((q) => selected.has(q.topicId))
-  return [...customPool, ...deckPool]
+      ? presetPool
+      : presetPool.filter((q) => selected.has(q.topicId))
+  if (combinedPool.length > 0) {
+    return [...customPool, ...combinedPool]
+  }
+  const fallbackByTopic =
+    selected.size > 0
+      ? QUIZ_DECK_HR.questions.filter((q) => selected.has(q.topicId))
+      : presetPool
+  return [
+    ...customPool,
+    ...(fallbackByTopic.length > 0 ? fallbackByTopic : QUIZ_DECK_HR.questions),
+  ]
 }
 
 /** Validates and merges a host QuizConfig patch. */
@@ -161,6 +203,11 @@ export function sanitizeQuizConfig(
     Number.isFinite(patch.questionCount)
       ? clamp(patch.questionCount, 5, 25)
       : current.questionCount
+  const preset: QuizPresetId = isQuizPresetId(patch.preset)
+    ? patch.preset
+    : isQuizPresetId(current.preset)
+      ? current.preset
+      : 'all'
   const selectedTopicIds = Array.isArray(patch.selectedTopicIds)
     ? [...new Set(patch.selectedTopicIds.filter((id) => validTopics.has(id)))]
     : current.selectedTopicIds
@@ -176,6 +223,7 @@ export function sanitizeQuizConfig(
     answerSec,
     waitForRead,
     questionCount,
+    preset,
     selectedTopicIds,
     teamMode,
     stealEnabled,
@@ -584,7 +632,7 @@ function finalizeQuizRound(room: QuizRoomHost, now: number): void {
         amount: taken,
       })
       notices.push(
-        `KRAĐA! ${stealer.name} uzima ${taken} bod. od ${target.name}!`,
+        `Krađa: ${stealer.name} uzima ${taken} bod. od ${target.name}`,
       )
     } else {
       outcomes.push({

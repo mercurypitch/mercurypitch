@@ -33,7 +33,7 @@ export const HUB_GAMES: readonly HubGameCard[] = [
     id: 'quiz',
     title: 'Kviz na Eks',
     enTitle: 'Party Pub Quiz',
-    badge: 'Pub kviz · 6 likova',
+    badge: 'Pub kviz · 12 likova',
     playersLabel: '1–20 igrača',
     durationLabel: '15–25 min',
     image: '/games/art/cards/quiz.webp',

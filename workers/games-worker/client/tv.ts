@@ -156,10 +156,7 @@ function renderLobby(state: PublicRoomState): void {
       (f) => `
         <div class="flavor-card">
           <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
-          <div>
-            <div class="flavor-name" style="color:${f.accent}">${escapeHtml(f.name)}</div>
-            <div class="flavor-tag">${escapeHtml(f.tagline)}</div>
-          </div>
+          <div class="flavor-name" style="color:${f.accent}">${escapeHtml(f.name)}</div>
         </div>`,
     ).join('')
     setHtml('lobby-quiz-preview', `<div class="flavor-row">${cards}</div>`)

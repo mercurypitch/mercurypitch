@@ -305,10 +305,48 @@ button,
   font-weight: 650;
 }
 
+.seg-row.is-compact .seg-btn {
+  padding: 0.45rem 0.25rem;
+  margin: 0.2rem;
+  font-size: 0.84rem;
+}
+
 .seg-btn.is-active {
   border-color: var(--signal);
   background: rgba(88, 166, 255, 0.2);
   color: var(--ink);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -0.22rem;
+}
+
+.preset-btn {
+  flex: 0 1 auto;
+  min-height: 2.45rem;
+  padding: 0.42rem 0.78rem;
+  margin: 0.22rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.preset-btn.is-active {
+  border-color: var(--signal);
+  background: rgba(88, 166, 255, 0.2);
+  color: var(--ink);
+}
+
+.preset-desc {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  line-height: 1.35;
 }
 
 .toggle-row {
@@ -774,17 +812,57 @@ button,
   flex: none;
 }
 
+.flavor-selected-bar {
+  display: flex;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.75rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-lift);
+}
+
+.flavor-selected-bar img {
+  width: 3.1rem;
+  height: 3.9rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  object-position: center top;
+  background: #140924;
+  margin-right: 0.75rem;
+  flex: none;
+}
+
+.flavor-selected-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.flavor-selected-meta strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.flavor-selected-meta span {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
 .flavor-picker-grid {
   display: flex;
   flex-wrap: wrap;
-  margin: -0.35rem;
+  margin: -0.25rem;
 }
 
 .flavor-pick-card {
-  width: calc(50% - 0.7rem);
-  margin: 0.35rem;
-  padding: 0.5rem;
-  border-radius: 0.95rem;
+  width: calc(33.333% - 0.5rem);
+  margin: 0.25rem;
+  padding: 0.35rem;
+  border-radius: 0.8rem;
   border: 2px solid var(--line);
   background: var(--surface-sunk);
   color: var(--ink);
@@ -800,26 +878,19 @@ button,
 
 .flavor-pick-card img {
   width: 100%;
-  height: 7.6rem;
-  border-radius: 0.65rem;
+  height: 5.1rem;
+  border-radius: 0.5rem;
   object-fit: cover;
   object-position: center top;
   background: #140924;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.32rem;
   display: block;
 }
 
 .flavor-pick-name {
-  font-size: 0.92rem;
-  font-weight: 800;
+  font-size: 0.76rem;
+  font-weight: 700;
   line-height: 1.15;
-}
-
-.flavor-pick-tag {
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-  color: var(--ink-2);
-  line-height: 1.25;
 }
 
 .team-picker-grid {

@@ -7,8 +7,10 @@ import { addRoomCustomQuizQuestion, createGameRoomState, handleQuizAction, joinP
 import { QUIZ_DECK_HR } from './content-hr'
 import { QUIZ_FLAVORS } from './flavors'
 import { buildLetterMask, matchesTypedAnswer } from './fuzzy-match'
+import { buildQuestionPool } from './quiz-core'
+import { QUIZ_PRESETS } from './topics'
 import type { QuizChoiceQuestion, QuizEstimateQuestion, QuizTypeQuestion, } from './types'
-import { QUIZ_SCORING, QUIZ_SHOP_COSTS } from './types'
+import { DEFAULT_QUIZ_CONFIG, QUIZ_SCORING, QUIZ_SHOP_COSTS } from './types'
 import { QUIZ_VISUALS } from './visuals'
 
 function fixedRng(): () => number {
@@ -35,10 +37,11 @@ function makeQuizRoom(playerNames: string[]) {
 }
 
 describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
-  it('ships 6 flavors, 8 topics, 56 valid Croatian questions across all 5 formats', () => {
-    expect(QUIZ_FLAVORS).toHaveLength(6)
-    expect(QUIZ_DECK_HR.topics).toHaveLength(8)
-    expect(QUIZ_DECK_HR.questions).toHaveLength(56)
+  it('ships 12 flavors, 11 topics, 5 presets, and 114 clean Croatian questions across all 5 formats', () => {
+    expect(QUIZ_FLAVORS).toHaveLength(12)
+    expect(QUIZ_DECK_HR.topics).toHaveLength(11)
+    expect(QUIZ_PRESETS).toHaveLength(5)
+    expect(QUIZ_DECK_HR.questions).toHaveLength(114)
     const topicIds = new Set(QUIZ_DECK_HR.topics.map((t) => t.id))
     const seenIds = new Set<string>()
     const kindCounts: Record<string, number> = {}
@@ -46,13 +49,22 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
       expect(seenIds.has(q.id)).toBe(false)
       seenIds.add(q.id)
       expect(topicIds.has(q.topicId)).toBe(true)
+      expect(q.prompt).not.toContain('—')
+      expect(q.prompt).not.toContain('!')
+      expect(q.explanation).not.toContain('—')
+      expect(q.explanation).not.toContain('!')
       expect(q.hints[0].trim().length).toBeGreaterThan(4)
       expect(q.hints[1].trim().length).toBeGreaterThan(4)
+      expect(q.hints[0]).not.toContain('—')
+      expect(q.hints[1]).not.toContain('—')
       expect(q.explanation.trim().length).toBeGreaterThan(4)
       kindCounts[q.kind] = (kindCounts[q.kind] ?? 0) + 1
       if (q.kind === 'choice' || q.kind === 'two_lies') {
         expect(q.correctIndex).toBeGreaterThanOrEqual(0)
         expect(q.correctIndex).toBeLessThan(q.options.length)
+        for (const opt of q.options) {
+          expect(opt).not.toContain('—')
+        }
       } else if (q.kind === 'image') {
         expect(q.correctIndex).toBeGreaterThanOrEqual(0)
         expect(q.correctIndex).toBeLessThan(q.options.length)
@@ -67,11 +79,49 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
         expect(matchesTypedAnswer(q.displayAnswer, q.accepted)).toBe(true)
       }
     }
-    expect(kindCounts['choice']).toBeGreaterThan(10)
-    expect(kindCounts['two_lies']).toBeGreaterThanOrEqual(6)
-    expect(kindCounts['estimate']).toBeGreaterThanOrEqual(6)
-    expect(kindCounts['type']).toBeGreaterThanOrEqual(6)
-    expect(kindCounts['image']).toBeGreaterThanOrEqual(6)
+    expect(kindCounts['choice']).toBeGreaterThanOrEqual(45)
+    expect(kindCounts['two_lies']).toBeGreaterThanOrEqual(12)
+    expect(kindCounts['estimate']).toBeGreaterThanOrEqual(15)
+    expect(kindCounts['type']).toBeGreaterThanOrEqual(10)
+    expect(kindCounts['image']).toBeGreaterThanOrEqual(11)
+
+    const oliver = QUIZ_DECK_HR.questions.find((q) => q.id === 'q-pop-3')
+    expect(oliver).toBeDefined()
+    expect(oliver!.prompt.toLowerCase()).not.toContain('dovršite stih')
+  })
+
+  it('filters question pools cleanly across all 5 party presets with safe fallback', () => {
+    const allPool = buildQuestionPool({ ...DEFAULT_QUIZ_CONFIG, preset: 'all' })
+    const partyPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'party_fun',
+    })
+    const croatiaPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'croatia',
+    })
+    const worldPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'world_history',
+    })
+    const estPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'estimates',
+    })
+    expect(allPool.length).toBe(114)
+    expect(partyPool.length).toBeGreaterThanOrEqual(65)
+    expect(croatiaPool.length).toBeGreaterThanOrEqual(50)
+    expect(worldPool.length).toBeGreaterThanOrEqual(40)
+    expect(estPool.length).toBeGreaterThanOrEqual(15)
+    expect(estPool.every((q) => q.kind === 'estimate')).toBe(true)
+
+    // Preset + topic with zero intersection falls back cleanly instead of returning empty
+    const fallbackPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'estimates',
+      selectedTopicIds: ['hrana-pice'],
+    })
+    expect(fallbackPool.length).toBeGreaterThan(0)
   })
 
   it('matches Croatian diacritics, đ/dj/d folding, and small typos fairly', () => {
@@ -403,16 +453,17 @@ describe('Kviz na Eks state machine', () => {
   it('supports flavor selection, custom questions first, team mode standings, and full finish to scoreboard', () => {
     const { room, online } = makeQuizRoom(['Ana', 'Borna', 'Cora', 'Dario'])
     const rng = fixedRng()
-    expect(setRoomPlayerFlavor(room, 'g1', 'hladni-spricer').ok).toBe(true)
-    expect(room.players[0]!.flavorId).toBe('hladni-spricer')
+    expect(setRoomPlayerFlavor(room, 'g1', 'vatreni-takticar').ok).toBe(true)
+    expect(room.players[0]!.flavorId).toBe('vatreni-takticar')
     expect(setRoomPlayerTeam(room, 'g1', 't1').ok).toBe(true)
     expect(setRoomPlayerTeam(room, 'g2', 't2').ok).toBe(true)
 
     updateQuizConfig(
       room,
       { kind: 'guest', guestId: 'g1' },
-      { teamMode: true, questionCount: 5 },
+      { teamMode: true, questionCount: 5, preset: 'party_fun' },
     )
+    expect(room.quizConfig.preset).toBe('party_fun')
     expect(
       addRoomCustomQuizQuestion(
         room,

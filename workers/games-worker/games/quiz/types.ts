@@ -1,5 +1,5 @@
 // ============================================================
-// Kviz na Eks (Pub Quiz) types — 6 flavors, 5 party formats, points-in/out, Steal
+// Kviz na Eks (Pub Quiz) types — 12 flavors, 5 party formats, presets, Steal
 // ============================================================
 
 export type QuizFlavorId =
@@ -9,6 +9,27 @@ export type QuizFlavorId =
   | 'gorki-genijalac'
   | 'slani-kaos'
   | 'hladni-spricer'
+  | 'dimljeni-blefer'
+  | 'pjenusavi-hype'
+  | 'papreni-osvetnik'
+  | 'kremasti-spavalica'
+  | 'trpki-skeptik'
+  | 'vatreni-takticar'
+
+export type QuizPresetId =
+  | 'all'
+  | 'party_fun'
+  | 'croatia'
+  | 'world_history'
+  | 'estimates'
+
+export type QuizTag =
+  | 'party'
+  | 'spicy'
+  | 'guinness'
+  | 'croatia'
+  | 'world'
+  | 'history'
 
 export type QuizTeamId = 't1' | 't2' | 't3' | 't4'
 
@@ -45,6 +66,7 @@ export interface QuizQuestionBase {
   id: string
   topicId: string
   kind: QuizQuestionKind
+  tags?: readonly QuizTag[]
   prompt: string
   hints: readonly [string, string]
   explanation: string
@@ -122,6 +144,8 @@ export interface QuizConfig {
   waitForRead: boolean
   /** Number of questions in the show (5..25). */
   questionCount: number
+  /** Quick party preset filter applied to the deck. */
+  preset: QuizPresetId
   /** Selected topic IDs; empty means all topics enabled. */
   selectedTopicIds: string[]
   deckId: string
@@ -137,6 +161,7 @@ export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   answerSec: 30,
   waitForRead: false,
   questionCount: 10,
+  preset: 'all',
   selectedTopicIds: [],
   deckId: 'hr-starter',
   teamMode: false,

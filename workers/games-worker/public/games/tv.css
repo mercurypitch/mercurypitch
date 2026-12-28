@@ -396,56 +396,41 @@ p {
 /* ── Quiz Flavor Preview inside Lobby ────────────────────────── */
 
 .quiz-preview {
-  margin-top: 1.2vw;
-}
-
-.quiz-preview-banner {
-  margin-bottom: 1vw;
-  padding: 0.8vw 1.2vw;
-  border-radius: 1vw;
-  border: 1px solid rgba(255, 217, 160, 0.35);
-  background: rgba(255, 217, 160, 0.1);
-  color: var(--gold);
-  font-size: 1.3vw;
-  font-weight: 600;
+  margin-top: 1vw;
 }
 
 .flavor-row {
   display: flex;
   flex-wrap: wrap;
-  margin: -0.5vw;
+  margin: -0.35vw;
 }
 
 .flavor-card {
-  width: 17.5vw;
-  margin: 0.5vw;
-  border-radius: 1.1vw;
+  width: calc(25% - 0.7vw);
+  margin: 0.35vw;
+  border-radius: 0.9vw;
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--surface);
   display: flex;
   align-items: center;
-  padding: 0.6vw;
+  padding: 0.42vw 0.55vw;
 }
 
 .flavor-card img {
-  width: 4.5vw;
-  height: 6vw;
-  border-radius: 0.7vw;
+  width: 2.9vw;
+  height: 3.6vw;
+  border-radius: 0.5vw;
   object-fit: cover;
-  margin-right: 0.8vw;
+  object-position: center top;
+  margin-right: 0.6vw;
   flex: none;
 }
 
 .flavor-name {
-  font-size: 1.25vw;
-  font-weight: 750;
-}
-
-.flavor-tag {
-  font-size: 0.98vw;
-  color: var(--ink-2);
-  margin-top: 0.2vw;
+  font-size: 1.05vw;
+  font-weight: 700;
+  line-height: 1.18;
 }
 
 /* ── Debate Live Stage ───────────────────────────────────────── */
@@ -516,16 +501,6 @@ p {
 .timer-box.is-urgent {
   border-color: var(--error);
   color: var(--error);
-}
-
-@keyframes pulse-urgent {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
 }
 
 .prompt-card {
@@ -1073,7 +1048,6 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .timer-box.is-urgent,
   .twist-slam,
   .portrait-wrap.is-revealed,
   .reaction-burst {

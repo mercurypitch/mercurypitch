@@ -73,4 +73,44 @@ export const QUIZ_VISUALS: Readonly<Record<string, string>> = {
       <path d="M0 90 L120 90 Q116 124 60 134 Q4 124 0 90 Z" fill="#ff4d5a" fill-opacity="0.7" stroke="#ffd9a0" stroke-width="2.5"/>
     </g>
   </svg>`,
+  'vis-eiffel': `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="180" rx="16" fill="#130824"/>
+    <path d="M160 16 L160 32 M153 32 L167 32 L174 88 L192 132 L212 158 L190 158 Q160 116 130 158 L108 158 L128 132 L146 88 Z" fill="#ffd9a0" fill-opacity="0.18" stroke="#ffd9a0" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="138" y1="92" x2="182" y2="92" stroke="#ffd9a0" stroke-width="3"/>
+    <line x1="126" y1="124" x2="194" y2="124" stroke="#ffd9a0" stroke-width="3"/>
+    <line x1="66" y1="158" x2="254" y2="158" stroke="#8f7bb0" stroke-width="2.5"/>
+  </svg>`,
+  'vis-pisa': `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="180" rx="16" fill="#130824"/>
+    <g transform="rotate(7 160 152)">
+      <rect x="134" y="34" width="52" height="118" rx="4" fill="#f4ecff" fill-opacity="0.16" stroke="#ffd9a0" stroke-width="3"/>
+      <rect x="142" y="20" width="36" height="16" rx="3" fill="#ffd9a0" fill-opacity="0.24" stroke="#ffd9a0" stroke-width="2.5"/>
+      <line x1="134" y1="56" x2="186" y2="56" stroke="#ffd9a0" stroke-width="2"/>
+      <line x1="134" y1="78" x2="186" y2="78" stroke="#ffd9a0" stroke-width="2"/>
+      <line x1="134" y1="100" x2="186" y2="100" stroke="#ffd9a0" stroke-width="2"/>
+      <line x1="134" y1="122" x2="186" y2="122" stroke="#ffd9a0" stroke-width="2"/>
+    </g>
+    <line x1="64" y1="154" x2="256" y2="154" stroke="#8f7bb0" stroke-width="2.5"/>
+  </svg>`,
+  'vis-pyramids': `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="180" rx="16" fill="#130824"/>
+    <circle cx="246" cy="48" r="18" fill="#ffd9a0" fill-opacity="0.25" stroke="#ffd9a0" stroke-width="2"/>
+    <polygon points="48,148 124,52 198,148" fill="#ffd9a0" fill-opacity="0.22" stroke="#ffd9a0" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="124,52 198,148 148,148" fill="#ffd9a0" fill-opacity="0.1"/>
+    <polygon points="154,148 214,76 274,148" fill="#ff6bb0" fill-opacity="0.18" stroke="#ffd9a0" stroke-width="2.5" stroke-linejoin="round"/>
+    <line x1="30" y1="148" x2="290" y2="148" stroke="#8f7bb0" stroke-width="2.5"/>
+  </svg>`,
+  'vis-stonehenge': `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="180" rx="16" fill="#130824"/>
+    <g fill="#63f2dc" fill-opacity="0.16" stroke="#63f2dc" stroke-width="2.8" stroke-linejoin="round">
+      <rect x="64" y="76" width="22" height="72" rx="3"/>
+      <rect x="104" y="76" width="22" height="72" rx="3"/>
+      <rect x="56" y="56" width="78" height="20" rx="3"/>
+      <rect x="148" y="64" width="24" height="84" rx="3"/>
+      <rect x="192" y="64" width="24" height="84" rx="3"/>
+      <rect x="140" y="42" width="84" height="22" rx="3"/>
+      <rect x="234" y="88" width="22" height="60" rx="3"/>
+    </g>
+    <line x1="34" y1="148" x2="286" y2="148" stroke="#8f7bb0" stroke-width="2.5"/>
+  </svg>`,
 }

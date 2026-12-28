@@ -1,8 +1,63 @@
 // ============================================================
-// Kviz na Eks topic catalog — shared safely with client setup UI (no answers)
+// Kviz na Eks topic & preset catalog — shared safely with client UI (no answers)
 // ============================================================
 
-import type { QuizTopic } from './types'
+import type { QuizPresetId, QuizTopic } from './types'
+
+export interface QuizPreset {
+  id: QuizPresetId
+  name: string
+  enName: string
+  description: string
+}
+
+export const QUIZ_PRESETS: readonly QuizPreset[] = [
+  {
+    id: 'all',
+    name: 'Sve skupa',
+    enName: 'Everything',
+    description: 'Sve teme i svi formati pitanja',
+  },
+  {
+    id: 'party_fun',
+    name: 'Party i lude priče',
+    enName: 'Party & Wild Insights',
+    description: 'Paprene priče, Guinness rekordi, procjene i 2 laži',
+  },
+  {
+    id: 'croatia',
+    name: 'Hrvatski miks',
+    enName: 'Croatian Mix',
+    description: 'Hrvatski apsurdi, hrana, Jadran, glazba, sport i izumi',
+  },
+  {
+    id: 'world_history',
+    name: 'Svijet i povijest',
+    enName: 'World & History',
+    description: 'Opća kultura, luda povijest, geografija i rekordi',
+  },
+  {
+    id: 'estimates',
+    name: 'Samo procjene',
+    enName: 'Estimates Only',
+    description: 'Klizač i najbliži broj nosi bodove',
+  },
+]
+
+export const ALL_QUIZ_PRESET_IDS: readonly QuizPresetId[] = QUIZ_PRESETS.map(
+  (p) => p.id,
+)
+
+export function isQuizPresetId(raw: unknown): raw is QuizPresetId {
+  return (
+    typeof raw === 'string' &&
+    ALL_QUIZ_PRESET_IDS.indexOf(raw as QuizPresetId) !== -1
+  )
+}
+
+export function presetNameOf(id: QuizPresetId): string {
+  return QUIZ_PRESETS.find((p) => p.id === id)?.name ?? 'Sve skupa'
+}
 
 export const QUIZ_TOPICS_HR: readonly QuizTopic[] = [
   {
@@ -44,5 +99,20 @@ export const QUIZ_TOPICS_HR: readonly QuizTopic[] = [
     id: 'vizualno',
     name: 'Vizualna i likovna runda',
     enName: 'Visual Round',
+  },
+  {
+    id: 'guinness-rekordi',
+    name: 'Guinness i bizarne brojke',
+    enName: 'Guinness & Bizarre Numbers',
+  },
+  {
+    id: 'papreno-party',
+    name: 'Papreno, dejtanje i noćne priče',
+    enName: 'Spicy, Dating & Late-Night',
+  },
+  {
+    id: 'svijet-povijest',
+    name: 'Svijet, povijest i opća kultura',
+    enName: 'World, History & General',
   },
 ]

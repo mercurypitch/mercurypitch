@@ -5,7 +5,7 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
 import { FLAVOR_BY_ID, QUIZ_FLAVORS } from '../games/quiz/flavors'
-import { QUIZ_TOPICS_HR } from '../games/quiz/topics'
+import { QUIZ_PRESETS, QUIZ_TOPICS_HR } from '../games/quiz/topics'
 import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, QuizConfig, } from '../games/quiz/types'
 import { QUIZ_SHOP_COSTS, QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
@@ -24,8 +24,9 @@ function quizSegButtons(
   field: string,
   options: readonly { value: string | number | boolean; label: string }[],
   active: string | number | boolean,
+  compact = false,
 ): string {
-  return `<div class="seg-row">${options
+  return `<div class="seg-row ${compact ? 'is-compact' : ''}">${options
     .map(
       (opt) => `
       <button type="button"
@@ -40,6 +41,7 @@ function quizSegButtons(
 
 function renderFlavorPicker(self: PublicPlayer | undefined): string {
   const activeId = self?.flavorId ?? 'ljuti-feferon'
+  const active = FLAVOR_BY_ID[activeId]
   const cards = QUIZ_FLAVORS.map((f) => {
     const picked = f.id === activeId
     return `
@@ -49,13 +51,19 @@ function renderFlavorPicker(self: PublicPlayer | undefined): string {
               data-pick-flavor="${escapeHtml(f.id)}">
         <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
         <span class="flavor-pick-name" style="color:${f.accent}">${escapeHtml(f.name)}</span>
-        <span class="flavor-pick-tag">${escapeHtml(f.tagline)}</span>
       </button>`
   }).join('')
 
   return `
     <section class="card">
       <h2 class="card-title">${escapeHtml(COPY_HR.quiz.chooseFlavor)}</h2>
+      <div class="flavor-selected-bar" style="border-color:${active.accent}">
+        <img src="${escapeHtml(active.image)}" alt="${escapeHtml(active.name)}" />
+        <div class="flavor-selected-meta">
+          <strong style="color:${active.accent}">${escapeHtml(active.name)}</strong>
+          <span>${escapeHtml(active.tagline)}</span>
+        </div>
+      </div>
       <div class="flavor-picker-grid">${cards}</div>
     </section>`
 }
@@ -109,9 +117,32 @@ function renderQuizHostSetup(room: PublicRoomState): string {
     )
     .join('')
 
+  const activePreset =
+    QUIZ_PRESETS.find((p) => p.id === cfg.preset) ?? QUIZ_PRESETS[0]
+  const presetOptions = QUIZ_PRESETS.map((p) => ({
+    value: p.id,
+    label: p.name,
+  }))
+
   return `
     <section class="card">
       <h2 class="card-title">${escapeHtml(COPY_HR.quiz.setupTitle)}</h2>
+
+      <div class="cfg-row">
+        <div class="cfg-label"><span>${escapeHtml(COPY_HR.quiz.presetLabel)}</span></div>
+        <div class="preset-row">${presetOptions
+          .map(
+            (opt) => `
+          <button type="button"
+                  class="preset-btn ${String(opt.value) === String(cfg.preset) ? 'is-active' : ''}"
+                  data-qcfg="preset"
+                  data-val="${escapeHtml(String(opt.value))}">
+            ${escapeHtml(opt.label)}
+          </button>`,
+          )
+          .join('')}</div>
+        <div class="preset-desc">${escapeHtml(activePreset?.description ?? '')}</div>
+      </div>
 
       <div class="cfg-row">
         <div class="cfg-label">
@@ -124,11 +155,11 @@ function renderQuizHostSetup(room: PublicRoomState): string {
             { value: 30, label: '30s' },
             { value: 45, label: '45s' },
             { value: 60, label: '60s' },
-            { value: 120, label: '2m' },
-            { value: 300, label: '5m' },
+            { value: 180, label: '3m' },
             { value: 600, label: '10m' },
           ],
           cfg.answerSec,
+          true,
         )}
       </div>
 
@@ -511,7 +542,7 @@ export function renderQuizPhone(
       const sn = playerName(room, s.stealerId)
       const tn = playerName(room, s.targetId)
       return s.succeeded
-        ? `<div class="steal-armed-box">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(sn)} uzima ${s.amount} bod. od ${escapeHtml(tn)}!</div>`
+        ? `<div class="steal-armed-box">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(sn)} uzima ${s.amount} bod. od ${escapeHtml(tn)}</div>`
         : `<div class="shop-muted">Krađa propala: ${escapeHtml(sn)} na ${escapeHtml(tn)}</div>`
     })
     .join('')

@@ -8,6 +8,7 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
+import { presetNameOf } from '../games/quiz/topics'
 import type { PublicQuizQuestion, PublicQuizView, QuizQuestionKind, QuizTeamId, } from '../games/quiz/types'
 import { QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
@@ -54,11 +55,15 @@ export function quizKindLabel(kind: QuizQuestionKind): string {
 
 export function renderQuizLobbyPills(room: PublicRoomState): string {
   const cfg = room.quizConfig
+  const hasPreset = cfg.preset !== 'all'
   const topicText =
-    cfg.selectedTopicIds.length === 0
-      ? COPY_HR.quiz.allTopics
-      : `${cfg.selectedTopicIds.length} odabranih tema`
+    cfg.selectedTopicIds.length > 0
+      ? `${cfg.selectedTopicIds.length} odabranih tema`
+      : hasPreset
+        ? ''
+        : COPY_HR.quiz.allTopics
   const parts = [
+    hasPreset ? presetNameOf(cfg.preset) : '',
     `Sat ${formatTimerConfig(cfg.answerSec)}`,
     cfg.waitForRead ? 'Čekaj čitanje' : '',
     `${cfg.questionCount} pitanja`,
@@ -76,7 +81,7 @@ export function renderQuizLobbyPills(room: PublicRoomState): string {
 
 export function renderQuizLobbyRoster(room: PublicRoomState): string {
   if (room.players.length === 0) {
-    return `<div class="roster-empty">${escapeHtml(COPY_HR.waitingForHost)}</div>`
+    return ''
   }
   return room.players
     .map((p) => {
@@ -230,7 +235,7 @@ function renderStealStrip(room: PublicRoomState, quiz: PublicQuizView): string {
     const stealer = playerById(room, s.stealerId)?.name ?? 'Igrač'
     const target = playerById(room, s.targetId)?.name ?? 'Igrač'
     if (s.succeeded) {
-      return `<span class="steal-pill is-hit">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(stealer)} uzima ${s.amount} bod. od ${escapeHtml(target)}!</span>`
+      return `<span class="steal-pill is-hit">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(stealer)} uzima ${s.amount} bod. od ${escapeHtml(target)}</span>`
     }
     return `<span class="steal-pill is-miss">Krađa propala: ${escapeHtml(stealer)} na ${escapeHtml(target)}</span>`
   })

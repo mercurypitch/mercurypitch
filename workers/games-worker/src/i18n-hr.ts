@@ -139,6 +139,7 @@ export interface GamesCopy {
     answerSecLabel: string
     waitForReadToggle: string
     questionCountLabel: string
+    presetLabel: string
     stealToggle: string
     topicsLabel: string
     allTopics: string
@@ -331,9 +332,10 @@ export const COPY_HR: GamesCopy = {
     answerSecLabel: 'Vrijeme za odgovor',
     waitForReadToggle: 'Čekaj čitanje prije sata',
     questionCountLabel: 'Broj pitanja',
+    presetLabel: 'Način kviza',
     stealToggle: 'Krađa bodova (ulog -30)',
     topicsLabel: 'Teme kviza',
-    allTopics: 'Sve teme (8)',
+    allTopics: 'Sve teme (11)',
     customQuestionTitle: 'Vlastita pitanja',
     customPromptPlaceholder: 'Npr. Koji je nadimak naše ekipe iz srednje?',
     customAnswerPlaceholder: 'Točan odgovor (varijante odvoji zarezom)',
