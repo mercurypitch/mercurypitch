@@ -1588,7 +1588,7 @@ body:not(.is-wide).is-sliding .original-group {
   background: var(--warm);
   pointer-events: none;
 }
-/* One short line over the open slider naming its keys. */
+/* One short line over the open slider telling how to keep it. */
 .slider-keys {
   display: flex;
   align-items: center;
@@ -1604,35 +1604,25 @@ body:not(.is-wide).is-sliding .original-group {
   display: inline-flex;
   align-items: center;
   height: 4.2vh;
-  padding: 0 0.8vw;
+  padding: 0 1vw 0 0.6vw;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(18, 8, 31, 0.9);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 1.25vw;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
-.slider-key {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 0.7vw;
-}
-.slider-key .keycap {
+.slider-keys-pill .keycap {
   min-width: 3vh;
   height: 3vh;
   margin-left: 0;
-  margin-right: 0.45vw;
+  margin-right: 0.5vw;
   padding: 0 0.6vh;
-  font-size: 1.25vw;
-}
-.slider-key.is-keep {
-  color: var(--ink);
-}
-.slider-key.is-keep .keycap {
   border-color: rgba(255, 217, 160, 0.55);
   color: var(--warm);
+  font-size: 1.25vw;
 }
 
 /* On a phone (tv-on-phone.ts), so sized for a hand and not for a sofa: the
