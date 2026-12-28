@@ -35,16 +35,17 @@ export function scoreCardAction(
   if (card === null) return null
   if (!roomOwned) return want === 'hold' ? 'noop' : 'close'
   const room = card.room
-  if (room === undefined) return 'noop'
+  const counting = room === undefined || room.kind === 'counting'
   if (want === 'continue') return 'continue'
-  if (want === 'hold') return room.kind === 'counting' ? 'hold' : 'noop'
-  if (want === 'play') return room.kind === 'counting' ? 'noop' : 'continue'
-  return room.kind === 'counting' ? 'hold' : 'continue'
+  if (want === 'hold') return counting ? 'hold' : 'noop'
+  if (want === 'play') return counting ? 'noop' : 'continue'
+  return counting ? 'hold' : 'continue'
 }
 
 export interface OkGuard {
   isBlocked(now?: number): boolean
   arm(now?: number): void
+  clear(): void
 }
 
 export function createOkGuard(windowMs = OK_GUARD_MS): OkGuard {
@@ -53,6 +54,9 @@ export function createOkGuard(windowMs = OK_GUARD_MS): OkGuard {
     isBlocked: (now = Date.now()) => now < until,
     arm: (now = Date.now()) => {
       until = now + windowMs
+    },
+    clear: () => {
+      until = 0
     },
   }
 }
@@ -136,7 +140,7 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
       host.closeAfter()
       return true
     }
-    const itemId = card?.room?.itemId
+    const itemId = card?.room?.itemId ?? card?.item.id
     if (itemId === undefined) return true
     if (action === 'hold') host.send({ t: 'hold', itemId })
     else host.send({ t: 'continue', itemId })
@@ -259,6 +263,7 @@ export function createTvRemoteActions(host: TvRemoteHost): TvRemoteActions {
   }
 
   function onAction(action: RemoteAction): boolean {
+    if (action !== 'ok') okGuard.clear()
     switch (action) {
       case 'ok':
         onOk()

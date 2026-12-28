@@ -423,6 +423,12 @@ describe('room-owned end card (party.after)', () => {
     expect(scoreCardAction(held, true, 'play')).toBe('continue')
     expect(scoreCardAction(counting, true, 'continue')).toBe('continue')
     expect(scoreCardAction(legacy, false, 'continue')).toBe('close')
+
+    // Optimistic card while ended is still in flight on the WebSocket: OK/Pause hold, Skip continues, Play waits.
+    expect(scoreCardAction(legacy, true, 'toggle')).toBe('hold')
+    expect(scoreCardAction(legacy, true, 'hold')).toBe('hold')
+    expect(scoreCardAction(legacy, true, 'continue')).toBe('continue')
+    expect(scoreCardAction(legacy, true, 'play')).toBe('noop')
   })
 
   it('blocks a second OK within 700ms after the first press changed the card or screen', () => {
@@ -432,6 +438,10 @@ describe('room-owned end card (party.after)', () => {
     expect(guard.isBlocked(1150)).toBe(true)
     expect(guard.isBlocked(1699)).toBe(true)
     expect(guard.isBlocked(1700)).toBe(false)
+    guard.arm(2000)
+    expect(guard.isBlocked(2100)).toBe(true)
+    guard.clear()
+    expect(guard.isBlocked(2100)).toBe(false)
   })
 
   it('blocks staging or preparing a YouTube player while an end card or pending ended outcome stands', () => {

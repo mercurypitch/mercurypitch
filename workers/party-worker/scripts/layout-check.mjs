@@ -408,7 +408,7 @@ async function newWithNew() {
     host.evaluate(() =>
       [
         ...document.querySelectorAll(
-          '#now button:not([data-act="party-layout"])',
+          '#now-main button:not([data-act="party-layout"])',
         ),
       ]
         .map((one) =>
