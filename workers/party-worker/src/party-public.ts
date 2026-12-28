@@ -10,6 +10,8 @@ import { ORIGINAL_AT_FIRST, originalId } from './original'
 import type { PartyState, QueueItem } from './party-core'
 import { inTurn, isReady } from './party-core'
 import type { Arrival, PublicItem, PublicState } from './protocol'
+import type { Attachment } from './screens'
+import { readAttachment } from './screens'
 import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
 import { sanitizeVideoLyrics } from './video-lyrics'
 
@@ -30,6 +32,39 @@ export interface Presence {
   canMic?: ReadonlySet<string>
   /** Phone songs a connected phone can send now, by song id. */
   sendable: ReadonlySet<string>
+}
+
+export interface RoomPresence extends Presence {
+  sockets: WebSocket[]
+  tvs: Extract<Attachment, { role: 'tv' }>[]
+}
+
+/** Who is connected right now, read from the open sockets. */
+export function readPresence(
+  allSockets: WebSocket[],
+  leaving?: WebSocket,
+): RoomPresence {
+  const sockets = allSockets.filter((ws) => ws !== leaving)
+  const pages = sockets.map(readAttachment)
+  const tvs = pages.filter((page) => page.role === 'tv')
+  const guests = pages.filter((page) => page.role === 'guest')
+  return {
+    sockets,
+    tvs,
+    tvOnline: tvs.length > 0,
+    tvReady: tvs.some((tv) => tv.ready === true),
+    tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
+    tvReceives: tvs.some((tv) => tv.receives === true),
+    tvAfter: tvs.some((tv) => tv.after === true),
+    originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
+    online: new Set(guests.map((page) => page.guestId)),
+    canMic: new Set(
+      guests
+        .filter((page) => page.canMic !== false)
+        .map((page) => page.guestId),
+    ),
+    sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
+  }
 }
 
 /** What every screen may see: no secrets, no tokens. */

@@ -30,3 +30,8 @@ export function readAttachment(ws: WebSocket): Attachment {
     (ws.deserializeAttachment() as Attachment | null) ?? { role: 'pending' }
   )
 }
+
+/** Whether a page is a phone that has this song. */
+export function canSend(page: Attachment, songId: string): boolean {
+  return page.role === 'guest' && page.songIds?.includes(songId) === true
+}
