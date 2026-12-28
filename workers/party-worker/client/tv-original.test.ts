@@ -122,8 +122,10 @@ class FakeContext {
 
 const song = (id: string, kind = 'phone') =>
   ({ id, media: { kind, id } }) as unknown as PublicItem
-const said = (on: boolean, level = 50) =>
-  ({ original: { on, level, here: true } }) as unknown as PublicState
+const said = (on: boolean, level = 50, id?: string) =>
+  ({
+    original: { on, level, here: true, ...(id === undefined ? {} : { id }) },
+  }) as unknown as PublicState
 
 let sent: ClientMessage[]
 let notes: string[]
@@ -246,7 +248,7 @@ describe('the original singer on the TV', () => {
     original.load(song('one'), backing)
     await run(3000)
     original.act('original')
-    expect(sent[sent.length - 1]).toEqual({
+    expect(sent[sent.length - 1]).toMatchObject({
       t: 'original',
       on: true,
       level: 50,
@@ -530,7 +532,7 @@ describe('the original singer on the TV', () => {
       level: 50,
       hasArrows: false,
     })
-    expect(sent[sent.length - 1]).toEqual({
+    expect(sent[sent.length - 1]).toMatchObject({
       t: 'original',
       on: false,
       level: 50,
@@ -602,11 +604,13 @@ describe('the original singer on the TV', () => {
     for (let n = 0; n < 4; n += 1) original.act('louder')
     expect(original.view().level).toBe(90)
     // Only the first step went out immediately; the rest wait or flush on OK.
-    expect(sent).toEqual([{ t: 'original', on: true, level: 60 }])
+    expect(sent).toEqual([
+      expect.objectContaining({ t: 'original', on: true, level: 60 }),
+    ])
     original.act('leave')
     expect(sent).toEqual([
-      { t: 'original', on: true, level: 60 },
-      { t: 'original', on: true, level: 90 },
+      expect.objectContaining({ t: 'original', on: true, level: 60 }),
+      expect.objectContaining({ t: 'original', on: true, level: 90 }),
     ])
   })
 
@@ -677,48 +681,103 @@ describe('the original singer on the TV', () => {
     })
   })
 
-  it('does not let a queued TV step overwrite a newer guest phone change, and reconciles missed echoes', async () => {
+  it('tracks TV sends by id across repeated broadcasts, quick cancel, offline presses, reconnect, guest races, and old rooms', async () => {
     original.load(song('one'), backing)
     await run(200)
-    // Open at 50, confirm with room.
-    original.act('slide')
-    original.follow(said(true, 50))
-    sent.length = 0
+    const lastId = (): string => {
+      const msg = [...sent].reverse().find((m) => m.t === 'original') as
+        | { t: 'original'; id?: string }
+        | undefined
+      return msg?.id ?? ''
+    }
 
-    // TV steps 60 (sent, starts 350 ms timer) then 70 (queued).
-    original.act('louder') // 60
-    original.act('louder') // 70 (queued)
-    original.follow(said(true, 60)) // echo of TV's 60
+    // 1. Second broadcast carrying 60 during 350 ms cooldown while 70 waits -> 70 still sent.
+    original.follow(said(true, 50, 'prev0'))
+    original.act('slide')
+    sent.length = 0
+    original.act('louder') // 60 sent with id1
+    const id1 = lastId()
+    expect(id1).toMatch(/^[a-zA-Z0-9]{1,16}$/)
     await run(50)
-    // Guest sets 30 on phone while TV's 70 is still queued.
-    original.follow(said(true, 30))
+    original.act('louder') // 70 queued
+    original.follow(said(true, 60, id1)) // 1st echo of 60
+    original.follow(said(true, 60, id1)) // 2nd broadcast (e.g. cheer) still at 60
+    await run(400) // cooldown flushes 70 with id2
+    const id2 = lastId()
+    expect(id2).not.toBe(id1)
+    expect(original.view()).toMatchObject({ on: true, level: 70 })
+    original.follow(said(true, 70, id2))
+    original.act('leave')
+
+    // 2. off@50 -> on@50 -> cancel off@50: pre-edit off@50 then late own echo on@50 stays off.
+    original.follow(said(false, 50, id2))
+    original.act('slide') // on@50 sent with idOn
+    const idOn = lastId()
+    await run(40)
+    original.act('cancel') // off@50 sent with idOff
+    const idOff = lastId()
+    expect(idOff).not.toBe(idOn)
+    original.follow(said(false, 50, id2)) // pre-edit broadcast
+    original.follow(said(true, 50, idOn)) // TV's own late echo of on@50
+    expect(original.view()).toMatchObject({ on: false, level: 50 })
+    original.follow(said(false, 50, idOff))
+    expect(original.view()).toMatchObject({ on: false, level: 50 })
+
+    // 3. Guest change before TV's press is ignored; guest change after TV's press wins and drops queued step.
+    original.follow(said(true, 50, idOff))
+    original.act('slide')
+    sent.length = 0
+    original.act('louder') // 60 sent (idBefore)
+    const idBefore = lastId()
+    original.act('louder') // 70 queued
+    // Guest changed to 30 BEFORE TV's 60 reached room (carries older idOff) -> ignored.
+    original.follow(said(true, 30, idOff))
+    expect(original.view()).toMatchObject({ on: true, level: 70 })
+    // Guest changed to 30 AFTER TV's 60 reached room (carries idBefore) -> wins, drops queued 70.
+    original.follow(said(true, 30, idBefore))
     expect(original.view()).toMatchObject({
       on: true,
       level: 30,
       hasArrows: true,
     })
-    // Wait past the 350 ms cooldown: queued 70 must NEVER be sent.
     await run(500)
-    expect(sent).toEqual([{ t: 'original', on: true, level: 60 }])
-    expect(original.view()).toMatchObject({ on: true, level: 30 })
-
-    // Dropped TV echo while guest changes to another value -> TV adopts immediately.
-    original.act('louder') // TV asks 40
-    await run(80)
-    // Echo of 40 never arrives; guest sets 80 instead.
-    original.follow(said(true, 80))
+    expect(sent.filter((m) => m.t === 'original')).toHaveLength(1)
+    // Back now returns to guest's 30.
+    original.act('cancel')
     expect(original.view()).toMatchObject({
       on: true,
-      level: 80,
-      hasArrows: true,
+      level: 30,
+      hasArrows: false,
     })
 
-    // Even if guest sets the exact pre-edit value (80) after a dropped echo,
-    // TV reconciles back to 80 within 2 seconds.
-    original.act('softer') // TV asks 70 (pre-edit was 80)
-    await run(80)
-    original.follow(said(true, 80))
-    await run(1700)
-    expect(original.view()).toMatchObject({ on: true, level: 80 })
+    // 4. 500 presses offline, then reconnect (tellAgain) forgets id and takes room state.
+    for (let i = 0; i < 500; i += 1) {
+      original.act(i % 2 === 0 ? 'level-60' : 'level-70')
+    }
+    original.tellAgain()
+    original.follow(said(true, 40, 'room99'))
+    expect(original.view()).toMatchObject({ on: true, level: 40 })
+
+    // 5. Line drops with something unsent in cooldown -> reconnect drops queued step and takes room state.
+    original.act('slide')
+    sent.length = 0
+    original.act('louder') // 50 sent
+    original.act('louder') // 60 queued in cooldown
+    original.tellAgain()
+    original.follow(said(true, 40, 'room99'))
+    await run(500)
+    expect(original.view()).toMatchObject({ on: true, level: 40 })
+    expect(sent.filter((m) => m.t === 'original')).toHaveLength(1)
+  })
+
+  it('falls back to main’s window against an older room that sends no id', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    original.act('original') // on@50
+    original.follow(said(false, 50)) // stale without id -> ignored within ASKED_MS
+    expect(original.view().on).toBe(true)
+    await run(2100) // past ASKED_MS -> takes room state
+    original.follow(said(false, 50))
+    expect(original.view().on).toBe(false)
   })
 })

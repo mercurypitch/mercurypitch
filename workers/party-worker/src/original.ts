@@ -27,6 +27,15 @@ export function originalLevel(value: unknown): number | null {
   return Math.min(most, Math.max(least, Math.round(value / step) * step))
 }
 
+const ORIGINAL_ID = /^[a-zA-Z0-9]{1,16}$/
+
+/** A TV change id: 1 to 16 ASCII letters and digits, or undefined if invalid. */
+export function originalId(value: unknown): string | undefined {
+  return typeof value === 'string' && ORIGINAL_ID.test(value)
+    ? value
+    : undefined
+}
+
 /** How loud each part is, 0 to 1. In the middle both are as on the record.
  * Beyond it one gets softer, and neither end silences the other part. */
 export function originalMix({ on, level }: OriginalSinger): {

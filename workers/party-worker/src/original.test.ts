@@ -69,4 +69,44 @@ describe('the original singer in a party', () => {
     expect(tv.state().current?.id).not.toBe(itemId)
     expect(ana.state().original).toEqual({ on: true, level: 70, here: false })
   })
+
+  it('keeps the TV’s last change id, leaves it alone on guest changes, and ignores bad ids', async () => {
+    const { party, tv, ana } = await onStage()
+    // TV sets with a valid alphanumeric id -> stored and broadcast.
+    await party.say(tv, { t: 'original', on: true, level: 60, id: 'tv1A2b3C' })
+    expect(tv.state().original).toEqual({
+      on: true,
+      level: 60,
+      id: 'tv1A2b3C',
+      here: false,
+    })
+
+    // Host guest changes level (even if carrying an id) -> TV's id stays intact.
+    await party.say(ana, { t: 'original', level: 30 })
+    expect(tv.state().original).toEqual({
+      on: true,
+      level: 30,
+      id: 'tv1A2b3C',
+      here: false,
+    })
+    await party.say(ana, { t: 'original', level: 40, id: 'guest99' })
+    expect(tv.state().original).toEqual({
+      on: true,
+      level: 40,
+      id: 'tv1A2b3C',
+      here: false,
+    })
+
+    // Invalid, empty, punctuation, or overlong (> 16) ids from TV are ignored.
+    for (const bad of ['', 'bad-id', 'with space', 'a'.repeat(17)]) {
+      await party.say(tv, { t: 'original', level: 80, id: bad })
+      expect(tv.state().original?.id, bad).toBe('tv1A2b3C')
+      expect(tv.state().original?.level, bad).toBe(80)
+    }
+
+    // A 16-char alphanumeric id from TV replaces the previous id.
+    const maxId = 'AbCdEf0123456789'
+    await party.say(tv, { t: 'original', level: 50, id: maxId })
+    expect(tv.state().original?.id).toBe(maxId)
+  })
 })

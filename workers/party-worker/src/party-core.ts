@@ -15,7 +15,7 @@
 // videos while YouTube plays none.
 
 import type { OriginalSinger } from './original'
-import { ORIGINAL_AT_FIRST, originalLevel } from './original'
+import { ORIGINAL_AT_FIRST, originalId, originalLevel } from './original'
 import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
 import type { StageLayoutState } from './stage-layout'
@@ -84,8 +84,9 @@ export interface PartyState {
   sungAt?: number
   currentRound: number
   paused: boolean
-  /** The original singer, as first set if absent. */
-  original?: OriginalSinger
+  /** The original singer, as first set if absent. `id` is the last change id
+   * from a TV, optional in stored state. */
+  original?: OriginalSinger & { id?: string }
   /** TV stage layout: party default and optional per-song override. */
   layout?: StageLayoutState
   /** Video lyrics beside/below YouTube: toggle, place, record id and shift only. */
@@ -569,13 +570,18 @@ export function setPaused(
 export function setOriginal(
   state: PartyState,
   actor: Actor,
-  asked: { on?: unknown; level?: unknown },
+  asked: { on?: unknown; level?: unknown; id?: unknown },
 ): Outcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   const before = state.original ?? ORIGINAL_AT_FIRST
+  const id =
+    actor.kind === 'tv'
+      ? (originalId(asked.id) ?? originalId(state.original?.id))
+      : originalId(state.original?.id)
   state.original = {
     on: typeof asked.on === 'boolean' ? asked.on : before.on,
     level: originalLevel(asked.level) ?? before.level,
+    ...(id === undefined ? {} : { id }),
   }
   return OK
 }
@@ -742,7 +748,11 @@ export function toPublicState(
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
     original: {
-      ...(state.original ?? ORIGINAL_AT_FIRST),
+      on: (state.original ?? ORIGINAL_AT_FIRST).on,
+      level: (state.original ?? ORIGINAL_AT_FIRST).level,
+      ...(originalId(state.original?.id) === undefined
+        ? {}
+        : { id: originalId(state.original?.id) }),
       here: state.current !== null && presence.originalOf === state.current.id,
     },
     layout:

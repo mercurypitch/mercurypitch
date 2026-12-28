@@ -25,6 +25,7 @@ vi.mock('./mp4-sound', () => ({
 vi.mock('./common', () => ({
   byId: () => ({}),
   loadScript: async () => undefined,
+  randomHex: () => 'abcdef012345',
 }))
 
 vi.mock('./song-sound', () => ({
@@ -157,7 +158,7 @@ describe('song ending while the original-singer slider is open', () => {
       level: 80,
       hasArrows: false,
     })
-    expect(sent[sent.length - 1]).toEqual({
+    expect(sent[sent.length - 1]).toMatchObject({
       t: 'original',
       on: true,
       level: 80,

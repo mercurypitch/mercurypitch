@@ -10,6 +10,7 @@ import { exampleVoiceUrl } from '../src/example-songs'
 import type { OriginalSinger } from '../src/original'
 import { ORIGINAL, ORIGINAL_AT_FIRST, originalMix } from '../src/original'
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
+import { randomHex } from './common'
 import type { Mp4Sound } from './mp4-sound'
 import { readMp4Sound } from './mp4-sound'
 import type { OriginalSound } from './original-sound'
@@ -17,8 +18,8 @@ import { playAlong } from './original-sound'
 import { contextMaker } from './sound-pieces'
 import type { RemoteAction } from './tv-remote'
 
-/** What was pressed here counts for so long before the room has said it. */
-const ASKED_MS = 1500
+/** What was pressed here counts for so long before an older room has said it. */
+const ASKED_MS = 2000
 /** How long the slider stays open after the last change or press. */
 const SLIDER_MS = 5000
 /** Held arrows send to the room at most this often; closing flushes at once. */
@@ -105,14 +106,11 @@ function createSliderControl(
 ) {
   let setting = ORIGINAL_AT_FIRST
   let sentSetting: OriginalSinger | null = null
-  /** Last setting reported by the room, for reconciling dropped echoes. */
-  let roomState: OriginalSinger | null = null
-  /** Pre-edit and sent states that may still arrive as stale or own echoes. */
-  let inFlight: OriginalSinger[] = []
-  /** Pressed here, and not yet back from the room. */
+  /** Id of the last change this TV sent, until confirmed or reconnected. */
+  let sentId: string | null = null
+  /** Pressed here, and not yet back from an older room that sends no id. */
   let askedAt = 0
   let sendTimer = 0
-  let reconcileTimer = 0
   let arrowsUntil = 0
   let arrowsTimer = 0
   /** What was set before the slider opened, so Back can put it back. */
@@ -121,22 +119,23 @@ function createSliderControl(
   const hasArrows = (): boolean => isHere() && Date.now() < arrowsUntil
   const sameAs = (other: OriginalSinger | null): boolean =>
     other !== null && sameSetting(other, setting)
-  const clearReconcile = (): void => {
-    window.clearTimeout(reconcileTimer)
-    reconcileTimer = 0
+
+  const clearSend = (): void => {
+    window.clearTimeout(sendTimer)
+    sendTimer = 0
   }
 
   function sendNow(): void {
     if (sameAs(sentSetting)) return
+    const id = randomHex(6)
     sentSetting = { ...setting }
-    inFlight.push({ ...setting })
+    sentId = id
     askedAt = Date.now()
-    events.send({ t: 'original', on: setting.on, level: setting.level })
+    events.send({ t: 'original', on: setting.on, level: setting.level, id })
   }
 
   function flush(): void {
-    window.clearTimeout(sendTimer)
-    sendTimer = 0
+    clearSend()
     sendNow()
   }
 
@@ -151,8 +150,6 @@ function createSliderControl(
   }
 
   function set(next: Partial<OriginalSinger>, immediate = true): void {
-    if (askedAt === 0 && inFlight.length === 0) inFlight.push({ ...setting })
-    clearReconcile()
     setting = { ...setting, ...next }
     askedAt = Date.now()
     events.onChange()
@@ -260,12 +257,7 @@ function createSliderControl(
     }
   }
 
-  function adoptRoom(said: OriginalSinger): void {
-    window.clearTimeout(sendTimer)
-    sendTimer = 0
-    clearReconcile()
-    askedAt = 0
-    inFlight = []
+  function take(said: OriginalSinger): void {
     const isSame = sameSetting(said, setting)
     setting = { on: said.on, level: said.level }
     sentSetting = { ...setting }
@@ -276,43 +268,44 @@ function createSliderControl(
     }
   }
 
-  function scheduleReconcile(): void {
-    clearReconcile()
-    const wait = Math.max(0, askedAt + ASKED_MS - Date.now()) + 20
-    reconcileTimer = window.setTimeout(() => {
-      reconcileTimer = 0
-      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
-      if (roomState !== null && !hasUnsent && !sameSetting(roomState, setting))
-        adoptRoom(roomState)
-    }, wait)
-  }
-
   return {
     setting: () => setting,
     hasArrows,
     close: () => {
-      clearReconcile()
-      inFlight = []
       holdArrows(0)
       flush()
+    },
+    resetSync: () => {
+      clearSend()
+      sentId = null
+      askedAt = 0
+      sentSetting = null
     },
     follow(party: PublicState | null) {
       const said = party === null ? undefined : party.original
       if (said === undefined) return
-      roomState = { on: said.on, level: said.level }
-      if (sameSetting(said, setting)) {
-        adoptRoom(said)
+      if (said.id !== undefined) {
+        if (sentId !== null && said.id !== sentId) return
+        if (
+          sentId !== null &&
+          sentSetting !== null &&
+          sameSetting(said, sentSetting)
+        ) {
+          askedAt = 0
+          if (sameAs(sentSetting)) sentId = null
+          return
+        }
+        clearSend()
+        sentId = null
+        askedAt = 0
+        take(said)
         return
       }
-      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
-      const waiting = hasUnsent || Date.now() - askedAt < ASKED_MS
-      const idx = inFlight.findIndex((one) => sameSetting(one, said))
-      if (waiting && idx >= 0) {
-        inFlight.splice(0, idx + 1)
-        if (!hasUnsent) scheduleReconcile()
-        return
-      }
-      adoptRoom(said)
+      // Older room (or before the first TV id in this party): main's rule.
+      if (sendTimer !== 0 && !sameAs(sentSetting)) return
+      if (!sameSetting(said, setting) && Date.now() - askedAt < ASKED_MS) return
+      askedAt = 0
+      take(said)
     },
     act,
   }
@@ -430,7 +423,10 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
 
   return {
     follow: slider.follow,
-    tellAgain: tell,
+    tellAgain() {
+      slider.resetSync()
+      tell()
+    },
     load(next, beside) {
       item = next
       backing = beside
