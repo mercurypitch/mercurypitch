@@ -18,7 +18,7 @@ import { contextMaker } from './sound-pieces'
 import type { RemoteAction } from './tv-remote'
 
 /** What was pressed here counts for so long before the room has said it. */
-const ASKED_MS = 2000
+const ASKED_MS = 1500
 /** How long the slider stays open after the last change or press. */
 const SLIDER_MS = 5000
 /** Held arrows send to the room at most this often; closing flushes at once. */
@@ -70,9 +70,32 @@ export interface TvOriginal {
   /** The phone's microphone may hear the artist now. */
   isHeard(): boolean
   view(): OriginalView
+  /** Undoes and closes the slider if open; false when already closed. */
+  cancel(): boolean
   /** False when the button means nothing now. */
   act(action: RemoteAction): boolean
   describe(): string
+}
+
+const sameSetting = (a: OriginalSinger, b: OriginalSinger): boolean =>
+  a.on === b.on && a.level === b.level
+
+/** The next slider setting for a step of `by` (-10 or +10), or null at an end. */
+function steppedSetting(
+  current: OriginalSinger,
+  by: number,
+  beforeOpen: OriginalSinger | null,
+): OriginalSinger | null {
+  const { least, most } = ORIGINAL
+  if (by < 0) {
+    if (!current.on) return null
+    if (current.level <= least)
+      return { on: false, level: beforeOpen?.level ?? current.level }
+    return { on: true, level: Math.max(least, current.level + by) }
+  }
+  if (!current.on) return { on: true, level: least }
+  const level = Math.min(most, current.level + by)
+  return level === current.level ? null : { on: true, level }
 }
 
 /** The slider's setting, open window and undo snapshot, separate from audio. */
@@ -82,9 +105,14 @@ function createSliderControl(
 ) {
   let setting = ORIGINAL_AT_FIRST
   let sentSetting: OriginalSinger | null = null
+  /** Last setting reported by the room, for reconciling dropped echoes. */
+  let roomState: OriginalSinger | null = null
+  /** Pre-edit and sent states that may still arrive as stale or own echoes. */
+  let inFlight: OriginalSinger[] = []
   /** Pressed here, and not yet back from the room. */
   let askedAt = 0
   let sendTimer = 0
+  let reconcileTimer = 0
   let arrowsUntil = 0
   let arrowsTimer = 0
   /** What was set before the slider opened, so Back can put it back. */
@@ -92,11 +120,16 @@ function createSliderControl(
 
   const hasArrows = (): boolean => isHere() && Date.now() < arrowsUntil
   const sameAs = (other: OriginalSinger | null): boolean =>
-    other !== null && other.on === setting.on && other.level === setting.level
+    other !== null && sameSetting(other, setting)
+  const clearReconcile = (): void => {
+    window.clearTimeout(reconcileTimer)
+    reconcileTimer = 0
+  }
 
   function sendNow(): void {
     if (sameAs(sentSetting)) return
     sentSetting = { ...setting }
+    inFlight.push({ ...setting })
     askedAt = Date.now()
     events.send({ t: 'original', on: setting.on, level: setting.level })
   }
@@ -118,6 +151,8 @@ function createSliderControl(
   }
 
   function set(next: Partial<OriginalSinger>, immediate = true): void {
+    if (askedAt === 0 && inFlight.length === 0) inFlight.push({ ...setting })
+    clearReconcile()
     setting = { ...setting, ...next }
     askedAt = Date.now()
     events.onChange()
@@ -150,40 +185,32 @@ function createSliderControl(
     holdArrows(SLIDER_MS)
   }
 
-  function turnOffKeepingLevel(immediate = true): void {
-    set({ on: false, level: beforeOpen?.level ?? setting.level }, immediate)
-  }
-
   function step(by: number): void {
-    const { least, most } = ORIGINAL
     holdArrows(SLIDER_MS)
-    if (by < 0) {
-      if (!setting.on) events.onChange()
-      else if (setting.level <= least) turnOffKeepingLevel(false)
-      else set({ level: Math.max(least, setting.level + by) }, false)
-      return
-    }
-    if (!setting.on) {
-      set({ on: true, level: least }, false)
-      return
-    }
-    const level = Math.min(most, setting.level + by)
-    if (level === setting.level) events.onChange()
-    else set({ level }, false)
+    const next = steppedSetting(setting, by, beforeOpen)
+    if (next === null) events.onChange()
+    else set(next, false)
   }
 
-  function cancel(): void {
+  function cancel(): boolean {
+    if (!hasArrows()) return false
     const saved = beforeOpen
     holdArrows(0)
-    if (
-      saved !== null &&
-      (saved.on !== setting.on || saved.level !== setting.level)
-    ) {
+    if (saved !== null && !sameSetting(saved, setting)) {
       set(saved)
     } else {
       flush()
       events.onChange()
     }
+    return true
+  }
+
+  function leave(): boolean {
+    if (!hasArrows()) return false
+    holdArrows(0)
+    flush()
+    events.onChange()
+    return true
   }
 
   function toggle(): void {
@@ -199,18 +226,6 @@ function createSliderControl(
     }
   }
 
-  function slide(): void {
-    open()
-    if (setting.on) events.onChange()
-    else set({ on: true })
-  }
-
-  function pickOff(): void {
-    open()
-    if (setting.on) turnOffKeepingLevel()
-    else events.onChange()
-  }
-
   function act(action: RemoteAction): boolean {
     if (!isHere()) return false
     switch (action) {
@@ -218,7 +233,9 @@ function createSliderControl(
         toggle()
         return true
       case 'slide':
-        slide()
+        open()
+        if (setting.on) events.onChange()
+        else set({ on: true })
         return true
       case 'softer':
         step(-ORIGINAL.step)
@@ -227,16 +244,14 @@ function createSliderControl(
         step(ORIGINAL.step)
         return true
       case 'leave':
-        holdArrows(0)
-        flush()
-        events.onChange()
-        return true
+        return leave()
       case 'cancel':
-        if (!hasArrows()) return false
-        cancel()
-        return true
+        return cancel()
       case 'off':
-        pickOff()
+        open()
+        if (setting.on)
+          set({ on: false, level: beforeOpen?.level ?? setting.level })
+        else events.onChange()
         return true
       default:
         open()
@@ -245,26 +260,59 @@ function createSliderControl(
     }
   }
 
+  function adoptRoom(said: OriginalSinger): void {
+    window.clearTimeout(sendTimer)
+    sendTimer = 0
+    clearReconcile()
+    askedAt = 0
+    inFlight = []
+    const isSame = sameSetting(said, setting)
+    setting = { on: said.on, level: said.level }
+    sentSetting = { ...setting }
+    if (!isSame) {
+      if (!setting.on) holdArrows(0)
+      else if (beforeOpen !== null) beforeOpen = { ...setting }
+      events.onChange()
+    }
+  }
+
+  function scheduleReconcile(): void {
+    clearReconcile()
+    const wait = Math.max(0, askedAt + ASKED_MS - Date.now()) + 20
+    reconcileTimer = window.setTimeout(() => {
+      reconcileTimer = 0
+      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
+      if (roomState !== null && !hasUnsent && !sameSetting(roomState, setting))
+        adoptRoom(roomState)
+    }, wait)
+  }
+
   return {
     setting: () => setting,
     hasArrows,
     close: () => {
+      clearReconcile()
+      inFlight = []
       holdArrows(0)
       flush()
     },
     follow(party: PublicState | null) {
       const said = party === null ? undefined : party.original
       if (said === undefined) return
-      const isSame = said.on === setting.on && said.level === setting.level
-      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
-      if (!isSame && (hasUnsent || Date.now() - askedAt < ASKED_MS)) return
-      askedAt = 0
-      setting = { on: said.on, level: said.level }
-      sentSetting = { ...setting }
-      if (!isSame) {
-        if (!setting.on) holdArrows(0)
-        else if (beforeOpen !== null) beforeOpen = { ...setting }
+      roomState = { on: said.on, level: said.level }
+      if (sameSetting(said, setting)) {
+        adoptRoom(said)
+        return
       }
+      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
+      const waiting = hasUnsent || Date.now() - askedAt < ASKED_MS
+      const idx = inFlight.findIndex((one) => sameSetting(one, said))
+      if (waiting && idx >= 0) {
+        inFlight.splice(0, idx + 1)
+        if (!hasUnsent) scheduleReconcile()
+        return
+      }
+      adoptRoom(said)
     },
     act,
   }
@@ -437,6 +485,7 @@ export function createOriginal(events: OriginalEvents): TvOriginal {
       here: isHere(),
       hasArrows: slider.hasArrows(),
     }),
+    cancel: () => slider.act('cancel'),
     act: slider.act,
     describe: () => {
       const setting = slider.setting()

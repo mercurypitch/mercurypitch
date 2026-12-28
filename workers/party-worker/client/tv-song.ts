@@ -69,7 +69,13 @@ export function createSongPlayer(
       if (!isHeld && original.isToBlame()) sound.play()
       else events.onPaused()
     },
-    onEnded: events.onEnded,
+    onEnded() {
+      original.act('leave')
+      const end =
+        stage === null || stage.finish === undefined ? null : stage.finish()
+      if (end !== null) events.onNote(end.line)
+      events.onEnded()
+    },
     onRefused() {
       refused = true
       events.onRefused()
