@@ -5,12 +5,11 @@
 // Everything on screen follows from one TvView, so what the TV shows never
 // depends on how it got there.
 
-import { AFTER_SONG_MS } from '../src/after-song'
 import type { PublicGuest, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
 import type { Fan } from '../src/set-list'
 import { bestOf, cheersLine, cheersOf, fansOf, favouriteOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
-import { byId, escapeHtml, formatCode, movesLess, setHtml, setText, } from './common'
+import { byId, escapeHtml, movesLess, setHtml, setText } from './common'
 import { inkAttr, nameHtml, namesHtml, setName } from './guest-light'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
@@ -20,9 +19,12 @@ import { createScoreSky } from './score-sky'
 import type { AfterCard } from './tv-after'
 import type { OriginalView } from './tv-original'
 import type { TvSession } from './tv-saved'
+import { FAST_COUNT_SEC, glideVertically, isScoreBarHidden, refreshScoreBar, renderScoreBar, REPLAY_COUNT_SEC, resetScoreGlide, setScoreSkyWaiting, } from './tv-score-bar'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
 import type { VoicePrint } from './voice-print'
+
+export { glideVertically, isScoreBarHidden, renderScoreBar, REPLAY_COUNT_SEC }
 
 export type Screen =
   | 'loading'
@@ -232,155 +234,10 @@ function renderCheers(
   setHtml('score-fans', who)
 }
 
-/** Smoothly glides elements from their previous vertical positions (~0.6 s)
- * when the first cheer arrives on an uncheered unscored video. */
-export function glideVertically(
-  container: HTMLElement,
-  elements: readonly HTMLElement[],
-  beforeTops: readonly number[],
-  reduced: boolean,
-): void {
-  if (reduced) return
-  const moved: HTMLElement[] = []
-  for (let i = 0; i < elements.length; i += 1) {
-    const el = elements[i]
-    const dy = beforeTops[i] - el.getBoundingClientRect().top
-    if (Math.abs(dy) <= 1) continue
-    el.style.transition = 'none'
-    el.style.transform = `translateY(${dy.toFixed(1)}px)`
-    moved.push(el)
-  }
-  if (moved.length === 0) return
-  // Commit the starting transform before easing back to natural flow.
-  void container.offsetHeight
-  for (const el of moved) {
-    el.style.transition = 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)'
-    el.style.transform = ''
-  }
-}
-
-function resetScoreGlide(): void {
-  for (const id of ['score-singer', 'score-title']) {
-    const el = byId(id)
-    el.style.transition = ''
-    el.style.transform = ''
-  }
-}
-
-/** True while a counting card's reveal or restarted TV show is still running. */
-export function isScoreBarHidden(
-  card: AfterCard,
-  skyWaiting: boolean,
-): boolean {
-  const room = card.room
-  if (room === undefined || room.kind !== 'counting') return false
-  const revealLeft = card.revealLeftMs ?? room.revealMs
-  return revealLeft > 0 || skyWaiting
-}
-
-/** Circumference of the countdown ring SVG (r = 18). */
-const RING_C = 2 * Math.PI * 18
-/** Fast orb fill when a TV reloads into an already-revealed card. */
-const FAST_COUNT_SEC = 0.75
-/** Count-up duration (<= 1 s) when a host reopens a played song on the TV. */
-export const REPLAY_COUNT_SEC = 0.85
-let lastBarKey = ''
 let scoreSkyKey: string | null = null
-let scoreSkyWaiting = false
-let lastScoreCard: AfterCard | null = null
 let lastCheeredItem = ''
 let lastCheerTotal = 0
 let scoreCheeringIn = false
-
-function nextLineHtml(next: PublicItem): string {
-  return (
-    `<div class="score-next-line">Next: ` +
-    `<span class="score-next-who" ${inkAttr(next.guestId)}>${escapeHtml(next.guestName)}</span>, ` +
-    `<span class="score-next-song">${escapeHtml(displayTitle(next.title))}</span></div>`
-  )
-}
-
-/** Updates the top-corner between-songs bar (countdown ring, next song, hold
- * badge, waiting code and OK pill). Safe to call on every 200 ms tick. */
-export function renderScoreBar(card: AfterCard | null): void {
-  lastScoreCard = card
-  const bar = byId('score-bar')
-  const room = card === null ? undefined : card.room
-  if (card === null || room === undefined) {
-    lastBarKey = ''
-    bar.className = 'score-bar is-hidden'
-    setHtml('score-next-box', '')
-    return
-  }
-  // During counting, keep the bar hidden while the bubble & fireworks reveal
-  // (or a restarted TV show after reload) runs so the bar never opens mid-show.
-  const hidden = isScoreBarHidden(card, scoreSkyWaiting)
-  bar.className = hidden ? 'score-bar is-hidden' : 'score-bar'
-  if (hidden) {
-    lastBarKey = ''
-    setHtml('score-next-box', '')
-    return
-  }
-
-  const next = card.next ?? null
-  const waitingSong = card.waitingSong ?? null
-  const code = card.code ?? ''
-  const isReplay = room.replay === true
-  const key = `${room.kind}|${isReplay ? 'r' : ''}|${next?.id ?? ''}|${next?.title ?? ''}|${next?.guestName ?? ''}|${waitingSong?.id ?? ''}|${code}`
-  if (key !== lastBarKey) {
-    lastBarKey = key
-    if (room.kind === 'counting') {
-      const ring =
-        `<div class="score-ring" aria-hidden="true">` +
-        `<svg viewBox="0 0 42 42"><circle class="score-ring-track" cx="21" cy="21" r="18" />` +
-        `<circle id="score-ring-arc" class="score-ring-arc" cx="21" cy="21" r="18" ` +
-        `stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="0" /></svg>` +
-        `<span id="score-ring-num" class="score-ring-num"></span></div>`
-      setHtml(
-        'score-next-box',
-        `${ring}${next === null ? '' : nextLineHtml(next)}`,
-      )
-    } else if (room.kind === 'held') {
-      const badge = `<span class="score-badge">${isReplay ? 'Played earlier' : 'Held'}</span>`
-      setHtml(
-        'score-next-box',
-        `${badge}${next === null ? '' : nextLineHtml(next)}`,
-      )
-    } else {
-      const head =
-        waitingSong === null
-          ? 'Add the next song'
-          : `Waiting for ${escapeHtml(waitingSong.guestName)}’s song`
-      const codeHtml =
-        code === ''
-          ? ''
-          : `<div class="score-wait-code"><span class="code">${escapeHtml(formatCode(code))}</span></div>`
-      setHtml(
-        'score-next-box',
-        `<div class="score-wait"><div class="score-wait-head">${head}</div>${codeHtml}</div>`,
-      )
-    }
-  }
-
-  if (room.kind === 'counting') {
-    const left = Math.max(0, card.countLeftMs ?? room.inMs ?? 0)
-    const secs = Math.max(1, Math.ceil(left / 1000))
-    const numEl = document.getElementById('score-ring-num')
-    if (numEl !== null) numEl.textContent = String(secs)
-    const arcEl = document.getElementById('score-ring-arc')
-    if (arcEl !== null) {
-      const share = Math.min(1, Math.max(0, left / AFTER_SONG_MS))
-      arcEl.style.strokeDashoffset = (RING_C * (1 - share)).toFixed(2)
-    }
-    setText('score-act-label', 'Stay here')
-    byId('score-act').className = 'pill'
-  } else {
-    const label = isReplay && next === null ? 'Close' : 'Continue'
-    setText('score-act-label', label)
-    byId('score-act').className =
-      room.kind === 'held' ? 'pill shows-play is-primary' : 'pill shows-play'
-  }
-}
 
 /** Both screens with a score on them have the same sky. */
 function skyOf(): ScoreSky {
@@ -388,67 +245,72 @@ function skyOf(): ScoreSky {
   return sky
 }
 
-function renderScore(view: TvView): void {
-  if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
-  const card = view.screen === 'score' ? view.after : null
-  const hasOrb =
-    card !== null && (card.score !== null || card.voice !== undefined)
-  if (card !== null) {
-    const total = cheersOf({ cheers: card.cheers })
-    const glideFirstCheer =
-      !hasOrb &&
-      card.item.id === lastCheeredItem &&
-      lastCheerTotal === 0 &&
-      total > 0
-    if (hasOrb || card.item.id !== lastCheeredItem) {
-      resetScoreGlide()
-      scoreCheeringIn = false
-    }
-    if (glideFirstCheer) scoreCheeringIn = true
-    const glideEls = [byId('score-singer'), byId('score-title')]
-    const beforeTops = glideFirstCheer
-      ? glideEls.map((el) => el.getBoundingClientRect().top)
-      : []
-    byId('score').className = hasOrb
-      ? 'intro score'
-      : scoreCheeringIn
-        ? 'intro score is-cheered is-cheering-in'
-        : 'intro score is-cheered'
-    setName('score-singer', card.item)
-    setText('score-title', displayTitle(card.item.title))
-    renderCheers(card, view.party === null ? [] : view.party.guests)
-    if (glideFirstCheer)
-      glideVertically(byId('score'), glideEls, beforeTops, movesLess())
-    lastCheeredItem = hasOrb ? '' : card.item.id
-    lastCheerTotal = hasOrb ? 0 : total
-  } else {
+function scoreCardClassName(hasOrb: boolean): string {
+  if (hasOrb) return 'intro score'
+  return scoreCheeringIn
+    ? 'intro score is-cheered is-cheering-in'
+    : 'intro score is-cheered'
+}
+
+function updateScoreHeader(
+  card: AfterCard | null,
+  hasOrb: boolean,
+  guests: readonly PublicGuest[],
+): void {
+  if (card === null) {
     lastCheeredItem = ''
     lastCheerTotal = 0
     scoreCheeringIn = false
     resetScoreGlide()
-  }
-  if (!hasOrb) {
-    scoreSkyKey = null
-    scoreSkyWaiting = false
-    renderScoreBar(card)
-    scoreOrb.clear()
-    if (view.screen !== 'ended') skyOf().clear()
     return
   }
+  const total = cheersOf({ cheers: card.cheers })
+  const glideFirstCheer =
+    !hasOrb &&
+    card.item.id === lastCheeredItem &&
+    lastCheerTotal === 0 &&
+    total > 0
+  if (hasOrb || card.item.id !== lastCheeredItem) {
+    resetScoreGlide()
+    scoreCheeringIn = false
+  }
+  if (glideFirstCheer) scoreCheeringIn = true
+  const glideEls = [byId('score-singer'), byId('score-title')]
+  const beforeTops = glideFirstCheer
+    ? glideEls.map((el) => el.getBoundingClientRect().top)
+    : []
+  byId('score').className = scoreCardClassName(hasOrb)
+  setName('score-singer', card.item)
+  setText('score-title', displayTitle(card.item.title))
+  renderCheers(card, guests)
+  if (glideFirstCheer) {
+    glideVertically(byId('score'), glideEls, beforeTops, movesLess())
+  }
+  lastCheeredItem = hasOrb ? '' : card.item.id
+  lastCheerTotal = hasOrb ? 0 : total
+}
+
+function scoreCountSec(card: AfterCard): number {
+  if (card.room?.replay === true) return REPLAY_COUNT_SEC
+  if (card.room !== undefined && card.room.revealMs === 0) return FAST_COUNT_SEC
+  return COUNT_SEC
+}
+
+function playScoreOrbAndSky(
+  view: TvView,
+  card: AfterCard,
+  orb: ScoreOrb,
+): void {
   const isReplay = card.room?.replay === true
   const fastReload = card.room !== undefined && card.room.revealMs === 0
-  const countSec = isReplay
-    ? REPLAY_COUNT_SEC
-    : fastReload
-      ? FAST_COUNT_SEC
-      : COUNT_SEC
+  const countSec = scoreCountSec(card)
   const key = isReplay ? `replay:${card.item.id}` : card.item.id
   if (key !== scoreSkyKey) {
     scoreSkyKey = key
-    scoreSkyWaiting = !isReplay && !fastReload
+    setScoreSkyWaiting(!isReplay && !fastReload)
   }
   renderScoreBar(card)
-  scoreOrb.show(key, card.score, card.voice, countSec)
+  orb.show(key, card.score, card.voice, countSec)
   skyOf().play(key, {
     scene: 'score',
     orb: orbIn('score-orb'),
@@ -458,10 +320,27 @@ function renderScore(view: TvView): void {
     countSec,
     onDone: () => {
       if (scoreSkyKey !== key) return
-      scoreSkyWaiting = false
-      renderScoreBar(lastScoreCard)
+      setScoreSkyWaiting(false)
+      refreshScoreBar()
     },
   })
+}
+
+function renderScore(view: TvView): void {
+  if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
+  const card = view.screen === 'score' ? view.after : null
+  const hasOrb =
+    card !== null && (card.score !== null || card.voice !== undefined)
+  updateScoreHeader(card, hasOrb, view.party === null ? [] : view.party.guests)
+  if (!hasOrb) {
+    scoreSkyKey = null
+    setScoreSkyWaiting(false)
+    renderScoreBar(card)
+    scoreOrb.clear()
+    if (view.screen !== 'ended') skyOf().clear()
+    return
+  }
+  playScoreOrbAndSky(view, card, scoreOrb)
 }
 
 // ── Queue ────────────────────────────────────────────────────
