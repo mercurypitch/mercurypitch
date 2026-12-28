@@ -515,15 +515,12 @@ function drawFog(
   const height = Math.round(lane.panel.h)
   const left = Math.round(lane.panel.x)
   const top = Math.round(lane.panel.y)
+  const behind = lane.nowX - lane.panel.x
+  const maxLeft = behind * 0.52
   for (const side of ['left', 'right'] as const) {
     const useWideLeft = wideLeft && side === 'left'
-    const maxLeft = Math.max(
-      EDGE_FOG * lane.unit,
-      (lane.nowX - lane.panel.x) * 0.72,
-    )
-    const width = useWideLeft
-      ? Math.min(BIG_LYRICS_LEFT_FOG * lane.unit, maxLeft)
-      : EDGE_FOG * lane.unit
+    const wanted = (useWideLeft ? BIG_LYRICS_LEFT_FOG : EDGE_FOG) * lane.unit
+    const width = side === 'left' ? Math.min(wanted, maxLeft) : wanted
     const fog = fogSprite(
       sprites,
       panel,

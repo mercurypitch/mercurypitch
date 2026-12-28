@@ -541,7 +541,7 @@ export function glowSprite(
   const w = Math.round(size.w)
   const h = Math.round(size.h)
   return sprites.get(
-    `glow:${String(w)}x${String(h)}:${String(Math.round(centre.x))}`,
+    `glow:${String(w)}x${String(h)}:${String(Math.round(centre.x))}:${String(Math.round(centre.y))}`,
     { width: w, height: h },
     (ctx) => {
       // Elliptical pools of light that reach nothing at the sprite's edges,

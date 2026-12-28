@@ -202,4 +202,45 @@ describe('a frame', () => {
       'Sing along to score',
     )
   })
+
+  it('draws a delayed singer trail dot on the now marker when stageLag is provided', () => {
+    const delayedState: TvStageState = {
+      ...SONG_STATE,
+      clock: { at: 0, position: 10.7, playing: true, rate: 1 },
+      trail: [
+        [9.8, 64.0],
+        [9.9, 64.0],
+        [10.0, 64.0],
+      ],
+    }
+    const { ctx: uncompensatedCtx, images: uncompensated } = recordingContext()
+    drawTvStage(
+      uncompensatedCtx,
+      delayedState,
+      0,
+      { width: 1920, height: 1080 },
+      VIEW,
+    )
+    // Without lag compensation, a 0.7 s delayed trail exceeds DOT_FRESH_SEC and loses its dot.
+    expect(uncompensated.some((image) => image.key.startsWith('dot:'))).toBe(
+      false,
+    )
+
+    const { ctx: alignedCtx, images: aligned } = recordingContext()
+    drawTvStage(
+      alignedCtx,
+      delayedState,
+      0,
+      { width: 1920, height: 1080 },
+      {
+        ...createTvStageView(recordingSprites().factory),
+        stageLag: () => ({ lane: 0.7, lyrics: 0.56 }),
+      },
+    )
+    const dot = aligned.find((image) => image.key.startsWith('dot:'))
+    expect(dot).toBeDefined()
+    const lane = laneGeometry(LAYOUT)
+    const dotCentreX = dot!.box.x + dot!.box.w / 2
+    expect(Math.abs(dotCentreX - lane.nowX)).toBeLessThanOrEqual(2)
+  })
 })

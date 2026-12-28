@@ -253,4 +253,50 @@ describe('the names', () => {
     )
     expect(bothCtx.images[0]?.key).not.toBe(bigCtx.images[0]?.key)
   })
+
+  it('re-keys the ambient glow sprite vertically when switching layouts and caps left fog on compact 4K stages', () => {
+    const created: string[] = []
+    const factory = (width: number, height: number, key: string) => {
+      created.push(key)
+      const { ctx } = recordingContext()
+      return {
+        ctx,
+        done: () => ({ key, width, height }) as unknown as CanvasImageSource,
+      }
+    }
+    const sprites = createSpriteCache(factory)
+    drawStageBackdrop(
+      recordingContext().ctx,
+      tvStageLayout(1920, 1080, { mode: 'big-pitch' }),
+      sprites,
+      '#0b0d12',
+    )
+    drawStageBackdrop(
+      recordingContext().ctx,
+      tvStageLayout(1920, 1080, { mode: 'big-lyrics' }),
+      sprites,
+      '#0b0d12',
+    )
+    const glows = created.filter((k) => k.startsWith('glow:'))
+    expect(glows).toHaveLength(2)
+    expect(glows[0]).not.toBe(glows[1])
+
+    // Queue-open 4K (unit 1.613): left fog stays capped well clear of nowX.
+    const compact4k = tvStageLayout(1920, 1318, {
+      mode: 'big-lyrics',
+      inset: 0.025,
+      hideHeader: true,
+      unit: 1.613,
+    })
+    const compactLane = laneGeometry(compact4k)
+    const rec = recordingContext()
+    drawLane(rec.ctx, compact4k, stateAt([]), 10, sprites)
+    const leftFog = rec.images.find((image) =>
+      image.key.startsWith('fog:left:'),
+    )
+    expect(leftFog).toBeDefined()
+    expect(leftFog!.box.w).toBeLessThanOrEqual(
+      (compactLane.nowX - compactLane.panel.x) * 0.53,
+    )
+  })
 })
