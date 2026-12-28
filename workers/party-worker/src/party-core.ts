@@ -14,7 +14,7 @@
 // place and the first song behind it that can play goes on. The same goes for
 // videos while YouTube plays none.
 
-import type { AfterState } from './after-song'
+import type { AfterState, AfterVoice } from './after-song'
 import { AFTER_SONG_MS, isAutoAdvance, publicAfter, revealMs, } from './after-song'
 import type { OriginalSinger } from './original'
 import { ORIGINAL_AT_FIRST, originalId, originalLevel } from './original'
@@ -58,6 +58,7 @@ export interface QueueItem {
 export interface PlayedItem extends QueueItem {
   ended: SongEnd
   score: number | null
+  voice?: AfterVoice
 }
 
 export interface PartyState {
@@ -311,11 +312,18 @@ function leaveStage(
   state: PartyState,
   ended?: SongEnd,
   score: number | null = null,
+  voice?: AfterVoice,
 ): void {
   const leaving = state.current
   if (leaving !== null && ended !== undefined) {
+    const played: PlayedItem = {
+      ...leaving,
+      ended,
+      score,
+      ...(score === null && voice !== undefined ? { voice } : {}),
+    }
     state.history = [
-      { ...leaving, ended, score },
+      played,
       ...state.history.filter(
         (item) =>
           item.guestId !== leaving.guestId ||
@@ -818,13 +826,15 @@ export function songEnded(
   itemId: string,
   score: number | null = null,
   now = Date.now(),
+  voice?: AfterVoice,
 ): Outcome {
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
   state.played += 1
   state.sungAt = now
-  leaveStage(state, 'sung', score)
-  state.after = startAfter(state, itemId, now + revealMs(score), now)
+  const reason = score === null ? voice : undefined
+  leaveStage(state, 'sung', score, reason)
+  state.after = startAfter(state, itemId, now + revealMs(score, reason), now)
   return OK
 }
 
@@ -952,6 +962,7 @@ export function toPublicState(
       ...toPublic(item),
       ended: item.ended,
       score: item.score,
+      ...(item.voice === undefined ? {} : { voice: item.voice }),
     })),
     sinceSong:
       state.sungAt === undefined ? undefined : Math.max(0, now - state.sungAt),

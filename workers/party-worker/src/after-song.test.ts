@@ -114,11 +114,13 @@ describe('state between two songs', () => {
     expect(toPublicState(party, PRESENCE, 40_000).after).toBeUndefined()
   })
 
-  it('gives an unscored song a 15-second wait with zero reveal, and longer reveals for gold and 100', () => {
+  it('gives an unscored song a 15-second wait with zero reveal, unscored voice cards a full reveal, and longer reveals for gold and 100', () => {
     expect(revealMs(null)).toBe(0)
-    expect(revealMs(65)).toBeGreaterThan(0)
-    expect(revealMs(92)).toBeGreaterThan(revealMs(65))
-    expect(revealMs(100)).toBeGreaterThan(revealMs(92))
+    expect(revealMs(null, 'original')).toBe(7_000)
+    expect(revealMs(null, 'few')).toBe(7_000)
+    expect(revealMs(65)).toBe(7_000)
+    expect(revealMs(92)).toBe(10_500)
+    expect(revealMs(100)).toBe(13_000)
 
     const { party, host, guest } = setup()
     addVideo(party, host, 100)
@@ -129,6 +131,22 @@ describe('state between two songs', () => {
       kind: 'counting',
       revealMs: 0,
       inMs: AFTER_SONG_MS,
+    })
+    expect(
+      toPublicState(party, PRESENCE, 5000).history[0]?.voice,
+    ).toBeUndefined()
+
+    // Unscored voice card preserves its reason and gives the animation its full reveal.
+    continueAfter(party, host)
+    addVideo(party, host, 6000)
+    songEnded(party, TV, party.current!.id, null, 7000, 'original')
+    const pub = toPublicState(party, PRESENCE, 7000)
+    expect(pub.history[0]?.voice).toBe('original')
+    expect(pub.after).toEqual({
+      itemId: party.history[0]!.id,
+      kind: 'counting',
+      revealMs: 7_000,
+      inMs: 7_000 + AFTER_SONG_MS,
     })
   })
 
@@ -227,9 +245,9 @@ describe('state between two songs', () => {
 
     // Toggling the party switch off and back on does not override Stay here on this card.
     setAutoAdvance(party, host, false, 15_000)
-    setAutoAdvance(party, host, true, 16_000)
+    setAutoAdvance(party, host, true, 18_000)
     expect(party.autoAdvance).toBe(true)
-    expect(toPublicState(party, PRESENCE, 16_000).after).toEqual({
+    expect(toPublicState(party, PRESENCE, 18_000).after).toEqual({
       itemId: firstId,
       kind: 'held',
       revealMs: 0,

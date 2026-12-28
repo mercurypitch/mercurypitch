@@ -2,6 +2,7 @@
 // Party messages — what the screens send, checked before it counts
 // ============================================================
 
+import type { AfterVoice } from './after-song'
 import { exampleSong } from './example-songs'
 import type { SongMeta } from './party-core'
 import type { ClientMessage, ErrorCode, PhoneSongInfo } from './protocol'
@@ -28,6 +29,10 @@ export function scoreOf(value: unknown): number | null {
   return typeof value === 'number' && value >= 0 && value <= 100
     ? Math.round(value)
     : null
+}
+
+export function voiceOf(value: unknown): AfterVoice | undefined {
+  return value === 'original' || value === 'few' ? value : undefined
 }
 
 /** What a frame says, or null when that is nothing, or longer than it may be. */

@@ -33,7 +33,7 @@ import { createSongPlayer } from './tv-song'
 import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { fitQueue, renderTv } from './tv-view'
+import { fitQueue, renderScoreBar, renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
@@ -147,7 +147,7 @@ const videoLyrics = createTvVideoLyrics(youtube.playback, send, probe, fitQueue)
 const videos = createVideos({
   send,
   isMissing: youtube.isMissing,
-  isHere: youtube.isReady,
+  isHere: youtube.isApiReady,
   fetch: youtube.prepare,
 })
 const receiver = createReceiver({
@@ -189,6 +189,7 @@ const voice = createTvVoice({
 /** What the singer who just finished gets, before the next one is up. */
 const after = createAfterSong({
   onChange: render,
+  onTick: () => renderScoreBar(screen() === 'score' ? after.card() : null),
   onOver: () => {
     countAnew()
     render()
@@ -225,8 +226,8 @@ function screen(): Screen {
   if (gone || (party !== null && party.status === 'ended')) return 'ended'
   if (hasMoved) return 'moved'
   if (session === null) return 'loading'
-  if (!started) return 'welcome'
   if (after.card() !== null) return 'score'
+  if (!started) return 'welcome'
   const current = currentItem()
   // The host code needs the lobby's room.
   if (current === null)
@@ -276,6 +277,7 @@ function onOpen(): void {
     receives: receiver.receives,
     songIds: receiver.songIds(),
     videos: videos.play(),
+    after: true,
   })
 }
 
@@ -313,6 +315,8 @@ function onState(now: PublicState): void {
   hasMoved = false
   comesBack = false
   party = now
+  if (outcome !== null && currentItem()?.id !== outcome.itemId) outcome = null
+  after.sync(party)
   videos.follow(party)
   original.follow(party)
   pause.follow(party)
@@ -495,13 +499,20 @@ function onEnded(): void {
   const item = currentItem()
   if (loadedId === null || outcome !== null) return
   const score = player?.score() ?? null
-  const why = score === null ? (player?.finish()?.voice ?? null) : null
-  outcome = { t: 'ended', itemId: loadedId }
-  pause.ended()
-  if (score !== null) outcome.score = score
-  if (item !== null && (score !== null || why !== null))
+  const reason = score === null ? (player?.finish()?.voice ?? undefined) : undefined
+  const endedId = loadedId
+  if (item !== null && (score !== null || reason !== undefined))
     prints[item.id] = player?.print(voice.face()) ?? undefined
-  if (item !== null) after.sung(item, score, why)
+  // Stop audio, stage, lyrics and remove YouTube's player before the card comes.
+  unload()
+  videoLyrics.follow(false, null, party)
+  outcome = {
+    t: 'ended',
+    itemId: endedId,
+    ...(score !== null && { score }),
+    ...(reason !== undefined && { voice: reason }),
+  }
+  if (item !== null) after.sung(item, score, reason)
   connection?.send(outcome)
 }
 
@@ -561,6 +572,31 @@ function newParty(): void {
   window.location.reload()
 }
 
+function actOnScore(want: 'toggle' | 'continue' | 'play'): boolean {
+  const card = after.card()
+  if (card === null) return false
+  if (!started) start()
+  if (!after.isRoomOwned()) {
+    after.close()
+    return true
+  }
+  const room = card.room
+  if (room === undefined) return true
+  if (want === 'continue') {
+    connection?.send({ t: 'continue', itemId: room.itemId })
+    return true
+  }
+  if (want === 'play') {
+    if (room.kind !== 'counting')
+      connection?.send({ t: 'continue', itemId: room.itemId })
+    return true
+  }
+  if (room.kind === 'counting')
+    connection?.send({ t: 'hold', itemId: room.itemId })
+  else connection?.send({ t: 'continue', itemId: room.itemId })
+  return true
+}
+
 function onOk(): void {
   const now = screen()
   if (now === 'welcome') start()
@@ -568,7 +604,7 @@ function onOk(): void {
   else if (now === 'moved') comeBack()
   else if (now === 'idle') sendAgain()
   else if (now === 'waiting') tryNow()
-  else if (now === 'score') after.close()
+  else if (now === 'score') actOnScore('toggle')
   else if (now === 'intro') {
     goOn()
     introEndsAt = 0
@@ -612,8 +648,8 @@ function isSkipArmed(): boolean {
 }
 
 function onSkip(): void {
-  if (after.card() !== null) {
-    after.close()
+  if (screen() === 'score') {
+    actOnScore('continue')
     return
   }
   const item = skipItem()
@@ -666,11 +702,13 @@ function onAction(action: RemoteAction): boolean {
       setWide(false)
       return true
     case 'play':
-      return pause.ask(false)
+      return screen() === 'score' ? actOnScore('play') : pause.ask(false)
     case 'pause':
-      return pause.ask(true)
+      return screen() === 'score' ? actOnScore('toggle') : pause.ask(true)
     case 'toggle':
-      return pause.ask(!pause.isPaused())
+      return screen() === 'score'
+        ? actOnScore('toggle')
+        : pause.ask(!pause.isPaused())
     default:
       return screen() === 'playing' && original.act(action)
   }

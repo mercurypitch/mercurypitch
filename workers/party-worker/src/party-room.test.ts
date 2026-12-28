@@ -1222,4 +1222,39 @@ describe('between two songs', () => {
     expect(olderTakeover.state().after).toBeUndefined()
     expect(olderTakeover.state().current?.media.id).toBe('nothing-in-the-dark')
   })
+
+  it('preserves an unscored voice reason and its reveal duration across TV reload', async () => {
+    vi.setSystemTime(200_000)
+    const party = await openRoom()
+    const tv = await newTv(party)
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    await party.say(guest, {
+      t: 'addExample',
+      songId: 'goodbye-to-spring',
+      req: 2,
+    })
+    const firstId = tv.state().current!.id
+
+    await party.say(tv, { t: 'ended', itemId: firstId, voice: 'original' })
+    expect(host.state().history[0]?.voice).toBe('original')
+    expect(host.state().after).toEqual({
+      itemId: firstId,
+      kind: 'counting',
+      revealMs: 7_000,
+      inMs: 22_000,
+    })
+    expect(party.alarm()).toBe(200_000 + 22_000)
+
+    vi.advanceTimersByTime(4_000)
+    const reloaded = await newTv(party)
+    expect(reloaded.state().history[0]?.voice).toBe('original')
+    expect(reloaded.state().after).toEqual({
+      itemId: firstId,
+      kind: 'counting',
+      revealMs: 3_000,
+      inMs: 18_000,
+    })
+  })
 })

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { revealMs } from '../src/after-song'
 import type { Shell } from './fireworks'
 import { fallenAt, lifeOf, lineLight, openAt } from './fireworks'
 import type { Scene } from './score-show'
@@ -248,7 +249,13 @@ describe('the show after a song', () => {
       for (const { opensAt } of show.shells)
         expect(opensAt).toBeGreaterThan(COUNT_SEC)
       expect(endOf(show), `${score}`).toBeLessThanOrEqual(scoreMs(score) / 1000)
+      expect(endOf(show) * 1000, `revealMs(${score})`).toBeLessThanOrEqual(
+        revealMs(score),
+      )
     }
+    const voiceEnd = endOf(plan(VOICE_SHOW)) * 1000
+    expect(voiceEnd).toBeLessThanOrEqual(revealMs(null, 'original'))
+    expect(voiceEnd).toBeLessThanOrEqual(revealMs(null, 'few'))
   })
 
   it('leaves the orb and its voice alone', () => {

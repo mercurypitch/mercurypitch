@@ -15,12 +15,20 @@ export const AFTER_SONG_MS = 15_000
 /** Score from which the orb turns gold and its show runs longer (score-show.ts). */
 const GOLD_FROM = 90
 
+/** Why an unscored end card still shows the orb: the original singer was on,
+ * or too few notes were counted. */
+export type AfterVoice = 'original' | 'few'
+
 /** How long the bubble's own animation (count-up, lights and voice) runs before
- * the wait between songs begins. Zero when there is no bubble. */
-export function revealMs(score: number | null): number {
-  if (score === null) return 0
-  if (score === 100) return 11_000
-  return score >= GOLD_FROM ? 8_500 : 5_000
+ * the wait between songs begins. Matches score-show.ts so nobody loses time
+ * from AFTER_SONG_MS to the animation. Zero when there is no bubble. */
+export function revealMs(
+  score: number | null,
+  voice?: AfterVoice | null,
+): number {
+  if (score === null) return voice == null ? 0 : 7_000
+  if (score === 100) return 13_000
+  return score >= GOLD_FROM ? 10_500 : 7_000
 }
 
 /** 'counting': advances at `endsAt`. 'held': stays until Continue.

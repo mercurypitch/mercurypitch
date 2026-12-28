@@ -28,6 +28,7 @@ declare namespace YT {
     playVideo(): void
     pauseVideo(): void
     stopVideo(): void
+    destroy?(): void
     getPlayerState(): number
     getCurrentTime(): number
     getDuration(): number

@@ -14,7 +14,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
 import { WindowLimit } from './limits'
-import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songIdList, text, tryOf, } from './messages'
+import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songIdList, text, tryOf, voiceOf, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
@@ -532,6 +532,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           text(msg.itemId),
           scoreOf(msg.score),
           now,
+          voiceOf(msg.voice),
         )
         // An older TV page doesn't draw or dismiss the room's between-songs
         // screen, so move straight on rather than stranding it on a free stage.

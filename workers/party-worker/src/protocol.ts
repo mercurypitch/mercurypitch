@@ -5,7 +5,7 @@
 // JSON text frames, and the whole public state on every change: a party queue
 // is a few dozen rows at most.
 
-import type { PublicAfter } from './after-song'
+import type { AfterVoice, PublicAfter } from './after-song'
 import type { OriginalSinger } from './original'
 import type { StageLayout, StageLayoutState } from './stage-layout'
 import type { VideoLyricsMode, VideoLyricsState } from './video-lyrics'
@@ -106,6 +106,8 @@ export interface PublicPlayed extends PublicItem {
   ended: SongEnd
   /** The notes hit, 0 to 100, when the singer's phone was the microphone. */
   score: number | null
+  /** Why an unscored song still showed the orb ('original' or 'few'). */
+  voice?: AfterVoice
 }
 
 export interface PublicNotice {
@@ -212,7 +214,7 @@ export type ClientMessage =
   | { t: 'skip'; itemId: string }
   | { t: 'pause'; itemId?: string }
   | { t: 'resume'; itemId?: string }
-  | { t: 'ended'; itemId: string; score?: number }
+  | { t: 'ended'; itemId: string; score?: number; voice?: AfterVoice }
   | { t: 'failed'; itemId: string; code: number }
   /** Host or TV: whether the next song starts by itself after the end card. */
   | { t: 'autoAdvance'; on: boolean }

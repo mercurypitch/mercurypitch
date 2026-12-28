@@ -3,7 +3,7 @@
 // ============================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PublicItem } from '../src/protocol'
+import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
 import { scoreMs } from './score-show'
 import type { AfterSong } from './tv-after'
 import { CHEERS_MS, createAfterSong } from './tv-after'
@@ -203,5 +203,145 @@ describe('after a song', () => {
     // A voice card has fireworks of its own, not the cheers-only volley.
     vi.advanceTimersByTime(CHEERS_MS)
     expect(light).not.toHaveBeenCalled()
+  })
+})
+
+describe('room-owned end card (party.after)', () => {
+  const ben: PublicItem = {
+    id: 'i2',
+    media: { kind: 'youtube', id: 'v2' },
+    title: 'Next song',
+    by: '',
+    guestId: 'g2',
+    guestName: 'Ben',
+    arrival: 'here',
+  }
+
+  function roomState(over: Partial<PublicState> = {}): PublicState {
+    const played: PublicPlayed = {
+      ...ana,
+      ended: 'sung',
+      score: 84,
+      cheers: { g2: 2 },
+    }
+    return {
+      code: 'ABCD2345',
+      status: 'open',
+      tvOnline: true,
+      tvReady: true,
+      tvBehind: false,
+      tvReceives: true,
+      guests: [
+        { id: 'g1', name: 'Ana', isHost: true, online: true },
+        { id: 'g2', name: 'Ben', isHost: false, online: true },
+      ],
+      current: null,
+      paused: false,
+      queue: [ben],
+      played: 1,
+      history: [played],
+      autoAdvance: true,
+      after: {
+        itemId: 'i1',
+        kind: 'counting',
+        revealMs: 7_000,
+        inMs: 22_000,
+      },
+      notice: null,
+      ...over,
+    }
+  }
+
+  it('draws from party.after and never closes by itself when local time runs out', () => {
+    const onTick = vi.fn()
+    const roomAfter = createAfterSong({ onChange, onTick, onOver, light })
+    vi.setSystemTime(100_000)
+    roomAfter.sync(roomState(), 100_000)
+    expect(roomAfter.isRoomOwned()).toBe(true)
+    expect(roomAfter.card()).toMatchObject({
+      item: { id: 'i1' },
+      score: 84,
+      revealLeftMs: 7_000,
+      countLeftMs: 22_000,
+      next: ben,
+      code: 'ABCD2345',
+    })
+
+    // Reveal finishes at +7s -> triggers onChange so the 15s countdown bar opens.
+    onChange.mockClear()
+    vi.advanceTimersByTime(7_200)
+    expect(onChange).toHaveBeenCalled()
+    expect(roomAfter.card()?.revealLeftMs).toBe(0)
+    expect(roomAfter.card()?.countLeftMs).toBeLessThanOrEqual(15_000)
+
+    // Even well past inMs, the TV waits for the room to clear party.after.
+    vi.advanceTimersByTime(60_000)
+    expect(roomAfter.card()).not.toBeNull()
+    expect(onOver).not.toHaveBeenCalled()
+
+    // Once the room clears party.after and stages the next song, the card leaves.
+    roomAfter.sync(roomState({ after: undefined, current: ben, queue: [] }))
+    expect(roomAfter.card()).toBeNull()
+    expect(onOver).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an uncheered unscored video without cheers volley or 0%, and updates cheers without moving deadlines', () => {
+    const roomAfter = createAfterSong({ onChange, onOver, light })
+    const quiet: PublicPlayed = {
+      ...ana,
+      ended: 'sung',
+      score: null,
+    }
+    vi.setSystemTime(50_000)
+    roomAfter.sync(
+      roomState({
+        history: [quiet],
+        after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 15_000 },
+      }),
+      50_000,
+    )
+    expect(roomAfter.card()).toMatchObject({
+      score: null,
+      cheers: {},
+      countLeftMs: 15_000,
+    })
+    expect(light).not.toHaveBeenCalled()
+
+    // Cheering fires lights and updates the count without changing countLeftMs.
+    vi.advanceTimersByTime(3_000)
+    roomAfter.onCheer({
+      t: 'cheer',
+      itemId: 'i1',
+      guestId: 'g2',
+      n: 2,
+      total: 2,
+    })
+    expect(light).toHaveBeenCalledWith('g2', 2)
+    expect(roomAfter.card()?.cheers).toEqual({ g2: 2 })
+    expect(roomAfter.card()?.countLeftMs).toBe(12_000)
+  })
+
+  it('restores unscored voice reasons, held, and waiting states after a TV reload', () => {
+    const roomAfter = createAfterSong({ onChange, onOver, light })
+    const unvoiced: PublicPlayed = {
+      ...ana,
+      ended: 'sung',
+      score: null,
+      voice: 'few',
+    }
+    roomAfter.sync(
+      roomState({
+        history: [unvoiced],
+        queue: [],
+        after: { itemId: 'i1', kind: 'waiting', revealMs: 0 },
+      }),
+    )
+    expect(roomAfter.card()).toMatchObject({
+      score: null,
+      voice: 'few',
+      room: { kind: 'waiting' },
+      next: null,
+      code: 'ABCD2345',
+    })
   })
 })
