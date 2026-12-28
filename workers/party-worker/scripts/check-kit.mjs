@@ -138,11 +138,11 @@ export async function joinPhone(
   return { context, page }
 }
 
-export function waitScreen(tv, name) {
+export function waitScreen(tv, name, timeout = 10000) {
   return tv.waitForFunction(
     (screen) => document.body.className.includes(`screen-${screen}`),
     name,
-    { timeout: 10000 },
+    { timeout },
   )
 }
 

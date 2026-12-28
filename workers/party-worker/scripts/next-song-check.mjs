@@ -72,6 +72,7 @@ function remoteOf(tv) {
     async start() {
       await tv.keyboard.press('Enter')
       await waitScreen(tv, 'intro')
+      await tv.waitForTimeout(800)
       await tv.keyboard.press('Enter')
       await waitScreen(tv, 'playing')
     },

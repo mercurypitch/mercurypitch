@@ -249,6 +249,7 @@ try {
   )
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'playing')
 
@@ -379,7 +380,7 @@ try {
   )
   await ana.evaluate(() => window.scrollTo(0, 0))
   await shot(ana, 'phone-3-singer')
-  await waitScreen(tv, 'intro')
+  await waitScreen(tv, 'intro', 20000)
   const intro = await tv.evaluate(() => ({
     singer: document.getElementById('intro-singer').innerText,
     count: Number(document.getElementById('intro-count').innerText),

@@ -191,6 +191,7 @@ async function refused(browser) {
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
   await waitScreen(tv, 'waiting')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
   await waitScreen(tv, 'waiting')

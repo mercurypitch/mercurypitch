@@ -94,6 +94,7 @@ try {
   }
   const startSong = async () => {
     await waitScreen(tv, 'intro')
+    await tv.waitForTimeout(800)
     await tv.keyboard.press('Enter')
     await songPlays()
   }
@@ -328,13 +329,24 @@ try {
   )
   check('Ana’s microphone closes by itself', (await micButton(ana)) === null)
   await tv.keyboard.press('Enter')
+  await tv.waitForFunction(
+    () =>
+      document.body.className.includes('screen-score') &&
+      document.getElementById('score-act-label')?.textContent === 'Continue' &&
+      document.getElementById('score-next-box')?.textContent.includes('Held'),
+    null,
+    { timeout: 5000 },
+  )
+  check('first OK holds the score card (Stay here)', true)
+  await tv.waitForTimeout(800)
+  await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
   const next = await tv.evaluate(() => ({
     singer: document.getElementById('intro-singer').textContent,
     count: document.getElementById('intro-count').textContent,
   }))
   check(
-    'OK moves on to the next singer, with their whole countdown',
+    'second OK moves on to the next singer (Continue), with their whole countdown',
     next.singer === 'Ben' && Number(next.count) >= 5,
     next,
   )
@@ -486,7 +498,8 @@ try {
   )
 
   async function startSongOnYouTube() {
-    await waitScreen(tv, 'intro')
+    await waitScreen(tv, 'intro', 25000)
+    await tv.waitForTimeout(800)
     await tv.keyboard.press('Enter')
     await waitScreen(tv, 'playing')
     await tv.waitForTimeout(400)

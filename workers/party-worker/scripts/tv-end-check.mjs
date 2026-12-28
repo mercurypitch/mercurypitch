@@ -146,6 +146,7 @@ try {
   await add(clara, 'yt', 'vid22222222')
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'playing')
   await tv.waitForFunction(
