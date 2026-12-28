@@ -232,6 +232,7 @@ function createSliderControl(
         events.onChange()
         return true
       case 'cancel':
+        if (!hasArrows()) return false
         cancel()
         return true
       case 'off':
@@ -255,12 +256,15 @@ function createSliderControl(
       const said = party === null ? undefined : party.original
       if (said === undefined) return
       const isSame = said.on === setting.on && said.level === setting.level
-      if (!isSame && (sendTimer !== 0 || Date.now() - askedAt < ASKED_MS))
-        return
+      const hasUnsent = sendTimer !== 0 && !sameAs(sentSetting)
+      if (!isSame && (hasUnsent || Date.now() - askedAt < ASKED_MS)) return
       askedAt = 0
       setting = { on: said.on, level: said.level }
       sentSetting = { ...setting }
-      if (!isSame && !setting.on) holdArrows(0)
+      if (!isSame) {
+        if (!setting.on) holdArrows(0)
+        else if (beforeOpen !== null) beforeOpen = { ...setting }
+      }
     },
     act,
   }
