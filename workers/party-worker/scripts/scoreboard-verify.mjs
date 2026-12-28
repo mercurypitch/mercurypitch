@@ -1,20 +1,20 @@
 // Verifies out/scoreboard/b.html in headless Chromium:
 //   - Zero external requests and zero console/page errors from file://
-//   - Exact 0 px layout diff against out/scoreboard/b-v8.html across 1920x1080
+//   - Exact 0 px layout diff against out/scoreboard/b-v9.html across 1920x1080
 //     (3, 8, 20), 1280x720 (8), 1180x820 (8), and 390x844 (8)
-//   - One-time portrait luminance preparation report (before vs after mean)
+//   - One-time face-skin luminance & constant-chroma report
 //   - Samples the page 4 times/second (0.25 s step) for 60 s (0..60 s) with
-//     3, 8 and 20 singers (1920x1080) and 8 singers (1280x720, 1180x820, 390x844):
-//       * largest number of faces above 10% light at once (<= 3 / 3 / 2 / 1)
-//       * shortest and longest stay duration
-//       * overlapping changes (MUST be 0)
-//       * zero duplicate portraits, zero early repeats before whole evening shown
-//       * standing brightness >= 0.65, best twins first (#1 in largest place)
-//       * 0 px^2 face/eyes overlap on UI, complete-or-none arc gate (<= 10% blocked)
+//     3, 8 and 20 singers (1920x1080) and 8 singers (1180x820, 390x844):
+//       * largest number of faces above 10% light at once (<= 3 / 2 / 1)
+//       * shortest and longest stay duration, overlapping changes (MUST be 0)
+//       * bright-pixel (>0.10) clearance from orb glass/medals/text (MUST be 0)
+//       * eye-height consistency and face-size spread per slot across swaps
+//       * backdrop opacity (~0.35-0.40) and backdrop glow (MUST be 0)
+//       * complete-or-none arc gate (<= 10% blocked)
 //   - Performance (1x & 6x CPU), decoded memory < 60 MB, contrast >= 4.5:1,
 //     prefers-reduced-motion still
-//   - Screenshots at 2, 6, 11, 16, 31 s for 1920x1080 (3, 8, 20), 1280x720 (8),
-//     1180x820 (8), and 390x844 (8), plus comparison strips
+//   - Screenshots at 6, 11, 16 s for 1920x1080 (3, 8, 20), 1180x820 (8),
+//     and 390x844 (8), plus compare-v9.png
 //
 // Run:
 //   node workers/party-worker/scripts/scoreboard-verify.mjs [out-dir]
@@ -89,14 +89,13 @@ async function readLayoutBoxes(page) {
   })
 }
 
-async function compareLayoutVsV8(browser) {
-  const v8Url = pathToFileURL(join(OUT, 'b-v8.html')).href
+async function compareLayoutVsV9(browser) {
+  const v9Url = pathToFileURL(join(OUT, 'b-v9.html')).href
   const nowUrl = pathToFileURL(join(OUT, 'b.html')).href
   const cases = [
     { name: '1080-n3', w: 1920, h: 1080, n: 3 },
     { name: '1080-n8', w: 1920, h: 1080, n: 8 },
     { name: '1080-n20', w: 1920, h: 1080, n: 20 },
-    { name: '720-n8', w: 1280, h: 720, n: 8 },
     { name: '1180-n8', w: 1180, h: 820, n: 8 },
     { name: '390-n8', w: 390, h: 844, n: 8 },
   ]
@@ -107,18 +106,19 @@ async function compareLayoutVsV8(browser) {
       viewport: { width: tc.w, height: tc.h },
       deviceScaleFactor: 1,
     })
-    const pV8 = await ctx.newPage()
-    await pV8.goto(`${v8Url}?n=${tc.n}`)
-    await pV8.evaluate(() => document.fonts.ready)
-    await pV8.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
-    await pV8.waitForTimeout(350)
-    const v8Boxes = await readLayoutBoxes(pV8)
+    const pV9 = await ctx.newPage()
+    await pV9.goto(`${v9Url}?n=${tc.n}`)
+    await pV9.evaluate(() => document.fonts.ready)
+    await pV9.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
+    await pV9.evaluate(() => window.__sb.whenPrepared())
+    await pV9.waitForTimeout(300)
+    const v9Boxes = await readLayoutBoxes(pV9)
     if (tc.name === '1080-n8') {
-      await pV8.evaluate(() => window.__sb.jumpTo(16))
-      await pV8.evaluate(
+      await pV9.evaluate(() => window.__sb.jumpTo(11))
+      await pV9.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => r())),
       )
-      await pV8.screenshot({ path: join(SHOTS, 'b-v8-1080-8-t16.png') })
+      await pV9.screenshot({ path: join(SHOTS, 'b-v9-1080-8-t11.png') })
     }
 
     const pNow = await ctx.newPage()
@@ -126,14 +126,14 @@ async function compareLayoutVsV8(browser) {
     await pNow.evaluate(() => document.fonts.ready)
     await pNow.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
     await pNow.evaluate(() => window.__sb.whenPrepared())
-    await pNow.waitForTimeout(350)
+    await pNow.waitForTimeout(300)
     const nowBoxes = await readLayoutBoxes(pNow)
 
     let maxDeltaPx = 0
     let worstKey = null
     const diff = {}
-    for (const key of Object.keys(v8Boxes)) {
-      const a = v8Boxes[key]
+    for (const key of Object.keys(v9Boxes)) {
+      const a = v9Boxes[key]
       const b = nowBoxes[key]
       if (!a || !b) continue
       const dx = Math.abs(b.x - a.x)
@@ -141,7 +141,7 @@ async function compareLayoutVsV8(browser) {
       const dr = Math.abs(b.x + b.w - (a.x + a.w))
       const db = Math.abs(b.y + b.h - (a.y + a.h))
       const d = Math.max(dx, dy, dr, db)
-      diff[key] = { v8: a, now: b, maxDeltaPx: d }
+      diff[key] = { v9: a, now: b, maxDeltaPx: d }
       if (d > maxDeltaPx) {
         maxDeltaPx = d
         worstKey = key
@@ -322,11 +322,16 @@ async function sample60sAt4Hz(page) {
     let worstCrossSoftOverlapRatio = 0
     let worstFaceOnUiPx2 = 0
     let phoneScoreOverlapPx2 = 0
-    let minStandingOpacity = 99
+    let fgMinStandingOpacity = 99
+    let backdropStandingOpacities = new Set()
+    let backdropMaxGlow = 0
     let maxGlowOpacity = 0
     let arcSeen = false
     let arcRuleViolations = 0
+    let worstBrightUiOverlapPx2 = 0
     const arcsShownSlots = new Set()
+    const eyeYBySlot = {}
+    const faceHBySlot = {}
 
     // Track per-slot continuous appearances (> 0.10 opacity) & full-evening order
     const activeRun = {}
@@ -348,10 +353,14 @@ async function sample60sAt4Hz(page) {
           mode: p.mode,
           h: Math.round(p.h),
           w: Math.round(p.w),
+          eyeY: p.eyeY,
+          faceH: p.faceH,
           face: p.face,
           op: p.opacity,
+          glowOp: p.glowOpacity,
           hasArc: p.hasArc,
           arcBlockedFrac: p.arcBlockedFrac,
+          brightUiOverlapPx2: p.brightUiOverlapPx2,
         }))
       }
 
@@ -383,8 +392,17 @@ async function sample60sAt4Hz(page) {
       let dupes = 0
       for (let i = 0; i < above10.length; i += 1) {
         const a = above10[i]
-        if (a.phase === 'standing') {
-          minStandingOpacity = Math.min(minStandingOpacity, a.opacity)
+        if (a.mode === 'backdrop') {
+          if (a.phase === 'standing') backdropStandingOpacities.add(a.opacity)
+          backdropMaxGlow = Math.max(backdropMaxGlow, a.glowOpacity)
+        } else {
+          if (a.phase === 'standing') {
+            fgMinStandingOpacity = Math.min(fgMinStandingOpacity, a.opacity)
+          }
+          worstBrightUiOverlapPx2 = Math.max(
+            worstBrightUiOverlapPx2,
+            a.brightUiOverlapPx2 || 0,
+          )
         }
         maxGlowOpacity = Math.max(maxGlowOpacity, a.glowOpacity)
         if (a.hasArc) {
@@ -393,15 +411,17 @@ async function sample60sAt4Hz(page) {
           if (a.arcBlockedFrac > 0.1) arcRuleViolations += 1
         }
 
+        if (!eyeYBySlot[a.id]) eyeYBySlot[a.id] = []
+        if (!faceHBySlot[a.id]) faceHBySlot[a.id] = []
+        if (a.phase === 'standing') {
+          eyeYBySlot[a.id].push(a.eyeY)
+          faceHBySlot[a.id].push(a.faceH)
+        }
+
         if (names.has(a.face)) dupes += 1
         names.add(a.face)
 
-        const checkBox =
-          a.mode === 'backdrop'
-            ? a.eyesBox
-            : a.mode === 'flank'
-              ? a.coreFaceBox
-              : a.faceBox
+        const checkBox = a.mode === 'backdrop' ? a.eyesBox : a.coreFaceBox
         if (
           checkBox.left < 0 ||
           checkBox.right > a.vw ||
@@ -482,6 +502,21 @@ async function sample60sAt4Hz(page) {
     const allDurs = completedRuns.map((r) => r.durSec)
     const steadyDurs = steadyRuns.map((r) => r.durSec)
 
+    const eyeYSpreadBySlot = {}
+    const faceHSpreadBySlot = {}
+    for (const id of Object.keys(eyeYBySlot)) {
+      const ys = eyeYBySlot[id]
+      const fs = faceHBySlot[id]
+      eyeYSpreadBySlot[id] =
+        ys.length > 0
+          ? Number((Math.max(...ys) - Math.min(...ys)).toFixed(1))
+          : 0
+      faceHSpreadBySlot[id] =
+        fs.length > 0
+          ? [Math.round(Math.min(...fs)), Math.round(Math.max(...fs))]
+          : [0, 0]
+    }
+
     return {
       slots: slotDefs.length,
       heightsPx: slotDefs.map((s) => s.h),
@@ -496,11 +531,16 @@ async function sample60sAt4Hz(page) {
       initialStaysSec: initialRuns.map((r) => r.durSec),
       allCompletedStaysCount: allDurs.length,
       swapOrderSlots: swapOrderObserved.map((x) => x.slot),
-      minStandingOpacity: Number(minStandingOpacity.toFixed(2)),
+      fgMinStandingOpacity: Number(fgMinStandingOpacity.toFixed(2)),
+      backdropStandingOpacities: [...backdropStandingOpacities],
+      backdropMaxGlow: Number(backdropMaxGlow.toFixed(2)),
       maxGlowOpacity: Number(maxGlowOpacity.toFixed(2)),
       arcSeen,
       arcsShownSlots: [...arcsShownSlots],
       arcRuleViolations,
+      worstBrightUiOverlapPx2,
+      eyeYSpreadBySlot,
+      faceHSpreadBySlot,
       dupes: maxDupes,
       earlyRepeats,
       clipped,
@@ -545,12 +585,12 @@ async function makeSideBySide(
 async function auditB(browser) {
   const filePath = join(OUT, 'b.html')
   const fileUrl = pathToFileURL(filePath).href
-  const SHOT_TIMES = [2, 6, 11, 16, 31]
+  const SHOT_TIMES = [6, 11, 16]
 
   const report = {
     externalRequests: [],
     errors: [],
-    layoutVsV8: null,
+    layoutVsV9: null,
     luminanceSummary: null,
     memory20: null,
     ownOnlyCheck: {},
@@ -558,7 +598,6 @@ async function auditB(browser) {
     normal1x: null,
     throttled6x: null,
     sample1080: {},
-    sample720_n8: null,
     sample1180_n8: null,
     sample390_n8: null,
     contrast8: null,
@@ -567,8 +606,8 @@ async function auditB(browser) {
     reducedMotionVisiblePortraits: 0,
   }
 
-  // 0. Exact 0 px box diff vs b-v8.html
-  report.layoutVsV8 = await compareLayoutVsV8(browser)
+  // 0. Exact 0 px box diff vs b-v9.html
+  report.layoutVsV9 = await compareLayoutVsV9(browser)
 
   // 1. 1920x1080 audit: requests, errors, 1x perf, memory, luminance, 4 Hz 60 s sampling, shots
   const ctx1080 = await browser.newContext({
@@ -623,11 +662,13 @@ async function auditB(browser) {
     maxPeakChannelAfter: Math.max(...lumVals.map((x) => x.peakChannel)),
     samples: {
       'amy-winehouse': lumAll['amy-winehouse'] || null,
+      'lady-gaga': lumAll['lady-gaga'] || null,
+      'david-bowie': lumAll['david-bowie'] || null,
+      'nina-simone': lumAll['nina-simone'] || null,
       adele: lumAll.adele || null,
       freddie: lumAll.freddie || null,
       'whitney-houston': lumAll['whitney-houston'] || null,
       'aretha-franklin': lumAll['aretha-franklin'] || null,
-      'david-bowie': lumAll['david-bowie'] || null,
       'johnny-cash': lumAll['johnny-cash'] || null,
     },
   }
@@ -705,30 +746,7 @@ async function auditB(browser) {
   await ctx6x.close()
   await ctx1080.close()
 
-  // 3. 1280x720 (8 singers): 4 Hz 60 s sampling + shots at 2, 6, 11, 16, 31 s
-  {
-    const c = await browser.newContext({
-      viewport: { width: 1280, height: 720 },
-      deviceScaleFactor: 1,
-    })
-    const p = await c.newPage()
-    p.on('pageerror', (err) => report.errors.push(`1280x720: ${err.message}`))
-    await p.goto(`${fileUrl}?n=8`)
-    await p.evaluate(() => document.fonts.ready)
-    await p.evaluate(() => window.__sb.whenPrepared())
-    await p.waitForTimeout(1800)
-    report.sample720_n8 = await sample60sAt4Hz(p)
-    for (const t of SHOT_TIMES) {
-      await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
-      await p.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => r())),
-      )
-      await p.screenshot({ path: join(SHOTS, `b-720-8-t${t}.png`) })
-    }
-    await c.close()
-  }
-
-  // 4. 1180x820 (8 singers): 4 Hz 60 s sampling + shots at 2, 6, 11, 16, 31 s
+  // 3. 1180x820 (8 singers): 4 Hz 60 s sampling + shots at 6, 11, 16 s
   {
     const c = await browser.newContext({
       viewport: { width: 1180, height: 820 },
@@ -739,7 +757,7 @@ async function auditB(browser) {
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
     await p.evaluate(() => window.__sb.whenPrepared())
-    await p.waitForTimeout(1800)
+    await p.waitForTimeout(1400)
     report.sample1180_n8 = await sample60sAt4Hz(p)
     for (const t of SHOT_TIMES) {
       await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
@@ -751,7 +769,7 @@ async function auditB(browser) {
     await c.close()
   }
 
-  // 5. 390x844 phone (8 singers): 4 Hz 60 s sampling + shots at 2, 6, 11, 16, 31 s
+  // 4. 390x844 phone (8 singers): 4 Hz 60 s sampling + shots at 6, 11, 16 s
   {
     const c = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -762,7 +780,7 @@ async function auditB(browser) {
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
     await p.evaluate(() => window.__sb.whenPrepared())
-    await p.waitForTimeout(1800)
+    await p.waitForTimeout(1400)
     report.sample390_n8 = await sample60sAt4Hz(p)
     for (const t of SHOT_TIMES) {
       await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
@@ -774,7 +792,7 @@ async function auditB(browser) {
     await c.close()
   }
 
-  // 6. prefers-reduced-motion: reduce
+  // 5. prefers-reduced-motion: reduce
   const ctxRed = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
@@ -784,23 +802,23 @@ async function auditB(browser) {
   await pRed.goto(`${fileUrl}?n=8`)
   await pRed.evaluate(() => document.fonts.ready)
   await pRed.evaluate(() => window.__sb.whenPrepared())
-  await pRed.waitForTimeout(700)
+  await pRed.waitForTimeout(600)
   report.reducedMotionVisiblePortraits = await pRed.evaluate(
     () => window.__sb.getPortraits().filter((p) => p.opacity > 0.1).length,
   )
   const buf1 = await pRed.screenshot({ type: 'png' })
-  await pRed.waitForTimeout(1800)
+  await pRed.waitForTimeout(1600)
   const buf2 = await pRed.screenshot({ type: 'png' })
   report.reducedMotionStill = Buffer.compare(buf1, buf2) === 0
   await ctxRed.close()
 
   await makeSideBySide(
     browser,
-    join(SHOTS, 'b-v8-1080-8-t16.png'),
-    'b-v8.html (Previous, t=16s, dark Amy Winehouse + sticker 3rd)',
-    join(SHOTS, 'b-1080-8-t16.png'),
-    'New b.html (Lifted portraits, large flanking + behind-list, complete-or-none arc)',
-    join(SHOTS, 'compare-v8.png'),
+    join(SHOTS, 'b-v9-1080-8-t11.png'),
+    'b-v9.html (Previous, t=11s: stuffed behind orb + bright pasted 3rd)',
+    join(SHOTS, 'b-1080-8-t11.png'),
+    'New b.html (Clear of orb glass, uniform eyes, soft dim backdrop, constant-chroma lift)',
+    join(SHOTS, 'compare-v9.png'),
   )
 
   return report

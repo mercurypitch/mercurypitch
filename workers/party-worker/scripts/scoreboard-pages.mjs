@@ -355,9 +355,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Compact soft dimming strictly behind text -- fades smoothly on all sides
-   with no visible box or pill edge and keeps >= 4.5:1 contrast even where a
-   large background portrait sweeps behind rows. */
+/* Subtle sky-toned dimming strictly behind text -- matches the plum backdrop
+   so NO visible dark boxes appear on open sky, while keeping >= 4.5:1 contrast
+   over the dimmed 0.37 backdrop portrait. */
 .txt-soft {
   position: relative;
   display: inline-block;
@@ -367,37 +367,49 @@ body {
 .txt-soft::before {
   content: '';
   position: absolute;
-  top: -4px;
-  right: -10px;
-  bottom: -4px;
-  left: -10px;
+  top: -3px;
+  right: -8px;
+  bottom: -3px;
+  left: -8px;
   z-index: -1;
   border-radius: 22px;
   pointer-events: none;
-  background: rgba(11, 4, 22, 0.80);
+  background: rgba(14, 5, 27, 0.34);
+  -webkit-filter: blur(12px);
+  filter: blur(12px);
+}
+.txt-soft.is-tight::before {
+  top: -3px;
+  right: -7px;
+  bottom: -3px;
+  left: -7px;
+  border-radius: 999px;
+  background: rgba(14, 5, 27, 0.42);
   -webkit-filter: blur(10px);
   filter: blur(10px);
 }
-.txt-soft.is-tight::before {
-  top: -4px;
-  right: -9px;
-  bottom: -4px;
-  left: -9px;
-  border-radius: 999px;
-  background: rgba(10, 4, 20, 0.88);
-  -webkit-filter: blur(8px);
-  filter: blur(8px);
+/* Tight corona-shield only behind podium plates where bright golden orb spikes
+   touch the top of "Marta" / "Tomáš" / "Nora"; matches #0e051b so invisible on sky. */
+.champ-plate .txt-soft::before,
+.runner-plate .txt-soft::before {
+  background: rgba(14, 5, 27, 0.84);
+  -webkit-filter: blur(10px);
+  filter: blur(10px);
 }
-.lb-main .txt-soft::before,
-.trio-info .txt-soft::before {
-  background: rgba(10, 4, 20, 0.86);
+.lb-main .txt-soft::before {
+  background: rgba(14, 5, 27, 0.44);
+  -webkit-filter: blur(13px);
+  filter: blur(13px);
+}
+.lb-right .txt-soft.is-tight::before {
+  background: rgba(14, 5, 27, 0.50);
   -webkit-filter: blur(11px);
   filter: blur(11px);
 }
-.lb-right .txt-soft.is-tight::before {
-  background: rgba(9, 3, 18, 0.90);
-  -webkit-filter: blur(9px);
-  filter: blur(9px);
+.trio-info .txt-soft::before {
+  background: rgba(14, 5, 27, 0.24);
+  -webkit-filter: blur(14px);
+  filter: blur(14px);
 }
 
 .singer-name,
@@ -1407,10 +1419,10 @@ function proposalBRuntimeJs() {
     var w = h * FACE_SHAPE;
     var top = cy - h / 2;
     return {
-      left: cx - 0.19 * w,
-      right: cx + 0.19 * w,
+      left: cx - 0.175 * w,
+      right: cx + 0.175 * w,
       top: top + 0.34 * h,
-      bottom: top + 0.63 * h
+      bottom: top + 0.62 * h
     };
   }
 
@@ -1425,17 +1437,23 @@ function proposalBRuntimeJs() {
     };
   }
 
-  // ── One-time portrait brightness preparation (zero per-frame filter) ──
-  // Measures the mean perceptual luminance inside each portrait's face box
-  // when loaded and lifts dark portraits (such as Amy Winehouse and cool/dark
-  // renderings) once via a chroma-preserving midtone gamma curve with soft
-  // highlight roll-off and pure-black toe protection, so all portraits stand
-  // about equally bright without turning skin grey or burning out highlights.
-  var TARGET_FACE_MEAN = 0.43;
+  // ── One-time portrait analysis, constant-chroma lift & backdrop bake ──
+  // Runs ONCE when each portrait loads (zero per-frame filters):
+  //   1. Detects face skin pixels ALONE (excluding dark hair, background, mic
+  //      and clothing) to measure exact face bounds, eyeY, faceH and skin light.
+  //   2. Lifts dim faces via a constant-chroma luminance curve (so orange tones
+  //      like David Bowie & Nina Simone get brighter without adding colour, and
+  //      dark-haired faces are judged on face skin alone).
+  //   3. Measures a 24-row bright-pixel (> 0.10) silhouette strip profile so
+  //      flanking slots keep hair, hands and microphones off orb glass/medals/text.
+  //   4. Bakes a softened half-res wide-melted backdrop copy (arms & hands melted
+  //      away beside list names) for the dim backdrop slot.
+  var TARGET_SKIN_MEAN = 0.54;
+  var STRIP_BANDS = 24;
 
   function softHighlightCap(v) {
-    if (v <= 228) return v;
-    return 228 + 26 * (1 - Math.exp(-(v - 228) / 26));
+    if (v <= 230) return v;
+    return 230 + 24 * (1 - Math.exp(-(v - 230) / 24));
   }
 
   function smoothToe(a, b, x) {
@@ -1445,11 +1463,278 @@ function proposalBRuntimeJs() {
     return u * u * (3 - 2 * u);
   }
 
+  // Detects face skin pixels ALONE (covers pale, warm, deep brown, AND cool
+  // greenish-olive faces like Amy Winehouse and dark-haired portraits, while
+  // excluding jet-black hair, dark background, blue/violet shadows, and
+  // neutral silver microphones in the lower jaw zone).
+  function isFaceSkinPixel(r, g, b, a, yNorm) {
+    if (a < 180) return false;
+    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (lum < 0.09 || lum > 0.92) return false;
+    if (r < 26 || g < 20) return false;
+    // Reject cool blue/violet hair/background shadows while keeping olive/greenish skin
+    if (b > r * 1.04 && b > g * 1.04) return false;
+    // Reject near-black hair where all channels stay very dark
+    if (r < 42 && g < 36 && b < 36) return false;
+    // Reject metallic silver/grey microphones near mouth/chin
+    if (yNorm > 0.50 && Math.abs(r - g) < 7 && Math.abs(g - b) < 7) return false;
+    return true;
+  }
+
+  function measureFaceSkin(d, w, h) {
+    var x0 = Math.round(w * 0.30);
+    var x1 = Math.round(w * 0.70);
+    var y0 = Math.round(h * 0.20);
+    var y1 = Math.round(h * 0.66);
+
+    var rowCounts = new Uint16Array(h);
+    for (var y = y0; y < y1; y += 1) {
+      var yNorm = y / h;
+      var rowOff = y * w * 4;
+      var cnt = 0;
+      for (var x = x0; x < x1; x += 1) {
+        var idx = rowOff + x * 4;
+        if (isFaceSkinPixel(d[idx], d[idx + 1], d[idx + 2], d[idx + 3], yNorm)) cnt += 1;
+      }
+      rowCounts[y] = cnt;
+    }
+
+    // Smooth vertical skin profile to locate forehead..chin cleanly
+    var peakVal = 0;
+    var peakY = Math.round(h * 0.42);
+    var smooth = new Float32Array(h);
+    var searchY0 = Math.round(h * 0.26);
+    var searchY1 = Math.round(h * 0.56);
+    for (var sy = y0; sy < y1; sy += 1) {
+      var sSum = 0;
+      var sN = 0;
+      for (var k = -4; k <= 4; k += 1) {
+        var yy = sy + k;
+        if (yy >= y0 && yy < y1) {
+          sSum += rowCounts[yy];
+          sN += 1;
+        }
+      }
+      smooth[sy] = sSum / Math.max(1, sN);
+      if (sy >= searchY0 && sy <= searchY1 && smooth[sy] > peakVal) {
+        peakVal = smooth[sy];
+        peakY = sy;
+      }
+    }
+
+    var faceTop = Math.round(h * 0.26);
+    var faceBottom = Math.round(h * 0.62);
+    if (peakVal >= 12) {
+      var thr = peakVal * 0.28;
+      var tY = peakY;
+      while (tY > y0 && smooth[tY] >= thr) tY -= 1;
+      var bY = peakY;
+      while (bY < y1 - 1 && smooth[bY] >= thr) bY += 1;
+      var rawH = bY - tY;
+      var minH = Math.round(h * 0.28);
+      var maxH = Math.round(h * 0.42);
+      if (rawH < minH) {
+        var pad = Math.round((minH - rawH) * 0.5);
+        tY = Math.max(y0, tY - pad);
+        bY = Math.min(y1 - 1, bY + pad);
+      } else if (rawH > maxH) {
+        bY = tY + maxH;
+      }
+      faceTop = tY;
+      faceBottom = bY;
+    }
+
+    // Measure exact skin centroid, luminance histogram, RGB & chroma strictly on
+    // face-skin pixels within [faceTop, faceBottom]
+    var hist = new Uint32Array(256);
+    var sumX = 0;
+    var sumLum = 0;
+    var sumR = 0;
+    var sumG = 0;
+    var sumB = 0;
+    var sumChroma = 0;
+    var skinCount = 0;
+    var peakChan = 0;
+    var minSkinX = x1;
+    var maxSkinX = x0;
+
+    for (var fy = faceTop; fy <= faceBottom; fy += 1) {
+      var fyNorm = fy / h;
+      var fOff = fy * w * 4;
+      for (var fx = x0; fx < x1; fx += 1) {
+        var fi = fOff + fx * 4;
+        var fr = d[fi];
+        var fg = d[fi + 1];
+        var fb = d[fi + 2];
+        var fa = d[fi + 3];
+        if (!isFaceSkinPixel(fr, fg, fb, fa, fyNorm)) continue;
+        var fl = (0.2126 * fr + 0.7152 * fg + 0.0722 * fb) / 255;
+        sumX += fx;
+        sumLum += fl;
+        sumR += fr;
+        sumG += fg;
+        sumB += fb;
+        sumChroma += Math.max(fr, fg, fb) - Math.min(fr, fg, fb);
+        skinCount += 1;
+        if (fx < minSkinX) minSkinX = fx;
+        if (fx > maxSkinX) maxSkinX = fx;
+        var bin = Math.min(255, Math.max(0, Math.round(fl * 255)));
+        hist[bin] += 1;
+        if (fr > peakChan) peakChan = fr;
+        if (fg > peakChan) peakChan = fg;
+        if (fb > peakChan) peakChan = fb;
+      }
+    }
+
+    var faceCxNorm = skinCount > 20 ? sumX / (skinCount * w) : 0.5;
+    faceCxNorm = Math.max(0.38, Math.min(0.62, faceCxNorm));
+    var faceTopNorm = faceTop / h;
+    var faceBottomNorm = faceBottom / h;
+    var faceHNorm = Math.max(0.28, Math.min(0.42, faceBottomNorm - faceTopNorm));
+    var eyeYNorm = Math.max(0.32, Math.min(0.49, faceTopNorm + 0.36 * faceHNorm));
+    var faceW = skinCount > 20 ? (maxSkinX - minSkinX) / w : 0.36;
+
+    return {
+      faceTop: faceTop,
+      faceBottom: faceBottom,
+      faceCxNorm: Number(faceCxNorm.toFixed(4)),
+      faceTopNorm: Number(faceTopNorm.toFixed(4)),
+      faceBottomNorm: Number(faceBottomNorm.toFixed(4)),
+      faceHNorm: Number(faceHNorm.toFixed(4)),
+      faceWNorm: Number(Math.max(0.24, Math.min(0.48, faceW)).toFixed(4)),
+      eyeYNorm: Number(eyeYNorm.toFixed(4)),
+      skinMean: skinCount > 20 ? sumLum / skinCount : TARGET_SKIN_MEAN,
+      meanR: skinCount > 20 ? sumR / skinCount : 120,
+      meanG: skinCount > 20 ? sumG / skinCount : 100,
+      meanB: skinCount > 20 ? sumB / skinCount : 85,
+      meanChroma: skinCount > 20 ? sumChroma / skinCount : 35,
+      skinCount: skinCount,
+      hist: hist,
+      peakChan: peakChan
+    };
+  }
+
+  // Measures 24 horizontal bands of every pixel brighter than a tenth
+  // ((alpha / 255) * lum > 0.10): includes hair, hands, microphones, shoulders.
+  function measureBrightStrips(d, w, h) {
+    var bands = [];
+    for (var b = 0; b < STRIP_BANDS; b += 1) {
+      var y0 = Math.floor((b / STRIP_BANDS) * h);
+      var y1 = Math.floor(((b + 1) / STRIP_BANDS) * h);
+      var minX = w;
+      var maxX = -1;
+      for (var y = y0; y < y1; y += 1) {
+        var rowOff = y * w * 4;
+        for (var x = 0; x < w; x += 1) {
+          var idx = rowOff + x * 4;
+          var a = d[idx + 3];
+          if (a < 28) continue;
+          var lum = (0.2126 * d[idx] + 0.7152 * d[idx + 1] + 0.0722 * d[idx + 2]) / 255;
+          if ((a / 255) * lum > 0.10) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+          }
+        }
+      }
+      if (maxX >= minX) {
+        bands.push([minX / w, (maxX + 1) / w]);
+      } else {
+        bands.push(null);
+      }
+    }
+    return bands;
+  }
+
+  // Bakes a softened, wide-edge-melted backdrop copy ONCE (half-res 290x360 so
+  // decoded memory stays low and edges look softly out-of-focus with zero
+  // per-frame filter). Asymmetric melt dissolves hands/arms on the left side
+  // facing list names and at the lower chest.
+  function bakeBackdropOnce(srcCanvas, fm) {
+    var bw = Math.max(180, Math.round(srcCanvas.width * 0.5));
+    var bh = Math.max(220, Math.round(srcCanvas.height * 0.5));
+    // Two-pass downscale/upscale guarantees optical softness even on engines
+    // without CanvasRenderingContext2D.filter (Chromium 53).
+    var tiny = document.createElement('canvas');
+    tiny.width = Math.round(bw * 0.52);
+    tiny.height = Math.round(bh * 0.52);
+    var tctx = tiny.getContext('2d');
+    if (tctx) {
+      tctx.imageSmoothingEnabled = true;
+      tctx.drawImage(srcCanvas, 0, 0, tiny.width, tiny.height);
+    }
+
+    var bd = document.createElement('canvas');
+    bd.width = bw;
+    bd.height = bh;
+    var bctx = bd.getContext('2d');
+    if (!bctx) {
+      tiny.width = tiny.height = 0;
+      bd.width = bd.height = 0;
+      return srcCanvas.toDataURL('image/webp', 0.88);
+    }
+    bctx.imageSmoothingEnabled = true;
+    try { bctx.filter = 'blur(1.8px)'; } catch (e) {}
+    bctx.drawImage(tiny, 0, 0, bw, bh);
+    try { bctx.filter = 'none'; } catch (e) {}
+    tiny.width = tiny.height = 0;
+
+    var bData = bctx.getImageData(0, 0, bw, bh);
+    var p = bData.data;
+    var cxN = fm.faceCxNorm;
+    var midYN = fm.faceTopNorm + fm.faceHNorm * 0.52;
+
+    for (var y = 0; y < bh; y += 1) {
+      var ny = y / bh - midYN;
+      var ryOuter = ny < 0 ? 0.44 : 0.34;
+      var rOff = y * bw * 4;
+      for (var x = 0; x < bw; x += 1) {
+        var aIdx = rOff + x * 4 + 3;
+        var al = p[aIdx];
+        if (al === 0) continue;
+        var nx = x / bw - cxN;
+        // Tighter melt on the left side facing list names so raised fists,
+        // waving hands & microphones vanish completely into dark plum sky.
+        var rxOuter = nx < 0 ? 0.32 : 0.41;
+        var rad = Math.hypot(nx / rxOuter, ny / ryOuter);
+        var radialMask = 1 - smoothToe(0.36, 0.96, rad);
+        // Extra horizontal melt strictly on the far-left & lower-left arm zone
+        var leftArmFade = nx < -0.15 ? 1 - smoothToe(0.15, 0.31, -nx) : 1;
+        var lowChestFade = ny > 0.14 ? 1 - smoothToe(0.14, 0.33, ny) : 1;
+        var mask = radialMask * leftArmFade * lowChestFade;
+        p[aIdx] = Math.round(al * mask);
+      }
+    }
+    bctx.putImageData(bData, 0, 0);
+    var out = bd.toDataURL('image/webp', 0.88);
+    if (!out || out.indexOf('data:image/webp') !== 0) {
+      out = bd.toDataURL('image/png');
+    }
+    bd.width = bd.height = 0;
+    return out;
+  }
+
   function preparePortraitOnce(rawImg) {
     var w = rawImg.naturalWidth;
     var h = rawImg.naturalHeight;
     if (!w || !h) {
-      return { src: rawImg.src, beforeMean: 0, afterMean: 0, gamma: 1, lifted: false, peakChannel: 0 };
+      return {
+        src: rawImg.src,
+        backdropSrc: rawImg.src,
+        beforeMean: 0,
+        afterMean: 0,
+        beforeChroma: 0,
+        afterChroma: 0,
+        gamma: 1,
+        lifted: false,
+        peakChannel: 0,
+        faceCxNorm: 0.5,
+        faceTopNorm: 0.26,
+        faceBottomNorm: 0.62,
+        faceHNorm: 0.36,
+        faceWNorm: 0.38,
+        eyeYNorm: 0.40,
+        rowSpan: []
+      };
     }
     var cv = document.createElement('canvas');
     cv.width = w;
@@ -1457,179 +1742,152 @@ function proposalBRuntimeJs() {
     var ctx = cv.getContext('2d');
     if (!ctx) {
       cv.width = cv.height = 0;
-      return { src: rawImg.src, beforeMean: 0, afterMean: 0, gamma: 1, lifted: false, peakChannel: 0 };
+      return {
+        src: rawImg.src,
+        backdropSrc: rawImg.src,
+        beforeMean: 0,
+        afterMean: 0,
+        beforeChroma: 0,
+        afterChroma: 0,
+        gamma: 1,
+        lifted: false,
+        peakChannel: 0,
+        faceCxNorm: 0.5,
+        faceTopNorm: 0.26,
+        faceBottomNorm: 0.62,
+        faceHNorm: 0.36,
+        faceWNorm: 0.38,
+        eyeYNorm: 0.40,
+        rowSpan: []
+      };
     }
     ctx.drawImage(rawImg, 0, 0, w, h);
     var imgData = ctx.getImageData(0, 0, w, h);
     var d = imgData.data;
 
-    var fx0 = Math.round(w * 0.27);
-    var fx1 = Math.round(w * 0.73);
-    var fy0 = Math.round(h * 0.25);
-    var fy1 = Math.round(h * 0.67);
+    var fm = measureFaceSkin(d, w, h);
+    var beforeMean = fm.skinMean;
+    var beforeChroma = fm.meanChroma;
+    var lifted = false;
+    var gamma = 1;
+    var afterMean = beforeMean;
+    var afterChroma = beforeChroma;
+    var peakAfter = fm.peakChan;
+    var outSrc = rawImg.src;
 
-    var hist = new Uint32Array(256);
-    var sumLum = 0;
-    var sumR = 0;
-    var sumG = 0;
-    var sumB = 0;
-    var count = 0;
-    var peakBefore = 0;
+    // Detect olive/greenish-grey skin murkiness (G close to R, low B, never orange)
+    var gRatio = fm.meanG / Math.max(1, fm.meanR);
+    var isOliveMurky = gRatio >= 0.82 && fm.meanB < fm.meanG * 0.88 && fm.meanR - fm.meanG < 28;
+    var needsLift = beforeMean < TARGET_SKIN_MEAN - 0.015;
 
-    for (var y = fy0; y < fy1; y += 1) {
-      var rowOff = y * w * 4;
-      for (var x = fx0; x < fx1; x += 1) {
-        var idx = rowOff + x * 4;
-        var a = d[idx + 3];
-        if (a < 96) continue;
-        var r = d[idx];
-        var g = d[idx + 1];
-        var b = d[idx + 2];
-        var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        if (lum < 0.03) continue;
-        sumLum += lum;
-        sumR += r;
-        sumG += g;
-        sumB += b;
-        count += 1;
-        var bin = Math.min(255, Math.max(0, Math.round(lum * 255)));
-        hist[bin] += 1;
-        if (r > peakBefore) peakBefore = r;
-        if (g > peakBefore) peakBefore = g;
-        if (b > peakBefore) peakBefore = b;
-      }
-    }
-
-    var beforeMean = count > 0 ? sumLum / count : TARGET_FACE_MEAN;
-    var meanR = count > 0 ? sumR / count : 100;
-    var meanG = count > 0 ? sumG / count : 85;
-
-    // Only lift portraits whose face box sits noticeably dimmer than TARGET_FACE_MEAN
-    if (beforeMean >= TARGET_FACE_MEAN - 0.015) {
-      cv.width = cv.height = 0;
-      return {
-        src: rawImg.src,
-        beforeMean: Number(beforeMean.toFixed(3)),
-        afterMean: Number(beforeMean.toFixed(3)),
-        gamma: 1,
-        lifted: false,
-        peakChannel: peakBefore
-      };
-    }
-
-    // Bisect gamma on the 256-bin face-box luminance histogram so lifted mean
-    // lands tightly on TARGET_FACE_MEAN (clamped >= 0.50 to protect natural tone).
-    var loG = 0.50;
-    var hiG = 0.98;
-    for (var it = 0; it < 10; it += 1) {
-      var midG = (loG + hiG) * 0.5;
-      var estSum = 0;
-      for (var bIdx = 1; bIdx < 256; bIdx += 1) {
-        var cBin = hist[bIdx];
-        if (!cBin) continue;
-        var lv = bIdx / 255;
-        var toe = smoothToe(0.015, 0.085, lv);
-        estSum += cBin * (lv + toe * (Math.pow(lv, midG) - lv));
-      }
-      var estMean = estSum / Math.max(1, count);
-      if (estMean < TARGET_FACE_MEAN) {
-        hiG = midG;
+    // Lift dim faces (or gently de-murk olive-greenish faces) ONCE on load
+    if ((needsLift || isOliveMurky) && fm.skinCount > 20) {
+      if (needsLift) {
+        var loG = 0.44;
+        var hiG = 0.98;
+        for (var it = 0; it < 10; it += 1) {
+          var midG = (loG + hiG) * 0.5;
+          var estSum = 0;
+          for (var bIdx = 1; bIdx < 256; bIdx += 1) {
+            var cBin = fm.hist[bIdx];
+            if (!cBin) continue;
+            var lv = bIdx / 255;
+            var toe = smoothToe(0.018, 0.095, lv);
+            estSum += cBin * (lv + toe * (Math.pow(lv, midG) - lv));
+          }
+          var estMean = estSum / Math.max(1, fm.skinCount);
+          if (estMean < TARGET_SKIN_MEAN) {
+            hiG = midG;
+          } else {
+            loG = midG;
+          }
+        }
+        gamma = (loG + hiG) * 0.5;
       } else {
-        loG = midG;
+        // Gentle brightness lift for olive-tinted faces whose highlights raised raw mean
+        gamma = 0.86;
       }
-    }
-    var gamma = (loG + hiG) * 0.5;
 
-    // Gentle warmth correction ONLY when a dark portrait also has a greenish/cool
-    // grey skin cast (G close to or above R in the face box), applied solely in
-    // midtones so dark edges stay dark and bright highlights stay clean.
-    var gRatio = meanG / Math.max(1, meanR);
-    var coolExcess = Math.max(0, gRatio - 0.86);
-    var warmBoostR = Math.min(0.11, coolExcess * 0.72);
-    var coolCutG = Math.min(0.035, coolExcess * 0.22);
+      // Subtle olive-greenish cast correction ONLY on olive/greenish faces
+      // (NEVER on warm/orange portraits like Bowie & Nina Simone where gRatio < 0.78).
+      var oliveFix = isOliveMurky ? Math.min(0.055, (gRatio - 0.80) * 0.45) : 0;
 
-    for (var p = 0; p < d.length; p += 4) {
-      var alpha = d[p + 3];
-      if (alpha === 0) continue;
-      var pr = d[p];
-      var pg = d[p + 1];
-      var pb = d[p + 2];
-      var pl = (0.2126 * pr + 0.7152 * pg + 0.0722 * pb) / 255;
-      if (pl <= 0.008) continue;
-      var pToe = smoothToe(0.015, 0.085, pl);
-      if (pToe <= 0) continue;
-      var liftedL = pl + pToe * (Math.pow(pl, gamma) - pl);
-      var ratio = liftedL / pl;
-      var nr = pr * ratio;
-      var ng = pg * ratio;
-      var nb = pb * ratio;
-      if (warmBoostR > 0) {
-        var mw = 4 * pl * (1 - pl) * pToe;
-        nr *= 1 + mw * warmBoostR;
-        ng *= 1 - mw * coolCutG;
+      for (var p = 0; p < d.length; p += 4) {
+        var alpha = d[p + 3];
+        if (alpha === 0) continue;
+        var pr = d[p];
+        var pg = d[p + 1];
+        var pb = d[p + 2];
+        var pl = (0.2126 * pr + 0.7152 * pg + 0.0722 * pb) / 255;
+        if (pl <= 0.01) continue;
+        var pToe = smoothToe(0.018, 0.095, pl);
+        if (pToe <= 0) continue;
+        var liftedL = pl + pToe * (Math.pow(pl, gamma) - pl);
+        var Yold = pl * 255;
+        var Ynew = liftedL * 255;
+        var sat = (Math.max(pr, pg, pb) - Math.min(pr, pg, pb)) / 255;
+        var orange = Math.max(0, (pr - pb) / 255 - 0.14);
+        // Constant-chroma luminance lift on orange/warm/saturated pixels (adds
+        // ZERO colour!); tiny chroma restoration ONLY on desaturated dark shadows.
+        var chromaGain = orange > 0.05 || sat > 0.24
+          ? 1.0
+          : 1.0 + (1 - sat / 0.24) * 0.08 * (1 - gamma);
+        var nr = Ynew + (pr - Yold) * chromaGain;
+        var ng = Ynew + (pg - Yold) * chromaGain;
+        var nb = Ynew + (pb - Yold) * chromaGain;
+        if (oliveFix > 0) {
+          var mw = 4 * pl * (1 - pl) * pToe;
+          nr += mw * oliveFix * 255;
+          ng -= mw * oliveFix * 0.45 * 255;
+          nb += mw * oliveFix * 0.35 * 255;
+        }
+        // Soft highlight roll-off above 230 preserving natural skin tone
+        var maxC = Math.max(nr, ng, nb);
+        if (maxC > 230) {
+          var capped = softHighlightCap(maxC);
+          var sc = capped / maxC;
+          nr *= sc;
+          ng *= sc;
+          nb *= sc;
+        }
+        d[p] = Math.min(254, Math.max(0, Math.round(nr)));
+        d[p + 1] = Math.min(254, Math.max(0, Math.round(ng)));
+        d[p + 2] = Math.min(254, Math.max(0, Math.round(nb)));
       }
-      // Preserve chroma balance when any channel enters the soft highlight knee
-      var maxC = Math.max(nr, ng, nb);
-      if (maxC > 228) {
-        var capped = softHighlightCap(maxC);
-        var scaleC = capped / maxC;
-        nr *= scaleC;
-        ng *= scaleC;
-        nb *= scaleC;
-      }
-      d[p] = Math.min(254, Math.max(0, Math.round(nr)));
-      d[p + 1] = Math.min(254, Math.max(0, Math.round(ng)));
-      d[p + 2] = Math.min(254, Math.max(0, Math.round(nb)));
-    }
 
-    // Gentle outer edge feathering on the lower chest (bottom 12% of height)
-    // when baking a lifted portrait so large backdrop portraits melt softly into
-    // the dark without a sharp horizontal waist line.
-    var fadeStartY = Math.round(h * 0.86);
-    for (var fy = fadeStartY; fy < h; fy += 1) {
-      var uFade = 1 - smoothToe(fadeStartY, h - 1, fy);
-      var fRow = fy * w * 4;
-      for (var fx = 0; fx < w; fx += 1) {
-        var aIdx2 = fRow + fx * 4 + 3;
-        if (d[aIdx2] > 0) d[aIdx2] = Math.round(d[aIdx2] * uFade);
+      ctx.putImageData(imgData, 0, 0);
+      var fmAfter = measureFaceSkin(d, w, h);
+      afterMean = fmAfter.skinMean;
+      afterChroma = fmAfter.meanChroma;
+      peakAfter = fmAfter.peakChan;
+      outSrc = cv.toDataURL('image/webp', 0.92);
+      if (!outSrc || outSrc.indexOf('data:image/webp') !== 0) {
+        outSrc = cv.toDataURL('image/png');
       }
-    }
-
-    // Re-measure face box after lift to verify equal brightness & zero burnout
-    var afterSum = 0;
-    var afterCount = 0;
-    var peakAfter = 0;
-    for (var ay = fy0; ay < fy1; ay += 1) {
-      var aRow = ay * w * 4;
-      for (var ax = fx0; ax < fx1; ax += 1) {
-        var aIdx = aRow + ax * 4;
-        if (d[aIdx + 3] < 96) continue;
-        var ar = d[aIdx];
-        var ag = d[aIdx + 1];
-        var ab = d[aIdx + 2];
-        var al = (0.2126 * ar + 0.7152 * ag + 0.0722 * ab) / 255;
-        if (al < 0.03) continue;
-        afterSum += al;
-        afterCount += 1;
-        if (ar > peakAfter) peakAfter = ar;
-        if (ag > peakAfter) peakAfter = ag;
-        if (ab > peakAfter) peakAfter = ab;
-      }
+      lifted = true;
     }
 
-    ctx.putImageData(imgData, 0, 0);
-    var outSrc = cv.toDataURL('image/webp', 0.92);
-    if (!outSrc || outSrc.indexOf('data:image/webp') !== 0) {
-      outSrc = cv.toDataURL('image/png');
-    }
+    var rowSpan = measureBrightStrips(d, w, h);
+    var backdropSrc = bakeBackdropOnce(cv, fm);
     cv.width = cv.height = 0;
+
     return {
       src: outSrc,
+      backdropSrc: backdropSrc,
       beforeMean: Number(beforeMean.toFixed(3)),
-      afterMean: Number((afterCount > 0 ? afterSum / afterCount : beforeMean).toFixed(3)),
+      afterMean: Number(afterMean.toFixed(3)),
+      beforeChroma: Number(beforeChroma.toFixed(1)),
+      afterChroma: Number(afterChroma.toFixed(1)),
       gamma: Number(gamma.toFixed(3)),
-      lifted: true,
-      peakChannel: peakAfter
+      lifted: lifted,
+      peakChannel: peakAfter,
+      faceCxNorm: fm.faceCxNorm,
+      faceTopNorm: fm.faceTopNorm,
+      faceBottomNorm: fm.faceBottomNorm,
+      faceHNorm: fm.faceHNorm,
+      faceWNorm: fm.faceWNorm,
+      eyeYNorm: fm.eyeYNorm,
+      rowSpan: rowSpan
     };
   }
 
@@ -1684,11 +1942,10 @@ function proposalBRuntimeJs() {
   }
 
   // Strict "complete arc or none at all" builder:
-  // Evaluates every star along the real voiceprint arc in screen coordinates.
-  // If more than 10% of the arc would be hidden by text, a bubble, a medal, or
-  // the viewport edge -- OR if an obstacle cuts the middle of the arc into
-  // disconnected fragments -- returns { buf: null, shown: false } so the
-  // portrait gets ONLY its soft light, with zero loose pieces anywhere.
+  // Evaluates every star along the real voiceprint arc in screen coordinates
+  // against actual circular orb glass (not inflated square corners), medals,
+  // text blocks, and the viewport border. If >10% would be blocked OR cut
+  // mid-arc into disconnected pieces, returns { buf: null, shown: false }.
   function bakeArcIfComplete(entry, hPx, seed, matte, cx, cy, vw, vh, obs) {
     if (!entry.points || entry.points.length === 0) {
       return { buf: null, blockedFrac: 1, shown: false };
@@ -1700,17 +1957,14 @@ function proposalBRuntimeJs() {
 
     var headCy = cy + (ARC_MIDDLE - 0.5) * hPx;
     var edgeMargin = 14;
-    var orbBlocks = [];
-    var textBlocks = [];
+    var orbCircles = obs && obs.orbCircles ? obs.orbCircles : [];
+    var rectBlocks = [];
     if (obs) {
-      for (var oi = 0; oi < obs.orbs.length; oi += 1) {
-        orbBlocks.push(expandRect(obs.orbs[oi], 18));
-      }
       for (var mi = 0; mi < obs.medals.length; mi += 1) {
-        orbBlocks.push(expandRect(obs.medals[mi], 14));
+        rectBlocks.push(expandRect(obs.medals[mi], 12));
       }
       for (var ti = 0; ti < obs.texts.length; ti += 1) {
-        textBlocks.push(expandRect(obs.texts[ti], 16));
+        rectBlocks.push(expandRect(obs.texts[ti], 14));
       }
     }
 
@@ -1718,12 +1972,15 @@ function proposalBRuntimeJs() {
       if (sx < edgeMargin || sx > vw - edgeMargin || sy < edgeMargin || sy > vh - edgeMargin) {
         return true;
       }
-      for (var b = 0; b < orbBlocks.length; b += 1) {
-        var r = orbBlocks[b];
-        if (sx >= r.left && sx <= r.right && sy >= r.top && sy <= r.bottom) return true;
+      for (var c = 0; c < orbCircles.length; c += 1) {
+        var oc = orbCircles[c];
+        var ddx = sx - oc.cx;
+        var ddy = sy - oc.cy;
+        var rr = oc.r + 8;
+        if (ddx * ddx + ddy * ddy < rr * rr) return true;
       }
-      for (var t = 0; t < textBlocks.length; t += 1) {
-        var tr = textBlocks[t];
+      for (var t = 0; t < rectBlocks.length; t += 1) {
+        var tr = rectBlocks[t];
         if (sx >= tr.left && sx <= tr.right && sy >= tr.top && sy <= tr.bottom) return true;
       }
       return false;
@@ -1866,6 +2123,7 @@ function proposalBRuntimeJs() {
     var imgCache = {};
     var preparedMeta = {};
     var preparePromises = [];
+    var readyAllPromise = Promise.resolve();
     var matteCache = {};
     var slots = [];
     var roster = [];
@@ -1904,7 +2162,7 @@ function proposalBRuntimeJs() {
       preparePromises = [];
       for (var j = 0; j < list.length; j += 1) {
         (function (name) {
-          if (!imgCache[name] && ASSETS.faces[name]) {
+          if (!preparedMeta[name] && ASSETS.faces[name]) {
             var raw = new Image();
             raw.decoding = 'sync';
             var p = new Promise(function (resolve) {
@@ -1914,14 +2172,7 @@ function proposalBRuntimeJs() {
                   return;
                 }
                 var prep = preparePortraitOnce(raw);
-                preparedMeta[name] = {
-                  src: prep.src,
-                  beforeMean: prep.beforeMean,
-                  afterMean: prep.afterMean,
-                  gamma: prep.gamma,
-                  lifted: prep.lifted,
-                  peakChannel: prep.peakChannel
-                };
+                preparedMeta[name] = prep;
                 if (prep.lifted) {
                   var liftedImg = new Image();
                   liftedImg.decoding = 'sync';
@@ -2021,12 +2272,18 @@ function proposalBRuntimeJs() {
 
     function measureObstacles() {
       var orbRects = [];
+      var orbCircles = [];
       var orbs = document.querySelectorAll('.orb, .singer-ball, .unscored-orb');
       for (var i = 0; i < orbs.length; i += 1) {
         var r = orbs[i].getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
-          var pad = r.width >= 80 ? 3 : 4;
-          orbRects.push(expandRect(r, pad));
+          orbRects.push(expandRect(r, 2));
+          // Exact circular glass radius (+2 px margin, excluding faint corona halo)
+          orbCircles.push({
+            cx: r.left + r.width * 0.5,
+            cy: r.top + r.height * 0.5,
+            r: r.width * 0.5 + 2
+          });
         }
       }
       var medalRects = [];
@@ -2034,7 +2291,7 @@ function proposalBRuntimeJs() {
       for (var mi = 0; mi < medals.length; mi += 1) {
         var mr = medals[mi].getBoundingClientRect();
         if (mr.width > 0 && mr.height > 0) {
-          medalRects.push(expandRect(mr, 4));
+          medalRects.push(expandRect(mr, 3));
         }
       }
       var textRects = [];
@@ -2055,18 +2312,101 @@ function proposalBRuntimeJs() {
       }
       return {
         orbs: orbRects,
+        orbCircles: orbCircles,
         medals: medalRects,
         texts: textRects,
         scores: scoreRects
       };
     }
 
-    function solveSlot(cand, placedSoftBoxes, obs, vw, vh) {
+    function rectTouchesCircle(rect, circ) {
+      var nx = Math.max(rect.left, Math.min(circ.cx, rect.right));
+      var ny = Math.max(rect.top, Math.min(circ.cy, rect.bottom));
+      var dx = nx - circ.cx;
+      var dy = ny - circ.cy;
+      return dx * dx + dy * dy < circ.r * circ.r;
+    }
+
+    // Measures whether ANY bright strip (> 0.10 light: hair, hand, microphone,
+    // shoulders, face) touches any bubble's circular glass, any medal, or any text.
+    function brightStripsOverlapUi(rowSpan, imgLeft, imgTop, imgW, imgH, obs, padX, padY) {
+      if (!rowSpan || rowSpan.length === 0) return 0;
+      var n = rowSpan.length;
+      var totalArea = 0;
+      for (var b = 0; b < n; b += 1) {
+        var sp = rowSpan[b];
+        if (!sp) continue;
+        var br = {
+          left: imgLeft + sp[0] * imgW - padX,
+          right: imgLeft + sp[1] * imgW + padX,
+          top: imgTop + (b / n) * imgH - padY,
+          bottom: imgTop + ((b + 1) / n) * imgH + padY
+        };
+        for (var c = 0; c < obs.orbCircles.length; c += 1) {
+          if (rectTouchesCircle(br, obs.orbCircles[c])) {
+            var oc = obs.orbCircles[c];
+            var oBox = { left: oc.cx - oc.r, right: oc.cx + oc.r, top: oc.cy - oc.r, bottom: oc.cy + oc.r };
+            totalArea += Math.max(1, rectOverlapArea(br, oBox));
+          }
+        }
+        for (var m = 0; m < obs.medals.length; m += 1) {
+          totalArea += rectOverlapArea(br, obs.medals[m]);
+        }
+        for (var t = 0; t < obs.texts.length; t += 1) {
+          totalArea += rectOverlapArea(br, obs.texts[t]);
+        }
+      }
+      return totalArea;
+    }
+
+    // Computes a typical bright silhouette profile (80th-percentile horizontal
+    // envelope across prepared portraits in this evening's roster) so slot
+    // sizing starts cleanly outside orb glass, medals & text.
+    function buildTypicalRowSpan() {
+      var metas = [];
+      for (var i = 0; i < roster.length; i += 1) {
+        var m = preparedMeta[roster[i].face];
+        if (m && m.rowSpan && m.rowSpan.length === STRIP_BANDS) metas.push(m.rowSpan);
+      }
+      if (metas.length === 0) {
+        var def = [];
+        for (var b = 0; b < STRIP_BANDS; b += 1) {
+          if (b < 2 || b > 22) def.push(null);
+          else def.push([0.16, 0.84]);
+        }
+        return def;
+      }
+      var env = [];
+      for (var bi = 0; bi < STRIP_BANDS; bi += 1) {
+        var mins = [];
+        var maxs = [];
+        for (var k = 0; k < metas.length; k += 1) {
+          var sp = metas[k][bi];
+          if (sp) {
+            mins.push(sp[0]);
+            maxs.push(sp[1]);
+          }
+        }
+        if (mins.length < Math.max(1, Math.floor(metas.length * 0.25))) {
+          env.push(null);
+        } else {
+          mins.sort(function (a, b) { return a - b; });
+          maxs.sort(function (a, b) { return a - b; });
+          var loIdx = Math.floor(mins.length * 0.2);
+          var hiIdx = Math.min(maxs.length - 1, Math.floor(maxs.length * 0.8));
+          env.push([mins[loIdx], maxs[hiIdx]]);
+        }
+      }
+      return env;
+    }
+
+    function solveSlot(cand, placedSoftBoxes, obs, vw, vh, typicalRowSpan) {
       var maxScale = 1.022;
       var driftPadX = Math.abs(cand.dx) * 0.55;
       var driftPadY = Math.abs(cand.dy) * 0.55;
       var isPhone = vw <= 640;
       var mode = cand.mode || 'flank';
+      var outDir = cand.outDir || 0;
 
       function padDrift(r) {
         return {
@@ -2079,45 +2419,43 @@ function proposalBRuntimeJs() {
 
       function fitsAt(cx, cy, h) {
         var hMax = h * maxScale;
-        // 'flank': face (eyebrows to chin, cheekbone to cheekbone) stays 100%
-        // whole & free of UI and screen edges; hair & shoulders may go behind
-        // a bubble's halo or fade cleanly at the screen edge.
-        // 'backdrop': behind-list / behind-right portrait; eyes, nose & mouth
-        // stay 100% free of text, numbers, bars, orbs, medals and screen edges.
-        // 'phone': unchanged full faceRect & clear of list rows.
-        var checkRect =
-          mode === 'backdrop'
-            ? eyesRectOf(cx, cy, hMax)
-            : mode === 'flank'
-              ? coreFaceRectOf(cx, cy, hMax)
-              : faceRectOf(cx, cy, hMax);
-        var fDrift = padDrift(expandRect(checkRect, 2));
-        var marginX = mode === 'phone' ? 2 : 6;
-        var marginY = mode === 'phone' ? 4 : 6;
-        if (
-          fDrift.left < marginX ||
-          fDrift.right > vw - marginX ||
-          fDrift.top < marginY ||
-          fDrift.bottom > vh - marginY
-        ) {
-          return false;
-        }
-        for (var i = 0; i < obs.orbs.length; i += 1) {
-          if (rectOverlapArea(fDrift, obs.orbs[i]) > 0) return false;
-        }
-        for (var mi = 0; mi < obs.medals.length; mi += 1) {
-          if (rectOverlapArea(fDrift, obs.medals[mi]) > 0) return false;
-        }
-        for (var j = 0; j < obs.texts.length; j += 1) {
-          if (rectOverlapArea(fDrift, obs.texts[j]) > 0) return false;
-        }
-        // On phone, full portrait image stays completely clear of all list rows & scores
-        if (isPhone && cand.clearRows) {
-          var imgDrift = padDrift(fullImgRectOf(cx, cy, hMax));
-          for (var sc = 0; sc < obs.scores.length; sc += 1) {
-            if (rectOverlapArea(imgDrift, obs.scores[sc]) > 0) return false;
+        var wMax = hMax * FACE_SHAPE;
+        if (mode === 'backdrop') {
+          var eDrift = padDrift(expandRect(eyesRectOf(cx, cy, hMax), 2));
+          if (eDrift.left < 8 || eDrift.right > vw - 8 || eDrift.top < 8 || eDrift.bottom > vh - 8) {
+            return false;
+          }
+          for (var ci = 0; ci < obs.orbCircles.length; ci += 1) {
+            if (rectTouchesCircle(eDrift, obs.orbCircles[ci])) return false;
+          }
+          for (var mi = 0; mi < obs.medals.length; mi += 1) {
+            if (rectOverlapArea(eDrift, obs.medals[mi]) > 0) return false;
+          }
+          for (var ti = 0; ti < obs.texts.length; ti += 1) {
+            if (rectOverlapArea(eDrift, obs.texts[ti]) > 0) return false;
+          }
+        } else {
+          // Flanking & phone: face stays 100% inside viewport AND zero bright
+          // silhouette pixels (> 0.10: hair, hand, mic, shoulders) touch orb
+          // glass circles, medals, or text!
+          var faceR = padDrift(expandRect(coreFaceRectOf(cx, cy, hMax), 2));
+          var mx = mode === 'phone' ? 2 : 6;
+          if (faceR.left < mx || faceR.right > vw - mx || faceR.top < 6 || faceR.bottom > vh - 6) {
+            return false;
+          }
+          var imgL = cx - wMax * 0.5;
+          var imgT = cy - hMax * 0.5;
+          if (brightStripsOverlapUi(typicalRowSpan, imgL, imgT, wMax, hMax, obs, driftPadX, driftPadY) > 0) {
+            return false;
+          }
+          if (isPhone && cand.clearRows) {
+            var imgDrift = padDrift(fullImgRectOf(cx, cy, hMax));
+            for (var sc = 0; sc < obs.scores.length; sc += 1) {
+              if (rectOverlapArea(imgDrift, obs.scores[sc]) > 0) return false;
+            }
           }
         }
+
         // Soft edge never overlaps any already-placed portrait slot
         var sDrift = padDrift(softRectOf(cx, cy, hMax));
         for (var p = 0; p < placedSoftBoxes.length; p += 1) {
@@ -2126,15 +2464,21 @@ function proposalBRuntimeJs() {
         return true;
       }
 
-      var offsets = [
-        [0, 0],
-        [-10, 0], [10, 0], [0, -10], [0, 10],
-        [-22, 0], [22, 0], [0, -22], [0, 22],
-        [-14, -14], [14, -14], [-14, 14], [14, 14],
-        [-36, 0], [36, 0], [0, -36], [0, 36],
-        [-50, 0], [50, 0], [0, -50], [0, 50],
-        [-68, 0], [68, 0], [0, -68], [0, 68]
-      ];
+      // Move outward first (toward the screen's edge / free pocket) and into
+      // free upper/lower space before making the portrait smaller!
+      var xs =
+        outDir < 0
+          ? [0, -14, -28, -42, -56, -70, 10, 22]
+          : outDir > 0
+            ? [0, 14, 28, 42, 56, 70, -10, -22]
+            : [0, -14, 14, -28, 28, -44, 44, -60, 60];
+      var ys = [0, -16, 16, -34, 34, -52, 52, -70, 70];
+      var offsets = [];
+      for (var yi = 0; yi < ys.length; yi += 1) {
+        for (var xi = 0; xi < xs.length; xi += 1) {
+          offsets.push([xs[xi], ys[yi]]);
+        }
+      }
 
       for (var h = Math.round(cand.maxH); h >= Math.round(cand.minH); h -= 8) {
         for (var oi = 0; oi < offsets.length; oi += 1) {
@@ -2147,6 +2491,9 @@ function proposalBRuntimeJs() {
               cy: cy,
               h: h,
               w: h * FACE_SHAPE,
+              anchorFaceCx: cx,
+              anchorEyeY: Math.round(cy - 0.08 * h),
+              targetFaceH: Math.round(0.34 * h),
               softDriftBox: padDrift(softRectOf(cx, cy, hMax))
             };
           }
@@ -2173,13 +2520,13 @@ function proposalBRuntimeJs() {
     }
 
     // Fixed iconic places:
-    //   - 1920x1080 & 1280x720 list mode: 2 large portraits flanking the winner
-    //     left & right + 1 large (55-65% vh) backdrop portrait behind the list.
-    //   - 1920x1080 & 1280x720 trio mode: 2 large portraits flanking the winner's
-    //     group left & right + 1 large portrait in the open upper-right sky behind
-    //     the right side.
-    //   - 1180x820: 2 portraits flanking the winner left & right.
-    //   - 390x844 phone: unchanged 1 portrait beside #1 orb.
+    //   - 1920x1080 & 1280x720 list mode: 2 flanking portraits moved outward
+    //     first so ZERO bright hair/hand/mic pixels touch orb glass, medals or
+    //     text + 1 large dim (0.37) softened backdrop portrait behind the list.
+    //   - 1920x1080 & 1280x720 trio mode: 2 flanking portraits left & right of
+    //     the winner's group + 1 large dim (0.37) backdrop on the right side.
+    //   - 1180x820: 2 flanking portraits beside the winner with bright clearance.
+    //   - 390x844 phone: 1 portrait beside #1 orb.
     function candidateDefs(vw, vh) {
       var headEl = document.querySelector('.sb-head');
       var stripEl = document.querySelector('.trial-strip');
@@ -2187,7 +2534,7 @@ function proposalBRuntimeJs() {
       var stripTop = stripEl ? Math.min(vh - 34, Math.round(stripEl.getBoundingClientRect().top)) : vh - 56;
       var midSpan = stripTop - headerBottom;
 
-      // Phone (<= 640px): unchanged size & position beside Marta's orb
+      // Phone (<= 640px): ONE place beside Marta's orb (bright-clear of glass & rows)
       if (vw <= 640) {
         var champOrb = document.querySelector('#champ-orb .orb');
         var topY = champOrb
@@ -2195,9 +2542,9 @@ function proposalBRuntimeJs() {
           : Math.round(vh * 0.16);
         return [
           {
-            id: 'phone-hero', mode: 'phone', clearRows: true,
+            id: 'phone-hero', mode: 'phone', clearRows: true, outDir: -1,
             cx: Math.round(vw * 0.19), cy: topY,
-            maxH: 218, minH: 150, hold: 0.72, dx: 6, dy: -6
+            maxH: 212, minH: 132, hold: 0.72, dx: 4, dy: -4
           }
         ];
       }
@@ -2207,8 +2554,8 @@ function proposalBRuntimeJs() {
       var cr = champOrbEl ? champOrbEl.getBoundingClientRect() : { left: vw * 0.16, right: vw * 0.25, top: vh * 0.22, bottom: vh * 0.39 };
       var lr = listEl ? listEl.getBoundingClientRect() : { left: vw * 0.41, right: vw * 0.96, bottom: vh * 0.92 };
 
-      var driftX = Math.round(vw * 0.006);
-      var driftY = Math.round(vh * 0.009);
+      var driftX = Math.round(vw * 0.005);
+      var driftY = Math.round(vh * 0.008);
 
       // Measure corridor between list row names/sublines (rows 2..5) and scores
       var nameEls = document.querySelectorAll('.lb-main .txt-soft');
@@ -2228,95 +2575,97 @@ function proposalBRuntimeJs() {
       if (minBarLeft >= vw) minBarLeft = lr.right - 170;
       var corridorCx = Math.round((lowerNameMax + minBarLeft) * 0.50);
 
-      var heroLeftCx = Math.round(cr.left * 0.50);
-      var heroRightCx = Math.round((cr.right + lr.left) * 0.50);
+      // Outward-biased initial anchors for winner-flanking portraits
+      var heroLeftCx = Math.round(cr.left * 0.44);
+      var heroRightCx = Math.round(cr.right + (lr.left - cr.right) * 0.56);
 
-      // Measure first trio orb on right side for 3-singer valley midpoint
       var trioOrbs = document.querySelectorAll('.trio-card .orb');
       var trioRightOrbLeft = trioOrbs.length > 0 ? trioOrbs[0].getBoundingClientRect().left : lr.left + 120;
       var trioMidCx = Math.round((cr.right + trioRightOrbLeft) * 0.50);
 
-      // Tablet landscape 1180x820 (vw <= 1220): TWO large portraits flanking the winner!
+      // Tablet landscape 1180x820 (vw <= 1220): TWO flanking portraits with
+      // bright-pixel glass/medal/text clearance!
       if (vw <= 1220) {
         if (isTrioMode) {
           return [
             {
-              id: 'trio-hero-left', mode: 'flank',
-              cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.46),
-              maxH: Math.round(vh * 0.58), minH: Math.round(vh * 0.30),
+              id: 'trio-hero-left', mode: 'flank', outDir: -1,
+              cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.44),
+              maxH: Math.round(vh * 0.52), minH: Math.round(vh * 0.26),
               hold: 0.72, dx: driftX, dy: -driftY
             },
             {
-              id: 'trio-hero-mid', mode: 'flank',
-              cx: trioMidCx, cy: Math.round(cr.top + cr.height * 0.72),
-              maxH: Math.round(vh * 0.50), minH: Math.round(vh * 0.28),
+              id: 'trio-hero-mid', mode: 'flank', outDir: 0,
+              cx: trioMidCx, cy: Math.round(cr.top + cr.height * 0.68),
+              maxH: Math.round(vh * 0.46), minH: Math.round(vh * 0.24),
               hold: 0.70, dx: -driftX, dy: -driftY
             }
           ];
         }
         return [
           {
-            id: 'hero-left', mode: 'flank',
-            cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.44),
-            maxH: Math.round(vh * 0.58), minH: Math.round(vh * 0.28),
+            id: 'hero-left', mode: 'flank', outDir: -1,
+            cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.38),
+            maxH: Math.round(vh * 0.50), minH: Math.round(vh * 0.24),
             hold: 0.72, dx: driftX, dy: -driftY
           },
           {
-            id: 'valley-upper', mode: 'flank',
-            cx: heroRightCx, cy: Math.round(cr.top + cr.height * 0.66),
-            maxH: Math.round(vh * 0.49), minH: Math.round(vh * 0.26),
+            id: 'valley-upper', mode: 'flank', outDir: 1,
+            cx: heroRightCx, cy: Math.round(cr.top + cr.height * 0.56),
+            maxH: Math.round(vh * 0.44), minH: Math.round(vh * 0.22),
             hold: 0.70, dx: -driftX, dy: -driftY
           }
         ];
       }
 
       // 3-singer mode on 1920x1080 & 1280x720:
-      // Two large portraits flanking Marta's winner group + third large portrait
-      // in the open upper-right sky behind Nora & above Đurđica's text.
+      // Two large flanking portraits clear of Marta & right-side orbs + third
+      // large dim softened backdrop portrait on the right side (no glow).
       if (isTrioMode) {
         return [
           {
-            id: 'trio-hero-left', mode: 'flank',
-            cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.42),
-            maxH: Math.round(vh * 0.66), minH: Math.round(vh * 0.36),
+            id: 'trio-hero-left', mode: 'flank', outDir: -1,
+            cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.40),
+            maxH: Math.round(vh * 0.59), minH: Math.round(vh * 0.34),
             hold: 0.72, dx: driftX, dy: -driftY
           },
           {
-            id: 'trio-hero-mid', mode: 'flank',
-            cx: trioMidCx, cy: Math.round(cr.top + cr.height * 0.68),
-            maxH: Math.round(vh * 0.58), minH: Math.round(vh * 0.34),
+            id: 'trio-hero-mid', mode: 'flank', outDir: 0,
+            cx: trioMidCx, cy: Math.round(cr.top + cr.height * 0.62),
+            maxH: Math.round(vh * 0.53), minH: Math.round(vh * 0.32),
             hold: 0.70, dx: -driftX, dy: -driftY
           },
           {
-            id: 'trio-behind-right', mode: 'flank',
-            cx: Math.round(vw * 0.90), cy: Math.round(headerBottom + midSpan * 0.33),
-            maxH: Math.round(vh * 0.55), minH: Math.round(vh * 0.42),
-            hold: 0.68, dx: -driftX * 0.7, dy: -driftY * 0.8
+            id: 'trio-behind-right', mode: 'backdrop', outDir: 1,
+            cx: Math.round(vw * 0.89), cy: Math.round(headerBottom + midSpan * 0.36),
+            maxH: Math.round(vh * 0.62), minH: Math.round(vh * 0.50),
+            hold: 0.37, dx: -driftX * 0.6, dy: -driftY * 0.7
           }
         ];
       }
 
       // List mode (8, 15, 20 singers) on 1920x1080 & 1280x720:
-      // 2 large portraits flanking the winner left & right + 3rd large (55-65% vh)
-      // backdrop portrait behind the list (eyes, nose & mouth free of text & scores).
+      // 2 flanking portraits (size between b-v8 and b-v9, moved outward first,
+      // zero bright pixels on glass/medals/text) + 3rd true backdrop behind list
+      // (large 55-65% vh, dim 0.37, softened copy, wide melt, no colour glow).
       return [
         {
-          id: 'hero-left', mode: 'flank',
-          cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.46),
-          maxH: Math.round(vh * 0.66), minH: Math.round(vh * 0.34),
+          id: 'hero-left', mode: 'flank', outDir: -1,
+          cx: heroLeftCx, cy: Math.round(cr.top + cr.height * 0.40),
+          maxH: Math.round(vh * 0.59), minH: Math.round(vh * 0.32),
           hold: 0.72, dx: driftX, dy: -driftY
         },
         {
-          id: 'valley-upper', mode: 'flank',
-          cx: heroRightCx, cy: Math.round(cr.top + cr.height * 0.68),
-          maxH: Math.round(vh * 0.56), minH: Math.round(vh * 0.32),
-          hold: 0.70, dx: -driftX * 0.7, dy: -driftY * 0.9
+          id: 'valley-upper', mode: 'flank', outDir: 1,
+          cx: heroRightCx, cy: Math.round(cr.top + cr.height * 0.58),
+          maxH: Math.round(vh * 0.53), minH: Math.round(vh * 0.28),
+          hold: 0.70, dx: -driftX * 0.7, dy: -driftY * 0.8
         },
         {
-          id: 'behind-list', mode: 'backdrop',
+          id: 'behind-list', mode: 'backdrop', outDir: 0,
           cx: corridorCx, cy: Math.round(headerBottom + midSpan * 0.64),
           maxH: Math.round(vh * 0.62), minH: Math.round(vh * 0.54),
-          hold: 0.66, dx: -driftX * 0.7, dy: -driftY * 0.8
+          hold: 0.37, dx: -driftX * 0.6, dy: -driftY * 0.7
         }
       ];
     }
@@ -2328,27 +2677,40 @@ function proposalBRuntimeJs() {
       var obs = measureObstacles();
       cachedObs = obs;
       buildStars(obs);
+      var typicalRowSpan = buildTypicalRowSpan();
       var cands = candidateDefs(vw, vh);
       var placedSoft = [];
       var built = [];
 
       for (var i = 0; i < cands.length; i += 1) {
         var cand = cands[i];
-        var solved = solveSlot(cand, placedSoft, obs, vw, vh);
+        var solved = solveSlot(cand, placedSoft, obs, vw, vh, typicalRowSpan);
         if (!solved) continue;
         placedSoft.push(solved.softDriftBox);
         built.push({ def: cand, solved: solved });
       }
 
-      // Sort by descending portrait height so slots[0] is ALWAYS the largest
-      // place and receives #1 winner's twin first!
-      built.sort(function (a, b) { return b.solved.h - a.solved.h; });
+      // Foreground flanking slots come first sorted by descending height so
+      // slots[0] is ALWAYS the largest foreground place (#1 winner's twin!),
+      // and the dim backdrop slot is last.
+      built.sort(function (a, b) {
+        var ab = a.def.mode === 'backdrop' ? 1 : 0;
+        var bb = b.def.mode === 'backdrop' ? 1 : 0;
+        if (ab !== bb) return ab - bb;
+        return b.solved.h - a.solved.h;
+      });
 
-      var holds = [0.72, 0.70, 0.68];
+      var fgHolds = [0.72, 0.70, 0.68];
+      var fgIdx = 0;
       for (var s = 0; s < built.length; s += 1) {
         var item = built[s];
-        item.def.hold = item.def.mode === 'backdrop' ? 0.66 : holds[Math.min(s, holds.length - 1)];
-        var zBase = 4 + s * 4;
+        if (item.def.mode === 'backdrop') {
+          item.def.hold = 0.37;
+        } else {
+          item.def.hold = fgHolds[Math.min(fgIdx, fgHolds.length - 1)];
+          fgIdx += 1;
+        }
+        var zBase = item.def.mode === 'backdrop' ? 2 : 6 + s * 4;
 
         var glow = document.createElement('canvas');
         glow.className = 'p-glow';
@@ -2381,6 +2743,9 @@ function proposalBRuntimeJs() {
           entry: null,
           eventId: -1,
           box: null,
+          placedEyeY: item.solved.anchorEyeY,
+          placedFaceH: item.solved.targetFaceH,
+          placedBrightOverlap: 0,
           _op: 0,
           _glowOp: 0,
           _arcOp: 0,
@@ -2526,40 +2891,139 @@ function proposalBRuntimeJs() {
       var vw = window.innerWidth;
       var vh = window.innerHeight;
       var useBox = sl.solved;
-      var hPx = useBox.h;
+      var mode = sl.def.mode || 'flank';
+      var meta = preparedMeta[ev.entry.face];
+      var faceCxN = meta ? meta.faceCxNorm : 0.5;
+      var eyeYN = meta ? meta.eyeYNorm : 0.40;
+      var faceHN = meta ? meta.faceHNorm : 0.34;
+      var faceTopN = meta ? meta.faceTopNorm : 0.26;
+      var faceWN = meta ? meta.faceWNorm : 0.38;
+      var rowSpan = meta ? meta.rowSpan : null;
+
+      // Match face size & eye height to the slot's fixed anchors so nothing
+      // jumps vertically or changes face scale across swaps!
+      var rawH = useBox.targetFaceH / Math.max(0.22, faceHN);
+      var maxSlotH = mode === 'backdrop' ? useBox.h : useBox.h * 1.16;
+      var hPx = Math.max(useBox.h * 0.84, Math.min(maxSlotH, rawH));
       var wPx = hPx * FACE_SHAPE;
-      sl.box = { cx: useBox.cx, cy: useBox.cy, w: wPx, h: hPx };
+      var imgTop = useBox.anchorEyeY - eyeYN * hPx;
+      var imgLeft = useBox.anchorFaceCx - faceCxN * wPx;
+      var driftPadX = Math.abs(sl.def.dx) * 0.55;
+      var driftPadY = Math.abs(sl.def.dy) * 0.55;
+      var brightOverlap = 0;
+
+      if (mode !== 'backdrop' && rowSpan && cachedObs) {
+        var outDir = sl.def.outDir || 0;
+        var marginX = mode === 'phone' ? 2 : 6;
+        var isPhone = vw <= 640;
+
+        function fitsPortrait(l, t, w, h) {
+          var fL = l + (faceCxN - faceWN * 0.5) * w - driftPadX;
+          var fR = l + (faceCxN + faceWN * 0.5) * w + driftPadX;
+          var fT = t + faceTopN * h - driftPadY;
+          var fB = t + (faceTopN + faceHN) * h + driftPadY;
+          if (fL < marginX || fR > vw - marginX || fT < 6 || fB > vh - 6) return false;
+          if (brightStripsOverlapUi(rowSpan, l, t, w, h, cachedObs, driftPadX, driftPadY) > 0) {
+            return false;
+          }
+          if (isPhone && sl.def.clearRows) {
+            var ir = { left: l - driftPadX, right: l + w + driftPadX, top: t - driftPadY, bottom: t + h + driftPadY };
+            for (var sc = 0; sc < cachedObs.scores.length; sc += 1) {
+              if (rectOverlapArea(ir, cachedObs.scores[sc]) > 0) return false;
+            }
+          }
+          return true;
+        }
+
+        if (!fitsPortrait(imgLeft, imgTop, wPx, hPx)) {
+          // 1. Move outward first (preserving exact anchorEyeY & face size!),
+          //    then try gentle scale-down around anchorEyeY if still touching.
+          var nudgeSeq =
+            outDir < 0
+              ? [0, -8, -16, -24, -32, -40, -48, -56, 8, 16]
+              : outDir > 0
+                ? [0, 8, 16, 24, 32, 40, 48, 56, -8, -16]
+                : [0, -8, 8, -16, 16, -24, 24, -32, 32];
+          var found = false;
+          var minScaleStep = isPhone ? 0.58 : 0.70;
+          for (var scStep = 1.0; scStep >= minScaleStep && !found; scStep -= 0.03) {
+            var ch = hPx * scStep;
+            var cw = ch * FACE_SHAPE;
+            var ct = useBox.anchorEyeY - eyeYN * ch;
+            var baseL = useBox.anchorFaceCx - faceCxN * cw;
+            for (var ni = 0; ni < nudgeSeq.length; ni += 1) {
+              var cl = baseL + nudgeSeq[ni];
+              if (fitsPortrait(cl, ct, cw, ch)) {
+                hPx = ch;
+                wPx = cw;
+                imgTop = ct;
+                imgLeft = cl;
+                found = true;
+                break;
+              }
+            }
+          }
+        }
+        brightOverlap = brightStripsOverlapUi(rowSpan, imgLeft, imgTop, wPx, hPx, cachedObs, driftPadX, driftPadY);
+      }
+
+      var placedCx = imgLeft + wPx * 0.5;
+      var placedCy = imgTop + hPx * 0.5;
+      var placedFaceCx = imgLeft + faceCxN * wPx;
+      sl.box = { cx: placedCx, cy: placedCy, w: wPx, h: hPx };
+      sl.placedEyeY = imgTop + eyeYN * hPx;
+      sl.placedFaceH = faceHN * hPx;
+      sl.placedBrightOverlap = brightOverlap;
 
       sl.img.style.width = wPx.toFixed(1) + 'px';
       sl.img.style.height = hPx.toFixed(1) + 'px';
-      sl.img.style.left = (useBox.cx - wPx / 2).toFixed(1) + 'px';
-      sl.img.style.top = (useBox.cy - hPx / 2).toFixed(1) + 'px';
-      var prepSrc = preparedMeta[ev.entry.face] ? preparedMeta[ev.entry.face].src : ASSETS.faces[ev.entry.face];
-      if (prepSrc) sl.img.src = prepSrc;
+      sl.img.style.left = imgLeft.toFixed(1) + 'px';
+      sl.img.style.top = imgTop.toFixed(1) + 'px';
+      var chosenSrc =
+        mode === 'backdrop' && meta && meta.backdropSrc
+          ? meta.backdropSrc
+          : meta
+            ? meta.src
+            : ASSETS.faces[ev.entry.face];
+      if (chosenSrc) sl.img.src = chosenSrc;
 
-      var headCy = useBox.cy + (ARC_MIDDLE - 0.5) * hPx;
+      if (mode === 'backdrop') {
+        // True backdrop: NO coloured light behind it, NO arc of stars.
+        sl.glow.width = 0;
+        sl.glow.height = 0;
+        sl.glow.style.visibility = 'hidden';
+        if (sl.arcBuf) sl.arcBuf.width = sl.arcBuf.height = 0;
+        sl.arcBuf = null;
+        sl.arcBlockedFrac = 1;
+        sl.hasArc = false;
+        sl.fx.width = 0;
+        sl.fx.height = 0;
+        sl.fx.style.visibility = 'hidden';
+        return;
+      }
+
+      var headCy = placedCy + (ARC_MIDDLE - 0.5) * hPx;
       var below = (0.5 - ARC_MIDDLE) * hPx;
 
-      // Soft singer-coloured glow behind the head
+      // Soft singer-coloured glow behind the head (foreground slots only)
       var glowSide = Math.round(hPx * 1.85);
       sl.glow.style.width = glowSide + 'px';
       sl.glow.style.height = glowSide + 'px';
-      sl.glow.style.left = (useBox.cx - glowSide / 2).toFixed(1) + 'px';
+      sl.glow.style.left = (placedFaceCx - glowSide / 2).toFixed(1) + 'px';
       sl.glow.style.top = (headCy - glowSide / 2).toFixed(1) + 'px';
       sl.glow.style.transformOrigin = '50% ' + (glowSide / 2 + below).toFixed(1) + 'px';
       paintSoftGlowCanvas(sl.glow, ev.entry.rgb);
 
-      // Strict complete-or-none arc of stars: if >10% would be blocked by text,
-      // a bubble, a medal, or the edge (or cut mid-arc), this portrait gets NO
-      // arc, only its soft light.
+      // Strict complete-or-none arc of stars: drawn ONLY when <= 10% would be
+      // blocked by text, circular orb glass, medals or the edge, and unbroken.
       var fxDomSide = Math.round(hPx * 2 * ARC_REACH);
-      var fxLeft = useBox.cx - fxDomSide / 2;
+      var fxLeft = placedCx - fxDomSide / 2;
       var fxTop = headCy - fxDomSide / 2;
       var matte = matteCache[ev.entry.face];
       if (sl.arcBuf) sl.arcBuf.width = sl.arcBuf.height = 0;
       var arcRes = bakeArcIfComplete(
         ev.entry, hPx, ev.entry.singer.seed + ev.id * 0.11, matte,
-        useBox.cx, useBox.cy, vw, vh, cachedObs
+        placedCx, placedCy, vw, vh, cachedObs
       );
       sl.arcBuf = arcRes.buf;
       sl.arcBlockedFrac = arcRes.blockedFrac;
@@ -2621,6 +3085,7 @@ function proposalBRuntimeJs() {
           continue;
         }
 
+        var isBackdrop = sl.def.mode === 'backdrop';
         var hold = sl.def.hold;
         var op = 0;
         var glowOp = 0;
@@ -2633,8 +3098,8 @@ function proposalBRuntimeJs() {
 
         if (reduced) {
           op = hold;
-          glowOp = 0.44;
-          arcOp = 0.90;
+          glowOp = isBackdrop ? 0 : 0.44;
+          arcOp = isBackdrop ? 0 : 0.90;
           arcReveal = 1;
           phase = 'standing';
         } else {
@@ -2644,28 +3109,28 @@ function proposalBRuntimeJs() {
           var driftU = u - 0.5;
           dx = sl.def.dx * driftU;
           dy = sl.def.dy * driftU;
-          scale = 0.985 + 0.032 * P.ease(0, 1, u);
+          scale = 0.988 + 0.024 * P.ease(0, 1, u);
 
           if (inAge < RISE_DUR) {
             var rise = P.ease(0, RISE_DUR, inAge);
             op = hold * rise;
-            glowOp = 0.48 * P.ease(0, 1.05, inAge);
+            glowOp = isBackdrop ? 0 : 0.48 * P.ease(0, 1.05, inAge);
             arcReveal = rise;
-            arcOp = 0.90 * P.ease(0, 0.45, inAge);
+            arcOp = isBackdrop ? 0 : 0.90 * P.ease(0, 0.45, inAge);
             phase = ev.isInitial ? 'opening' : 'changing-in';
           } else if (t >= ev.sinkT) {
             var outAge = t - ev.sinkT;
             var fall = 1 - P.ease(0, SINK_DUR, outAge);
             op = hold * fall;
-            glowOp = 0.44 * fall;
+            glowOp = isBackdrop ? 0 : 0.44 * fall;
             arcReveal = 1;
-            arcOp = 0.90 * fall;
+            arcOp = isBackdrop ? 0 : 0.90 * fall;
             phase = 'changing-out';
           } else {
             op = hold;
-            glowOp = 0.44;
+            glowOp = isBackdrop ? 0 : 0.44;
             arcReveal = 1;
-            arcOp = 0.90;
+            arcOp = isBackdrop ? 0 : 0.90;
             phase = 'standing';
           }
         }
@@ -2733,6 +3198,12 @@ function proposalBRuntimeJs() {
       buildSlotsFromDom();
       simTime = reduced ? 2.0 : 0.0;
       renderAt(simTime);
+      var myRoster = roster;
+      readyAllPromise = Promise.all(preparePromises.slice()).then(function () {
+        if (roster !== myRoster) return;
+        buildSlotsFromDom();
+        renderAt(simTime);
+      });
       var recheck = function () {
         for (var si = 0; si < slots.length; si += 1) slots[si].eventId = -1;
         renderAt(simTime);
@@ -2779,6 +3250,9 @@ function proposalBRuntimeJs() {
           arcBlockedFrac: sl.arcBlockedFrac,
           arcOpacity: Number(sl._arcOp.toFixed(3)),
           arcReveal: Number(sl._arcReveal.toFixed(3)),
+          eyeY: Number((sl.placedEyeY + sl._dy).toFixed(1)),
+          faceH: Number((sl.placedFaceH * sl._scale).toFixed(1)),
+          brightUiOverlapPx2: Math.round(sl.placedBrightOverlap || 0),
           cx: Number(cx.toFixed(1)),
           cy: Number(cy.toFixed(1)),
           w: Number(w.toFixed(1)),
@@ -2869,7 +3343,7 @@ function proposalBRuntimeJs() {
       getSlotSummary: getSlotSummary,
       getMemoryStats: getMemoryStats,
       whenPrepared: function () {
-        return Promise.all(preparePromises.slice());
+        return readyAllPromise;
       },
       getLuminanceReport: function () {
         var out = {};
@@ -2879,9 +3353,13 @@ function proposalBRuntimeJs() {
           out[keys[i]] = {
             beforeMean: m.beforeMean,
             afterMean: m.afterMean,
+            beforeChroma: m.beforeChroma,
+            afterChroma: m.afterChroma,
             gamma: m.gamma,
             lifted: m.lifted,
-            peakChannel: m.peakChannel
+            peakChannel: m.peakChannel,
+            eyeYNorm: m.eyeYNorm,
+            faceHNorm: m.faceHNorm
           };
         }
         return out;
