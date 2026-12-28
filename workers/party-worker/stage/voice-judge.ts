@@ -55,6 +55,9 @@ const FINE_SLACK = 0.08
 /** Below this many notes, or below a third of the notes that went by, the share
  * jumps about too much to show. */
 const MIN_NOTES = 5
+/** Below this much counted singing, a cough or brief noise isn't scored 0%. */
+const MIN_VOICED_SEC = 1
+const MIN_VOICED_NOTES = 3
 
 /** 0 stays 0: no note, or no voice. */
 const hertz = (midi: number): number =>
@@ -92,13 +95,19 @@ export interface VoiceSummary {
   uncountedByOriginal: number
 }
 
-/** Why an unscored end screen opens: the original singer only when it sounded
- * during the larger share of uncounted notes; otherwise too few notes. */
+/** Why an unscored end screen opens: the original singer only when uncounted
+ * notes kept the song from a score and the original singer caused most of them;
+ * otherwise too few notes. */
 export function unscoredReason(
   summary: VoiceSummary,
 ): 'original' | 'few' | null {
   if (!summary.heard) return null
+  const open = summary.passed - summary.uncounted
+  const blockedByUncounted =
+    summary.passed >= MIN_NOTES &&
+    (open < MIN_NOTES || open * 3 < summary.passed)
   if (
+    blockedByUncounted &&
     summary.uncountedByOriginal > 0 &&
     summary.uncountedByOriginal * 2 > summary.uncounted
   ) {
@@ -224,6 +233,7 @@ function createSongProgress(inOrder: readonly TvStageNote[]) {
   const countedReads = new Uint16Array(inOrder.length)
   const origReads = new Uint16Array(inOrder.length)
   const origPass = new Uint8Array(inOrder.length)
+  const noteVoiced = new Uint8Array(inOrder.length)
   let lastTrackPos: number | null = null
   let originalSec = 0
 
@@ -241,13 +251,14 @@ function createSongProgress(inOrder: readonly TvStageNote[]) {
     if (time - first >= SHORTEST_NOTE_SEC) notePassed[idx] = 1
   }
 
-  function visitHear(time: number, counts: boolean): void {
+  function visitHear(time: number, counts: boolean, voiced: boolean): void {
     if (time < 0) return
     const idx = noteIndexAt(inOrder, hearFrom, time)
     if (idx < 0 || inOrder[idx].t1 - inOrder[idx].t0 < SHORTEST_NOTE_SEC) return
     notePassed[idx] = 1
     if (counts) {
       if (countedReads[idx] < 65535) countedReads[idx] += 1
+      if (voiced) noteVoiced[idx] = 1
     } else if (origReads[idx] < 65535) {
       origReads[idx] += 1
     }
@@ -269,6 +280,7 @@ function createSongProgress(inOrder: readonly TvStageNote[]) {
   function counts() {
     let passed = 0
     let counted = 0
+    let voiced = 0
     let uncounted = 0
     let uncountedByOriginal = 0
     for (let i = 0; i < inOrder.length; i += 1) {
@@ -276,12 +288,13 @@ function createSongProgress(inOrder: readonly TvStageNote[]) {
       passed += 1
       if (countedReads[i] > 0 && countedReads[i] >= origReads[i]) {
         counted += 1
+        if (noteVoiced[i] === 1) voiced += 1
       } else {
         uncounted += 1
         if (origReads[i] > 0 || origPass[i] === 1) uncountedByOriginal += 1
       }
     }
-    return { passed, counted, uncounted, uncountedByOriginal }
+    return { passed, counted, voiced, uncounted, uncountedByOriginal }
   }
 
   return {
@@ -389,7 +402,7 @@ export function createVoiceJudge(
     },
     hear(position, midi, counts = true) {
       progress.trackOriginal(position, !counts)
-      progress.visitHear(position - best.lag, counts)
+      progress.visitHear(position - best.lag, counts, midi > 0)
       heard.push({ position, midi, counts })
       if (!counts) {
         lastCountedPos = null
@@ -412,9 +425,10 @@ export function createVoiceJudge(
       return taken
     },
     score() {
-      if (voicedCountedSec < SHORTEST_NOTE_SEC) return null
       const { notesTotal, notesHit } = best.engine.noteStats()
-      const { passed, counted } = progress.counts()
+      const { passed, counted, voiced } = progress.counts()
+      if (voicedCountedSec < MIN_VOICED_SEC || voiced < MIN_VOICED_NOTES)
+        return null
       const wentBy = Math.max(passed, notesTotal)
       const covered = Math.max(counted, notesTotal)
       if (notesTotal < MIN_NOTES || covered * 3 < wentBy) return null
