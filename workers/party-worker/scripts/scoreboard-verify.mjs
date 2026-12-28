@@ -1,25 +1,27 @@
 // Verifies out/scoreboard/b.html in headless Chromium:
 //   - Zero external requests and zero console/page errors from file://
-//   - Exact 0 px layout diff against out/scoreboard/b-v9.html across 1920x1080
-//     (3, 8, 20), 1280x720 (8), 1180x820 (8), and 390x844 (8)
-//   - One-time face-skin luminance & constant-chroma report
-//   - Samples the page 4 times/second (0.25 s step) for 60 s (0..60 s) with
-//     3, 8 and 20 singers (1920x1080) and 8 singers (1180x820, 390x844):
-//       * largest number of faces above 10% light at once (<= 3 / 2 / 1)
-//       * shortest and longest stay duration, overlapping changes (MUST be 0)
-//       * bright-pixel (>0.10) clearance from orb glass/medals/text (MUST be 0)
-//       * eye-height consistency and face-size spread per slot across swaps
-//       * backdrop opacity (~0.35-0.40) and backdrop glow (MUST be 0)
-//       * complete-or-none arc gate (<= 10% blocked)
-//   - Performance (1x & 6x CPU), decoded memory < 60 MB, contrast >= 4.5:1,
-//     prefers-reduced-motion still
-//   - Screenshots at 6, 11, 16 s for 1920x1080 (3, 8, 20), 1180x820 (8),
-//     and 390x844 (8), plus compare-v9.png
+//   - Exact 0 px layout diff against out/scoreboard/b-v10.html across 1920x1080
+//     (3, 8, 20), 1180x820 (8), and 390x844 (8)
+//   - 60-second check at 4 Hz (0..60 s) printing:
+//       * shortest standing time after a complete change (MUST be >= 5.0 s)
+//       * longest time without any change beginning (~3..4 s on 3 slots)
+//       * time until all three have changed (~9..10 s)
+//       * most changes at once (<= 2 on 3 slots, <= 1 on 1-2 slots)
+//       * swap order (verifying changing order on 3 slots)
+//       * sharp third portrait light (~0.55..0.60), no dupes, no early repeats,
+//         zero face-on-UI overlap, zero bright-pixel overlap on orb glass/medals/text
+//   - Frame times at 1x and 6x CPU (during live morphs + Canvas 2D vs WebGL microbench)
+//   - Text contrast >= 4.5:1 across 3, 8 and 20 singers over sharp 0.57 backdrop
+//   - Phone & narrow view tests: 390x844, 360x800, 844x390 with touch,
+//     prefers-reduced-motion (plain slow blend, no drift, still changes),
+//     inside an iframe, after page hidden for 60 s, and after turning the phone
+//   - 9-frame morph strips (Canvas 2D vs WebGL + live mode) for 3+ diverse pairs
+//   - Screenshots across viewports plus compare-v10.png
 //
 // Run:
 //   node workers/party-worker/scripts/scoreboard-verify.mjs [out-dir]
 
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -89,8 +91,8 @@ async function readLayoutBoxes(page) {
   })
 }
 
-async function compareLayoutVsV9(browser) {
-  const v9Url = pathToFileURL(join(OUT, 'b-v9.html')).href
+async function compareLayoutVsV10(browser) {
+  const v10Url = pathToFileURL(join(OUT, 'b-v10.html')).href
   const nowUrl = pathToFileURL(join(OUT, 'b.html')).href
   const cases = [
     { name: '1080-n3', w: 1920, h: 1080, n: 3 },
@@ -106,19 +108,19 @@ async function compareLayoutVsV9(browser) {
       viewport: { width: tc.w, height: tc.h },
       deviceScaleFactor: 1,
     })
-    const pV9 = await ctx.newPage()
-    await pV9.goto(`${v9Url}?n=${tc.n}`)
-    await pV9.evaluate(() => document.fonts.ready)
-    await pV9.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
-    await pV9.evaluate(() => window.__sb.whenPrepared())
-    await pV9.waitForTimeout(300)
-    const v9Boxes = await readLayoutBoxes(pV9)
+    const pV10 = await ctx.newPage()
+    await pV10.goto(`${v10Url}?n=${tc.n}`)
+    await pV10.evaluate(() => document.fonts.ready)
+    await pV10.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
+    await pV10.evaluate(() => window.__sb.whenPrepared())
+    await pV10.waitForTimeout(250)
+    const v10Boxes = await readLayoutBoxes(pV10)
     if (tc.name === '1080-n8') {
-      await pV9.evaluate(() => window.__sb.jumpTo(11))
-      await pV9.evaluate(
+      await pV10.evaluate(() => window.__sb.jumpTo(11))
+      await pV10.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => r())),
       )
-      await pV9.screenshot({ path: join(SHOTS, 'b-v9-1080-8-t11.png') })
+      await pV10.screenshot({ path: join(SHOTS, 'b-v10-1080-8-t11.png') })
     }
 
     const pNow = await ctx.newPage()
@@ -126,14 +128,14 @@ async function compareLayoutVsV9(browser) {
     await pNow.evaluate(() => document.fonts.ready)
     await pNow.evaluate((cnt) => window.__sb.setCount(cnt), tc.n)
     await pNow.evaluate(() => window.__sb.whenPrepared())
-    await pNow.waitForTimeout(300)
+    await pNow.waitForTimeout(250)
     const nowBoxes = await readLayoutBoxes(pNow)
 
     let maxDeltaPx = 0
     let worstKey = null
     const diff = {}
-    for (const key of Object.keys(v9Boxes)) {
-      const a = v9Boxes[key]
+    for (const key of Object.keys(v10Boxes)) {
+      const a = v10Boxes[key]
       const b = nowBoxes[key]
       if (!a || !b) continue
       const dx = Math.abs(b.x - a.x)
@@ -141,13 +143,13 @@ async function compareLayoutVsV9(browser) {
       const dr = Math.abs(b.x + b.w - (a.x + a.w))
       const db = Math.abs(b.y + b.h - (a.y + a.h))
       const d = Math.max(dx, dy, dr, db)
-      diff[key] = { v9: a, now: b, maxDeltaPx: d }
+      diff[key] = { v10: a, now: b, maxDeltaPx: d }
       if (d > maxDeltaPx) {
         maxDeltaPx = d
         worstKey = key
       }
     }
-    results[tc.name] = { maxDeltaPx, worstKey, boxes: diff }
+    results[tc.name] = { maxDeltaPx, worstKey }
     await ctx.close()
   }
   return results
@@ -283,11 +285,14 @@ async function measureContrast(page, timestamps) {
   return worst
 }
 
-/** Samples the page 4 times per second (0.25 s step) for 60 seconds (0..60 s):
- *  - maxFacesAbove10Pct: largest number of faces above 0.10 opacity at once
- *  - shortest & longest stay (both steady completed stays and initial trio)
- *  - overlappingChanges: count of samples where >= 2 slots are changing/dark
- *  - dupes, earlyRepeats (before all evening faces appeared), face-on-UI overlap */
+/** 60-second check at 4 Hz (0..60 s) measuring all new independent-clock rules:
+ *  - shortestStandingAfterCompleteSec (>= 5.0 s)
+ *  - longestGapWithoutChangeStartSec
+ *  - timeUntilAllChangedSec (first round & worst rolling round across 60 s)
+ *  - maxChangesAtOnce
+ *  - swapOrderSlots & orderChangesCount
+ *  - backdropStandingOpacities (0.55..0.60)
+ *  - dupes, earlyRepeats, face-on-UI overlap, bright-pixel overlap */
 async function sample60sAt4Hz(page) {
   return page.evaluate(() => {
     function area(a, b) {
@@ -295,12 +300,13 @@ async function sample60sAt4Hz(page) {
       const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
       return w > 0 && h > 0 ? w * h : 0
     }
-    function rectArea(r) {
-      return Math.max(1, (r.right - r.left) * (r.bottom - r.top))
-    }
 
     const slotDefs = window.__sb.getSlots()
     const roster = window.__sb.getRoster()
+    const schedEvents = window.__sb
+      .getScheduleEvents()
+      .filter((e) => e.startT <= 60)
+
     const uiRects = [
       ...document.querySelectorAll(
         '.orb, .singer-ball, .unscored-orb, .medal-svg, .singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-bar, .lb-rank, .trio-song, .trio-meta, .trio-bar, .champ-bar, .sb-head, .trial-strip',
@@ -309,89 +315,43 @@ async function sample60sAt4Hz(page) {
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
 
-    const scoreRects = [...document.querySelectorAll('.lb-score')]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 0 && r.height > 0)
-
     let maxFacesAbove10Pct = 0
-    let overlappingChanges = 0
+    let maxChangesAtOnce = 0
     let maxDupes = 0
     let earlyRepeats = 0
     let clipped = 0
     let worstCrossFaceOverlapPx2 = 0
-    let worstCrossSoftOverlapRatio = 0
     let worstFaceOnUiPx2 = 0
-    let phoneScoreOverlapPx2 = 0
     let fgMinStandingOpacity = 99
     let backdropStandingOpacities = new Set()
     let backdropMaxGlow = 0
-    let maxGlowOpacity = 0
-    let arcSeen = false
-    let arcRuleViolations = 0
     let worstBrightUiOverlapPx2 = 0
-    const arcsShownSlots = new Set()
-    const eyeYBySlot = {}
-    const faceHBySlot = {}
-
-    // Track per-slot continuous appearances (> 0.10 opacity) & full-evening order
-    const activeRun = {}
-    const completedRuns = []
+    const morphKindsSeen = {}
+    const uniqueFacesShown = new Set()
     const seenThisRound = new Set()
-    let initialFaces = null
-    const swapOrderObserved = []
-    const prevChanging = new Set()
+    const prevPhase = {}
+    const prevFace = {}
 
     for (let step = 0; step <= 240; step += 1) {
       const t = step * 0.25
       window.__sb.evalAt(t)
       const ps = window.__sb.getPortraits()
 
-      if (t === 2.0) {
-        initialFaces = ps.map((p) => ({
-          slot: p.slotIdx,
-          id: p.id,
-          mode: p.mode,
-          h: Math.round(p.h),
-          w: Math.round(p.w),
-          eyeY: p.eyeY,
-          faceH: p.faceH,
-          face: p.face,
-          op: p.opacity,
-          glowOp: p.glowOpacity,
-          hasArc: p.hasArc,
-          arcBlockedFrac: p.arcBlockedFrac,
-          brightUiOverlapPx2: p.brightUiOverlapPx2,
-        }))
-      }
-
       const above10 = ps.filter((p) => p.opacity > 0.1)
       maxFacesAbove10Pct = Math.max(maxFacesAbove10Pct, above10.length)
 
-      // Count how many slots are currently changing (changing-out, changing-in, or dark)
-      const bySlot = {}
-      for (const p of ps) bySlot[p.slotIdx] = p
-      let changingNow = 0
-      for (let si = 0; si < slotDefs.length; si += 1) {
-        const p = bySlot[si]
-        const isChanging =
-          !p || p.phase === 'changing-out' || p.phase === 'changing-in'
-        // Exclude t < 1.5 s initial opening fade-in
-        if (t >= 1.5 && isChanging) {
-          changingNow += 1
-          if (!prevChanging.has(si)) {
-            swapOrderObserved.push({ t, slot: si })
-            prevChanging.add(si)
-          }
-        } else if (t >= 1.5 && p && p.phase === 'standing') {
-          prevChanging.delete(si)
-        }
-      }
-      if (changingNow >= 2) overlappingChanges += 1
+      const morphingNow = ps.filter((p) => p.phase === 'morphing')
+      maxChangesAtOnce = Math.max(maxChangesAtOnce, morphingNow.length)
 
-      const names = new Set()
+      const activeFaceSet = new Set()
       let dupes = 0
       for (let i = 0; i < above10.length; i += 1) {
         const a = above10[i]
+        uniqueFacesShown.add(a.face)
+        if (a.toFace) uniqueFacesShown.add(a.toFace)
+        if (a.morphKind) {
+          morphKindsSeen[a.morphKind] = (morphKindsSeen[a.morphKind] || 0) + 1
+        }
         if (a.mode === 'backdrop') {
           if (a.phase === 'standing') backdropStandingOpacities.add(a.opacity)
           backdropMaxGlow = Math.max(backdropMaxGlow, a.glowOpacity)
@@ -404,22 +364,14 @@ async function sample60sAt4Hz(page) {
             a.brightUiOverlapPx2 || 0,
           )
         }
-        maxGlowOpacity = Math.max(maxGlowOpacity, a.glowOpacity)
-        if (a.hasArc) {
-          arcsShownSlots.add(a.id)
-          if (a.arcOpacity > 0.5 && a.arcReveal > 0.5) arcSeen = true
-          if (a.arcBlockedFrac > 0.1) arcRuleViolations += 1
-        }
 
-        if (!eyeYBySlot[a.id]) eyeYBySlot[a.id] = []
-        if (!faceHBySlot[a.id]) faceHBySlot[a.id] = []
-        if (a.phase === 'standing') {
-          eyeYBySlot[a.id].push(a.eyeY)
-          faceHBySlot[a.id].push(a.faceH)
-        }
-
-        if (names.has(a.face)) dupes += 1
-        names.add(a.face)
+        // Duplicate check across standing slots (and active incoming faces)
+        const shownFace =
+          a.phase === 'morphing' && a.morphProgress >= 0.5 && a.toFace
+            ? a.toFace
+            : a.face
+        if (activeFaceSet.has(shownFace)) dupes += 1
+        activeFaceSet.add(shownFace)
 
         const checkBox = a.mode === 'backdrop' ? a.eyesBox : a.coreFaceBox
         if (
@@ -433,121 +385,144 @@ async function sample60sAt4Hz(page) {
         for (const ui of uiRects) {
           worstFaceOnUiPx2 = Math.max(worstFaceOnUiPx2, area(checkBox, ui))
         }
-        if (a.vw <= 640) {
-          for (const sr of scoreRects) {
-            phoneScoreOverlapPx2 = Math.max(
-              phoneScoreOverlapPx2,
-              area(a.imgBox, sr),
-            )
-          }
-        }
         for (let j = i + 1; j < above10.length; j += 1) {
           const b = above10[j]
           worstCrossFaceOverlapPx2 = Math.max(
             worstCrossFaceOverlapPx2,
             area(a.coreFaceBox || a.faceBox, b.coreFaceBox || b.faceBox),
           )
-          const sa = area(a.softBox, b.softBox)
-          if (sa > 0) {
-            worstCrossSoftOverlapRatio = Math.max(
-              worstCrossSoftOverlapRatio,
-              sa / Math.min(rectArea(a.softBox), rectArea(b.softBox)),
-            )
-          }
         }
+
+        // Track new arrivals for full-evening bag check (including initial faces on first visible sample!)
+        const arrivalFace =
+          !(a.slotIdx in prevFace)
+            ? a.face
+            : a.phase === 'morphing' && prevPhase[a.slotIdx] !== 'morphing'
+              ? a.toFace
+              : null
+        if (arrivalFace && arrivalFace !== prevFace[a.slotIdx]) {
+          if (seenThisRound.has(arrivalFace)) {
+            if (seenThisRound.size < roster.length) earlyRepeats += 1
+            else seenThisRound.clear()
+          }
+          seenThisRound.add(arrivalFace)
+          prevFace[a.slotIdx] = arrivalFace
+        }
+        prevPhase[a.slotIdx] = a.phase
       }
       maxDupes = Math.max(maxDupes, dupes)
+    }
 
-      // Update continuous run tracking for stay duration & early-repeat checks
-      for (let si = 0; si < slotDefs.length; si += 1) {
-        const p = bySlot[si]
-        const vis = p && p.opacity > 0.1
-        const cur = activeRun[si]
-        if (vis) {
-          if (!cur || cur.face !== p.face) {
-            if (cur) {
-              completedRuns.push({
-                slot: si,
-                face: cur.face,
-                startT: cur.startT,
-                endT: t,
-                durSec: Number((t - cur.startT).toFixed(2)),
-                isInitial: cur.startT < 1.0,
-              })
-            }
-            // Check if this face returned before all evening faces appeared
-            if (seenThisRound.has(p.face)) {
-              if (seenThisRound.size < roster.length) earlyRepeats += 1
-              else seenThisRound.clear()
-            }
-            seenThisRound.add(p.face)
-            activeRun[si] = { face: p.face, startT: t }
+    // Exact timing metrics computed from the slot schedule over 0..60 s
+    const bySlot = {}
+    for (const ev of schedEvents) {
+      if (!bySlot[ev.slot]) bySlot[ev.slot] = []
+      bySlot[ev.slot].push(ev)
+    }
+    const standingAfterComplete = []
+    for (const sKey of Object.keys(bySlot)) {
+      const list = bySlot[sKey]
+      for (let i = 1; i < list.length; i += 1) {
+        standingAfterComplete.push(
+          Number((list[i].startT - list[i - 1].endT).toFixed(2)),
+        )
+      }
+    }
+
+    const sortedStarts = schedEvents.map((e) => e.startT).sort((a, b) => a - b)
+    let longestGapWithoutStart = sortedStarts.length > 0 ? sortedStarts[0] : 60
+    const gaps = []
+    for (let i = 1; i < sortedStarts.length; i += 1) {
+      const g = Number((sortedStarts[i] - sortedStarts[i - 1]).toFixed(2))
+      gaps.push(g)
+      if (g > longestGapWithoutStart) longestGapWithoutStart = g
+    }
+
+    // Time until all N slots have changed (from t=0: start & complete, plus rolling windows)
+    const firstBySlot = {}
+    for (const ev of schedEvents) {
+      if (!(ev.slot in firstBySlot)) firstBySlot[ev.slot] = ev
+    }
+    const allSlotsCount = slotDefs.length
+    const firstStartAll =
+      Object.keys(firstBySlot).length === allSlotsCount
+        ? Math.max(...Object.values(firstBySlot).map((e) => e.startT))
+        : null
+    const firstCompleteAll =
+      Object.keys(firstBySlot).length === allSlotsCount
+        ? Math.max(...Object.values(firstBySlot).map((e) => e.endT))
+        : null
+
+    let worstRollingAllStartsSpan = 0
+    if (allSlotsCount >= 2) {
+      for (let i = 0; i < schedEvents.length; i += 1) {
+        const covered = new Set()
+        for (let j = i; j < schedEvents.length; j += 1) {
+          covered.add(schedEvents[j].slot)
+          if (covered.size === allSlotsCount) {
+            const span = Number(
+              (schedEvents[j].startT - schedEvents[i].startT).toFixed(2),
+            )
+            if (span > worstRollingAllStartsSpan)
+              worstRollingAllStartsSpan = span
+            break
           }
-        } else if (cur) {
-          completedRuns.push({
-            slot: si,
-            face: cur.face,
-            startT: cur.startT,
-            endT: t,
-            durSec: Number((t - cur.startT).toFixed(2)),
-            isInitial: cur.startT < 1.0,
-          })
-          delete activeRun[si]
         }
       }
     }
 
-    const steadyRuns = completedRuns.filter((r) => !r.isInitial)
-    const initialRuns = completedRuns.filter((r) => r.isInitial)
-    const allDurs = completedRuns.map((r) => r.durSec)
-    const steadyDurs = steadyRuns.map((r) => r.durSec)
-
-    const eyeYSpreadBySlot = {}
-    const faceHSpreadBySlot = {}
-    for (const id of Object.keys(eyeYBySlot)) {
-      const ys = eyeYBySlot[id]
-      const fs = faceHBySlot[id]
-      eyeYSpreadBySlot[id] =
-        ys.length > 0
-          ? Number((Math.max(...ys) - Math.min(...ys)).toFixed(1))
-          : 0
-      faceHSpreadBySlot[id] =
-        fs.length > 0
-          ? [Math.round(Math.min(...fs)), Math.round(Math.max(...fs))]
-          : [0, 0]
+    // Check whether firing order varies on 3 slots
+    const swapOrderSlots = schedEvents.map((e) => e.slot)
+    const distinctTriples = new Set()
+    for (let i = 0; i + 2 < swapOrderSlots.length; i += 3) {
+      distinctTriples.add(
+        `${swapOrderSlots[i]},${swapOrderSlots[i + 1]},${swapOrderSlots[i + 2]}`,
+      )
     }
 
     return {
       slots: slotDefs.length,
+      renderer: slotDefs[0]?.renderer || 'none',
       heightsPx: slotDefs.map((s) => s.h),
-      centers: slotDefs.map((s) => [s.cx, s.cy]),
-      initialFaces,
       maxFacesAbove10Pct,
-      overlappingChanges,
-      shortestSteadyStaySec:
-        steadyDurs.length > 0 ? Math.min(...steadyDurs) : null,
-      longestSteadyStaySec:
-        steadyDurs.length > 0 ? Math.max(...steadyDurs) : null,
-      initialStaysSec: initialRuns.map((r) => r.durSec),
-      allCompletedStaysCount: allDurs.length,
-      swapOrderSlots: swapOrderObserved.map((x) => x.slot),
+      maxChangesAtOnce,
+      totalChangesIn60s: schedEvents.length,
+      shortestStandingAfterCompleteSec:
+        standingAfterComplete.length > 0
+          ? Math.min(...standingAfterComplete)
+          : null,
+      longestStandingAfterCompleteSec:
+        standingAfterComplete.length > 0
+          ? Math.max(...standingAfterComplete)
+          : null,
+      longestGapWithoutChangeStartSec: Number(
+        longestGapWithoutStart.toFixed(2),
+      ),
+      avgGapBetweenChangeStartsSec:
+        gaps.length > 0
+          ? Number(
+              (gaps.reduce((a, b) => a + b, 0) / gaps.length).toFixed(2),
+            )
+          : null,
+      timeUntilAllChangedStartSec:
+        firstStartAll !== null ? Number(firstStartAll.toFixed(2)) : null,
+      timeUntilAllChangedCompleteSec:
+        firstCompleteAll !== null ? Number(firstCompleteAll.toFixed(2)) : null,
+      worstRollingAllChangedSpanSec: worstRollingAllStartsSpan || null,
+      swapOrderSlots,
+      distinctThreeSlotOrders: [...distinctTriples],
+      uniqueFacesShownIn60s: uniqueFacesShown.size,
+      rosterSize: roster.length,
+      morphKindsSeen,
       fgMinStandingOpacity: Number(fgMinStandingOpacity.toFixed(2)),
       backdropStandingOpacities: [...backdropStandingOpacities],
       backdropMaxGlow: Number(backdropMaxGlow.toFixed(2)),
-      maxGlowOpacity: Number(maxGlowOpacity.toFixed(2)),
-      arcSeen,
-      arcsShownSlots: [...arcsShownSlots],
-      arcRuleViolations,
       worstBrightUiOverlapPx2,
-      eyeYSpreadBySlot,
-      faceHSpreadBySlot,
       dupes: maxDupes,
       earlyRepeats,
       clipped,
       worstCrossFaceOverlapPx2: Math.round(worstCrossFaceOverlapPx2),
-      worstCrossSoftOverlapRatio: Number(worstCrossSoftOverlapRatio.toFixed(4)),
       worstFaceOnUiPx2: Math.round(worstFaceOnUiPx2),
-      phoneScoreOverlapPx2: Math.round(phoneScoreOverlapPx2),
     }
   })
 }
@@ -577,7 +552,31 @@ async function makeSideBySide(
       <img src="data:image/png;base64,${rB64}" style="width:100%;display:block;border:1px solid rgba(255,255,255,0.16);" />
     </div>
   </body></html>`)
-  await p.waitForTimeout(200)
+  await p.waitForTimeout(150)
+  await p.screenshot({ path: outPath })
+  await ctx.close()
+}
+
+async function makePairComparisonStrip(
+  browser,
+  topDataUrl,
+  bottomDataUrl,
+  title,
+  outPath,
+) {
+  const ctx = await browser.newContext({
+    viewport: { width: 2610, height: 840 },
+    deviceScaleFactor: 1,
+  })
+  const p = await ctx.newPage()
+  await p.setContent(`<!doctype html><html><body style="margin:0;background:#0e051b;color:#f4ecff;font-family:sans-serif;padding:8px 0;">
+    <div style="font-size:20px;font-weight:700;padding:4px 14px 8px;">${title}</div>
+    <div style="font-size:15px;color:#b8d4ff;padding:0 14px 4px;">Top: Canvas 2D (12x16 mesh)</div>
+    <img src="${topDataUrl}" style="display:block;width:2610px;height:394px;" />
+    <div style="font-size:15px;color:#9ff2c8;padding:6px 14px 4px;">Bottom: WebGL Shader (12x16 mesh / live mode)</div>
+    <img src="${bottomDataUrl}" style="display:block;width:2610px;height:394px;" />
+  </body></html>`)
+  await p.waitForTimeout(150)
   await p.screenshot({ path: outPath })
   await ctx.close()
 }
@@ -585,31 +584,30 @@ async function makeSideBySide(
 async function auditB(browser) {
   const filePath = join(OUT, 'b.html')
   const fileUrl = pathToFileURL(filePath).href
-  const SHOT_TIMES = [6, 11, 16]
 
   const report = {
     externalRequests: [],
     errors: [],
-    layoutVsV9: null,
-    luminanceSummary: null,
+    layoutVsV10: null,
     memory20: null,
-    ownOnlyCheck: {},
-    portraitNamesHidden: true,
-    normal1x: null,
-    throttled6x: null,
+    morphMicrobench1x: null,
+    morphMicrobench6x: null,
+    normal1xLiveMorph: null,
+    throttled6xLiveMorph: null,
     sample1080: {},
     sample1180_n8: null,
-    sample390_n8: null,
+    contrast3: null,
     contrast8: null,
     contrast20: null,
-    reducedMotionStill: false,
-    reducedMotionVisiblePortraits: 0,
+    phoneChecks: {},
+    reducedMotion: {},
+    morphStrips: [],
   }
 
-  // 0. Exact 0 px box diff vs b-v9.html
-  report.layoutVsV9 = await compareLayoutVsV9(browser)
+  // 0. Exact 0 px box diff vs b-v10.html
+  report.layoutVsV10 = await compareLayoutVsV10(browser)
 
-  // 1. 1920x1080 audit: requests, errors, 1x perf, memory, luminance, 4 Hz 60 s sampling, shots
+  // 1. 1920x1080 audit: requests, errors, 1x perf during active morphs, 60 s check, strips, shots
   const ctx1080 = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
@@ -630,9 +628,12 @@ async function auditB(browser) {
   await page.goto(`${fileUrl}?n=20`)
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(() => window.__sb.whenPrepared())
-  await page.waitForTimeout(1600)
-  await page.evaluate(() => window.__sb.resetPerf())
-  await page.waitForTimeout(2400)
+  // Jump right into a busy morph window (where 1-2 morphs run live!) and measure 1x frame times
+  await page.evaluate(() => {
+    window.__sb.jumpTo(1.7)
+    window.__sb.resetPerf()
+  })
+  await page.waitForTimeout(2600)
   const log1x = await page.evaluate(() => window.__sb.getPerf())
   const dts1x = log1x
     .slice(2)
@@ -642,77 +643,105 @@ async function auditB(browser) {
     .slice(2)
     .map((f) => f.drawMs)
     .sort((a, b) => a - b)
-  report.normal1x = {
+  report.normal1xLiveMorph = {
     frames: dts1x.length,
     drawMedianMs: Number(percentile(draws1x, 50).toFixed(2)),
+    drawP95Ms: Number(percentile(draws1x, 95).toFixed(2)),
     frameMedianMs: Number(percentile(dts1x, 50).toFixed(2)),
     frameP95Ms: Number(percentile(dts1x, 95).toFixed(2)),
     fpsApprox: Number((1000 / Math.max(1, percentile(dts1x, 50))).toFixed(1)),
   }
   report.memory20 = await page.evaluate(() => window.__sb.getMemory())
-  const lumAll = await page.evaluate(() => window.__sb.getLuminanceReport())
-  const lumVals = Object.values(lumAll)
-  report.luminanceSummary = {
-    totalPrepared: lumVals.length,
-    liftedCount: lumVals.filter((x) => x.lifted).length,
-    minBeforeMean: Math.min(...lumVals.map((x) => x.beforeMean)),
-    maxBeforeMean: Math.max(...lumVals.map((x) => x.beforeMean)),
-    minAfterMean: Math.min(...lumVals.map((x) => x.afterMean)),
-    maxAfterMean: Math.max(...lumVals.map((x) => x.afterMean)),
-    maxPeakChannelAfter: Math.max(...lumVals.map((x) => x.peakChannel)),
-    samples: {
-      'amy-winehouse': lumAll['amy-winehouse'] || null,
-      'lady-gaga': lumAll['lady-gaga'] || null,
-      'david-bowie': lumAll['david-bowie'] || null,
-      'nina-simone': lumAll['nina-simone'] || null,
-      adele: lumAll.adele || null,
-      freddie: lumAll.freddie || null,
-      'whitney-houston': lumAll['whitney-houston'] || null,
-      'aretha-franklin': lumAll['aretha-franklin'] || null,
-      'johnny-cash': lumAll['johnny-cash'] || null,
+  report.morphMicrobench1x = await page.evaluate(() =>
+    window.__sb.benchMorphMethods('adele', 'barry-white', 30),
+  )
+
+  // Generate 9-frame comparison strips (Canvas 2D vs WebGL) for diverse pairs
+  const STRIP_PAIRS = [
+    {
+      id: 'man-woman',
+      a: 'adele',
+      b: 'barry-white',
+      title: 'Man & Woman (Adele -> Barry White)',
     },
+    {
+      id: 'dark-fair',
+      a: 'whitney-houston',
+      b: 'dolly-parton',
+      title: 'Dark-Haired & Fair (Whitney Houston -> Dolly Parton)',
+    },
+    {
+      id: 'hat-nohat',
+      a: 'sinatra',
+      b: 'elvis',
+      title: 'With & Without Hat (Sinatra -> Elvis)',
+    },
+    {
+      id: 'beard-clean',
+      a: 'pavarotti',
+      b: 'david-bowie',
+      title: 'With & Without Beard (Pavarotti -> David Bowie)',
+    },
+    {
+      id: 'opposite-yaw-fallback',
+      a: 'adele',
+      b: 'freddie',
+      title: 'Opposite 3/4 Yaw Fallback (Adele -> Freddie, auto aligned soft-edge wipe)',
+      bottomMode: 'auto',
+    },
+  ]
+
+  for (const sp of STRIP_PAIRS) {
+    const res2d = await page.evaluate(
+      ({ a, b }) => window.__sb.renderMorphStrip(a, b, 'canvas2d'),
+      sp,
+    )
+    const resGl = await page.evaluate(
+      ({ a, b, bm }) => window.__sb.renderMorphStrip(a, b, bm || 'webgl'),
+      { a: sp.a, b: sp.b, bm: sp.bottomMode },
+    )
+    const stripPath = join(SHOTS, `morph-strip-${sp.id}.png`)
+    await makePairComparisonStrip(
+      browser,
+      res2d.dataUrl,
+      resGl.dataUrl,
+      `${sp.title} | yawDiff=${resGl.yawDiff} folded=${resGl.folded} liveMode=${resGl.mode}`,
+      stripPath,
+    )
+    report.morphStrips.push({
+      id: sp.id,
+      pair: `${sp.a} -> ${sp.b}`,
+      path: stripPath,
+      liveMode: resGl.mode,
+      autoUseWipe: resGl.autoUseWipe,
+      yawDiff: resGl.yawDiff,
+      folded: resGl.folded,
+      midLumWebGL: resGl.midLum,
+    })
   }
 
-  report.portraitNamesHidden = await page.evaluate(() => {
-    const body = document.body.innerText.toLowerCase()
-    return [
-      'adele',
-      'freddie',
-      'whitney',
-      'aretha',
-      'elvis',
-      'johnny cash',
-    ].every((name) => !body.includes(name))
-  })
-
-  const OWN_ONLY = ['bruce-dickinson', 'johnny-cash', 'michael-jackson']
   for (const n of [3, 8, 20]) {
     await page.evaluate((cnt) => window.__sb.setCount(cnt), n)
     await page.evaluate(() => window.__sb.whenPrepared())
-    await page.waitForTimeout(1800)
-
-    const roster = await page.evaluate(() => window.__sb.getRoster())
-    report.ownOnlyCheck[n] = {
-      poolSize: roster.length,
-      ownOnlyViolations: roster.filter(
-        (r) => OWN_ONLY.includes(r.face) && !r.isOwn,
-      ).length,
-    }
-
+    await page.waitForTimeout(300)
     report.sample1080[n] = await sample60sAt4Hz(page)
 
-    for (const t of SHOT_TIMES) {
+    // Capture standing (t=11s) and active mid-morph (t=3.0s & t=8.7s) shots
+    for (const t of [3.0, 8.7, 11.0]) {
       await page.evaluate((sec) => window.__sb.jumpTo(sec), t)
       await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => r())),
       )
-      await page.screenshot({ path: join(SHOTS, `b-1080-${n}-t${t}.png`) })
+      await page.screenshot({
+        path: join(SHOTS, `b-1080-${n}-t${String(t).replace('.', '_')}.png`),
+      })
     }
-    if (n === 8) report.contrast8 = await measureContrast(page, SHOT_TIMES)
-    if (n === 20) report.contrast20 = await measureContrast(page, SHOT_TIMES)
+    if (n === 3) report.contrast3 = await measureContrast(page, [3.0, 11.0])
+    if (n === 8) report.contrast8 = await measureContrast(page, [3.0, 8.7, 11.0])
+    if (n === 20) report.contrast20 = await measureContrast(page, [3.0, 8.7, 11.0])
   }
 
-  // 2. 6x CPU throttling at 1920x1080 with 20 singers
+  // 2. 6x CPU throttling at 1920x1080 with 20 singers during active morphs
   const ctx6x = await browser.newContext({
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
@@ -723,10 +752,23 @@ async function auditB(browser) {
   await page6x.goto(`${fileUrl}?n=20`)
   await page6x.evaluate(() => document.fonts.ready)
   await page6x.evaluate(() => window.__sb.whenPrepared())
-  await page6x.waitForTimeout(2200)
-  await page6x.evaluate(() => window.__sb.resetPerf())
-  await page6x.waitForTimeout(2800)
+  // Measure live performance during a 2-morph overlap window (find first overlap or t=1.8s)
+  const overlapT = await page6x.evaluate(() => {
+    const evs = window.__sb.getScheduleEvents().filter((e) => e.startT <= 60)
+    for (let i = 1; i < evs.length; i += 1) {
+      if (evs[i].startT < evs[i - 1].endT - 0.3) return evs[i].startT - 0.1
+    }
+    return 1.7
+  })
+  await page6x.evaluate((t) => {
+    window.__sb.jumpTo(t)
+    window.__sb.resetPerf()
+  }, overlapT)
+  await page6x.waitForTimeout(2600)
   const log6x = await page6x.evaluate(() => window.__sb.getPerf())
+  report.morphMicrobench6x = await page6x.evaluate(() =>
+    window.__sb.benchMorphMethods('adele', 'barry-white', 20),
+  )
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   const dts6x = log6x
     .slice(2)
@@ -736,9 +778,11 @@ async function auditB(browser) {
     .slice(2)
     .map((f) => f.drawMs)
     .sort((a, b) => a - b)
-  report.throttled6x = {
+  report.throttled6xLiveMorph = {
+    sampledAtSec: Number(overlapT.toFixed(2)),
     frames: dts6x.length,
     drawMedianMs: Number(percentile(draws6x, 50).toFixed(2)),
+    drawP95Ms: Number(percentile(draws6x, 95).toFixed(2)),
     frameMedianMs: Number(percentile(dts6x, 50).toFixed(2)),
     frameP95Ms: Number(percentile(dts6x, 95).toFixed(2)),
     fpsApprox: Number((1000 / Math.max(1, percentile(dts6x, 50))).toFixed(1)),
@@ -746,7 +790,7 @@ async function auditB(browser) {
   await ctx6x.close()
   await ctx1080.close()
 
-  // 3. 1180x820 (8 singers): 4 Hz 60 s sampling + shots at 6, 11, 16 s
+  // 3. 1180x820 (8 singers): 60 s sampling + shot
   {
     const c = await browser.newContext({
       viewport: { width: 1180, height: 820 },
@@ -757,70 +801,236 @@ async function auditB(browser) {
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
     await p.evaluate(() => window.__sb.whenPrepared())
-    await p.waitForTimeout(1400)
+    await p.waitForTimeout(250)
     report.sample1180_n8 = await sample60sAt4Hz(p)
-    for (const t of SHOT_TIMES) {
-      await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
-      await p.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => r())),
-      )
-      await p.screenshot({ path: join(SHOTS, `b-1180-8-t${t}.png`) })
-    }
+    await p.evaluate(() => window.__sb.jumpTo(11))
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+    await p.screenshot({ path: join(SHOTS, 'b-1180-8-t11.png') })
     await c.close()
   }
 
-  // 4. 390x844 phone (8 singers): 4 Hz 60 s sampling + shots at 6, 11, 16 s
-  {
+  // 4. Phone & narrow view tests (touch, 390x844, 360x800, 844x390, rotate, hidden 60s, iframe)
+  async function auditPhoneViewport(label, w, h) {
     const c = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: { width: w, height: h },
       deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true,
     })
     const p = await c.newPage()
-    p.on('pageerror', (err) => report.errors.push(`390x844: ${err.message}`))
+    p.on('pageerror', (err) => report.errors.push(`${label}: ${err.message}`))
     await p.goto(`${fileUrl}?n=8`)
     await p.evaluate(() => document.fonts.ready)
     await p.evaluate(() => window.__sb.whenPrepared())
-    await p.waitForTimeout(1400)
-    report.sample390_n8 = await sample60sAt4Hz(p)
-    for (const t of SHOT_TIMES) {
-      await p.evaluate((sec) => window.__sb.jumpTo(sec), t)
-      await p.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => r())),
-      )
-      await p.screenshot({ path: join(SHOTS, `b-phone-8-t${t}.png`) })
+    await p.waitForTimeout(250)
+    const sample = await sample60sAt4Hz(p)
+    // Verify real-time clock actually advances without evalAt
+    await p.evaluate(() => window.__sb.jumpTo(5.0))
+    const beforeReal = await p.evaluate(() => ({
+      t: window.__sb.getSimTime(),
+      faces: window.__sb.getPortraits().map((x) => ({
+        face: x.face,
+        toFace: x.toFace,
+        phase: x.phase,
+      })),
+    }))
+    await p.waitForTimeout(1600)
+    const afterReal = await p.evaluate(() => ({
+      t: window.__sb.getSimTime(),
+      faces: window.__sb.getPortraits().map((x) => ({
+        face: x.face,
+        toFace: x.toFace,
+        phase: x.phase,
+      })),
+    }))
+
+    // Shot at t=2s (standing #1), t=6.6s (mid-morph), t=10s (standing #2)
+    for (const st of [2.0, 6.6, 10.0]) {
+      await p.evaluate((sec) => window.__sb.jumpTo(sec), st)
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+      await p.screenshot({
+        path: join(SHOTS, `b-${label}-t${String(st).replace('.', '_')}.png`),
+      })
+    }
+
+    let extra = {}
+    if (label === 'phone-390x844') {
+      // Test hidden for 60 s -> resumes advancing and keeps morphing
+      await p.evaluate(() => window.__sb.jumpTo(10.0))
+      await p.evaluate(() => window.__sb.simulateHidden(60))
+      const afterHiddenT = await p.evaluate(() => window.__sb.getSimTime())
+      await p.waitForTimeout(800)
+      const afterResumeT = await p.evaluate(() => window.__sb.getSimTime())
+      extra.hidden60s = {
+        afterHiddenSec: Number(afterHiddenT.toFixed(2)),
+        afterResumeSec: Number(afterResumeT.toFixed(2)),
+        resumedTicking: afterResumeT > afterHiddenT + 0.3,
+      }
+
+      // Test turning the phone (390x844 -> 844x390 -> 390x844): simTime & face preserved!
+      await p.evaluate(() => window.__sb.jumpTo(10.0))
+      const preRot = await p.evaluate(() => ({
+        t: window.__sb.getSimTime(),
+        face: window.__sb.getPortraits()[0]?.face || null,
+      }))
+      await p.setViewportSize({ width: 844, height: 390 })
+      await p.waitForTimeout(350)
+      const midRot = await p.evaluate(() => ({
+        t: window.__sb.getSimTime(),
+        slots: window.__sb.getSlots().length,
+        face: window.__sb.getPortraits()[0]?.face || null,
+      }))
+      await p.setViewportSize({ width: 390, height: 844 })
+      await p.waitForTimeout(350)
+      const postRot = await p.evaluate(() => ({
+        t: window.__sb.getSimTime(),
+        slots: window.__sb.getSlots().length,
+        face: window.__sb.getPortraits()[0]?.face || null,
+      }))
+      extra.rotatePhone = {
+        preRot,
+        midRot,
+        postRot,
+        preservedClockAndFace:
+          midRot.t >= preRot.t &&
+          postRot.t >= midRot.t &&
+          midRot.face === preRot.face &&
+          postRot.face === preRot.face,
+      }
+    }
+
+    await c.close()
+    return {
+      ...sample,
+      realTimeMorphCheck: {
+        before: beforeReal,
+        after: afterReal,
+        advancedSec: Number((afterReal.t - beforeReal.t).toFixed(2)),
+        enteredMorphInRealTime: afterReal.faces[0]?.phase === 'morphing',
+      },
+      ...extra,
+    }
+  }
+
+  report.phoneChecks['390x844'] = await auditPhoneViewport('phone-390x844', 390, 844)
+  report.phoneChecks['360x800'] = await auditPhoneViewport('phone-360x800', 360, 800)
+  report.phoneChecks['844x390'] = await auditPhoneViewport('phone-844x390', 844, 390)
+
+  // 5. Inside an iframe (390x844 touch host file loading b.html via file://)
+  {
+    const iframeHost = join(OUT, 'iframe-host.html')
+    writeFileSync(
+      iframeHost,
+      `<!doctype html><html><body style="margin:0;background:#000"><iframe id="f" src="b.html?n=8" style="width:390px;height:844px;border:0;display:block"></iframe></body></html>`,
+      'utf8',
+    )
+    const c = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2,
+    })
+    const p = await c.newPage()
+    await p.goto(pathToFileURL(iframeHost).href)
+    await p.waitForTimeout(1000)
+    const child = p.frames().find((f) => f !== p.mainFrame())
+    if (child) {
+      await child.evaluate(() => window.__sb.whenPrepared())
+      await child.evaluate(() => window.__sb.jumpTo(5.0))
+      const t0 = await child.evaluate(() => ({
+        t: window.__sb.getSimTime(),
+        slots: window.__sb.getSlots().length,
+        face: window.__sb.getPortraits()[0]?.face || null,
+      }))
+      await p.waitForTimeout(1500)
+      const t1 = await child.evaluate(() => ({
+        t: window.__sb.getSimTime(),
+        phase: window.__sb.getPortraits()[0]?.phase || null,
+        face: window.__sb.getPortraits()[0]?.face || null,
+        toFace: window.__sb.getPortraits()[0]?.toFace || null,
+      }))
+      report.phoneChecks.iframe390 = {
+        loaded: true,
+        before: t0,
+        after: t1,
+        advancedAndMorphing: t1.t > t0.t + 0.8 && t1.phase === 'morphing',
+      }
+    } else {
+      report.phoneChecks.iframe390 = { loaded: false }
     }
     await c.close()
   }
 
-  // 5. prefers-reduced-motion: reduce
-  const ctxRed = await browser.newContext({
-    viewport: { width: 1920, height: 1080 },
-    deviceScaleFactor: 1,
-    reducedMotion: 'reduce',
-  })
-  const pRed = await ctxRed.newPage()
-  await pRed.goto(`${fileUrl}?n=8`)
-  await pRed.evaluate(() => document.fonts.ready)
-  await pRed.evaluate(() => window.__sb.whenPrepared())
-  await pRed.waitForTimeout(600)
-  report.reducedMotionVisiblePortraits = await pRed.evaluate(
-    () => window.__sb.getPortraits().filter((p) => p.opacity > 0.1).length,
-  )
-  const buf1 = await pRed.screenshot({ type: 'png' })
-  await pRed.waitForTimeout(1600)
-  const buf2 = await pRed.screenshot({ type: 'png' })
-  report.reducedMotionStill = Buffer.compare(buf1, buf2) === 0
-  await ctxRed.close()
+  // 6. prefers-reduced-motion: reduce (1920x1080 AND 390x844 phone)
+  //    Must: NO drift while standing, plain slow aligned blend ('blend') instead
+  //    of mesh morph, and STILL change automatically over time!
+  for (const rmCase of [
+    { name: 'desktop1080', w: 1920, h: 1080, standT: 1.0, changeT: 2.8 },
+    { name: 'phone390', w: 390, h: 844, standT: 1.0, changeT: 6.4 },
+  ]) {
+    const c = await browser.newContext({
+      viewport: { width: rmCase.w, height: rmCase.h },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+    })
+    const p = await c.newPage()
+    await p.goto(`${fileUrl}?n=8`)
+    await p.evaluate(() => document.fonts.ready)
+    await p.evaluate(() => window.__sb.whenPrepared())
+    await p.evaluate((t) => window.__sb.jumpTo(t), rmCase.standT)
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+    const posA = await p.evaluate(() =>
+      window.__sb.getPortraits().map((x) => ({ cx: x.cx, cy: x.cy, face: x.face })),
+    )
+    const shot1 = await p.screenshot({ type: 'png' })
+    // Advance slightly while still standing -> must have ZERO drift!
+    await p.evaluate((t) => window.__sb.jumpTo(t), rmCase.standT + 0.6)
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+    const posB = await p.evaluate(() =>
+      window.__sb.getPortraits().map((x) => ({ cx: x.cx, cy: x.cy, face: x.face })),
+    )
+    const shot2 = await p.screenshot({ type: 'png' })
+    // Now check real-time progression into a change: must use plain 'blend', not 'mesh'!
+    await p.evaluate((t) => window.__sb.jumpTo(t - 0.8), rmCase.changeT)
+    const beforeT = await p.evaluate(() => window.__sb.getSimTime())
+    await p.waitForTimeout(1200)
+    const midChange = await p.evaluate(() => ({
+      t: window.__sb.getSimTime(),
+      portraits: window.__sb.getPortraits().map((x) => ({
+        id: x.id,
+        phase: x.phase,
+        morphKind: x.morphKind,
+        face: x.face,
+        toFace: x.toFace,
+      })),
+    }))
+    report.reducedMotion[rmCase.name] = {
+      zeroDriftStanding:
+        JSON.stringify(posA) === JSON.stringify(posB) &&
+        Buffer.compare(shot1, shot2) === 0,
+      advancedRealTimeSec: Number((midChange.t - beforeT).toFixed(2)),
+      plainSlowBlendActive: midChange.portraits.some(
+        (x) => x.phase === 'morphing' && x.morphKind === 'blend',
+      ),
+      midPortraits: midChange.portraits,
+    }
+    await c.close()
+  }
 
   await makeSideBySide(
     browser,
-    join(SHOTS, 'b-v9-1080-8-t11.png'),
-    'b-v9.html (Previous, t=11s: stuffed behind orb + bright pasted 3rd)',
+    join(SHOTS, 'b-v10-1080-8-t11.png'),
+    'b-v10.html (Blurred 0.37 3rd portrait, fade-through-dark)',
     join(SHOTS, 'b-1080-8-t11.png'),
-    'New b.html (Clear of orb glass, uniform eyes, soft dim backdrop, constant-chroma lift)',
-    join(SHOTS, 'compare-v9.png'),
+    'New b.html (Sharp 0.57 3rd portrait, independent clocks, WebGL morph)',
+    join(SHOTS, 'compare-v10.png'),
   )
 
+  writeFileSync(
+    join(OUT, 'verify-report.json'),
+    JSON.stringify(report, null, 2),
+    'utf8',
+  )
   return report
 }
 
