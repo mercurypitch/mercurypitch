@@ -55,7 +55,7 @@ const SLIDE_REPEAT_MS = 140
 const isSlideArrow = (key: number): boolean =>
   key === KEY.left || key === KEY.right
 
-/** On the slider, the arrows go along it, OK/Up/Down keep it, and Escape undoes. */
+/** On the slider, the arrows go along it, OK/Up/Down keep it, and Back undoes. */
 function sliderAction(key: number): RemoteAction | null {
   switch (key) {
     case KEY.ok:
@@ -68,6 +68,7 @@ function sliderAction(key: number): RemoteAction | null {
     case KEY.down:
       return 'leave'
     case KEY.escape:
+    case KEY.backTizen:
       return 'cancel'
     default:
       return null
@@ -88,6 +89,7 @@ function keyAction(key: number): RemoteAction | null {
     case KEY.down:
       return 'updown'
     case KEY.escape:
+    case KEY.backTizen:
       return 'back'
     case KEY.play:
       return 'play'
