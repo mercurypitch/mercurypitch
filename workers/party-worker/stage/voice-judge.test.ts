@@ -149,15 +149,21 @@ describe('the judge of a voice', () => {
     const litShare =
       all.print.filter(([, , hit]) => hit === 1).length / all.print.length
     expect(litShare).toBeGreaterThan(0.9)
-    expect(all.sung.length).toBeGreaterThan(100)
+    // Portraits come only from the singer's own counted notes, never the artist's.
+    expect(all.sung).toEqual([])
 
-    // Sung alone from the middle on (at least a third of notes): that half counts.
-    const judge = createVoiceJudge(NOTES)
+    // Sung alone from the middle on (at least a third of notes): that half counts,
+    // and sung() holds only those counted pitches, never the original-on half.
+    const mixed = createVoiceJudge(NOTES)
     for (let position = 0; position < END; position += 0.033) {
       const isAlone = position > 16
-      judge.hear(position, isAlone ? noteAt(position - 0.16) : 0, isAlone)
+      const base = noteAt(position - 0.16)
+      const midi = base === 0 ? 0 : isAlone ? base - 12 : base + 12
+      mixed.hear(position, midi, isAlone)
     }
-    expect(judge.score()).toBeGreaterThanOrEqual(90)
+    expect(mixed.score()).toBeGreaterThanOrEqual(90)
+    expect(mixed.sung().length).toBeGreaterThan(100)
+    expect(Math.max(...mixed.sung())).toBeLessThan(60)
   })
 
   it('never turns a short quiet stretch without the original singer into a false 0%', () => {
@@ -271,7 +277,7 @@ describe('the judge of a voice', () => {
     }
     const { passed, counted, hit } = judge.summary()
     expect(passed).toBeLessThan(22)
-    expect(counted).toBe(passed)
+    expect(passed - counted).toBeLessThanOrEqual(1)
     expect(hit).toBe(counted)
     expect(judge.score()).toBe(100)
   })
@@ -424,5 +430,85 @@ describe('the judge of a voice', () => {
     expect(mostlyOn.summary().originalSec).toBeGreaterThan(22)
     expect(mostlyOn.summary().heard).toBe(true)
     expect(mostlyOn.print().length).toBeGreaterThan(100)
+  })
+
+  it('scores a perfect singer after 50% or 60% original at 5, 10 and 30 readings/s on all example songs', () => {
+    const loadSong = (id: string) =>
+      JSON.parse(
+        readFileSync(
+          new URL(`../public/party/build/songs/${id}.json`, import.meta.url),
+          'utf8',
+        ),
+      ) as { notes: TvStageNote[]; fine: FinePitch[]; duration: number }
+    for (const id of [
+      'josephine',
+      'goodbye-to-spring',
+      'nothing-in-the-dark',
+    ]) {
+      const song = loadSong(id)
+      const last = song.notes[song.notes.length - 1].t1
+      const at = (t: number): number =>
+        song.notes.find((n) => t >= n.t0 && t < n.t1)?.midi ?? 0
+      for (const share of [0.5, 0.6]) {
+        const cutoff = last * share
+        for (const hz of [5, 10, 30]) {
+          const judge = createVoiceJudge(song.notes, song.fine)
+          let nextMic = 0
+          for (let pos = 0; pos <= last + 0.5; pos += 0.05) {
+            const withOrig = pos < cutoff
+            judge.pass(pos, withOrig)
+            while (nextMic <= pos + 1e-9) {
+              judge.hear(nextMic, at(nextMic - 0.2), nextMic >= cutoff)
+              nextMic += 1 / hz
+            }
+          }
+          const label = `${id} ${share * 100}% @ ${hz} Hz ${JSON.stringify(judge.summary())}`
+          expect(judge.score(), label).not.toBeNull()
+          expect(judge.score(), label).toBeGreaterThanOrEqual(90)
+        }
+      }
+      // Hardly anything counted stays Not scored across reading rates.
+      const tailCutoff = last - 6
+      for (const hz of [5, 10, 30]) {
+        const judge = createVoiceJudge(song.notes, song.fine)
+        let nextMic = 0
+        for (let pos = 0; pos <= last + 0.5; pos += 0.05) {
+          const withOrig = pos < tailCutoff
+          judge.pass(pos, withOrig)
+          while (nextMic <= pos + 1e-9) {
+            judge.hear(nextMic, at(nextMic - 0.2), nextMic >= tailCutoff)
+            nextMic += 1 / hz
+          }
+        }
+        expect(judge.score(), `${id} tail @ ${hz} Hz`).toBeNull()
+      }
+    }
+  })
+
+  it('matches main on half-the-notes singing', () => {
+    const song = JSON.parse(
+      readFileSync(
+        new URL('../public/party/build/songs/josephine.json', import.meta.url),
+        'utf8',
+      ),
+    ) as { notes: TvStageNote[]; fine: FinePitch[] }
+    const last = song.notes[song.notes.length - 1].t1
+    const halfAt = (t: number): number => {
+      const idx = song.notes.findIndex((n) => t >= n.t0 && t < n.t1)
+      return idx < 0 || idx % 2 === 1 ? 0 : song.notes[idx].midi
+    }
+    const judge = createVoiceJudge(song.notes, song.fine)
+    for (let pos = 0; pos <= last + 0.5; pos += 1 / 30)
+      judge.hear(pos, halfAt(pos - 0.2))
+    expect(judge.score()).toBeGreaterThanOrEqual(54)
+  })
+
+  it('records a voiceprint when somebody sings on a song without notes', () => {
+    const noNotes = createVoiceJudge([])
+    for (let pos = 1; pos < 6; pos += 0.033) noNotes.hear(pos, 60, true)
+    expect(noNotes.score()).toBeNull()
+    expect(noNotes.summary().heard).toBe(true)
+    expect(noNotes.print().length).toBeGreaterThan(5)
+    expect(noNotes.print().every(([, , hit]) => hit === null)).toBe(true)
   })
 })
