@@ -24,7 +24,7 @@ import { legendFaces } from './legend-faces'
 import { createMicSign } from './mic-sign'
 import { drawParty, partyHeaderRightWidth } from './party-paint'
 import { stageClock } from './stage-clock'
-import { createVoiceJudge, voiceEndLine } from './voice-judge'
+import { createVoiceJudge, unscoredReason, voiceEndLine } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
 const MAX_WIDTH = 1920
@@ -167,14 +167,7 @@ async function start(
     score: () => judge.score(),
     finish() {
       const summary = judge.summary()
-      let voice: 'original' | 'few' | null = null
-      if (summary.heard) {
-        const hadOriginal =
-          summary.originalSec > 0 &&
-          (summary.counted < summary.passed || summary.passed === 0)
-        voice = hadOriginal ? 'original' : 'few'
-      }
-      return { voice, line: voiceEndLine(summary) }
+      return { voice: unscoredReason(summary), line: voiceEndLine(summary) }
     },
     print: (own) => ({
       points: judge.print(),

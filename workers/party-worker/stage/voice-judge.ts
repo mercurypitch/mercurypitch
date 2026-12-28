@@ -86,6 +86,25 @@ export interface VoiceSummary {
   lag: number
   /** Enough voice was heard for a voiceprint, with or without the original. */
   heard: boolean
+  /** Judgeable notes that went by without being counted. */
+  uncounted: number
+  /** Subset of `uncounted` where the original singer sounded. */
+  uncountedByOriginal: number
+}
+
+/** Why an unscored end screen opens: the original singer only when it sounded
+ * during the larger share of uncounted notes; otherwise too few notes. */
+export function unscoredReason(
+  summary: VoiceSummary,
+): 'original' | 'few' | null {
+  if (!summary.heard) return null
+  if (
+    summary.uncountedByOriginal > 0 &&
+    summary.uncountedByOriginal * 2 > summary.uncounted
+  ) {
+    return 'original'
+  }
+  return 'few'
 }
 
 /** One TV log line at the end of a song, with no song name. */
@@ -169,15 +188,15 @@ interface DelayTry {
   onNoteSec: number
   at: number
   fineAt: number
-  openNote: number
+  open: boolean
   lastTime: number
   engine: ReturnType<typeof createPitchCompareEngine>
 }
 
 function closeTry(one: DelayTry): void {
-  if (one.openNote === -1) return
+  if (!one.open) return
   one.engine.push(one.lastTime, 0, 0)
-  one.openNote = -1
+  one.open = false
 }
 
 /** Advances a try's monotonic clock, closing its active segment across seeks
@@ -194,30 +213,43 @@ function advanceTry(one: DelayTry, time: number): { t: number; step: number } {
   return { t, step: !hasPrev || gap > MAX_STEP_SEC ? 1 / 30 : gap }
 }
 
-/** Tracks judgeable notes that stayed under playback for at least
- * SHORTEST_NOTE_SEC, plus song seconds spent with the original singer. */
+/** Tracks judgeable notes that went by, which ones had counted readings from
+ * this singer (at any reading rate), which went uncounted while the original
+ * singer sounded, and song seconds spent with the original singer. */
 function createSongProgress(inOrder: readonly TvStageNote[]) {
   const passFrom: NoteCursor = { at: 0 }
+  const hearFrom: NoteCursor = { at: 0 }
   const noteFirst = new Float64Array(inOrder.length).fill(Number.NaN)
   const notePassed = new Uint8Array(inOrder.length)
-  let passedCount = 0
+  const countedReads = new Uint16Array(inOrder.length)
+  const origReads = new Uint16Array(inOrder.length)
+  const origPass = new Uint8Array(inOrder.length)
   let lastTrackPos: number | null = null
   let originalSec = 0
 
-  function visit(time: number): void {
+  function visitPass(time: number, withOriginal: boolean): void {
     if (time < 0) return
     const idx = noteIndexAt(inOrder, passFrom, time)
-    if (idx < 0 || notePassed[idx] === 1) return
-    const note = inOrder[idx]
-    if (note.t1 - note.t0 < SHORTEST_NOTE_SEC) return
+    if (idx < 0 || inOrder[idx].t1 - inOrder[idx].t0 < SHORTEST_NOTE_SEC) return
+    if (withOriginal) origPass[idx] = 1
+    if (notePassed[idx] === 1) return
     const first = noteFirst[idx]
     if (Number.isNaN(first) || time < first) {
       noteFirst[idx] = time
       return
     }
-    if (time - first >= SHORTEST_NOTE_SEC) {
-      notePassed[idx] = 1
-      passedCount += 1
+    if (time - first >= SHORTEST_NOTE_SEC) notePassed[idx] = 1
+  }
+
+  function visitHear(time: number, counts: boolean): void {
+    if (time < 0) return
+    const idx = noteIndexAt(inOrder, hearFrom, time)
+    if (idx < 0 || inOrder[idx].t1 - inOrder[idx].t0 < SHORTEST_NOTE_SEC) return
+    notePassed[idx] = 1
+    if (counts) {
+      if (countedReads[idx] < 65535) countedReads[idx] += 1
+    } else if (origReads[idx] < 65535) {
+      origReads[idx] += 1
     }
   }
 
@@ -234,10 +266,29 @@ function createSongProgress(inOrder: readonly TvStageNote[]) {
     lastTrackPos = position
   }
 
+  function counts() {
+    let passed = 0
+    let counted = 0
+    let uncounted = 0
+    let uncountedByOriginal = 0
+    for (let i = 0; i < inOrder.length; i += 1) {
+      if (notePassed[i] === 0) continue
+      passed += 1
+      if (countedReads[i] > 0 && countedReads[i] >= origReads[i]) {
+        counted += 1
+      } else {
+        uncounted += 1
+        if (origReads[i] > 0 || origPass[i] === 1) uncountedByOriginal += 1
+      }
+    }
+    return { passed, counted, uncounted, uncountedByOriginal }
+  }
+
   return {
-    visit,
+    visitPass,
+    visitHear,
     trackOriginal,
-    passed: () => passedCount,
+    counts,
     originalSec: () => originalSec,
   }
 }
@@ -253,7 +304,7 @@ export function createVoiceJudge(
     onNoteSec: 0,
     at: 0,
     fineAt: 0,
-    openNote: -1,
+    open: false,
     lastTime: -1,
     engine: createPitchCompareEngine({
       toleranceCents: TOLERANCE_CENTS,
@@ -269,7 +320,7 @@ export function createVoiceJudge(
   let voicedCountedSec = 0
   let lastCountedPos: number | null = null
   /** Everything heard (with or without the original singer), by song time. */
-  const heard: { position: number; midi: number }[] = []
+  const heard: { position: number; midi: number; counts: boolean }[] = []
 
   const noteAt = (from: NoteCursor, time: number): number => {
     const idx = noteIndexAt(inOrder, from, time)
@@ -284,15 +335,13 @@ export function createVoiceJudge(
     const time = position - one.lag
     if (time < 0) return
     const { t, step } = advanceTry(one, time)
-    const idx = noteIndexAt(inOrder, one, t)
-    if (idx !== one.openNote) closeTry(one)
-    const note = idx < 0 ? 0 : inOrder[idx].midi
+    const note = noteAt(one, t)
     const sings = note > 0 && midi > 0
     const off = sings ? offBy(fine, one, { time: t, note, midi }) : 0
     // The engine gets the voice as far off the note as it is off what it was
     // sung to.
     one.engine.push(t, hertz(note), hertz(sings ? note + off / 100 : midi))
-    one.openNote = idx
+    one.open = note > 0
     if (sings && Math.abs(off) <= TOLERANCE_CENTS) one.onNoteSec += step
     one.lastTime = t
   }
@@ -318,11 +367,13 @@ export function createVoiceJudge(
   }
 
   function buildPrint(): PrintPoint[] {
-    if (inOrder.length === 0) return []
+    if (heard.length === 0) return []
     const from = { at: 0, fineAt: 0 }
+    const hasNotes = inOrder.length > 0
     return printPoints(
       heard.map(({ position, midi }) => {
         const time = position - best.lag
+        if (!hasNotes) return { time, midi, hit: null }
         const note = midi === 0 ? 0 : noteAt(from, time)
         const off =
           note === 0 ? Infinity : offBy(fine, from, { time, note, midi })
@@ -334,12 +385,12 @@ export function createVoiceJudge(
   return {
     pass(position, withOriginal = false) {
       progress.trackOriginal(position, withOriginal)
-      progress.visit(position - best.lag)
+      progress.visitPass(position - best.lag, withOriginal)
     },
     hear(position, midi, counts = true) {
       progress.trackOriginal(position, !counts)
-      progress.visit(position - best.lag)
-      heard.push({ position, midi })
+      progress.visitHear(position - best.lag, counts)
+      heard.push({ position, midi, counts })
       if (!counts) {
         lastCountedPos = null
         for (const one of tries) closeTry(one)
@@ -363,23 +414,31 @@ export function createVoiceJudge(
     score() {
       if (voicedCountedSec < SHORTEST_NOTE_SEC) return null
       const { notesTotal, notesHit } = best.engine.noteStats()
-      const wentBy = Math.max(progress.passed(), notesTotal)
-      if (notesTotal < MIN_NOTES || notesTotal * 3 < wentBy) return null
+      const { passed, counted } = progress.counts()
+      const wentBy = Math.max(passed, notesTotal)
+      const covered = Math.max(counted, notesTotal)
+      if (notesTotal < MIN_NOTES || covered * 3 < wentBy) return null
       return Math.round((notesHit / notesTotal) * 100)
     },
     summary() {
       const { notesTotal, notesHit } = best.engine.noteStats()
+      const { passed, uncounted, uncountedByOriginal } = progress.counts()
       return {
-        passed: Math.max(progress.passed(), notesTotal),
+        passed: Math.max(passed, notesTotal),
         counted: notesTotal,
         hit: notesHit,
         originalSec: progress.originalSec(),
         lag: best.lag,
         heard: buildPrint().length > 0,
+        uncounted,
+        uncountedByOriginal,
       }
     },
     lag: () => best.lag,
     print: buildPrint,
-    sung: () => heard.map(({ midi }) => midi).filter((midi) => midi > 0),
+    sung: () =>
+      heard
+        .filter(({ counts, midi }) => counts && midi > 0)
+        .map(({ midi }) => midi),
   }
 }

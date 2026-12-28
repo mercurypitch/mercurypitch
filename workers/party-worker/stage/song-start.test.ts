@@ -69,8 +69,11 @@ vi.mock('./voice-judge', () => ({
       originalSec: 0,
       lag: 0,
       heard: false,
+      uncounted: 0,
+      uncountedByOriginal: 0,
     }),
   }),
+  unscoredReason: () => null,
   voiceEndLine: () => '',
 }))
 
