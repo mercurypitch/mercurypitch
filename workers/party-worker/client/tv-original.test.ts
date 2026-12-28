@@ -634,4 +634,46 @@ describe('the original singer on the TV', () => {
     original.follow(said(true, 30))
     expect(original.view()).toMatchObject({ on: true, hasArrows: false })
   })
+
+  it('returns to a guest’s phone slider change on Back instead of overriding it', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    // Started off at 50; TV opens slider (on at 50), room echoes, guest moves to 80.
+    original.act('slide')
+    original.follow(said(true, 50))
+    original.follow(said(true, 80))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 80,
+      hasArrows: true,
+    })
+    // Back immediately keeps the guest's 80 (does not revert to off@50).
+    original.act('cancel')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 80,
+      hasArrows: false,
+    })
+
+    // Reopen at 80, TV steps down, room echoes, guest moves to 40 within cooldown,
+    // TV steps to 60, then presses Back -> returns to guest's 40.
+    original.act('slide')
+    original.act('softer') // 70
+    original.follow(said(true, 70))
+    await run(100)
+    original.follow(said(true, 40))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 40,
+      hasArrows: true,
+    })
+    original.act('louder') // 50
+    original.act('louder') // 60
+    original.act('cancel')
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 40,
+      hasArrows: false,
+    })
+  })
 })
