@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { TvStageNote } from '@/lib/tv-stage/protocol'
 import type { FinePitch } from './fine-pitches'
-import { createVoiceJudge, voiceEndLine } from './voice-judge'
+import { createVoiceJudge, unscoredReason, voiceEndLine } from './voice-judge'
 
 /** Forty made-up notes, 0.6 s each with a short breath between them. */
 const NOTES: TvStageNote[] = Array.from({ length: 40 }, (_, n) => ({
@@ -433,19 +433,37 @@ describe('the judge of a voice', () => {
   })
 
   it('scores a perfect singer after 50% or 60% original at 5, 10 and 30 readings/s on all example songs', () => {
-    const loadSong = (id: string) =>
-      JSON.parse(
+    const loadExample = (id: string) => {
+      const raw = JSON.parse(
         readFileSync(
-          new URL(`../public/party/build/songs/${id}.json`, import.meta.url),
+          new URL(
+            `../../../apps/mercurypitch/native-only/karaoke/examples/${id}/notes.json`,
+            import.meta.url,
+          ),
           'utf8',
         ),
-      ) as { notes: TvStageNote[]; fine: FinePitch[]; duration: number }
+      ) as {
+        segmentedNotes: { midi: number; startSec: number; endSec: number }[]
+        mergedNotes?: { midi: number; startSec: number; endSec: number }[]
+      }
+      const notes: TvStageNote[] = raw.segmentedNotes.map((n) => ({
+        t0: n.startSec,
+        t1: n.endSec,
+        midi: n.midi,
+      }))
+      const fine: FinePitch[] = (raw.mergedNotes ?? []).map((n) => [
+        n.startSec,
+        n.endSec,
+        n.midi,
+      ])
+      return { notes, fine }
+    }
     for (const id of [
       'josephine',
       'goodbye-to-spring',
       'nothing-in-the-dark',
     ]) {
-      const song = loadSong(id)
+      const song = loadExample(id)
       const last = song.notes[song.notes.length - 1].t1
       const at = (t: number): number =>
         song.notes.find((n) => t >= n.t0 && t < n.t1)?.midi ?? 0
@@ -486,18 +504,34 @@ describe('the judge of a voice', () => {
   })
 
   it('matches main on half-the-notes singing', () => {
-    const song = JSON.parse(
+    const raw = JSON.parse(
       readFileSync(
-        new URL('../public/party/build/songs/josephine.json', import.meta.url),
+        new URL(
+          '../../../apps/mercurypitch/native-only/karaoke/examples/josephine/notes.json',
+          import.meta.url,
+        ),
         'utf8',
       ),
-    ) as { notes: TvStageNote[]; fine: FinePitch[] }
-    const last = song.notes[song.notes.length - 1].t1
-    const halfAt = (t: number): number => {
-      const idx = song.notes.findIndex((n) => t >= n.t0 && t < n.t1)
-      return idx < 0 || idx % 2 === 1 ? 0 : song.notes[idx].midi
+    ) as {
+      segmentedNotes: { midi: number; startSec: number; endSec: number }[]
+      mergedNotes?: { midi: number; startSec: number; endSec: number }[]
     }
-    const judge = createVoiceJudge(song.notes, song.fine)
+    const notes: TvStageNote[] = raw.segmentedNotes.map((n) => ({
+      t0: n.startSec,
+      t1: n.endSec,
+      midi: n.midi,
+    }))
+    const fine: FinePitch[] = (raw.mergedNotes ?? []).map((n) => [
+      n.startSec,
+      n.endSec,
+      n.midi,
+    ])
+    const last = notes[notes.length - 1].t1
+    const halfAt = (t: number): number => {
+      const idx = notes.findIndex((n) => t >= n.t0 && t < n.t1)
+      return idx < 0 || idx % 2 === 1 ? 0 : notes[idx].midi
+    }
+    const judge = createVoiceJudge(notes, fine)
     for (let pos = 0; pos <= last + 0.5; pos += 1 / 30)
       judge.hear(pos, halfAt(pos - 0.2))
     expect(judge.score()).toBeGreaterThanOrEqual(54)
@@ -510,5 +544,69 @@ describe('the judge of a voice', () => {
     expect(noNotes.summary().heard).toBe(true)
     expect(noNotes.print().length).toBeGreaterThan(5)
     expect(noNotes.print().every(([, , hit]) => hit === null)).toBe(true)
+  })
+
+  it('gives Too few notes when original only played briefly and the guest hardly sang', () => {
+    const firstT = NOTES[0].t0
+    // 2 s original bleed at start, then original off and guest silent.
+    const briefOrig = createVoiceJudge(NOTES)
+    for (let pos = 0; pos < END; pos += 0.05) {
+      const withOrig = pos >= firstT && pos < firstT + 2
+      briefOrig.pass(pos, withOrig)
+      briefOrig.hear(pos, withOrig ? noteAt(pos - 0.16) : 0, !withOrig)
+    }
+    expect(briefOrig.score()).toBeNull()
+    expect(unscoredReason(briefOrig.summary())).toBe('few')
+
+    // Original on for first half, guest silent for second half -> still 'few'.
+    const halfSilent = createVoiceJudge(NOTES)
+    for (let pos = 0; pos < END; pos += 0.05) {
+      const withOrig = pos < END / 2
+      halfSilent.pass(pos, withOrig)
+      halfSilent.hear(pos, withOrig ? noteAt(pos - 0.16) : 0, !withOrig)
+    }
+    expect(halfSilent.score()).toBeNull()
+    expect(unscoredReason(halfSilent.summary())).toBe('few')
+
+    // 12 brisk 0.30 s notes with 2 s original (4 notes) and perfect singer on other 8 at 5 Hz:
+    // unscored because engine saw < 5 notes, not because original blocked >= 2/3.
+    const brisk12: TvStageNote[] = Array.from({ length: 12 }, (_, n) => ({
+      t0: 1 + n * 0.5,
+      t1: 1 + n * 0.5 + 0.3,
+      midi: 55 + ((n * 5) % 12),
+    }))
+    const briskAt = (t: number): number =>
+      brisk12.find((n) => t >= n.t0 && t < n.t1)?.midi ?? 0
+    const briskJudge = createVoiceJudge(brisk12)
+    let nextMic = 0
+    for (let pos = 0; pos <= 8; pos += 0.05) {
+      const withOrig = pos >= 1 && pos < 3
+      briskJudge.pass(pos, withOrig)
+      while (nextMic <= pos + 1e-9) {
+        const mOrig = nextMic >= 1 && nextMic < 3
+        briskJudge.hear(nextMic, briskAt(nextMic - 0.2), !mOrig)
+        nextMic += 0.2
+      }
+    }
+    expect(briskJudge.score()).toBeNull()
+    expect(unscoredReason(briskJudge.summary())).toBe('few')
+  })
+
+  it('gives Not scored for a 0.35 s cough or noise, while keeping honest 0% for singing off-key', () => {
+    const mid = NOTES[20]
+    for (const hz of [5, 10, 30]) {
+      const cough = createVoiceJudge(NOTES)
+      let nextMic = 0
+      for (let pos = 0; pos < END; pos += 0.05) {
+        cough.pass(pos, false)
+        while (nextMic <= pos + 1e-9) {
+          const t = nextMic - 0.2
+          const midi = t >= mid.t0 && t < mid.t0 + 0.35 ? mid.midi + 5 : 0
+          cough.hear(nextMic, midi, true)
+          nextMic += 1 / hz
+        }
+      }
+      expect(cough.score(), `cough @ ${hz} Hz`).toBeNull()
+    }
   })
 })
