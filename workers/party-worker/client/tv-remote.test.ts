@@ -94,6 +94,7 @@ describe('a key on the remote', () => {
       KEY.up,
       KEY.down,
       KEY.escape,
+      KEY.backTizen,
       KEY.pause,
     ]) {
       key('keydown', code)
@@ -106,8 +107,13 @@ describe('a key on the remote', () => {
       'leave',
       'leave',
       'cancel',
+      'cancel',
       'pause',
     ])
+    // LG webOS 461 is never intercepted by the key handler.
+    actions = []
+    expect(key('keydown', 461).defaultPrevented).toBe(false)
+    expect(actions).toEqual([])
   })
 
   it('keeps moving the slider while Left or Right is held, with or without repeat flags', async () => {

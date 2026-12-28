@@ -243,19 +243,66 @@ describe('TV Back handling with history entry', () => {
     })
   })
 
-  it('not full screen, slider closed: keydown 461 and 10009 are ignored by the key handler', async () => {
-    const tv = createHarness(false, ['/tv'])
+  it('not full screen, slider closed: keydown 461 is ignored and 10009 leaves app unhandled', async () => {
+    const tv = createHarness(false, ['before', '/tv'])
     await tv.ready()
 
-    const ev461 = await tv.pressWebOsBack()
+    const ev461 = tv.keydown(461)
     const ev10009 = tv.keydown(10009)
 
     expect(ev461.defaultPrevented).toBe(false)
     expect(ev10009.defaultPrevented).toBe(false)
-    expect(tv.actions).toEqual([])
     expect(tv.history.leftPage).toBe(false)
     expect(tv.isWide()).toBe(false)
     expect(tv.wideChanges()).toBe(0)
+  })
+
+  it('Samsung 10009 (no history.back): cancels slider, leaves full screen, and passes through when plain', async () => {
+    // Full screen, slider open -> Back #1 cancels slider only, stays full screen on /tv.
+    const tv = createHarness(true, ['before', '/tv'])
+    await tv.ready()
+    tv.original.act('slide')
+    tv.original.act('louder')
+
+    const ev1 = tv.keydown(10009)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ev1.defaultPrevented).toBe(true)
+    expect(tv.history.leftPage).toBe(false)
+    expect(tv.isWide()).toBe(true)
+    expect(tv.wideChanges()).toBe(0)
+    expect(tv.original.view()).toMatchObject({
+      on: false,
+      level: 50,
+      hasArrows: false,
+    })
+
+    // Full screen, slider closed -> Back #2 leaves full screen only, stays on /tv.
+    const ev2 = tv.keydown(10009)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ev2.defaultPrevented).toBe(true)
+    expect(tv.history.leftPage).toBe(false)
+    expect(tv.isWide()).toBe(false)
+    expect(tv.wideChanges()).toBe(1)
+
+    // Not full screen, slider closed -> Back #3 leaves key to the TV (not prevented).
+    const ev3 = tv.keydown(10009)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ev3.defaultPrevented).toBe(false)
+    expect(tv.history.leftPage).toBe(false)
+
+    // Not full screen, slider open -> Back cancels slider only, stays on /tv.
+    tv.original.act('slide')
+    tv.original.act('louder')
+    const ev4 = tv.keydown(10009)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ev4.defaultPrevented).toBe(true)
+    expect(tv.history.leftPage).toBe(false)
+    expect(tv.isWide()).toBe(false)
+    expect(tv.original.view()).toMatchObject({
+      on: false,
+      level: 50,
+      hasArrows: false,
+    })
   })
 
   it('PC Escape still cancels an open slider and leaves full screen without double action', async () => {

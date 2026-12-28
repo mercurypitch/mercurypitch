@@ -12,7 +12,7 @@
 // Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
 
 import { readFileSync } from 'node:fs'
-import { joinPhone, launch, openTv, results, tone, waitScreen, } from './check-kit.mjs'
+import { BASE, joinPhone, launch, openTv, results, tone, waitScreen, } from './check-kit.mjs'
 
 const OUT = process.argv[2]
 const W = Number(process.argv[3] || 1920)
@@ -137,6 +137,14 @@ try {
     height: H,
     fails,
   })
+  // Put a real page before /tv in history so unguarded history.back() leaves /tv.
+  await tv.goto(`${BASE}/party/terms`)
+  await tv.goto(`${BASE}/tv`)
+  await tv.waitForFunction(
+    () => document.getElementById('top').className.includes('is-online'),
+    null,
+    { timeout: 15000 },
+  )
   await context.route('**/instrumental.m4a', (route) =>
     route.fulfill({ contentType: 'audio/wav', body: backing }),
   )
@@ -454,6 +462,57 @@ try {
       afterBackOpenSplit.lit &&
       afterBackOpenSplit.level === 70,
     { url: tv.url(), ...afterBackOpenSplit },
+  )
+
+  // Samsung Tizen Back (10009, no browser history.back): cancels slider, leaves
+  // full screen, and leaves the key un-prevented when plain.
+  const tvBack10009 = async () => {
+    const prevented = await tv.evaluate(() => {
+      const ev = new KeyboardEvent('keydown', { cancelable: true })
+      Object.defineProperty(ev, 'keyCode', { value: 10009 })
+      Object.defineProperty(ev, 'which', { value: 10009 })
+      document.dispatchEvent(ev)
+      const up = new KeyboardEvent('keyup', { cancelable: true })
+      Object.defineProperty(up, 'keyCode', { value: 10009 })
+      Object.defineProperty(up, 'which', { value: 10009 })
+      document.dispatchEvent(up)
+      return ev.defaultPrevented
+    })
+    await tv.waitForTimeout(250)
+    return prevented
+  }
+
+  await tv.keyboard.press('ArrowUp') // back to full screen
+  await tv.waitForTimeout(150)
+  await tv.keyboard.press('ArrowLeft') // open at 70
+  await tv.keyboard.press('ArrowRight') // 80
+  await tv.waitForTimeout(150)
+  const s1Prev = await tvBack10009()
+  const s1State = await readTv()
+  const s2Prev = await tvBack10009()
+  const s2State = await readTv()
+  const s3Prev = await tvBack10009()
+  await tv.keyboard.press('ArrowLeft') // open beside queue at 70
+  await tv.keyboard.press('ArrowRight') // 80
+  await tv.waitForTimeout(150)
+  const s4Prev = await tvBack10009()
+  const s4State = await readTv()
+  check(
+    'Samsung Back (10009) cancels slider, leaves full screen, and passes through when plain',
+    /\/tv/.test(tv.url()) &&
+      s1Prev &&
+      s1State.wide &&
+      !s1State.sliding &&
+      s1State.level === 70 &&
+      s2Prev &&
+      !s2State.wide &&
+      !s2State.sliding &&
+      !s3Prev &&
+      s4Prev &&
+      !s4State.wide &&
+      !s4State.sliding &&
+      s4State.level === 70,
+    { s1Prev, s1State, s2Prev, s2State, s3Prev, s4Prev, s4State },
   )
 
   // Guest moves slider on phone while TV slider is open -> Back returns to guest's level.
