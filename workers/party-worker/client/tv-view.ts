@@ -9,19 +9,22 @@ import type { PublicGuest, PublicItem, PublicPlayed, PublicState, } from '../src
 import type { Fan } from '../src/set-list'
 import { bestOf, cheersLine, cheersOf, fansOf, favouriteOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
-import { byId, escapeHtml, setHtml, setText } from './common'
+import { byId, escapeHtml, movesLess, setHtml, setText } from './common'
 import { inkAttr, nameHtml, namesHtml, setName } from './guest-light'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
-import { VOICE_SHOW } from './score-show'
+import { COUNT_SEC, VOICE_SHOW } from './score-show'
 import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
 import type { AfterCard } from './tv-after'
 import type { OriginalView } from './tv-original'
 import type { TvSession } from './tv-saved'
+import { FAST_COUNT_SEC, glideVertically, isScoreBarHidden, refreshScoreBar, renderScoreBar, REPLAY_COUNT_SEC, resetScoreGlide, setScoreSkyWaiting, } from './tv-score-bar'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
 import type { VoicePrint } from './voice-print'
+
+export { glideVertically, isScoreBarHidden, renderScoreBar, REPLAY_COUNT_SEC }
 
 export type Screen =
   | 'loading'
@@ -164,7 +167,13 @@ function renderWaiting(view: TvView): void {
 // ── Score ────────────────────────────────────────────────────
 
 /** What has to stay readable while sparks fly behind it. */
-const SCORE_WORDS = ['score-singer', 'score-title', 'score-fans']
+export const SCORE_WORDS = [
+  'score-singer',
+  'score-title',
+  'score-fans',
+  'score-next-box',
+  'score-act',
+]
 const NIGHT_WORDS = [
   'brand',
   'ended-title',
@@ -204,24 +213,31 @@ function fansHtml(fans: readonly Fan[]): string {
 }
 
 /** What the others cheered. Without an orb the count has its place, and jumps
- * a little with every cheer that comes in. */
+ * a little with every cheer that comes in. An uncheered unscored song leaves
+ * both empty rather than showing "0 cheers" or "0%". */
 function renderCheers(
   { cheers, score, voice }: AfterCard,
   guests: readonly PublicGuest[],
 ): void {
   const hasOrb = score !== null || voice !== undefined
-  const line = cheersLine(cheersOf({ cheers }))
+  const total = cheersOf({ cheers })
+  const line = cheersLine(total)
   const fans = fansOf([{ cheers }], guests)
   const [count, what] = line.split(/\s/)
   setHtml(
     'score-count',
-    hasOrb ? '' : `<span class="count">${count}</span> ${what}`,
+    hasOrb || total === 0 ? '' : `<span class="count">${count}</span> ${what}`,
   )
   let who = ''
-  if (!hasOrb) who = fansHtml(fans)
+  if (!hasOrb) who = total === 0 ? '' : fansHtml(fans)
   else if (fans.length > 0) who = `${line} from ${namesHtml(fans)}`
   setHtml('score-fans', who)
 }
+
+let scoreSkyKey: string | null = null
+let lastCheeredItem = ''
+let lastCheerTotal = 0
+let scoreCheeringIn = false
 
 /** Both screens with a score on them have the same sky. */
 function skyOf(): ScoreSky {
@@ -229,30 +245,102 @@ function skyOf(): ScoreSky {
   return sky
 }
 
-function renderScore(view: TvView): void {
-  if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
-  const card = view.screen === 'score' ? view.after : null
-  const hasOrb =
-    card !== null && (card.score !== null || card.voice !== undefined)
-  if (card !== null) {
-    byId('score').className = hasOrb ? 'intro score' : 'intro score is-cheered'
-    setName('score-singer', card.item)
-    setText('score-title', displayTitle(card.item.title))
-    renderCheers(card, view.party === null ? [] : view.party.guests)
-  }
-  if (!hasOrb) {
-    scoreOrb.clear()
-    if (view.screen !== 'ended') skyOf().clear()
+function scoreCardClassName(hasOrb: boolean): string {
+  if (hasOrb) return 'intro score'
+  return scoreCheeringIn
+    ? 'intro score is-cheered is-cheering-in'
+    : 'intro score is-cheered'
+}
+
+function updateScoreHeader(
+  card: AfterCard | null,
+  hasOrb: boolean,
+  guests: readonly PublicGuest[],
+): void {
+  if (card === null) {
+    lastCheeredItem = ''
+    lastCheerTotal = 0
+    scoreCheeringIn = false
+    resetScoreGlide()
     return
   }
-  scoreOrb.show(card.item.id, card.score, card.voice)
-  skyOf().play(card.item.id, {
+  const total = cheersOf({ cheers: card.cheers })
+  const glideFirstCheer =
+    !hasOrb &&
+    card.item.id === lastCheeredItem &&
+    lastCheerTotal === 0 &&
+    total > 0
+  if (hasOrb || card.item.id !== lastCheeredItem) {
+    resetScoreGlide()
+    scoreCheeringIn = false
+  }
+  if (glideFirstCheer) scoreCheeringIn = true
+  const glideEls = [byId('score-singer'), byId('score-title')]
+  const beforeTops = glideFirstCheer
+    ? glideEls.map((el) => el.getBoundingClientRect().top)
+    : []
+  byId('score').className = scoreCardClassName(hasOrb)
+  setName('score-singer', card.item)
+  setText('score-title', displayTitle(card.item.title))
+  renderCheers(card, guests)
+  if (glideFirstCheer) {
+    glideVertically(byId('score'), glideEls, beforeTops, movesLess())
+  }
+  lastCheeredItem = hasOrb ? '' : card.item.id
+  lastCheerTotal = hasOrb ? 0 : total
+}
+
+function scoreCountSec(card: AfterCard): number {
+  if (card.room?.replay === true) return REPLAY_COUNT_SEC
+  if (card.room !== undefined && card.room.revealMs === 0) return FAST_COUNT_SEC
+  return COUNT_SEC
+}
+
+function playScoreOrbAndSky(
+  view: TvView,
+  card: AfterCard,
+  orb: ScoreOrb,
+): void {
+  const isReplay = card.room?.replay === true
+  const fastReload = card.room !== undefined && card.room.revealMs === 0
+  const countSec = scoreCountSec(card)
+  const key = isReplay ? `replay:${card.item.id}` : card.item.id
+  if (key !== scoreSkyKey) {
+    scoreSkyKey = key
+    setScoreSkyWaiting(!isReplay && !fastReload)
+  }
+  renderScoreBar(card)
+  orb.show(key, card.score, card.voice, countSec)
+  skyOf().play(key, {
     scene: 'score',
     orb: orbIn('score-orb'),
     score: card.score ?? VOICE_SHOW,
     print: view.print(card.item.id),
     quiet: SCORE_WORDS.map((id) => byId(id)),
+    countSec,
+    onDone: () => {
+      if (scoreSkyKey !== key) return
+      setScoreSkyWaiting(false)
+      refreshScoreBar()
+    },
   })
+}
+
+function renderScore(view: TvView): void {
+  if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
+  const card = view.screen === 'score' ? view.after : null
+  const hasOrb =
+    card !== null && (card.score !== null || card.voice !== undefined)
+  updateScoreHeader(card, hasOrb, view.party === null ? [] : view.party.guests)
+  if (!hasOrb) {
+    scoreSkyKey = null
+    setScoreSkyWaiting(false)
+    renderScoreBar(card)
+    scoreOrb.clear()
+    if (view.screen !== 'ended') skyOf().clear()
+    return
+  }
+  playScoreOrbAndSky(view, card, scoreOrb)
 }
 
 // ── Queue ────────────────────────────────────────────────────

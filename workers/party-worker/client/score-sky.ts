@@ -31,6 +31,10 @@ export interface SkyShow {
   print: VoicePrint | null
   /** Words that sparks may not get in the way of. */
   quiet: readonly HTMLElement[]
+  /** Seconds the count-up and ring sweep take (defaults to COUNT_SEC). */
+  countSec?: number
+  /** Called once the show finishes (or immediately with reduced motion). */
+  onDone?: () => void
 }
 
 export interface ScoreSky {
@@ -55,6 +59,7 @@ interface Stage {
   /** The voice round the orb, and over a portrait. */
   stars: readonly CoronaStar[]
   arc: readonly CoronaStar[]
+  countSec: number
   seed: number
 }
 
@@ -66,6 +71,7 @@ function setStage(
   const box = host.getBoundingClientRect()
   if (box.height === 0) return null
   const { scene, score, print } = show
+  const countSec = show.countSec ?? COUNT_SEC
   const wide = box.width / box.height
   const orb = show.orb === null ? null : placeOf(show.orb, box)
   const points = print === null ? [] : print.points
@@ -79,9 +85,10 @@ function setStage(
     orb,
     spots,
     programme,
-    plan: planShow(spots, programme, { faces, score, seed }),
+    plan: planShow(spots, programme, { faces, score, seed, countSec }),
     stars: orb === null ? [] : coronaStars(points, score >= GOLD_FROM),
     arc: arcStars(points),
+    countSec,
     seed,
   }
 }
@@ -127,7 +134,14 @@ function hangRing(host: HTMLElement, stage: Stage): Layer[] {
   return [
     {
       draw(now) {
-        lit = paintUntil(ring, stage.stars, lit, now, ringOf(stage))
+        lit = paintUntil(
+          ring,
+          stage.stars,
+          lit,
+          now,
+          ringOf(stage),
+          stage.countSec,
+        )
       },
       end: () => undefined,
     },
@@ -135,12 +149,16 @@ function hangRing(host: HTMLElement, stage: Stage): Layer[] {
 }
 
 /** The light that draws it, on the canvas of the sparks. */
-function paintPen(sky: Sky, { orb, stars }: Stage, now: number): void {
+function paintPen(
+  sky: Sky,
+  { orb, stars, countSec }: Stage,
+  now: number,
+): void {
   if (orb === null) return
   const { ctx, scale } = sky
   ctx.save()
   ctx.translate(orb.x * scale, orb.y * scale)
-  paintSweep({ ...sky, scale: orb.width * scale }, stars, now)
+  paintSweep({ ...sky, scale: orb.width * scale }, stars, now, countSec)
   ctx.restore()
 }
 
@@ -194,6 +212,7 @@ function releasesOf({
   orb,
   programme,
   stars,
+  countSec,
   seed,
 }: Stage): PlannedShell[] {
   if (orb === null || show.score < VOICE_FROM) return []
@@ -206,9 +225,9 @@ function releasesOf({
       light: at < GOLD_SEC ? SILVER : WHITE,
     }))
     const shell = scatterShell({ ...orb, size }, flying, seed / (n + 2))
-    return { opensAt: COUNT_SEC + at, shell }
+    return { opensAt: countSec + at, shell }
   })
-  return [{ opensAt: COUNT_SEC, shell: first }, ...again]
+  return [{ opensAt: countSec, shell: first }, ...again]
 }
 
 // ── The show ─────────────────────────────────────────────────
@@ -238,7 +257,8 @@ function raise(
   const isGold = stage.stars.some(({ light }) => light === HIT)
   const voice = releases.map(({ opensAt }) => ({
     from: opensAt,
-    color: isGold && opensAt < COUNT_SEC + GOLD_SEC ? LIGHT.gold : LIGHT.blue,
+    color:
+      isGold && opensAt < stage.countSec + GOLD_SEC ? LIGHT.gold : LIGHT.blue,
   }))
   // From the back to the front.
   const ring = hangRing(host, stage)
@@ -256,7 +276,7 @@ function raise(
     cut: faces.cut,
   })
   const ends = Math.max(
-    COUNT_SEC + 2,
+    stage.countSec + 2,
     ...releases
       .concat(plan.shells)
       .map(({ opensAt, shell }) => opensAt + lifeOf(shell)),
@@ -335,10 +355,14 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
 
   function start(show: SkyShow): void {
     const now = setStage(host, show, Math.random())
-    if (now === null) return
+    if (now === null) {
+      show.onDone?.()
+      return
+    }
     stage = now
     if (movesLess()) {
       stand(host, now, standingOf(now))
+      show.onDone?.()
       return
     }
     const mine = run
@@ -360,6 +384,7 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       }
       stop()
       stop = () => undefined
+      show.onDone?.()
       rest(now)
     }
     // With the number in the orb (score-orb.ts), which waits for this too.

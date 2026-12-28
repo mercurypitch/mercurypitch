@@ -127,6 +127,59 @@ describe('whom this phone cheers for', () => {
     const paused = party(song, [], { paused: true })
     expect(createAudience().follow(paused, 0)?.guestName).toBe('ANA')
   })
+
+  it('keeps cheering for the finished singer for as long as the end card stands', () => {
+    const audience = createAudience()
+    const held = party(null, [sung('i1', 'ana')], {
+      sinceSong: 60_000,
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    expect(audience.follow(held, 100_000)).toEqual({
+      itemId: 'i1',
+      guestName: 'ANA',
+      mine: 0,
+      until: null,
+    })
+    // Still never for my own song.
+    const mine = party(null, [sung('i1', 'mia')], {
+      sinceSong: 60_000,
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    expect(audience.follow(mine, 100_000)).toBe(null)
+
+    // Once the room closes the end card and starts the next song, cheers switch immediately.
+    const next = party(item('i2', 'ben'), [sung('i1', 'ana')], {
+      autoAdvance: true,
+      sinceSong: 500,
+    })
+    expect(audience.follow(next, 100_500)).toEqual({
+      itemId: 'i2',
+      guestName: 'BEN',
+      mine: 0,
+      until: null,
+    })
+  })
+
+  it('keeps cheering available after a TV reload while an end card stands', () => {
+    const audience = createAudience()
+    const reloaded = party(null, [sung('i1', 'ana')], {
+      tvOnline: true,
+      tvReady: false,
+      tvBehind: false,
+      after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 12_000 },
+    })
+    expect(audience.follow(reloaded, 100_000)).toEqual({
+      itemId: 'i1',
+      guestName: 'ANA',
+      mine: 0,
+      until: null,
+    })
+    // Still hidden if the TV is offline or in the background.
+    expect(
+      audience.follow({ ...reloaded, tvOnline: false }, 100_000),
+    ).toBeNull()
+    expect(audience.follow({ ...reloaded, tvBehind: true }, 100_000)).toBeNull()
+  })
 })
 
 describe('taps', () => {

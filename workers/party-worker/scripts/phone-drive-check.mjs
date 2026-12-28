@@ -124,6 +124,7 @@ try {
   )
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await tv.waitForFunction(
     () => document.getElementById('song-audio').currentTime > 0.5,

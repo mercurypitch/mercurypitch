@@ -149,6 +149,7 @@ try {
     intro,
   )
   await shot(tv, '1-intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'playing')
 
@@ -303,7 +304,19 @@ try {
   await tv.evaluate(() => {
     document.getElementById('song-audio').currentTime = 39
   })
+  await waitScreen(tv, 'score')
+  await tv.keyboard.press('Enter')
+  await tv.waitForFunction(
+    () =>
+      document.body.className.includes('screen-score') &&
+      document.getElementById('score-act-label')?.textContent === 'Continue',
+    null,
+    { timeout: 5000 },
+  )
+  await tv.waitForTimeout(800)
+  await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'playing')
   await tv.waitForTimeout(300)
@@ -350,6 +363,7 @@ try {
     null,
     { timeout: 3000 },
   )
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await tv.waitForFunction(
     () => document.getElementById('song-audio').currentTime > 0.1,

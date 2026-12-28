@@ -108,7 +108,12 @@ export interface ScoreOrb {
   /** Fills up to `score` (0 to 100), or to half full for a song without a
    * number ('original' or 'few'), once for each `key`: drawing the page again
    * mustn't start it over. */
-  show(key: string, score: number | null, kind?: OrbKind): void
+  show(
+    key: string,
+    score: number | null,
+    kind?: OrbKind,
+    countSec?: number,
+  ): void
   clear(): void
 }
 
@@ -126,7 +131,7 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
   }
 
   return {
-    show(key, score, kind) {
+    show(key, score, kind, countSec = COUNT_SEC) {
       if (key === filledFor) return
       filledFor = key
       box.innerHTML = ORB
@@ -148,7 +153,7 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
         orb.className += ' is-landed'
         if (display.gold) orb.className += ' is-top'
       }
-      if (movesLess()) {
+      if (movesLess() || countSec <= 0) {
         land()
         return
       }
@@ -157,7 +162,7 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       const step = (): void => {
         if (filledFor !== key) return
         if (began === 0) began = Date.now()
-        const done = (Date.now() - began) / (COUNT_SEC * 1000)
+        const done = (Date.now() - began) / (countSec * 1000)
         if (done >= 1) {
           land()
           return

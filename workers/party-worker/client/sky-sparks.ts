@@ -32,10 +32,27 @@ const HUSH_REACH = 0.075
 /** Pixels of their canvas to one of the small picture that dims them. */
 const HUSH_GRAIN = 6
 
+/** True when `word` is laid out and not inside a hidden container. */
+export function isQuietVisible(word: HTMLElement): boolean {
+  if (word.offsetWidth <= 0) return false
+  let el: HTMLElement | null = word
+  while (el !== null) {
+    if (el.classList.contains('is-hidden')) return false
+    el = el.parentElement
+  }
+  return true
+}
+
 /** Where sparks have to dim, on the page. */
 interface Hush {
   words: Stencil
   place: Place
+}
+
+interface TrackedHush {
+  word: HTMLElement
+  sizeKey: string
+  hush: Hush | null
 }
 
 /** What lies over the sparks behind some words: solid there, and nothing a
@@ -106,9 +123,28 @@ export function createSparks(
     grain: isPhone ? PHONE_GRAIN / box.height : 1,
     brush: isPhone ? FINE_BRUSH : BRUSH,
   }
-  const hushes = quiet
-    .filter((word) => word.offsetWidth > 0)
-    .map((word) => hushOver(word, box, ratio))
+  const tracked: TrackedHush[] = quiet.map((word) => ({
+    word,
+    sizeKey: '',
+    hush: null,
+  }))
+
+  const syncHushes = (): void => {
+    for (const entry of tracked) {
+      const visible = isQuietVisible(entry.word)
+      const sizeKey = visible
+        ? `${entry.word.offsetWidth}x${entry.word.offsetHeight}`
+        : ''
+      if (sizeKey === entry.sizeKey) continue
+      entry.sizeKey = sizeKey
+      if (entry.hush !== null) {
+        entry.hush.words.end()
+        entry.hush = null
+      }
+      if (visible) entry.hush = hushOver(entry.word, box, ratio)
+    }
+  }
+  syncHushes()
 
   let last = 0
   /** How long each of the slow frames took, up to this one. */
@@ -130,6 +166,7 @@ export function createSparks(
   return {
     draw(now) {
       keepUp(now)
+      syncHushes()
       ctx.globalCompositeOperation = 'source-over'
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.globalCompositeOperation = 'lighter'
@@ -137,10 +174,15 @@ export function createSparks(
       ctx.globalCompositeOperation = 'destination-out'
       cut(ctx, canvas.height, now)
       const share = canvas.width / box.width
-      for (const { words, place } of hushes) words.cut(ctx, times(place, share))
+      for (const { hush } of tracked) {
+        if (hush !== null) hush.words.cut(ctx, times(hush.place, share))
+      }
     },
     end() {
-      for (const { words } of hushes) words.end()
+      for (const entry of tracked) {
+        entry.hush?.words.end()
+        entry.hush = null
+      }
       end()
     },
   }

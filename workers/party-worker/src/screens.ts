@@ -11,6 +11,7 @@ export type Attachment =
       ready?: boolean
       behind?: boolean
       receives?: boolean
+      after?: boolean
       originalOf?: string
     }
   /** songIds: the phone songs this page can send. sings: the song it last
@@ -28,4 +29,9 @@ export function readAttachment(ws: WebSocket): Attachment {
   return (
     (ws.deserializeAttachment() as Attachment | null) ?? { role: 'pending' }
   )
+}
+
+/** Whether a page is a phone that has this song. */
+export function canSend(page: Attachment, songId: string): boolean {
+  return page.role === 'guest' && page.songIds?.includes(songId) === true
 }

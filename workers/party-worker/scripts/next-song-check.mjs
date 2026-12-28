@@ -72,6 +72,7 @@ function remoteOf(tv) {
     async start() {
       await tv.keyboard.press('Enter')
       await waitScreen(tv, 'intro')
+      await tv.waitForTimeout(800)
       await tv.keyboard.press('Enter')
       await waitScreen(tv, 'playing')
     },
@@ -157,7 +158,7 @@ async function throughTheQueue(browser, name, how) {
   await start()
   if (how === 'skipped') await skip()
   else await tv.evaluate(() => window.__end())
-  const first = await plays('Harbour')
+  const first = await plays('Harbour', how === 'skipped' ? 20000 : 35000)
   check(`the video ${how}: the next song comes on by itself`, first === true, {
     first,
   })
@@ -181,19 +182,21 @@ async function behind(browser) {
   const phoneSays = (words) =>
     ana
       .waitForFunction(
-        (source) =>
-          new RegExp(source).test(
-            document
-              .getElementById('now')
-              .innerText.replace(/\s+/g, ' ')
-              .trim(),
-          ),
+        (source) => {
+          const parts = ['now-main', 'now-video-lyrics']
+            .map((id) => document.getElementById(id))
+            .filter((el) => el !== null && !el.hidden)
+            .map((el) => el.innerText)
+          return new RegExp(source).test(
+            parts.join(' ').replace(/\s+/g, ' ').trim(),
+          )
+        },
         words.source,
         { timeout: 5000 },
       )
       .then(
         () => true,
-        () => text(ana, 'now'),
+        () => text(ana, 'now-main'),
       )
   const shot = async (name) => {
     if (OUT) await ana.screenshot({ path: `${OUT}/next-song-${name}.png` })

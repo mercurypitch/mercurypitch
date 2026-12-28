@@ -10,6 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -37,10 +38,10 @@ const ICON_DOWN = `<svg ${ICON_ATTRS}><polyline points="6 9 12 15 18 9" /></svg>
 const ICON_FIRST = `<svg ${ICON_ATTRS}><path d="M5 5h14" /><polyline points="18 15 12 9 6 15" /><path d="M12 9v11" /></svg>`
 const ICON_MORE = `<svg class="more" ${ICON_ATTRS}><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>`
 const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v4.8M13.8 11v4.8" /></svg>`
-const ICON_AGAIN = `<svg ${ICON_ATTRS}><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>`
 
 let armed: { action: string; until: number } | null = null
 let openRow: string | null = null
+let openPlayed: string | null = null
 let buzzedFor: string | null = null
 /** What has to stay readable while sparks fly behind it. */
 const BEST_WORDS = ['gone-title', 'my-best-title', 'set-count', 'set-list']
@@ -86,8 +87,59 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   if (act === 'host') return { t: 'makeHost', guestId: id }
   if (act === 'pause') return { t: 'pause', itemId: id }
   if (act === 'resume') return { t: 'resume', itemId: id }
+  if (act === 'hold') return { t: 'hold', itemId: id }
+  if (act === 'continue') return { t: 'continue', itemId: id }
+  if (act === 'show-played') return { t: 'showPlayed', itemId: id }
   if (act === 'videos') return { t: 'videos', play: true }
   return null
+}
+
+function handlePartyAction(
+  act: string,
+  id: string,
+  button: Element,
+  party: PublicState,
+): void {
+  switch (act) {
+    case 'open':
+      openMenu(id)
+      return
+    case 'open-played':
+      openPlayedMenu(id)
+      return
+    case 'remove':
+      askToRemove(id)
+      return
+    case 'mic':
+      onMicTap()
+      return
+    case 'original':
+      onOriginalTap()
+      return
+    case 'song-layout':
+      onLayoutTap('song', button)
+      return
+    case 'party-layout':
+      onLayoutTap('party', button)
+      return
+    case 'auto-advance':
+      onAutoAdvanceTap()
+      return
+    case 'retry':
+      retry(id)
+      return
+    case 'pick':
+      byId('pick-song').click()
+      return
+    case 'skip':
+      askToSkip(party.current)
+      return
+    case 'end':
+      if (confirmTap('end')) phone.send({ t: 'end' })
+      return
+    default:
+      onVideoLyricsTap(act, button)
+  }
 }
 
 export function onPartyClick(event: Event): void {
@@ -99,17 +151,7 @@ export function onPartyClick(event: Event): void {
   const id = button.getAttribute('data-id') ?? ''
   const message = tapMessage(act, id)
   if (message !== null) phone.send(message)
-  else if (act === 'open') openMenu(id)
-  else if (act === 'remove') askToRemove(id)
-  else if (act === 'mic') onMicTap()
-  else if (act === 'original') onOriginalTap()
-  else if (act === 'song-layout') onLayoutTap('song', button)
-  else if (act === 'party-layout') onLayoutTap('party', button)
-  else if (onVideoLyricsTap(act, button)) return
-  else if (act === 'retry') retry(id)
-  else if (act === 'pick') byId('pick-song').click()
-  else if (act === 'skip') askToSkip(phone.party.current)
-  else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
+  else handlePartyAction(act, id, button, phone.party)
 }
 
 function askToSkip(current: PublicItem | null): void {
@@ -119,11 +161,21 @@ function askToSkip(current: PublicItem | null): void {
 
 function openMenu(itemId: string): void {
   openRow = openRow === itemId ? null : itemId
+  openPlayed = null
   armed = null
   renderParty()
   // The last row may stand at the screen's lower edge.
   const menu = byId('queue').querySelector('.menu')
   if (menu !== null) menu.scrollIntoView({ block: 'nearest' })
+}
+
+function openPlayedMenu(itemId: string): void {
+  openPlayed = openPlayed === itemId ? null : itemId
+  openRow = null
+  armed = null
+  renderParty()
+  const panel = byId('played').querySelector('.played-actions')
+  if (panel !== null) panel.scrollIntoView({ block: 'nearest' })
 }
 
 function askToRemove(itemId: string): void {
@@ -132,14 +184,15 @@ function askToRemove(itemId: string): void {
 
 /** What leaves a menu open, or Remove red: up and down may be pressed again. */
 const STAYS =
-  '[data-act="open"], [data-act="remove"], [data-act="up"], [data-act="down"]'
+  '[data-act="open"], [data-act="open-played"], [data-act="remove"], [data-act="up"], [data-act="down"]'
 
 /** A tap anywhere else closes the menu and takes back a first tap on Remove. */
 function leaveMenu(target: HTMLElement | null): void {
   const isAsking = armed !== null && armed.action.indexOf('remove:') === 0
-  if (openRow === null && !isAsking) return
+  if (openRow === null && openPlayed === null && !isAsking) return
   if (target !== null && target.closest(STAYS) !== null) return
   openRow = null
+  openPlayed = null
   if (isAsking) armed = null
   renderParty()
 }
@@ -183,21 +236,81 @@ function nowHint(state: PublicState): string {
     : ''
 }
 
-function renderNow(state: PublicState): void {
-  const now = byId('now')
-  const current = state.current
-  const why = nowHint(state)
-  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
-  if (current === null) {
-    now.className = 'card now'
-    const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
-    setHtml(
-      'now-main',
-      `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
-    )
-    renderHostVideoLyrics(state)
-    return
+function renderPartySetting(state: PublicState): void {
+  const box = byId('now-party')
+  const html = autoAdvanceHtml(state, isHost())
+  box.hidden = html === ''
+  setHtml('now-party', html)
+}
+
+function shouldHideAfterScore(
+  ended: PublicPlayed | null,
+  orbBox: HTMLElement,
+): boolean {
+  return (
+    ended !== null &&
+    ended.score !== null &&
+    scored?.itemId === ended.id &&
+    isOrbCounting(orbBox)
+  )
+}
+
+function renderNowAfter(
+  now: HTMLElement,
+  state: PublicState,
+  why: string,
+): void {
+  const after = state.after
+  if (after === undefined) return
+  const leftMs = followAfterClock(state)
+  const ended = endedSong(state)
+  const kindClass = after.kind === 'counting' ? ' is-counting' : ' is-held'
+  now.className = `card now is-after${kindClass}`
+  if (ended !== null) now.style.setProperty('--singer', inkOf(ended.guestId))
+  else now.style.removeProperty('--singer')
+  const orbBox = byId('scored-orb')
+  const hideScore = shouldHideAfterScore(ended, orbBox)
+  renderAfterCard(state, {
+    host: isHost(),
+    isMine,
+    leftMs,
+    hint: why,
+    hideScore,
+  })
+  if (hideScore) {
+    watchOrbLand(orbBox, () => {
+      if (phone.party !== null) renderNow(phone.party)
+    })
+  } else {
+    stopOrbWatch()
   }
+  renderHostVideoLyrics(state)
+  renderPartySetting(state)
+  syncAfterCountdown(state)
+}
+
+function renderNowIdle(
+  now: HTMLElement,
+  state: PublicState,
+  hint: string,
+): void {
+  now.className = 'card now'
+  const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
+  setHtml(
+    'now-main',
+    `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>${hint}`,
+  )
+  renderHostVideoLyrics(state)
+  renderPartySetting(state)
+}
+
+function renderNowSinging(
+  now: HTMLElement,
+  state: PublicState,
+  current: PublicItem,
+  why: string,
+  hint: string,
+): void {
   const mine = isMine(current)
   const still = why !== '' || state.paused
   now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
@@ -215,7 +328,23 @@ function renderNow(state: PublicState): void {
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   renderHostVideoLyrics(state)
+  renderPartySetting(state)
   showLevel()
+}
+
+function renderNow(state: PublicState): void {
+  const now = byId('now')
+  const current = state.current
+  const why = nowHint(state)
+  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
+  if (current === null && state.after !== undefined) {
+    renderNowAfter(now, state, why)
+    return
+  }
+  stopAfterCountdown()
+  stopOrbWatch()
+  if (current === null) renderNowIdle(now, state, hint)
+  else renderNowSinging(now, state, current, why, hint)
 }
 
 const orbIn = (id: string): HTMLElement =>
@@ -443,20 +572,16 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
 }
 
 function renderPlayed(state: PublicState): void {
-  const rows = state.history.slice(0, PLAYED_ROWS).map((item) => {
-    const title = escapeHtml(displayTitle(item.title))
-    const [label, what] =
-      item.ended === 'failed'
-        ? ['Try again', `Try ${title} again`]
-        : ['Again', `Sing ${title} again`]
-    const again = canSingAgain(state, item)
-      ? `<button type="button" class="again" data-act="again" data-id="${escapeHtml(item.id)}" aria-label="${what}">${ICON_AGAIN}${label}</button>`
-      : ''
-    return (
-      `<li class="item${isMine(item) ? ' is-mine' : ''}">` +
-      `<div class="row">${songText(item, playedNote(item))}${again}</div></li>`
-    )
-  })
+  const host = isHost()
+  const rows = state.history.slice(0, PLAYED_ROWS).map((item) =>
+    playedRowHtml(state, item, {
+      host,
+      mine: isMine(item),
+      canAgain: canSingAgain(state, item),
+      open: host && openPlayed === item.id,
+      songHtml: songText(item, playedNote(item)),
+    }),
+  )
   byId('played-section').hidden = rows.length === 0
   setHtml('played', rows.join(''))
 }

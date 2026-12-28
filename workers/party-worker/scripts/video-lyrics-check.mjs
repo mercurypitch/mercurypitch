@@ -157,6 +157,7 @@ async function party(lib, tall = height) {
   await addVideo(host, SECOND)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'intro')
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await waitScreen(tv, 'playing')
   await host.waitForSelector('[data-act="vl-song-mode"]')
@@ -304,7 +305,7 @@ async function toVideo(tv, id) {
       id,
     )
     if (isThere) return
-    await pause(600)
+    await pause(800)
     if (
       await tv.evaluate(
         () => !document.body.className.includes('screen-playing'),
@@ -683,7 +684,7 @@ async function late() {
   await pause(1500)
   for (let n = 0; n < 4; n += 1) {
     await tv.keyboard.press('Enter')
-    await pause(700)
+    await pause(800)
   }
   const refused = await look(tv)
   const says = await tv.evaluate(() => document.body.innerText)

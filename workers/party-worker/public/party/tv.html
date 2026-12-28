@@ -137,6 +137,50 @@
           <span id="conn" class="conn">Connecting</span>
         </div>
       </header>
+      <div id="score-bar" class="score-bar is-hidden">
+        <div id="score-next-box" class="score-next"></div>
+        <div id="score-act-box" class="score-act">
+          <button
+            id="score-act"
+            class="pill"
+            type="button"
+            tabindex="-1"
+            data-action="ok"
+          >
+            <span class="pill-icon">
+              <svg
+                class="icon-pause"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+              <svg
+                class="icon-play"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <polygon points="6 3 20 12 6 21 6 3" />
+              </svg>
+            </span>
+            <span id="score-act-label" class="pill-label">Stay here</span>
+            <span class="keycap">OK</span>
+          </button>
+        </div>
+      </div>
       <div class="body">
         <div class="columns">
           <main class="stage">
@@ -210,7 +254,7 @@
                 <p id="waiting-line" class="waiting-line" role="status"></p>
                 <p id="waiting-help" class="waiting-help"></p>
               </section>
-              <section id="score" class="intro score">
+              <section id="score" class="intro score" data-action="ok">
                 <div id="score-orb" class="score-orb"></div>
                 <div id="score-count" class="score-count"></div>
                 <div id="score-singer" class="intro-singer"></div>

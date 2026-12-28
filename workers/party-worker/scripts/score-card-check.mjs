@@ -199,8 +199,26 @@ try {
   }
   const startSong = async () => {
     await waitScreen(tv, 'intro')
+    await tv.waitForTimeout(800)
     await tv.keyboard.press('Enter')
     await songPlays()
+  }
+  const continueFromScore = async (label) => {
+    await tv.keyboard.press('Enter')
+    await tv.waitForFunction(
+      () =>
+        document.body.className.includes('screen-score') &&
+        document.getElementById('score-act-label')?.textContent ===
+          'Continue' &&
+        document.getElementById('score-next-box')?.textContent.includes('Held'),
+      null,
+      { timeout: 5000 },
+    )
+    check(`${label}: first OK holds the card (Stay here)`, true)
+    await tv.waitForTimeout(800)
+    await tv.keyboard.press('Enter')
+    await waitScreen(tv, 'intro')
+    check(`${label}: second OK moves on (Continue)`, true)
   }
   const jump = (to) =>
     tv.evaluate((time) => {
@@ -352,7 +370,7 @@ try {
     logs1[0],
   )
   await shot('1-number')
-  await tv.keyboard.press('Enter')
+  await continueFromScore('scored card')
 
   // 2. End screen with "Not scored" (original on while singing, off for quiet tail).
   await startSong()
@@ -411,7 +429,7 @@ try {
     logs2[0],
   )
   await shot('2-unscored')
-  await tv.keyboard.press('Enter')
+  await continueFromScore('original-on card')
 
   // 3. End screen with a voice only (original off, < 5 notes sung).
   await startSong()

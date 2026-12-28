@@ -169,6 +169,7 @@ async function party({ label, prepareSinger, shots = false, old = '' }) {
   }
   const start = async () => {
     await waitScreen(tv, 'intro')
+    await tv.waitForTimeout(800)
     await tv.keyboard.press('Enter')
     await waitScreen(tv, 'playing')
     await tv.waitForFunction(
@@ -407,7 +408,7 @@ async function newWithNew() {
     host.evaluate(() =>
       [
         ...document.querySelectorAll(
-          '#now button:not([data-act="party-layout"])',
+          '#now-main button:not([data-act="party-layout"])',
         ),
       ]
         .map((one) =>

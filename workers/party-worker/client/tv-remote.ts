@@ -156,8 +156,9 @@ export function bindRemote(handlers: RemoteHandlers): void {
     if (down.taken) event.preventDefault()
   }
 
-  function onKeyUp(): void {
-    down.key = 0
+  function onKeyUp(event: KeyboardEvent): void {
+    const key = event.keyCode || event.which
+    if (key === 0 || key === down.key) down.key = 0
   }
 
   /** Whether the key did something, so that it isn't the browser's any more. */

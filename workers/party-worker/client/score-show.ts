@@ -527,7 +527,13 @@ export function planShow(
     faces,
     score,
     seed,
-  }: { faces: readonly string[] | null; score: number; seed: number },
+    countSec = COUNT_SEC,
+  }: {
+    faces: readonly string[] | null
+    score: number
+    seed: number
+    countSec?: number
+  },
 ): ShowPlan {
   const dice = createDice(seed)
   const left = inOrder(faces ?? smilesFirst(shuffled(ANYONE, dice)), score)
@@ -550,7 +556,7 @@ export function planShow(
 
   for (const cue of cues) {
     const { side, lights = false, soft = false, stays = false } = cue
-    const from = COUNT_SEC + cue.at
+    const from = countSec + cue.at
     const spot = sides[side]
     const there = plan.faces.filter(
       (face) =>

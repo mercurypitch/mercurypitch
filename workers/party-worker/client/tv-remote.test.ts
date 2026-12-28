@@ -161,4 +161,15 @@ describe('a key on the remote', () => {
     key('keydown', KEY.ok)
     expect(actions).toEqual(['skip', 'softer', 'leave'])
   })
+
+  it('ignores repeats of a held key even if another key is released in between', async () => {
+    key('keydown', KEY.ok)
+    key('keyup', KEY.left)
+    await vi.advanceTimersByTimeAsync(120)
+    key('keydown', KEY.ok, true)
+    await vi.advanceTimersByTimeAsync(120)
+    key('keydown', KEY.ok)
+    key('keyup', KEY.ok)
+    expect(actions).toEqual(['ok'])
+  })
 })

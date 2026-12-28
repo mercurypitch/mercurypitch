@@ -388,7 +388,8 @@ export const paintArc: PaintStars = (sky, stars, from, to) => {
 }
 
 /** How much of its way round a voice has come while the number counts up. */
-const voiceShare = (now: number): number => ease(0, 1, now / COUNT_SEC)
+const voiceShare = (now: number, countSec = COUNT_SEC): number =>
+  countSec <= 0 ? 1 : ease(0, 1, now / countSec)
 
 /** How far the light that draws a ring reaches back, in shares of its way. */
 const SWEEP = 0.09
@@ -402,10 +403,11 @@ export function paintSweep(
   sky: Sky,
   stars: readonly CoronaStar[],
   now: number,
+  countSec = COUNT_SEC,
 ): void {
-  const goes = 1 - ease(COUNT_SEC - 0.05, COUNT_SEC + 0.25, now)
+  const goes = 1 - ease(countSec - 0.05, countSec + 0.25, now)
   if (goes === 0) return
-  const share = voiceShare(now)
+  const share = voiceShare(now, countSec)
   for (const star of stars) {
     const near = 1 - (share - star.at) / SWEEP
     if (near > 0 && near <= 1)
@@ -420,9 +422,11 @@ export function paintUntil(
   lit: number,
   now: number,
   paint: PaintStars,
+  countSec = COUNT_SEC,
 ): number {
   let next = lit
-  while (next < stars.length && stars[next].at <= voiceShare(now)) next += 1
+  const share = voiceShare(now, countSec)
+  while (next < stars.length && stars[next].at <= share) next += 1
   if (next > lit) paint(sky, stars, lit, next)
   return next
 }

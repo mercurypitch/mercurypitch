@@ -16,6 +16,7 @@ import { byId, connectParty, randomHex } from './common'
 import type { Trouble } from './song-link'
 import type { MicSignState } from './stage-api'
 import { createAfterSong } from './tv-after'
+import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-after-keys'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { tvMicSignState } from './tv-mic-state'
@@ -25,7 +26,6 @@ import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
 import { createReceiver } from './tv-receiver'
-import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
@@ -33,7 +33,7 @@ import { createSongPlayer } from './tv-song'
 import { createTvVideoLyrics } from './tv-video-lyrics'
 import { createVideos } from './tv-videos'
 import type { Screen } from './tv-view'
-import { fitQueue, renderTv } from './tv-view'
+import { fitQueue, renderScoreBar, renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
 import { waitingCard } from './tv-waiting'
@@ -42,12 +42,7 @@ import { createYouTubePlayer } from './tv-youtube'
 import type { VoicePrint } from './voice-print'
 
 const INTRO_MS = 6000
-/** OK this soon after the countdown ran out was meant to start the song. */
-const LATE_START_MS = 700
-const SKIP_CONFIRM_MS = 3000
 const NOTICE_MS = 8000
-/** In full screen the buttons step aside this long after the last press. */
-const CONTROLS_MS = 4000
 /** How long the host code stays up before the party code comes back. */
 const HOST_CODE_MS = 30000
 /** A TV that got no party asks again this often. */
@@ -82,6 +77,8 @@ let comesBack = false
 /** The song a player has, once its intro is over. */
 let loadedId: string | null = null
 let player: StagePlayer | null = null
+/** A player prepared during the intro, before it is loaded. */
+let prepared: StagePlayer | null = null
 /** The song whose intro card is up. */
 let introId: string | null = null
 let introEndsAt = 0
@@ -100,9 +97,6 @@ let voiceState: MicSignState = 'off'
 let stuck = false
 let probeTimer = 0
 
-/** The first press on skip: which song it was for, and how long it counts. */
-let skipArmed = { itemId: '', until: 0 }
-let skipTimer = 0
 let hostCode = false
 let hostCodeTimer = 0
 /** The last song somebody pressed "Try again" for. */
@@ -110,9 +104,14 @@ let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
-const wideEntry = createWideEntry(() => original.cancel() || setWide(false))
-let controlsUntil = 0
-let controlsTimer = 0
+const wideEntry = createWideEntry(() => {
+  if (original.cancel()) return
+  if (screen() === 'score') {
+    remote.actOnScore('continue')
+    return
+  }
+  setWide(false)
+})
 
 let seenFirstState = false
 let shownNoticeId = 0
@@ -147,7 +146,7 @@ const videoLyrics = createTvVideoLyrics(youtube.playback, send, probe, fitQueue)
 const videos = createVideos({
   send,
   isMissing: youtube.isMissing,
-  isHere: youtube.isReady,
+  isHere: youtube.isApiReady,
   fetch: youtube.prepare,
 })
 const receiver = createReceiver({
@@ -189,7 +188,9 @@ const voice = createTvVoice({
 /** What the singer who just finished gets, before the next one is up. */
 const after = createAfterSong({
   onChange: render,
+  onTick: () => renderScoreBar(screen() === 'score' ? after.card() : null),
   onOver: () => {
+    follow()
     countAnew()
     render()
   },
@@ -225,8 +226,8 @@ function screen(): Screen {
   if (gone || (party !== null && party.status === 'ended')) return 'ended'
   if (hasMoved) return 'moved'
   if (session === null) return 'loading'
-  if (!started) return 'welcome'
   if (after.card() !== null) return 'score'
+  if (!started) return 'welcome'
   const current = currentItem()
   // The host code needs the lobby's room.
   if (current === null)
@@ -276,6 +277,7 @@ function onOpen(): void {
     receives: receiver.receives,
     songIds: receiver.songIds(),
     videos: videos.play(),
+    after: true,
   })
 }
 
@@ -313,6 +315,8 @@ function onState(now: PublicState): void {
   hasMoved = false
   comesBack = false
   party = now
+  if (outcome !== null && currentItem()?.id !== outcome.itemId) outcome = null
+  after.sync(party)
   videos.follow(party)
   original.follow(party)
   pause.follow(party)
@@ -383,32 +387,48 @@ function takeNotice(): void {
 /** Follows the party state: a new song gets an intro card. */
 function follow(): void {
   const current = currentItem()
-  if (current === null) {
+  if (
+    !shouldStageSong(
+      current,
+      after.card() !== null,
+      outcome === null ? null : outcome.itemId,
+    )
+  ) {
     introId = null
     stopIntro()
     unload()
-  } else if (loadedId !== current.id) {
-    unload()
-    if (introId !== current.id) startIntro(current)
+    return
   }
+  if (current === null || loadedId === current.id || introId === current.id)
+    return
+  unload()
+  startIntro(current)
 }
 
 function unload(): void {
-  if (loadedId === null) return
-  probe(`unload | ${describe()}`)
-  window.clearInterval(probeTimer)
-  window.clearTimeout(stallTimer)
-  pause.ended()
-  stuck = false
-  outcome = null
-  loadedId = null
-  player?.stop()
-  player = null
+  if (loadedId !== null) {
+    probe(`unload | ${describe()}`)
+    window.clearInterval(probeTimer)
+    window.clearTimeout(stallTimer)
+    pause.ended()
+    stuck = false
+    outcome = null
+    loadedId = null
+    player?.stop()
+    player = null
+  }
+  if (prepared !== null) {
+    prepared.stop()
+    prepared = null
+  }
+  if (youtube.hasPlayer()) youtube.stop()
 }
 
 function startIntro(item: PublicItem): void {
   introId = item.id
-  playerFor(item).prepare(item)
+  const next = playerFor(item)
+  prepared = next
+  next.prepare(item)
   introEndsAt = Date.now() + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
@@ -441,6 +461,7 @@ function tickIntro(): void {
   startedItselfAt = introEndsAt === 0 ? 0 : Date.now()
   introId = null
   loadedId = current.id
+  prepared = null
   player = next
   after.next()
   pause.began(next, current.id)
@@ -495,13 +516,21 @@ function onEnded(): void {
   const item = currentItem()
   if (loadedId === null || outcome !== null) return
   const score = player?.score() ?? null
-  const why = score === null ? (player?.finish()?.voice ?? null) : null
-  outcome = { t: 'ended', itemId: loadedId }
-  pause.ended()
-  if (score !== null) outcome.score = score
-  if (item !== null && (score !== null || why !== null))
+  const reason =
+    score === null ? (player?.finish()?.voice ?? undefined) : undefined
+  const endedId = loadedId
+  if (item !== null && (score !== null || reason !== undefined))
     prints[item.id] = player?.print(voice.face()) ?? undefined
-  if (item !== null) after.sung(item, score, why)
+  // Stop audio, stage, lyrics and remove YouTube's player before the card comes.
+  unload()
+  videoLyrics.follow(false, null, party)
+  outcome = {
+    t: 'ended',
+    itemId: endedId,
+    ...(score !== null && { score }),
+    ...(reason !== undefined && { voice: reason }),
+  }
+  if (item !== null) after.sung(item, score, reason)
   connection?.send(outcome)
 }
 
@@ -561,26 +590,6 @@ function newParty(): void {
   window.location.reload()
 }
 
-function onOk(): void {
-  const now = screen()
-  if (now === 'welcome') start()
-  else if (now === 'ended') newParty()
-  else if (now === 'moved') comeBack()
-  else if (now === 'idle') sendAgain()
-  else if (now === 'waiting') tryNow()
-  else if (now === 'score') after.close()
-  else if (now === 'intro') {
-    goOn()
-    introEndsAt = 0
-    tickIntro()
-  } else if (stuck) {
-    stuck = false
-    player?.play()
-    render()
-  } else if (Date.now() - startedItselfAt > LATE_START_MS)
-    pause.ask(!pause.isPaused())
-}
-
 /** OK on the card of a song that can't play yet. */
 function tryNow(): void {
   const card = waiting()
@@ -601,36 +610,6 @@ function skipItem(): PublicItem | null {
   return currentItem() ?? waiting()?.item ?? null
 }
 
-/** Only for the song it was pressed for: another may have come on since. */
-function isSkipArmed(): boolean {
-  const item = skipItem()
-  return (
-    item !== null &&
-    item.id === skipArmed.itemId &&
-    Date.now() < skipArmed.until
-  )
-}
-
-function onSkip(): void {
-  if (after.card() !== null) {
-    after.close()
-    return
-  }
-  const item = skipItem()
-  if (!started || item === null || inLobby()) return
-  window.clearTimeout(skipTimer)
-  if (isSkipArmed()) {
-    skipArmed.until = 0
-    connection?.send({ t: 'skip', itemId: item.id })
-    // The next video may be another matter.
-    if (item.arrival === 'refused') videos.tryAgain()
-  } else {
-    skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
-    skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
-  }
-  render()
-}
-
 /** The big code turns into the host's for a while, then back by itself. */
 function toggleHostCode(): void {
   hostCode = !hostCode
@@ -639,52 +618,45 @@ function toggleHostCode(): void {
   render()
 }
 
-function onAction(action: RemoteAction): boolean {
-  switch (action) {
-    case 'ok':
-      onOk()
-      return true
-    case 'skip':
-      onSkip()
-      return true
-    case 'updown':
-      if (inLobby() || screen() === 'waiting') toggleHostCode()
-      else if (currentItem() === null) return false
-      else setWide(!isWide())
-      return true
-    case 'wide':
-      setWide(!isWide())
-      return true
-    case 'again':
-      sendAgain()
-      return true
-    case 'host':
-      toggleHostCode()
-      return true
-    case 'back':
-      if (screen() !== 'playing' || !isWide()) return false
-      setWide(false)
-      return true
-    case 'play':
-      return pause.ask(false)
-    case 'pause':
-      return pause.ask(true)
-    case 'toggle':
-      return pause.ask(!pause.isPaused())
-    default:
-      return screen() === 'playing' && original.act(action)
-  }
-}
-
-/** The buttons come back with any press, and step aside again after it. */
-function onTouch(): void {
-  pause.seen()
-  const wereAway = Date.now() >= controlsUntil
-  controlsUntil = Date.now() + CONTROLS_MS
-  window.clearTimeout(controlsTimer)
-  controlsTimer = window.setTimeout(render, CONTROLS_MS + 50)
-  if (wereAway) render()
-}
+const remote = createTvRemoteActions({
+  screen,
+  inLobby,
+  isStarted: () => started,
+  isWide,
+  setWide,
+  isStuck: () => stuck,
+  unstick: () => {
+    stuck = false
+    player?.play()
+    render()
+  },
+  startedItselfAt: () => startedItselfAt,
+  hasCurrent: () => currentItem() !== null,
+  hasAgain: () => againItem() !== null,
+  hasWaiting: () => waiting() !== null,
+  skipItem,
+  afterCard: () => after.card(),
+  isRoomOwned: () => after.isRoomOwned(),
+  closeAfter: () => after.close(),
+  start,
+  newParty,
+  comeBack,
+  sendAgain,
+  tryNow,
+  startIntroNow: () => {
+    goOn()
+    introEndsAt = 0
+    tickIntro()
+  },
+  tryVideosAgain: () => videos.tryAgain(),
+  toggleHostCode,
+  setPaused: (next) => pause.ask(next),
+  togglePause: () => pause.ask(!pause.isPaused()),
+  originalAct: (action) => original.act(action),
+  onSeen: () => pause.seen(),
+  send,
+  render,
+})
 
 function setWide(next: boolean): void {
   if (isSong()) wideFor.song = next
@@ -746,9 +718,9 @@ function render(): void {
       !stuck &&
       noticeText === '' &&
       !orig.hasArrows &&
-      Date.now() >= controlsUntil,
+      remote.areControlsHidden(),
     hostCode,
-    skipArmed: isSkipArmed(),
+    skipArmed: remote.isSkipArmed(),
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
@@ -760,7 +732,9 @@ function render(): void {
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
-  wideEntry.follow(started && current !== null && (isWide() || orig.hasArrows))
+  wideEntry.follow(
+    needsBackEntry(now, started, current !== null, isWide(), orig.hasArrows),
+  )
 }
 
 function begin(): void {
@@ -786,9 +760,9 @@ function begin(): void {
 }
 
 bindRemote({
-  onAction,
+  onAction: remote.onAction,
   isSliding: () => screen() === 'playing' && original.view().hasArrows,
-  onTouch,
+  onTouch: remote.onTouch,
   onNote: probe,
 })
 keepKeysOnPage()

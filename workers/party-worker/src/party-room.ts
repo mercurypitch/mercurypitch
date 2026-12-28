@@ -14,14 +14,18 @@ import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
 import { WindowLimit } from './limits'
-import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songIdList, text, tryOf, } from './messages'
+import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, songIdList, text, tryOf, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
-import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { tickAfter } from './party-after'
+import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
+import type { RoomPresence } from './party-public'
+import { readPresence, toPublicState } from './party-public'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
+import { applyAfterMessage, clearAfterForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
-import { readAttachment } from './screens'
+import { canSend, readAttachment } from './screens'
 import { borrowRelay } from './song-relay'
 import { readAlignLine, readRecordId } from './video-lyrics'
 import type { VoiceRoom } from './voice'
@@ -29,16 +33,15 @@ import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
+type TvHello = Extract<Hello, { role: 'tv' }>
+type GuestHello = Extract<Hello, { role: 'guest' }>
+type JoinedAttachment = Exclude<Attachment, { role: 'pending' }>
 type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
 /** What the TV and a singer's phone say to each other through the room. */
 type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
 type Cheer = Extract<ClientMessage, { t: 'cheer' }>
 
 const STATE_KEY = 'party'
-/** A party nobody touched for this long is deleted. */
-const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
-/** After "End party", long enough for every screen to hear it. */
-const ENDED_GRACE_MS = 60 * 1000
 /** Phone songs one screen can say it has. */
 const MAX_SONG_IDS = 40
 /** A page's songs travel with its socket, which carries 2 KB at most. */
@@ -72,11 +75,6 @@ function actorOf(attachment: Attachment): Actor | null {
     return { kind: 'guest', guestId: attachment.guestId }
   }
   return null
-}
-
-/** Whether a page is a phone that has this song. */
-function canSend(page: Attachment, songId: string): boolean {
-  return page.role === 'guest' && page.songIds?.includes(songId) === true
 }
 
 function handoffWord(
@@ -206,13 +204,16 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   override async alarm(): Promise<void> {
     const party = this.party
     const now = Date.now()
-    if (
-      party !== null &&
-      party.status === 'open' &&
-      now - party.lastActiveAt < IDLE_EXPIRY_MS
-    ) {
-      await this.ctx.storage.setAlarm(party.lastActiveAt + IDLE_EXPIRY_MS)
-      return
+    if (party !== null && party.status === 'open') {
+      if (tickAfter(party, now)) {
+        touch(party, now)
+        await this.commit()
+        return
+      }
+      if (now - party.lastActiveAt < IDLE_EXPIRY_MS) {
+        await this.scheduleAlarm(party, now)
+        return
+      }
     }
     for (const ws of this.ctx.getWebSockets()) {
       try {
@@ -394,7 +395,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.broadcast()
       return
     }
-    const outcome = this.apply(party, actor, msg)
+    const outcome = this.apply(party, actor, msg, ws)
     if (!outcome.ok) {
       this.sendError(ws, outcome.error)
       return
@@ -464,21 +465,36 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     this.broadcast()
   }
 
-  private apply(party: PartyState, actor: Actor, msg: ClientMessage): Outcome {
+  private apply(
+    party: PartyState,
+    actor: Actor,
+    msg: ClientMessage,
+    ws: WebSocket,
+  ): Outcome {
+    const now = Date.now()
+    const afterOutcome = applyAfterMessage(
+      party,
+      actor,
+      msg,
+      ws,
+      this.presence().tvs,
+      now,
+    )
+    if (afterOutcome !== null) return afterOutcome
     switch (msg.t) {
       case 'have':
-        setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
+        setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS), now)
         return { ok: true }
       case 'videos':
-        return setVideos(party, actor, msg.play === true, text(msg.itemId))
+        return setVideos(party, actor, msg.play === true, text(msg.itemId), now)
       case 'remove':
-        return removeItem(party, actor, text(msg.itemId))
+        return removeItem(party, actor, text(msg.itemId), now)
       case 'playNext':
         return playNext(party, actor, text(msg.itemId))
       case 'move':
         return moveItem(party, actor, text(msg.itemId), Number(msg.by) || 0)
       case 'again':
-        return singAgain(party, actor, text(msg.itemId), Date.now())
+        return singAgain(party, actor, text(msg.itemId), now)
       case 'skip':
         return skip(party, actor, text(msg.itemId))
       case 'pause':
@@ -502,8 +518,6 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           shiftMs: msg.shiftMs,
           shiftBy: msg.shiftBy,
         })
-      case 'ended':
-        return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
       case 'failed':
         return songFailed(party, actor, text(msg.itemId), Number(msg.code) || 0)
       case 'rename':
@@ -519,55 +533,71 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
+  private helloTv(
+    ws: WebSocket,
+    party: PartyState,
+    msg: TvHello,
+  ): JoinedAttachment | null {
+    if (!sameToken(text(msg.tvToken), party.tvToken)) {
+      this.sendError(ws, 'bad_token')
+      ws.close(4401, 'Bad token')
+      return null
+    }
+    const attachment: JoinedAttachment = {
+      role: 'tv',
+      ready: msg.ready === true,
+      behind: msg.behind === true,
+      receives: msg.receives === true,
+      after: msg.after === true,
+    }
+    this.takeOver(ws, text(msg.page, 32))
+    const now = Date.now()
+    setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS), now)
+    setVideos(party, { kind: 'tv' }, msg.videos !== false, '', now)
+    clearAfterForLegacyTv(party, attachment.after === true)
+    return attachment
+  }
+
+  private helloGuest(
+    ws: WebSocket,
+    party: PartyState,
+    msg: GuestHello,
+  ): JoinedAttachment | null {
+    const secret = text(msg.secret, 64)
+    if (secret.length < 16) {
+      this.sendError(ws, 'bad_message')
+      return null
+    }
+    const joined = joinGuest(
+      party,
+      secret,
+      text(msg.name, 100),
+      sameToken(text(msg.hostToken), party.hostToken),
+    )
+    if (!joined.ok) {
+      this.sendError(ws, joined.error)
+      ws.close(4403, 'Cannot join')
+      return null
+    }
+    return {
+      role: 'guest',
+      guestId: joined.guest.id,
+      songIds: songIdList(msg.songIds, MAX_PAGE_SONGS),
+      ...(typeof msg.canMic === 'boolean' ? { canMic: msg.canMic } : {}),
+    }
+  }
+
   private async hello(
     ws: WebSocket,
     party: PartyState,
     msg: Hello,
   ): Promise<void> {
-    let attachment: Attachment
     const noVideos = party.wereRefused
-    if (msg.role === 'tv') {
-      if (!sameToken(text(msg.tvToken), party.tvToken)) {
-        this.sendError(ws, 'bad_token')
-        ws.close(4401, 'Bad token')
-        return
-      }
-      attachment = {
-        role: 'tv',
-        ready: msg.ready === true,
-        behind: msg.behind === true,
-        receives: msg.receives === true,
-      }
-      this.takeOver(ws, text(msg.page, 32))
-      setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
-      setVideos(party, { kind: 'tv' }, msg.videos !== false)
-    } else if (msg.role === 'guest') {
-      const secret = text(msg.secret, 64)
-      if (secret.length < 16) {
-        this.sendError(ws, 'bad_message')
-        return
-      }
-      const joined = joinGuest(
-        party,
-        secret,
-        text(msg.name, 100),
-        sameToken(text(msg.hostToken), party.hostToken),
-      )
-      if (!joined.ok) {
-        this.sendError(ws, joined.error)
-        ws.close(4403, 'Cannot join')
-        return
-      }
-      attachment = {
-        role: 'guest',
-        guestId: joined.guest.id,
-        songIds: songIdList(msg.songIds, MAX_PAGE_SONGS),
-        ...(typeof msg.canMic === 'boolean' ? { canMic: msg.canMic } : {}),
-      }
-    } else {
-      this.sendError(ws, 'bad_message')
-      return
-    }
+    let attachment: JoinedAttachment | null = null
+    if (msg.role === 'tv') attachment = this.helloTv(ws, party, msg)
+    else if (msg.role === 'guest') attachment = this.helloGuest(ws, party, msg)
+    else this.sendError(ws, 'bad_message')
+    if (attachment === null) return
     ws.serializeAttachment(attachment)
     this.send(ws, {
       t: 'welcome',
@@ -700,38 +730,20 @@ export class PartyRoom extends DurableObject<PartyEnv> {
 
   private async save(party: PartyState): Promise<void> {
     await this.ctx.storage.put(STATE_KEY, party)
-    if (party.status === 'ended') {
-      await this.ctx.storage.setAlarm(Date.now() + ENDED_GRACE_MS)
-    } else if ((await this.ctx.storage.getAlarm()) === null) {
-      await this.ctx.storage.setAlarm(party.lastActiveAt + IDLE_EXPIRY_MS)
-    }
+    await this.scheduleAlarm(party, Date.now())
+  }
+
+  /** Keeps one Durable Object alarm for both the countdown between two songs
+   * and the party's idle expiry. */
+  private async scheduleAlarm(party: PartyState, now: number): Promise<void> {
+    const current = await this.ctx.storage.getAlarm()
+    const target = nextAlarmAt(party, current, now)
+    if (target !== null) await this.ctx.storage.setAlarm(target)
   }
 
   /** Who is connected right now, read from the open sockets. */
-  private presence(leaving?: WebSocket): Presence & {
-    sockets: WebSocket[]
-    tvs: Extract<Attachment, { role: 'tv' }>[]
-  } {
-    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
-    const pages = sockets.map(readAttachment)
-    const tvs = pages.filter((page) => page.role === 'tv')
-    const guests = pages.filter((page) => page.role === 'guest')
-    return {
-      sockets,
-      tvs,
-      tvOnline: tvs.length > 0,
-      tvReady: tvs.some((tv) => tv.ready === true),
-      tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
-      tvReceives: tvs.some((tv) => tv.receives === true),
-      originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
-      online: new Set(guests.map((page) => page.guestId)),
-      canMic: new Set(
-        guests
-          .filter((page) => page.canMic !== false)
-          .map((page) => page.guestId),
-      ),
-      sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
-    }
+  private presence(leaving?: WebSocket): RoomPresence {
+    return readPresence(this.ctx.getWebSockets(), leaving)
   }
 
   /** Sends the public state to every joined screen. */

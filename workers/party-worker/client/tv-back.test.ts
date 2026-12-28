@@ -327,4 +327,116 @@ describe('TV Back handling with history entry', () => {
     expect(tv.history.leftPage).toBe(false)
     expect(tv.isWide()).toBe(false)
   })
+
+  it('closes any end card (counting, held, waiting, replay) on LG history Back, Samsung 10009, and Escape without leaving /tv', async () => {
+    for (const kind of ['counting', 'held', 'waiting', 'replay'] as const) {
+      for (const method of ['webos', 'tizen', 'escape'] as const) {
+        const win = new EventTarget()
+        const doc = Object.assign(new EventTarget(), {
+          getElementById: () => ({ className: '' }),
+        })
+        const history: HistoryStub = {
+          stack: ['before', '/tv'],
+          index: 1,
+          leftPage: false,
+          pushState(_state: unknown, _unused: string) {
+            this.stack = this.stack.slice(0, this.index + 1)
+            this.stack.push('/tv#entry')
+            this.index = this.stack.length - 1
+          },
+          back() {
+            if (this.index === 0) return
+            this.index -= 1
+            if (this.stack[this.index] === 'before') {
+              this.leftPage = true
+              return
+            }
+            window.setTimeout(() => {
+              if (!this.leftPage) win.dispatchEvent(new Event('popstate'))
+            }, 0)
+          },
+        }
+        vi.stubGlobal(
+          'window',
+          Object.assign(win, {
+            history,
+            setTimeout: globalThis.setTimeout.bind(globalThis),
+            clearTimeout: globalThis.clearTimeout.bind(globalThis),
+          }),
+        )
+        vi.stubGlobal('document', doc)
+
+        let onScore: string | null = kind
+        let continues = 0
+        const dismiss = (): boolean => {
+          if (onScore === null) return false
+          continues += 1
+          onScore = null
+          sync()
+          return true
+        }
+        const entry = createWideEntry(() => {
+          dismiss()
+        })
+        const sync = (): void => {
+          entry.follow(onScore !== null)
+        }
+        bindRemote({
+          onAction(action) {
+            if (action === 'back') return dismiss()
+            return false
+          },
+          isSliding: () => false,
+          onTouch: () => undefined,
+          onNote: () => undefined,
+        })
+        sync()
+
+        const sendKey = (code: number): Event => {
+          const ev = Object.assign(new Event('keydown', { cancelable: true }), {
+            keyCode: code,
+            which: code,
+            key: '',
+            repeat: false,
+          })
+          doc.dispatchEvent(ev)
+          doc.dispatchEvent(
+            Object.assign(new Event('keyup', { cancelable: true }), {
+              keyCode: code,
+              which: code,
+              key: '',
+            }),
+          )
+          return ev
+        }
+
+        if (method === 'webos') {
+          sendKey(461)
+          history.back()
+        } else if (method === 'tizen') {
+          const ev = sendKey(KEY.backTizen)
+          expect(ev.defaultPrevented).toBe(true)
+        } else {
+          const ev = sendKey(KEY.escape)
+          expect(ev.defaultPrevented).toBe(true)
+        }
+        await vi.advanceTimersByTimeAsync(20)
+
+        expect(history.leftPage, `${kind}/${method} must stay on /tv`).toBe(
+          false,
+        )
+        expect(onScore, `${kind}/${method} must close card`).toBeNull()
+        expect(continues, `${kind}/${method} must continue once`).toBe(1)
+
+        // From the plain page afterwards, Back still leaves /tv.
+        const plainTizen = sendKey(KEY.backTizen)
+        expect(plainTizen.defaultPrevented).toBe(false)
+        history.back()
+        await vi.advanceTimersByTimeAsync(20)
+        expect(history.leftPage, `${kind}/${method} plain back leaves`).toBe(
+          true,
+        )
+      }
+    }
+  })
 })

@@ -5,6 +5,7 @@
 // Nothing is ever drawn over it, no part of it is hidden, and it stops when
 // the page is (docs/plans/karaoke-party.md has YouTube's rules).
 
+import type { PublicItem } from '../src/protocol'
 import { byId } from './common'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import type { VideoPlayback } from './video-lyrics-api'
@@ -30,10 +31,14 @@ function stateName(state: number): string {
 const GIVE_UP_MS = 20000
 
 export interface YouTubePlayer extends StagePlayer {
-  /** Fetches YouTube's script, unless it is here or on its way. */
-  prepare(): void
+  /** Fetches YouTube's script; creates the player frame once a video needs it. */
+  prepare(item?: PublicItem): void
   /** YouTube never loaded: no internet, or blocked. */
   isMissing(): boolean
+  /** The IFrame API loaded, even while the player frame is removed between songs. */
+  isApiReady(): boolean
+  /** True while a YouTube player frame is prepared, pending, or active. */
+  hasPlayer(): boolean
   /** The same for every video: its player takes orders. */
   isReady(): boolean
   /** Current player time, duration and active video id (for ad detection). */
@@ -43,6 +48,10 @@ export interface YouTubePlayer extends StagePlayer {
 export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   /** Null until it takes orders. */
   let player: YT.Player | null = null
+  /** A player being built; cleared if stop() runs before onReady. */
+  let pending: YT.Player | null = null
+  let apiReady = false
+  let wantPlayer = false
   let isAsked = false
   let missing = false
   let giveUpTimer = 0
@@ -52,6 +61,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   function fetchApi(): void {
     const page: Window = window
     page.YT = undefined
+    apiReady = false
     isAsked = true
     missing = false
     window.clearTimeout(giveUpTimer)
@@ -64,13 +74,13 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
 
   function giveUp(): void {
     window.clearTimeout(giveUpTimer)
-    if (player !== null) return
+    if (player !== null || apiReady) return
     missing = true
     events.onReady()
   }
 
   /** The API puts its frame in the element's place. One that never came to life
-   * makes room for the next. */
+   * or finished makes room for the next, leaving no iframe in the page. */
   function clearPlace(): void {
     const old = byId('player')
     const place = document.createElement('div')
@@ -80,7 +90,8 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
 
   function create(): void {
     const api = window.YT
-    if (api === undefined || player !== null) return
+    if (api === undefined || player !== null || pending !== null) return
+    apiReady = true
     clearPlace()
     const made = new api.Player('player', {
       width: '100%',
@@ -98,19 +109,33 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
       events: {
         onReady: () => {
           window.clearTimeout(giveUpTimer)
+          if (pending !== made) {
+            try {
+              made.destroy?.()
+            } catch {
+              // Already removed.
+            }
+            return
+          }
+          pending = null
           player = made
           missing = false
           events.onReady()
         },
-        onStateChange: (event) => onState(event.data),
+        onStateChange: (event) => {
+          if (player === made) onState(event.data)
+        },
         onError: (event) => {
+          if (player !== made) return
           events.onNote(`error ${event.data} | ${describe()}`)
           events.onFailed(event.data)
         },
-        onPlaybackQualityChange: (event) =>
-          events.onNote(`quality ${event.data}`),
+        onPlaybackQualityChange: (event) => {
+          if (player === made) events.onNote(`quality ${event.data}`)
+        },
       },
     })
+    pending = made
   }
 
   function onState(state: number): void {
@@ -126,18 +151,43 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     return `t=${player.getCurrentTime().toFixed(1)}/${Math.round(player.getDuration())}s ${stateName(player.getPlayerState())} loaded=${loaded}% q=${player.getPlaybackQuality()}`
   }
 
-  window.onYouTubeIframeAPIReady = create
+  window.onYouTubeIframeAPIReady = () => {
+    window.clearTimeout(giveUpTimer)
+    apiReady = true
+    missing = false
+    if (wantPlayer) create()
+    else events.onReady()
+  }
 
   return {
-    prepare() {
+    prepare(item) {
+      if (item !== undefined) wantPlayer = true
       if (!isAsked || missing) fetchApi()
+      else if (wantPlayer && apiReady && player === null && pending === null)
+        create()
     },
+    isApiReady: () => apiReady || player !== null,
+    hasPlayer: () => player !== null || pending !== null || wantPlayer,
     isReady: () => player !== null,
     isMissing: () => missing,
     load: (item) => player?.loadVideoById(item.media.id),
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
-    stop: () => player?.stopVideo(),
+    stop() {
+      wantPlayer = false
+      const target = player ?? pending
+      player = null
+      pending = null
+      if (target !== null) {
+        try {
+          target.stopVideo()
+          target.destroy?.()
+        } catch {
+          // Already gone.
+        }
+      }
+      clearPlace()
+    },
     score: () => null,
     finish: () => null,
     print: () => null,

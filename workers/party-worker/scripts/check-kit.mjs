@@ -1,10 +1,27 @@
 // What the party's browser checks share: a headless browser, a TV page with
 // the stand-in YouTube player, phones that join, and one line per check.
 
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { dirname, extname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { FAKE_YT } from './fake-youtube.mjs'
 
+const here = dirname(fileURLToPath(import.meta.url))
+const workerDir = join(here, '..')
+const publicDir = join(workerDir, 'public')
 const require = createRequire(import.meta.url)
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.json': 'application/json',
+  '.mp4': 'video/mp4',
+}
 
 export const BASE = process.env.PARTY_BASE || 'http://127.0.0.1:8791'
 /** The app's dev server makes its own certificate. */
@@ -121,11 +138,11 @@ export async function joinPhone(
   return { context, page }
 }
 
-export function waitScreen(tv, name) {
+export function waitScreen(tv, name, timeout = 10000) {
   return tv.waitForFunction(
     (screen) => document.body.className.includes(`screen-${screen}`),
     name,
-    { timeout: 10000 },
+    { timeout },
   )
 }
 
@@ -339,5 +356,200 @@ export function songFile(name, seconds) {
     name: `${name}.mpsong`,
     mimeType: 'application/octet-stream',
     buffer: Buffer.concat([head, manifest, ...parts.map((part) => part[1])]),
+  }
+}
+
+/** Loads the real PartyRoom in-process via esbuild so checks need no open port. */
+export async function loadPartyRoom() {
+  const esbuild = createRequire(require.resolve('vite'))('esbuild')
+  const built = await esbuild.build({
+    absWorkingDir: workerDir,
+    stdin: {
+      contents: `export { openRoom, HOST_TOKEN, TV_TOKEN } from './src/testing/fake-room'`,
+      resolveDir: workerDir,
+      loader: 'ts',
+    },
+    alias: {
+      'cloudflare:workers': join(
+        workerDir,
+        'src/testing/cloudflare-workers.ts',
+      ),
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    write: false,
+    logLevel: 'warning',
+  })
+  const b64 = Buffer.from(built.outputFiles[0].contents).toString('base64')
+  return import(`data:text/javascript;base64,${b64}`)
+}
+
+/** Offline in-process PartyRoom peer opener (assets, WS, oEmbed, DataChannel). */
+export function createPartyHarness(party, session, sound, titles = {}) {
+  const orig = globalThis.fetch
+  globalThis.fetch = async (u, init) => {
+    const s = typeof u === 'string' ? u : u.url
+    if (!s.includes('youtube.com/oembed')) return orig(u, init)
+    const k = Object.keys(titles).find((id) => s.includes(id))
+    return Response.json(k ? titles[k] : { title: 'Song', author_name: '' })
+  }
+  const peers = new Map()
+  let seq = 0
+  const emit = (p, a) =>
+    p && !p.isClosed()
+      ? p.evaluate((x) => window.__rtcEv?.(...x), a).catch(() => {})
+      : null
+  const rtcInit = () => {
+    const chs = new Map()
+    const sdp = (type, id) => ({
+      type,
+      sdp: `v=0\r\na=c:${id}\r\na=candidate:1 1 udp 1 127.0.0.1 9 typ host\r\n`,
+    })
+    window.__rtcEv = (ev, id, d) => {
+      const c = chs.get(id)
+      if (!c) return
+      if (ev === 'o' && c.readyState !== 'open')
+        ((c.readyState = 'open'), c.onopen?.())
+      else if (ev === 'm' && c.readyState === 'open') c.onmessage?.({ data: d })
+      else if (ev === 'x' && c.readyState !== 'closed')
+        ((c.readyState = 'closed'), c.onclose?.(), chs.delete(id))
+    }
+    window.RTCPeerConnection = class extends EventTarget {
+      createDataChannel(label) {
+        return (this._c = {
+          label,
+          readyState: 'connecting',
+          bufferedAmount: 0,
+        })
+      }
+      async createOffer() {
+        const id = (this._i = await window.__rtc('o', this._c?.label ?? 'v'))
+        if (this._c) {
+          this._c.send = (d) => window.__rtc('s', id, [1, d])
+          this._c.close = () => window.__rtc('x', id)
+          chs.set(id, this._c)
+        }
+        return sdp('offer', id)
+      }
+      async setLocalDescription(d) {
+        this.localDescription = d
+        this.iceGatheringState = 'complete'
+        setTimeout(() => this.onicecandidate?.({ candidate: null }), 5)
+      }
+      async setRemoteDescription(d) {
+        const id = /a=c:(\S+)/.exec(d.sdp || '')?.[1]
+        if (!id) return
+        if (d.type === 'offer') {
+          this._i = id
+          const c = {
+            label: (await window.__rtc('a', id)) || 'v',
+            readyState: 'connecting',
+            bufferedAmount: 0,
+            send: (x) => window.__rtc('s', id, [0, x]),
+            close: () => window.__rtc('x', id),
+          }
+          chs.set(id, c)
+          setTimeout(() => this.ondatachannel?.({ channel: c }), 10)
+        } else setTimeout(() => window.__rtc('p', id), 15)
+      }
+      createAnswer = () => Promise.resolve(sdp('answer', this._i))
+      getStats = () => Promise.resolve(new Map())
+      close = () => (this._i ? window.__rtc('x', this._i) : null)
+    }
+  }
+  return {
+    async open(browser, { label, url, name, ctx: opts, prepare, fails }) {
+      const ctx = await browser.newContext({ ...opts, ...CERTIFICATE })
+      await ctx.addInitScript(rtcInit)
+      if (prepare) await ctx.addInitScript(prepare)
+      await ctx.route('**/iframe_api', (r) =>
+        r.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
+      )
+      await ctx.route('**/instrumental.m4a', (r) => {
+        const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range ?? '')
+        const [a, b] = [Number(m?.[1] ?? 0), Number(m?.[2] || sound.length - 1)]
+        return r.fulfill({
+          status: 206,
+          headers: {
+            'Content-Type': 'audio/wav',
+            'Accept-Ranges': 'bytes',
+            'Content-Range': `bytes ${a}-${b}/${sound.length}`,
+          },
+          body: sound.subarray(a, b + 1),
+        })
+      })
+      await ctx.route('**/vocal.m4a', (r) =>
+        r.fulfill({ status: 404, body: '' }),
+      )
+      await ctx.route('https://party.test/**', (r) => {
+        const { pathname: p } = new URL(r.request().url())
+        if (p === '/api/party' && r.request().method() === 'POST')
+          return r.fulfill({
+            contentType: 'application/json',
+            body: JSON.stringify(session),
+          })
+        if (p.startsWith('/api/party/'))
+          return r.fulfill({
+            contentType: 'application/json',
+            body: JSON.stringify({ code: session.code }),
+          })
+        const rel =
+          p === '/tv'
+            ? 'party/tv.html'
+            : p === '/' || /^\/[PH]\//.test(p)
+              ? 'party/index.html'
+              : p.replace(/^\//, '')
+        const full = join(publicDir, rel)
+        return existsSync(full)
+          ? r.fulfill({
+              contentType: MIME[extname(full)] ?? 'application/octet-stream',
+              body: readFileSync(full),
+            })
+          : r.fulfill({ status: 404, body: '' })
+      })
+      const page = await ctx.newPage()
+      await page.exposeFunction('__rtc', async (op, id, arg) => {
+        if (op === 'o') {
+          const k = `c${(seq += 1)}`
+          return (peers.set(k, { a: page, b: null, l: id }), k)
+        }
+        const e = peers.get(id)
+        if (!e) return null
+        if (op === 'a') return ((e.b = page), e.l)
+        if (op === 's') return emit(arg[0] ? e.b : e.a, ['m', id, arg[1]])
+        if (op === 'x') peers.delete(id)
+        const tag = op === 'p' ? 'o' : 'x'
+        return Promise.all([emit(e.a, [tag, id]), emit(e.b, [tag, id])])
+      })
+      page.on('pageerror', (e) => fails.push(`${label}: ${e.message}`))
+      await page.routeWebSocket(/\/api\/party\/.*\/ws$/, (ws) => {
+        const sock = party.open()
+        const [s0, c0] = [sock.send.bind(sock), sock.close.bind(sock)]
+        sock.send = (f) => (s0(f), ws.send(f))
+        sock.close = (c) => (c0(c), ws.close({ code: c ?? 1000 }))
+        ws.onMessage((m) =>
+          m === 'ping'
+            ? ws.send('pong')
+            : void party.room.webSocketMessage(sock, String(m)),
+        )
+        ws.onClose(() => void party.room.webSocketClose(sock, 1000))
+      })
+      await page.goto(url)
+      if (name) {
+        await page.fill('#name-input', name)
+        await page.press('#name-input', 'Enter')
+        await page.waitForFunction(
+          () =>
+            document.getElementById('conn-text')?.textContent === 'Connected',
+        )
+      } else {
+        await page.waitForFunction(() =>
+          document.getElementById('top')?.className.includes('is-online'),
+        )
+      }
+      return { ctx, page }
+    },
   }
 }

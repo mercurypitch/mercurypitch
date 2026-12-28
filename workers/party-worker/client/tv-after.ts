@@ -1,39 +1,62 @@
 // ============================================================
-// Party TV after a song — its score, and the others' cheers
+// Party TV after a song — its score, the others' cheers, and the room's wait
 // ============================================================
 //
-// A song has a score if the singer's phone listened, and any song may have
-// cheers (src/cheers.ts). Either gets its singer a card, before the next one
-// is called up. The clapping mostly starts when the singing stops, so cheers
-// bring the card up then too, as long as the next song isn't on.
+// With a room that tracks the state between two songs (party.after), the TV
+// draws the end card from the room's state and never decides by itself when
+// the card ends. With an older room (no autoAdvance field), the TV falls back
+// to its local timed card so a song always follows a song.
 
-import type { Cheers, PublicItem, ServerMessage } from '../src/protocol'
+import type { AfterVoice, PublicAfter } from '../src/after-song'
+import type { Cheers, PublicItem, PublicState, ServerMessage, } from '../src/protocol'
 import { cheersOf, sharesOf } from '../src/set-list'
 import { scoreMs } from './score-show'
 
-/** How long a card for cheers alone stands. */
+export type { AfterVoice }
+export type { OkGuard, ScoreDecision, ScoreWant } from './tv-after-keys'
+export {
+  createOkGuard,
+  needsBackEntry,
+  OK_GUARD_MS,
+  scoreCardAction,
+  shouldStageSong,
+} from './tv-after-keys'
+
+/** How long a card for cheers alone stands on an older room. */
 export const CHEERS_MS = 7000
-/** It never goes in the middle of the clapping, */
+/** On an older room: it never goes in the middle of the clapping, */
 const CLAP_MS = 2500
 /** and doesn't stay for ever either. */
 const MOST_MS = 16_000
 /** Lights that go up as it comes, and how far apart. */
 const VOLLEY = 8
 const VOLLEY_MS = 360
-
-/** Why an unscored end card opens when the singer was heard: the original
- * singer was on, or too few notes were counted. */
-export type AfterVoice = 'original' | 'few'
+/** How often the TV redraws the countdown ring while a card counts down. */
+const TICK_MS = 200
 
 export interface AfterCard {
   item: PublicItem
   score: number | null
   voice?: AfterVoice
   cheers: Cheers
+  /** Present when the room owns the state between two songs. */
+  room?: PublicAfter
+  /** Local milliseconds left of the bubble's animation before the wait starts. */
+  revealLeftMs?: number
+  /** Local milliseconds left until the next song starts by itself. */
+  countLeftMs?: number
+  /** Next ready song in the queue, if any. */
+  next?: PublicItem | null
+  /** First unready song waiting in the queue when none is ready yet. */
+  waitingSong?: PublicItem | null
+  /** Party code for the waiting card. */
+  code?: string
 }
 
 export interface AfterEvents {
   onChange(): void
+  /** Lightweight tick for the countdown ring/number (defaults to onChange). */
+  onTick?(): void
   /** The card has gone: the next singer is up. */
   onOver(): void
   /** So many lights of this guest go up. */
@@ -42,23 +65,49 @@ export interface AfterEvents {
 
 export interface AfterSong {
   card(): AfterCard | null
+  /** True once the room has reported `autoAdvance` and owns between-songs state. */
+  isRoomOwned(): boolean
+  /** Follows the room's between-songs state. */
+  sync(party: PublicState | null, now?: number): void
   onCheer(cheer: Extract<ServerMessage, { t: 'cheer' }>): void
   /** A song was sung to its end. */
   sung(item: PublicItem, score: number | null, voice?: AfterVoice | null): void
   /** The next song plays: from now on cheers are for that. */
   next(): void
-  /** Takes the card down before its time. */
+  /** Takes the card down before its time (older rooms, or tab moved). */
   close(): void
+}
+
+interface LocalCard {
+  item: PublicItem
+  score: number | null
+  voice?: AfterVoice
 }
 
 export function createAfterSong(events: AfterEvents): AfterSong {
   /** Cheers since this page was loaded, by song and guest. */
   const heard: Record<string, Record<string, number> | undefined> = {}
-  let last: {
+  let roomOwned = false
+  /** Optimistic card between TV onEnded() and the room's next state broadcast. */
+  let pending: LocalCard | null = null
+  /** Active room-driven card derived from party.after. */
+  let synced: {
     item: PublicItem
     score: number | null
     voice?: AfterVoice
+    room: PublicAfter
+    next: PublicItem | null
+    waitingSong: PublicItem | null
+    code: string
   } | null = null
+  let revealEndsAt = 0
+  let countEndsAt: number | null = null
+  let tickTimer = 0
+  let lastWasRevealing = false
+  let volleyedId = ''
+
+  // Legacy (older room) state.
+  let last: LocalCard | null = null
   let isUp = false
   let endsAt = 0
   let latest = 0
@@ -73,13 +122,59 @@ export function createAfterSong(events: AfterEvents): AfterSong {
     return all
   }
 
+  function fireVolley(itemId: string, cheers: Cheers): void {
+    if (volleyedId === itemId || cheersOf({ cheers }) === 0) return
+    volleyedId = itemId
+    const fans = Object.keys(cheers)
+      .map((guestId) => ({ guestId, count: cheers[guestId] }))
+      .sort((one, other) => other.count - one.count)
+    sharesOf(fans, VOLLEY).forEach((guestId, n) => {
+      window.setTimeout(() => events.light(guestId, 1), n * VOLLEY_MS)
+    })
+  }
+
+  function stopTick(): void {
+    window.clearInterval(tickTimer)
+    tickTimer = 0
+  }
+
+  function ensureTick(): void {
+    const now = Date.now()
+    const needsTick =
+      synced !== null &&
+      (revealEndsAt > now || (countEndsAt !== null && countEndsAt > now))
+    if (!needsTick) {
+      stopTick()
+      return
+    }
+    if (tickTimer !== 0) return
+    lastWasRevealing = revealEndsAt > now
+    tickTimer = window.setInterval(() => {
+      if (synced === null) {
+        stopTick()
+        return
+      }
+      const at = Date.now()
+      const revealing = revealEndsAt > at
+      const done = !revealing && (countEndsAt === null || countEndsAt <= at)
+      if (done) stopTick()
+      if (lastWasRevealing && !revealing) {
+        lastWasRevealing = false
+        events.onChange()
+        return
+      }
+      if (events.onTick !== undefined) events.onTick()
+      else events.onChange()
+    }, TICK_MS)
+  }
+
   function standUntil(at: number): void {
     endsAt = at
     window.clearTimeout(timer)
     timer = window.setTimeout(close, endsAt - Date.now())
   }
 
-  function open(score: number | null): void {
+  function openLegacy(score: number | null): void {
     isUp = true
     const long = score === null ? CHEERS_MS : scoreMs(score)
     latest = Date.now() + Math.max(long, MOST_MS)
@@ -88,43 +183,154 @@ export function createAfterSong(events: AfterEvents): AfterSong {
 
   function close(): void {
     window.clearTimeout(timer)
+    stopTick()
+    pending = null
+    synced = null
+    countEndsAt = null
+    revealEndsAt = 0
     last = null
     if (!isUp) return
     isUp = false
     events.onOver()
   }
 
+  function clearRoomCard(notify: boolean): void {
+    const wasShowing = synced !== null || pending !== null
+    stopTick()
+    pending = null
+    synced = null
+    countEndsAt = null
+    revealEndsAt = 0
+    if (notify && wasShowing) events.onOver()
+  }
+
+  function applySyncedAfter(
+    party: PublicState,
+    after: PublicAfter,
+    now: number,
+  ): void {
+    pending = null
+    const found = party.history.find((item) => item.id === after.itemId)
+    if (found === undefined) {
+      clearRoomCard(false)
+      return
+    }
+    const nextReady =
+      party.queue.find((item) => item.arrival === 'here') ?? null
+    const waitingSong = nextReady === null ? (party.queue[0] ?? null) : null
+    synced = {
+      item: found,
+      score: found.score,
+      ...(found.voice === undefined ? {} : { voice: found.voice }),
+      room: after,
+      next: nextReady,
+      waitingSong,
+      code: party.code,
+    }
+    revealEndsAt = now + after.revealMs
+    countEndsAt =
+      after.kind === 'counting' && after.inMs !== undefined
+        ? now + after.inMs
+        : null
+    const hasOrb = found.score !== null || found.voice !== undefined
+    if (!hasOrb) fireVolley(found.id, cheersFor(found))
+    ensureTick()
+  }
+
+  function buildRoomCard(): AfterCard | null {
+    if (synced !== null) {
+      const now = Date.now()
+      const revealLeftMs = Math.max(0, revealEndsAt - now)
+      const countLeftMs =
+        countEndsAt === null ? undefined : Math.max(0, countEndsAt - now)
+      return {
+        item: synced.item,
+        score: synced.score,
+        ...(synced.voice === undefined ? {} : { voice: synced.voice }),
+        cheers: cheersFor(synced.item),
+        room: synced.room,
+        revealLeftMs,
+        ...(countLeftMs === undefined ? {} : { countLeftMs }),
+        next: synced.next,
+        waitingSong: synced.waitingSong,
+        code: synced.code,
+      }
+    }
+    if (pending !== null) {
+      return {
+        ...pending,
+        cheers: cheersFor(pending.item),
+      }
+    }
+    return null
+  }
+
+  function currentCard(): AfterCard | null {
+    if (roomOwned) return buildRoomCard()
+    return last !== null && isUp
+      ? { ...last, cheers: cheersFor(last.item) }
+      : null
+  }
+
   return {
-    card: () =>
-      last !== null && isUp ? { ...last, cheers: cheersFor(last.item) } : null,
+    card: currentCard,
+    isRoomOwned: () => roomOwned,
+    sync(party, now = Date.now()) {
+      if (party === null) {
+        clearRoomCard(true)
+        return
+      }
+      if (party.autoAdvance === undefined) return
+      roomOwned = true
+      window.clearTimeout(timer)
+      isUp = false
+      last = null
+
+      const after = party.after
+      if (after === undefined) {
+        // Keep optimistic card only while our ended frame is still in flight.
+        if (pending !== null && party.current?.id === pending.item.id) return
+        clearRoomCard(true)
+        return
+      }
+      applySyncedAfter(party, after, now)
+    },
     onCheer({ itemId, guestId, n, total }) {
       heard[itemId] = { ...heard[itemId], [guestId]: total }
       events.light(guestId, n)
+      if (roomOwned) {
+        if (synced?.item.id === itemId || pending?.item.id === itemId) {
+          events.onChange()
+        }
+        return
+      }
       // During a song nothing on the page tells the count.
       if (last?.item.id !== itemId) return
-      if (!isUp) open(null)
+      if (!isUp) openLegacy(null)
       const clapping = Math.min(latest, Date.now() + CLAP_MS)
       if (clapping > endsAt) standUntil(clapping)
       events.onChange()
     },
     sung(item, score, voice) {
-      last = voice == null ? { item, score } : { item, score, voice }
+      const card: LocalCard =
+        voice == null ? { item, score } : { item, score, voice }
       const cheers = cheersFor(item)
       const hasOrb = score !== null || voice != null
-      if (!hasOrb && cheersOf({ cheers }) === 0) return
-      open(score)
-      // A score or voice card has fireworks of its own.
-      if (!hasOrb) {
-        const fans = Object.keys(cheers)
-          .map((guestId) => ({ guestId, count: cheers[guestId] }))
-          .sort((one, other) => other.count - one.count)
-        sharesOf(fans, VOLLEY).forEach((guestId, n) => {
-          window.setTimeout(() => events.light(guestId, 1), n * VOLLEY_MS)
-        })
+      if (roomOwned) {
+        pending = card
+        if (!hasOrb) fireVolley(item.id, cheers)
+        events.onChange()
+        return
       }
+      last = card
+      if (!hasOrb && cheersOf({ cheers }) === 0) return
+      openLegacy(score)
+      // A score or voice card has fireworks of its own.
+      if (!hasOrb) fireVolley(item.id, cheers)
       events.onChange()
     },
     next() {
+      pending = null
       last = null
     },
     close,

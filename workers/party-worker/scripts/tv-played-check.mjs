@@ -97,6 +97,7 @@ try {
     null,
     { timeout: 8000 },
   )
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter') // start now
   await tv.waitForFunction(
     () => document.body.className.indexOf('screen-playing') !== -1,
@@ -196,6 +197,7 @@ try {
     { timeout: 8000 },
   )
   check('OK on the empty stage puts it back on stage', true)
+  await tv.waitForTimeout(800)
   await tv.keyboard.press('Enter')
   await tv.waitForFunction(
     () => document.body.className.indexOf('screen-playing') !== -1,
