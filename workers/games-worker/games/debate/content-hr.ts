@@ -1,5 +1,5 @@
 // ============================================================
-// Bez Filtera content pack (HR) — 30 topics, 75 prompts, 20 twists, 25 words
+// Bez Filtera content pack (HR) — 30 topics, 91 prompts, 20 twists, 25 words
 // ============================================================
 //
 // Structured as a DebateContentPack so English (content-en.ts) or custom decks
@@ -81,7 +81,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       hintsA: [
         'U cijeloj pekari piše burek sa sirom, a pekar zna bolje od interneta.',
         'Sir spašava život u 4 ujutro, meso je za nedjeljni ručak.',
-        'Jezik se mijenja — nitko ne kaže "kruh s hrenovkom", nego hot dog.',
+        'Jezik se mijenja, nitko ne kaže "kruh s hrenovkom", nego hot dog.',
       ],
       hintsB: [
         'Riječ ima 500 godina tradicije, ne možeš je prepisati jer si gladan.',
@@ -120,7 +120,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Talijani bi nam zbog ovoga ukinuli trajektne linije.',
       ],
       hintsB: [
-        'Slatko i slano je kulinarski klasik — pršut i dinja nikome ne smetaju.',
+        'Slatko i slano je kulinarski klasik: pršut i dinja nikome ne smetaju.',
         'Svi koji ga pljuju potajno pojedu zadnji komad kad ostane u kutiji.',
         'Mrziti ananas na pizzi nije osobnost, nego internetski refleks.',
       ],
@@ -172,7 +172,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceB: 'Ručnik treba baciti u more',
       hintsA: [
         'Tko se digao u 5:45 na godišnjem zaslužio je pola metra hlada.',
-        'To je slobodno tržište sunca — prvi došao, prvi zauzeo.',
+        'To je slobodno tržište sunca: prvi došao, prvi zauzeo.',
         'Bez ručnika bi se ljudi tukli suncobranima u 10 ujutro.',
       ],
       hintsB: [
@@ -300,13 +300,13 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'Majstor diktira termin',
       stanceB: 'Subota do 10 je sveta tišina',
       hintsA: [
-        'Dobrog majstora čekaš tri mjeseca — kad kaže subota u 8, pališ hilticu.',
+        'Dobrog majstora čekaš tri mjeseca, kad kaže subota u 8, pališ hilticu.',
         'Kućni red kaže od 7 ili 8, zakon je na mojoj strani.',
         'Dva sata buke sad spašavaju tjedne gnjavaže kasnije.',
       ],
       hintsB: [
         'U subotu u 8 ujutro jedini dozvoljeni zvuk je zujanje aparata za kavu.',
-        'Nitko na svijetu ne buši 140 rupa u istom zidu — taj susjed gradi metro.',
+        'Nitko na svijetu ne buši 140 rupa u istom zidu, taj susjed gradi metro.',
         'Ako probudiš cijelu zgradu u subotu, dužan si svakom stanu po kavu.',
       ],
     },
@@ -360,7 +360,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Promet teče sigurno kad svi prate ritam, ne kad netko glumi pokretnu prepreku.',
       ],
       hintsB: [
-        'Fizika ne mari za tvoje živce — veća brzina znači teži sudar.',
+        'Fizika ne mari za tvoje živce, veća brzina znači teži sudar.',
         'Ograničenje je maksimum, ne minimalna brzina na utrci Formule 1.',
         'Ako ti 3 minute kašnjenja unište dan, trebao si krenuti ranije.',
       ],
@@ -432,7 +432,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Bilo bi iskrenije napisati "gle kako mi dobro ide, zavidite mi".',
       ],
       hintsB: [
-        'LinkedIn je životopis uživo — ako se sam ne pohvališ, tko će?',
+        'LinkedIn je životopis uživo: ako se sam ne pohvališ, tko će?',
         'Ljudi dobivaju bolje poslove i klijente zbog tih objava, ma koliko bile slatke.',
         'Svaka mreža ima svoj jezik, na Instagramu glume ljepotu, ovdje uspjeh.',
       ],
@@ -592,7 +592,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'Kašnjenje je nepoštovanje',
       stanceB: '20 minuta je akademska toplina',
       hintsA: [
-        'Svi imamo isti sat na mobitelu — tko hoće stići na avion, uvijek stigne.',
+        'Svi imamo isti sat na mobitelu: tko hoće stići na avion, uvijek stigne.',
         'Njegovih "evo me za 5 minuta" znači da tek izlazi iz tuša.',
         'Dok ja čekam sam za stolom, on misli da je njegovo vrijeme važnije od mog.',
       ],
@@ -648,12 +648,12 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'AI će birati bolje',
       stanceB: 'Ljubav nije algoritam',
       hintsA: [
-        'Pogledaj naše bivše — realno, teže je izabrati gore nego što smo sami birali.',
+        'Pogledaj naše bivše: realno, teže je izabrati gore nego što smo sami birali.',
         'Algoritam bar ne pada na karizmu nekoga tko ima 12 crvenih zastavica.',
         'Usporedi navike spavanja, trošenja i humora prije prvog pića.',
       ],
       hintsB: [
-        'Kemija je potpuno iracionalna — najljepše veze nastanu mimo svake logike.',
+        'Kemija je potpuno iracionalna, najljepše veze nastanu mimo svake logike.',
         'AI će nam spojiti dosadne klonove samih sebe bez imalo iskre.',
         'Ne želim da mi server bira s kim ću dijeliti život i daljinski.',
       ],
@@ -667,7 +667,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceB: 'Pričaš s kalkulatorom, saberi se',
       hintsA: [
         'Kad roboti preuzmu vlast, bar ću biti na listi pristojnih ljudi.',
-        'Pristojnost je navika — ako si grub prema stroju, postaneš grub i prema konobaru.',
+        'Pristojnost je navika: ako si grub prema stroju, postaneš grub i prema konobaru.',
         'Ništa me ne košta napisati "molim", a odgovori stvarno djeluju ljepše.',
       ],
       hintsB: [
@@ -685,7 +685,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'Propuh je tihi ubojica',
       stanceB: 'Propuh je balkanski mit',
       hintsA: [
-        'Otvori dva prozora na 10 minuta i sutra ne možeš okrenuti vrat — slučajnost?',
+        'Otvori dva prozora na 10 minuta i sutra ne možeš okrenuti vrat, slučajnost?',
         'Bake su preživjele sve bez Googlea upravo zato što su zatvarale vrata.',
         'Hladno strujanje zraka na oznojen mišić stvarno ukoči živac.',
       ],
@@ -722,7 +722,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceB: 'Ne tjeraj goste u čarape',
       hintsA: [
         'Po ulici hodaš po svemu i svačemu, nećeš mi to razmazati po tepihu.',
-        'Imam 8 pari gostinskih papuča — nitko neće ozepsti.',
+        'Imam 8 pari gostinskih papuča, nitko neće ozepsti.',
         'Moj pod, moja pravila, moja metla.',
       ],
       hintsB: [
@@ -759,7 +759,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceB: 'Pustite struku na miru',
       hintsA: [
         'Cijeli kafić u 60. minuti vidi tko ne može više trčati, jedino klupa čeka 88. minutu.',
-        'Imamo 3,8 milijuna izbornika i stalno osvajamo medalje — sustav radi.',
+        'Imamo 3,8 milijuna izbornika i stalno osvajamo medalje, sustav radi.',
         'Kad gledam s piva i čipsa, imam širu sliku terena nego netko uz aut-liniju.',
       ],
       hintsB: [
@@ -819,7 +819,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       ],
       hintsB: [
         'Lijepo je za pet godina ponovno vidjeti omiljenu pjesmu sa svog mjesta.',
-        'Platio sam istu kartu kao i ti — ako nikoga ne udaram, pusti me na miru.',
+        'Platio sam istu kartu kao i ti: ako nikoga ne udaram, pusti me na miru.',
         'Zabrane na koncertima pretvaraju zabavu u školsku ekskurziju.',
       ],
     },
@@ -832,7 +832,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'Plješći pilotu bez srama',
       stanceB: 'Prestani pljeskati, to mu je posao',
       hintsA: [
-        'Čovjek je upravo spustio 80 tona metala s neba u komadu — zaslužio je aplauz.',
+        'Čovjek je upravo spustio 80 tona metala s neba u komadu, zaslužio je aplauz.',
         'Tko se boji letenja iskreno osjeti olakšanje i pljesak podigne atmosferu.',
         'Ljudi su postali previše cinični, malo zajedničkog veselja nikom ne šteti.',
       ],
@@ -943,7 +943,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       stanceA: 'Brani čarape na sandale',
       stanceB: 'Modni zločin bez oprosta',
       hintsA: [
-        'Nema žuljeva, nema znojnih stopala, a navečer ti nije hladno — čista logika.',
+        'Nema žuljeva, nema znojnih stopala, a navečer ti nije hladno: čista logika.',
         'Svjetski brendovi to već godinama prodaju za 600 eura kao visoku modu.',
         'Svi se smiju Česima i Nijemcima dok sami lijepe flastere na pete.',
       ],
@@ -967,7 +967,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       ],
       hintsB: [
         'Dobar pamuk i kroj traju pet godina bez da se izvitopere nakon dva pranja.',
-        'Svatko ima svoj gušt — netko da 150 eura za majicu, netko za večer u klubu.',
+        'Svatko ima svoj gušt: netko da 150 eura za majicu, netko za večer u klubu.',
         'Prvi dojam u poslu i društvu ipak gleda što nosiš na sebi.',
       ],
     },
@@ -1005,7 +1005,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       hintsB: [
         'Ako zaspiš na uvodnoj špici tri večeri zaredom, gubiš pravo veta.',
         'Neću čekati dva mjeseca da saznam tko je ubojica.',
-        'Pogledat ću opet s tobom i praviti se da je prvi put — to je žrtva iz ljubavi.',
+        'Pogledat ću opet s tobom i praviti se da je prvi put, to je žrtva iz ljubavi.',
       ],
     },
     // 24. Kupovina
@@ -1019,7 +1019,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       hintsA: [
         'Potrošio si 40 eura na aparat za vafle koji će dvaput raditi i skupljati prašinu.',
         'Marketing te doslovno uvjerio da si zaradio dok vadiš karticu.',
-        'Najveća ušteda je 100 posto — kad ostaviš stvar na polici.',
+        'Najveća ušteda je 100 posto, kad ostaviš stvar na polici.',
       ],
       hintsB: [
         'Kad mi zatreba za tri mjeseca, platit ću punu cijenu i plakati.',
@@ -1095,7 +1095,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Čim krenu reklame i nikog nema, sredina reda je slobodan teritorij.',
       ],
       hintsB: [
-        'Postoji razlog zašto postoje VIP i obična sjedala — red mora postojati.',
+        'Postoji razlog zašto postoje VIP i obična sjedala, red mora postojati.',
         'Nema veće neugodnosti nego kad u mraku dođe vlasnik karte pa se seliš s kokicama.',
         'Ako želiš bolje mjesto, plati dva eura više kao gospodin.',
       ],
@@ -1114,7 +1114,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       ],
       hintsB: [
         'Pokretne stepenice su izmišljene da stojiš, ako ti se trči imaš obične stepenice pored.',
-        'Dobit ćeš točno 4 sekunde uštede — zbog toga dižeš tlak?',
+        'Dobit ćeš točno 4 sekunde uštede, zbog toga dižeš tlak?',
         'Ljudi su umorni s vrećicama i djecom, nije sve utrka na 100 metara.',
       ],
     },
@@ -1150,7 +1150,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Ako ti treba pola boce kečapa da ga progutaš, pogriješio si narudžbu.',
       ],
       hintsB: [
-        'Moj novčanik, moj tanjur, moj želudac — prestani glumiti kulinarsku policiju.',
+        'Moj novčanik, moj tanjur, moj želudac: prestani glumiti kulinarsku policiju.',
         'Neki ljudi jednostavno ne vole vidjeti crveni sok na tanjuru i to je ok.',
         'Snobizam oko pečenja mesa je najdosadnija muška tema na svijetu.',
       ],
@@ -1188,7 +1188,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       ],
       hintsB: [
         'Golubovi su preglupi za uvrede, samo bi vikali "daj kruha, daj kruha".',
-        'Mačke žive s nama u stanu i znaju sve naše sramotne tajne — one bi nas ucjenjivale.',
+        'Mačke žive s nama u stanu i znaju sve naše sramotne tajne, one bi nas ucjenjivale.',
         'Vrane pamte lica godinama i pričale bi kao najgori kvartovski kritičari.',
       ],
     },
@@ -1215,7 +1215,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
       id: 'zivot-1',
       topicId: 'zivot',
       statement:
-        'Odrasli ljudi uopće ne postoje — svi samo improviziramo i nadamo se da nitko neće primijetiti.',
+        'Odrasli ljudi uopće ne postoje: svi samo improviziramo i nadamo se da nitko neće primijetiti.',
       stanceA: 'Svi samo improviziramo',
       stanceB: 'Pravi odrasli itekako postoje',
       hintsA: [
@@ -1302,6 +1302,439 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
         'Kad netko kaže "brate, znaš što sam shvatio...", zovi taksi.',
       ],
     },
+    // Dodatni val (24 nova pitanja -> ukupno 91 tvrdnja, min. 3 po svakoj od 30 tema)
+    {
+      id: 'kafic-3',
+      topicId: 'kafic',
+      statement:
+        'Konobar koji ne zapisuje narudžbu za stol od osam ljudi igra opasan ruski rulet.',
+      stanceA: 'Zapiši narudžbu ili riskiraš kaos',
+      stanceB: 'Pravi majstor pamti sve iz glave',
+      hintsA: [
+        'Uvijek netko na kraju dobije bezkofeinsku s bademovim umjesto krigle piva.',
+        'Blokić i olovka koštaju euro, a spašavaju ponos cijele terase.',
+        'Kad ga vidiš da klima glavom bez papira, odmah znaš da ćeš čekati 20 minuta.',
+      ],
+      hintsB: [
+        'To je stara škola ugostiteljstva i poštuj memoriju koja nadmašuje većinu nas.',
+        'Kad sve donese točno bez papira, zaslužio je duplu napojnicu.',
+        'Zapisivanje na tablet izgleda kao da si u banci, ne u kvartovskom kafiću.',
+      ],
+    },
+    {
+      id: 'svadbe-3',
+      topicId: 'svadbe',
+      statement:
+        'DJ na svadbi bolji je izbor od živog benda koji svira iste četiri pjesme iz 1998.',
+      stanceA: 'DJ spašava plesni podij',
+      stanceB: 'Bez živog benda nema svadbe',
+      hintsA: [
+        'DJ pusti originalnu pjesmu u sekundu bez pauze od 40 minuta za večeru benda.',
+        'Možeš miksati sve od 80-ih do domaćeg treša bez da pjevač zaboravi tekst.',
+        'Košta trećinu cijene benda i ne zauzme pola sale s pojačalima.',
+      ],
+      hintsB: [
+        'Živa glazba diže cijelu salu na noge na način koji laptop nikad ne može.',
+        'Harmonike, trube i pjevač koji zna pročitati atmosferu čine svadbu nezaboravnom.',
+        'Na DJ-u se u 1 ujutro svi osjećaju kao u klubu, ne na proslavi obitelji.',
+      ],
+    },
+    {
+      id: 'obitelj-3',
+      topicId: 'obitelj',
+      statement:
+        'Nedjeljni ručak kod roditelja trebao bi imati zakonsko ograničenje trajanja od dva sata.',
+      stanceA: 'Dva sata i bježi kući',
+      stanceB: 'Nedjelja je za cjelodnevno druženje',
+      hintsA: [
+        'Nakon dva sata kreću rasprave o politici, susjedima i tko se udebljao.',
+        'Dva sata je točno dovoljno za juhu, pečenje, kolač i ljubazan pozdrav.',
+        'Treba nam bar pola nedjelje da se psihički pripremimo za ponedjeljak.',
+      ],
+      hintsB: [
+        'Jednom u tjednu uspori, ugasi mobitel i poslušaj priče koje će ti jednom nedostajati.',
+        'Kava nakon ručka i pakiranje ostataka za tjedan vrijede zlata.',
+        'Kad si kod kuće s obitelji, nema nigdje bolje ni jeftinije hrane.',
+      ],
+    },
+    {
+      id: 'susjedi-3',
+      topicId: 'susjedi',
+      statement:
+        'Anonimne poruke na oglasnoj ploči u liftu najiskreniji su oblik književnosti u gradu.',
+      stanceA: 'Oglasna ploča je kulturno blago',
+      stanceB: 'Pokucaj na vrata kao čovjek',
+      hintsA: [
+        'Nigdje nema toliko pasivne agresije i kreativnih metafora kao u poruci o smeću.',
+        'Cijeli ulaz odjednom dobije besplatnu seriju s novim nastavkom svaki tjedan.',
+        'Ponekad je lakše napisati "Molimo susjeda s 4. kata..." nego se svađati u hodniku.',
+      ],
+      hintsB: [
+        'Pisanje anonimnih pisama s tri uskličnika je kukavički sport.',
+        'Jedan normalan razgovor od 30 sekundi riješi problem koji papir u liftu samo zapali.',
+        'Ljudi koji ostavljaju poruke u liftu sami najčešće lupaju vratima u ponoć.',
+      ],
+    },
+    {
+      id: 'birokracija-3',
+      topicId: 'birokracija',
+      statement:
+        'Svaki državni formular koji traži faks ili isprintanu kopiju treba automatski proglasiti nevažećim.',
+      stanceA: 'Ukinuti papire i faks zauvijek',
+      stanceB: 'Papir spašava kad padne sustav',
+      hintsA: [
+        'Živimo u dobu umjetne inteligencije, a mi još tražimo kopiraonu u kvartu.',
+        'Kad sve imaš u jednoj aplikaciji, štedi se milijun sati čekanja godišnje.',
+        'Faks aparat je muzej na struju koji troši papir bez razloga.',
+      ],
+      hintsB: [
+        'Kad sustav padne u petak u 13 sati, jedino isprintana potvrda dokazuje da postojiš.',
+        'Stariji građani ne žele učiti pet novih lozinki za običnu potvrdu.',
+        'Haker ne može daljinski izbrisati papir u tvom registratoru.',
+      ],
+    },
+    {
+      id: 'novac-3',
+      topicId: 'novac',
+      statement:
+        'Posuđivanje novca prijatelju gotovo uvijek uništi ili prijateljstvo ili novčanik.',
+      stanceA: 'Nikad ne posuđuj ekipi',
+      stanceB: 'Pravi prijatelj uskoči kad zagusti',
+      hintsA: [
+        'Čim posudiš, odjednom pratiš što je prijatelj kupio i gdje je otišao na večeru.',
+        'Neugodno je pitati vlastiti novac natrag, pa se ljudi jednostavno prestanu javljati.',
+        'Postoji stara mudrost: posudi samo iznos koji si spreman zauvijek pokloniti.',
+      ],
+      hintsB: [
+        'Ako ti prijatelj ne može pomoći kad ti crkne auto, kakvo je to prijateljstvo?',
+        'Jasni rokovi i iskren dogovor drže sve čistim bez ikakve drame.',
+        'Banka te dere kamatama, a krug bliskih ljudi je jedina prava sigurnosna mreža.',
+      ],
+    },
+    {
+      id: 'prijatelji-3',
+      topicId: 'prijatelji',
+      statement:
+        'Grupni dogovor za večeru u WhatsApp grupi s više od šest ljudi osuđen je na propast.',
+      stanceA: 'Preko 6 ljudi nikad se ne dogovori',
+      stanceB: 'Veća ekipa znači bolju večer',
+      hintsA: [
+        'Tri dana rasprave, 180 poruka, jedna anketa i na kraju odete u isti kafić kao uvijek.',
+        'Uvijek postoji netko tko ne jede gluten, netko tko kasni i netko tko šuti do zadnjeg trena.',
+        'Jedan vođa kaže "petak u 20 ovdje" i tko dođe, dođe.',
+      ],
+      hintsB: [
+        'Što je puniji stol, to su bolje priče i smijeh se čuje do ulice.',
+        'Malo kaosa u grupi je pola zabave prije samog izlaska.',
+        'Na večeri za osmero uvijek se spoje ljudi koji se mjesecima nisu vidjeli.',
+      ],
+    },
+    {
+      id: 'mobiteli-3',
+      topicId: 'mobiteli',
+      statement:
+        'Slanje deset poruka po dvije riječi umjesto jedne normalne poruke treba kažnjavati mutiranjem.',
+      stanceA: 'Piši u jednoj poruci',
+      stanceB: 'Kratke poruke su prirodan ritam',
+      hintsA: [
+        'Mobitel mi vibrira kao bušilica samo da bi netko napisao "Ej / Jesi tu / Htio sam / Pitati".',
+        'Kad zapišti osam puta zaredom, mislim da je hitan slučaj, a ono pitanje za kavu.',
+        'Skupi misli tri sekunde i pošalji jednu čistu rečenicu.',
+      ],
+      hintsB: [
+        'Tako ljudi zapravo pričaju uživo: u kratkim impulsima, ne u esejima.',
+        'Dug blok teksta u chatu izgleda kao opomena iz porezne uprave.',
+        'Kratke poruke daju osjećaj da je razgovor živ i opušten.',
+      ],
+    },
+    {
+      id: 'ai-3',
+      topicId: 'ai',
+      statement:
+        'Ljudi će za deset godina više vjerovati AI liječniku nego pravom doktoru u ambulanti.',
+      stanceA: 'AI dijagnoza će biti preciznija',
+      stanceB: 'Pravog liječnika ništa ne zamjenjuje',
+      hintsA: [
+        'AI pročita milijun studija u sekundi, nije umoran u noćnoj smjeni i sluša bez žurbe.',
+        'Ne čekaš šest mjeseci na termin samo da bi dobio 4 minute pregleda.',
+        'Već danas ljudi prvo pitaju ekran prije nego nazovu ambulantu.',
+      ],
+      hintsB: [
+        'Algoritam ne može opipati puls, vidjeti strah u očima ni preuzeti ljudsku odgovornost.',
+        'Kad AI halucinira dijagnozu, tko ide u zatvor za krivo liječenje?',
+        'Liječenje nije samo analiza podataka nego povjerenje između dvoje ljudi.',
+      ],
+    },
+    {
+      id: 'zdravlje-3',
+      topicId: 'zdravlje',
+      statement:
+        'Spavanje osam sati svaku noć je mit koji su izmislili ljudi bez društvenog života i djece.',
+      stanceA: 'Osam sati sna je bajka',
+      stanceB: 'San je najvažnija investicija',
+      hintsA: [
+        'Posao, večera, serija, mobitel i odjednom je 1:15 ujutro: tko realno spava 8 sati?',
+        'Kava ujutro i popodnevni drijemež vikendom drže civilizaciju na nogama.',
+        'Najbolji dijelovi dana ionako počinju tek kad padne mrak.',
+      ],
+      hintsB: [
+        'Bez 8 sati sna hodaš kroz život na pola mozga i duplo si živčaniji.',
+        'Sve velike greške i loše odluke ljudi donesu kad su kronično neispavani.',
+        'Osam sati sna je besplatni superlijek koji svi odbijaju uzeti zbog skrolanja.',
+      ],
+    },
+    {
+      id: 'stanovanje-3',
+      topicId: 'stanovanje',
+      statement:
+        'Život u centru grada s bukom tramvaja bolji je od mirne kuće s vrtom na rubu grada.',
+      stanceA: 'Centar i sve pješice',
+      stanceB: 'Kuća, mir i roštilj u dvorištu',
+      hintsA: [
+        'U centru izađeš u papučama po kavu, pekaru, kino i bar bez da ikad pališ auto.',
+        'Kad živiš na rubu grada, pola života provedeš kao taksist za sebe i druge.',
+        'Gradska energija te drži živim, u tišini predgrađa zaspiš u 20:30.',
+      ],
+      hintsB: [
+        'Imaš svoje parkiralište, miris trave, roštilj i nitko ti ne lupa iznad glave.',
+        'Za cijenu garsonijere u centru dobiješ prostor gdje možeš normalno disati.',
+        'Petnaest minuta vožnje do grada je mala cijena za vlastiti mir.',
+      ],
+    },
+    {
+      id: 'sport-3',
+      topicId: 'sport',
+      statement:
+        'Šah i esport jednako su pravi sportovi kao nogomet ili tenis.',
+      stanceA: 'Vrhunski mentalni sport je sport',
+      stanceB: 'Bez znoja i trčanja nije sport',
+      hintsA: [
+        'Vrhunski šahisti troše tisuće kalorija u partiji pod ekstremnim stresom i fokusom.',
+        'Refleksi i strategija profesionalnih gamera zahtijevaju deset sati treninga dnevno.',
+        'Ako su streljaštvo i pikado sport, onda su i šah i esport.',
+      ],
+      hintsB: [
+        'Sport po definiciji znači fizički napor, kondiciju i pokret tijela.',
+        'Sjedenje u ergonomskoj stolici šest sati je natjecanje, ne atletika.',
+        'Ako sve nazovemo sportom, sutra je i slaganje Excel tablica olimpijska disciplina.',
+      ],
+    },
+    {
+      id: 'glazba-3',
+      topicId: 'glazba',
+      statement:
+        'Glazba iz 80-ih i 90-ih objektivno je bolja od svega što danas izlazi na top listama.',
+      stanceA: 'Stara glazba je neponovljiva',
+      stanceB: 'To je samo nostalgija',
+      hintsA: [
+        'Nekad su pjesme imale prave instrumente, refrene i pamtile se četrdeset godina.',
+        'Današnji hitovi traju 2 minute da stanu u TikTok video i zaborave se za tjedan dana.',
+        'Svaki tulum i danas eksplodira tek kad puste klasike od prije 30 godina.',
+      ],
+      hintsB: [
+        'Pamtiš samo top 1 posto hitova iz 80-ih, a zaboravio si 99 posto smeća iz tog doba.',
+        'Danas postoji neviđena raznolikost žanrova i produkcije dostupna jednim klikom.',
+        'Svaka generacija misli da je glazba umrla točno kad su oni napunili 25 godina.',
+      ],
+    },
+    {
+      id: 'putovanja-3',
+      topicId: 'putovanja',
+      statement:
+        'Putovanje s preciznim rasporedom po satima uništava godišnji odmor.',
+      stanceA: 'Spontano bez rasporeda',
+      stanceB: 'Plan spašava putovanje',
+      hintsA: [
+        'Na godišnjem ne želim alarm u 7:30 i Excel tablicu za muzeje.',
+        'Najbolji trenuci na putovanju uvijek se dogode kad zalutaš u sporednu ulicu.',
+        'Ako dođeš doma umorniji nego što si otišao, to nije bio odmor nego maraton.',
+      ],
+      hintsB: [
+        'Bez plana stojiš tri sata u redu za rasprodani muzej i jedeš u najgoroj turističkoj zamci.',
+        'Platio si avion i hotel da vidiš grad, ne da pola dana guglaš gdje na ručak.',
+        'Dobar plan ti zapravo kupuje slobodu jer ne gubiš vrijeme na logistiku.',
+      ],
+    },
+    {
+      id: 'skola-3',
+      topicId: 'skola',
+      statement:
+        'Ocjene iz srednje škole gotovo nemaju nikakve veze s tim koliko će netko uspjeti u životu.',
+      stanceA: 'Ocjene ne mjere životni uspjeh',
+      stanceB: 'Radne navike iz škole odlučuju',
+      hintsA: [
+        'Škola nagrađuje pamćenje napamet, a život nagrađuje snalažljivost, komunikaciju i hrabrost.',
+        'Pola najboljih poduzetnika i kreativaca u školi je sjedilo u zadnjoj klupi.',
+        'Nitko te na razgovoru za posao s 30 godina nije pitao što si imao iz kemije.',
+      ],
+      hintsB: [
+        'Dobre ocjene dokazuju da znaš sjesti, odraditi zadatak i kad ti je dosadno.',
+        'Iznimke su glasne na internetu, ali statistički disciplina iz škole otvara bolja vrata.',
+        'Bez jakih temelja nema medicine, inženjerstva ni ozbiljnih karijera.',
+      ],
+    },
+    {
+      id: 'ljubimci-3',
+      topicId: 'ljubimci',
+      statement:
+        'Pas u krevetu pod istim poplunom potpuno je normalna stvar, a ne nehigijena.',
+      stanceA: 'Pas smije u krevet',
+      stanceB: 'Pas ima svoj krevetić na podu',
+      hintsA: [
+        'Njihov život je kratak, a spavanje uz tebe je vrhunac pseće sreće.',
+        'Zimi je bolji grijač od bilo kakve deke i smiruje stres bolje od tablete.',
+        'Obrišeš mu šape nakon šetnje i čistiji je od polovice ljudi u tramvaju.',
+      ],
+      hintsB: [
+        'Dlaka u ustima u 3 ujutro i pas koji zauzme 70 posto madraca nisu odmor.',
+        'Šape koje su gazile gradski asfalt ne pripadaju pokraj mog jastuka.',
+        'Zdrave granice vrijede i za najdražeg ljubimca.',
+      ],
+    },
+    {
+      id: 'moda-3',
+      topicId: 'moda',
+      statement:
+        'Trenirka je potpuno prihvatljiva odjeća za kavu, dućan i putovanje avionom.',
+      stanceA: 'Udobnost je zakon',
+      stanceB: 'Obuci se pristojno kad izlaziš',
+      hintsA: [
+        'U avionu od 5 sati nitko normalan ne želi sjediti u uskim trapericama i sakou.',
+        'Moderna kvalitetna trenirka danas izgleda urednije od pola zgužvanih košulja.',
+        'Život je prekratak da bi te remen žuljao dok ideš po kruh i kavu.',
+      ],
+      hintsB: [
+        'Kad se potrudiš oko odjeće, osjećaš se bolje i pokazuješ poštovanje mjestu kamo ideš.',
+        'Granica između ležernog stila i pidžame na ulici potpuno je nestala.',
+        'Malo truda oko izgleda mijenja kako te ljudi doživljavaju u prvih pet sekundi.',
+      ],
+    },
+    {
+      id: 'filmovi-3',
+      topicId: 'filmovi',
+      statement:
+        'Gledanje filma kod kuće na dobrom TV-u u potpunosti je pobijedilo odlazak u kino.',
+      stanceA: 'Kauč i kućno kino pobjeđuju',
+      stanceB: 'Veliko platno nema zamjenu',
+      hintsA: [
+        'Doma imaš gumb za pauzu za WC, nema nikoga tko šuška kokicama i karta ne košta 15 eura.',
+        'Možeš leći u trenirci, jesti pravu večeru i namjestiti zvuk točno kako želiš.',
+        'Polovica filmova ionako dođe na streaming mjesec dana nakon premijere.',
+      ],
+      hintsB: [
+        'Doma nakon 15 minuta pola ekipe već gleda u mobitel i izgubi radnju.',
+        'Zvuk, mrak i zajednički smijeh ili šok cijele dvorane ne mogu se simulirati na kauču.',
+        'Kino je pravi izlazak i ritual koji filmu daje težinu.',
+      ],
+    },
+    {
+      id: 'kupovina-3',
+      topicId: 'kupovina',
+      statement:
+        'Online kupovina odjeće je lutrija u kojoj pola stvari završi zaboravljeno jer ti se ne da vraćati paket.',
+      stanceA: 'Online odjeća je zamka',
+      stanceB: 'Online šoping spašava živce',
+      hintsA: [
+        'Na modelu izgleda kao modna pista, na meni kao vreća za krumpir, a povrat čeka u hodniku tri tjedna.',
+        'U dućanu probaš tri broja za pet minuta i odmah znaš kakav je materijal.',
+        'Broj M kod jednog brenda je šator, a kod drugog dječja majica.',
+      ],
+      hintsB: [
+        'Nema znojenja u uskim kabinama s lošim svjetlom i redovima ispred blagajne.',
+        'Usporediš cijene u deset trgovina za dvije minute s kauča i dostave ti pred vrata.',
+        'Imaš 30 dana za povrat i mirno isprobaš uz ostatak svog ormara doma.',
+      ],
+    },
+    {
+      id: 'praznici-3',
+      topicId: 'praznici',
+      statement:
+        'Božićne dekoracije i pjesme u trgovinama prije 1. prosinca treba zabraniti zakonom.',
+      stanceA: 'Ništa božićno prije prosinca',
+      stanceB: 'Što ranije lampice, to bolje',
+      hintsA: [
+        'U listopadu još jedemo lubenicu, a u dućanu već svira Mariah Carey na razglasu.',
+        'Do samog Božića svima je već muka od lampica jer ih gledamo dva mjeseca.',
+        'Blagdan je poseban baš zato što kratko traje.',
+      ],
+      hintsB: [
+        'Studeni je najtmurniji i najkišniji mjesec u godini, lampice doslovno spašavaju raspoloženje.',
+        'Ljudi stignu bez panike i gužve kupiti poklone na vrijeme.',
+        'Tko ne voli božićni ugođaj slobodno neka gleda u pod do 24. prosinca.',
+      ],
+    },
+    {
+      id: 'bonton-3',
+      topicId: 'bonton',
+      statement:
+        'Ostavljanje napojnice u restoranu treba biti isključivo nagrada za vrhunsku uslugu, nikako automatska obaveza.',
+      stanceA: 'Napojnica samo za top uslugu',
+      stanceB: '10 posto je osnovna kultura',
+      hintsA: [
+        'Cijena na meniju već postoji, a plaću radniku treba dati poslodavac, ne gost na kraju računa.',
+        'Ako me konobar ignorira pola sata i baci tanjur na stol, zašto bih dodavao 15 posto?',
+        'Američki model pritiska s ekranom za napojnicu u pekari je čista ludost.',
+      ],
+      hintsB: [
+        'Konobari trče deset sati na nogama i trpe teške goste, deset posto je lijepa gesta zahvale.',
+        'Kad si redovit gost koji ostavlja napojnicu, uvijek te čeka najbolji stol i osmijeh.',
+        'Ako imaš za večeru u restoranu, imaš i par eura za osobu koja te posluživala.',
+      ],
+    },
+    {
+      id: 'kuhanje-3',
+      topicId: 'kuhanje',
+      statement:
+        'Miješanje tjestenine ili pizze s kečapom je kulinarski zločin bez olakotnih okolnosti.',
+      stanceA: 'Kečap ne smije blizu pizze',
+      stanceB: 'Svatko jede kako mu paše',
+      hintsA: [
+        'Na pizzi već postoji umak od rajčice, dodavanje slatkog kečapa ubije sir i tijesto.',
+        'To je navika iz studentskog doma koju treba ostaviti s 19 godina.',
+        'Pravi pizzaiolo dobije srčani udar svaki put kad netko stisne bocu kečapa.',
+      ],
+      hintsB: [
+        'Ako netko voli slatko-kiseli okus na svom komadu, nikome ne kvari njegov tanjur.',
+        'Pola Hrvatske je odraslo na pizzi s kečapom i majonezom i bilo im je savršeno.',
+        'Hrana služi da uživaš, ne da polažeš ispit pred talijanskom komisijom.',
+      ],
+    },
+    {
+      id: 'zivot-3',
+      topicId: 'zivot',
+      statement:
+        'Bolje je zažaliti za nečim ludim što si napravio nego cijeli život razmišljati "što bi bilo da sam probao".',
+      stanceA: 'Bolje probati i pogriješiti',
+      stanceB: 'Pametnije je dobro promisliti',
+      hintsA: [
+        'Greške se s vremenom pretvore u najbolje priče za stolom, a propuštene prilike bole zauvijek.',
+        'Ljudi u starosti rijetko žale zbog rizika, skoro uvijek žale zbog straha.',
+        'Tko nikad ne skoči, nikad ne zna može li stvarno uspjeti.',
+      ],
+      hintsB: [
+        'Reci to ljudima koji su digli kredit za loš biznis ili napravili tetovažu bivšeg imena.',
+        'Ponekad je propuštena glupost najbolja stvar koja ti se dogodila u životu.',
+        'Hrabrost bez pameti nije avantura nego recept za skupe posljedice.',
+      ],
+    },
+    {
+      id: 'skola-4',
+      topicId: 'posao',
+      statement:
+        'Četverodnevni radni tjedan s istom plaćom povećao bi produktivnost u većini firmi.',
+      stanceA: 'Četiri dana rada je budućnost',
+      stanceB: 'Pet dana je nužan standard',
+      hintsA: [
+        'Petkom popodne ionako pola ureda samo osvježava mail i čeka 16 sati.',
+        'Odmoran čovjek u četiri fokusirana dana napravi više nego iscrpljen u pet.',
+        'Pilot-projekti u Europi pokazali su manje bolovanja i jednake ili bolje rezultate.',
+      ],
+      hintsB: [
+        'Klijenti, bolnice, trgovine i rokovi ne staju u četvrtak popodne.',
+        'Posao od pet dana samo bi se stisnuo u četiri dana čistog stresa po 11 sati.',
+        'Manje radnih sati na kraju uvijek znači sporiju ekonomiju ili veće cijene.',
+      ],
+    },
   ],
   twists: [
     {
@@ -1312,7 +1745,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     {
       id: 'twist-sapat',
       title: 'Strogo povjerljivo',
-      rule: 'Govorite kao da ste u knjižnici ili odajete državnu tajnu — tiho, napeto i dramatično.',
+      rule: 'Govorite kao da ste u knjižnici ili odajete državnu tajnu: tiho, napeto i dramatično.',
     },
     {
       id: 'twist-sudnica',
@@ -1342,7 +1775,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     {
       id: 'twist-baka',
       title: 'Pred bakom',
-      rule: 'U sobi sjedi vaša baka koja se lako uvrijedi — budite nevjerojatno pristojni dok uništavate protivnika.',
+      rule: 'U sobi sjedi vaša baka koja se lako uvrijedi: budite nevjerojatno pristojni dok uništavate protivnika.',
     },
     {
       id: 'twist-dnevnik',
@@ -1352,7 +1785,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     {
       id: 'twist-trener',
       title: 'Svlačionica na poluvremenu',
-      rule: 'Gubite 0:2 na poluvremenu — držite motivacijski govor za povratak i pobjedu.',
+      rule: 'Gubite 0:2 na poluvremenu: držite motivacijski govor za povratak i pobjedu.',
     },
     {
       id: 'twist-priznanje',
@@ -1362,12 +1795,12 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     {
       id: 'twist-bez-ne',
       title: 'Zabranjena riječ: NE',
-      rule: 'Ne smijete izgovoriti riječ "ne" ni "nije" — tko se zabuni, publika ga odmah izviždi!',
+      rule: 'Ne smijete izgovoriti riječ "ne" ni "nije": tko se zabuni, publika ga odmah izviždi.',
     },
     {
       id: 'twist-kafana',
       title: 'Zadnja runda',
-      rule: 'Konobar zatvara za minutu — ubacite zdravicu publici usred svog argumenta.',
+      rule: 'Konobar zatvara za minutu: ubacite zdravicu publici usred svog argumenta.',
     },
     {
       id: 'twist-djecji',
@@ -1382,7 +1815,7 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     {
       id: 'twist-horor',
       title: 'Priča oko vatre',
-      rule: 'Ispričajte što će se dogoditi čovječanstvu ako pobijedi protivnikov stav — kao horor priču.',
+      rule: 'Ispričajte što će se dogoditi čovječanstvu ako pobijedi protivnikov stav, kao horor priču.',
     },
     {
       id: 'twist-kulinarski',
@@ -1401,8 +1834,8 @@ export const DEBATE_CONTENT_HR: DebateContentPack = {
     },
     {
       id: 'twist-uloge',
-      title: 'Zamjena strana!',
-      rule: 'PREOKRET: u ovoj zadnjoj rundi oboje morate uvjerljivo braniti SUPROTAN stav od svog!',
+      title: 'Zamjena strana',
+      rule: 'U ovoj zadnjoj rundi oboje morate uvjerljivo braniti suprotan stav od svog.',
     },
   ],
   forcedWords: [

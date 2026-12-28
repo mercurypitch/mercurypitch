@@ -58,22 +58,20 @@ export function renderQuizLobbyPills(room: PublicRoomState): string {
     cfg.selectedTopicIds.length === 0
       ? COPY_HR.quiz.allTopics
       : `${cfg.selectedTopicIds.length} odabranih tema`
-  const pills = [
-    `<span class="cfg-pill">Sat: <strong>${escapeHtml(formatTimerConfig(cfg.answerSec))}</strong></span>`,
-    cfg.waitForRead
-      ? '<span class="cfg-pill"><strong>Čekaj čitanje</strong> prije sata</span>'
-      : '',
-    `<span class="cfg-pill"><strong>${cfg.questionCount}</strong> pitanja</span>`,
-    `<span class="cfg-pill">${escapeHtml(topicText)}</span>`,
-    `<span class="cfg-pill">${escapeHtml(cfg.teamMode ? COPY_HR.quiz.teamMode : COPY_HR.quiz.soloMode)}</span>`,
-    cfg.stealEnabled
-      ? '<span class="cfg-pill"><strong>Krađa</strong> uključena</span>'
-      : '',
+  const parts = [
+    `Sat ${formatTimerConfig(cfg.answerSec)}`,
+    cfg.waitForRead ? 'Čekaj čitanje' : '',
+    `${cfg.questionCount} pitanja`,
+    topicText,
+    cfg.teamMode ? COPY_HR.quiz.teamMode : COPY_HR.quiz.soloMode,
+    cfg.stealEnabled ? 'Krađa uklj.' : '',
     cfg.customQuestions.length > 0
-      ? `<span class="cfg-pill">Vlastita pitanja: <strong>${cfg.customQuestions.length}</strong></span>`
+      ? `Vlastita: ${cfg.customQuestions.length}`
       : '',
-  ]
-  return pills.filter(Boolean).join('')
+  ].filter(Boolean)
+  return parts
+    .map((p) => `<span>${escapeHtml(p)}</span>`)
+    .join('<span class="spec-sep">·</span>')
 }
 
 export function renderQuizLobbyRoster(room: PublicRoomState): string {
@@ -294,13 +292,15 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
 
   const topHtml = `
     <div class="debate-top">
-      <div class="debate-meta">
-        <span class="badge-pill is-gold">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</span>
-        <span class="badge-pill is-live">${escapeHtml(quiz.topicName)}</span>
-        <span class="badge-pill is-twist">${escapeHtml(quizKindLabel(q.kind))}</span>
+      <div class="stage-meta-line">
+        <span class="meta-strong">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</span>
+        <span class="spec-sep">·</span>
+        <span>${escapeHtml(quiz.topicName)}</span>
+        <span class="spec-sep">·</span>
+        <span class="meta-twist">${escapeHtml(quizKindLabel(q.kind))}</span>
       </div>
       <div class="quiz-top-right">
-        ${quiz.phase === 'answering' ? `<span class="badge-pill">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
+        ${quiz.phase === 'answering' ? `<span class="answered-meta">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
         ${timerHtml}
       </div>
     </div>`
@@ -311,7 +311,7 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
       <div class="twist-slam quiz-spin-card">
         <div class="twist-kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))} · ${escapeHtml(quizKindLabel(q.kind))}</div>
         <h1 class="twist-title">${escapeHtml(quiz.topicName)}</h1>
-        <p class="twist-rule">Pripremi mobitel, pitanje kreće za trenutak!</p>
+        <p class="twist-rule">Pitanje kreće za trenutak</p>
       </div>`
   }
 
@@ -383,7 +383,10 @@ function correctCountLabel(n: number): string {
   return `${n} točnih`
 }
 
-export function renderQuizScoreboard(room: PublicRoomState): string {
+export function renderQuizScoreboard(
+  room: PublicRoomState,
+  isPeek = false,
+): string {
   const ranked = [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
@@ -453,8 +456,13 @@ export function renderQuizScoreboard(room: PublicRoomState): string {
     })
     .join('')
 
+  const heading = isPeek
+    ? COPY_HR.debate.liveStandingsTitle
+    : room.quizConfig.teamMode
+      ? COPY_HR.quiz.teamStandingsTitle
+      : COPY_HR.quiz.scoreboardTitle
   return `
-    <h1 class="scoreboard-title">${escapeHtml(room.quizConfig.teamMode ? COPY_HR.quiz.teamStandingsTitle : COPY_HR.quiz.scoreboardTitle)}</h1>
+    <h1 class="scoreboard-title">${escapeHtml(heading)}</h1>
     ${teamSection}
     <div class="podium-list ${room.quizConfig.teamMode ? 'is-sub-podium' : ''}">${playerRows}</div>`
 }
@@ -470,10 +478,10 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   }
   if (room.phase === 'scoreboard') {
     return {
-      primaryLabel: COPY_HR.playAgain,
-      primaryMessage: { t: 'playAgain' },
-      secondaryLabel: null,
-      secondaryMessage: null,
+      primaryLabel: COPY_HR.quiz.continueQuiz,
+      primaryMessage: { t: 'quiz', action: { kind: 'continue_quiz' } },
+      secondaryLabel: COPY_HR.backToLobby,
+      secondaryMessage: { t: 'playAgain' },
     }
   }
   const quiz = room.quiz

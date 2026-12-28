@@ -86,13 +86,13 @@ try {
 
   // 4. Host configures 6 questions, selects visual + absurdities + estimates, adds a custom typed question
   await host.page.click('[data-qcfg="questionCount"][data-val="6"]')
-  await host.page.locator('details.fold summary').first().click()
+  await host.page.locator('details[data-fold="quiz-topics"] summary').click()
   await host.page.click('[data-qtopic="vizualno"]')
   await host.page.click('[data-qtopic="hr-apsurdi"]')
   await host.page.click('[data-qtopic="cijene-brojke"]')
 
-  // Open custom question fold (second fold)
-  await host.page.locator('details.fold summary').nth(1).click()
+  // Open custom question fold
+  await host.page.locator('details[data-fold="quiz-custom"] summary').click()
   await host.page.fill('#quiz-custom-prompt', 'Koja je najdraža kava u kvartu?')
   await host.page.fill('#quiz-custom-answer', 'Turska')
   await host.page.fill('#quiz-custom-hint', 'Kuha se u džezvi kod kuće.')

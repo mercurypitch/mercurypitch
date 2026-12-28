@@ -20,10 +20,6 @@ function playerName(room: PublicRoomState, guestId: string): string {
   return room.players.find((p) => p.id === guestId)?.name ?? 'Igrač'
 }
 
-function formatTimerBtn(sec: number): string {
-  return sec >= 60 ? `${Math.round(sec / 60)}m` : `${sec}s`
-}
-
 function quizSegButtons(
   field: string,
   options: readonly { value: string | number | boolean; label: string }[],
@@ -59,7 +55,6 @@ function renderFlavorPicker(self: PublicPlayer | undefined): string {
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.quiz.title)}</div>
       <h2 class="card-title">${escapeHtml(COPY_HR.quiz.chooseFlavor)}</h2>
       <div class="flavor-picker-grid">${cards}</div>
     </section>`
@@ -116,13 +111,11 @@ function renderQuizHostSetup(room: PublicRoomState): string {
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.youAreHost)}</div>
       <h2 class="card-title">${escapeHtml(COPY_HR.quiz.setupTitle)}</h2>
 
       <div class="cfg-row">
         <div class="cfg-label">
           <span>${escapeHtml(COPY_HR.quiz.answerSecLabel)}</span>
-          <strong>${escapeHtml(formatTimerBtn(cfg.answerSec))}</strong>
         </div>
         ${quizSegButtons(
           'answerSec',
@@ -137,13 +130,6 @@ function renderQuizHostSetup(room: PublicRoomState): string {
           ],
           cfg.answerSec,
         )}
-      </div>
-
-      <div class="toggle-row">
-        <span>${escapeHtml(COPY_HR.quiz.waitForReadToggle)}</span>
-        <button type="button" class="toggle-pill ${cfg.waitForRead ? 'is-on' : ''}" data-qtoggle="waitForRead">
-          ${cfg.waitForRead ? 'UKLJ.' : 'ISKLJ.'}
-        </button>
       </div>
 
       <div class="cfg-row">
@@ -173,14 +159,30 @@ function renderQuizHostSetup(room: PublicRoomState): string {
         )}
       </div>
 
-      <div class="toggle-row">
-        <span>${escapeHtml(COPY_HR.quiz.stealToggle)}</span>
-        <button type="button" class="toggle-pill ${cfg.stealEnabled ? 'is-on' : ''}" data-qtoggle="stealEnabled">
-          ${cfg.stealEnabled ? 'UKLJ.' : 'ISKLJ.'}
-        </button>
-      </div>
+      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
+        ${escapeHtml(COPY_HR.quiz.startGame)}
+      </button>
 
-      <details class="fold" data-fold="quiz-topics" style="margin-top:0.85rem">
+      <details class="fold" data-fold="quiz-more" style="margin-top:0.9rem">
+        <summary>${escapeHtml(COPY_HR.quiz.moreSettings)}</summary>
+        <div style="margin-top:0.75rem">
+          <div class="toggle-row">
+            <span>${escapeHtml(COPY_HR.quiz.waitForReadToggle)}</span>
+            <button type="button" class="toggle-pill ${cfg.waitForRead ? 'is-on' : ''}" data-qtoggle="waitForRead">
+              ${cfg.waitForRead ? 'Uklj.' : 'Isklj.'}
+            </button>
+          </div>
+
+          <div class="toggle-row">
+            <span>${escapeHtml(COPY_HR.quiz.stealToggle)}</span>
+            <button type="button" class="toggle-pill ${cfg.stealEnabled ? 'is-on' : ''}" data-qtoggle="stealEnabled">
+              ${cfg.stealEnabled ? 'Uklj.' : 'Isklj.'}
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <details class="fold" data-fold="quiz-topics" style="margin-top:0.75rem">
         <summary>${escapeHtml(COPY_HR.quiz.topicsLabel)}: ${allSelected ? COPY_HR.quiz.allTopics : `${cfg.selectedTopicIds.length} odabrano`}</summary>
         <div style="margin-top:0.6rem">
           <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-qtopic="ALL">${escapeHtml(COPY_HR.quiz.allTopics)}</button>
@@ -188,7 +190,7 @@ function renderQuizHostSetup(room: PublicRoomState): string {
         </div>
       </details>
 
-      <details class="fold" data-fold="quiz-custom" style="margin-top:0.85rem">
+      <details class="fold" data-fold="quiz-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(COPY_HR.quiz.customQuestionTitle)} (${cfg.customQuestions.length})</summary>
         <div style="margin-top:0.6rem">
           <input id="quiz-custom-prompt" type="text" maxlength="200" placeholder="${escapeHtml(COPY_HR.quiz.customPromptPlaceholder)}" />
@@ -199,10 +201,6 @@ function renderQuizHostSetup(room: PublicRoomState): string {
           ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
         </div>
       </details>
-
-      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.quiz.startGame)}
-      </button>
     </section>`
 }
 
@@ -217,9 +215,7 @@ export function renderQuizLobbyPhone(
     ? renderQuizHostSetup(room)
     : `
       <section class="card">
-        <div class="kicker">${escapeHtml(COPY_HR.quiz.title)}</div>
         <h2 class="card-title">${escapeHtml(COPY_HR.waitingForHost)}</h2>
-        <p style="color:var(--ink-2)">Odaberi svoj lik iznad i gledaj TV dok kviz ne krene.</p>
       </section>`
   return `${picker}${teams}${lower}`
 }
@@ -418,7 +414,10 @@ function renderQuizHostControls(
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.hostBadge)}</div>
+      <div class="phase-head">
+        <span class="kicker">${escapeHtml(COPY_HR.hostBadge)}</span>
+        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${escapeHtml(COPY_HR.showScoreboard)}</button>
+      </div>
       ${content}
     </section>`
 }
@@ -429,6 +428,9 @@ export function renderQuizPhone(
   isHost: boolean,
   nowMs: number,
 ): string {
+  if (room.scoreboardOpen) {
+    return renderQuizScoreboardPhone(room, isHost, true)
+  }
   const quiz = room.quiz
   if (quiz === null) return ''
   const q = quiz.question
@@ -441,7 +443,7 @@ export function renderQuizPhone(
       <section class="card">
         <div class="kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))} · ${escapeHtml(quizKindLabel(q.kind))}</div>
         <h2 class="card-title">${escapeHtml(quiz.topicName)}</h2>
-        <p style="color:var(--ink-2)">Pripremi mobitel, pitanje kreće za trenutak!</p>
+        <p style="color:var(--ink-2)">Pitanje kreće za trenutak</p>
       </section>
       ${hostCard}`
   }
@@ -533,6 +535,7 @@ export function renderQuizPhone(
 export function renderQuizScoreboardPhone(
   room: PublicRoomState,
   isHost: boolean,
+  isPeek = false,
 ): string {
   let teamsHtml = ''
   if (room.quizConfig.teamMode) {
@@ -580,11 +583,22 @@ export function renderQuizScoreboardPhone(
     })
     .join('')
 
+  let actions = ''
+  if (isHost) {
+    if (isPeek) {
+      actions = `<button type="button" class="primary" data-act="close-scoreboard">${escapeHtml(COPY_HR.resumeGame)}</button>`
+    } else {
+      actions = `
+        <button type="button" class="primary" data-quiz="continue_quiz">${escapeHtml(COPY_HR.quiz.continueQuiz)}</button>
+        <button type="button" class="secondary" data-act="play-again">${escapeHtml(COPY_HR.backToLobby)}</button>`
+    }
+  }
+
   return `
     ${teamsHtml}
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.quiz.scoreboardTitle)}</div>
+      <div class="kicker">${escapeHtml(isPeek ? COPY_HR.debate.liveStandingsTitle : COPY_HR.quiz.scoreboardTitle)}</div>
       ${rows}
-      ${isHost ? `<button type="button" class="primary" data-act="play-again">${escapeHtml(COPY_HR.playAgain)}</button>` : ''}
+      ${actions}
     </section>`
 }

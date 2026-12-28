@@ -34,6 +34,7 @@ export interface GameRoomState {
   tvToken: string
   gameId: PlayableGameId
   phase: RoomPhase
+  scoreboardOpen: boolean
   players: RoomPlayer[]
   debateConfig: DebateConfig
   debate: DebateSessionState | null
@@ -74,6 +75,7 @@ export function createGameRoomState(
     tvToken,
     gameId,
     phase: 'lobby',
+    scoreboardOpen: false,
     players: [],
     debateConfig: {
       ...DEFAULT_DEBATE_CONFIG,
@@ -185,9 +187,21 @@ export function selectGame(
   if (state.phase === 'ended') return fail('ended')
   state.gameId = gameId
   state.phase = 'lobby'
+  state.scoreboardOpen = false
   state.debate = null
   state.quiz = null
   state.notice = null
+  return OK
+}
+
+export function toggleRoomScoreboard(
+  state: GameRoomState,
+  actor: RoomActor,
+  open?: boolean,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'playing') return fail('invalid_action')
+  state.scoreboardOpen = open !== undefined ? open : !state.scoreboardOpen
   return OK
 }
 
@@ -266,6 +280,7 @@ export function startRoomGame(
   if (state.phase !== 'lobby' && state.phase !== 'scoreboard') {
     return fail('invalid_action')
   }
+  state.scoreboardOpen = false
   if (state.gameId === 'debate') {
     return startDebateSession(state, onlineIds, rng)
   }
@@ -283,7 +298,17 @@ export function handleDebateAction(
   now: number,
   rng: () => number = Math.random,
 ): RoomOutcome {
-  return applyDebateAction(state, actor, action, onlineIds, now, rng)
+  const outcome = applyDebateAction(state, actor, action, onlineIds, now, rng)
+  if (
+    outcome.ok &&
+    (action.kind === 'next_step' ||
+      action.kind === 'start_round' ||
+      action.kind === 'continue_match' ||
+      action.kind === 'finish_game')
+  ) {
+    state.scoreboardOpen = false
+  }
+  return outcome
 }
 
 export function handleQuizAction(
@@ -294,7 +319,17 @@ export function handleQuizAction(
   now: number,
   rng: () => number = Math.random,
 ): RoomOutcome {
-  return applyQuizAction(state, actor, action, onlineIds, now, rng)
+  const outcome = applyQuizAction(state, actor, action, onlineIds, now, rng)
+  if (
+    outcome.ok &&
+    (action.kind === 'next_question' ||
+      action.kind === 'start_answering' ||
+      action.kind === 'continue_quiz' ||
+      action.kind === 'finish_game')
+  ) {
+    state.scoreboardOpen = false
+  }
+  return outcome
 }
 
 export function tickRoomTimer(
@@ -319,6 +354,7 @@ export function playAgainRoom(
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase === 'ended') return fail('ended')
   state.phase = 'lobby'
+  state.scoreboardOpen = false
   state.debate = null
   state.quiz = null
   state.notice = null
@@ -328,6 +364,7 @@ export function playAgainRoom(
 export function endRoom(state: GameRoomState, actor: RoomActor): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   state.phase = 'ended'
+  state.scoreboardOpen = false
   state.debate = null
   state.quiz = null
   return { ok: true, nextAlarmAt: null }
@@ -355,6 +392,7 @@ export function toRecipientState(
     code: state.code,
     gameId: state.gameId,
     phase: state.phase,
+    scoreboardOpen: state.scoreboardOpen === true,
     tvOnline: presence.tvOnline,
     tvReady: presence.tvReady,
     players,

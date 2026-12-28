@@ -13,6 +13,30 @@ export type DebatePersonaId =
   | 'influencer'
   | 'drama-kraljica'
   | 'stric'
+  | 'pirat'
+  | 'vampir'
+  | 'detektiv'
+  | 'kralj'
+  | 'robot'
+  | 'hipi'
+  | 'kum'
+  | 'sportas'
+  | 'chef'
+  | 'psiholog'
+  | 'agent'
+  | 'vanzemaljac'
+  | 'crypto'
+  | 'znanstvenik'
+  | 'pjesnik'
+  | 'trener'
+  | 'turist'
+  | 'sudac'
+  | 'gamer'
+  | 'baka'
+  | 'taksist'
+  | 'komicar'
+  | 'astrolog'
+  | 'monah'
 
 export interface DebatePersona {
   id: DebatePersonaId
@@ -61,7 +85,7 @@ export interface DebateContentPack {
   forcedWords: readonly string[]
 }
 
-export type PersonaMode = 'secret' | 'public'
+export type PersonaMode = 'secret' | 'audience' | 'public'
 export type RotationMode = 'fresh' | 'winner_stays'
 export type DebateSide = 'a' | 'b'
 

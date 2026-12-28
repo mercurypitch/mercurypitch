@@ -1,5 +1,5 @@
 // ============================================================
-// Phone Debate controller — Host setup, Secret Persona card, Shop, Reactions, Vote
+// Phone Debate controller — Host setup, Secret/Audience Personas, Shop, Vote
 // ============================================================
 
 import { escapeHtml } from '../../party-shared/client/dom'
@@ -58,11 +58,23 @@ export function renderHostSetup(room: PublicRoomState): string {
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.youAreHost)}</div>
       <h2 class="card-title">${escapeHtml(COPY_HR.debate.setupTitle)}</h2>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.speechSecLabel)}</span><strong>${cfg.speechSec}s</strong></div>
+        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.personaModeLabel)}</span></div>
+        ${segButtons(
+          'personaMode',
+          [
+            { value: 'secret', label: COPY_HR.debate.personaSecret },
+            { value: 'audience', label: COPY_HR.debate.personaAudience },
+            { value: 'public', label: COPY_HR.debate.personaPublic },
+          ],
+          cfg.personaMode,
+        )}
+      </div>
+
+      <div class="cfg-row">
+        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.speechSecLabel)}</span></div>
         ${segButtons(
           'speechSec',
           [
@@ -76,7 +88,7 @@ export function renderHostSetup(room: PublicRoomState): string {
       </div>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rebuttalSecLabel)}</span><strong>${cfg.rebuttalSec}s</strong></div>
+        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rebuttalSecLabel)}</span></div>
         ${segButtons(
           'rebuttalSec',
           [
@@ -102,62 +114,64 @@ export function renderHostSetup(room: PublicRoomState): string {
         )}
       </div>
 
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.matchesLabel)}</span></div>
-        ${segButtons(
-          'matchesCount',
-          [
-            { value: 1, label: '1' },
-            { value: 2, label: '2' },
-            { value: 3, label: '3' },
-            { value: 5, label: '5' },
-          ],
-          cfg.matchesCount,
-        )}
-      </div>
+      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
+        ${escapeHtml(COPY_HR.debate.startGame)}
+      </button>
+      ${!canStart ? `<p class="status">${escapeHtml(COPY_HR.needPlayers(2))}</p>` : ''}
 
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.personaModeLabel)}</span></div>
-        ${segButtons(
-          'personaMode',
-          [
-            { value: 'secret', label: COPY_HR.debate.personaSecret },
-            { value: 'public', label: COPY_HR.debate.personaPublic },
-          ],
-          cfg.personaMode,
-        )}
-      </div>
+      <details class="fold" data-fold="debate-more" style="margin-top:0.9rem">
+        <summary>${escapeHtml(COPY_HR.debate.moreSettings)}</summary>
+        <div style="margin-top:0.75rem">
+          <div class="cfg-row">
+            <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.matchesLabel)}</span></div>
+            ${segButtons(
+              'matchesCount',
+              [
+                { value: 1, label: '1' },
+                { value: 2, label: '2' },
+                { value: 3, label: '3' },
+                { value: 5, label: '5' },
+              ],
+              cfg.matchesCount,
+            )}
+          </div>
 
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rotationLabel)}</span></div>
-        ${segButtons(
-          'rotationMode',
-          [
-            { value: 'fresh', label: COPY_HR.debate.rotationFresh },
-            {
-              value: 'winner_stays',
-              label: COPY_HR.debate.rotationWinnerStays,
-            },
-          ],
-          cfg.rotationMode,
-        )}
-      </div>
+          <div class="cfg-row">
+            <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rotationLabel)}</span></div>
+            ${segButtons(
+              'rotationMode',
+              [
+                { value: 'fresh', label: COPY_HR.debate.rotationFresh },
+                {
+                  value: 'winner_stays',
+                  label: COPY_HR.debate.rotationWinnerStays,
+                },
+              ],
+              cfg.rotationMode,
+            )}
+          </div>
 
-      <div class="toggle-row">
-        <span>${escapeHtml(COPY_HR.debate.twistToggle)}</span>
-        <button type="button" class="toggle-pill ${cfg.twistRound ? 'is-on' : ''}" data-toggle="twistRound">
-          ${cfg.twistRound ? 'UKLJ.' : 'ISKLJ.'}
-        </button>
-      </div>
+          <div class="toggle-row">
+            <span>${escapeHtml(COPY_HR.debate.twistToggle)}</span>
+            <button type="button" class="toggle-pill ${cfg.twistRound ? 'is-on' : ''}" data-toggle="twistRound">
+              ${cfg.twistRound ? 'Uklj.' : 'Isklj.'}
+            </button>
+          </div>
 
-      <div class="toggle-row">
-        <span>${escapeHtml(COPY_HR.debate.guessToggle)}</span>
-        <button type="button" class="toggle-pill ${cfg.guessBonus ? 'is-on' : ''}" data-toggle="guessBonus">
-          ${cfg.guessBonus ? 'UKLJ.' : 'ISKLJ.'}
-        </button>
-      </div>
+          ${
+            cfg.personaMode === 'secret'
+              ? `<div class="toggle-row">
+                  <span>${escapeHtml(COPY_HR.debate.guessToggle)}</span>
+                  <button type="button" class="toggle-pill ${cfg.guessBonus ? 'is-on' : ''}" data-toggle="guessBonus">
+                    ${cfg.guessBonus ? 'Uklj.' : 'Isklj.'}
+                  </button>
+                </div>`
+              : ''
+          }
+        </div>
+      </details>
 
-      <details class="fold" data-fold="debate-topics" style="margin-top:0.85rem">
+      <details class="fold" data-fold="debate-topics" style="margin-top:0.75rem">
         <summary>${escapeHtml(COPY_HR.debate.topicsLabel)}: ${allSelected ? COPY_HR.debate.allTopics : `${cfg.selectedTopicIds.length} odabrano`}</summary>
         <div style="margin-top:0.6rem">
           <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-topic="ALL">${escapeHtml(COPY_HR.debate.allTopics)}</button>
@@ -165,7 +179,7 @@ export function renderHostSetup(room: PublicRoomState): string {
         </div>
       </details>
 
-      <details class="fold" data-fold="debate-custom" style="margin-top:0.85rem">
+      <details class="fold" data-fold="debate-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(COPY_HR.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>
         <div style="margin-top:0.6rem">
           <input id="custom-statement" type="text" maxlength="180" placeholder="${escapeHtml(COPY_HR.debate.customPromptPlaceholder)}" />
@@ -175,11 +189,6 @@ export function renderHostSetup(room: PublicRoomState): string {
           ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
         </div>
       </details>
-
-      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.debate.startGame)}
-      </button>
-      ${!canStart ? `<p class="status">${escapeHtml(COPY_HR.needPlayers(2))}</p>` : ''}
     </section>`
 }
 
@@ -191,7 +200,19 @@ function renderDebaterPrivateCard(
   if (mine === null) return ''
   const persona = PERSONA_BY_ID[mine.personaId]
   const isMyTurn = debate.activeSpeakerSide === mine.side
+  const isLead = debate.leadSide === mine.side
   const timer = formatRemaining(debate.phaseEndsAt, nowMs)
+
+  const orderBanner =
+    debate.phase === 'match_intro' ||
+    debate.phase === 'twist_reveal' ||
+    debate.phase === 'prep' ||
+    debate.phase === 'arguing' ||
+    debate.phase === 'rebuttal'
+      ? `<div class="order-banner ${isLead ? 'is-lead' : 'is-replica'}">${escapeHtml(
+          isLead ? COPY_HR.debate.yourTurnLead : COPY_HR.debate.yourTurnReplica,
+        )}</div>`
+      : ''
 
   const hintsHtml = mine.hints
     .map((h) => `<li class="hint-item">${escapeHtml(h)}</li>`)
@@ -203,6 +224,7 @@ function renderDebaterPrivateCard(
         ${debate.personaMode === 'secret' ? `<span class="secret-lock">${escapeHtml(COPY_HR.debate.secretNote)}</span>` : `<span class="kicker">${escapeHtml(COPY_HR.debate.yourPersona)}</span>`}
         ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
       </div>
+      ${orderBanner}
       <div class="persona-hero">
         <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
         <div>
@@ -250,6 +272,56 @@ function renderDebaterPrivateCard(
     </section>`
 }
 
+function renderAudiencePersonaCards(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+): string {
+  if (debate.sideA.personaId === null || debate.sideB.personaId === null) {
+    return ''
+  }
+  const pA = PERSONA_BY_ID[debate.sideA.personaId]
+  const pB = PERSONA_BY_ID[debate.sideB.personaId]
+  const nameA = playerName(room, debate.sideA.guestId)
+  const nameB = playerName(room, debate.sideB.guestId)
+  const roleA =
+    debate.leadSide === 'a'
+      ? COPY_HR.debate.leadPrepBadge
+      : COPY_HR.debate.replicaPrepBadge
+  const roleB =
+    debate.leadSide === 'b'
+      ? COPY_HR.debate.leadPrepBadge
+      : COPY_HR.debate.replicaPrepBadge
+
+  return `
+    <section class="card">
+      <div class="kicker">${escapeHtml(COPY_HR.debate.audiencePersonasHeading)}</div>
+      <div class="aud-persona-list">
+        <div class="aud-persona-item ${debate.activeSpeakerSide === 'a' ? 'is-speaking' : ''}">
+          <img src="${escapeHtml(pA.image)}" alt="${escapeHtml(pA.name)}" />
+          <div class="aud-persona-body">
+            <div class="aud-persona-head">
+              <strong style="color:${inkOf(debate.sideA.guestId)}">${escapeHtml(nameA)}</strong>
+              <span class="aud-role-tag">${escapeHtml(roleA)}</span>
+            </div>
+            <div class="aud-persona-title">${escapeHtml(pA.name)}</div>
+            <div class="aud-persona-tag">${escapeHtml(pA.tagline)}</div>
+          </div>
+        </div>
+        <div class="aud-persona-item ${debate.activeSpeakerSide === 'b' ? 'is-speaking' : ''}">
+          <img src="${escapeHtml(pB.image)}" alt="${escapeHtml(pB.name)}" />
+          <div class="aud-persona-body">
+            <div class="aud-persona-head">
+              <strong style="color:${inkOf(debate.sideB.guestId)}">${escapeHtml(nameB)}</strong>
+              <span class="aud-role-tag">${escapeHtml(roleB)}</span>
+            </div>
+            <div class="aud-persona-title">${escapeHtml(pB.name)}</div>
+            <div class="aud-persona-tag">${escapeHtml(pB.tagline)}</div>
+          </div>
+        </div>
+      </div>
+    </section>`
+}
+
 function renderAudienceView(
   room: PublicRoomState,
   debate: PublicDebateView,
@@ -258,10 +330,12 @@ function renderAudienceView(
   const nameA = playerName(room, debate.sideA.guestId)
   const nameB = playerName(room, debate.sideB.guestId)
   const timer = formatRemaining(debate.phaseEndsAt, nowMs)
+  const personasBox = renderAudiencePersonaCards(room, debate)
 
   if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
     const activeName = debate.activeSpeakerSide === 'a' ? nameA : nameB
     return `
+      ${personasBox}
       <section class="card">
         <div class="phase-head">
           <span class="kicker">${escapeHtml(debate.phase === 'rebuttal' ? COPY_HR.debate.rebuttalBadge : COPY_HR.debate.arguingBadge)}</span>
@@ -272,15 +346,15 @@ function renderAudienceView(
         <div class="kicker">${escapeHtml(COPY_HR.debate.reactTitle)}</div>
         <div class="react-row">
           <button type="button" class="react-btn" data-react="applause">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
             ${escapeHtml(COPY_HR.debate.reactApplause)}
           </button>
           <button type="button" class="react-btn" data-react="fire">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
             ${escapeHtml(COPY_HR.debate.reactFire)}
           </button>
           <button type="button" class="react-btn" data-react="nonsense">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
             ${escapeHtml(COPY_HR.debate.reactNonsense)}
           </button>
         </div>
@@ -289,6 +363,7 @@ function renderAudienceView(
 
   if (debate.phase === 'voting') {
     return `
+      ${personasBox}
       <section class="card">
         <div class="phase-head">
           <span class="kicker">${escapeHtml(COPY_HR.debate.votingTitle)}</span>
@@ -338,6 +413,7 @@ function renderAudienceView(
   }
 
   return `
+    ${personasBox}
     <section class="card">
       <div class="kicker">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))} · ${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</div>
       <h2 class="card-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</h2>
@@ -380,10 +456,12 @@ function renderHostControls(
       ${more ? `<button type="button" class="secondary" data-debate="finish_game">${escapeHtml(COPY_HR.debate.finishGame)}</button>` : ''}`
   }
 
-  if (buttons === '') return ''
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.hostBadge)}</div>
+      <div class="phase-head">
+        <span class="kicker">${escapeHtml(COPY_HR.hostBadge)}</span>
+        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${escapeHtml(COPY_HR.showScoreboard)}</button>
+      </div>
       ${buttons}
     </section>`
 }
@@ -393,6 +471,9 @@ export function renderDebatePhone(
   isHost: boolean,
   nowMs: number,
 ): string {
+  if (room.scoreboardOpen) {
+    return renderScoreboardPhone(room, isHost, true)
+  }
   const debate = room.debate
   if (debate === null) return ''
   const mainCard =
@@ -406,21 +487,39 @@ export function renderDebatePhone(
 export function renderScoreboardPhone(
   room: PublicRoomState,
   isHost: boolean,
+  isPeek = false,
 ): string {
-  const ranked = [...room.players].sort((a, b) => b.points - a.points)
+  const ranked = [...room.players].sort(
+    (a, b) =>
+      b.points - a.points ||
+      b.matchesWon - a.matchesWon ||
+      b.roundsWon - a.roundsWon,
+  )
   const rows = ranked
     .map(
       (p, i) => `
       <div class="player-row">
-        <span><strong>#${i + 1}</strong> <span style="color:${inkOf(p.id)};font-weight:700">${escapeHtml(p.name)}</span></span>
+        <span><strong>#${i + 1}</strong> <span style="color:${inkOf(p.id)};font-weight:600">${escapeHtml(p.name)}</span></span>
         <strong style="color:var(--gold)">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
       </div>`,
     )
     .join('')
+
+  let actions = ''
+  if (isHost) {
+    if (isPeek) {
+      actions = `<button type="button" class="primary" data-act="close-scoreboard">${escapeHtml(COPY_HR.resumeGame)}</button>`
+    } else {
+      actions = `
+        <button type="button" class="primary" data-debate="continue_match">${escapeHtml(COPY_HR.debate.continueMatch)}</button>
+        <button type="button" class="secondary" data-act="play-again">${escapeHtml(COPY_HR.backToLobby)}</button>`
+    }
+  }
+
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.debate.scoreboardTitle)}</div>
+      <div class="kicker">${escapeHtml(isPeek ? COPY_HR.debate.liveStandingsTitle : COPY_HR.debate.scoreboardTitle)}</div>
       ${rows}
-      ${isHost ? `<button type="button" class="primary" data-act="play-again">${escapeHtml(COPY_HR.playAgain)}</button>` : ''}
+      ${actions}
     </section>`
 }

@@ -73,6 +73,7 @@ try {
   await shot(host.page, '03-lobby-host')
 
   // 4. Host configures 1 match of 3 rounds, secret personas + twist + guess bonus, and starts
+  await host.page.locator('details[data-fold="debate-more"] summary').click()
   await host.page.click('[data-cfg="matchesCount"][data-val="1"]')
   await host.page.click('[data-cfg="roundsPerMatch"][data-val="3"]')
   await host.page.click('[data-act="start-game"]')
@@ -155,23 +156,16 @@ try {
   await tv.waitForTimeout(200)
   await shot(tv, '11-scoreboard-tv')
 
-  // Also check /games/tv?game=quiz preview renders all 6 flavor portraits
-  const quizCtx = await browser.newContext({
-    viewport: { width: 1280, height: 720 },
-  })
-  const quizTv = await quizCtx.newPage()
-  await quizTv.goto(`${BASE}/games/tv?game=quiz`, { waitUntil: 'networkidle' })
-  await quizTv.waitForSelector('.flavor-card')
-  assert.equal(
-    await quizTv.locator('.flavor-card').count(),
-    6,
-    'Expected 6 quiz flavor cards',
-  )
-  await quizTv.waitForTimeout(300)
-  await shot(quizTv, '12-quiz-preview-tv')
+  // Verify scoreboard peek & resume on a newly continued match (+1 dvoboj)
+  await host.page.click('[data-debate="continue_match"]')
+  await tv.waitForSelector('.debater-card')
+  await host.page.click('[data-act="toggle-scoreboard"]')
+  await tv.waitForSelector('.scoreboard-title')
+  await host.page.click('[data-act="close-scoreboard"]')
+  await tv.waitForSelector('.debater-card')
 
   console.log(
-    'E2E_SMOKE_OK: hub -> lobby -> 3-round secret debate -> twist -> guess -> reveal -> scoreboard',
+    'E2E_SMOKE_OK: hub -> lobby -> 3-round secret debate -> twist -> guess -> reveal -> scoreboard -> continue + peek/resume',
   )
 } finally {
   await browser.close()

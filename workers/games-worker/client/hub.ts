@@ -13,21 +13,18 @@ function renderCards(): void {
   container.innerHTML = HUB_GAMES.map((game, index) => {
     const statusClass = game.status === 'live' ? 'is-live' : ''
     const selectedClass = index === selectedIndex ? 'is-selected' : ''
+    const meta = `${game.badge} · ${game.playersLabel} · ${game.durationLabel}`
     return `
       <a class="game-card ${statusClass} ${selectedClass}"
          href="${escapeHtml(game.href)}"
          role="listitem"
          data-card-index="${index}">
         <div class="card-art">
-          <span class="card-badge">${escapeHtml(game.badge)}</span>
           <img src="${escapeHtml(game.image)}" alt="${escapeHtml(game.title)}" />
         </div>
         <div class="card-body">
           <h2 class="card-name">${escapeHtml(game.title)}</h2>
-          <div class="card-meta">
-            <span class="card-pill">${escapeHtml(game.playersLabel)}</span>
-            <span class="card-pill">${escapeHtml(game.durationLabel)}</span>
-          </div>
+          <p class="card-meta">${escapeHtml(meta)}</p>
         </div>
       </a>`
   }).join('')

@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { createGameRoomState, handleDebateAction, joinPlayer, startRoomGame, tickRoomTimer, toRecipientState, updateDebateConfig, } from '../../src/room-core'
+import { createGameRoomState, handleDebateAction, joinPlayer, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, updateDebateConfig, } from '../../src/room-core'
 import { DEBATE_CONTENT_HR } from './content-hr'
 import { DEBATE_PERSONAS } from './personas'
 import { DEBATE_SCORING, DEBATE_SHOP_COSTS } from './types'
@@ -32,10 +32,10 @@ function makeRoom(playerNames: string[]) {
 }
 
 describe('Bez Filtera content pack & personas', () => {
-  it('ships 10 unique personas and 30 topics with 70+ prompts, 20 twists, and 25 words', () => {
-    expect(DEBATE_PERSONAS).toHaveLength(10)
+  it('ships 34 unique personas and 30 topics with 90+ prompts, 20 twists, and 25 words', () => {
+    expect(DEBATE_PERSONAS).toHaveLength(34)
     expect(DEBATE_CONTENT_HR.topics).toHaveLength(30)
-    expect(DEBATE_CONTENT_HR.prompts.length).toBeGreaterThanOrEqual(65)
+    expect(DEBATE_CONTENT_HR.prompts.length).toBeGreaterThanOrEqual(90)
     expect(DEBATE_CONTENT_HR.twists).toHaveLength(20)
     expect(DEBATE_CONTENT_HR.forcedWords).toHaveLength(25)
     const topicIds = new Set(DEBATE_CONTENT_HR.topics.map((t) => t.id))
@@ -43,6 +43,7 @@ describe('Bez Filtera content pack & personas', () => {
       expect(topicIds.has(prompt.topicId)).toBe(true)
       expect(prompt.hintsA.length).toBeGreaterThanOrEqual(2)
       expect(prompt.hintsB.length).toBeGreaterThanOrEqual(2)
+      expect(prompt.statement).not.toContain('—')
     }
   })
 })
@@ -499,5 +500,211 @@ describe('Bez Filtera state machine', () => {
     )
     expect(room.debate!.match!.sideA.guestId).toBe(winnerId)
     expect(room.debate!.match!.sideB.guestId).not.toBe(winnerId)
+  })
+
+  it('reveals personas ONLY to audience guests in audience mode while hiding from TV and opposing debater', () => {
+    const { room, online } = makeRoom(['Ana', 'Borna', 'Cora'])
+    const rng = fixedRng()
+    updateDebateConfig(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { personaMode: 'audience', roundsPerMatch: 1, matchesCount: 1 },
+    )
+    expect(
+      startRoomGame(room, { kind: 'guest', guestId: 'g1' }, online, rng).ok,
+    ).toBe(true)
+    const match = room.debate!.match!
+    const aId = match.sideA.guestId
+    const bId = match.sideB.guestId
+    const voterId = room.players.find((p) => p.id !== aId && p.id !== bId)!.id
+
+    // TV stays hidden so debaters cannot peek at their opponent on screen
+    const tvView = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      null,
+    )
+    expect(tvView.debate!.sideA.personaId).toBeNull()
+    expect(tvView.debate!.sideB.personaId).toBeNull()
+
+    // Debater A sees ONLY their own persona, not B's
+    const aView = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      aId,
+    )
+    expect(aView.debate!.sideA.personaId).toBeNull()
+    expect(aView.debate!.sideB.personaId).toBeNull()
+    expect(aView.debate!.myDebater!.personaId).toBe(match.sideA.personaId)
+
+    // Audience voter sees BOTH personas so they can judge the acting
+    const voterView = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      voterId,
+    )
+    expect(voterView.debate!.sideA.personaId).toBe(match.sideA.personaId)
+    expect(voterView.debate!.sideB.personaId).toBe(match.sideB.personaId)
+
+    // Completing round skips persona_guess and goes straight to match_result
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_round' },
+      online,
+      1000,
+      rng,
+    )
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'skip_prep' },
+      online,
+      2000,
+      rng,
+    )
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'finish_turn' },
+      online,
+      3000,
+      rng,
+    )
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'finish_turn' },
+      online,
+      4000,
+      rng,
+    )
+    handleDebateAction(
+      room,
+      { kind: 'guest', guestId: voterId },
+      { kind: 'vote', side: 'a' },
+      online,
+      5000,
+      rng,
+    )
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'next_step' },
+      online,
+      6000,
+      rng,
+    )
+    expect(match.phase).toBe('match_result')
+  })
+
+  it('supports reversible scoreboard peek, 2-player 3-round play, and continuing +1 match from scoreboard', () => {
+    const { room, online } = makeRoom(['Ana', 'Borna'])
+    const rng = fixedRng()
+    updateDebateConfig(
+      room,
+      { kind: 'tv' },
+      { roundsPerMatch: 3, matchesCount: 1, twistRound: true },
+    )
+    startRoomGame(room, { kind: 'tv' }, online, rng)
+    expect(room.debate!.match!.totalRounds).toBe(3)
+
+    // Peek at scoreboard mid-game and return without losing match state
+    expect(toggleRoomScoreboard(room, { kind: 'tv' }, true).ok).toBe(true)
+    expect(room.scoreboardOpen).toBe(true)
+    expect(room.phase).toBe('playing')
+    expect(toggleRoomScoreboard(room, { kind: 'tv' }, false).ok).toBe(true)
+    expect(room.scoreboardOpen).toBe(false)
+
+    // Play all 3 rounds with 2 players (no extra voters)
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_round' },
+      online,
+      1000,
+      rng,
+    )
+    for (let r = 1; r <= 3; r += 1) {
+      if (r === 3) {
+        expect(room.debate!.match!.phase).toBe('twist_reveal')
+        handleDebateAction(
+          room,
+          { kind: 'tv' },
+          { kind: 'skip_prep' },
+          online,
+          r * 10_000,
+          rng,
+        )
+      }
+      expect(room.debate!.match!.round).toBe(r)
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'skip_prep' },
+        online,
+        r * 10_000 + 1000,
+        rng,
+      )
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'finish_turn' },
+        online,
+        r * 10_000 + 2000,
+        rng,
+      )
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'finish_turn' },
+        online,
+        r * 10_000 + 3000,
+        rng,
+      )
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'close_vote', overrideWinner: r === 2 ? 'b' : 'a' },
+        online,
+        r * 10_000 + 4000,
+        rng,
+      )
+      expect(room.debate!.match!.phase).toBe('round_result')
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'next_step' },
+        online,
+        r * 10_000 + 5000,
+        rng,
+      )
+    }
+
+    expect(room.debate!.match!.phase).toBe('match_result')
+    // Move to final scoreboard, then continue +1 match keeping accumulated points
+    handleDebateAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'next_step' },
+      online,
+      50_000,
+      rng,
+    )
+    expect(room.phase).toBe('scoreboard')
+    const ptsBefore = room.players.map((p) => p.points)
+    expect(
+      handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'continue_match' },
+        online,
+        51_000,
+        rng,
+      ).ok,
+    ).toBe(true)
+    expect(room.phase).toBe('playing')
+    expect(room.debate!.match!.matchNumber).toBe(2)
+    expect(room.players.map((p) => p.points)).toEqual(ptsBefore)
   })
 })

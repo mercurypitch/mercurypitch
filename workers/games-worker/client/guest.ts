@@ -152,9 +152,7 @@ function renderRoom(): void {
     } else {
       bodyHtml = `
         <section class="card">
-          <div class="kicker">${escapeHtml(COPY_HR.debate.title)}</div>
           <h2 class="card-title">${escapeHtml(COPY_HR.waitingForHost)}</h2>
-          <p style="color:var(--ink-2)">Gledaj TV dok domaćin ne pokrene prvi dvoboj.</p>
         </section>`
     }
   } else if (room.phase === 'playing') {
@@ -165,14 +163,14 @@ function renderRoom(): void {
   } else if (room.phase === 'scoreboard') {
     bodyHtml =
       room.gameId === 'quiz'
-        ? renderQuizScoreboardPhone(room, isHost)
-        : renderScoreboardPhone(room, isHost)
+        ? renderQuizScoreboardPhone(room, isHost, false)
+        : renderScoreboardPhone(room, isHost, false)
   }
 
   const phaseKey =
     room.gameId === 'quiz'
-      ? `${room.gameId}:${room.phase}:${room.quiz?.questionIndex ?? -1}:${room.quiz?.phase ?? ''}:${room.quiz?.myQuiz?.locked === true ? 1 : 0}:${room.quiz?.myQuiz?.hintsBought ?? 0}`
-      : `${room.gameId}:${room.phase}:${room.debate?.matchNumber ?? -1}:${room.debate?.round ?? -1}:${room.debate?.phase ?? ''}`
+      ? `${room.gameId}:${room.phase}:${room.scoreboardOpen ? 1 : 0}:${room.quiz?.questionIndex ?? -1}:${room.quiz?.phase ?? ''}:${room.quiz?.myQuiz?.locked === true ? 1 : 0}:${room.quiz?.myQuiz?.hintsBought ?? 0}`
+      : `${room.gameId}:${room.phase}:${room.scoreboardOpen ? 1 : 0}:${room.debate?.matchNumber ?? -1}:${room.debate?.round ?? -1}:${room.debate?.phase ?? ''}`
 
   // Avoid clobbering focused inputs while typing, unless the game phase itself advanced.
   const activeEl = document.activeElement
@@ -204,6 +202,7 @@ function renderRoom(): void {
       }
     }
   }
+  byId('players-fold').hidden = room.phase === 'playing' && !room.scoreboardOpen
   renderPlayersFold(room, isHost)
 }
 
@@ -495,6 +494,7 @@ function handleBodyClick(event: MouseEvent): void {
       | 'skip_shield'
       | 'close_question'
       | 'next_question'
+      | 'continue_quiz'
       | 'finish_game'
     send({ t: 'quiz', action: { kind } })
     return
@@ -505,6 +505,9 @@ function handleBodyClick(event: MouseEvent): void {
     const act = actBtn.getAttribute('data-act')
     if (act === 'start-game') send({ t: 'startGame' })
     else if (act === 'play-again') send({ t: 'playAgain' })
+    else if (act === 'toggle-scoreboard') send({ t: 'toggleScoreboard' })
+    else if (act === 'close-scoreboard')
+      send({ t: 'toggleScoreboard', open: false })
     else if (act === 'switch-debate')
       send({ t: 'selectGame', gameId: 'debate' })
     else if (act === 'add-quiz-custom') {
@@ -591,6 +594,7 @@ function handleBodyClick(event: MouseEvent): void {
       | 'close_vote'
       | 'close_guess'
       | 'next_step'
+      | 'continue_match'
       | 'finish_game'
     send({ t: 'debate', action: { kind } })
     return

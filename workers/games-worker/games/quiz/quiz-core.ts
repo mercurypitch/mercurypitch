@@ -689,6 +689,25 @@ export function applyQuizAction(
   rng: () => number = Math.random,
 ): QuizOutcome {
   const session = room.quiz
+  if (action.kind === 'continue_quiz') {
+    if (!isHostLike(room, actor)) return fail('not_allowed')
+    if (room.phase !== 'scoreboard' || session === null) {
+      return fail('invalid_action')
+    }
+    const extra = clamp(action.extraQuestions ?? 5, 1, 10)
+    let nextQ = drawNextQuestion(room, session, rng)
+    if (nextQ === null) {
+      session.usedQuestionIds = []
+      nextQ = drawNextQuestion(room, session, rng)
+    }
+    if (nextQ === null) return fail('invalid_action')
+    const prevDone = (session.round?.questionIndex ?? -1) + 1
+    const nextTotal = prevDone + extra
+    session.round = createRound(nextQ, prevDone, nextTotal, now)
+    room.phase = 'playing'
+    room.notice = null
+    return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
+  }
   const round = session?.round ?? null
   if (room.phase !== 'playing' || session === null || round === null) {
     return fail('invalid_action')

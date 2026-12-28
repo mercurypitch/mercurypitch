@@ -14,7 +14,7 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { addRoomCustomPrompt, addRoomCustomQuizQuestion, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomPlayerFlavor, setRoomPlayerTeam, startRoomGame, tickRoomTimer, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { addRoomCustomPrompt, addRoomCustomQuizQuestion, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomPlayerFlavor, setRoomPlayerTeam, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -394,6 +394,12 @@ export class GameRoom extends DurableObject<GamesEnv> {
         return handleDebateAction(room, actor, msg.action, online, now)
       case 'quiz':
         return handleQuizAction(room, actor, msg.action, online, now)
+      case 'toggleScoreboard':
+        return toggleRoomScoreboard(
+          room,
+          actor,
+          typeof msg.open === 'boolean' ? msg.open : undefined,
+        )
       case 'playAgain':
         return playAgainRoom(room, actor)
       case 'end':

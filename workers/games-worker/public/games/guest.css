@@ -233,17 +233,16 @@ button,
 
 .me-host-pill {
   margin-left: 0.5rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(255, 217, 160, 0.18);
+  padding: 0.14rem 0.5rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 217, 160, 0.14);
   color: var(--gold);
-  font-size: 0.72rem;
-  font-weight: 750;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 600;
 }
 
 .me-points {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
@@ -251,22 +250,20 @@ button,
 .card {
   padding: 1rem;
   margin-bottom: 0.9rem;
-  border-radius: 1.15rem;
+  border-radius: 1rem;
   border: 1px solid var(--line);
   background: var(--surface);
 }
 
 .card-title {
-  font-size: 1.15rem;
-  font-weight: 750;
-  margin-bottom: 0.75rem;
+  font-size: 1.12rem;
+  font-weight: 700;
+  margin-bottom: 0.7rem;
 }
 
 .kicker {
-  font-size: 0.78rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--gold);
   margin-bottom: 0.35rem;
 }
@@ -402,12 +399,99 @@ button,
 
 /* Secret Persona Card on Debater Phone */
 .persona-card {
-  border: 2px solid var(--gold);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 217, 160, 0.12) 0%,
-    #1a0b2e 45%
-  );
+  border: 1.5px solid var(--gold);
+  background: var(--surface);
+}
+
+.order-banner {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.7rem;
+  border-radius: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.order-banner.is-lead {
+  background: rgba(88, 166, 255, 0.16);
+  border: 1px solid rgba(88, 166, 255, 0.45);
+  color: #d7ebff;
+}
+
+.order-banner.is-replica {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.aud-persona-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.aud-persona-item {
+  display: flex;
+  align-items: center;
+  padding: 0.6rem;
+  margin-top: 0.5rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--surface-sunk);
+}
+
+.aud-persona-item.is-speaking {
+  border-color: var(--signal);
+  background: var(--surface-lift);
+}
+
+.aud-persona-item img {
+  width: 3.6rem;
+  height: 4.5rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  object-position: center top;
+  margin-right: 0.75rem;
+  flex: none;
+}
+
+.aud-persona-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.aud-persona-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+
+.aud-role-tag {
+  font-size: 0.74rem;
+  color: var(--ink-2);
+}
+
+.aud-persona-title {
+  margin-top: 0.15rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.aud-persona-tag {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+.mini-link-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .secret-lock {
@@ -711,8 +795,7 @@ button,
 }
 
 .flavor-pick-card.is-picked {
-  background: rgba(255, 217, 160, 0.12);
-  box-shadow: 0 0 0 2px rgba(255, 217, 160, 0.2);
+  background: var(--surface-lift);
 }
 
 .flavor-pick-card img {

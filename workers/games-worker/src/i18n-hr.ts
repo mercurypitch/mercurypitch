@@ -25,6 +25,9 @@ export interface GamesCopy {
   endSession: string
   backToGames: string
   playAgain: string
+  backToLobby: string
+  showScoreboard: string
+  resumeGame: string
   switchGame: string
   muteAudio: string
   unmuteAudio: string
@@ -50,6 +53,7 @@ export interface GamesCopy {
   debate: {
     title: string
     setupTitle: string
+    moreSettings: string
     startGame: string
     speechSecLabel: string
     rebuttalSecLabel: string
@@ -57,6 +61,7 @@ export interface GamesCopy {
     matchesLabel: string
     personaModeLabel: string
     personaSecret: string
+    personaAudience: string
     personaPublic: string
     rotationLabel: string
     rotationFresh: string
@@ -77,8 +82,14 @@ export interface GamesCopy {
     prepTitle: string
     skipPrep: string
     twistBanner: string
+    leadPrepBadge: string
+    replicaPrepBadge: string
     arguingBadge: string
     rebuttalBadge: string
+    nextReplicaBadge: string
+    doneArgumentBadge: string
+    yourTurnLead: string
+    yourTurnReplica: string
     doneSpeaking: string
     votingTitle: string
     closeVote: string
@@ -96,10 +107,13 @@ export interface GamesCopy {
     matchTieLabel: string
     stealthBadge: string
     nextMatch: string
+    continueMatch: string
     finishGame: string
     scoreboardTitle: string
+    liveStandingsTitle: string
     yourPersona: string
     secretNote: string
+    audiencePersonasHeading: string
     yourStance: string
     hintsTitle: string
     buyHint: (cost: number) => string
@@ -116,6 +130,7 @@ export interface GamesCopy {
   quiz: {
     title: string
     setupTitle: string
+    moreSettings: string
     startGame: string
     chooseFlavor: string
     chooseTeam: string
@@ -139,6 +154,7 @@ export interface GamesCopy {
     answeringSub: (answered: number, total: number) => string
     closeQuestion: string
     nextQuestion: string
+    continueQuiz: string
     finishGame: string
     revealCorrectLabel: string
     lockedTitle: string
@@ -190,9 +206,7 @@ export const COPY_HR: GamesCopy = {
       ? 'Čekamo prve igrače'
       : n === 1
         ? '1 igrač u sobi'
-        : n >= 2 && n <= 4
-          ? `${n} igrača u sobi`
-          : `${n} igrača u sobi`,
+        : `${n} igrača u sobi`,
   waitingForHost: 'Domaćin podešava igru',
   hostBadge: 'Domaćin',
   youAreHost: 'Ti vodiš igru',
@@ -201,7 +215,10 @@ export const COPY_HR: GamesCopy = {
   changeName: 'Promijeni ime',
   endSession: 'Završi sobu',
   backToGames: 'Sve igre',
-  playAgain: 'Igraj opet',
+  playAgain: 'Natrag u lobby',
+  backToLobby: 'Natrag u lobby',
+  showScoreboard: 'Poredak',
+  resumeGame: 'Natrag u igru',
   switchGame: 'Druga igra',
   muteAudio: 'Zvuk isklj.',
   unmuteAudio: 'Zvuk uklj.',
@@ -219,22 +236,24 @@ export const COPY_HR: GamesCopy = {
   codePlaceholder: 'Kod s TV-a',
   joinButton: 'Uđi',
   nextButton: 'Dalje',
-  badCode: 'Kod ima 8 slova i brojki, npr. ABCD-2345.',
-  noRoom: 'Nema sobe s tim kodom. Provjeri kod na TV-u.',
+  badCode: 'Kod ima 8 slova i brojki, npr. ABCD-2345',
+  noRoom: 'Nema sobe s tim kodom. Provjeri kod na TV-u',
   offlineJoin: 'Ne mogu do servera. Jesi na istom Wi-Fi-ju kao TV?',
-  needPlayers: (min) => `Treba barem ${min} igrača za početak.`,
+  needPlayers: (min) => `Treba barem ${min} igrača za početak`,
   pointsShort: (n) => `${n} bod.`,
   debate: {
     title: 'Bez Filtera',
     setupTitle: 'Postavke debate',
+    moreSettings: 'Više postavki',
     startGame: 'Pokreni debatu',
     speechSecLabel: 'Glavni argument',
     rebuttalSecLabel: 'Replika',
     roundsLabel: 'Rundi po dvoboju',
     matchesLabel: 'Broj dvoboja',
-    personaModeLabel: 'Persone',
-    personaSecret: 'Tajne (samo na mobitelu)',
-    personaPublic: 'Javne (na TV-u)',
+    personaModeLabel: 'Vidljivost persona',
+    personaSecret: 'Tajne',
+    personaAudience: 'Samo publika',
+    personaPublic: 'Javne na TV-u',
     rotationLabel: 'Tko ide sljedeći',
     rotationFresh: 'Novi par svaki dvoboj',
     rotationWinnerStays: 'Pobjednik ostaje',
@@ -242,7 +261,7 @@ export const COPY_HR: GamesCopy = {
     guessToggle: 'Pogađanje tajne persone (+bod)',
     topicsLabel: 'Teme',
     allTopics: 'Sve teme (30)',
-    customPromptTitle: 'Dodaj vlastitu temu (opcionalno)',
+    customPromptTitle: 'Vlastite teme',
     customPromptPlaceholder:
       'Npr. Svi trebaju spavati popodne barem sat vremena',
     stanceAPlaceholder: 'Stav A (ZA)',
@@ -252,50 +271,60 @@ export const COPY_HR: GamesCopy = {
     roundLabel: (n, total) => `Runda ${n} / ${total}`,
     matchIntroTitle: 'Sljedeći dvoboj',
     startRound: 'Kreni u pripremu',
-    prepTitle: 'Priprema i tajne uloge',
+    prepTitle: 'Priprema za rundu',
     skipPrep: 'Kreni s govorom',
-    twistBanner: 'PREOKRET ZADNJE RUNDE',
-    arguingBadge: 'GLAVNI ARGUMENT',
-    rebuttalBadge: 'REPLIKA',
-    doneSpeaking: 'Gotovo · predaj riječ',
+    twistBanner: 'Preokret zadnje runde',
+    leadPrepBadge: '1. Glavni argument',
+    replicaPrepBadge: '2. Replika',
+    arguingBadge: 'Govori · Glavni argument',
+    rebuttalBadge: 'Govori · Replika',
+    nextReplicaBadge: 'Sljedeći · Replika',
+    doneArgumentBadge: 'Odradio argument',
+    yourTurnLead: 'Ti otvaraš rundu: glavni argument (1. govoriš)',
+    yourTurnReplica: 'Ti daješ repliku (2. govoriš)',
+    doneSpeaking: 'Predaj riječ',
     votingTitle: 'Tko je odnio rundu?',
     closeVote: 'Zatvori glasanje',
     voteFor: (name) => `Glasaj za: ${name}`,
-    votedConfirm: 'Glas je zabilježen!',
+    votedConfirm: 'Glas je zabilježen',
     roundWinnerLabel: 'Pobjednik runde',
-    roundTieLabel: 'Izjednačeno!',
+    roundTieLabel: 'Izjednačeno',
     nextRound: 'Sljedeća runda',
-    guessTitle: 'Pogodi tajne persone!',
+    guessTitle: 'Pogodi tajne persone',
     guessPrompt: (name) => `Koja persona je ${name}?`,
     submitGuesses: 'Potvrdi pogađanje',
-    guessesLocked: 'Pogađanje poslano! Gledaj TV za otkrivanje.',
-    revealTitle: 'Maske padaju!',
+    guessesLocked: 'Pogađanje poslano',
+    revealTitle: 'Maske padaju',
     matchWinnerLabel: 'Pobjednik dvoboja',
     matchTieLabel: 'Dvoboj bez pobjednika',
     stealthBadge: 'Majstor maske (+1)',
     nextMatch: 'Sljedeći dvoboj',
-    finishGame: 'Prikaži postolje',
+    continueMatch: 'Nastavi još 1 dvoboj',
+    finishGame: 'Završi igru',
     scoreboardTitle: 'Konačni poredak',
+    liveStandingsTitle: 'Trenutni poredak',
     yourPersona: 'Tvoja persona',
-    secretNote: 'Tajno · ne pokazuj nikome!',
+    secretNote: 'Tajno · ne pokazuj nikome',
+    audiencePersonasHeading: 'Uloge u ovom dvoboju',
     yourStance: 'Tvoj stav',
     hintsTitle: 'Ideje za argument',
     buyHint: (cost) => `Dodatni hint (-${cost} bod)`,
     forceWord: (cost) => `Ubaci riječ protivniku (-${cost} boda)`,
     swapPersona: (cost) => `Zamijeni personu (-${cost} boda)`,
-    forcedWordBanner: 'Moraš ubaciti ovu riječ u govor:',
-    reactTitle: 'Reagiraj uživo na TV-u',
+    forcedWordBanner: 'Ubaci ovu riječ u govor:',
+    reactTitle: 'Reagiraj na TV-u',
     reactApplause: 'Pljesak',
     reactFire: 'Vatreno',
-    reactNonsense: 'Ma daj!',
+    reactNonsense: 'Ma daj',
     hostOverrideWinner: 'Nema publike: odaberi pobjednika runde',
     mysteryPersona: 'Tajna persona',
   },
   quiz: {
     title: 'Kviz na Eks',
     setupTitle: 'Postavke kviza',
+    moreSettings: 'Više postavki',
     startGame: 'Pokreni kviz',
-    chooseFlavor: 'Odaberi svoj okus-lik',
+    chooseFlavor: 'Odaberi okus-lik',
     chooseTeam: 'Odaberi tim',
     soloMode: 'Svatko za sebe',
     teamMode: 'Timovi',
@@ -305,9 +334,9 @@ export const COPY_HR: GamesCopy = {
     stealToggle: 'Krađa bodova (ulog -30)',
     topicsLabel: 'Teme kviza',
     allTopics: 'Sve teme (8)',
-    customQuestionTitle: 'Dodaj vlastito pitanje (opcionalno)',
+    customQuestionTitle: 'Vlastita pitanja',
     customPromptPlaceholder: 'Npr. Koji je nadimak naše ekipe iz srednje?',
-    customAnswerPlaceholder: 'Točan odgovor (više varijanti odvoji zarezom)',
+    customAnswerPlaceholder: 'Točan odgovor (varijante odvoji zarezom)',
     customHintPlaceholder: 'Hint (opcionalno)',
     addCustomQuestion: 'Dodaj pitanje',
     questionLabel: (n, total) => `Pitanje ${n} / ${total}`,
@@ -317,30 +346,31 @@ export const COPY_HR: GamesCopy = {
     answeringSub: (answered, total) => `Odgovorilo ${answered} / ${total}`,
     closeQuestion: 'Otkrij odgovor',
     nextQuestion: 'Sljedeće pitanje',
-    finishGame: 'Prikaži postolje',
+    continueQuiz: 'Još 5 pitanja',
+    finishGame: 'Završi kviz',
     revealCorrectLabel: 'Točan odgovor',
-    lockedTitle: 'Odgovor zaključan!',
-    lockedSub: 'Gledaj TV dok ostali ne završe.',
+    lockedTitle: 'Odgovor zaključan',
+    lockedSub: 'Čekamo ostale igrače',
     skippedTitle: 'Preskočeno sa štitom',
-    shopTitle: 'Bodovi za pomoć',
+    shopTitle: 'Pomoć za bodove',
     buyHint1: (cost) => `Hint 1 + 50/50 (-${cost} bod.)`,
     buyHint2: (cost) => `Jači Hint 2 (-${cost} bod.)`,
-    skipShield: (cost) => `Preskoči / sačuvaj niz (-${cost} bod.)`,
+    skipShield: (cost) => `Preskoči i sačuvaj niz (-${cost} bod.)`,
     stealLabel: (cost) => `Krađa: uzmi 100 bod. (-${cost} bod.)`,
-    stealPickTarget: 'Od koga kradeš ako pogodiš a oni promaše?',
+    stealPickTarget: 'Od koga kradeš ako pogodiš, a oni promaše?',
     stealArmed: (name) => `Krađa aktivna protiv: ${name}`,
     stealCooldown: (rounds) =>
       rounds === 1
         ? 'Krađa na hlađenju (1 pitanje)'
         : `Krađa na hlađenju (${rounds} pitanja)`,
-    stealBanner: 'KRAĐA BODOVA',
+    stealBanner: 'Krađa bodova',
     approveAnswer: 'Priznaj',
     approvedBadge: 'Priznato',
     submitAnswer: 'Zaključaj odgovor',
-    typePlaceholder: 'Upiši odgovor...',
+    typePlaceholder: 'Upiši odgovor',
     estimatePrompt: 'Upiši broj ili pomakni klizač',
-    correctBanner: 'Točno!',
-    wrongBanner: 'Promašaj!',
+    correctBanner: 'Točno',
+    wrongBanner: 'Promašaj',
     closestBadge: 'Najbliža procjena',
     streakBadge: (n) => `Niz ${n} zaredom`,
     kindChoice: 'Izbor',

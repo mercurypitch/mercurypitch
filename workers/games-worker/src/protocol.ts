@@ -45,6 +45,7 @@ export interface PublicRoomState {
   code: string
   gameId: PlayableGameId
   phase: RoomPhase
+  scoreboardOpen: boolean
   tvOnline: boolean
   tvReady: boolean
   players: PublicPlayer[]
@@ -70,6 +71,7 @@ export type QuizAction =
   | { kind: 'close_question' }
   | { kind: 'approve_answer'; guestId: string }
   | { kind: 'next_question' }
+  | { kind: 'continue_quiz'; extraQuestions?: number }
   | { kind: 'finish_game' }
 
 export type DebateAction =
@@ -84,6 +86,7 @@ export type DebateAction =
   | { kind: 'guess'; guessA?: DebatePersonaId; guessB?: DebatePersonaId }
   | { kind: 'close_guess' }
   | { kind: 'next_step' }
+  | { kind: 'continue_match' }
   | { kind: 'finish_game' }
 
 export type GamesClientMessage =
@@ -129,6 +132,7 @@ export type GamesClientMessage =
   | { t: 'startGame' }
   | { t: 'debate'; action: DebateAction }
   | { t: 'quiz'; action: QuizAction }
+  | { t: 'toggleScoreboard'; open?: boolean }
   | { t: 'react'; kind: ReactionKind }
   | { t: 'playAgain' }
   | { t: 'end' }
@@ -150,14 +154,14 @@ export type GamesServerMessage =
   | { t: 'error'; error: GamesErrorCode }
 
 export const GAMES_ERROR_TEXT: Record<GamesErrorCode, string> = {
-  bad_message: 'Nešto je pošlo po zlu. Osvježi stranicu.',
-  not_joined: 'Još se spajamo. Pokušaj opet za sekundu.',
-  room_full: 'Ova soba je puna.',
-  not_allowed: 'Samo domaćin može to napraviti.',
-  ended: 'Ova igra je završena.',
-  rate_limited: 'Polako! Pričekaj trenutak pa pokušaj opet.',
-  bad_token: 'Link više ne vrijedi. Skeniraj kod s TV-a.',
-  need_players: 'Treba barem 2 igrača za početak (3+ preporučeno za publiku).',
-  insufficient_points: 'Nemaš dovoljno bodova za ovu akciju.',
-  invalid_action: 'Ova akcija trenutno nije dostupna.',
+  bad_message: 'Nešto je pošlo po zlu. Osvježi stranicu',
+  not_joined: 'Još se spajamo. Pokušaj opet za sekundu',
+  room_full: 'Ova soba je puna',
+  not_allowed: 'Samo domaćin može to napraviti',
+  ended: 'Ova igra je završena',
+  rate_limited: 'Pričekaj trenutak pa pokušaj opet',
+  bad_token: 'Link više ne vrijedi. Skeniraj kod s TV-a',
+  need_players: 'Treba barem 2 igrača za početak',
+  insufficient_points: 'Nemaš dovoljno bodova za ovu akciju',
+  invalid_action: 'Ova akcija trenutno nije dostupna',
 }

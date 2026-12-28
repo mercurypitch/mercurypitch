@@ -89,11 +89,24 @@ function renderDebaterCard(
          </div>`
 
   let turnBadge = ''
+  const isLead = debate.leadSide === side
   if (isSpeaking) {
     const isReb = debate.phase === 'rebuttal'
     turnBadge = `<span class="turn-tag ${isReb ? 'is-rebuttal' : ''}">${escapeHtml(
       isReb ? COPY_HR.debate.rebuttalBadge : COPY_HR.debate.arguingBadge,
     )}</span>`
+  } else if (
+    debate.phase === 'match_intro' ||
+    debate.phase === 'twist_reveal' ||
+    debate.phase === 'prep'
+  ) {
+    turnBadge = `<span class="turn-tag ${isLead ? 'is-lead' : 'is-replica'}">${escapeHtml(
+      isLead ? COPY_HR.debate.leadPrepBadge : COPY_HR.debate.replicaPrepBadge,
+    )}</span>`
+  } else if (debate.phase === 'arguing') {
+    turnBadge = `<span class="turn-tag is-replica">${escapeHtml(COPY_HR.debate.nextReplicaBadge)}</span>`
+  } else if (debate.phase === 'rebuttal') {
+    turnBadge = `<span class="turn-tag is-done">${escapeHtml(COPY_HR.debate.doneArgumentBadge)}</span>`
   }
 
   const personaLine =
@@ -136,18 +149,25 @@ function renderPhaseFooter(
   const nameB = playerName(room, debate.sideB.guestId)
 
   if (debate.phase === 'match_intro') {
+    const modeSub =
+      debate.personaMode === 'secret'
+        ? 'Tajne persone na mobitelima'
+        : debate.personaMode === 'audience'
+          ? 'Publika vidi persone na mobitelima'
+          : 'Javne persone'
     return `
       <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.matchIntroTitle)}: ${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</div>
-        <div class="phase-banner-sub">${debate.personaMode === 'secret' ? 'Tajne persone čekaju na mobitelima' : 'Javne persone'}</div>
+        <div class="phase-banner-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</div>
+        <div class="phase-banner-sub">${escapeHtml(modeSub)}</div>
       </div>`
   }
 
   if (debate.phase === 'prep') {
+    const leadName = debate.leadSide === 'a' ? nameA : nameB
     return `
       <div class="phase-banner">
         <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.prepTitle)}</div>
-        <div class="phase-banner-sub">Debatanti gledaju mobitele · hintovi i bodovi su aktivni</div>
+        <div class="phase-banner-sub">Prvi govori: ${escapeHtml(leadName)} · hintovi i bodovi su na mobitelima</div>
       </div>`
   }
 
@@ -174,6 +194,18 @@ function renderPhaseFooter(
         : winner === 'b'
           ? `${COPY_HR.debate.roundWinnerLabel}: ${nameB} (+3 bod.)`
           : `${COPY_HR.debate.roundTieLabel} (+1 bod svakome)`
+    const miniRows = [...room.players]
+      .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
+      .slice(0, 6)
+      .map(
+        (p, i) => `
+        <div class="mini-stand-chip">
+          <span class="mini-rank">#${i + 1}</span>
+          <span style="color:${inkOf(p.id)};font-weight:600">${escapeHtml(p.name)}</span>
+          <span class="mini-pts">${p.points}</span>
+        </div>`,
+      )
+      .join('')
     return `
       <div class="vote-bar-wrap">
         <div class="vote-bar-head">
@@ -185,7 +217,8 @@ function renderPhaseFooter(
           <div class="vote-fill-a" style="width:${pctA}%"></div>
           <div class="vote-fill-b" style="width:${pctB}%"></div>
         </div>
-      </div>`
+      </div>
+      <div class="quiz-mini-board">${miniRows}</div>`
   }
 
   if (debate.phase === 'persona_guess') {
@@ -234,10 +267,11 @@ export function renderDebateStage(
 
   const topHtml = `
     <div class="debate-top">
-      <div class="debate-meta">
-        <span class="badge-pill is-gold">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))}</span>
-        <span class="badge-pill is-live">${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</span>
-        ${debate.twist !== null ? `<span class="badge-pill is-twist">${escapeHtml(debate.twist.title)}</span>` : ''}
+      <div class="stage-meta-line">
+        <span class="meta-strong">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))}</span>
+        <span class="spec-sep">·</span>
+        <span>${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</span>
+        ${debate.twist !== null ? `<span class="spec-sep">·</span><span class="meta-twist">${escapeHtml(debate.twist.title)}</span>` : ''}
       </div>
       ${timerHtml}
     </div>`
@@ -279,7 +313,10 @@ function roundsLabel(n: number): string {
   return `${n} rundi`
 }
 
-export function renderScoreboard(room: PublicRoomState): string {
+export function renderScoreboard(
+  room: PublicRoomState,
+  isPeek = false,
+): string {
   const ranked: PublicPlayer[] = [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
@@ -309,7 +346,7 @@ export function renderScoreboard(room: PublicRoomState): string {
     .join('')
 
   return `
-    <h1 class="scoreboard-title">${escapeHtml(COPY_HR.debate.scoreboardTitle)}</h1>
+    <h1 class="scoreboard-title">${escapeHtml(isPeek ? COPY_HR.debate.liveStandingsTitle : COPY_HR.debate.scoreboardTitle)}</h1>
     <div class="podium-list">${rows}</div>`
 }
 
@@ -332,10 +369,10 @@ export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {
   }
   if (room.phase === 'scoreboard') {
     return {
-      primaryLabel: COPY_HR.playAgain,
-      primaryMessage: { t: 'playAgain' },
-      secondaryLabel: null,
-      secondaryMessage: null,
+      primaryLabel: COPY_HR.debate.continueMatch,
+      primaryMessage: { t: 'debate', action: { kind: 'continue_match' } },
+      secondaryLabel: COPY_HR.backToLobby,
+      secondaryMessage: { t: 'playAgain' },
     }
   }
   const debate = room.debate

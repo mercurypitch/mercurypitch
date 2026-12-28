@@ -100,7 +100,9 @@ export function sanitizeDebateConfig(
       ? clamp(patch.matchesCount, 1, 10)
       : current.matchesCount
   const personaMode =
-    patch.personaMode === 'secret' || patch.personaMode === 'public'
+    patch.personaMode === 'secret' ||
+    patch.personaMode === 'audience' ||
+    patch.personaMode === 'public'
       ? patch.personaMode
       : current.personaMode
   const rotationMode =
@@ -687,6 +689,22 @@ export function applyDebateAction(
   now: number,
   rng: () => number = Math.random,
 ): DebateOutcome {
+  const host = isHostLike(room, actor)
+  if (action.kind === 'continue_match') {
+    if (!host || room.phase !== 'scoreboard' || room.debate === null) {
+      return fail('invalid_action')
+    }
+    const nextMatch = createMatch(room, onlineIds, rng)
+    if (nextMatch === null) return fail('need_players')
+    room.debateConfig.matchesCount = Math.max(
+      room.debateConfig.matchesCount,
+      room.debate.matchesPlayed + 1,
+    )
+    room.debate.match = nextMatch
+    room.phase = 'playing'
+    room.notice = null
+    return { ok: true, nextAlarmAt: null }
+  }
   if (
     room.phase !== 'playing' ||
     room.debate === null ||
@@ -695,7 +713,6 @@ export function applyDebateAction(
     return fail('invalid_action')
   }
   const match = room.debate.match
-  const host = isHostLike(room, actor)
 
   switch (action.kind) {
     case 'start_round': {
@@ -992,6 +1009,11 @@ export function toPublicDebateView(
     room.debateConfig.personaMode === 'public' ||
     match.phase === 'match_result' ||
     room.phase === 'scoreboard'
+  const isAudienceGuest =
+    recipientGuestId !== null && debaterSideOf(match, recipientGuestId) === null
+  const viewerSeesPersonas =
+    personasRevealed ||
+    (room.debateConfig.personaMode === 'audience' && isAudienceGuest)
 
   const voters = eligibleVoters(room, match, onlineIds)
   const voteEntries = Object.values(match.votes)
@@ -1058,14 +1080,14 @@ export function toPublicDebateView(
     sideA: {
       guestId: match.sideA.guestId,
       stance: match.sideA.stance,
-      personaId: personasRevealed ? match.sideA.personaId : null,
+      personaId: viewerSeesPersonas ? match.sideA.personaId : null,
       forcedWord: match.sideA.forcedWord,
       roundsWon: match.roundsWonA,
     },
     sideB: {
       guestId: match.sideB.guestId,
       stance: match.sideB.stance,
-      personaId: personasRevealed ? match.sideB.personaId : null,
+      personaId: viewerSeesPersonas ? match.sideB.personaId : null,
       forcedWord: match.sideB.forcedWord,
       roundsWon: match.roundsWonB,
     },

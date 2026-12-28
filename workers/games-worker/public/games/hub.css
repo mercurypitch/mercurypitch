@@ -93,10 +93,10 @@ body {
 
 .hub-title {
   margin: 0 0 28px;
-  font-size: 42px;
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .cards {
@@ -128,10 +128,9 @@ body {
 .game-card.is-selected {
   outline: none;
   border-color: var(--signal);
-  transform: translateY(-6px) scale(1.015);
-  box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.55),
-    0 0 0 2px rgba(88, 166, 255, 0.3);
+  background: var(--surface-lift);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
 }
 
 .card-art {
@@ -162,26 +161,6 @@ body {
   background: linear-gradient(180deg, rgba(26, 11, 46, 0) 0%, #1a0b2e 100%);
 }
 
-.card-badge {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 2;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(18, 8, 31, 0.82);
-  border: 1px solid rgba(205, 189, 230, 0.28);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gold);
-  letter-spacing: 0.01em;
-}
-
-.game-card.is-live .card-badge {
-  border-color: rgba(88, 166, 255, 0.5);
-  color: #b7dbff;
-}
-
 .card-body {
   padding: 18px 22px 22px;
   display: flex;
@@ -190,31 +169,18 @@ body {
 }
 
 .card-name {
-  margin: 0 0 12px;
-  font-size: 28px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .card-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: auto;
+  margin: 0;
   color: var(--ink-2);
   font-size: 15px;
-  font-weight: 500;
-}
-
-.card-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 11px;
-  margin-right: 8px;
-  margin-top: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .hub-foot {

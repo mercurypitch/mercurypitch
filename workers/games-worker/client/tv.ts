@@ -111,22 +111,26 @@ function renderLobby(state: PublicRoomState): void {
   }
 
   const cfg = state.debateConfig
+  const personaModeText =
+    cfg.personaMode === 'secret'
+      ? COPY_HR.debate.personaSecret
+      : cfg.personaMode === 'audience'
+        ? COPY_HR.debate.personaAudience
+        : COPY_HR.debate.personaPublic
   const pillsHtml = isQuiz
     ? renderQuizLobbyPills(state)
     : [
-        `<span class="cfg-pill">Govor <strong>${cfg.speechSec}s</strong> · Replika <strong>${cfg.rebuttalSec}s</strong></span>`,
-        `<span class="cfg-pill"><strong>${cfg.roundsPerMatch}</strong> runde · <strong>${cfg.matchesCount}</strong> dvoboja</span>`,
-        `<span class="cfg-pill">Persone: <strong>${cfg.personaMode === 'secret' ? 'Tajne' : 'Javne'}</strong></span>`,
-        `<span class="cfg-pill">${cfg.rotationMode === 'winner_stays' ? 'Pobjednik ostaje' : 'Novi par svaki dvoboj'}</span>`,
-        cfg.twistRound
-          ? '<span class="cfg-pill"><strong>Preokret</strong> u zadnjoj rundi</span>'
-          : '',
-        cfg.personaMode === 'secret' && cfg.guessBonus
-          ? '<span class="cfg-pill"><strong>Pogađanje persona</strong> (+bod)</span>'
-          : '',
+        `${cfg.speechSec}s govor / ${cfg.rebuttalSec}s replika`,
+        `${cfg.roundsPerMatch} runde · ${cfg.matchesCount} dvoboja`,
+        `Persone: ${personaModeText}`,
+        cfg.rotationMode === 'winner_stays'
+          ? COPY_HR.debate.rotationWinnerStays
+          : COPY_HR.debate.rotationFresh,
+        cfg.twistRound ? 'Preokret uklj.' : '',
       ]
         .filter(Boolean)
-        .join('')
+        .map((part) => `<span>${escapeHtml(part)}</span>`)
+        .join('<span class="spec-sep">·</span>')
   setHtml('lobby-config-summary', pillsHtml)
 
   const rosterHtml = isQuiz
@@ -146,8 +150,8 @@ function renderLobby(state: PublicRoomState): void {
   setHtml('lobby-roster', rosterHtml)
 
   const quizBox = byId('lobby-quiz-preview')
-  quizBox.hidden = !isQuiz || state.players.length > 6
-  if (isQuiz && state.players.length <= 6) {
+  quizBox.hidden = !isQuiz || state.players.length > 0
+  if (isQuiz && state.players.length === 0) {
     const cards = QUIZ_FLAVORS.map(
       (f) => `
         <div class="flavor-card">
@@ -241,6 +245,17 @@ function handleAudioCues(state: PublicRoomState): void {
 }
 
 function activeControlsFor(state: PublicRoomState | null) {
+  if (state !== null && state.phase === 'playing' && state.scoreboardOpen) {
+    return {
+      primaryLabel: COPY_HR.resumeGame,
+      primaryMessage: {
+        t: 'toggleScoreboard',
+        open: false,
+      } satisfies GamesClientMessage,
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
   if (state !== null && state.gameId === 'quiz') {
     return tvQuizControlsFor(state)
   }
@@ -269,6 +284,16 @@ function renderControls(): void {
   if (spec.secondaryLabel !== null) {
     setText('btn-secondary-label', spec.secondaryLabel)
   }
+  const scoreBtn = byId('btn-scoreboard')
+  const showScoreToggle = room !== null && room.phase === 'playing'
+  scoreBtn.hidden = !showScoreToggle
+  if (showScoreToggle && room !== null) {
+    setText(
+      'btn-scoreboard-label',
+      room.scoreboardOpen ? COPY_HR.resumeGame : COPY_HR.showScoreboard,
+    )
+  }
+  byId('btn-host-qr').hidden = room !== null && room.phase !== 'lobby'
   setText(
     'btn-mute-label',
     cues.isMuted() ? COPY_HR.muteAudio : COPY_HR.unmuteAudio,
@@ -320,6 +345,14 @@ function render(): void {
   if (room.phase === 'lobby') {
     showView('lobby')
     renderLobby(room)
+  } else if (room.phase === 'playing' && room.scoreboardOpen) {
+    showView('scoreboard')
+    setHtml(
+      'view-scoreboard',
+      room.gameId === 'quiz'
+        ? renderQuizScoreboard(room, true)
+        : renderScoreboard(room, true),
+    )
   } else if (room.phase === 'playing') {
     showView('game')
     setText(
@@ -337,8 +370,8 @@ function render(): void {
     setHtml(
       'view-scoreboard',
       room.gameId === 'quiz'
-        ? renderQuizScoreboard(room)
-        : renderScoreboard(room),
+        ? renderQuizScoreboard(room, false)
+        : renderScoreboard(room, false),
     )
   }
   renderControls()
@@ -418,6 +451,8 @@ function bindEvents(): void {
     else if (action === 'mute') {
       cues.setMuted(!cues.isMuted())
       renderControls()
+    } else if (action === 'scoreboard') {
+      send({ t: 'toggleScoreboard' })
     } else if (action === 'host') {
       toggleHostQr()
     } else if (action === 'new') {
