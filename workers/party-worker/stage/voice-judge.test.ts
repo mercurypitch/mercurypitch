@@ -608,5 +608,35 @@ describe('the judge of a voice', () => {
       }
       expect(cough.score(), `cough @ ${hz} Hz`).toBeNull()
     }
+
+    // 2 of 6 long 2.5 s notes (5 s voiced, < 3 notes) still scores honestly.
+    const ballad6: TvStageNote[] = Array.from({ length: 6 }, (_, i) => ({
+      t0: 2 + i * 3,
+      t1: 4.5 + i * 3,
+      midi: 60 + i * 2,
+    }))
+    const ballad = createVoiceJudge(ballad6)
+    for (let pos = 0; pos <= 22; pos += 1 / 30) {
+      ballad.pass(pos, false)
+      const idx = ballad6.findIndex(
+        (n) => pos - 0.2 >= n.t0 && pos - 0.2 < n.t1,
+      )
+      ballad.hear(pos, idx >= 0 && idx < 2 ? ballad6[idx].midi : 0, true)
+    }
+    expect(ballad.score()).toBeGreaterThanOrEqual(30)
+
+    // 3 of 6 short 0.30 s notes (0.90 s voiced < 1 s, >= 3 notes) still scores honestly.
+    const brisk6: TvStageNote[] = Array.from({ length: 6 }, (_, i) => ({
+      t0: 1 + i * 0.5,
+      t1: 1.3 + i * 0.5,
+      midi: 60 + i * 2,
+    }))
+    const brisk = createVoiceJudge(brisk6)
+    for (let pos = 0; pos <= 5; pos += 1 / 30) {
+      brisk.pass(pos, false)
+      const idx = brisk6.findIndex((n) => pos - 0.2 >= n.t0 && pos - 0.2 < n.t1)
+      brisk.hear(pos, idx >= 0 && idx < 3 ? brisk6[idx].midi : 0, true)
+    }
+    expect(brisk.score()).toBeGreaterThanOrEqual(45)
   })
 })

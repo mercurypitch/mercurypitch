@@ -427,7 +427,7 @@ export function createVoiceJudge(
     score() {
       const { notesTotal, notesHit } = best.engine.noteStats()
       const { passed, counted, voiced } = progress.counts()
-      if (voicedCountedSec < MIN_VOICED_SEC || voiced < MIN_VOICED_NOTES)
+      if (voicedCountedSec < MIN_VOICED_SEC && voiced < MIN_VOICED_NOTES)
         return null
       const wentBy = Math.max(passed, notesTotal)
       const covered = Math.max(counted, notesTotal)
