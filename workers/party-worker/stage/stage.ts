@@ -179,6 +179,10 @@ async function start(
     layout(mode) {
       layoutMode = mode
     },
+    singer(sungBy, inkOfSinger) {
+      singer = sungBy
+      ink = inkOfSinger
+    },
     score: () => judge.score(),
     finish() {
       const summary = judge.summary()

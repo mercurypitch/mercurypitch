@@ -44,6 +44,8 @@ export interface PartyStage {
   micState?(state: MicSignState | null): void
   /** Switches the stage layout (Both, Big lyrics, Big pitch). */
   layout?(mode: StageLayout): void
+  /** Updates the singer's name and colour on stage without reloading the song. */
+  singer?(name: string, ink: string): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */
   score(): number | null
   /** Counts and end-screen kind when the song ends. */

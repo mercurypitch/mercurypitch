@@ -13,6 +13,7 @@ import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessag
 import { activeStageLayout } from '../src/stage-layout'
 import type { PartyConnection } from './common'
 import { byId, connectParty, randomHex } from './common'
+import { inkOf } from './guest-light'
 import type { Trouble } from './song-link'
 import type { MicSignState } from './stage-api'
 import { createAfterSong } from './tv-after'
@@ -697,6 +698,7 @@ function render(): void {
   const current = currentItem()
   songs.micState(tvMicSignState(party, current, voiceState))
   songs.layout(activeStageLayout(party === null ? undefined : party.layout))
+  if (current !== null) songs.singer(current.guestName, inkOf(current.guestId))
   renderTv({
     screen: now,
     session,

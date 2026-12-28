@@ -68,6 +68,7 @@ function readPitch(
 export function createTvVoice(events: VoiceEvents): TvVoice {
   let link: RTCPeerConnection | null = null
   let onStage: string | null = null
+  let onStageKey: string | null = null
   let face: string | null = null
   /** Set once the phone found no direct way in this song. */
   let relay: IceServer[] | null = null
@@ -217,8 +218,10 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
     },
     follow(current) {
       const now = current === null ? null : current.id
-      if (now === onStage) return
+      const key = current === null ? null : `${current.id}:${current.guestId}`
+      if (key === onStageKey) return
       onStage = now
+      onStageKey = key
       face = null
       relay = null
       hangUp('off')

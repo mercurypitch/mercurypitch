@@ -153,7 +153,12 @@ function turnOn(item: PublicItem): void {
   loadMic()
     .then((module) => {
       const current = phone.party === null ? null : phone.party.current
-      if (listening !== null || current === null || current.id !== itemId) {
+      if (
+        listening !== null ||
+        current === null ||
+        current.id !== itemId ||
+        !isMine(current)
+      ) {
         void sound.close()
         return
       }
@@ -218,7 +223,7 @@ export function followMic(): void {
   const current = phone.party === null ? null : phone.party.current
   if (
     listening !== null &&
-    (current === null || current.id !== listening.itemId)
+    (current === null || current.id !== listening.itemId || !isMine(current))
   )
     turnOff()
   if (canListen(current)) loadMic().catch(() => undefined)

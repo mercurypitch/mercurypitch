@@ -4,7 +4,7 @@
 
 import type { IceServer, PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
-import { hidesTvPage, isMine, phone } from './guest-state'
+import { hidesTvPage, isUploader, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 import type { Trouble } from './song-link'
 
@@ -175,7 +175,7 @@ export function bringBack(): void {
   if (taking !== null || phone.party === null) return
   const item = phone.party.queue.find(
     (each) =>
-      each.guestId === phone.guestId &&
+      isUploader(each) &&
       each.arrival === 'missing' &&
       each.media.kind === 'phone' &&
       !hasSong(each.media.id) &&
@@ -244,7 +244,7 @@ function isStranded(item: PublicItem): boolean {
 export function isCutOff(): boolean {
   const { party } = phone
   if (party === null) return false
-  return party.tvBehind || party.queue.filter(isMine).some(isStranded)
+  return party.tvBehind || party.queue.filter(isUploader).some(isStranded)
 }
 
 export function retry(itemId: string): void {
@@ -264,10 +264,7 @@ export function sendAgain(): void {
   const queue = phone.party === null ? [] : phone.party.queue
   const waiting = queue.filter(
     (item) =>
-      isMine(item) &&
-      item.arrival === 'coming' &&
-      hasSong(item.media.id) &&
-      !isMoving(item),
+      item.arrival === 'coming' && hasSong(item.media.id) && !isMoving(item),
   )
   waiting.forEach((item) => retry(item.id))
 }

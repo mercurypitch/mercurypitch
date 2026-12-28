@@ -76,6 +76,8 @@ export interface PublicItem {
   by: string
   guestId: string
   guestName: string
+  /** Guest who added the song when someone else is assigned to sing it. */
+  addedBy?: string
   arrival: Arrival
   /** Absent until somebody cheers. */
   cheers?: Cheers
@@ -210,6 +212,8 @@ export type ClientMessage =
   | { t: 'playNext'; itemId: string }
   /** Host: one place up (-1) or down (1) in the queue. */
   | { t: 'move'; itemId: string; by: number }
+  /** Host or TV: assign a song on stage or in the queue to another guest. */
+  | { t: 'assign'; itemId: string; guestId: string }
   /** A played song back in the queue. */
   | { t: 'again'; itemId: string }
   /** These name their song, so that a late tap can't hit the next one. */

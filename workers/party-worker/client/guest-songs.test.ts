@@ -127,4 +127,13 @@ describe('what a phone says of its song', () => {
     expect(tripNews(mine)?.line).toBe('Waiting for the TV')
     expect(isCutOff()).toBe(false)
   })
+
+  it('keeps transfer trouble on the uploader after assigning the song', () => {
+    const assigned = { ...mine, guestId: 'ben', addedBy: 'mia' }
+    party({ current: assigned })
+    asked().onFailed('unreached')
+    expect(isCutOff()).toBe(true)
+    phone.guestId = 'ben'
+    expect(isCutOff()).toBe(false)
+  })
 })

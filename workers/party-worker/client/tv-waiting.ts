@@ -92,7 +92,9 @@ export function waitingCard(
     return null
   const item = firstToCome(party.queue, songs)
   if (item === null) return null
-  const singer = item.guestName
+  const senderId = item.addedBy ?? item.guestId
+  const sender =
+    party.guests.find((guest) => guest.id === senderId)?.name ?? item.guestName
   const share = songs.progress(item) ?? 0
   const card = { item, share: null, help: '', isStuck: false }
   if (item.arrival === 'refused') {
@@ -104,19 +106,19 @@ export function waitingCard(
     return {
       ...card,
       share,
-      line: `Coming from ${singer}’s phone, ${percent}%`,
+      line: `Coming from ${sender}’s phone, ${percent}%`,
     }
   }
   if (item.arrival === 'missing') {
     const isIn = party.guests.some(
-      (guest) => guest.id === item.guestId && guest.online,
+      (guest) => guest.id === senderId && guest.online,
     )
-    const help = isIn ? `${singer} may have to pick the song again.` : OPEN_PAGE
-    return { ...card, line: `Waiting for ${singer}’s phone`, help }
+    const help = isIn ? `${sender} may have to pick the song again.` : OPEN_PAGE
+    return { ...card, line: `Waiting for ${sender}’s phone`, help }
   }
   const trouble = songs.trouble(item)
   if (trouble === null)
-    return { ...card, line: `Coming from ${singer}’s phone` }
-  const [line, help] = wordsFor(trouble, singer)
+    return { ...card, line: `Coming from ${sender}’s phone` }
+  const [line, help] = wordsFor(trouble, sender)
   return { ...card, line, help, isStuck: true }
 }

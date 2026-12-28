@@ -11,13 +11,14 @@ import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine,
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
+import { assignPickerHtml, canAssign, ICON_ASSIGN, nowAssignButtonHtml, } from './guest-assign'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
 import type { SongNews } from './guest-songs'
 import { hasSong, retry, tripNews } from './guest-songs'
-import { hidesTvPage, isHost, isMine, phone } from './guest-state'
+import { hidesTvPage, isHost, isMine, isUploader, phone } from './guest-state'
 import { myTurn } from './guest-turn'
 import { onVideoLyricsTap, renderHostVideoLyrics } from './guest-video-lyrics'
 import type { ScoreOrb } from './score-orb'
@@ -41,6 +42,7 @@ const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.
 
 let armed: { action: string; until: number } | null = null
 let openRow: string | null = null
+let assigningRow: string | null = null
 let openPlayed: string | null = null
 let buzzedFor: string | null = null
 /** What has to stay readable while sparks fly behind it. */
@@ -104,6 +106,12 @@ function handlePartyAction(
     case 'open':
       openMenu(id)
       return
+    case 'assign-open':
+      toggleAssign(id, party)
+      return
+    case 'assign':
+      assignToGuest(id, button.getAttribute('data-guest') ?? '')
+      return
     case 'open-played':
       openPlayedMenu(id)
       return
@@ -161,6 +169,7 @@ function askToSkip(current: PublicItem | null): void {
 
 function openMenu(itemId: string): void {
   openRow = openRow === itemId ? null : itemId
+  assigningRow = null
   openPlayed = null
   armed = null
   renderParty()
@@ -169,9 +178,31 @@ function openMenu(itemId: string): void {
   if (menu !== null) menu.scrollIntoView({ block: 'nearest' })
 }
 
+function toggleAssign(itemId: string, party: PublicState): void {
+  if (!canAssign(party, isHost())) return
+  const closing = assigningRow === itemId
+  assigningRow = closing ? null : itemId
+  openPlayed = null
+  armed = null
+  const inQueue = party.queue.some((item) => item.id === itemId)
+  openRow = inQueue && !closing ? itemId : null
+  renderParty()
+  const picker = document.querySelector('.assign-menu, .assign-panel')
+  if (picker !== null) picker.scrollIntoView({ block: 'nearest' })
+}
+
+function assignToGuest(itemId: string, guestId: string): void {
+  if (itemId === '' || guestId === '') return
+  assigningRow = null
+  openRow = null
+  phone.send({ t: 'assign', itemId, guestId })
+  renderParty()
+}
+
 function openPlayedMenu(itemId: string): void {
   openPlayed = openPlayed === itemId ? null : itemId
   openRow = null
+  assigningRow = null
   armed = null
   renderParty()
   const panel = byId('played').querySelector('.played-actions')
@@ -184,14 +215,21 @@ function askToRemove(itemId: string): void {
 
 /** What leaves a menu open, or Remove red: up and down may be pressed again. */
 const STAYS =
-  '[data-act="open"], [data-act="open-played"], [data-act="remove"], [data-act="up"], [data-act="down"]'
+  '[data-act="open"], [data-act="assign-open"], [data-act="open-played"], [data-act="remove"], [data-act="up"], [data-act="down"]'
 
 /** A tap anywhere else closes the menu and takes back a first tap on Remove. */
 function leaveMenu(target: HTMLElement | null): void {
   const isAsking = armed !== null && armed.action.indexOf('remove:') === 0
-  if (openRow === null && openPlayed === null && !isAsking) return
+  if (
+    openRow === null &&
+    assigningRow === null &&
+    openPlayed === null &&
+    !isAsking
+  )
+    return
   if (target !== null && target.closest(STAYS) !== null) return
   openRow = null
+  assigningRow = null
   openPlayed = null
   if (isAsking) armed = null
   renderParty()
@@ -318,14 +356,24 @@ function renderNowSinging(
   const eq = still
     ? ''
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
+  const host = isHost()
   // The singer may pause or skip their own song, a host any.
-  const buttons = mine || isHost() ? playbackButtons(state, current) : ''
-  const layout = stageLayoutHtml(state, current, isHost())
+  const buttons = mine || host ? playbackButtons(state, current) : ''
+  const layout = stageLayoutHtml(state, current, host)
+  const assignOpen =
+    canAssign(state, host) &&
+    !(state.tvOnline && state.tvBehind) &&
+    assigningRow === current.id
+  const assignBtn = nowAssignButtonHtml(state, current, host, assignOpen)
+  const assignPanel = assignOpen
+    ? assignPickerHtml(state, current, 'panel')
+    : ''
+  const whoCls = assignBtn === '' ? 'now-who' : 'now-who now-who-row'
   setHtml(
     'now-main',
     `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
+      `<div class="${whoCls}"><span class="now-who-name">${mine ? 'You' : escapeHtml(current.guestName)}</span>${assignBtn}</div>${assignPanel}${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   renderHostVideoLyrics(state)
   renderPartySetting(state)
@@ -403,7 +451,13 @@ function renderScored(state: PublicState): void {
 
 function renderMyTurn(state: PublicState): void {
   const { line, next, top } = myTurn(state.current, state.queue)
-  const news = topNews(top)
+  const stranded =
+    topNews(top) === null
+      ? (state.queue.find(
+          (item) => isSender(item) && myNews(item)?.isTrouble === true,
+        ) ?? null)
+      : null
+  const news = topNews(top ?? stranded)
   const isTrouble = news !== null && news.isTrouble
   // What is wrong comes first. Then whose turn it is can wait.
   setText('my-turn', isTrouble ? news.line : line)
@@ -468,14 +522,25 @@ function removeButton({ id, title }: PublicItem, isInMenu: boolean): string {
 }
 
 /** What a host can do with a song that waits, in a menu at its row's dots. */
-function rowMenu(item: PublicItem, index: number, count: number): string {
+function rowMenu(
+  state: PublicState,
+  item: PublicItem,
+  index: number,
+  count: number,
+): string {
+  if (assigningRow === item.id && canAssign(state, isHost())) {
+    return assignPickerHtml(state, item, 'menu')
+  }
   const id = escapeHtml(item.id)
   const entry = (act: string, icon: string, label: string): string =>
     `<button type="button" data-act="${act}" data-id="${id}">${icon}<span>${label}</span></button>`
   const first = index > 0 ? entry('next', ICON_FIRST, 'Play next') : ''
   const up = index > 0 ? entry('up', ICON_UP, 'Move up') : ''
   const down = index < count - 1 ? entry('down', ICON_DOWN, 'Move down') : ''
-  return `<div class="menu">${first}${up}${down}${removeButton(item, true)}</div>`
+  const assign = canAssign(state, isHost())
+    ? entry('assign-open', ICON_ASSIGN, 'Assign')
+    : ''
+  return `<div class="menu">${first}${up}${down}${assign}${removeButton(item, true)}</div>`
 }
 
 function songText(item: PublicItem, note: string): string {
@@ -505,16 +570,19 @@ function videosNews(item: PublicItem): News | null {
 const mayTryVideos = (item: PublicItem): boolean =>
   item.arrival === 'refused' && (isMine(item) || isHost())
 
+/** True when this phone sends the song file to the TV. */
+const isSender = (item: PublicItem): boolean => isUploader(item)
+
 /** A song that can't play yet: what the others see beside the name. */
 function arrivalNote(item: PublicItem): string {
   if (item.arrival === 'refused') return ' · Waiting for YouTube'
-  if (item.arrival === 'here' || isMine(item)) return ''
+  if (item.arrival === 'here' || isSender(item)) return ''
   return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
 }
 
-/** What only its singer sees: how far it is, or what to do about it. */
+/** What only its sender sees: how far it is, or what to do about it. */
 function myNews(item: PublicItem): News | null {
-  const news = isMine(item) ? tripNews(item) : null
+  const news = isSender(item) ? tripNews(item) : null
   if (news === null) return null
   const { id } = item
   let button: News['button'] = null
@@ -525,6 +593,7 @@ function myNews(item: PublicItem): News | null {
 }
 
 function queueRow(
+  state: PublicState,
   item: PublicItem,
   index: number,
   queue: PublicItem[],
@@ -536,16 +605,17 @@ function queueRow(
     ? ''
     : newsHtml(myNews(item) ?? (isFirst ? videosNews(item) : null))
   const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
-  // With one song waiting, or a guest's own, there is nothing but Remove.
-  const hasMenu = isHost() && queue.length > 1
+  const host = isHost()
+  // With one song waiting and no other guests, or a guest's own, there is only Remove.
+  const hasMenu = host && (queue.length > 1 || canAssign(state, host))
   const isOpen = hasMenu && openRow === item.id
-  const bin = mine || isHost() ? removeButton(item, false) : ''
+  const bin = mine || host ? removeButton(item, false) : ''
   const row = hasMenu
     ? `<button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${ICON_MORE}</button>`
     : `<div class="row">${text}${bin}</div>`
   return (
     `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}` +
-    `${isOpen ? rowMenu(item, index, queue.length) : ''}</li>`
+    `${isOpen ? rowMenu(state, item, index, queue.length) : ''}</li>`
   )
 }
 
@@ -555,7 +625,9 @@ function renderQueue(state: PublicState): void {
     'queue',
     queue.length === 0
       ? '<li class="empty">No songs waiting</li>'
-      : queue.map(queueRow).join(''),
+      : queue
+          .map((item, index) => queueRow(state, item, index, queue))
+          .join(''),
   )
 }
 

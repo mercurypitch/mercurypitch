@@ -29,6 +29,14 @@ export function isMine(item: { guestId: string }): boolean {
   return item.guestId === phone.guestId
 }
 
+/** True when this phone originally added the song (even if assigned to another singer). */
+export function isUploader(item: {
+  guestId: string
+  addedBy?: string
+}): boolean {
+  return (item.addedBy ?? item.guestId) === phone.guestId
+}
+
 /** The TV page is one more tab of this browser, and this page lies in front of
  * it. A phone's browser runs only one of them. On a computer it's enough to
  * bring that page back on screen. */

@@ -1332,4 +1332,55 @@ describe('between two songs', () => {
       { t: 'error', error: 'not_allowed' },
     ])
   })
+
+  it('assigns a host phone song to a guest while routing transfer to host and mic to guest', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    const song = { id: 'sha256-host-assigned', title: 'Driftwood', bytes: 5e6 }
+
+    await party.say(host, { t: 'addPhone', song, req: 1 })
+    const itemId = tv.state().queue[0]?.id ?? ''
+    expect(tv.state().queue[0]?.guestId).toBe('g1')
+
+    // Non-host cannot assign.
+    await party.say(ben, { t: 'assign', itemId, guestId: 'g2' })
+    expect(ben.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.state().queue[0]?.guestId).toBe('g1')
+
+    // Host assigns it to Ben: transfer still routes to host's phone.
+    await party.say(host, { t: 'assign', itemId, guestId: 'g2' })
+    expect(tv.state().queue[0]).toMatchObject({
+      id: itemId,
+      guestId: 'g2',
+      guestName: 'Ben',
+      addedBy: 'g1',
+      arrival: 'coming',
+    })
+    await party.say(tv, { t: 'want', itemId, n: 1 })
+    expect(host.got('want')).toEqual([
+      { t: 'want', itemId, n: 1, songId: song.id },
+    ])
+    expect(ben.got('want')).toEqual([])
+
+    // Once TV holds the audio, Ben is on stage and only Ben's mic connects.
+    await party.say(tv, { t: 'have', songIds: [song.id] })
+    expect(tv.state().current).toMatchObject({
+      id: itemId,
+      guestId: 'g2',
+      guestName: 'Ben',
+      addedBy: 'g1',
+      arrival: 'here',
+    })
+    await party.say(host, { t: 'voice', itemId, n: 1, sdp: 'host-offer' })
+    expect(tv.got('voice')).toEqual([])
+    await party.say(ben, { t: 'voice', itemId, n: 1, sdp: 'ben-offer' })
+    expect(tv.got('voice')).toEqual([
+      { t: 'voice', itemId, n: 1, sdp: 'ben-offer' },
+    ])
+  })
 })

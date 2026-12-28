@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { continueAfter } from './party-after'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, } from './party-core'
+import { addItem, assignSinger, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, } from './party-core'
 import { toPublicState } from './party-public'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
@@ -1049,5 +1049,103 @@ describe('video lyrics state', () => {
     expect(activeVideoLyrics(pub()).mode).toBe('off')
     songEnded(party, TV, first)
     expect(pub()).toEqual({ party: 'side' })
+  })
+})
+
+describe('host song assignment', () => {
+  it('lets a host assign queued and active songs while rejecting plain guests', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    add(party, HANA, 'song1')
+    add(party, HANA, 'song2')
+    const currentId = party.current?.id ?? ''
+    const queuedId = party.queue[0]?.id ?? ''
+
+    // Plain guests cannot assign songs (not even to themselves).
+    expect(assignSinger(party, ana, queuedId, ana.guestId)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    expect(assignSinger(party, ben, currentId, ben.guestId)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+
+    // Host assigns queued song to Ana: keeps queue position and records addedBy.
+    expect(assignSinger(party, HANA, queuedId, ana.guestId)).toEqual({
+      ok: true,
+    })
+    const pubAfterQueue = toPublicState(party, PRESENCE)
+    expect(pubAfterQueue.queue[0]).toMatchObject({
+      id: queuedId,
+      guestId: ana.guestId,
+      guestName: 'Ana',
+      addedBy: HANA.guestId,
+    })
+
+    // Reassigning back to the original uploader clears addedBy.
+    expect(assignSinger(party, HANA, queuedId, HANA.guestId)).toEqual({
+      ok: true,
+    })
+    expect(toPublicState(party, PRESENCE).queue[0]?.addedBy).toBeUndefined()
+
+    // Reassigning the active song strips the newly assigned singer's own cheers.
+    if (party.current !== null) {
+      party.current.cheers = { [ana.guestId]: 2, [ben.guestId]: 3 }
+    }
+    expect(assignSinger(party, HANA, currentId, ben.guestId)).toEqual({
+      ok: true,
+    })
+    expect(party.current?.guestId).toBe(ben.guestId)
+    expect(party.current?.addedBy).toBe(HANA.guestId)
+    expect(party.current?.cheers).toEqual({ [ana.guestId]: 2 })
+
+    // Unknown item/guest is a safe no-op; ended party fails cleanly.
+    expect(assignSinger(party, HANA, 'i999', ana.guestId)).toEqual({ ok: true })
+    expect(assignSinger(party, HANA, currentId, 'g999')).toEqual({ ok: true })
+    endParty(party, HANA)
+    expect(assignSinger(party, HANA, currentId, ana.guestId)).toEqual({
+      ok: false,
+      error: 'ended',
+    })
+  })
+
+  it('lets a host queue more than three songs so they can load and assign them', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    for (let i = 0; i < 10; i += 1) {
+      expect(add(party, HANA, `hostSong${i}`)).toEqual({ ok: true })
+    }
+    expect(party.queue).toHaveLength(9)
+    // Plain guests remain capped at maxWaitingPerGuest.
+    for (let i = 0; i < PARTY_LIMITS.maxWaitingPerGuest; i += 1) {
+      expect(add(party, ana, `anaSong${i}`)).toEqual({ ok: true })
+    }
+    expect(add(party, ana, 'anaOverLimit')).toEqual({
+      ok: false,
+      error: 'guest_limit',
+    })
+  })
+
+  it('preserves addedBy when bringing back an assigned song via singAgain', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    addItem(
+      party,
+      HANA.guestId,
+      { media: { kind: 'phone', id: 'phone-song-1' }, title: 'Tide', by: '' },
+      10,
+    )
+    const id = party.queue[0]?.id ?? ''
+    assignSinger(party, HANA, id, ana.guestId)
+    setHeld(party, ['phone-song-1'])
+    skip(party, HANA, id)
+    expect(party.history[0]?.addedBy).toBe(HANA.guestId)
+    expect(singAgain(party, HANA, id, 20)).toEqual({ ok: true })
+    expect(party.current).toMatchObject({
+      guestId: ana.guestId,
+      addedBy: HANA.guestId,
+    })
   })
 })

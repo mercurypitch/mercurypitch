@@ -289,6 +289,86 @@ button.link {
   font-weight: 600;
   color: var(--singer);
 }
+.now-who-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.now-who-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assign-link {
+  flex: none;
+  margin: -0.6rem -0.25rem -0.6rem 0.5rem;
+  padding: 0 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.assign-panel {
+  margin-top: 0.6rem;
+  padding: 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-sunk);
+  scroll-margin: 1rem;
+}
+.assign-menu {
+  width: 13.5rem;
+}
+.assign-head {
+  padding: 0.35rem 0.7rem 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.assign-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.assign-guest {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+}
+.assign-guest[aria-pressed='true'] {
+  background: rgba(205, 189, 230, 0.14);
+}
+.assign-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assign-off {
+  flex: none;
+  margin-left: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.assign-check {
+  flex: none;
+  margin-left: 0.45rem;
+  margin-right: 0;
+  color: var(--warm);
+}
+.menu .assign-check {
+  margin-right: 0;
+  color: var(--warm);
+}
 .now-meta {
   font-weight: 500;
   color: var(--ink-2);
