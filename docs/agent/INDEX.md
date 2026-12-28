@@ -358,8 +358,10 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 23.2k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 22.7k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 10.7k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
+| `party-shared` | [socket.ts](../../workers/party-shared/client/socket.ts) | 750 | Party shared WebSocket client — reconnect, ping/pong, and instant wake Works with any Cloudflare Durable Object room using WebSocket Hibe... |
 
 <!-- END:GENERATED module-map -->
 
@@ -510,6 +512,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/lib/jam/service.ts](../../src/lib/jam/service.ts) | 1.4k |
 | [src/pages/GuitarPage.tsx](../../src/pages/GuitarPage.tsx) | 1.4k |
 | [src/stores/sync-store.ts](../../src/stores/sync-store.ts) | 1.4k |
+| [workers/games-worker/games/debate/content-hr.ts](../../workers/games-worker/games/debate/content-hr.ts) | 1.4k |
 | [src/components/ShazamListen.tsx](../../src/components/ShazamListen.tsx) | 1.3k |
 | [src/components/StemMixerLyricsPanelBody.tsx](../../src/components/StemMixerLyricsPanelBody.tsx) | 1.3k |
 | [src/features/exercises/ExerciseShell.tsx](../../src/features/exercises/ExerciseShell.tsx) | 1.3k |
@@ -562,6 +565,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm dev:seed:reset` | `node scripts/seed-dev-league.mjs --reset` |
 | `pnpm dev:uvr-worker` | `npx wrangler dev -c wrangler.uvr-dev.jsonc --port 8790 --var DB_API_URL:http://localhost:8788` |
 | `pnpm dev:party` | `cd workers/party-worker && npx wrangler dev --ip 0.0.0.0 --port 8791` |
+| `pnpm dev:games` | `cd workers/games-worker && npx wrangler dev --ip 0.0.0.0 --port 8792` |
 | `pnpm dev:runpod` | `cross-env VITE_OVERRIDE_ONNX_MODEL= VITE_UVR_WORKER=1 VITE_UVR_PROXY_PORT=8790 vite` |
 | `pnpm build` | `vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-oldest-browser.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
 | `pnpm build:tours` | `cross-env VITE_API_BASE_URL= VITE_OVERRIDE_ONNX_MODEL= VITE_JAM_MOCK_SIGNALING=1 VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-oldest-browser.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
@@ -576,6 +580,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm test:db` | `vitest run workers/db-worker` |
 | `pnpm test:jam` | `vitest run workers/jam-worker` |
 | `pnpm test:party` | `vitest run --config workers/party-worker/vitest.config.ts` |
+| `pnpm test:games` | `vitest run --config workers/games-worker/vitest.config.ts` |
 | `pnpm test:coverage` | `vitest run --coverage` |
 | `pnpm test:scripts` | `node --test scripts/*.test.mjs` |
 | `pnpm test:e2e` | `playwright test` |
@@ -653,6 +658,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm typecheck:db` | `tsc -p workers/db-worker && tsc -p workers/db-worker/node-tests` |
 | `pnpm typecheck:jam` | `tsc -p workers/jam-worker` |
 | `pnpm typecheck:party` | `tsc -p workers/party-worker && tsc -p workers/party-worker/client && tsc -p workers/party-worker/stage` |
+| `pnpm typecheck:games` | `tsc -p workers/games-worker && tsc -p workers/games-worker/client` |
 | `pnpm size` | `vite build && du -sh dist/assets/*.js dist/assets/*.css dist/assets/*.wasm 2>/dev/null | sort -rh` |
 <!-- END:GENERATED scripts -->
 

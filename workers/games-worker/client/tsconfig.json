@@ -1,0 +1,26 @@
+{
+  // TV and phone pages. ES2016 library keeps bundles safe on 2018 TV browsers
+  // (Chromium 53 / Safari 12).
+  "compilerOptions": {
+    "target": "ES2017",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2016", "DOM", "DOM.Iterable"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/protocol.ts",
+    "../src/i18n-hr.ts",
+    "../games/registry.ts",
+    "../games/debate/types.ts",
+    "../games/debate/personas.ts",
+    "../games/quiz/types.ts",
+    "../games/quiz/flavors.ts",
+    "../games/quiz/topics.ts",
+    "../games/quiz/visuals.ts"
+  ]
+}

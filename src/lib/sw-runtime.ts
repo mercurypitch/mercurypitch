@@ -501,12 +501,12 @@ export function createServiceWorkerRuntime(
     )
   }
 
-  // The karaoke party (workers/party-worker) is a site of its own that may
-  // share the app's address: the TV's page, the codes phones scan (/P/<code>,
-  // /H/<code>/<token>) and the files behind them. A guest who has the app must
-  // land in the party, not in the app.
+  // The karaoke party (workers/party-worker) and party games (workers/games-worker)
+  // are sites of their own sharing the app's address: TV stages, phone QR links
+  // (/P/<code>, /H/<code>/<token>, /G/<code>, /GH/<code>/<token>) and their
+  // assets. A guest who has the app must land in the party/game, not the studio.
   const isPartyPath = (pathname: string): boolean =>
-    /^\/(?:tv$|[PH]\/|party(?:\/|$))/u.test(pathname)
+    /^\/(?:tv$|[PHG]\/|GH\/|party(?:\/|$)|games(?:\/|$))/u.test(pathname)
 
   const servesShell = (pathname: string): boolean =>
     !STANDALONE_DOCUMENT_PATHS.has(pathname) &&

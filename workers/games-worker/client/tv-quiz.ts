@@ -1,0 +1,513 @@
+// ============================================================
+// TV Quiz stage renderer — Kviz na Eks lobby, 5 formats, reveal, Krađa & podium
+// ============================================================
+//
+// Sized in vw/vh for sofa legibility and Chrome 53 / Safari 12 compatibility
+// (flexbox + margins only, no ES2019+ builtins).
+
+import { escapeHtml } from '../../party-shared/client/dom'
+import { inkOf } from '../../party-shared/client/guest-light'
+import { FLAVOR_BY_ID } from '../games/quiz/flavors'
+import type { PublicQuizQuestion, PublicQuizView, QuizQuestionKind, QuizTeamId, } from '../games/quiz/types'
+import { QUIZ_TEAMS } from '../games/quiz/types'
+import { QUIZ_VISUALS } from '../games/quiz/visuals'
+import { COPY_HR } from '../src/i18n-hr'
+import type { PublicPlayer, PublicRoomState } from '../src/protocol'
+import type { TvControlSpec } from './tv-debate'
+import { formatRemaining } from './tv-debate'
+
+const LETTERS = ['A', 'B', 'C', 'D']
+
+function playerById(
+  room: PublicRoomState,
+  guestId: string,
+): PublicPlayer | undefined {
+  return room.players.find((p) => p.id === guestId)
+}
+
+function teamInfoOf(teamId: QuizTeamId | null) {
+  if (teamId === null) return null
+  return QUIZ_TEAMS.find((t) => t.id === teamId) ?? null
+}
+
+function formatTimerConfig(sec: number): string {
+  if (sec < 60) return `${sec}s`
+  const m = Math.floor(sec / 60)
+  const rem = sec % 60
+  return rem === 0 ? `${m} min` : `${m}m ${rem}s`
+}
+
+export function quizKindLabel(kind: QuizQuestionKind): string {
+  switch (kind) {
+    case 'choice':
+      return COPY_HR.quiz.kindChoice
+    case 'two_lies':
+      return COPY_HR.quiz.kindTwoLies
+    case 'estimate':
+      return COPY_HR.quiz.kindEstimate
+    case 'type':
+      return COPY_HR.quiz.kindType
+    case 'image':
+      return COPY_HR.quiz.kindImage
+  }
+}
+
+export function renderQuizLobbyPills(room: PublicRoomState): string {
+  const cfg = room.quizConfig
+  const topicText =
+    cfg.selectedTopicIds.length === 0
+      ? COPY_HR.quiz.allTopics
+      : `${cfg.selectedTopicIds.length} odabranih tema`
+  const pills = [
+    `<span class="cfg-pill">Sat: <strong>${escapeHtml(formatTimerConfig(cfg.answerSec))}</strong></span>`,
+    cfg.waitForRead
+      ? '<span class="cfg-pill"><strong>Čekaj čitanje</strong> prije sata</span>'
+      : '',
+    `<span class="cfg-pill"><strong>${cfg.questionCount}</strong> pitanja</span>`,
+    `<span class="cfg-pill">${escapeHtml(topicText)}</span>`,
+    `<span class="cfg-pill">${escapeHtml(cfg.teamMode ? COPY_HR.quiz.teamMode : COPY_HR.quiz.soloMode)}</span>`,
+    cfg.stealEnabled
+      ? '<span class="cfg-pill"><strong>Krađa</strong> uključena</span>'
+      : '',
+    cfg.customQuestions.length > 0
+      ? `<span class="cfg-pill">Vlastita pitanja: <strong>${cfg.customQuestions.length}</strong></span>`
+      : '',
+  ]
+  return pills.filter(Boolean).join('')
+}
+
+export function renderQuizLobbyRoster(room: PublicRoomState): string {
+  if (room.players.length === 0) {
+    return `<div class="roster-empty">${escapeHtml(COPY_HR.waitingForHost)}</div>`
+  }
+  return room.players
+    .map((p) => {
+      const flavor = FLAVOR_BY_ID[p.flavorId]
+      const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
+      return `
+        <div class="roster-chip is-quiz-chip ${p.online ? '' : 'is-offline'}">
+          <img class="roster-avatar" src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" style="border-color:${flavor.accent}" />
+          <div class="roster-quiz-meta">
+            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
+            <span class="roster-flavor-sub" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</span>
+          </div>
+          ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>` : ''}
+          ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+        </div>`
+    })
+    .join('')
+}
+
+function renderVisualBox(q: PublicQuizQuestion): string {
+  if (q.kind !== 'image') return ''
+  if (q.visualId !== undefined && QUIZ_VISUALS[q.visualId] !== undefined) {
+    return `<div class="quiz-visual-box">${QUIZ_VISUALS[q.visualId]}</div>`
+  }
+  if (q.imageUrl !== undefined) {
+    return `<div class="quiz-visual-box"><img src="${escapeHtml(q.imageUrl)}" alt="" /></div>`
+  }
+  return ''
+}
+
+function renderOptionsGrid(
+  q: PublicQuizQuestion,
+  quiz: PublicQuizView,
+  isReveal: boolean,
+): string {
+  if (q.options === undefined || q.options.length === 0) return ''
+  const isThree = q.options.length === 3
+  const totalVotes = quiz.optionCounts.reduce((sum, n) => sum + n, 0)
+
+  const cards = q.options
+    .map((opt, idx) => {
+      const isCorrect = isReveal && q.correctIndex === idx
+      const isDim = isReveal && q.correctIndex !== idx
+      const count = isReveal ? (quiz.optionCounts[idx] ?? 0) : 0
+      const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0
+      const cls = [
+        'quiz-opt',
+        isThree ? 'is-wide' : '',
+        opt.imageUrl !== undefined ? 'has-img' : '',
+        isCorrect ? 'is-correct' : '',
+        isDim ? 'is-dim' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+
+      const imgHtml =
+        opt.imageUrl !== undefined
+          ? `<img class="quiz-opt-img" src="${escapeHtml(opt.imageUrl)}" alt="${escapeHtml(opt.label)}" />`
+          : ''
+
+      const voteMeta = isReveal
+        ? `<div class="quiz-opt-votes">
+             <div class="quiz-opt-bar"><div class="quiz-opt-fill" style="width:${pct}%"></div></div>
+             <span>${count}</span>
+           </div>`
+        : ''
+
+      return `
+        <div class="${cls}">
+          <span class="quiz-opt-letter">${LETTERS[idx] ?? String(idx + 1)}</span>
+          ${imgHtml}
+          <div class="quiz-opt-body">
+            <div class="quiz-opt-label">${escapeHtml(opt.label)}</div>
+            ${voteMeta}
+          </div>
+        </div>`
+    })
+    .join('')
+
+  return `<div class="quiz-options ${isThree ? 'is-three' : ''}">${cards}</div>`
+}
+
+function renderEstimateOrTypeStage(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+  isReveal: boolean,
+): string {
+  const q = quiz.question
+  if (!isReveal) {
+    if (q.kind === 'estimate') {
+      return `
+        <div class="quiz-open-box">
+          <div class="quiz-range-labels">
+            <span>${escapeHtml(String(q.min ?? 0))} ${escapeHtml(q.unit ?? '')}</span>
+            <span class="quiz-range-q">?</span>
+            <span>${escapeHtml(String(q.max ?? 100))} ${escapeHtml(q.unit ?? '')}</span>
+          </div>
+          <div class="quiz-open-hint">Pošalji procjenu na mobitelu · najbliži nosi +120 bod.</div>
+        </div>`
+    }
+    return `
+      <div class="quiz-open-box">
+        <div class="quiz-open-hint">Upiši odgovor na mobitelu · kvačice i sitni tipfeleri se praštaju</div>
+      </div>`
+  }
+
+  if (quiz.answerRows.length === 0) {
+    return `<div class="quiz-open-box"><div class="quiz-open-hint">Nitko nije poslao odgovor u ovoj rundi.</div></div>`
+  }
+
+  const rows = quiz.answerRows
+    .slice(0, 8)
+    .map((row) => {
+      const p = playerById(room, row.guestId)
+      const name = p?.name ?? 'Igrač'
+      const flavor = p !== undefined ? FLAVOR_BY_ID[p.flavorId] : null
+      const isClosest = quiz.closestEstimateGuestIds.indexOf(row.guestId) !== -1
+      const deltaStr =
+        row.pointsDelta > 0
+          ? `+${row.pointsDelta}`
+          : row.pointsDelta < 0
+            ? String(row.pointsDelta)
+            : '0'
+      const stateCls = row.skipped
+        ? 'is-skip'
+        : row.correct
+          ? 'is-right'
+          : 'is-wrong'
+      return `
+        <div class="quiz-ans-chip ${stateCls}">
+          ${flavor !== null ? `<img class="quiz-ans-avatar" src="${escapeHtml(flavor.image)}" alt="" />` : ''}
+          <div class="quiz-ans-meta">
+            <div class="quiz-ans-name" style="color:${inkOf(row.guestId)}">
+              ${escapeHtml(name)}
+              ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.closestBadge)}</span>` : ''}
+              ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.approvedBadge)}</span>` : ''}
+            </div>
+            <div class="quiz-ans-val">${escapeHtml(row.displayValue)}</div>
+          </div>
+          <span class="quiz-ans-delta">${escapeHtml(deltaStr)}</span>
+        </div>`
+    })
+    .join('')
+
+  return `<div class="quiz-ans-grid">${rows}</div>`
+}
+
+function renderStealStrip(room: PublicRoomState, quiz: PublicQuizView): string {
+  if (quiz.stealOutcomes.length === 0) return ''
+  const lines = quiz.stealOutcomes.map((s) => {
+    const stealer = playerById(room, s.stealerId)?.name ?? 'Igrač'
+    const target = playerById(room, s.targetId)?.name ?? 'Igrač'
+    if (s.succeeded) {
+      return `<span class="steal-pill is-hit">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(stealer)} uzima ${s.amount} bod. od ${escapeHtml(target)}!</span>`
+    }
+    return `<span class="steal-pill is-miss">Krađa propala: ${escapeHtml(stealer)} na ${escapeHtml(target)}</span>`
+  })
+  return `<div class="quiz-steal-row">${lines.join('')}</div>`
+}
+
+function renderMiniStandings(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+): string {
+  if (room.quizConfig.teamMode && quiz.teamStandings.length > 0) {
+    const items = quiz.teamStandings
+      .map(
+        (t, i) => `
+        <div class="mini-stand-chip">
+          <span class="mini-rank">#${i + 1}</span>
+          <span style="color:${t.color};font-weight:800">${escapeHtml(t.name)}</span>
+          <span class="mini-pts">${t.points}</span>
+        </div>`,
+      )
+      .join('')
+    return `<div class="quiz-mini-board">${items}</div>`
+  }
+
+  const top = [...room.players]
+    .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
+    .slice(0, 5)
+  const items = top
+    .map((p, i) => {
+      const flavor = FLAVOR_BY_ID[p.flavorId]
+      return `
+        <div class="mini-stand-chip">
+          <span class="mini-rank">#${i + 1}</span>
+          <img class="mini-avatar" src="${escapeHtml(flavor.image)}" alt="" />
+          <span style="color:${inkOf(p.id)};font-weight:750">${escapeHtml(p.name)}</span>
+          <span class="mini-pts">${p.points}</span>
+        </div>`
+    })
+    .join('')
+  return `<div class="quiz-mini-board">${items}</div>`
+}
+
+export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
+  const quiz = room.quiz
+  if (quiz === null) return ''
+  const q = quiz.question
+
+  const timerText = formatRemaining(quiz.phaseEndsAt, nowMs)
+  const urgent =
+    quiz.phase === 'answering' &&
+    quiz.phaseEndsAt !== null &&
+    quiz.phaseEndsAt - nowMs <= 5500
+  const timerHtml =
+    timerText !== ''
+      ? `<div id="tv-timer" class="timer-box ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+      : quiz.phase === 'reading'
+        ? `<div class="timer-box is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
+        : ''
+
+  const topHtml = `
+    <div class="debate-top">
+      <div class="debate-meta">
+        <span class="badge-pill is-gold">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</span>
+        <span class="badge-pill is-live">${escapeHtml(quiz.topicName)}</span>
+        <span class="badge-pill is-twist">${escapeHtml(quizKindLabel(q.kind))}</span>
+      </div>
+      <div class="quiz-top-right">
+        ${quiz.phase === 'answering' ? `<span class="badge-pill">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
+        ${timerHtml}
+      </div>
+    </div>`
+
+  if (quiz.phase === 'topic_spin') {
+    return `
+      ${topHtml}
+      <div class="twist-slam quiz-spin-card">
+        <div class="twist-kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))} · ${escapeHtml(quizKindLabel(q.kind))}</div>
+        <h1 class="twist-title">${escapeHtml(quiz.topicName)}</h1>
+        <p class="twist-rule">Pripremi mobitel, pitanje kreće za trenutak!</p>
+      </div>`
+  }
+
+  const isReveal = quiz.phase === 'reveal'
+  const isOptionKind =
+    q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image'
+  const visualHtml = renderVisualBox(q)
+  const hasVisual = visualHtml !== ''
+
+  const hasExp = q.explanation !== undefined && q.explanation.trim() !== ''
+  const revealHero = !isReveal
+    ? ''
+    : isOptionKind
+      ? hasExp
+        ? `<div class="quiz-reveal-strip">${escapeHtml(q.explanation ?? '')}</div>`
+        : ''
+      : `
+        <div class="quiz-reveal-hero">
+          <div class="quiz-reveal-kicker">${escapeHtml(COPY_HR.quiz.revealCorrectLabel)}</div>
+          <div class="quiz-reveal-answer">${escapeHtml(q.correctAnswerDisplay ?? '')}</div>
+          ${hasExp ? `<div class="quiz-reveal-exp">${escapeHtml(q.explanation ?? '')}</div>` : ''}
+        </div>`
+
+  const bodyHtml = isOptionKind
+    ? renderOptionsGrid(q, quiz, isReveal)
+    : renderEstimateOrTypeStage(room, quiz, isReveal)
+
+  let footerHtml = ''
+  if (quiz.phase === 'reading') {
+    footerHtml = `
+      <div class="phase-banner">
+        <div class="phase-banner-title">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>
+        <div class="phase-banner-sub">${escapeHtml(COPY_HR.quiz.readingSub)}</div>
+      </div>`
+  } else if (quiz.phase === 'answering') {
+    const pct =
+      quiz.totalPlayersCount > 0
+        ? Math.min(
+            100,
+            Math.round((quiz.answeredCount / quiz.totalPlayersCount) * 100),
+          )
+        : 0
+    footerHtml = `
+      <div class="quiz-progress-bar">
+        <div class="quiz-progress-fill" style="width:${pct}%"></div>
+      </div>`
+  } else if (isReveal) {
+    footerHtml = `${renderStealStrip(room, quiz)}${renderMiniStandings(room, quiz)}`
+  }
+
+  return `
+    ${topHtml}
+    <div class="quiz-stage-main ${hasVisual ? 'has-visual' : ''}">
+      <div class="quiz-prompt-row ${hasVisual ? 'has-visual' : ''}">
+        <div class="prompt-card quiz-prompt-card">
+          <h1 class="prompt-text ${isReveal ? 'is-compact' : ''}">${escapeHtml(q.prompt)}</h1>
+        </div>
+        ${visualHtml}
+      </div>
+      ${revealHero}
+      <div class="quiz-body-wrap">${bodyHtml}</div>
+    </div>
+    ${footerHtml}`
+}
+
+function correctCountLabel(n: number): string {
+  if (n === 1) return '1 točan'
+  if (n >= 2 && n <= 4) return `${n} točna`
+  return `${n} točnih`
+}
+
+export function renderQuizScoreboard(room: PublicRoomState): string {
+  const ranked = [...room.players].sort(
+    (a, b) =>
+      b.points - a.points ||
+      b.roundsWon - a.roundsWon ||
+      b.guessesCorrect - a.guessesCorrect,
+  )
+
+  let teamSection = ''
+  if (room.quizConfig.teamMode) {
+    const teamTotals: {
+      teamId: QuizTeamId
+      name: string
+      color: string
+      points: number
+      members: string[]
+    }[] = []
+    for (const team of QUIZ_TEAMS) {
+      const members = room.players.filter((p) => p.teamId === team.id)
+      if (members.length === 0) continue
+      const pts = members.reduce((sum, m) => sum + m.points, 0)
+      teamTotals.push({
+        teamId: team.id,
+        name: team.name,
+        color: team.color,
+        points: pts,
+        members: members.map((m) => m.name),
+      })
+    }
+    teamTotals.sort((a, b) => b.points - a.points)
+    const teamRows = teamTotals
+      .map(
+        (t, idx) => `
+        <div class="podium-row ${idx === 0 ? 'rank-1' : ''}">
+          <div class="podium-left">
+            <span class="podium-rank">#${idx + 1}</span>
+            <span style="color:${t.color}">${escapeHtml(t.name)}</span>
+            <span class="podium-stats">${escapeHtml(t.members.join(', '))}</span>
+          </div>
+          <span class="podium-pts">${escapeHtml(COPY_HR.pointsShort(t.points))}</span>
+        </div>`,
+      )
+      .join('')
+    teamSection = `<div class="podium-list">${teamRows}</div>`
+  }
+
+  const playerRows = ranked
+    .slice(0, room.quizConfig.teamMode ? 4 : 8)
+    .map((p, idx) => {
+      const flavor = FLAVOR_BY_ID[p.flavorId]
+      const stats = [
+        flavor.name,
+        p.roundsWon > 0 ? correctCountLabel(p.roundsWon) : '',
+        p.guessesCorrect > 0 ? `${p.guessesCorrect} krađa` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      return `
+        <div class="podium-row ${idx === 0 && !room.quizConfig.teamMode ? 'rank-1' : ''}">
+          <div class="podium-left">
+            <span class="podium-rank">#${idx + 1}</span>
+            <img class="podium-avatar" src="${escapeHtml(flavor.image)}" alt="" style="border-color:${flavor.accent}" />
+            <span style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</span>
+            <span class="podium-stats">${escapeHtml(stats)}</span>
+          </div>
+          <span class="podium-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</span>
+        </div>`
+    })
+    .join('')
+
+  return `
+    <h1 class="scoreboard-title">${escapeHtml(room.quizConfig.teamMode ? COPY_HR.quiz.teamStandingsTitle : COPY_HR.quiz.scoreboardTitle)}</h1>
+    ${teamSection}
+    <div class="podium-list ${room.quizConfig.teamMode ? 'is-sub-podium' : ''}">${playerRows}</div>`
+}
+
+export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
+  if (room.phase === 'lobby') {
+    return {
+      primaryLabel: room.players.length >= 1 ? COPY_HR.quiz.startGame : null,
+      primaryMessage: room.players.length >= 1 ? { t: 'startGame' } : null,
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  if (room.phase === 'scoreboard') {
+    return {
+      primaryLabel: COPY_HR.playAgain,
+      primaryMessage: { t: 'playAgain' },
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  const quiz = room.quiz
+  if (room.phase !== 'playing' || quiz === null) {
+    return {
+      primaryLabel: null,
+      primaryMessage: null,
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  if (quiz.phase === 'topic_spin' || quiz.phase === 'reading') {
+    return {
+      primaryLabel: COPY_HR.quiz.startTimer,
+      primaryMessage: { t: 'quiz', action: { kind: 'start_answering' } },
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  if (quiz.phase === 'answering') {
+    return {
+      primaryLabel: COPY_HR.quiz.closeQuestion,
+      primaryMessage: { t: 'quiz', action: { kind: 'close_question' } },
+      secondaryLabel: null,
+      secondaryMessage: null,
+    }
+  }
+  const more = quiz.questionIndex + 1 < quiz.totalQuestions
+  return {
+    primaryLabel: more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame,
+    primaryMessage: { t: 'quiz', action: { kind: 'next_question' } },
+    secondaryLabel: more ? COPY_HR.quiz.finishGame : null,
+    secondaryMessage: more
+      ? { t: 'quiz', action: { kind: 'finish_game' } }
+      : null,
+  }
+}
