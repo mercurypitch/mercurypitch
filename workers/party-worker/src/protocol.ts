@@ -125,6 +125,8 @@ export interface PublicState {
   tvBehind: boolean
   /** The TV can take songs straight from phones. */
   tvReceives: boolean
+  /** A connected TV knows the room's state between two songs (`hello.after`). */
+  tvAfter?: boolean
   /** Everyone who joined, in the order they came. */
   guests: PublicGuest[]
   current: PublicItem | null

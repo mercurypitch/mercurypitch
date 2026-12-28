@@ -10,7 +10,7 @@ import type { PublicAfter } from '../src/after-song'
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
 import { cheersLine, cheersOf } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
-import { escapeHtml } from './common'
+import { byId, escapeHtml, setHtml } from './common'
 import { inkAttr } from './guest-light'
 import { isHost, phone } from './guest-state'
 import { COUNT_SEC } from './score-show'
@@ -68,19 +68,30 @@ export function nextReadySong(state: PublicState): PublicItem | null {
   return state.queue.find((item) => item.arrival === 'here') ?? null
 }
 
-/** Score and cheers of the finished song, never showing 0% when unscored. */
-function afterSummary(song: PublicPlayed, hideScore = false): string {
+/** Score and cheers text of the finished song, never showing 0% when unscored. */
+function afterSummaryText(song: PublicPlayed, hideScore = false): string {
   const score = hideScore || song.score === null ? '' : `${song.score}%`
   const cheers = cheersOf(song)
   const clap = cheers === 0 ? '' : cheersLine(cheers)
   if (score === '' && clap === '') return ''
   const parts = score !== '' && clap !== '' ? `${score}, ${clap}` : score + clap
-  return ` <span class="now-meta">· ${parts}</span>`
+  return `·\u00a0${parts}`
 }
 
-/** Host-only "Next song by itself" switch, hidden for guests and older rooms. */
+function afterSummary(song: PublicPlayed, hideScore = false): string {
+  const text = afterSummaryText(song, hideScore)
+  return text === '' ? '' : ` <span class="now-meta">${text}</span>`
+}
+
+/** True when the room AND the connected TV support the between-songs controls. */
+function canTvAfter(state: PublicState): boolean {
+  if (state.autoAdvance === undefined) return false
+  return state.tvAfter !== false
+}
+
+/** Host-only "Next song by itself" switch, hidden for guests, older rooms, and older TVs. */
 export function autoAdvanceHtml(state: PublicState, host: boolean): string {
-  if (!host || state.autoAdvance === undefined) return ''
+  if (!host || !canTvAfter(state)) return ''
   const on = state.autoAdvance
   return (
     `<button type="button" class="setting-toggle" role="switch" ` +
@@ -99,6 +110,106 @@ export interface AfterCardOptions {
   readonly hideScore?: boolean
 }
 
+function afterButtonsHtml(state: PublicState, host: boolean): string {
+  const after = state.after
+  if (!host || after === undefined) return ''
+  const idAttr = escapeHtml(after.itemId)
+  if (after.kind === 'counting') {
+    return (
+      `<div class="actions">` +
+      `<button type="button" data-act="hold" data-id="${idAttr}">Stay here</button>` +
+      `<button type="button" data-act="continue" data-id="${idAttr}">Continue</button>` +
+      `</div>`
+    )
+  }
+  const next = nextReadySong(state)
+  const cls = after.kind === 'held' ? ' class="primary"' : ''
+  const label = after.replay === true && next === null ? 'Close' : 'Continue'
+  return (
+    `<div class="actions">` +
+    `<button type="button"${cls} data-act="continue" data-id="${idAttr}">${label}</button>` +
+    `</div>`
+  )
+}
+
+function afterNextInnerHtml(
+  state: PublicState,
+  isMine: (item: { guestId: string }) => boolean,
+): string {
+  const after = state.after
+  if (after === undefined) return ''
+  const next = nextReadySong(state)
+  if (next !== null) {
+    const who = isMine(next) ? 'You' : escapeHtml(next.guestName)
+    return (
+      `Next: <span class="after-next-who" ${inkAttr(next.guestId)}>${who}</span>, ` +
+      `${escapeHtml(displayTitle(next.title))}`
+    )
+  }
+  if (after.kind === 'waiting' && state.queue.length > 0) {
+    const first = state.queue[0]
+    return `Waiting for ${escapeHtml(first.guestName)}’s song`
+  }
+  return ''
+}
+
+/** Static shell for #now-main during a between-songs card: identical across
+ * countdown ticks, cheers, and queue updates so host buttons are never rebuilt. */
+export function afterShellHtml(state: PublicState, host: boolean): string {
+  if (state.after === undefined) return ''
+  return (
+    `<div class="now-kicker"><span id="after-status"></span></div>` +
+    `<div id="after-title" class="now-title" hidden></div>` +
+    `<div id="after-who-row" class="now-who" hidden>` +
+    `<span id="after-who"></span><span id="after-meta" class="now-meta"></span>` +
+    `</div>` +
+    `<div id="after-next" class="after-next" hidden></div>` +
+    `<div id="after-hint" class="now-hint" hidden></div>` +
+    `${afterButtonsHtml(state, host)}`
+  )
+}
+
+/** Updates #now-main in place while a between-songs card stands, changing only
+ * the text slots so tapping Stay here or Continue never drops on a state tick. */
+export function renderAfterCard(
+  state: PublicState,
+  opts: AfterCardOptions,
+): void {
+  const after = state.after
+  if (after === undefined) return
+  setHtml('now-main', afterShellHtml(state, opts.host))
+  byId('after-status').textContent = afterKickerText(after, opts.leftMs)
+
+  const ended = endedSong(state)
+  const titleEl = byId('after-title')
+  const whoRowEl = byId('after-who-row')
+  if (ended === null) {
+    titleEl.hidden = true
+    whoRowEl.hidden = true
+  } else {
+    titleEl.hidden = false
+    titleEl.textContent = displayTitle(ended.title)
+    whoRowEl.hidden = false
+    byId('after-who').textContent = opts.isMine(ended) ? 'You' : ended.guestName
+    const meta = afterSummaryText(ended, opts.hideScore)
+    const metaEl = byId('after-meta')
+    metaEl.hidden = meta === ''
+    metaEl.textContent = meta === '' ? '' : ` ${meta}`
+  }
+
+  const nextInner = afterNextInnerHtml(state, opts.isMine)
+  const nextEl = byId('after-next')
+  nextEl.hidden = nextInner === ''
+  if (nextEl.getAttribute('data-html') !== nextInner) {
+    nextEl.setAttribute('data-html', nextInner)
+    nextEl.innerHTML = nextInner
+  }
+
+  const hintEl = byId('after-hint')
+  hintEl.hidden = opts.hint === ''
+  hintEl.textContent = opts.hint
+}
+
 /** Inner HTML for #now-main while a between-songs card stands. */
 export function afterCardHtml(
   state: PublicState,
@@ -107,44 +218,16 @@ export function afterCardHtml(
   const after = state.after
   if (after === undefined) return ''
   const ended = endedSong(state)
-  const next = nextReadySong(state)
-  const idAttr = escapeHtml(after.itemId)
   const kicker = `<div class="now-kicker"><span id="after-status">${afterKickerText(after, opts.leftMs)}</span></div>`
   const songHtml =
     ended === null
       ? ''
       : `<div class="now-title">${escapeHtml(displayTitle(ended.title))}</div>` +
         `<div class="now-who">${opts.isMine(ended) ? 'You' : escapeHtml(ended.guestName)}${afterSummary(ended, opts.hideScore)}</div>`
-  let nextHtml = ''
-  if (next !== null) {
-    const who = opts.isMine(next) ? 'You' : escapeHtml(next.guestName)
-    nextHtml =
-      `<div class="after-next">Next: ` +
-      `<span class="after-next-who" ${inkAttr(next.guestId)}>${who}</span>, ` +
-      `${escapeHtml(displayTitle(next.title))}</div>`
-  } else if (after.kind === 'waiting' && state.queue.length > 0) {
-    const first = state.queue[0]
-    nextHtml = `<div class="after-next">Waiting for ${escapeHtml(first.guestName)}’s song</div>`
-  }
-  let buttons = ''
-  if (opts.host) {
-    if (after.kind === 'counting') {
-      buttons =
-        `<div class="actions">` +
-        `<button type="button" data-act="hold" data-id="${idAttr}">Stay here</button>` +
-        `<button type="button" data-act="continue" data-id="${idAttr}">Continue</button>` +
-        `</div>`
-    } else {
-      const cls = after.kind === 'held' ? ' class="primary"' : ''
-      const label =
-        after.replay === true && next === null ? 'Close' : 'Continue'
-      buttons =
-        `<div class="actions">` +
-        `<button type="button"${cls} data-act="continue" data-id="${idAttr}">${label}</button>` +
-        `</div>`
-    }
-  }
-  return `${kicker}${songHtml}${nextHtml}${opts.hint}${buttons}`
+  const nextInner = afterNextInnerHtml(state, opts.isMine)
+  const nextHtml =
+    nextInner === '' ? '' : `<div class="after-next">${nextInner}</div>`
+  return `${kicker}${songHtml}${nextHtml}${opts.hint}${afterButtonsHtml(state, opts.host)}`
 }
 
 const PLAYED_ICON_ATTRS =
@@ -170,8 +253,7 @@ export function playedRowHtml(
 ): string {
   const id = escapeHtml(item.id)
   const title = escapeHtml(displayTitle(item.title))
-  const canInspect =
-    opts.host && state.autoAdvance !== undefined && item.ended === 'sung'
+  const canInspect = opts.host && canTvAfter(state) && item.ended === 'sung'
   if (!canInspect) {
     const [label, what] =
       item.ended === 'failed'

@@ -2,9 +2,9 @@
 // Party phone between-songs controls — switch, Stay here, Continue, guest view
 // ============================================================
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
-import { afterCardHtml, afterKickerText, autoAdvanceHtml, createAfterClock, playedRowHtml, } from './guest-after'
+import { afterCardHtml, afterKickerText, afterShellHtml, autoAdvanceHtml, createAfterClock, playedRowHtml, renderAfterCard, } from './guest-after'
 
 const PLAYED: PublicPlayed = {
   id: 'i1',
@@ -37,6 +37,7 @@ function makeState(over: Partial<PublicState> = {}): PublicState {
     tvReady: true,
     tvBehind: false,
     tvReceives: true,
+    tvAfter: true,
     guests: [
       { id: 'g1', name: 'Ana', isHost: true, online: true },
       { id: 'g2', name: 'Ben', isHost: false, online: true },
@@ -74,6 +75,8 @@ describe('host auto-advance switch', () => {
     expect(autoAdvanceHtml(makeState({ autoAdvance: undefined }), true)).toBe(
       '',
     )
+    // Older TVs (tvAfter: false) hide the switch on the host's phone.
+    expect(autoAdvanceHtml(makeState({ tvAfter: false }), true)).toBe('')
   })
 })
 
@@ -87,7 +90,8 @@ describe('between-songs card on the phone', () => {
     })
     expect(html).toContain('Next in 12 s')
     expect(html).toContain('Harbour Lights')
-    expect(html).toContain('84%')
+    expect(html).toContain('·\u00a084%')
+    expect(html).not.toContain('· 84%')
     expect(html).toContain('3\u00a0cheers')
     expect(html).toContain('Next:')
     expect(html).toContain('Ben')
@@ -186,6 +190,127 @@ describe('between-songs card on the phone', () => {
     expect(quiet).not.toContain('84%')
     expect(quiet).not.toContain('now-meta')
   })
+
+  it('keeps the counting card shell identical across countdown ticks and state broadcasts so host buttons are never rebuilt', () => {
+    const s1 = makeState({
+      after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 14_000 },
+    })
+    const s2 = makeState({
+      after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 11_000 },
+      history: [{ ...PLAYED, cheers: { g2: 6, g3: 2 } }],
+      queue: [{ ...NEXT_SONG, id: 'i9', title: 'Another Song' }],
+    })
+    const shell1 = afterShellHtml(s1, true)
+    const shell2 = afterShellHtml(s2, true)
+    expect(shell1).toBe(shell2)
+    expect(shell1).toContain('data-act="hold" data-id="i1"')
+    expect(shell1).toContain('data-act="continue" data-id="i1"')
+    expect(shell1).not.toContain('Next in')
+
+    // Changing kind from counting to held changes the shell cleanly.
+    const sHeld = makeState({
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    expect(afterShellHtml(sHeld, true)).not.toBe(shell1)
+  })
+
+  it('renderAfterCard updates seconds and cheers in place without rebuilding #now-main, and repopulates #after-next after kind change', () => {
+    const makeEl = () => {
+      const attrs = new Map<string, string>()
+      return {
+        hidden: false,
+        textContent: '',
+        innerHTML: '',
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        setAttribute: (k: string, v: string) => {
+          attrs.set(k, v)
+        },
+      }
+    }
+    let nowMainWrites = 0
+    let slots = {
+      'after-status': makeEl(),
+      'after-title': makeEl(),
+      'after-who-row': makeEl(),
+      'after-who': makeEl(),
+      'after-meta': makeEl(),
+      'after-next': makeEl(),
+      'after-hint': makeEl(),
+    }
+    const nowMain = {
+      _html: '',
+      get innerHTML() {
+        return this._html
+      },
+      set innerHTML(v: string) {
+        nowMainWrites += 1
+        this._html = v
+        // Simulate browser recreating all child elements on innerHTML write.
+        slots = {
+          'after-status': makeEl(),
+          'after-title': makeEl(),
+          'after-who-row': makeEl(),
+          'after-who': makeEl(),
+          'after-meta': makeEl(),
+          'after-next': makeEl(),
+          'after-hint': makeEl(),
+        }
+      },
+    }
+    vi.stubGlobal('document', {
+      getElementById: (id: string) =>
+        id === 'now-main' ? nowMain : (slots[id as keyof typeof slots] ?? null),
+    })
+
+    const s1 = makeState({
+      after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 14_000 },
+    })
+    renderAfterCard(s1, {
+      host: true,
+      isMine: () => false,
+      leftMs: 14_000,
+      hint: '',
+    })
+    expect(nowMainWrites).toBe(1)
+    expect(slots['after-status'].textContent).toBe('Next in 14 s')
+    expect(slots['after-next'].innerHTML).toContain('Midnight Ferry')
+    const statusNode = slots['after-status']
+
+    // Room sends a new state mid-countdown (new inMs + new cheers): NO innerHTML rebuild!
+    const s2 = makeState({
+      after: { itemId: 'i1', kind: 'counting', revealMs: 0, inMs: 12_000 },
+      history: [{ ...PLAYED, cheers: { g2: 5 } }],
+    })
+    renderAfterCard(s2, {
+      host: true,
+      isMine: () => false,
+      leftMs: 12_000,
+      hint: '',
+    })
+    expect(nowMainWrites).toBe(1)
+    expect(slots['after-status']).toBe(statusNode)
+    expect(slots['after-status'].textContent).toBe('Next in 12 s')
+    expect(slots['after-meta'].textContent).toContain('5\u00a0cheers')
+
+    // Host taps Stay here -> kind becomes held -> shell rebuilds AND #after-next repopulates!
+    const sHeld = makeState({
+      after: { itemId: 'i1', kind: 'held', revealMs: 0 },
+    })
+    renderAfterCard(sHeld, {
+      host: true,
+      isMine: () => false,
+      leftMs: null,
+      hint: '',
+    })
+    expect(nowMainWrites).toBe(2)
+    expect(slots['after-status'].textContent).toBe('Held')
+    expect(slots['after-next'].hidden).toBe(false)
+    expect(slots['after-next'].innerHTML).toContain('Midnight Ferry')
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('countdown clock', () => {
@@ -286,5 +411,23 @@ describe('Played rows and Show on TV', () => {
     })
     expect(guestRow).not.toContain('open-played')
     expect(guestRow).toContain('Again')
+
+    // Older TVs (tvAfter: false) hide Show on TV on the host's phone too.
+    const oldTvIdle = makeState({
+      current: null,
+      after: undefined,
+      queue: [],
+      tvAfter: false,
+    })
+    const oldTvRow = playedRowHtml(oldTvIdle, PLAYED, {
+      host: true,
+      mine: true,
+      canAgain: true,
+      open: false,
+      songHtml,
+    })
+    expect(oldTvRow).not.toContain('open-played')
+    expect(oldTvRow).not.toContain('Show on TV')
+    expect(oldTvRow).toContain('Again')
   })
 })

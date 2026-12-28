@@ -44,9 +44,10 @@ export function createAudience(): Audience {
       if (party !== known)
         until = now + AFTER_MS - (party.sinceSong ?? AFTER_MS)
       known = party
-      if (!party.tvOnline || !party.tvReady || party.tvBehind) return null
+      if (!party.tvOnline || party.tvBehind) return null
       // While the room holds an end card between songs, keep cheering for its
-      // singer for as long as the card stands.
+      // singer for as long as the card stands — even right after a TV reload
+      // before someone presses OK on the TV.
       if (party.after !== undefined) {
         const card = party.history.find(
           (item) => item.id === party.after?.itemId,
@@ -59,6 +60,7 @@ export function createAudience(): Audience {
           until: null,
         }
       }
+      if (!party.tvReady) return null
       // Modern rooms hold the finished card in `party.after` while people clap;
       // once the card closes and a new song is on stage, cheers go to the new singer.
       const hasAfterRoom = party.autoAdvance !== undefined

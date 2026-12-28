@@ -908,6 +908,8 @@ export interface Presence {
   /** No TV has its page in front. */
   tvBehind: boolean
   tvReceives: boolean
+  /** A connected TV declared `hello.after: true`. */
+  tvAfter?: boolean
   /** The song on stage whose original singer the TV has. */
   originalOf?: string
   /** Guests whose phone is connected now, by id. */
@@ -948,6 +950,7 @@ export function toPublicState(
     tvReady: presence.tvReady,
     tvBehind: presence.tvBehind,
     tvReceives: presence.tvReceives,
+    ...(presence.tvAfter === undefined ? {} : { tvAfter: presence.tvAfter }),
     guests: state.guests.map((g) => {
       const online = presence.online.has(g.id)
       const noMic =

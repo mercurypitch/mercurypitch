@@ -10,7 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
-import { afterCardHtml, autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
+import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -226,16 +226,13 @@ function renderNow(state: PublicState): void {
       ended.score !== null &&
       scored?.itemId === ended.id &&
       isOrbCounting(orbBox)
-    setHtml(
-      'now-main',
-      afterCardHtml(state, {
-        host: isHost(),
-        isMine,
-        leftMs,
-        hint,
-        hideScore,
-      }),
-    )
+    renderAfterCard(state, {
+      host: isHost(),
+      isMine,
+      leftMs,
+      hint: why,
+      hideScore,
+    })
     if (hideScore) {
       watchOrbLand(orbBox, () => {
         if (phone.party !== null) renderNow(phone.party)

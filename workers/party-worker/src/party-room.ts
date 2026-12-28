@@ -526,6 +526,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
           msg.itemId === undefined ? undefined : text(msg.itemId),
         )
       case 'showPlayed': {
+        if (actor.kind !== 'tv' && !isHost(party, actor.guestId))
+          return { ok: false, error: 'not_allowed' }
         const tvs = this.presence().tvs
         if (tvs.length > 0 && !tvs.some((tv) => tv.after === true))
           return { ok: true }
@@ -793,6 +795,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       tvReady: tvs.some((tv) => tv.ready === true),
       tvBehind: tvs.length > 0 && tvs.every((tv) => tv.behind === true),
       tvReceives: tvs.some((tv) => tv.receives === true),
+      tvAfter: tvs.some((tv) => tv.after === true),
       originalOf: tvs.find((tv) => tv.originalOf !== undefined)?.originalOf,
       online: new Set(guests.map((page) => page.guestId)),
       canMic: new Set(

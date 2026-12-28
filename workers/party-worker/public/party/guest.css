@@ -301,6 +301,13 @@ button.link {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+@media (max-height: 460px) {
+  .after-next {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 .after-next-who {
   font-weight: 600;
 }

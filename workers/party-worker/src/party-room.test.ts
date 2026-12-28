@@ -1304,4 +1304,32 @@ describe('between two songs', () => {
     await party.say(host, { t: 'continue', itemId: firstId })
     expect(reloaded.state().after).toBeUndefined()
   })
+
+  it('reports tvAfter in PublicState and rejects showPlayed from non-host guests regardless of TV version', async () => {
+    const party = await openRoom()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    // No TV connected yet.
+    expect(host.state().tvAfter).toBe(false)
+
+    // New TV declares after: true.
+    const modernTv = await newTv(party)
+    expect(host.state().tvAfter).toBe(true)
+
+    await party.say(host, { t: 'addExample', songId: 'josephine', req: 1 })
+    const firstId = modernTv.state().current!.id
+    await party.say(modernTv, { t: 'ended', itemId: firstId, score: 85 })
+    await party.say(host, { t: 'continue', itemId: firstId })
+
+    // Older TV takes over without after: true -> tvAfter becomes false.
+    await party.tv()
+    expect(host.state().tvAfter).toBe(false)
+
+    // Non-host guest still gets not_allowed for showPlayed even with an older TV.
+    const errsBefore = guest.got('error').length
+    await party.say(guest, { t: 'showPlayed', itemId: firstId })
+    expect(guest.got('error').slice(errsBefore)).toEqual([
+      { t: 'error', error: 'not_allowed' },
+    ])
+  })
 })
