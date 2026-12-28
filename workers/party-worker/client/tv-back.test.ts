@@ -61,6 +61,7 @@ function createHarness(initialWide: boolean, startStack: string[]) {
   }
   const winObj = Object.assign(win, {
     history,
+    crypto: globalThis.crypto,
     AudioContext: function () {},
     setTimeout: globalThis.setTimeout.bind(globalThis),
     clearTimeout: globalThis.clearTimeout.bind(globalThis),

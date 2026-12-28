@@ -132,8 +132,9 @@ export interface PublicState {
   /** Songs that left the stage, newest first. */
   history: PublicPlayed[]
   /** The original singer under the guest's voice. `here`: the TV has that voice
-   * for the song on stage. Absent from a room that knows nothing of it. */
-  original?: OriginalSinger & { here: boolean }
+   * for the song on stage. `id`: the last change id from a TV, when any. Absent
+   * from a room that knows nothing of it. */
+  original?: OriginalSinger & { here: boolean; id?: string }
   /** Which TV layout our songs use (party default and optional per-song pick).
    * Absent from an older room; unknown values mean Both. */
   layout?: StageLayoutState
@@ -215,8 +216,9 @@ export type ClientMessage =
   /** The TV: whether YouTube plays anything there, and which video it refused
    * last. A host, or a singer whose video waits for it: try again. */
   | { t: 'videos'; play: boolean; itemId?: string }
-  /** The TV or a host: the original singer on or off, and how loud. */
-  | { t: 'original'; on?: boolean; level?: number }
+  /** The TV or a host: the original singer on or off, and how loud. `id` is a
+   * short TV-chosen token echoed back in state so the TV tells old from new. */
+  | { t: 'original'; on?: boolean; level?: number; id?: string }
   /** Host or TV: set the TV stage layout for the whole party or this song. */
   | {
       t: 'layout'
