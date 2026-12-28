@@ -241,7 +241,6 @@ try {
         level,
         keysShown: shown('original-keys'),
         keysText: keys.textContent.replace(/\s+/g, ' ').trim(),
-        keysSvgs: keys.querySelectorAll('svg').length,
         inSafe,
         overlap,
         clearOfQr,
@@ -275,7 +274,7 @@ try {
   await tv.waitForTimeout(200)
   const opened = await readTv()
   check(
-    'Left opens slider at 50 with OK-keeps-it hint, SVGs, and clean layout',
+    'Left opens slider at 50 with OK keeps it hint and clean layout',
     opened.sliding &&
       opened.slider &&
       opened.lit &&
@@ -283,8 +282,7 @@ try {
       opened.level === 50 &&
       opened.knobShown &&
       opened.keysShown &&
-      opened.keysText.includes('OK keeps it') &&
-      opened.keysSvgs >= 2 &&
+      opened.keysText === 'OK keeps it' &&
       opened.offText === 'Off' &&
       opened.offHasSvg &&
       opened.inSafe &&
@@ -401,18 +399,98 @@ try {
     { beforeEsc: beforeEsc.isOff, afterEsc, phoneRestored },
   )
 
-  // Browser Back (tv.goBack) also cancels the slider without leaving full screen.
+  // LG webOS Back: keydown 461 followed immediately by history.back().
+  const tvBack461 = async () => {
+    await tv.evaluate(() => {
+      const ev = new KeyboardEvent('keydown', { cancelable: true })
+      Object.defineProperty(ev, 'keyCode', { value: 461 })
+      Object.defineProperty(ev, 'which', { value: 461 })
+      document.dispatchEvent(ev)
+      window.history.back()
+    })
+    await tv.waitForTimeout(250)
+  }
+
+  // Full screen + slider open -> Back cancels slider only, stays full screen on /tv.
   await tv.keyboard.press('ArrowLeft')
   await tv.keyboard.press('ArrowRight') // 80
   await tv.waitForTimeout(150)
-  await tv.goBack()
-  await tv.waitForTimeout(250)
-  const afterPop = await readTv()
+  await tvBack461()
+  const afterBackOpenWide = await readTv()
   check(
-    'browser Back restores setting without leaving full screen',
-    afterPop.wide && !afterPop.sliding && afterPop.lit && afterPop.level === 70,
-    afterPop,
+    'webOS Back (461 + history.back) in full screen cancels open slider only',
+    /\/tv/.test(tv.url()) &&
+      afterBackOpenWide.wide &&
+      !afterBackOpenWide.sliding &&
+      afterBackOpenWide.lit &&
+      afterBackOpenWide.level === 70,
+    { url: tv.url(), ...afterBackOpenWide },
   )
+
+  // Full screen + slider closed -> Back leaves full screen only, stays on /tv.
+  await tvBack461()
+  const afterBackClosedWide = await readTv()
+  check(
+    'webOS Back (461 + history.back) in full screen leaves full screen only',
+    /\/tv/.test(tv.url()) &&
+      !afterBackClosedWide.wide &&
+      !afterBackClosedWide.sliding &&
+      afterBackClosedWide.lit &&
+      afterBackClosedWide.level === 70,
+    { url: tv.url(), ...afterBackClosedWide },
+  )
+
+  // Not full screen + slider open -> Back cancels slider only, stays on /tv.
+  await tv.keyboard.press('ArrowLeft')
+  await tv.keyboard.press('ArrowRight') // 80
+  await tv.waitForTimeout(150)
+  await tvBack461()
+  const afterBackOpenSplit = await readTv()
+  check(
+    'webOS Back (461 + history.back) beside queue cancels open slider and stays on /tv',
+    /\/tv/.test(tv.url()) &&
+      !afterBackOpenSplit.wide &&
+      !afterBackOpenSplit.sliding &&
+      afterBackOpenSplit.lit &&
+      afterBackOpenSplit.level === 70,
+    { url: tv.url(), ...afterBackOpenSplit },
+  )
+
+  // Guest moves slider on phone while TV slider is open -> Back returns to guest's level.
+  await tv.keyboard.press('ArrowUp') // back to full screen
+  await tv.waitForTimeout(150)
+  await tv.keyboard.press('ArrowLeft') // open at 70
+  await tv.waitForTimeout(200)
+  await ana.evaluate(() => {
+    const range = document.getElementById('original-level')
+    range.value = '40'
+    range.dispatchEvent(new Event('input', { bubbles: true }))
+    range.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await tv.waitForTimeout(350)
+  await tv.keyboard.press('ArrowRight') // 50
+  await tv.waitForTimeout(150)
+  await tvBack461()
+  const afterGuestBack = await readTv()
+  const phoneAfterGuestBack = await waitPhone(
+    (p) => p.on === 'true' && p.level === 40,
+  )
+  check(
+    'guest phone change while TV slider is open becomes what Back returns to',
+    afterGuestBack.wide &&
+      !afterGuestBack.sliding &&
+      afterGuestBack.lit &&
+      afterGuestBack.level === 40 &&
+      phoneAfterGuestBack.on === 'true' &&
+      phoneAfterGuestBack.level === 40,
+    { afterGuestBack, phoneAfterGuestBack },
+  )
+
+  // Restore to 70 so subsequent steps keep their baseline.
+  await tv.keyboard.press('ArrowLeft')
+  for (let n = 0; n < 3; n += 1) await tv.keyboard.press('ArrowRight') // 70
+  await tv.keyboard.press('Enter')
+  await tv.waitForTimeout(200)
 
   // Keep Off with OK; later Left opens at last kept level (70), and Back restores Off.
   await tv.keyboard.press('ArrowLeft')
