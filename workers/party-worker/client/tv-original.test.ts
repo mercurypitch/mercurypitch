@@ -676,4 +676,49 @@ describe('the original singer on the TV', () => {
       hasArrows: false,
     })
   })
+
+  it('does not let a queued TV step overwrite a newer guest phone change, and reconciles missed echoes', async () => {
+    original.load(song('one'), backing)
+    await run(200)
+    // Open at 50, confirm with room.
+    original.act('slide')
+    original.follow(said(true, 50))
+    sent.length = 0
+
+    // TV steps 60 (sent, starts 350 ms timer) then 70 (queued).
+    original.act('louder') // 60
+    original.act('louder') // 70 (queued)
+    original.follow(said(true, 60)) // echo of TV's 60
+    await run(50)
+    // Guest sets 30 on phone while TV's 70 is still queued.
+    original.follow(said(true, 30))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 30,
+      hasArrows: true,
+    })
+    // Wait past the 350 ms cooldown: queued 70 must NEVER be sent.
+    await run(500)
+    expect(sent).toEqual([{ t: 'original', on: true, level: 60 }])
+    expect(original.view()).toMatchObject({ on: true, level: 30 })
+
+    // Dropped TV echo while guest changes to another value -> TV adopts immediately.
+    original.act('louder') // TV asks 40
+    await run(80)
+    // Echo of 40 never arrives; guest sets 80 instead.
+    original.follow(said(true, 80))
+    expect(original.view()).toMatchObject({
+      on: true,
+      level: 80,
+      hasArrows: true,
+    })
+
+    // Even if guest sets the exact pre-edit value (80) after a dropped echo,
+    // TV reconciles back to 80 within 2 seconds.
+    original.act('softer') // TV asks 70 (pre-edit was 80)
+    await run(80)
+    original.follow(said(true, 80))
+    await run(1700)
+    expect(original.view()).toMatchObject({ on: true, level: 80 })
+  })
 })

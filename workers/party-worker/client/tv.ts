@@ -110,7 +110,7 @@ let tried = ''
 /** Our own stage opens over the whole screen; a video keeps the queue beside
  * it. Either way the remote's last word holds for the songs after. */
 const wideFor = { video: false, song: true }
-const wide = createWideEntry(() => original.act('cancel') || setWide(false))
+const wideEntry = createWideEntry(() => original.cancel() || setWide(false))
 let controlsUntil = 0
 let controlsTimer = 0
 
@@ -494,14 +494,14 @@ function onPaused(): void {
 function onEnded(): void {
   const item = currentItem()
   if (loadedId === null || outcome !== null) return
-  const end = player?.finish() ?? null
-  if (end !== null) probe(end.line)
   const score = player?.score() ?? null
-  outcome = { t: 'ended', itemId: loadedId, ...(score !== null && { score }) }
+  const why = score === null ? (player?.finish()?.voice ?? null) : null
+  outcome = { t: 'ended', itemId: loadedId }
   pause.ended()
-  if (item !== null && (score !== null || end?.voice))
+  if (score !== null) outcome.score = score
+  if (item !== null && (score !== null || why !== null))
     prints[item.id] = player?.print(voice.face()) ?? undefined
-  if (item !== null) after.sung(item, score, score === null ? end?.voice : null)
+  if (item !== null) after.sung(item, score, why)
   connection?.send(outcome)
 }
 
@@ -760,7 +760,7 @@ function render(): void {
   // Not beside a page of this browser that plays now.
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
-  wide.follow(started && current !== null && (isWide() || orig.hasArrows))
+  wideEntry.follow(started && current !== null && (isWide() || orig.hasArrows))
 }
 
 function begin(): void {
@@ -787,7 +787,7 @@ function begin(): void {
 
 bindRemote({
   onAction,
-  isSliding: () => original.view().hasArrows,
+  isSliding: () => screen() === 'playing' && original.view().hasArrows,
   onTouch,
   onNote: probe,
 })

@@ -238,7 +238,7 @@ function renderScore(view: TvView): void {
     byId('score').className = hasOrb ? 'intro score' : 'intro score is-cheered'
     setName('score-singer', card.item)
     setText('score-title', displayTitle(card.item.title))
-    renderCheers(card, view.party?.guests ?? [])
+    renderCheers(card, view.party === null ? [] : view.party.guests)
   }
   if (!hasOrb) {
     scoreOrb.clear()
