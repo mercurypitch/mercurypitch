@@ -1,0 +1,112 @@
+// ============================================================
+// Public party state — what every TV and phone screen may see
+// ============================================================
+//
+// Projects stored PartyState and live socket Presence into PublicState,
+// stripping tokens and phone secrets.
+
+import { isAutoAdvance, publicAfter } from './after-song'
+import { ORIGINAL_AT_FIRST, originalId } from './original'
+import type { PartyState, QueueItem } from './party-core'
+import { inTurn, isReady } from './party-core'
+import type { Arrival, PublicItem, PublicState } from './protocol'
+import { readStageLayout, STAGE_LAYOUT_AT_FIRST } from './stage-layout'
+import { sanitizeVideoLyrics } from './video-lyrics'
+
+export interface Presence {
+  tvOnline: boolean
+  /** A TV has had its OK press, so songs really play. */
+  tvReady: boolean
+  /** No TV has its page in front. */
+  tvBehind: boolean
+  tvReceives: boolean
+  /** A connected TV declared `hello.after: true`. */
+  tvAfter?: boolean
+  /** The song on stage whose original singer the TV has. */
+  originalOf?: string
+  /** Guests whose phone is connected now, by id. */
+  online: ReadonlySet<string>
+  /** Guests with at least one connected tab that can offer a microphone. */
+  canMic?: ReadonlySet<string>
+  /** Phone songs a connected phone can send now, by song id. */
+  sendable: ReadonlySet<string>
+}
+
+/** What every screen may see: no secrets, no tokens. */
+export function toPublicState(
+  state: PartyState,
+  presence: Presence,
+  now = Date.now(),
+): PublicState {
+  const names = new Map(state.guests.map((g) => [g.id, g.name]))
+  const arrivalOf = (item: QueueItem): Arrival => {
+    if (isReady(state, item)) return 'here'
+    if (item.media.kind === 'youtube') return 'refused'
+    return presence.sendable.has(item.media.id) ? 'coming' : 'missing'
+  }
+  const toPublic = (item: QueueItem): PublicItem => ({
+    id: item.id,
+    media: item.media,
+    title: item.title,
+    by: item.by,
+    guestId: item.guestId,
+    guestName: names.get(item.guestId) ?? 'Guest',
+    arrival: arrivalOf(item),
+    cheers: item.cheers,
+  })
+  const after = publicAfter(state.after, now)
+  return {
+    code: state.code,
+    status: state.status,
+    tvOnline: presence.tvOnline,
+    tvReady: presence.tvReady,
+    tvBehind: presence.tvBehind,
+    tvReceives: presence.tvReceives,
+    ...(presence.tvAfter === undefined ? {} : { tvAfter: presence.tvAfter }),
+    guests: state.guests.map((g) => {
+      const online = presence.online.has(g.id)
+      const noMic =
+        online && presence.canMic !== undefined && !presence.canMic.has(g.id)
+      return {
+        id: g.id,
+        name: g.name,
+        isHost: g.isHost,
+        online,
+        ...(noMic ? { canMic: false } : {}),
+      }
+    }),
+    current: state.current === null ? null : toPublic(state.current),
+    paused: state.paused,
+    original: {
+      on: (state.original ?? ORIGINAL_AT_FIRST).on,
+      level: (state.original ?? ORIGINAL_AT_FIRST).level,
+      ...(originalId(state.original?.id) === undefined
+        ? {}
+        : { id: originalId(state.original?.id) }),
+      here: state.current !== null && presence.originalOf === state.current.id,
+    },
+    layout:
+      state.layout === undefined
+        ? { ...STAGE_LAYOUT_AT_FIRST }
+        : state.layout.song === undefined
+          ? { party: readStageLayout(state.layout.party) }
+          : {
+              party: readStageLayout(state.layout.party),
+              song: readStageLayout(state.layout.song),
+            },
+    videoLyrics: sanitizeVideoLyrics(state.videoLyrics),
+    autoAdvance: isAutoAdvance(state.autoAdvance),
+    ...(after === undefined ? {} : { after }),
+    queue: inTurn(state).map(toPublic),
+    played: state.played,
+    history: state.history.map((item) => ({
+      ...toPublic(item),
+      ended: item.ended,
+      score: item.score,
+      ...(item.voice === undefined ? {} : { voice: item.voice }),
+    })),
+    sinceSong:
+      state.sungAt === undefined ? undefined : Math.max(0, now - state.sungAt),
+    notice: state.notice,
+  }
+}

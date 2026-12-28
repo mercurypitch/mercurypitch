@@ -5,8 +5,10 @@
 import { describe, expect, it } from 'vitest'
 import { AFTER_SONG_MS, REPLAY_REVEAL_MS, revealMs } from './after-song'
 import { cheerFor } from './cheers'
+import { continueAfter, holdAfter, setAutoAdvance, showPlayed, tickAfter, } from './party-after'
 import type { Actor, PartyState } from './party-core'
-import { addItem, continueAfter, createParty, endParty, holdAfter, joinGuest, moveItem, playNext, removeItem, setAutoAdvance, setHeld, setVideos, showPlayed, skip, songEnded, songFailed, tickAfter, toPublicState, } from './party-core'
+import { addItem, createParty, endParty, joinGuest, moveItem, playNext, removeItem, setHeld, setVideos, skip, songEnded, songFailed, } from './party-core'
+import { toPublicState } from './party-public'
 
 const TV: Actor = { kind: 'tv' }
 type Phone = Actor & { kind: 'guest' }

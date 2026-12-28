@@ -4,8 +4,10 @@
 
 import { describe, expect, it } from 'vitest'
 import { cheerFor, MAX_AT_ONCE } from './cheers'
+import { continueAfter } from './party-after'
 import type { PartyState, SongMeta } from './party-core'
-import { addItem, continueAfter, createParty, joinGuest, skip, songEnded, toPublicState, } from './party-core'
+import { addItem, createParty, joinGuest, skip, songEnded } from './party-core'
+import { toPublicState } from './party-public'
 
 const TV = { kind: 'tv' } as const
 

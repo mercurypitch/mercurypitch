@@ -74,6 +74,100 @@ export function isAutoAdvance(value: boolean | undefined): boolean {
   return value !== false
 }
 
+export function startAfterState(
+  itemId: string,
+  revealUntil: number,
+  autoAdvance: boolean | undefined,
+  hasReadySong: boolean,
+  now: number,
+): AfterState {
+  if (!hasReadySong) return { itemId, kind: 'waiting', revealUntil }
+  if (!isAutoAdvance(autoAdvance)) {
+    return { itemId, kind: 'held', revealUntil }
+  }
+  const startsAt = Math.max(now, revealUntil)
+  return {
+    itemId,
+    kind: 'counting',
+    revealUntil,
+    endsAt: startsAt + AFTER_SONG_MS,
+  }
+}
+
+/** Keeps the between-songs state honest when the queue changes underneath it. */
+export function syncAfterState(
+  after: AfterState | undefined,
+  autoAdvance: boolean | undefined,
+  hasReadySong: boolean,
+  now: number,
+): AfterState | undefined {
+  if (after === undefined || after.replay === true) return after
+  if (!hasReadySong) {
+    return {
+      itemId: after.itemId,
+      kind: 'waiting',
+      revealUntil: after.revealUntil,
+      ...(after.heldByHost === true ? { heldByHost: true } : {}),
+    }
+  }
+  if (after.kind !== 'waiting') return after
+  if (after.heldByHost === true) {
+    return {
+      itemId: after.itemId,
+      kind: 'held',
+      revealUntil: after.revealUntil,
+      heldByHost: true,
+    }
+  }
+  return startAfterState(
+    after.itemId,
+    after.revealUntil,
+    autoAdvance,
+    true,
+    now,
+  )
+}
+
+/** Updates an active end card when "Next song by itself" is toggled. */
+export function applyAutoAdvanceToAfter(
+  after: AfterState | undefined,
+  on: boolean,
+  hasReadySong: boolean,
+  now: number,
+): AfterState | undefined {
+  if (after === undefined) return undefined
+  if (!on && after.kind === 'counting') {
+    return {
+      itemId: after.itemId,
+      kind: 'held',
+      revealUntil: after.revealUntil,
+    }
+  }
+  if (
+    on &&
+    after.kind === 'held' &&
+    after.heldByHost !== true &&
+    hasReadySong
+  ) {
+    const startsAt = Math.max(now, after.revealUntil)
+    return {
+      itemId: after.itemId,
+      kind: 'counting',
+      revealUntil: after.revealUntil,
+      endsAt: startsAt + AFTER_SONG_MS,
+    }
+  }
+  return after
+}
+
+export function matchesAfterItem(
+  after: AfterState | undefined,
+  itemId?: string,
+): boolean {
+  if (after === undefined) return false
+  return itemId === undefined || itemId === '' || after.itemId === itemId
+}
+
 export function publicAfter(
   after: AfterState | undefined,
   now: number,
