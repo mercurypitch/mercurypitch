@@ -33,6 +33,8 @@ export interface SkyShow {
   quiet: readonly HTMLElement[]
   /** Seconds the count-up and ring sweep take (defaults to COUNT_SEC). */
   countSec?: number
+  /** Called once the show finishes (or immediately with reduced motion). */
+  onDone?: () => void
 }
 
 export interface ScoreSky {
@@ -353,10 +355,14 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
 
   function start(show: SkyShow): void {
     const now = setStage(host, show, Math.random())
-    if (now === null) return
+    if (now === null) {
+      show.onDone?.()
+      return
+    }
     stage = now
     if (movesLess()) {
       stand(host, now, standingOf(now))
+      show.onDone?.()
       return
     }
     const mine = run
@@ -378,6 +384,7 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       }
       stop()
       stop = () => undefined
+      show.onDone?.()
       rest(now)
     }
     // With the number in the orb (score-orb.ts), which waits for this too.

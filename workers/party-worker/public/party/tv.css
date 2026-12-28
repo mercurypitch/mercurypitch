@@ -272,6 +272,10 @@ p {
 .score-count:empty {
   display: none;
 }
+.score.is-cheering-in .score-count,
+.score.is-cheering-in .score-fans {
+  animation: cheer-appear 0.42s ease-out 0.18s both;
+}
 .score-count .count {
   display: block;
   font-size: 16vw;
@@ -281,12 +285,19 @@ p {
   font-variant-numeric: tabular-nums;
   animation: cheer-count 0.28s ease-out;
 }
+@keyframes cheer-appear {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes cheer-count {
   from {
     transform: scale(1.14);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .score.is-cheering-in .score-count,
+  .score.is-cheering-in .score-fans,
   .score-count .count {
     animation: none;
   }

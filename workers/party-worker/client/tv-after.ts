@@ -14,6 +14,65 @@ import { scoreMs } from './score-show'
 
 export type { AfterVoice }
 
+/** Two OK presses this close together count as one after a screen or card change. */
+export const OK_GUARD_MS = 700
+
+export type ScoreWant = 'toggle' | 'hold' | 'continue' | 'play'
+export type ScoreDecision = 'hold' | 'continue' | 'close' | 'noop'
+
+/** Decides what a remote press does on an end card. Pause (`hold`) only holds
+ * a counting card and never continues or closes; Play only continues. */
+export function scoreCardAction(
+  card: AfterCard | null,
+  roomOwned: boolean,
+  want: ScoreWant,
+): ScoreDecision | null {
+  if (card === null) return null
+  if (!roomOwned) return want === 'hold' ? 'noop' : 'close'
+  const room = card.room
+  if (room === undefined) return 'noop'
+  if (want === 'continue') return 'continue'
+  if (want === 'hold') return room.kind === 'counting' ? 'hold' : 'noop'
+  if (want === 'play') return room.kind === 'counting' ? 'noop' : 'continue'
+  return room.kind === 'counting' ? 'hold' : 'continue'
+}
+
+export interface OkGuard {
+  isBlocked(now?: number): boolean
+  arm(now?: number): void
+}
+
+export function createOkGuard(windowMs = OK_GUARD_MS): OkGuard {
+  let until = 0
+  return {
+    isBlocked: (now = Date.now()) => now < until,
+    arm: (now = Date.now()) => {
+      until = now + windowMs
+    },
+  }
+}
+
+/** True only when the TV should open an intro and prepare a player for `current`. */
+export function shouldStageSong(
+  current: PublicItem | null,
+  showingAfter: boolean,
+  pendingOutcomeItemId: string | null,
+): boolean {
+  if (current === null || showingAfter) return false
+  return pendingOutcomeItemId === null || pendingOutcomeItemId !== current.id
+}
+
+/** True when Back should stay on /tv (full screen, open slider, or any end card). */
+export function needsBackEntry(
+  screen: string,
+  started: boolean,
+  hasCurrent: boolean,
+  wide: boolean,
+  sliding: boolean,
+): boolean {
+  return screen === 'score' || (started && hasCurrent && (wide || sliding))
+}
+
 /** How long a card for cheers alone stands on an older room. */
 export const CHEERS_MS = 7000
 /** On an older room: it never goes in the middle of the clapping, */

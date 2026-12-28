@@ -15,7 +15,8 @@ import type { PartyConnection } from './common'
 import { byId, connectParty, randomHex } from './common'
 import type { Trouble } from './song-link'
 import type { MicSignState } from './stage-api'
-import { createAfterSong } from './tv-after'
+import type { ScoreWant } from './tv-after'
+import { createAfterSong, createOkGuard, needsBackEntry, scoreCardAction, shouldStageSong, } from './tv-after'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { tvMicSignState } from './tv-mic-state'
@@ -82,6 +83,8 @@ let comesBack = false
 /** The song a player has, once its intro is over. */
 let loadedId: string | null = null
 let player: StagePlayer | null = null
+/** A player prepared during the intro, before it is loaded. */
+let prepared: StagePlayer | null = null
 /** The song whose intro card is up. */
 let introId: string | null = null
 let introEndsAt = 0
@@ -112,12 +115,13 @@ let tried = ''
 const wideFor = { video: false, song: true }
 const wideEntry = createWideEntry(() => {
   if (original.cancel()) return
-  if (screen() === 'score' && after.card()?.room?.replay === true) {
+  if (screen() === 'score') {
     actOnScore('continue')
     return
   }
   setWide(false)
 })
+const okGuard = createOkGuard()
 let controlsUntil = 0
 let controlsTimer = 0
 
@@ -198,6 +202,7 @@ const after = createAfterSong({
   onChange: render,
   onTick: () => renderScoreBar(screen() === 'score' ? after.card() : null),
   onOver: () => {
+    follow()
     countAnew()
     render()
   },
@@ -394,32 +399,48 @@ function takeNotice(): void {
 /** Follows the party state: a new song gets an intro card. */
 function follow(): void {
   const current = currentItem()
-  if (current === null) {
+  if (
+    !shouldStageSong(
+      current,
+      after.card() !== null,
+      outcome === null ? null : outcome.itemId,
+    )
+  ) {
     introId = null
     stopIntro()
     unload()
-  } else if (loadedId !== current.id) {
-    unload()
-    if (introId !== current.id) startIntro(current)
+    return
   }
+  if (current === null || loadedId === current.id || introId === current.id)
+    return
+  unload()
+  startIntro(current)
 }
 
 function unload(): void {
-  if (loadedId === null) return
-  probe(`unload | ${describe()}`)
-  window.clearInterval(probeTimer)
-  window.clearTimeout(stallTimer)
-  pause.ended()
-  stuck = false
-  outcome = null
-  loadedId = null
-  player?.stop()
-  player = null
+  if (loadedId !== null) {
+    probe(`unload | ${describe()}`)
+    window.clearInterval(probeTimer)
+    window.clearTimeout(stallTimer)
+    pause.ended()
+    stuck = false
+    outcome = null
+    loadedId = null
+    player?.stop()
+    player = null
+  }
+  if (prepared !== null) {
+    prepared.stop()
+    prepared = null
+  }
+  if (youtube.hasPlayer()) youtube.stop()
 }
 
 function startIntro(item: PublicItem): void {
   introId = item.id
-  playerFor(item).prepare(item)
+  const next = playerFor(item)
+  prepared = next
+  next.prepare(item)
   introEndsAt = Date.now() + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
@@ -452,6 +473,7 @@ function tickIntro(): void {
   startedItselfAt = introEndsAt === 0 ? 0 : Date.now()
   introId = null
   loadedId = current.id
+  prepared = null
   player = next
   after.next()
   pause.began(next, current.id)
@@ -506,7 +528,8 @@ function onEnded(): void {
   const item = currentItem()
   if (loadedId === null || outcome !== null) return
   const score = player?.score() ?? null
-  const reason = score === null ? (player?.finish()?.voice ?? undefined) : undefined
+  const reason =
+    score === null ? (player?.finish()?.voice ?? undefined) : undefined
   const endedId = loadedId
   if (item !== null && (score !== null || reason !== undefined))
     prints[item.id] = player?.print(voice.face()) ?? undefined
@@ -579,49 +602,66 @@ function newParty(): void {
   window.location.reload()
 }
 
-function actOnScore(want: 'toggle' | 'continue' | 'play'): boolean {
+function actOnScore(want: ScoreWant): boolean {
   const card = after.card()
-  if (card === null) return false
+  const action = scoreCardAction(card, after.isRoomOwned(), want)
+  if (action === null) return false
+  if (action === 'noop') return true
   if (!started) start()
-  if (!after.isRoomOwned()) {
+  if (action === 'close') {
     after.close()
     return true
   }
-  const room = card.room
-  if (room === undefined) return true
-  if (want === 'continue') {
-    connection?.send({ t: 'continue', itemId: room.itemId })
-    return true
-  }
-  if (want === 'play') {
-    if (room.kind !== 'counting')
-      connection?.send({ t: 'continue', itemId: room.itemId })
-    return true
-  }
-  if (room.kind === 'counting')
-    connection?.send({ t: 'hold', itemId: room.itemId })
-  else connection?.send({ t: 'continue', itemId: room.itemId })
+  const itemId = card?.room?.itemId
+  if (itemId === undefined) return true
+  if (action === 'hold') connection?.send({ t: 'hold', itemId })
+  else connection?.send({ t: 'continue', itemId })
   return true
 }
 
 function onOk(): void {
+  if (okGuard.isBlocked()) return
   const now = screen()
-  if (now === 'welcome') start()
-  else if (now === 'ended') newParty()
-  else if (now === 'moved') comeBack()
-  else if (now === 'idle') sendAgain()
-  else if (now === 'waiting') tryNow()
-  else if (now === 'score') actOnScore('toggle')
-  else if (now === 'intro') {
+  if (now === 'welcome') {
+    okGuard.arm()
+    start()
+  } else if (now === 'ended') {
+    okGuard.arm()
+    newParty()
+  } else if (now === 'moved') {
+    okGuard.arm()
+    comeBack()
+  } else if (now === 'idle') {
+    if (againItem() !== null) {
+      okGuard.arm()
+      sendAgain()
+    }
+  } else if (now === 'waiting') {
+    if (waiting() !== null) {
+      okGuard.arm()
+      tryNow()
+    }
+  } else if (now === 'score') {
+    const decision = scoreCardAction(
+      after.card(),
+      after.isRoomOwned(),
+      'toggle',
+    )
+    if (decision !== null && decision !== 'noop') okGuard.arm()
+    actOnScore('toggle')
+  } else if (now === 'intro') {
+    okGuard.arm()
     goOn()
     introEndsAt = 0
     tickIntro()
   } else if (stuck) {
+    okGuard.arm()
     stuck = false
     player?.play()
     render()
-  } else if (Date.now() - startedItselfAt > LATE_START_MS)
+  } else if (Date.now() - startedItselfAt > LATE_START_MS) {
     pause.ask(!pause.isPaused())
+  }
 }
 
 /** OK on the card of a song that can't play yet. */
@@ -705,15 +745,14 @@ function onAction(action: RemoteAction): boolean {
       toggleHostCode()
       return true
     case 'back':
-      if (screen() === 'score' && after.card()?.room?.replay === true)
-        return actOnScore('continue')
+      if (screen() === 'score') return actOnScore('continue')
       if (screen() !== 'playing' || !isWide()) return false
       setWide(false)
       return true
     case 'play':
       return screen() === 'score' ? actOnScore('play') : pause.ask(false)
     case 'pause':
-      return screen() === 'score' ? actOnScore('toggle') : pause.ask(true)
+      return screen() === 'score' ? actOnScore('hold') : pause.ask(true)
     case 'toggle':
       return screen() === 'score'
         ? actOnScore('toggle')
@@ -808,8 +847,7 @@ function render(): void {
   if (keepAwakeWanted)
     setKeepAwakeVideo(now !== 'moved' && (now !== 'playing' || clipHelps()))
   wideEntry.follow(
-    (started && current !== null && (isWide() || orig.hasArrows)) ||
-      (now === 'score' && after.card()?.room?.replay === true),
+    needsBackEntry(now, started, current !== null, isWide(), orig.hasArrows),
   )
 }
 

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
 import { scoreMs } from './score-show'
 import type { AfterSong } from './tv-after'
-import { CHEERS_MS, createAfterSong } from './tv-after'
+import { CHEERS_MS, createAfterSong, createOkGuard, needsBackEntry, scoreCardAction, shouldStageSong, } from './tv-after'
 
 const ana: PublicItem = {
   id: 'i1',
@@ -369,5 +369,89 @@ describe('room-owned end card (party.after)', () => {
 
     roomAfter.sync(roomState({ queue: [], after: undefined }))
     expect(roomAfter.card()).toBeNull()
+  })
+
+  it('Pause only holds a counting card and never continues or closes', () => {
+    const counting = {
+      item: ana,
+      score: 84,
+      cheers: {},
+      room: {
+        itemId: 'i1',
+        kind: 'counting' as const,
+        revealMs: 0,
+        inMs: 12_000,
+      },
+    }
+    const held = {
+      item: ana,
+      score: 84,
+      cheers: {},
+      room: { itemId: 'i1', kind: 'held' as const, revealMs: 0 },
+    }
+    const waiting = {
+      item: ana,
+      score: null,
+      cheers: {},
+      room: { itemId: 'i1', kind: 'waiting' as const, revealMs: 0 },
+    }
+    const replay = {
+      item: ana,
+      score: 84,
+      cheers: {},
+      room: {
+        itemId: 'i1',
+        kind: 'held' as const,
+        revealMs: 0,
+        replay: true as const,
+      },
+    }
+    const legacy = { item: ana, score: 84, cheers: {} }
+
+    expect(scoreCardAction(counting, true, 'hold')).toBe('hold')
+    expect(scoreCardAction(held, true, 'hold')).toBe('noop')
+    expect(scoreCardAction(waiting, true, 'hold')).toBe('noop')
+    expect(scoreCardAction(replay, true, 'hold')).toBe('noop')
+    expect(scoreCardAction(legacy, false, 'hold')).toBe('noop')
+
+    // Contrast: toggle holds counting and continues held/waiting/replay; play only continues; continue always continues.
+    expect(scoreCardAction(counting, true, 'toggle')).toBe('hold')
+    expect(scoreCardAction(held, true, 'toggle')).toBe('continue')
+    expect(scoreCardAction(waiting, true, 'toggle')).toBe('continue')
+    expect(scoreCardAction(replay, true, 'toggle')).toBe('continue')
+    expect(scoreCardAction(counting, true, 'play')).toBe('noop')
+    expect(scoreCardAction(held, true, 'play')).toBe('continue')
+    expect(scoreCardAction(counting, true, 'continue')).toBe('continue')
+    expect(scoreCardAction(legacy, false, 'continue')).toBe('close')
+  })
+
+  it('blocks a second OK within 700ms after the first press changed the card or screen', () => {
+    const guard = createOkGuard(700)
+    expect(guard.isBlocked(1000)).toBe(false)
+    guard.arm(1000)
+    expect(guard.isBlocked(1150)).toBe(true)
+    expect(guard.isBlocked(1699)).toBe(true)
+    expect(guard.isBlocked(1700)).toBe(false)
+  })
+
+  it('blocks staging or preparing a YouTube player while an end card or pending ended outcome stands', () => {
+    expect(shouldStageSong(null, false, null)).toBe(false)
+    expect(shouldStageSong(ana, false, null)).toBe(true)
+    // End card visible (New TV + Old Room staging song 2, or reload / Show on TV).
+    expect(shouldStageSong(ana, true, null)).toBe(false)
+    // WS drop at onEnded() + reconnect before room processes ended for the same item.
+    expect(shouldStageSong(ana, false, 'i1')).toBe(false)
+    // A different song is fine once the end card is gone.
+    expect(shouldStageSong(ben, false, 'i1')).toBe(true)
+  })
+
+  it('keeps a history Back entry for any end card, full screen, or open slider, and none on plain screens', () => {
+    expect(needsBackEntry('score', true, false, false, false)).toBe(true)
+    expect(needsBackEntry('score', false, false, false, false)).toBe(true)
+    expect(needsBackEntry('playing', true, true, true, false)).toBe(true)
+    expect(needsBackEntry('playing', true, true, false, true)).toBe(true)
+    expect(needsBackEntry('idle', true, false, false, false)).toBe(false)
+    expect(needsBackEntry('welcome', false, false, false, false)).toBe(false)
+    expect(needsBackEntry('playing', true, true, false, false)).toBe(false)
   })
 })

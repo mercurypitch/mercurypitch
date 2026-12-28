@@ -37,6 +37,8 @@ export interface YouTubePlayer extends StagePlayer {
   isMissing(): boolean
   /** The IFrame API loaded, even while the player frame is removed between songs. */
   isApiReady(): boolean
+  /** True while a YouTube player frame is prepared, pending, or active. */
+  hasPlayer(): boolean
   /** The same for every video: its player takes orders. */
   isReady(): boolean
   /** Current player time, duration and active video id (for ad detection). */
@@ -165,6 +167,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
         create()
     },
     isApiReady: () => apiReady || player !== null,
+    hasPlayer: () => player !== null || pending !== null || wantPlayer,
     isReady: () => player !== null,
     isMissing: () => missing,
     load: (item) => player?.loadVideoById(item.media.id),
