@@ -44,7 +44,7 @@ export interface AfterSong {
   card(): AfterCard | null
   onCheer(cheer: Extract<ServerMessage, { t: 'cheer' }>): void
   /** A song was sung to its end. */
-  sung(item: PublicItem, score: number | null, voice?: AfterVoice): void
+  sung(item: PublicItem, score: number | null, voice?: AfterVoice | null): void
   /** The next song plays: from now on cheers are for that. */
   next(): void
   /** Takes the card down before its time. */
@@ -108,9 +108,9 @@ export function createAfterSong(events: AfterEvents): AfterSong {
       events.onChange()
     },
     sung(item, score, voice) {
-      last = voice === undefined ? { item, score } : { item, score, voice }
+      last = voice == null ? { item, score } : { item, score, voice }
       const cheers = cheersFor(item)
-      const hasOrb = score !== null || voice !== undefined
+      const hasOrb = score !== null || voice != null
       if (!hasOrb && cheersOf({ cheers }) === 0) return
       open(score)
       // A score or voice card has fireworks of its own.
