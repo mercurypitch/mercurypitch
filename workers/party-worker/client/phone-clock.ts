@@ -25,28 +25,25 @@ export function createPhoneClock(): (sent: number, arrived: number) => number {
     const seen = arrived - sent
     if (apart === null) {
       apart = seen
-    } else if (lastArrived !== null && arrived - lastArrived >= GAP_MS) {
-      const gap = arrived - lastArrived
+    } else {
+      const gap = lastArrived === null ? 0 : arrived - lastArrived
       if (gap >= SLEEP_GAP_MS && seen - apart >= SLEEP_SHIFT_MS) {
         apart = seen
         pending = null
-      } else if (seen > apart + RECOVER_MS) {
-        pending = { since: arrived, min: seen }
       } else {
-        apart = Math.min(apart + 0.05, seen)
-        pending = null
-      }
-    } else {
-      if (pending !== null) {
-        pending.min = Math.min(pending.min, seen)
-        if (pending.min <= apart + RECOVER_MS) {
-          pending = null
-        } else if (arrived - pending.since >= HOLD_MS) {
-          apart = pending.min
-          pending = null
+        if (gap >= GAP_MS && seen > apart + RECOVER_MS && pending === null) {
+          pending = { since: arrived, min: seen }
+        } else if (pending !== null) {
+          pending.min = Math.min(pending.min, seen)
+          if (pending.min <= apart + RECOVER_MS) {
+            pending = null
+          } else if (arrived - pending.since >= HOLD_MS) {
+            apart = pending.min
+            pending = null
+          }
         }
+        apart = Math.min(apart + 0.05, seen)
       }
-      apart = Math.min(apart + 0.05, seen)
     }
     lastArrived = arrived
     return sent + apart
