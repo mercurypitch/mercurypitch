@@ -15,8 +15,8 @@ import type { PartyConnection } from './common'
 import { byId, connectParty, randomHex } from './common'
 import type { Trouble } from './song-link'
 import type { MicSignState } from './stage-api'
-import type { ScoreWant } from './tv-after'
-import { createAfterSong, createOkGuard, needsBackEntry, scoreCardAction, shouldStageSong, } from './tv-after'
+import { createAfterSong } from './tv-after'
+import { createTvRemoteActions, needsBackEntry, shouldStageSong, } from './tv-after-keys'
 import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { tvMicSignState } from './tv-mic-state'
@@ -26,7 +26,6 @@ import { createPause } from './tv-pause'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { STALL_MS } from './tv-player'
 import { createReceiver } from './tv-receiver'
-import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
@@ -43,12 +42,7 @@ import { createYouTubePlayer } from './tv-youtube'
 import type { VoicePrint } from './voice-print'
 
 const INTRO_MS = 6000
-/** OK this soon after the countdown ran out was meant to start the song. */
-const LATE_START_MS = 700
-const SKIP_CONFIRM_MS = 3000
 const NOTICE_MS = 8000
-/** In full screen the buttons step aside this long after the last press. */
-const CONTROLS_MS = 4000
 /** How long the host code stays up before the party code comes back. */
 const HOST_CODE_MS = 30000
 /** A TV that got no party asks again this often. */
@@ -103,9 +97,6 @@ let voiceState: MicSignState = 'off'
 let stuck = false
 let probeTimer = 0
 
-/** The first press on skip: which song it was for, and how long it counts. */
-let skipArmed = { itemId: '', until: 0 }
-let skipTimer = 0
 let hostCode = false
 let hostCodeTimer = 0
 /** The last song somebody pressed "Try again" for. */
@@ -116,14 +107,11 @@ const wideFor = { video: false, song: true }
 const wideEntry = createWideEntry(() => {
   if (original.cancel()) return
   if (screen() === 'score') {
-    actOnScore('continue')
+    remote.actOnScore('continue')
     return
   }
   setWide(false)
 })
-const okGuard = createOkGuard()
-let controlsUntil = 0
-let controlsTimer = 0
 
 let seenFirstState = false
 let shownNoticeId = 0
@@ -602,68 +590,6 @@ function newParty(): void {
   window.location.reload()
 }
 
-function actOnScore(want: ScoreWant): boolean {
-  const card = after.card()
-  const action = scoreCardAction(card, after.isRoomOwned(), want)
-  if (action === null) return false
-  if (action === 'noop') return true
-  if (!started) start()
-  if (action === 'close') {
-    after.close()
-    return true
-  }
-  const itemId = card?.room?.itemId
-  if (itemId === undefined) return true
-  if (action === 'hold') connection?.send({ t: 'hold', itemId })
-  else connection?.send({ t: 'continue', itemId })
-  return true
-}
-
-function onOk(): void {
-  if (okGuard.isBlocked()) return
-  const now = screen()
-  if (now === 'welcome') {
-    okGuard.arm()
-    start()
-  } else if (now === 'ended') {
-    okGuard.arm()
-    newParty()
-  } else if (now === 'moved') {
-    okGuard.arm()
-    comeBack()
-  } else if (now === 'idle') {
-    if (againItem() !== null) {
-      okGuard.arm()
-      sendAgain()
-    }
-  } else if (now === 'waiting') {
-    if (waiting() !== null) {
-      okGuard.arm()
-      tryNow()
-    }
-  } else if (now === 'score') {
-    const decision = scoreCardAction(
-      after.card(),
-      after.isRoomOwned(),
-      'toggle',
-    )
-    if (decision !== null && decision !== 'noop') okGuard.arm()
-    actOnScore('toggle')
-  } else if (now === 'intro') {
-    okGuard.arm()
-    goOn()
-    introEndsAt = 0
-    tickIntro()
-  } else if (stuck) {
-    okGuard.arm()
-    stuck = false
-    player?.play()
-    render()
-  } else if (Date.now() - startedItselfAt > LATE_START_MS) {
-    pause.ask(!pause.isPaused())
-  }
-}
-
 /** OK on the card of a song that can't play yet. */
 function tryNow(): void {
   const card = waiting()
@@ -684,36 +610,6 @@ function skipItem(): PublicItem | null {
   return currentItem() ?? waiting()?.item ?? null
 }
 
-/** Only for the song it was pressed for: another may have come on since. */
-function isSkipArmed(): boolean {
-  const item = skipItem()
-  return (
-    item !== null &&
-    item.id === skipArmed.itemId &&
-    Date.now() < skipArmed.until
-  )
-}
-
-function onSkip(): void {
-  if (screen() === 'score') {
-    actOnScore('continue')
-    return
-  }
-  const item = skipItem()
-  if (!started || item === null || inLobby()) return
-  window.clearTimeout(skipTimer)
-  if (isSkipArmed()) {
-    skipArmed.until = 0
-    connection?.send({ t: 'skip', itemId: item.id })
-    // The next video may be another matter.
-    if (item.arrival === 'refused') videos.tryAgain()
-  } else {
-    skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
-    skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
-  }
-  render()
-}
-
 /** The big code turns into the host's for a while, then back by itself. */
 function toggleHostCode(): void {
   hostCode = !hostCode
@@ -722,55 +618,45 @@ function toggleHostCode(): void {
   render()
 }
 
-function onAction(action: RemoteAction): boolean {
-  switch (action) {
-    case 'ok':
-      onOk()
-      return true
-    case 'skip':
-      onSkip()
-      return true
-    case 'updown':
-      if (inLobby() || screen() === 'waiting') toggleHostCode()
-      else if (currentItem() === null) return false
-      else setWide(!isWide())
-      return true
-    case 'wide':
-      setWide(!isWide())
-      return true
-    case 'again':
-      sendAgain()
-      return true
-    case 'host':
-      toggleHostCode()
-      return true
-    case 'back':
-      if (screen() === 'score') return actOnScore('continue')
-      if (screen() !== 'playing' || !isWide()) return false
-      setWide(false)
-      return true
-    case 'play':
-      return screen() === 'score' ? actOnScore('play') : pause.ask(false)
-    case 'pause':
-      return screen() === 'score' ? actOnScore('hold') : pause.ask(true)
-    case 'toggle':
-      return screen() === 'score'
-        ? actOnScore('toggle')
-        : pause.ask(!pause.isPaused())
-    default:
-      return screen() === 'playing' && original.act(action)
-  }
-}
-
-/** The buttons come back with any press, and step aside again after it. */
-function onTouch(): void {
-  pause.seen()
-  const wereAway = Date.now() >= controlsUntil
-  controlsUntil = Date.now() + CONTROLS_MS
-  window.clearTimeout(controlsTimer)
-  controlsTimer = window.setTimeout(render, CONTROLS_MS + 50)
-  if (wereAway) render()
-}
+const remote = createTvRemoteActions({
+  screen,
+  inLobby,
+  isStarted: () => started,
+  isWide,
+  setWide,
+  isStuck: () => stuck,
+  unstick: () => {
+    stuck = false
+    player?.play()
+    render()
+  },
+  startedItselfAt: () => startedItselfAt,
+  hasCurrent: () => currentItem() !== null,
+  hasAgain: () => againItem() !== null,
+  hasWaiting: () => waiting() !== null,
+  skipItem,
+  afterCard: () => after.card(),
+  isRoomOwned: () => after.isRoomOwned(),
+  closeAfter: () => after.close(),
+  start,
+  newParty,
+  comeBack,
+  sendAgain,
+  tryNow,
+  startIntroNow: () => {
+    goOn()
+    introEndsAt = 0
+    tickIntro()
+  },
+  tryVideosAgain: () => videos.tryAgain(),
+  toggleHostCode,
+  setPaused: (next) => pause.ask(next),
+  togglePause: () => pause.ask(!pause.isPaused()),
+  originalAct: (action) => original.act(action),
+  onSeen: () => pause.seen(),
+  send,
+  render,
+})
 
 function setWide(next: boolean): void {
   if (isSong()) wideFor.song = next
@@ -832,9 +718,9 @@ function render(): void {
       !stuck &&
       noticeText === '' &&
       !orig.hasArrows &&
-      Date.now() >= controlsUntil,
+      remote.areControlsHidden(),
     hostCode,
-    skipArmed: isSkipArmed(),
+    skipArmed: remote.isSkipArmed(),
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
@@ -874,9 +760,9 @@ function begin(): void {
 }
 
 bindRemote({
-  onAction,
+  onAction: remote.onAction,
   isSliding: () => screen() === 'playing' && original.view().hasArrows,
-  onTouch,
+  onTouch: remote.onTouch,
   onNote: probe,
 })
 keepKeysOnPage()
