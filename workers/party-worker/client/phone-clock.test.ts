@@ -58,5 +58,16 @@ describe('the phone’s clock', () => {
     slowWake(1000, 501_025)
     const wakePlaced = slowWake(11_000, 511_025 + 1800)
     expect(Math.abs(wakePlaced - 511_025)).toBeLessThan(20)
+
+    // A second quiet gap while a new offset is being held must not reset the wait.
+    const twoGaps = createPhoneClock()
+    twoGaps(0, 500_025)
+    // 5 s frozen sleep -> wakes at t=5000 with sent=0 (pending starts at 505_025).
+    twoGaps(0, 505_025)
+    // 3 s of normal readings (still < 4.5 s hold).
+    for (let t = 33; t <= 3000; t += 33) twoGaps(t, 505_025 + t)
+    // 3.1 s quiet breath -> resumes at 511_125 (6.1 s since pending started >= 4.5 s).
+    const afterBreath = twoGaps(6100, 511_125)
+    expect(Math.abs(afterBreath - 511_125)).toBeLessThan(20)
   })
 })
