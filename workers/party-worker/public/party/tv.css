@@ -72,9 +72,12 @@ p {
   color: var(--ink);
   transition: opacity 0.6s ease-out;
 }
-/* The orb is the mark itself, and the sky up there is the fireworks'. */
+/* The orb is the mark itself, and the sky up there is the fireworks'. Hide
+   without a fade so the wordmark never ghosts behind #score-bar. */
 .screen-score .brand {
   opacity: 0;
+  visibility: hidden;
+  transition: none;
 }
 .brand .mark {
   width: 2.6vw;
@@ -1508,6 +1511,9 @@ p {
   color: var(--ink-2);
   font-size: 1.25vw;
   font-weight: 700;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 .keycap svg {
   display: block;
@@ -1913,7 +1919,8 @@ body:not(.is-wide).is-sliding .original-group {
 
 @media (prefers-reduced-motion: reduce) {
   .pill,
-  .pill-icon {
+  .pill-icon,
+  .keycap {
     transition: none;
   }
   .pill:active {

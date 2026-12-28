@@ -146,6 +146,18 @@ describe('whom this phone cheers for', () => {
       after: { itemId: 'i1', kind: 'held', revealMs: 0 },
     })
     expect(audience.follow(mine, 100_000)).toBe(null)
+
+    // Once the room closes the end card and starts the next song, cheers switch immediately.
+    const next = party(item('i2', 'ben'), [sung('i1', 'ana')], {
+      autoAdvance: true,
+      sinceSong: 500,
+    })
+    expect(audience.follow(next, 100_500)).toEqual({
+      itemId: 'i2',
+      guestName: 'BEN',
+      mine: 0,
+      until: null,
+    })
   })
 })
 

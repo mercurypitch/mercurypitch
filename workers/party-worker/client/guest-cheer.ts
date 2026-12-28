@@ -59,7 +59,14 @@ export function createAudience(): Audience {
           until: null,
         }
       }
-      const isOver = ended?.ended === 'sung' && !isMine(ended) && now < until
+      // Modern rooms hold the finished card in `party.after` while people clap;
+      // once the card closes and a new song is on stage, cheers go to the new singer.
+      const hasAfterRoom = party.autoAdvance !== undefined
+      const isOver =
+        !hasAfterRoom &&
+        ended?.ended === 'sung' &&
+        !isMine(ended) &&
+        now < until
       const song = isOver ? ended : party.current
       if (song === null || isMine(song)) return null
       return {

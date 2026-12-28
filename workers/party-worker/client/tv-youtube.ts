@@ -5,6 +5,7 @@
 // Nothing is ever drawn over it, no part of it is hidden, and it stops when
 // the page is (docs/plans/karaoke-party.md has YouTube's rules).
 
+import type { PublicItem } from '../src/protocol'
 import { byId } from './common'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import type { VideoPlayback } from './video-lyrics-api'
@@ -30,8 +31,8 @@ function stateName(state: number): string {
 const GIVE_UP_MS = 20000
 
 export interface YouTubePlayer extends StagePlayer {
-  /** Fetches YouTube's script, unless it is here or on its way. */
-  prepare(): void
+  /** Fetches YouTube's script; creates the player frame once a video needs it. */
+  prepare(item?: PublicItem): void
   /** YouTube never loaded: no internet, or blocked. */
   isMissing(): boolean
   /** The IFrame API loaded, even while the player frame is removed between songs. */
@@ -48,6 +49,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   /** A player being built; cleared if stop() runs before onReady. */
   let pending: YT.Player | null = null
   let apiReady = false
+  let wantPlayer = false
   let isAsked = false
   let missing = false
   let giveUpTimer = 0
@@ -147,12 +149,20 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     return `t=${player.getCurrentTime().toFixed(1)}/${Math.round(player.getDuration())}s ${stateName(player.getPlayerState())} loaded=${loaded}% q=${player.getPlaybackQuality()}`
   }
 
-  window.onYouTubeIframeAPIReady = create
+  window.onYouTubeIframeAPIReady = () => {
+    window.clearTimeout(giveUpTimer)
+    apiReady = true
+    missing = false
+    if (wantPlayer) create()
+    else events.onReady()
+  }
 
   return {
-    prepare() {
+    prepare(item) {
+      if (item !== undefined) wantPlayer = true
       if (!isAsked || missing) fetchApi()
-      else if (apiReady && player === null && pending === null) create()
+      else if (wantPlayer && apiReady && player === null && pending === null)
+        create()
     },
     isApiReady: () => apiReady || player !== null,
     isReady: () => player !== null,
@@ -161,6 +171,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
     stop() {
+      wantPlayer = false
       const target = player ?? pending
       player = null
       pending = null
