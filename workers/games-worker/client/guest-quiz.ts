@@ -3,7 +3,7 @@
 // ============================================================
 
 import { escapeHtml } from '../../party-shared/client/dom'
-import { inkOf } from '../../party-shared/client/guest-light'
+import { partyIconSvg } from '../../party-shared/client/icons'
 import { FLAVOR_BY_ID, QUIZ_FLAVORS } from '../games/quiz/flavors'
 import { QUIZ_PRESETS, QUIZ_TOPICS_HR } from '../games/quiz/topics'
 import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, QuizConfig, } from '../games/quiz/types'
@@ -377,14 +377,14 @@ function renderQuizShop(
           .map(
             (t) => `
             <button type="button" class="steal-target-btn" data-quiz-steal="${escapeHtml(t.id)}" ${mine.canSteal ? '' : 'disabled'}>
-              <span style="color:${inkOf(t.id)};font-weight:750">${escapeHtml(t.name)}</span>
-              <strong style="color:var(--gold)">${escapeHtml(COPY_HR.pointsShort(t.points))}</strong>
+              <span class="player-row-name">${escapeHtml(t.name)}</span>
+              <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(t.points))}</strong>
             </button>`,
           )
           .join('')
         stealHtml = `
           <details class="fold steal-fold" data-fold="quiz-steal">
-            <summary>${escapeHtml(COPY_HR.quiz.stealLabel(QUIZ_SHOP_COSTS.stealFee))}</summary>
+            <summary><span class="steal-sum-label">${partyIconSvg('stealHeist', 'mp-ic')}<span>Krađa bodova</span></span><span class="shop-cost">-${QUIZ_SHOP_COSTS.stealFee}</span></summary>
             <p style="font-size:0.84rem;color:var(--ink-2);margin:0.45rem 0">${escapeHtml(COPY_HR.quiz.stealPickTarget)}</p>
             <div class="steal-targets">${targetButtons}</div>
           </details>`
@@ -397,13 +397,16 @@ function renderQuizShop(
       <div class="kicker">${escapeHtml(COPY_HR.quiz.shopTitle)}</div>
       ${hintsHtml}
       <button type="button" class="shop-btn" data-quiz="buy_hint1" ${mine.canBuyHint1 ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.quiz.buyHint1(QUIZ_SHOP_COSTS.hint1))}
+        <span class="shop-btn-left">${partyIconSvg('hintBulb', 'mp-ic')}<span>Hint 1 + 50/50</span></span>
+        <span class="shop-cost">-${QUIZ_SHOP_COSTS.hint1}</span>
       </button>
       <button type="button" class="shop-btn" data-quiz="buy_hint2" ${mine.canBuyHint2 ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.quiz.buyHint2(QUIZ_SHOP_COSTS.hint2))}
+        <span class="shop-btn-left">${partyIconSvg('hintBulb', 'mp-ic')}<span>Hint 2</span></span>
+        <span class="shop-cost">-${QUIZ_SHOP_COSTS.hint2}</span>
       </button>
       <button type="button" class="shop-btn" data-quiz="skip_shield" ${mine.canSkipShield ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.quiz.skipShield(QUIZ_SHOP_COSTS.skipShield))}
+        <span class="shop-btn-left">${partyIconSvg('skipShield', 'mp-ic')}<span>Štit preskoka</span></span>
+        <span class="shop-cost">-${QUIZ_SHOP_COSTS.skipShield}</span>
       </button>
       ${stealHtml}
     </section>`
@@ -448,7 +451,7 @@ function renderQuizHostControls(
     <section class="card">
       <div class="phase-head">
         <span class="kicker">${escapeHtml(COPY_HR.hostBadge)}</span>
-        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${escapeHtml(COPY_HR.showScoreboard)}</button>
+        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(COPY_HR.showScoreboard)}</span></button>
       </div>
       ${content}
     </section>`
@@ -486,7 +489,7 @@ export function renderQuizPhone(
         <div class="kicker">${escapeHtml(COPY_HR.quiz.readingKicker)} · ${escapeHtml(quiz.topicName)}</div>
         <h2 class="card-title">${escapeHtml(q.prompt)}</h2>
         ${renderPhoneVisual(q)}
-        <p style="color:var(--gold);font-weight:650;margin-top:0.5rem">${escapeHtml(COPY_HR.quiz.readingSub)}</p>
+        <p style="color:var(--accent);font-weight:650;margin-top:0.5rem">${escapeHtml(COPY_HR.quiz.readingSub)}</p>
       </section>
       ${hostCard}`
   }
@@ -554,7 +557,7 @@ export function renderQuizPhone(
       <div class="kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</div>
       <h2 class="card-title">${escapeHtml(resultTitle)}</h2>
       ${mine !== null && mine.myStreak >= 2 ? `<div class="streak-pill">${escapeHtml(COPY_HR.quiz.streakBadge(mine.myStreak))}</div>` : ''}
-      <div class="stance-box">
+      <div class="stance-line">
         <span class="kicker">${escapeHtml(COPY_HR.quiz.revealCorrectLabel)}</span>
         <strong>${escapeHtml(q.correctAnswerDisplay ?? '')}</strong>
       </div>
@@ -590,8 +593,8 @@ export function renderQuizScoreboardPhone(
           .map(
             (x, i) => `
           <div class="player-row">
-            <span><strong>#${i + 1}</strong> <strong style="color:${x.team.color}">${escapeHtml(x.team.name)}</strong></span>
-            <strong style="color:var(--gold)">${escapeHtml(COPY_HR.pointsShort(x.points))}</strong>
+            <span class="player-row-left"><strong class="rank-num">#${i + 1}</strong> <strong style="color:${x.team.color}">${escapeHtml(x.team.name)}</strong></span>
+            <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(x.points))}</strong>
           </div>`,
           )
           .join('')}
@@ -607,11 +610,11 @@ export function renderQuizScoreboardPhone(
       return `
         <div class="player-row">
           <span class="phone-rank-left">
-            <strong>#${i + 1}</strong>
-            <img class="phone-mini-avatar" src="${escapeHtml(flavor.image)}" alt="" />
-            <span style="color:${inkOf(p.id)};font-weight:700">${escapeHtml(p.name)}</span>
+            <strong class="rank-num">#${i + 1}</strong>
+            <img class="phone-mini-avatar" src="${escapeHtml(flavor.image)}" alt="" style="border-color:${flavor.accent}" />
+            <span class="player-row-name">${escapeHtml(p.name)}</span>
           </span>
-          <strong style="color:var(--gold)">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
+          <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
         </div>`
     })
     .join('')

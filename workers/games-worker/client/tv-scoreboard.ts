@@ -2,9 +2,9 @@
 // Shared TV Scoreboard B stage — starry portrait sky, medals & open-sky rows
 // ============================================================
 //
-// Powers both Kviz na Eks and Bez Filtera final/peek scoreboards using
-// flexbox + margins only so 2018 TV browsers (Chromium 53) and 4K sets scale
-// identically from sofa distance.
+// Powers both Kviz na Eks and Bez Filtera final/peek scoreboards with zero
+// blocky row cards: crisp white names, whisper center-fade hairlines, and
+// theme-synced gradient progress ribbons. Chrome 53 / Safari 12 safe.
 
 import { escapeHtml } from '../../party-shared/client/dom'
 
@@ -81,7 +81,7 @@ function renderPortraitDisc(
   if (entry.image !== null) {
     return `<div class="${cls}" style="border-color:${ringColor}"><img src="${escapeHtml(entry.image)}" alt="${escapeHtml(entry.roleLabel !== '' ? entry.roleLabel : entry.name)}" /></div>`
   }
-  return `<div class="${cls} is-monogram" style="border-color:${ringColor};color:${entry.ink}"><span>${escapeHtml(initialOf(entry.name))}</span></div>`
+  return `<div class="${cls} is-monogram" style="border-color:${ringColor};color:${entry.accent}"><span>${escapeHtml(initialOf(entry.name))}</span></div>`
 }
 
 function barPct(points: number, maxPoints: number): number {
@@ -91,12 +91,12 @@ function barPct(points: number, maxPoints: number): number {
 
 function starDotsHtml(): string {
   const parts: string[] = []
-  for (let i = 0; i < 42; i += 1) {
+  for (let i = 0; i < 36; i += 1) {
     const x = ((i * 37 + 11) % 96) + 2
     const y = ((i * 53 + 7) % 92) + 4
-    const s = i % 5 === 0 ? 4 : i % 3 === 0 ? 3 : 2
+    const s = i % 5 === 0 ? 3 : 2
     const warm = i % 4 === 0
-    const op = warm ? '0.72' : '0.46'
+    const op = warm ? '0.52' : '0.32'
     parts.push(
       `<i class="sb-dot ${warm ? 'is-warm' : ''}" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;opacity:${op}"></i>`,
     )
@@ -124,7 +124,7 @@ export function renderScoreboardSky(skyImages: readonly string[]): string {
   return `${starDotsHtml()}${portraits}`
 }
 
-/** Renders the Scoreboard B podium & open-sky ranked stage. */
+/** Renders the open-sky Scoreboard B stage (zero boxy row cards). */
 export function renderStageScoreboard(options: ScoreboardStageOptions): string {
   const { entries, teamBannerHtml = '', peekTitle = '' } = options
   if (entries.length === 0) return ''
@@ -143,17 +143,17 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
       ${teamBannerHtml}
       <div class="sb-solo">
         <div class="sb-champ-block">
-          ${renderPortraitDisc(solo, 'sb-champ-portrait is-hero', '#ffd980')}
+          ${renderPortraitDisc(solo, 'sb-champ-portrait is-hero', '#f6c85f')}
           <div class="sb-champ-plate">
             <div class="txt-soft">
               <div class="sb-champ-head">
                 ${medalSvg(1)}
-                <span class="sb-champ-name" style="color:${solo.ink}">${escapeHtml(solo.name)}</span>
+                <span class="sb-champ-name grad-ink">${escapeHtml(solo.name)}</span>
                 ${solo.teamBadgeHtml ?? ''}
               </div>
               <div class="sb-champ-pts">${escapeHtml(solo.pointsLabel)}</div>
               ${solo.statsLine !== '' ? `<div class="sb-champ-meta">${escapeHtml(solo.statsLine)}</div>` : ''}
-              <div class="sb-bar is-champ"><div class="sb-bar-fill" style="width:100%;background:${solo.ink}"></div></div>
+              <div class="sb-bar is-champ"><div class="sb-bar-fill" style="width:100%"></div></div>
             </div>
           </div>
         </div>
@@ -164,13 +164,13 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
   const top3 = entries.slice(0, 3)
   const rest = entries.slice(3)
 
-  // 2-3 players: Champion hero on left, #2 & #3 huge horizontal showcases on right
+  // 2-3 players: Champion hero on left, #2 & #3 huge open-sky showcases on right
   if (rest.length === 0) {
     const rightCards = top3
       .slice(1)
       .map((p, idx) => {
         const place: 2 | 3 = idx === 0 ? 2 : 3
-        const ring = place === 2 ? '#e2e8f0' : '#df8048'
+        const ring = place === 2 ? '#dce4ee' : '#d68a5c'
         const pct = barPct(p.points, maxPts)
         return `
           <div class="sb-trio-card">
@@ -179,12 +179,12 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
               <div class="txt-soft">
                 <div class="sb-trio-head">
                   ${medalSvg(place)}
-                  <span class="sb-trio-name" style="color:${p.ink}">${escapeHtml(p.name)}</span>
+                  <span class="sb-trio-name">${escapeHtml(p.name)}</span>
                   ${p.teamBadgeHtml ?? ''}
                 </div>
                 <div class="sb-trio-pts">${escapeHtml(p.pointsLabel)}</div>
                 ${p.statsLine !== '' ? `<div class="sb-trio-meta">${escapeHtml(p.statsLine)}</div>` : ''}
-                <div class="sb-bar is-trio"><div class="sb-bar-fill" style="width:${pct}%;background:${p.ink}"></div></div>
+                <div class="sb-bar is-trio"><div class="sb-bar-fill" style="width:${pct}%"></div></div>
               </div>
             </div>
           </div>`
@@ -197,17 +197,17 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
       <div class="sb-split is-trio">
         <div class="sb-podium-rail">
           <div class="sb-champ-block">
-            ${renderPortraitDisc(champ, 'sb-champ-portrait is-hero', '#ffd980')}
+            ${renderPortraitDisc(champ, 'sb-champ-portrait is-hero', '#f6c85f')}
             <div class="sb-champ-plate">
               <div class="txt-soft">
                 <div class="sb-champ-head">
                   ${medalSvg(1)}
-                  <span class="sb-champ-name" style="color:${champ.ink}">${escapeHtml(champ.name)}</span>
+                  <span class="sb-champ-name grad-ink">${escapeHtml(champ.name)}</span>
                   ${champ.teamBadgeHtml ?? ''}
                 </div>
                 <div class="sb-champ-pts">${escapeHtml(champ.pointsLabel)}</div>
                 ${champ.statsLine !== '' ? `<div class="sb-champ-meta">${escapeHtml(champ.statsLine)}</div>` : ''}
-                <div class="sb-bar is-champ"><div class="sb-bar-fill" style="width:100%;background:${champ.ink}"></div></div>
+                <div class="sb-bar is-champ"><div class="sb-bar-fill" style="width:100%"></div></div>
               </div>
             </div>
           </div>
@@ -216,12 +216,12 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
       </div>`
   }
 
-  // 4+ players: Left Top-3 Podium Rail + Right Open-Sky Ranked Column
+  // 4+ players: Left Top-3 Podium Rail + Right Open-Sky Borderless Column
   const runnersHtml = top3
     .slice(1)
     .map((p, idx) => {
       const place: 2 | 3 = idx === 0 ? 2 : 3
-      const ring = place === 2 ? '#e2e8f0' : '#df8048'
+      const ring = place === 2 ? '#dce4ee' : '#d68a5c'
       return `
         <div class="sb-runner-card">
           ${renderPortraitDisc(p, 'sb-runner-portrait', ring)}
@@ -229,10 +229,10 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
             <div class="txt-soft">
               <div class="sb-runner-head">
                 ${medalSvg(place)}
-                <span class="sb-runner-name" style="color:${p.ink}">${escapeHtml(p.name)}</span>
+                <span class="sb-runner-name">${escapeHtml(p.name)}</span>
               </div>
               <div class="sb-runner-pts">${escapeHtml(p.pointsLabel)}</div>
-              ${p.roleLabel !== '' ? `<div class="sb-runner-role" style="color:${p.accent}">${escapeHtml(p.roleLabel)}</div>` : ''}
+              ${p.roleLabel !== '' ? `<div class="sb-runner-role">${escapeHtml(p.roleLabel)}</div>` : ''}
             </div>
           </div>
         </div>`
@@ -248,22 +248,18 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
       const pct = barPct(p.points, maxPts)
       return `
         <div class="sb-row">
-          <div class="sb-row-rank"><span class="txt-soft is-tight">${place}</span></div>
+          <div class="sb-row-rank">${place}</div>
           ${renderPortraitDisc(p, 'sb-row-avatar', p.accent)}
           <div class="sb-row-main">
-            <div class="txt-soft">
-              <div class="sb-row-name-line">
-                <span class="sb-row-name" style="color:${p.ink}">${escapeHtml(p.name)}</span>
-                ${p.teamBadgeHtml ?? ''}
-              </div>
-              ${p.statsLine !== '' ? `<div class="sb-row-sub">${escapeHtml(p.statsLine)}</div>` : ''}
+            <div class="sb-row-name-line">
+              <span class="sb-row-name">${escapeHtml(p.name)}</span>
+              ${p.teamBadgeHtml ?? ''}
             </div>
+            ${p.statsLine !== '' ? `<div class="sb-row-sub">${escapeHtml(p.statsLine)}</div>` : ''}
           </div>
           <div class="sb-row-right">
-            <div class="txt-soft is-tight">
-              <div class="sb-row-score">${escapeHtml(p.pointsLabel)}</div>
-              <div class="sb-bar is-row"><div class="sb-bar-fill" style="width:${pct}%;background:${p.ink}"></div></div>
-            </div>
+            <div class="sb-row-score">${escapeHtml(p.pointsLabel)}</div>
+            <div class="sb-bar is-row"><div class="sb-bar-fill" style="width:${pct}%"></div></div>
           </div>
         </div>`
     })
@@ -280,12 +276,12 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
     <div class="sb-split ${teamBannerHtml !== '' ? 'has-teams' : ''}">
       <div class="sb-podium-rail">
         <div class="sb-champ-block">
-          ${renderPortraitDisc(champ, 'sb-champ-portrait', '#ffd980')}
+          ${renderPortraitDisc(champ, 'sb-champ-portrait', '#f6c85f')}
           <div class="sb-champ-plate">
             <div class="txt-soft">
               <div class="sb-champ-head">
                 ${medalSvg(1)}
-                <span class="sb-champ-name" style="color:${champ.ink}">${escapeHtml(champ.name)}</span>
+                <span class="sb-champ-name grad-ink">${escapeHtml(champ.name)}</span>
                 ${champ.teamBadgeHtml ?? ''}
               </div>
               <div class="sb-champ-pts">${escapeHtml(champ.pointsLabel)}</div>

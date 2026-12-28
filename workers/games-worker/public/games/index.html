@@ -1,11 +1,25 @@
 <!doctype html>
-<html lang="hr">
+<html lang="hr" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#12081f" />
+    <meta name="theme-color" content="#0a0c10" />
     <title>Party Igre · MercuryPitch</title>
     <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/games/build/inter-latin.woff2"
@@ -62,30 +76,44 @@
             <circle class="mark-rim" cx="12" cy="12" r="11.55" />
           </svg>
           <span>MercuryPitch</span>
-          <span class="brand-sub">Party Igre</span>
+          <span class="brand-sub grad-ink">Party Igre</span>
         </a>
-        <a class="hub-join-btn" href="/games/join">
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <rect x="6" y="2" width="12" height="20" rx="2.5" />
-            <line x1="12" y1="18" x2="12.01" y2="18" />
-          </svg>
-          Pridruži se s mobitela
-        </a>
+        <div class="hub-actions">
+          <a class="hub-join-btn" href="/games/join">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="6" y="2" width="12" height="20" rx="2.5" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+            Uđi s mobitela
+          </a>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn"
+            type="button"
+            aria-label="Tema"
+          ></button>
+          <button
+            id="btn-guide"
+            class="mp-icon-btn is-round"
+            type="button"
+            aria-label="Vodič i ikone"
+          ></button>
+        </div>
       </header>
 
       <main class="hub-main">
-        <h1 class="hub-title">Odaberi igru za TV</h1>
+        <h1 class="hub-title grad-ink">Odaberi igru za TV</h1>
         <div id="game-cards" class="cards" role="list"></div>
       </main>
 

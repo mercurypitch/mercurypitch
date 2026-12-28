@@ -1,11 +1,25 @@
 <!doctype html>
-<html lang="hr">
+<html lang="hr" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#12081f" />
+    <meta name="theme-color" content="#0a0c10" />
     <title>Party Igre TV · MercuryPitch</title>
     <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/games/build/inter-latin.woff2"
@@ -78,7 +92,7 @@
             <circle class="mark-rim" cx="12" cy="12" r="11.55" />
           </svg>
           <span>MercuryPitch</span>
-          <span id="brand-game" class="brand-sub">Bez Filtera</span>
+          <span id="brand-game" class="brand-sub grad-ink">Bez Filtera</span>
         </div>
 
         <div class="top-right">
@@ -96,6 +110,18 @@
             </svg>
             <span id="conn" class="conn">Spajanje</span>
           </div>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn tv-corner-btn"
+            type="button"
+            aria-label="Tema"
+          ></button>
+          <button
+            id="btn-guide"
+            class="mp-icon-btn is-round tv-corner-btn"
+            type="button"
+            aria-label="Vodič i ikone"
+          ></button>
         </div>
       </header>
 
@@ -120,7 +146,7 @@
 
           <div class="lobby-right">
             <div class="lobby-head">
-              <h1 id="lobby-title">Bez Filtera</h1>
+              <h1 id="lobby-title" class="grad-ink">Bez Filtera</h1>
               <p id="lobby-count" class="lobby-count"></p>
             </div>
             <div id="lobby-config-summary" class="config-pills"></div>
@@ -188,10 +214,17 @@
             data-action="scoreboard"
             hidden
           >
+            <span id="btn-scoreboard-icon" class="pill-ic"></span>
             <span id="btn-scoreboard-label">Poredak</span>
           </button>
-          <button id="btn-mute" class="pill" type="button" data-action="mute">
-            <span id="btn-mute-label">Zvuk uklj.</span>
+          <button
+            id="btn-mute"
+            class="pill is-icon-only"
+            type="button"
+            data-action="mute"
+            aria-label="Zvuk"
+          >
+            <span id="btn-mute-icon" class="pill-ic"></span>
           </button>
           <button
             id="btn-host-qr"
@@ -199,6 +232,7 @@
             type="button"
             data-action="host"
           >
+            <span id="btn-host-qr-icon" class="pill-ic"></span>
             <span>Kod domaćina</span>
             <span class="keycap">&darr;</span>
           </button>

@@ -9,12 +9,13 @@
 import { DurableObject } from 'cloudflare:workers'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
 import type { ReactionKind } from '../games/debate/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { addRoomCustomPrompt, addRoomCustomQuizQuestion, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomPlayerFlavor, setRoomPlayerTeam, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { addRoomCustomPrompt, addRoomCustomQuizQuestion, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -86,16 +87,21 @@ export class GameRoom extends DurableObject<GamesEnv> {
         hostToken: string
         tvToken: string
         gameId?: PlayableGameId
+        theme?: PartyThemeId
       }
       const gameId: PlayableGameId = isPlayableGame(body.gameId)
         ? body.gameId
         : 'debate'
+      const theme: PartyThemeId = isPartyThemeId(body.theme)
+        ? body.theme
+        : DEFAULT_PARTY_THEME
       this.room = createGameRoomState(
         body.code,
         body.hostToken,
         body.tvToken,
         gameId,
         Date.now(),
+        theme,
       )
       await this.save(this.room, null)
       return Response.json({ ok: true, gameId }, { status: 201 })
@@ -330,6 +336,15 @@ export class GameRoom extends DurableObject<GamesEnv> {
     }
   }
 
+  private guestOnly(
+    actor: RoomActor,
+    fn: (guestId: string) => RoomOutcome,
+  ): RoomOutcome {
+    return actor.kind === 'guest'
+      ? fn(actor.guestId)
+      : { ok: false, error: 'not_allowed' }
+  }
+
   private apply(
     room: GameRoomState,
     actor: RoomActor,
@@ -339,19 +354,21 @@ export class GameRoom extends DurableObject<GamesEnv> {
     const now = Date.now()
     switch (msg.t) {
       case 'rename':
-        return actor.kind === 'guest'
-          ? renamePlayer(room, actor.guestId, text(msg.name, 100))
-          : { ok: false, error: 'not_allowed' }
+        return this.guestOnly(actor, (id) =>
+          renamePlayer(room, id, text(msg.name, 100)),
+        )
       case 'setFlavor':
-        return actor.kind === 'guest'
-          ? setRoomPlayerFlavor(room, actor.guestId, msg.flavorId)
-          : { ok: false, error: 'not_allowed' }
+        return this.guestOnly(actor, (id) =>
+          setRoomPlayerFlavor(room, id, msg.flavorId),
+        )
       case 'setTeam':
-        return actor.kind === 'guest'
-          ? setRoomPlayerTeam(room, actor.guestId, msg.teamId)
-          : { ok: false, error: 'not_allowed' }
+        return this.guestOnly(actor, (id) =>
+          setRoomPlayerTeam(room, id, msg.teamId),
+        )
       case 'makeHost':
         return makePlayerHost(room, actor, text(msg.guestId, 32))
+      case 'setTheme':
+        return setRoomTheme(room, actor, msg.theme)
       case 'selectGame':
         return isPlayableGame(msg.gameId)
           ? selectGame(room, actor, msg.gameId)

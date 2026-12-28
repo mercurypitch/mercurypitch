@@ -3,9 +3,11 @@
 // ============================================================
 
 import { byId, escapeHtml, formatCode, randomHex, setText, store, } from '../../party-shared/client/dom'
-import { inkOf } from '../../party-shared/client/guest-light'
+import { partyIconSvg } from '../../party-shared/client/icons'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
+import { applyPartyTheme, bindTapTooltips, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
+import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
 import type { QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
@@ -32,6 +34,7 @@ let wasOnline = false
 let toastTimer = 0
 let lastBodyHtml = ''
 let lastPhaseKey = ''
+let lastRoomTheme: PartyThemeId | null = null
 
 function hostStorageKey(roomCode: string): string {
   return `mp-games-host-${roomCode}`
@@ -109,13 +112,13 @@ function renderPlayersFold(state: PublicRoomState, isHost: boolean): void {
       const canPromote = isHost && !p.isHost
       return `
         <li class="player-row">
-          <span>
-            <strong style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</strong>
+          <span class="player-row-left">
+            <strong class="player-row-name">${escapeHtml(p.name)}</strong>
             ${p.isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
           </span>
-          <span>
-            <strong style="color:var(--gold);margin-right:0.5rem">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
-            ${canPromote ? `<button type="button" class="make-host-btn" data-make-host="${escapeHtml(p.id)}">${escapeHtml(COPY_HR.makeHost)}</button>` : ''}
+          <span class="player-row-right">
+            <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
+            ${canPromote ? `<button type="button" class="host-pass-btn" data-make-host="${escapeHtml(p.id)}" aria-label="${escapeHtml(COPY_HR.makeHost)}" title="${escapeHtml(COPY_HR.makeHost)}">${partyIconSvg('hostCrown', 'mp-ic')}</button>` : ''}
           </span>
         </li>`
     })
@@ -125,6 +128,10 @@ function renderPlayersFold(state: PublicRoomState, isHost: boolean): void {
 function renderRoom(): void {
   renderHeader()
   if (room === null) return
+  if (room.theme !== lastRoomTheme) {
+    lastRoomTheme = room.theme
+    applyPartyTheme(room.theme, true)
+  }
   const self = me()
   const isHost = self?.isHost === true
 
@@ -137,7 +144,7 @@ function renderRoom(): void {
     byId('player-strip').innerHTML = `
       <div class="me-badge">
         ${flavorChip}
-        <span style="color:${inkOf(self.id)}">${escapeHtml(self.name)}</span>
+        <span class="me-name">${escapeHtml(self.name)}</span>
         ${isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
       </div>
       <div class="me-points">${escapeHtml(COPY_HR.pointsShort(self.points))}</div>`
@@ -202,7 +209,7 @@ function renderRoom(): void {
       }
     }
   }
-  byId('players-fold').hidden = room.phase === 'playing' && !room.scoreboardOpen
+  byId('players-fold').hidden = false
   renderPlayersFold(room, isHost)
 }
 
@@ -729,6 +736,54 @@ function parseRoute(): void {
   }
 }
 
+initPartyTheme()
+bindTapTooltips()
+mountThemeSwitcher(byId('btn-theme'), (theme) => {
+  if (me()?.isHost === true) {
+    lastRoomTheme = theme
+    send({ t: 'setTheme', theme })
+  }
+})
+mountGuideOverlay(byId('btn-guide'), {
+  title: 'Kako se igra',
+  rules: [
+    'Skeniraj QR kod mobitelom. TV je pozornica, mobitel je tvoj kontroler.',
+    'Prvi igrač je domaćin i bira pravila. Ulogu domaćina možeš prenijeti bilo kome u listi igrača.',
+    'Dodirni ikonu ako želiš kratko objašnjenje što radi.',
+  ],
+  icons: [
+    {
+      icon: 'leadMic',
+      title: '1. Glavni argument',
+      desc: 'Govori prvi i otvara rundu u svojoj personi.',
+    },
+    {
+      icon: 'replicaBolt',
+      title: '2. Replika',
+      desc: 'Kratki protunapad odmah nakon protivnika.',
+    },
+    {
+      icon: 'secretMask',
+      title: 'Tajna persona',
+      desc: 'Samo govornik vidi ulogu, publika pogađa na kraju.',
+    },
+    {
+      icon: 'stealHeist',
+      title: 'Krađa bodova',
+      desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
+    },
+    {
+      icon: 'hintBulb',
+      title: 'Hint + 50/50',
+      desc: 'Otključava trag i briše dva kriva odgovora.',
+    },
+    {
+      icon: 'hostCrown',
+      title: 'Prenesi domaćina',
+      desc: 'Prebacuje vođenje igre drugom igraču.',
+    },
+  ],
+})
 setText('tv-address', `${window.location.host}/games`)
 bind()
 parseRoute()

@@ -1,5 +1,5 @@
 // ============================================================
-// TV Quiz stage renderer — Kviz na Eks lobby, 5 formats, reveal, Krađa & podium
+// TV Quiz stage renderer — Kviz na Eks lobby, flowing question stage & podium
 // ============================================================
 //
 // Sized in vw/vh for sofa legibility and Chrome 53 / Safari 12 compatibility
@@ -99,7 +99,7 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
               <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" />
             </div>
             <div class="medallion-plaque">
-              <div class="medallion-name" style="color:${inkOf(p.id)}">
+              <div class="medallion-name">
                 <span>${escapeHtml(p.name)}</span>
                 ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
                 ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>` : ''}
@@ -134,7 +134,7 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
             ${team !== null ? `<span class="poster-team-dot" style="background:${team.color}"></span>` : ''}
           </div>
           <div class="poster-foot">
-            <div class="poster-name" style="color:${inkOf(p.id)}">${escapeHtml(p.name)}</div>
+            <div class="poster-name">${escapeHtml(p.name)}</div>
             <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</div>
           </div>
         </div>`
@@ -257,8 +257,8 @@ function renderEstimateOrTypeStage(
         <div class="quiz-ans-chip ${stateCls}">
           ${flavor !== null ? `<img class="quiz-ans-avatar" src="${escapeHtml(flavor.image)}" alt="" />` : ''}
           <div class="quiz-ans-meta">
-            <div class="quiz-ans-name" style="color:${inkOf(row.guestId)}">
-              ${escapeHtml(name)}
+            <div class="quiz-ans-name">
+              <span>${escapeHtml(name)}</span>
               ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.closestBadge)}</span>` : ''}
               ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.approvedBadge)}</span>` : ''}
             </div>
@@ -295,7 +295,7 @@ function renderMiniStandings(
         (t, i) => `
         <div class="mini-stand-chip">
           <span class="mini-rank">#${i + 1}</span>
-          <span style="color:${t.color};font-weight:800">${escapeHtml(t.name)}</span>
+          <span style="color:${t.color};font-weight:700">${escapeHtml(t.name)}</span>
           <span class="mini-pts">${t.points}</span>
         </div>`,
       )
@@ -313,7 +313,7 @@ function renderMiniStandings(
         <div class="mini-stand-chip">
           <span class="mini-rank">#${i + 1}</span>
           <img class="mini-avatar" src="${escapeHtml(flavor.image)}" alt="" />
-          <span style="color:${inkOf(p.id)};font-weight:750">${escapeHtml(p.name)}</span>
+          <span class="mini-name">${escapeHtml(p.name)}</span>
           <span class="mini-pts">${p.points}</span>
         </div>`
     })
@@ -333,9 +333,9 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
     quiz.phaseEndsAt - nowMs <= 5500
   const timerHtml =
     timerText !== ''
-      ? `<div id="tv-timer" class="timer-box ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+      ? `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
       : quiz.phase === 'reading'
-        ? `<div class="timer-box is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
+        ? `<div class="timer-pill-tv is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
         : ''
 
   const topHtml = `
@@ -344,8 +344,6 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
         <span class="meta-strong">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</span>
         <span class="spec-sep">·</span>
         <span>${escapeHtml(quiz.topicName)}</span>
-        <span class="spec-sep">·</span>
-        <span class="meta-twist">${escapeHtml(quizKindLabel(q.kind))}</span>
       </div>
       <div class="quiz-top-right">
         ${quiz.phase === 'answering' ? `<span class="answered-meta">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
@@ -358,7 +356,7 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
       ${topHtml}
       <div class="twist-slam quiz-spin-card">
         <div class="twist-kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))} · ${escapeHtml(quizKindLabel(q.kind))}</div>
-        <h1 class="twist-title">${escapeHtml(quiz.topicName)}</h1>
+        <h1 class="twist-title grad-ink">${escapeHtml(quiz.topicName)}</h1>
         <p class="twist-rule">Pitanje kreće za trenutak</p>
       </div>`
   }
@@ -390,9 +388,10 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
   let footerHtml = ''
   if (quiz.phase === 'reading') {
     footerHtml = `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>
-        <div class="phase-banner-sub">${escapeHtml(COPY_HR.quiz.readingSub)}</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(COPY_HR.quiz.readingKicker)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">${escapeHtml(COPY_HR.quiz.readingSub)}</span>
       </div>`
   } else if (quiz.phase === 'answering') {
     const pct =
@@ -414,8 +413,9 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
     ${topHtml}
     <div class="quiz-stage-main ${hasVisual ? 'has-visual' : ''}">
       <div class="quiz-prompt-row ${hasVisual ? 'has-visual' : ''}">
-        <div class="prompt-card quiz-prompt-card">
-          <h1 class="prompt-text ${isReveal ? 'is-compact' : ''}">${escapeHtml(q.prompt)}</h1>
+        <div class="quiz-prompt-open ${hasVisual ? 'is-left' : ''}">
+          <div class="q-kind-kicker">${escapeHtml(quizKindLabel(q.kind))}</div>
+          <h1 class="quiz-prompt-text grad-ink ${isReveal ? 'is-compact' : ''}">${escapeHtml(q.prompt)}</h1>
         </div>
         ${visualHtml}
       </div>

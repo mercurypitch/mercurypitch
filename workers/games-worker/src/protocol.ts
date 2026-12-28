@@ -2,6 +2,7 @@
 // Games platform protocol — WebSocket frames between GameRoom, TV, and phones
 // ============================================================
 
+import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebateConfig, DebatePersonaId, DebateSide, PublicDebateView, ReactionKind, } from '../games/debate/types'
 import type { PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
@@ -45,6 +46,7 @@ export interface PublicPlayer {
 export interface PublicRoomState {
   code: string
   gameId: PlayableGameId
+  theme: PartyThemeId
   phase: RoomPhase
   scoreboardOpen: boolean
   tvOnline: boolean
@@ -110,6 +112,7 @@ export type GamesClientMessage =
   | { t: 'setFlavor'; flavorId: QuizFlavorId }
   | { t: 'setTeam'; teamId: QuizTeamId | null }
   | { t: 'makeHost'; guestId: string }
+  | { t: 'setTheme'; theme: PartyThemeId }
   | { t: 'selectGame'; gameId: PlayableGameId }
   | { t: 'configDebate'; patch: Partial<DebateConfig> }
   | {

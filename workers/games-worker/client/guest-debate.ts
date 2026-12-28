@@ -3,7 +3,7 @@
 // ============================================================
 
 import { escapeHtml } from '../../party-shared/client/dom'
-import { inkOf } from '../../party-shared/client/guest-light'
+import { partyIconSvg } from '../../party-shared/client/icons'
 import { DEBATE_CONTENT_HR } from '../games/debate/content-hr'
 import { PERSONA_BY_ID } from '../games/debate/personas'
 import type { DebateConfig, DebatePersonaId, PublicDebateView, } from '../games/debate/types'
@@ -193,6 +193,7 @@ export function renderHostSetup(room: PublicRoomState): string {
 }
 
 function renderDebaterPrivateCard(
+  room: PublicRoomState,
   debate: PublicDebateView,
   nowMs: number,
 ): string {
@@ -202,17 +203,28 @@ function renderDebaterPrivateCard(
   const isMyTurn = debate.activeSpeakerSide === mine.side
   const isLead = debate.leadSide === mine.side
   const timer = formatRemaining(debate.phaseEndsAt, nowMs)
+  const speechSec = room.debateConfig.speechSec
+  const rebuttalSec = room.debateConfig.rebuttalSec
 
-  const orderBanner =
+  const showOrder =
     debate.phase === 'match_intro' ||
     debate.phase === 'twist_reveal' ||
     debate.phase === 'prep' ||
     debate.phase === 'arguing' ||
     debate.phase === 'rebuttal'
-      ? `<div class="order-banner ${isLead ? 'is-lead' : 'is-replica'}">${escapeHtml(
-          isLead ? COPY_HR.debate.yourTurnLead : COPY_HR.debate.yourTurnReplica,
-        )}</div>`
-      : ''
+
+  const orderPill = showOrder
+    ? isLead
+      ? `<button type="button" class="ic-pill is-lead" data-tip-title="1. Glavni argument" data-tip-body="Ti otvaraš rundu. Prvi govoriš u svojoj personi (${speechSec}s).">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
+      : `<button type="button" class="ic-pill is-replica" data-tip-title="2. Replika" data-tip-body="Drugi govoriš. Imaš ${rebuttalSec}s za kratki protunapad nakon protivnika.">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
+    : ''
+
+  const modePill =
+    debate.personaMode === 'secret'
+      ? `<button type="button" class="ic-pill is-icon-only is-secret" aria-label="Tajna persona" data-tip-title="Tajna persona" data-tip-body="Ne pokazuj ekran nikome. Publika pogađa tvoju ulogu na kraju meča.">${partyIconSvg('secretMask', 'mp-ic')}</button>`
+      : debate.personaMode === 'audience'
+        ? `<button type="button" class="ic-pill is-icon-only" aria-label="Publika vidi ulogu" data-tip-title="Publika vidi" data-tip-body="Glasači vide tvoju personu na mobitelu i ocjenjuju glumu i argument.">${partyIconSvg('audienceEye', 'mp-ic')}</button>`
+        : ''
 
   const hintsHtml = mine.hints
     .map((h) => `<li class="hint-item">${escapeHtml(h)}</li>`)
@@ -220,34 +232,35 @@ function renderDebaterPrivateCard(
 
   return `
     <section class="card persona-card">
-      <div class="phase-head">
-        ${debate.personaMode === 'secret' ? `<span class="secret-lock">${escapeHtml(COPY_HR.debate.secretNote)}</span>` : `<span class="kicker">${escapeHtml(COPY_HR.debate.yourPersona)}</span>`}
+      <div class="icon-pill-bar">
+        <div class="icon-pill-group">
+          ${orderPill}
+          ${modePill}
+        </div>
         ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
       </div>
-      ${orderBanner}
       <div class="persona-hero">
         <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
-        <div>
-          <div class="persona-name">${escapeHtml(persona.name)}</div>
+        <div class="persona-hero-meta">
+          <div class="persona-name grad-ink">${escapeHtml(persona.name)}</div>
           <div class="persona-tagline">${escapeHtml(persona.tagline)}</div>
         </div>
+      </div>
+      <div class="stance-line">
+        <strong>${escapeHtml(mine.stance)}</strong>
       </div>
       <ul class="persona-tips">
         <li>${escapeHtml(persona.speechTips[0])}</li>
         <li>${escapeHtml(persona.speechTips[1])}</li>
       </ul>
-      <div class="stance-box">
-        <span class="kicker">${escapeHtml(COPY_HR.debate.yourStance)}</span>
-        <strong>${escapeHtml(mine.stance)}</strong>
-      </div>
       ${
         mine.forcedWord !== null
-          ? `<div class="forced-box">${escapeHtml(COPY_HR.debate.forcedWordBanner)} &ldquo;${escapeHtml(mine.forcedWord)}&rdquo;</div>`
+          ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(COPY_HR.debate.forcedWordBanner)} &ldquo;${escapeHtml(mine.forcedWord)}&rdquo;</span></div>`
           : ''
       }
       ${
         debate.twist !== null
-          ? `<div class="forced-box">${escapeHtml(debate.twist.title)}: ${escapeHtml(debate.twist.rule)}</div>`
+          ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(debate.twist.title)}: ${escapeHtml(debate.twist.rule)}</span></div>`
           : ''
       }
       ${
@@ -261,13 +274,16 @@ function renderDebaterPrivateCard(
       <div class="kicker">${escapeHtml(COPY_HR.debate.hintsTitle)} (${mine.hints.length}/${mine.totalHintsAvailable})</div>
       <ul class="hint-list">${hintsHtml}</ul>
       <button type="button" class="shop-btn" data-debate="buy_hint" ${mine.canBuyHint ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.debate.buyHint(DEBATE_SHOP_COSTS.extraHint))}
+        <span class="shop-btn-left">${partyIconSvg('hintBulb', 'mp-ic')}<span>Dodatni hint</span></span>
+        <span class="shop-cost">-${DEBATE_SHOP_COSTS.extraHint}</span>
       </button>
       <button type="button" class="shop-btn" data-debate="force_word" ${mine.canForceWord ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.debate.forceWord(DEBATE_SHOP_COSTS.forceWord))}
+        <span class="shop-btn-left">${partyIconSvg('twistVortex', 'mp-ic')}<span>Ubaci riječ protivniku</span></span>
+        <span class="shop-cost">-${DEBATE_SHOP_COSTS.forceWord}</span>
       </button>
       <button type="button" class="shop-btn" data-debate="swap_persona" ${mine.canSwapPersona ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.debate.swapPersona(DEBATE_SHOP_COSTS.swapPersona))}
+        <span class="shop-btn-left">${partyIconSvg('secretMask', 'mp-ic')}<span>Zamijeni personu</span></span>
+        <span class="shop-cost">-${DEBATE_SHOP_COSTS.swapPersona}</span>
       </button>
     </section>`
 }
@@ -283,14 +299,10 @@ function renderAudiencePersonaCards(
   const pB = PERSONA_BY_ID[debate.sideB.personaId]
   const nameA = playerName(room, debate.sideA.guestId)
   const nameB = playerName(room, debate.sideB.guestId)
-  const roleA =
-    debate.leadSide === 'a'
-      ? COPY_HR.debate.leadPrepBadge
-      : COPY_HR.debate.replicaPrepBadge
-  const roleB =
-    debate.leadSide === 'b'
-      ? COPY_HR.debate.leadPrepBadge
-      : COPY_HR.debate.replicaPrepBadge
+  const badgeFor = (isLead: boolean): string =>
+    isLead
+      ? `<button type="button" class="ic-pill is-lead is-sm" data-tip-title="1. Glavni argument" data-tip-body="Govori prvi i otvara rundu u svojoj personi.">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
+      : `<button type="button" class="ic-pill is-replica is-sm" data-tip-title="2. Replika" data-tip-body="Govori drugi s kratkom replikom.">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
 
   return `
     <section class="card">
@@ -300,8 +312,8 @@ function renderAudiencePersonaCards(
           <img src="${escapeHtml(pA.image)}" alt="${escapeHtml(pA.name)}" />
           <div class="aud-persona-body">
             <div class="aud-persona-head">
-              <strong style="color:${inkOf(debate.sideA.guestId)}">${escapeHtml(nameA)}</strong>
-              <span class="aud-role-tag">${escapeHtml(roleA)}</span>
+              <strong class="aud-player-name">${escapeHtml(nameA)}</strong>
+              ${badgeFor(debate.leadSide === 'a')}
             </div>
             <div class="aud-persona-title">${escapeHtml(pA.name)}</div>
             <div class="aud-persona-tag">${escapeHtml(pA.tagline)}</div>
@@ -311,8 +323,8 @@ function renderAudiencePersonaCards(
           <img src="${escapeHtml(pB.image)}" alt="${escapeHtml(pB.name)}" />
           <div class="aud-persona-body">
             <div class="aud-persona-head">
-              <strong style="color:${inkOf(debate.sideB.guestId)}">${escapeHtml(nameB)}</strong>
-              <span class="aud-role-tag">${escapeHtml(roleB)}</span>
+              <strong class="aud-player-name">${escapeHtml(nameB)}</strong>
+              ${badgeFor(debate.leadSide === 'b')}
             </div>
             <div class="aud-persona-title">${escapeHtml(pB.name)}</div>
             <div class="aud-persona-tag">${escapeHtml(pB.tagline)}</div>
@@ -370,11 +382,11 @@ function renderAudienceView(
           ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
         </div>
         <button type="button" class="vote-btn side-a ${debate.myVote === 'a' ? 'is-picked' : ''}" data-vote="a">
-          <span style="color:${inkOf(debate.sideA.guestId)}">${escapeHtml(COPY_HR.debate.voteFor(nameA))}</span>
+          <span>${escapeHtml(COPY_HR.debate.voteFor(nameA))}</span>
           <span class="vote-sub">${escapeHtml(debate.sideA.stance)}</span>
         </button>
         <button type="button" class="vote-btn side-b ${debate.myVote === 'b' ? 'is-picked' : ''}" data-vote="b">
-          <span style="color:${inkOf(debate.sideB.guestId)}">${escapeHtml(COPY_HR.debate.voteFor(nameB))}</span>
+          <span>${escapeHtml(COPY_HR.debate.voteFor(nameB))}</span>
           <span class="vote-sub">${escapeHtml(debate.sideB.stance)}</span>
         </button>
         ${debate.myVote !== null ? `<p class="status" style="color:var(--ok)">${escapeHtml(COPY_HR.debate.votedConfirm)}</p>` : ''}
@@ -404,9 +416,9 @@ function renderAudienceView(
           <span class="kicker">${escapeHtml(COPY_HR.debate.guessTitle)}</span>
           ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
         </div>
-        <h3 style="margin-bottom:0.5rem;color:${inkOf(debate.sideA.guestId)}">${escapeHtml(COPY_HR.debate.guessPrompt(nameA))}</h3>
+        <h3 class="guess-heading">${escapeHtml(COPY_HR.debate.guessPrompt(nameA))}</h3>
         ${gridFor('a', debate.guessChoicesA, debate.myGuessA)}
-        <h3 style="margin:0.9rem 0 0.5rem;color:${inkOf(debate.sideB.guestId)}">${escapeHtml(COPY_HR.debate.guessPrompt(nameB))}</h3>
+        <h3 class="guess-heading" style="margin-top:0.9rem">${escapeHtml(COPY_HR.debate.guessPrompt(nameB))}</h3>
         ${gridFor('b', debate.guessChoicesB, debate.myGuessB)}
         ${debate.myGuessA !== null && debate.myGuessB !== null ? `<p class="status" style="color:var(--ok)">${escapeHtml(COPY_HR.debate.guessesLocked)}</p>` : ''}
       </section>`
@@ -457,7 +469,12 @@ function renderHostControls(
   } else if (debate.phase === 'prep' || debate.phase === 'twist_reveal') {
     buttons = `<button type="button" class="primary" data-debate="skip_prep">${escapeHtml(COPY_HR.debate.skipPrep)}</button>`
   } else if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
-    buttons = `<button type="button" class="secondary" data-debate="finish_turn">${escapeHtml(COPY_HR.debate.doneSpeaking)}</button>`
+    const hostIsActiveSpeaker =
+      debate.myDebater !== null &&
+      debate.activeSpeakerSide === debate.myDebater.side
+    if (!hostIsActiveSpeaker) {
+      buttons = `<button type="button" class="secondary" data-debate="finish_turn">${escapeHtml(COPY_HR.debate.doneSpeaking)}</button>`
+    }
   } else if (debate.phase === 'voting') {
     if (debate.eligibleVoterCount === 0) {
       buttons = `
@@ -483,7 +500,7 @@ function renderHostControls(
     <section class="card">
       <div class="phase-head">
         <span class="kicker">${escapeHtml(COPY_HR.hostBadge)}</span>
-        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${escapeHtml(COPY_HR.showScoreboard)}</button>
+        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(COPY_HR.showScoreboard)}</span></button>
       </div>
       ${buttons}
     </section>`
@@ -501,7 +518,7 @@ export function renderDebatePhone(
   if (debate === null) return ''
   const mainCard =
     debate.myDebater !== null
-      ? renderDebaterPrivateCard(debate, nowMs)
+      ? renderDebaterPrivateCard(room, debate, nowMs)
       : renderAudienceView(room, debate, nowMs)
   const hostCard = isHost ? renderHostControls(room, debate) : ''
   return `${mainCard}${hostCard}`
@@ -522,8 +539,8 @@ export function renderScoreboardPhone(
     .map(
       (p, i) => `
       <div class="player-row">
-        <span><strong>#${i + 1}</strong> <span style="color:${inkOf(p.id)};font-weight:600">${escapeHtml(p.name)}</span></span>
-        <strong style="color:var(--gold)">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
+        <span class="player-row-left"><strong class="rank-num">#${i + 1}</strong> <span class="player-row-name">${escapeHtml(p.name)}</span></span>
+        <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
       </div>`,
     )
     .join('')

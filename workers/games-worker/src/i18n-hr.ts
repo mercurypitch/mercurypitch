@@ -211,7 +211,7 @@ export const COPY_HR: GamesCopy = {
   waitingForHost: 'Domaćin podešava igru',
   hostBadge: 'Domaćin',
   youAreHost: 'Ti vodiš igru',
-  makeHost: 'Dodaj za domaćina',
+  makeHost: 'Prenesi domaćina',
   rename: 'Spremi',
   changeName: 'Promijeni ime',
   endSession: 'Završi sobu',

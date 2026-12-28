@@ -1,14 +1,28 @@
 <!doctype html>
-<html lang="hr">
+<html lang="hr" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#12081f" />
+    <meta name="theme-color" content="#0a0c10" />
     <title>Uđi u igru · MercuryPitch</title>
     <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/games/build/inter-latin.woff2"
@@ -29,43 +43,59 @@
   <body>
     <main class="shell">
       <header id="top" class="top">
-        <div class="brand">
-          <svg
-            class="mark"
-            viewBox="0 0 24 24"
-            width="28"
-            height="28"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <clipPath id="g-orb">
-                <circle cx="12" cy="12" r="11.625" />
-              </clipPath>
-            </defs>
-            <g clip-path="url(#g-orb)">
-              <circle class="mark-dome" cx="12" cy="12" r="11.625" />
-              <path
-                class="mark-liquid"
-                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
-              />
-              <path
-                class="mark-wave"
-                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
-              />
-              <ellipse
-                class="mark-shine"
-                cx="8.25"
-                cy="5.8"
-                rx="2.625"
-                ry="1.4"
-                transform="rotate(-20 8.25 5.8)"
-              />
-            </g>
-            <circle class="mark-rim" cx="12" cy="12" r="11.55" />
-          </svg>
-          <span class="brand-name">MercuryPitch</span>
-          <span id="brand-game" class="brand-sub">Party Igre</span>
+        <div class="top-row">
+          <div class="brand">
+            <svg
+              class="mark"
+              viewBox="0 0 24 24"
+              width="28"
+              height="28"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <defs>
+                <clipPath id="g-orb">
+                  <circle cx="12" cy="12" r="11.625" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#g-orb)">
+                <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+                <path
+                  class="mark-liquid"
+                  d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+                />
+                <path
+                  class="mark-wave"
+                  d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+                />
+                <ellipse
+                  class="mark-shine"
+                  cx="8.25"
+                  cy="5.8"
+                  rx="2.625"
+                  ry="1.4"
+                  transform="rotate(-20 8.25 5.8)"
+                />
+              </g>
+              <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+            </svg>
+            <span class="brand-name">MercuryPitch</span>
+            <span id="brand-game" class="brand-sub grad-ink">Party Igre</span>
+          </div>
+          <div class="top-tools">
+            <button
+              id="btn-theme"
+              class="mp-icon-btn"
+              type="button"
+              aria-label="Tema"
+            ></button>
+            <button
+              id="btn-guide"
+              class="mp-icon-btn is-round"
+              type="button"
+              aria-label="Vodič i ikone"
+            ></button>
+          </div>
         </div>
         <div id="conn" class="conn" role="status" hidden>
           <svg
@@ -82,7 +112,7 @@
       </header>
 
       <section id="screen-join" class="screen" hidden>
-        <h1>Uđi u igru</h1>
+        <h1 class="grad-ink">Uđi u igru</h1>
         <form id="join-form" class="stack">
           <input
             id="join-code"
@@ -103,7 +133,7 @@
       </section>
 
       <section id="screen-name" class="screen" hidden>
-        <h1>Kako da te TV zove?</h1>
+        <h1 class="grad-ink">Kako da te TV zove?</h1>
         <form id="name-form" class="stack">
           <input
             id="name-input"

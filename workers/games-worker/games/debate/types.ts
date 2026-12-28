@@ -172,6 +172,8 @@ export interface RoundOutcome {
   votesA: number
   votesB: number
   winner: DebateSide | 'tie'
+  /** True when the host decided the round without audience votes (e.g. 2-player match). */
+  hostDecided?: boolean
 }
 
 export interface GuessSummary {

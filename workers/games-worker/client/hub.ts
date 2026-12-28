@@ -1,8 +1,9 @@
 // ============================================================
-// /games Hub controller — illustrated game cards with TV remote + pointer support
+// /games Hub controller — game cards, theme switcher, ? guide & TV remote keys
 // ============================================================
 
 import { byId, escapeHtml, setText } from '../../party-shared/client/dom'
+import { bindTapTooltips, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import { checkTypeface, KEY } from '../../party-shared/client/tv-device'
 import { HUB_GAMES } from '../games/registry'
 
@@ -53,8 +54,55 @@ function openSelected(): void {
   if (game !== undefined) window.location.href = game.href
 }
 
+initPartyTheme()
+checkTypeface()
+bindTapTooltips()
+
+const themeHandle = mountThemeSwitcher(byId('btn-theme'))
+const guideHandle = mountGuideOverlay(byId('btn-guide'), {
+  title: 'Kako se igra',
+  rules: [
+    'Otvori igru na TV-u, a ekipa skenira QR kod mobitelom.',
+    'Prvi igrač je domaćin i bira pravila. Ulogu domaćina možeš prenijeti bilo kome u listi igrača.',
+    'Dodirni ikonu na mobitelu ako zaboraviš što znači.',
+  ],
+  icons: [
+    {
+      icon: 'leadMic',
+      title: '1. Glavni argument',
+      desc: 'Otvara rundu u Bez Filtera i govori prvi.',
+    },
+    {
+      icon: 'replicaBolt',
+      title: '2. Replika',
+      desc: 'Kratki protunapad odmah nakon protivnika.',
+    },
+    {
+      icon: 'secretMask',
+      title: 'Tajna persona',
+      desc: 'Ulogu vidiš samo ti, publika pogađa na kraju.',
+    },
+    {
+      icon: 'stealHeist',
+      title: 'Krađa bodova',
+      desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
+    },
+    {
+      icon: 'hintBulb',
+      title: 'Hint + 50/50',
+      desc: 'Otključava trag i briše dva kriva odgovora.',
+    },
+    {
+      icon: 'hostCrown',
+      title: 'Prenesi domaćina',
+      desc: 'Jedan dodir prebacuje vođenje igre drugom igraču.',
+    },
+  ],
+})
+
 function bindRemote(): void {
   document.addEventListener('keydown', (event) => {
+    if (themeHandle.isOpen() || guideHandle.isOpen()) return
     const key = event.keyCode || event.which
     if (key === KEY.left || key === KEY.up) {
       event.preventDefault()
@@ -78,7 +126,6 @@ function bindRemote(): void {
   })
 }
 
-checkTypeface()
 renderCards()
 setText('hub-host', `${window.location.host}/games`)
 bindRemote()

@@ -3,10 +3,10 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { createGameRoomState, joinPlayer, selectGame, startRoomGame, toRecipientState, } from './room-core'
+import { createGameRoomState, joinPlayer, makePlayerHost, selectGame, setRoomTheme, startRoomGame, toRecipientState, } from './room-core'
 
 describe('Games room-core shared platform', () => {
-  it('promotes the first player to host and preserves host identity on reconnect', () => {
+  it('promotes the first player to host and transfers single host cleanly', () => {
     const room = createGameRoomState(
       'ABCD2345',
       'HOSTSECRET1234567890',
@@ -32,11 +32,32 @@ describe('Games room-core shared platform', () => {
     expect(back.player.isHost).toBe(true)
     expect(back.player.name).toBe('Ivana K.')
 
-    // Joining with the TV host token grants host role to another player.
+    // Joining with the TV host token switches single host cleanly to the scanning player.
     const promoted = joinPlayer(room, 'secret-two-00000000', '', true)
     expect(promoted.ok).toBe(true)
     if (!promoted.ok) return
     expect(promoted.player.isHost).toBe(true)
+    expect(first.player.isHost).toBe(false)
+    expect(room.players.filter((p) => p.isHost)).toHaveLength(1)
+
+    // Non-host cannot switch host; current host switches host back cleanly.
+    expect(
+      makePlayerHost(
+        room,
+        { kind: 'guest', guestId: first.player.id },
+        first.player.id,
+      ).ok,
+    ).toBe(false)
+    expect(
+      makePlayerHost(
+        room,
+        { kind: 'guest', guestId: second.player.id },
+        first.player.id,
+      ).ok,
+    ).toBe(true)
+    expect(first.player.isHost).toBe(true)
+    expect(second.player.isHost).toBe(false)
+    expect(room.players.filter((p) => p.isHost)).toHaveLength(1)
   })
 
   it('switches games cleanly between quiz and debate while keeping players', () => {
@@ -75,5 +96,45 @@ describe('Games room-core shared platform', () => {
     )
     expect(view.phase).toBe('playing')
     expect(view.debate).not.toBeNull()
+  })
+
+  it('defaults to obsidian theme and lets only TV or host switch across valid themes', () => {
+    const room = createGameRoomState(
+      'THME2345',
+      'HOSTSECRET1234567890',
+      'TVSECRET123456789012',
+      'debate',
+      1000,
+    )
+    const first = joinPlayer(room, 'secret-one-00000000', 'Ana')
+    const second = joinPlayer(room, 'secret-two-00000000', 'Borna')
+    expect(first.ok && second.ok).toBe(true)
+    if (!first.ok || !second.ok) return
+
+    expect(room.theme).toBe('obsidian')
+    expect(
+      setRoomTheme(room, { kind: 'guest', guestId: second.player.id }, 'neon')
+        .ok,
+    ).toBe(false)
+    expect(setRoomTheme(room, { kind: 'tv' }, 'invalid-theme').ok).toBe(false)
+
+    expect(setRoomTheme(room, { kind: 'tv' }, 'neon').ok).toBe(true)
+    expect(room.theme).toBe('neon')
+
+    expect(
+      setRoomTheme(room, { kind: 'guest', guestId: first.player.id }, 'velvet')
+        .ok,
+    ).toBe(true)
+    expect(
+      setRoomTheme(room, { kind: 'guest', guestId: first.player.id }, 'cobalt')
+        .ok,
+    ).toBe(true)
+
+    const view = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online: new Set([first.player.id]) },
+      first.player.id,
+    )
+    expect(view.theme).toBe('cobalt')
   })
 })

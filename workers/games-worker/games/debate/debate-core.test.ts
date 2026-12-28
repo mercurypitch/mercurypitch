@@ -686,6 +686,12 @@ describe('Bez Filtera state machine', () => {
         rng,
       )
       expect(room.debate!.match!.phase).toBe('round_result')
+      const last =
+        room.debate!.match!.roundHistory[
+          room.debate!.match!.roundHistory.length - 1
+        ]
+      expect(last?.hostDecided).toBe(true)
+      expect(last?.winner).toBe(r === 2 ? 'b' : 'a')
       handleDebateAction(
         room,
         { kind: 'tv' },

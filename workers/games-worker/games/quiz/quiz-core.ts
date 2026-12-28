@@ -147,6 +147,8 @@ function matchesPreset(q: QuizQuestion, preset: QuizPresetId): boolean {
       )
     case 'croatia':
       return tags.indexOf('croatia') !== -1
+    case 'hard':
+      return tags.indexOf('hard') !== -1
     case 'world_history':
       return (
         tags.indexOf('world') !== -1 ||

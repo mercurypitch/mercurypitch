@@ -1,9 +1,10 @@
 // ============================================================
-// TV Debate stage renderer — Bez Filtera arena, twist slam, reveal & podium
+// TV Debate stage renderer — D1 Split Spotlight flowing arena, twist & podium
 // ============================================================
 
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
+import { partyIconSvg } from '../../party-shared/client/icons'
 import { PERSONA_BY_ID } from '../games/debate/personas'
 import type { DebatePersonaId, DebateSide, PublicDebater, PublicDebateView, } from '../games/debate/types'
 import { COPY_HR } from '../src/i18n-hr'
@@ -16,6 +17,8 @@ const FALLBACK_SKY_PERSONAS: readonly DebatePersonaId[] = [
   'kralj',
   'detektiv',
 ]
+
+export const DEBATE_RING_CIRCUMFERENCE = 440
 
 export interface TvControlSpec {
   primaryLabel: string | null
@@ -37,28 +40,47 @@ export function formatRemaining(endsAt: number | null, nowMs: number): string {
   return m > 0 ? `${m}:${s < 10 ? `0${s}` : s}` : `${s}s`
 }
 
-function mysterySvg(): string {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9a2.8 2.8 0 0 1 5.3 1c0 2-2.8 2.5-2.8 4.2"/><circle cx="12" cy="18" r="0.8" fill="currentColor"/><circle cx="12" cy="12" r="9.5"/></svg>'
+export function debatePhaseDurationMs(room: PublicRoomState): number {
+  const debate = room.debate
+  if (debate === null) return 30_000
+  if (debate.phase === 'arguing') return room.debateConfig.speechSec * 1000
+  if (debate.phase === 'rebuttal') return room.debateConfig.rebuttalSec * 1000
+  if (debate.phase === 'prep') return 15_000
+  if (debate.phase === 'voting') return 22_000
+  if (debate.phase === 'persona_guess') return 25_000
+  if (debate.phase === 'twist_reveal') return 7_000
+  return 30_000
+}
+
+export function debateRingOffset(
+  endsAt: number | null,
+  totalMs: number,
+  nowMs: number,
+): number {
+  if (endsAt === null || totalMs <= 0) return 0
+  const rem = Math.max(0, endsAt - nowMs)
+  const ratio = Math.max(0, Math.min(1, rem / totalMs))
+  return Math.round(DEBATE_RING_CIRCUMFERENCE * (1 - ratio))
 }
 
 function renderPips(won: number, total: number): string {
   const needed = Math.ceil(total / 2)
-  let html = '<div class="round-pips">'
+  let html = '<div class="d1-pips">'
   for (let i = 0; i < needed; i += 1) {
-    html += `<span class="round-pip ${i < won ? 'is-won' : ''}"></span>`
+    html += `<span class="d1-pip ${i < won ? 'is-won' : ''}"></span>`
   }
   html += '</div>'
   return html
 }
 
-function renderDebaterCard(
+function renderDebaterSpotlight(
   room: PublicRoomState,
   debate: PublicDebateView,
   side: DebateSide,
   debater: PublicDebater,
+  nowMs: number,
 ): string {
   const name = playerName(room, debater.guestId)
-  const color = inkOf(debater.guestId)
   const isSpeaking = debate.activeSpeakerSide === side
   const otherSpeaking =
     debate.activeSpeakerSide !== null && debate.activeSpeakerSide !== side
@@ -66,12 +88,13 @@ function renderDebaterCard(
     (debate.phase === 'round_result' &&
       debate.lastRoundOutcome?.winner === side) ||
     (debate.phase === 'match_result' && debate.matchWinner === side)
+  const isWaiting = otherSpeaking && !isWinner
 
   const classes = [
-    'debater-card',
-    side === 'a' ? 'side-a' : 'side-b',
+    'd1-fighter',
+    side === 'a' ? 'is-left' : 'is-right',
     isSpeaking ? 'is-speaking' : '',
-    otherSpeaking ? 'is-dim' : '',
+    isWaiting ? 'is-waiting' : '',
     isWinner ? 'is-winner' : '',
   ]
     .filter(Boolean)
@@ -84,47 +107,60 @@ function renderDebaterCard(
       ? 'is-revealed'
       : ''
 
-  const portraitHtml =
+  const portraitInner =
     persona !== null
-      ? `<div class="portrait-wrap ${revealClass}">
-           <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
-         </div>`
-      : `<div class="portrait-wrap">
-           <div class="mystery-portrait">
-             ${mysterySvg()}
-             <span class="mystery-label">${escapeHtml(COPY_HR.debate.mysteryPersona)}</span>
-           </div>
+      ? `<img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />`
+      : `<div class="d1-mystery">
+           ${partyIconSvg('secretMask', 'd1-mystery-ic')}
+           <span>${escapeHtml(COPY_HR.debate.mysteryPersona)}</span>
          </div>`
 
-  let turnBadge = ''
+  const timerText = isSpeaking ? formatRemaining(debate.phaseEndsAt, nowMs) : ''
+  const urgent =
+    isSpeaking &&
+    debate.phaseEndsAt !== null &&
+    debate.phaseEndsAt - nowMs <= 5500
+  const totalMs = debatePhaseDurationMs(room)
+  const dashOffset = isSpeaking
+    ? debateRingOffset(debate.phaseEndsAt, totalMs, nowMs)
+    : isWinner
+      ? 0
+      : DEBATE_RING_CIRCUMFERENCE
+
+  const timerChip =
+    timerText !== ''
+      ? `<div id="tv-timer" class="d1-timer-chip ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+      : ''
+
   const isLead = debate.leadSide === side
-  if (isSpeaking) {
-    const isReb = debate.phase === 'rebuttal'
-    turnBadge = `<span class="turn-tag ${isReb ? 'is-rebuttal' : ''}">${escapeHtml(
-      isReb ? COPY_HR.debate.rebuttalBadge : COPY_HR.debate.arguingBadge,
-    )}</span>`
-  } else if (
-    debate.phase === 'match_intro' ||
-    debate.phase === 'twist_reveal' ||
-    debate.phase === 'prep'
-  ) {
-    turnBadge = `<span class="turn-tag ${isLead ? 'is-lead' : 'is-replica'}">${escapeHtml(
-      isLead ? COPY_HR.debate.leadPrepBadge : COPY_HR.debate.replicaPrepBadge,
-    )}</span>`
-  } else if (debate.phase === 'arguing') {
-    turnBadge = `<span class="turn-tag is-replica">${escapeHtml(COPY_HR.debate.nextReplicaBadge)}</span>`
-  } else if (debate.phase === 'rebuttal') {
-    turnBadge = `<span class="turn-tag is-done">${escapeHtml(COPY_HR.debate.doneArgumentBadge)}</span>`
-  }
+  const roleIcon = isLead
+    ? partyIconSvg('leadMic')
+    : partyIconSvg('replicaBolt')
+  const roleNum = isLead ? '1.' : '2.'
+  const roleTitle = isLead
+    ? COPY_HR.debate.leadPrepBadge
+    : COPY_HR.debate.replicaPrepBadge
+  const roleTip = isLead
+    ? `${name} otvara rundu glavnim argumentom (${room.debateConfig.speechSec}s).`
+    : `${name} daje kratku repliku (${room.debateConfig.rebuttalSec}s) odmah nakon protivnika.`
+  const badgeCls =
+    isSpeaking || (isLead && debate.activeSpeakerSide === null)
+      ? 'is-lead'
+      : 'is-replica'
+  const showRoleBadge =
+    debate.phase !== 'round_result' && debate.phase !== 'match_result'
+  const turnBadge = showRoleBadge
+    ? `<button type="button" class="role-badge ${badgeCls}" data-tip-title="${escapeHtml(roleTitle)}" data-tip-body="${escapeHtml(roleTip)}">${roleIcon}<span>${roleNum}</span></button>`
+    : ''
 
   const personaLine =
     persona !== null
-      ? `<div class="debater-persona">${escapeHtml(persona.name)}</div>`
+      ? `<div class="d1-persona">${escapeHtml(persona.name)}</div>`
       : ''
 
   const forcedHtml =
     debater.forcedWord !== null
-      ? `<div class="forced-word-chip">Ubaci riječ: &ldquo;${escapeHtml(debater.forcedWord)}&rdquo;</div>`
+      ? `<div class="d1-forced">Ubaci: &ldquo;${escapeHtml(debater.forcedWord)}&rdquo;</div>`
       : ''
 
   const stealth =
@@ -134,19 +170,37 @@ function renderDebaterCard(
       ? `<span class="stealth-pill">${escapeHtml(COPY_HR.debate.stealthBadge)}</span>`
       : ''
 
+  const nameCls = isSpeaking || isWinner ? 'd1-name grad-ink' : 'd1-name'
+
   return `
     <article class="${classes}">
-      ${portraitHtml}
-      <div class="debater-info">
+      <div class="d1-spot" aria-hidden="true"></div>
+      <div class="d1-ring-wrap">
+        <svg class="d1-ring-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="d1-ring-track" cx="80" cy="80" r="70" />
+          <circle ${isSpeaking ? 'id="tv-ring-arc"' : ''} class="d1-ring-arc ${urgent ? 'is-urgent' : ''}" cx="80" cy="80" r="70" style="stroke-dashoffset:${dashOffset}" />
+        </svg>
+        <div class="d1-portrait ${revealClass}">${portraitInner}</div>
+        ${timerChip}
+      </div>
+      <div class="d1-info">
         ${turnBadge}
-        <div class="debater-name" style="color:${color}">${escapeHtml(name)}</div>
+        <div class="${nameCls}">${escapeHtml(name)}</div>
         ${personaLine}
-        <div class="debater-stance">${escapeHtml(debater.stance)}</div>
+        <div class="d1-stance">${escapeHtml(debater.stance)}</div>
         ${forcedHtml}
         ${renderPips(debater.roundsWon, debate.totalRounds)}
         ${stealth}
       </div>
     </article>`
+}
+
+function votesLabel(n: number): string {
+  if (n % 10 === 1 && n % 100 !== 11) return `${n} glas`
+  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) {
+    return `${n} glasa`
+  }
+  return `${n} glasova`
 }
 
 function renderPhaseFooter(
@@ -164,18 +218,20 @@ function renderPhaseFooter(
           ? 'Publika vidi persone na mobitelima'
           : 'Javne persone'
     return `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</div>
-        <div class="phase-banner-sub">${escapeHtml(modeSub)}</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">${escapeHtml(modeSub)}</span>
       </div>`
   }
 
   if (debate.phase === 'prep') {
     const leadName = debate.leadSide === 'a' ? nameA : nameB
     return `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.prepTitle)}</div>
-        <div class="phase-banner-sub">Prvi govori: ${escapeHtml(leadName)} · hintovi i bodovi su na mobitelima</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.prepTitle)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">Prvi govori ${escapeHtml(leadName)} · hintovi su na mobitelima</span>
       </div>`
   }
 
@@ -183,25 +239,39 @@ function renderPhaseFooter(
     const sub =
       debate.eligibleVoterCount > 0
         ? `Glasalo ${debate.voteCount} / ${debate.eligibleVoterCount}`
-        : 'Domaćin bira pobjednika na mobitelu ili OK za izjednačeno'
+        : 'Domaćin bira pobjednika na mobitelu'
     return `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.votingTitle)}</div>
-        <div class="phase-banner-sub">${escapeHtml(sub)}</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.votingTitle)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">${escapeHtml(sub)}</span>
       </div>`
   }
 
   if (debate.phase === 'round_result' && debate.lastRoundOutcome !== null) {
-    const { votesA, votesB, winner } = debate.lastRoundOutcome
-    const total = Math.max(1, votesA + votesB)
-    const pctA = votesA + votesB === 0 ? 50 : Math.round((votesA / total) * 100)
+    const { votesA, votesB, winner, hostDecided } = debate.lastRoundOutcome
+    const hasVotes = votesA + votesB > 0
+    const pctA = hasVotes
+      ? Math.round((votesA / (votesA + votesB)) * 100)
+      : winner === 'a'
+        ? 100
+        : winner === 'b'
+          ? 0
+          : 50
     const pctB = 100 - pctA
+    const prefix = hostDecided === true ? 'Odluka domaćina · ' : ''
     const title =
       winner === 'a'
-        ? `${COPY_HR.debate.roundWinnerLabel}: ${nameA} (+3 bod.)`
+        ? `${prefix}${COPY_HR.debate.roundWinnerLabel}: ${nameA} (+3 bod.)`
         : winner === 'b'
-          ? `${COPY_HR.debate.roundWinnerLabel}: ${nameB} (+3 bod.)`
-          : `${COPY_HR.debate.roundTieLabel} (+1 bod svakome)`
+          ? `${prefix}${COPY_HR.debate.roundWinnerLabel}: ${nameB} (+3 bod.)`
+          : `${prefix}${COPY_HR.debate.roundTieLabel} (+1 bod svakome)`
+    const leftSideLabel = hasVotes
+      ? `${nameA}: ${votesLabel(votesA)}`
+      : `${nameA}: ${roundsLabel(debate.sideA.roundsWon)}`
+    const rightSideLabel = hasVotes
+      ? `${nameB}: ${votesLabel(votesB)}`
+      : `${nameB}: ${roundsLabel(debate.sideB.roundsWon)}`
     const miniRows = [...room.players]
       .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
       .slice(0, 6)
@@ -209,7 +279,7 @@ function renderPhaseFooter(
         (p, i) => `
         <div class="mini-stand-chip">
           <span class="mini-rank">#${i + 1}</span>
-          <span style="color:${inkOf(p.id)};font-weight:600">${escapeHtml(p.name)}</span>
+          <span class="mini-name">${escapeHtml(p.name)}</span>
           <span class="mini-pts">${p.points}</span>
         </div>`,
       )
@@ -217,9 +287,9 @@ function renderPhaseFooter(
     return `
       <div class="vote-bar-wrap">
         <div class="vote-bar-head">
-          <span style="color:${inkOf(debate.sideA.guestId)}">${escapeHtml(nameA)}: ${votesA}</span>
-          <span>${escapeHtml(title)}</span>
-          <span style="color:${inkOf(debate.sideB.guestId)}">${escapeHtml(nameB)}: ${votesB}</span>
+          <span class="vote-side-a">${escapeHtml(leftSideLabel)}</span>
+          <span class="vote-title">${escapeHtml(title)}</span>
+          <span class="vote-side-b">${escapeHtml(rightSideLabel)}</span>
         </div>
         <div class="vote-track">
           <div class="vote-fill-a" style="width:${pctA}%"></div>
@@ -231,9 +301,10 @@ function renderPhaseFooter(
 
   if (debate.phase === 'persona_guess') {
     return `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.guessTitle)}</div>
-        <div class="phase-banner-sub">Poslano ${debate.guessCount} / ${debate.eligibleVoterCount} pogađanja</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.guessTitle)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">Poslano ${debate.guessCount} / ${debate.eligibleVoterCount} pogađanja</span>
       </div>`
   }
 
@@ -249,13 +320,49 @@ function renderPhaseFooter(
       .map((g) => `${playerName(room, g.guestId)} (+${g.correctCount})`)
       .join(', ')
     return `
-      <div class="phase-banner">
-        <div class="phase-banner-title">${escapeHtml(COPY_HR.debate.revealTitle)} · ${escapeHtml(winnerText)}</div>
-        <div class="phase-banner-sub">${escapeHtml(topGuessers !== '' ? `Pogodili: ${topGuessers}` : `Rezultat: ${debate.sideA.roundsWon} : ${debate.sideB.roundsWon}`)}</div>
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.revealTitle)} · ${escapeHtml(winnerText)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">${escapeHtml(topGuessers !== '' ? `Pogodili: ${topGuessers}` : `Rezultat: ${debate.sideA.roundsWon} : ${debate.sideB.roundsWon}`)}</span>
       </div>`
   }
 
   return ''
+}
+
+function debateModeMeta(mode: PublicDebateView['personaMode']): {
+  icon: string
+  label: string
+  tip: string
+} {
+  if (mode === 'secret') {
+    return {
+      icon: partyIconSvg('secretMask', 'meta-ic'),
+      label: COPY_HR.debate.personaSecret,
+      tip: 'Samo govornici vide svoju personu. Publika pogađa na kraju.',
+    }
+  }
+  if (mode === 'audience') {
+    return {
+      icon: partyIconSvg('audienceEye', 'meta-ic'),
+      label: COPY_HR.debate.personaAudience,
+      tip: 'Publika vidi persone na mobitelima i ocjenjuje glumu.',
+    }
+  }
+  return {
+    icon: partyIconSvg('audienceEye', 'meta-ic'),
+    label: COPY_HR.debate.personaPublic,
+    tip: 'Svi vide persone na TV ekranu.',
+  }
+}
+
+function renderTopTimer(debate: PublicDebateView, nowMs: number): string {
+  if (debate.activeSpeakerSide !== null) return ''
+  const timerText = formatRemaining(debate.phaseEndsAt, nowMs)
+  if (timerText === '') return ''
+  const urgent =
+    debate.phaseEndsAt !== null && debate.phaseEndsAt - nowMs <= 5500
+  return `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
 }
 
 export function renderDebateStage(
@@ -265,12 +372,10 @@ export function renderDebateStage(
   const debate = room.debate
   if (debate === null) return ''
 
-  const timerText = formatRemaining(debate.phaseEndsAt, nowMs)
-  const urgent =
-    debate.phaseEndsAt !== null && debate.phaseEndsAt - nowMs <= 5500
-  const timerHtml =
-    timerText !== ''
-      ? `<div id="tv-timer" class="timer-box ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+  const mode = debateModeMeta(debate.personaMode)
+  const twistMeta =
+    debate.twist !== null
+      ? `<span class="spec-sep">·</span><span class="meta-twist">${partyIconSvg('twistVortex', 'meta-ic')}<span>${escapeHtml(debate.twist.title)}</span></span>`
       : ''
 
   const topHtml = `
@@ -279,36 +384,41 @@ export function renderDebateStage(
         <span class="meta-strong">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))}</span>
         <span class="spec-sep">·</span>
         <span>${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</span>
-        ${debate.twist !== null ? `<span class="spec-sep">·</span><span class="meta-twist">${escapeHtml(debate.twist.title)}</span>` : ''}
+        <span class="spec-sep">·</span>
+        <button type="button" class="meta-mode-chip" data-tip-title="${escapeHtml(mode.label)}" data-tip-body="${escapeHtml(mode.tip)}">${mode.icon}<span>${escapeHtml(mode.label)}</span></button>
+        ${twistMeta}
       </div>
-      ${timerHtml}
+      ${renderTopTimer(debate, nowMs)}
     </div>`
 
   if (debate.phase === 'twist_reveal' && debate.twist !== null) {
     return `
       ${topHtml}
       <div class="twist-slam">
+        <div class="twist-icon-halo">${partyIconSvg('twistVortex', 'twist-hero-ic')}</div>
         <div class="twist-kicker">${escapeHtml(COPY_HR.debate.twistBanner)}</div>
-        <h1 class="twist-title">${escapeHtml(debate.twist.title)}</h1>
+        <h1 class="twist-title grad-ink">${escapeHtml(debate.twist.title)}</h1>
         <p class="twist-rule">${escapeHtml(debate.twist.rule)}</p>
       </div>`
   }
 
   const twistStrip =
     debate.twist !== null
-      ? `<div class="twist-strip"><strong>${escapeHtml(debate.twist.title)}:</strong>${escapeHtml(debate.twist.rule)}</div>`
+      ? `<div class="d1-twist-line">${partyIconSvg('twistVortex', 'meta-ic')}<strong>${escapeHtml(debate.twist.title)}:</strong> <span>${escapeHtml(debate.twist.rule)}</span></div>`
       : ''
 
   return `
     ${topHtml}
-    <div class="prompt-card">
-      <div class="prompt-topic">${escapeHtml(debate.topicName)}</div>
-      <h1 class="prompt-text">&ldquo;${escapeHtml(debate.statement)}&rdquo;</h1>
+    <div class="d1-quote-wrap">
+      <div class="d1-kicker">${escapeHtml(debate.topicName)}</div>
+      <h1 class="d1-quote">&ldquo;${escapeHtml(debate.statement)}&rdquo;</h1>
+      <div class="d1-rule" aria-hidden="true"></div>
       ${twistStrip}
     </div>
-    <div class="arena">
-      ${renderDebaterCard(room, debate, 'a', debate.sideA)}
-      ${renderDebaterCard(room, debate, 'b', debate.sideB)}
+    <div class="d1-duel">
+      ${renderDebaterSpotlight(room, debate, 'a', debate.sideA, nowMs)}
+      <div class="d1-vs" aria-hidden="true"><span>VS</span></div>
+      ${renderDebaterSpotlight(room, debate, 'b', debate.sideB, nowMs)}
     </div>
     ${renderPhaseFooter(room, debate)}`
 }
@@ -347,7 +457,7 @@ export function renderDebateLobbyRoster(room: PublicRoomState): string {
               <span>${escapeHtml(initial)}</span>
             </div>
             <div class="medallion-plaque">
-              <div class="medallion-name" style="color:${ink}">
+              <div class="medallion-name">
                 <span>${escapeHtml(p.name)}</span>
                 ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
               </div>
@@ -370,7 +480,7 @@ export function renderDebateLobbyRoster(room: PublicRoomState): string {
         <div class="debate-lobby-card ${p.online ? '' : 'is-offline'}">
           <div class="debate-lobby-disc" style="border-color:${ink};color:${ink}">${escapeHtml(initial)}</div>
           <div class="debate-lobby-meta">
-            <span class="debate-lobby-name" style="color:${ink}">${escapeHtml(p.name)}</span>
+            <span class="debate-lobby-name">${escapeHtml(p.name)}</span>
             ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
           </div>
         </div>`
@@ -420,7 +530,7 @@ export function renderScoreboard(
       points: player.points,
       pointsLabel: COPY_HR.pointsShort(player.points),
       image: persona !== null ? persona.image : null,
-      accent: inkOf(player.id),
+      accent: persona !== null ? persona.accent : inkOf(player.id),
       roleLabel: persona !== null ? persona.name : '',
       statsLine: stats,
     }
@@ -433,88 +543,58 @@ export function renderScoreboard(
   })
 }
 
-export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {
-  if (room === null) {
-    return {
-      primaryLabel: null,
-      primaryMessage: null,
-      secondaryLabel: null,
-      secondaryMessage: null,
-    }
+const EMPTY_CONTROLS: TvControlSpec = {
+  primaryLabel: null,
+  primaryMessage: null,
+  secondaryLabel: null,
+  secondaryMessage: null,
+}
+
+function primaryOnly(label: string, msg: GamesClientMessage): TvControlSpec {
+  return {
+    primaryLabel: label,
+    primaryMessage: msg,
+    secondaryLabel: null,
+    secondaryMessage: null,
   }
-  if (room.phase === 'lobby') {
-    return {
-      primaryLabel: room.players.length >= 2 ? COPY_HR.debate.startGame : null,
-      primaryMessage: room.players.length >= 2 ? { t: 'startGame' } : null,
-      secondaryLabel: null,
-      secondaryMessage: null,
-    }
-  }
-  if (room.phase === 'scoreboard') {
-    return {
-      primaryLabel: COPY_HR.debate.continueMatch,
-      primaryMessage: { t: 'debate', action: { kind: 'continue_match' } },
-      secondaryLabel: COPY_HR.backToLobby,
-      secondaryMessage: { t: 'playAgain' },
-    }
-  }
-  const debate = room.debate
-  if (room.phase !== 'playing' || debate === null) {
-    return {
-      primaryLabel: null,
-      primaryMessage: null,
-      secondaryLabel: null,
-      secondaryMessage: null,
-    }
-  }
+}
+
+function debatePhaseControls(debate: PublicDebateView): TvControlSpec {
   switch (debate.phase) {
     case 'match_intro':
-      return {
-        primaryLabel: COPY_HR.debate.startRound,
-        primaryMessage: { t: 'debate', action: { kind: 'start_round' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(COPY_HR.debate.startRound, {
+        t: 'debate',
+        action: { kind: 'start_round' },
+      })
     case 'twist_reveal':
     case 'prep':
-      return {
-        primaryLabel: COPY_HR.debate.skipPrep,
-        primaryMessage: { t: 'debate', action: { kind: 'skip_prep' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(COPY_HR.debate.skipPrep, {
+        t: 'debate',
+        action: { kind: 'skip_prep' },
+      })
     case 'arguing':
     case 'rebuttal':
-      return {
-        primaryLabel: COPY_HR.debate.doneSpeaking,
-        primaryMessage: { t: 'debate', action: { kind: 'finish_turn' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(COPY_HR.debate.doneSpeaking, {
+        t: 'debate',
+        action: { kind: 'finish_turn' },
+      })
     case 'voting':
-      return {
-        primaryLabel: COPY_HR.debate.closeVote,
-        primaryMessage: { t: 'debate', action: { kind: 'close_vote' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(COPY_HR.debate.closeVote, {
+        t: 'debate',
+        action: { kind: 'close_vote' },
+      })
     case 'round_result':
-      return {
-        primaryLabel:
-          debate.round < debate.totalRounds
-            ? COPY_HR.debate.nextRound
-            : COPY_HR.debate.revealTitle,
-        primaryMessage: { t: 'debate', action: { kind: 'next_step' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(
+        debate.round < debate.totalRounds
+          ? COPY_HR.debate.nextRound
+          : COPY_HR.debate.revealTitle,
+        { t: 'debate', action: { kind: 'next_step' } },
+      )
     case 'persona_guess':
-      return {
-        primaryLabel: COPY_HR.debate.revealTitle,
-        primaryMessage: { t: 'debate', action: { kind: 'close_guess' } },
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return primaryOnly(COPY_HR.debate.revealTitle, {
+        t: 'debate',
+        action: { kind: 'close_guess' },
+      })
     case 'match_result': {
       const more = debate.matchNumber < debate.totalMatches
       return {
@@ -529,11 +609,25 @@ export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {
       }
     }
     default:
-      return {
-        primaryLabel: null,
-        primaryMessage: null,
-        secondaryLabel: null,
-        secondaryMessage: null,
-      }
+      return EMPTY_CONTROLS
   }
+}
+
+export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {
+  if (room === null) return EMPTY_CONTROLS
+  if (room.phase === 'lobby') {
+    return room.players.length >= 2
+      ? primaryOnly(COPY_HR.debate.startGame, { t: 'startGame' })
+      : EMPTY_CONTROLS
+  }
+  if (room.phase === 'scoreboard') {
+    return {
+      primaryLabel: COPY_HR.debate.continueMatch,
+      primaryMessage: { t: 'debate', action: { kind: 'continue_match' } },
+      secondaryLabel: COPY_HR.backToLobby,
+      secondaryMessage: { t: 'playAgain' },
+    }
+  }
+  if (room.phase !== 'playing' || room.debate === null) return EMPTY_CONTROLS
+  return debatePhaseControls(room.debate)
 }

@@ -31,6 +31,13 @@ export const QUIZ_PRESETS: readonly QuizPreset[] = [
     description: 'Hrvatski apsurdi, hrana, Jadran, glazba, sport i izumi',
   },
   {
+    id: 'hard',
+    name: 'Za kvizaše',
+    enName: 'Pub Quiz Hard',
+    description:
+      'Teža runda iz hrvatske i svjetske opće kulture za iskusnu ekipu',
+  },
+  {
     id: 'world_history',
     name: 'Svijet i povijest',
     enName: 'World & History',

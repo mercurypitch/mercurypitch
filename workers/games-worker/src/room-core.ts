@@ -7,6 +7,8 @@
 // and replay without touching Durable Object APIs.
 
 import { cleanName } from '../../party-shared/src/room-codes'
+import type { PartyThemeId } from '../../party-shared/src/themes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import type { DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
 import { addCustomDebatePrompt, applyDebateAction, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
 import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
@@ -34,6 +36,7 @@ export interface GameRoomState {
   hostToken: string
   tvToken: string
   gameId: PlayableGameId
+  theme: PartyThemeId
   phase: RoomPhase
   scoreboardOpen: boolean
   players: RoomPlayer[]
@@ -66,6 +69,7 @@ export function createGameRoomState(
   tvToken: string,
   gameId: PlayableGameId,
   now: number,
+  theme: PartyThemeId = DEFAULT_PARTY_THEME,
 ): GameRoomState {
   return {
     version: 1,
@@ -75,6 +79,7 @@ export function createGameRoomState(
     hostToken,
     tvToken,
     gameId,
+    theme: isPartyThemeId(theme) ? theme : DEFAULT_PARTY_THEME,
     phase: 'lobby',
     scoreboardOpen: false,
     players: [],
@@ -118,17 +123,23 @@ export function joinPlayer(
     if (rawName.trim() !== '') {
       known.name = cleanName(rawName, GAMES_LIMITS.maxNameLength, 'Igrač')
     }
-    if (asHost) known.isHost = true
+    if (asHost) {
+      for (const p of state.players) p.isHost = p.id === known.id
+    }
     return { ok: true, player: known }
   }
   if (state.players.length >= GAMES_LIMITS.maxGuests) {
     return { ok: false, error: 'room_full' }
   }
+  const shouldHost = asHost || state.players.length === 0
+  if (shouldHost) {
+    for (const p of state.players) p.isHost = false
+  }
   const player: RoomPlayer = {
     id: `g${state.players.length + 1}`,
     secret,
     name: cleanName(rawName, GAMES_LIMITS.maxNameLength, 'Igrač'),
-    isHost: asHost || state.players.length === 0,
+    isHost: shouldHost,
     points: 0,
     matchesWon: 0,
     roundsWon: 0,
@@ -175,8 +186,26 @@ export function makePlayerHost(
   guestId: string,
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
-  const player = state.players.find((p) => p.id === guestId)
-  if (player !== undefined) player.isHost = true
+  const target = state.players.find((p) => p.id === guestId)
+  if (target === undefined) return fail('invalid_action')
+  for (const p of state.players) {
+    p.isHost = p.id === target.id
+  }
+  state.notice = {
+    id: (state.notice?.id ?? 0) + 1,
+    text: `Novi domaćin: ${target.name}`,
+  }
+  return OK
+}
+
+export function setRoomTheme(
+  state: GameRoomState,
+  actor: RoomActor,
+  theme: unknown,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (!isPartyThemeId(theme)) return fail('bad_message')
+  state.theme = theme
   return OK
 }
 
@@ -394,6 +423,7 @@ export function toRecipientState(
   return {
     code: state.code,
     gameId: state.gameId,
+    theme: isPartyThemeId(state.theme) ? state.theme : DEFAULT_PARTY_THEME,
     phase: state.phase,
     scoreboardOpen: state.scoreboardOpen === true,
     tvOnline: presence.tvOnline,

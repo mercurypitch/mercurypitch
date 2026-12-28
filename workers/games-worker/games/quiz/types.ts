@@ -20,6 +20,7 @@ export type QuizPresetId =
   | 'all'
   | 'party_fun'
   | 'croatia'
+  | 'hard'
   | 'world_history'
   | 'estimates'
 
@@ -30,6 +31,7 @@ export type QuizTag =
   | 'croatia'
   | 'world'
   | 'history'
+  | 'hard'
 
 export type QuizTeamId = 't1' | 't2' | 't3' | 't4'
 

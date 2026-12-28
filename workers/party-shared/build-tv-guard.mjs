@@ -52,6 +52,18 @@ export function copyBrandAssets(repoRoot, outDir) {
       require.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
     'inter-latin-ext.woff2':
       require.resolve('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2'),
+    'outfit-latin.woff2':
+      require.resolve('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2'),
+    'outfit-latin-ext.woff2':
+      require.resolve('@fontsource-variable/outfit/files/outfit-latin-ext-wght-normal.woff2'),
+    'jakarta-latin.woff2':
+      require.resolve('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2'),
+    'jakarta-latin-ext.woff2':
+      require.resolve('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2'),
+    'gabarito-latin.woff2':
+      require.resolve('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2'),
+    'gabarito-latin-ext.woff2':
+      require.resolve('@fontsource-variable/gabarito/files/gabarito-latin-ext-wght-normal.woff2'),
     'favicon.svg': join(repoRoot, 'public/favicon.svg'),
     'keepawake.mp4': join(
       repoRoot,

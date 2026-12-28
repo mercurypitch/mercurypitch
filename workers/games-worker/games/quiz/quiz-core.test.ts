@@ -37,11 +37,11 @@ function makeQuizRoom(playerNames: string[]) {
 }
 
 describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
-  it('ships 12 flavors, 11 topics, 5 presets, and 114 clean Croatian questions across all 5 formats', () => {
+  it('ships 12 flavors, 11 topics, 6 presets, and 154 clean Croatian questions across all 5 formats', () => {
     expect(QUIZ_FLAVORS).toHaveLength(12)
     expect(QUIZ_DECK_HR.topics).toHaveLength(11)
-    expect(QUIZ_PRESETS).toHaveLength(5)
-    expect(QUIZ_DECK_HR.questions).toHaveLength(114)
+    expect(QUIZ_PRESETS).toHaveLength(6)
+    expect(QUIZ_DECK_HR.questions).toHaveLength(154)
     const topicIds = new Set(QUIZ_DECK_HR.topics.map((t) => t.id))
     const seenIds = new Set<string>()
     const kindCounts: Record<string, number> = {}
@@ -90,7 +90,7 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
     expect(oliver!.prompt.toLowerCase()).not.toContain('dovršite stih')
   })
 
-  it('filters question pools cleanly across all 5 party presets with safe fallback', () => {
+  it('filters question pools cleanly across all 6 party presets with safe fallback', () => {
     const allPool = buildQuestionPool({ ...DEFAULT_QUIZ_CONFIG, preset: 'all' })
     const partyPool = buildQuestionPool({
       ...DEFAULT_QUIZ_CONFIG,
@@ -100,6 +100,10 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
       ...DEFAULT_QUIZ_CONFIG,
       preset: 'croatia',
     })
+    const hardPool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'hard',
+    })
     const worldPool = buildQuestionPool({
       ...DEFAULT_QUIZ_CONFIG,
       preset: 'world_history',
@@ -108,11 +112,12 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
       ...DEFAULT_QUIZ_CONFIG,
       preset: 'estimates',
     })
-    expect(allPool.length).toBe(114)
-    expect(partyPool.length).toBeGreaterThanOrEqual(65)
-    expect(croatiaPool.length).toBeGreaterThanOrEqual(50)
-    expect(worldPool.length).toBeGreaterThanOrEqual(40)
-    expect(estPool.length).toBeGreaterThanOrEqual(15)
+    expect(allPool.length).toBe(154)
+    expect(partyPool.length).toBeGreaterThanOrEqual(70)
+    expect(croatiaPool.length).toBeGreaterThanOrEqual(80)
+    expect(hardPool.length).toBe(40)
+    expect(worldPool.length).toBeGreaterThanOrEqual(45)
+    expect(estPool.length).toBeGreaterThanOrEqual(20)
     expect(estPool.every((q) => q.kind === 'estimate')).toBe(true)
 
     // Preset + topic with zero intersection falls back cleanly instead of returning empty

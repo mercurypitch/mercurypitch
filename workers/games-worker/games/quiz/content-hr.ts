@@ -1,11 +1,11 @@
 // ============================================================
-// Kviz na Eks starter deck (HR) — 11 topics, 114 questions, 5 formats & presets
+// Kviz na Eks starter deck (HR) — 11 topics, 154 questions, 5 formats & 6 presets
 // ============================================================
 //
 // Mixes multiple choice, 2 Lies & 1 Truth, closest estimate, accent-insensitive
-// typed answers, and offline visual clues. Tagged for party presets and written
-// blind in natural spoken Croatian.
+// typed answers, and offline visual clues (regular + harder Croatian pack).
 
+import { QUIZ_QUESTIONS_HR_HARD } from './content-hr-hard'
 import { QUIZ_TOPICS_HR } from './topics'
 import type { QuizDeck } from './types'
 
@@ -2148,5 +2148,6 @@ export const QUIZ_DECK_HR: QuizDeck = {
       explanation:
         'Kanada ima više od polovice svih prirodnih jezera na planetu, nastalih povlačenjem ledenjaka.',
     },
+    ...QUIZ_QUESTIONS_HR_HARD,
   ],
 }

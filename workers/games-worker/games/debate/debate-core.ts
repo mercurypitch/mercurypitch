@@ -522,6 +522,7 @@ function finalizeRoundVote(
     votesA,
     votesB,
     winner,
+    hostDecided: overrideWinner !== undefined && votesA + votesB === 0,
   }
   match.roundHistory.push(outcome)
   match.phase = 'round_result'
