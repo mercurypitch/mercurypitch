@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Shell } from './fireworks'
 import { fallenAt, lifeOf, lineLight, openAt } from './fireworks'
 import type { Scene } from './score-show'
-import { ANYONE, CLEAR, COUNT_SEC, planShow, programmeFor, scoreMs, smilesFirst, spotsFor, } from './score-show'
+import { ANYONE, CLEAR, COUNT_SEC, planShow, programmeFor, scoreMs, smilesFirst, spotsFor, VOICE_FROM, VOICE_SHOW, } from './score-show'
 
 const TV = { orb: { x: 0.89, y: 0.36, width: 0.37 }, wide: 16 / 9, reach: 0.9 }
 const CARD = { orb: { x: 0.3, y: 0.36, width: 0.37 }, wide: 1.2, reach: 0.9 }
@@ -85,6 +85,13 @@ describe('the show after a song', () => {
     const faces = (score: number): number => plan(score).faces.length
     expect([0, 45, 55, 72, 85].map(faces)).toEqual([2, 2, 2, 2, 2])
     expect([90, 100].map(faces)).toEqual([4, 4])
+  })
+
+  it('gives an unscored end screen modest fireworks, fewer than a 70', () => {
+    expect(VOICE_SHOW).toBeGreaterThanOrEqual(VOICE_FROM)
+    expect(plan(VOICE_SHOW).shells.length).toBeLessThanOrEqual(1)
+    expect(plan(VOICE_SHOW).shells.length).toBeLessThan(plan(70).shells.length)
+    expect(plan(VOICE_SHOW).faces.length).toBe(2)
   })
 
   it('lights a portrait with the shell that opens over it', () => {

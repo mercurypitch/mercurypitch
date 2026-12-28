@@ -196,17 +196,20 @@ const after = createAfterSong({
   light: lights.up,
 })
 
-const playerFor = (item: PublicItem): StagePlayer =>
-  item.media.kind === 'youtube' ? youtube : songs
+function playerFor(item: PublicItem): StagePlayer {
+  return item.media.kind === 'youtube' ? youtube : songs
+}
 
 // ── What is on ───────────────────────────────────────────────
 
-const currentItem = (): PublicItem | null =>
-  party !== null && party.status === 'open' ? party.current : null
+function currentItem(): PublicItem | null {
+  return party !== null && party.status === 'open' ? party.current : null
+}
 
 /** Why a phone's song isn't here. A TV that lost the room can't tell. */
-const troubleOf = (item: PublicItem): Trouble | null =>
-  online ? receiver.trouble(item) : null
+function troubleOf(item: PublicItem): Trouble | null {
+  return online ? receiver.trouble(item) : null
+}
 
 /** The next song, when the stage is free and it is still on a phone. */
 function waiting(): WaitingCard | null {
@@ -236,9 +239,13 @@ function isSong(): boolean {
   return current !== null && current.media.kind !== 'youtube'
 }
 
-const clipHelps = (): boolean => clipBesideSongs && isSong()
+function clipHelps(): boolean {
+  return clipBesideSongs && isSong()
+}
 
-const isWide = (): boolean => (isSong() ? wideFor.song : wideFor.video)
+function isWide(): boolean {
+  return isSong() ? wideFor.song : wideFor.video
+}
 
 function inLobby(): boolean {
   const now = screen()
@@ -487,20 +494,15 @@ function onPaused(): void {
 function onEnded(): void {
   const item = currentItem()
   if (loadedId === null || outcome !== null) return
-  const score = player?.score() ?? null
   const end = player?.finish() ?? null
   if (end !== null) probe(end.line)
-  const afterVoice = score === null ? (end?.voice ?? undefined) : undefined
-  outcome =
-    score === null
-      ? { t: 'ended', itemId: loadedId }
-      : { t: 'ended', itemId: loadedId, score }
+  const score = player?.score() ?? null
+  outcome = { t: 'ended', itemId: loadedId }
   pause.ended()
-  if (item !== null) {
-    if (score !== null || afterVoice !== undefined)
-      prints[item.id] = player?.print(voice.face()) ?? undefined
-    after.sung(item, score, afterVoice)
-  }
+  if (score !== null) outcome.score = score
+  if (item !== null && (score !== null || end?.voice))
+    prints[item.id] = player?.print(voice.face()) ?? undefined
+  if (item !== null) after.sung(item, score, score === null ? end?.voice : null)
   connection?.send(outcome)
 }
 

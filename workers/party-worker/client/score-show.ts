@@ -22,8 +22,8 @@ export const VOICE_FROM = 50
  * heard. */
 export const GOLD_FROM = 90
 /** The fireworks and portraits played when a guest was heard without a number:
- * star burst and two portraits in colour, without gold. */
-export const VOICE_SHOW = 70
+ * star burst, one modest shell and two portraits, without gold. */
+export const VOICE_SHOW = 50
 
 /** How long a score stands on the TV before the next singer is called up. */
 export function scoreMs(score: number): number {
