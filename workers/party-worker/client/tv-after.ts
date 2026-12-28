@@ -245,34 +245,79 @@ export function createAfterSong(events: AfterEvents): AfterSong {
     events.onOver()
   }
 
-  function currentCard(): AfterCard | null {
-    if (roomOwned) {
-      if (synced !== null) {
-        const now = Date.now()
-        const revealLeftMs = Math.max(0, revealEndsAt - now)
-        const countLeftMs =
-          countEndsAt === null ? undefined : Math.max(0, countEndsAt - now)
-        return {
-          item: synced.item,
-          score: synced.score,
-          ...(synced.voice === undefined ? {} : { voice: synced.voice }),
-          cheers: cheersFor(synced.item),
-          room: synced.room,
-          revealLeftMs,
-          ...(countLeftMs === undefined ? {} : { countLeftMs }),
-          next: synced.next,
-          waitingSong: synced.waitingSong,
-          code: synced.code,
-        }
-      }
-      if (pending !== null) {
-        return {
-          ...pending,
-          cheers: cheersFor(pending.item),
-        }
-      }
-      return null
+  function clearRoomCard(notify: boolean): void {
+    const wasShowing = synced !== null || pending !== null
+    stopTick()
+    pending = null
+    synced = null
+    countEndsAt = null
+    revealEndsAt = 0
+    if (notify && wasShowing) events.onOver()
+  }
+
+  function applySyncedAfter(
+    party: PublicState,
+    after: PublicAfter,
+    now: number,
+  ): void {
+    pending = null
+    const found = party.history.find((item) => item.id === after.itemId)
+    if (found === undefined) {
+      clearRoomCard(false)
+      return
     }
+    const nextReady =
+      party.queue.find((item) => item.arrival === 'here') ?? null
+    const waitingSong = nextReady === null ? (party.queue[0] ?? null) : null
+    synced = {
+      item: found,
+      score: found.score,
+      ...(found.voice === undefined ? {} : { voice: found.voice }),
+      room: after,
+      next: nextReady,
+      waitingSong,
+      code: party.code,
+    }
+    revealEndsAt = now + after.revealMs
+    countEndsAt =
+      after.kind === 'counting' && after.inMs !== undefined
+        ? now + after.inMs
+        : null
+    const hasOrb = found.score !== null || found.voice !== undefined
+    if (!hasOrb) fireVolley(found.id, cheersFor(found))
+    ensureTick()
+  }
+
+  function buildRoomCard(): AfterCard | null {
+    if (synced !== null) {
+      const now = Date.now()
+      const revealLeftMs = Math.max(0, revealEndsAt - now)
+      const countLeftMs =
+        countEndsAt === null ? undefined : Math.max(0, countEndsAt - now)
+      return {
+        item: synced.item,
+        score: synced.score,
+        ...(synced.voice === undefined ? {} : { voice: synced.voice }),
+        cheers: cheersFor(synced.item),
+        room: synced.room,
+        revealLeftMs,
+        ...(countLeftMs === undefined ? {} : { countLeftMs }),
+        next: synced.next,
+        waitingSong: synced.waitingSong,
+        code: synced.code,
+      }
+    }
+    if (pending !== null) {
+      return {
+        ...pending,
+        cheers: cheersFor(pending.item),
+      }
+    }
+    return null
+  }
+
+  function currentCard(): AfterCard | null {
+    if (roomOwned) return buildRoomCard()
     return last !== null && isUp
       ? { ...last, cheers: cheersFor(last.item) }
       : null
@@ -283,13 +328,7 @@ export function createAfterSong(events: AfterEvents): AfterSong {
     isRoomOwned: () => roomOwned,
     sync(party, now = Date.now()) {
       if (party === null) {
-        const wasShowing = synced !== null || pending !== null
-        stopTick()
-        pending = null
-        synced = null
-        countEndsAt = null
-        revealEndsAt = 0
-        if (wasShowing) events.onOver()
+        clearRoomCard(true)
         return
       }
       if (party.autoAdvance === undefined) return
@@ -302,45 +341,10 @@ export function createAfterSong(events: AfterEvents): AfterSong {
       if (after === undefined) {
         // Keep optimistic card only while our ended frame is still in flight.
         if (pending !== null && party.current?.id === pending.item.id) return
-        const wasShowing = synced !== null || pending !== null
-        stopTick()
-        pending = null
-        synced = null
-        countEndsAt = null
-        revealEndsAt = 0
-        if (wasShowing) events.onOver()
+        clearRoomCard(true)
         return
       }
-
-      pending = null
-      const found = party.history.find((item) => item.id === after.itemId)
-      if (found === undefined) {
-        stopTick()
-        synced = null
-        countEndsAt = null
-        revealEndsAt = 0
-        return
-      }
-      const nextReady =
-        party.queue.find((item) => item.arrival === 'here') ?? null
-      const waitingSong = nextReady === null ? (party.queue[0] ?? null) : null
-      synced = {
-        item: found,
-        score: found.score,
-        ...(found.voice === undefined ? {} : { voice: found.voice }),
-        room: after,
-        next: nextReady,
-        waitingSong,
-        code: party.code,
-      }
-      revealEndsAt = now + after.revealMs
-      countEndsAt =
-        after.kind === 'counting' && after.inMs !== undefined
-          ? now + after.inMs
-          : null
-      const hasOrb = found.score !== null || found.voice !== undefined
-      if (!hasOrb) fireVolley(found.id, cheersFor(found))
-      ensureTick()
+      applySyncedAfter(party, after, now)
     },
     onCheer({ itemId, guestId, n, total }) {
       heard[itemId] = { ...heard[itemId], [guestId]: total }
