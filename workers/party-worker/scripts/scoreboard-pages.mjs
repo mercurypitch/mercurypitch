@@ -1412,9 +1412,9 @@ function proposalBRuntimeJs() {
     }
   }
 
-  // Bright shell-opening flash behind the head using silky inverse-quadratic
-  // firework air-light falloff (never a hard circular spotlight edge).
-  function paintFlashGlowCanvas(canvas, rgb) {
+  // Soft slow singer-coloured glow behind the head (pure onGround colour,
+  // zero white flash core).
+  function paintSoftGlowCanvas(canvas, rgb) {
     var side = 128;
     if (canvas.width !== side || canvas.height !== side) {
       canvas.width = side;
@@ -1423,148 +1423,175 @@ function proposalBRuntimeJs() {
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, side, side);
-    var groundCol = onGround(rgb);
-    var warmCore = mixRgb(rgb, P.LIGHT.white, 0.68);
-    var soft = P.softLight(groundCol);
+    var soft = P.softLight(onGround(rgb));
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(soft, 0, 0, side, side);
-    ctx.globalCompositeOperation = 'lighter';
-    var mid = side / 2;
-    var g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
-    for (var s = 0; s <= 12; s += 1) {
-      var u = s / 12;
-      var coreFall = Math.pow(1 - u, 2) / (1 + 20 * u * u);
-      var col = u < 0.25 ? P.LIGHT.white : warmCore;
-      g.addColorStop(u, rgbaStr(col, coreFall * 0.85));
-    }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, side, side);
   }
 
-  // 1-shot firework shell burst around the head (opens within 0.15 s!)
-  function paintBurstCanvas(canvas, rgb, seed, hPx, matte) {
-    var side = Math.min(280, Math.max(180, Math.round(hPx * 0.98)));
-    canvas.width = side;
-    canvas.height = side;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  // Bakes the singer's full voiceprint arc of stars (real client/voice-corona.ts
+  // arcStars + paintArc) plus subtle 4-point glints along the arc into an
+  // offscreen canvas, punches out the portrait silhouette with matte, and softly
+  // feathers out any pixels near text, orbs, medals or viewport borders.
+  function bakeArcBuffer(entry, hPx, seed, matte, domLeft, domTop, domSide, vw, vh, obs) {
+    var reachMult = 2 * ARC_REACH;
+    var side = Math.min(380, Math.max(190, Math.round(hPx * reachMult)));
+    var buf = document.createElement('canvas');
+    buf.width = side;
+    buf.height = side;
+    var ctx = buf.getContext('2d');
+    if (!ctx) return buf;
     var mid = side / 2;
-    ctx.translate(mid, mid);
-    ctx.globalCompositeOperation = 'lighter';
-    var dice = P.createDice(seed);
-    var warm = mixRgb(rgb, P.LIGHT.white, 0.46);
-    var cream = P.LIGHT.cream;
-    var sky = { ctx: ctx, scale: side, detail: 1, grain: 1, brush: P.BRUSH };
-
-    P.paintLight(sky, { x: 0, y: 0, radius: 0.38 }, P.LIGHT.white, 0.72);
-    P.paintLight(sky, { x: 0, y: 0, radius: 0.48 }, onGround(rgb), 0.56);
-
-    var rays = 20;
-    for (var i = 0; i < rays; i += 1) {
-      var ang = -Math.PI * 1.12 + dice() * Math.PI * 1.24;
-      var inner = side * (0.17 + dice() * 0.08);
-      var outer = side * (0.28 + Math.pow(dice(), 0.72) * 0.18);
-      var sx = Math.cos(ang) * inner;
-      var sy = Math.sin(ang) * inner;
-      var ex = Math.cos(ang) * outer;
-      var ey = Math.sin(ang) * outer;
-      var col = dice() > 0.36 ? warm : cream;
-
-      var grad = ctx.createLinearGradient(sx, sy, ex, ey);
-      grad.addColorStop(0, rgbaStr(col, 0));
-      grad.addColorStop(0.60, rgbaStr(col, 0.52));
-      grad.addColorStop(1, rgbaStr(P.LIGHT.white, 0.90));
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(ex, ey);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = Math.max(1.0, side * (0.0042 + dice() * 0.003));
-      ctx.strokeStyle = grad;
-      ctx.stroke();
-
-      var arm = side * (0.024 + Math.pow(dice(), 2.1) * 0.048);
-      paintFourPointStar(ctx, ex, ey, arm, Math.max(1.1, side * 0.0052), col, 0.94);
-    }
-
-    if (matte && matte.complete && matte.naturalWidth > 0) {
-      var scaleRatio = side / (hPx * 0.98);
-      var mh = hPx * scaleRatio;
-      var mw = mh * FACE_SHAPE;
-      var mtop = (0.5 - ARC_MIDDLE) * mh - mh / 2;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.drawImage(matte, -mw / 2, mtop, mw, mh);
-    }
-  }
-
-  // Lingering star halo (+ verified full paintArc ONLY where it fits cleanly)
-  function paintHaloCanvas(canvas, entry, hPx, hasArc, seed, matte) {
-    var reachMult = hasArc ? 2 * ARC_REACH : 0.92;
-    var side = Math.min(340, Math.max(180, Math.round(hPx * reachMult)));
-    canvas.width = side;
-    canvas.height = side;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return side;
-    var mid = side / 2;
+    ctx.save();
     ctx.translate(mid, mid);
     ctx.globalCompositeOperation = 'lighter';
     var drawScale = side / reachMult;
     var sky = { ctx: ctx, scale: drawScale, detail: 1, grain: 1, brush: P.BRUSH };
 
-    if (hasArc && entry.points && entry.points.length > 0) {
+    if (entry.points && entry.points.length > 0) {
       var rawArc = P.arcStars(entry.points);
       var tinted = tintStars(rawArc, entry.rgb);
       P.paintArc(sky, tinted, 0, tinted.length);
     }
 
+    // Delicate 4-point glints tucked along the arc contour
     var dice = P.createDice(seed + 0.17);
-    var starCount = hasArc ? 12 : 18;
-    var warm = mixRgb(entry.rgb, P.LIGHT.white, 0.50);
-    var starBase = Math.max(1.1, drawScale * 0.0054);
-    for (var i = 0; i < starCount; i += 1) {
-      var u = i / Math.max(1, starCount - 1);
-      var ang = -Math.PI * 1.06 + u * Math.PI * 1.12 + (dice() - 0.5) * 0.18;
-      var rad = (hasArc ? 0.33 : 0.28) + dice() * 0.12;
+    var warm = mixRgb(entry.rgb, P.LIGHT.white, 0.48);
+    var starBase = Math.max(1.0, drawScale * 0.0048);
+    for (var i = 0; i < 10; i += 1) {
+      var u = i / 9;
+      var ang = Math.PI * (P.ARC.from + 0.05 + u * (P.ARC.to - P.ARC.from - 0.10));
+      var rad = P.ARC.lowest + (P.ARC.highest - P.ARC.lowest) * (0.35 + dice() * 0.65);
       var px = Math.cos(ang) * rad * drawScale;
       var py = Math.sin(ang) * rad * drawScale;
-      if (Math.abs(px) > mid - 14 || Math.abs(py) > mid - 14) continue;
-      var col = dice() > 0.36 ? warm : P.LIGHT.cream;
-      var isBig = dice() > 0.58;
-      var armPx = drawScale * (isBig ? (0.032 + dice() * 0.022) : (0.017 + dice() * 0.014));
-      P.paintLight(sky, { x: px / drawScale, y: py / drawScale, radius: isBig ? 0.05 : 0.028 }, col, isBig ? 0.50 : 0.34);
-      paintFourPointStar(ctx, px, py, armPx, starBase, col, isBig ? 0.95 : 0.78);
+      if (Math.abs(px) > mid - 12 || Math.abs(py) > mid - 12) continue;
+      var col = dice() > 0.4 ? warm : P.LIGHT.cream;
+      var isBig = dice() > 0.62;
+      var armPx = drawScale * (isBig ? (0.026 + dice() * 0.016) : (0.014 + dice() * 0.010));
+      paintFourPointStar(ctx, px, py, armPx, starBase, col, isBig ? 0.90 : 0.72);
     }
 
+    // Punch out portrait silhouette (same matte rule as client/sky-faces.ts)
     if (matte && matte.complete && matte.naturalWidth > 0) {
       ctx.globalCompositeOperation = 'destination-out';
       var mw = drawScale * FACE_SHAPE;
       var mtop = (0.5 - ARC_MIDDLE) * drawScale - drawScale / 2;
       ctx.drawImage(matte, -mw / 2, mtop, mw, drawScale);
     }
-    return side;
+    ctx.restore();
+
+    // Softly hush arc over text, scores, bars, orbs, medals and screen edges so
+    // the arc never crosses UI or clips sharply at a border.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    var sx = side / Math.max(1, domSide);
+    var hushList = []
+      .concat(obs ? obs.texts : [])
+      .concat(obs ? obs.orbs : [])
+      .concat(obs ? obs.medals : []);
+    for (var hi = 0; hi < hushList.length; hi += 1) {
+      var r = hushList[hi];
+      var pad = vw <= 640 ? 6 : 26;
+      var x0 = (r.left - pad - domLeft) * sx;
+      var y0 = (r.top - pad - domTop) * sx;
+      var x1 = (r.right + pad - domLeft) * sx;
+      var y1 = (r.bottom + pad - domTop) * sx;
+      if (x1 <= 0 || y1 <= 0 || x0 >= side || y0 >= side) continue;
+      ctx.fillStyle = 'rgba(0,0,0,1)';
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+    // Soft feather near viewport edges
+    var edgeMargin = 14;
+    if (domLeft < edgeMargin) {
+      var cutL = (edgeMargin - domLeft) * sx;
+      var gL = ctx.createLinearGradient(0, 0, cutL + 16 * sx, 0);
+      gL.addColorStop(0, 'rgba(0,0,0,1)');
+      gL.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gL;
+      ctx.fillRect(0, 0, cutL + 16 * sx, side);
+    }
+    if (domLeft + domSide > vw - edgeMargin) {
+      var cutR = (vw - edgeMargin - domLeft) * sx;
+      var gR = ctx.createLinearGradient(cutR - 16 * sx, 0, side, 0);
+      gR.addColorStop(0, 'rgba(0,0,0,0)');
+      gR.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = gR;
+      ctx.fillRect(cutR - 16 * sx, 0, side - (cutR - 16 * sx), side);
+    }
+    if (domTop < edgeMargin) {
+      var cutT = (edgeMargin - domTop) * sx;
+      var gT = ctx.createLinearGradient(0, 0, 0, cutT + 16 * sx);
+      gT.addColorStop(0, 'rgba(0,0,0,1)');
+      gT.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gT;
+      ctx.fillRect(0, 0, side, cutT + 16 * sx);
+    }
+    ctx.restore();
+    return buf;
   }
 
-  // ── Double-Buffered Portrait Sky Engine ────────────────────
-  // Two face+glow+halo layers per slot cross cleanly inside 0.55 s while the
-  // exiting face is already below 1/3 of its hold opacity (zero blank corners,
-  // fast <= 0.6 s exit, 0.15 s shell-opening flash, near hold >= 0.65 / peak ~0.80,
-  // mid hold >= 0.50).
-  var FADE_OUT = 0.56;
-  var CROSS_OVERLAP = 0.21; // At rem=0.21s of 0.56s fade, smoothstep = 0.316 < 1/3!
-  var FLASH_RISE = 0.14;
+  // Sweeps the self-drawing arc reveal (0..1) from arcBuf onto visible fx canvas
+  // using the exact angular wedge from client/sky-faces.ts.
+  function drawArcReveal(fxCanvas, arcBuf, progress, sweepFromRight) {
+    if (!arcBuf || arcBuf.width === 0) return;
+    if (fxCanvas.width !== arcBuf.width || fxCanvas.height !== arcBuf.height) {
+      fxCanvas.width = arcBuf.width;
+      fxCanvas.height = arcBuf.height;
+    }
+    var ctx = fxCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    if (progress <= 0.002) return;
+    if (progress >= 0.998) {
+      ctx.drawImage(arcBuf, 0, 0);
+      return;
+    }
+    var mid = fxCanvas.width / 2;
+    var fromAng = (P.ARC.from - 0.1) * Math.PI;
+    var toAng = (P.ARC.to + 0.1) * Math.PI;
+    var span = progress * (toAng - fromAng);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(mid, mid);
+    if (sweepFromRight) {
+      ctx.arc(mid, mid, fxCanvas.width, toAng - span, toAng);
+    } else {
+      ctx.arc(mid, mid, fxCanvas.width, fromAng, fromAng + span);
+    }
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(arcBuf, 0, 0);
+    ctx.restore();
+  }
+
+  // ── Slow Sequential Portrait Sky Engine ────────────────────
+  // At most 3 fixed iconic places on 1920x1080 & 1280x720, 2 on 1180x820,
+  // 1 on phone. One place swaps at a time every 5 s (7.5 s for 2, 15 s for 1)
+  // in a non-circular order; old portrait sinks into dark (1.05 s) before the
+  // new one rises softly (1.15 s) with a slow singer-coloured glow and a
+  // self-drawing arc of stars. All standing portraits hold >= 0.65 opacity.
+  var SINK_DUR = 1.05;
+  var DARK_BEAT = 0.15;
+  var RISE_DUR = 1.15;
+  var SWAP_TOTAL = SINK_DUR + DARK_BEAT + RISE_DUR; // 2.35 s
+  var ORDER_3 = [2, 1, 0, 2, 0, 1, 2, 1, 0, 1, 2, 0];
 
   function createPortraitSky(host) {
     var imgCache = {};
     var matteCache = {};
     var slots = [];
     var roster = [];
+    var schedule = [];
+    var cadenceSec = 5.0;
+    var scheduledUpToSwap = 0;
     var reduced = P.movesLess();
     var rafId = 0;
-    var simTime = 3.0;
+    var simTime = 0.0;
     var lastTs = 0;
     var frameLog = [];
     var isTrioMode = false;
     var starFieldEl = null;
-    var cachedTextObs = [];
+    var cachedObs = null;
 
     function preloadRoster(list) {
       var keep = {};
@@ -1624,7 +1651,7 @@ function proposalBRuntimeJs() {
         var blocked = false;
         for (var ti = 0; ti < texts.length; ti += 1) {
           var tr = texts[ti];
-          if (px >= tr.left - 20 && px <= tr.right + 20 && py >= tr.top - 20 && py <= tr.bottom + 20) {
+          if (px >= tr.left - 22 && px <= tr.right + 22 && py >= tr.top - 22 && py <= tr.bottom + 22) {
             blocked = true;
             break;
           }
@@ -1648,24 +1675,25 @@ function proposalBRuntimeJs() {
 
     function measureObstacles() {
       var orbRects = [];
-      var orbs = document.querySelectorAll('.orb');
+      var orbs = document.querySelectorAll('.orb, .singer-ball, .unscored-orb');
       for (var i = 0; i < orbs.length; i += 1) {
         var r = orbs[i].getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
-          orbRects.push(expandRect(r, Math.round(r.width * 0.08)));
+          var pad = r.width >= 80 ? Math.min(5, Math.round(r.width * 0.025)) : 4;
+          orbRects.push(expandRect(r, pad));
         }
       }
-      var miniOrbRects = [];
-      var minis = document.querySelectorAll('.singer-ball, .unscored-orb');
-      for (var m = 0; m < minis.length; m += 1) {
-        var mr = minis[m].getBoundingClientRect();
+      var medalRects = [];
+      var medals = document.querySelectorAll('.medal-svg');
+      for (var mi = 0; mi < medals.length; mi += 1) {
+        var mr = medals[mi].getBoundingClientRect();
         if (mr.width > 0 && mr.height > 0) {
-          miniOrbRects.push(expandRect(mr, 6));
+          medalRects.push(expandRect(mr, 4));
         }
       }
       var textRects = [];
       var texts = document.querySelectorAll(
-        '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-rank, .trio-song, .trio-meta, .sb-head, .trial-strip'
+        '.singer-name, .hero-name, .champ-meta, .champ-song, .runner-meta, .lb-sub, .lb-score, .lb-bar, .lb-rank, .trio-song, .trio-meta, .trio-bar, .champ-bar, .sb-head, .trial-strip'
       );
       for (var j = 0; j < texts.length; j += 1) {
         var tr = texts[j].getBoundingClientRect();
@@ -1679,25 +1707,18 @@ function proposalBRuntimeJs() {
         var sr = scores[sc].getBoundingClientRect();
         if (sr.width > 0 && sr.height > 0) scoreRects.push(expandRect(sr, 4));
       }
-      var arcBlockers = orbRects.slice();
-      var rows = document.querySelectorAll('.lb-row, .trio-card, .champ-plate, .runner-plate, .sb-head, .trial-strip');
-      for (var k = 0; k < rows.length; k += 1) {
-        var rr = rows[k].getBoundingClientRect();
-        if (rr.width > 0 && rr.height > 0) arcBlockers.push(rr);
-      }
       return {
         orbs: orbRects,
-        miniOrbs: miniOrbRects,
+        medals: medalRects,
         texts: textRects,
-        scores: scoreRects,
-        arcBlockers: arcBlockers
+        scores: scoreRects
       };
     }
 
     function solveSlot(cand, placedSoftBoxes, obs, vw, vh) {
-      var maxScale = 1.055; // ownBoost (1.02) * drift scale peak (1.032)
-      var driftPadX = Math.abs(cand.dx) * 0.60;
-      var driftPadY = Math.abs(cand.dy) * 0.60;
+      var maxScale = 1.022;
+      var driftPadX = Math.abs(cand.dx) * 0.55;
+      var driftPadY = Math.abs(cand.dy) * 0.55;
       var isPhone = vw <= 640;
 
       function padDrift(r) {
@@ -1709,37 +1730,30 @@ function proposalBRuntimeJs() {
         };
       }
 
-      function fitsAt(cx, cy, h, strictFree) {
+      function fitsAt(cx, cy, h) {
         var hMax = h * maxScale;
         var fDrift = padDrift(expandRect(faceRectOf(cx, cy, hMax), 2));
-        if (fDrift.left < 6 || fDrift.right > vw - 6 || fDrift.top < 6 || fDrift.bottom > vh - 6) {
+        if (fDrift.left < 2 || fDrift.right > vw - 2 || fDrift.top < 4 || fDrift.bottom > vh - 4) {
           return false;
         }
-        // Face must NEVER touch any orb!
+        // Face lies on NO bubble, NO medal, NO name, NO number, NO bar!
         for (var i = 0; i < obs.orbs.length; i += 1) {
           if (rectOverlapArea(fDrift, obs.orbs[i]) > 0) return false;
         }
-        // Eyes/nose/mouth must NEVER touch any text or mini-orb!
-        var eDrift = padDrift(eyesRectOf(cx, cy, hMax));
+        for (var mi = 0; mi < obs.medals.length; mi += 1) {
+          if (rectOverlapArea(fDrift, obs.medals[mi]) > 0) return false;
+        }
         for (var j = 0; j < obs.texts.length; j += 1) {
-          if (rectOverlapArea(eDrift, obs.texts[j]) > 0) return false;
+          if (rectOverlapArea(fDrift, obs.texts[j]) > 0) return false;
         }
-        for (var m = 0; m < obs.miniOrbs.length; m += 1) {
-          if (rectOverlapArea(eDrift, obs.miniOrbs[m]) > 0) return false;
-        }
-        if (strictFree) {
-          for (var tf = 0; tf < obs.texts.length; tf += 1) {
-            if (rectOverlapArea(fDrift, obs.texts[tf]) > 0) return false;
-          }
-        }
-        // On phone, full portrait image must stay completely off list rows & scores ("79%"!)
+        // On phone, full portrait image stays completely clear of all list rows & scores
         if (isPhone && cand.clearRows) {
           var imgDrift = padDrift(fullImgRectOf(cx, cy, hMax));
           for (var sc = 0; sc < obs.scores.length; sc += 1) {
             if (rectOverlapArea(imgDrift, obs.scores[sc]) > 0) return false;
           }
         }
-        // Soft edge must NEVER overlap any previously placed slot!
+        // Soft edge never overlaps any already-placed slot
         var sDrift = padDrift(softRectOf(cx, cy, hMax));
         for (var p = 0; p < placedSoftBoxes.length; p += 1) {
           if (rectOverlapArea(sDrift, placedSoftBoxes[p]) > 0) return false;
@@ -1749,45 +1763,26 @@ function proposalBRuntimeJs() {
 
       var offsets = [
         [0, 0],
-        [-14, 0], [14, 0], [0, -14], [0, 14],
-        [-28, 0], [28, 0], [0, -28], [0, 28],
-        [-18, -18], [18, -18], [-18, 18], [18, 18],
-        [-44, 0], [44, 0], [0, -44], [0, 44],
-        [-60, 0], [60, 0], [0, -60], [0, 60]
+        [-10, 0], [10, 0], [0, -10], [0, 10],
+        [-22, 0], [22, 0], [0, -22], [0, 22],
+        [-14, -14], [14, -14], [-14, 14], [14, 14],
+        [-36, 0], [36, 0], [0, -36], [0, 36],
+        [-50, 0], [50, 0], [0, -50], [0, 50]
       ];
 
-      // Try strict free-area fit first for non-behindList slots, then eyes-clear fit.
-      var passes = cand.behindList ? [false] : [true, false];
-      for (var pi = 0; pi < passes.length; pi += 1) {
-        var strictFree = passes[pi];
-        for (var h = Math.round(cand.maxH); h >= Math.round(cand.minH); h -= 10) {
-          for (var oi = 0; oi < offsets.length; oi += 1) {
-            var cx = cand.cx + offsets[oi][0];
-            var cy = cand.cy + offsets[oi][1];
-            if (fitsAt(cx, cy, h, strictFree)) {
-              var hMax = h * maxScale;
-              var sDrift = padDrift(softRectOf(cx, cy, hMax));
-              var aBox = expandRect(arcBoxOf(cx, cy, hMax), 2);
-              var hasArc = !!(cand.wantArc &&
-                aBox.left >= 6 && aBox.right <= vw - 6 &&
-                aBox.top >= 6 && aBox.bottom <= vh - 6);
-              if (hasArc) {
-                for (var ab = 0; ab < obs.arcBlockers.length; ab += 1) {
-                  if (rectOverlapArea(aBox, obs.arcBlockers[ab]) > 0) {
-                    hasArc = false;
-                    break;
-                  }
-                }
-              }
-              return {
-                cx: cx,
-                cy: cy,
-                h: h,
-                w: h * FACE_SHAPE,
-                hasArc: hasArc,
-                softDriftBox: sDrift
-              };
-            }
+      for (var h = Math.round(cand.maxH); h >= Math.round(cand.minH); h -= 8) {
+        for (var oi = 0; oi < offsets.length; oi += 1) {
+          var cx = cand.cx + offsets[oi][0];
+          var cy = cand.cy + offsets[oi][1];
+          if (fitsAt(cx, cy, h)) {
+            var hMax = h * maxScale;
+            return {
+              cx: cx,
+              cy: cy,
+              h: h,
+              w: h * FACE_SHAPE,
+              softDriftBox: padDrift(softRectOf(cx, cy, hMax))
+            };
           }
         }
       }
@@ -1797,266 +1792,157 @@ function proposalBRuntimeJs() {
     function clearDom() {
       for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
-        var els = [sl.burst];
-        for (var li = 0; li < sl.layers.length; li += 1) {
-          els.push(sl.layers[li].glow, sl.layers[li].img, sl.layers[li].fx);
-        }
+        var els = [sl.glow, sl.img, sl.fx];
         for (var e = 0; e < els.length; e += 1) {
           var el = els[e];
           if (!el) continue;
           if (el.tagName === 'CANVAS') el.width = el.height = 0;
           if (el.parentNode) el.parentNode.removeChild(el);
         }
+        if (sl.arcBuf) sl.arcBuf.width = sl.arcBuf.height = 0;
       }
       slots = [];
+      schedule = [];
+      scheduledUpToSwap = 0;
     }
 
-    function hushCanvasOverText(canvas, domLeft, domTop, domSide) {
-      if (!cachedTextObs.length || canvas.width <= 0) return;
-      var ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      var sx = canvas.width / Math.max(1, domSide);
-      var pad = 34;
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'destination-out';
-      for (var i = 0; i < cachedTextObs.length; i += 1) {
-        var r = cachedTextObs[i];
-        var x0 = (r.left - pad - domLeft) * sx;
-        var y0 = (r.top - pad - domTop) * sx;
-        var x1 = (r.right + pad - domLeft) * sx;
-        var y1 = (r.bottom + pad - domTop) * sx;
-        if (x1 <= 0 || y1 <= 0 || x0 >= canvas.width || y0 >= canvas.height) continue;
-        ctx.fillStyle = 'rgba(0,0,0,1)';
-        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      }
-      ctx.restore();
-    }
-
-    // Measures the live b-v3 layout (podium orbs, runners, list text vs score
-    // corridor) and produces varied-size, asymmetric portrait positions —
-    // NEVER evenly spaced stickers, NEVER mirror-symmetric, up to half screen
-    // height for the near hero portraits.
+    // Fixed places chosen strictly where a large portrait lies on NO name,
+    // number, bubble or medal:
+    //   - 1920x1080 & 1280x720: 3 fixed places (different sizes & heights, asymmetric)
+    //   - 1180x820: 2 fixed places (diagonal top-left & lower-right)
+    //   - 390x844 phone: 1 fixed place beside #1 orb
     function candidateDefs(vw, vh) {
       var headEl = document.querySelector('.sb-head');
       var stripEl = document.querySelector('.trial-strip');
       var headerBottom = headEl ? Math.max(46, Math.round(headEl.getBoundingClientRect().bottom)) : 68;
       var stripTop = stripEl ? Math.min(vh - 34, Math.round(stripEl.getBoundingClientRect().top)) : vh - 56;
+      var midSpan = stripTop - headerBottom;
 
-      // ── Phone (390x844): ONE bright, completely unobstructed face beside #1
-      // orb (alternating left/right between turns so it is never symmetric and
-      // NEVER touches "79%" or any row). On 3 singers, a second bright face
-      // fits cleanly in the wide open bottom sky if clear of all text.
+      // Phone (<= 640px): ONE fixed place beside Marta's orb
       if (vw <= 640) {
         var champOrb = document.querySelector('#champ-orb .orb');
         var topY = champOrb
           ? Math.round(champOrb.getBoundingClientRect().top + champOrb.getBoundingClientRect().height * 0.54)
           : Math.round(vh * 0.16);
-        var phoneCands = [
+        return [
           {
-            id: 'phone-top', tier: 'near', side: 'top', behindList: false, clearRows: true,
-            cx: Math.round(vw * 0.19), altCx: Math.round(vw * 0.81), cy: topY,
-            maxH: 212, minH: 150, hold: 0.68, flashPeak: 0.82, dx: 10, dy: -8,
-            step: 6.4, phase: 0.6, wantArc: false
+            id: 'phone-hero', clearRows: true,
+            cx: Math.round(vw * 0.19), cy: topY,
+            maxH: 218, minH: 150, hold: 0.72, dx: 6, dy: -6
           }
         ];
-        if (isTrioMode) {
-          phoneCands.push({
-            id: 'phone-trio-low', tier: 'near', side: 'bottom', behindList: false, clearRows: true,
-            cx: Math.round(vw * 0.25), cy: Math.round(vh * 0.84),
-            maxH: 210, minH: 135, hold: 0.66, flashPeak: 0.80, dx: -10, dy: -8,
-            step: 6.4, phase: 3.8, wantArc: false
-          });
-        }
-        return phoneCands;
       }
 
       var champOrbEl = document.querySelector('#champ-orb .orb');
-      var railEl = document.querySelector('.podium-rail');
       var listEl = document.querySelector('#board-col, .trio-right');
       var cr = champOrbEl ? champOrbEl.getBoundingClientRect() : { left: vw * 0.16, right: vw * 0.25, top: vh * 0.22, bottom: vh * 0.39 };
-      var rr = railEl ? railEl.getBoundingClientRect() : { left: vw * 0.03, right: vw * 0.39, bottom: vh * 0.84 };
       var lr = listEl ? listEl.getBoundingClientRect() : { left: vw * 0.41, right: vw * 0.96, bottom: vh * 0.92 };
 
-      // Find the REAL horizontal corridor between list names and scores!
-      var maxNameRight = lr.left + (lr.right - lr.left) * 0.56;
-      var minScoreLeft = lr.right - 170;
+      var driftX = Math.round(vw * 0.006);
+      var driftY = Math.round(vh * 0.009);
+
+      // Measure the wide open corridor between list rows 3..6 and score bars
       var nameEls = document.querySelectorAll('.lb-main .txt-soft');
-      var subMax = 0;
+      var lowerNameMax = 0;
       for (var ni = 0; ni < nameEls.length; ni += 1) {
         var nr = nameEls[ni].getBoundingClientRect();
-        // Use the median/typical name right edge (row 2..5) so a single giant
-        // row-1 hyphenated name doesn't collapse the lower corridor!
-        if (ni >= 1 && nr.right > subMax) subMax = nr.right;
+        if (ni >= 2 && nr.right > lowerNameMax) lowerNameMax = nr.right;
       }
-      if (subMax > 0) maxNameRight = subMax;
-      var scoreEls = document.querySelectorAll('.lb-right .txt-soft');
-      var sMin = vw;
-      for (var si = 0; si < scoreEls.length; si += 1) {
-        var scr = scoreEls[si].getBoundingClientRect();
-        if (scr.left > 0 && scr.left < sMin) sMin = scr.left;
+      if (lowerNameMax === 0) lowerNameMax = lr.left + (lr.right - lr.left) * 0.56;
+
+      var barOrScoreEls = document.querySelectorAll('.lb-bar, .lb-score');
+      var minBarLeft = vw;
+      for (var si = 0; si < barOrScoreEls.length; si += 1) {
+        var scr = barOrScoreEls[si].getBoundingClientRect();
+        if (scr.left > 0 && scr.left < minBarLeft) minBarLeft = scr.left;
       }
-      if (sMin < vw) minScoreLeft = sMin;
-      var corridorCx = Math.round((maxNameRight + minScoreLeft) * 0.50);
+      if (minBarLeft >= vw) minBarLeft = lr.right - 170;
+      var corridorCx = Math.round((lowerNameMax + minBarLeft) * 0.50);
 
-      // Measure runners-up bottom so below-podium slots sit cleanly under text
-      var runnerPlates = document.querySelectorAll('.runner-plate');
-      var runnersBottom = Math.round(vh * 0.77);
-      for (var rp = 0; rp < runnerPlates.length; rp += 1) {
-        var rpr = runnerPlates[rp].getBoundingClientRect();
-        if (rpr.bottom > runnersBottom) runnersBottom = Math.round(rpr.bottom);
-      }
+      var heroLeftCx = Math.round(cr.left * 0.50);
+      var valleyUpperCx = Math.round((cr.right + lr.left) * 0.53);
 
-      var driftX = Math.round(vw * 0.011);
-      var driftY = Math.round(vh * 0.015);
-      var stepSec = 7.2;
-
-      // ── 3-singer mode (trio): asymmetric varied sizes, up to ~half screen height
-      if (isTrioMode) {
-        var leftEdgeCx = Math.round(cr.left * 0.50);
-        var valleyCx = Math.round((cr.right + lr.left) * 0.52);
-        var trioRightCx = Math.round(vw * 0.90);
+      // Tablet landscape 1180x820 (vw <= 1220): TWO large diagonal fixed places!
+      if (vw <= 1220) {
+        if (isTrioMode) {
+          return [
+            {
+              id: 'trio-hero-left',
+              cx: heroLeftCx, cy: Math.round(headerBottom + midSpan * 0.31),
+              maxH: Math.round(vh * 0.54), minH: Math.round(vh * 0.28),
+              hold: 0.72, dx: driftX, dy: -driftY
+            },
+            {
+              id: 'trio-hero-right',
+              cx: Math.round(vw * 0.89), cy: Math.round(headerBottom + midSpan * 0.58),
+              maxH: Math.round(vh * 0.44), minH: Math.round(vh * 0.26),
+              hold: 0.70, dx: -driftX, dy: -driftY
+            }
+          ];
+        }
         return [
           {
-            id: 'trio-hero-left', tier: 'near', side: 'left', behindList: false,
-            cx: leftEdgeCx, cy: Math.round(vh * 0.30),
-            maxH: Math.round(vh * 0.50), minH: Math.round(vh * 0.30),
-            hold: 0.70, flashPeak: 0.82, dx: driftX, dy: -driftY,
-            step: stepSec, phase: 0.2, wantArc: true
+            id: 'hero-left',
+            cx: heroLeftCx, cy: Math.round(headerBottom + midSpan * 0.25),
+            maxH: Math.round(vh * 0.46), minH: Math.round(vh * 0.22),
+            hold: 0.72, dx: driftX, dy: -driftY
           },
           {
-            id: 'trio-hero-right', tier: 'near', side: 'right', behindList: true,
-            cx: trioRightCx, cy: Math.round(vh * 0.58),
-            maxH: Math.round(vh * 0.49), minH: Math.round(vh * 0.30),
-            hold: 0.68, flashPeak: 0.81, dx: -driftX, dy: -driftY,
-            step: stepSec, phase: 2.6, wantArc: false
-          },
-          {
-            id: 'trio-valley-upper', tier: 'near', side: 'center', behindList: false,
-            cx: valleyCx, cy: Math.round(vh * 0.25),
-            maxH: Math.round(vh * 0.40), minH: Math.round(vh * 0.26),
-            hold: 0.66, flashPeak: 0.80, dx: -driftX * 0.7, dy: -driftY,
-            step: stepSec, phase: 5.0, wantArc: true
-          },
-          {
-            id: 'trio-low-left', tier: 'mid', side: 'left', behindList: false,
-            cx: Math.round(leftEdgeCx + vw * 0.025), cy: Math.round(vh * 0.78),
-            maxH: Math.round(vh * 0.34), minH: Math.round(vh * 0.22),
-            hold: 0.54, flashPeak: 0.66, dx: driftX * 0.8, dy: -driftY * 0.8,
-            step: stepSec, phase: 1.4, wantArc: false
-          },
-          {
-            id: 'trio-valley-lower', tier: 'mid', side: 'center', behindList: false,
-            cx: Math.round(valleyCx + vw * 0.015), cy: Math.round(vh * 0.78),
-            maxH: Math.round(vh * 0.36), minH: Math.round(vh * 0.22),
-            hold: 0.52, flashPeak: 0.65, dx: driftX * 0.7, dy: -driftY * 0.8,
-            step: stepSec, phase: 3.8, wantArc: false
-          },
-          {
-            id: 'trio-upper-right', tier: 'mid', side: 'right', behindList: true,
-            cx: Math.round(vw * 0.88), cy: Math.round(vh * 0.20),
-            maxH: Math.round(vh * 0.30), minH: Math.round(vh * 0.20),
-            hold: 0.52, flashPeak: 0.64, dx: -driftX * 0.8, dy: -driftY * 0.7,
-            step: stepSec, phase: 6.2, wantArc: false
+            id: 'hero-corridor',
+            cx: corridorCx, cy: Math.round(headerBottom + midSpan * 0.62),
+            maxH: Math.round(vh * 0.36), minH: Math.round(vh * 0.24),
+            hold: 0.70, dx: -driftX, dy: -driftY
           }
         ];
       }
 
-      // ── List mode (8, 15, 20 singers on 1920x1080 and 1180x820):
-      // Free areas first (hero-left up to 50% vh, valley-upper, below-podium
-      // pockets), plus 2 behind-list open-corridor slots (hero-corridor up to
-      // 49% vh diagonally opposite hero-left, plus compact corridor-upper).
-      var isTablet = vw <= 1360;
-      var heroLeftCx = Math.round(cr.left * 0.49);
-      var valleyUpperCx = Math.round((cr.right + lr.left) * (isTablet ? 0.55 : 0.52));
-      var belowPodiumCy = Math.round(runnersBottom + (stripTop - runnersBottom) * 0.44);
-      var lowValleyCx = Math.round(lr.left - Math.max(82, vw * 0.062));
+      // 3-singer mode on 1920x1080 & 1280x720: 3 large asymmetric fixed places
+      if (isTrioMode) {
+        return [
+          {
+            id: 'trio-hero-left',
+            cx: heroLeftCx, cy: Math.round(headerBottom + midSpan * 0.30),
+            maxH: Math.round(vh * 0.56), minH: Math.round(vh * 0.30),
+            hold: 0.72, dx: driftX, dy: -driftY
+          },
+          {
+            id: 'trio-hero-right',
+            cx: Math.round(vw * 0.90), cy: Math.round(headerBottom + midSpan * 0.42),
+            maxH: Math.round(vh * 0.45), minH: Math.round(vh * 0.28),
+            hold: 0.70, dx: -driftX, dy: -driftY
+          },
+          {
+            id: 'trio-valley-lower',
+            cx: Math.round(valleyUpperCx + vw * 0.015), cy: Math.round(headerBottom + midSpan * 0.75),
+            maxH: Math.round(vh * 0.40), minH: Math.round(vh * 0.24),
+            hold: 0.68, dx: driftX * 0.8, dy: -driftY
+          }
+        ];
+      }
 
+      // List mode (8, 15, 20 singers) on 1920x1080 & 1280x720:
+      // 3 fixed places, varied sizes (up to ~55% vh > b-v7's largest!) and
+      // varied heights, zero mirror symmetry, zero overlap on any UI element.
       return [
-        // 1. GIANT NEAR hero (upper-left beside #1 orb, up to ~half screen height)
         {
-          id: 'hero-left', tier: 'near', side: 'left', behindList: false,
-          cx: heroLeftCx, cy: Math.round(headerBottom + (stripTop - headerBottom) * 0.25),
-          maxH: Math.round(vh * 0.50), minH: Math.round(vh * (isTablet ? 0.22 : 0.30)),
-          hold: 0.70, flashPeak: 0.82, dx: driftX, dy: -driftY,
-          step: stepSec, phase: 0.2, wantArc: true
+          id: 'hero-left',
+          cx: heroLeftCx, cy: Math.round(headerBottom + midSpan * 0.27),
+          maxH: Math.round(vh * 0.56), minH: Math.round(vh * 0.26),
+          hold: 0.72, dx: driftX, dy: -driftY
         },
-        // 2. GIANT NEAR hero (behind-list open corridor between names & scores,
-        //    diagonally lower-right vs hero-left, up to ~half screen height)
         {
-          id: 'hero-corridor', tier: 'near', side: 'right', behindList: true,
-          cx: corridorCx, cy: Math.round(headerBottom + (stripTop - headerBottom) * 0.64),
-          maxH: Math.round(vh * 0.49), minH: Math.round(vh * 0.28),
-          hold: 0.68, flashPeak: 0.80, dx: -driftX * 0.8, dy: -driftY,
-          step: stepSec, phase: 2.2, wantArc: false
+          id: 'hero-corridor',
+          cx: corridorCx, cy: Math.round(headerBottom + midSpan * 0.67),
+          maxH: Math.round(vh * 0.47), minH: Math.round(vh * 0.26),
+          hold: 0.70, dx: -driftX, dy: -driftY
         },
-        // 3. LARGE NEAR (upper valley between #1 orb and list, offset lower than hero-left)
         {
-          id: 'valley-upper', tier: 'near', side: 'center', behindList: false,
-          cx: valleyUpperCx, cy: Math.round(headerBottom + (stripTop - headerBottom) * 0.31),
-          maxH: Math.round(vh * 0.41), minH: Math.round(vh * 0.24),
-          hold: 0.66, flashPeak: 0.80, dx: -driftX * 0.6, dy: -driftY * 0.9,
-          step: stepSec, phase: 4.8, wantArc: true
-        },
-        // 4. MEDIUM MID (high right corridor behind list, well above hero-corridor)
-        {
-          id: 'corridor-upper', tier: 'mid', side: 'right', behindList: true,
-          cx: Math.round(corridorCx + vw * 0.014), cy: Math.round(headerBottom + (stripTop - headerBottom) * 0.17),
-          maxH: Math.round(vh * 0.32), minH: Math.round(vh * 0.20),
-          hold: 0.53, flashPeak: 0.65, dx: -driftX * 0.7, dy: -driftY * 0.7,
-          step: stepSec, phase: 1.2, wantArc: false
-        },
-        // 5. MEDIUM MID (asymmetric lower-center-right pocket bridging Nora to list)
-        {
-          id: 'lower-valley', tier: 'mid', side: 'center', behindList: false,
-          cx: lowValleyCx, cy: Math.round(belowPodiumCy - vh * 0.018),
-          maxH: Math.round(vh * 0.31), minH: Math.round(vh * 0.20),
-          hold: 0.53, flashPeak: 0.65, dx: driftX * 0.6, dy: -driftY * 0.7,
-          step: stepSec, phase: 3.6, wantArc: false
-        },
-        // 6. COMPACT MID (asymmetric far-lower-left pocket offset left of #2)
-        {
-          id: 'lower-left', tier: 'mid', side: 'left', behindList: false,
-          cx: Math.round(vw * 0.078), cy: Math.round(belowPodiumCy + vh * 0.016),
-          maxH: Math.round(vh * 0.26), minH: Math.round(vh * 0.18),
-          hold: 0.52, flashPeak: 0.64, dx: driftX * 0.7, dy: -driftY * 0.6,
-          step: stepSec, phase: 6.0, wantArc: false
+          id: 'valley-upper',
+          cx: valleyUpperCx, cy: Math.round(headerBottom + midSpan * 0.33),
+          maxH: Math.round(vh * 0.43), minH: Math.round(vh * 0.24),
+          hold: 0.68, dx: -driftX * 0.7, dy: -driftY * 0.9
         }
       ];
-    }
-
-    function createLayerDom(zBase) {
-      var glow = document.createElement('canvas');
-      glow.className = 'p-glow';
-      glow.style.zIndex = String(zBase);
-      host.appendChild(glow);
-
-      var img = document.createElement('img');
-      img.className = 'sky-face p-face';
-      img.alt = '';
-      img.decoding = 'sync';
-      img.style.zIndex = String(zBase + 2);
-      host.appendChild(img);
-
-      var fx = document.createElement('canvas');
-      fx.className = 'p-fx';
-      fx.style.zIndex = String(zBase + 3);
-      host.appendChild(fx);
-
-      return {
-        glow: glow,
-        img: img,
-        fx: fx,
-        entry: null,
-        cycleNum: -1,
-        box: null,
-        _op: 0,
-        _glowOp: 0,
-        _dx: 0,
-        _dy: 0,
-        _scale: 1,
-        _age: -1
-      };
     }
 
     function buildSlotsFromDom() {
@@ -2064,280 +1950,370 @@ function proposalBRuntimeJs() {
       var vw = Math.max(320, window.innerWidth);
       var vh = Math.max(320, window.innerHeight);
       var obs = measureObstacles();
-      cachedTextObs = obs.texts;
+      cachedObs = obs;
       buildStars(obs);
       var cands = candidateDefs(vw, vh);
       var placedSoft = [];
+      var built = [];
 
       for (var i = 0; i < cands.length; i += 1) {
         var cand = cands[i];
         var solved = solveSlot(cand, placedSoft, obs, vw, vh);
         if (!solved) continue;
         placedSoft.push(solved.softDriftBox);
+        built.push({ def: cand, solved: solved });
+      }
 
-        var altSolved = null;
-        if (cand.altCx) {
-          var altCand = {
-            id: cand.id + '-alt', tier: cand.tier, side: cand.side,
-            behindList: cand.behindList, clearRows: cand.clearRows,
-            cx: cand.altCx, cy: cand.cy, maxH: cand.maxH, minH: cand.minH,
-            hold: cand.hold, flashPeak: cand.flashPeak, dx: -cand.dx, dy: cand.dy,
-            step: cand.step, phase: cand.phase, wantArc: cand.wantArc
-          };
-          altSolved = solveSlot(altCand, placedSoft.slice(0, placedSoft.length - 1), obs, vw, vh);
-        }
+      // Sort by descending portrait height so slots[0] is ALWAYS the largest
+      // place and receives #1 winner's twin first!
+      built.sort(function (a, b) { return b.solved.h - a.solved.h; });
 
-        var zBase = cand.tier === 'near' ? 10 : 3;
-        var burst = document.createElement('canvas');
-        burst.className = 'p-burst';
-        burst.style.zIndex = String(zBase + 1);
-        host.appendChild(burst);
+      var holds = [0.72, 0.70, 0.68];
+      for (var s = 0; s < built.length; s += 1) {
+        var item = built[s];
+        item.def.hold = holds[Math.min(s, holds.length - 1)];
+        var zBase = 4 + s * 4;
+
+        var glow = document.createElement('canvas');
+        glow.className = 'p-glow';
+        glow.style.zIndex = String(zBase);
+        host.appendChild(glow);
+
+        var img = document.createElement('img');
+        img.className = 'sky-face p-face';
+        img.alt = '';
+        img.decoding = 'sync';
+        img.style.zIndex = String(zBase + 1);
+        host.appendChild(img);
+
+        var fx = document.createElement('canvas');
+        fx.className = 'p-fx';
+        fx.style.zIndex = String(zBase + 2);
+        host.appendChild(fx);
 
         slots.push({
-          idx: slots.length,
-          def: cand,
-          solved: solved,
-          altSolved: altSolved,
-          burst: burst,
-          burstCycle: -1,
-          layers: [createLayerDom(zBase), createLayerDom(zBase)]
+          idx: s,
+          def: item.def,
+          solved: item.solved,
+          glow: glow,
+          img: img,
+          fx: fx,
+          arcBuf: null,
+          lastReveal: -1,
+          entry: null,
+          eventId: -1,
+          box: null,
+          _op: 0,
+          _glowOp: 0,
+          _arcOp: 0,
+          _arcReveal: 0,
+          _dx: 0,
+          _dy: 0,
+          _scale: 1,
+          _phase: 'dark'
+        });
+      }
+
+      var n = slots.length;
+      cadenceSec = n >= 3 ? 5.0 : n === 2 ? 7.5 : 15.0;
+      initSchedule();
+    }
+
+    // Deterministic sequential swap schedule:
+    //   - Initial best N twins stand in slots 0..N-1 (largest place = #1 twin).
+    //   - Every cadenceSec, ONE slot swaps in non-circular ORDER_3 (3 slots) or
+    //     alternating (2 slots), sinking completely to 0 before the new face rises.
+    //   - Strict full-evening cycle bag: nobody comes back before ALL other
+    //     portraits of this evening have been shown; if fewer portraits than
+    //     places exist, a place stays dark longer rather than showing a duplicate.
+    var bag = [];
+    var currentEntries = [];
+    var nextEventId = 1;
+    var firstSwapSec = 4.0;
+
+    function initSchedule() {
+      var n = slots.length;
+      firstSwapSec = n >= 3 ? 4.0 : n === 2 ? 6.5 : 14.0;
+      schedule = [];
+      currentEntries = [];
+      scheduledUpToSwap = 0;
+      nextEventId = 1;
+
+      var initCount = Math.min(n, roster.length);
+      for (var s = 0; s < n; s += 1) {
+        var ent = s < initCount ? roster[s] : null;
+        currentEntries.push(ent);
+        schedule.push([
+          {
+            id: nextEventId++,
+            entry: ent,
+            startT: 0,
+            sinkT: Infinity,
+            endT: Infinity,
+            isInitial: true
+          }
+        ]);
+      }
+      bag = roster.slice(initCount);
+      extendScheduleTo(30);
+    }
+
+    function swapSlotFor(k, n) {
+      if (n >= 3) return ORDER_3[(k - 1) % ORDER_3.length];
+      if (n === 2) return (k - 1) % 2 === 0 ? 1 : 0;
+      return 0;
+    }
+
+    function extendScheduleTo(targetSwap) {
+      var n = slots.length;
+      if (n === 0) return;
+      while (scheduledUpToSwap < targetSwap) {
+        scheduledUpToSwap += 1;
+        var k = scheduledUpToSwap;
+        var swapT = firstSwapSec + (k - 1) * cadenceSec;
+        var slotIdx = swapSlotFor(k, n);
+        var arr = schedule[slotIdx];
+        var prevEv = arr[arr.length - 1];
+        if (prevEv.entry !== null) {
+          prevEv.sinkT = swapT;
+          prevEv.endT = swapT + SINK_DUR;
+        } else {
+          prevEv.sinkT = swapT;
+          prevEv.endT = swapT;
+        }
+
+        var nextStartT = prevEv.entry !== null ? swapT + SINK_DUR + DARK_BEAT : swapT;
+
+        // Collect faces currently standing in OTHER slots so we never duplicate
+        var otherFaces = {};
+        for (var o = 0; o < n; o += 1) {
+          if (o !== slotIdx && currentEntries[o]) {
+            otherFaces[currentEntries[o].face] = true;
+          }
+        }
+        var oldFace = currentEntries[slotIdx] ? currentEntries[slotIdx].face : null;
+
+        var picked = null;
+        if (roster.length <= n) {
+          // Fewer or equal portraits than places: check if any unseen face is
+          // free right now; otherwise leave this place dark rather than showing
+          // somebody twice!
+          for (var r = 0; r < roster.length; r += 1) {
+            var rf = roster[r];
+            if (!otherFaces[rf.face] && rf.face !== oldFace) {
+              picked = rf;
+              break;
+            }
+          }
+        } else {
+          if (bag.length === 0) bag = roster.slice();
+          var pickIdx = -1;
+          for (var bi = 0; bi < bag.length; bi += 1) {
+            var cand = bag[bi];
+            if (!otherFaces[cand.face] && cand.face !== oldFace) {
+              pickIdx = bi;
+              break;
+            }
+          }
+          if (pickIdx === -1) {
+            // Remaining items in bag are all currently visible in other slots;
+            // refill full bag only if none fit, or leave dark briefly so no
+            // portrait ever repeats before the rest of the evening has appeared.
+            picked = null;
+          } else {
+            picked = bag.splice(pickIdx, 1)[0];
+          }
+        }
+
+        currentEntries[slotIdx] = picked;
+        arr.push({
+          id: nextEventId++,
+          entry: picked,
+          startT: nextStartT,
+          sinkT: Infinity,
+          endT: Infinity,
+          isInitial: false
         });
       }
     }
 
-    function pickEntryFor(slotIdx, cycleNum, excludeMap) {
-      if (roster.length === 0) return null;
-      var len = roster.length;
-      var stride = Math.max(5, slots.length);
-      var base = ((slotIdx + cycleNum * stride) % len + len) % len;
-      for (var tries = 0; tries < len; tries += 1) {
-        var cand = roster[(base + tries) % len];
-        if (!excludeMap[cand.face]) return cand;
+    function applySlotEvent(sl, ev) {
+      sl.eventId = ev.id;
+      sl.entry = ev.entry;
+      sl.lastReveal = -1;
+      if (!ev.entry) {
+        sl.box = null;
+        return;
       }
-      return roster[base];
-    }
-
-    function applyLayerEntry(sl, lay, entry, cyc, isBurstOwner) {
-      lay.entry = entry;
-      lay.cycleNum = cyc;
-      var useBox = (sl.altSolved && Math.abs(cyc) % 2 === 1) ? sl.altSolved : sl.solved;
-      var ownBoost = entry.isOwn ? 1.02 : 1.0;
-      var hPx = Math.round(useBox.h * ownBoost);
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var useBox = sl.solved;
+      var hPx = useBox.h;
       var wPx = hPx * FACE_SHAPE;
-      lay.box = {
-        cx: useBox.cx,
-        cy: useBox.cy,
-        w: wPx,
-        h: hPx,
-        hasArc: useBox.hasArc
-      };
+      sl.box = { cx: useBox.cx, cy: useBox.cy, w: wPx, h: hPx };
 
-      lay.img.style.width = wPx.toFixed(1) + 'px';
-      lay.img.style.height = hPx.toFixed(1) + 'px';
-      lay.img.style.left = (useBox.cx - wPx / 2).toFixed(1) + 'px';
-      lay.img.style.top = (useBox.cy - hPx / 2).toFixed(1) + 'px';
-      if (ASSETS.faces[entry.face]) lay.img.src = ASSETS.faces[entry.face];
+      sl.img.style.width = wPx.toFixed(1) + 'px';
+      sl.img.style.height = hPx.toFixed(1) + 'px';
+      sl.img.style.left = (useBox.cx - wPx / 2).toFixed(1) + 'px';
+      sl.img.style.top = (useBox.cy - hPx / 2).toFixed(1) + 'px';
+      if (ASSETS.faces[ev.entry.face]) sl.img.src = ASSETS.faces[ev.entry.face];
 
       var headCy = useBox.cy + (ARC_MIDDLE - 0.5) * hPx;
       var below = (0.5 - ARC_MIDDLE) * hPx;
 
-      // Bright shell-opening flash glow behind the head
-      var glowSide = Math.round(hPx * 1.92);
-      lay.glow.style.width = glowSide + 'px';
-      lay.glow.style.height = glowSide + 'px';
-      lay.glow.style.left = (useBox.cx - glowSide / 2).toFixed(1) + 'px';
-      lay.glow.style.top = (headCy - glowSide / 2).toFixed(1) + 'px';
-      lay.glow.style.transformOrigin = '50% ' + (glowSide / 2 + below).toFixed(1) + 'px';
-      paintFlashGlowCanvas(lay.glow, entry.rgb);
+      // Soft singer-coloured glow behind the head
+      var glowSide = Math.round(hPx * 1.85);
+      sl.glow.style.width = glowSide + 'px';
+      sl.glow.style.height = glowSide + 'px';
+      sl.glow.style.left = (useBox.cx - glowSide / 2).toFixed(1) + 'px';
+      sl.glow.style.top = (headCy - glowSide / 2).toFixed(1) + 'px';
+      sl.glow.style.transformOrigin = '50% ' + (glowSide / 2 + below).toFixed(1) + 'px';
+      paintSoftGlowCanvas(sl.glow, ev.entry.rgb);
 
-      var matte = matteCache[entry.face];
-      if (isBurstOwner) {
-        sl.burstCycle = cyc;
-        var burstDomSide = Math.round(hPx * 0.98);
-        var burstLeft = useBox.cx - burstDomSide / 2;
-        var burstTop = headCy - burstDomSide / 2;
-        paintBurstCanvas(sl.burst, entry.rgb, entry.singer.seed + cyc * 0.13, hPx, matte);
-        hushCanvasOverText(sl.burst, burstLeft, burstTop, burstDomSide);
-        sl.burst.style.width = burstDomSide + 'px';
-        sl.burst.style.height = burstDomSide + 'px';
-        sl.burst.style.left = burstLeft.toFixed(1) + 'px';
-        sl.burst.style.top = burstTop.toFixed(1) + 'px';
-        sl.burst.style.transformOrigin = '50% 50%';
-      }
-
-      var reachMult = useBox.hasArc ? 2 * ARC_REACH : 0.92;
-      var fxDomSide = Math.round(hPx * reachMult);
+      // Voiceprint arc of stars (baked once per portrait entry; drawn progressively
+      // during the 1.15 s arrival, then cached with zero redraws during hold!)
+      var fxDomSide = Math.round(hPx * 2 * ARC_REACH);
       var fxLeft = useBox.cx - fxDomSide / 2;
       var fxTop = headCy - fxDomSide / 2;
-      paintHaloCanvas(lay.fx, entry, hPx, useBox.hasArc, entry.singer.seed + sl.idx * 0.09 + cyc * 0.17, matte);
-      hushCanvasOverText(lay.fx, fxLeft, fxTop, fxDomSide);
-      lay.fx.style.width = fxDomSide + 'px';
-      lay.fx.style.height = fxDomSide + 'px';
-      lay.fx.style.left = fxLeft.toFixed(1) + 'px';
-      lay.fx.style.top = fxTop.toFixed(1) + 'px';
-      lay.fx.style.transformOrigin = '50% ' + (fxDomSide / 2 + below).toFixed(1) + 'px';
+      var matte = matteCache[ev.entry.face];
+      if (sl.arcBuf) sl.arcBuf.width = sl.arcBuf.height = 0;
+      sl.arcBuf = bakeArcBuffer(
+        ev.entry, hPx, ev.entry.singer.seed + ev.id * 0.11, matte,
+        fxLeft, fxTop, fxDomSide, vw, vh, cachedObs
+      );
+      sl.fx.style.width = fxDomSide + 'px';
+      sl.fx.style.height = fxDomSide + 'px';
+      sl.fx.style.left = fxLeft.toFixed(1) + 'px';
+      sl.fx.style.top = fxTop.toFixed(1) + 'px';
+      sl.fx.style.transformOrigin = '50% ' + (fxDomSide / 2 + below).toFixed(1) + 'px';
     }
 
-    function hideLayer(lay) {
-      lay._op = 0;
-      lay._glowOp = 0;
-      lay._age = -1;
-      lay.img.style.visibility = 'hidden';
-      lay.glow.style.visibility = 'hidden';
-      lay.fx.style.visibility = 'hidden';
-    }
-
-    function paintLayerFrame(sl, lay, age, life, isNewer) {
-      var def = sl.def;
-      var ready = lay.entry && isLoaded(lay.entry.face);
-      if (!ready || age < 0 || age >= life) {
-        hideLayer(lay);
-        return;
-      }
-
-      var u = Math.max(0, Math.min(1, age / life));
-      var rem = life - age;
-      var op = 0;
-      var glowOp = 0;
-      var glowScale = 1;
-      var fxOp = 0;
-      var scale = 1;
-      var dx = 0;
-      var dy = 0;
-
-      if (reduced) {
-        op = isNewer ? def.hold : 0;
-        glowOp = isNewer ? (def.tier === 'near' ? 0.36 : 0.28) : 0;
-        fxOp = isNewer ? (def.tier === 'near' ? 0.92 : 0.78) : 0;
-      } else {
-        // Real shell-opening flash within 0.14 s (<= 0.15 s), bright hold
-        // (>= 0.65 near, >= 0.50 mid), crisp fast exit (<= 0.55 s)!
-        var rise = P.ease(0, 0.15, age);
-        var fall = P.ease(0, FADE_OUT, rem);
-        var flashAdd = (def.flashPeak - def.hold) * P.ease(0, FLASH_RISE, age) * Math.exp(-Math.max(0, age - FLASH_RISE) * 2.2);
-        op = (def.hold + flashAdd) * rise * fall;
-
-        var gRise = P.ease(0, FLASH_RISE, age);
-        var gFlash = (def.tier === 'near' ? 0.96 : 0.82) * gRise * Math.exp(-Math.max(0, age - FLASH_RISE) * 2.45);
-        var gHold = (def.tier === 'near' ? 0.34 : 0.26) * rise;
-        glowOp = Math.min(1.0, (gFlash + gHold) * fall);
-        glowScale = age < 0.7 ? (0.76 + 0.36 * P.ease(0, 0.16, age) - 0.12 * P.ease(0.16, 0.7, age)) : 1.0;
-
-        var fxRise = P.ease(0.06, 0.42, age);
-        fxOp = (def.tier === 'near' ? 0.94 : 0.80) * fxRise * fall;
-
-        var driftSign = (sl.altSolved && Math.abs(lay.cycleNum) % 2 === 1) ? -1 : 1;
-        var driftU = u - 0.5;
-        dx = def.dx * driftSign * driftU;
-        dy = def.dy * driftU;
-        scale = 0.965 + 0.067 * P.ease(0, 1, u);
-      }
-
-      lay._op = op;
-      lay._glowOp = glowOp;
-      lay._dx = dx;
-      lay._dy = dy;
-      lay._scale = scale;
-      lay._age = age;
-
-      var tf = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
-      var showImg = op >= 0.005;
-      lay.img.style.visibility = showImg ? 'visible' : 'hidden';
-      if (showImg) {
-        lay.img.style.opacity = op.toFixed(3);
-        lay.img.style.transform = tf;
-      }
-
-      var showGlow = glowOp >= 0.005;
-      lay.glow.style.visibility = showGlow ? 'visible' : 'hidden';
-      if (showGlow) {
-        lay.glow.style.opacity = glowOp.toFixed(3);
-        lay.glow.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + (scale * glowScale).toFixed(4) + ')';
-      }
-
-      var showFx = fxOp >= 0.005;
-      lay.fx.style.visibility = showFx ? 'visible' : 'hidden';
-      if (showFx) {
-        lay.fx.style.opacity = fxOp.toFixed(3);
-        lay.fx.style.transform = tf;
-      }
+    function hideSlot(sl) {
+      sl._op = 0;
+      sl._glowOp = 0;
+      sl._arcOp = 0;
+      sl._arcReveal = 0;
+      sl._phase = 'dark';
+      sl.img.style.visibility = 'hidden';
+      sl.glow.style.visibility = 'hidden';
+      sl.fx.style.visibility = 'hidden';
     }
 
     function renderAt(t) {
-      // Track all currently active faces across both layers of every slot so
-      // no duplicate portrait can ever appear simultaneously.
-      var activeFaces = {};
-      for (var a = 0; a < slots.length; a += 1) {
-        var sA = slots[a];
-        var shA = t + sA.def.phase;
-        var curCycA = Math.floor(shA / sA.def.step);
-        var ageA = shA - curCycA * sA.def.step;
-        var curSlot = Math.abs(curCycA) % 2;
-        var prevSlot = 1 - curSlot;
-        if (sA.layers[curSlot].entry && sA.layers[curSlot].cycleNum === curCycA) {
-          activeFaces[sA.layers[curSlot].entry.face] = true;
-        }
-        if (!reduced && ageA < CROSS_OVERLAP && sA.layers[prevSlot].entry && sA.layers[prevSlot].cycleNum === curCycA - 1) {
-          activeFaces[sA.layers[prevSlot].entry.face] = true;
-        }
-      }
+      if (slots.length === 0) return;
+      var needSwap = Math.floor(Math.max(0, t) / cadenceSec) + 3;
+      if (needSwap > scheduledUpToSwap) extendScheduleTo(needSwap);
+      var vw = window.innerWidth;
 
       for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
-        var def = sl.def;
-        var step = def.step;
-        var life = step + CROSS_OVERLAP;
-        var shifted = t + def.phase;
-        var curCyc = Math.floor(shifted / step);
-        var curAge = shifted - curCyc * step;
-        var curIdx = Math.abs(curCyc) % 2;
-        var prevIdx = 1 - curIdx;
-        var curLay = sl.layers[curIdx];
-        var prevLay = sl.layers[prevIdx];
-
-        // Ensure current cycle layer is populated
-        if (curLay.cycleNum !== curCyc || !curLay.entry) {
-          var nextEntry = pickEntryFor(i, curCyc, activeFaces);
-          if (nextEntry) {
-            activeFaces[nextEntry.face] = true;
-            applyLayerEntry(sl, curLay, nextEntry, curCyc, true);
+        var arr = schedule[i];
+        // Find active event at time t (or null during dark beat)
+        var ev = null;
+        for (var j = 0; j < arr.length; j += 1) {
+          var cand = arr[j];
+          if (t >= cand.startT && t < cand.endT) {
+            ev = cand;
+            break;
           }
-        } else if (sl.burstCycle !== curCyc && curLay.entry) {
-          applyLayerEntry(sl, curLay, curLay.entry, curCyc, true);
         }
 
-        // During the brief <= 0.19 s cross-fade window, keep the exiting layer
-        // alive as it drops from 0.276*hold to 0 (never blank, old < 1/3!).
-        if (!reduced && curAge < CROSS_OVERLAP) {
-          var prevCyc = curCyc - 1;
-          var prevAge = curAge + step;
-          if (prevLay.cycleNum !== prevCyc || !prevLay.entry) {
-            var prevEntry = pickEntryFor(i, prevCyc, activeFaces);
-            if (prevEntry) {
-              activeFaces[prevEntry.face] = true;
-              applyLayerEntry(sl, prevLay, prevEntry, prevCyc, false);
-            }
-          }
-          paintLayerFrame(sl, prevLay, prevAge, life, false);
-        } else {
-          hideLayer(prevLay);
+        if (!ev || !ev.entry) {
+          hideSlot(sl);
+          continue;
         }
 
-        paintLayerFrame(sl, curLay, curAge, life, true);
+        if (sl.eventId !== ev.id) {
+          applySlotEvent(sl, ev);
+        }
 
-        // Shared 1-shot spark burst owned by the newest cycle (opens in 0.14 s!)
-        if (!reduced && curLay.entry && isLoaded(curLay.entry.face) && curAge >= 0.01 && curAge <= 1.55) {
-          var bu = (curAge - 0.01) / 1.54;
-          var burstOp = P.ease(0, 0.09, bu) * (1 - P.ease(0.28, 1, bu)) * 0.96;
-          var burstScale = 0.56 + 0.56 * P.ease(0, 1, bu);
-          sl.burst.style.visibility = burstOp >= 0.005 ? 'visible' : 'hidden';
-          if (burstOp >= 0.005) {
-            sl.burst.style.opacity = burstOp.toFixed(3);
-            sl.burst.style.transform =
-              'translate3d(' + curLay._dx.toFixed(2) + 'px,' + curLay._dy.toFixed(2) + 'px,0) scale(' + burstScale.toFixed(4) + ')';
-          }
+        if (!isLoaded(ev.entry.face)) {
+          hideSlot(sl);
+          continue;
+        }
+
+        var hold = sl.def.hold;
+        var op = 0;
+        var glowOp = 0;
+        var arcOp = 0;
+        var arcReveal = 1;
+        var phase = 'standing';
+        var dx = 0;
+        var dy = 0;
+        var scale = 1;
+
+        if (reduced) {
+          op = hold;
+          glowOp = 0.38;
+          arcOp = 0.90;
+          arcReveal = 1;
+          phase = 'standing';
         } else {
-          sl.burst.style.visibility = 'hidden';
+          var inAge = t - ev.startT;
+          var totalSpan = isFinite(ev.endT) ? Math.max(1, ev.endT - ev.startT) : 15;
+          var u = Math.max(0, Math.min(1, inAge / totalSpan));
+          var driftU = u - 0.5;
+          dx = sl.def.dx * driftU;
+          dy = sl.def.dy * driftU;
+          scale = 0.985 + 0.032 * P.ease(0, 1, u);
+
+          if (inAge < RISE_DUR) {
+            var rise = P.ease(0, RISE_DUR, inAge);
+            op = hold * rise;
+            glowOp = 0.42 * P.ease(0, 1.05, inAge);
+            arcReveal = rise;
+            arcOp = 0.90 * P.ease(0, 0.45, inAge);
+            phase = ev.isInitial ? 'opening' : 'changing-in';
+          } else if (t >= ev.sinkT) {
+            var outAge = t - ev.sinkT;
+            var fall = 1 - P.ease(0, SINK_DUR, outAge);
+            op = hold * fall;
+            glowOp = 0.38 * fall;
+            arcReveal = 1;
+            arcOp = 0.90 * fall;
+            phase = 'changing-out';
+          } else {
+            op = hold;
+            glowOp = 0.38;
+            arcReveal = 1;
+            arcOp = 0.90;
+            phase = 'standing';
+          }
+        }
+
+        sl._op = op;
+        sl._glowOp = glowOp;
+        sl._arcOp = arcOp;
+        sl._arcReveal = arcReveal;
+        sl._dx = dx;
+        sl._dy = dy;
+        sl._scale = scale;
+        sl._phase = phase;
+
+        var tf = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
+        var showImg = op >= 0.005;
+        sl.img.style.visibility = showImg ? 'visible' : 'hidden';
+        if (showImg) {
+          sl.img.style.opacity = op.toFixed(3);
+          sl.img.style.transform = tf;
+        }
+
+        var showGlow = glowOp >= 0.005;
+        sl.glow.style.visibility = showGlow ? 'visible' : 'hidden';
+        if (showGlow) {
+          sl.glow.style.opacity = glowOp.toFixed(3);
+          sl.glow.style.transform = tf;
+        }
+
+        var showFx = arcOp >= 0.005;
+        sl.fx.style.visibility = showFx ? 'visible' : 'hidden';
+        if (showFx) {
+          if (Math.abs(arcReveal - sl.lastReveal) > 0.004) {
+            drawArcReveal(sl.fx, sl.arcBuf, arcReveal, sl.solved.cx < vw / 2);
+            sl.lastReveal = arcReveal;
+          }
+          sl.fx.style.opacity = arcOp.toFixed(3);
+          sl.fx.style.transform = tf;
         }
       }
     }
@@ -2363,9 +2339,12 @@ function proposalBRuntimeJs() {
       isTrioMode = !!trioMode;
       preloadRoster(roster);
       buildSlotsFromDom();
-      simTime = 3.0;
+      simTime = reduced ? 2.0 : 0.0;
       renderAt(simTime);
-      var recheck = function () { renderAt(simTime); };
+      var recheck = function () {
+        for (var si = 0; si < slots.length; si += 1) slots[si].eventId = -1;
+        renderAt(simTime);
+      };
       var keys = Object.keys(imgCache);
       for (var i = 0; i < keys.length; i += 1) {
         if (!imgCache[keys[i]].complete) imgCache[keys[i]].onload = recheck;
@@ -2393,41 +2372,33 @@ function proposalBRuntimeJs() {
       var items = [];
       for (var i = 0; i < slots.length; i += 1) {
         var sl = slots[i];
-        for (var li = 0; li < sl.layers.length; li += 1) {
-          var lay = sl.layers[li];
-          if (!lay.box || lay._op < 0.005) continue;
-          var h = lay.box.h * lay._scale;
-          var w = lay.box.w * lay._scale;
-          var cx = lay.box.cx + lay._dx;
-          var cy = lay.box.cy + lay._dy;
-          items.push({
-            slotIdx: i,
-            layerIdx: li,
-            id: sl.def.id,
-            tier: sl.def.tier,
-            side: sl.def.side,
-            behindList: !!sl.def.behindList,
-            face: lay.entry ? lay.entry.face : null,
-            isOwn: lay.entry ? lay.entry.isOwn : false,
-            hold: sl.def.hold,
-            flashPeak: sl.def.flashPeak,
-            age: Number(lay._age.toFixed(3)),
-            hasArc: lay.box.hasArc,
-            opacity: Number(lay._op.toFixed(3)),
-            glowOpacity: Number(lay._glowOp.toFixed(3)),
-            cx: Number(cx.toFixed(1)),
-            cy: Number(cy.toFixed(1)),
-            w: Number(w.toFixed(1)),
-            h: Number(h.toFixed(1)),
-            imgBox: fullImgRectOf(cx, cy, h),
-            faceBox: faceRectOf(cx, cy, h),
-            eyesBox: eyesRectOf(cx, cy, h),
-            softBox: softRectOf(cx, cy, h),
-            arcBox: lay.box.hasArc ? arcBoxOf(cx, cy, h) : null,
-            vw: vw,
-            vh: vh
-          });
-        }
+        if (!sl.box || !sl.entry || sl._op < 0.005) continue;
+        var h = sl.box.h * sl._scale;
+        var w = sl.box.w * sl._scale;
+        var cx = sl.box.cx + sl._dx;
+        var cy = sl.box.cy + sl._dy;
+        items.push({
+          slotIdx: i,
+          id: sl.def.id,
+          face: sl.entry.face,
+          isOwn: sl.entry.isOwn,
+          hold: sl.def.hold,
+          phase: sl._phase,
+          opacity: Number(sl._op.toFixed(3)),
+          glowOpacity: Number(sl._glowOp.toFixed(3)),
+          arcOpacity: Number(sl._arcOp.toFixed(3)),
+          arcReveal: Number(sl._arcReveal.toFixed(3)),
+          cx: Number(cx.toFixed(1)),
+          cy: Number(cy.toFixed(1)),
+          w: Number(w.toFixed(1)),
+          h: Number(h.toFixed(1)),
+          imgBox: fullImgRectOf(cx, cy, h),
+          faceBox: faceRectOf(cx, cy, h),
+          eyesBox: eyesRectOf(cx, cy, h),
+          softBox: softRectOf(cx, cy, h),
+          vw: vw,
+          vh: vh
+        });
       }
       return items;
     }
@@ -2436,16 +2407,12 @@ function proposalBRuntimeJs() {
       return slots.map(function (sl) {
         return {
           id: sl.def.id,
-          tier: sl.def.tier,
-          behindList: !!sl.def.behindList,
           h: sl.solved.h,
           cx: sl.solved.cx,
           cy: sl.solved.cy,
           hold: sl.def.hold,
-          flashPeak: sl.def.flashPeak,
-          fadeOutSec: FADE_OUT,
-          crossOverlapSec: CROSS_OVERLAP,
-          flashRiseSec: FLASH_RISE
+          cadenceSec: cadenceSec,
+          swapDurationSec: Number(SWAP_TOTAL.toFixed(2))
         };
       });
     }
@@ -2476,12 +2443,15 @@ function proposalBRuntimeJs() {
       for (var c = 0; c < allCanvases.length; c += 1) {
         canvasBytes += allCanvases[c].width * allCanvases[c].height * 4;
       }
+      for (var s = 0; s < slots.length; s += 1) {
+        if (slots[s].arcBuf) {
+          canvasBytes += slots[s].arcBuf.width * slots[s].arcBuf.height * 4;
+        }
+      }
       var totalBytes = portraitBytes + matteBytes + canvasBytes;
       return {
         portraitSlots: slots.length,
-        behindListSlots: slots.filter(function (s) { return s.def.behindList; }).length,
-        arcSlots: slots.filter(function (s) { return s.solved.hasArc; }).length,
-        totalSkyLayers: host.querySelectorAll('.p-glow, .p-burst, .p-face, .p-fx').length,
+        totalSkyLayers: host.querySelectorAll('.p-glow, .p-face, .p-fx').length,
         uniqueDecodedPortraits: uniquePortraits,
         uniqueDecodedMattes: uniqueMattes,
         liveCanvases: allCanvases.length,
@@ -2497,11 +2467,6 @@ function proposalBRuntimeJs() {
       stop: stop,
       jumpTo: function (sec) {
         simTime = sec;
-        for (var i = 0; i < slots.length; i += 1) {
-          slots[i].burstCycle = -1;
-          slots[i].layers[0].cycleNum = -1;
-          slots[i].layers[1].cycleNum = -1;
-        }
         renderAt(sec);
       },
       evalAt: function (sec) {
