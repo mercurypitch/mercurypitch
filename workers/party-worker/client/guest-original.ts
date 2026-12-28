@@ -14,8 +14,8 @@ const SEND_MS = 400
 /** The room's word on an earlier place may still come in for so long. */
 const OWN_MS = 1000
 
-const ICON_SINGER =
-  '<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" /><path d="M2.5 14a5.5 5.5 0 0 1 11 0z" /></svg>'
+const ICON_VOCALS =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4" /></svg>'
 
 let wanted: number | null = null
 let sent: number | null = null
@@ -30,7 +30,9 @@ function canSet({ original, tvOnline }: PublicState): boolean {
 export function originalButton(state: PublicState): string {
   if (!canSet(state)) return ''
   const isOn = state.original?.on === true
-  return `<button type="button" class="original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_SINGER}</button>`
+  const level = state.original?.level
+  const label = isOn && level !== undefined ? `Vocals ${level}%` : 'Vocals'
+  return `<button type="button" class="original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_VOCALS}<span>${label}</span></button>`
 }
 
 /** Its place is set once it stands (showLevel), so that a finger on it isn't

@@ -117,7 +117,7 @@ p {
 .legal {
   display: none;
   font-size: 1.25vw;
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 .screen-welcome .top.is-online .legal,
 .screen-idle .top.is-online .legal {
@@ -672,8 +672,12 @@ p {
 .best.is-hidden + .set-list {
   top: 0;
   width: 64vw;
-  margin-top: 3vw;
+  margin-top: 2.2vw;
   margin-right: 0;
+  padding: 1.2vw 2vw;
+  border: 1px solid var(--line);
+  border-radius: 1vw;
+  background: rgba(26, 11, 46, 0.72);
 }
 .best + .set-list.is-long {
   top: 0;
@@ -1031,11 +1035,15 @@ p {
 .qr-big {
   width: 32vw;
   height: 32vw;
+  border-radius: 1.2vw;
+  box-shadow:
+    0 0 0 0.45vw rgba(205, 189, 230, 0.14),
+    0 1.6vw 4.2vw rgba(0, 0, 0, 0.55);
 }
 /* A set width, so the text column holds its lines and the QR-and-text group
    centres on what is drawn, not on an emptier max-width box. */
 .join-text {
-  width: 32vw;
+  width: 34vw;
   margin-left: 4vw;
 }
 .join h1 {
@@ -1060,14 +1068,24 @@ p {
   font-size: 3vw;
 }
 .start {
-  padding: 1vw 2.4vw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.9vw 1.4vw 0.9vw 2vw;
   border: 0;
-  border-radius: 0.8vw;
+  border-radius: 999px;
   background: var(--signal);
   color: var(--signal-ink);
   font: inherit;
-  font-size: 1.8vw;
+  font-size: 1.75vw;
   font-weight: 700;
+  cursor: pointer;
+}
+.start .keycap {
+  margin-left: 0.9vw;
+  border-color: rgba(13, 17, 23, 0.35);
+  color: var(--signal-ink);
+  font-size: 1.25vw;
 }
 /* After the names of the night, not before them. */
 #ended .start {
@@ -1075,27 +1093,83 @@ p {
   background: rgba(244, 236, 255, 0.06);
   color: var(--ink);
 }
+#ended .start .keycap {
+  border-color: rgba(205, 189, 230, 0.4);
+  color: var(--ink-2);
+}
 .start:focus {
   outline: 0.3vw solid #fff;
   outline-offset: 0.3vw;
 }
 .join-people {
-  margin-top: 2vw;
-  font-size: 1.6vw;
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 1.8vw;
+  margin-left: -0.5vw;
+  font-size: 1.35vw;
   font-weight: 600;
   color: var(--ink-2);
 }
 .join-people:empty {
   display: none;
 }
+.join-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 15vw;
+  margin: 0.5vw 0 0 0.5vw;
+  padding: 0.32vw 0.85vw;
+  border: 1px solid rgba(205, 189, 230, 0.24);
+  border-radius: 999px;
+  background: rgba(244, 236, 255, 0.07);
+  line-height: 1.2;
+}
+.join-dot {
+  flex: none;
+  width: 0.6vw;
+  height: 0.6vw;
+  margin-right: 0.5vw;
+  border-radius: 50%;
+}
+.join-chip-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.join-chip-more {
+  color: var(--ink-2);
+}
 
 /* The next singer is called up by name. */
 .intro {
+  position: relative;
   height: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
+}
+#intro::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: 50vw;
+  height: 50vw;
+  margin: -25vw 0 0 -25vw;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(var(--singer-rgb, 88, 166, 255), 0.18),
+    rgba(var(--singer-rgb, 88, 166, 255), 0.06) 48%,
+    rgba(18, 8, 31, 0) 76%
+  );
+  pointer-events: none;
+}
+#intro > * {
+  position: relative;
+  z-index: 1;
 }
 .intro .label {
   font-size: 1.8vw;
@@ -1156,16 +1230,54 @@ p {
   color: var(--warm);
 }
 .intro-count {
-  height: 6vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 7.4vw;
   margin-top: 2vw;
   font-size: 2vw;
-  line-height: 6vw;
+  line-height: 1.2;
   color: var(--ink-2);
 }
 .intro-count.is-number {
-  font-size: 5vw;
+  font-size: 3.6vw;
   font-weight: 700;
   color: var(--ink);
+}
+.intro-ring {
+  position: relative;
+  width: 7.2vw;
+  height: 7.2vw;
+}
+.intro-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.intro-ring-track {
+  fill: none;
+  stroke: rgba(205, 189, 230, 0.18);
+  stroke-width: 4;
+}
+.intro-ring-arc {
+  fill: none;
+  stroke: var(--singer, var(--signal));
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s ease-out;
+}
+.intro-ring-num {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 /* The next song is still on its singer's phone: the way from there to the TV,
@@ -1293,16 +1405,57 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: q-row;
 }
 .next li {
   display: flex;
-  align-items: baseline;
-  padding: 0.35vw 0;
+  align-items: center;
+  padding: 0.28vw 0;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
+.next li:not(.more)::before {
+  counter-increment: q-row;
+  content: counter(q-row);
+  flex: none;
+  width: 1.65vw;
+  height: 1.65vw;
+  margin-right: 0.55vw;
+  border-radius: 50%;
+  background: rgba(205, 189, 230, 0.1);
+  color: var(--ink-2);
+  font-size: 1.25vw;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.65vw;
+  text-align: center;
+}
+.next li.is-first {
+  align-items: flex-start;
+}
+.next li.is-first::before {
+  margin-top: 0.15vw;
+  background: rgba(255, 217, 160, 0.16);
+  color: var(--warm);
+}
 .next li:last-child {
   border-bottom: 0;
+}
+.q-body {
+  flex: 1;
+  min-width: 0;
+}
+.q-top {
+  display: flex;
+  align-items: center;
+}
+.q-wave {
+  flex: none;
+  width: 1.4vw;
+  height: 0.7vw;
+  margin-left: 0.5vw;
+  color: var(--signal);
+  opacity: 0.7;
 }
 .who,
 .what {
@@ -1336,16 +1489,20 @@ p {
   color: var(--ink-2);
 }
 .next .is-first {
-  display: block;
+  display: flex;
 }
-.is-first .who,
-.is-first .what {
+.is-first .who {
   display: block;
+  flex: 1;
+  min-width: 0;
   max-width: none;
   margin-right: 0;
+  font-size: 1.6vw;
 }
 .is-first .what {
   display: -webkit-box;
+  max-width: none;
+  margin-right: 0;
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1356,9 +1513,6 @@ p {
   display: block;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.is-first .who {
-  font-size: 1.6vw;
 }
 .is-first .who.is-waiting {
   display: flex;
@@ -1931,7 +2085,8 @@ body:not(.is-wide).is-sliding .original-group {
 @media (prefers-reduced-motion: reduce) {
   .pill,
   .pill-icon,
-  .keycap {
+  .keycap,
+  .intro-ring-arc {
     transition: none;
   }
   .pill:active {

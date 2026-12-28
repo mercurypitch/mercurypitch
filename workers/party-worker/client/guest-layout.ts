@@ -18,12 +18,28 @@ export const CHEV =
 export interface TvSwitchOption<T extends string> {
   readonly value: T
   readonly label: string
+  readonly icon?: string
 }
 
+const MINI_SVG =
+  'class="tab-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+
 const STAGE_OPTIONS: readonly TvSwitchOption<StageLayout>[] = [
-  { value: 'both', label: 'Both' },
-  { value: 'big-lyrics', label: 'Big lyrics' },
-  { value: 'big-pitch', label: 'Big pitch' },
+  {
+    value: 'both',
+    label: 'Both',
+    icon: `<svg ${MINI_SVG}><rect x="2" y="2.5" width="12" height="5" rx="1" /><line x1="3" y1="10.5" x2="13" y2="10.5" /><line x1="4.5" y1="13" x2="11.5" y2="13" /></svg>`,
+  },
+  {
+    value: 'big-lyrics',
+    label: 'Big lyrics',
+    icon: `<svg ${MINI_SVG}><rect x="2" y="2.5" width="12" height="2.8" rx="0.8" /><line x1="2.5" y1="8.8" x2="13.5" y2="8.8" stroke-width="2" /><line x1="4" y1="12.5" x2="12" y2="12.5" stroke-width="2" /></svg>`,
+  },
+  {
+    value: 'big-pitch',
+    label: 'Big pitch',
+    icon: `<svg ${MINI_SVG}><rect x="2" y="2.5" width="12" height="7.5" rx="1.2" /><line x1="3.5" y1="13" x2="12.5" y2="13" /></svg>`,
+  },
 ]
 
 /** Shared segmented switch + conditional "This song only / Keep for every song"
@@ -42,10 +58,10 @@ export function tvSwitchHtml<T extends string>(opts: {
   const idAttr = escapeHtml(opts.itemId)
   const buttons = opts.options
     .map(
-      ({ value, label }) =>
+      ({ value, label, icon }) =>
         `<button type="button" class="tab" data-act="${opts.songAct}" ` +
         `data-id="${idAttr}" ${opts.attr}="${value}" ` +
-        `aria-pressed="${String(value === opts.active)}">${label}</button>`,
+        `aria-pressed="${String(value === opts.active)}">${icon ?? ''}<span>${label}</span></button>`,
     )
     .join('')
   const note =

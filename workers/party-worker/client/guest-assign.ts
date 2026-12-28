@@ -34,6 +34,8 @@ export function orderedGuests(guests: readonly PublicGuest[]): PublicGuest[] {
   return online.concat(offline)
 }
 
+const ICON_ASSIGN_SM = `<svg class="assign-chip-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" /><path d="M16 11h6M19 8v6" /></svg>`
+
 /** Compact "Assign" button beside the singer's name on the active stage card (#now). */
 export function nowAssignButtonHtml(
   state: PublicState,
@@ -43,8 +45,8 @@ export function nowAssignButtonHtml(
 ): string {
   if (!canAssign(state, host) || (state.tvOnline && state.tvBehind)) return ''
   return (
-    `<button type="button" class="link assign-link" data-act="assign-open" ` +
-    `data-id="${escapeHtml(item.id)}" aria-expanded="${String(open)}">Assign</button>`
+    `<button type="button" class="assign-chip${open ? ' is-open' : ''}" data-act="assign-open" ` +
+    `data-id="${escapeHtml(item.id)}" aria-expanded="${String(open)}">${ICON_ASSIGN_SM}<span>Assign</span></button>`
   )
 }
 

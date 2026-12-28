@@ -17,10 +17,24 @@ import { createLyricsQuestion, UnsupportedLyricsBrowserError, } from './lyrics-s
 import type { VideoLyricsCandidate, VideoLyricsContent, VideoLyricsRecordOutcome, VideoLyricsSearchOutcome, } from './video-lyrics-api'
 
 const FOLD_IDS = ['vl-fold-timing', 'vl-fold-other']
+const VL_SVG =
+  'class="tab-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
 const MODE_OPTIONS: readonly TvSwitchOption<VideoLyricsMode>[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'side', label: 'Beside' },
-  { value: 'below', label: 'Below' },
+  {
+    value: 'off',
+    label: 'Off',
+    icon: `<svg ${VL_SVG}><rect x="2" y="3" width="12" height="10" rx="1.5" /><line x1="2.5" y1="2.5" x2="13.5" y2="13.5" /></svg>`,
+  },
+  {
+    value: 'side',
+    label: 'Beside',
+    icon: `<svg ${VL_SVG}><rect x="2" y="3" width="6.5" height="10" rx="1" /><line x1="10.5" y1="5.5" x2="14" y2="5.5" /><line x1="10.5" y1="8" x2="14" y2="8" /><line x1="10.5" y1="10.5" x2="13" y2="10.5" /></svg>`,
+  },
+  {
+    value: 'below',
+    label: 'Below',
+    icon: `<svg ${VL_SVG}><rect x="2" y="2.5" width="12" height="6.5" rx="1" /><line x1="3" y1="11.5" x2="13" y2="11.5" /><line x1="4.5" y1="13.8" x2="11.5" y2="13.8" /></svg>`,
+  },
 ]
 
 export interface VideoLyricsLookupState {

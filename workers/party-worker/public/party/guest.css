@@ -36,21 +36,30 @@ p {
   margin: 0;
 }
 
-/* Header: the mark and the party, centred, with the connection pill below. */
+/* Header: centred on join/name/ended; compact single-row bar inside a party. */
 .top {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0.5rem 0 0.25rem;
 }
+.in-party .top {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+  gap: 0.5rem;
+}
 .brand {
   display: flex;
   align-items: center;
+  min-width: 0;
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
 }
 .brand-name {
   font-weight: 650;
+  white-space: nowrap;
 }
 .brand-sub {
   margin-left: 0.6rem;
@@ -58,37 +67,61 @@ p {
   border-left: 1px solid var(--line);
   font-weight: 450;
   color: var(--ink-2);
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  .in-party .brand-sub {
+    display: none;
+  }
 }
 .brand .mark {
   width: 1.75rem;
   height: 1.75rem;
-  margin-right: 0.55rem;
+  margin-right: 0.5rem;
 }
 .conn {
-  display: flex;
+  position: relative;
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  min-height: 1.875rem;
+  min-height: 2.25rem;
   margin-top: 0.6rem;
-  padding: 0 0.85rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(26, 11, 46, 0.7);
+  background: rgba(26, 11, 46, 0.75);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1;
   color: var(--ink-2);
 }
+.in-party .conn {
+  min-height: 2.75rem;
+  margin-top: 0;
+  padding: 0 0.75rem;
+}
 .conn .wave {
-  width: 1.125rem;
-  height: 0.5625rem;
-  margin-right: 0.5rem;
+  width: 1.05rem;
+  height: 0.525rem;
+  margin-right: 0.45rem;
 }
 .top.is-online .conn {
   border-color: rgba(88, 166, 255, 0.35);
   background: rgba(88, 166, 255, 0.1);
 }
+/* Connected is the healthy default: keep text for assistive tech, hide visually. */
 .top.is-online .conn-text {
-  color: var(--ink);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.top.is-online .conn-code {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
 }
 .top.is-waiting .conn-text {
   color: var(--ink-2);
@@ -97,13 +130,27 @@ p {
   color: var(--error);
 }
 .conn-code {
-  margin-left: 0.65rem;
-  padding-left: 0.65rem;
+  margin-left: 0.55rem;
+  padding-left: 0.55rem;
   border-left: 1px solid var(--line);
-  font-weight: 600;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--ink);
+}
+.conn-copy {
+  flex: none;
+  margin-left: 0.45rem;
+  color: var(--ink-3);
+}
+.conn-copied {
+  font-weight: 600;
+  color: var(--warm);
+}
+.conn.is-copied .conn-code,
+.conn.is-copied .conn-copy,
+.top:not(.is-online) .conn-copy {
+  display: none;
 }
 .conn-code:empty,
 .conn-text:empty {
@@ -300,12 +347,27 @@ button.link {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.assign-link {
+.assign-chip {
   flex: none;
-  margin: -0.6rem -0.25rem -0.6rem 0.5rem;
-  padding: 0 0.45rem;
-  font-size: 0.875rem;
+  min-height: 2.75rem;
+  margin: -0.45rem -0.1rem -0.45rem 0.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(205, 189, 230, 0.22);
+  border-radius: 999px;
+  background: rgba(205, 189, 230, 0.08);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+.assign-chip.is-open {
+  border-color: rgba(88, 166, 255, 0.55);
+  background: rgba(88, 166, 255, 0.14);
+  color: var(--ink);
+}
+.assign-chip-icon {
+  flex: none;
+  margin-right: 0.35rem;
+  color: var(--signal);
 }
 .assign-panel {
   margin-top: 0.6rem;
@@ -497,16 +559,25 @@ button.link {
   margin: 0.75rem -0.25rem 0;
 }
 .actions button {
-  flex: 1 1 8rem;
+  flex: 1 1 6.25rem;
   margin: 0.25rem;
 }
+.act-icon {
+  flex: none;
+  margin-right: 0.4rem;
+}
 
-/* The original singer: small beside Pause and Skip, and the slider below while
-   that is on. */
+/* The original singer: vocal-wave button beside Pause and Skip, with the slider below while on. */
 .now .actions .original {
-  flex: 0 0 2.75rem;
-  padding: 0;
+  flex: 0 0 auto;
+  min-width: 2.75rem;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
   color: var(--ink-2);
+}
+.now .actions .original svg {
+  flex: none;
+  margin-right: 0.35rem;
 }
 .now .actions .original.is-on {
   border-color: rgba(255, 217, 160, 0.55);
@@ -589,6 +660,16 @@ button.link {
   font-weight: 600;
   color: var(--ink-2);
 }
+.tab-icon {
+  flex: none;
+  margin-right: 0.35rem;
+  opacity: 0.85;
+}
+.tab[aria-selected='true'] .tab-icon,
+.tab[aria-pressed='true'] .tab-icon {
+  opacity: 1;
+  color: var(--signal);
+}
 .tab[aria-selected='true'],
 .tab[aria-pressed='true'] {
   background: rgba(205, 189, 230, 0.16);
@@ -644,11 +725,13 @@ button.link {
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
 }
-#now-party:not([hidden]) {
-  margin-top: 0.75rem;
-  padding-top: 0.35rem;
-  margin-bottom: -0.4rem;
-  border-top: 1px solid var(--line);
+.room-card {
+  margin-top: 1.5rem;
+  padding: 0.35rem 1rem;
+}
+.room-setting:not([hidden]) {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
 }
 .setting-toggle {
   display: flex;
@@ -882,8 +965,11 @@ button.link {
 }
 @media (max-width: 340px) {
   .layout-tabs .tab {
-    padding: 0 0.25rem;
-    font-size: 0.8125rem;
+    padding: 0 0.2rem;
+    font-size: 0.78rem;
+  }
+  .layout-tabs .tab-icon {
+    display: none;
   }
   .layout-note {
     font-size: 0.8125rem;
@@ -906,15 +992,19 @@ button.link {
 .songs .item:last-child {
   border-bottom: 0;
 }
-/* The credit's link: a line of text, with a thumb's room around it. */
+/* The credit's link: subtle muted metadata, still thumb-friendly. */
 .songs .who a {
   display: inline-block;
   margin: -0.8rem 0;
   padding: 0.8rem 0;
-  color: inherit;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.songs .who a:focus-visible,
+.songs .who a:active {
+  text-decoration: underline;
 }
 .songs .license {
-  display: block;
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
@@ -964,6 +1054,25 @@ button.link {
 }
 .my-turn:empty {
   display: none;
+}
+.my-turn-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.turn-icon {
+  flex: none;
+  margin-right: 0.4rem;
+}
+.my-turn-song {
+  display: block;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .my-next.is-next {
   margin-top: 1rem;
@@ -1054,6 +1163,13 @@ button.row:active {
 }
 .item .name {
   font-weight: 600;
+}
+.src-icon {
+  display: inline-block;
+  margin-left: 0.4rem;
+  vertical-align: -2px;
+  color: var(--ink-3);
+  opacity: 0.78;
 }
 .item .more {
   flex: none;
@@ -1173,22 +1289,15 @@ button.row:active {
   color: var(--ink-3);
   text-align: center;
 }
-.me {
-  margin-top: 1.25rem;
-  font-size: 0.875rem;
-  color: var(--ink-3);
-  text-align: center;
-}
-.me strong {
-  font-weight: 600;
-}
-
 .end {
   width: 100%;
-  margin-top: 0.5rem;
-  border-color: transparent;
-  background: none;
+  margin-top: 0.75rem;
+  border-color: rgba(255, 154, 154, 0.28);
+  background: rgba(255, 154, 154, 0.05);
   color: var(--error);
+}
+.end:active {
+  background: rgba(255, 154, 154, 0.14);
 }
 
 /* Folded parts: who is here, and the TV's log while it runs with ?debug=1. */
@@ -1226,10 +1335,17 @@ button.row:active {
   color: var(--ink-3);
 }
 .people {
-  margin-top: 1.25rem;
+  margin-top: 0;
+  padding: 0.15rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.people-icon {
+  flex: none;
+  margin-right: 0.45rem;
+  color: var(--ink-3);
 }
 .people ul {
-  margin: 0;
+  margin: 0 0 0.45rem;
   padding: 0;
   list-style: none;
 }
@@ -1237,7 +1353,14 @@ button.row:active {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
-  margin-top: 0.25rem;
+  margin-top: 0.15rem;
+}
+.guest-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.55rem;
+  border-radius: 50%;
 }
 .people .name {
   flex: 1;
@@ -1253,9 +1376,52 @@ button.row:active {
 }
 .tag {
   flex: none;
-  font-size: 0.8125rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(205, 189, 230, 0.22);
+  border-radius: 999px;
+  background: rgba(205, 189, 230, 0.08);
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-2);
+}
+.me-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+  padding: 0.15rem 0;
+}
+.me-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.me-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-who strong {
+  font-weight: 600;
+}
+.me-who .tag {
+  margin-left: 0.5rem;
+}
+.rename-btn {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-right: -0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+}
+.rename-btn:active {
+  background: rgba(205, 189, 230, 0.12);
+  color: var(--ink);
 }
 .tvlog-lines {
   max-height: 55vh;
@@ -1312,16 +1478,20 @@ button.row:active {
   justify-content: center;
   width: 44px;
   height: 44px;
-  color: var(--ink-2);
+  color: var(--ink-3);
   cursor: pointer;
   list-style: none;
+}
+.info[open] summary {
+  color: var(--signal);
 }
 .info summary::-webkit-details-marker {
   display: none;
 }
 .info p {
   flex-basis: 100%;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 .pick-refused {

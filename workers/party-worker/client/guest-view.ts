@@ -34,11 +34,22 @@ const SCORED_MS = 25000
 
 const ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+const ACT_ICON_ATTRS =
+  'class="act-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+const SRC_ICON_ATTRS =
+  'class="src-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
 const ICON_UP = `<svg ${ICON_ATTRS}><polyline points="18 15 12 9 6 15" /></svg>`
 const ICON_DOWN = `<svg ${ICON_ATTRS}><polyline points="6 9 12 15 18 9" /></svg>`
 const ICON_FIRST = `<svg ${ICON_ATTRS}><path d="M5 5h14" /><polyline points="18 15 12 9 6 15" /><path d="M12 9v11" /></svg>`
 const ICON_MORE = `<svg class="more" ${ICON_ATTRS}><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>`
 const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v4.8M13.8 11v4.8" /></svg>`
+const ICON_PAUSE = `<svg ${ACT_ICON_ATTRS}><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>`
+const ICON_PLAY = `<svg ${ACT_ICON_ATTRS}><polygon points="6 3 20 12 6 21 6 3" /></svg>`
+const ICON_SKIP = `<svg ${ACT_ICON_ATTRS}><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" /></svg>`
+const ICON_POWER = `<svg ${ACT_ICON_ATTRS}><path d="M18.36 6.64a9 9 0 1 1-12.73 0" /><line x1="12" y1="2" x2="12" y2="12" /></svg>`
+const ICON_STAGE_UP = `<svg class="turn-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>`
+const ICON_SRC_YT = `<svg ${SRC_ICON_ATTRS}><rect x="2" y="5" width="20" height="14" rx="3" /><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" /></svg>`
+const ICON_SRC_MP = `<svg ${SRC_ICON_ATTRS}><path d="M2 12c3.2-5 6.8-5 10 0s6.8 5 10 0" /></svg>`
 
 let armed: { action: string; until: number } | null = null
 let openRow: string | null = null
@@ -244,13 +255,13 @@ function playbackButtons(state: PublicState, current: PublicItem): string {
   if (state.tvOnline && state.tvBehind) return ''
   let pause = ''
   if (!state.tvOnline || state.tvReady) {
-    const [act, label] = state.paused
-      ? ['resume', 'Resume']
-      : ['pause', 'Pause']
-    pause = `<button type="button" data-act="${act}" data-id="${escapeHtml(current.id)}">${label}</button>`
+    const [act, icon, label] = state.paused
+      ? ['resume', ICON_PLAY, 'Resume']
+      : ['pause', ICON_PAUSE, 'Pause']
+    pause = `<button type="button" data-act="${act}" data-id="${escapeHtml(current.id)}">${icon}<span>${label}</span></button>`
   }
   const skip = isArmed(`skip:${current.id}`) ? 'Tap again to skip' : 'Skip'
-  return `<div class="actions">${pause}<button type="button" data-act="skip">${skip}</button>${originalButton(state)}</div>${originalSlider(state)}`
+  return `<div class="actions">${pause}<button type="button" data-act="skip">${ICON_SKIP}<span>${skip}</span></button>${originalButton(state)}</div>${originalSlider(state)}`
 }
 
 function nowLabel(state: PublicState, mine: boolean): string {
@@ -333,6 +344,7 @@ function renderNowIdle(
   hint: string,
 ): void {
   now.className = 'card now'
+  now.style.removeProperty('--singer')
   const line = state.history.length === 0 ? 'Nobody yet' : 'The stage is free'
   setHtml(
     'now-main',
@@ -460,7 +472,17 @@ function renderMyTurn(state: PublicState): void {
   const news = topNews(top ?? stranded)
   const isTrouble = news !== null && news.isTrouble
   // What is wrong comes first. Then whose turn it is can wait.
-  setText('my-turn', isTrouble ? news.line : line)
+  if (isTrouble) {
+    setText('my-turn', news.line)
+  } else if (next !== null && line !== '') {
+    setHtml(
+      'my-turn',
+      `<span class="my-turn-label">${ICON_STAGE_UP}<span>${escapeHtml(line)}</span></span>` +
+        `<span class="my-turn-song">${escapeHtml(displayTitle(next.title))}</span>`,
+    )
+  } else {
+    setText('my-turn', line)
+  }
   byId('my-next').className =
     `my-next${top !== null || news !== null ? ' is-next' : ''}${isTrouble ? ' is-trouble' : ''}`
   setHtml('my-trip', isTrouble ? newsHtml(news, '') : newsHtml(news))
@@ -544,9 +566,10 @@ function rowMenu(
 }
 
 function songText(item: PublicItem, note: string): string {
+  const src = item.media.kind === 'youtube' ? ICON_SRC_YT : ICON_SRC_MP
   return (
     `<span class="meta"><span class="title">${escapeHtml(displayTitle(item.title))}</span>` +
-    `<span class="who"><span class="name" ${inkAttr(item.guestId)}>${isMine(item) ? 'You' : escapeHtml(item.guestName)}</span>${note}</span></span>`
+    `<span class="who"><span class="name" ${inkAttr(item.guestId)}>${isMine(item) ? 'You' : escapeHtml(item.guestName)}</span>${src}${note}</span></span>`
   )
 }
 
@@ -674,12 +697,16 @@ function renderPeople(state: PublicState): void {
         ? `<button type="button" data-act="host" data-id="${escapeHtml(guest.id)}">Make host</button>`
         : ''
     const name = guest.id === phone.guestId ? 'You' : escapeHtml(guest.name)
-    return `<li><span class="name" ${inkAttr(guest.id)}>${name}</span>${role}${share}</li>`
+    const dot = `<i class="guest-dot" style="background:${inkOf(guest.id)}" aria-hidden="true"></i>`
+    return `<li>${dot}<span class="name" ${inkAttr(guest.id)}>${name}</span>${role}${share}</li>`
   })
   setHtml('people', rows.join(''))
   const end = byId('end')
   end.hidden = !host
-  end.textContent = isArmed('end') ? 'Tap again to end the party' : 'End party'
+  setHtml(
+    'end',
+    `${ICON_POWER}<span>${isArmed('end') ? 'Tap again to end the party' : 'End party'}</span>`,
+  )
 }
 
 /** After the party: who sang what, and this phone's best. */

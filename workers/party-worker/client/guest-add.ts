@@ -90,15 +90,27 @@ function canReadClipboard(): boolean {
   return clipboard !== undefined && typeof clipboard.readText === 'function'
 }
 
+const ADD_ICON_ATTRS =
+  'class="act-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+const ICON_PASTE = `<svg ${ADD_ICON_ATTRS}><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>`
+const ICON_SEARCH = `<svg ${ADD_ICON_ATTRS}><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>`
+const ICON_PLUS = `<svg ${ADD_ICON_ATTRS}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>`
+
 /** Paste while the field is empty, Search for a name, Add for a link. */
 function renderAddButton(): void {
   const value = field().value.trim()
   const button = byId<HTMLButtonElement>('add-button')
   const canPaste = value === '' && canReadClipboard()
   let label = 'Add'
-  if (canPaste) label = 'Paste'
-  else if (value !== '' && !looksLikeLink(value)) label = 'Search'
-  button.textContent = label
+  let icon = ICON_PLUS
+  if (canPaste) {
+    label = 'Paste'
+    icon = ICON_PASTE
+  } else if (value !== '' && !looksLikeLink(value)) {
+    label = 'Search'
+    icon = ICON_SEARCH
+  }
+  setHtml('add-button', `${icon}<span>${label}</span>`)
   button.disabled = isWaiting || (value === '' && !canPaste)
 }
 
@@ -158,8 +170,7 @@ function renderExamples(): void {
     const title = escapeHtml(song.title)
     return (
       `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
-      `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${minutes(song.duration)}</span>` +
-      `<span class="license">${song.license}</span></span>` +
+      `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${minutes(song.duration)} · <span class="license">${song.license}</span></span></span>` +
       `<button type="button" data-song="${song.id}"${live || isWaiting ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${live ? 'Added' : 'Add'}</button></div></li>`
     )
   })
