@@ -268,6 +268,30 @@ function createSliderControl(
     }
   }
 
+  function followWithId(said: OriginalSinger, id: string): void {
+    if (sentId !== null && id !== sentId) return
+    if (
+      sentId !== null &&
+      sentSetting !== null &&
+      sameSetting(said, sentSetting)
+    ) {
+      askedAt = 0
+      if (sameAs(sentSetting)) sentId = null
+      return
+    }
+    clearSend()
+    sentId = null
+    askedAt = 0
+    take(said)
+  }
+
+  function followWithoutId(said: OriginalSinger): void {
+    if (sendTimer !== 0 && !sameAs(sentSetting)) return
+    if (!sameSetting(said, setting) && Date.now() - askedAt < ASKED_MS) return
+    askedAt = 0
+    take(said)
+  }
+
   return {
     setting: () => setting,
     hasArrows,
@@ -284,28 +308,8 @@ function createSliderControl(
     follow(party: PublicState | null) {
       const said = party === null ? undefined : party.original
       if (said === undefined) return
-      if (said.id !== undefined) {
-        if (sentId !== null && said.id !== sentId) return
-        if (
-          sentId !== null &&
-          sentSetting !== null &&
-          sameSetting(said, sentSetting)
-        ) {
-          askedAt = 0
-          if (sameAs(sentSetting)) sentId = null
-          return
-        }
-        clearSend()
-        sentId = null
-        askedAt = 0
-        take(said)
-        return
-      }
-      // Older room (or before the first TV id in this party): main's rule.
-      if (sendTimer !== 0 && !sameAs(sentSetting)) return
-      if (!sameSetting(said, setting) && Date.now() - askedAt < ASKED_MS) return
-      askedAt = 0
-      take(said)
+      if (said.id !== undefined) followWithId(said, said.id)
+      else followWithoutId(said)
     },
     act,
   }
