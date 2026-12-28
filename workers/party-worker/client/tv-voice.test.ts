@@ -243,4 +243,35 @@ describe('the singer’s phone at the TV', () => {
     expect(states).toEqual(['connecting', 'listening', 'off'])
     expect(links).toEqual([true, false])
   })
+
+  it('hangs up the previous singer when the active song is reassigned to another guest', async () => {
+    const { voice, states, links, offer } = setUp()
+    const base = song('i1')
+    voice.follow(base)
+    offer('i1', 1)
+    await settle()
+    const [first] = FakeLink.all
+    first.ondatachannel?.({ channel: first.channel })
+    first.channel.onmessage?.({ data: '[1,60,0.7]' })
+    expect(states).toEqual(['connecting', 'listening'])
+
+    // Same song id, new guestId -> previous singer's mic closes cleanly.
+    voice.follow({ ...base, guestId: 'g2', guestName: 'Ben' })
+    expect(first.isClosed).toBe(true)
+    expect(states).toEqual(['connecting', 'listening', 'off'])
+    expect(links).toEqual([true, false])
+
+    // New singer's mic offer for the same song id connects cleanly.
+    offer('i1', 2)
+    await settle()
+    const [, second] = FakeLink.all
+    second.ondatachannel?.({ channel: second.channel })
+    expect(states).toEqual([
+      'connecting',
+      'listening',
+      'off',
+      'connecting',
+      'listening',
+    ])
+  })
 })

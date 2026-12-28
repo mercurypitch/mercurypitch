@@ -43,6 +43,8 @@ export interface QueueItem {
   title: string
   by: string
   guestId: string
+  /** Guest who added the song when someone else is assigned to sing it. */
+  addedBy?: string
   addedAt: number
   round: number
   /** Set by the host's "Play next": boosted songs go first, latest first. */
@@ -265,13 +267,18 @@ export function checkCanAdd(
   if (live.concat(state.queue).some((item) => sameMedia(item.media, media))) {
     return fail('duplicate')
   }
-  // Videos that can't play for now keep nobody from a song that can.
-  const isAside = (item: QueueItem): boolean =>
-    state.noVideos && item.media.kind === 'youtube' && media.kind !== 'youtube'
-  const waiting = state.queue.filter(
-    (item) => item.guestId === guestId && !isAside(item),
-  ).length
-  if (waiting >= PARTY_LIMITS.maxWaitingPerGuest) return fail('guest_limit')
+  // Hosts may queue many songs at once (for example, to assign them to guests).
+  if (!isHost(state, guestId)) {
+    // Videos that can't play for now keep nobody from a song that can.
+    const isAside = (item: QueueItem): boolean =>
+      state.noVideos &&
+      item.media.kind === 'youtube' &&
+      media.kind !== 'youtube'
+    const waiting = state.queue.filter(
+      (item) => item.guestId === guestId && !isAside(item),
+    ).length
+    if (waiting >= PARTY_LIMITS.maxWaitingPerGuest) return fail('guest_limit')
+  }
   return OK
 }
 
@@ -399,6 +406,7 @@ function enqueue(
   guestId: string,
   song: SongMeta,
   now: number,
+  addedBy?: string,
 ): Outcome {
   const guest = state.guests.find((g) => g.id === guestId)
   if (guest === undefined) return fail('not_joined')
@@ -414,6 +422,7 @@ function enqueue(
     title: song.title,
     by: song.by,
     guestId,
+    ...(addedBy !== undefined && addedBy !== guestId ? { addedBy } : {}),
     addedAt: now,
     round: Math.max(state.currentRound, latest + 1),
     boost: 0,
@@ -602,7 +611,44 @@ export function singAgain(
     return check
   }
   const { media, title, by } = played
-  return enqueue(state, played.guestId, { media, title, by }, now)
+  return enqueue(
+    state,
+    played.guestId,
+    { media, title, by },
+    now,
+    played.addedBy,
+  )
+}
+
+/** Host or TV: assigns a song on stage or in the queue to another guest.
+ * Preserves `addedBy` so phone-song transfer stays tied to the uploading phone. */
+export function assignSinger(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+  guestId: string,
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.status === 'ended') return fail('ended')
+  const guest = state.guests.find((g) => g.id === guestId)
+  if (guest === undefined) return OK
+  const item =
+    state.current?.id === itemId
+      ? state.current
+      : state.queue.find((each) => each.id === itemId)
+  if (item === undefined || item.guestId === guestId) return OK
+  const uploader = item.addedBy ?? item.guestId
+  item.guestId = guestId
+  if (uploader === guestId) delete item.addedBy
+  else item.addedBy = uploader
+  if (item === state.current) {
+    if (item.cheers?.[guestId] !== undefined) {
+      delete item.cheers[guestId]
+      if (Object.keys(item.cheers).length === 0) delete item.cheers
+    }
+    guest.playedRound = Math.max(guest.playedRound, item.round)
+  }
+  return OK
 }
 
 /** A press that names another song than the one on stage came too late. */

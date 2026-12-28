@@ -19,7 +19,7 @@ import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import { tickAfter } from './party-after'
 import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
+import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
 import type { RoomPresence } from './party-public'
 import { readPresence, toPublicState } from './party-public'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
@@ -250,17 +250,26 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       ws.serializeAttachment({ ...page, songIds } satisfies Attachment)
   }
 
-  /** One page that can send this song, its singer's if there is one: a guest
+  /** One page that can send this song, its uploader's if there is one: a guest
    * with two open would answer twice. */
-  private phoneWith({ media, guestId }: QueueItem): WebSocket | undefined {
+  private phoneWith({
+    media,
+    guestId,
+    addedBy,
+  }: QueueItem): WebSocket | undefined {
     const able = this.ctx
       .getWebSockets()
       .filter((socket) => canSend(readAttachment(socket), media.id))
-    const isSingers = (socket: WebSocket): boolean => {
-      const page = readAttachment(socket)
-      return page.role === 'guest' && page.guestId === guestId
-    }
-    return able.find(isSingers) ?? able[0]
+    const ownerId = addedBy ?? guestId
+    const belongsTo =
+      (id: string) =>
+      (socket: WebSocket): boolean => {
+        const page = readAttachment(socket)
+        return page.role === 'guest' && page.guestId === id
+      }
+    return (
+      able.find(belongsTo(ownerId)) ?? able.find(belongsTo(guestId)) ?? able[0]
+    )
   }
 
   /** The page a song can come from, as long as this TV waits for it. */
@@ -493,6 +502,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return playNext(party, actor, text(msg.itemId))
       case 'move':
         return moveItem(party, actor, text(msg.itemId), Number(msg.by) || 0)
+      case 'assign':
+        return assignSinger(party, actor, text(msg.itemId), text(msg.guestId))
       case 'again':
         return singAgain(party, actor, text(msg.itemId), now)
       case 'skip':

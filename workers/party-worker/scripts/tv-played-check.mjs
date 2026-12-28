@@ -240,9 +240,9 @@ try {
     'a tap opens one row’s menu, up and down where they apply',
     closed === 0 &&
       rows.every((row) => row.open === 1) &&
-      rows[0].acts === 'down,remove' &&
-      rows[1].acts === 'next,up,down,remove' &&
-      rows[2].acts === 'next,up,remove',
+      rows[0].acts === 'down,assign-open,remove' &&
+      rows[1].acts === 'next,up,down,assign-open,remove' &&
+      rows[2].acts === 'next,up,assign-open,remove',
     { closed, rows },
   )
   await host.click('#queue .item.is-open [data-act="up"]')

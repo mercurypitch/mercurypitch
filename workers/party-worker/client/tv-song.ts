@@ -35,6 +35,7 @@ export interface SongPlayer extends StagePlayer {
   /** The TV mic sign state, or null when hidden. */
   micState(state: MicSignState | null): void
   layout(mode: StageLayout): void
+  singer(name: string, ink: string): void
 }
 
 export function createSongPlayer(
@@ -233,6 +234,9 @@ export function createSongPlayer(
     layout(mode) {
       stageLayout = mode
       stage?.layout?.(mode)
+    },
+    singer(name, ink) {
+      stage?.singer?.(name, ink)
     },
     describe: () =>
       `song ${sound.describe()}${original.describe()} | ${stage === null ? 'no stage' : stage.describe()}`,

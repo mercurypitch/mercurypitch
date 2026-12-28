@@ -86,6 +86,9 @@ export function toPublicState(
     by: item.by,
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
+    ...(item.addedBy !== undefined && item.addedBy !== item.guestId
+      ? { addedBy: item.addedBy }
+      : {}),
     arrival: arrivalOf(item),
     cheers: item.cheers,
   })

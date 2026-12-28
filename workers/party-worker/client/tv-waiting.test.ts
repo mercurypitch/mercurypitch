@@ -109,6 +109,28 @@ describe('the card for a song that is still on a phone', () => {
       'Open the party page on it.',
     )
   })
+
+  it('names the uploader’s phone when a host assigned their song to another guest', () => {
+    const guests = [
+      { id: 'g1', name: 'Ana', isHost: true, online: true },
+      { id: 'g2', name: 'Ben', isHost: false, online: false },
+    ]
+    const assigned = item('a', {
+      guestId: 'g2',
+      guestName: 'Ben',
+      addedBy: 'g1',
+    })
+    const coming = waitingCard(party([assigned], { guests }), songs({ a: 0.5 }))
+    expect(coming?.item.guestName).toBe('Ben')
+    expect(coming?.line).toBe('Coming from Ana’s phone, 50%')
+
+    const missing = waitingCard(
+      party([{ ...assigned, arrival: 'missing' }], { guests }),
+      songs(),
+    )
+    expect(missing?.line).toBe('Waiting for Ana’s phone')
+    expect(missing?.help).toBe('Ana may have to pick the song again.')
+  })
 })
 
 describe('the card for a video while YouTube plays nothing here', () => {
