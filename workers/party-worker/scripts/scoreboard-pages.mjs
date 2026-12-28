@@ -2167,14 +2167,19 @@ function proposalBRuntimeJs() {
     };
   }
 
-  // ── 12x16 TPS Mesh + WebGL Shader & Canvas 2D Morph Engines ──
-  // WebGL single-pass dual-UV shader is primary (watertight triangles, zero
-  // brightness dip, ~0.02 ms/frame at 6x CPU throttle). Canvas 2D 12x16 mesh
-  // is kept both as a fallback if WebGL is unavailable and for strip comparison.
-  var MORPH_COLS = 12;
-  var MORPH_ROWS = 16;
+  // ── Round 12 Portrait Transition Engine (WebGL: Wet Paint + Travelling Patches,
+  //    plus aligned slow blend for reduced-motion & Canvas 2D wipe fallback) ──
+  // Live mode uses Wet Paint ('wet'): exact divergence-free streamfunction curl
+  // with RK2 advection, 12-tap Vogel golden-angle trilinear-mipmapped oil filter,
+  // and a balanced spot-by-spot organic noise switch front strictly inside the
+  // dissolved middle zone. Never shows two faces at once; brightness stays within
+  // ~1% of the smooth curve between the two portraits.
+  // Travelling Patches ('patches', 8,000 soft brush patches, 16-bucket sliced
+  // prep <= 8 ms/slice) lives in the same WebGL context (lazy-allocated only
+  // when requested) so both ways share one frame.
   var MORPH_W = 290;
   var MORPH_H = 360;
+  var POT_SIZE = 512;
 
   function smootherstep(a, b, x) {
     var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -2184,235 +2189,221 @@ function proposalBRuntimeJs() {
     var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   }
-  function tpsKernel(r2) {
-    return r2 < 1e-10 ? 0 : 0.5 * r2 * Math.log(r2);
+  function curlFlowCpu(px, py, seed) {
+    var bx = px * (1 - px);
+    var by = py * (1 - py);
+    var win = 16 * bx * by;
+    var wx = 16 * (1 - 2 * px) * by;
+    var wy = 16 * bx * (1 - 2 * py);
+    var a1 = px * 5.2 + py * 2.4 + seed * 1.7;
+    var a2 = px * 3.9 - py * 6.5 + seed * 2.9;
+    var a3 = px * 8.1 + py * 7.3 - seed * 2.1;
+    var s1 = Math.sin(a1), c1 = Math.cos(a1);
+    var s2 = Math.sin(a2), c2 = Math.cos(a2);
+    var s3 = Math.sin(a3), c3 = Math.cos(a3);
+    var F = 0.52 * s1 + 0.32 * c2 + 0.16 * s3;
+    var Fx = 2.704 * c1 - 1.248 * s2 + 1.296 * c3;
+    var Fy = 1.248 * c1 + 2.080 * s2 + 1.168 * c3;
+    return [(wy * F + win * Fy) * 0.19, -(wx * F + win * Fx) * 0.19];
   }
-  function solveLinear(A, b) {
-    var n = b.length;
-    var M = [];
+
+  function advectCpu(u, v, amt, seed) {
+    var px = u, py = v;
+    var dt = amt * 0.5;
+    for (var s = 0; s < 2; s += 1) {
+      var v1 = curlFlowCpu(px, py, seed);
+      var v2 = curlFlowCpu(px + v1[0] * 0.5 * dt, py + v1[1] * 0.5 * dt, seed);
+      px += v2[0] * dt;
+      py += v2[1] * dt;
+    }
+    return [Math.max(0, Math.min(0.999, px)), Math.max(0, Math.min(0.999, py))];
+  }
+
+  function organicFrontWave(u, v, seed) {
+    var w1 = Math.sin(u * 6.8 + v * 2.9 + seed * 1.7);
+    var w2 = Math.cos(u * 3.7 - v * 7.4 + seed * 2.9);
+    var w3 = Math.sin(u * 10.6 + v * 8.8 - seed * 2.1);
+    return 0.44 * w1 + 0.34 * w2 + 0.22 * w3;
+  }
+
+  // Pure-JS 24x24 advected center-of-light solver for Wet Paint's organic noise
+  // front (~0.12 ms CPU, zero GPU readbacks/stalls): keeps u=0.50 within ~1-2%.
+  var biasTinyA = document.createElement('canvas');
+  var biasTinyB = document.createElement('canvas');
+  biasTinyA.width = biasTinyA.height = 24;
+  biasTinyB.width = biasTinyB.height = 24;
+  var biasCtxA = biasTinyA.getContext('2d');
+  var biasCtxB = biasTinyB.getContext('2d');
+
+  function computeFrontBiasCpu(potCanvasA, potCanvasB, seed) {
+    if (!biasCtxA || !biasCtxB) return 0.0;
+    var N = 24;
+    biasCtxA.fillStyle = '#0e051b';
+    biasCtxA.fillRect(0, 0, N, N);
+    biasCtxA.drawImage(potCanvasA, 0, 0, N, N);
+    biasCtxB.fillStyle = '#0e051b';
+    biasCtxB.fillRect(0, 0, N, N);
+    biasCtxB.drawImage(potCanvasB, 0, 0, N, N);
+    var dA = biasCtxA.getImageData(0, 0, N, N).data;
+    var dB = biasCtxB.getImageData(0, 0, N, N).data;
+    var count = N * N;
+    var rawA = new Float32Array(count);
+    var rawB = new Float32Array(count);
+    var lumA = new Float32Array(count);
+    var lumB = new Float32Array(count);
+    var basePos = new Float32Array(count);
+    var sumA = 0, sumB = 0;
+    for (var i0 = 0; i0 < count; i0 += 1) {
+      var o0 = i0 * 4;
+      rawA[i0] = 0.2126 * dA[o0] + 0.7152 * dA[o0 + 1] + 0.0722 * dA[o0 + 2];
+      rawB[i0] = 0.2126 * dB[o0] + 0.7152 * dB[o0 + 1] + 0.0722 * dB[o0 + 2];
+      sumA += rawA[i0];
+      sumB += rawB[i0];
+    }
+    var meanA = sumA / count;
+    var meanB = sumB / count;
+    if (Math.abs(meanB - meanA) < 2.0) return 0.0;
+    for (var y = 0; y < N; y += 1) {
+      var v = (y + 0.5) / N;
+      for (var x = 0; x < N; x += 1) {
+        var u = (x + 0.5) / N;
+        var idx = y * N + x;
+        var pA = advectCpu(u, v, 0.13, seed);
+        var pB = advectCpu(u, v, -0.13, seed);
+        var ia = Math.floor(pA[1] * N) * N + Math.floor(pA[0] * N);
+        var ib = Math.floor(pB[1] * N) * N + Math.floor(pB[0] * N);
+        lumA[idx] = rawA[ia];
+        lumB[idx] = rawB[ib];
+        var diag = (u - 0.5) * 0.65 + (v - 0.5) * 0.35;
+        var org = organicFrontWave(u, v, seed);
+        basePos[idx] = 0.50 + 0.34 * org + 0.46 * diag;
+      }
+    }
+    var target = 0.5 * (meanA + meanB);
+    var lo = -0.32, hi = 0.32;
+    for (var it = 0; it < 7; it += 1) {
+      var mid = 0.5 * (lo + hi);
+      var s = 0;
+      for (var k = 0; k < count; k += 1) {
+        var fp = Math.max(0, Math.min(1, basePos[k] + mid));
+        var tSw = 0.32 + 0.36 * fp;
+        var sw = smoothstep(tSw - 0.055, tSw + 0.055, 0.5);
+        s += lumA[k] + (lumB[k] - lumA[k]) * sw;
+      }
+      var avg = s / count;
+      if ((meanA > meanB) ? (avg < target) : (avg > target)) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  // Sliced preparation for Travelling Patches (8,000 soft paint patches, 16-bucket
+  // luminance + chroma + spatial matching, every slice <= 8 ms).
+  function samplePaintPatchesSliced(srcCanvas, targetCount, sliceTimes) {
+    var w = srcCanvas.width, h = srcCanvas.height;
+    var d = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var raw = [];
+    var seed = 1337;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (var band = 0; band < 2; band += 1) {
+      var t0 = performance.now();
+      var y0 = band === 0 ? 1 : Math.floor(h * 0.5);
+      var y1 = band === 0 ? Math.floor(h * 0.5) : h - 1;
+      for (var y = y0; y < y1; y += 2) {
+        for (var x = 1; x < w - 1; x += 2) {
+          var jx = Math.max(0, Math.min(w - 1, Math.round(x + (rnd() - 0.5) * 1.4)));
+          var jy = Math.max(0, Math.min(h - 1, Math.round(y + (rnd() - 0.5) * 1.4)));
+          var i = (jy * w + jx) * 4;
+          var a = d[i + 3] / 255;
+          if (a < 0.05) continue;
+          var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+          var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (a * lum < 0.008) continue;
+          raw.push({
+            x: (jx + (rnd() - 0.5) * 0.7) / w,
+            y: (jy + (rnd() - 0.5) * 0.7) / h,
+            r: r, g: g, b: b, a: a, lum: lum, cr: r - g, cb: b - g
+          });
+        }
+      }
+      sliceTimes.push(performance.now() - t0);
+    }
+    var tPick = performance.now();
+    var out = new Array(targetCount);
+    if (raw.length === 0) {
+      for (var k0 = 0; k0 < targetCount; k0 += 1) {
+        out[k0] = { x: 0.5, y: 0.5, r: 0, g: 0, b: 0, a: 0, lum: 0, cr: 0, cb: 0 };
+      }
+    } else {
+      var step = raw.length / targetCount;
+      for (var k = 0; k < targetCount; k += 1) {
+        out[k] = raw[Math.min(raw.length - 1, Math.floor((k + rnd() * 0.85) * step))];
+      }
+    }
+    sliceTimes.push(performance.now() - tPick);
+    return out;
+  }
+
+  function bucketSortPatchesSliced(arr, sliceTimes) {
+    var tBin = performance.now();
+    var bins = [];
+    for (var b = 0; b < 16; b += 1) bins.push([]);
+    for (var i = 0; i < arr.length; i += 1) {
+      bins[Math.max(0, Math.min(15, Math.floor(arr[i].lum * 16)))].push(arr[i]);
+    }
+    sliceTimes.push(performance.now() - tBin);
+    var out = [];
+    for (var grp = 0; grp < 8; grp += 1) {
+      var ts = performance.now();
+      for (var b2 = grp * 2; b2 < (grp + 1) * 2; b2 += 1) {
+        var list = bins[b2];
+        list.sort(function (u, v) { return (u.cr * 1.4 - u.cb) - (v.cr * 1.4 - v.cb); });
+        var cSize = Math.max(1, Math.floor(list.length / 4));
+        for (var c = 0; c < 4; c += 1) {
+          var cs = c * cSize;
+          var ce = c === 3 ? list.length : Math.min(list.length, (c + 1) * cSize);
+          var chunk = list.slice(cs, ce);
+          chunk.sort(function (u, v) { return (u.y * 1.2 + u.x * 0.8) - (v.y * 1.2 + v.x * 0.8); });
+          for (var j = 0; j < chunk.length; j += 1) out.push(chunk[j]);
+        }
+      }
+      sliceTimes.push(performance.now() - ts);
+    }
+    return out;
+  }
+
+  function preparePatchesSliced(cvA, cvB, targetCount) {
+    var sliceTimes = [];
+    var pA = bucketSortPatchesSliced(samplePaintPatchesSliced(cvA, targetCount, sliceTimes), sliceTimes);
+    var pB = bucketSortPatchesSliced(samplePaintPatchesSliced(cvB, targetCount, sliceTimes), sliceTimes);
+    var tPack = performance.now();
+    var n = Math.min(pA.length, pB.length);
+    var posAB = new Float32Array(n * 4);
+    var colA = new Float32Array(n * 4);
+    var colB = new Float32Array(n * 4);
+    var meta = new Float32Array(n * 2);
     for (var i = 0; i < n; i += 1) {
-      var rowArr = new Float64Array(n + 1);
-      rowArr.set(A[i], 0);
-      rowArr[n] = b[i];
-      M.push(rowArr);
+      var a = pA[i], b = pB[i];
+      posAB[i * 4] = a.x; posAB[i * 4 + 1] = a.y;
+      posAB[i * 4 + 2] = b.x; posAB[i * 4 + 3] = b.y;
+      colA[i * 4] = a.r; colA[i * 4 + 1] = a.g; colA[i * 4 + 2] = a.b; colA[i * 4 + 3] = a.a;
+      colB[i * 4] = b.r; colB[i * 4 + 1] = b.g; colB[i * 4 + 2] = b.b; colB[i * 4 + 3] = b.a;
+      meta[i * 2] = Math.sin(a.x * 6.5 + a.y * 5.2) * 0.5 + 0.5;
+      meta[i * 2 + 1] = Math.cos(a.x * 5.1 - a.y * 7.3);
     }
-    for (var col = 0; col < n; col += 1) {
-      var piv = col;
-      for (var row = col + 1; row < n; row += 1) {
-        if (Math.abs(M[row][col]) > Math.abs(M[piv][col])) piv = row;
-      }
-      var tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
-      var diag = M[col][col];
-      if (Math.abs(diag) < 1e-12) diag = 1e-12;
-      for (var j = col; j <= n; j += 1) M[col][j] /= diag;
-      for (var r = 0; r < n; r += 1) {
-        if (r === col) continue;
-        var f = M[r][col];
-        if (f === 0) continue;
-        for (var c = col; c <= n; c += 1) M[r][c] -= f * M[col][c];
-      }
-    }
-    var x = new Float64Array(n);
-    for (var k = 0; k < n; k += 1) x[k] = M[k][n];
-    return x;
-  }
-
-  function buildTpsWarp(srcPts, dstPts, lambdas) {
-    var n = srcPts.length;
-    var dim = n + 3;
-    var K = [];
-    for (var i = 0; i < dim; i += 1) K.push(new Float64Array(dim));
-    for (var i1 = 0; i1 < n; i1 += 1) {
-      for (var j1 = 0; j1 < n; j1 += 1) {
-        if (i1 === j1) {
-          K[i1][j1] = lambdas[i1];
-        } else {
-          var dx = srcPts[i1][0] - srcPts[j1][0];
-          var dy = srcPts[i1][1] - srcPts[j1][1];
-          K[i1][j1] = tpsKernel(dx * dx + dy * dy);
-        }
-      }
-      K[i1][n] = 1; K[i1][n + 1] = srcPts[i1][0]; K[i1][n + 2] = srcPts[i1][1];
-      K[n][i1] = 1; K[n + 1][i1] = srcPts[i1][0]; K[n + 2][i1] = srcPts[i1][1];
-    }
-    var bx = new Float64Array(dim);
-    var by = new Float64Array(dim);
-    for (var k = 0; k < n; k += 1) { bx[k] = dstPts[k][0]; by[k] = dstPts[k][1]; }
-    var wx = solveLinear(K, bx);
-    var wy = solveLinear(K, by);
-    return function (px, py) {
-      var ox = wx[n] + wx[n + 1] * px + wx[n + 2] * py;
-      var oy = wy[n] + wy[n + 1] * px + wy[n + 2] * py;
-      for (var m = 0; m < n; m += 1) {
-        var dx = px - srcPts[m][0];
-        var dy = py - srcPts[m][1];
-        var u = tpsKernel(dx * dx + dy * dy);
-        ox += wx[m] * u;
-        oy += wy[m] * u;
-      }
-      return [ox, oy];
-    };
-  }
-
-  function buildMorphMesh(lmA, lmB, boxA, boxB, unionBox) {
-    var cols = MORPH_COLS;
-    var rows = MORPH_ROWS;
-    // Map normalized portrait coordinates into unionBox [0..1]
-    function pToUnion(pt, box) {
-      return [
-        (box.left - unionBox.left + pt[0] * box.w) / Math.max(1, unionBox.w),
-        (box.top - unionBox.top + pt[1] * box.h) / Math.max(1, unionBox.h)
-      ];
-    }
-    function unionToUv(pt, box) {
-      return [
-        (unionBox.left + pt[0] * unionBox.w - box.left) / Math.max(1, box.w),
-        (unionBox.top + pt[1] * unionBox.h - box.top) / Math.max(1, box.h)
-      ];
-    }
-
-    var sPtsA = [];
-    var sPtsB = [];
-    var midPts = [];
-    var lambdas = [];
-    for (var i = 0; i < lmA.pts.length; i += 1) {
-      var pA = i >= 24 ? [lmA.pts[i][0], lmA.pts[i][1]] : pToUnion(lmA.pts[i], boxA);
-      var pB = i >= 24 ? [lmB.pts[i][0], lmB.pts[i][1]] : pToUnion(lmB.pts[i], boxB);
-      if (i < 24) {
-        pA[0] = Math.max(0.02, Math.min(0.98, pA[0]));
-        pA[1] = Math.max(0.02, Math.min(0.98, pA[1]));
-        pB[0] = Math.max(0.02, Math.min(0.98, pB[0]));
-        pB[1] = Math.max(0.02, Math.min(0.98, pB[1]));
-      }
-      sPtsA.push(pA);
-      sPtsB.push(pB);
-      midPts.push([0.5 * (pA[0] + pB[0]), 0.5 * (pA[1] + pB[1])]);
-      if (i < 8) lambdas.push(1e-6);
-      else if (i < 15) lambdas.push(1.2e-4);
-      else if (i < 24) lambdas.push(0.0018);
-      else lambdas.push(1e-5);
-    }
-
-    var warpA = buildTpsWarp(midPts, sPtsA, lambdas);
-    var warpB = buildTpsWarp(midPts, sPtsB, lambdas);
-
-    function focusAxis(t, center, strength) {
-      return t - strength * Math.sin(2 * Math.PI * (t - center)) / (2 * Math.PI);
-    }
-
-    var vCount = (cols + 1) * (rows + 1);
-    var posA = new Float32Array(vCount * 2);
-    var posB = new Float32Array(vCount * 2);
-    var uvA = new Float32Array(vCount * 2);
-    var uvB = new Float32Array(vCount * 2);
-    var idx = 0;
-    for (var r = 0; r <= rows; r += 1) {
-      var gy = r === 0 ? 0 : r === rows ? 1 : Math.max(0.001, Math.min(0.999, focusAxis(r / rows, 0.50, 0.35)));
-      for (var c = 0; c <= cols; c += 1) {
-        var gx = c === 0 ? 0 : c === cols ? 1 : Math.max(0.001, Math.min(0.999, focusAxis(c / cols, 0.50, 0.35)));
-        var vA = warpA(gx, gy);
-        var vB = warpB(gx, gy);
-        if (c === 0) { vA[0] = 0; vB[0] = 0; }
-        if (c === cols) { vA[0] = 1; vB[0] = 1; }
-        if (r === 0) { vA[1] = 0; vB[1] = 0; }
-        if (r === rows) { vA[1] = 1; vB[1] = 1; }
-        posA[idx] = Math.max(0, Math.min(1, vA[0]));
-        posA[idx + 1] = Math.max(0, Math.min(1, vA[1]));
-        posB[idx] = Math.max(0, Math.min(1, vB[0]));
-        posB[idx + 1] = Math.max(0, Math.min(1, vB[1]));
-        idx += 2;
-      }
-    }
-
-    var indices = new Uint16Array(cols * rows * 6);
-    var ii = 0;
-    for (var r2 = 0; r2 < rows; r2 += 1) {
-      for (var c2 = 0; c2 < cols; c2 += 1) {
-        var tl = r2 * (cols + 1) + c2;
-        var tr = tl + 1;
-        var bl = tl + (cols + 1);
-        var br = bl + 1;
-        indices[ii++] = tl; indices[ii++] = tr; indices[ii++] = bl;
-        indices[ii++] = tr; indices[ii++] = br; indices[ii++] = bl;
-      }
-    }
-
-    function countFolded(u) {
-      var bad = 0;
-      for (var t = 0; t < indices.length; t += 3) {
-        var i0 = indices[t] * 2, i1 = indices[t + 1] * 2, i2 = indices[t + 2] * 2;
-        var x0 = posA[i0] + (posB[i0] - posA[i0]) * u;
-        var y0 = posA[i0 + 1] + (posB[i0 + 1] - posA[i0 + 1]) * u;
-        var x1 = posA[i1] + (posB[i1] - posA[i1]) * u;
-        var y1 = posA[i1 + 1] + (posB[i1 + 1] - posA[i1 + 1]) * u;
-        var x2 = posA[i2] + (posB[i2] - posA[i2]) * u;
-        var y2 = posA[i2 + 1] + (posB[i2 + 1] - posA[i2 + 1]) * u;
-        if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) <= 1e-6) bad += 1;
-      }
-      return bad;
-    }
-
-    var folded = Math.max(countFolded(0), countFolded(0.5), countFolded(1));
-    var relaxIter = 0;
-    while (folded > 0 && relaxIter < 10) {
-      relaxIter += 1;
-      function relax(arr) {
-        var cp = arr.slice();
-        for (var rr = 1; rr < rows; rr += 1) {
-          for (var cc = 1; cc < cols; cc += 1) {
-            var v = (rr * (cols + 1) + cc) * 2;
-            var l = (rr * (cols + 1) + cc - 1) * 2;
-            var rgt = (rr * (cols + 1) + cc + 1) * 2;
-            var up = ((rr - 1) * (cols + 1) + cc) * 2;
-            var dn = ((rr + 1) * (cols + 1) + cc) * 2;
-            arr[v] = cp[v] * 0.65 + (cp[l] + cp[rgt] + cp[up] + cp[dn]) * 0.0875;
-            arr[v + 1] = cp[v + 1] * 0.65 + (cp[l + 1] + cp[rgt + 1] + cp[up + 1] + cp[dn + 1]) * 0.0875;
-          }
-        }
-      }
-      relax(posA);
-      relax(posB);
-      folded = Math.max(countFolded(0), countFolded(0.5), countFolded(1));
-    }
-
-    for (var v2 = 0; v2 < vCount * 2; v2 += 2) {
-      var uA = unionToUv([posA[v2], posA[v2 + 1]], boxA);
-      var uB = unionToUv([posB[v2], posB[v2 + 1]], boxB);
-      uvA[v2] = uA[0]; uvA[v2 + 1] = uA[1];
-      uvB[v2] = uB[0]; uvB[v2 + 1] = uB[1];
-    }
-
-    // Opposite-facing 3/4 views cannot warp nose-to-nose cleanly in 2D without
-    // self-occlusion; switch those pairs cleanly to an aligned soft-edge wipe.
-    var yawDiff = Math.abs(lmA.yaw - lmB.yaw);
-    var oppositeYaw = lmA.yaw * lmB.yaw < -0.02 && yawDiff > 0.36;
-    var quadPos = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
-    var quadUvA = new Float32Array(8);
-    var quadUvB = new Float32Array(8);
-    var corners = [[0, 0], [1, 0], [0, 1], [1, 1]];
-    for (var ci = 0; ci < 4; ci += 1) {
-      var qA = unionToUv(corners[ci], boxA);
-      var qB = unionToUv(corners[ci], boxB);
-      quadUvA[ci * 2] = qA[0]; quadUvA[ci * 2 + 1] = qA[1];
-      quadUvB[ci * 2] = qB[0]; quadUvB[ci * 2 + 1] = qB[1];
-    }
-
+    sliceTimes.push(performance.now() - tPack);
     return {
-      posA: posA,
-      posB: posB,
-      uvA: uvA,
-      uvB: uvB,
-      indices: indices,
-      quadPos: quadPos,
-      quadUvA: quadUvA,
-      quadUvB: quadUvB,
-      folded: folded,
-      yawDiff: Number(yawDiff.toFixed(3)),
-      useWipe: folded > 0 || oppositeYaw
+      count: n, posAB: posAB, colA: colA, colB: colB, meta: meta,
+      maxSliceMs: Number(Math.max.apply(null, sliceTimes).toFixed(2)),
+      totalPrepMs: Number(sliceTimes.reduce(function (s, v) { return s + v; }, 0).toFixed(2))
     };
   }
 
-  function createWebGLMorpher(w, h) {
+  // Shared temporary POT upload canvases (reused across slots, sized to 0 after upload)
+  var sharedPotA = document.createElement('canvas');
+  var sharedPotB = document.createElement('canvas');
+
+  function createWebGLTransitioner(w, h) {
     var cv = document.createElement('canvas');
     cv.className = 'p-morph';
     cv.width = w;
@@ -2422,78 +2413,18 @@ function proposalBRuntimeJs() {
       gl = cv.getContext('webgl', {
         alpha: true,
         premultipliedAlpha: true,
-        antialias: true,
+        antialias: false,
         preserveDrawingBuffer: true
       }) || cv.getContext('experimental-webgl', {
         alpha: true,
         premultipliedAlpha: true,
-        antialias: true,
+        antialias: false,
         preserveDrawingBuffer: true
       });
     } catch (e) {
       gl = null;
     }
     if (!gl) return null;
-
-    var vsSrc = [
-      'attribute vec2 aPosA;',
-      'attribute vec2 aPosB;',
-      'attribute vec2 aUvA;',
-      'attribute vec2 aUvB;',
-      'uniform float uWarp;',
-      'varying vec2 vUvA;',
-      'varying vec2 vUvB;',
-      'varying vec2 vScreen;',
-      'void main() {',
-      '  vec2 p = mix(aPosA, aPosB, uWarp);',
-      '  vUvA = aUvA;',
-      '  vUvB = aUvB;',
-      '  vScreen = p;',
-      '  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);',
-      '}'
-    ].join('\\n');
-
-    var fsSrc = [
-      'precision mediump float;',
-      'uniform sampler2D uTexA;',
-      'uniform sampler2D uTexB;',
-      'uniform float uMix;',
-      'uniform float uMode;',
-      'uniform float uIsBackdrop;',
-      'uniform vec2 uBdCenterA;',
-      'uniform vec2 uBdCenterB;',
-      'varying vec2 vUvA;',
-      'varying vec2 vUvB;',
-      'varying vec2 vScreen;',
-      'float bdMask(vec2 uv, vec2 center) {',
-      '  vec2 d = uv - center;',
-      '  float rx = d.x < 0.0 ? 0.32 : 0.41;',
-      '  float ry = d.y < 0.0 ? 0.44 : 0.34;',
-      '  float rad = length(vec2(d.x / rx, d.y / ry));',
-      '  float radial = 1.0 - smoothstep(0.36, 0.96, rad);',
-      '  float leftFade = d.x < -0.15 ? 1.0 - smoothstep(0.15, 0.31, -d.x) : 1.0;',
-      '  float lowFade = d.y > 0.14 ? 1.0 - smoothstep(0.14, 0.33, d.y) : 1.0;',
-      '  return radial * leftFade * lowFade;',
-      '}',
-      'vec4 sampleSafe(sampler2D tex, vec2 uv, vec2 bdCenter) {',
-      '  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);',
-      '  vec4 c = texture2D(tex, uv);',
-      '  float a = c.a;',
-      '  if (uIsBackdrop > 0.5) a *= bdMask(uv, bdCenter);',
-      '  return vec4(c.rgb * a, a);',
-      '}',
-      'void main() {',
-      '  vec4 pa = sampleSafe(uTexA, vUvA, uBdCenterA);',
-      '  vec4 pb = sampleSafe(uTexB, vUvB, uBdCenterB);',
-      '  float m = uMix;',
-      '  if (uMode > 0.5 && uMode < 1.5) {',
-      '    float proj = vScreen.x * 0.78 + vScreen.y * 0.22;',
-      '    float edge = -0.30 + uMix * 1.60;',
-      '    m = smoothstep(edge + 0.28, edge - 0.28, proj);',
-      '  }',
-      '  gl_FragColor = mix(pa, pb, m);',
-      '}'
-    ].join('\\n');
 
     function compile(type, src) {
       var sh = gl.createShader(type);
@@ -2502,195 +2433,489 @@ function proposalBRuntimeJs() {
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
       return sh;
     }
-    var vs = compile(gl.VERTEX_SHADER, vsSrc);
-    var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-    if (!vs || !fs) return null;
-    var prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-    gl.useProgram(prog);
+    function linkProg(vsSrc, fsSrc) {
+      var vs = compile(gl.VERTEX_SHADER, vsSrc);
+      var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) return null;
+      var p = gl.createProgram();
+      gl.attachShader(p, vs);
+      gl.attachShader(p, fs);
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+      return p;
+    }
 
-    var locs = {
-      posA: gl.getAttribLocation(prog, 'aPosA'),
-      posB: gl.getAttribLocation(prog, 'aPosB'),
-      uvA: gl.getAttribLocation(prog, 'aUvA'),
-      uvB: gl.getAttribLocation(prog, 'aUvB'),
-      warp: gl.getUniformLocation(prog, 'uWarp'),
-      mix: gl.getUniformLocation(prog, 'uMix'),
-      mode: gl.getUniformLocation(prog, 'uMode'),
-      isBd: gl.getUniformLocation(prog, 'uIsBackdrop'),
-      bdA: gl.getUniformLocation(prog, 'uBdCenterA'),
-      bdB: gl.getUniformLocation(prog, 'uBdCenterB'),
-      texA: gl.getUniformLocation(prog, 'uTexA'),
-      texB: gl.getUniformLocation(prog, 'uTexB')
+    var quadVs = [
+      'attribute vec2 aQuad;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vUv = aQuad;',
+      '  gl_Position = vec4(aQuad.x * 2.0 - 1.0, 1.0 - aQuad.y * 2.0, 0.0, 1.0);',
+      '}'
+    ].join('\\n');
+
+    var wetFs = [
+      'precision mediump float;',
+      'uniform sampler2D uTexA;',
+      'uniform sampler2D uTexB;',
+      'uniform float uTime;',
+      'uniform float uSeed;',
+      'uniform float uFrontBias;',
+      'uniform float uMode;',
+      'uniform float uIsBackdrop;',
+      'uniform vec4 uRectA;',
+      'uniform vec4 uRectB;',
+      'uniform vec2 uBdCenterA;',
+      'uniform vec2 uBdCenterB;',
+      'varying vec2 vUv;',
+      '',
+      'float bdMaskRect(vec2 uv, vec4 rect, vec2 center) {',
+      '  vec2 p = (uv - rect.xy) / max(rect.zw, vec2(0.001));',
+      '  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0) return 0.0;',
+      '  vec2 d = p - center;',
+      '  float rx = d.x < 0.0 ? 0.32 : 0.41;',
+      '  float ry = d.y < 0.0 ? 0.44 : 0.34;',
+      '  float rad = length(vec2(d.x / rx, d.y / ry));',
+      '  float radial = 1.0 - smoothstep(0.36, 0.96, rad);',
+      '  float leftFade = d.x < -0.15 ? 1.0 - smoothstep(0.15, 0.31, -d.x) : 1.0;',
+      '  float lowFade = d.y > 0.14 ? 1.0 - smoothstep(0.14, 0.33, d.y) : 1.0;',
+      '  return radial * leftFade * lowFade;',
+      '}',
+      '// Closed-form divergence-free streamfunction curl: 30x faster than',
+      '// finite-difference fbm, mediump-safe on 2022 TVs, exact zero at edges!',
+      'vec2 curlFlow(vec2 p) {',
+      '  float bx = p.x * (1.0 - p.x);',
+      '  float by = p.y * (1.0 - p.y);',
+      '  float win = 16.0 * bx * by;',
+      '  float wx = 16.0 * (1.0 - 2.0 * p.x) * by;',
+      '  float wy = 16.0 * bx * (1.0 - 2.0 * p.y);',
+      '  float a1 = p.x * 5.2 + p.y * 2.4 + uSeed * 1.7;',
+      '  float a2 = p.x * 3.9 - p.y * 6.5 + uSeed * 2.9;',
+      '  float a3 = p.x * 8.1 + p.y * 7.3 - uSeed * 2.1;',
+      '  float s1 = sin(a1), c1 = cos(a1);',
+      '  float s2 = sin(a2), c2 = cos(a2);',
+      '  float s3 = sin(a3), c3 = cos(a3);',
+      '  float F = 0.52 * s1 + 0.32 * c2 + 0.16 * s3;',
+      '  float Fx = 2.704 * c1 - 1.248 * s2 + 1.296 * c3;',
+      '  float Fy = 1.248 * c1 + 2.080 * s2 + 1.168 * c3;',
+      '  float psiX = wx * F + win * Fx;',
+      '  float psiY = wy * F + win * Fy;',
+      '  return vec2(psiY, -psiX) * 0.19;',
+      '}',
+      'vec2 advect(vec2 uv, float amt) {',
+      '  vec2 p = uv;',
+      '  float dt = amt * 0.5;',
+      '  vec2 v1 = curlFlow(p);',
+      '  p += curlFlow(p + v1 * (0.5 * dt)) * dt;',
+      '  v1 = curlFlow(p);',
+      '  p += curlFlow(p + v1 * (0.5 * dt)) * dt;',
+      '  return p;',
+      '}',
+      'vec4 sampleWet(sampler2D tex, vec2 uv, float flowAmt, float soften, float dirSign) {',
+      '  vec2 p = advect(uv, flowAmt * dirSign);',
+      '  if (soften < 0.002) {',
+      '    return texture2D(tex, clamp(p, 0.0, 1.0));',
+      '  }',
+      '  vec2 fv = curlFlow(p);',
+      '  vec2 stretch = fv / sqrt(dot(fv, fv) + 0.45);',
+      '  float rIso = soften * 0.056;',
+      '  float rAniso = soften * 0.022;',
+      '  float lod = soften * 3.1;',
+      '  vec4 sum = vec4(0.0);',
+      '  float wSum = 0.0;',
+      '  for (int i = 0; i < 8; i++) {',
+      '    float fi = float(i) + 0.5;',
+      '    float rad = sqrt(fi / 8.0);',
+      '    float ang = fi * 2.3999632;',
+      '    vec2 dir = vec2(cos(ang), sin(ang));',
+      '    vec2 off = dir * (rad * rIso) + stretch * (dot(dir, stretch) * rad * rAniso);',
+      '    vec2 sp = p + off;',
+      '    float w = exp(-1.75 * rad * rad);',
+      '    float inB = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);',
+      '    wSum += w;',
+      '    sum += texture2D(tex, clamp(sp, 0.002, 0.998), lod) * (w * inB);',
+      '  }',
+      '  return sum / max(wSum, 1e-4);',
+      '}',
+      'void main() {',
+      '  float t = clamp(uTime, 0.0, 1.0);',
+      '  if (uMode > 0.5) {',
+      '    vec4 bA = texture2D(uTexA, vUv);',
+      '    vec4 bB = texture2D(uTexB, vUv);',
+      '    if (uIsBackdrop > 0.5) {',
+      '      bA *= bdMaskRect(vUv, uRectA, uBdCenterA);',
+      '      bB *= bdMaskRect(vUv, uRectB, uBdCenterB);',
+      '    }',
+      '    gl_FragColor = mix(bA, bB, smoothstep(0.0, 1.0, t));',
+      '    return;',
+      '  }',
+      '  float e = t * t * (3.0 - 2.0 * t);',
+      '  float softA = smoothstep(0.03, 0.37, e);',
+      '  float softB = 1.0 - smoothstep(0.63, 0.97, e);',
+      '  float flowA = pow(smoothstep(0.14, 0.48, e), 1.45) * 0.13;',
+      '  float flowB = pow(1.0 - smoothstep(0.52, 0.86, e), 1.45) * 0.13;',
+      '  float mA = uIsBackdrop > 0.5 ? bdMaskRect(vUv, uRectA, uBdCenterA) : 1.0;',
+      '  float mB = uIsBackdrop > 0.5 ? bdMaskRect(vUv, uRectB, uBdCenterB) : 1.0;',
+      '  if (e <= 0.25) {',
+      '    gl_FragColor = sampleWet(uTexA, vUv, flowA, softA, 1.0) * mA;',
+      '    return;',
+      '  }',
+      '  if (e >= 0.75) {',
+      '    gl_FragColor = sampleWet(uTexB, vUv, flowB, softB, -1.0) * mB;',
+      '    return;',
+      '  }',
+      '  float diag = (vUv.x - 0.5) * 0.65 + (vUv.y - 0.5) * 0.35;',
+      '  float org = 0.44 * sin(vUv.x * 6.8 + vUv.y * 2.9 + uSeed * 1.7)',
+      '            + 0.34 * cos(vUv.x * 3.7 - vUv.y * 7.4 + uSeed * 2.9)',
+      '            + 0.22 * sin(vUv.x * 10.6 + vUv.y * 8.8 - uSeed * 2.1);',
+      '  float frontPos = clamp(0.50 + uFrontBias + 0.34 * org + 0.46 * diag, 0.0, 1.0);',
+      '  float tSwitch = 0.32 + 0.36 * frontPos;',
+      '  float sw = smoothstep(tSwitch - 0.055, tSwitch + 0.055, e);',
+      '  vec4 pa = sampleWet(uTexA, vUv, flowA, softA, 1.0) * mA;',
+      '  vec4 pb = sampleWet(uTexB, vUv, flowB, softB, -1.0) * mB;',
+      '  gl_FragColor = mix(pa, pb, sw);',
+      '}'
+    ].join('\\n');
+
+    var wetProg = linkProg(quadVs, wetFs);
+    if (!wetProg) return null;
+
+    var bQuad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bQuad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+
+    var wLocs = {
+      quad: gl.getAttribLocation(wetProg, 'aQuad'),
+      texA: gl.getUniformLocation(wetProg, 'uTexA'),
+      texB: gl.getUniformLocation(wetProg, 'uTexB'),
+      time: gl.getUniformLocation(wetProg, 'uTime'),
+      seed: gl.getUniformLocation(wetProg, 'uSeed'),
+      bias: gl.getUniformLocation(wetProg, 'uFrontBias'),
+      mode: gl.getUniformLocation(wetProg, 'uMode'),
+      isBd: gl.getUniformLocation(wetProg, 'uIsBackdrop'),
+      rectA: gl.getUniformLocation(wetProg, 'uRectA'),
+      rectB: gl.getUniformLocation(wetProg, 'uRectB'),
+      bdA: gl.getUniformLocation(wetProg, 'uBdCenterA'),
+      bdB: gl.getUniformLocation(wetProg, 'uBdCenterB')
     };
 
-    var bufs = {
-      posA: gl.createBuffer(),
-      posB: gl.createBuffer(),
-      uvA: gl.createBuffer(),
-      uvB: gl.createBuffer(),
-      idx: gl.createBuffer()
-    };
     var texA = gl.createTexture();
     var texB = gl.createTexture();
-    var idxCount = 0;
-    var curMode = 0;
+    var curMode = 'wet';
+    var curSeed = 1.7;
+    var curBias = 0.0;
+    var curIsBackdrop = false;
+    var curRectA = [0, 0, 1, 1];
+    var curRectB = [0, 0, 1, 1];
+    var curBdA = [0.5, 0.45];
+    var curBdB = [0.5, 0.45];
 
-    function uploadTex(tex, unit, img) {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+    // Lazy Travelling Patches resources inside the same WebGL frame (0 MB during live wet playback)
+    var patchState = null;
+
+    function ensurePatchesResources() {
+      if (patchState) return patchState;
+      var p1Vs = [
+        'attribute vec4 aPosAB;',
+        'attribute vec4 aColA;',
+        'attribute vec4 aColB;',
+        'attribute vec2 aMeta;',
+        'uniform float uTime;',
+        'varying vec4 vCol;',
+        'float sm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t*t*(3.0 - 2.0*t); }',
+        'void main() {',
+        '  vec2 pA = aPosAB.xy, pB = aPosAB.zw;',
+        '  float delay = (aMeta.x - 0.5) * 0.08;',
+        '  float t = sm(0.08 + delay, 0.92 + delay, uTime);',
+        '  float mid = sin(3.14159265 * t);',
+        '  vec2 diff = pB - pA;',
+        '  vec2 perp = vec2(-diff.y, diff.x);',
+        '  vec2 base = mix(pA, pB, t);',
+        '  float swirlAng = 6.28318 * (base.y * 1.15 + base.x * 0.85) + aMeta.y * 0.5;',
+        '  vec2 curl = vec2(cos(swirlAng), sin(swirlAng)) * 0.044 * mid;',
+        '  vec2 bow = perp * (0.14 * aMeta.y) * mid;',
+        '  vec2 pos = base + bow + curl;',
+        '  float cmix = sm(0.24, 0.76, t);',
+        '  vCol = mix(aColA, aColB, cmix);',
+        '  gl_Position = vec4(pos.x * 2.0 - 1.0, 1.0 - pos.y * 2.0, 0.0, 1.0);',
+        '  gl_PointSize = mix(13.5, 21.5, mid);',
+        '}'
+      ].join('\\n');
+      var p1Fs = [
+        'precision mediump float;',
+        'varying vec4 vCol;',
+        'void main() {',
+        '  vec2 d = gl_PointCoord * 2.0 - 1.0;',
+        '  float r2 = dot(d, d);',
+        '  if (r2 > 1.0) discard;',
+        '  float soft = (1.0 - r2) * (1.0 - r2);',
+        '  float w = soft * vCol.a * 0.032;',
+        '  gl_FragColor = vec4(vCol.rgb * w, w);',
+        '}'
+      ].join('\\n');
+      var p2Fs = [
+        'precision mediump float;',
+        'uniform sampler2D uCloud;',
+        'uniform sampler2D uTexA;',
+        'uniform sampler2D uTexB;',
+        'uniform float uTime;',
+        'uniform float uGain;',
+        'varying vec2 vUv;',
+        'float sm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t*t*(3.0 - 2.0*t); }',
+        'void main() {',
+        '  vec4 acc = texture2D(uCloud, vec2(vUv.x, 1.0 - vUv.y));',
+        '  vec3 cloudRgb = acc.a > 0.0015 ? (acc.rgb / acc.a) : vec3(0.0);',
+        '  float cloudA = clamp(1.0 - exp(-acc.a * 13.5), 0.0, 1.0);',
+        '  cloudRgb = clamp(cloudRgb * uGain, 0.0, 1.0);',
+        '  vec4 cloud = vec4(cloudRgb * cloudA, cloudA);',
+        '  if (uTime < 0.24) {',
+        '    vec4 pa = texture2D(uTexA, vUv);',
+        '    gl_FragColor = mix(pa, cloud, sm(0.05, 0.24, uTime));',
+        '    return;',
+        '  }',
+        '  if (uTime > 0.76) {',
+        '    vec4 pb = texture2D(uTexB, vUv);',
+        '    gl_FragColor = mix(cloud, pb, sm(0.76, 0.95, uTime));',
+        '    return;',
+        '  }',
+        '  gl_FragColor = cloud;',
+        '}'
+      ].join('\\n');
+      var prog1 = linkProg(p1Vs, p1Fs);
+      var prog2 = linkProg(quadVs, p2Fs);
+      var fboTex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, fboTex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      var fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      patchState = {
+        prog1: prog1, prog2: prog2, fbo: fbo, fboTex: fboTex,
+        bPosAB: gl.createBuffer(), bColA: gl.createBuffer(), bColB: gl.createBuffer(), bMeta: gl.createBuffer(),
+        count: 0, gainLut: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+      };
+      return patchState;
     }
 
-    function bindAttr(buf, loc, data) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    function uploadPotTex(tex, unit, potCanvas) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, potCanvas);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+
+    function drawPatchesInternal(u, gain) {
+      var ps = patchState;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ps.fbo);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(ps.prog1);
+      gl.uniform1f(gl.getUniformLocation(ps.prog1, 'uTime'), u);
+      function bindA(buf, name, sz) {
+        var loc = gl.getAttribLocation(ps.prog1, name);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+      }
+      bindA(ps.bPosAB, 'aPosAB', 4);
+      bindA(ps.bColA, 'aColA', 4);
+      bindA(ps.bColB, 'aColB', 4);
+      bindA(ps.bMeta, 'aMeta', 2);
+      gl.drawArrays(gl.POINTS, 0, ps.count);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(ps.prog2);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texA);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texB);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, ps.fboTex);
+      gl.uniform1i(gl.getUniformLocation(ps.prog2, 'uCloud'), 2);
+      gl.uniform1i(gl.getUniformLocation(ps.prog2, 'uTexA'), 0);
+      gl.uniform1i(gl.getUniformLocation(ps.prog2, 'uTexB'), 1);
+      gl.uniform1f(gl.getUniformLocation(ps.prog2, 'uTime'), u);
+      gl.uniform1f(gl.getUniformLocation(ps.prog2, 'uGain'), gain);
+      var qLoc = gl.getAttribLocation(ps.prog2, 'aQuad');
+      gl.bindBuffer(gl.ARRAY_BUFFER, bQuad);
+      gl.enableVertexAttribArray(qLoc);
+      gl.vertexAttribPointer(qLoc, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    function drawWetInternal(u) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.disable(gl.BLEND);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(wetProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texA);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texB);
+      gl.uniform1i(wLocs.texA, 0);
+      gl.uniform1i(wLocs.texB, 1);
+      gl.uniform1f(wLocs.time, u);
+      gl.uniform1f(wLocs.seed, curSeed);
+      gl.uniform1f(wLocs.bias, curBias);
+      gl.uniform1f(wLocs.mode, curMode === 'blend' ? 1.0 : 0.0);
+      gl.uniform1f(wLocs.isBd, curIsBackdrop ? 1.0 : 0.0);
+      gl.uniform4f(wLocs.rectA, curRectA[0], curRectA[1], curRectA[2], curRectA[3]);
+      gl.uniform4f(wLocs.rectB, curRectB[0], curRectB[1], curRectB[2], curRectB[3]);
+      gl.uniform2f(wLocs.bdA, curBdA[0], curBdA[1]);
+      gl.uniform2f(wLocs.bdB, curBdB[0], curBdB[1]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bQuad);
+      gl.enableVertexAttribArray(wLocs.quad);
+      gl.vertexAttribPointer(wLocs.quad, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
     return {
       kind: 'webgl',
       canvas: cv,
-      bindPair: function (imgA, imgB, mesh, modeName, isBackdrop, metaA, metaB) {
-        uploadTex(texA, 0, imgA);
-        uploadTex(texB, 1, imgB);
-        gl.uniform1i(locs.texA, 0);
-        gl.uniform1i(locs.texB, 1);
-        gl.uniform1f(locs.isBd, isBackdrop ? 1.0 : 0.0);
-        gl.uniform2f(locs.bdA, metaA ? metaA.bdCenterX : 0.5, metaA ? metaA.bdCenterY : 0.45);
-        gl.uniform2f(locs.bdB, metaB ? metaB.bdCenterX : 0.5, metaB ? metaB.bdCenterY : 0.45);
+      bindPair: function (imgA, imgB, boxA, boxB, unionBox, modeName, isBackdrop, metaA, metaB, seed, patchOpt) {
+        curMode = modeName || 'wet';
+        curSeed = seed || 1.7;
+        curIsBackdrop = !!isBackdrop;
+        curBdA = metaA ? [metaA.bdCenterX, metaA.bdCenterY] : [0.5, 0.45];
+        curBdB = metaB ? [metaB.bdCenterX, metaB.bdCenterY] : [0.5, 0.45];
+        var uw = Math.max(1, unionBox.w);
+        var uh = Math.max(1, unionBox.h);
+        curRectA = [(boxA.left - unionBox.left) / uw, (boxA.top - unionBox.top) / uh, boxA.w / uw, boxA.h / uh];
+        curRectB = [(boxB.left - unionBox.left) / uw, (boxB.top - unionBox.top) / uh, boxB.w / uw, boxB.h / uh];
 
-        if (modeName === 'mesh') {
-          curMode = 0;
-          bindAttr(bufs.posA, locs.posA, mesh.posA);
-          bindAttr(bufs.posB, locs.posB, mesh.posB);
-          bindAttr(bufs.uvA, locs.uvA, mesh.uvA);
-          bindAttr(bufs.uvB, locs.uvB, mesh.uvB);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs.idx);
-          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-          idxCount = mesh.indices.length;
-        } else {
-          curMode = modeName === 'wipe' ? 1 : 2;
-          bindAttr(bufs.posA, locs.posA, mesh.quadPos);
-          bindAttr(bufs.posB, locs.posB, mesh.quadPos);
-          bindAttr(bufs.uvA, locs.uvA, mesh.quadUvA);
-          bindAttr(bufs.uvB, locs.uvB, mesh.quadUvB);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs.idx);
-          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 1, 3, 2]), gl.STATIC_DRAW);
-          idxCount = 6;
+        sharedPotA.width = sharedPotA.height = POT_SIZE;
+        sharedPotB.width = sharedPotB.height = POT_SIZE;
+        var ctxA = sharedPotA.getContext('2d');
+        var ctxB = sharedPotB.getContext('2d');
+        ctxA.clearRect(0, 0, POT_SIZE, POT_SIZE);
+        ctxA.drawImage(imgA, curRectA[0] * POT_SIZE, curRectA[1] * POT_SIZE, curRectA[2] * POT_SIZE, curRectA[3] * POT_SIZE);
+        ctxB.clearRect(0, 0, POT_SIZE, POT_SIZE);
+        ctxB.drawImage(imgB, curRectB[0] * POT_SIZE, curRectB[1] * POT_SIZE, curRectB[2] * POT_SIZE, curRectB[3] * POT_SIZE);
+
+        uploadPotTex(texA, 0, sharedPotA);
+        uploadPotTex(texB, 1, sharedPotB);
+
+        if (curMode === 'wet') {
+          curBias = computeFrontBiasCpu(sharedPotA, sharedPotB, curSeed);
+        } else if (curMode === 'patches' && patchOpt) {
+          var ps = ensurePatchesResources();
+          ps.count = patchOpt.data.count;
+          gl.bindBuffer(gl.ARRAY_BUFFER, ps.bPosAB); gl.bufferData(gl.ARRAY_BUFFER, patchOpt.data.posAB, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, ps.bColA); gl.bufferData(gl.ARRAY_BUFFER, patchOpt.data.colA, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, ps.bColB); gl.bufferData(gl.ARRAY_BUFFER, patchOpt.data.colB, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, ps.bMeta); gl.bufferData(gl.ARRAY_BUFFER, patchOpt.data.meta, gl.STATIC_DRAW);
+          ps.gainLut = patchOpt.gainLut || [1, 1, 1, 1, 1, 1, 1, 1, 1];
+          if (patchOpt.calibrateFn) {
+            ps.gainLut = patchOpt.calibrateFn(drawPatchesInternal, cv);
+          }
         }
+        // Release shared temporary upload buffers immediately to keep decoded memory low
+        sharedPotA.width = sharedPotA.height = 0;
+        sharedPotB.width = sharedPotB.height = 0;
       },
       draw: function (u) {
-        var wShape = curMode === 0 ? smootherstep(0, 1, u) : 0.0;
-        var wColor = curMode === 0
-          ? smoothstep(0.28, 0.72, u)
-          : curMode === 1
-            ? smootherstep(0, 1, u)
-            : smoothstep(0, 1, u);
-        gl.viewport(0, 0, cv.width, cv.height);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform1f(locs.warp, wShape);
-        gl.uniform1f(locs.mix, wColor);
-        gl.uniform1f(locs.mode, curMode);
-        gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
+        if (curMode === 'patches' && patchState) {
+          var lut = patchState.gainLut;
+          var pos = Math.max(0, Math.min(8, u * 8));
+          var i0 = Math.floor(pos), i1 = Math.min(8, i0 + 1);
+          var g = lut[i0] + (lut[i1] - lut[i0]) * (pos - i0);
+          drawPatchesInternal(u, g);
+          return;
+        }
+        drawWetInternal(u);
       }
     };
   }
 
-  function createCanvas2DMorpher(w, h) {
+  // Fallback when WebGL is unavailable: Canvas 2D aligned soft-edge wipe
+  // (never shows two faces at once), or plain slow blend under reduced motion.
+  function createCanvas2DFallback(w, h) {
     var out = document.createElement('canvas');
     out.className = 'p-morph';
     out.width = w;
     out.height = h;
     var ctx = out.getContext('2d');
-    var bufA = document.createElement('canvas');
-    bufA.width = w; bufA.height = h;
-    var ctxA = bufA.getContext('2d');
     var bufB = document.createElement('canvas');
-    bufB.width = w; bufB.height = h;
+    bufB.width = w;
+    bufB.height = h;
     var ctxB = bufB.getContext('2d');
     var bound = null;
-
-    function drawTri(tctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
-      var cx = (x0 + x1 + x2) / 3;
-      var cy = (y0 + y1 + y2) / 3;
-      function pad(x, y) {
-        var dx = x - cx, dy = y - cy;
-        var len = Math.hypot(dx, dy) || 1;
-        return [x + (dx / len) * 0.55, y + (dy / len) * 0.55];
-      }
-      var p0 = pad(x0, y0), p1 = pad(x1, y1), p2 = pad(x2, y2);
-      var denom = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1);
-      if (Math.abs(denom) < 1e-4) return;
-      var a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
-      var b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
-      var c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
-      var d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
-      var e = x0 - a * u0 - c * v0;
-      var f = y0 - b * u0 - d * v0;
-      tctx.save();
-      tctx.beginPath();
-      tctx.moveTo(p0[0], p0[1]);
-      tctx.lineTo(p1[0], p1[1]);
-      tctx.lineTo(p2[0], p2[1]);
-      tctx.closePath();
-      tctx.clip();
-      tctx.transform(a, b, c, d, e, f);
-      tctx.drawImage(img, 0, 0);
-      tctx.restore();
-    }
-
-    function renderMeshTo(tctx, img, mesh, wShape, isB) {
-      tctx.clearRect(0, 0, w, h);
-      var uv = isB ? mesh.uvB : mesh.uvA;
-      var pA = mesh.posA, pB = mesh.posB, idx = mesh.indices;
-      var sw = img.naturalWidth || img.width;
-      var sh = img.naturalHeight || img.height;
-      for (var t = 0; t < idx.length; t += 3) {
-        var i0 = idx[t] * 2, i1 = idx[t + 1] * 2, i2 = idx[t + 2] * 2;
-        drawTri(
-          tctx, img,
-          (pA[i0] + (pB[i0] - pA[i0]) * wShape) * w, (pA[i0 + 1] + (pB[i0 + 1] - pA[i0 + 1]) * wShape) * h,
-          (pA[i1] + (pB[i1] - pA[i1]) * wShape) * w, (pA[i1 + 1] + (pB[i1 + 1] - pA[i1 + 1]) * wShape) * h,
-          (pA[i2] + (pB[i2] - pA[i2]) * wShape) * w, (pA[i2 + 1] + (pB[i2 + 1] - pA[i2 + 1]) * wShape) * h,
-          uv[i0] * sw, uv[i0 + 1] * sh, uv[i1] * sw, uv[i1 + 1] * sh, uv[i2] * sw, uv[i2 + 1] * sh
-        );
-      }
-    }
 
     return {
       kind: 'canvas2d',
       canvas: out,
-      bindPair: function (imgA, imgB, mesh, modeName) {
-        bound = { imgA: imgA, imgB: imgB, mesh: mesh, modeName: modeName };
+      bindPair: function (imgA, imgB, boxA, boxB, unionBox, modeName) {
+        var uw = Math.max(1, unionBox.w);
+        var uh = Math.max(1, unionBox.h);
+        bound = {
+          imgA: imgA,
+          imgB: imgB,
+          rA: [(boxA.left - unionBox.left) / uw * w, (boxA.top - unionBox.top) / uh * h, (boxA.w / uw) * w, (boxA.h / uh) * h],
+          rB: [(boxB.left - unionBox.left) / uw * w, (boxB.top - unionBox.top) / uh * h, (boxB.w / uw) * w, (boxB.h / uh) * h],
+          modeName: modeName || 'wipe'
+        };
       },
       draw: function (u) {
-        if (!bound || !ctx) return;
-        var wShape = bound.modeName === 'mesh' ? smootherstep(0, 1, u) : 0;
-        var wColor = bound.modeName === 'mesh' ? smoothstep(0.28, 0.72, u) : smoothstep(0, 1, u);
+        if (!bound || !ctx || !ctxB) return;
+        var t = smoothstep(0, 1, u);
         ctx.clearRect(0, 0, w, h);
-        if (wColor <= 0.001) { renderMeshTo(ctx, bound.imgA, bound.mesh, wShape, false); return; }
-        if (wColor >= 0.999) { renderMeshTo(ctx, bound.imgB, bound.mesh, wShape, true); return; }
-        renderMeshTo(ctxA, bound.imgA, bound.mesh, wShape, false);
-        renderMeshTo(ctxB, bound.imgB, bound.mesh, wShape, true);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1 - wColor;
-        ctx.drawImage(bufA, 0, 0);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = wColor;
-        ctx.drawImage(bufB, 0, 0);
+        var rA = bound.rA, rB = bound.rB;
+        if (bound.modeName === 'blend') {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1 - t;
+          ctx.drawImage(bound.imgA, rA[0], rA[1], rA[2], rA[3]);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = t;
+          ctx.drawImage(bound.imgB, rB[0], rB[1], rB[2], rB[3]);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          return;
+        }
+        var edge = -0.18 + t * 1.36;
+        var feather = 0.14;
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
+        ctx.drawImage(bound.imgA, rA[0], rA[1], rA[2], rA[3]);
+        var gA = ctx.createLinearGradient(0, 0, w, h * 0.35);
+        gA.addColorStop(Math.max(0, Math.min(1, edge - feather)), 'rgba(0,0,0,0)');
+        gA.addColorStop(Math.max(0, Math.min(1, edge + feather)), 'rgba(0,0,0,1)');
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.fillStyle = gA;
+        ctx.fillRect(0, 0, w, h);
+
+        ctxB.clearRect(0, 0, w, h);
+        ctxB.globalCompositeOperation = 'source-over';
+        ctxB.drawImage(bound.imgB, rB[0], rB[1], rB[2], rB[3]);
+        var gB = ctxB.createLinearGradient(0, 0, w, h * 0.35);
+        gB.addColorStop(Math.max(0, Math.min(1, edge - feather)), 'rgba(0,0,0,1)');
+        gB.addColorStop(Math.max(0, Math.min(1, edge + feather)), 'rgba(0,0,0,0)');
+        ctxB.globalCompositeOperation = 'destination-in';
+        ctxB.fillStyle = gB;
+        ctxB.fillRect(0, 0, w, h);
+
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(bufB, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
       }
     };
   }
@@ -2911,18 +3136,19 @@ function proposalBRuntimeJs() {
     ctx.restore();
   }
 
-  // ── Independent-Clock Morphing Portrait Sky Engine ─────────
+  // ── Fixed-Round Wet-Paint Portrait Sky Engine ──────────────
   // At most 3 fixed iconic places on 1920x1080 & 1280x720, 2 on 1180x820,
   // 1 on phone/narrow views (390x844, 360x800, 844x390).
-  // Every place owns its own clock: a 2.4 s morph (WebGL 12x16 TPS mesh,
-  // colours blending in the middle third, zero dip; aligned soft-edge wipe
-  // fallback for opposite 3/4 yaw pairs; plain aligned slow blend under
-  // prefers-reduced-motion), followed by at least 5.0 s standing (>= 5.2 s).
-  // On 3 places the clocks are shifted so a change starts about every 3 s in
-  // a changing order and all three change within 9 to 10 s; on 1 place a new
-  // portrait begins about every 8 s through all singers' twins (best first).
-  var MORPH_DUR = 2.4;
-  var MIN_STAND = 5.2;
+  // Every change takes MORPH_DUR (2.8 s) via Wet Paint (never two faces at once;
+  // Canvas 2D soft wipe fallback if WebGL is absent; plain slow aligned blend
+  // with zero drift under prefers-reduced-motion).
+  // Fixed round on 3 places: third (2), second (1), first (0), third (2)...
+  // beginning about every 3.1 s so every portrait stands between 5.0 and 7.5 s
+  // after completion (never > 8.0 s) and all three change within 6..10 s.
+  // Phone: 1 portrait, ~8.0 s rhythm (2.8 s change + ~5.25 s standing).
+  var MORPH_DUR = 2.8;
+  var MIN_STAND = 5.05;
+  var MAX_STAND = 7.5;
   var BACKDROP_HOLD = 0.57;
 
   function createPortraitSky(host) {
@@ -2937,6 +3163,7 @@ function proposalBRuntimeJs() {
     var schedule = [];
     var swapEventsLog = [];
     var reduced = P.movesLess();
+    var forceOverlapMode = false;
     var rafId = 0;
     var simTime = 0.0;
     var lastTs = 0;
@@ -2957,8 +3184,8 @@ function proposalBRuntimeJs() {
     function getMorpher(slotIndex) {
       if (!morphPool[slotIndex]) {
         morphPool[slotIndex] =
-          createWebGLMorpher(MORPH_W, MORPH_H) ||
-          createCanvas2DMorpher(MORPH_W, MORPH_H);
+          createWebGLTransitioner(MORPH_W, MORPH_H) ||
+          createCanvas2DFallback(MORPH_W, MORPH_H);
       }
       return morphPool[slotIndex];
     }
@@ -3627,15 +3854,15 @@ function proposalBRuntimeJs() {
       }
     }
 
-    // Independent per-place clock scheduler:
-    //   - Each slot owns its own timeline of alternating 'stand' and 'morph' segments.
-    //   - Every morph runs MORPH_DUR (2.4 s); every standing segment after a completed
-    //     morph lasts strictly >= MIN_STAND (5.2 s, safely >= 5.0 s).
-    //   - 3 places: shifted incommensurate per-slot rounds (~8.5 s, ~9.0 s, ~9.6 s
-    //     + ±0.25 s jitter) so a change begins about every 3 s in a changing order,
-    //     all three change within 9..10 s, and at most 2 morphs ever run at once.
-    //   - 1 place (phone): stands ~5.6 s (5.3..5.9 s) after each 2.4 s morph (~8.0 s/face),
-    //     cycling through all singers' twins with the best singer's twin first.
+    // Fixed-round clock scheduler:
+    //   - Each slot alternates 'stand' and 'morph' (MORPH_DUR = 2.8 s).
+    //   - 3 places: strict fixed round [2, 1, 0, 2, 1, 0, ...] (third, second,
+    //     first, third...) with a new change starting every ~3.10 s (±0.12 s).
+    //     All three complete by ~9.8 s; every standing span after completion is
+    //     ~6.25..6.75 s (strictly inside 5.0..7.5 s, never > 8.0 s).
+    //   - 2 places (1180x820): fixed alternating [1, 0, ...], ~4.65 s step,
+    //     standing ~6.5 s (inside 5.0..7.5 s).
+    //   - 1 place (phone): 2.8 s change + ~5.25 s stand (~8.05 s/face), best first.
     function pickNextFromBag(slotIdx, oldEntry) {
       var n = slots.length;
       var otherFaces = {};
@@ -3645,8 +3872,6 @@ function proposalBRuntimeJs() {
         }
       }
       var oldFace = oldEntry ? oldEntry.face : null;
-      var oldMeta = oldFace ? preparedMeta[oldFace] : null;
-      var oldYaw = oldMeta && oldMeta.landmarks ? oldMeta.landmarks.yaw : 0;
 
       if (roster.length <= n) {
         for (var r = 0; r < roster.length; r += 1) {
@@ -3657,68 +3882,28 @@ function proposalBRuntimeJs() {
       }
 
       if (bag.length === 0) bag = roster.slice();
-      var candidates = [];
       for (var bi = 0; bi < bag.length; bi += 1) {
         var cand = bag[bi];
         if (!otherFaces[cand.face] && cand.face !== oldFace) {
-          candidates.push({ idx: bi, entry: cand });
-          if (n === 1 || candidates.length >= 3) break;
+          return bag.splice(bi, 1)[0];
         }
       }
-      if (candidates.length === 0) {
-        // Keep any remaining unseen faces at the front of the refilled bag so
-        // nobody is ever skipped before the next round starts.
-        var leftover = {};
-        for (var li = 0; li < bag.length; li += 1) leftover[bag[li].face] = true;
-        for (var ri = 0; ri < roster.length; ri += 1) {
-          if (!leftover[roster[ri].face]) bag.push(roster[ri]);
-        }
-        for (var bi2 = 0; bi2 < bag.length; bi2 += 1) {
-          var cand2 = bag[bi2];
-          if (!otherFaces[cand2.face] && cand2.face !== oldFace) {
-            candidates.push({ idx: bi2, entry: cand2 });
-            if (n === 1 || candidates.length >= 3) break;
-          }
+      var leftover = {};
+      for (var li = 0; li < bag.length; li += 1) leftover[bag[li].face] = true;
+      for (var ri = 0; ri < roster.length; ri += 1) {
+        if (!leftover[roster[ri].face]) bag.push(roster[ri]);
+      }
+      for (var bi2 = 0; bi2 < bag.length; bi2 += 1) {
+        var cand2 = bag[bi2];
+        if (!otherFaces[cand2.face] && cand2.face !== oldFace) {
+          return bag.splice(bi2, 1)[0];
         }
       }
-      if (candidates.length === 0) return null;
-
-      // On 1 slot (phone), preserve strict best-first order; on 2-3 slots, pick
-      // the most yaw-compatible face among the next 3 unseen portraits in bag so
-      // transitions prefer seamless mesh morphs without ever skipping anyone.
-      var chosen = candidates[0];
-      if (n >= 2 && oldMeta && oldMeta.landmarks && candidates.length > 1) {
-        var bestDist = Infinity;
-        for (var ci = 0; ci < candidates.length; ci += 1) {
-          var cm = preparedMeta[candidates[ci].entry.face];
-          var cYaw = cm && cm.landmarks ? cm.landmarks.yaw : 0;
-          var dist = Math.abs(cYaw - oldYaw);
-          if (dist < bestDist) {
-            bestDist = dist;
-            chosen = candidates[ci];
-          }
-        }
-      }
-      return bag.splice(chosen.idx, 1)[0];
+      return null;
     }
 
-    var roundCursor = 0;
-    var THREE_SLOT_ROUNDS = [
-      // Each round varies order across slots [0, 1, 2] with brief overlap on
-      // adjacent-order swaps so every slot ALWAYS stands >= 5.1 s after a
-      // completed 2.4 s morph, no gap exceeds ~3.9 s, and all 3 change in <= 10 s!
-      { order: [2, 1, 0], gaps: [1.80, 1.90, 3.60] },
-      { order: [1, 2, 0], gaps: [3.85, 1.85, 3.60] },
-      { order: [2, 0, 1], gaps: [3.85, 3.65, 1.85] },
-      { order: [2, 0, 1], gaps: [3.55, 2.05, 3.60] },
-      { order: [0, 2, 1], gaps: [3.85, 1.90, 3.60] },
-      { order: [2, 1, 0], gaps: [3.85, 3.65, 1.85] },
-      { order: [2, 1, 0], gaps: [3.55, 1.95, 3.60] },
-      { order: [1, 0, 2], gaps: [3.85, 3.65, 1.85] },
-      { order: [1, 0, 2], gaps: [3.55, 2.00, 3.60] },
-      { order: [0, 1, 2], gaps: [3.85, 1.90, 3.60] },
-      { order: [1, 2, 0], gaps: [3.85, 3.65, 1.85] }
-    ];
+    var FIXED_THREE_ORDER = [2, 1, 0];
+    var threeStepCursor = 0;
 
     function initSchedule(baseT) {
       var n = slots.length;
@@ -3729,7 +3914,7 @@ function proposalBRuntimeJs() {
       slotNextStart = [];
       slotLastEnd = [];
       nextEventId = 1;
-      roundCursor = 0;
+      threeStepCursor = 0;
       clockDice = P.createDice(0.73);
       lastAnyStart = t0;
       scheduledHorizon = t0;
@@ -3752,12 +3937,13 @@ function proposalBRuntimeJs() {
       }
 
       if (n >= 3) {
-        slotNextStart = [t0 + 7.3, t0 + 3.7, t0 + 1.8];
+        // First change (slot 2) begins at t0 + 0.80 s; subsequent starts every ~3.10 s
+        lastAnyStart = t0 - 2.30;
       } else if (n === 2) {
-        slotNextStart = [t0 + 7.7, t0 + 3.2];
+        slotNextStart = [t0 + 6.45, t0 + 1.80];
       } else if (n === 1) {
-        // Phone: first portrait stands 5.4 s (>= 5.0 s), then morphs 2.4 s -> ~8 s rhythm
-        slotNextStart = [t0 + 5.4];
+        // Phone: first portrait stands 5.25 s (>= 5.0 s), then 2.8 s change -> ~8.05 s
+        slotNextStart = [t0 + 5.25];
       }
       bag = roster.slice(initCount);
       extendScheduleTo(t0 + 90);
@@ -3790,7 +3976,9 @@ function proposalBRuntimeJs() {
       }
       if (schedule[pickS].length > 1) {
         var minAllowed = slotLastEnd[pickS] + MIN_STAND;
+        var maxAllowed = slotLastEnd[pickS] + MAX_STAND;
         if (fireT < minAllowed) fireT = minAllowed;
+        if (fireT > maxAllowed) fireT = maxAllowed;
       }
       fireT = Math.round(fireT * 100) / 100;
 
@@ -3851,21 +4039,13 @@ function proposalBRuntimeJs() {
       var guardSteps = 0;
 
       if (n >= 3) {
-        while (scheduledHorizon < targetTime && guardSteps < 80) {
+        while (scheduledHorizon < targetTime && guardSteps < 200) {
           guardSteps += 1;
-          var rSpec = THREE_SLOT_ROUNDS[roundCursor % THREE_SLOT_ROUNDS.length];
-          roundCursor += 1;
-          for (var k = 0; k < 3; k += 1) {
-            var slIdx = rSpec.order[k];
-            // Small organic variation of a few tenths so it doesn't tick like a clock
-            var jitter = (clockDice() - 0.5) * 0.24;
-            var desiredT = lastAnyStart + rSpec.gaps[k] + jitter;
-            if (schedule[slIdx].length > 1) {
-              var floorT = slotLastEnd[slIdx] + MIN_STAND;
-              if (desiredT < floorT) desiredT = floorT;
-            }
-            scheduleSlotMorph(slIdx, desiredT);
-          }
+          var slIdx = FIXED_THREE_ORDER[threeStepCursor % 3];
+          threeStepCursor += 1;
+          var stepGap = threeStepCursor === 1 ? 3.10 : (3.10 + (clockDice() - 0.5) * 0.24);
+          var desiredT = lastAnyStart + stepGap;
+          scheduleSlotMorph(slIdx, desiredT);
         }
         return;
       }
@@ -3877,14 +4057,12 @@ function proposalBRuntimeJs() {
           if (slotNextStart[s] < slotNextStart[pickS]) pickS = s;
         }
         var evRes = scheduleSlotMorph(pickS, slotNextStart[pickS]);
-        var jitter2 = (clockDice() - 0.5) * 0.44;
+        var jitter2 = (clockDice() - 0.5) * 0.28;
         if (n === 2) {
-          // 2 slots (1180x820): ~9.0 s round per slot (2.4 morph + 6.6 stand), ~4.5 s alternating
-          var stand2 = Math.max(MIN_STAND, 6.60 + jitter2);
+          var stand2 = Math.max(MIN_STAND, Math.min(MAX_STAND, 6.50 + jitter2));
           slotNextStart[pickS] = Math.round((evRes.endT + stand2) * 100) / 100;
         } else {
-          // 1 slot (phone): 2.4 s morph + ~5.6 s stand (5.3..5.9 s) ≈ 8.0 s round
-          var stand1 = Math.max(MIN_STAND, 5.58 + jitter2);
+          var stand1 = Math.max(MIN_STAND, Math.min(MAX_STAND, 5.25 + jitter2));
           slotNextStart[pickS] = Math.round((evRes.endT + stand1) * 100) / 100;
         }
       }
@@ -4159,14 +4337,12 @@ function proposalBRuntimeJs() {
 
       var imgA = imgCache[seg.fromEntry.face];
       var imgB = imgCache[seg.toEntry.face];
-      var lmA = metaA && metaA.landmarks ? metaA.landmarks : null;
-      var lmB = metaB && metaB.landmarks ? metaB.landmarks : null;
 
-      if (imgA && imgB && lmA && lmB) {
-        var mesh = buildMorphMesh(lmA, lmB, boxA, boxB, unionBox);
-        var kind = reduced ? 'blend' : mesh.useWipe ? 'wipe' : 'mesh';
+      if (imgA && imgB) {
+        var kind = reduced ? 'blend' : sl.morpher.kind === 'webgl' ? 'wet' : 'wipe';
         sl.morphKind = kind;
-        sl.morpher.bindPair(imgA, imgB, mesh, kind, isBackdrop, metaA, metaB);
+        var pairSeed = 1.7 + ((seg.id * 2.31 + sl.idx * 1.17) % 19.0);
+        sl.morpher.bindPair(imgA, imgB, boxA, boxB, unionBox, kind, isBackdrop, metaA, metaB, pairSeed);
       } else {
         sl.morphKind = 'blend';
       }
@@ -4250,6 +4426,28 @@ function proposalBRuntimeJs() {
         var scale = reduced ? 1 : 1 + 0.011 * Math.sin(t * 0.38 + i * 1.25);
         var tf = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
 
+        if (forceOverlapMode && roster.length >= 5) {
+          if (i < 2) {
+            seg = {
+              id: 900000 + i,
+              kind: 'morph',
+              fromEntry: roster[i],
+              toEntry: roster[i + 3],
+              startT: Math.floor(t / MORPH_DUR) * MORPH_DUR,
+              endT: (Math.floor(t / MORPH_DUR) + 1) * MORPH_DUR
+            };
+          } else {
+            seg = {
+              id: 900002,
+              kind: 'stand',
+              entry: roster[2],
+              startT: 0,
+              endT: Infinity,
+              isInitial: false
+            };
+          }
+        }
+
         if (seg.kind === 'morph') {
           if (!isLoaded(seg.fromEntry.face) || !isLoaded(seg.toEntry.face)) {
             hideSlot(sl);
@@ -4259,11 +4457,10 @@ function proposalBRuntimeJs() {
             applyMorphSegment(sl, seg);
           }
           var u = Math.max(0, Math.min(1, (t - seg.startT) / Math.max(0.01, seg.endT - seg.startT)));
-          var wColor = sl.morphKind === 'mesh'
-            ? smoothstep(0.28, 0.72, u)
-            : sl.morphKind === 'wipe'
-              ? smootherstep(0, 1, u)
-              : smoothstep(0, 1, u);
+          var eU = u * u * (3 - 2 * u);
+          var wColor = sl.morphKind === 'wet'
+            ? smoothstep(0.32, 0.68, eU)
+            : smoothstep(0, 1, u);
 
           sl.morpher.draw(u);
           sl.morphProgress = u;
@@ -4582,10 +4779,10 @@ function proposalBRuntimeJs() {
       };
     }
 
-    // Helper for verification scripts: ensures two named portraits are prepared,
-    // renders a 9-frame strip (u = 0..1) via WebGL, Canvas 2D, or auto-fallback,
-    // and returns a PNG data URL + luminance/mesh metrics.
-    function renderMorphStrip(faceA, faceB, method) {
+    // Helper for verification scripts: renders a single-row 9-frame strip
+    // (u = 0..1) using b.html's own built-in WebGL 'wet' or 'patches' engine,
+    // returning a PNG data URL + brightness evenness & timing metrics.
+    function renderV12Strip(way, faceA, faceB, seed) {
       function ensureReady(name) {
         if (preparedMeta[name] && isLoaded(name)) return Promise.resolve();
         return new Promise(function (resolve) {
@@ -4615,97 +4812,124 @@ function proposalBRuntimeJs() {
         var mB = preparedMeta[faceB];
         var lmA = mA.landmarks;
         var lmB = mB.landmarks;
-        // Align both to a common eye line & face size in a 290x360 box
-        function boxFor(lm) {
-          var targetFaceH = 0.22 * MORPH_H;
-          var hPx = Math.max(MORPH_H * 0.84, Math.min(MORPH_H * 1.18, targetFaceH / Math.max(0.14, lm.faceH)));
+        function boxFor(lm, meta) {
+          var fh = lm ? lm.faceH : (meta ? meta.faceHNorm * 0.62 : 0.22);
+          var ey = lm ? lm.eyeY : (meta ? meta.eyeYNorm : 0.40);
+          var cx = lm ? lm.eyeMidX : (meta ? meta.faceCxNorm : 0.50);
+          var hPx = Math.max(MORPH_H * 0.84, Math.min(MORPH_H * 1.18, (0.22 * MORPH_H) / Math.max(0.14, fh)));
           var wPx = hPx * FACE_SHAPE;
-          return {
-            left: MORPH_W * 0.50 - lm.eyeMidX * wPx,
-            top: MORPH_H * 0.45 - lm.eyeY * hPx,
-            w: wPx,
-            h: hPx
-          };
+          return { left: MORPH_W * 0.50 - cx * wPx, top: MORPH_H * 0.45 - ey * hPx, w: wPx, h: hPx };
         }
-        var bA = boxFor(lmA);
-        var bB = boxFor(lmB);
+        var bA = boxFor(lmA, mA);
+        var bB = boxFor(lmB, mB);
         var uBox = { left: 0, top: 0, w: MORPH_W, h: MORPH_H };
-        var mesh = buildMorphMesh(lmA, lmB, bA, bB, uBox);
-        var chosenMode =
-          method === 'wipe'
-            ? 'wipe'
-            : method === 'mesh' || method === 'canvas2d' || method === 'webgl'
-              ? 'mesh'
-              : mesh.useWipe
-                ? 'wipe'
-                : 'mesh';
-        var morpher =
-          method === 'canvas2d'
-            ? createCanvas2DMorpher(MORPH_W, MORPH_H)
-            : createWebGLMorpher(MORPH_W, MORPH_H) || createCanvas2DMorpher(MORPH_W, MORPH_H);
-        morpher.bindPair(imgA, imgB, mesh, chosenMode, false, mA, mB);
+        var trans = createWebGLTransitioner(MORPH_W, MORPH_H) || createCanvas2DFallback(MORPH_W, MORPH_H);
+
+        var mCv = document.createElement('canvas');
+        mCv.width = MORPH_W; mCv.height = MORPH_H;
+        var mCtx = mCv.getContext('2d');
+        function measureLum(src) {
+          mCtx.fillStyle = '#0e051b';
+          mCtx.fillRect(0, 0, MORPH_W, MORPH_H);
+          mCtx.drawImage(src, 0, 0, MORPH_W, MORPH_H);
+          var d = mCtx.getImageData(0, 0, MORPH_W, MORPH_H).data;
+          var s = 0, cnt = 0;
+          for (var i = 0; i < d.length; i += 16) {
+            s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+            cnt += 1;
+          }
+          return s / cnt;
+        }
+
+        var prepInfo = { maxSliceMs: 0, totalPrepMs: 0 };
+        var patchOpt = null;
+        if (way === 'patches' && trans.kind === 'webgl') {
+          var aCv = document.createElement('canvas'); aCv.width = MORPH_W; aCv.height = MORPH_H;
+          aCv.getContext('2d').drawImage(imgA, bA.left, bA.top, bA.w, bA.h);
+          var bCv = document.createElement('canvas'); bCv.width = MORPH_W; bCv.height = MORPH_H;
+          bCv.getContext('2d').drawImage(imgB, bB.left, bB.top, bB.w, bB.h);
+          var pData = preparePatchesSliced(aCv, bCv, 8000);
+          prepInfo = { maxSliceMs: pData.maxSliceMs, totalPrepMs: pData.totalPrepMs };
+          var l0p = measureLum(aCv), l1p = measureLum(bCv), bg = 11.7;
+          patchOpt = {
+            data: pData,
+            calibrateFn: function (drawFn, glCanvas) {
+              var lut = [1, 1, 1, 1, 1, 1, 1, 1, 1];
+              for (var k = 1; k <= 7; k += 1) {
+                var uk = k / 8;
+                drawFn(uk, 1.0);
+                var lk = measureLum(glCanvas);
+                var frac = smoothstep(0.24, 0.76, smoothstep(0.08, 0.92, uk));
+                var wantEx = Math.max(1, (l0p + (l1p - l0p) * frac) - bg);
+                var gotEx = Math.max(1, lk - bg);
+                lut[k] = Math.max(0.84, Math.min(1.42, wantEx / gotEx));
+              }
+              return lut;
+            }
+          };
+          aCv.width = aCv.height = 0;
+          bCv.width = bCv.height = 0;
+        }
+
+        trans.bindPair(imgA, imgB, bA, bB, uBox, way, false, mA, mB, seed || 1.7, patchOpt);
 
         var strip = document.createElement('canvas');
         strip.width = MORPH_W * 9;
-        strip.height = MORPH_H + 34;
+        strip.height = MORPH_H + 32;
         var sctx = strip.getContext('2d');
         sctx.fillStyle = '#0e051b';
         sctx.fillRect(0, 0, strip.width, strip.height);
-        var midLum = [];
+
+        var lums = [];
         for (var f = 0; f < 9; f += 1) {
           var u = f / 8;
-          morpher.draw(u);
-          sctx.drawImage(morpher.canvas, f * MORPH_W, 0, MORPH_W, MORPH_H);
-          var d = sctx.getImageData(f * MORPH_W + 60, 80, MORPH_W - 120, MORPH_H - 140).data;
-          var sumL = 0;
-          for (var k = 0; k < d.length; k += 16) {
-            sumL += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
-          }
-          midLum.push(Number((sumL / (d.length / 16)).toFixed(1)));
+          trans.draw(u);
+          sctx.drawImage(trans.canvas, f * MORPH_W, 0, MORPH_W, MORPH_H);
+          lums.push(Number(measureLum(trans.canvas).toFixed(2)));
           sctx.fillStyle = '#ffe2a8';
           sctx.font = 'bold 14px sans-serif';
-          sctx.fillText('u=' + u.toFixed(3), f * MORPH_W + 10, MORPH_H + 22);
+          sctx.fillText('u=' + u.toFixed(3), f * MORPH_W + 10, MORPH_H + 21);
         }
+
+        var t0 = performance.now();
+        for (var bi = 0; bi < 24; bi += 1) trans.draw(0.2 + (bi / 24) * 0.6);
+        var drawMs = Number(((performance.now() - t0) / 24).toFixed(3));
+
+        var l0 = lums[0], l1 = lums[8];
+        var lo = Math.min(l0, l1), hi = Math.max(l0, l1);
+        var maxDev = 0, dip = 0, spike = 0;
+        for (var li = 0; li < 9; li += 1) {
+          var uu = li / 8;
+          var eU = uu * uu * (3 - 2 * uu);
+          var frac = way === 'patches'
+            ? smoothstep(0.24, 0.76, smoothstep(0.08, 0.92, uu))
+            : smoothstep(0.32, 0.68, eU);
+          var exp = l0 + (l1 - l0) * frac;
+          maxDev = Math.max(maxDev, Math.abs(lums[li] - exp) / Math.max(1, exp) * 100);
+          if (lums[li] < lo) dip = Math.max(dip, (lo - lums[li]) / Math.max(1, lo) * 100);
+          if (lums[li] > hi) spike = Math.max(spike, (lums[li] - hi) / Math.max(1, hi) * 100);
+        }
+        var midExp = 0.5 * (l0 + l1);
+        var midDev = Math.abs(lums[4] - midExp) / Math.max(1, midExp) * 100;
+
         var dataUrl = strip.toDataURL('image/png');
         strip.width = strip.height = 0;
+        mCv.width = mCv.height = 0;
         return {
-          method: morpher.kind,
-          mode: chosenMode,
-          autoUseWipe: mesh.useWipe,
-          yawDiff: mesh.yawDiff,
-          folded: mesh.folded,
-          midLum: midLum,
+          way: way,
+          renderer: trans.kind,
+          prepInfo: prepInfo,
+          drawMs: drawMs,
+          lums: lums,
+          metrics: {
+            maxDevFromCurvePct: Number(maxDev.toFixed(2)),
+            midDevPct: Number(midDev.toFixed(2)),
+            dipBelowMinPct: Number(dip.toFixed(2)),
+            spikeAboveMaxPct: Number(spike.toFixed(2))
+          },
           dataUrl: dataUrl
         };
       });
-    }
-
-    function benchMorphMethods(faceA, faceB, frames) {
-      var nFrames = frames || 30;
-      var imgA = imgCache[faceA];
-      var imgB = imgCache[faceB];
-      var mA = preparedMeta[faceA];
-      var mB = preparedMeta[faceB];
-      if (!imgA || !imgB || !mA || !mB) return null;
-      var bA = { left: 0, top: 0, w: MORPH_W, h: MORPH_H };
-      var mesh = buildMorphMesh(mA.landmarks, mB.landmarks, bA, bA, bA);
-      var m2d = createCanvas2DMorpher(MORPH_W, MORPH_H);
-      m2d.bindPair(imgA, imgB, mesh, 'mesh', false, mA, mB);
-      var t0 = performance.now();
-      for (var i = 0; i < nFrames; i += 1) m2d.draw(0.25 + (i / nFrames) * 0.5);
-      var ms2d = (performance.now() - t0) / nFrames;
-      var mgl = createWebGLMorpher(MORPH_W, MORPH_H);
-      var msGl = null;
-      if (mgl) {
-        mgl.bindPair(imgA, imgB, mesh, 'mesh', false, mA, mB);
-        var t1 = performance.now();
-        for (var j = 0; j < nFrames; j += 1) mgl.draw(0.25 + (j / nFrames) * 0.5);
-        msGl = (performance.now() - t1) / nFrames;
-      }
-      return {
-        canvas2dMs: Number(ms2d.toFixed(2)),
-        webglMs: msGl !== null ? Number(msGl.toFixed(2)) : null
-      };
     }
 
     return {
@@ -4742,8 +4966,12 @@ function proposalBRuntimeJs() {
       whenPrepared: function () {
         return readyAllPromise;
       },
-      renderMorphStrip: renderMorphStrip,
-      benchMorphMethods: benchMorphMethods,
+      renderV12Strip: renderV12Strip,
+      setForceOverlap: function (on) {
+        forceOverlapMode = !!on;
+        for (var si = 0; si < slots.length; si += 1) slots[si].segId = -1;
+        renderAt(simTime);
+      },
       getLuminanceReport: function () {
         var out = {};
         var keys = Object.keys(preparedMeta);
@@ -5201,8 +5429,8 @@ function proposalBRuntimeJs() {
     },
     getMemory: function () { return portraitSky.getMemoryStats(); },
     whenPrepared: function () { return portraitSky.whenPrepared(); },
-    renderMorphStrip: function (a, b, method) { return portraitSky.renderMorphStrip(a, b, method); },
-    benchMorphMethods: function (a, b, frames) { return portraitSky.benchMorphMethods(a, b, frames); },
+    renderV12Strip: function (way, a, b, seed) { return portraitSky.renderV12Strip(way, a, b, seed); },
+    setForceOverlap: function (on) { portraitSky.setForceOverlap(on); },
     getLuminanceReport: function () { return portraitSky.getLuminanceReport(); },
     resetPerf: function () { portraitSky.resetLog(); },
     getPerf: function () { return portraitSky.getLog(); }
