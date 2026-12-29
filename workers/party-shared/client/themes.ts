@@ -213,6 +213,9 @@ export interface GuideOptions {
   closeLabel?: string
   ariaLabel?: string
   headerHtml?: string
+  settingsHtml?: string
+  infoTabLabel?: string
+  settingsTabLabel?: string
   rules: readonly string[]
   icons: readonly GuideLegendItem[]
   onMount?: (overlayEl: HTMLElement) => void
@@ -225,8 +228,26 @@ export interface GuideHandle {
   setOptions: (next: GuideOptions) => void
 }
 
+function buildGuideTabsHtml(
+  current: GuideOptions,
+  title: string,
+): { hasTabs: boolean; tabsHtml: string; settingsPaneHtml: string } {
+  const hasTabs =
+    current.settingsHtml !== undefined && current.settingsHtml !== ''
+  if (!hasTabs) return { hasTabs: false, tabsHtml: '', settingsPaneHtml: '' }
+  const infoLabel = current.infoTabLabel ?? 'Informacije'
+  const settingsLabel = current.settingsTabLabel ?? 'Postavke'
+  const tabsHtml = `<div class="mp-guide-tabs" role="tablist" aria-label="${escapeHtml(title)}">
+    <button type="button" class="mp-guide-tab" role="tab" data-mp-guide-tab="info" aria-selected="true">${escapeHtml(infoLabel)}</button>
+    <button type="button" class="mp-guide-tab" role="tab" data-mp-guide-tab="settings" aria-selected="false">${escapeHtml(settingsLabel)}</button>
+  </div>`
+  const settingsPaneHtml = `<div class="mp-guide-pane" role="tabpanel" data-mp-guide-pane="settings" hidden>${current.settingsHtml}</div>`
+  return { hasTabs: true, tabsHtml, settingsPaneHtml }
+}
+
 /**
- * Mounts a clean frosted `?` Quick Guide overlay (human-written rules + icons).
+ * Mounts a clean frosted `?` Quick Guide overlay (human-written rules + icons,
+ * plus an optional sleek Settings tab when `settingsHtml` is provided).
  */
 export function mountGuideOverlay(
   triggerBtn: HTMLElement,
@@ -238,7 +259,34 @@ export function mountGuideOverlay(
   overlay.className = 'mp-guide-backdrop'
   overlay.hidden = true
 
+  let activeTab: 'info' | 'settings' = 'info'
+  let currentOpts = opts
+
+  const applyTabState = (): void => {
+    const hasTabs =
+      currentOpts.settingsHtml !== undefined && currentOpts.settingsHtml !== ''
+    const shown: 'info' | 'settings' = hasTabs ? activeTab : 'info'
+    const tabs = overlay.querySelectorAll<HTMLElement>('[data-mp-guide-tab]')
+    for (let i = 0; i < tabs.length; i += 1) {
+      const btn = tabs[i]
+      if (btn === undefined) continue
+      const isOn = btn.getAttribute('data-mp-guide-tab') === shown
+      btn.classList.toggle('is-on', isOn)
+      btn.setAttribute('aria-selected', isOn ? 'true' : 'false')
+      btn.tabIndex = isOn ? 0 : -1
+    }
+    const infoPane = overlay.querySelector<HTMLElement>(
+      '[data-mp-guide-pane="info"]',
+    )
+    const setPane = overlay.querySelector<HTMLElement>(
+      '[data-mp-guide-pane="settings"]',
+    )
+    if (infoPane !== null) infoPane.hidden = shown !== 'info'
+    if (setPane !== null) setPane.hidden = shown !== 'settings'
+  }
+
   const renderContent = (current: GuideOptions): void => {
+    currentOpts = current
     const title = current.title ?? 'Kako se igra'
     const closeLabel = current.closeLabel ?? 'Zatvori'
     triggerBtn.setAttribute('aria-label', current.ariaLabel ?? 'Vodič i ikone')
@@ -266,18 +314,32 @@ export function mountGuideOverlay(
       )
       .join('')
 
-    const extra = current.headerHtml ?? ''
+    const { hasTabs, tabsHtml, settingsPaneHtml } = buildGuideTabsHtml(
+      current,
+      title,
+    )
+    if (!hasTabs) activeTab = 'info'
+
     overlay.innerHTML = `
     <div class="mp-guide-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
-      <div class="mp-guide-head">
-        <h2>${escapeHtml(title)}</h2>
-        <button type="button" class="mp-guide-close" data-mp-guide-close>${escapeHtml(closeLabel)}</button>
+      <div class="mp-guide-top">
+        <div class="mp-guide-head">
+          <h2>${escapeHtml(title)}</h2>
+          <button type="button" class="mp-guide-close" data-mp-guide-close>${escapeHtml(closeLabel)}</button>
+        </div>
+        ${tabsHtml}
       </div>
-      ${extra}
-      <div class="mp-guide-rules">${rulesHtml}</div>
-      <div class="mp-guide-icons">${iconsHtml}</div>
+      <div class="mp-guide-body">
+        <div class="mp-guide-pane" role="tabpanel" data-mp-guide-pane="info">
+          ${current.headerHtml ?? ''}
+          <div class="mp-guide-rules">${rulesHtml}</div>
+          <div class="mp-guide-icons">${iconsHtml}</div>
+        </div>
+        ${settingsPaneHtml}
+      </div>
     </div>`
 
+    applyTabState()
     if (current.onMount !== undefined) current.onMount(overlay)
   }
 
@@ -296,7 +358,11 @@ export function mountGuideOverlay(
       return
     }
     closeOtherOverlays(close)
+    activeTab = 'info'
+    applyTabState()
     overlay.hidden = false
+    const body = overlay.querySelector<HTMLElement>('.mp-guide-body')
+    if (body !== null) body.scrollTop = 0
     triggerBtn.classList.add('is-open')
   }
 
@@ -311,10 +377,19 @@ export function mountGuideOverlay(
       close()
       return
     }
-    if (
-      target instanceof Element &&
-      target.closest('[data-mp-guide-close]') !== null
-    ) {
+    if (!(target instanceof Element)) return
+    const tabBtn = target.closest('[data-mp-guide-tab]')
+    if (tabBtn !== null) {
+      const next = tabBtn.getAttribute('data-mp-guide-tab')
+      if (next === 'info' || next === 'settings') {
+        activeTab = next
+        applyTabState()
+        const body = overlay.querySelector<HTMLElement>('.mp-guide-body')
+        if (body !== null) body.scrollTop = 0
+      }
+      return
+    }
+    if (target.closest('[data-mp-guide-close]') !== null) {
       close()
     }
   })

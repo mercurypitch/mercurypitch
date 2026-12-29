@@ -7,8 +7,11 @@ import { bindTapTooltips, cyclePartyTheme, initPartyTheme, mountThemeSwitcher, }
 import { checkTypeface, KEY } from '../../party-shared/client/tv-device'
 import { HUB_GAMES, localizedHubCard } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
+import { copyForLocale } from '../src/i18n'
 import { readGamesPrefs, readGamesRuntime } from './games-runtime'
 import { mountGamesGuideAndSettings } from './games-settings'
+import type { MobileMenuItem, MobileMenuOptions } from './mobile-menu'
+import { mountMobileMenu } from './mobile-menu'
 import { applyHubStaticLocale } from './static-i18n'
 
 let selectedIndex = 0
@@ -64,6 +67,46 @@ checkTypeface()
 bindTapTooltips()
 
 const runtime = readGamesRuntime()
+function buildHubMobileMenu(): MobileMenuOptions {
+  const en = activeLocale === 'en'
+  const copy = copyForLocale(activeLocale)
+  const items: MobileMenuItem[] = [
+    {
+      id: 'join',
+      icon: 'phone',
+      label: copy.joinCta,
+      sub: en
+        ? 'Enter a TV room code or scan QR'
+        : 'Upiši kod s TV-a ili skeniraj QR',
+      href: '/games/join',
+      emphasis: true,
+    },
+  ]
+  if (runtime.devFeatures) {
+    items.push({
+      id: 'collections',
+      icon: 'collections',
+      label: en ? 'My Collections' : 'Moje kolekcije',
+      sub: en ? 'Custom quiz & debate decks' : 'Vlastiti pub kvizovi i debate',
+      href: '/games/collections',
+    })
+  }
+  items.push({
+    id: 'guide',
+    icon: 'guide',
+    label: en ? 'Guide & settings' : 'Pravila i postavke',
+    sub: en
+      ? 'Rules, icons, language & packs'
+      : 'Pravila, ikone, jezik i paketi',
+    onSelect: () => guideHandle.toggle(),
+  })
+  return {
+    sectionTitle: copy.brandSub,
+    locale: activeLocale,
+    items,
+  }
+}
+
 const themeHandle = mountThemeSwitcher(byId('btn-theme'))
 const guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
   showCollectionsLink: true,
@@ -71,15 +114,26 @@ const guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
   onChange: (prefs) => {
     activeLocale = prefs.locale
     applyHubStaticLocale(activeLocale, runtime.devFeatures)
+    mobileMenuHandle.update(buildHubMobileMenu())
     renderCards()
   },
 })
+const mobileMenuHandle = mountMobileMenu(
+  byId('btn-mob-menu'),
+  buildHubMobileMenu(),
+)
 
 function bindRemote(): void {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (themeHandle.isOpen() || guideHandle.isOpen()) return
+      if (
+        themeHandle.isOpen() ||
+        guideHandle.isOpen() ||
+        mobileMenuHandle.isOpen()
+      ) {
+        return
+      }
       const key = event.keyCode || event.which
       if (key === KEY.left || key === KEY.up) {
         event.preventDefault()
