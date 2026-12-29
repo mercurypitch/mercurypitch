@@ -16,6 +16,7 @@ export interface QuizVoiceOptions {
 
 export interface QuizVoicePlayer {
   sync(room: PublicRoomState | null): void
+  unlock(room: PublicRoomState | null): void
   stop(): void
   isSpeaking(): boolean
 }
@@ -31,6 +32,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   let currentPart: 'q' | 'r' | null = null
   let currentPhase: string | null = null
   let activeRunId = 0
+  let playBlocked = false
 
   function setSpeaking(next: boolean): void {
     if (speaking === next) return
@@ -66,6 +68,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
 
   function stop(): void {
     activeRunId += 1
+    playBlocked = false
     window.clearTimeout(pendingTimer)
     pendingTimer = 0
     currentPart = null
@@ -100,6 +103,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
         p.catch(() => {
           if (runId === activeRunId) {
             currentPart = null
+            playBlocked = true
             setSpeaking(false)
           }
         })
@@ -167,8 +171,16 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     }
   }
 
+  function unlock(room: PublicRoomState | null): void {
+    if (!playBlocked || opts.isMuted()) return
+    playBlocked = false
+    lastTriggerKey = ''
+    sync(room)
+  }
+
   return {
     sync,
+    unlock,
     stop,
     isSpeaking: () => speaking,
   }

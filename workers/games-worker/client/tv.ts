@@ -592,12 +592,12 @@ function handleActionClick(action: string | null): void {
   } else if (action === 'next') {
     triggerSecondary()
   } else if (action === 'mute') {
-    if (!cues.isMuted() && cues.isLocked()) {
-      cues.unlock()
+    if (cues.isMuted() || !cues.isLocked()) cues.setMuted(!cues.isMuted())
+    if (cues.isMuted()) {
+      quizVoice.stop()
     } else {
-      cues.setMuted(!cues.isMuted())
-      if (!cues.isMuted()) cues.unlock()
-      else quizVoice.stop()
+      cues.unlock()
+      quizVoice.unlock(room)
     }
     renderControls()
     quizVoice.sync(room)
@@ -690,6 +690,7 @@ function bindEvents(): void {
   // Unlock Web Audio on the very first interaction anywhere on the TV page.
   const unlockOnce = (): void => {
     cues.unlock()
+    quizVoice.unlock(room)
     document.removeEventListener('pointerdown', unlockOnce, true)
     document.removeEventListener('keydown', unlockOnce, true)
   }
