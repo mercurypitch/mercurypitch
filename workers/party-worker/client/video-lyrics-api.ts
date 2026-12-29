@@ -8,6 +8,8 @@
 export interface TimedLyricLine {
   readonly time: number
   readonly text: string
+  /** Last word timestamp (seconds) when enhanced word-timed LRC was parsed. */
+  readonly endTime?: number
 }
 
 export type VideoLyricsContent =
