@@ -138,6 +138,12 @@ export interface GamesCopy {
     teamMode: string
     answerSecLabel: string
     waitForReadToggle: string
+    voiceHostToggle: string
+    autoAdvanceLabel: string
+    autoAdvanceManual: string
+    holdReveal: string
+    voiceSpeakingBadge: string
+    voiceReadingSub: string
     questionCountLabel: string
     presetLabel: string
     stealToggle: string
@@ -331,6 +337,12 @@ export const COPY_HR: GamesCopy = {
     teamMode: 'Timovi',
     answerSecLabel: 'Vrijeme za odgovor',
     waitForReadToggle: 'Čekaj čitanje prije sata',
+    voiceHostToggle: 'Glas voditelja (HR demo)',
+    autoAdvanceLabel: 'Automatski dalje',
+    autoAdvanceManual: 'Ručno',
+    holdReveal: 'Zadrži',
+    voiceSpeakingBadge: 'Voditelj čita',
+    voiceReadingSub: 'Sat kreće automatski kad završi čitanje',
     questionCountLabel: 'Broj pitanja',
     presetLabel: 'Način kviza',
     stealToggle: 'Krađa bodova (ulog -30)',

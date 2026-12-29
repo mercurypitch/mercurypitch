@@ -21,7 +21,8 @@ import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '.
 import { spawnReactionBurst } from './reactions'
 import { GAMES_GUIDE_OPTIONS } from './guide-copy'
 import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
-import { quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { createQuizVoicePlayer } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
 
 const DEBATE_LOBBY_PREVIEW_IDS: readonly DebatePersonaId[] = [
@@ -54,6 +55,21 @@ let noticeTimer = 0
 let lastPhaseKey = ''
 let lastTickSec = -1
 let lastQrUrl = ''
+let keepAwakeWanted = false
+
+const quizVoice = createQuizVoicePlayer({
+  isMuted: () => cues.isMuted(),
+  onKeepAwakePause: (paused) => {
+    if (paused) setKeepAwakeVideo(false)
+    else if (keepAwakeWanted)
+      setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  },
+  onQuestionReadEnded: () => {
+    if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
+      send({ t: 'quiz', action: { kind: 'start_answering' } })
+    }
+  },
+})
 
 function requestedGame(): PlayableGameId {
   const raw = new URLSearchParams(window.location.search).get('game')
@@ -411,7 +427,7 @@ function render(): void {
     setHtml(
       'view-game',
       room.gameId === 'quiz'
-        ? renderQuizStage(room, Date.now())
+        ? renderQuizStage(room, Date.now(), quizVoice.isSpeaking())
         : renderDebateStage(room, Date.now()),
     )
   } else if (room.phase === 'scoreboard') {
@@ -435,6 +451,7 @@ function render(): void {
     )
   }
   renderControls()
+  quizVoice.sync(room)
 }
 
 function tickClock(): void {
@@ -449,9 +466,11 @@ function tickClock(): void {
   const el = document.getElementById('tv-timer')
   if (el !== null) {
     el.textContent = formatRemaining(endsAt, now)
-    const isChip = el.className.indexOf('d1-timer-chip') !== -1
-    const baseCls = isChip ? 'd1-timer-chip' : 'timer-pill-tv'
-    el.className = sec <= 5 ? `${baseCls} is-urgent` : baseCls
+    if (el.className.indexOf('quiz-auto-num') === -1) {
+      const isChip = el.className.indexOf('d1-timer-chip') !== -1
+      const baseCls = isChip ? 'd1-timer-chip' : 'timer-pill-tv'
+      el.className = sec <= 5 ? `${baseCls} is-urgent` : baseCls
+    }
   }
   const ring = document.getElementById('tv-ring-arc')
   if (ring !== null && room.gameId === 'debate') {
@@ -461,6 +480,11 @@ function tickClock(): void {
       'class',
       sec <= 5 ? 'd1-ring-arc is-urgent' : 'd1-ring-arc',
     )
+  }
+  const quizRing = document.getElementById('tv-quiz-ring-arc')
+  if (quizRing !== null && room.gameId === 'quiz' && room.quiz !== null) {
+    const offset = quizAutoRingOffset(endsAt, room.quiz.phaseDurationMs, now)
+    quizRing.style.strokeDashoffset = String(offset)
   }
   const shouldTick =
     room.gameId === 'quiz'
@@ -476,7 +500,10 @@ function tickClock(): void {
 function triggerPrimary(): void {
   cues.unlock()
   holdScreen()
-  setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  keepAwakeWanted = true
+  if (!quizVoice.isSpeaking()) {
+    setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  }
   if (hasMoved && session !== null) {
     hasMoved = false
     connectTo(session)
@@ -570,8 +597,10 @@ function handleActionClick(action: string | null): void {
     } else {
       cues.setMuted(!cues.isMuted())
       if (!cues.isMuted()) cues.unlock()
+      else quizVoice.stop()
     }
     renderControls()
+    quizVoice.sync(room)
   } else if (action === 'scoreboard') {
     send({ t: 'toggleScoreboard' })
   } else if (action === 'host') {

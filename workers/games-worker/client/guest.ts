@@ -10,7 +10,7 @@ import { connectRoom } from '../../party-shared/client/socket'
 import { applyPartyTheme, bindTapTooltips, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
-import type { QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
+import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, PublicPlayer, PublicRoomState, } from '../src/protocol'
 import { GAMES_ERROR_TEXT } from '../src/protocol'
@@ -145,7 +145,8 @@ function buildPhaseKey(state: PublicRoomState): string {
   const sb = state.scoreboardOpen ? 1 : 0
   if (state.gameId === 'quiz') {
     const q = state.quiz
-    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${q?.myQuiz?.locked === true ? 1 : 0}:${q?.myQuiz?.hintsBought ?? 0}`
+    const hasEnd = q?.phaseEndsAt !== null ? 1 : 0
+    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${q?.myQuiz?.locked === true ? 1 : 0}:${q?.myQuiz?.hintsBought ?? 0}`
   }
   const d = state.debate
   return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`
@@ -371,12 +372,27 @@ function handleBodyClick(event: MouseEvent): void {
     const raw = qcfgBtn.getAttribute('data-val') ?? ''
     if (field === 'answerSec' || field === 'questionCount') {
       send({ t: 'configQuiz', patch: { [field]: Number(raw) } })
+    } else if (field === 'autoAdvanceSec') {
+      send({
+        t: 'configQuiz',
+        patch: { autoAdvanceSec: Number(raw) as QuizAutoAdvanceSec },
+      })
     } else if (field === 'teamMode') {
       send({ t: 'configQuiz', patch: { teamMode: raw === 'true' } })
     } else if (field === 'preset') {
+      const preset = raw as QuizPresetId
       send({
         t: 'configQuiz',
-        patch: { preset: raw as QuizPresetId, selectedTopicIds: [] },
+        patch:
+          preset === 'voice_demo'
+            ? {
+                preset,
+                selectedTopicIds: [],
+                voiceHost: true,
+                waitForRead: true,
+                questionCount: 12,
+              }
+            : { preset, selectedTopicIds: [] },
       })
     }
     return
@@ -386,6 +402,7 @@ function handleBodyClick(event: MouseEvent): void {
   if (qtoggleBtn !== null && room !== null) {
     const field = qtoggleBtn.getAttribute('data-qtoggle') as
       | 'waitForRead'
+      | 'voiceHost'
       | 'stealEnabled'
     send({ t: 'configQuiz', patch: { [field]: !room.quizConfig[field] } })
     return
@@ -478,6 +495,7 @@ function handleBodyClick(event: MouseEvent): void {
       | 'buy_hint2'
       | 'skip_shield'
       | 'close_question'
+      | 'hold_reveal'
       | 'next_question'
       | 'continue_quiz'
       | 'finish_game'

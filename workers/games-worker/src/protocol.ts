@@ -73,6 +73,7 @@ export type QuizAction =
   | { kind: 'set_steal'; targetId: string }
   | { kind: 'close_question' }
   | { kind: 'approve_answer'; guestId: string }
+  | { kind: 'hold_reveal' }
   | { kind: 'next_question' }
   | { kind: 'continue_quiz'; extraQuestions?: number }
   | { kind: 'finish_game' }

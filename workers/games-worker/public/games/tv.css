@@ -2786,3 +2786,111 @@ p {
     font-size: 24px;
   }
 }
+
+/* ── Kviz na Eks Voice Host & Auto-Advance Countdown Ring ───── */
+.quiz-voice-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42vw 1vw;
+  margin-right: 0.7vw;
+  border-radius: 999px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.15vw;
+  font-weight: 700;
+}
+
+.quiz-voice-pill[hidden] {
+  display: none;
+}
+
+.voice-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  height: 1.1vw;
+  margin-right: 0.52vw;
+}
+
+.voice-bars i {
+  display: block;
+  width: 0.22vw;
+  height: 0.42vw;
+  margin-right: 0.16vw;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.voice-bars i:last-child {
+  margin-right: 0;
+}
+
+.quiz-voice-pill.is-speaking .voice-bars i {
+  animation: quizVoiceBar 0.75s ease-in-out infinite alternate;
+}
+
+.quiz-voice-pill.is-speaking .voice-bars i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.quiz-voice-pill.is-speaking .voice-bars i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes quizVoiceBar {
+  from {
+    height: 0.32vw;
+  }
+  to {
+    height: 1.08vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-voice-pill.is-speaking .voice-bars i {
+    animation: none;
+    height: 0.85vw;
+  }
+}
+
+.quiz-auto-pill {
+  position: relative;
+  width: 3.8vw;
+  height: 3.8vw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quiz-auto-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.quiz-auto-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 3.2;
+}
+
+.quiz-auto-arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear;
+}
+
+.quiz-auto-num {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 1.08vw;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

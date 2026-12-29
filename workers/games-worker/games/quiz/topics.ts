@@ -49,6 +49,12 @@ export const QUIZ_PRESETS: readonly QuizPreset[] = [
     enName: 'Estimates Only',
     description: 'Klizač i najbliži broj nosi bodove',
   },
+  {
+    id: 'voice_demo',
+    name: 'Potjera demo (glas)',
+    enName: 'Host Voice Demo',
+    description: '12 pitanja s hrvatskim glasom voditelja · prvo čita, pa sat',
+  },
 ]
 
 export const ALL_QUIZ_PRESET_IDS: readonly QuizPresetId[] = QUIZ_PRESETS.map(

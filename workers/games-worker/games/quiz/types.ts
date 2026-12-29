@@ -23,6 +23,9 @@ export type QuizPresetId =
   | 'hard'
   | 'world_history'
   | 'estimates'
+  | 'voice_demo'
+
+export type QuizAutoAdvanceSec = 0 | 8 | 12 | 15
 
 export type QuizTag =
   | 'party'
@@ -144,6 +147,10 @@ export interface QuizConfig {
   answerSec: number
   /** Show the question first and wait for host to start the countdown. */
   waitForRead: boolean
+  /** Read bundled Croatian demo questions & reveals aloud on TV (Potjera mode). */
+  voiceHost: boolean
+  /** Seconds on reveal before auto-advancing to the next question (0 = manual). */
+  autoAdvanceSec: QuizAutoAdvanceSec
   /** Number of questions in the show (5..25). */
   questionCount: number
   /** Quick party preset filter applied to the deck. */
@@ -162,6 +169,8 @@ export interface QuizConfig {
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   answerSec: 30,
   waitForRead: false,
+  voiceHost: false,
+  autoAdvanceSec: 0,
   questionCount: 10,
   preset: 'all',
   selectedTopicIds: [],
@@ -303,6 +312,8 @@ export interface PublicQuizView {
   topicName: string
   phase: QuizPhase
   phaseEndsAt: number | null
+  /** Total duration of the current timed phase in ms (for smooth TV countdown rings). */
+  phaseDurationMs: number | null
   question: PublicQuizQuestion
   answeredCount: number
   totalPlayersCount: number

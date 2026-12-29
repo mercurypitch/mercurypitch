@@ -11,8 +11,9 @@ import { QUIZ_DECK_HR } from './content-hr'
 import { ALL_FLAVOR_IDS, isQuizFlavorId } from './flavors'
 import { buildLetterMask, matchesTypedAnswer } from './fuzzy-match'
 import { isQuizPresetId } from './topics'
-import type { CustomQuizQuestion, PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
+import type { CustomQuizQuestion, PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizAutoAdvanceSec, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS, QUIZ_TEAMS } from './types'
+import { hasQuizVoice, quizVoiceDurationMs } from './voice-demo'
 
 export interface QuizRoomPlayer {
   id: string
@@ -58,6 +59,11 @@ export const QUIZ_LIMITS = {
 } as const
 
 const TOPIC_SPIN_MS = 3_500
+const REVEAL_VOICE_PAD_MS = 2_500
+
+function isAutoAdvanceSec(raw: unknown): raw is QuizAutoAdvanceSec {
+  return raw === 0 || raw === 8 || raw === 12 || raw === 15
+}
 
 const OK: QuizOutcome = { ok: true }
 const fail = (error: GamesErrorCode): QuizOutcome => ({ ok: false, error })
@@ -157,6 +163,8 @@ function matchesPreset(q: QuizQuestion, preset: QuizPresetId): boolean {
       )
     case 'estimates':
       return q.kind === 'estimate'
+    case 'voice_demo':
+      return hasQuizVoice(q.id)
   }
 }
 
@@ -200,6 +208,17 @@ export function sanitizeQuizConfig(
     typeof patch.waitForRead === 'boolean'
       ? patch.waitForRead
       : current.waitForRead
+  const voiceHost =
+    typeof patch.voiceHost === 'boolean'
+      ? patch.voiceHost
+      : current.voiceHost === true
+  const autoAdvanceSec: QuizAutoAdvanceSec = isAutoAdvanceSec(
+    patch.autoAdvanceSec,
+  )
+    ? patch.autoAdvanceSec
+    : isAutoAdvanceSec(current.autoAdvanceSec)
+      ? current.autoAdvanceSec
+      : 0
   const questionCount =
     typeof patch.questionCount === 'number' &&
     Number.isFinite(patch.questionCount)
@@ -224,6 +243,8 @@ export function sanitizeQuizConfig(
     ...current,
     answerSec,
     waitForRead,
+    voiceHost,
+    autoAdvanceSec,
     questionCount,
     preset,
     selectedTopicIds,
@@ -574,15 +595,34 @@ function evaluateRoundAnswers(
   }
 }
 
-function finalizeQuizRound(room: QuizRoomHost, now: number): void {
+function revealAutoAdvanceEndsAt(
+  room: QuizRoomHost,
+  questionId: string,
+  now: number,
+): number | null {
+  const sec = room.quizConfig.autoAdvanceSec ?? 0
+  if (sec <= 0) return null
+  const baseMs = sec * 1000
+  const voiceMs =
+    room.quizConfig.voiceHost === true
+      ? quizVoiceDurationMs(questionId, 'r')
+      : 0
+  const totalMs =
+    voiceMs > 0 ? Math.max(baseMs, voiceMs + REVEAL_VOICE_PAD_MS) : baseMs
+  return now + totalMs
+}
+
+function finalizeQuizRound(room: QuizRoomHost, now: number): number | null {
   const session = room.quiz
   const round = session?.round ?? null
-  if (session === null || round === null || round.phase === 'reveal') return
+  if (session === null || round === null || round.phase === 'reveal') {
+    return round?.phaseEndsAt ?? null
+  }
 
   const answeringStartedAt = round.phaseStartedAt
   round.phase = 'reveal'
   round.phaseStartedAt = now
-  round.phaseEndsAt = null
+  round.phaseEndsAt = revealAutoAdvanceEndsAt(room, round.question.id, now)
 
   evaluateRoundAnswers(room, round, answeringStartedAt)
 
@@ -649,6 +689,32 @@ function finalizeQuizRound(room: QuizRoomHost, now: number): void {
   if (notices.length > 0) {
     setNotice(room, notices[0] as string)
   }
+  return round.phaseEndsAt
+}
+
+function advanceFromReveal(
+  room: QuizRoomHost,
+  now: number,
+  rng: () => number,
+): number | null {
+  const session = room.quiz
+  const round = session?.round ?? null
+  if (session === null || round === null) return null
+  const nextIndex = round.questionIndex + 1
+  if (nextIndex >= round.totalQuestions) {
+    room.phase = 'scoreboard'
+    room.notice = null
+    return null
+  }
+  const nextQ = drawNextQuestion(room, session, rng)
+  if (nextQ === null) {
+    room.phase = 'scoreboard'
+    room.notice = null
+    return null
+  }
+  session.round = createRound(nextQ, nextIndex, round.totalQuestions, now)
+  room.notice = null
+  return session.round.phaseEndsAt
 }
 
 function handleHostApproveAnswer(
@@ -726,7 +792,8 @@ function handleHostApproveAnswer(
   }
 
   setNotice(room, `Domaćin priznaje odgovor: ${player.name} (+${gain} bod.)`)
-  return OK
+  round.phaseEndsAt = null
+  return { ok: true, nextAlarmAt: null }
 }
 
 /** Handles one live Quiz action from a phone or the TV remote. */
@@ -811,8 +878,8 @@ export function applyQuizAction(
 
       sub.submittedAt = now
       if (allOnlineLocked(room, round, onlineIds)) {
-        finalizeQuizRound(room, now)
-        return { ok: true, nextAlarmAt: null }
+        const nextAlarmAt = finalizeQuizRound(room, now)
+        return { ok: true, nextAlarmAt }
       }
       return { ok: true, nextAlarmAt: round.phaseEndsAt }
     }
@@ -884,8 +951,8 @@ export function applyQuizAction(
       sub.skipped = true
       sub.submittedAt = now
       if (allOnlineLocked(room, round, onlineIds)) {
-        finalizeQuizRound(room, now)
-        return { ok: true, nextAlarmAt: null }
+        const nextAlarmAt = finalizeQuizRound(room, now)
+        return { ok: true, nextAlarmAt }
       }
       return { ok: true, nextAlarmAt: round.phaseEndsAt }
     }
@@ -926,8 +993,8 @@ export function applyQuizAction(
     case 'close_question': {
       if (!isHostLike(room, actor)) return fail('not_allowed')
       if (round.phase !== 'answering') return fail('invalid_action')
-      finalizeQuizRound(room, now)
-      return { ok: true, nextAlarmAt: null }
+      const nextAlarmAt = finalizeQuizRound(room, now)
+      return { ok: true, nextAlarmAt }
     }
 
     case 'approve_answer': {
@@ -935,24 +1002,18 @@ export function applyQuizAction(
       return handleHostApproveAnswer(room, round, action.guestId)
     }
 
+    case 'hold_reveal': {
+      if (!isHostLike(room, actor)) return fail('not_allowed')
+      if (round.phase !== 'reveal') return fail('invalid_action')
+      round.phaseEndsAt = null
+      return { ok: true, nextAlarmAt: null }
+    }
+
     case 'next_question': {
       if (!isHostLike(room, actor)) return fail('not_allowed')
       if (round.phase !== 'reveal') return fail('invalid_action')
-      const nextIndex = round.questionIndex + 1
-      if (nextIndex >= round.totalQuestions) {
-        room.phase = 'scoreboard'
-        room.notice = null
-        return { ok: true, nextAlarmAt: null }
-      }
-      const nextQ = drawNextQuestion(room, session, rng)
-      if (nextQ === null) {
-        room.phase = 'scoreboard'
-        room.notice = null
-        return { ok: true, nextAlarmAt: null }
-      }
-      session.round = createRound(nextQ, nextIndex, round.totalQuestions, now)
-      room.notice = null
-      return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
+      const nextAlarmAt = advanceFromReveal(room, now, rng)
+      return { ok: true, nextAlarmAt }
     }
 
     case 'finish_game': {
@@ -964,10 +1025,11 @@ export function applyQuizAction(
   }
 }
 
-/** Advances timed Quiz phases (topic_spin -> reading/answering, answering -> reveal). */
+/** Advances timed Quiz phases (topic_spin -> reading/answering, answering -> reveal, reveal -> next). */
 export function tickQuizTimer(
   room: QuizRoomHost,
   now: number,
+  rng: () => number = Math.random,
 ): { changed: boolean; nextAlarmAt: number | null } {
   const round = room.quiz?.round ?? null
   if (
@@ -991,8 +1053,12 @@ export function tickQuizTimer(
     return { changed: true, nextAlarmAt: endsAt }
   }
   if (round.phase === 'answering') {
-    finalizeQuizRound(room, now)
-    return { changed: true, nextAlarmAt: null }
+    const nextAlarmAt = finalizeQuizRound(room, now)
+    return { changed: true, nextAlarmAt }
+  }
+  if (round.phase === 'reveal') {
+    const nextAlarmAt = advanceFromReveal(room, now, rng)
+    return { changed: true, nextAlarmAt }
   }
   return { changed: false, nextAlarmAt: null }
 }
@@ -1233,6 +1299,10 @@ export function toPublicQuizView(
     topicName: round.topicName,
     phase: round.phase,
     phaseEndsAt: round.phaseEndsAt,
+    phaseDurationMs:
+      round.phaseEndsAt !== null
+        ? Math.max(1000, round.phaseEndsAt - round.phaseStartedAt)
+        : null,
     question: publicQuestion,
     answeredCount,
     totalPlayersCount,
