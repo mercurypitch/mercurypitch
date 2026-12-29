@@ -282,7 +282,9 @@ export function clearCustomQuizCollection(
   config.customQuestions = []
   config.customOnly = false
   config.collectionTitle = ''
-  if (config.questionCount > 25) config.questionCount = 10
+  if (config.questionCount < 5 || config.questionCount > 25) {
+    config.questionCount = 10
+  }
   return OK
 }
 
@@ -296,6 +298,9 @@ export function removeCustomQuizQuestion(
   if (config.customQuestions.length === 0) {
     config.customOnly = false
     config.collectionTitle = ''
+    if (config.questionCount < 5 || config.questionCount > 25) {
+      config.questionCount = 10
+    }
   }
   return OK
 }

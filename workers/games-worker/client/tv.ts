@@ -16,7 +16,7 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
 import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
-import { readGamesPrefs } from './games-runtime'
+import { hasExplicitGamesPrefs, readGamesPrefs } from './games-runtime'
 import type { GamesSettingsHandle } from './games-settings'
 import { mountGamesGuideAndSettings } from './games-settings'
 import { spawnReactionBurst } from './reactions'
@@ -25,6 +25,7 @@ import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, for
 import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyPreview, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
 import { createQuizVoicePlayer } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
+import { createSwitchPrompt } from './tv-switch'
 
 const savedStore = createSavedSession('mp-games-tv')
 const cues = createAudioCues()
@@ -493,61 +494,7 @@ function startFreshRoom(): void {
 
 let themeHandle: { isOpen: () => boolean } | null = null
 let guideHandle: GamesSettingsHandle | null = null
-let switchPromptOpen = false
-let switchFocus = 0
-const SWITCH_IDS = ['switch-confirm', 'switch-keep', 'switch-fresh'] as const
-
-function gameTitleOf(id: PlayableGameId): string {
-  const copy = copyForLocale(activeLocale())
-  return id === 'quiz' ? copy.quiz.title : copy.debate.title
-}
-
-function renderSwitchFocus(): void {
-  for (let i = 0; i < SWITCH_IDS.length; i += 1) {
-    byId(SWITCH_IDS[i]).classList.toggle('is-focused', i === switchFocus)
-  }
-}
-
-function openSwitchPrompt(
-  active: PlayableGameId,
-  wanted: PlayableGameId,
-): void {
-  const en = activeLocale() === 'en'
-  switchPromptOpen = true
-  switchFocus = 0
-  setText(
-    'switch-title',
-    en
-      ? `${gameTitleOf(active)} is active`
-      : `U tijeku je ${gameTitleOf(active)}`,
-  )
-  setText(
-    'switch-copy',
-    en
-      ? `This room already has an active game. Switch everyone to ${gameTitleOf(wanted)} or keep playing?`
-      : `Ova soba već ima aktivnu igru. Želiš li prebaciti sve igrače na ${gameTitleOf(wanted)} ili nastaviti trenutnu igru?`,
-  )
-  setText(
-    'switch-confirm',
-    en
-      ? `Switch to ${gameTitleOf(wanted)}`
-      : `Prebaci na ${gameTitleOf(wanted)}`,
-  )
-  setText(
-    'switch-keep',
-    en ? `Keep ${gameTitleOf(active)}` : `Nastavi ${gameTitleOf(active)}`,
-  )
-  renderSwitchFocus()
-  byId('switch-prompt').hidden = false
-}
-
-function closeSwitchPrompt(): void {
-  switchPromptOpen = false
-  byId('switch-prompt').hidden = true
-}
-
-function runSwitchChoice(choice: 'switch' | 'keep' | 'fresh'): void {
-  closeSwitchPrompt()
+const switchPrompt = createSwitchPrompt((choice) => {
   if (choice === 'switch') {
     send({ t: 'selectGame', gameId: requestedGame() })
   } else if (choice === 'fresh') {
@@ -555,7 +502,7 @@ function runSwitchChoice(choice: 'switch' | 'keep' | 'fresh'): void {
   } else if (room !== null) {
     window.history.replaceState(null, '', `/games/tv?game=${room.gameId}`)
   }
-}
+})
 
 function handleActionClick(action: string | null): void {
   if (action === 'ok') {
@@ -578,30 +525,6 @@ function handleActionClick(action: string | null): void {
     toggleHostQr()
   } else if (action === 'new') {
     startFreshRoom()
-  }
-}
-
-function handleSwitchKey(event: KeyboardEvent, key: number): void {
-  if (key === KEY.left || key === KEY.up) {
-    event.preventDefault()
-    switchFocus = (switchFocus + SWITCH_IDS.length - 1) % SWITCH_IDS.length
-    renderSwitchFocus()
-  } else if (key === KEY.right || key === KEY.down) {
-    event.preventDefault()
-    switchFocus = (switchFocus + 1) % SWITCH_IDS.length
-    renderSwitchFocus()
-  } else if (key === KEY.ok || key === KEY.colorGreen || key === KEY.digit1) {
-    event.preventDefault()
-    const choices = ['switch', 'keep', 'fresh'] as const
-    runSwitchChoice(choices[switchFocus] ?? 'switch')
-  } else if (
-    key === KEY.colorRed ||
-    key === KEY.digit0 ||
-    key === KEY.escape ||
-    key === KEY.backTizen
-  ) {
-    event.preventDefault()
-    runSwitchChoice('keep')
   }
 }
 
@@ -650,7 +573,7 @@ function bindEvents(): void {
     if (sw !== null) {
       const choice = sw.getAttribute('data-switch')
       if (choice === 'switch' || choice === 'keep' || choice === 'fresh') {
-        runSwitchChoice(choice)
+        switchPrompt.choose(choice)
       }
       return
     }
@@ -672,8 +595,8 @@ function bindEvents(): void {
     'keydown',
     (event) => {
       const key = event.keyCode || event.which
-      if (switchPromptOpen) {
-        handleSwitchKey(event, key)
+      if (switchPrompt.isOpen()) {
+        switchPrompt.handleKey(event, key)
         return
       }
       if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true)
@@ -682,6 +605,33 @@ function bindEvents(): void {
     },
     true,
   )
+}
+
+function syncInitialState(state: PublicRoomState): void {
+  if (state.gameId !== requestedGame()) {
+    if (state.phase === 'lobby') {
+      send({ t: 'selectGame', gameId: requestedGame() })
+    } else if (state.phase === 'playing' || state.phase === 'scoreboard') {
+      switchPrompt.open(state.gameId, requestedGame(), state.locale)
+    }
+  }
+  if (
+    state.phase === 'lobby' &&
+    state.players.length === 0 &&
+    hasExplicitGamesPrefs()
+  ) {
+    const prefs = readGamesPrefs()
+    if (
+      prefs.locale !== state.locale ||
+      prefs.contentPack !== state.contentPack
+    ) {
+      send({
+        t: 'setRoomLocale',
+        locale: prefs.locale,
+        contentPack: prefs.contentPack,
+      })
+    }
+  }
 }
 
 function onServerMessage(msg: GamesServerMessage): void {
@@ -702,13 +652,7 @@ function onServerMessage(msg: GamesServerMessage): void {
       applyTvStaticLocale(room.locale)
       guideHandle?.refresh()
     }
-    if (first && room.gameId !== requestedGame()) {
-      if (room.phase === 'lobby') {
-        send({ t: 'selectGame', gameId: requestedGame() })
-      } else if (room.phase === 'playing' || room.phase === 'scoreboard') {
-        openSwitchPrompt(room.gameId, requestedGame())
-      }
-    }
+    if (first) syncInitialState(room)
     handleAudioCues(room)
     render()
   } else if (msg.t === 'react') {

@@ -224,5 +224,6 @@ describe('Party Pub Quiz EN pack & presets', () => {
     expect(room.quizConfig.collectionTitle).toBe('')
     expect(room.quizConfig.customOnly).toBe(false)
     expect(room.quizConfig.customQuestions).toHaveLength(0)
+    expect(room.quizConfig.questionCount).toBe(10)
   })
 })

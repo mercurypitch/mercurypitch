@@ -27,6 +27,8 @@ let editingItemIdx: number | null = null
 let quizKind: CustomQuizQuestionKind = 'choice'
 let dirty = false
 let toastTimer = 0
+let deleteArmedUntil = 0
+let deleteArmTimer = 0
 
 function en(): boolean {
   return locale === 'en'
@@ -77,6 +79,7 @@ const COL_UI = {
     saveClean: 'Spremi kolekciju',
     exportBtn: 'Izvezi JSON',
     delBtn: 'Obriši',
+    delConfirm: 'Potvrdi brisanje',
     untitled: 'Nova kolekcija',
     nameLabel: 'Naziv kolekcije',
     namePh: 'Npr. Petak pub kviz #1',
@@ -107,6 +110,7 @@ const COL_UI = {
     saveClean: 'Save collection',
     exportBtn: 'Export JSON',
     delBtn: 'Delete',
+    delConfirm: 'Click again to delete',
     untitled: 'Untitled collection',
     nameLabel: 'Collection name',
     namePh: 'e.g. Friday Pub Quiz #1',
@@ -242,12 +246,12 @@ function renderEditor(): void {
       : ''
   const delBtn =
     draft.id !== ''
-      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(c.delBtn)}</button>`
+      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(Date.now() < deleteArmedUntil ? c.delConfirm : c.delBtn)}</button>`
       : ''
 
   el.innerHTML = `
     <div class="col-section-head">
-      <h2>${escapeHtml(draft.title || c.untitled)}</h2>
+      <h2 id="col-editor-heading">${escapeHtml(draft.title || c.untitled)}</h2>
       <div class="col-btn-row">
         <button type="button" class="col-btn is-primary" data-col-save="1">${escapeHtml(saveLabel)}</button>
         <button type="button" class="col-btn" data-col-export="1">${escapeHtml(c.exportBtn)}</button>
@@ -302,9 +306,15 @@ function syncMetaInputsToDraft(): void {
     draft.locale = l.value
 }
 
+function disarmDelete(): void {
+  deleteArmedUntil = 0
+  window.clearTimeout(deleteArmTimer)
+}
+
 function selectCollection(id: string): void {
   const found = collections.find((c) => c.id === id)
   if (found === undefined) return
+  disarmDelete()
   selectedId = found.id
   draft = {
     ...found,
@@ -318,6 +328,7 @@ function selectCollection(id: string): void {
 }
 
 function createDraft(gameId: PlayableGameId): void {
+  disarmDelete()
   selectedId = null
   draft = {
     id: '',
@@ -365,6 +376,21 @@ async function persistDraft(): Promise<void> {
 
 async function removeDraft(): Promise<void> {
   if (draft === null || draft.id === '') return
+  const c = COL_UI[locale]
+  const now = Date.now()
+  if (now >= deleteArmedUntil) {
+    deleteArmedUntil = now + 3500
+    const btn = document.querySelector('[data-col-delete]')
+    if (btn !== null) btn.textContent = c.delConfirm
+    window.clearTimeout(deleteArmTimer)
+    deleteArmTimer = window.setTimeout(() => {
+      deleteArmedUntil = 0
+      const b = document.querySelector('[data-col-delete]')
+      if (b !== null) b.textContent = COL_UI[locale].delBtn
+    }, 3600)
+    return
+  }
+  disarmDelete()
   const ok = await deletePartyCollection(account, draft)
   if (!ok) {
     showToast(
@@ -456,7 +482,11 @@ async function syncLocalToAccount(): Promise<void> {
   }
   writeLocalCollections(remaining)
   renderAccountBar()
-  renderList()
+  if (draft === null && collections[0] !== undefined) {
+    selectCollection(collections[0].id)
+  } else {
+    renderList()
+  }
   showToast(
     en()
       ? `Synced ${synced} collection(s) to your account`
@@ -627,7 +657,7 @@ function bindEvents(): void {
     if (target instanceof Element) handleCollectionClick(target)
   })
 
-  byId('col-editor').addEventListener('input', (event) => {
+  const onMetaChange = (event: Event): void => {
     const target = event.target as HTMLElement | null
     if (
       target?.id === 'col-title' ||
@@ -636,8 +666,17 @@ function bindEvents(): void {
     ) {
       syncMetaInputsToDraft()
       dirty = true
+      const c = COL_UI[locale]
+      const heading = document.getElementById('col-editor-heading')
+      if (heading !== null && draft !== null) {
+        heading.textContent = draft.title.trim() || c.untitled
+      }
+      const saveBtn = document.querySelector('[data-col-save]')
+      if (saveBtn !== null) saveBtn.textContent = c.saveDirty
     }
-  })
+  }
+  byId('col-editor').addEventListener('input', onMetaChange)
+  byId('col-editor').addEventListener('change', onMetaChange)
 }
 
 async function boot(): Promise<void> {

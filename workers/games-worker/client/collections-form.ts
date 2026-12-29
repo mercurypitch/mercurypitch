@@ -51,6 +51,7 @@ const FORM_COPY = {
     errAnswer: 'Upiši točan odgovor',
     errNum: 'Upiši valjani točan broj',
     errOpts: 'Upiši barem 2 ponuđene opcije',
+    errCorrectEmpty: 'Označi ispunjeni odgovor kao točan',
     empty: 'Još nema unosa. Dodaj prvo pitanje ili temu iznad.',
     answerKey: 'Odgovor',
     targetKey: 'Točno',
@@ -79,6 +80,7 @@ const FORM_COPY = {
     errAnswer: 'Enter at least one accepted answer',
     errNum: 'Enter a valid target number',
     errOpts: 'Fill in at least 2 options',
+    errCorrectEmpty: 'Select a filled-in option as correct',
     empty: 'No entries yet. Use the form above to add your first one.',
     answerKey: 'Answer',
     targetKey: 'Target',
@@ -231,10 +233,13 @@ function readEstimateQuizFromForm(
   base: { id: string; prompt: string; hint: string; explanation: string },
   errNum: string,
 ): QuizFormResult {
-  const answer = Number(valOf('ci-est-ans'))
+  const rawAns = valOf('ci-est-ans')
+  const answer = rawAns === '' ? NaN : Number(rawAns)
   if (!Number.isFinite(answer)) return { ok: false, error: errNum }
-  const min = Number(valOf('ci-est-min'))
-  const max = Number(valOf('ci-est-max'))
+  const rawMin = valOf('ci-est-min')
+  const rawMax = valOf('ci-est-max')
+  const min = rawMin === '' ? NaN : Number(rawMin)
+  const max = rawMax === '' ? NaN : Number(rawMax)
   const safeMin = Number.isFinite(min) ? min : Math.floor(answer * 0.25)
   const safeMax =
     Number.isFinite(max) && max > safeMin
@@ -257,20 +262,25 @@ function readChoiceQuizFromForm(
   kind: 'choice' | 'two_lies',
   base: { id: string; prompt: string; hint: string; explanation: string },
   errOpts: string,
+  errCorrectEmpty: string,
 ): QuizFormResult {
   const count = kind === 'two_lies' ? 3 : 4
-  const options: string[] = []
-  for (let i = 0; i < count; i += 1) {
-    const v = valOf(`ci-opt-${i}`)
-    if (v !== '') options.push(v)
-  }
-  if (options.length < 2) return { ok: false, error: errOpts }
   const checked = document.querySelector<HTMLInputElement>(
     'input[name="ci-correct"]:checked',
   )
   const rawIdx = checked !== null ? parseInt(checked.value, 10) : 0
-  const safeIdx = Number.isNaN(rawIdx) ? 0 : rawIdx
-  const correctIndex = Math.max(0, Math.min(options.length - 1, safeIdx))
+  const wantedSlot = Number.isNaN(rawIdx) ? 0 : rawIdx
+  const options: string[] = []
+  let correctIndex = -1
+  for (let i = 0; i < count; i += 1) {
+    const v = valOf(`ci-opt-${i}`)
+    if (v !== '') {
+      if (i === wantedSlot) correctIndex = options.length
+      options.push(v)
+    }
+  }
+  if (options.length < 2) return { ok: false, error: errOpts }
+  if (correctIndex === -1) return { ok: false, error: errCorrectEmpty }
   return { ok: true, item: { ...base, kind, options, correctIndex } }
 }
 
@@ -295,7 +305,7 @@ export function readQuizItemFromForm(
       : { ok: true, item: { ...base, kind, answerText } }
   }
   if (kind === 'estimate') return readEstimateQuizFromForm(base, c.errNum)
-  return readChoiceQuizFromForm(kind, base, c.errOpts)
+  return readChoiceQuizFromForm(kind, base, c.errOpts, c.errCorrectEmpty)
 }
 
 export function readDebateItemFromForm(

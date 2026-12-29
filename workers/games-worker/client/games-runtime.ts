@@ -13,6 +13,27 @@ import { DEFAULT_GAMES_LOCALE, isGamesLocale } from '../src/i18n'
 const LOCALE_KEY = 'mp-games-locale'
 const PACK_KEY = 'mp-games-pack'
 const REMEMBER_KEY = 'mp-games-remember-prefs'
+const SESSION_LOCALE_KEY = 'mp-games-session-locale'
+const SESSION_PACK_KEY = 'mp-games-session-pack'
+
+function sessionGet(key: string): string | null {
+  try {
+    return typeof sessionStorage === 'undefined'
+      ? null
+      : sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function sessionSet(key: string, value: string): void {
+  try {
+    if (typeof sessionStorage !== 'undefined')
+      sessionStorage.setItem(key, value)
+  } catch {
+    // Private browsing or blocked storage.
+  }
+}
 
 export interface GamesRuntimeConfig {
   readonly api: string
@@ -50,6 +71,16 @@ export function resetGamesRuntimeCache(): void {
   sessionPrefs = null
 }
 
+/** True when the user explicitly chose a locale/pack in this tab or remembered it. */
+export function hasExplicitGamesPrefs(): boolean {
+  if (!readGamesRuntime().devFeatures) return false
+  return (
+    store.get(REMEMBER_KEY) === '1' ||
+    isGamesLocale(sessionGet(SESSION_LOCALE_KEY)) ||
+    isGamesLocale(sessionGet(SESSION_PACK_KEY))
+  )
+}
+
 export function readGamesPrefs(): GamesLocalePrefs {
   const { devFeatures } = readGamesRuntime()
   if (!devFeatures) {
@@ -60,10 +91,13 @@ export function readGamesPrefs(): GamesLocalePrefs {
     }
   }
   if (sessionPrefs !== null) return { ...sessionPrefs }
-  const rememberRaw = store.get(REMEMBER_KEY)
-  const remember = rememberRaw === '1'
-  const savedLocale = remember ? store.get(LOCALE_KEY) : null
-  const savedPack = remember ? store.get(PACK_KEY) : null
+  const remember = store.get(REMEMBER_KEY) === '1'
+  const savedLocale = remember
+    ? store.get(LOCALE_KEY)
+    : sessionGet(SESSION_LOCALE_KEY)
+  const savedPack = remember
+    ? store.get(PACK_KEY)
+    : sessionGet(SESSION_PACK_KEY)
   const locale: GamesLocale = isGamesLocale(savedLocale)
     ? savedLocale
     : DEFAULT_GAMES_LOCALE
@@ -93,6 +127,8 @@ export function saveGamesPrefs(
       typeof patch.remember === 'boolean' ? patch.remember : current.remember,
   }
   sessionPrefs = next
+  sessionSet(SESSION_LOCALE_KEY, next.locale)
+  sessionSet(SESSION_PACK_KEY, next.contentPack)
   if (next.remember) {
     store.set(REMEMBER_KEY, '1')
     store.set(LOCALE_KEY, next.locale)

@@ -497,6 +497,15 @@ function bind(): void {
   byId('btn-end').addEventListener('click', () => {
     send({ t: 'end' })
   })
+  document.addEventListener('visibilitychange', () => {
+    if (
+      document.visibilityState === 'visible' &&
+      room?.phase === 'lobby' &&
+      me()?.isHost === true
+    ) {
+      refreshHostCollections(true)
+    }
+  })
   window.setInterval(tickGuestTimer, 250)
 }
 
