@@ -4,16 +4,19 @@
 
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
-import { DEBATE_CONTENT_HR } from '../games/debate/content-hr'
-import { PERSONA_BY_ID } from '../games/debate/personas'
+import { debateContentForPack, localizedDebatePersona, } from '../games/debate/content-packs'
 import type { DebateConfig, DebatePersonaId, PublicDebateView, } from '../games/debate/types'
 import { DEBATE_SHOP_COSTS } from '../games/debate/types'
-import { COPY_HR } from '../src/i18n-hr'
+import { copyForLocale } from '../src/i18n'
 import type { PublicRoomState } from '../src/protocol'
+import { renderHostCollectionsFold } from './guest-collections'
 import { formatRemaining } from './tv-debate'
 
 function playerName(room: PublicRoomState, guestId: string): string {
-  return room.players.find((p) => p.id === guestId)?.name ?? 'Igrač'
+  return (
+    room.players.find((p) => p.id === guestId)?.name ??
+    (room.locale === 'en' ? 'Player' : 'Igrač')
+  )
 }
 
 function segButtons(
@@ -34,12 +37,60 @@ function segButtons(
     .join('')}</div>`
 }
 
+const GUEST_DEBATE_COPY = {
+  hr: {
+    remove: 'Ukloni',
+    on: 'Uklj.',
+    off: 'Isklj.',
+    r1: '1 runda',
+    r3: '3 runde',
+    r5: '5 rundi',
+    selected: 'odabrano',
+    leadTip: (sec: number) =>
+      `Ti otvaraš rundu. Prvi govoriš u svojoj personi (${sec}s).`,
+    replicaTip: (sec: number) =>
+      `Drugi govoriš. Imaš ${sec}s za kratki protunapad nakon protivnika.`,
+    secretTip:
+      'Ne pokazuj ekran nikome. Publika pogađa tvoju ulogu na kraju meča.',
+    audienceTip:
+      'Glasači vide tvoju personu na mobitelu i ocjenjuju glumu i argument.',
+    extraHint: 'Dodatni hint',
+    forceWord: 'Ubaci riječ protivniku',
+    swapPersona: 'Zamijeni personu',
+    speaking: (name: string) => `${name} govori`,
+    tieBtn: 'Izjednačeno (+1)',
+  },
+  en: {
+    remove: 'Remove',
+    on: 'On',
+    off: 'Off',
+    r1: '1 round',
+    r3: '3 rounds',
+    r5: '5 rounds',
+    selected: 'selected',
+    leadTip: (sec: number) => `You open the round in character (${sec}s).`,
+    replicaTip: (sec: number) => `You speak second with a ${sec}s rebuttal.`,
+    secretTip:
+      'Keep your screen hidden. The audience guesses your role at the end.',
+    audienceTip:
+      'Voters see your persona on their phones and judge both acting and argument.',
+    extraHint: 'Extra hint',
+    forceWord: 'Force a word on opponent',
+    swapPersona: 'Swap persona',
+    speaking: (name: string) => `${name} is speaking`,
+    tieBtn: 'Tie (+1)',
+  },
+} as const
+
 export function renderHostSetup(room: PublicRoomState): string {
+  const copy = copyForLocale(room.locale)
+  const c = GUEST_DEBATE_COPY[room.locale]
   const cfg: DebateConfig = room.debateConfig
   const canStart = room.players.length >= 2
   const allSelected = cfg.selectedTopicIds.length === 0
+  const packTopics = debateContentForPack(room.contentPack).topics
 
-  const topicsHtml = DEBATE_CONTENT_HR.topics
+  const topicsHtml = packTopics
     .map((t) => {
       const on = allSelected || cfg.selectedTopicIds.indexOf(t.id) !== -1
       return `<button type="button" class="topic-chip ${on ? 'is-on' : ''}" data-topic="${escapeHtml(t.id)}">${escapeHtml(t.name)}</button>`
@@ -51,30 +102,34 @@ export function renderHostSetup(room: PublicRoomState): string {
       (p) => `
       <li class="custom-item">
         <span>${escapeHtml(p.statement)}</span>
-        <button type="button" class="custom-del" data-del-prompt="${escapeHtml(p.id)}">Ukloni</button>
+        <button type="button" class="custom-del" data-del-prompt="${escapeHtml(p.id)}">${escapeHtml(c.remove)}</button>
       </li>`,
     )
     .join('')
+  const guessRow =
+    cfg.personaMode === 'secret'
+      ? `<div class="toggle-row"><span>${escapeHtml(copy.debate.guessToggle)}</span><button type="button" class="toggle-pill ${cfg.guessBonus ? 'is-on' : ''}" data-toggle="guessBonus">${cfg.guessBonus ? c.on : c.off}</button></div>`
+      : ''
 
   return `
     <section class="card">
-      <h2 class="card-title">${escapeHtml(COPY_HR.debate.setupTitle)}</h2>
+      <h2 class="card-title">${escapeHtml(copy.debate.setupTitle)}</h2>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.personaModeLabel)}</span></div>
+        <div class="cfg-label"><span>${escapeHtml(copy.debate.personaModeLabel)}</span></div>
         ${segButtons(
           'personaMode',
           [
-            { value: 'secret', label: COPY_HR.debate.personaSecret },
-            { value: 'audience', label: COPY_HR.debate.personaAudience },
-            { value: 'public', label: COPY_HR.debate.personaPublic },
+            { value: 'secret', label: copy.debate.personaSecret },
+            { value: 'audience', label: copy.debate.personaAudience },
+            { value: 'public', label: copy.debate.personaPublic },
           ],
           cfg.personaMode,
         )}
       </div>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.speechSecLabel)}</span></div>
+        <div class="cfg-label"><span>${escapeHtml(copy.debate.speechSecLabel)}</span></div>
         ${segButtons(
           'speechSec',
           [
@@ -88,7 +143,7 @@ export function renderHostSetup(room: PublicRoomState): string {
       </div>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rebuttalSecLabel)}</span></div>
+        <div class="cfg-label"><span>${escapeHtml(copy.debate.rebuttalSecLabel)}</span></div>
         ${segButtons(
           'rebuttalSec',
           [
@@ -102,28 +157,28 @@ export function renderHostSetup(room: PublicRoomState): string {
       </div>
 
       <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.roundsLabel)}</span></div>
+        <div class="cfg-label"><span>${escapeHtml(copy.debate.roundsLabel)}</span></div>
         ${segButtons(
           'roundsPerMatch',
           [
-            { value: 1, label: '1 runda' },
-            { value: 3, label: '3 runde' },
-            { value: 5, label: '5 rundi' },
+            { value: 1, label: c.r1 },
+            { value: 3, label: c.r3 },
+            { value: 5, label: c.r5 },
           ],
           cfg.roundsPerMatch,
         )}
       </div>
 
       <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
-        ${escapeHtml(COPY_HR.debate.startGame)}
+        ${escapeHtml(copy.debate.startGame)}
       </button>
-      ${!canStart ? `<p class="status">${escapeHtml(COPY_HR.needPlayers(2))}</p>` : ''}
+      ${!canStart ? `<p class="status">${escapeHtml(copy.needPlayers(2))}</p>` : ''}
 
       <details class="fold" data-fold="debate-more" style="margin-top:0.9rem">
-        <summary>${escapeHtml(COPY_HR.debate.moreSettings)}</summary>
+        <summary>${escapeHtml(copy.debate.moreSettings)}</summary>
         <div style="margin-top:0.75rem">
           <div class="cfg-row">
-            <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.matchesLabel)}</span></div>
+            <div class="cfg-label"><span>${escapeHtml(copy.debate.matchesLabel)}</span></div>
             ${segButtons(
               'matchesCount',
               [
@@ -137,14 +192,14 @@ export function renderHostSetup(room: PublicRoomState): string {
           </div>
 
           <div class="cfg-row">
-            <div class="cfg-label"><span>${escapeHtml(COPY_HR.debate.rotationLabel)}</span></div>
+            <div class="cfg-label"><span>${escapeHtml(copy.debate.rotationLabel)}</span></div>
             ${segButtons(
               'rotationMode',
               [
-                { value: 'fresh', label: COPY_HR.debate.rotationFresh },
+                { value: 'fresh', label: copy.debate.rotationFresh },
                 {
                   value: 'winner_stays',
-                  label: COPY_HR.debate.rotationWinnerStays,
+                  label: copy.debate.rotationWinnerStays,
                 },
               ],
               cfg.rotationMode,
@@ -152,44 +207,62 @@ export function renderHostSetup(room: PublicRoomState): string {
           </div>
 
           <div class="toggle-row">
-            <span>${escapeHtml(COPY_HR.debate.twistToggle)}</span>
+            <span>${escapeHtml(copy.debate.twistToggle)}</span>
             <button type="button" class="toggle-pill ${cfg.twistRound ? 'is-on' : ''}" data-toggle="twistRound">
-              ${cfg.twistRound ? 'Uklj.' : 'Isklj.'}
+              ${cfg.twistRound ? c.on : c.off}
             </button>
           </div>
-
-          ${
-            cfg.personaMode === 'secret'
-              ? `<div class="toggle-row">
-                  <span>${escapeHtml(COPY_HR.debate.guessToggle)}</span>
-                  <button type="button" class="toggle-pill ${cfg.guessBonus ? 'is-on' : ''}" data-toggle="guessBonus">
-                    ${cfg.guessBonus ? 'Uklj.' : 'Isklj.'}
-                  </button>
-                </div>`
-              : ''
-          }
+          ${guessRow}
         </div>
       </details>
 
       <details class="fold" data-fold="debate-topics" style="margin-top:0.75rem">
-        <summary>${escapeHtml(COPY_HR.debate.topicsLabel)}: ${allSelected ? COPY_HR.debate.allTopics : `${cfg.selectedTopicIds.length} odabrano`}</summary>
+        <summary>${escapeHtml(copy.debate.topicsLabel)}: ${allSelected ? copy.debate.allTopics : `${cfg.selectedTopicIds.length} ${c.selected}`}</summary>
         <div style="margin-top:0.6rem">
-          <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-topic="ALL">${escapeHtml(COPY_HR.debate.allTopics)}</button>
+          <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-topic="ALL">${escapeHtml(copy.debate.allTopics)}</button>
           <div class="topic-chips">${topicsHtml}</div>
         </div>
       </details>
 
+      ${renderHostCollectionsFold('debate', room.locale, cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true)}
+
       <details class="fold" data-fold="debate-custom" style="margin-top:0.75rem">
-        <summary>${escapeHtml(COPY_HR.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>
+        <summary>${escapeHtml(copy.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>
         <div style="margin-top:0.6rem">
-          <input id="custom-statement" type="text" maxlength="180" placeholder="${escapeHtml(COPY_HR.debate.customPromptPlaceholder)}" />
-          <input id="custom-stance-a" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(COPY_HR.debate.stanceAPlaceholder)}" />
-          <input id="custom-stance-b" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(COPY_HR.debate.stanceBPlaceholder)}" />
-          <button type="button" class="secondary" data-act="add-custom">${escapeHtml(COPY_HR.debate.addCustomPrompt)}</button>
+          <input id="custom-statement" type="text" maxlength="180" placeholder="${escapeHtml(copy.debate.customPromptPlaceholder)}" />
+          <input id="custom-stance-a" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceAPlaceholder)}" />
+          <input id="custom-stance-b" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceBPlaceholder)}" />
+          <button type="button" class="secondary" data-act="add-custom">${escapeHtml(copy.debate.addCustomPrompt)}</button>
           ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
         </div>
       </details>
     </section>`
+}
+
+function renderDebaterPills(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  isLead: boolean,
+): string {
+  const copy = copyForLocale(room.locale)
+  const c = GUEST_DEBATE_COPY[room.locale]
+  const showOrder =
+    debate.phase !== 'voting' &&
+    debate.phase !== 'round_result' &&
+    debate.phase !== 'persona_guess' &&
+    debate.phase !== 'match_result'
+  const orderPill = !showOrder
+    ? ''
+    : isLead
+      ? `<button type="button" class="ic-pill is-lead" data-tip-title="${escapeHtml(copy.debate.leadPrepBadge)}" data-tip-body="${escapeHtml(c.leadTip(room.debateConfig.speechSec))}">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
+      : `<button type="button" class="ic-pill is-replica" data-tip-title="${escapeHtml(copy.debate.replicaPrepBadge)}" data-tip-body="${escapeHtml(c.replicaTip(room.debateConfig.rebuttalSec))}">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
+  const modePill =
+    debate.personaMode === 'secret'
+      ? `<button type="button" class="ic-pill is-icon-only is-secret" aria-label="${escapeHtml(copy.debate.mysteryPersona)}" data-tip-title="${escapeHtml(copy.debate.mysteryPersona)}" data-tip-body="${escapeHtml(c.secretTip)}">${partyIconSvg('secretMask', 'mp-ic')}</button>`
+      : debate.personaMode === 'audience'
+        ? `<button type="button" class="ic-pill is-icon-only" aria-label="${escapeHtml(copy.debate.personaAudience)}" data-tip-title="${escapeHtml(copy.debate.personaAudience)}" data-tip-body="${escapeHtml(c.audienceTip)}">${partyIconSvg('audienceEye', 'mp-ic')}</button>`
+        : ''
+  return `${orderPill}${modePill}`
 }
 
 function renderDebaterPrivateCard(
@@ -199,33 +272,11 @@ function renderDebaterPrivateCard(
 ): string {
   const mine = debate.myDebater
   if (mine === null) return ''
-  const persona = PERSONA_BY_ID[mine.personaId]
+  const copy = copyForLocale(room.locale)
+  const c = GUEST_DEBATE_COPY[room.locale]
+  const persona = localizedDebatePersona(mine.personaId, room.locale)
   const isMyTurn = debate.activeSpeakerSide === mine.side
-  const isLead = debate.leadSide === mine.side
   const timer = formatRemaining(debate.phaseEndsAt, nowMs)
-  const speechSec = room.debateConfig.speechSec
-  const rebuttalSec = room.debateConfig.rebuttalSec
-
-  const showOrder =
-    debate.phase === 'match_intro' ||
-    debate.phase === 'twist_reveal' ||
-    debate.phase === 'prep' ||
-    debate.phase === 'arguing' ||
-    debate.phase === 'rebuttal'
-
-  const orderPill = showOrder
-    ? isLead
-      ? `<button type="button" class="ic-pill is-lead" data-tip-title="1. Glavni argument" data-tip-body="Ti otvaraš rundu. Prvi govoriš u svojoj personi (${speechSec}s).">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
-      : `<button type="button" class="ic-pill is-replica" data-tip-title="2. Replika" data-tip-body="Drugi govoriš. Imaš ${rebuttalSec}s za kratki protunapad nakon protivnika.">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
-    : ''
-
-  const modePill =
-    debate.personaMode === 'secret'
-      ? `<button type="button" class="ic-pill is-icon-only is-secret" aria-label="Tajna persona" data-tip-title="Tajna persona" data-tip-body="Ne pokazuj ekran nikome. Publika pogađa tvoju ulogu na kraju meča.">${partyIconSvg('secretMask', 'mp-ic')}</button>`
-      : debate.personaMode === 'audience'
-        ? `<button type="button" class="ic-pill is-icon-only" aria-label="Publika vidi ulogu" data-tip-title="Publika vidi" data-tip-body="Glasači vide tvoju personu na mobitelu i ocjenjuju glumu i argument.">${partyIconSvg('audienceEye', 'mp-ic')}</button>`
-        : ''
-
   const hintsHtml = mine.hints
     .map((h) => `<li class="hint-item">${escapeHtml(h)}</li>`)
     .join('')
@@ -233,10 +284,7 @@ function renderDebaterPrivateCard(
   return `
     <section class="card persona-card">
       <div class="icon-pill-bar">
-        <div class="icon-pill-group">
-          ${orderPill}
-          ${modePill}
-        </div>
+        <div class="icon-pill-group">${renderDebaterPills(room, debate, debate.leadSide === mine.side)}</div>
         ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
       </div>
       <div class="persona-hero">
@@ -246,43 +294,29 @@ function renderDebaterPrivateCard(
           <div class="persona-tagline">${escapeHtml(persona.tagline)}</div>
         </div>
       </div>
-      <div class="stance-line">
-        <strong>${escapeHtml(mine.stance)}</strong>
-      </div>
+      <div class="stance-line"><strong>${escapeHtml(mine.stance)}</strong></div>
       <ul class="persona-tips">
         <li>${escapeHtml(persona.speechTips[0])}</li>
         <li>${escapeHtml(persona.speechTips[1])}</li>
       </ul>
-      ${
-        mine.forcedWord !== null
-          ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(COPY_HR.debate.forcedWordBanner)} &ldquo;${escapeHtml(mine.forcedWord)}&rdquo;</span></div>`
-          : ''
-      }
-      ${
-        debate.twist !== null
-          ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(debate.twist.title)}: ${escapeHtml(debate.twist.rule)}</span></div>`
-          : ''
-      }
-      ${
-        isMyTurn
-          ? `<button type="button" class="primary" data-debate="finish_turn">${escapeHtml(COPY_HR.debate.doneSpeaking)}</button>`
-          : ''
-      }
+      ${mine.forcedWord !== null ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(copy.debate.forcedWordBanner)} &ldquo;${escapeHtml(mine.forcedWord)}&rdquo;</span></div>` : ''}
+      ${debate.twist !== null ? `<div class="forced-box">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(debate.twist.title)}: ${escapeHtml(debate.twist.rule)}</span></div>` : ''}
+      ${isMyTurn ? `<button type="button" class="primary" data-debate="finish_turn">${escapeHtml(copy.debate.doneSpeaking)}</button>` : ''}
     </section>
 
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.debate.hintsTitle)} (${mine.hints.length}/${mine.totalHintsAvailable})</div>
+      <div class="kicker">${escapeHtml(copy.debate.hintsTitle)} (${mine.hints.length}/${mine.totalHintsAvailable})</div>
       <ul class="hint-list">${hintsHtml}</ul>
       <button type="button" class="shop-btn" data-debate="buy_hint" ${mine.canBuyHint ? '' : 'disabled'}>
-        <span class="shop-btn-left">${partyIconSvg('hintBulb', 'mp-ic')}<span>Dodatni hint</span></span>
+        <span class="shop-btn-left">${partyIconSvg('hintBulb', 'mp-ic')}<span>${escapeHtml(c.extraHint)}</span></span>
         <span class="shop-cost">-${DEBATE_SHOP_COSTS.extraHint}</span>
       </button>
       <button type="button" class="shop-btn" data-debate="force_word" ${mine.canForceWord ? '' : 'disabled'}>
-        <span class="shop-btn-left">${partyIconSvg('twistVortex', 'mp-ic')}<span>Ubaci riječ protivniku</span></span>
+        <span class="shop-btn-left">${partyIconSvg('twistVortex', 'mp-ic')}<span>${escapeHtml(c.forceWord)}</span></span>
         <span class="shop-cost">-${DEBATE_SHOP_COSTS.forceWord}</span>
       </button>
       <button type="button" class="shop-btn" data-debate="swap_persona" ${mine.canSwapPersona ? '' : 'disabled'}>
-        <span class="shop-btn-left">${partyIconSvg('secretMask', 'mp-ic')}<span>Zamijeni personu</span></span>
+        <span class="shop-btn-left">${partyIconSvg('secretMask', 'mp-ic')}<span>${escapeHtml(c.swapPersona)}</span></span>
         <span class="shop-cost">-${DEBATE_SHOP_COSTS.swapPersona}</span>
       </button>
     </section>`
@@ -295,18 +329,20 @@ function renderAudiencePersonaCards(
   if (debate.sideA.personaId === null || debate.sideB.personaId === null) {
     return ''
   }
-  const pA = PERSONA_BY_ID[debate.sideA.personaId]
-  const pB = PERSONA_BY_ID[debate.sideB.personaId]
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
+  const pA = localizedDebatePersona(debate.sideA.personaId, room.locale)
+  const pB = localizedDebatePersona(debate.sideB.personaId, room.locale)
   const nameA = playerName(room, debate.sideA.guestId)
   const nameB = playerName(room, debate.sideB.guestId)
   const badgeFor = (isLead: boolean): string =>
     isLead
-      ? `<button type="button" class="ic-pill is-lead is-sm" data-tip-title="1. Glavni argument" data-tip-body="Govori prvi i otvara rundu u svojoj personi.">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
-      : `<button type="button" class="ic-pill is-replica is-sm" data-tip-title="2. Replika" data-tip-body="Govori drugi s kratkom replikom.">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
+      ? `<button type="button" class="ic-pill is-lead is-sm" data-tip-title="${escapeHtml(copy.debate.leadPrepBadge)}" data-tip-body="${escapeHtml(en ? 'Speaks first and opens the round in character.' : 'Govori prvi i otvara rundu u svojoj personi.')}">${partyIconSvg('leadMic', 'mp-ic')}<span>1.</span></button>`
+      : `<button type="button" class="ic-pill is-replica is-sm" data-tip-title="${escapeHtml(copy.debate.replicaPrepBadge)}" data-tip-body="${escapeHtml(en ? 'Speaks second with a short rebuttal.' : 'Govori drugi s kratkom replikom.')}">${partyIconSvg('replicaBolt', 'mp-ic')}<span>2.</span></button>`
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.debate.audiencePersonasHeading)}</div>
+      <div class="kicker">${escapeHtml(copy.debate.audiencePersonasHeading)}</div>
       <div class="aud-persona-list">
         <div class="aud-persona-item ${debate.activeSpeakerSide === 'a' ? 'is-speaking' : ''}">
           <img src="${escapeHtml(pA.image)}" alt="${escapeHtml(pA.name)}" />
@@ -334,42 +370,89 @@ function renderAudiencePersonaCards(
     </section>`
 }
 
+function renderDebateReactRow(locale: PublicRoomState['locale']): string {
+  const copy = copyForLocale(locale)
+  return `
+    <div class="kicker">${escapeHtml(copy.debate.reactTitle)}</div>
+    <div class="react-row">
+      <button type="button" class="react-btn" data-react="applause">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
+        ${escapeHtml(copy.debate.reactApplause)}
+      </button>
+      <button type="button" class="react-btn" data-react="fire">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
+        ${escapeHtml(copy.debate.reactFire)}
+      </button>
+      <button type="button" class="react-btn" data-react="nonsense">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        ${escapeHtml(copy.debate.reactNonsense)}
+      </button>
+    </div>`
+}
+
+function renderAudienceGuessCard(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  nameA: string,
+  nameB: string,
+  timer: string,
+): string {
+  const copy = copyForLocale(room.locale)
+  const gridFor = (
+    side: 'a' | 'b',
+    choices: readonly DebatePersonaId[],
+    picked: DebatePersonaId | null,
+  ): string =>
+    `<div class="guess-grid">${choices
+      .map((id) => {
+        const p = localizedDebatePersona(id, room.locale)
+        return `<button type="button" class="guess-card ${picked === id ? 'is-picked' : ''}" data-guess-side="${side}" data-guess-id="${escapeHtml(id)}"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" /><span>${escapeHtml(p.name)}</span></button>`
+      })
+      .join('')}</div>`
+  const bothLocked = debate.myGuessA !== null && debate.myGuessB !== null
+  return `
+    <section class="card">
+      <div class="phase-head">
+        <span class="kicker">${escapeHtml(copy.debate.guessTitle)}</span>
+        ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
+      </div>
+      <h3 class="guess-heading">${escapeHtml(copy.debate.guessPrompt(nameA))}</h3>
+      ${gridFor('a', debate.guessChoicesA, debate.myGuessA)}
+      <h3 class="guess-heading" style="margin-top:0.9rem">${escapeHtml(copy.debate.guessPrompt(nameB))}</h3>
+      ${gridFor('b', debate.guessChoicesB, debate.myGuessB)}
+      ${bothLocked ? `<p class="status" style="color:var(--ok)">${escapeHtml(copy.debate.guessesLocked)}</p>` : ''}
+    </section>`
+}
+
 function renderAudienceView(
   room: PublicRoomState,
   debate: PublicDebateView,
   nowMs: number,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const c = GUEST_DEBATE_COPY[room.locale]
   const nameA = playerName(room, debate.sideA.guestId)
   const nameB = playerName(room, debate.sideB.guestId)
   const timer = formatRemaining(debate.phaseEndsAt, nowMs)
+  const timerHtml =
+    timer !== ''
+      ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>`
+      : ''
   const personasBox = renderAudiencePersonaCards(room, debate)
 
   if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
     const activeName = debate.activeSpeakerSide === 'a' ? nameA : nameB
+    const badge =
+      debate.phase === 'rebuttal'
+        ? copy.debate.rebuttalBadge
+        : copy.debate.arguingBadge
     return `
       ${personasBox}
       <section class="card">
-        <div class="phase-head">
-          <span class="kicker">${escapeHtml(debate.phase === 'rebuttal' ? COPY_HR.debate.rebuttalBadge : COPY_HR.debate.arguingBadge)}</span>
-          ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
-        </div>
-        <h2 class="card-title">${escapeHtml(activeName)} govori</h2>
+        <div class="phase-head"><span class="kicker">${escapeHtml(badge)}</span>${timerHtml}</div>
+        <h2 class="card-title">${escapeHtml(c.speaking(activeName))}</h2>
         <p style="color:var(--ink-2);margin-bottom:0.9rem">&ldquo;${escapeHtml(debate.statement)}&rdquo;</p>
-        <div class="kicker">${escapeHtml(COPY_HR.debate.reactTitle)}</div>
-        <div class="react-row">
-          <button type="button" class="react-btn" data-react="applause">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactApplause)}
-          </button>
-          <button type="button" class="react-btn" data-react="fire">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactFire)}
-          </button>
-          <button type="button" class="react-btn" data-react="nonsense">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactNonsense)}
-          </button>
-        </div>
+        ${renderDebateReactRow(room.locale)}
       </section>`
   }
 
@@ -377,132 +460,92 @@ function renderAudienceView(
     return `
       ${personasBox}
       <section class="card">
-        <div class="phase-head">
-          <span class="kicker">${escapeHtml(COPY_HR.debate.votingTitle)}</span>
-          ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
-        </div>
+        <div class="phase-head"><span class="kicker">${escapeHtml(copy.debate.votingTitle)}</span>${timerHtml}</div>
         <button type="button" class="vote-btn side-a ${debate.myVote === 'a' ? 'is-picked' : ''}" data-vote="a">
-          <span>${escapeHtml(COPY_HR.debate.voteFor(nameA))}</span>
+          <span>${escapeHtml(copy.debate.voteFor(nameA))}</span>
           <span class="vote-sub">${escapeHtml(debate.sideA.stance)}</span>
         </button>
         <button type="button" class="vote-btn side-b ${debate.myVote === 'b' ? 'is-picked' : ''}" data-vote="b">
-          <span>${escapeHtml(COPY_HR.debate.voteFor(nameB))}</span>
+          <span>${escapeHtml(copy.debate.voteFor(nameB))}</span>
           <span class="vote-sub">${escapeHtml(debate.sideB.stance)}</span>
         </button>
-        ${debate.myVote !== null ? `<p class="status" style="color:var(--ok)">${escapeHtml(COPY_HR.debate.votedConfirm)}</p>` : ''}
+        ${debate.myVote !== null ? `<p class="status" style="color:var(--ok)">${escapeHtml(copy.debate.votedConfirm)}</p>` : ''}
       </section>`
   }
 
   if (debate.phase === 'persona_guess') {
-    const gridFor = (
-      side: 'a' | 'b',
-      choices: readonly DebatePersonaId[],
-      picked: DebatePersonaId | null,
-    ): string =>
-      `<div class="guess-grid">${choices
-        .map((id) => {
-          const p = PERSONA_BY_ID[id]
-          return `
-            <button type="button" class="guess-card ${picked === id ? 'is-picked' : ''}" data-guess-side="${side}" data-guess-id="${escapeHtml(id)}">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" />
-              <span>${escapeHtml(p.name)}</span>
-            </button>`
-        })
-        .join('')}</div>`
-
-    return `
-      <section class="card">
-        <div class="phase-head">
-          <span class="kicker">${escapeHtml(COPY_HR.debate.guessTitle)}</span>
-          ${timer !== '' ? `<span id="guest-timer" class="timer-pill">${escapeHtml(timer)}</span>` : ''}
-        </div>
-        <h3 class="guess-heading">${escapeHtml(COPY_HR.debate.guessPrompt(nameA))}</h3>
-        ${gridFor('a', debate.guessChoicesA, debate.myGuessA)}
-        <h3 class="guess-heading" style="margin-top:0.9rem">${escapeHtml(COPY_HR.debate.guessPrompt(nameB))}</h3>
-        ${gridFor('b', debate.guessChoicesB, debate.myGuessB)}
-        ${debate.myGuessA !== null && debate.myGuessB !== null ? `<p class="status" style="color:var(--ok)">${escapeHtml(COPY_HR.debate.guessesLocked)}</p>` : ''}
-      </section>`
+    return renderAudienceGuessCard(room, debate, nameA, nameB, timer)
   }
 
   const showPostReact =
     debate.phase === 'round_result' || debate.phase === 'match_result'
   const postReactHtml = showPostReact
-    ? `<div style="margin-top:0.85rem">
-        <div class="kicker">${escapeHtml(COPY_HR.debate.reactTitle)}</div>
-        <div class="react-row">
-          <button type="button" class="react-btn" data-react="applause">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5 5.8 21l2.4-7.3L2 9.2h7.6z"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactApplause)}
-          </button>
-          <button type="button" class="react-btn" data-react="fire">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 .9-3.9 2.2-5.4.2 1.6 1 2.4 2.1 2.4C10.5 7.2 11 4.4 12 2z"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactFire)}
-          </button>
-          <button type="button" class="react-btn" data-react="nonsense">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-            ${escapeHtml(COPY_HR.debate.reactNonsense)}
-          </button>
-        </div>
-      </div>`
+    ? `<div style="margin-top:0.85rem">${renderDebateReactRow(room.locale)}</div>`
     : ''
-
   return `
     ${personasBox}
     <section class="card">
-      <div class="kicker">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))} · ${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</div>
+      <div class="kicker">${escapeHtml(copy.debate.matchLabel(debate.matchNumber, debate.totalMatches))} · ${escapeHtml(copy.debate.roundLabel(debate.round, debate.totalRounds))}</div>
       <h2 class="card-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</h2>
       <p style="color:var(--ink-2)">&ldquo;${escapeHtml(debate.statement)}&rdquo;</p>
       ${postReactHtml}
     </section>`
 }
 
+function renderHostButtonsHtml(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+): string {
+  const copy = copyForLocale(room.locale)
+  const c = GUEST_DEBATE_COPY[room.locale]
+  if (debate.phase === 'match_intro') {
+    return `<button type="button" class="primary" data-debate="start_round">${escapeHtml(copy.debate.startRound)}</button>`
+  }
+  if (debate.phase === 'prep' || debate.phase === 'twist_reveal') {
+    return `<button type="button" class="primary" data-debate="skip_prep">${escapeHtml(copy.debate.skipPrep)}</button>`
+  }
+  if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
+    const hostSpeaking =
+      debate.myDebater !== null &&
+      debate.activeSpeakerSide === debate.myDebater.side
+    return hostSpeaking
+      ? ''
+      : `<button type="button" class="secondary" data-debate="finish_turn">${escapeHtml(copy.debate.doneSpeaking)}</button>`
+  }
+  if (debate.phase === 'voting') {
+    if (debate.eligibleVoterCount > 0) {
+      return `<button type="button" class="primary" data-debate="close_vote">${escapeHtml(copy.debate.closeVote)} (${debate.voteCount}/${debate.eligibleVoterCount})</button>`
+    }
+    const nameA = playerName(room, debate.sideA.guestId)
+    const nameB = playerName(room, debate.sideB.guestId)
+    return `<p style="font-size:0.88rem;color:var(--ink-2);margin-bottom:0.5rem">${escapeHtml(copy.debate.hostOverrideWinner)}</p><button type="button" class="secondary" data-override="a">${escapeHtml(nameA)} (+3)</button><button type="button" class="secondary" data-override="b">${escapeHtml(nameB)} (+3)</button><button type="button" class="secondary" data-override="tie">${escapeHtml(c.tieBtn)}</button>`
+  }
+  if (debate.phase === 'round_result') {
+    const lbl =
+      debate.round < debate.totalRounds
+        ? copy.debate.nextRound
+        : copy.debate.revealTitle
+    return `<button type="button" class="primary" data-debate="next_step">${escapeHtml(lbl)}</button>`
+  }
+  if (debate.phase === 'persona_guess') {
+    return `<button type="button" class="primary" data-debate="close_guess">${escapeHtml(copy.debate.revealTitle)} (${debate.guessCount}/${debate.eligibleVoterCount})</button>`
+  }
+  const more = debate.matchNumber < debate.totalMatches
+  return `<button type="button" class="primary" data-debate="next_step">${escapeHtml(more ? copy.debate.nextMatch : copy.debate.finishGame)}</button>${more ? `<button type="button" class="secondary" data-debate="finish_game">${escapeHtml(copy.debate.finishGame)}</button>` : ''}`
+}
+
 function renderHostControls(
   room: PublicRoomState,
   debate: PublicDebateView,
 ): string {
-  const nameA = playerName(room, debate.sideA.guestId)
-  const nameB = playerName(room, debate.sideB.guestId)
-  let buttons = ''
-
-  if (debate.phase === 'match_intro') {
-    buttons = `<button type="button" class="primary" data-debate="start_round">${escapeHtml(COPY_HR.debate.startRound)}</button>`
-  } else if (debate.phase === 'prep' || debate.phase === 'twist_reveal') {
-    buttons = `<button type="button" class="primary" data-debate="skip_prep">${escapeHtml(COPY_HR.debate.skipPrep)}</button>`
-  } else if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
-    const hostIsActiveSpeaker =
-      debate.myDebater !== null &&
-      debate.activeSpeakerSide === debate.myDebater.side
-    if (!hostIsActiveSpeaker) {
-      buttons = `<button type="button" class="secondary" data-debate="finish_turn">${escapeHtml(COPY_HR.debate.doneSpeaking)}</button>`
-    }
-  } else if (debate.phase === 'voting') {
-    if (debate.eligibleVoterCount === 0) {
-      buttons = `
-        <p style="font-size:0.88rem;color:var(--ink-2);margin-bottom:0.5rem">${escapeHtml(COPY_HR.debate.hostOverrideWinner)}</p>
-        <button type="button" class="secondary" data-override="a">${escapeHtml(nameA)} (+3)</button>
-        <button type="button" class="secondary" data-override="b">${escapeHtml(nameB)} (+3)</button>
-        <button type="button" class="secondary" data-override="tie">Izjednačeno (+1)</button>`
-    } else {
-      buttons = `<button type="button" class="primary" data-debate="close_vote">${escapeHtml(COPY_HR.debate.closeVote)} (${debate.voteCount}/${debate.eligibleVoterCount})</button>`
-    }
-  } else if (debate.phase === 'round_result') {
-    buttons = `<button type="button" class="primary" data-debate="next_step">${escapeHtml(debate.round < debate.totalRounds ? COPY_HR.debate.nextRound : COPY_HR.debate.revealTitle)}</button>`
-  } else if (debate.phase === 'persona_guess') {
-    buttons = `<button type="button" class="primary" data-debate="close_guess">${escapeHtml(COPY_HR.debate.revealTitle)} (${debate.guessCount}/${debate.eligibleVoterCount})</button>`
-  } else if (debate.phase === 'match_result') {
-    const more = debate.matchNumber < debate.totalMatches
-    buttons = `
-      <button type="button" class="primary" data-debate="next_step">${escapeHtml(more ? COPY_HR.debate.nextMatch : COPY_HR.debate.finishGame)}</button>
-      ${more ? `<button type="button" class="secondary" data-debate="finish_game">${escapeHtml(COPY_HR.debate.finishGame)}</button>` : ''}`
-  }
-
+  const copy = copyForLocale(room.locale)
   return `
     <section class="card">
       <div class="phase-head">
-        <span class="kicker">${escapeHtml(COPY_HR.hostBadge)}</span>
-        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(COPY_HR.showScoreboard)}</span></button>
+        <span class="kicker">${escapeHtml(copy.hostBadge)}</span>
+        <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(copy.showScoreboard)}</span></button>
       </div>
-      ${buttons}
+      ${renderHostButtonsHtml(room, debate)}
     </section>`
 }
 
@@ -529,6 +572,7 @@ export function renderScoreboardPhone(
   isHost: boolean,
   isPeek = false,
 ): string {
+  const copy = copyForLocale(room.locale)
   const ranked = [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
@@ -540,7 +584,7 @@ export function renderScoreboardPhone(
       (p, i) => `
       <div class="player-row">
         <span class="player-row-left"><strong class="rank-num">#${i + 1}</strong> <span class="player-row-name">${escapeHtml(p.name)}</span></span>
-        <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
+        <strong class="player-row-pts">${escapeHtml(copy.pointsShort(p.points))}</strong>
       </div>`,
     )
     .join('')
@@ -548,17 +592,17 @@ export function renderScoreboardPhone(
   let actions = ''
   if (isHost) {
     if (isPeek) {
-      actions = `<button type="button" class="primary" data-act="close-scoreboard">${escapeHtml(COPY_HR.resumeGame)}</button>`
+      actions = `<button type="button" class="primary" data-act="close-scoreboard">${escapeHtml(copy.resumeGame)}</button>`
     } else {
       actions = `
-        <button type="button" class="primary" data-debate="continue_match">${escapeHtml(COPY_HR.debate.continueMatch)}</button>
-        <button type="button" class="secondary" data-act="play-again">${escapeHtml(COPY_HR.backToLobby)}</button>`
+        <button type="button" class="primary" data-debate="continue_match">${escapeHtml(copy.debate.continueMatch)}</button>
+        <button type="button" class="secondary" data-act="play-again">${escapeHtml(copy.backToLobby)}</button>`
     }
   }
 
   return `
     <section class="card">
-      <div class="kicker">${escapeHtml(isPeek ? COPY_HR.debate.liveStandingsTitle : COPY_HR.debate.scoreboardTitle)}</div>
+      <div class="kicker">${escapeHtml(isPeek ? copy.debate.liveStandingsTitle : copy.debate.scoreboardTitle)}</div>
       ${rows}
       ${actions}
     </section>`

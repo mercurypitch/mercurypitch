@@ -783,6 +783,117 @@ html[data-theme='neon'] .grad-ink {
   }
 }
 
+/* ── ? Overlay Dev Settings (Language, Content Pack, Remember) ─ */
+.mp-set-box {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+.mp-set-head {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.mp-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.mp-set-row:last-child {
+  margin-bottom: 0;
+}
+.mp-set-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: 12px;
+}
+.mp-set-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.2);
+}
+.mp-set-btn {
+  padding: 6px 13px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mp-set-btn.is-on {
+  background: var(--accent);
+  color: var(--signal-ink, #0b0e14);
+}
+.mp-set-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mp-set-toggle {
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mp-set-toggle.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--signal-ink, #0b0e14);
+}
+.mp-set-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.mp-set-links {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mp-set-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border, var(--line-strong));
+  background: var(--accent-soft, rgba(108, 178, 255, 0.12));
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (min-width: 1180px) and (min-height: 620px) {
+  .mp-set-head {
+    font-size: 18px;
+  }
+  .mp-set-label {
+    font-size: 21px;
+  }
+  .mp-set-btn,
+  .mp-set-toggle,
+  .mp-set-link {
+    font-size: 19px;
+    padding: 9px 18px;
+  }
+}
+
 /* ── Viewport-Clamped Tap-to-Explain Tooltip ─────────────────── */
 .mp-tap-tip {
   position: fixed;

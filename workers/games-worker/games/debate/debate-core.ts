@@ -6,9 +6,10 @@
 // points-out shop action, and secret-persona redaction invariant tests cleanly
 // in Node Vitest.
 
+import type { GamesLocale } from '../../src/i18n'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
-import { DEBATE_CONTENT_HR } from './content-hr'
+import { debateContentForPack } from './content-packs'
 import { ALL_PERSONA_IDS } from './personas'
 import type { CustomDebatePrompt, DebateConfig, DebateMatchState, DebatePersonaId, DebatePlayerState, DebatePrompt, DebateSessionState, DebateSide, DebateTwist, GuessSummary, PrivateDebaterView, PublicDebateView, RoundOutcome, } from './types'
 import { DEBATE_SCORING, DEBATE_SHOP_COSTS, DEFAULT_DEBATE_CONFIG, } from './types'
@@ -30,6 +31,8 @@ export interface DebateRoomHost {
   debate: DebateSessionState | null
   phase: 'lobby' | 'playing' | 'scoreboard' | 'ended'
   notice: { id: number; text: string } | null
+  locale?: GamesLocale
+  contentPack?: GamesLocale
 }
 
 export type DebateActor = { kind: 'tv' } | { kind: 'guest'; guestId: string }
@@ -79,8 +82,11 @@ function setNotice(room: DebateRoomHost, text: string): void {
 export function sanitizeDebateConfig(
   current: DebateConfig,
   patch: Partial<DebateConfig>,
+  contentPack: GamesLocale = 'hr',
 ): DebateConfig {
-  const validTopics = new Set(DEBATE_CONTENT_HR.topics.map((t) => t.id))
+  const validTopics = new Set(
+    debateContentForPack(contentPack).topics.map((t) => t.id),
+  )
   const speechSec =
     typeof patch.speechSec === 'number' && Number.isFinite(patch.speechSec)
       ? clamp(patch.speechSec, 20, 180)
@@ -121,6 +127,10 @@ export function sanitizeDebateConfig(
   const selectedTopicIds = Array.isArray(patch.selectedTopicIds)
     ? [...new Set(patch.selectedTopicIds.filter((id) => validTopics.has(id)))]
     : current.selectedTopicIds
+  const customOnly =
+    typeof patch.customOnly === 'boolean'
+      ? patch.customOnly
+      : current.customOnly === true
 
   return {
     ...DEFAULT_DEBATE_CONFIG,
@@ -134,6 +144,50 @@ export function sanitizeDebateConfig(
     twistRound,
     guessBonus,
     selectedTopicIds,
+    customOnly,
+  }
+}
+
+export interface CustomDebatePromptInput {
+  statement: string
+  stanceA: string
+  stanceB: string
+  hintsA?: string[]
+  hintsB?: string[]
+}
+
+function cleanCustomPrompt(
+  input: CustomDebatePromptInput,
+  index: number,
+  locale: GamesLocale = 'hr',
+): CustomDebatePrompt | null {
+  const cleanStatement = input.statement
+    .trim()
+    .slice(0, GAMES_LIMITS.maxPromptLength)
+  if (cleanStatement.length < 6) return null
+  const cleanA =
+    input.stanceA.trim().slice(0, GAMES_LIMITS.maxStanceLength) ||
+    (locale === 'en' ? 'FOR' : 'ZA tvrdnju')
+  const cleanB =
+    input.stanceB.trim().slice(0, GAMES_LIMITS.maxStanceLength) ||
+    (locale === 'en' ? 'AGAINST' : 'PROTIV tvrdnje')
+  const cleanHints = (arr: string[] | undefined): string[] | undefined => {
+    if (!Array.isArray(arr)) return undefined
+    const cleaned = arr
+      .map((s) => (typeof s === 'string' ? s.trim().slice(0, 140) : ''))
+      .filter((s) => s !== '')
+      .slice(0, 3)
+    return cleaned.length > 0 ? cleaned : undefined
+  }
+  const hintsA = cleanHints(input.hintsA)
+  const hintsB = cleanHints(input.hintsB)
+  return {
+    id: `custom-${Date.now()}-${index + 1}`,
+    statement: cleanStatement,
+    stanceA: cleanA,
+    stanceB: cleanB,
+    ...(hintsA ? { hintsA } : {}),
+    ...(hintsB ? { hintsB } : {}),
   }
 }
 
@@ -142,23 +196,56 @@ export function addCustomDebatePrompt(
   statement: string,
   stanceA: string,
   stanceB: string,
+  locale: GamesLocale = 'hr',
+  hintsA?: string[],
+  hintsB?: string[],
 ): DebateOutcome {
   if (config.customPrompts.length >= GAMES_LIMITS.maxCustomPrompts) {
     return fail('invalid_action')
   }
-  const cleanStatement = statement.trim().slice(0, GAMES_LIMITS.maxPromptLength)
-  if (cleanStatement.length < 6) return fail('bad_message')
-  const cleanA =
-    stanceA.trim().slice(0, GAMES_LIMITS.maxStanceLength) || 'ZA tvrdnju'
-  const cleanB =
-    stanceB.trim().slice(0, GAMES_LIMITS.maxStanceLength) || 'PROTIV tvrdnje'
-  const entry: CustomDebatePrompt = {
-    id: `custom-${Date.now()}-${config.customPrompts.length + 1}`,
-    statement: cleanStatement,
-    stanceA: cleanA,
-    stanceB: cleanB,
-  }
+  const entry = cleanCustomPrompt(
+    { statement, stanceA, stanceB, hintsA, hintsB },
+    config.customPrompts.length,
+    locale,
+  )
+  if (entry === null) return fail('bad_message')
   config.customPrompts = [...config.customPrompts, entry]
+  return OK
+}
+
+export function loadCustomDebateCollection(
+  config: DebateConfig,
+  title: string,
+  prompts: readonly CustomDebatePromptInput[],
+  customOnly: boolean,
+  locale: GamesLocale = 'hr',
+): DebateOutcome {
+  const cleanTitle = title.trim().slice(0, 80)
+  const cleaned: CustomDebatePrompt[] = []
+  for (
+    let i = 0;
+    i < prompts.length && cleaned.length < GAMES_LIMITS.maxCustomPrompts;
+    i += 1
+  ) {
+    const item = prompts[i]
+    if (item === undefined) continue
+    const entry = cleanCustomPrompt(item, cleaned.length, locale)
+    if (entry !== null) cleaned.push(entry)
+  }
+  if (cleaned.length === 0) return fail('bad_message')
+  config.customPrompts = cleaned
+  config.customOnly = customOnly
+  config.collectionTitle =
+    cleanTitle || (locale === 'en' ? 'Custom collection' : 'Vlastita kolekcija')
+  return OK
+}
+
+export function clearCustomDebateCollection(
+  config: DebateConfig,
+): DebateOutcome {
+  config.customPrompts = []
+  config.customOnly = false
+  config.collectionTitle = ''
   return OK
 }
 
@@ -167,23 +254,49 @@ export function removeCustomDebatePrompt(
   promptId: string,
 ): DebateOutcome {
   config.customPrompts = config.customPrompts.filter((p) => p.id !== promptId)
+  if (config.customPrompts.length === 0) {
+    config.customOnly = false
+    config.collectionTitle = ''
+  }
   return OK
 }
 
-function buildPromptPool(config: DebateConfig): {
+function buildPromptPool(
+  config: DebateConfig,
+  contentPack: GamesLocale = 'hr',
+  locale: GamesLocale = 'hr',
+): {
   prompt: DebatePrompt
   topicName: string
 }[] {
-  const topicNames = new Map(
-    DEBATE_CONTENT_HR.topics.map((t) => [t.id, t.name]),
-  )
-  const selected = new Set(config.selectedTopicIds)
-  const builtIn = DEBATE_CONTENT_HR.prompts
-    .filter((p) => selected.size === 0 || selected.has(p.topicId))
-    .map((prompt) => ({
-      prompt,
-      topicName: topicNames.get(prompt.topicId) ?? 'Debata',
-    }))
+  const content = debateContentForPack(contentPack)
+  const en = locale === 'en'
+  const topicNames = new Map(content.topics.map((t) => [t.id, t.name]))
+  const fallbackTopic = en ? 'Debate' : 'Debata'
+  const customTopicName =
+    config.collectionTitle && config.collectionTitle.trim() !== ''
+      ? config.collectionTitle.trim()
+      : en
+        ? 'Custom prompt'
+        : 'Vlastita tema'
+  const defaultHintsA = en
+    ? [
+        'Attack the topic from your persona angle and commit all the way.',
+        'Drop a totally made-up personal anecdote with a straight face.',
+      ]
+    : [
+        'Napadni temu iz kuta svoje persone i pretjeraj do kraja.',
+        'Ubaci osobnu "istinitu" anegdotu koja zvuči potpuno uvjerljivo.',
+      ]
+  const defaultHintsB = en
+    ? [
+        'Flip your opponent’s strongest point into a joke in your opening line.',
+        'Ask the crowd one rhetorical question everyone has to nod along to.',
+      ]
+    : [
+        'Okreni protivnikov najjači argument na sprdnju u prvoj rečenici.',
+        'Pitaj publiku jedno retoričko pitanje na koje svi moraju kimnuti.',
+      ]
   const custom = config.customPrompts.map((c) => ({
     prompt: {
       id: c.id,
@@ -191,22 +304,24 @@ function buildPromptPool(config: DebateConfig): {
       statement: c.statement,
       stanceA: c.stanceA,
       stanceB: c.stanceB,
-      hintsA: [
-        'Napadni temu iz kuta svoje persone i pretjeraj do kraja.',
-        'Ubaci osobnu "istinitu" anegdotu koja zvuči potpuno uvjerljivo.',
-      ],
-      hintsB: [
-        'Okreni protivnikov najjači argument na sprdnju u prvoj rečenici.',
-        'Pitaj publiku jedno retoričko pitanje na koje svi moraju kimnuti.',
-      ],
+      hintsA: c.hintsA && c.hintsA.length > 0 ? c.hintsA : defaultHintsA,
+      hintsB: c.hintsB && c.hintsB.length > 0 ? c.hintsB : defaultHintsB,
     },
-    topicName: 'Vlastita tema',
+    topicName: customTopicName,
   }))
+  if (config.customOnly === true && custom.length > 0) return custom
+  const selected = new Set(config.selectedTopicIds)
+  const builtIn = content.prompts
+    .filter((p) => selected.size === 0 || selected.has(p.topicId))
+    .map((prompt) => ({
+      prompt,
+      topicName: topicNames.get(prompt.topicId) ?? fallbackTopic,
+    }))
   const combined = [...custom, ...builtIn]
   if (combined.length > 0) return combined
-  return DEBATE_CONTENT_HR.prompts.map((prompt) => ({
+  return content.prompts.map((prompt) => ({
     prompt,
-    topicName: topicNames.get(prompt.topicId) ?? 'Debata',
+    topicName: topicNames.get(prompt.topicId) ?? fallbackTopic,
   }))
 }
 
@@ -215,8 +330,10 @@ function drawPrompt(
   config: DebateConfig,
   preferTopicId: string | null,
   rng: () => number,
+  contentPack: GamesLocale = 'hr',
+  locale: GamesLocale = 'hr',
 ): { prompt: DebatePrompt; topicName: string } {
-  const pool = buildPromptPool(config)
+  const pool = buildPromptPool(config, contentPack, locale)
   let unused = pool.filter(
     (entry) => !session.usedPromptIds.includes(entry.prompt.id),
   )
@@ -243,13 +360,13 @@ function drawPrompt(
 function drawTwist(
   session: DebateSessionState,
   rng: () => number,
+  contentPack: GamesLocale = 'hr',
 ): DebateTwist {
-  let unused = DEBATE_CONTENT_HR.twists.filter(
-    (t) => !session.usedTwistIds.includes(t.id),
-  )
+  const twists = debateContentForPack(contentPack).twists
+  let unused = twists.filter((t) => !session.usedTwistIds.includes(t.id))
   if (unused.length === 0) {
     session.usedTwistIds = []
-    unused = [...DEBATE_CONTENT_HR.twists]
+    unused = [...twists]
   }
   const picked = pickRandom(unused, rng)
   session.usedTwistIds.push(picked.id)
@@ -259,8 +376,9 @@ function drawTwist(
 function drawForcedWord(
   session: DebateSessionState,
   rng: () => number,
+  contentPack: GamesLocale = 'hr',
 ): string {
-  const words = DEBATE_CONTENT_HR.forcedWords
+  const words = debateContentForPack(contentPack).forcedWords
   let unusedIndices = words
     .map((_, i) => i)
     .filter((i) => !session.usedWordIndices.includes(i))
@@ -270,7 +388,7 @@ function drawForcedWord(
   }
   const index = pickRandom(unusedIndices, rng)
   session.usedWordIndices.push(index)
-  return words[index] ?? 'burek'
+  return words[index] ?? (contentPack === 'en' ? 'flamingo' : 'burek')
 }
 
 function pickPair(
@@ -354,7 +472,14 @@ function createMatch(
     if (pA !== undefined) pA.lastPersonaId = personaA
     if (pB !== undefined) pB.lastPersonaId = personaB
   }
-  const drawn = drawPrompt(session, room.debateConfig, null, rng)
+  const drawn = drawPrompt(
+    session,
+    room.debateConfig,
+    null,
+    rng,
+    room.contentPack ?? 'hr',
+    room.locale ?? 'hr',
+  )
 
   return {
     matchNumber: session.matchesPlayed + 1,
@@ -465,7 +590,7 @@ function enterPrepOrTwist(
     match.round === match.totalRounds &&
     match.twist === null
   if (isFinalTwist && room.debate !== null) {
-    match.twist = drawTwist(room.debate, rng)
+    match.twist = drawTwist(room.debate, rng, room.contentPack ?? 'hr')
     match.phase = 'twist_reveal'
     match.phaseEndsAt = now + TWIST_REVEAL_MS
     return { ok: true, nextAlarmAt: match.phaseEndsAt }
@@ -646,7 +771,14 @@ function advanceAfterRoundResult(
     } else {
       match.leadSide = match.leadSide === 'a' ? 'b' : 'a'
     }
-    const drawn = drawPrompt(session, room.debateConfig, match.topicId, rng)
+    const drawn = drawPrompt(
+      session,
+      room.debateConfig,
+      match.topicId,
+      rng,
+      room.contentPack ?? 'hr',
+      room.locale ?? 'hr',
+    )
     match.topicId = drawn.prompt.topicId
     match.topicName = drawn.topicName
     match.promptId = drawn.prompt.id
@@ -808,12 +940,20 @@ export function applyDebateAction(
       }
       player.points -= DEBATE_SHOP_COSTS.forceWord
       self.sentForcedWord = true
-      opponent.forcedWord = drawForcedWord(room.debate, rng)
+      opponent.forcedWord = drawForcedWord(
+        room.debate,
+        rng,
+        room.contentPack ?? 'hr',
+      )
+      const isEn = room.locale === 'en'
       const oppName =
-        room.players.find((p) => p.id === opponent.guestId)?.name ?? 'Protivnik'
+        room.players.find((p) => p.id === opponent.guestId)?.name ??
+        (isEn ? 'Opponent' : 'Protivnik')
       setNotice(
         room,
-        `${oppName} mora ubaciti riječ "${opponent.forcedWord}" u govor`,
+        isEn
+          ? `${oppName} must work "${opponent.forcedWord}" into their speech`
+          : `${oppName} mora ubaciti riječ "${opponent.forcedWord}" u govor`,
       )
       return OK
     }

@@ -11,17 +11,20 @@ import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
 import type { ReactionKind } from '../games/debate/types'
+import type { CustomQuizQuestionKind } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
+import type { GamesLocale } from './i18n'
+import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { addRoomCustomPrompt, addRoomCustomQuizQuestion, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 const ENDED_GRACE_MS = 60 * 1000
 const MAX_SOCKETS = 80
-const MAX_MESSAGE_BYTES = 8192
+const MAX_MESSAGE_BYTES = 65_536
 const MAX_MESSAGES = 45
 const MESSAGE_WINDOW_MS = 10_000
 const MAX_REACTIONS = 12
@@ -76,35 +79,48 @@ export class GameRoom extends DurableObject<GamesEnv> {
     })
   }
 
+  private async handleCreate(request: Request): Promise<Response> {
+    if (this.room !== null) {
+      return Response.json({ error: 'exists' }, { status: 409 })
+    }
+    const body = (await request.json()) as {
+      code: string
+      hostToken: string
+      tvToken: string
+      gameId?: PlayableGameId
+      theme?: PartyThemeId
+      locale?: GamesLocale
+      contentPack?: GamesLocale
+    }
+    const gameId: PlayableGameId = isPlayableGame(body.gameId)
+      ? body.gameId
+      : 'debate'
+    const theme: PartyThemeId = isPartyThemeId(body.theme)
+      ? body.theme
+      : DEFAULT_PARTY_THEME
+    const dev = this.env.GAMES_DEV_FEATURES === '1'
+    const locale: GamesLocale =
+      dev && isGamesLocale(body.locale) ? body.locale : DEFAULT_GAMES_LOCALE
+    const contentPack: GamesLocale =
+      dev && isGamesLocale(body.contentPack) ? body.contentPack : locale
+    this.room = createGameRoomState(
+      body.code,
+      body.hostToken,
+      body.tvToken,
+      gameId,
+      Date.now(),
+      theme,
+      locale,
+      contentPack,
+    )
+    await this.save(this.room, null)
+    return Response.json({ ok: true, gameId }, { status: 201 })
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/create' && request.method === 'POST') {
-      if (this.room !== null) {
-        return Response.json({ error: 'exists' }, { status: 409 })
-      }
-      const body = (await request.json()) as {
-        code: string
-        hostToken: string
-        tvToken: string
-        gameId?: PlayableGameId
-        theme?: PartyThemeId
-      }
-      const gameId: PlayableGameId = isPlayableGame(body.gameId)
-        ? body.gameId
-        : 'debate'
-      const theme: PartyThemeId = isPartyThemeId(body.theme)
-        ? body.theme
-        : DEFAULT_PARTY_THEME
-      this.room = createGameRoomState(
-        body.code,
-        body.hostToken,
-        body.tvToken,
-        gameId,
-        Date.now(),
-        theme,
-      )
-      await this.save(this.room, null)
-      return Response.json({ ok: true, gameId }, { status: 201 })
+      return this.handleCreate(request)
     }
 
     const room = this.room
@@ -298,6 +314,8 @@ export class GameRoom extends DurableObject<GamesEnv> {
       t: 'welcome',
       role: att.role,
       guestId: att.role === 'guest' ? att.guestId : null,
+      api: this.env.APP_API ?? '',
+      devFeatures: this.env.GAMES_DEV_FEATURES === '1',
     })
     touchRoom(room, Date.now())
     await this.commit(this.activePhaseEndsAt(room))
@@ -345,6 +363,12 @@ export class GameRoom extends DurableObject<GamesEnv> {
       : { ok: false, error: 'not_allowed' }
   }
 
+  private devOnly(fn: () => RoomOutcome): RoomOutcome {
+    return this.env.GAMES_DEV_FEATURES === '1'
+      ? fn()
+      : { ok: false, error: 'not_allowed' }
+  }
+
   private apply(
     room: GameRoomState,
     actor: RoomActor,
@@ -369,6 +393,10 @@ export class GameRoom extends DurableObject<GamesEnv> {
         return makePlayerHost(room, actor, text(msg.guestId, 32))
       case 'setTheme':
         return setRoomTheme(room, actor, msg.theme)
+      case 'setRoomLocale':
+        return this.devOnly(() =>
+          setRoomLocale(room, actor, msg.locale, msg.contentPack),
+        )
       case 'selectGame':
         return isPlayableGame(msg.gameId)
           ? selectGame(room, actor, msg.gameId)
@@ -382,23 +410,49 @@ export class GameRoom extends DurableObject<GamesEnv> {
           text(msg.statement, 240),
           text(msg.stanceA, 80),
           text(msg.stanceB, 80),
+          Array.isArray(msg.hintsA)
+            ? msg.hintsA.map((h) => text(h, 140))
+            : undefined,
+          Array.isArray(msg.hintsB)
+            ? msg.hintsB.map((h) => text(h, 140))
+            : undefined,
         )
+      case 'loadCustomDebateCollection':
+        return this.devOnly(() =>
+          loadRoomCustomDebateCollection(
+            room,
+            actor,
+            text(msg.title, 80),
+            Array.isArray(msg.prompts) ? msg.prompts : [],
+            msg.customOnly === true,
+          ),
+        )
+      case 'clearCustomDebateCollection':
+        return clearRoomCustomDebateCollection(room, actor)
       case 'removeCustomPrompt':
         return removeRoomCustomPrompt(room, actor, text(msg.promptId, 64))
       case 'configQuiz':
         return updateQuizConfig(room, actor, msg.patch ?? {})
       case 'addCustomQuizQuestion':
-        return addRoomCustomQuizQuestion(room, actor, {
-          kind: msg.kind === 'type' ? 'type' : 'choice',
-          prompt: text(msg.prompt, 240),
-          options: Array.isArray(msg.options)
-            ? msg.options.map((o) => text(o, 100))
-            : undefined,
-          correctIndex:
-            typeof msg.correctIndex === 'number' ? msg.correctIndex : undefined,
-          answerText: text(msg.answerText, 100),
-          hint: text(msg.hint, 180),
-        })
+        return addRoomCustomQuizQuestion(
+          room,
+          actor,
+          this.parseCustomQuizInput(msg),
+        )
+      case 'loadCustomQuizCollection':
+        return this.devOnly(() =>
+          loadRoomCustomQuizCollection(
+            room,
+            actor,
+            text(msg.title, 80),
+            Array.isArray(msg.questions)
+              ? msg.questions.map((q) => this.parseCustomQuizInput(q))
+              : [],
+            msg.customOnly === true,
+          ),
+        )
+      case 'clearCustomQuizCollection':
+        return clearRoomCustomQuizCollection(room, actor)
       case 'removeCustomQuizQuestion':
         return removeRoomCustomQuizQuestion(
           room,
@@ -423,6 +477,41 @@ export class GameRoom extends DurableObject<GamesEnv> {
         return endRoom(room, actor)
       default:
         return { ok: false, error: 'bad_message' }
+    }
+  }
+
+  private parseCustomQuizInput(raw: {
+    kind?: unknown
+    prompt?: unknown
+    options?: unknown
+    correctIndex?: unknown
+    answerText?: unknown
+    answer?: unknown
+    unit?: unknown
+    min?: unknown
+    max?: unknown
+    hint?: unknown
+    explanation?: unknown
+  }) {
+    const kind: CustomQuizQuestionKind =
+      raw.kind === 'type' || raw.kind === 'two_lies' || raw.kind === 'estimate'
+        ? raw.kind
+        : 'choice'
+    return {
+      kind,
+      prompt: text(raw.prompt, 240),
+      options: Array.isArray(raw.options)
+        ? raw.options.map((o) => text(o, 140))
+        : undefined,
+      correctIndex:
+        typeof raw.correctIndex === 'number' ? raw.correctIndex : undefined,
+      answerText: text(raw.answerText, 100),
+      answer: typeof raw.answer === 'number' ? raw.answer : undefined,
+      unit: text(raw.unit, 24),
+      min: typeof raw.min === 'number' ? raw.min : undefined,
+      max: typeof raw.max === 'number' ? raw.max : undefined,
+      hint: text(raw.hint, 180),
+      explanation: text(raw.explanation, 240),
     }
   }
 

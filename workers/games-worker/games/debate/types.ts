@@ -69,6 +69,8 @@ export interface CustomDebatePrompt {
   statement: string
   stanceA: string
   stanceB: string
+  hintsA?: readonly string[]
+  hintsB?: readonly string[]
 }
 
 export interface DebateTwist {
@@ -110,6 +112,10 @@ export interface DebateConfig {
   selectedTopicIds: string[]
   /** Host-authored custom prompts mixed into the session. */
   customPrompts: CustomDebatePrompt[]
+  /** When true (and customPrompts is non-empty), draw only from custom prompts. */
+  customOnly?: boolean
+  /** Name of the currently loaded custom collection, if any. */
+  collectionTitle?: string
 }
 
 export const DEFAULT_DEBATE_CONFIG: DebateConfig = {
@@ -123,6 +129,8 @@ export const DEFAULT_DEBATE_CONFIG: DebateConfig = {
   guessBonus: true,
   selectedTopicIds: [],
   customPrompts: [],
+  customOnly: false,
+  collectionTitle: '',
 }
 
 export const DEBATE_SHOP_COSTS = {

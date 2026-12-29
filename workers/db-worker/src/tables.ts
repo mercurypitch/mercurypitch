@@ -281,6 +281,10 @@ export const TABLES: Record<string, TableDef> = {
     boolCols: ['hasLyrics'],
     naturalKey: ['fileHash'],
   },
+  // Private per-user custom Party Games collections (Kviz na Eks & Bez Filtera).
+  // Strictly scoped to the owning account; items hold validated question/prompt
+  // JSON arrays (0076_party_collections.sql).
+  partyCollections: { access: 'user', jsonCols: ['items'] },
   // Pricing config: public reads (the pricing page), writes require the
   // X-Admin-Key — so prices/tiers are editable without a deploy. The credit
   // ledger, entitlements, and billing events are deliberately NOT here: only

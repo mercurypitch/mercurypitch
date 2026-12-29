@@ -5,9 +5,11 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
 import { partyIconSvg } from '../../party-shared/client/icons'
+import { localizedDebatePersona } from '../games/debate/content-packs'
 import { PERSONA_BY_ID } from '../games/debate/personas'
 import type { DebatePersonaId, DebateSide, PublicDebater, PublicDebateView, } from '../games/debate/types'
-import { COPY_HR } from '../src/i18n-hr'
+import type { GamesLocale } from '../src/i18n'
+import { copyForLocale } from '../src/i18n'
 import type { GamesClientMessage, PublicPlayer, PublicRoomState, } from '../src/protocol'
 import type { ScoreboardEntry } from './tv-scoreboard'
 import { renderStageScoreboard } from './tv-scoreboard'
@@ -17,6 +19,31 @@ const FALLBACK_SKY_PERSONAS: readonly DebatePersonaId[] = [
   'kralj',
   'detektiv',
 ]
+
+const DEBATE_LOBBY_PREVIEW_IDS: readonly DebatePersonaId[] = [
+  'tajkun',
+  'kratki-fitilj',
+  'baka',
+  'detektiv',
+  'kralj',
+  'pirat',
+]
+
+export function renderDebateLobbyPreview(locale: GamesLocale): string {
+  const cards = DEBATE_LOBBY_PREVIEW_IDS.map((id) => {
+    const persona = localizedDebatePersona(id, locale)
+    return `
+          <div class="poster-card is-debate-preview">
+            <div class="poster-art">
+              <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor">${escapeHtml(persona.name)}</div>
+            </div>
+          </div>`
+  }).join('')
+  return `<div class="lobby-posters is-preview-6">${cards}</div>`
+}
 
 export const DEBATE_RING_CIRCUMFERENCE = 440
 
@@ -29,7 +56,96 @@ export interface TvControlSpec {
 
 function playerName(room: PublicRoomState, guestId: string): string {
   const found = room.players.find((p) => p.id === guestId)
-  return found !== undefined ? found.name : 'Igrač'
+  return found !== undefined
+    ? found.name
+    : room.locale === 'en'
+      ? 'Player'
+      : 'Igrač'
+}
+
+const TV_DEBATE_COPY = {
+  hr: {
+    custom: 'Vlastite',
+    speechRebuttal: (s: number, r: number) => `${s}s govor / ${r}s replika`,
+    roundsMatches: (r: number, m: number) =>
+      `${roundsLabel(r, 'hr')} · ${m} dvoboja`,
+    personas: 'Persone',
+    twistOn: 'Preokret uklj.',
+    leadTip: (name: string, sec: number) =>
+      `${name} otvara rundu glavnim argumentom (${sec}s).`,
+    replicaTip: (name: string, sec: number) =>
+      `${name} daje kratku repliku (${sec}s) odmah nakon protivnika.`,
+    dropPrefix: 'Ubaci:',
+    modeSecret: 'Tajne persone na mobitelima',
+    modeAudience: 'Publika vidi persone na mobitelima',
+    modePublic: 'Javne persone',
+    prepSub: (name: string) => `Prvi govori ${name} · hintovi su na mobitelima`,
+    votedSub: (n: number, t: number) => `Glasalo ${n} / ${t}`,
+    hostPicks: 'Domaćin bira pobjednika na mobitelu',
+    hostPrefix: 'Odluka domaćina · ',
+    pts3: '+3 bod.',
+    pts1Each: '+1 bod svakome',
+    pts4: '+4 bod.',
+    guessSub: (n: number, t: number) => `Poslano ${n} / ${t} pogađanja`,
+    guessedPrefix: 'Pogodili:',
+    scorePrefix: 'Rezultat:',
+  },
+  en: {
+    custom: 'Custom',
+    speechRebuttal: (s: number, r: number) => `${s}s speech / ${r}s rebuttal`,
+    roundsMatches: (r: number, m: number) =>
+      `${roundsLabel(r, 'en')} · ${m} ${m === 1 ? 'match' : 'matches'}`,
+    personas: 'Personas',
+    twistOn: 'Twist on',
+    leadTip: (name: string, sec: number) =>
+      `${name} opens the round with the main argument (${sec}s).`,
+    replicaTip: (name: string, sec: number) =>
+      `${name} delivers a short rebuttal (${sec}s) right after.`,
+    dropPrefix: 'Drop:',
+    modeSecret: 'Secret personas on phones',
+    modeAudience: 'Audience sees personas on phones',
+    modePublic: 'Public personas',
+    prepSub: (name: string) => `First up: ${name} · hints are on phones`,
+    votedSub: (n: number, t: number) => `Voted ${n} / ${t}`,
+    hostPicks: 'Host picks the winner on phone',
+    hostPrefix: 'Host decision · ',
+    pts3: '+3 pts',
+    pts1Each: '+1 pt each',
+    pts4: '+4 pts',
+    guessSub: (n: number, t: number) => `Submitted ${n} / ${t} guesses`,
+    guessedPrefix: 'Guessed:',
+    scorePrefix: 'Score:',
+  },
+} as const
+
+export function renderDebateLobbyPills(state: PublicRoomState): string {
+  const cfg = state.debateConfig
+  const copy = copyForLocale(state.locale)
+  const c = TV_DEBATE_COPY[state.locale]
+  const modeMap = {
+    secret: copy.debate.personaSecret,
+    audience: copy.debate.personaAudience,
+    public: copy.debate.personaPublic,
+  } as const
+  const hasCol = cfg.collectionTitle !== undefined && cfg.collectionTitle !== ''
+  const customPill = hasCol
+    ? `${cfg.collectionTitle} (${cfg.customPrompts.length})`
+    : cfg.customPrompts.length > 0
+      ? `${c.custom}: ${cfg.customPrompts.length}`
+      : ''
+  return [
+    c.speechRebuttal(cfg.speechSec, cfg.rebuttalSec),
+    c.roundsMatches(cfg.roundsPerMatch, cfg.matchesCount),
+    `${c.personas}: ${modeMap[cfg.personaMode]}`,
+    cfg.rotationMode === 'winner_stays'
+      ? copy.debate.rotationWinnerStays
+      : copy.debate.rotationFresh,
+    cfg.twistRound ? c.twistOn : '',
+    customPill,
+  ]
+    .filter(Boolean)
+    .map((part) => `<span>${escapeHtml(part)}</span>`)
+    .join('<span class="spec-sep">·</span>')
 }
 
 export function formatRemaining(endsAt: number | null, nowMs: number): string {
@@ -73,6 +189,42 @@ function renderPips(won: number, total: number): string {
   return html
 }
 
+function renderDebaterTurnBadge(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  side: DebateSide,
+  name: string,
+  isSpeaking: boolean,
+): string {
+  if (debate.phase === 'round_result' || debate.phase === 'match_result') {
+    return ''
+  }
+  const copy = copyForLocale(room.locale)
+  const c = TV_DEBATE_COPY[room.locale]
+  const isLead = debate.leadSide === side
+  const roleIcon = isLead
+    ? partyIconSvg('leadMic')
+    : partyIconSvg('replicaBolt')
+  const roleTitle = isLead
+    ? copy.debate.leadPrepBadge
+    : copy.debate.replicaPrepBadge
+  const roleTip = isLead
+    ? c.leadTip(name, room.debateConfig.speechSec)
+    : c.replicaTip(name, room.debateConfig.rebuttalSec)
+  const badgeCls =
+    isSpeaking || (isLead && debate.activeSpeakerSide === null)
+      ? 'is-lead'
+      : 'is-replica'
+  return `<button type="button" class="role-badge ${badgeCls}" data-tip-title="${escapeHtml(roleTitle)}" data-tip-body="${escapeHtml(roleTip)}">${roleIcon}<span>${isLead ? '1.' : '2.'}</span></button>`
+}
+
+function isDebaterWinner(debate: PublicDebateView, side: DebateSide): boolean {
+  if (debate.phase === 'round_result')
+    return debate.lastRoundOutcome?.winner === side
+  if (debate.phase === 'match_result') return debate.matchWinner === side
+  return false
+}
+
 function renderDebaterSpotlight(
   room: PublicRoomState,
   debate: PublicDebateView,
@@ -80,16 +232,13 @@ function renderDebaterSpotlight(
   debater: PublicDebater,
   nowMs: number,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const c = TV_DEBATE_COPY[room.locale]
   const name = playerName(room, debater.guestId)
   const isSpeaking = debate.activeSpeakerSide === side
-  const otherSpeaking =
-    debate.activeSpeakerSide !== null && debate.activeSpeakerSide !== side
-  const isWinner =
-    (debate.phase === 'round_result' &&
-      debate.lastRoundOutcome?.winner === side) ||
-    (debate.phase === 'match_result' && debate.matchWinner === side)
-  const isWaiting = otherSpeaking && !isWinner
-
+  const isWinner = isDebaterWinner(debate, side)
+  const isWaiting =
+    debate.activeSpeakerSide !== null && !isSpeaking && !isWinner
   const classes = [
     'd1-fighter',
     side === 'a' ? 'is-left' : 'is-right',
@@ -101,76 +250,37 @@ function renderDebaterSpotlight(
     .join(' ')
 
   const persona =
-    debater.personaId !== null ? PERSONA_BY_ID[debater.personaId] : null
+    debater.personaId !== null
+      ? localizedDebatePersona(debater.personaId, room.locale)
+      : null
   const revealClass =
     debate.phase === 'match_result' && debate.personaMode === 'secret'
       ? 'is-revealed'
       : ''
-
   const portraitInner =
     persona !== null
       ? `<img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />`
-      : `<div class="d1-mystery">
-           ${partyIconSvg('secretMask', 'd1-mystery-ic')}
-           <span>${escapeHtml(COPY_HR.debate.mysteryPersona)}</span>
-         </div>`
+      : `<div class="d1-mystery">${partyIconSvg('secretMask', 'd1-mystery-ic')}<span>${escapeHtml(copy.debate.mysteryPersona)}</span></div>`
 
   const timerText = isSpeaking ? formatRemaining(debate.phaseEndsAt, nowMs) : ''
   const urgent =
     isSpeaking &&
     debate.phaseEndsAt !== null &&
     debate.phaseEndsAt - nowMs <= 5500
-  const totalMs = debatePhaseDurationMs(room)
   const dashOffset = isSpeaking
-    ? debateRingOffset(debate.phaseEndsAt, totalMs, nowMs)
+    ? debateRingOffset(debate.phaseEndsAt, debatePhaseDurationMs(room), nowMs)
     : isWinner
       ? 0
       : DEBATE_RING_CIRCUMFERENCE
-
   const timerChip =
     timerText !== ''
       ? `<div id="tv-timer" class="d1-timer-chip ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
       : ''
-
-  const isLead = debate.leadSide === side
-  const roleIcon = isLead
-    ? partyIconSvg('leadMic')
-    : partyIconSvg('replicaBolt')
-  const roleNum = isLead ? '1.' : '2.'
-  const roleTitle = isLead
-    ? COPY_HR.debate.leadPrepBadge
-    : COPY_HR.debate.replicaPrepBadge
-  const roleTip = isLead
-    ? `${name} otvara rundu glavnim argumentom (${room.debateConfig.speechSec}s).`
-    : `${name} daje kratku repliku (${room.debateConfig.rebuttalSec}s) odmah nakon protivnika.`
-  const badgeCls =
-    isSpeaking || (isLead && debate.activeSpeakerSide === null)
-      ? 'is-lead'
-      : 'is-replica'
-  const showRoleBadge =
-    debate.phase !== 'round_result' && debate.phase !== 'match_result'
-  const turnBadge = showRoleBadge
-    ? `<button type="button" class="role-badge ${badgeCls}" data-tip-title="${escapeHtml(roleTitle)}" data-tip-body="${escapeHtml(roleTip)}">${roleIcon}<span>${roleNum}</span></button>`
-    : ''
-
-  const personaLine =
-    persona !== null
-      ? `<div class="d1-persona">${escapeHtml(persona.name)}</div>`
-      : ''
-
-  const forcedHtml =
-    debater.forcedWord !== null
-      ? `<div class="d1-forced">Ubaci: &ldquo;${escapeHtml(debater.forcedWord)}&rdquo;</div>`
-      : ''
-
+  const stealthWon = side === 'a' ? debate.stealthBonusA : debate.stealthBonusB
   const stealth =
-    debate.phase === 'match_result' &&
-    ((side === 'a' && debate.stealthBonusA) ||
-      (side === 'b' && debate.stealthBonusB))
-      ? `<span class="stealth-pill">${escapeHtml(COPY_HR.debate.stealthBadge)}</span>`
+    debate.phase === 'match_result' && stealthWon
+      ? `<span class="stealth-pill">${escapeHtml(copy.debate.stealthBadge)}</span>`
       : ''
-
-  const nameCls = isSpeaking || isWinner ? 'd1-name grad-ink' : 'd1-name'
 
   return `
     <article class="${classes}">
@@ -184,18 +294,19 @@ function renderDebaterSpotlight(
         ${timerChip}
       </div>
       <div class="d1-info">
-        ${turnBadge}
-        <div class="${nameCls}">${escapeHtml(name)}</div>
-        ${personaLine}
+        ${renderDebaterTurnBadge(room, debate, side, name, isSpeaking)}
+        <div class="${isSpeaking || isWinner ? 'd1-name grad-ink' : 'd1-name'}">${escapeHtml(name)}</div>
+        ${persona !== null ? `<div class="d1-persona">${escapeHtml(persona.name)}</div>` : ''}
         <div class="d1-stance">${escapeHtml(debater.stance)}</div>
-        ${forcedHtml}
+        ${debater.forcedWord !== null ? `<div class="d1-forced">${escapeHtml(c.dropPrefix)} &ldquo;${escapeHtml(debater.forcedWord)}&rdquo;</div>` : ''}
         ${renderPips(debater.roundsWon, debate.totalRounds)}
         ${stealth}
       </div>
     </article>`
 }
 
-function votesLabel(n: number): string {
+function votesLabel(n: number, locale: GamesLocale): string {
+  if (locale === 'en') return n === 1 ? '1 vote' : `${n} votes`
   if (n % 10 === 1 && n % 100 !== 11) return `${n} glas`
   if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) {
     return `${n} glasa`
@@ -203,156 +314,167 @@ function votesLabel(n: number): string {
   return `${n} glasova`
 }
 
+function renderFootStrip(title: string, sub: string): string {
+  return `<div class="d1-foot-strip"><span class="d1-foot-title">${escapeHtml(title)}</span><span class="spec-sep">·</span><span class="d1-foot-sub">${escapeHtml(sub)}</span></div>`
+}
+
+function renderRoundResultFooter(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  nameA: string,
+  nameB: string,
+): string {
+  const outcome = debate.lastRoundOutcome
+  if (outcome === null) return ''
+  const copy = copyForLocale(room.locale)
+  const c = TV_DEBATE_COPY[room.locale]
+  const { votesA, votesB, winner, hostDecided } = outcome
+  const hasVotes = votesA + votesB > 0
+  const pctA = hasVotes
+    ? Math.round((votesA / (votesA + votesB)) * 100)
+    : winner === 'a'
+      ? 100
+      : winner === 'b'
+        ? 0
+        : 50
+  const prefix = hostDecided === true ? c.hostPrefix : ''
+  const title =
+    winner === 'a'
+      ? `${prefix}${copy.debate.roundWinnerLabel}: ${nameA} (${c.pts3})`
+      : winner === 'b'
+        ? `${prefix}${copy.debate.roundWinnerLabel}: ${nameB} (${c.pts3})`
+        : `${prefix}${copy.debate.roundTieLabel} (${c.pts1Each})`
+  const leftLabel = hasVotes
+    ? `${nameA}: ${votesLabel(votesA, room.locale)}`
+    : `${nameA}: ${roundsLabel(debate.sideA.roundsWon, room.locale)}`
+  const rightLabel = hasVotes
+    ? `${nameB}: ${votesLabel(votesB, room.locale)}`
+    : `${nameB}: ${roundsLabel(debate.sideB.roundsWon, room.locale)}`
+  const miniRows = [...room.players]
+    .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
+    .slice(0, 6)
+    .map(
+      (p, i) =>
+        `<div class="mini-stand-chip"><span class="mini-rank">#${i + 1}</span><span class="mini-name">${escapeHtml(p.name)}</span><span class="mini-pts">${p.points}</span></div>`,
+    )
+    .join('')
+  return `
+    <div class="vote-bar-wrap">
+      <div class="vote-bar-head">
+        <span class="vote-side-a">${escapeHtml(leftLabel)}</span>
+        <span class="vote-title">${escapeHtml(title)}</span>
+        <span class="vote-side-b">${escapeHtml(rightLabel)}</span>
+      </div>
+      <div class="vote-track">
+        <div class="vote-fill-a" style="width:${pctA}%"></div>
+        <div class="vote-fill-b" style="width:${100 - pctA}%"></div>
+      </div>
+    </div>
+    <div class="quiz-mini-board">${miniRows}</div>`
+}
+
+function renderMatchResultFooter(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  nameA: string,
+  nameB: string,
+): string {
+  const copy = copyForLocale(room.locale)
+  const c = TV_DEBATE_COPY[room.locale]
+  const winnerText =
+    debate.matchWinner === 'a'
+      ? `${copy.debate.matchWinnerLabel}: ${nameA} (${c.pts4})`
+      : debate.matchWinner === 'b'
+        ? `${copy.debate.matchWinnerLabel}: ${nameB} (${c.pts4})`
+        : copy.debate.matchTieLabel
+  const topGuessers = debate.guessResults
+    .filter((g) => g.correctCount > 0)
+    .map((g) => `${playerName(room, g.guestId)} (+${g.correctCount})`)
+    .join(', ')
+  const subText =
+    topGuessers !== ''
+      ? `${c.guessedPrefix} ${topGuessers}`
+      : `${c.scorePrefix} ${debate.sideA.roundsWon} : ${debate.sideB.roundsWon}`
+  return renderFootStrip(`${copy.debate.revealTitle} · ${winnerText}`, subText)
+}
+
 function renderPhaseFooter(
   room: PublicRoomState,
   debate: PublicDebateView,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const c = TV_DEBATE_COPY[room.locale]
   const nameA = playerName(room, debate.sideA.guestId)
   const nameB = playerName(room, debate.sideB.guestId)
 
   if (debate.phase === 'match_intro') {
-    const modeSub =
-      debate.personaMode === 'secret'
-        ? 'Tajne persone na mobitelima'
-        : debate.personaMode === 'audience'
-          ? 'Publika vidi persone na mobitelima'
-          : 'Javne persone'
-    return `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">${escapeHtml(modeSub)}</span>
-      </div>`
+    const modes = {
+      secret: c.modeSecret,
+      audience: c.modeAudience,
+      public: c.modePublic,
+    } as const
+    return renderFootStrip(`${nameA} vs ${nameB}`, modes[debate.personaMode])
   }
-
   if (debate.phase === 'prep') {
     const leadName = debate.leadSide === 'a' ? nameA : nameB
-    return `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.prepTitle)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">Prvi govori ${escapeHtml(leadName)} · hintovi su na mobitelima</span>
-      </div>`
+    return renderFootStrip(copy.debate.prepTitle, c.prepSub(leadName))
   }
-
   if (debate.phase === 'voting') {
     const sub =
       debate.eligibleVoterCount > 0
-        ? `Glasalo ${debate.voteCount} / ${debate.eligibleVoterCount}`
-        : 'Domaćin bira pobjednika na mobitelu'
-    return `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.votingTitle)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">${escapeHtml(sub)}</span>
-      </div>`
+        ? c.votedSub(debate.voteCount, debate.eligibleVoterCount)
+        : c.hostPicks
+    return renderFootStrip(copy.debate.votingTitle, sub)
   }
-
-  if (debate.phase === 'round_result' && debate.lastRoundOutcome !== null) {
-    const { votesA, votesB, winner, hostDecided } = debate.lastRoundOutcome
-    const hasVotes = votesA + votesB > 0
-    const pctA = hasVotes
-      ? Math.round((votesA / (votesA + votesB)) * 100)
-      : winner === 'a'
-        ? 100
-        : winner === 'b'
-          ? 0
-          : 50
-    const pctB = 100 - pctA
-    const prefix = hostDecided === true ? 'Odluka domaćina · ' : ''
-    const title =
-      winner === 'a'
-        ? `${prefix}${COPY_HR.debate.roundWinnerLabel}: ${nameA} (+3 bod.)`
-        : winner === 'b'
-          ? `${prefix}${COPY_HR.debate.roundWinnerLabel}: ${nameB} (+3 bod.)`
-          : `${prefix}${COPY_HR.debate.roundTieLabel} (+1 bod svakome)`
-    const leftSideLabel = hasVotes
-      ? `${nameA}: ${votesLabel(votesA)}`
-      : `${nameA}: ${roundsLabel(debate.sideA.roundsWon)}`
-    const rightSideLabel = hasVotes
-      ? `${nameB}: ${votesLabel(votesB)}`
-      : `${nameB}: ${roundsLabel(debate.sideB.roundsWon)}`
-    const miniRows = [...room.players]
-      .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
-      .slice(0, 6)
-      .map(
-        (p, i) => `
-        <div class="mini-stand-chip">
-          <span class="mini-rank">#${i + 1}</span>
-          <span class="mini-name">${escapeHtml(p.name)}</span>
-          <span class="mini-pts">${p.points}</span>
-        </div>`,
-      )
-      .join('')
-    return `
-      <div class="vote-bar-wrap">
-        <div class="vote-bar-head">
-          <span class="vote-side-a">${escapeHtml(leftSideLabel)}</span>
-          <span class="vote-title">${escapeHtml(title)}</span>
-          <span class="vote-side-b">${escapeHtml(rightSideLabel)}</span>
-        </div>
-        <div class="vote-track">
-          <div class="vote-fill-a" style="width:${pctA}%"></div>
-          <div class="vote-fill-b" style="width:${pctB}%"></div>
-        </div>
-      </div>
-      <div class="quiz-mini-board">${miniRows}</div>`
+  if (debate.phase === 'round_result') {
+    return renderRoundResultFooter(room, debate, nameA, nameB)
   }
-
   if (debate.phase === 'persona_guess') {
-    return `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.guessTitle)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">Poslano ${debate.guessCount} / ${debate.eligibleVoterCount} pogađanja</span>
-      </div>`
+    return renderFootStrip(
+      copy.debate.guessTitle,
+      c.guessSub(debate.guessCount, debate.eligibleVoterCount),
+    )
   }
-
   if (debate.phase === 'match_result') {
-    const winnerText =
-      debate.matchWinner === 'a'
-        ? `${COPY_HR.debate.matchWinnerLabel}: ${nameA} (+4 bod.)`
-        : debate.matchWinner === 'b'
-          ? `${COPY_HR.debate.matchWinnerLabel}: ${nameB} (+4 bod.)`
-          : COPY_HR.debate.matchTieLabel
-    const topGuessers = debate.guessResults
-      .filter((g) => g.correctCount > 0)
-      .map((g) => `${playerName(room, g.guestId)} (+${g.correctCount})`)
-      .join(', ')
-    return `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(COPY_HR.debate.revealTitle)} · ${escapeHtml(winnerText)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">${escapeHtml(topGuessers !== '' ? `Pogodili: ${topGuessers}` : `Rezultat: ${debate.sideA.roundsWon} : ${debate.sideB.roundsWon}`)}</span>
-      </div>`
+    return renderMatchResultFooter(room, debate, nameA, nameB)
   }
-
   return ''
 }
 
-function debateModeMeta(mode: PublicDebateView['personaMode']): {
+function debateModeMeta(
+  mode: PublicDebateView['personaMode'],
+  locale: GamesLocale,
+): {
   icon: string
   label: string
   tip: string
 } {
+  const copy = copyForLocale(locale)
+  const en = locale === 'en'
   if (mode === 'secret') {
     return {
       icon: partyIconSvg('secretMask', 'meta-ic'),
-      label: COPY_HR.debate.personaSecret,
-      tip: 'Samo govornici vide svoju personu. Publika pogađa na kraju.',
+      label: copy.debate.personaSecret,
+      tip: en
+        ? 'Only speakers see their persona. Audience guesses at the end.'
+        : 'Samo govornici vide svoju personu. Publika pogađa na kraju.',
     }
   }
   if (mode === 'audience') {
     return {
       icon: partyIconSvg('audienceEye', 'meta-ic'),
-      label: COPY_HR.debate.personaAudience,
-      tip: 'Publika vidi persone na mobitelima i ocjenjuje glumu.',
+      label: copy.debate.personaAudience,
+      tip: en
+        ? 'Audience sees personas on phones and judges the acting.'
+        : 'Publika vidi persone na mobitelima i ocjenjuje glumu.',
     }
   }
   return {
     icon: partyIconSvg('audienceEye', 'meta-ic'),
-    label: COPY_HR.debate.personaPublic,
-    tip: 'Svi vide persone na TV ekranu.',
+    label: copy.debate.personaPublic,
+    tip: en
+      ? 'Everyone sees personas on the TV screen.'
+      : 'Svi vide persone na TV ekranu.',
   }
 }
 
@@ -371,8 +493,9 @@ export function renderDebateStage(
 ): string {
   const debate = room.debate
   if (debate === null) return ''
+  const copy = copyForLocale(room.locale)
 
-  const mode = debateModeMeta(debate.personaMode)
+  const mode = debateModeMeta(debate.personaMode, room.locale)
   const twistMeta =
     debate.twist !== null
       ? `<span class="spec-sep">·</span><span class="meta-twist">${partyIconSvg('twistVortex', 'meta-ic')}<span>${escapeHtml(debate.twist.title)}</span></span>`
@@ -381,9 +504,9 @@ export function renderDebateStage(
   const topHtml = `
     <div class="debate-top">
       <div class="stage-meta-line">
-        <span class="meta-strong">${escapeHtml(COPY_HR.debate.matchLabel(debate.matchNumber, debate.totalMatches))}</span>
+        <span class="meta-strong">${escapeHtml(copy.debate.matchLabel(debate.matchNumber, debate.totalMatches))}</span>
         <span class="spec-sep">·</span>
-        <span>${escapeHtml(COPY_HR.debate.roundLabel(debate.round, debate.totalRounds))}</span>
+        <span>${escapeHtml(copy.debate.roundLabel(debate.round, debate.totalRounds))}</span>
         <span class="spec-sep">·</span>
         <button type="button" class="meta-mode-chip" data-tip-title="${escapeHtml(mode.label)}" data-tip-body="${escapeHtml(mode.tip)}">${mode.icon}<span>${escapeHtml(mode.label)}</span></button>
         ${twistMeta}
@@ -396,7 +519,7 @@ export function renderDebateStage(
       ${topHtml}
       <div class="twist-slam">
         <div class="twist-icon-halo">${partyIconSvg('twistVortex', 'twist-hero-ic')}</div>
-        <div class="twist-kicker">${escapeHtml(COPY_HR.debate.twistBanner)}</div>
+        <div class="twist-kicker">${escapeHtml(copy.debate.twistBanner)}</div>
         <h1 class="twist-title grad-ink">${escapeHtml(debate.twist.title)}</h1>
         <p class="twist-rule">${escapeHtml(debate.twist.rule)}</p>
       </div>`
@@ -423,7 +546,8 @@ export function renderDebateStage(
     ${renderPhaseFooter(room, debate)}`
 }
 
-function roundsLabel(n: number): string {
+function roundsLabel(n: number, locale: GamesLocale = 'hr'): string {
+  if (locale === 'en') return n === 1 ? '1 round' : `${n} rounds`
   if (n % 10 === 1 && n % 100 !== 11) return `${n} runda`
   if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) {
     return `${n} runde`
@@ -443,6 +567,8 @@ function rankedDebatePlayers(room: PublicRoomState): PublicPlayer[] {
 export function renderDebateLobbyRoster(room: PublicRoomState): string {
   const count = room.players.length
   if (count === 0) return ''
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
 
   // 1-4 players: Option B circular initial medallion + extended plaque
   if (count <= 4) {
@@ -459,9 +585,9 @@ export function renderDebateLobbyRoster(room: PublicRoomState): string {
             <div class="medallion-plaque">
               <div class="medallion-name">
                 <span>${escapeHtml(p.name)}</span>
-                ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+                ${p.isHost ? `<span class="host-tag">${escapeHtml(copy.hostBadge)}</span>` : ''}
               </div>
-              <div class="medallion-tag">${p.isHost ? 'Vodi debatu' : 'Spreman za debatu'}</div>
+              <div class="medallion-tag">${p.isHost ? (en ? 'Hosting debate' : 'Vodi debatu') : en ? 'Ready to debate' : 'Spreman za debatu'}</div>
             </div>
           </div>`
       })
@@ -481,7 +607,7 @@ export function renderDebateLobbyRoster(room: PublicRoomState): string {
           <div class="debate-lobby-disc" style="border-color:${ink};color:${ink}">${escapeHtml(initial)}</div>
           <div class="debate-lobby-meta">
             <span class="debate-lobby-name">${escapeHtml(p.name)}</span>
-            ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+            ${p.isHost ? `<span class="host-tag">${escapeHtml(copy.hostBadge)}</span>` : ''}
           </div>
         </div>`
     })
@@ -511,15 +637,23 @@ export function renderScoreboard(
   room: PublicRoomState,
   isPeek = false,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
   const ranked = rankedDebatePlayers(room)
   const entries: ScoreboardEntry[] = ranked.map((player) => {
     const persona =
-      player.lastPersonaId !== null ? PERSONA_BY_ID[player.lastPersonaId] : null
+      player.lastPersonaId !== null
+        ? localizedDebatePersona(player.lastPersonaId, room.locale)
+        : null
     const stats = [
       persona !== null ? persona.name : '',
-      player.matchesWon > 0 ? `${player.matchesWon} pob.` : '',
-      player.roundsWon > 0 ? roundsLabel(player.roundsWon) : '',
-      player.guessesCorrect > 0 ? `${player.guessesCorrect} pogod.` : '',
+      player.matchesWon > 0
+        ? `${player.matchesWon} ${en ? (player.matchesWon === 1 ? 'win' : 'wins') : 'pob.'}`
+        : '',
+      player.roundsWon > 0 ? roundsLabel(player.roundsWon, room.locale) : '',
+      player.guessesCorrect > 0
+        ? `${player.guessesCorrect} ${en ? 'guessed' : 'pogod.'}`
+        : '',
     ]
       .filter(Boolean)
       .join(' · ')
@@ -528,7 +662,7 @@ export function renderScoreboard(
       name: player.name,
       ink: inkOf(player.id),
       points: player.points,
-      pointsLabel: COPY_HR.pointsShort(player.points),
+      pointsLabel: copy.pointsShort(player.points),
       image: persona !== null ? persona.image : null,
       accent: persona !== null ? persona.accent : inkOf(player.id),
       roleLabel: persona !== null ? persona.name : '',
@@ -539,7 +673,8 @@ export function renderScoreboard(
   return renderStageScoreboard({
     entries,
     skyImages: debateScoreboardSkyImages(room),
-    peekTitle: isPeek ? COPY_HR.debate.liveStandingsTitle : '',
+    peekTitle: isPeek ? copy.debate.liveStandingsTitle : '',
+    locale: room.locale,
   })
 }
 
@@ -559,50 +694,52 @@ function primaryOnly(label: string, msg: GamesClientMessage): TvControlSpec {
   }
 }
 
-function debatePhaseControls(debate: PublicDebateView): TvControlSpec {
+function debatePhaseControls(
+  debate: PublicDebateView,
+  locale: GamesLocale,
+): TvControlSpec {
+  const copy = copyForLocale(locale)
   switch (debate.phase) {
     case 'match_intro':
-      return primaryOnly(COPY_HR.debate.startRound, {
+      return primaryOnly(copy.debate.startRound, {
         t: 'debate',
         action: { kind: 'start_round' },
       })
     case 'twist_reveal':
     case 'prep':
-      return primaryOnly(COPY_HR.debate.skipPrep, {
+      return primaryOnly(copy.debate.skipPrep, {
         t: 'debate',
         action: { kind: 'skip_prep' },
       })
     case 'arguing':
     case 'rebuttal':
-      return primaryOnly(COPY_HR.debate.doneSpeaking, {
+      return primaryOnly(copy.debate.doneSpeaking, {
         t: 'debate',
         action: { kind: 'finish_turn' },
       })
     case 'voting':
-      return primaryOnly(COPY_HR.debate.closeVote, {
+      return primaryOnly(copy.debate.closeVote, {
         t: 'debate',
         action: { kind: 'close_vote' },
       })
     case 'round_result':
       return primaryOnly(
         debate.round < debate.totalRounds
-          ? COPY_HR.debate.nextRound
-          : COPY_HR.debate.revealTitle,
+          ? copy.debate.nextRound
+          : copy.debate.revealTitle,
         { t: 'debate', action: { kind: 'next_step' } },
       )
     case 'persona_guess':
-      return primaryOnly(COPY_HR.debate.revealTitle, {
+      return primaryOnly(copy.debate.revealTitle, {
         t: 'debate',
         action: { kind: 'close_guess' },
       })
     case 'match_result': {
       const more = debate.matchNumber < debate.totalMatches
       return {
-        primaryLabel: more
-          ? COPY_HR.debate.nextMatch
-          : COPY_HR.debate.finishGame,
+        primaryLabel: more ? copy.debate.nextMatch : copy.debate.finishGame,
         primaryMessage: { t: 'debate', action: { kind: 'next_step' } },
-        secondaryLabel: more ? COPY_HR.debate.finishGame : null,
+        secondaryLabel: more ? copy.debate.finishGame : null,
         secondaryMessage: more
           ? { t: 'debate', action: { kind: 'finish_game' } }
           : null,
@@ -615,19 +752,20 @@ function debatePhaseControls(debate: PublicDebateView): TvControlSpec {
 
 export function tvControlsFor(room: PublicRoomState | null): TvControlSpec {
   if (room === null) return EMPTY_CONTROLS
+  const copy = copyForLocale(room.locale)
   if (room.phase === 'lobby') {
     return room.players.length >= 2
-      ? primaryOnly(COPY_HR.debate.startGame, { t: 'startGame' })
+      ? primaryOnly(copy.debate.startGame, { t: 'startGame' })
       : EMPTY_CONTROLS
   }
   if (room.phase === 'scoreboard') {
     return {
-      primaryLabel: COPY_HR.debate.continueMatch,
+      primaryLabel: copy.debate.continueMatch,
       primaryMessage: { t: 'debate', action: { kind: 'continue_match' } },
-      secondaryLabel: COPY_HR.backToLobby,
+      secondaryLabel: copy.backToLobby,
       secondaryMessage: { t: 'playAgain' },
     }
   }
   if (room.phase !== 'playing' || room.debate === null) return EMPTY_CONTROLS
-  return debatePhaseControls(room.debate)
+  return debatePhaseControls(room.debate, room.locale)
 }

@@ -29,10 +29,14 @@ test('dev and prod games-worker envs mirror every top-level binding', () => {
     objects: cfg.durable_objects.bindings,
     migrations: cfg.migrations,
     limits: cfg.ratelimits.map(({ name, simple }) => ({ name, simple })),
+    varKeys: Object.keys(cfg.vars ?? {}).sort(),
   })
   for (const env of ['dev', 'prod']) {
     assert.deepEqual(bindings(games.env[env]), bindings(games), env)
   }
+  assert.equal(games.vars.GAMES_DEV_FEATURES, '1')
+  assert.equal(games.env.dev.vars.GAMES_DEV_FEATURES, '1')
+  assert.equal(games.env.prod.vars.GAMES_DEV_FEATURES, '0')
 })
 
 test('games-worker rate limits never collide with party, db, or jam workers', () => {

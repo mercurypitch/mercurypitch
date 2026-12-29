@@ -6,14 +6,26 @@
 // hints, Croatian fuzzy matching, host overrides, Krađa wager steals, team
 // standings, and strict pre-reveal answer redaction test cleanly in Vitest.
 
+import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode, QuizAction } from '../../src/protocol'
-import { QUIZ_DECK_HR } from './content-hr'
+import { localizedTeamName, quizDeckForPack } from './content-packs'
 import { ALL_FLAVOR_IDS, isQuizFlavorId } from './flavors'
 import { buildLetterMask, matchesTypedAnswer } from './fuzzy-match'
+import type { CustomQuizQuestionInput } from './quiz-custom'
+import { addCustomQuizQuestion, clearCustomQuizCollection, customToQuestion, loadCustomQuizCollection, QUIZ_LIMITS, removeCustomQuizQuestion, } from './quiz-custom'
 import { isQuizPresetId } from './topics'
-import type { CustomQuizQuestion, PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizAutoAdvanceSec, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
+import type { PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizAutoAdvanceSec, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS, QUIZ_TEAMS } from './types'
 import { hasQuizVoice, quizVoiceDurationMs } from './voice-demo'
+
+export type { CustomQuizQuestionInput }
+export {
+  addCustomQuizQuestion,
+  clearCustomQuizCollection,
+  loadCustomQuizCollection,
+  QUIZ_LIMITS,
+  removeCustomQuizQuestion,
+}
 
 export interface QuizRoomPlayer {
   id: string
@@ -33,6 +45,8 @@ export interface QuizRoomHost {
   quiz: QuizSessionState | null
   phase: 'lobby' | 'playing' | 'scoreboard' | 'ended'
   notice: { id: number; text: string } | null
+  locale?: GamesLocale
+  contentPack?: GamesLocale
 }
 
 export type QuizActor = { kind: 'tv' } | { kind: 'guest'; guestId: string }
@@ -40,23 +54,6 @@ export type QuizActor = { kind: 'tv' } | { kind: 'guest'; guestId: string }
 export type QuizOutcome =
   | { ok: true; nextAlarmAt?: number | null }
   | { ok: false; error: GamesErrorCode }
-
-export interface CustomQuizQuestionInput {
-  kind: 'choice' | 'type'
-  prompt: string
-  options?: string[]
-  correctIndex?: number
-  answerText?: string
-  hint?: string
-}
-
-export const QUIZ_LIMITS = {
-  maxCustomQuestions: 20,
-  maxPromptLength: 200,
-  maxOptionLength: 80,
-  maxAnswerLength: 80,
-  maxHintLength: 140,
-} as const
 
 const TOPIC_SPIN_MS = 3_500
 const REVEAL_VOICE_PAD_MS = 2_500
@@ -94,49 +91,52 @@ function setNotice(room: QuizRoomHost, text: string): void {
   room.notice = { id: (room.notice?.id ?? 0) + 1, text }
 }
 
-function topicNameOf(topicId: string): string {
-  if (topicId === 'custom') return 'Pitanje domaćina'
-  return QUIZ_DECK_HR.topics.find((t) => t.id === topicId)?.name ?? 'Kviz miks'
+function topicNameOf(
+  topicId: string,
+  contentPack: GamesLocale = 'hr',
+  locale: GamesLocale = 'hr',
+  collectionTitle?: string,
+): string {
+  if (topicId === 'custom') {
+    if (collectionTitle && collectionTitle.trim() !== '') {
+      return collectionTitle.trim()
+    }
+    return locale === 'en' ? 'Host question' : 'Pitanje domaćina'
+  }
+  const deck = quizDeckForPack(contentPack)
+  return (
+    deck.topics.find((t) => t.id === topicId)?.name ??
+    (locale === 'en' ? 'Quiz mix' : 'Kviz miks')
+  )
 }
 
-function customToQuestion(custom: CustomQuizQuestion): QuizQuestion {
-  const hint1 =
-    custom.hint.trim() !== ''
-      ? custom.hint.trim()
-      : 'Domaćin nije dodao dodatni hint za ovo pitanje.'
-  if (custom.kind === 'type') {
-    const raw = (custom.answerText ?? '').trim()
-    const accepted = raw
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s !== '')
-    const displayAnswer = accepted[0] ?? raw
-    return {
-      id: custom.id,
-      topicId: 'custom',
-      kind: 'type',
-      prompt: custom.prompt,
-      accepted: accepted.length > 0 ? accepted : [displayAnswer],
-      displayAnswer,
-      hints: [
-        hint1,
-        `Počinje na slovo "${displayAnswer.charAt(0).toUpperCase()}".`,
-      ],
-      explanation: '',
-    }
-  }
-  const options = custom.options ?? ['A', 'B', 'C', 'D']
-  const correctIndex = clamp(custom.correctIndex ?? 0, 0, options.length - 1)
-  return {
-    id: custom.id,
-    topicId: 'custom',
-    kind: 'choice',
-    prompt: custom.prompt,
-    options,
-    correctIndex,
-    hints: [hint1, 'Dobro razmisli, domaćin voli zamke.'],
-    explanation: '',
-  }
+function resolvePresetForPack(
+  patchPreset: unknown,
+  currentPreset: unknown,
+  contentPack: GamesLocale,
+): QuizPresetId {
+  const raw: QuizPresetId = isQuizPresetId(patchPreset)
+    ? patchPreset
+    : isQuizPresetId(currentPreset)
+      ? currentPreset
+      : 'all'
+  const hrOnly = raw === 'croatia' || raw === 'voice_demo'
+  return contentPack === 'en' && hrOnly ? 'all' : raw
+}
+
+function pickBool(next: unknown, fallback: boolean): boolean {
+  return typeof next === 'boolean' ? next : fallback
+}
+
+function pickClamped(
+  next: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  return typeof next === 'number' && Number.isFinite(next)
+    ? clamp(next, min, max)
+    : fallback
 }
 
 function matchesPreset(q: QuizQuestion, preset: QuizPresetId): boolean {
@@ -168,15 +168,19 @@ function matchesPreset(q: QuizQuestion, preset: QuizPresetId): boolean {
   }
 }
 
-export function buildQuestionPool(config: QuizConfig): QuizQuestion[] {
-  const customPool = config.customQuestions.map(customToQuestion)
-  const selected = new Set(config.selectedTopicIds)
-  const preset: QuizPresetId = isQuizPresetId(config.preset)
-    ? config.preset
-    : 'all'
-  const presetPool = QUIZ_DECK_HR.questions.filter((q) =>
-    matchesPreset(q, preset),
+export function buildQuestionPool(
+  config: QuizConfig,
+  contentPack: GamesLocale = 'hr',
+  locale: GamesLocale = 'hr',
+): QuizQuestion[] {
+  const customPool = config.customQuestions.map((c) =>
+    customToQuestion(c, locale),
   )
+  if (config.customOnly === true && customPool.length > 0) return customPool
+  const deck = quizDeckForPack(contentPack)
+  const selected = new Set(config.selectedTopicIds)
+  const preset = resolvePresetForPack(config.preset, 'all', contentPack)
+  const presetPool = deck.questions.filter((q) => matchesPreset(q, preset))
   const combinedPool =
     selected.size === 0
       ? presetPool
@@ -186,11 +190,11 @@ export function buildQuestionPool(config: QuizConfig): QuizQuestion[] {
   }
   const fallbackByTopic =
     selected.size > 0
-      ? QUIZ_DECK_HR.questions.filter((q) => selected.has(q.topicId))
+      ? deck.questions.filter((q) => selected.has(q.topicId))
       : presetPool
   return [
     ...customPool,
-    ...(fallbackByTopic.length > 0 ? fallbackByTopic : QUIZ_DECK_HR.questions),
+    ...(fallbackByTopic.length > 0 ? fallbackByTopic : deck.questions),
   ]
 }
 
@@ -198,20 +202,10 @@ export function buildQuestionPool(config: QuizConfig): QuizQuestion[] {
 export function sanitizeQuizConfig(
   current: QuizConfig,
   patch: Partial<QuizConfig>,
+  contentPack: GamesLocale = 'hr',
 ): QuizConfig {
-  const validTopics = new Set(QUIZ_DECK_HR.topics.map((t) => t.id))
-  const answerSec =
-    typeof patch.answerSec === 'number' && Number.isFinite(patch.answerSec)
-      ? clamp(patch.answerSec, 15, 600)
-      : current.answerSec
-  const waitForRead =
-    typeof patch.waitForRead === 'boolean'
-      ? patch.waitForRead
-      : current.waitForRead
-  const voiceHost =
-    typeof patch.voiceHost === 'boolean'
-      ? patch.voiceHost
-      : current.voiceHost === true
+  const deck = quizDeckForPack(contentPack)
+  const validTopics = new Set(deck.topics.map((t) => t.id))
   const autoAdvanceSec: QuizAutoAdvanceSec = isAutoAdvanceSec(
     patch.autoAdvanceSec,
   )
@@ -219,99 +213,33 @@ export function sanitizeQuizConfig(
     : isAutoAdvanceSec(current.autoAdvanceSec)
       ? current.autoAdvanceSec
       : 0
-  const questionCount =
-    typeof patch.questionCount === 'number' &&
-    Number.isFinite(patch.questionCount)
-      ? clamp(patch.questionCount, 5, 25)
-      : current.questionCount
-  const preset: QuizPresetId = isQuizPresetId(patch.preset)
-    ? patch.preset
-    : isQuizPresetId(current.preset)
-      ? current.preset
-      : 'all'
+  const maxQ = current.customOnly === true ? 50 : 25
   const selectedTopicIds = Array.isArray(patch.selectedTopicIds)
     ? [...new Set(patch.selectedTopicIds.filter((id) => validTopics.has(id)))]
     : current.selectedTopicIds
-  const teamMode =
-    typeof patch.teamMode === 'boolean' ? patch.teamMode : current.teamMode
-  const stealEnabled =
-    typeof patch.stealEnabled === 'boolean'
-      ? patch.stealEnabled
-      : current.stealEnabled
 
   return {
     ...current,
-    answerSec,
-    waitForRead,
-    voiceHost,
+    deckId: deck.id,
+    answerSec: pickClamped(patch.answerSec, current.answerSec, 15, 600),
+    waitForRead: pickBool(patch.waitForRead, current.waitForRead),
+    voiceHost:
+      contentPack === 'en'
+        ? false
+        : pickBool(patch.voiceHost, current.voiceHost === true),
     autoAdvanceSec,
-    questionCount,
-    preset,
+    questionCount: pickClamped(
+      patch.questionCount,
+      current.questionCount,
+      5,
+      maxQ,
+    ),
+    preset: resolvePresetForPack(patch.preset, current.preset, contentPack),
     selectedTopicIds,
-    teamMode,
-    stealEnabled,
+    teamMode: pickBool(patch.teamMode, current.teamMode),
+    stealEnabled: pickBool(patch.stealEnabled, current.stealEnabled),
+    customOnly: pickBool(patch.customOnly, current.customOnly === true),
   }
-}
-
-export function addCustomQuizQuestion(
-  config: QuizConfig,
-  input: CustomQuizQuestionInput,
-): QuizOutcome {
-  if (config.customQuestions.length >= QUIZ_LIMITS.maxCustomQuestions) {
-    return fail('invalid_action')
-  }
-  const prompt = input.prompt.trim().slice(0, QUIZ_LIMITS.maxPromptLength)
-  if (prompt.length < 6) return fail('bad_message')
-  const hint = (input.hint ?? '').trim().slice(0, QUIZ_LIMITS.maxHintLength)
-  const id = `cq-${Date.now().toString(36)}-${config.customQuestions.length + 1}`
-
-  if (input.kind === 'type') {
-    const answerText = (input.answerText ?? '')
-      .trim()
-      .slice(0, QUIZ_LIMITS.maxAnswerLength)
-    if (answerText.length < 1) return fail('bad_message')
-    config.customQuestions = [
-      ...config.customQuestions,
-      { id, kind: 'type', prompt, answerText, hint },
-    ]
-    return OK
-  }
-
-  const cleanOptions = (input.options ?? [])
-    .map((o) => o.trim().slice(0, QUIZ_LIMITS.maxOptionLength))
-    .filter((o) => o.length > 0)
-    .slice(0, 4)
-  if (cleanOptions.length < 2) return fail('bad_message')
-  const correctIndex = clamp(
-    typeof input.correctIndex === 'number' &&
-      Number.isFinite(input.correctIndex)
-      ? input.correctIndex
-      : 0,
-    0,
-    cleanOptions.length - 1,
-  )
-  config.customQuestions = [
-    ...config.customQuestions,
-    {
-      id,
-      kind: 'choice',
-      prompt,
-      options: cleanOptions,
-      correctIndex,
-      hint,
-    },
-  ]
-  return OK
-}
-
-export function removeCustomQuizQuestion(
-  config: QuizConfig,
-  questionId: string,
-): QuizOutcome {
-  config.customQuestions = config.customQuestions.filter(
-    (q) => q.id !== questionId,
-  )
-  return OK
 }
 
 export function setPlayerFlavor(
@@ -361,7 +289,11 @@ function drawNextQuestion(
   session: QuizSessionState,
   rng: () => number,
 ): QuizQuestion | null {
-  const pool = buildQuestionPool(room.quizConfig)
+  const pool = buildQuestionPool(
+    room.quizConfig,
+    room.contentPack ?? 'hr',
+    room.locale ?? 'hr',
+  )
   const used = new Set(session.usedQuestionIds)
   const unusedCustom = pool.filter(
     (q) => q.topicId === 'custom' && !used.has(q.id),
@@ -389,6 +321,7 @@ function drawNextQuestion(
 }
 
 function createRound(
+  room: QuizRoomHost,
   question: QuizQuestion,
   questionIndex: number,
   totalQuestions: number,
@@ -398,7 +331,12 @@ function createRound(
     questionIndex,
     totalQuestions,
     topicId: question.topicId,
-    topicName: topicNameOf(question.topicId),
+    topicName: topicNameOf(
+      question.topicId,
+      room.contentPack ?? 'hr',
+      room.locale ?? 'hr',
+      room.quizConfig.collectionTitle,
+    ),
     question,
     phase: 'topic_spin',
     phaseStartedAt: now,
@@ -470,7 +408,11 @@ export function startQuizSession(
   rng: () => number = Math.random,
 ): QuizOutcome {
   if (room.players.length < 1) return fail('need_players')
-  const pool = buildQuestionPool(room.quizConfig)
+  const pool = buildQuestionPool(
+    room.quizConfig,
+    room.contentPack ?? 'hr',
+    room.locale ?? 'hr',
+  )
   if (pool.length === 0) return fail('invalid_action')
 
   for (let i = 0; i < room.players.length; i += 1) {
@@ -500,7 +442,7 @@ export function startQuizSession(
   const firstQ = drawNextQuestion(room, session, rng)
   if (firstQ === null) return fail('invalid_action')
 
-  session.round = createRound(firstQ, 0, totalQuestions, now)
+  session.round = createRound(room, firstQ, 0, totalQuestions, now)
   room.quiz = session
   room.phase = 'playing'
   room.notice = null
@@ -674,7 +616,9 @@ function finalizeQuizRound(room: QuizRoomHost, now: number): number | null {
         amount: taken,
       })
       notices.push(
-        `Krađa: ${stealer.name} uzima ${taken} bod. od ${target.name}`,
+        room.locale === 'en'
+          ? `Steal: ${stealer.name} takes ${taken} pts from ${target.name}`
+          : `Krađa: ${stealer.name} uzima ${taken} bod. od ${target.name}`,
       )
     } else {
       outcomes.push({
@@ -712,7 +656,7 @@ function advanceFromReveal(
     room.notice = null
     return null
   }
-  session.round = createRound(nextQ, nextIndex, round.totalQuestions, now)
+  session.round = createRound(room, nextQ, nextIndex, round.totalQuestions, now)
   room.notice = null
   return session.round.phaseEndsAt
 }
@@ -791,7 +735,12 @@ function handleHostApproveAnswer(
     }
   }
 
-  setNotice(room, `Domaćin priznaje odgovor: ${player.name} (+${gain} bod.)`)
+  setNotice(
+    room,
+    room.locale === 'en'
+      ? `Host approved answer: ${player.name} (+${gain} pts)`
+      : `Domaćin priznaje odgovor: ${player.name} (+${gain} bod.)`,
+  )
   round.phaseEndsAt = null
   return { ok: true, nextAlarmAt: null }
 }
@@ -820,7 +769,7 @@ export function applyQuizAction(
     if (nextQ === null) return fail('invalid_action')
     const prevDone = (session.round?.questionIndex ?? -1) + 1
     const nextTotal = prevDone + extra
-    session.round = createRound(nextQ, prevDone, nextTotal, now)
+    session.round = createRound(room, nextQ, prevDone, nextTotal, now)
     room.phase = 'playing'
     room.notice = null
     return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
@@ -1065,31 +1014,32 @@ export function tickQuizTimer(
 
 export function computeTeamStandings(room: QuizRoomHost): TeamStanding[] {
   if (!room.quizConfig.teamMode) return []
+  const loc = room.locale ?? 'hr'
   const byTeam: Record<QuizTeamId, TeamStanding> = {
     t1: {
       teamId: 't1',
-      name: QUIZ_TEAMS[0]?.name ?? 'Tim Vatreni',
+      name: localizedTeamName('t1', loc),
       color: QUIZ_TEAMS[0]?.color ?? '#ff6bb0',
       points: 0,
       memberIds: [],
     },
     t2: {
       teamId: 't2',
-      name: QUIZ_TEAMS[1]?.name ?? 'Tim Valovi',
+      name: localizedTeamName('t2', loc),
       color: QUIZ_TEAMS[1]?.color ?? '#63f2dc',
       points: 0,
       memberIds: [],
     },
     t3: {
       teamId: 't3',
-      name: QUIZ_TEAMS[2]?.name ?? 'Tim Limeta',
+      name: localizedTeamName('t3', loc),
       color: QUIZ_TEAMS[2]?.color ?? '#b8f04a',
       points: 0,
       memberIds: [],
     },
     t4: {
       teamId: 't4',
-      name: QUIZ_TEAMS[3]?.name ?? 'Tim Zlatni',
+      name: localizedTeamName('t4', loc),
       color: QUIZ_TEAMS[3]?.color ?? '#ffd9a0',
       points: 0,
       memberIds: [],

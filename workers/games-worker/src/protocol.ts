@@ -4,13 +4,14 @@
 
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebateConfig, DebatePersonaId, DebateSide, PublicDebateView, ReactionKind, } from '../games/debate/types'
-import type { PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, } from '../games/quiz/types'
+import type { CustomQuizQuestionKind, PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
+import type { GamesLocale } from './i18n'
 
 export const GAMES_LIMITS = {
   maxGuests: 20,
   maxNameLength: 24,
-  maxCustomPrompts: 20,
+  maxCustomPrompts: 50,
   maxPromptLength: 180,
   maxStanceLength: 60,
 } as const
@@ -47,6 +48,8 @@ export interface PublicRoomState {
   code: string
   gameId: PlayableGameId
   theme: PartyThemeId
+  locale: GamesLocale
+  contentPack: GamesLocale
   phase: RoomPhase
   scoreboardOpen: boolean
   tvOnline: boolean
@@ -114,6 +117,7 @@ export type GamesClientMessage =
   | { t: 'setTeam'; teamId: QuizTeamId | null }
   | { t: 'makeHost'; guestId: string }
   | { t: 'setTheme'; theme: PartyThemeId }
+  | { t: 'setRoomLocale'; locale: GamesLocale; contentPack?: GamesLocale }
   | { t: 'selectGame'; gameId: PlayableGameId }
   | { t: 'configDebate'; patch: Partial<DebateConfig> }
   | {
@@ -121,19 +125,58 @@ export type GamesClientMessage =
       statement: string
       stanceA: string
       stanceB: string
+      hintsA?: string[]
+      hintsB?: string[]
     }
   | { t: 'removeCustomPrompt'; promptId: string }
+  | {
+      t: 'loadCustomDebateCollection'
+      title: string
+      prompts: Array<{
+        statement: string
+        stanceA: string
+        stanceB: string
+        hintsA?: string[]
+        hintsB?: string[]
+      }>
+      customOnly: boolean
+    }
+  | { t: 'clearCustomDebateCollection' }
   | { t: 'configQuiz'; patch: Partial<QuizConfig> }
   | {
       t: 'addCustomQuizQuestion'
-      kind: 'choice' | 'type'
+      kind: CustomQuizQuestionKind
       prompt: string
       options?: string[]
       correctIndex?: number
       answerText?: string
+      answer?: number
+      unit?: string
+      min?: number
+      max?: number
       hint?: string
+      explanation?: string
     }
   | { t: 'removeCustomQuizQuestion'; questionId: string }
+  | {
+      t: 'loadCustomQuizCollection'
+      title: string
+      questions: Array<{
+        kind: CustomQuizQuestionKind
+        prompt: string
+        options?: string[]
+        correctIndex?: number
+        answerText?: string
+        answer?: number
+        unit?: string
+        min?: number
+        max?: number
+        hint?: string
+        explanation?: string
+      }>
+      customOnly: boolean
+    }
+  | { t: 'clearCustomQuizCollection' }
   | { t: 'startGame' }
   | { t: 'debate'; action: DebateAction }
   | { t: 'quiz'; action: QuizAction }
@@ -147,6 +190,8 @@ export type GamesServerMessage =
       t: 'welcome'
       role: 'tv' | 'guest'
       guestId: string | null
+      api?: string
+      devFeatures?: boolean
     }
   | { t: 'state'; s: PublicRoomState }
   | {

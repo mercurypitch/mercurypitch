@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { TABLES } from './tables'
+import { validateWrite } from './validation'
+
+describe('partyCollections table & write validation', () => {
+  it('registers partyCollections as a private user-scoped table with json items', () => {
+    expect(TABLES.partyCollections).toEqual({
+      access: 'user',
+      jsonCols: ['items'],
+    })
+  })
+
+  it('accepts valid quiz and debate collections', () => {
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        title: 'Friday Pub Quiz',
+        description: 'Custom trivia for friends',
+        locale: 'en',
+        items: [{ id: 'q1', kind: 'choice', prompt: 'Capital of Croatia?' }],
+      }),
+    ).toBeNull()
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'debate',
+        title: 'Office Hot Takes',
+        locale: 'hr',
+        items: [
+          {
+            id: 'd1',
+            statement: 'Meetings should be 10 min max.',
+            stanceA: 'For',
+            stanceB: 'Against',
+          },
+        ],
+      }),
+    ).toBeNull()
+  })
+
+  it('rejects invalid gameId, locale, title, description, or oversized items', () => {
+    expect(
+      validateWrite('partyCollections', { gameId: 'karaoke', title: 'X' }),
+    ).toContain('gameId')
+    expect(
+      validateWrite('partyCollections', { gameId: 'quiz', locale: 'de' }),
+    ).toContain('locale')
+    expect(
+      validateWrite('partyCollections', { gameId: 'quiz', title: '   ' }),
+    ).toContain('title')
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        title: 'a'.repeat(81),
+      }),
+    ).toContain('title')
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        description: 'b'.repeat(241),
+      }),
+    ).toContain('description')
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        items: Array.from({ length: 101 }, (_, i) => ({ id: i })),
+      }),
+    ).toContain('items')
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        items: [{ big: 'x'.repeat(140_000) }],
+      }),
+    ).toContain('128 KB')
+  })
+})

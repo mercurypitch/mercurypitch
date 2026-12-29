@@ -26,6 +26,7 @@ export interface ScoreboardStageOptions {
   skyImages: readonly string[]
   teamBannerHtml?: string
   peekTitle?: string
+  locale?: 'hr' | 'en'
 }
 
 export function medalSvg(place: 1 | 2 | 3): string {
@@ -126,7 +127,12 @@ export function renderScoreboardSky(skyImages: readonly string[]): string {
 
 /** Renders the open-sky Scoreboard B stage (zero boxy row cards). */
 export function renderStageScoreboard(options: ScoreboardStageOptions): string {
-  const { entries, teamBannerHtml = '', peekTitle = '' } = options
+  const {
+    entries,
+    teamBannerHtml = '',
+    peekTitle = '',
+    locale = 'hr',
+  } = options
   if (entries.length === 0) return ''
 
   const maxPts = Math.max(1, entries[0]?.points ?? 1)
@@ -267,7 +273,7 @@ export function renderStageScoreboard(options: ScoreboardStageOptions): string {
 
   const moreHtml =
     hiddenCount > 0
-      ? `<div class="sb-row-more">+${hiddenCount} ostalih igrača</div>`
+      ? `<div class="sb-row-more">+${hiddenCount} ${locale === 'en' ? 'more players' : 'ostalih igrača'}</div>`
       : ''
 
   return `

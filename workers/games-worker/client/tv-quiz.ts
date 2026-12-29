@@ -7,13 +7,15 @@
 
 import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
-import { FLAVOR_BY_ID } from '../games/quiz/flavors'
+import { localizedTeamName } from '../games/quiz/content-packs'
+import { FLAVOR_BY_ID, flavorCopy, QUIZ_FLAVORS } from '../games/quiz/flavors'
 import { presetNameOf } from '../games/quiz/topics'
 import type { PublicQuizQuestion, PublicQuizView, QuizQuestionKind, QuizTeamId, } from '../games/quiz/types'
 import { QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
 import { hasQuizVoice } from '../games/quiz/voice-demo'
-import { COPY_HR } from '../src/i18n-hr'
+import type { GamesLocale } from '../src/i18n'
+import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import type { TvControlSpec } from './tv-debate'
 import { formatRemaining } from './tv-debate'
@@ -53,43 +55,95 @@ function formatTimerConfig(sec: number): string {
   return rem === 0 ? `${m} min` : `${m}m ${rem}s`
 }
 
-export function quizKindLabel(kind: QuizQuestionKind): string {
+export function quizKindLabel(
+  kind: QuizQuestionKind,
+  locale: GamesLocale = 'hr',
+): string {
+  const copy = copyForLocale(locale)
   switch (kind) {
     case 'choice':
-      return COPY_HR.quiz.kindChoice
+      return copy.quiz.kindChoice
     case 'two_lies':
-      return COPY_HR.quiz.kindTwoLies
+      return copy.quiz.kindTwoLies
     case 'estimate':
-      return COPY_HR.quiz.kindEstimate
+      return copy.quiz.kindEstimate
     case 'type':
-      return COPY_HR.quiz.kindType
+      return copy.quiz.kindType
     case 'image':
-      return COPY_HR.quiz.kindImage
+      return copy.quiz.kindImage
   }
 }
 
+export function renderQuizLobbyPreview(locale: GamesLocale): string {
+  const cards = QUIZ_FLAVORS.map((f) => {
+    const name = flavorCopy(f, locale).name
+    return `
+          <div class="poster-card" style="border-color:${f.accent}">
+            <div class="poster-art">
+              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(name)}" />
+            </div>
+            <div class="poster-foot">
+              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(name)}</div>
+            </div>
+          </div>`
+  }).join('')
+  return `<div class="lobby-posters is-preview-12">${cards}</div>`
+}
+
+const QUIZ_PILL_COPY = {
+  hr: {
+    topicsSelected: (n: number) => `${n} odabranih tema`,
+    custom: 'Vlastita',
+    clock: 'Sat',
+    voice: 'Glas voditelja',
+    waitRead: 'Čekaj čitanje',
+    questions: (n: number) => `${n} pitanja`,
+    stealOn: 'Krađa uklj.',
+    comingUp: 'Pitanje kreće za trenutak',
+  },
+  en: {
+    topicsSelected: (n: number) => `${n} topics selected`,
+    custom: 'Custom',
+    clock: 'Clock',
+    voice: 'Host voice',
+    waitRead: 'Wait for read',
+    questions: (n: number) => `${n} questions`,
+    stealOn: 'Steal on',
+    comingUp: 'Question coming right up',
+  },
+} as const
+
 export function renderQuizLobbyPills(room: PublicRoomState): string {
   const cfg = room.quizConfig
-  const hasPreset = cfg.preset !== 'all'
-  const topicText =
-    cfg.selectedTopicIds.length > 0
-      ? `${cfg.selectedTopicIds.length} odabranih tema`
+  const copy = copyForLocale(room.locale)
+  const c = QUIZ_PILL_COPY[room.locale]
+  const customOnlyActive =
+    cfg.customOnly === true && cfg.customQuestions.length > 0
+  const hasPreset = !customOnlyActive && cfg.preset !== 'all'
+  const topicText = customOnlyActive
+    ? ''
+    : cfg.selectedTopicIds.length > 0
+      ? c.topicsSelected(cfg.selectedTopicIds.length)
       : hasPreset
         ? ''
-        : COPY_HR.quiz.allTopics
+        : copy.quiz.allTopics
+  const hasCol = cfg.collectionTitle !== undefined && cfg.collectionTitle !== ''
+  const customPill = hasCol
+    ? `${cfg.collectionTitle} (${cfg.customQuestions.length})`
+    : cfg.customQuestions.length > 0
+      ? `${c.custom}: ${cfg.customQuestions.length}`
+      : ''
   const parts = [
-    hasPreset ? presetNameOf(cfg.preset) : '',
-    `Sat ${formatTimerConfig(cfg.answerSec)}`,
-    cfg.voiceHost ? 'Glas voditelja' : '',
-    cfg.waitForRead ? 'Čekaj čitanje' : '',
+    hasPreset ? presetNameOf(cfg.preset, room.locale) : '',
+    `${c.clock} ${formatTimerConfig(cfg.answerSec)}`,
+    cfg.voiceHost && room.contentPack !== 'en' ? c.voice : '',
+    cfg.waitForRead ? c.waitRead : '',
     cfg.autoAdvanceSec > 0 ? `Auto ${cfg.autoAdvanceSec}s` : '',
-    `${cfg.questionCount} pitanja`,
+    c.questions(cfg.questionCount),
     topicText,
-    cfg.teamMode ? COPY_HR.quiz.teamMode : COPY_HR.quiz.soloMode,
-    cfg.stealEnabled ? 'Krađa uklj.' : '',
-    cfg.customQuestions.length > 0
-      ? `Vlastita: ${cfg.customQuestions.length}`
-      : '',
+    cfg.teamMode ? copy.quiz.teamMode : copy.quiz.soloMode,
+    cfg.stealEnabled ? c.stealOn : '',
+    customPill,
   ].filter(Boolean)
   return parts
     .map((p) => `<span>${escapeHtml(p)}</span>`)
@@ -101,26 +155,28 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
   if (count === 0) {
     return ''
   }
+  const copy = copyForLocale(room.locale)
 
   // 1-4 players: Option B — large circular portrait medallion + extended plaque
   if (count <= 4) {
     const cards = room.players
       .map((p) => {
         const flavor = FLAVOR_BY_ID[p.flavorId]
+        const fCopy = flavorCopy(flavor, room.locale)
         const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
         return `
           <div class="medallion-card ${p.online ? '' : 'is-offline'}">
             <div class="medallion-disc" style="border-color:${flavor.accent}">
-              <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" />
+              <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(fCopy.name)}" />
             </div>
             <div class="medallion-plaque">
               <div class="medallion-name">
                 <span>${escapeHtml(p.name)}</span>
-                ${p.isHost ? `<span class="host-tag">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
-                ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>` : ''}
+                ${p.isHost ? `<span class="host-tag">${escapeHtml(copy.hostBadge)}</span>` : ''}
+                ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(localizedTeamName(team.id, room.locale))}</span>` : ''}
               </div>
-              <div class="medallion-flavor" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</div>
-              <div class="medallion-tag">${escapeHtml(flavor.tagline)}</div>
+              <div class="medallion-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
+              <div class="medallion-tag">${escapeHtml(fCopy.tagline)}</div>
             </div>
           </div>`
       })
@@ -140,17 +196,18 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
   const posters = room.players
     .map((p) => {
       const flavor = FLAVOR_BY_ID[p.flavorId]
+      const fCopy = flavorCopy(flavor, room.locale)
       const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
       return `
         <div class="poster-card ${p.online ? '' : 'is-offline'}" style="border-color:${flavor.accent}">
           <div class="poster-art">
-            <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(flavor.name)}" />
-            ${p.isHost ? `<span class="poster-badge">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+            <img src="${escapeHtml(flavor.image)}" alt="${escapeHtml(fCopy.name)}" />
+            ${p.isHost ? `<span class="poster-badge">${escapeHtml(copy.hostBadge)}</span>` : ''}
             ${team !== null ? `<span class="poster-team-dot" style="background:${team.color}"></span>` : ''}
           </div>
           <div class="poster-foot">
             <div class="poster-name">${escapeHtml(p.name)}</div>
-            <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(flavor.name)}</div>
+            <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
           </div>
         </div>`
     })
@@ -227,6 +284,8 @@ function renderEstimateOrTypeStage(
   quiz: PublicQuizView,
   isReveal: boolean,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
   const q = quiz.question
   if (!isReveal) {
     if (q.kind === 'estimate') {
@@ -237,24 +296,24 @@ function renderEstimateOrTypeStage(
             <span class="quiz-range-q">?</span>
             <span>${escapeHtml(String(q.max ?? 100))} ${escapeHtml(q.unit ?? '')}</span>
           </div>
-          <div class="quiz-open-hint">Pošalji procjenu na mobitelu · najbliži nosi +120 bod.</div>
+          <div class="quiz-open-hint">${escapeHtml(en ? 'Send your estimate on phone · closest takes +120 pts' : 'Pošalji procjenu na mobitelu · najbliži nosi +120 bod.')}</div>
         </div>`
     }
     return `
       <div class="quiz-open-box">
-        <div class="quiz-open-hint">Upiši odgovor na mobitelu · kvačice i sitni tipfeleri se praštaju</div>
+        <div class="quiz-open-hint">${escapeHtml(en ? 'Type your answer on phone · accents and minor typos are forgiven' : 'Upiši odgovor na mobitelu · kvačice i sitni tipfeleri se praštaju')}</div>
       </div>`
   }
 
   if (quiz.answerRows.length === 0) {
-    return `<div class="quiz-open-box"><div class="quiz-open-hint">Nitko nije poslao odgovor u ovoj rundi.</div></div>`
+    return `<div class="quiz-open-box"><div class="quiz-open-hint">${escapeHtml(en ? 'Nobody answered this round.' : 'Nitko nije poslao odgovor u ovoj rundi.')}</div></div>`
   }
 
   const rows = quiz.answerRows
     .slice(0, 8)
     .map((row) => {
       const p = playerById(room, row.guestId)
-      const name = p?.name ?? 'Igrač'
+      const name = p?.name ?? (en ? 'Player' : 'Igrač')
       const flavor = p !== undefined ? FLAVOR_BY_ID[p.flavorId] : null
       const isClosest = quiz.closestEstimateGuestIds.indexOf(row.guestId) !== -1
       const deltaStr =
@@ -274,8 +333,8 @@ function renderEstimateOrTypeStage(
           <div class="quiz-ans-meta">
             <div class="quiz-ans-name">
               <span>${escapeHtml(name)}</span>
-              ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.closestBadge)}</span>` : ''}
-              ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(COPY_HR.quiz.approvedBadge)}</span>` : ''}
+              ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.closestBadge)}</span>` : ''}
+              ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.approvedBadge)}</span>` : ''}
             </div>
             <div class="quiz-ans-val">${escapeHtml(row.displayValue)}</div>
           </div>
@@ -289,13 +348,17 @@ function renderEstimateOrTypeStage(
 
 function renderStealStrip(room: PublicRoomState, quiz: PublicQuizView): string {
   if (quiz.stealOutcomes.length === 0) return ''
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
   const lines = quiz.stealOutcomes.map((s) => {
-    const stealer = playerById(room, s.stealerId)?.name ?? 'Igrač'
-    const target = playerById(room, s.targetId)?.name ?? 'Igrač'
+    const stealer =
+      playerById(room, s.stealerId)?.name ?? (en ? 'Player' : 'Igrač')
+    const target =
+      playerById(room, s.targetId)?.name ?? (en ? 'Player' : 'Igrač')
     if (s.succeeded) {
-      return `<span class="steal-pill is-hit">${escapeHtml(COPY_HR.quiz.stealBanner)}: ${escapeHtml(stealer)} uzima ${s.amount} bod. od ${escapeHtml(target)}</span>`
+      return `<span class="steal-pill is-hit">${escapeHtml(copy.quiz.stealBanner)}: ${escapeHtml(stealer)} ${en ? `takes ${s.amount} pts from` : `uzima ${s.amount} bod. od`} ${escapeHtml(target)}</span>`
     }
-    return `<span class="steal-pill is-miss">Krađa propala: ${escapeHtml(stealer)} na ${escapeHtml(target)}</span>`
+    return `<span class="steal-pill is-miss">${en ? 'Steal missed:' : 'Krađa propala:'} ${escapeHtml(stealer)} ${en ? 'vs' : 'na'} ${escapeHtml(target)}</span>`
   })
   return `<div class="quiz-steal-row">${lines.join('')}</div>`
 }
@@ -336,11 +399,16 @@ function renderMiniStandings(
   return `<div class="quiz-mini-board">${items}</div>`
 }
 
-function renderQuizVoiceBadge(visible: boolean, speaking: boolean): string {
+function renderQuizVoiceBadge(
+  visible: boolean,
+  speaking: boolean,
+  locale: GamesLocale,
+): string {
+  const copy = copyForLocale(locale)
   return `
     <div id="tv-voice-pill" class="quiz-voice-pill ${speaking ? 'is-speaking' : ''}" ${visible ? '' : 'hidden'}>
       <span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>${escapeHtml(COPY_HR.quiz.voiceSpeakingBadge)}</span>
+      <span>${escapeHtml(copy.quiz.voiceSpeakingBadge)}</span>
     </div>`
 }
 
@@ -349,6 +417,8 @@ function renderQuizTopTimer(
   quiz: PublicQuizView,
   nowMs: number,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
   const timerText = formatRemaining(quiz.phaseEndsAt, nowMs)
   if (quiz.phase === 'reveal' && timerText !== '') {
     const offset = quizAutoRingOffset(
@@ -357,7 +427,7 @@ function renderQuizTopTimer(
       nowMs,
     )
     return `
-      <div class="quiz-auto-pill" title="Automatski prijelaz">
+      <div class="quiz-auto-pill" title="${escapeHtml(en ? 'Auto-advance' : 'Automatski prijelaz')}">
         <svg class="quiz-auto-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
           <circle class="quiz-auto-track" cx="18" cy="18" r="15" />
           <circle id="tv-quiz-ring-arc" class="quiz-auto-arc" cx="18" cy="18" r="15"
@@ -375,10 +445,66 @@ function renderQuizTopTimer(
     return `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
   }
   if (quiz.phase === 'reading') {
-    const hasVoice = room.quizConfig.voiceHost && hasQuizVoice(quiz.question.id)
+    const hasVoice =
+      room.contentPack !== 'en' &&
+      room.quizConfig.voiceHost &&
+      hasQuizVoice(quiz.question.id)
     return hasVoice
       ? ''
-      : `<div class="timer-pill-tv is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
+      : `<div class="timer-pill-tv is-reading">${escapeHtml(copy.quiz.readingKicker)}</div>`
+  }
+  return ''
+}
+
+function renderQuizRevealHero(
+  q: PublicQuizQuestion,
+  isOptionKind: boolean,
+  revealCorrectLabel: string,
+): string {
+  const exp = q.explanation?.trim() ?? ''
+  if (isOptionKind) {
+    return exp !== ''
+      ? `<div class="quiz-reveal-strip">${escapeHtml(exp)}</div>`
+      : ''
+  }
+  return `
+    <div class="quiz-reveal-hero">
+      <div class="quiz-reveal-kicker">${escapeHtml(revealCorrectLabel)}</div>
+      <div class="quiz-reveal-answer">${escapeHtml(q.correctAnswerDisplay ?? '')}</div>
+      ${exp !== '' ? `<div class="quiz-reveal-exp">${escapeHtml(exp)}</div>` : ''}
+    </div>`
+}
+
+function renderQuizStageFooter(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+  hasVoice: boolean,
+): string {
+  const copy = copyForLocale(room.locale)
+  if (quiz.phase === 'reading') {
+    const title = hasVoice
+      ? copy.quiz.voiceSpeakingBadge
+      : copy.quiz.readingKicker
+    const sub = hasVoice ? copy.quiz.voiceReadingSub : copy.quiz.readingSub
+    return `
+      <div class="d1-foot-strip">
+        <span class="d1-foot-title">${escapeHtml(title)}</span>
+        <span class="spec-sep">·</span>
+        <span class="d1-foot-sub">${escapeHtml(sub)}</span>
+      </div>`
+  }
+  if (quiz.phase === 'answering') {
+    const pct =
+      quiz.totalPlayersCount > 0
+        ? Math.min(
+            100,
+            Math.round((quiz.answeredCount / quiz.totalPlayersCount) * 100),
+          )
+        : 0
+    return `<div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%"></div></div>`
+  }
+  if (quiz.phase === 'reveal') {
+    return `${renderStealStrip(room, quiz)}${renderMiniStandings(room, quiz)}`
   }
   return ''
 }
@@ -390,35 +516,44 @@ export function renderQuizStage(
 ): string {
   const quiz = room.quiz
   if (quiz === null) return ''
+  const copy = copyForLocale(room.locale)
   const q = quiz.question
-  const hasVoice = room.quizConfig.voiceHost && hasQuizVoice(q.id)
+  const hasVoice =
+    room.contentPack !== 'en' && room.quizConfig.voiceHost && hasQuizVoice(q.id)
   const timerHtml = renderQuizTopTimer(room, quiz, nowMs)
-  const voiceVisible = hasVoice && (voiceSpeaking || quiz.phase === 'reading')
   const voiceBadgeHtml = hasVoice
-    ? renderQuizVoiceBadge(voiceVisible, voiceSpeaking)
+    ? renderQuizVoiceBadge(
+        voiceSpeaking || quiz.phase === 'reading',
+        voiceSpeaking,
+        room.locale,
+      )
     : ''
+  const qLabel = copy.quiz.questionLabel(
+    quiz.questionIndex + 1,
+    quiz.totalQuestions,
+  )
+  const ansMeta =
+    quiz.phase === 'answering'
+      ? `<span class="answered-meta">${escapeHtml(copy.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>`
+      : ''
 
   const topHtml = `
     <div class="debate-top">
       <div class="stage-meta-line">
-        <span class="meta-strong">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))}</span>
+        <span class="meta-strong">${escapeHtml(qLabel)}</span>
         <span class="spec-sep">·</span>
         <span>${escapeHtml(quiz.topicName)}</span>
       </div>
-      <div class="quiz-top-right">
-        ${voiceBadgeHtml}
-        ${quiz.phase === 'answering' ? `<span class="answered-meta">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
-        ${timerHtml}
-      </div>
+      <div class="quiz-top-right">${voiceBadgeHtml}${ansMeta}${timerHtml}</div>
     </div>`
 
   if (quiz.phase === 'topic_spin') {
     return `
       ${topHtml}
       <div class="twist-slam quiz-spin-card">
-        <div class="twist-kicker">${escapeHtml(COPY_HR.quiz.questionLabel(quiz.questionIndex + 1, quiz.totalQuestions))} · ${escapeHtml(quizKindLabel(q.kind))}</div>
+        <div class="twist-kicker">${escapeHtml(qLabel)} · ${escapeHtml(quizKindLabel(q.kind, room.locale))}</div>
         <h1 class="twist-title grad-ink">${escapeHtml(quiz.topicName)}</h1>
-        <p class="twist-rule">Pitanje kreće za trenutak</p>
+        <p class="twist-rule">${escapeHtml(QUIZ_PILL_COPY[room.locale].comingUp)}</p>
       </div>`
   }
 
@@ -427,55 +562,19 @@ export function renderQuizStage(
     q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image'
   const visualHtml = renderVisualBox(q)
   const hasVisual = visualHtml !== ''
-
-  const hasExp = q.explanation !== undefined && q.explanation.trim() !== ''
-  const revealHero = !isReveal
-    ? ''
-    : isOptionKind
-      ? hasExp
-        ? `<div class="quiz-reveal-strip">${escapeHtml(q.explanation ?? '')}</div>`
-        : ''
-      : `
-        <div class="quiz-reveal-hero">
-          <div class="quiz-reveal-kicker">${escapeHtml(COPY_HR.quiz.revealCorrectLabel)}</div>
-          <div class="quiz-reveal-answer">${escapeHtml(q.correctAnswerDisplay ?? '')}</div>
-          ${hasExp ? `<div class="quiz-reveal-exp">${escapeHtml(q.explanation ?? '')}</div>` : ''}
-        </div>`
-
+  const revealHero = isReveal
+    ? renderQuizRevealHero(q, isOptionKind, copy.quiz.revealCorrectLabel)
+    : ''
   const bodyHtml = isOptionKind
     ? renderOptionsGrid(q, quiz, isReveal)
     : renderEstimateOrTypeStage(room, quiz, isReveal)
-
-  let footerHtml = ''
-  if (quiz.phase === 'reading') {
-    footerHtml = `
-      <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceSpeakingBadge : COPY_HR.quiz.readingKicker)}</span>
-        <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceReadingSub : COPY_HR.quiz.readingSub)}</span>
-      </div>`
-  } else if (quiz.phase === 'answering') {
-    const pct =
-      quiz.totalPlayersCount > 0
-        ? Math.min(
-            100,
-            Math.round((quiz.answeredCount / quiz.totalPlayersCount) * 100),
-          )
-        : 0
-    footerHtml = `
-      <div class="quiz-progress-bar">
-        <div class="quiz-progress-fill" style="width:${pct}%"></div>
-      </div>`
-  } else if (isReveal) {
-    footerHtml = `${renderStealStrip(room, quiz)}${renderMiniStandings(room, quiz)}`
-  }
 
   return `
     ${topHtml}
     <div class="quiz-stage-main ${hasVisual ? 'has-visual' : ''}">
       <div class="quiz-prompt-row ${hasVisual ? 'has-visual' : ''}">
         <div class="quiz-prompt-open ${hasVisual ? 'is-left' : ''}">
-          <div class="q-kind-kicker">${escapeHtml(quizKindLabel(q.kind))}</div>
+          <div class="q-kind-kicker">${escapeHtml(quizKindLabel(q.kind, room.locale))}</div>
           <h1 class="quiz-prompt-text grad-ink ${isReveal ? 'is-compact' : ''}">${escapeHtml(q.prompt)}</h1>
         </div>
         ${visualHtml}
@@ -483,10 +582,11 @@ export function renderQuizStage(
       ${revealHero}
       <div class="quiz-body-wrap">${bodyHtml}</div>
     </div>
-    ${footerHtml}`
+    ${renderQuizStageFooter(room, quiz, hasVoice)}`
 }
 
-function correctCountLabel(n: number): string {
+function correctCountLabel(n: number, locale: GamesLocale): string {
+  if (locale === 'en') return `${n} right`
   if (n === 1) return '1 točan'
   if (n >= 2 && n <= 4) return `${n} točna`
   return `${n} točnih`
@@ -510,6 +610,8 @@ export function renderQuizScoreboard(
   room: PublicRoomState,
   isPeek = false,
 ): string {
+  const copy = copyForLocale(room.locale)
+  const en = room.locale === 'en'
   const ranked = rankedQuizPlayers(room)
 
   let teamBannerHtml = ''
@@ -526,7 +628,7 @@ export function renderQuizScoreboard(
       const pts = members.reduce((sum, m) => sum + m.points, 0)
       teamTotals.push({
         teamId: team.id,
-        name: team.name,
+        name: localizedTeamName(team.id, room.locale),
         color: team.color,
         points: pts,
       })
@@ -543,7 +645,7 @@ export function renderQuizScoreboard(
             <div class="sb-team-chip ${idx === 0 ? 'is-first' : ''}" style="border-color:${t.color}">
               ${badge}
               <span class="sb-team-name" style="color:${t.color}">${escapeHtml(t.name)}</span>
-              <span class="sb-team-pts">${escapeHtml(COPY_HR.pointsShort(t.points))}</span>
+              <span class="sb-team-pts">${escapeHtml(copy.pointsShort(t.points))}</span>
             </div>`
         })
         .join('')
@@ -553,11 +655,14 @@ export function renderQuizScoreboard(
 
   const entries: ScoreboardEntry[] = ranked.map((p) => {
     const flavor = FLAVOR_BY_ID[p.flavorId]
+    const fCopy = flavorCopy(flavor, room.locale)
     const team = room.quizConfig.teamMode ? teamInfoOf(p.teamId) : null
     const stats = [
-      flavor.name,
-      p.roundsWon > 0 ? correctCountLabel(p.roundsWon) : '',
-      p.guessesCorrect > 0 ? `${p.guessesCorrect} krađa` : '',
+      fCopy.name,
+      p.roundsWon > 0 ? correctCountLabel(p.roundsWon, room.locale) : '',
+      p.guessesCorrect > 0
+        ? `${p.guessesCorrect} ${en ? (p.guessesCorrect === 1 ? 'steal' : 'steals') : 'krađa'}`
+        : '',
     ]
       .filter(Boolean)
       .join(' · ')
@@ -566,14 +671,14 @@ export function renderQuizScoreboard(
       name: p.name,
       ink: inkOf(p.id),
       points: p.points,
-      pointsLabel: COPY_HR.pointsShort(p.points),
+      pointsLabel: copy.pointsShort(p.points),
       image: flavor.image,
       accent: flavor.accent,
-      roleLabel: flavor.name,
+      roleLabel: fCopy.name,
       statsLine: stats,
       teamBadgeHtml:
         team !== null
-          ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(team.name)}</span>`
+          ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(localizedTeamName(team.id, room.locale))}</span>`
           : '',
     }
   })
@@ -582,14 +687,16 @@ export function renderQuizScoreboard(
     entries,
     skyImages: quizScoreboardSkyImages(room),
     teamBannerHtml,
-    peekTitle: isPeek ? COPY_HR.debate.liveStandingsTitle : '',
+    peekTitle: isPeek ? copy.debate.liveStandingsTitle : '',
+    locale: room.locale,
   })
 }
 
 export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
+  const copy = copyForLocale(room.locale)
   if (room.phase === 'lobby') {
     return {
-      primaryLabel: room.players.length >= 1 ? COPY_HR.quiz.startGame : null,
+      primaryLabel: room.players.length >= 1 ? copy.quiz.startGame : null,
       primaryMessage: room.players.length >= 1 ? { t: 'startGame' } : null,
       secondaryLabel: null,
       secondaryMessage: null,
@@ -597,9 +704,9 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   }
   if (room.phase === 'scoreboard') {
     return {
-      primaryLabel: COPY_HR.quiz.continueQuiz,
+      primaryLabel: copy.quiz.continueQuiz,
       primaryMessage: { t: 'quiz', action: { kind: 'continue_quiz' } },
-      secondaryLabel: COPY_HR.backToLobby,
+      secondaryLabel: copy.backToLobby,
       secondaryMessage: { t: 'playAgain' },
     }
   }
@@ -614,7 +721,7 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   }
   if (quiz.phase === 'topic_spin' || quiz.phase === 'reading') {
     return {
-      primaryLabel: COPY_HR.quiz.startTimer,
+      primaryLabel: copy.quiz.startTimer,
       primaryMessage: { t: 'quiz', action: { kind: 'start_answering' } },
       secondaryLabel: null,
       secondaryMessage: null,
@@ -622,7 +729,7 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   }
   if (quiz.phase === 'answering') {
     return {
-      primaryLabel: COPY_HR.quiz.closeQuestion,
+      primaryLabel: copy.quiz.closeQuestion,
       primaryMessage: { t: 'quiz', action: { kind: 'close_question' } },
       secondaryLabel: null,
       secondaryMessage: null,
@@ -631,16 +738,16 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   const more = quiz.questionIndex + 1 < quiz.totalQuestions
   if (quiz.phaseEndsAt !== null) {
     return {
-      primaryLabel: more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame,
+      primaryLabel: more ? copy.quiz.nextQuestion : copy.quiz.finishGame,
       primaryMessage: { t: 'quiz', action: { kind: 'next_question' } },
-      secondaryLabel: COPY_HR.quiz.holdReveal,
+      secondaryLabel: copy.quiz.holdReveal,
       secondaryMessage: { t: 'quiz', action: { kind: 'hold_reveal' } },
     }
   }
   return {
-    primaryLabel: more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame,
+    primaryLabel: more ? copy.quiz.nextQuestion : copy.quiz.finishGame,
     primaryMessage: { t: 'quiz', action: { kind: 'next_question' } },
-    secondaryLabel: more ? COPY_HR.quiz.finishGame : null,
+    secondaryLabel: more ? copy.quiz.finishGame : null,
     secondaryMessage: more
       ? { t: 'quiz', action: { kind: 'finish_game' } }
       : null,
