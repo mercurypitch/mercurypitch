@@ -76,11 +76,17 @@ function setupHost(over: Partial<PartyVideoLyricsModule>) {
     'vl-fold-other',
     'vl-versions-body',
     'vl-query',
+    'vl-fold-paste',
+    'vl-custom-text',
+    'vl-custom-status',
+    'vl-timing-cta',
+    'vl-other-cta',
   ]) {
     els.set(id, {
       hidden: false,
       open: false,
       value: '',
+      className: '',
       innerHTML: '',
       textContent: '',
       addEventListener: () => undefined,
@@ -129,6 +135,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   phone.party = null
   phone.guestId = null
+  phone.api = ''
 })
 
 describe('host phone video lyrics controls', () => {
@@ -647,11 +654,17 @@ describe('host phone video lyrics controls', () => {
         'vl-fold-other',
         'vl-versions-body',
         'vl-query',
+        'vl-fold-paste',
+        'vl-custom-text',
+        'vl-custom-status',
+        'vl-timing-cta',
+        'vl-other-cta',
       ]) {
         els.set(id, {
           hidden: false,
           open: false,
           value: '',
+          className: '',
           innerHTML: '',
           textContent: '',
           addEventListener: () => undefined,
@@ -839,5 +852,32 @@ describe('host phone video lyrics controls', () => {
     expect(gone.statusHtml).toContain('No lyrics found')
     const here = videoLyricsSections(state, YT_ITEM, makeLookup())
     expect(here.statusHtml).toBe('')
+  })
+
+  it('sends transient custom LRC to the TV and toggles the mapper CTA by origin', () => {
+    const { host, els, sent } = setupHost({})
+    phone.api = ''
+    phone.party = makeState({ videoLyrics: { party: 'side' } })
+    host.render(phone.party)
+    expect(els.get('vl-timing-cta')?.hidden).toBe(true)
+    expect(els.get('vl-other-cta')?.hidden).toBe(true)
+
+    phone.api = 'https://api-dev.mercurypitch.com'
+    host.render(phone.party)
+    expect(els.get('vl-timing-cta')?.hidden).toBe(false)
+    expect(els.get('vl-other-cta')?.hidden).toBe(false)
+
+    const btn = { getAttribute: () => null } as unknown as Element
+    host.onTap('vl-custom-apply', btn)
+    expect(sent).toEqual([])
+    expect(String(els.get('vl-custom-status')?.textContent)).toContain('Paste')
+
+    const box = els.get('vl-custom-text')
+    if (box !== undefined) box.value = '[00:05.00] Hello world'
+    host.onTap('vl-custom-apply', btn)
+    expect(sent).toEqual([
+      { t: 'videoLyricsCustom', itemId: 'i1', text: '[00:05.00] Hello world' },
+    ])
+    expect(String(els.get('vl-custom-status')?.textContent)).toContain('TV')
   })
 })

@@ -46,7 +46,7 @@ const ICON_BIN = `<svg ${ICON_ATTRS}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.
 const ICON_PAUSE = `<svg ${ACT_ICON_ATTRS}><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>`
 const ICON_PLAY = `<svg ${ACT_ICON_ATTRS}><polygon points="6 3 20 12 6 21 6 3" /></svg>`
 const ICON_SKIP = `<svg ${ACT_ICON_ATTRS}><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" /></svg>`
-const ICON_POWER = `<svg ${ACT_ICON_ATTRS}><path d="M18.36 6.64a9 9 0 1 1-12.73 0" /><line x1="12" y1="2" x2="12" y2="12" /></svg>`
+const ICON_POWER = `<svg ${ACT_ICON_ATTRS}><path d="M18.1 6.2a8.4 8.4 0 1 1-12.2 0" /><line x1="12" y1="2.2" x2="12" y2="11.6" /></svg>`
 const ICON_STAGE_UP = `<svg class="turn-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>`
 const ICON_SRC_YT = `<svg ${SRC_ICON_ATTRS}><rect x="2" y="5" width="20" height="14" rx="3" /><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" /></svg>`
 const ICON_SRC_MP = `<svg ${SRC_ICON_ATTRS}><path d="M2 12c3.2-5 6.8-5 10 0s6.8 5 10 0" /></svg>`

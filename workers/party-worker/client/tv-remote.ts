@@ -80,15 +80,21 @@ function sliderAction(key: number): RemoteAction | null {
 function keyAction(key: number): RemoteAction | null {
   switch (key) {
     case KEY.left:
+    case KEY.rewind:
       return 'slide'
     case KEY.ok:
+    case KEY.colorGreen:
       return 'ok'
     case KEY.right:
     case KEY.fastForward:
     case KEY.nextTrack:
+    case KEY.nextTrackTizen:
+    case KEY.colorYellow:
       return 'skip'
     case KEY.up:
     case KEY.down:
+    case KEY.colorRed:
+    case KEY.info:
       return 'updown'
     case KEY.escape:
     case KEY.backTizen:
@@ -96,6 +102,7 @@ function keyAction(key: number): RemoteAction | null {
     case KEY.play:
       return 'play'
     case KEY.pause:
+    case KEY.stop:
       return 'pause'
     case KEY.playPause:
     case KEY.playPauseTizen:
@@ -140,6 +147,7 @@ export function bindRemote(handlers: RemoteHandlers): void {
   function onKey(event: KeyboardEvent): void {
     if (handlers.isOverlayOpen !== undefined && handlers.isOverlayOpen()) return
     const key = event.keyCode || event.which
+    const label = `${event.key || ''}${event.code && event.code !== event.key ? ` (${event.code})` : ''}`
     const at = Date.now()
     const isHeld = event.repeat || (key === down.key && at - down.at < HELD_MS)
     if (isHeld) {
@@ -150,12 +158,12 @@ export function bindRemote(handlers: RemoteHandlers): void {
         at - down.actedAt >= SLIDE_REPEAT_MS
       ) {
         down.actedAt = at
-        down.taken = press(key, event.key || '', true)
+        down.taken = press(key, label, true)
       }
       if (down.taken) event.preventDefault()
       return
     }
-    down = { key, at, actedAt: at, taken: press(key, event.key || '', false) }
+    down = { key, at, actedAt: at, taken: press(key, label, false) }
     if (down.taken) event.preventDefault()
   }
 
@@ -212,11 +220,22 @@ export function bindRemote(handlers: RemoteHandlers): void {
     handlers.onAction(action)
   }
 
-  document.addEventListener('keydown', onKey)
-  document.addEventListener('keyup', onKeyUp)
+  let lastWheelAt = 0
+  function onWheel(event: WheelEvent): void {
+    const now = Date.now()
+    if (now - lastWheelAt < 500) return
+    lastWheelAt = now
+    handlers.onNote(
+      `wheel ${Math.round(event.deltaX)},${Math.round(event.deltaY)}`,
+    )
+  }
+
+  document.addEventListener('keydown', onKey, true)
+  document.addEventListener('keyup', onKeyUp, true)
   document.addEventListener('mousemove', onPointerMove)
   document.addEventListener('mouseover', onPointerMove)
   document.addEventListener('click', onClick)
+  document.addEventListener('wheel', onWheel, { passive: true })
 }
 
 /** A click on the YouTube player moves key focus into its frame, where the

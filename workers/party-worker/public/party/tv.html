@@ -388,6 +388,91 @@
                   <span id="vl-meta" class="vl-meta"></span>
                   <span id="vl-badge" class="vl-badge"></span>
                 </div>
+                <div id="vl-wave" class="vl-wave" aria-hidden="true" hidden>
+                  <div class="vl-wave-inner">
+                    <svg
+                      class="vl-wave-svg"
+                      viewBox="0 0 800 22"
+                      preserveAspectRatio="none"
+                      focusable="false"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="vl-wave-base-g"
+                          x1="0%"
+                          y1="0%"
+                          x2="100%"
+                          y2="0%"
+                        >
+                          <stop
+                            offset="0%"
+                            stop-color="#ffffff"
+                            stop-opacity="0"
+                          />
+                          <stop
+                            offset="16%"
+                            stop-color="#ffffff"
+                            stop-opacity="0.24"
+                          />
+                          <stop
+                            offset="84%"
+                            stop-color="#ffffff"
+                            stop-opacity="0.24"
+                          />
+                          <stop
+                            offset="100%"
+                            stop-color="#ffffff"
+                            stop-opacity="0"
+                          />
+                        </linearGradient>
+                        <linearGradient
+                          id="vl-wave-lit-g"
+                          x1="0%"
+                          y1="0%"
+                          x2="100%"
+                          y2="0%"
+                        >
+                          <stop
+                            class="vl-wave-stop-a"
+                            offset="0%"
+                            stop-opacity="0"
+                          />
+                          <stop
+                            class="vl-wave-stop-a"
+                            offset="18%"
+                            stop-opacity="0.9"
+                          />
+                          <stop
+                            class="vl-wave-stop-b"
+                            offset="100%"
+                            stop-opacity="0.98"
+                          />
+                        </linearGradient>
+                        <clipPath id="vl-wave-clip">
+                          <rect
+                            id="vl-wave-rect"
+                            x="0"
+                            y="0"
+                            width="0"
+                            height="22"
+                          />
+                        </clipPath>
+                      </defs>
+                      <path
+                        class="vl-wave-track"
+                        vector-effect="non-scaling-stroke"
+                        d="M0 11 L285 11 C325 11 350 2 385 11 C420 20 445 11 485 11 L800 11"
+                      />
+                      <path
+                        class="vl-wave-lit"
+                        vector-effect="non-scaling-stroke"
+                        clip-path="url(#vl-wave-clip)"
+                        d="M0 11 L285 11 C325 11 350 2 385 11 C420 20 445 11 485 11 L800 11"
+                      />
+                    </svg>
+                    <span id="vl-wave-dot" class="vl-wave-dot" hidden></span>
+                  </div>
+                </div>
                 <div id="vl-body" class="vl-body"></div>
               </aside>
             </div>
@@ -755,7 +840,7 @@
                 <div id="qr-side" class="qr qr-side"></div>
                 <div>
                   <div class="side-title">Add a song</div>
-                  <div id="code-side" class="code code-side"></div>
+                  <div id="code-side" class="code code-side grad-ink"></div>
                   <div id="side-host" class="side-host"></div>
                 </div>
               </div>

@@ -268,6 +268,9 @@ export type ClientMessage =
       shiftBy?: -500 | 500
       align?: number
     }
+  /** Host: transient custom LRC / lyrics text relayed directly to the TV in
+   * memory (never stored in room state or Durable Object storage). */
+  | { t: 'videoLyricsCustom'; itemId: string; text: string }
   /** TV only: it has the original singer of this song on stage, or of none. */
   | { t: 'originalHere'; itemId: string }
   /** The phone songs this screen has: a TV to play, a phone to send. */
@@ -337,6 +340,8 @@ export type ServerMessage =
   | { t: 'moved'; page: string }
   /** To the TV: the host tapped a line number on the active record to align timing. */
   | { t: 'videoLyricsAlign'; itemId: string; recordId: number; align: number }
+  /** To the TV: transient custom LRC / lyrics text pasted by the host. */
+  | { t: 'videoLyricsCustom'; itemId: string; text: string }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 

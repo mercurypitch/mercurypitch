@@ -14,10 +14,17 @@ export const KEY = {
   down: 40,
   play: 415,
   pause: 19,
+  stop: 413,
+  rewind: 412,
   playPause: 179,
   playPauseTizen: 10252,
   fastForward: 417,
   nextTrack: 176,
+  nextTrackTizen: 10233,
+  colorRed: 403,
+  colorGreen: 404,
+  colorYellow: 405,
+  info: 457,
   backTizen: 10009,
 }
 

@@ -820,6 +820,33 @@ describe('video lyrics messages', () => {
     expect(tv.state().videoLyrics).toEqual({ party: 'side' })
   })
 
+  it('relays transient videoLyricsCustom from host to TV only without storing lyric text', async () => {
+    answerLookups()
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+    await party.say(host, { t: 'add', text: freshLink(), req: 1 })
+    const first = tv.state().current?.id ?? ''
+    const lrc = '[00:05.00]Lanterns glow along the quay'
+
+    // Guest is refused.
+    await party.say(guest, { t: 'videoLyricsCustom', itemId: first, text: lrc })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.got('videoLyricsCustom')).toEqual([])
+
+    // Host custom LRC relays transiently to TV only and never enters room state.
+    await party.say(host, { t: 'videoLyricsCustom', itemId: first, text: lrc })
+    expect(tv.got('videoLyricsCustom')).toEqual([
+      { t: 'videoLyricsCustom', itemId: first, text: lrc },
+    ])
+    expect(guest.got('videoLyricsCustom')).toEqual([])
+    expect(JSON.stringify(tv.state())).not.toContain('Lanterns glow')
+  })
+
   it('adds shiftBy steps, ties timing to recordId, ignores stale versions in both orders, and preserves timing on same pick', async () => {
     answerLookups()
     const startVideo = async () => {

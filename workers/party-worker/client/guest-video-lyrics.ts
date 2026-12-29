@@ -8,7 +8,7 @@
 
 import type { PublicItem, PublicState } from '../src/protocol'
 import type { VideoLyricsMode, VideoLyricsState } from '../src/video-lyrics'
-import { activeVideoLyrics, clampShiftMs, parseVideoLyricsMode, readAlignLine, readRecordId, readShiftBy, readVideoLyricsMode, } from '../src/video-lyrics'
+import { activeVideoLyrics, clampShiftMs, parseVideoLyricsMode, readAlignLine, readCustomLrc, readRecordId, readShiftBy, readVideoLyricsMode, } from '../src/video-lyrics'
 import { byId, escapeHtml, setHtml } from './common'
 import type { TvSwitchOption } from './guest-layout'
 import { CHEV, tvSwitchHtml } from './guest-layout'
@@ -74,19 +74,34 @@ function activeRecord(
   return fetched === null ? null : { id: targetId, content: fetched }
 }
 
+const MAPPER_CTA_HTML =
+  '<div class="vl-cta">' +
+  '<p class="vl-cta-copy">Need word-by-word sync or tighter timing? Map the song in Karaoke Night, then play it from the MercuryPitch tab or paste it into Paste custom LRC.</p>' +
+  '<a class="vl-cta-link" href="/#/karaoke/upload" target="_blank" rel="noopener">Open Karaoke Night LRC mapper</a>' +
+  '</div>'
+
 /** Static shell mounted once inside #now-video-lyrics so typing and scroll keep state. */
 export const videoLyricsShellHtml = (): string =>
   `<div id="vl-mode-host"></div><div id="vl-status" hidden></div>` +
   `<div id="vl-tools" class="vl-tools" hidden>` +
   `<details id="vl-fold-timing" class="fold vl-subfold" hidden>` +
   `<summary>${CHEV}Timing <span id="vl-timing-val" class="fold-count"></span></summary>` +
-  `<div class="vl-subbody"><div id="vl-align-host"></div><div id="vl-shift-host"></div></div>` +
+  `<div class="vl-subbody"><div id="vl-align-host"></div><div id="vl-shift-host"></div><div id="vl-timing-cta" hidden>${MAPPER_CTA_HTML}</div></div>` +
   `</details><details id="vl-fold-other" class="fold vl-subfold">` +
   `<summary>${CHEV}Other lyrics</summary><div class="vl-subbody">` +
   `<div id="vl-versions-body"></div><div class="vl-search-stack">` +
   `<input id="vl-query" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Artist - Song" aria-label="Search lyrics on LRCLIB" />` +
   `<button type="button" class="vl-find" data-act="vl-search">Find</button>` +
-  `</div></div></details></div>`
+  `</div>` +
+  `<details id="vl-fold-paste" class="vl-paste-fold">` +
+  `<summary>${CHEV}Paste custom LRC</summary>` +
+  `<div class="vl-paste-body">` +
+  `<textarea id="vl-custom-text" class="vl-paste-text" rows="4" spellcheck="false" placeholder="[00:12.40] Paste timed LRC or plain lyrics..." aria-label="Custom LRC lyrics"></textarea>` +
+  `<div class="vl-paste-actions"><button type="button" class="vl-find" data-act="vl-custom-apply">Use on TV</button></div>` +
+  `<p id="vl-custom-status" class="vl-paste-msg" role="status" hidden></p>` +
+  `<p class="vl-paste-tip">Fixed the timing? Sharing it on <a href="https://lrclib.net" target="_blank" rel="noopener">lrclib.net</a> helps everyone next time.</p>` +
+  `<div id="vl-other-cta" hidden>${MAPPER_CTA_HTML}</div>` +
+  `</div></details></div></details></div>`
 
 export interface VideoLyricsSections {
   modeHtml: string
@@ -409,12 +424,42 @@ export function createHostVideoLyrics() {
     lookup = EMPTY_LOOKUP
   }
 
+  function setCustomStatus(message: string, isError = false): void {
+    if (!mounted) return
+    const el = byId('vl-custom-status')
+    el.hidden = message === ''
+    el.textContent = message
+    el.className = isError ? 'vl-paste-msg is-error' : 'vl-paste-msg'
+  }
+
+  function applyCustomFromInput(): void {
+    const current = phone.party?.current ?? null
+    if (!isHost() || current?.media.kind !== 'youtube') return
+    const raw = byId<HTMLTextAreaElement>('vl-custom-text').value
+    const clean = readCustomLrc(raw)
+    if (clean === undefined) {
+      setCustomStatus(
+        raw.trim() === ''
+          ? 'Paste LRC or lyric lines first.'
+          : 'Pasted text is too long (32 KB max).',
+        true,
+      )
+      return
+    }
+    phone.send({ t: 'videoLyricsCustom', itemId: current.id, text: clean })
+    setCustomStatus('Sent custom lyrics to the TV.')
+  }
+
   function startSong(item: PublicItem): void {
     forget()
     lookupItemId = item.id
     lookup = { ...EMPTY_LOOKUP, phase: 'loading', fetchedById }
-    if (mounted)
+    if (mounted) {
       for (const id of FOLD_IDS) byId<HTMLDetailsElement>(id).open = false
+      byId<HTMLDetailsElement>('vl-fold-paste').open = false
+      byId<HTMLTextAreaElement>('vl-custom-text').value = ''
+      setCustomStatus('')
+    }
     setQueryIfIdle('')
     askAuto(item, false)
   }
@@ -512,6 +557,7 @@ export function createHostVideoLyrics() {
         failedRecord = null
         lookup = { ...lookup, recordFailed: false }
       }
+      setCustomStatus('')
       phone.send({ t: 'videoLyrics', scope: 'song', itemId, recordId })
     },
   }
@@ -555,6 +601,9 @@ export function createHostVideoLyrics() {
         setHtml('vl-align-host', sec.alignHtml)
         setHtml('vl-shift-host', sec.shiftHtml)
       } else timingFold.open = false
+      const showMapperCta = phone.api !== ''
+      byId('vl-timing-cta').hidden = !showMapperCta
+      byId('vl-other-cta').hidden = !showMapperCta
       setHtml('vl-versions-body', sec.versionsHtml)
     },
 
@@ -569,6 +618,10 @@ export function createHostVideoLyrics() {
       }
       if (act === 'vl-search') {
         runManualFromInput()
+        return true
+      }
+      if (act === 'vl-custom-apply') {
+        applyCustomFromInput()
         return true
       }
       const handler = songTaps[act]

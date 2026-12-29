@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TimedLyricLine } from '../client/video-lyrics-api'
-import { alignLine, cleanVideoSearchNames, fetchVideoLyricsById, parseLyricsContent, searchVideoLyrics, windowAt, } from './video-lyrics'
+import { alignLine, cleanVideoSearchNames, fetchVideoLyricsById, parseCustomLyrics, parseLyricsContent, searchVideoLyrics, windowAt, } from './video-lyrics'
 
 const SAMPLE_LRC = [
   '[00:05.00]Lanterns glow along the quay',
@@ -295,6 +295,22 @@ describe('parseLyricsContent, windowAt and alignLine', () => {
         { time: 14, text: 'Footsteps echo' },
       ],
     })
+    expect(parseCustomLyrics(enhanced)).toEqual({
+      kind: 'timed',
+      lines: [
+        { time: 8.5, text: 'Lanterns glow' },
+        { time: 14, text: 'Footsteps echo' },
+      ],
+    })
+    expect(parseCustomLyrics(SAMPLE_PLAIN)).toEqual({
+      kind: 'plain',
+      lines: [
+        'Lanterns glow along the quay',
+        'Footsteps echo down the pier',
+        'Salt air wakes the silent bay',
+      ],
+    })
+    expect(parseCustomLyrics('   ')).toBeNull()
   })
 
   it('tracks intro, active window, seek, ad freeze and shift without a waiting field', () => {

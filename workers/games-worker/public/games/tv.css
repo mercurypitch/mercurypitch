@@ -161,10 +161,12 @@ p {
   font-family: var(--font-display);
   font-size: 1.12vw;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .tv-corner-link svg {
+  display: block;
   width: 1.2vw;
   height: 1.2vw;
   margin-right: 0.35vw;
@@ -441,7 +443,7 @@ p {
   align-items: center;
   justify-content: center;
   margin-left: 0.52vw;
-  padding: 0.24vw 0.56vw;
+  padding: 0.28vw 0.56vw 0.22vw;
   border-radius: 0.42vw;
   background: var(--gold-soft);
   border: 1px solid var(--gold-border);
@@ -450,7 +452,7 @@ p {
   font-size: 0.86vw;
   font-weight: 600;
   line-height: 1;
-  transform: translateY(-0.04vw);
+  transform: translateY(0.14vw);
 }
 
 /* ── Lobby Option B: Circular Medallion + Extended Plaque (1-4 players) ── */
@@ -2272,12 +2274,17 @@ p {
 /* ── Kviz na Eks (Pub Quiz) Flowing TV Stage ─────────────────── */
 
 .team-tag {
-  margin-left: 0.6vw;
-  padding: 0.14vw 0.55vw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.52vw;
+  padding: 0.28vw 0.56vw 0.22vw;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  font-size: 0.88vw;
+  font-size: 0.86vw;
   font-weight: 700;
+  line-height: 1;
+  transform: translateY(0.14vw);
 }
 
 .quiz-top-right {

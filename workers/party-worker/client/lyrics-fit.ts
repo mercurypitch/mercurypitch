@@ -30,12 +30,17 @@ const KEEPS_NEXT = 1.2
 
 let measureCtx: CanvasRenderingContext2D | null = null
 
-export const pageFontFamily = (): string =>
-  typeof window !== 'undefined' &&
-  typeof document !== 'undefined' &&
-  typeof window.getComputedStyle === 'function'
-    ? window.getComputedStyle(document.body).fontFamily || 'sans-serif'
-    : 'sans-serif'
+export const pageFontFamily = (): string => {
+  if (
+    typeof window === 'undefined' ||
+    typeof document === 'undefined' ||
+    typeof window.getComputedStyle !== 'function'
+  ) {
+    return 'sans-serif'
+  }
+  const el = document.getElementById('vl-body') ?? document.body
+  return window.getComputedStyle(el).fontFamily || 'sans-serif'
+}
 
 export function createCanvasMeasurer(fontFamily: string): TextMeasurer {
   if (measureCtx === null && typeof document !== 'undefined') {

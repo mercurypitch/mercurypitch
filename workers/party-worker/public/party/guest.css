@@ -80,6 +80,7 @@ p {
   white-space: nowrap;
 }
 .header-switch svg {
+  display: block;
   flex: none;
   margin-right: 0.35rem;
 }
@@ -95,6 +96,22 @@ p {
 }
 .in-party .top-tools .conn[hidden] + .mp-icon-btn {
   margin-left: 0;
+}
+.mp-account-btn {
+  text-decoration: none;
+  padding: 0;
+  width: 2.375rem;
+}
+.in-party .mp-account-btn {
+  width: 2.5rem;
+}
+.mp-account-btn svg {
+  display: block;
+}
+.mp-account-btn.is-signed-in {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 .brand {
   display: flex;
@@ -366,9 +383,12 @@ button {
   color: var(--ink);
   font: inherit;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+button svg {
+  display: block;
 }
 button:active {
   background: var(--chip-bg-hover);
@@ -1034,6 +1054,153 @@ button.link {
 .vl-find {
   font-size: 0.9375rem;
 }
+.vl-cta {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-sunk);
+}
+.vl-cta-copy {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.vl-cta-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.vl-paste-fold {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.vl-paste-fold summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.vl-paste-fold summary::-webkit-details-marker {
+  display: none;
+}
+.vl-paste-fold .chev {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.45rem;
+  transition: transform 0.15s ease-out;
+}
+.vl-paste-fold .chev path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vl-paste-fold[open] .chev {
+  transform: rotate(90deg);
+}
+.vl-paste-body {
+  padding-bottom: 0.35rem;
+}
+.vl-paste-text {
+  display: block;
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-family: ui-monospace, 'Roboto Mono', 'DejaVu Sans Mono', monospace;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+.vl-paste-text::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.vl-paste-text:focus {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+  border-color: transparent;
+}
+.vl-paste-msg {
+  margin: 0.4rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--warm);
+}
+.vl-paste-msg.is-error {
+  color: var(--error);
+}
+.vl-paste-tip {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.vl-paste-tip a {
+  color: var(--ink-2);
+  text-underline-offset: 2px;
+}
+.mp-signin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-sunk);
+}
+.mp-signin-text {
+  min-width: 0;
+  margin-right: 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-signin-who {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mp-signin-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mp-signin-link.is-subtle {
+  border-color: var(--line);
+  background: var(--chip-bg);
+  color: var(--ink-2);
+}
 .vl-align-list,
 .vl-picks {
   margin: 0;
@@ -1425,6 +1592,7 @@ button.row:active {
   text-align: center;
 }
 .end {
+  display: flex;
   width: 100%;
   margin-top: 0.75rem;
   border-color: rgba(255, 154, 154, 0.28);

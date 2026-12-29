@@ -14,7 +14,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
 import { WindowLimit } from './limits'
-import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, songIdList, text, tryOf, } from './messages'
+import { exampleMeta, MAX_LYRICS_FRAME_CHARS, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, songIdList, text, tryOf, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import { tickAfter } from './party-after'
@@ -28,7 +28,7 @@ import { applyAfterMessage, clearAfterForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, 
 import type { Attachment } from './screens'
 import { canSend, readAttachment } from './screens'
 import { borrowRelay } from './song-relay'
-import { readAlignLine, readRecordId } from './video-lyrics'
+import { readAlignLine, readCustomLrc, readRecordId } from './video-lyrics'
 import type { VoiceRoom } from './voice'
 import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
@@ -333,15 +333,14 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       const phone = this.phoneWith(song)
       if (phone !== undefined) this.send(phone, word)
     } else if (canSend(from, songId) && msg.t !== 'want') {
-      for (const socket of this.ctx.getWebSockets())
-        if (readAttachment(socket).role === 'tv') this.send(socket, word)
+      this.toTvs(word)
     }
   }
 
   /** A screen's message, or null if it is none or one too many. The screen has
    * been told so then. */
   private read(ws: WebSocket, raw: string | ArrayBuffer): ClientMessage | null {
-    if (typeof raw !== 'string' || raw.length > MAX_SIGNAL_CHARS) {
+    if (typeof raw !== 'string' || raw.length > MAX_LYRICS_FRAME_CHARS) {
       this.sendError(ws, 'bad_message')
       return null
     }
@@ -391,10 +390,13 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return
       case 'videoLyrics':
         if (msg.align !== undefined) {
-          this.alignVideoLyrics(ws, party, actor, msg)
+          this.relayVideoLyrics(ws, party, actor, msg)
           return
         }
         break
+      case 'videoLyricsCustom':
+        this.relayVideoLyrics(ws, party, actor, msg)
+        return
       case 'add':
       case 'addExample':
       case 'addPhone':
@@ -416,6 +418,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.commit()
   }
 
+  /** Sends a message to every connected TV socket in this party. */
+  private toTvs(message: ServerMessage): void {
+    for (const socket of this.ctx.getWebSockets())
+      if (readAttachment(socket).role === 'tv') this.send(socket, message)
+  }
+
   /** Straight to the TV. The count goes to everybody else a little later. */
   private cheer(party: PartyState, actor: Actor, msg: Cheer): void {
     if (actor.kind !== 'guest') return
@@ -423,9 +431,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const { guestId } = actor
     const counted = cheerFor(party, guestId, itemId, msg.n)
     if (counted === null) return
-    for (const socket of this.ctx.getWebSockets())
-      if (readAttachment(socket).role === 'tv')
-        this.send(socket, { t: 'cheer', itemId, guestId, ...counted })
+    this.toTvs({ t: 'cheer', itemId, guestId, ...counted })
     if (this.cheersUnsaved) return
     this.cheersUnsaved = true
     setTimeout(() => {
@@ -435,34 +441,33 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }, CHEERS_SAVED_MS)
   }
 
-  /** Forwards a host's line-number tap straight to the TV without storing anything. */
-  private alignVideoLyrics(
+  /** Forwards transient video-lyrics taps or pasted LRC to TVs without storing anything. */
+  private relayVideoLyrics(
     ws: WebSocket,
     party: PartyState,
     actor: Actor,
-    msg: Extract<ClientMessage, { t: 'videoLyrics' }>,
+    msg: Extract<ClientMessage, { t: 'videoLyrics' | 'videoLyricsCustom' }>,
   ): void {
-    if (actor.kind !== 'tv' && !isHost(party, actor.guestId)) {
-      this.sendError(ws, 'not_allowed')
+    if (actor.kind !== 'tv' && !isHost(party, actor.guestId))
+      return this.sendError(ws, 'not_allowed')
+    const current = party.current
+    const itemId = text(msg.itemId)
+    if (
+      current === null ||
+      current.media.kind !== 'youtube' ||
+      (itemId !== '' && current.id !== itemId)
+    )
+      return
+    if (msg.t === 'videoLyricsCustom') {
+      const custom = readCustomLrc(msg.text)
+      if (custom !== undefined)
+        this.toTvs({ t: 'videoLyricsCustom', itemId: current.id, text: custom })
       return
     }
-    const current = party.current
-    if (current === null || current.media.kind !== 'youtube') return
-    const itemId = text(msg.itemId)
-    if (itemId !== '' && current.id !== itemId) return
     const recordId = readRecordId(msg.recordId)
     const align = readAlignLine(msg.align)
-    if (recordId === undefined || align === undefined) return
-    for (const socket of this.ctx.getWebSockets()) {
-      if (readAttachment(socket).role === 'tv') {
-        this.send(socket, {
-          t: 'videoLyricsAlign',
-          itemId: current.id,
-          recordId,
-          align,
-        })
-      }
-    }
+    if (recordId !== undefined && align !== undefined)
+      this.toTvs({ t: 'videoLyricsAlign', itemId: current.id, recordId, align })
   }
 
   /** Someone pressed OK on this TV, its page left the front or came back, or
@@ -757,7 +762,6 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (target !== null) await this.ctx.storage.setAlarm(target)
   }
 
-  /** Who is connected right now, read from the open sockets. */
   private presence(leaving?: WebSocket): RoomPresence {
     return readPresence(this.ctx.getWebSockets(), leaving)
   }
@@ -767,18 +771,16 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const party = this.party
     if (party === null) return
     const presence = this.presence(leaving)
-    const { sockets } = presence
-    const message: ServerMessage = {
+    const frame = JSON.stringify({
       t: 'state',
       s: toPublicState(party, presence),
-    }
-    const frame = JSON.stringify(message)
-    for (const ws of sockets) {
+    } satisfies ServerMessage)
+    for (const ws of presence.sockets) {
       if (readAttachment(ws).role === 'pending') continue
       try {
         ws.send(frame)
       } catch {
-        // A socket that is closing; its close handler broadcasts again.
+        // Closing; its close handler broadcasts again.
       }
     }
   }
@@ -791,7 +793,6 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
-  private sendError(ws: WebSocket, error: ErrorCode): void {
+  private sendError = (ws: WebSocket, error: ErrorCode): void =>
     this.send(ws, { t: 'error', error })
-  }
 }

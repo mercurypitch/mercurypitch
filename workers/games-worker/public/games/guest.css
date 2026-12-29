@@ -75,6 +75,7 @@ h1 {
 }
 
 .header-switch svg {
+  display: block;
   flex: none;
   margin-right: 5px;
 }
@@ -355,13 +356,14 @@ button,
   align-items: center;
   justify-content: center;
   margin-left: 0.5rem;
-  padding: 0.22rem 0.52rem;
+  padding: 0.25rem 0.52rem 0.2rem;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1;
+  transform: translateY(0.04rem);
   flex: none;
 }
 
