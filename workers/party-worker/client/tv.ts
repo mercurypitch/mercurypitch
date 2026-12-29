@@ -99,6 +99,7 @@ let mic = false
 let voiceState: MicSignState = 'off'
 let stuck = false
 let probeTimer = 0
+let lastProbeLine = ''
 
 let hostCode = false
 let hostCodeTimer = 0
@@ -201,20 +202,17 @@ const after = createAfterSong({
   light: lights.up,
 })
 
-function playerFor(item: PublicItem): StagePlayer {
-  return item.media.kind === 'youtube' ? youtube : songs
-}
+const playerFor = (item: PublicItem): StagePlayer =>
+  item.media.kind === 'youtube' ? youtube : songs
 
 // ── What is on ───────────────────────────────────────────────
 
-function currentItem(): PublicItem | null {
-  return party !== null && party.status === 'open' ? party.current : null
-}
+const currentItem = (): PublicItem | null =>
+  party !== null && party.status === 'open' ? party.current : null
 
 /** Why a phone's song isn't here. A TV that lost the room can't tell. */
-function troubleOf(item: PublicItem): Trouble | null {
-  return online ? receiver.trouble(item) : null
-}
+const troubleOf = (item: PublicItem): Trouble | null =>
+  online ? receiver.trouble(item) : null
 
 /** The next song, when the stage is free and it is still on a phone. */
 function waiting(): WaitingCard | null {
@@ -244,13 +242,9 @@ function isSong(): boolean {
   return current !== null && current.media.kind !== 'youtube'
 }
 
-function clipHelps(): boolean {
-  return clipBesideSongs && isSong()
-}
+const clipHelps = (): boolean => clipBesideSongs && isSong()
 
-function isWide(): boolean {
-  return isSong() ? wideFor.song : wideFor.video
-}
+const isWide = (): boolean => (isSong() ? wideFor.song : wideFor.video)
 
 function inLobby(): boolean {
   const now = screen()
@@ -416,6 +410,7 @@ function unload(): void {
   if (loadedId !== null) {
     probe(`unload | ${describe()}`)
     window.clearInterval(probeTimer)
+    lastProbeLine = ''
     window.clearTimeout(stallTimer)
     pause.ended()
     stuck = false
@@ -438,15 +433,13 @@ function startIntro(item: PublicItem): void {
   next.prepare(item)
   introEndsAt = Date.now() + INTRO_MS
   stopIntro()
-  introTimer = window.setInterval(tickIntro, 250)
+  introTimer = window.setInterval(tickIntro, 100)
 }
 
-function stopIntro(): void {
-  window.clearInterval(introTimer)
-}
+const stopIntro = (): void => window.clearInterval(introTimer)
 
 /** The one called up gets the whole count once people can see it. */
-function countAnew(): void {
+const countAnew = (): void => {
   if (introId !== null && after.card() === null)
     introEndsAt = Date.now() + INTRO_MS
 }
@@ -476,9 +469,23 @@ function tickIntro(): void {
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
   probe(`load ${current.id} ${current.title}`)
-  if (debug) probeTimer = window.setInterval(() => probe(describe()), PROBE_MS)
+  if (debug) {
+    lastProbeLine = ''
+    probeTimer = window.setInterval(() => {
+      const line = describe()
+      if (line === lastProbeLine) return
+      lastProbeLine = line
+      probe(line)
+    }, PROBE_MS)
+  }
   armStallCheck(current.id)
   render()
+}
+
+function introLeftMs(): number | null {
+  if (currentItem() === null || pause.isPaused()) return null
+  const left = introEndsAt - Date.now()
+  return left > 0 ? left : null
 }
 
 function introLine(): string {
@@ -732,6 +739,7 @@ function render(): void {
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
+    introLeftMs: now === 'intro' ? introLeftMs() : null,
     waiting: now === 'waiting' ? waiting() : null,
     isTrying: waiting()?.item.id === tried,
     isStuck: (item) => troubleOf(item) !== null,

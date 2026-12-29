@@ -110,6 +110,28 @@
             </svg>
             <span id="conn" class="conn">Spajanje</span>
           </div>
+          <a
+            id="tv-join"
+            class="mp-icon-btn tv-corner-btn tv-corner-link"
+            href="/games/join"
+            tabindex="-1"
+            aria-label="Uđi s mobitela"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="6" y="2" width="12" height="20" rx="2.5" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+            <span>Uđi</span>
+          </a>
           <button
             id="btn-theme"
             class="mp-icon-btn tv-corner-btn"
@@ -202,7 +224,21 @@
             hidden
           >
             <span id="btn-secondary-label">Dalje</span>
-            <span class="keycap">&rarr;</span>
+            <span class="keycap" aria-hidden="true">
+              <svg
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+              >
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </span>
           </button>
         </div>
 
@@ -234,7 +270,21 @@
           >
             <span id="btn-host-qr-icon" class="pill-ic"></span>
             <span>Kod domaćina</span>
-            <span class="keycap">&darr;</span>
+            <span class="keycap" aria-hidden="true">
+              <svg
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+              >
+                <path d="M8 3v10M4 9l4 4 4-4" />
+              </svg>
+            </span>
           </button>
           <a class="pill" href="/games" data-action="hub">Sve igre</a>
         </div>

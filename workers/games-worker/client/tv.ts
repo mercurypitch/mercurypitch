@@ -327,6 +327,7 @@ function renderControls(): void {
     )
   }
   byId('btn-host-qr').hidden = room !== null && room.phase !== 'lobby'
+  byId('tv-join').hidden = room !== null && room.phase !== 'lobby'
   setHtml('btn-host-qr-icon', partyIconSvg('qrCode'))
   const muted = cues.isMuted()
   setHtml('btn-mute-icon', partyIconSvg(muted ? 'soundOff' : 'soundOn'))

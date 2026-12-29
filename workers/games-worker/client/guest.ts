@@ -4,6 +4,7 @@
 
 import { byId, escapeHtml, formatCode, randomHex, setText, store, } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
+import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
 import { applyPartyTheme, bindTapTooltips, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
@@ -71,6 +72,7 @@ function showScreen(active: Screen): void {
   const all: Screen[] = ['join', 'name', 'room', 'gone']
   for (const name of all) byId(`screen-${name}`).hidden = name !== active
   byId('conn').hidden = active !== 'room'
+  byId('open-tv').hidden = active === 'room'
   if (active !== 'room') byId('top').className = 'top'
 }
 
@@ -293,14 +295,12 @@ function joinByTypedCode(): void {
     return
   }
   err.textContent = ''
-  fetch(`/api/games/${wanted}`)
-    .then((res) => {
-      if (res.ok) window.location.href = `/G/${wanted}`
-      else err.textContent = COPY_HR.noRoom
-    })
-    .catch(() => {
-      err.textContent = COPY_HR.offlineJoin
-    })
+  void resolveRoomJoin(wanted, 'games').then((result) => {
+    if (result.kind === 'found') window.location.href = result.url
+    else
+      err.textContent =
+        result.kind === 'offline' ? COPY_HR.offlineJoin : COPY_HR.noRoom
+  })
 }
 
 function saveNameAndJoin(): void {
@@ -575,16 +575,12 @@ function handleBodyClick(event: MouseEvent): void {
       }
       lastBodyHtml = ''
     } else if (act === 'add-custom') {
-      const statement = (
-        document.getElementById('custom-statement') as HTMLInputElement | null
-      )?.value.trim()
-      const stanceA =
-        (document.getElementById('custom-stance-a') as HTMLInputElement | null)
-          ?.value ?? ''
-      const stanceB =
-        (document.getElementById('custom-stance-b') as HTMLInputElement | null)
-          ?.value ?? ''
-      if (statement === undefined || statement.length < 6) {
+      const readVal = (id: string): string =>
+        (document.getElementById(id) as HTMLInputElement | null)?.value ?? ''
+      const statement = readVal('custom-statement').trim()
+      const stanceA = readVal('custom-stance-a')
+      const stanceB = readVal('custom-stance-b')
+      if (statement.length < 6) {
         showToast('Upiši tvrdnju od barem 6 znakova.')
         return
       }

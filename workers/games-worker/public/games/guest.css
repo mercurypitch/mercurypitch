@@ -56,6 +56,33 @@ h1 {
   flex: none;
 }
 
+.header-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 11px;
+  margin-right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header-switch svg {
+  flex: none;
+  margin-right: 5px;
+}
+
+.header-switch[hidden] {
+  display: none;
+}
+
 .top-tools .mp-icon-btn + .mp-icon-btn {
   margin-left: 8px;
 }
@@ -88,6 +115,12 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 440px) {
+  .brand-sub {
+    display: none;
+  }
 }
 
 .conn {

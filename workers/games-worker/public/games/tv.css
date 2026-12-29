@@ -156,6 +156,24 @@ p {
   height: 1.35vw;
 }
 
+.tv-corner-link {
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 1.12vw;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tv-corner-link svg {
+  width: 1.2vw;
+  height: 1.2vw;
+  margin-right: 0.35vw;
+}
+
+.tv-corner-link[hidden] {
+  display: none;
+}
+
 .tv-corner-btn .mp-theme-dots i {
   width: 0.62vw;
   height: 0.62vw;
@@ -2062,13 +2080,23 @@ p {
 }
 
 .keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-left: 0.52vw;
-  padding: 0.12vw 0.46vw;
+  padding: 0.14vw 0.46vw;
   border-radius: 0.36vw;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.08);
   font-size: 0.92vw;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.keycap svg {
+  width: 1.05vw;
+  height: 1.05vw;
+  display: block;
 }
 
 .pill.is-primary .keycap {

@@ -217,15 +217,23 @@ body {
 }
 
 .keycap {
-  display: inline-block;
-  padding: 2px 8px;
-  margin: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  margin: 0 4px;
   border-radius: 6px;
   border: 1px solid var(--line-strong);
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink);
   font-weight: 650;
   font-size: 12.5px;
+  line-height: 1;
+}
+.keycap svg {
+  display: block;
 }
 
 @media (max-width: 720px) {
