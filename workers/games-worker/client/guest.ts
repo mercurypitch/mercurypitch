@@ -3,20 +3,21 @@
 // ============================================================
 
 import { byId, escapeHtml, formatCode, randomHex, setText, store, } from '../../party-shared/client/dom'
-import { partyIconSvg } from '../../party-shared/client/icons'
+import { canScanQr, openQrScanner } from '../../party-shared/client/qr-scan'
 import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
 import { applyPartyTheme, bindTapTooltips, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
-import { FLAVOR_BY_ID } from '../games/quiz/flavors'
 import type { QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, PublicPlayer, PublicRoomState, } from '../src/protocol'
 import { GAMES_ERROR_TEXT } from '../src/protocol'
+import { GAMES_QR_COPY, renderGameSwitchBarHtml, renderPlayersFoldHtml, renderPlayerStripHtml, renderRoomBodyWithFolds, } from './guest-chrome'
 import { renderDebatePhone, renderHostSetup, renderScoreboardPhone, } from './guest-debate'
 import { renderQuizLobbyPhone, renderQuizPhone, renderQuizScoreboardPhone, } from './guest-quiz'
+import { GAMES_GUIDE_OPTIONS } from './guide-copy'
 import { formatRemaining } from './tv-debate'
 
 type Screen = 'join' | 'name' | 'room' | 'gone'
@@ -36,6 +37,8 @@ let toastTimer = 0
 let lastBodyHtml = ''
 let lastPhaseKey = ''
 let lastRoomTheme: PartyThemeId | null = null
+let switchArmedUntil = 0
+let switchArmTimer = 0
 
 function hostStorageKey(roomCode: string): string {
   return `mp-games-host-${roomCode}`
@@ -109,22 +112,43 @@ function renderHeader(): void {
 
 function renderPlayersFold(state: PublicRoomState, isHost: boolean): void {
   setText('players-summary', COPY_HR.playersJoined(state.players.length))
-  byId('players-list').innerHTML = state.players
-    .map((p) => {
-      const canPromote = isHost && !p.isHost
-      return `
-        <li class="player-row">
-          <span class="player-row-left">
-            <strong class="player-row-name">${escapeHtml(p.name)}</strong>
-            ${p.isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
-          </span>
-          <span class="player-row-right">
-            <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
-            ${canPromote ? `<button type="button" class="host-pass-btn" data-make-host="${escapeHtml(p.id)}" aria-label="${escapeHtml(COPY_HR.makeHost)}" title="${escapeHtml(COPY_HR.makeHost)}">${partyIconSvg('hostCrown', 'mp-ic')}</button>` : ''}
-          </span>
-        </li>`
-    })
-    .join('')
+  byId('players-list').innerHTML = renderPlayersFoldHtml(state, isHost)
+}
+
+function buildRoomBodyHtml(
+  state: PublicRoomState,
+  self: PublicPlayer | undefined,
+  isHost: boolean,
+): string {
+  if (state.phase === 'lobby') {
+    const switcher = isHost ? renderGameSwitchBarHtml(state) : ''
+    if (state.gameId === 'quiz') {
+      return switcher + renderQuizLobbyPhone(state, self, isHost)
+    }
+    if (isHost) return switcher + renderHostSetup(state)
+    return `<section class="card"><h2 class="card-title">${escapeHtml(COPY_HR.waitingForHost)}</h2></section>`
+  }
+  if (state.phase === 'playing') {
+    return state.gameId === 'quiz'
+      ? renderQuizPhone(state, self, isHost, Date.now())
+      : renderDebatePhone(state, isHost, Date.now())
+  }
+  if (state.phase === 'scoreboard') {
+    return state.gameId === 'quiz'
+      ? renderQuizScoreboardPhone(state, isHost, false)
+      : renderScoreboardPhone(state, isHost, false)
+  }
+  return ''
+}
+
+function buildPhaseKey(state: PublicRoomState): string {
+  const sb = state.scoreboardOpen ? 1 : 0
+  if (state.gameId === 'quiz') {
+    const q = state.quiz
+    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${q?.myQuiz?.locked === true ? 1 : 0}:${q?.myQuiz?.hintsBought ?? 0}`
+  }
+  const d = state.debate
+  return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`
 }
 
 function renderRoom(): void {
@@ -138,50 +162,17 @@ function renderRoom(): void {
   const isHost = self?.isHost === true
 
   byId('btn-end').hidden = !isHost
+  const switchBtn = byId('btn-switch-game')
+  switchBtn.hidden = !isHost || room.phase === 'lobby'
+  if (Date.now() >= switchArmedUntil) {
+    switchBtn.textContent = 'Promijeni igru'
+  }
   if (self !== undefined) {
-    const flavorChip =
-      room.gameId === 'quiz'
-        ? `<img class="me-avatar" src="${escapeHtml(FLAVOR_BY_ID[self.flavorId].image)}" alt="" style="border-color:${FLAVOR_BY_ID[self.flavorId].accent}" />`
-        : ''
-    byId('player-strip').innerHTML = `
-      <div class="me-badge">
-        ${flavorChip}
-        <span class="me-name">${escapeHtml(self.name)}</span>
-        ${isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
-      </div>
-      <div class="me-points">${escapeHtml(COPY_HR.pointsShort(self.points))}</div>`
+    byId('player-strip').innerHTML = renderPlayerStripHtml(room, self, isHost)
   }
 
-  let bodyHtml = ''
-  if (room.phase === 'lobby') {
-    if (room.gameId === 'quiz') {
-      bodyHtml = renderQuizLobbyPhone(room, self, isHost)
-    } else if (isHost) {
-      bodyHtml = renderHostSetup(room)
-    } else {
-      bodyHtml = `
-        <section class="card">
-          <h2 class="card-title">${escapeHtml(COPY_HR.waitingForHost)}</h2>
-        </section>`
-    }
-  } else if (room.phase === 'playing') {
-    bodyHtml =
-      room.gameId === 'quiz'
-        ? renderQuizPhone(room, self, isHost, Date.now())
-        : renderDebatePhone(room, isHost, Date.now())
-  } else if (room.phase === 'scoreboard') {
-    bodyHtml =
-      room.gameId === 'quiz'
-        ? renderQuizScoreboardPhone(room, isHost, false)
-        : renderScoreboardPhone(room, isHost, false)
-  }
-
-  const phaseKey =
-    room.gameId === 'quiz'
-      ? `${room.gameId}:${room.phase}:${room.scoreboardOpen ? 1 : 0}:${room.quiz?.questionIndex ?? -1}:${room.quiz?.phase ?? ''}:${room.quiz?.myQuiz?.locked === true ? 1 : 0}:${room.quiz?.myQuiz?.hintsBought ?? 0}`
-      : `${room.gameId}:${room.phase}:${room.scoreboardOpen ? 1 : 0}:${room.debate?.matchNumber ?? -1}:${room.debate?.round ?? -1}:${room.debate?.phase ?? ''}`
-
-  // Avoid clobbering focused inputs while typing, unless the game phase itself advanced.
+  const bodyHtml = buildRoomBodyHtml(room, self, isHost)
+  const phaseKey = buildPhaseKey(room)
   const activeEl = document.activeElement
   const activeId = activeEl?.id ?? ''
   const isTyping =
@@ -189,27 +180,9 @@ function renderRoom(): void {
     (activeId.indexOf('custom-') === 0 || activeId.indexOf('quiz-') === 0)
   const phaseChanged = phaseKey !== lastPhaseKey
   if ((phaseChanged || !isTyping) && bodyHtml !== lastBodyHtml) {
-    const container = byId('room-body')
-    const openFolds: string[] = []
-    const existingFolds = container.querySelectorAll('details[data-fold]')
-    for (let i = 0; i < existingFolds.length; i += 1) {
-      const f = existingFolds[i] as HTMLDetailsElement
-      if (f.open) {
-        const key = f.getAttribute('data-fold')
-        if (key !== null) openFolds.push(key)
-      }
-    }
     lastPhaseKey = phaseKey
     lastBodyHtml = bodyHtml
-    container.innerHTML = bodyHtml
-    if (!phaseChanged && openFolds.length > 0) {
-      const nextFolds = container.querySelectorAll('details[data-fold]')
-      for (let i = 0; i < nextFolds.length; i += 1) {
-        const f = nextFolds[i] as HTMLDetailsElement
-        const key = f.getAttribute('data-fold')
-        if (key !== null && openFolds.indexOf(key) !== -1) f.open = true
-      }
-    }
+    renderRoomBodyWithFolds(byId('room-body'), bodyHtml, phaseChanged)
   }
   byId('players-fold').hidden = false
   renderPlayersFold(room, isHost)
@@ -635,6 +608,19 @@ function handleBodyClick(event: MouseEvent): void {
     return
   }
 
+  const selectGameBtn = target.closest('[data-select-game]')
+  if (selectGameBtn !== null) {
+    const picked = selectGameBtn.getAttribute('data-select-game')
+    if (
+      (picked === 'debate' || picked === 'quiz') &&
+      room !== null &&
+      room.gameId !== picked
+    ) {
+      send({ t: 'selectGame', gameId: picked })
+    }
+    return
+  }
+
   const guessBtn = target.closest('[data-guess-side]')
   if (guessBtn !== null) {
     const side = guessBtn.getAttribute('data-guess-side')
@@ -653,6 +639,22 @@ function bind(): void {
   byId('join-form').addEventListener('submit', (e) => {
     e.preventDefault()
     joinByTypedCode()
+  })
+  const scanBtn = byId('scan-qr')
+  scanBtn.hidden = !canScanQr()
+  scanBtn.addEventListener('click', () => {
+    openQrScanner({
+      decoderUrl: '/games/build/qr-decoder.js',
+      copy: GAMES_QR_COPY,
+      onResult: (target) => {
+        if (target.kind === 'url') {
+          window.location.href = target.url
+        } else {
+          byId<HTMLInputElement>('join-code').value = formatCode(target.code)
+          joinByTypedCode()
+        }
+      },
+    })
   })
   byId('name-form').addEventListener('submit', (e) => {
     e.preventDefault()
@@ -707,6 +709,26 @@ function bind(): void {
     showScreen('name')
     byId<HTMLInputElement>('name-input').focus()
   })
+  byId('btn-switch-game').addEventListener('click', () => {
+    if (room === null || me()?.isHost !== true) return
+    const now = Date.now()
+    const btn = byId('btn-switch-game')
+    if (now < switchArmedUntil) {
+      switchArmedUntil = 0
+      window.clearTimeout(switchArmTimer)
+      btn.textContent = 'Promijeni igru'
+      const other = room.gameId === 'quiz' ? 'debate' : 'quiz'
+      send({ t: 'selectGame', gameId: other })
+      return
+    }
+    switchArmedUntil = now + 3500
+    btn.textContent = 'Dodirni opet za prebacivanje'
+    window.clearTimeout(switchArmTimer)
+    switchArmTimer = window.setTimeout(() => {
+      switchArmedUntil = 0
+      btn.textContent = 'Promijeni igru'
+    }, 3600)
+  })
   byId('btn-end').addEventListener('click', () => {
     send({ t: 'end' })
   })
@@ -740,46 +762,7 @@ mountThemeSwitcher(byId('btn-theme'), (theme) => {
     send({ t: 'setTheme', theme })
   }
 })
-mountGuideOverlay(byId('btn-guide'), {
-  title: 'Kako se igra',
-  rules: [
-    'Skeniraj QR kod mobitelom. TV je pozornica, mobitel je tvoj kontroler.',
-    'Prvi igrač je domaćin i bira pravila. Ulogu domaćina možeš prenijeti bilo kome u listi igrača.',
-    'Dodirni ikonu ako želiš kratko objašnjenje što radi.',
-  ],
-  icons: [
-    {
-      icon: 'leadMic',
-      title: '1. Glavni argument',
-      desc: 'Govori prvi i otvara rundu u svojoj personi.',
-    },
-    {
-      icon: 'replicaBolt',
-      title: '2. Replika',
-      desc: 'Kratki protunapad odmah nakon protivnika.',
-    },
-    {
-      icon: 'secretMask',
-      title: 'Tajna persona',
-      desc: 'Samo govornik vidi ulogu, publika pogađa na kraju.',
-    },
-    {
-      icon: 'stealHeist',
-      title: 'Krađa bodova',
-      desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
-    },
-    {
-      icon: 'hintBulb',
-      title: 'Hint + 50/50',
-      desc: 'Otključava trag i briše dva kriva odgovora.',
-    },
-    {
-      icon: 'hostCrown',
-      title: 'Prenesi domaćina',
-      desc: 'Prebacuje vođenje igre drugom igraču.',
-    },
-  ],
-})
+mountGuideOverlay(byId('btn-guide'), GAMES_GUIDE_OPTIONS)
 setText('tv-address', `${window.location.host}/games`)
 bind()
 parseRoute()

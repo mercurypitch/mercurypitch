@@ -19,6 +19,7 @@ import type { PlayableGameId } from '../games/registry'
 import { COPY_HR } from '../src/i18n-hr'
 import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
 import { spawnReactionBurst } from './reactions'
+import { GAMES_GUIDE_OPTIONS } from './guide-copy'
 import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
 import { quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
 import { renderScoreboardSky } from './tv-scoreboard'
@@ -511,31 +512,150 @@ function startFreshRoom(): void {
 
 let themeHandle: { isOpen: () => boolean } | null = null
 let guideHandle: { isOpen: () => boolean } | null = null
+let switchPromptOpen = false
+let switchFocus = 0
+const SWITCH_IDS = ['switch-confirm', 'switch-keep', 'switch-fresh'] as const
+
+function gameTitleOf(id: PlayableGameId): string {
+  return id === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
+}
+
+function renderSwitchFocus(): void {
+  for (let i = 0; i < SWITCH_IDS.length; i += 1) {
+    byId(SWITCH_IDS[i]).classList.toggle('is-focused', i === switchFocus)
+  }
+}
+
+function openSwitchPrompt(
+  active: PlayableGameId,
+  wanted: PlayableGameId,
+): void {
+  switchPromptOpen = true
+  switchFocus = 0
+  setText('switch-title', `U tijeku je ${gameTitleOf(active)}`)
+  setText(
+    'switch-copy',
+    `Ova soba već ima aktivnu igru. Želiš li prebaciti sve igrače na ${gameTitleOf(wanted)} ili nastaviti trenutnu igru?`,
+  )
+  setText('switch-confirm', `Prebaci na ${gameTitleOf(wanted)}`)
+  setText('switch-keep', `Nastavi ${gameTitleOf(active)}`)
+  renderSwitchFocus()
+  byId('switch-prompt').hidden = false
+}
+
+function closeSwitchPrompt(): void {
+  switchPromptOpen = false
+  byId('switch-prompt').hidden = true
+}
+
+function runSwitchChoice(choice: 'switch' | 'keep' | 'fresh'): void {
+  closeSwitchPrompt()
+  if (choice === 'switch') {
+    send({ t: 'selectGame', gameId: requestedGame() })
+  } else if (choice === 'fresh') {
+    startFreshRoom()
+  } else if (room !== null) {
+    window.history.replaceState(null, '', `/games/tv?game=${room.gameId}`)
+  }
+}
+
+function handleActionClick(action: string | null): void {
+  if (action === 'ok') {
+    triggerPrimary()
+  } else if (action === 'next') {
+    triggerSecondary()
+  } else if (action === 'mute') {
+    if (!cues.isMuted() && cues.isLocked()) {
+      cues.unlock()
+    } else {
+      cues.setMuted(!cues.isMuted())
+      if (!cues.isMuted()) cues.unlock()
+    }
+    renderControls()
+  } else if (action === 'scoreboard') {
+    send({ t: 'toggleScoreboard' })
+  } else if (action === 'host') {
+    toggleHostQr()
+  } else if (action === 'new') {
+    startFreshRoom()
+  }
+}
+
+function handleSwitchKey(event: KeyboardEvent, key: number): void {
+  if (key === KEY.left || key === KEY.up) {
+    event.preventDefault()
+    switchFocus = (switchFocus + SWITCH_IDS.length - 1) % SWITCH_IDS.length
+    renderSwitchFocus()
+  } else if (key === KEY.right || key === KEY.down) {
+    event.preventDefault()
+    switchFocus = (switchFocus + 1) % SWITCH_IDS.length
+    renderSwitchFocus()
+  } else if (key === KEY.ok || key === KEY.colorGreen || key === KEY.digit1) {
+    event.preventDefault()
+    const choices = ['switch', 'keep', 'fresh'] as const
+    runSwitchChoice(choices[switchFocus] ?? 'switch')
+  } else if (
+    key === KEY.colorRed ||
+    key === KEY.digit0 ||
+    key === KEY.escape ||
+    key === KEY.backTizen
+  ) {
+    event.preventDefault()
+    runSwitchChoice('keep')
+  }
+}
+
+function handleTvKey(event: KeyboardEvent, key: number): void {
+  if (key === KEY.ok || key === KEY.colorGreen || key === KEY.digit1) {
+    event.preventDefault()
+    fillScreen()
+    triggerPrimary()
+  } else if (
+    key === KEY.right ||
+    key === KEY.colorYellow ||
+    key === KEY.digit2
+  ) {
+    event.preventDefault()
+    triggerSecondary()
+  } else if (key === KEY.colorBlue || key === KEY.digit3 || key === KEY.info) {
+    event.preventDefault()
+    if (room?.phase === 'lobby') toggleHostQr()
+    else send({ t: 'toggleScoreboard' })
+  } else if (key === KEY.down) {
+    event.preventDefault()
+    toggleHostQr()
+  } else if (key === KEY.colorRed || key === KEY.digit0) {
+    if (room?.scoreboardOpen === true) {
+      event.preventDefault()
+      send({ t: 'toggleScoreboard' })
+    } else if (hostCode) {
+      event.preventDefault()
+      toggleHostQr()
+    }
+  } else if (key === KEY.escape || key === KEY.backTizen) {
+    event.preventDefault()
+    if (room?.scoreboardOpen === true) {
+      send({ t: 'toggleScoreboard' })
+    } else {
+      window.location.href = '/games'
+    }
+  }
+}
 
 function bindEvents(): void {
   document.addEventListener('click', (event) => {
     const target = event.target
     if (!(target instanceof Element)) return
-    const btn = target.closest('[data-action]')
-    if (btn === null) return
-    const action = btn.getAttribute('data-action')
-    if (action === 'ok') triggerPrimary()
-    else if (action === 'next') triggerSecondary()
-    else if (action === 'mute') {
-      if (!cues.isMuted() && cues.isLocked()) {
-        cues.unlock()
-      } else {
-        cues.setMuted(!cues.isMuted())
-        if (!cues.isMuted()) cues.unlock()
+    const sw = target.closest('[data-switch]')
+    if (sw !== null) {
+      const choice = sw.getAttribute('data-switch')
+      if (choice === 'switch' || choice === 'keep' || choice === 'fresh') {
+        runSwitchChoice(choice)
       }
-      renderControls()
-    } else if (action === 'scoreboard') {
-      send({ t: 'toggleScoreboard' })
-    } else if (action === 'host') {
-      toggleHostQr()
-    } else if (action === 'new') {
-      startFreshRoom()
+      return
     }
+    const btn = target.closest('[data-action]')
+    if (btn !== null) handleActionClick(btn.getAttribute('data-action'))
   })
 
   // Unlock Web Audio on the very first interaction anywhere on the TV page.
@@ -547,24 +667,20 @@ function bindEvents(): void {
   document.addEventListener('pointerdown', unlockOnce, true)
   document.addEventListener('keydown', unlockOnce, true)
 
-  document.addEventListener('keydown', (event) => {
-    if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true) return
-    const key = event.keyCode || event.which
-    if (key === KEY.ok) {
-      event.preventDefault()
-      fillScreen()
-      triggerPrimary()
-    } else if (key === KEY.right) {
-      event.preventDefault()
-      triggerSecondary()
-    } else if (key === KEY.down) {
-      event.preventDefault()
-      toggleHostQr()
-    } else if (key === KEY.escape || key === KEY.backTizen) {
-      event.preventDefault()
-      window.location.href = '/games'
-    }
-  })
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      const key = event.keyCode || event.which
+      if (switchPromptOpen) {
+        handleSwitchKey(event, key)
+        return
+      }
+      if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true)
+        return
+      handleTvKey(event, key)
+    },
+    true,
+  )
 }
 
 function onServerMessage(msg: GamesServerMessage): void {
@@ -576,8 +692,12 @@ function onServerMessage(msg: GamesServerMessage): void {
     if (room.theme !== currentPartyTheme()) {
       applyPartyTheme(room.theme, true)
     }
-    if (first && room.phase === 'lobby' && room.gameId !== requestedGame()) {
-      send({ t: 'selectGame', gameId: requestedGame() })
+    if (first && room.gameId !== requestedGame()) {
+      if (room.phase === 'lobby') {
+        send({ t: 'selectGame', gameId: requestedGame() })
+      } else if (room.phase === 'playing' || room.phase === 'scoreboard') {
+        openSwitchPrompt(room.gameId, requestedGame())
+      }
     }
     handleAudioCues(room)
     render()
@@ -628,46 +748,7 @@ async function boot(): Promise<void> {
   themeHandle = mountThemeSwitcher(byId('btn-theme'), (theme) => {
     send({ t: 'setTheme', theme })
   })
-  guideHandle = mountGuideOverlay(byId('btn-guide'), {
-    title: 'Kako se igra',
-    rules: [
-      'Skeniraj QR kod mobitelom. TV je pozornica, mobitel je tvoj kontroler.',
-      'Prvi igrač je domaćin i bira pravila. Ulogu domaćina možeš prenijeti bilo kome u listi igrača.',
-      'Dodirni ikonu ako želiš kratko objašnjenje što radi.',
-    ],
-    icons: [
-      {
-        icon: 'leadMic',
-        title: '1. Glavni argument',
-        desc: 'Govori prvi i otvara rundu u svojoj personi.',
-      },
-      {
-        icon: 'replicaBolt',
-        title: '2. Replika',
-        desc: 'Kratki protunapad odmah nakon protivnika.',
-      },
-      {
-        icon: 'secretMask',
-        title: 'Tajna persona',
-        desc: 'Samo govornik vidi ulogu, publika pogađa na kraju.',
-      },
-      {
-        icon: 'stealHeist',
-        title: 'Krađa bodova',
-        desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
-      },
-      {
-        icon: 'hintBulb',
-        title: 'Hint + 50/50',
-        desc: 'Otključava trag i briše dva kriva odgovora.',
-      },
-      {
-        icon: 'hostCrown',
-        title: 'Prenesi domaćina',
-        desc: 'Prebacuje vođenje igre drugom igraču.',
-      },
-    ],
-  })
+  guideHandle = mountGuideOverlay(byId('btn-guide'), GAMES_GUIDE_OPTIONS)
   bindEvents()
   window.setInterval(tickClock, 250)
   await showPhoneGuardIfNeeded()

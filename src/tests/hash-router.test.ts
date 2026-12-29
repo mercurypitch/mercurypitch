@@ -899,3 +899,25 @@ describe('Studio route', () => {
     expect(parseHash(buildHash(route))).toEqual(route)
   })
 })
+
+describe('Login route', () => {
+  it('parses #/login with optional safe same-origin return path and rejects external URLs', () => {
+    expect(parseHash('#/login')).toEqual({ type: 'login', returnTo: null })
+    expect(parseHash('#/login?return=%2FP%2FABCD2345')).toEqual({
+      type: 'login',
+      returnTo: '/P/ABCD2345',
+    })
+    expect(parseHash('#/login?return=https%3A%2F%2Fevil.example')).toEqual({
+      type: 'login',
+      returnTo: null,
+    })
+    expect(parseHash('#/login?return=%2F%2Fevil.example')).toEqual({
+      type: 'login',
+      returnTo: null,
+    })
+    expect(buildHash({ type: 'login', returnTo: '/P/ABCD2345' })).toBe(
+      '/login?return=%2FP%2FABCD2345',
+    )
+    expect(buildHash({ type: 'login', returnTo: null })).toBe('/login')
+  })
+})

@@ -79,7 +79,12 @@ function mountRouter(options: {
   const openPlan = vi.fn()
   const closePlan = vi.fn()
   const dismissWelcome = vi.fn()
-  const openSettingsSection = vi.fn()
+  const openSettingsSection = vi.fn(() => {
+    if (options.reactiveActiveTab === true && !build.native) {
+      updateActiveTab(TAB_SETTINGS)
+    }
+  })
+  const openLoginRoute = vi.fn()
   const setActiveUvrSessionId = vi.fn()
 
   const Fixture = () => {
@@ -105,6 +110,7 @@ function mountRouter(options: {
       handleShareShort: vi.fn(),
       handleBillingReturn: vi.fn(),
       openSettingsSection,
+      openLoginRoute,
       settingsSection: () => 'account',
       openAdminContent,
       closeAdminContent,
@@ -162,6 +168,7 @@ function mountRouter(options: {
     closePlan,
     dismissWelcome,
     openSettingsSection,
+    openLoginRoute,
     setActiveUvrSessionId,
   }
 }
@@ -1073,5 +1080,27 @@ describe('Voice constellation hash navigation', () => {
       expect(router.setVoiceConstellationOpen).toHaveBeenCalledWith(true),
     )
     expect(router.closeResetPassword).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useHashRouter — login route', () => {
+  afterEach(() => {
+    cleanup()
+    build.native = false
+  })
+
+  it('dismisses welcome, opens account settings, triggers openLoginRoute, and normalizes the hash', async () => {
+    history.replaceState(null, '', '#/login?return=%2FP%2FABCD2345')
+    const router = mountRouter({
+      closeAdminContent: () => true,
+      showAdminContentStudio: false,
+      reactiveActiveTab: true,
+    })
+    await waitFor(() =>
+      expect(router.openLoginRoute).toHaveBeenCalledWith('/P/ABCD2345'),
+    )
+    expect(router.dismissWelcome).toHaveBeenCalled()
+    expect(router.openSettingsSection).toHaveBeenCalledWith('account')
+    expect(window.location.hash).toBe('#/settings/account')
   })
 })

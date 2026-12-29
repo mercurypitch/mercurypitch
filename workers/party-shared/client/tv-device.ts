@@ -24,7 +24,12 @@ export const KEY = {
   colorRed: 403,
   colorGreen: 404,
   colorYellow: 405,
+  colorBlue: 406,
   info: 457,
+  digit0: 48,
+  digit1: 49,
+  digit2: 50,
+  digit3: 51,
   backTizen: 10009,
 }
 
@@ -47,7 +52,9 @@ export function setKeepAwakeVideo(
 ): void {
   const video = byId<HTMLVideoElement>('keepawake')
   if (on) {
-    if (video.getAttribute('src') === null) video.setAttribute('src', src)
+    const alreadySet = video.getAttribute('src') === src
+    if (!alreadySet) video.setAttribute('src', src)
+    if (alreadySet && !video.paused) return
     const playing = video.play() as Promise<void> | undefined
     if (playing !== undefined && typeof playing.catch === 'function') {
       playing.catch(() => undefined)
@@ -58,6 +65,38 @@ export function setKeepAwakeVideo(
     video.removeAttribute('src')
     video.load()
   }
+}
+
+export interface TvMediaSessionHandlers {
+  onPlay?: () => void
+  onPause?: () => void
+  onNext?: () => void
+}
+
+/** Hooks OS-level remote Play/Pause/Next buttons (Samsung One Remote) via MediaSession. */
+export function bindTvMediaSession(handlers: TvMediaSessionHandlers): void {
+  const ms = (
+    navigator as Navigator & {
+      mediaSession?: {
+        setActionHandler?: (
+          action: string,
+          handler: (() => void) | null,
+        ) => void
+      }
+    }
+  ).mediaSession
+  if (ms === undefined || typeof ms.setActionHandler !== 'function') return
+  const bind = (action: string, fn: (() => void) | undefined): void => {
+    if (fn === undefined) return
+    try {
+      ms.setActionHandler?.(action, fn)
+    } catch {
+      // Unsupported media session action on this browser.
+    }
+  }
+  bind('play', handlers.onPlay)
+  bind('pause', handlers.onPause)
+  bind('nexttrack', handlers.onNext)
 }
 
 type WakeLockNavigator = Navigator & {

@@ -7,7 +7,7 @@
 // (data-action) that a click works.
 
 import { byId } from './common'
-import { KEY } from './tv-device'
+import { bindTvMediaSession, KEY } from './tv-device'
 
 export type RemoteAction =
   | 'ok'
@@ -61,6 +61,8 @@ const isSlideArrow = (key: number): boolean =>
 function sliderAction(key: number): RemoteAction | null {
   switch (key) {
     case KEY.ok:
+    case KEY.colorGreen:
+    case KEY.digit1:
       return 'leave'
     case KEY.left:
       return 'softer'
@@ -71,6 +73,8 @@ function sliderAction(key: number): RemoteAction | null {
       return 'leave'
     case KEY.escape:
     case KEY.backTizen:
+    case KEY.colorRed:
+    case KEY.digit0:
       return 'cancel'
     default:
       return null
@@ -84,20 +88,25 @@ function keyAction(key: number): RemoteAction | null {
       return 'slide'
     case KEY.ok:
     case KEY.colorGreen:
+    case KEY.digit1:
       return 'ok'
     case KEY.right:
     case KEY.fastForward:
     case KEY.nextTrack:
     case KEY.nextTrackTizen:
     case KEY.colorYellow:
+    case KEY.digit2:
       return 'skip'
     case KEY.up:
     case KEY.down:
-    case KEY.colorRed:
+    case KEY.colorBlue:
+    case KEY.digit3:
     case KEY.info:
       return 'updown'
     case KEY.escape:
     case KEY.backTizen:
+    case KEY.colorRed:
+    case KEY.digit0:
       return 'back'
     case KEY.play:
       return 'play'
@@ -236,6 +245,18 @@ export function bindRemote(handlers: RemoteHandlers): void {
   document.addEventListener('mouseover', onPointerMove)
   document.addEventListener('click', onClick)
   document.addEventListener('wheel', onWheel, { passive: true })
+  const media =
+    (label: string, action: RemoteAction): (() => void) =>
+    () => {
+      handlers.onNote(`mediaSession ${label}`)
+      handlers.onTouch()
+      handlers.onAction(action)
+    }
+  bindTvMediaSession({
+    onPlay: media('play', 'play'),
+    onPause: media('pause', 'pause'),
+    onNext: media('nexttrack', 'skip'),
+  })
 }
 
 /** A click on the YouTube player moves key focus into its frame, where the

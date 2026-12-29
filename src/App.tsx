@@ -1473,6 +1473,11 @@ const AppShell: Component<AppProps> = (props) => {
     handleShareShort,
     handleBillingReturn,
     openSettingsSection,
+    openLoginRoute: (returnTo) => {
+      void import('@/features/routing/login-route').then((m) =>
+        m.handleLoginRoute(returnTo),
+      )
+    },
     settingsSection,
     openAdminContent: requestAdminContentSection,
     closeAdminContent: requestCloseAdminContentStudio,
@@ -2613,6 +2618,15 @@ const AppShell: Component<AppProps> = (props) => {
     // The plan's answers go up on the same transition, once there is a real
     // account to send them to (plan-sync.ts).
     void syncPlan()
+    try {
+      if (sessionStorage.getItem('mp:loginReturn') !== null) {
+        void import('@/features/routing/login-route').then((m) =>
+          m.maybeFollowLoginReturn(),
+        )
+      }
+    } catch {
+      // Storage unavailable.
+    }
   })
 
   // Restore the imported song behind the current melody on reload. Melodies

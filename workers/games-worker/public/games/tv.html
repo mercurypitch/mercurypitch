@@ -291,6 +291,40 @@
       </footer>
     </div>
 
+    <div id="switch-prompt" class="mp-guide-backdrop" hidden>
+      <div
+        class="mp-guide-sheet switch-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="switch-title"
+      >
+        <h2 id="switch-title" class="switch-title"></h2>
+        <p id="switch-copy" class="switch-copy"></p>
+        <div class="switch-actions">
+          <button
+            id="switch-confirm"
+            class="cta-btn switch-btn is-focused"
+            type="button"
+            data-switch="switch"
+          ></button>
+          <button
+            id="switch-keep"
+            class="ghost-btn switch-btn"
+            type="button"
+            data-switch="keep"
+          ></button>
+          <button
+            id="switch-fresh"
+            class="ghost-btn switch-btn is-subtle"
+            type="button"
+            data-switch="fresh"
+          >
+            Nova prazna soba
+          </button>
+        </div>
+      </div>
+    </div>
+
     <video id="keepawake" class="keepawake" muted loop playsinline></video>
     <script src="/games/build/tv.js"></script>
   </body>

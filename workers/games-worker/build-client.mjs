@@ -30,14 +30,22 @@ const pages = {
 
 mkdirSync(out, { recursive: true })
 
-await esbuild.build({
-  ...pages,
-  entryPoints: {
-    hub: 'client/hub.ts',
-    tv: 'client/tv.ts',
-    guest: 'client/guest.ts',
-  },
-})
+await Promise.all([
+  esbuild.build({
+    ...pages,
+    entryPoints: {
+      hub: 'client/hub.ts',
+      tv: 'client/tv.ts',
+      guest: 'client/guest.ts',
+    },
+  }),
+  esbuild.build({
+    ...pages,
+    entryPoints: { 'qr-decoder': '../party-shared/client/qr-decoder.ts' },
+    target: ['chrome87', 'safari14'],
+    minify: true,
+  }),
+])
 
 assertTvCompatible(out, ['hub', 'tv', 'guest'])
 copyBrandAssets(repo, out)

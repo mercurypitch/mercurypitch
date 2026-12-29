@@ -173,15 +173,20 @@ describe('a key on the remote', () => {
     expect(actions).toEqual(['ok'])
   })
 
-  it('maps Samsung Tizen media and color keys to stage actions', () => {
+  it('maps Samsung Tizen media, color, and digit keys to stage actions', () => {
     for (const code of [
       KEY.stop,
       KEY.rewind,
       KEY.nextTrackTizen,
-      KEY.colorRed,
       KEY.colorGreen,
+      KEY.digit1,
       KEY.colorYellow,
+      KEY.digit2,
+      KEY.colorBlue,
+      KEY.digit3,
       KEY.info,
+      KEY.colorRed,
+      KEY.digit0,
     ]) {
       key('keydown', code)
       key('keyup', code)
@@ -190,10 +195,24 @@ describe('a key on the remote', () => {
       'pause',
       'slide',
       'skip',
-      'updown',
+      'ok',
       'ok',
       'skip',
+      'skip',
       'updown',
+      'updown',
+      'updown',
+      'back',
+      'back',
     ])
+
+    // Red and digit 0 also cancel the open vocals slider; Green/digit 1 keep it.
+    actions = []
+    isSliding = true
+    for (const code of [KEY.colorGreen, KEY.digit1, KEY.colorRed, KEY.digit0]) {
+      key('keydown', code)
+      key('keyup', code)
+    }
+    expect(actions).toEqual(['leave', 'leave', 'cancel', 'cancel'])
   })
 })
