@@ -9,6 +9,121 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.40] - 2026-12-30
+
+220 commits on `main` since `v0.9.39` (`a31828260`, which cherry-picked six
+PRs onto `v0.9.38`), up to `a160d16f7`. Everything in `0.9.39` is already on
+`main`; this release ships the full living-room TV suite (`party-worker` and
+`games-worker`), `0076_party_collections.sql`, Jam relay sharing, audio/TV/iOS
+fixes, and native/i18n work accumulated since `v0.9.38`. The website still
+ships English alone (`WEB_LOCALES = ['en']`).
+
+### At the tag
+
+- **First production deploy of Karaoke Party (`mercury-pitch-party`) and Party
+  Games (`mercury-pitch-games`) (#1838, #1842).** `build.yml` now chains
+  `deploy-party-prod` (`mercurypitch.com/tv*`, `/party*`, `/P/*`, `/H/*`,
+  `/api/party*`) and `deploy-games-prod` (`mercurypitch.com/games*`, `/G/*`,
+  `/GH/*`, `/api/games*`) after `deploy-db-prod` and `build-and-deploy`. Both
+  use SQLite-backed Durable Objects (`PartyRoom` and `GameRoom`).
+- **Dev-only gating on Party Games (#1848).** `workers/games-worker/wrangler.jsonc`
+  keeps `GAMES_DEV_FEATURES = "0"` in `env.prod`, so production serves Croatian
+  Party Games only and `/games/collections` returns `404` until flipped to
+  `"1"`. `env.dev` keeps `"1"` for dev testing.
+- **Database migration `0076_party_collections.sql` (#1848).** Additive
+  `CREATE TABLE IF NOT EXISTS partyCollections` + `idx_party_collections_user`
+  for account-synced private quiz and debate decks (`USER_OWNED_TABLES` in
+  `auth.ts`, generic `/api/partyCollections` CRUD). Applied automatically by
+  `deploy-db.yml` before the prod DB worker deploys.
+- **Jam relay quota for Karaoke Party.** `workers/jam-worker` separates a
+  relay share for `party-worker` (`RelayAccess` / `RelayDesk`). `deploy-db-prod`
+  deploys Jam first so `mercury-pitch-party` binds the updated entrypoint.
+- **Offline service worker bypass (`src/lib/sw-runtime.ts`).** `isPartyPath`
+  now bypasses `/tv`, `/party`, `/P/*`, `/H/*`, `/games`, `/G/*`, and `/GH/*`
+  so guests with the installed PWA land in the TV/phone workers instead of the
+  cached studio shell. Returning PWA users need one reload after `0.9.40`
+  installs; fresh visitors and TV/QR scans hit `/games` immediately.
+  `STANDALONE_DOCUMENT_PATHS` also excludes dev-only `/highway-check` and
+  `/instrument-rooms`.
+- **Production secrets.** `assert-prod-trader-details.mjs` passes;
+  `check-prod-secrets.mjs` reports only `REVENUECAT_SECRET_KEY` and
+  `REVENUECAT_PROJECT_ID` unset on prod API worker (non-blocking, native
+  RevenueCat customer deletion cleanup only). No new links to
+  `about.mercurypitch.com` were introduced, so no landing release is required.
+- **Social cards.** `pnpm run og:versions` confirms all 14 OG cards match
+  their on-disk sha256 hashes (`og-image-cache-busting.test.ts` passes).
+
+### Party Games (`workers/games-worker`)
+
+- **Platform & two games (#1838, #1842).** TV hub (`/games`), TV stage
+  (`/games/tv`), QR phone join (`/games/join`, `/G/<code>`, `/GH/<code>/<token>`),
+  4-theme stage (`Obsidian`, `Neon Party`, `Velvet`, `Cobalt`) shared via
+  `workers/party-shared`, Bez Filtera (3-16 player persona debate), and Kviz
+  na Eks (154 Croatian questions across 5 formats, 12 avatars, lifelines).
+- **Croatian Potjera voiceover demo & reveal auto-advance (#1846).** 12
+  bundled ElevenLabs `eleven_v3` Mihael question + reveal MP3 clips
+  (`voice-demo.ts`), synced TV reading phase before answer countdown, optional
+  host toggle, and auto-advance past reveal explanations.
+- **TV/phone UX & remote polish (#1843, #1844, #1845, #1849).** Universal
+  `/games/join` routing into Karaoke Party rooms, smooth SVG countdown rings,
+  mobile QR scanner, `#/login?return=...` return flow, Samsung TV color/digit
+  remote bindings, game-switch confirmation modal, larger TV `?` guide, tabbed
+  `Game info` / `Settings` modal with breathing scroll margins, frosted
+  top-down mobile hamburger sheet (`mobile-menu.ts`), and CSP `connect-src`
+  allowing `api-dev.mercurypitch.com` and `api.mercurypitch.com`.
+- **Dev-only EN packs & Custom Collection Maker (#1848, #1849).** Full English
+  UI and international EN debate/quiz decks plus TokenCircles-inspired
+  LineForm `/games/collections` editor with inline validation, gated behind
+  `GAMES_DEV_FEATURES = "1"` (dev/LAN only).
+
+### Karaoke Party (`workers/party-worker`)
+
+- **Original singer control & steady phone clock.** Original vocal level
+  slider on phones and TV remote (with Off stop, OK confirm, Back cancel,
+  held-arrow repeat, and custom Safari track), per-send reconciliation, and
+  clock smoothing across 3 s network spikes and stalls.
+- **YouTube timed lyrics & MercuryWave stage (#1841, #1843, #1844, #1847).**
+  LRCLIB search, custom search/LRC relay, beside/below TV layouts, host timing
+  offset, per-word interpolation, concert marquee queue, Zen-style lead-in
+  countdown bar, and shared 4-theme unification with `/games`.
+- **Host queue & stage polish (#1837, #1839, #1840, #1845).** Assign active or
+  queued songs to guests, end-of-song score screen with hold/auto-advance and
+  accurate unscored attribution, played-song history, cheer fireworks, host
+  dots menu with two-tap Remove, pitch dot alignment across TV lag and
+  layouts, mobile QR scanner, and Samsung/LG Back key separation (`10009` vs
+  `461`). Terms updated to note beta and free-for-now status.
+
+### Web studio, audio, TV & mobile web fixes
+
+- **Onboarding & Ear Quiz.** Unified 4-3-2-1 count-in on the recording screen
+  for onboarding and Voice Mirror; in-app entry to `/ear-quiz`; fixed first
+  run opening Karaoke Night and Mirror cleanly.
+- **Lyrics & Karaoke Night.** Standard LRC download, improved lyric lookup for
+  noisy file names, unasked lyrics guard, click-free play/pause/preview fades,
+  mobile dropped-sample fix, browser-split UVR sample alignment, and wrapped
+  auto-layout lyrics controls.
+- **Guitar, Drum & Piano web rooms.** Clear theme and bar lines on the Guitar
+  highway, room-styled Add music, on-demand Drum Night feel engine fetch,
+  iPhone Safari audio recovery (`#1726`, Drum Night), iPhone Guitar Pro file
+  opening, and blocked iOS text-selection callouts on keys/faders.
+- **TV, PWA & UI polish.** Legacy CSS mixed-color fallbacks, horizontal fader
+  fallback where vertical sliders fail, TV remote closing sheets and leaving
+  sliders, light-theme PWA update card + re-offer after Stay, accurate
+  Settings/crash reset copy, sync failure reason under songs, and dependency
+  security updates (`vite`, `cross-spawn`, `tar`, `zod`).
+
+### Native store builds & i18n (carried on `main`, not web-facing)
+
+- **Native Piano & Guitar rooms.** Full phone Piano and Guitar rooms with
+  shared song store, microphone listening, 3D highway timing, and held notes.
+- **Store languages & catalogs (#1680, #1771-#1834).** Spanish and French
+  enabled in the store build; complete French and Italian catalogs, glossaries,
+  number/date/note-letter formatting, and shared layout fixes discovered during
+  the French and Italian walkthroughs.
+- **Native CI (#1750, #1758, #1759, #1766).** Per-app Gradle caches, direct
+  APK PR comment links, Mac runner retry for TestFlight, and slow-iPad warning
+  handling.
+
 ## [0.9.39] - 2026-12-27
 
 `v0.9.38` (a9da3e769) and six pull requests, nothing else from `main`. One
