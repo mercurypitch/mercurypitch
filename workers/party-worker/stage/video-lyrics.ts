@@ -10,7 +10,7 @@ import './polyfills'
 import { stripWordTimings } from '@/lib/jam/jam-song-sources'
 import type { LyricsSearchMatch, LyricsSearchResult } from '@/lib/lrclib-record'
 import { fetchLyricsByIdOutcome, lyricsFromMatch } from '@/lib/lrclib-record'
-import { parseLrcFile, parseTextLyrics } from '@/lib/lyrics-service'
+import { parseLrcFile, parseLrcWordTimings, parseTextLyrics, } from '@/lib/lyrics-service'
 import { askLrclib } from '@/lib/song-name/ask-lrclib'
 import type { FoundSong } from '@/lib/song-name/find-song'
 import { findSong } from '@/lib/song-name/find-song'
@@ -70,14 +70,28 @@ export function cleanVideoSearchNames(title: string, by: string): string[] {
   return isTopic ? [combined, cleanTitle] : [cleanTitle, combined]
 }
 
+function parseTimedLrcLines(raw: string): TimedLyricLine[] {
+  return parseLrcFile(raw)
+    .map((l): TimedLyricLine => {
+      const wt = parseLrcWordTimings(l.text, l.time)
+      const text = wt ? wt.words.join(' ') : stripWordTimings(l.text)
+      const endTime =
+        wt && wt.wordTimes.length > 0
+          ? wt.wordTimes[wt.wordTimes.length - 1]
+          : undefined
+      return endTime !== undefined && endTime > l.time
+        ? { time: l.time, text, endTime }
+        : { time: l.time, text }
+    })
+    .filter((l) => l.text !== '')
+}
+
 export function parseLyricsContent(
   result: LyricsSearchResult,
   fallbackPlain?: string,
 ): VideoLyricsContent | null {
   if (result.format === 'lrc' && result.text.length <= MAX_LYRICS_CHARS) {
-    const lines = parseLrcFile(result.text)
-      .map((l) => ({ time: l.time, text: stripWordTimings(l.text) }))
-      .filter((l) => l.text !== '')
+    const lines = parseTimedLrcLines(result.text)
     if (lines.length > 0) return { kind: 'timed', lines }
   }
   const raw = result.format === 'lrc' ? fallbackPlain : result.text
@@ -256,9 +270,7 @@ export function alignLine(
 export function parseCustomLyrics(raw: string): VideoLyricsContent | null {
   const trimmed = raw.trim()
   if (trimmed === '' || trimmed.length > MAX_LYRICS_CHARS) return null
-  const timed = parseLrcFile(trimmed)
-    .map((l) => ({ time: l.time, text: stripWordTimings(l.text) }))
-    .filter((l) => l.text !== '')
+  const timed = parseTimedLrcLines(trimmed)
   if (timed.length > 0) return { kind: 'timed', lines: timed }
   const plain = parseTextLyrics(trimmed)
   return plain.length > 0 ? { kind: 'plain', lines: plain } : null

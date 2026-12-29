@@ -1152,6 +1152,11 @@ p {
   background: var(--ink-2);
   opacity: 0.78;
 }
+.vl-stop.is-next.is-lead {
+  background: var(--vl-wave-a, var(--signal));
+  opacity: 1;
+  box-shadow: 0 0 8px var(--vl-rail-glow);
+}
 .vl-stop.is-active {
   top: 0.14em;
   bottom: 0.14em;
@@ -1222,11 +1227,47 @@ p {
 }
 .vl-next {
   margin-top: 0.38em;
+  padding-bottom: 0.24em;
   font-size: var(--vl-sub);
   font-weight: 600;
   line-height: 1.22;
   color: var(--ink);
   opacity: 0.74;
+}
+/* Zen-style run-in cue: first word wakes out of dim and a linear hairline
+   draws beneath it so the singer knows the exact downbeat after an intro
+   or instrumental break. */
+.vl-next.is-lead-in {
+  opacity: 1;
+  color: var(--vl-unsung, rgba(244, 247, 251, 0.54));
+}
+.vl-w-lead {
+  position: relative;
+  display: inline-block;
+  color: var(--vl-now-ink, var(--ink));
+}
+.vl-lead-rule {
+  position: absolute;
+  left: 0;
+  bottom: -0.2em;
+  width: 2.6em;
+  height: 0.065em;
+  min-height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  pointer-events: none;
+}
+.vl-lead-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--vl-wave-a, var(--signal)),
+    var(--vl-wave-b, var(--ink))
+  );
+  box-shadow: 0 0 0.45em var(--vl-rail-glow, rgba(108, 178, 255, 0.5));
 }
 .vl-plain-line {
   margin-bottom: 0.42em;
@@ -2427,6 +2468,13 @@ body:not(.is-wide).is-sliding .original-group {
   .vl-w,
   .vl-wave {
     transition: none;
+  }
+  .vl-w-lead {
+    text-shadow: none !important;
+  }
+  .vl-lead-fill,
+  .vl-stop.is-next.is-lead {
+    box-shadow: none;
   }
   .pill:active {
     transform: none;

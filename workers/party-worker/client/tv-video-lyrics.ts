@@ -18,16 +18,47 @@ import type { TimedLyricLine, VideoLyricsContent, VideoLyricsRecordOutcome, Vide
 
 type FitBox = Extract<VideoLyricsBox, { fits: true }>
 type LoadedRecord = { id: number; content: VideoLyricsContent }
-const POLL_MS = 100
+const POLL_MS = 60
 const WAVE_MIN_X = 24
 const WAVE_SPAN_X = 752
 const WAVE_HEIGHT_PX = 30
+
+/** Shortest mid-song silence before a line that earns a Zen-style run-in cue
+ *  (matches src/lib/canonical-lrc.ts LEAD_IN_MIN_GAP_SEC). */
+export const LEAD_IN_MIN_GAP_SEC = 2.5
+/** Shortest intro before line 0 that earns a run-in cue so singers know when
+ *  to start the very first line. */
+export const INTRO_LEAD_IN_MIN_GAP_SEC = 1.2
+/** Maximum run-in countdown window in seconds (matches canonical-lrc.ts). */
+export const LEAD_IN_MAX_SEC = 6
 
 export const shouldFetchVideoLyrics = (
   state: VideoLyricsState | undefined,
   item: PublicItem | null,
 ): boolean =>
   item?.media.kind === 'youtube' && activeVideoLyrics(state).mode !== 'off'
+
+/** Estimated active singing duration (seconds) for a timed line. Uses explicit
+ *  word-end timestamps when present; otherwise bounds line-only spacing by word
+ *  count so long instrumental breaks leave real silence for the lead-in cue. */
+export function estimatedLineDurationSec(
+  lines: readonly TimedLyricLine[],
+  index: number,
+): number {
+  const line = lines[index]
+  const start = line.time
+  const next = index + 1 < lines.length ? lines[index + 1].time : start + 4.5
+  const span = Math.max(0.8, (next - start) * 0.92)
+  if (line.endTime !== undefined && line.endTime > start) {
+    return Math.max(0.8, Math.min(span, line.endTime - start + 0.45))
+  }
+  const words = line.text
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w !== '').length
+  const speechCap = Math.max(1.4, Math.min(6.5, words * 0.55 + 0.9))
+  return Math.min(span, speechCap)
+}
 
 /** Normalized 0..1 progress through the active timed line, capped on long breaks. */
 export function lineProgressAt(
@@ -37,10 +68,45 @@ export function lineProgressAt(
 ): number | null {
   if (activeIndex < 0 || activeIndex >= lines.length) return null
   const start = lines[activeIndex].time
-  const next =
-    activeIndex + 1 < lines.length ? lines[activeIndex + 1].time : start + 4.5
-  const duration = Math.max(0.8, Math.min(6.5, (next - start) * 0.92))
+  const duration = estimatedLineDurationSec(lines, activeIndex)
   return Math.max(0, Math.min(1, (effectiveSec - start) / duration))
+}
+
+/** Zen-mode run-in progress (0..1) for the upcoming line (first line after an
+ *  intro, or any line after a silence >= LEAD_IN_MIN_GAP_SEC), or null outside
+ *  its active countdown window. */
+export function nextLineLeadInAt(
+  lines: readonly TimedLyricLine[],
+  activeIndex: number,
+  effectiveSec: number,
+): number | null {
+  const nextIndex = activeIndex + 1
+  if (nextIndex < 0 || nextIndex >= lines.length) return null
+  const nextTime = lines[nextIndex].time
+  if (!Number.isFinite(nextTime) || !Number.isFinite(effectiveSec)) return null
+  if (effectiveSec >= nextTime) return null
+  if (nextIndex === 0) {
+    if (nextTime < INTRO_LEAD_IN_MIN_GAP_SEC) return null
+    const leadInFrom = Math.max(
+      0,
+      nextTime - Math.min(nextTime, LEAD_IN_MAX_SEC),
+    )
+    if (effectiveSec < leadInFrom || !(nextTime > leadInFrom)) return null
+    return (effectiveSec - leadInFrom) / (nextTime - leadInFrom)
+  }
+  const prev = lines[activeIndex]
+  const prevEnd =
+    prev.endTime !== undefined && prev.endTime > prev.time
+      ? prev.endTime
+      : prev.time + estimatedLineDurationSec(lines, activeIndex)
+  const gap = nextTime - prevEnd
+  if (gap < LEAD_IN_MIN_GAP_SEC) return null
+  const leadInFrom = Math.max(
+    prevEnd,
+    nextTime - Math.min(gap, LEAD_IN_MAX_SEC),
+  )
+  if (effectiveSec < leadInFrom || !(nextTime > leadInFrom)) return null
+  return (effectiveSec - leadInFrom) / (nextTime - leadInFrom)
 }
 
 /** Smoothly tracks the SVG cubic crest of the Mercury Wave horizon at x. */
@@ -108,6 +174,32 @@ export function renderCurrentWordsHtml(
 const lineHtml = (cls: string, text: string): string =>
   text === '' ? '' : `<p class="vl-line ${cls}">${escapeHtml(text)}</p>`
 
+/** Renders the upcoming line, attaching Zen's first-word underline run-in bar
+ *  when `leadIn` is active (0..1). */
+export function renderNextLineHtml(
+  text: string,
+  leadIn: number | null,
+): string {
+  if (text === '') return ''
+  if (leadIn === null) return lineHtml('vl-next', text)
+  const clamped = Math.max(0, Math.min(1, leadIn))
+  const match = /^(\s*)(\S+)([\s\S]*)$/.exec(text)
+  if (match === null) return lineHtml('vl-next', text)
+  const [, pre, firstWord, rest] = match
+  const pct = (clamped * 100).toFixed(1)
+  const wordOpacity = (0.64 + clamped * 0.36).toFixed(2)
+  const glowPx = (clamped * 16).toFixed(1)
+  const glowAlpha = (clamped * 0.38).toFixed(2)
+  return (
+    `<p class="vl-line vl-next is-lead-in">${escapeHtml(pre)}` +
+    `<span class="vl-w-lead" style="opacity:${wordOpacity};text-shadow:0 0 ${glowPx}px rgba(255,255,255,${glowAlpha})">` +
+    `${escapeHtml(firstWord)}` +
+    `<span class="vl-lead-rule" data-lead-in-cue="true" aria-hidden="true">` +
+    `<span class="vl-lead-fill" style="width:${pct}%"></span>` +
+    `</span></span>${escapeHtml(rest)}</p>`
+  )
+}
+
 const railRowHtml = (
   rowCls: string,
   stopCls: string,
@@ -122,6 +214,7 @@ export function renderVideoLyricsBody(
   win: Pick<VideoLyricsWindow, 'prev' | 'current' | 'next' | 'after'> | null,
   place: VideoLyricsPlace,
   progress: number | null = null,
+  leadIn: number | null = null,
 ): string {
   if (content.kind === 'plain') {
     return `<div class="vl-plain">${content.lines.map((l) => `<p class="vl-plain-line">${escapeHtml(l)}</p>`).join('')}</div>`
@@ -131,7 +224,7 @@ export function renderVideoLyricsBody(
     cur === ''
       ? '<p class="vl-line vl-current is-empty">&nbsp;</p>'
       : `<p class="vl-line vl-current">${renderCurrentWordsHtml(cur, progress)}</p>`
-  const nextHtml = lineHtml('vl-next', win === null ? '' : win.next)
+  const nextHtml = renderNextLineHtml(win === null ? '' : win.next, leadIn)
   if (place === 'below') {
     return `<div class="vl-timed is-below">${curHtml}${nextHtml}</div>`
   }
@@ -145,7 +238,11 @@ export function renderVideoLyricsBody(
     cur === '' ? 'is-dim' : 'is-active',
     curHtml,
   )
-  const nextRow = railRowHtml('is-next', 'is-next', nextHtml)
+  const nextRow = railRowHtml(
+    'is-next',
+    leadIn !== null ? 'is-next is-lead' : 'is-next',
+    nextHtml,
+  )
   const afterRow = railRowHtml(
     'is-after',
     'is-dim',
@@ -402,10 +499,16 @@ export function createTvVideoLyrics(
     )
     lastSongTimeSec = step.songTimeSec
     const win = step.window
+    const effectiveSec = step.songTimeSec - shiftMs / 1000
     const progress = lineProgressAt(
       content.lines,
       win.activeIndex,
-      step.songTimeSec - shiftMs / 1000,
+      effectiveSec,
+    )
+    const leadIn = nextLineLeadInAt(
+      content.lines,
+      win.activeIndex,
+      effectiveSec,
     )
     updateWave(showWave, progress)
     const railPad = box.place === 'side' ? Math.round(box.floorPx * 0.9) : 0
@@ -448,7 +551,9 @@ export function createTvVideoLyrics(
             )
       style.setProperty('--vl-wave-w', `${waveW}px`)
     }
-    writeBody(renderVideoLyricsBody(content, fitted, box.place, progress))
+    writeBody(
+      renderVideoLyricsBody(content, fitted, box.place, progress, leadIn),
+    )
   }
 
   function paintLines(content: VideoLyricsContent, box: FitBox): void {

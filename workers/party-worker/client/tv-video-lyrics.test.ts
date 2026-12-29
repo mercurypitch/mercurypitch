@@ -7,7 +7,7 @@ import type { ClientMessage, PublicItem, PublicState, ServerMessage, } from '../
 import type { VideoLyricsState } from '../src/video-lyrics'
 import { computeVideoLyricsBox, MIN_YT_HEIGHT, MIN_YT_WIDTH, } from './lyrics-box'
 import { fitTimedWindow, paginatePlainLines, plainPageIndex, } from './lyrics-fit'
-import { createTvVideoLyrics, lineProgressAt, renderCurrentWordsHtml, renderVideoLyricsBody, shouldFetchVideoLyrics, } from './tv-video-lyrics'
+import { createTvVideoLyrics, estimatedLineDurationSec, INTRO_LEAD_IN_MIN_GAP_SEC, LEAD_IN_MAX_SEC, LEAD_IN_MIN_GAP_SEC, lineProgressAt, nextLineLeadInAt, renderCurrentWordsHtml, renderNextLineHtml, renderVideoLyricsBody, shouldFetchVideoLyrics, } from './tv-video-lyrics'
 import type { PartyVideoLyricsModule, VideoLyricsContent, VideoLyricsRecordOutcome, VideoLyricsSearchOutcome, VideoLyricsWindow, VideoPlayback, } from './video-lyrics-api'
 
 const mkParty = (videoLyrics: VideoLyricsState): PublicState =>
@@ -1006,5 +1006,152 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
       10,
     )
     expect(longW).toBeGreaterThan(shortW + 250)
+  })
+
+  it('computes Zen-style lead-in progress for intros, mid-song gaps, long solos, and word-timed LRC', () => {
+    // 1) Intro before line 0: short intro (< 1.2s) skipped, 4s intro ramps 0..1, 25s intro caps at 6s.
+    expect(
+      nextLineLeadInAt([{ time: 0.9, text: 'Immediate start' }], -1, 0.5),
+    ).toBeNull()
+    expect(INTRO_LEAD_IN_MIN_GAP_SEC).toBe(1.2)
+    expect(LEAD_IN_MIN_GAP_SEC).toBe(2.5)
+    expect(LEAD_IN_MAX_SEC).toBe(6)
+
+    const shortIntro = [{ time: 4, text: 'First line' }]
+    expect(nextLineLeadInAt(shortIntro, -1, 0)).toBe(0)
+    expect(nextLineLeadInAt(shortIntro, -1, 2)).toBeCloseTo(0.5, 4)
+    expect(nextLineLeadInAt(shortIntro, -1, 4)).toBeNull()
+
+    const longIntro = [{ time: 25, text: 'Waiting in my cold cell' }]
+    expect(nextLineLeadInAt(longIntro, -1, 10)).toBeNull()
+    expect(nextLineLeadInAt(longIntro, -1, 19)).toBeCloseTo(0, 4)
+    expect(nextLineLeadInAt(longIntro, -1, 22)).toBeCloseTo(0.5, 4)
+    expect(nextLineLeadInAt(longIntro, -1, 25)).toBeNull()
+
+    // 2) Continuous verse (4s between 6-word lines) has no false lead-in.
+    const verse = [
+      { time: 10, text: 'When the bell begins to chime' },
+      { time: 14, text: 'Reflecting on my past life' },
+    ]
+    expect(nextLineLeadInAt(verse, 0, 12)).toBeNull()
+    expect(nextLineLeadInAt(verse, 0, 13.8)).toBeNull()
+
+    // 3) Instrumental break between lines: silent gap >= 2.5s after singing finishes.
+    const breakLines = [
+      { time: 10, text: 'When the bell begins to chime' },
+      { time: 18, text: 'Reflecting on my past life' },
+    ]
+    const dur = estimatedLineDurationSec(breakLines, 0)
+    expect(dur).toBeCloseTo(4.2, 2)
+    expect(nextLineLeadInAt(breakLines, 0, 13)).toBeNull()
+    expect(nextLineLeadInAt(breakLines, 0, 14.2)).toBeCloseTo(0, 2)
+    expect(nextLineLeadInAt(breakLines, 0, 16.1)).toBeCloseTo(0.5, 2)
+    expect(nextLineLeadInAt(breakLines, 0, 18)).toBeNull()
+
+    // 4) Long solo (32s gap): caps lead-in at final 6 seconds.
+    const soloLines = [
+      { time: 10, text: 'Final chorus note' },
+      { time: 42, text: 'Come back in here' },
+    ]
+    expect(nextLineLeadInAt(soloLines, 0, 30)).toBeNull()
+    expect(nextLineLeadInAt(soloLines, 0, 36)).toBeCloseTo(0, 4)
+    expect(nextLineLeadInAt(soloLines, 0, 39)).toBeCloseTo(0.5, 4)
+
+    // 5) Word-timed enhanced LRC uses explicit endTime for gap start.
+    const wordTimed = [
+      { time: 10, text: 'One two', endTime: 12 },
+      { time: 16, text: 'Next verse' },
+    ]
+    expect(nextLineLeadInAt(wordTimed, 0, 11.5)).toBeNull()
+    expect(nextLineLeadInAt(wordTimed, 0, 12)).toBeCloseTo(0, 4)
+    expect(nextLineLeadInAt(wordTimed, 0, 14)).toBeCloseTo(0.5, 4)
+  })
+
+  it('renders the Zen first-word underline bar on vl-next only while lead-in is active', () => {
+    const plainNext = renderNextLineHtml('When the bell begins', null)
+    expect(plainNext).not.toContain('data-lead-in-cue')
+    expect(plainNext).not.toContain('vl-w-lead')
+
+    const cuedNext = renderNextLineHtml('When the bell begins', 0.5)
+    expect(cuedNext.replace(/<[^>]+>/g, '')).toBe('When the bell begins')
+    expect(cuedNext).toContain('vl-next is-lead-in')
+    expect(cuedNext).toContain('vl-w-lead')
+    expect(cuedNext).toContain('data-lead-in-cue="true"')
+    expect(cuedNext).toContain('width:50.0%')
+
+    const sideHtml = renderVideoLyricsBody(
+      { kind: 'timed', lines: [{ time: 10, text: 'First line' }] },
+      { prev: '', current: '', next: 'First line', after: 'Second line' },
+      'side',
+      null,
+      0.5,
+    )
+    expect(sideHtml).toContain('vl-stop is-next is-lead')
+    expect(sideHtml).toContain('data-lead-in-cue="true"')
+  })
+
+  it('drives the lead-in cue live on TV during song intro and removes it on downbeat', async () => {
+    vi.useFakeTimers()
+    const cand = {
+      id: 702,
+      artist: 'Iron Band',
+      title: 'Intro Test',
+      content: {
+        kind: 'timed' as const,
+        lines: [
+          { time: 10, text: 'Waiting in my cold cell' },
+          { time: 20, text: 'When the bell begins to chime' },
+        ],
+      },
+    }
+    let nowSec = 7
+    const { tv, els } = setupTv(
+      {
+        search: vi.fn(async () => ({
+          candidates: [cand],
+          picked: cand,
+          query: 'Intro Test',
+          answered: true,
+        })),
+        windowAt: (ls, pb, _e, _s, last) => {
+          const t = pb === null ? last : pb.time
+          let idx = -1
+          for (let i = 0; i < ls.length && ls[i].time <= t; i += 1) idx = i
+          return {
+            songTimeSec: t,
+            window: {
+              activeIndex: idx,
+              prev: idx > 0 ? ls[idx - 1].text : '',
+              current: idx >= 0 ? ls[idx].text : '',
+              next: ls[idx + 1]?.text ?? '',
+              after: ls[idx + 2]?.text ?? '',
+            },
+          }
+        },
+      },
+      () => ({ time: nowSec, duration: 180, videoId: 'vid12345678' }),
+    )
+    tv.follow(true, mkItem('i1', 'vid12345678'), mkParty({ party: 'below' }))
+    await vi.advanceTimersByTimeAsync(0)
+    // t=7s is halfway through the 6s intro window [4..10) for line 0.
+    expect(String(els.get('vl-body')?.innerHTML)).toContain(
+      'data-lead-in-cue="true"',
+    )
+    expect(String(els.get('vl-body')?.innerHTML)).toContain('width:50.0%')
+
+    // At t=11s line 0 is singing; line 1 is 9s away (past singing end at 13.65s).
+    nowSec = 11
+    await vi.advanceTimersByTimeAsync(100)
+    expect(String(els.get('vl-body')?.innerHTML)).not.toContain(
+      'data-lead-in-cue="true"',
+    )
+
+    // At t=17s (halfway through [14..20) lead-in before line 1), cue returns.
+    nowSec = 17
+    await vi.advanceTimersByTimeAsync(100)
+    expect(String(els.get('vl-body')?.innerHTML)).toContain(
+      'data-lead-in-cue="true"',
+    )
+    expect(String(els.get('vl-body')?.innerHTML)).toContain('width:50.0%')
   })
 })

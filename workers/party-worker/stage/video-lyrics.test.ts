@@ -284,22 +284,22 @@ describe('parseLyricsContent, windowAt and alignLine', () => {
     { time: 26, text: 'Bells ring out across the tide' },
   ]
 
-  it('strips inline enhanced-LRC word stamps', () => {
+  it('strips inline enhanced-LRC word stamps while preserving last-word endTime', () => {
     const enhanced =
       '[00:08.50]<00:08.50>Lanterns <00:09.10>glow\n' +
       '[00:14.00]Footsteps [00:14.50]echo'
     expect(parseLyricsContent({ text: enhanced, format: 'lrc' })).toEqual({
       kind: 'timed',
       lines: [
-        { time: 8.5, text: 'Lanterns glow' },
-        { time: 14, text: 'Footsteps echo' },
+        { time: 8.5, text: 'Lanterns glow', endTime: 9.1 },
+        { time: 14, text: 'Footsteps echo', endTime: 14.5 },
       ],
     })
     expect(parseCustomLyrics(enhanced)).toEqual({
       kind: 'timed',
       lines: [
-        { time: 8.5, text: 'Lanterns glow' },
-        { time: 14, text: 'Footsteps echo' },
+        { time: 8.5, text: 'Lanterns glow', endTime: 9.1 },
+        { time: 14, text: 'Footsteps echo', endTime: 14.5 },
       ],
     })
     expect(parseCustomLyrics(SAMPLE_PLAIN)).toEqual({
