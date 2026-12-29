@@ -27,6 +27,7 @@ function wranglerConfig(worker) {
 const workflow = (name) => parse(read(`.github/workflows/${name}`))
 
 const party = wranglerConfig('party-worker')
+const games = wranglerConfig('games-worker')
 const jam = wranglerConfig('jam-worker')
 const db = wranglerConfig('db-worker')
 const SITES = [
@@ -122,7 +123,7 @@ test('no two rate limits share a counter', () => {
     [config, ...Object.values(config.env ?? {})].flatMap(
       (each) => each.ratelimits ?? [],
     )
-  const ids = [party, db, jam]
+  const ids = [party, games, db, jam]
     .flatMap(limitsOf)
     .map((each) => each.namespace_id)
   assert.deepEqual([...new Set(ids)], ids)

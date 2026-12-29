@@ -1,0 +1,103 @@
+name: Deploy Games Worker
+
+# Deploys the games-worker (Party Games platform: /games hub, Bez Filtera
+# debate, Kviz na Eks pub quiz, phone join pages, and the GameRoom Durable
+# Object).
+#
+# - Push to main touching the worker, shared party helpers, or assets bundled
+#   by build-client.mjs → dev (mercury-pitch-games-dev, routed at
+#   dev.mercurypitch.com/api/games*, /G/*, /GH/*, and /games*)
+# - Manual dispatch → dev
+# - workflow_call from build.yml on a v* release tag → prod
+#   (mercury-pitch-games, the same paths on mercurypitch.com)
+#
+# There is no way to production by hand: a release whose games deploy failed is
+# finished with "Re-run failed jobs" on the tag's own run, as long as it is the
+# newest release. That runs the same commit again, so a mistake in it needs a
+# new release. Until then the site, Jam, and the karaoke party go out as
+# released, and /games continues on its previous version.
+#
+# A deploy restarts active rooms. The TV and phones reconnect automatically and
+# resume from persisted Durable Object room state.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/games-worker/**'
+      - 'workers/party-shared/**'
+      - 'workers/party-worker/public/party/keepawake.mp4'
+      - '.github/workflows/deploy-games.yml'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One line for each environment: a merge must not push a waiting release out.
+concurrency:
+  group: deploy-games-${{ inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-games-worker:
+    name: Deploy Games Worker
+    runs-on: ubuntu-latest
+    env:
+      # Only a call has an input; a merge and a dispatch are dev.
+      DEPLOY_ENV: ${{ inputs.environment || 'dev' }}
+
+    steps:
+      # A merge deploys main as it is now, not the commit that started the run:
+      # with one run at a time, nothing older can land on top of something
+      # newer, and a run that waited brings what came in the meantime. In a
+      # release this is the tag.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      # A re-run keeps its old tag, and would put that worker over a newer one.
+      - name: Check that this is the newest release
+        if: env.DEPLOY_ENV == 'prod'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tags="$(git ls-remote --refs --sort=version:refname origin 'refs/tags/v*')"
+          newest="${tags##*refs/tags/}"
+          if [[ "$GITHUB_REF" != "refs/tags/$newest" ]]; then
+            echo "::error::The newest release is $newest. Party games come with that one."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck worker
+        run: pnpm typecheck:games
+
+      # wrangler runs build-client.mjs first (wrangler.jsonc, "build").
+      - name: Deploy worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/games-worker
+          command: deploy --env ${{ env.DEPLOY_ENV }}
+          packageManager: 'pnpm'

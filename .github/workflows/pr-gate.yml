@@ -61,6 +61,7 @@ jobs:
       db: ${{ steps.scope.outputs.db }}
       jam: ${{ steps.scope.outputs.jam }}
       party: ${{ steps.scope.outputs.party }}
+      games: ${{ steps.scope.outputs.games }}
       mercurypitch: ${{ steps.scope.outputs.mercurypitch }}
       install: ${{ steps.scope.outputs.install }}
       diff_base: ${{ steps.scope.outputs.diff_base }}
@@ -89,6 +90,7 @@ jobs:
           db=false
           jam=false
           party=false
+          games=false
           mercurypitch=false
           diff_base=""
 
@@ -100,6 +102,7 @@ jobs:
             db=true
             jam=true
             party=true
+            games=true
             mercurypitch=true
           else
             if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -126,6 +129,7 @@ jobs:
               db=true
               jam=true
               party=true
+              games=true
               mercurypitch=true
             else
               diff_base="$base_sha"
@@ -141,6 +145,7 @@ jobs:
                     db=true
                     jam=true
                     party=true
+                    games=true
                     mercurypitch=true
                     ;;
                   scripts/*beside-cue*)
@@ -218,8 +223,20 @@ jobs:
                   workers/jam-worker/*)
                     jam=true
                     ;;
-                  workers/party-worker/*|workers/party-shared/*)
+                  workers/party-worker/public/party/keepawake.mp4)
+                    # Shared keepawake video copied by both party and games builds.
                     party=true
+                    games=true
+                    ;;
+                  workers/party-worker/*)
+                    party=true
+                    ;;
+                  workers/party-shared/*)
+                    party=true
+                    games=true
+                    ;;
+                  workers/games-worker/*)
+                    games=true
                     ;;
                   docs/*|*.md|.github/*.md|.github/workflows/*.md|.claude/*|.impeccable/*)
                     # Documentation-only changes still run the generated-index
@@ -252,7 +269,7 @@ jobs:
           fi
 
           install=false
-          if [[ "$root" == true || "$beside" == true || "$db" == true || "$jam" == true || "$party" == true || "$mercurypitch" == true ]]; then
+          if [[ "$root" == true || "$beside" == true || "$db" == true || "$jam" == true || "$party" == true || "$games" == true || "$mercurypitch" == true ]]; then
             install=true
           fi
 
@@ -262,6 +279,7 @@ jobs:
             echo "db=$db"
             echo "jam=$jam"
             echo "party=$party"
+            echo "games=$games"
             echo "mercurypitch=$mercurypitch"
             echo "install=$install"
             echo "diff_base=$diff_base"
@@ -277,6 +295,7 @@ jobs:
             echo "| DB Worker | $db |"
             echo "| Jam Worker | $jam |"
             echo "| Party Worker | $party |"
+            echo "| Games Worker | $games |"
             echo "| Mercury Pitch (native) | $mercurypitch |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -553,7 +572,7 @@ jobs:
   workers:
     name: Workers
     needs: scope
-    if: needs.scope.outputs.db == 'true' || needs.scope.outputs.jam == 'true' || needs.scope.outputs.party == 'true'
+    if: needs.scope.outputs.db == 'true' || needs.scope.outputs.jam == 'true' || needs.scope.outputs.party == 'true' || needs.scope.outputs.games == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -592,17 +611,30 @@ jobs:
         run: pnpm run test:party
 
       # Runs with the repository's scripts whenever root=true. For the other
-      # two Workers as well: the party binds an entrypoint of Jam's, asks the
-      # DB Worker's address and shares neither's counters.
-      - name: Test the party's place on both sites and in a release
+      # Workers as well: the party binds an entrypoint of Jam's, asks the
+      # DB Worker's address, and shares counters with none of them (including
+      # the games worker).
+      - name: Test the party and games workers' place on both sites and in a release
         if: needs.scope.outputs.root != 'true'
-        run: node --test scripts/party-deploy.test.mjs
+        run: node --test scripts/party-deploy.test.mjs scripts/games-deploy.test.mjs
 
       # The pages bundle the app's TV stage for old browsers, which neither
       # check above does.
       - name: Build party pages
         if: needs.scope.outputs.party == 'true'
         run: node workers/party-worker/build-client.mjs
+
+      - name: Typecheck Games Worker
+        if: needs.scope.outputs.games == 'true'
+        run: pnpm run typecheck:games
+
+      - name: Test Games Worker units
+        if: needs.scope.outputs.games == 'true'
+        run: pnpm run test:games
+
+      - name: Build games pages
+        if: needs.scope.outputs.games == 'true'
+        run: node workers/games-worker/build-client.mjs
 
   beside-cue:
     name: Beside Cue

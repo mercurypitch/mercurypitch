@@ -702,3 +702,17 @@ jobs:
     with:
       environment: prod
     secrets: inherit
+
+  # Party games (workers/games-worker: /games, /games/tv, /games/join, /G/*,
+  # /GH/*, /api/games*) deploy alongside the karaoke party on a v* release tag,
+  # after the site and database release succeeds. Nothing waits for it, so when
+  # it fails the site, Jam, and the database are out all the same; see
+  # deploy-games.yml for re-running a failed tag deploy.
+  deploy-games-prod:
+    name: Prod party games
+    needs: [deploy-db-prod, build-and-deploy]
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    uses: ./.github/workflows/deploy-games.yml
+    with:
+      environment: prod
+    secrets: inherit
