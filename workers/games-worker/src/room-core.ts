@@ -373,7 +373,7 @@ export function tickRoomTimer(
     return tickDebateTimer(state, onlineIds, now, rng)
   }
   if (state.gameId === 'quiz') {
-    return tickQuizTimer(state, now)
+    return tickQuizTimer(state, now, rng)
   }
   return { changed: false, nextAlarmAt: null }
 }

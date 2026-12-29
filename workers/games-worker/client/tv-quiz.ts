@@ -12,6 +12,7 @@ import { presetNameOf } from '../games/quiz/topics'
 import type { PublicQuizQuestion, PublicQuizView, QuizQuestionKind, QuizTeamId, } from '../games/quiz/types'
 import { QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
+import { hasQuizVoice } from '../games/quiz/voice-demo'
 import { COPY_HR } from '../src/i18n-hr'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import type { TvControlSpec } from './tv-debate'
@@ -20,6 +21,18 @@ import type { ScoreboardEntry } from './tv-scoreboard'
 import { medalSvg, renderStageScoreboard } from './tv-scoreboard'
 
 const LETTERS = ['A', 'B', 'C', 'D']
+export const QUIZ_AUTO_RING_CIRCUMFERENCE = 94
+
+export function quizAutoRingOffset(
+  endsAt: number | null,
+  totalMs: number | null,
+  nowMs: number,
+): number {
+  if (endsAt === null || totalMs === null || totalMs <= 0) return 0
+  const rem = Math.max(0, endsAt - nowMs)
+  const ratio = Math.max(0, Math.min(1, rem / totalMs))
+  return Math.round(QUIZ_AUTO_RING_CIRCUMFERENCE * (1 - ratio))
+}
 
 function playerById(
   room: PublicRoomState,
@@ -67,7 +80,9 @@ export function renderQuizLobbyPills(room: PublicRoomState): string {
   const parts = [
     hasPreset ? presetNameOf(cfg.preset) : '',
     `Sat ${formatTimerConfig(cfg.answerSec)}`,
+    cfg.voiceHost ? 'Glas voditelja' : '',
     cfg.waitForRead ? 'Čekaj čitanje' : '',
+    cfg.autoAdvanceSec > 0 ? `Auto ${cfg.autoAdvanceSec}s` : '',
     `${cfg.questionCount} pitanja`,
     topicText,
     cfg.teamMode ? COPY_HR.quiz.teamMode : COPY_HR.quiz.soloMode,
@@ -321,22 +336,67 @@ function renderMiniStandings(
   return `<div class="quiz-mini-board">${items}</div>`
 }
 
-export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
+function renderQuizVoiceBadge(visible: boolean, speaking: boolean): string {
+  return `
+    <div id="tv-voice-pill" class="quiz-voice-pill ${speaking ? 'is-speaking' : ''}" ${visible ? '' : 'hidden'}>
+      <span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>${escapeHtml(COPY_HR.quiz.voiceSpeakingBadge)}</span>
+    </div>`
+}
+
+function renderQuizTopTimer(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+  nowMs: number,
+): string {
+  const timerText = formatRemaining(quiz.phaseEndsAt, nowMs)
+  if (quiz.phase === 'reveal' && timerText !== '') {
+    const offset = quizAutoRingOffset(
+      quiz.phaseEndsAt,
+      quiz.phaseDurationMs,
+      nowMs,
+    )
+    return `
+      <div class="quiz-auto-pill" title="Automatski prijelaz">
+        <svg class="quiz-auto-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+          <circle class="quiz-auto-track" cx="18" cy="18" r="15" />
+          <circle id="tv-quiz-ring-arc" class="quiz-auto-arc" cx="18" cy="18" r="15"
+            stroke-dasharray="${QUIZ_AUTO_RING_CIRCUMFERENCE}"
+            stroke-dashoffset="${offset}" />
+        </svg>
+        <span id="tv-timer" class="quiz-auto-num">${escapeHtml(timerText)}</span>
+      </div>`
+  }
+  if (timerText !== '') {
+    const urgent =
+      quiz.phase === 'answering' &&
+      quiz.phaseEndsAt !== null &&
+      quiz.phaseEndsAt - nowMs <= 5500
+    return `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+  }
+  if (quiz.phase === 'reading') {
+    const hasVoice = room.quizConfig.voiceHost && hasQuizVoice(quiz.question.id)
+    return hasVoice
+      ? ''
+      : `<div class="timer-pill-tv is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
+  }
+  return ''
+}
+
+export function renderQuizStage(
+  room: PublicRoomState,
+  nowMs: number,
+  voiceSpeaking = false,
+): string {
   const quiz = room.quiz
   if (quiz === null) return ''
   const q = quiz.question
-
-  const timerText = formatRemaining(quiz.phaseEndsAt, nowMs)
-  const urgent =
-    quiz.phase === 'answering' &&
-    quiz.phaseEndsAt !== null &&
-    quiz.phaseEndsAt - nowMs <= 5500
-  const timerHtml =
-    timerText !== ''
-      ? `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
-      : quiz.phase === 'reading'
-        ? `<div class="timer-pill-tv is-reading">${escapeHtml(COPY_HR.quiz.readingKicker)}</div>`
-        : ''
+  const hasVoice = room.quizConfig.voiceHost && hasQuizVoice(q.id)
+  const timerHtml = renderQuizTopTimer(room, quiz, nowMs)
+  const voiceVisible = hasVoice && (voiceSpeaking || quiz.phase === 'reading')
+  const voiceBadgeHtml = hasVoice
+    ? renderQuizVoiceBadge(voiceVisible, voiceSpeaking)
+    : ''
 
   const topHtml = `
     <div class="debate-top">
@@ -346,6 +406,7 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
         <span>${escapeHtml(quiz.topicName)}</span>
       </div>
       <div class="quiz-top-right">
+        ${voiceBadgeHtml}
         ${quiz.phase === 'answering' ? `<span class="answered-meta">${escapeHtml(COPY_HR.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</span>` : ''}
         ${timerHtml}
       </div>
@@ -389,9 +450,9 @@ export function renderQuizStage(room: PublicRoomState, nowMs: number): string {
   if (quiz.phase === 'reading') {
     footerHtml = `
       <div class="d1-foot-strip">
-        <span class="d1-foot-title">${escapeHtml(COPY_HR.quiz.readingKicker)}</span>
+        <span class="d1-foot-title">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceSpeakingBadge : COPY_HR.quiz.readingKicker)}</span>
         <span class="spec-sep">·</span>
-        <span class="d1-foot-sub">${escapeHtml(COPY_HR.quiz.readingSub)}</span>
+        <span class="d1-foot-sub">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceReadingSub : COPY_HR.quiz.readingSub)}</span>
       </div>`
   } else if (quiz.phase === 'answering') {
     const pct =
@@ -568,6 +629,14 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
     }
   }
   const more = quiz.questionIndex + 1 < quiz.totalQuestions
+  if (quiz.phaseEndsAt !== null) {
+    return {
+      primaryLabel: more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame,
+      primaryMessage: { t: 'quiz', action: { kind: 'next_question' } },
+      secondaryLabel: COPY_HR.quiz.holdReveal,
+      secondaryMessage: { t: 'quiz', action: { kind: 'hold_reveal' } },
+    }
+  }
   return {
     primaryLabel: more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame,
     primaryMessage: { t: 'quiz', action: { kind: 'next_question' } },

@@ -12,6 +12,7 @@ import { QUIZ_PRESETS } from './topics'
 import type { QuizChoiceQuestion, QuizEstimateQuestion, QuizTypeQuestion, } from './types'
 import { DEFAULT_QUIZ_CONFIG, QUIZ_SCORING, QUIZ_SHOP_COSTS } from './types'
 import { QUIZ_VISUALS } from './visuals'
+import { QUIZ_VOICE_DEMO_IDS, quizVoiceDurationMs } from './voice-demo'
 
 function fixedRng(): () => number {
   let seed = 1337
@@ -37,10 +38,10 @@ function makeQuizRoom(playerNames: string[]) {
 }
 
 describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
-  it('ships 12 flavors, 11 topics, 6 presets, and 154 clean Croatian questions across all 5 formats', () => {
+  it('ships 12 flavors, 11 topics, 7 presets, and 154 clean Croatian questions across all 5 formats', () => {
     expect(QUIZ_FLAVORS).toHaveLength(12)
     expect(QUIZ_DECK_HR.topics).toHaveLength(11)
-    expect(QUIZ_PRESETS).toHaveLength(6)
+    expect(QUIZ_PRESETS).toHaveLength(7)
     expect(QUIZ_DECK_HR.questions).toHaveLength(154)
     const topicIds = new Set(QUIZ_DECK_HR.topics.map((t) => t.id))
     const seenIds = new Set<string>()
@@ -112,6 +113,10 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
       ...DEFAULT_QUIZ_CONFIG,
       preset: 'estimates',
     })
+    const voicePool = buildQuestionPool({
+      ...DEFAULT_QUIZ_CONFIG,
+      preset: 'voice_demo',
+    })
     expect(allPool.length).toBe(154)
     expect(partyPool.length).toBeGreaterThanOrEqual(70)
     expect(croatiaPool.length).toBeGreaterThanOrEqual(80)
@@ -119,6 +124,9 @@ describe('Kviz na Eks deck, flavors & fuzzy matcher', () => {
     expect(worldPool.length).toBeGreaterThanOrEqual(45)
     expect(estPool.length).toBeGreaterThanOrEqual(20)
     expect(estPool.every((q) => q.kind === 'estimate')).toBe(true)
+    expect(voicePool.length).toBe(12)
+    expect(QUIZ_VOICE_DEMO_IDS).toHaveLength(12)
+    expect(new Set(voicePool.map((q) => q.kind)).size).toBe(5)
 
     // Preset + topic with zero intersection falls back cleanly instead of returning empty
     const fallbackPool = buildQuestionPool({
@@ -519,5 +527,111 @@ describe('Kviz na Eks state machine', () => {
         .ok,
     ).toBe(true)
     expect(room.quizConfig.customQuestions).toHaveLength(0)
+  })
+
+  it('auto-advances reveal after voiceover duration + buffer and lets the host hold_reveal', () => {
+    const { room, online } = makeQuizRoom(['Ana'])
+    const rng = fixedRng()
+    const cfgRes = updateQuizConfig(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      {
+        preset: 'voice_demo',
+        voiceHost: true,
+        waitForRead: true,
+        autoAdvanceSec: 8,
+        questionCount: 5,
+      },
+    )
+    expect(cfgRes.ok).toBe(true)
+    expect(room.quizConfig.voiceHost).toBe(true)
+    expect(room.quizConfig.autoAdvanceSec).toBe(8)
+
+    startRoomGame(room, { kind: 'guest', guestId: 'g1' }, online, rng, 1000)
+    // topic_spin -> reading (waitForRead = true)
+    const tRead = tickRoomTimer(room, online, 5000, rng)
+    expect(tRead.changed).toBe(true)
+    expect(room.quiz!.round!.phase).toBe('reading')
+    expect(room.quiz!.round!.phaseEndsAt).toBeNull()
+
+    // Force q-est-1 (11.44s reveal voiceover > 8s base autoAdvanceSec)
+    const estQ = QUIZ_DECK_HR.questions.find((q) => q.id === 'q-est-1')!
+    room.quiz!.round!.question = estQ
+
+    // Host/TV finishes read -> answering
+    const startedAns = handleQuizAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_answering' },
+      online,
+      12_000,
+      rng,
+    )
+    expect(startedAns.ok).toBe(true)
+    expect(room.quiz!.round!.phase).toBe('answering')
+
+    // Ana answers -> reveal schedules auto-advance >= revealVoiceMs + 2500
+    const revealTime = 15_000
+    const ans = handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'submit_answer', estimateValue: 1200 },
+      online,
+      revealTime,
+      rng,
+    )
+    expect(ans.ok).toBe(true)
+    if (!ans.ok) throw new Error('expected ok')
+    expect(room.quiz!.round!.phase).toBe('reveal')
+    const expectedMs = quizVoiceDurationMs('q-est-1', 'r') + 2500
+    expect(room.quiz!.round!.phaseEndsAt).toBe(revealTime + expectedMs)
+    expect(ans.nextAlarmAt).toBe(revealTime + expectedMs)
+
+    const tvView = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      null,
+    )
+    expect(tvView.quiz!.phaseDurationMs).toBe(expectedMs)
+
+    // Tick at revealTime + expectedMs -> auto-advances to questionIndex 1 (topic_spin)
+    const tNext = tickRoomTimer(room, online, revealTime + expectedMs, rng)
+    expect(tNext.changed).toBe(true)
+    expect(room.quiz!.round!.questionIndex).toBe(1)
+    expect(room.quiz!.round!.phase).toBe('topic_spin')
+
+    // Second question: hold_reveal clears phaseEndsAt so it stays on reveal
+    tickRoomTimer(room, online, revealTime + expectedMs + 4000, rng)
+    handleQuizAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_answering' },
+      online,
+      revealTime + expectedMs + 5000,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'close_question' },
+      online,
+      revealTime + expectedMs + 6000,
+      rng,
+    )
+    expect(room.quiz!.round!.phase).toBe('reveal')
+    expect(room.quiz!.round!.phaseEndsAt).not.toBeNull()
+
+    const held = handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'hold_reveal' },
+      online,
+      revealTime + expectedMs + 7000,
+      rng,
+    )
+    expect(held.ok).toBe(true)
+    if (!held.ok) throw new Error('expected ok')
+    expect(held.nextAlarmAt).toBeNull()
+    expect(room.quiz!.round!.phaseEndsAt).toBeNull()
   })
 })

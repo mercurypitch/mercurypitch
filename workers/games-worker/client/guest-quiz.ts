@@ -9,6 +9,7 @@ import { QUIZ_PRESETS, QUIZ_TOPICS_HR } from '../games/quiz/topics'
 import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, QuizConfig, } from '../games/quiz/types'
 import { QUIZ_SHOP_COSTS, QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
+import { hasQuizVoice } from '../games/quiz/voice-demo'
 import { COPY_HR } from '../src/i18n-hr'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import { formatRemaining } from './tv-debate'
@@ -197,6 +198,27 @@ function renderQuizHostSetup(room: PublicRoomState): string {
       <details class="fold" data-fold="quiz-more" style="margin-top:0.9rem">
         <summary>${escapeHtml(COPY_HR.quiz.moreSettings)}</summary>
         <div style="margin-top:0.75rem">
+          <div class="cfg-row">
+            <div class="cfg-label"><span>${escapeHtml(COPY_HR.quiz.autoAdvanceLabel)}</span></div>
+            ${quizSegButtons(
+              'autoAdvanceSec',
+              [
+                { value: 0, label: COPY_HR.quiz.autoAdvanceManual },
+                { value: 8, label: '8s' },
+                { value: 12, label: '12s' },
+                { value: 15, label: '15s' },
+              ],
+              cfg.autoAdvanceSec ?? 0,
+            )}
+          </div>
+
+          <div class="toggle-row">
+            <span>${escapeHtml(COPY_HR.quiz.voiceHostToggle)}</span>
+            <button type="button" class="toggle-pill ${cfg.voiceHost ? 'is-on' : ''}" data-qtoggle="voiceHost">
+              ${cfg.voiceHost ? 'Uklj.' : 'Isklj.'}
+            </button>
+          </div>
+
           <div class="toggle-row">
             <span>${escapeHtml(COPY_HR.quiz.waitForReadToggle)}</span>
             <button type="button" class="toggle-pill ${cfg.waitForRead ? 'is-on' : ''}" data-qtoggle="waitForRead">
@@ -415,8 +437,11 @@ function renderQuizShop(
 function renderQuizHostControls(
   room: PublicRoomState,
   quiz: PublicQuizView,
+  nowMs: number,
 ): string {
   let content = ''
+  const autoTimer =
+    quiz.phase === 'reveal' ? formatRemaining(quiz.phaseEndsAt, nowMs) : ''
   if (quiz.phase === 'topic_spin' || quiz.phase === 'reading') {
     content = `<button type="button" class="primary" data-quiz="start_answering">${escapeHtml(COPY_HR.quiz.startTimer)}</button>`
   } else if (quiz.phase === 'answering') {
@@ -441,9 +466,14 @@ function renderQuizHostControls(
         approveHtml = `<div class="approve-box"><div class="kicker">Ručno priznaj upisani odgovor</div>${items}</div>`
       }
     }
+    const holdBtn =
+      quiz.phaseEndsAt !== null
+        ? `<button type="button" class="secondary" data-quiz="hold_reveal">${escapeHtml(COPY_HR.quiz.holdReveal)} (<span id="guest-timer">${escapeHtml(autoTimer)}</span>)</button>`
+        : ''
     content = `
       ${approveHtml}
       <button type="button" class="primary" data-quiz="next_question">${escapeHtml(more ? COPY_HR.quiz.nextQuestion : COPY_HR.quiz.finishGame)}</button>
+      ${holdBtn}
       ${more ? `<button type="button" class="secondary" data-quiz="finish_game">${escapeHtml(COPY_HR.quiz.finishGame)}</button>` : ''}`
   }
 
@@ -471,7 +501,7 @@ export function renderQuizPhone(
   const q = quiz.question
   const mine = quiz.myQuiz
   const timer = formatRemaining(quiz.phaseEndsAt, nowMs)
-  const hostCard = isHost ? renderQuizHostControls(room, quiz) : ''
+  const hostCard = isHost ? renderQuizHostControls(room, quiz, nowMs) : ''
 
   if (quiz.phase === 'topic_spin') {
     return `
@@ -484,12 +514,13 @@ export function renderQuizPhone(
   }
 
   if (quiz.phase === 'reading') {
+    const hasVoice = room.quizConfig.voiceHost && hasQuizVoice(q.id)
     return `
       <section class="card">
-        <div class="kicker">${escapeHtml(COPY_HR.quiz.readingKicker)} · ${escapeHtml(quiz.topicName)}</div>
+        <div class="kicker">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceSpeakingBadge : COPY_HR.quiz.readingKicker)} · ${escapeHtml(quiz.topicName)}</div>
         <h2 class="card-title">${escapeHtml(q.prompt)}</h2>
         ${renderPhoneVisual(q)}
-        <p style="color:var(--accent);font-weight:650;margin-top:0.5rem">${escapeHtml(COPY_HR.quiz.readingSub)}</p>
+        <p style="color:var(--accent);font-weight:650;margin-top:0.5rem">${escapeHtml(hasVoice ? COPY_HR.quiz.voiceReadingSub : COPY_HR.quiz.readingSub)}</p>
       </section>
       ${hostCard}`
   }
