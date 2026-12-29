@@ -104,6 +104,7 @@ export function createTvVideoLyrics(
   let lastSongTimeSec = 0
   let pollTimer = 0
   let notedError = false
+  let lastNoFit = ''
   let activeBox: FitBox | null = null
   let plainCache: {
     content: VideoLyricsContent
@@ -308,7 +309,15 @@ export function createTvVideoLyrics(
       active.mode,
       window.innerHeight,
     )
-    if (!box.fits) return hidePanel()
+    if (!box.fits) {
+      const noFit = `${avail.width}x${avail.height}/${window.innerWidth}x${window.innerHeight}/${active.mode}`
+      if (noFit !== lastNoFit) {
+        lastNoFit = noFit
+        onNote(`video-lyrics: no-fit ${noFit}`)
+      }
+      return hidePanel()
+    }
+    lastNoFit = ''
     activeBox = box
     const panel = byId('video-lyrics')
     const headPx = Math.round(box.floorPx * 0.8)
@@ -389,6 +398,7 @@ export function createTvVideoLyrics(
         records = {}
         lastSongTimeSec = 0
         notedError = false
+        lastNoFit = ''
       }
       const active = activeVideoLyrics(state)
       if (
@@ -410,6 +420,7 @@ export function createTvVideoLyrics(
             resolveContent()
             syncDom()
           },
+          () => noteError('search unanswered'),
         )
         resolveContent()
       } else {

@@ -177,7 +177,9 @@ p {
   color: var(--ink);
 }
 .screen-playing .tv-games-btn,
-.screen-ended .tv-games-btn {
+.screen-ended .tv-games-btn,
+.screen-intro .tv-join-btn,
+.screen-waiting .tv-join-btn {
   display: none;
 }
 .tv-corner-btn {
@@ -617,7 +619,8 @@ p {
 }
 @media (prefers-reduced-motion: reduce) {
   .score-bar,
-  .score-ring-arc {
+  .score-ring-arc,
+  .intro-ring-arc {
     transition: none;
   }
 }
@@ -1400,7 +1403,7 @@ p {
   stroke: var(--singer, var(--signal));
   stroke-width: 4;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.35s ease-out;
+  transition: stroke-dashoffset 0.14s linear;
 }
 .intro-ring-num {
   position: absolute;

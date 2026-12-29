@@ -10,7 +10,7 @@ import type { PublicState } from '../src/protocol'
 import { isHost, phone } from './guest-state'
 
 /** A finger on the slider sends its place this often at most. */
-const SEND_MS = 400
+const SEND_MS = 250
 /** The room's word on an earlier place may still come in for so long. */
 const OWN_MS = 1000
 
@@ -22,17 +22,18 @@ let sent: number | null = null
 let sendTimer = 0
 let movedAt = 0
 let showTimer = 0
+let dragging = false
 
 function canSet({ original, tvOnline }: PublicState): boolean {
   return isHost() && tvOnline && original !== undefined && original.here
 }
 
+/** Button markup stays invariant across level changes so setHtml('now-main')
+ * never replaces #original-level mid-drag; showLevel/onSlide update the text. */
 export function originalButton(state: PublicState): string {
   if (!canSet(state)) return ''
   const isOn = state.original?.on === true
-  const level = state.original?.level
-  const label = isOn && level !== undefined ? `Vocals ${level}%` : 'Vocals'
-  return `<button type="button" class="original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_VOCALS}<span>${label}</span></button>`
+  return `<button type="button" class="original${isOn ? ' is-on' : ''}" data-act="original" aria-pressed="${isOn}" aria-label="Original singer" title="Original singer">${ICON_VOCALS}<span id="original-label">Vocals</span></button>`
 }
 
 /** Its place is set once it stands (showLevel), so that a finger on it isn't
@@ -50,16 +51,30 @@ export function originalSlider(state: PublicState): string {
 const slider = (): HTMLInputElement | null =>
   document.getElementById('original-level') as HTMLInputElement | null
 
+function updateLabel(isOn: boolean, level: number | undefined): void {
+  const el = document.getElementById('original-label')
+  if (el === null) return
+  const next = isOn && level !== undefined ? `Vocals ${level}%` : 'Vocals'
+  if (el.textContent !== next) el.textContent = next
+}
+
 /** Puts the slider where the room has it, unless a finger was there just now. */
 export function showLevel(): void {
   const input = slider()
-  const level = phone.party?.original?.level
+  const original = phone.party?.original
+  const isOn = original?.on === true
+  const level = original?.level
   window.clearTimeout(showTimer)
-  if (input === null || level === undefined) return
+  if (input === null || level === undefined) {
+    updateLabel(false, undefined)
+    return
+  }
   const left = movedAt + OWN_MS - Date.now()
-  const place = left > 0 && wanted !== null ? wanted : level
-  if (input.value !== String(place)) input.value = String(place)
-  if (left > 0) showTimer = window.setTimeout(showLevel, left + 50)
+  const own = dragging || left > 0
+  const place = own && wanted !== null ? wanted : level
+  if (!dragging && input.value !== String(place)) input.value = String(place)
+  updateLabel(isOn, place)
+  if (!dragging && left > 0) showTimer = window.setTimeout(showLevel, left + 50)
 }
 
 export function onOriginalTap(): void {
@@ -75,12 +90,58 @@ function send(): void {
   sendTimer = window.setTimeout(send, SEND_MS)
 }
 
+function flushNow(): void {
+  if (sendTimer !== 0) {
+    window.clearTimeout(sendTimer)
+    sendTimer = 0
+  }
+  if (wanted === null || wanted === sent) return
+  sent = wanted
+  phone.send({ t: 'original', level: wanted })
+}
+
+export function onSlideStart(event: Event): void {
+  const input = slider()
+  if (input === null || event.target !== input) return
+  dragging = true
+  window.clearTimeout(showTimer)
+}
+
 export function onSlide(event: Event): void {
   const input = slider()
   if (input === null || event.target !== input) return
   wanted = Number(input.value)
   // It may have been moved from another screen since.
-  if (Date.now() - movedAt > OWN_MS) sent = null
+  if (!dragging && Date.now() - movedAt > OWN_MS) sent = null
   movedAt = Date.now()
+  updateLabel(true, wanted)
   if (sendTimer === 0) send()
+}
+
+export function onSlideEnd(event: Event): void {
+  const input = slider()
+  if (event.type === 'change') {
+    if (input === null || event.target !== input) return
+    wanted = Number(input.value)
+    movedAt = Date.now()
+    updateLabel(true, wanted)
+  } else if (!dragging) {
+    return
+  }
+  dragging = false
+  flushNow()
+  window.clearTimeout(showTimer)
+  showTimer = window.setTimeout(showLevel, OWN_MS + 50)
+}
+
+/** Resets module drag/throttle state (tests only). */
+export function resetOriginalState(): void {
+  window.clearTimeout(sendTimer)
+  window.clearTimeout(showTimer)
+  wanted = null
+  sent = null
+  sendTimer = 0
+  movedAt = 0
+  showTimer = 0
+  dragging = false
 }

@@ -167,6 +167,42 @@ describe('computeVideoLyricsBox and shouldFetchVideoLyrics', () => {
     expect(computeVideoLyricsBox(390, 600, 'side', 600).fits).toBe(false)
   })
 
+  it('fits beside and below lyrics on 960x540 TV browsers and 720p browsers with chrome bars', () => {
+    // 960x540 TV browser (4K TV reporting 2x/4x DPR): queue open -> below, full screen -> side.
+    const q540 = computeVideoLyricsBox(595, 448, 'side', 540)
+    expect(q540.fits).toBe(true)
+    if (q540.fits) {
+      expect(q540.place).toBe('below')
+      expect(q540.floorPx).toBe(16)
+      expect(q540.videoW).toBeGreaterThanOrEqual(MIN_YT_WIDTH)
+      expect(q540.videoH).toBeGreaterThanOrEqual(MIN_YT_HEIGHT)
+      expect(q540.videoH + q540.gap + q540.lyricsH).toBeLessThanOrEqual(448)
+    }
+
+    const fullSide540 = computeVideoLyricsBox(864, 452, 'side', 540)
+    expect(fullSide540.fits).toBe(true)
+    if (fullSide540.fits) {
+      expect(fullSide540.place).toBe('side')
+      expect(fullSide540.videoW).toBeGreaterThanOrEqual(MIN_YT_WIDTH)
+      expect(fullSide540.videoH).toBeGreaterThanOrEqual(MIN_YT_HEIGHT)
+      expect(fullSide540.lyricsW).toBeGreaterThanOrEqual(
+        fullSide540.floorPx * 15,
+      )
+      expect(
+        fullSide540.videoW + fullSide540.gap + fullSide540.lyricsW,
+      ).toBeLessThanOrEqual(864)
+    }
+
+    // 1280x580 TV browser with top address bar: queue open -> below, full screen -> side.
+    const q580 = computeVideoLyricsBox(794, 450, 'side', 580)
+    expect(q580.fits).toBe(true)
+    if (q580.fits) expect(q580.place).toBe('below')
+
+    const fullSide580 = computeVideoLyricsBox(1152, 495, 'side', 580)
+    expect(fullSide580.fits).toBe(true)
+    if (fullSide580.fits) expect(fullSide580.place).toBe('side')
+  })
+
   it('asks nobody anything unless video lyrics are active for a YouTube item', () => {
     const yt = mkItem()
     expect(shouldFetchVideoLyrics(undefined, yt)).toBe(false)
@@ -795,5 +831,48 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     tv.follow(true, item, mkParty({ party: 'side' }))
     tv.onMessage(tap(501))
     expect(sent).toHaveLength(1)
+  })
+
+  it('logs unanswered searches and viewport no-fit diagnostics once to onNote', async () => {
+    vi.useFakeTimers()
+    const search = vi.fn(async () => ({
+      candidates: [],
+      picked: null,
+      query: '',
+      answered: false,
+    }))
+    const { tv, notes } = setupTv({ search })
+    tv.follow(true, mkItem('i1', 'vid1'), mkParty({ party: 'side' }))
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(notes).toEqual(['video-lyrics: search unanswered'])
+
+    // When lyrics exist on a too-small viewport, logs no-fit once per distinct geometry.
+    const tiny = setupTv({
+      search: vi.fn(async () => ({
+        candidates: [words(501, 'Harbour Lights')],
+        picked: words(501, 'Harbour Lights'),
+        query: 'Harbour Lights',
+        answered: true,
+      })),
+    })
+    ;(
+      window as unknown as { innerWidth: number; innerHeight: number }
+    ).innerWidth = 640
+    ;(
+      window as unknown as { innerWidth: number; innerHeight: number }
+    ).innerHeight = 480
+    const stage = document.querySelector('.stage') as unknown as {
+      clientWidth: number
+      clientHeight: number
+    }
+    stage.clientWidth = 500
+    stage.clientHeight = 380
+    tiny.tv.follow(true, mkItem('i2', 'vid2'), mkParty({ party: 'side' }))
+    await vi.advanceTimersByTimeAsync(0)
+    tiny.tv.follow(true, mkItem('i2', 'vid2'), mkParty({ party: 'side' }))
+    expect(tiny.notes).toEqual(['video-lyrics: no-fit 500x380/640x480/side'])
+    expect(tiny.els.get('video-lyrics')?.hidden).toBe(true)
   })
 })

@@ -68,6 +68,8 @@ export interface TvView {
   stuck: boolean
   notice: string
   introLine: string
+  /** Remaining intro countdown in ms while counting, else null. */
+  introLeftMs?: number | null
   /** The next song, still on its singer's phone. */
   waiting: WaitingCard | null
   /** Somebody pressed "Try again" for it, and it hasn't failed since. */
@@ -95,9 +97,17 @@ const ICON_STAGE_SONG =
 
 /** Circumference of the intro countdown SVG ring (r = 36). */
 const INTRO_RING_C = 2 * Math.PI * 36
-const INTRO_SECS = 6
+const INTRO_MS = 6000
+const INTRO_RING_HTML =
+  `<div class="intro-ring">` +
+  `<svg viewBox="0 0 84 84" aria-hidden="true">` +
+  `<circle class="intro-ring-track" cx="42" cy="42" r="36" />` +
+  `<circle id="intro-ring-arc" class="intro-ring-arc" cx="42" cy="42" r="36" ` +
+  `stroke-dasharray="${INTRO_RING_C.toFixed(1)}" stroke-dashoffset="0" /></svg>` +
+  `<span id="intro-ring-num" class="intro-ring-num"></span></div>`
 /** Most guest chips shown individually in the TV lobby before "+N more". */
 const LOBBY_CHIPS = 6
+let lastIntroShare = -1
 
 // ── Lobby ────────────────────────────────────────────────────
 
@@ -159,21 +169,17 @@ function renderLobby(view: TvView): void {
 
 // ── Intro ────────────────────────────────────────────────────
 
-function introRingHtml(seconds: number): string {
-  const share = Math.max(0, Math.min(1, seconds / INTRO_SECS))
-  const offset = (INTRO_RING_C * (1 - share)).toFixed(2)
-  return (
-    `<div class="intro-ring">` +
-    `<svg viewBox="0 0 84 84" aria-hidden="true">` +
-    `<circle class="intro-ring-track" cx="42" cy="42" r="36" />` +
-    `<circle class="intro-ring-arc" cx="42" cy="42" r="36" ` +
-    `stroke-dasharray="${INTRO_RING_C.toFixed(1)}" stroke-dashoffset="${offset}" /></svg>` +
-    `<span class="intro-ring-num">${seconds}</span></div>`
-  )
+/** Smooth continuous countdown offset for the intro SVG ring (0 = full, C = empty). */
+export function introRingOffset(leftMs: number, totalMs = INTRO_MS): number {
+  const share = Math.max(0, Math.min(1, leftMs / totalMs))
+  return Math.round(INTRO_RING_C * (1 - share) * 100) / 100
 }
 
 function renderIntro(view: TvView): void {
-  if (view.current === null) return
+  if (view.screen !== 'intro' || view.current === null) {
+    lastIntroShare = -1
+    return
+  }
   const introEl = byId('intro')
   introEl.style.setProperty('--singer', inkOf(view.current.guestId))
   introEl.style.setProperty(
@@ -185,12 +191,35 @@ function renderIntro(view: TvView): void {
   setText('intro-by', view.current.by)
   setHtml('intro-mic', view.mic ? `${ICON_MIC}Mic on` : '')
   const isNumber = /^\d+$/.test(view.introLine)
+  const leftMs =
+    view.introLeftMs !== undefined && view.introLeftMs !== null
+      ? view.introLeftMs
+      : isNumber
+        ? Number(view.introLine) * 1000
+        : null
   const count = byId('intro-count')
-  count.className = isNumber ? 'intro-count is-number' : 'intro-count'
-  if (isNumber) {
-    setHtml('intro-count', introRingHtml(Number(view.introLine)))
+  const showRing = isNumber && leftMs !== null && leftMs > 0
+  count.className = showRing ? 'intro-count is-number' : 'intro-count'
+  if (showRing) {
+    const share = Math.max(0, Math.min(1, leftMs / INTRO_MS))
+    const offset = introRingOffset(leftMs, INTRO_MS)
+    const mountedNow = document.getElementById('intro-ring-arc') === null
+    setHtml('intro-count', INTRO_RING_HTML)
+    const arc = byId('intro-ring-arc')
+    const resetArc = mountedNow || share > lastIntroShare + 0.05
+    if (resetArc) {
+      arc.style.transition = 'none'
+      arc.style.strokeDashoffset = String(offset)
+      void arc.getBoundingClientRect()
+      arc.style.transition = ''
+    } else {
+      arc.style.strokeDashoffset = String(offset)
+    }
+    lastIntroShare = share
+    setText('intro-ring-num', view.introLine)
   } else {
-    setText('intro-count', view.introLine)
+    lastIntroShare = -1
+    setHtml('intro-count', escapeHtml(view.introLine))
   }
 }
 

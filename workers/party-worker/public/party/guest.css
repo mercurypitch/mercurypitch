@@ -63,7 +63,37 @@ p {
   min-width: 2.375rem;
   padding: 0 0.65rem;
 }
+.header-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 2.375rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.header-switch svg {
+  flex: none;
+  margin-right: 0.35rem;
+}
+.header-switch:active {
+  background: var(--chip-bg-hover);
+  color: var(--ink);
+}
+.in-party .header-switch {
+  display: none;
+}
 .top-tools .conn[hidden] + .mp-icon-btn {
+  margin-left: 0.45rem;
+}
+.in-party .top-tools .conn[hidden] + .mp-icon-btn {
   margin-left: 0;
 }
 .brand {
@@ -87,12 +117,12 @@ p {
   color: var(--ink-2);
   white-space: nowrap;
 }
-@media (max-width: 440px) {
-  .in-party .brand-sub {
-    display: none;
-  }
+/* Inside a party, main is max 30rem wide, so drop the subtitle at every width
+   to keep brand + room code pill + theme dots on a single clean row. */
+.in-party .brand-sub {
+  display: none;
 }
-@media (max-width: 350px) {
+@media (max-width: 390px) {
   .brand-sub {
     display: none;
   }
@@ -433,6 +463,7 @@ button.link {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-top: 0.35rem;
 }
 .now-who-name {
   min-width: 0;
@@ -443,8 +474,8 @@ button.link {
 .assign-chip {
   flex: none;
   min-height: 2.75rem;
-  margin: -0.45rem -0.1rem -0.45rem 0.5rem;
-  padding: 0 0.7rem;
+  margin: 0 0 0 0.75rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--chip-bg);
@@ -666,6 +697,7 @@ button.link {
   min-width: 2.75rem;
   padding: 0 0.75rem;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .now .actions .original svg {
@@ -694,6 +726,7 @@ button.link {
   margin: 0 0.75rem;
   padding: 0;
   border: 0;
+  touch-action: none;
   /* A mark where both are as loud as on the record. */
   background: linear-gradient(var(--ink-3), var(--ink-3)) center / 2px 0.75rem
     no-repeat;
@@ -1524,6 +1557,40 @@ button.row:active {
 .rename-btn:active {
   background: var(--chip-bg-hover);
   color: var(--ink);
+}
+.tvlog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.tvlog-filters {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+}
+.tvlog-filter {
+  min-height: 2rem;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.tvlog-filter.is-on {
+  background: var(--chip-bg-hover);
+  color: var(--ink);
+}
+.tvlog-copy {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
 }
 .tvlog-lines {
   max-height: 55vh;

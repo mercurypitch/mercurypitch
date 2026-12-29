@@ -31,6 +31,8 @@ export type VideoLyricsBox =
 const clamp = (lo: number, hi: number, v: number): number =>
   Math.round(Math.max(lo, Math.min(hi, v)))
 
+const MIN_SIDE_STAGE_WIDTH = 840
+
 /** Non-overlapping pixel boxes for the 16:9 YouTube player and sibling lyrics. */
 export function computeVideoLyricsBox(
   stageWidth: number,
@@ -41,7 +43,11 @@ export function computeVideoLyricsBox(
   const sw = Math.floor(stageWidth)
   const sh = Math.floor(stageHeight)
   if (sw < MIN_YT_WIDTH || sh < MIN_YT_HEIGHT) return { fits: false }
-  const floor = Math.round(Math.max(24, (screenHeight / 1080) * 32))
+  // Scale sofa type floor proportionally on 960x540 TV browsers and 720p sets
+  // with visible browser chrome (500..699 px), while keeping 720p/1080p/2160p
+  // floors at 24/32/64 px and rejecting tiny non-TV viewports (< 500 px).
+  const minFloor = screenHeight >= 500 && screenHeight < 700 ? 16 : 24
+  const floor = Math.round(Math.max(minFloor, (screenHeight / 1080) * 32))
   const base = {
     fits: true as const,
     floorPx: floor,
@@ -49,7 +55,7 @@ export function computeVideoLyricsBox(
     plainPx: Math.round(floor * 1.25),
   }
 
-  if (place === 'side') {
+  if (place === 'side' && sw >= MIN_SIDE_STAGE_WIDTH) {
     const gap = clamp(16, floor * 0.9, sw * 0.018)
     const videoW = Math.min(
       Math.floor((sw - gap) * 0.63),
@@ -78,7 +84,15 @@ export function computeVideoLyricsBox(
   }
 
   const gap = clamp(12, floor * 0.75, sh * 0.024)
-  const lyricsH = clamp(floor * 7.4, floor * 8.2, sh * 0.34)
+  const wantedH = clamp(floor * 7.4, floor * 8.2, sh * 0.34)
+  const availForLyrics = sh - MIN_YT_HEIGHT - gap
+  const minLyricsH = Math.round(floor * 6.2)
+  const lyricsH =
+    availForLyrics >= wantedH
+      ? wantedH
+      : availForLyrics >= minLyricsH
+        ? availForLyrics
+        : wantedH
   const maxVideoH = sh - lyricsH - gap
   if (maxVideoH < MIN_YT_HEIGHT) return { fits: false }
   const videoW = Math.min(sw, Math.floor(maxVideoH * (16 / 9)))

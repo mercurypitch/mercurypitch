@@ -6,6 +6,7 @@
 // /H/<code>/<token> (the TV's host code) keeps the host token on this phone
 // and then drops it from the address bar.
 
+import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import { applyPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { ErrorCode, LogLine, PublicState, ServerMessage, } from '../src/protocol'
@@ -16,7 +17,7 @@ import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './gue
 import { bindCheer, renderCheer } from './guest-cheer'
 import { inkOf, setName } from './guest-light'
 import { bindMic, followMic, hasMicrophone, onVoiceAnswer, onVoiceRelay, } from './guest-mic'
-import { onSlide } from './guest-original'
+import { onSlide, onSlideEnd, onSlideStart } from './guest-original'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { isHost, phone } from './guest-state'
 import { bindVideoLyrics } from './guest-video-lyrics'
@@ -87,16 +88,16 @@ function joinByCode(): void {
     return
   }
   error.textContent = ''
-  fetch(`/api/party/${wanted}`)
-    .then((response) => {
-      if (response.ok) window.location.href = `/P/${wanted}`
-      else
-        error.textContent = 'No party with that code. Check the code on the TV.'
-    })
-    .catch(() => {
+  void resolveRoomJoin(wanted, 'party').then((result) => {
+    if (result.kind === 'found') {
+      window.location.href = result.url
+    } else if (result.kind === 'offline') {
       error.textContent =
         'Can’t reach the party. Is this phone on the same Wi-Fi as the TV?'
-    })
+    } else {
+      error.textContent = 'No party with that code. Check the code on the TV.'
+    }
+  })
 }
 
 function saveName(): void {
@@ -199,6 +200,8 @@ function onError(error: ErrorCode): void {
 
 const TV_LOG_LINES = 120
 const tvLog: LogLine[] = []
+let tvLogCopyTimer = 0
+let tvLogShowAll = false
 
 function clock(at: number): string {
   const date = new Date(at)
@@ -206,20 +209,69 @@ function clock(at: number): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+const isPlaybackHeartbeat = (text: string): boolean => /^t=\d/.test(text)
+
+function visibleTvLog(): LogLine[] {
+  return tvLogShowAll
+    ? tvLog
+    : tvLog.filter((line) => !isPlaybackHeartbeat(line.text))
+}
+
+function formatTvLog(): string {
+  return visibleTvLog()
+    .slice()
+    .reverse()
+    .map((line) => `${clock(line.at)}  ${line.text}`)
+    .join('\n')
+}
+
+function hasLogSelection(pre: HTMLElement): boolean {
+  const sel = window.getSelection?.()
+  if (sel === null || sel === undefined || sel.isCollapsed) return false
+  return (
+    (sel.anchorNode !== null && pre.contains(sel.anchorNode)) ||
+    (sel.focusNode !== null && pre.contains(sel.focusNode))
+  )
+}
+
+function renderTvLog(force = false): void {
+  const shown = visibleTvLog()
+  setText(
+    'tvlog-count',
+    shown.length === 1 ? '1 line' : `${shown.length} lines`,
+  )
+  const focusBtn = byId('tvlog-filter-focus')
+  const allBtn = byId('tvlog-filter-all')
+  focusBtn.classList.toggle('is-on', !tvLogShowAll)
+  focusBtn.setAttribute('aria-pressed', String(!tvLogShowAll))
+  allBtn.classList.toggle('is-on', tvLogShowAll)
+  allBtn.setAttribute('aria-pressed', String(tvLogShowAll))
+  const pre = byId('tvlog-lines')
+  if (force || !hasLogSelection(pre)) pre.textContent = formatTvLog()
+}
+
 /** Newest line first, so the latest player state is on top. */
 function addTvLog(lines: LogLine[]): void {
   for (const line of lines) tvLog.push(line)
   if (tvLog.length > TV_LOG_LINES) tvLog.splice(0, tvLog.length - TV_LOG_LINES)
   byId('tvlog').hidden = false
-  setText(
-    'tvlog-count',
-    tvLog.length === 1 ? '1 line' : `${tvLog.length} lines`,
-  )
-  byId('tvlog-lines').textContent = tvLog
-    .slice()
-    .reverse()
-    .map((line) => `${clock(line.at)}  ${line.text}`)
-    .join('\n')
+  renderTvLog()
+}
+
+function copyTvLog(): void {
+  const text = formatTvLog()
+  if (text === '') return
+  const markCopied = (): void => {
+    const btn = byId('tvlog-copy')
+    btn.textContent = 'Copied'
+    window.clearTimeout(tvLogCopyTimer)
+    tvLogCopyTimer = window.setTimeout(() => {
+      btn.textContent = 'Copy log'
+    }, 1800)
+  }
+  void copyPlainText(text).then((ok) => {
+    if (ok) markCopied()
+  })
 }
 
 // ── Page ─────────────────────────────────────────────────────
@@ -285,14 +337,38 @@ function copyJoinLink(): void {
   void copyText(url)
 }
 
-function copyText(text: string): Promise<void> {
+function copyPlainText(text: string): Promise<boolean> {
   const clip = navigator.clipboard as Clipboard | undefined
-  if (clip === undefined || typeof clip.writeText !== 'function')
-    return Promise.resolve()
-  return clip
-    .writeText(text)
-    .then(showCopied)
-    .catch(() => undefined)
+  if (clip !== undefined && typeof clip.writeText === 'function') {
+    return clip
+      .writeText(text)
+      .then(() => true)
+      .catch(() => copyFallback(text))
+  }
+  return Promise.resolve(copyFallback(text))
+}
+
+function copyFallback(text: string): boolean {
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+function copyText(text: string): Promise<void> {
+  return copyPlainText(text).then((ok) => {
+    if (ok) showCopied()
+  })
 }
 
 function bind(): void {
@@ -309,8 +385,25 @@ function bind(): void {
   bindMic(render)
   bindVideoLyrics(render)
   bindCheer()
-  byId('party').addEventListener('click', onPartyClick)
-  byId('party').addEventListener('input', onSlide)
+  const partyEl = byId('party')
+  partyEl.addEventListener('click', onPartyClick)
+  partyEl.addEventListener('input', onSlide)
+  partyEl.addEventListener('change', onSlideEnd)
+  partyEl.addEventListener('pointerdown', onSlideStart)
+  partyEl.addEventListener('touchstart', onSlideStart, { passive: true })
+  window.addEventListener('pointerup', onSlideEnd)
+  window.addEventListener('pointercancel', onSlideEnd)
+  window.addEventListener('touchend', onSlideEnd)
+  window.addEventListener('touchcancel', onSlideEnd)
+  byId('tvlog-filter-focus').addEventListener('click', () => {
+    tvLogShowAll = false
+    renderTvLog(true)
+  })
+  byId('tvlog-filter-all').addEventListener('click', () => {
+    tvLogShowAll = true
+    renderTvLog(true)
+  })
+  byId('tvlog-copy').addEventListener('click', copyTvLog)
   byId('conn').addEventListener('click', copyJoinLink)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()
