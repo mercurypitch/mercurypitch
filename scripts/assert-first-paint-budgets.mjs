@@ -87,10 +87,14 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // Raised to 447 on 2026-12-26: every take is counted in on its own canvas
   // now (src/lib/count-in.ts), and the count is there from the first take on:
   // 457,344 B against 455,680.
-  'mirror.html': 447,
-  'vocal-range-test.html': 447,
-  'voice-type-test.html': 447,
-  'which-singer-has-my-vocal-range.html': 447,
+  // Raised to 448 on 2026-12-29: the #/login[?return=...] route parser in
+  // src/lib/hash-router.ts adds ~240 B to the shared hash-routing chunk (the
+  // handler itself is dynamically imported on demand): 457,902 B against
+  // 457,728.
+  'mirror.html': 448,
+  'vocal-range-test.html': 448,
+  'voice-type-test.html': 448,
+  'which-singer-has-my-vocal-range.html': 448,
 
   // The Ear Quiz, opened from friends' links on phones. Measured 243 on
   // 2026-12-24. The Ear Lab's instruments and the share card come after the

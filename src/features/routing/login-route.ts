@@ -5,6 +5,7 @@
 import { fetchMe, isRegisteredProvider, restoreAuth, } from '@/db/services/auth-service'
 import { peekLoginReturn, stashLoginReturn, takeLoginReturn, } from '@/lib/login-return'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { leaveFor } from '@/lib/page-leave'
 import { openAuthModal } from '@/stores/ui-store'
 
 async function hasRegisteredAccount(): Promise<boolean> {
@@ -29,5 +30,5 @@ export async function maybeFollowLoginReturn(): Promise<void> {
   if (IS_NATIVE_BUILD || peekLoginReturn() === null) return
   if (!(await hasRegisteredAccount())) return
   const dest = takeLoginReturn()
-  if (dest !== null) window.location.assign(dest)
+  if (dest !== null) leaveFor(dest)
 }

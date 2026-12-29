@@ -24,6 +24,7 @@ vi.mock('@/lib/native-build', () => ({
 
 import { handleLoginRoute, maybeFollowLoginReturn, } from '@/features/routing/login-route'
 import { peekLoginReturn, stashLoginReturn } from '@/lib/login-return'
+import { forgetLeaving } from '@/lib/page-leave'
 
 describe('login-route', () => {
   beforeEach(() => {
@@ -34,6 +35,7 @@ describe('login-route', () => {
 
   afterEach(() => {
     sessionStorage.clear()
+    forgetLeaving()
     vi.unstubAllGlobals()
   })
 

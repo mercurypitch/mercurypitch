@@ -246,7 +246,6 @@ import { PracticeTimerPill } from '@/features/practice-timer/PracticeTimerPill'
 import { shiftTakeFrames, useRecordingController, } from '@/features/recording/useRecordingController'
 import type { RoutineTemplate } from '@/features/routines/types'
 import { loadSharedRoutine } from '@/features/routines/use-daily-routine'
-import { handleLoginRoute, maybeFollowLoginReturn, } from '@/features/routing/login-route'
 import { useHashRouter } from '@/features/routing/useHashRouter'
 import { useSessionSequencer } from '@/features/session/useSessionSequencer'
 import { appModeBounce } from '@/features/tabs/app-mode-guard'
@@ -1475,7 +1474,9 @@ const AppShell: Component<AppProps> = (props) => {
     handleBillingReturn,
     openSettingsSection,
     openLoginRoute: (returnTo) => {
-      void handleLoginRoute(returnTo)
+      void import('@/features/routing/login-route').then((m) =>
+        m.handleLoginRoute(returnTo),
+      )
     },
     settingsSection,
     openAdminContent: requestAdminContentSection,
@@ -2617,7 +2618,15 @@ const AppShell: Component<AppProps> = (props) => {
     // The plan's answers go up on the same transition, once there is a real
     // account to send them to (plan-sync.ts).
     void syncPlan()
-    void maybeFollowLoginReturn()
+    try {
+      if (sessionStorage.getItem('mp:loginReturn') !== null) {
+        void import('@/features/routing/login-route').then((m) =>
+          m.maybeFollowLoginReturn(),
+        )
+      }
+    } catch {
+      // Storage unavailable.
+    }
   })
 
   // Restore the imported song behind the current melody on reload. Melodies
