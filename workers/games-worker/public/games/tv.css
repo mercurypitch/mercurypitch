@@ -161,10 +161,12 @@ p {
   font-family: var(--font-display);
   font-size: 1.12vw;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .tv-corner-link svg {
+  display: block;
   width: 1.2vw;
   height: 1.2vw;
   margin-right: 0.35vw;

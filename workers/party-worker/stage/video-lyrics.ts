@@ -253,12 +253,24 @@ export function alignLine(
   )
 }
 
+export function parseCustomLyrics(raw: string): VideoLyricsContent | null {
+  const trimmed = raw.trim()
+  if (trimmed === '' || trimmed.length > MAX_LYRICS_CHARS) return null
+  const timed = parseLrcFile(trimmed)
+    .map((l) => ({ time: l.time, text: stripWordTimings(l.text) }))
+    .filter((l) => l.text !== '')
+  if (timed.length > 0) return { kind: 'timed', lines: timed }
+  const plain = parseTextLyrics(trimmed)
+  return plain.length > 0 ? { kind: 'plain', lines: plain } : null
+}
+
 const api: PartyVideoLyricsModule = {
   search: searchVideoLyrics,
   searchManual: searchManualVideoLyrics,
   fetchById: fetchVideoLyricsById,
   windowAt,
   alignLine,
+  parseCustom: parseCustomLyrics,
 }
 
 if (typeof AbortController === 'undefined' && typeof window !== 'undefined') {

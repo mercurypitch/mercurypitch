@@ -626,6 +626,154 @@ html[data-theme='neon'] .grad-ink {
   color: var(--ink-2);
 }
 
+@media (min-width: 1100px) and (min-height: 620px) {
+  .mp-guide-backdrop {
+    padding: 32px;
+  }
+  .mp-guide-sheet {
+    max-width: 1080px;
+    padding: 32px 40px;
+    border-radius: 26px;
+  }
+  .mp-guide-head {
+    margin-bottom: 22px;
+  }
+  .mp-guide-head h2 {
+    font-size: 36px;
+  }
+  .mp-guide-close {
+    padding: 10px 20px;
+    font-size: 18px;
+  }
+  .mp-guide-rules {
+    padding-bottom: 22px;
+    margin-bottom: 22px;
+  }
+  .mp-guide-rule {
+    font-size: 21px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .mp-guide-rule + .mp-guide-rule {
+    margin-top: 14px;
+  }
+  .mp-guide-num {
+    width: 32px;
+    height: 32px;
+    margin-right: 14px;
+    font-size: 18px;
+  }
+  .mp-guide-icons {
+    margin: -11px;
+  }
+  .mp-guide-item {
+    width: calc(50% - 22px);
+    margin: 11px;
+  }
+  .mp-guide-orb {
+    width: 50px;
+    height: 50px;
+    margin-right: 15px;
+  }
+  .mp-guide-orb svg {
+    width: 27px;
+    height: 27px;
+  }
+  .mp-guide-meta strong {
+    font-size: 20px;
+  }
+  .mp-guide-meta span {
+    margin-top: 3px;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 800px) {
+  .mp-theme-pop {
+    width: 300px;
+    padding: 12px;
+    border-radius: 22px;
+  }
+  .mp-theme-opt {
+    padding: 12px 14px;
+    border-radius: 15px;
+    font-size: 21px;
+  }
+  .mp-theme-opt + .mp-theme-opt {
+    margin-top: 6px;
+  }
+  .mp-theme-orb {
+    width: 50px;
+    height: 50px;
+    margin-right: 16px;
+  }
+  .mp-theme-orb-a,
+  .mp-theme-orb-b {
+    width: 14px;
+    height: 14px;
+  }
+  .mp-guide-backdrop {
+    padding: 40px 56px;
+  }
+  .mp-guide-sheet {
+    max-width: 1460px;
+    padding: 40px 52px;
+    border-radius: 30px;
+  }
+  .mp-guide-head {
+    margin-bottom: 26px;
+  }
+  .mp-guide-head h2 {
+    font-size: 46px;
+  }
+  .mp-guide-close {
+    padding: 12px 26px;
+    font-size: 22px;
+  }
+  .mp-guide-rules {
+    padding-bottom: 26px;
+    margin-bottom: 26px;
+  }
+  .mp-guide-rule {
+    font-size: 26px;
+    line-height: 1.38;
+  }
+  .mp-guide-rule + .mp-guide-rule {
+    margin-top: 16px;
+  }
+  .mp-guide-num {
+    width: 38px;
+    height: 38px;
+    margin-right: 18px;
+    font-size: 21px;
+  }
+  .mp-guide-icons {
+    margin: -14px;
+  }
+  .mp-guide-item {
+    width: calc(50% - 28px);
+    margin: 14px;
+  }
+  .mp-guide-orb {
+    width: 62px;
+    height: 62px;
+    margin-right: 18px;
+  }
+  .mp-guide-orb svg {
+    width: 34px;
+    height: 34px;
+  }
+  .mp-guide-meta strong {
+    font-size: 25px;
+  }
+  .mp-guide-meta span {
+    margin-top: 4px;
+    font-size: 20.5px;
+    line-height: 1.35;
+  }
+}
+
 @media (max-width: 640px) {
   .mp-guide-sheet {
     padding: 18px 18px;

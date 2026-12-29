@@ -18,7 +18,7 @@ import { bindCheer, renderCheer } from './guest-cheer'
 import { inkOf, setName } from './guest-light'
 import { bindMic, followMic, hasMicrophone, onVoiceAnswer, onVoiceRelay, } from './guest-mic'
 import { onSlide, onSlideEnd, onSlideStart } from './guest-original'
-import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
+import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, refreshAccount, sendAgain, } from './guest-songs'
 import { isHost, phone } from './guest-state'
 import { bindVideoLyrics } from './guest-video-lyrics'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
@@ -157,6 +157,7 @@ function onMessage(message: ServerMessage): void {
   if (message.t === 'welcome') {
     phone.guestId = message.guestId
     phone.api = message.api
+    refreshAccount()
     justIn = true
     render()
   } else if (message.t === 'state') onState(message.s)

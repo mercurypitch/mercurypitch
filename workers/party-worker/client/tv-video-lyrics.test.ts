@@ -7,7 +7,7 @@ import type { ClientMessage, PublicItem, PublicState, ServerMessage, } from '../
 import type { VideoLyricsState } from '../src/video-lyrics'
 import { computeVideoLyricsBox, MIN_YT_HEIGHT, MIN_YT_WIDTH, } from './lyrics-box'
 import { fitTimedWindow, paginatePlainLines, plainPageIndex, } from './lyrics-fit'
-import { createTvVideoLyrics, renderVideoLyricsBody, shouldFetchVideoLyrics, } from './tv-video-lyrics'
+import { createTvVideoLyrics, lineProgressAt, renderCurrentWordsHtml, renderVideoLyricsBody, shouldFetchVideoLyrics, } from './tv-video-lyrics'
 import type { PartyVideoLyricsModule, VideoLyricsContent, VideoLyricsRecordOutcome, VideoLyricsSearchOutcome, VideoLyricsWindow, VideoPlayback, } from './video-lyrics-api'
 
 const mkParty = (videoLyrics: VideoLyricsState): PublicState =>
@@ -26,6 +26,8 @@ const mkTimed = (text: string): VideoLyricsContent => ({
   kind: 'timed',
   lines: [{ time: 5, text }],
 })
+const bodyText = (els: Map<string, Record<string, unknown>>): string =>
+  String(els.get('vl-body')?.innerHTML ?? '').replace(/<[^>]+>/g, '')
 
 function setupTv(
   over: Partial<PartyVideoLyricsModule>,
@@ -450,7 +452,7 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
       align: 0,
     })
     expect(els.get('video-lyrics')?.hidden).toBe(false)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Version B line')
+    expect(bodyText(els)).toContain('Version B line')
     expect(sent).toEqual([
       {
         t: 'videoLyrics',
@@ -603,7 +605,7 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     await vi.advanceTimersByTimeAsync(0)
     tv.follow(true, item, mkParty({ party: 'side', song: { recordId: 888 } }))
     await vi.advanceTimersByTimeAsync(0)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Record 888')
+    expect(bodyText(els)).toContain('Record 888')
   })
 
   it('logs a thrown lookup error to onNote once per song with no song title', async () => {
@@ -715,7 +717,7 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     tv.follow(true, item, mkParty({ party: 'side' }))
     await vi.advanceTimersByTimeAsync(0)
     expect(search).toHaveBeenCalledTimes(1)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Auto version line')
+    expect(bodyText(els)).toContain('Auto version line')
 
     // Turning Off hides the panel; turning back On
     // for the same video restores the panel without searching LRCLIB again.
@@ -725,25 +727,25 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(search).toHaveBeenCalledTimes(1)
     expect(els.get('video-lyrics')?.hidden).toBe(false)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Auto version line')
+    expect(bodyText(els)).toContain('Auto version line')
 
     // Picking 888 while its fetch is in flight keeps auto version visible.
     tv.follow(true, item, mkParty({ party: 'side', song: { recordId: 888 } }))
     await vi.advanceTimersByTimeAsync(0)
     expect(els.get('video-lyrics')?.hidden).toBe(false)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Auto version line')
+    expect(bodyText(els)).toContain('Auto version line')
 
     // If 888 fails to load (answered: false or null content), auto version stays up.
     resolvePicked({ content: null, answered: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(els.get('video-lyrics')?.hidden).toBe(false)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Auto version line')
+    expect(bodyText(els)).toContain('Auto version line')
 
     // Picking 889 whose fetch fails retries also keeps auto version up.
     tv.follow(true, item, mkParty({ party: 'side', song: { recordId: 889 } }))
     await vi.advanceTimersByTimeAsync(0)
     expect(els.get('video-lyrics')?.hidden).toBe(false)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Auto version line')
+    expect(bodyText(els)).toContain('Auto version line')
 
     tv.follow(true, mkItem('i2', 'vid2'), mkParty({ party: 'side' }))
   })
@@ -781,7 +783,7 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     expect(fetchById).toHaveBeenCalledTimes(3)
     tv.onMessage(tap(888))
     await vi.advanceTimersByTimeAsync(0)
-    expect(String(els.get('vl-body')?.innerHTML)).toContain('Record 888')
+    expect(bodyText(els)).toContain('Record 888')
     // Another host's version isn't replaced by a tap that came late.
     tv.onMessage(tap(501))
     expect(sent).toEqual([])
@@ -806,7 +808,7 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
       tv.follow(true, item, mkParty({ party: 'side', song: { recordId } }))
       await vi.advanceTimersByTimeAsync(0)
       expect(els.get('video-lyrics')?.hidden).toBe(false)
-      expect(String(els.get('vl-body')?.innerHTML)).toContain('Version A')
+      expect(bodyText(els)).toContain('Version A')
     }
   })
 
@@ -874,5 +876,69 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     tiny.tv.follow(true, mkItem('i2', 'vid2'), mkParty({ party: 'side' }))
     expect(tiny.notes).toEqual(['video-lyrics: no-fit 500x380/640x480/side'])
     expect(tiny.els.get('video-lyrics')?.hidden).toBe(true)
+  })
+
+  it('displays transient custom pasted LRC on TV and clears it on song change or LRCLIB pick', async () => {
+    vi.useFakeTimers()
+    const { tv, els, notes } = setupTv({
+      parseCustom: (raw) =>
+        raw.includes('[00:')
+          ? { kind: 'timed', lines: [{ time: 5, text: 'Custom pasted line' }] }
+          : null,
+    })
+    const item = mkItem('i1', 'vid1')
+    tv.follow(true, item, mkParty({ party: 'side' }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(els.get('video-lyrics')?.hidden).toBe(true)
+
+    tv.onMessage({
+      t: 'videoLyricsCustom',
+      itemId: 'i1',
+      text: '[00:05.00]Custom pasted line',
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(els.get('video-lyrics')?.hidden).toBe(false)
+    expect(bodyText(els)).toContain('Custom pasted line')
+    expect(notes).toContain('video-lyrics: custom applied (timed)')
+    expect(notes.join(' ')).not.toContain('Custom pasted line')
+
+    // Advancing to the next video wipes transient custom lyrics.
+    tv.follow(true, mkItem('i2', 'vid2'), mkParty({ party: 'side' }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(els.get('video-lyrics')?.hidden).toBe(true)
+  })
+
+  it('computes line progress, progressive per-word highlights, and graduated side rail stops', () => {
+    const lines = [
+      { time: 10, text: 'When the bell begins to chime' },
+      { time: 14, text: 'Reflecting on my past life' },
+    ]
+    expect(lineProgressAt(lines, -1, 5)).toBeNull()
+    expect(lineProgressAt(lines, 0, 10)).toBe(0)
+    expect(lineProgressAt(lines, 0, 11.84)).toBeCloseTo(0.5, 2)
+    expect(lineProgressAt(lines, 0, 15)).toBe(1)
+
+    const wordsHtml = renderCurrentWordsHtml('When the bell begins', 0.5)
+    expect(wordsHtml.replace(/<[^>]+>/g, '')).toBe('When the bell begins')
+    expect(wordsHtml).toContain('is-sung c0')
+    expect(wordsHtml).toContain('is-now')
+    expect(wordsHtml).toContain('is-ahead')
+
+    const railHtml = renderVideoLyricsBody(
+      { kind: 'timed', lines },
+      {
+        prev: 'Cold cell',
+        current: 'When the bell begins',
+        next: 'Past life',
+        after: 'No time',
+      },
+      'side',
+      0.5,
+    )
+    expect(railHtml).toContain('vl-timed is-rail')
+    expect(railHtml).toContain('vl-rail-axis')
+    expect(railHtml).toContain('vl-stop is-active')
+    expect(railHtml).toContain('vl-stop is-next')
+    expect(railHtml).toContain('vl-stop is-dim')
   })
 })

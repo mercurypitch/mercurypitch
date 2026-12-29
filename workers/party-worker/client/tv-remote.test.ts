@@ -172,4 +172,28 @@ describe('a key on the remote', () => {
     key('keyup', KEY.ok)
     expect(actions).toEqual(['ok'])
   })
+
+  it('maps Samsung Tizen media and color keys to stage actions', () => {
+    for (const code of [
+      KEY.stop,
+      KEY.rewind,
+      KEY.nextTrackTizen,
+      KEY.colorRed,
+      KEY.colorGreen,
+      KEY.colorYellow,
+      KEY.info,
+    ]) {
+      key('keydown', code)
+      key('keyup', code)
+    }
+    expect(actions).toEqual([
+      'pause',
+      'slide',
+      'skip',
+      'updown',
+      'ok',
+      'skip',
+      'updown',
+    ])
+  })
 })

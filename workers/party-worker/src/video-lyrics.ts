@@ -10,6 +10,8 @@ export type VideoLyricsMode = 'off' | 'side' | 'below'
 export type VideoLyricsPlace = 'side' | 'below'
 
 const SHIFT_LIMIT_MS = 600_000
+/** Maximum pasted custom LRC / lyric text relayed transiently to the TV. */
+export const MAX_CUSTOM_LRC_CHARS = 32_768
 
 export interface VideoLyricsSong {
   mode?: VideoLyricsMode
@@ -58,6 +60,14 @@ export const readAlignLine = (v: unknown): number | undefined =>
 
 export const readShiftBy = (v: unknown): -500 | 500 | undefined =>
   v === -500 || v === 500 ? v : undefined
+
+export function readCustomLrc(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined
+  const trimmed = v.trim()
+  return trimmed === '' || trimmed.length > MAX_CUSTOM_LRC_CHARS
+    ? undefined
+    : trimmed
+}
 
 export function clampShiftMs(v: unknown): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 0

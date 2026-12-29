@@ -11,6 +11,8 @@ import { PARTY_LIMITS } from './protocol'
 const MAX_FRAME_CHARS = 4096
 /** A connection offer lists every way to reach a device. */
 export const MAX_SIGNAL_CHARS = 16 * 1024
+/** Transient pasted LRC frame ceiling (32 KB text + JSON envelope). */
+export const MAX_LYRICS_FRAME_CHARS = 36 * 1024
 const SONG_ID = /^[\w:.-]{8,100}$/
 
 export function text(value: unknown, max = 200): string {
@@ -39,10 +41,13 @@ export function voiceOf(value: unknown): AfterVoice | undefined {
 export function parseMessage(raw: string): ClientMessage | null {
   try {
     const msg = JSON.parse(raw) as ClientMessage | null
-    const isSignal = msg?.t === 'signal' || msg?.t === 'voice'
-    return raw.length > (isSignal ? MAX_SIGNAL_CHARS : MAX_FRAME_CHARS)
-      ? null
-      : msg
+    const limit =
+      msg?.t === 'videoLyricsCustom'
+        ? MAX_LYRICS_FRAME_CHARS
+        : msg?.t === 'signal' || msg?.t === 'voice'
+          ? MAX_SIGNAL_CHARS
+          : MAX_FRAME_CHARS
+    return raw.length > limit ? null : msg
   } catch {
     return null
   }

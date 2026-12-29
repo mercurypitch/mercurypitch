@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicItem, PublicState } from '../src/protocol'
-import { isCutOff, onAnswer, onWant, openSong, tripNews } from './guest-songs'
+import { isCutOff, isSignedIn, onAnswer, onWant, openSong, tripNews, } from './guest-songs'
 import { phone } from './guest-state'
 import type { PhoneSongsModule, SendingEvents } from './phone-songs-api'
 
@@ -135,5 +135,27 @@ describe('what a phone says of its song', () => {
     expect(isCutOff()).toBe(true)
     phone.guestId = 'ben'
     expect(isCutOff()).toBe(false)
+  })
+
+  it('treats only non-anonymous unexpired JWT tokens as signed in', () => {
+    const bag = new Map<string, string>()
+    const ls = {
+      getItem: (k: string) => bag.get(k) ?? null,
+      setItem: (k: string, v: string) => bag.set(k, v),
+      removeItem: (k: string) => bag.delete(k),
+    }
+    vi.stubGlobal('localStorage', ls)
+    ;(window as unknown as { localStorage: typeof ls }).localStorage = ls
+    const makeJwt = (payload: Record<string, unknown>) =>
+      `hdr.${btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.sig`
+    const future = Math.floor(Date.now() / 1000) + 3600
+
+    expect(isSignedIn()).toBe(false)
+    bag.set('mp:authToken', makeJwt({ provider: 'anonymous', exp: future }))
+    expect(isSignedIn()).toBe(false)
+    bag.set('mp:authToken', makeJwt({ provider: 'google', exp: 100 }))
+    expect(isSignedIn()).toBe(false)
+    bag.set('mp:authToken', makeJwt({ provider: 'google', exp: future }))
+    expect(isSignedIn()).toBe(true)
   })
 })

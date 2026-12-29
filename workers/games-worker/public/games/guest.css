@@ -75,6 +75,7 @@ h1 {
 }
 
 .header-switch svg {
+  display: block;
   flex: none;
   margin-right: 5px;
 }

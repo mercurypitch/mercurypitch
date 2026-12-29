@@ -70,6 +70,7 @@ export interface PartyVideoLyricsModule {
     lineIndex: number,
     videoTimeSec: number,
   ): number | null
+  parseCustom?(raw: string): VideoLyricsContent | null
 }
 
 declare global {

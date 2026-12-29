@@ -458,14 +458,15 @@ function rowHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
       : ''
   const wave = item.media.kind !== 'youtube' ? ICON_STAGE_SONG : ''
   const title = `<span class="what">${escapeHtml(displayTitle(item.title))}</span>`
+  const singerStyle = `style="--singer:${inkOf(item.guestId)}"`
   if (isFirst) {
     return (
-      `<li class="is-first"><div class="q-body">` +
+      `<li class="is-first" ${singerStyle}><div class="q-body">` +
       `<div class="q-top">${whoHtml(item, true, isStuck)}${wave}</div>` +
       `${title}</div></li>`
     )
   }
-  return `<li>${whoHtml(item, false, isStuck)}${title}${wave}${waits}</li>`
+  return `<li ${singerStyle}>${whoHtml(item, false, isStuck)}${title}${wave}${waits}</li>`
 }
 
 function nextHtml(
@@ -520,18 +521,24 @@ function renderNext(label: string, queue: PublicItem[], isStuck: Stuck): void {
 
 function renderSide(view: TvView): void {
   const current = view.current
+  const nowEl = byId('now')
+  if (current !== null) {
+    nowEl.style.setProperty('--singer', inkOf(current.guestId))
+    nowEl.style.setProperty('--singer-rgb', lightOf(current.guestId).join(','))
+  }
   setHtml(
     'now',
     current === null
       ? ''
       : `<div class="label">${nowLabel(view)}</div>` +
           `<div class="singer" ${inkAttr(current.guestId)}>${escapeHtml(current.guestName)}</div>` +
-          `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
+          `<div class="song">${escapeHtml(displayTitle(current.title))}</div>` +
+          '<div class="now-rule" aria-hidden="true"></div>',
   )
   const { waiting } = view
   // Then the stage itself says who is on, or up next.
   const isOnStage = view.screen === 'intro' || waiting !== null
-  byId('now').style.display = isOnStage ? 'none' : ''
+  nowEl.style.display = isOnStage ? 'none' : ''
   const queue = view.party === null ? [] : view.party.queue
   renderNext(
     waiting === null ? 'Up next' : THEN,

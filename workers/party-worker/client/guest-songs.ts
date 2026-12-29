@@ -64,6 +64,10 @@ export type DriveState = 'unasked' | 'asking' | 'none' | 'failed' | 'listed'
 let driveIs: DriveState = 'unasked'
 /** Where the app keeps its sign-in on its own address (storage-port.ts). */
 const SIGN_IN_KEY = 'mp:authToken'
+let lastAuthToken = ''
+let accountAskedFor = ''
+let accountName: string | null = null
+let invalidAuthToken = false
 /** The one being read and packed, 0 to 1. */
 let taking: { songId: string; ratio: number } | null = null
 /** Songs that couldn't be brought back after this page was reloaded. */
@@ -112,11 +116,118 @@ export function driveState(): DriveState {
   return driveIs
 }
 
+function readAuthToken(): string {
+  return (store.get(SIGN_IN_KEY) ?? '').trim()
+}
+
+function isRealAccountToken(token: string): boolean {
+  if (token === '') return false
+  const parts = token.split('.')
+  if (parts.length !== 3) return false
+  try {
+    const raw = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const pad = (4 - (raw.length % 4)) % 4
+    const body = pad === 0 ? raw : raw + '='.repeat(pad)
+    const payload = JSON.parse(atob(body)) as {
+      provider?: unknown
+      exp?: unknown
+    }
+    if (
+      typeof payload.provider !== 'string' ||
+      payload.provider === '' ||
+      payload.provider === 'anonymous'
+    ) {
+      return false
+    }
+    if (
+      typeof payload.exp === 'number' &&
+      payload.exp <= Date.now() / 1000 + 30
+    ) {
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function isSignedIn(): boolean {
+  const token = readAuthToken()
+  if (token !== lastAuthToken) {
+    lastAuthToken = token
+    invalidAuthToken = false
+    accountName = null
+    accountAskedFor = ''
+    inDrive = []
+    driveIs = 'unasked'
+  }
+  return !invalidAuthToken && isRealAccountToken(token)
+}
+
+export function accountLabel(): string | null {
+  return isSignedIn() ? accountName : null
+}
+
+/** Reads the signed-in MercuryPitch account name/email once per token. */
+export function refreshAccount(): void {
+  if (phone.api === '' || !isSignedIn()) return
+  const token = readAuthToken()
+  if (accountAskedFor === token) return
+  accountAskedFor = token
+  if (typeof fetch !== 'function') return
+  void fetch(`${phone.api}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+    .then((res) => {
+      if (readAuthToken() !== token) return null
+      if (res.status === 401 || res.status === 403) {
+        invalidAuthToken = true
+        accountName = null
+        inDrive = []
+        driveIs = 'unasked'
+        onChange()
+        return null
+      }
+      return res.ok ? res.json() : null
+    })
+    .then(
+      (
+        data: {
+          user?: { email?: unknown; authProvider?: unknown }
+          profile?: { displayName?: unknown } | null
+        } | null,
+      ) => {
+        if (data === null || readAuthToken() !== token) return
+        if (data.user?.authProvider === 'anonymous') {
+          invalidAuthToken = true
+          accountName = null
+          onChange()
+          return
+        }
+        const display =
+          typeof data.profile?.displayName === 'string'
+            ? data.profile.displayName.trim()
+            : ''
+        const email =
+          typeof data.user?.email === 'string' ? data.user.email.trim() : ''
+        const next = display !== '' ? display : email !== '' ? email : null
+        if (next !== accountName) {
+          accountName = next
+          onChange()
+        }
+      },
+    )
+    .catch(() => {
+      if (accountAskedFor === token) accountAskedFor = ''
+    })
+}
+
 /** Lists the songs in Drive, for a guest signed in to the app here. Asks once,
  * and again only after it failed. */
 export function askDrive(): void {
+  refreshAccount()
   if (driveIs !== 'unasked' && driveIs !== 'failed') return
-  if (phone.api === '' || (store.get(SIGN_IN_KEY) ?? '') === '') return
+  if (phone.api === '' || !isSignedIn()) return
   driveIs = 'asking'
   onChange()
   loadReader()
@@ -325,10 +436,16 @@ export function onAnswer(itemId: string, sdp: string, n?: number): void {
 export function bindSongs(changed: () => void): void {
   onChange = changed
   findSongs()
-  // A page in the background can't send. Back in front, it tries once more.
-  document.addEventListener('visibilitychange', () => {
+  const refreshOnReturn = (): void => {
     if (document.visibilityState !== 'visible') return
+    const signed = isSignedIn()
+    refreshAccount()
+    if (signed && driveIs === 'unasked') askDrive()
+    else onChange()
     const queue = phone.party === null ? [] : phone.party.queue
     queue.filter(isStranded).forEach((item) => retry(item.id))
-  })
+  }
+  // A page in the background can't send; back in front, retry and check sign-in.
+  document.addEventListener('visibilitychange', refreshOnReturn)
+  window.addEventListener('focus', refreshOnReturn)
 }

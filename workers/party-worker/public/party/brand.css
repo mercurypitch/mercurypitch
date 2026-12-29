@@ -118,6 +118,22 @@ html[data-theme='obsidian'] {
   --signal-ink: #0a0c10;
   --warm: #ffd9a0;
   --error: #ff8e8e;
+  --vl-w0: #ffffff;
+  --vl-w1: #dceeff;
+  --vl-w2: #9bcaff;
+  --vl-w3: #c4e1ff;
+  --vl-now-ink: #ffffff;
+  --vl-now-glow: rgba(108, 178, 255, 0.32);
+  --vl-unsung: rgba(244, 247, 251, 0.44);
+  --vl-wave-a: #6cb2ff;
+  --vl-wave-b: #d4eaff;
+  --vl-rail-bar: linear-gradient(180deg, #dceeff 0%, #6cb2ff 100%);
+  --vl-rail-glow: rgba(108, 178, 255, 0.28);
+  --vl-ambient: radial-gradient(
+    closest-side,
+    rgba(108, 178, 255, 0.08) 0%,
+    rgba(10, 12, 16, 0) 100%
+  );
   --font-display:
     'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Arial, sans-serif;
@@ -171,6 +187,22 @@ html[data-theme='neon'] {
   --signal-ink: #130822;
   --warm: #ffd9a0;
   --error: #ff9a9a;
+  --vl-w0: #ff8ad4;
+  --vl-w1: #ffc078;
+  --vl-w2: #6bf0cf;
+  --vl-w3: #80dcff;
+  --vl-now-ink: #ffffff;
+  --vl-now-glow: rgba(255, 121, 198, 0.34);
+  --vl-unsung: rgba(250, 245, 255, 0.4);
+  --vl-wave-a: #ff6ec7;
+  --vl-wave-b: #58f0c8;
+  --vl-rail-bar: linear-gradient(180deg, #ff79c6 0%, #ffa96b 52%, #58f0c8 100%);
+  --vl-rail-glow: rgba(255, 121, 198, 0.26);
+  --vl-ambient: radial-gradient(
+    closest-side,
+    rgba(255, 110, 199, 0.09) 0%,
+    rgba(19, 8, 34, 0) 100%
+  );
   --font-display:
     'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Arial, sans-serif;
@@ -213,6 +245,22 @@ html[data-theme='velvet'] {
   --signal-ink: #121013;
   --warm: #ffd9a0;
   --error: #ff9a9a;
+  --vl-w0: #fff4e6;
+  --vl-w1: #ffd2ad;
+  --vl-w2: #f59762;
+  --vl-w3: #ffe2c7;
+  --vl-now-ink: #fffaf2;
+  --vl-now-glow: rgba(242, 125, 66, 0.3);
+  --vl-unsung: rgba(246, 240, 232, 0.42);
+  --vl-wave-a: #ffc196;
+  --vl-wave-b: #f27d42;
+  --vl-rail-bar: linear-gradient(180deg, #ffd2ad 0%, #f27d42 100%);
+  --vl-rail-glow: rgba(242, 125, 66, 0.26);
+  --vl-ambient: radial-gradient(
+    closest-side,
+    rgba(242, 125, 66, 0.08) 0%,
+    rgba(15, 13, 16, 0) 100%
+  );
   --font-display:
     'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, Arial, sans-serif;
@@ -255,6 +303,22 @@ html[data-theme='cobalt'] {
   --signal-ink: #080c18;
   --warm: #ffd9a0;
   --error: #ff9a9a;
+  --vl-w0: #ffffff;
+  --vl-w1: #ffd08a;
+  --vl-w2: #ff9d4d;
+  --vl-w3: #a8d1ff;
+  --vl-now-ink: #ffffff;
+  --vl-now-glow: rgba(255, 132, 38, 0.3);
+  --vl-unsung: rgba(247, 250, 255, 0.42);
+  --vl-wave-a: #58a6ff;
+  --vl-wave-b: #ff9442;
+  --vl-rail-bar: linear-gradient(180deg, #7cb8ff 0%, #ff8426 100%);
+  --vl-rail-glow: rgba(88, 166, 255, 0.28);
+  --vl-ambient: radial-gradient(
+    closest-side,
+    rgba(28, 102, 255, 0.1) 0%,
+    rgba(8, 12, 24, 0) 100%
+  );
   --font-display:
     'Gabarito', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Arial, sans-serif;
@@ -441,6 +505,31 @@ html[data-theme='neon'] .grad-ink {
 .mp-theme-name {
   flex: 1;
   min-width: 0;
+}
+@media (min-width: 1500px) and (min-height: 800px) {
+  .mp-theme-pop {
+    width: 300px;
+    padding: 12px;
+    border-radius: 22px;
+  }
+  .mp-theme-opt {
+    padding: 12px 14px;
+    border-radius: 15px;
+    font-size: 21px;
+  }
+  .mp-theme-opt + .mp-theme-opt {
+    margin-top: 6px;
+  }
+  .mp-theme-orb {
+    width: 50px;
+    height: 50px;
+    margin-right: 16px;
+  }
+  .mp-theme-orb-a,
+  .mp-theme-orb-b {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 /* The score orb (client/score-orb.ts): the mark as a glass. One em is its
