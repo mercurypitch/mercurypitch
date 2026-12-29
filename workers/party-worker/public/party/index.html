@@ -1,17 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#12081f" />
+    <meta name="theme-color" content="#0a0c10" />
     <title>Karaoke party · MercuryPitch</title>
     <link rel="icon" href="/party/build/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
+      href="/party/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
       href="/party/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/inter-latin-ext.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -59,24 +80,59 @@
             <circle class="mark-rim" cx="12" cy="12" r="11.55" />
           </svg>
           <span class="brand-name">MercuryPitch</span>
-          <span class="brand-sub">Karaoke party</span>
+          <span class="brand-sub grad-ink">Karaoke party</span>
         </div>
-        <div id="conn" class="conn" role="status" hidden>
-          <svg
-            class="wave"
-            viewBox="0 0 24 12"
-            aria-hidden="true"
-            focusable="false"
+        <div class="top-tools">
+          <button
+            id="conn"
+            class="conn"
+            type="button"
+            aria-label="Copy party join link"
+            hidden
           >
-            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
-          </svg>
-          <span id="conn-text" class="conn-text">Connecting</span>
-          <span id="party-code" class="conn-code"></span>
+            <svg
+              class="wave"
+              viewBox="0 0 24 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+            </svg>
+            <span id="conn-text" class="conn-text" role="status"
+              >Connecting</span
+            >
+            <span id="party-code" class="conn-code"></span>
+            <span id="conn-copied" class="conn-copied" hidden>Copied</span>
+            <svg
+              class="conn-copy"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+          </button>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn"
+            type="button"
+            aria-label="Theme"
+          ></button>
         </div>
       </header>
 
       <section id="join" class="screen" hidden>
-        <h1>Join the party</h1>
+        <h1 class="grad-ink">Join the party</h1>
         <form id="join-form" class="stack">
           <input
             id="join-code"
@@ -98,7 +154,7 @@
       </section>
 
       <section id="name" class="screen" hidden>
-        <h1>What should the TV call you?</h1>
+        <h1 class="grad-ink">What should the TV call you?</h1>
         <form id="name-form" class="stack">
           <input
             id="name-input"
@@ -143,7 +199,6 @@
         <div id="now" class="card now">
           <div id="now-main"></div>
           <div id="now-video-lyrics" hidden></div>
-          <div id="now-party" hidden></div>
         </div>
         <details id="tvlog" class="card fold" hidden>
           <summary>
@@ -170,7 +225,27 @@
               aria-selected="true"
               aria-controls="from-youtube"
             >
-              YouTube
+              <svg
+                class="tab-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <polygon
+                  points="10 9 15 12 10 15 10 9"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+              <span>YouTube</span>
             </button>
             <button
               id="tab-ours"
@@ -180,7 +255,21 @@
               aria-selected="false"
               aria-controls="from-ours"
             >
-              MercuryPitch
+              <svg
+                class="tab-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M2 12c3.2-5 6.8-5 10 0s6.8 5 10 0" />
+              </svg>
+              <span>MercuryPitch</span>
             </button>
           </div>
           <form id="from-youtube" role="tabpanel" aria-labelledby="tab-youtube">
@@ -242,11 +331,11 @@
                 <summary aria-label="About song files">
                   <svg
                     viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
+                    width="17"
+                    height="17"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.8"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
@@ -257,9 +346,8 @@
                   </svg>
                 </summary>
                 <p>
-                  A song you separated in MercuryPitch and backed up to Google
-                  Drive. It’s in Drive’s MercuryPitch folder and ends in
-                  .mpsong. It goes straight from this phone to the TV.
+                  .mpsong files backed up from MercuryPitch to Drive or Files.
+                  Sent straight from this phone to the TV.
                 </p>
               </details>
             </div>
@@ -275,24 +363,71 @@
           <h2 class="section-title">Played</h2>
           <ol id="played" class="queue played"></ol>
         </div>
-        <details class="fold people">
-          <summary>
-            <svg
-              class="chev"
-              viewBox="0 0 12 12"
-              aria-hidden="true"
-              focusable="false"
+        <section class="card room-card" aria-label="Room">
+          <div id="now-party" class="room-setting" hidden></div>
+          <details class="fold people">
+            <summary>
+              <svg
+                class="chev"
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+              <svg
+                class="people-icon"
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span id="people-count"></span>
+            </summary>
+            <ul id="people"></ul>
+          </details>
+          <div class="me-row">
+            <span class="me-who">
+              <i id="me-dot" class="guest-dot" aria-hidden="true"></i>
+              <span class="me-text">You’re <strong id="me-name"></strong></span>
+              <span id="me-host" class="tag" hidden>Host</span>
+            </span>
+            <button
+              id="rename"
+              class="rename-btn"
+              type="button"
+              aria-label="Change name"
+              title="Change name"
             >
-              <path d="M4.5 2.5 8 6l-3.5 3.5" />
-            </svg>
-            <span id="people-count"></span>
-          </summary>
-          <ul id="people"></ul>
-        </details>
-        <p class="me">
-          You’re <strong id="me-name"></strong>.
-          <button id="rename" class="link" type="button">Change name</button>
-        </p>
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+          </div>
+        </section>
         <button id="end" class="end" type="button" data-act="end" hidden>
           End party
         </button>
@@ -321,7 +456,7 @@
       </section>
 
       <section id="gone" class="screen" hidden>
-        <h1 id="gone-title">Party over</h1>
+        <h1 id="gone-title" class="grad-ink">Party over</h1>
         <p id="gone-text" class="lead"></p>
         <div id="my-best" class="my-best" hidden>
           <div id="my-best-orb" class="my-best-orb"></div>
@@ -332,6 +467,7 @@
         <ol id="set-list" class="queue set-list"></ol>
       </section>
       <footer class="foot">
+        <a href="/games">All games</a>
         <a href="/party/terms" target="_blank" rel="noopener">Terms</a>
         <a href="/party/privacy" target="_blank" rel="noopener">Privacy</a>
         <a

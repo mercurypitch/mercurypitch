@@ -14,16 +14,15 @@
 // place and the first song behind it that can play goes on. The same goes for
 // videos while YouTube plays none.
 
+import type { PartyThemeId } from '../../party-shared/src/themes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import type { AfterState, AfterVoice } from './after-song'
 import { revealMs, startAfterState, syncAfterState } from './after-song'
 import type { OriginalSinger } from './original'
-import { ORIGINAL_AT_FIRST, originalId, originalLevel } from './original'
 import type { ErrorCode, Media, SongEnd } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
 import type { StageLayoutState } from './stage-layout'
-import { readStageLayout } from './stage-layout'
-import type { VideoLyricsAsk, VideoLyricsState } from './video-lyrics'
-import { changeVideoLyrics } from './video-lyrics'
+import type { VideoLyricsState } from './video-lyrics'
 
 export interface Guest {
   id: string
@@ -98,6 +97,8 @@ export interface PartyState {
   videoLyrics?: VideoLyricsState
   /** Whether the next song starts by itself after the end card; on if absent. */
   autoAdvance?: boolean
+  /** Shared 4-theme stage palette; defaults to Obsidian when absent. */
+  theme?: PartyThemeId
   /** State between two songs while an end card stands; absent while playing or idle. */
   after?: AfterState
   played: number
@@ -128,6 +129,7 @@ export function createParty(
   hostToken: string,
   tvToken: string,
   now: number,
+  theme?: unknown,
 ): PartyState {
   return {
     version: 1,
@@ -137,6 +139,7 @@ export function createParty(
     hostToken,
     tvToken,
     status: 'open',
+    theme: isPartyThemeId(theme) ? theme : DEFAULT_PARTY_THEME,
     guests: [],
     queue: [],
     current: null,
@@ -661,78 +664,6 @@ export function setPaused(
   if (state.current === null || state.current.id !== itemId) return OK
   if (!canControlPlayback(state, actor)) return fail('not_allowed')
   state.paused = paused
-  return OK
-}
-
-/** The original singer on or off, and how loud. It holds for the songs after
- * this one too, so it is up to whoever runs the party. */
-export function setOriginal(
-  state: PartyState,
-  actor: Actor,
-  asked: { on?: unknown; level?: unknown; id?: unknown },
-): Outcome {
-  if (!isHostLike(state, actor)) return fail('not_allowed')
-  const before = state.original ?? ORIGINAL_AT_FIRST
-  const id =
-    actor.kind === 'tv'
-      ? (originalId(asked.id) ?? originalId(state.original?.id))
-      : originalId(state.original?.id)
-  state.original = {
-    on: typeof asked.on === 'boolean' ? asked.on : before.on,
-    level: originalLevel(asked.level) ?? before.level,
-    ...(id === undefined ? {} : { id }),
-  }
-  return OK
-}
-
-/** Which TV layout our songs use: for the whole party, or just the song on
- * stage (cleared automatically when the next song starts). */
-export function setLayout(
-  state: PartyState,
-  actor: Actor,
-  asked: { layout?: unknown; scope?: unknown; itemId?: string },
-): Outcome {
-  if (!isHostLike(state, actor)) return fail('not_allowed')
-  const next = readStageLayout(asked.layout)
-  const party = readStageLayout(state.layout?.party)
-  if (asked.scope === 'song') {
-    if (state.current === null) return OK
-    if (
-      asked.itemId !== undefined &&
-      asked.itemId !== '' &&
-      state.current.id !== asked.itemId
-    ) {
-      return OK
-    }
-    state.layout = next === party ? { party } : { party, song: next }
-    return OK
-  }
-  const song = state.layout?.song
-  state.layout =
-    song !== undefined && song !== next
-      ? { party: next, song }
-      : { party: next }
-  return OK
-}
-
-export function setVideoLyrics(
-  state: PartyState,
-  actor: Actor,
-  asked: VideoLyricsAsk & { itemId?: string },
-): Outcome {
-  if (!isHostLike(state, actor)) return fail('not_allowed')
-  if (asked.scope === 'song') {
-    const current = state.current
-    if (current?.media.kind !== 'youtube') return OK
-    if (
-      asked.itemId !== undefined &&
-      asked.itemId !== '' &&
-      current.id !== asked.itemId
-    ) {
-      return OK
-    }
-  }
-  state.videoLyrics = changeVideoLyrics(state.videoLyrics, asked)
   return OK
 }
 

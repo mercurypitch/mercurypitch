@@ -5,9 +5,11 @@
 // Chrome 53 / Safari 12 safe (no gap, no inset, no replaceChildren).
 // Reusable across Party Games (/games, /games/tv, /G/<code>) and Karaoke Party.
 
-import { DEFAULT_PARTY_THEME, isPartyThemeId, PARTY_THEMES, partyThemeMeta, type PartyThemeId, } from '../src/themes'
+import type { PartyThemeId } from '../src/themes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, PARTY_THEMES, partyThemeMeta, } from '../src/themes'
 import { escapeHtml, store } from './dom'
-import { type PartyIconName, partyIconSvg } from './icons'
+import type { PartyIconName } from './icons'
+import { partyIconSvg } from './icons'
 
 export const PARTY_THEME_STORAGE_KEY = 'mp-party-theme'
 
@@ -76,9 +78,12 @@ export function mountThemeSwitcher(
   popover.setAttribute('role', 'menu')
   popover.hidden = true
 
+  const rawLabel = anchorBtn.getAttribute('aria-label')
+  const ariaLabel = rawLabel !== null && rawLabel !== '' ? rawLabel : 'Tema'
+
   const renderItems = (current: PartyThemeId): void => {
     anchorBtn.innerHTML = renderAnchorDots(current)
-    anchorBtn.setAttribute('aria-label', 'Tema')
+    anchorBtn.setAttribute('aria-label', ariaLabel)
     popover.innerHTML = PARTY_THEMES.map((t) => {
       const activeCls = t.id === current ? 'is-active' : ''
       return `
@@ -167,7 +172,10 @@ export function mountThemeSwitcher(
   })
 
   document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Escape' || e.keyCode === 27) && !popover.hidden) {
+    if (
+      (e.key === 'Escape' || e.keyCode === 27 || e.keyCode === 10009) &&
+      !popover.hidden
+    ) {
       close()
     }
   })

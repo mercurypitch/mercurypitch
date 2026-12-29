@@ -6,17 +6,19 @@
 // /H/<code>/<token> (the TV's host code) keeps the host token on this phone
 // and then drops it from the address bar.
 
+import { applyPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
+import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { ErrorCode, LogLine, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
 import { bindCheer, renderCheer } from './guest-cheer'
-import { setName } from './guest-light'
+import { inkOf, setName } from './guest-light'
 import { bindMic, followMic, hasMicrophone, onVoiceAnswer, onVoiceRelay, } from './guest-mic'
 import { onSlide } from './guest-original'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
-import { phone } from './guest-state'
+import { isHost, phone } from './guest-state'
 import { bindVideoLyrics } from './guest-video-lyrics'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
@@ -33,6 +35,8 @@ let online = false
 let wasOnline = false
 /** Let in just now, and hasn't seen the queue yet. */
 let justIn = false
+let copyTimer = 0
+let lastRoomTheme: PartyThemeId | null = null
 
 function hostKey(partyCode: string): string {
   return `mp-party-host-${partyCode}`
@@ -61,6 +65,7 @@ function show(section: Section): void {
   for (const name of sections) byId(name).hidden = name !== section
   // The connection pill belongs to the party screen only.
   byId('conn').hidden = section !== 'party'
+  document.body.classList.toggle('in-party', section === 'party')
   if (section !== 'party') byId('top').className = 'top'
 }
 
@@ -169,6 +174,10 @@ function onMessage(message: ServerMessage): void {
 
 function onState(party: PublicState): void {
   phone.party = party
+  if (party.theme !== undefined && party.theme !== lastRoomTheme) {
+    lastRoomTheme = party.theme
+    applyPartyTheme(party.theme, true)
+  }
   if (party.status === 'ended') {
     showGone(party.history.length === 0 ? 'The host ended it.' : '')
     return
@@ -240,11 +249,50 @@ function render(): void {
   renderHeader()
   followMic()
   const guestName = myName() === '' ? 'Guest' : myName()
-  setName('me-name', { guestId: phone.guestId ?? '', guestName })
+  const myId = phone.guestId ?? ''
+  setName('me-name', { guestId: myId, guestName })
+  byId('me-dot').style.background = inkOf(myId)
+  byId('me-host').hidden = !isHost()
   renderParty()
   renderCheer()
   renderAdd()
   bringBack()
+}
+
+function showCopied(): void {
+  const el = byId('conn-copied')
+  el.hidden = false
+  byId('conn').classList.add('is-copied')
+  window.clearTimeout(copyTimer)
+  copyTimer = window.setTimeout(() => {
+    el.hidden = true
+    byId('conn').classList.remove('is-copied')
+  }, 1800)
+}
+
+function copyJoinLink(): void {
+  if (code === null) return
+  const url = `${window.location.origin}/P/${code}`
+  const share = navigator.share as
+    | ((data: ShareData) => Promise<void>)
+    | undefined
+  if (typeof share === 'function') {
+    void share.call(navigator, { title: 'Karaoke party', url }).catch(() => {
+      void copyText(url)
+    })
+    return
+  }
+  void copyText(url)
+}
+
+function copyText(text: string): Promise<void> {
+  const clip = navigator.clipboard as Clipboard | undefined
+  if (clip === undefined || typeof clip.writeText !== 'function')
+    return Promise.resolve()
+  return clip
+    .writeText(text)
+    .then(showCopied)
+    .catch(() => undefined)
 }
 
 function bind(): void {
@@ -263,6 +311,7 @@ function bind(): void {
   bindCheer()
   byId('party').addEventListener('click', onPartyClick)
   byId('party').addEventListener('input', onSlide)
+  byId('conn').addEventListener('click', copyJoinLink)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()
     show('name')
@@ -270,6 +319,13 @@ function bind(): void {
 }
 
 function boot(): void {
+  initPartyTheme()
+  mountThemeSwitcher(byId('btn-theme'), (theme) => {
+    if (isHost()) {
+      lastRoomTheme = theme
+      phone.send({ t: 'setTheme', theme })
+    }
+  })
   bind()
   const path = window.location.pathname
   const hostLink = /^\/H\/([A-Za-z0-9-]+)\/([A-Za-z0-9]+)\/?$/.exec(path)

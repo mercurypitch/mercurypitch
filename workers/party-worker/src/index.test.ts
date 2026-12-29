@@ -40,12 +40,26 @@ function ask(
 }
 
 describe('party routes', () => {
-  it('starts a party with a code and two tokens', async () => {
-    const response = await ask('/api/party', { method: 'POST' })
+  it('starts a party with a code and two tokens and forwards an initial theme', async () => {
+    const on = env()
+    const response = await ask(
+      '/api/party',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: 'cobalt' }),
+      },
+      on,
+    )
     expect(response.status).toBe(201)
     const body = (await response.json()) as Record<string, string>
     expect(body.code).toMatch(/^[A-Z2-9]{8}$/)
     expect(body.hostToken).not.toBe(body.tvToken)
+    const room = on.PARTY_ROOM.get(on.PARTY_ROOM.idFromName(body.code))
+    const call = (room.fetch as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(JSON.parse(call?.[1]?.body as string)).toMatchObject({
+      theme: 'cobalt',
+    })
   })
 
   it('counts new parties by address and refuses one too many', async () => {

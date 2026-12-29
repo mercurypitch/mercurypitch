@@ -36,6 +36,8 @@ export interface RemoteHandlers {
   onAction(action: RemoteAction): boolean
   /** The arrows and OK are the slider's now. */
   isSliding(): boolean
+  /** A corner overlay (such as the theme picker) is open above the stage. */
+  isOverlayOpen?(): boolean
   /** Someone touched the remote. */
   onTouch(): void
   /** Something for the TV log. */
@@ -136,6 +138,7 @@ export function bindRemote(handlers: RemoteHandlers): void {
   /** One press is one action, except Left/Right held while the slider is open:
    * a skip needs two presses, and a held key must not race through the queue. */
   function onKey(event: KeyboardEvent): void {
+    if (handlers.isOverlayOpen !== undefined && handlers.isOverlayOpen()) return
     const key = event.keyCode || event.which
     const at = Date.now()
     const isHeld = event.repeat || (key === down.key && at - down.at < HELD_MS)

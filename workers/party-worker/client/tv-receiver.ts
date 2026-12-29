@@ -142,10 +142,10 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     window.clearTimeout(retryTimer)
     const have = songIds()
     const songs = waiting.filter(
-      ({ arrival, media }) =>
+      ({ id, arrival, media }) =>
         arrival === 'coming' &&
         have.indexOf(media.id) === -1 &&
-        hasRoom(tooBig[media.id] ?? 0),
+        hasRoomFor(id, tooBig[media.id] ?? 0),
     )
     if (songs.length === 0) return
     const item = turns.take(songs)
@@ -258,6 +258,18 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
 
   const isWanted = (entry: { id: string }): boolean =>
     waiting.some((item) => item.media.id === entry.id)
+  const rankOf = (songId: string): number => {
+    const idx = waiting.findIndex((item) => item.media.id === songId)
+    return idx === -1 ? Infinity : idx
+  }
+  const targetRankOf = (itemId: string | null): number => {
+    if (itemId === null) return Infinity
+    const idx = waiting.findIndex((item) => item.id === itemId)
+    return idx === -1 ? Infinity : idx
+  }
+  const isCurrentSong = (songId: string): boolean =>
+    currentId !== null &&
+    waiting.some((item) => item.id === currentId && item.media.id === songId)
   const voiceBytes = ({ song }: (typeof kept)[number]): number =>
     song.voice === null ? 0 : song.voice.size
   const bytesOf = (songs: typeof kept): number =>
@@ -267,16 +279,46 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     songs.reduce((sum, entry) => sum + voiceBytes(entry), bytesOf(songs)) +
     voices.reduce((sum, { voice }) => sum + voice.bytes(), 0)
 
-  /** Whether so much fits beside the songs that have yet to be sung. Their
-   * original singers make way for it. */
-  function hasRoom(bytes: number): boolean {
-    return bytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES
+  /** Whether `bytes` fits beside `current` and waiting songs ahead of `itemId`.
+   * Later waiting songs and original singers make way for earlier ones. */
+  function hasRoomFor(itemId: string, bytes: number): boolean {
+    const rank = targetRankOf(itemId)
+    const pinned = kept.filter(
+      (entry) => isCurrentSong(entry.id) || rankOf(entry.id) <= rank,
+    )
+    return bytesOf(pinned) + bytes <= MAX_KEPT_BYTES
   }
 
-  /** Drops played songs, oldest first, until the new one has room, and then the
-   * original singers of those that wait, the last in the queue first. The one on
-   * stage stays. */
-  function makeRoom(bytes: number): void {
+  function stopVoicesFor(songId: string): number {
+    const coming = voices.filter((each) => each.songId === songId)
+    const freed = coming.reduce((sum, { voice }) => sum + voice.bytes(), 0)
+    coming.forEach(({ voice }) => voice.stop())
+    return freed
+  }
+
+  function dropLaterSongs(targetRank: number, total: number): boolean {
+    if (total <= MAX_KEPT_BYTES || !Number.isFinite(targetRank)) return false
+    let droppedWaiting = false
+    const later = kept
+      .filter(
+        (entry) => !isCurrentSong(entry.id) && rankOf(entry.id) > targetRank,
+      )
+      .sort((a, b) => rankOf(b.id) - rankOf(a.id))
+    for (const victim of later) {
+      if (total <= MAX_KEPT_BYTES) break
+      total -= victim.song.audio.size + voiceBytes(victim)
+      total -= stopVoicesFor(victim.id)
+      tooBig[victim.id] = victim.song.audio.size
+      kept = kept.filter((entry) => entry.id !== victim.id)
+      droppedWaiting = true
+    }
+    return droppedWaiting
+  }
+
+  /** Drops played songs oldest first, then original singers of waiting songs
+   * from the back, then kept audio of waiting songs strictly behind `itemId`.
+   * The song on stage stays. */
+  function makeRoomFor(itemId: string | null, bytes: number): void {
     let total = allBytesOf(kept) + bytes
     kept = kept.filter((entry) => {
       if (total <= MAX_KEPT_BYTES || isWanted(entry)) return true
@@ -286,14 +328,15 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     const mayGo = waiting.filter((item) => item.id !== currentId).reverse()
     for (const { media } of mayGo) {
       if (total <= MAX_KEPT_BYTES) return
-      const coming = voices.filter(({ songId }) => songId === media.id)
-      total -= coming.reduce((sum, { voice }) => sum + voice.bytes(), 0)
-      coming.forEach(({ voice }) => voice.stop())
+      total -= stopVoicesFor(media.id)
       kept = kept.map((entry) => {
         if (entry.id !== media.id || entry.song.voice === null) return entry
         total -= voiceBytes(entry)
         return { id: entry.id, song: { ...entry.song, voice: null } }
       })
+    }
+    if (dropLaterSongs(targetRankOf(itemId), total)) {
+      events.send({ t: 'have', songIds: songIds() })
     }
   }
 
@@ -307,7 +350,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       fits: (bytes) =>
         allBytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES,
       onHere: (sound) => {
-        makeRoom(sound.size)
+        makeRoomFor(null, sound.size)
         kept = kept.map((entry) =>
           entry.id === songId
             ? { id: songId, song: { ...entry.song, voice: sound } }
@@ -360,8 +403,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         return
       }
       const { audioBytes } = from.header
-      if (hasRoom(audioBytes)) {
-        makeRoom(audioBytes)
+      if (hasRoomFor(from.itemId, audioBytes)) {
+        delete tooBig[from.songId]
+        makeRoomFor(from.itemId, audioBytes)
         holdVoices()
         expect(from, STALL_MS)
         return

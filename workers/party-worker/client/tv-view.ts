@@ -10,7 +10,7 @@ import type { Fan } from '../src/set-list'
 import { bestOf, cheersLine, cheersOf, fansOf, favouriteOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, movesLess, setHtml, setText } from './common'
-import { inkAttr, nameHtml, namesHtml, setName } from './guest-light'
+import { inkAttr, inkOf, lightOf, nameHtml, namesHtml, setName, } from './guest-light'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import { COUNT_SEC, VOICE_SHOW } from './score-show'
@@ -90,6 +90,14 @@ const ICON_STUCK = phoneIcon('on-phone is-stuck', 'Can’t reach the phone')
 
 const ICON_MIC =
   '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
+const ICON_STAGE_SONG =
+  '<svg class="q-wave" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" /></svg>'
+
+/** Circumference of the intro countdown SVG ring (r = 36). */
+const INTRO_RING_C = 2 * Math.PI * 36
+const INTRO_SECS = 6
+/** Most guest chips shown individually in the TV lobby before "+N more". */
+const LOBBY_CHIPS = 6
 
 // ── Lobby ────────────────────────────────────────────────────
 
@@ -115,13 +123,30 @@ function joinCount(view: TvView): string {
   return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
 }
 
-/** Who is in, by name: "Marta, Ivo and 3 more are in". */
+/** Who is in, as coloured stage chips. */
 function joinPeople(party: PublicState | null): string {
-  const here = (party === null ? [] : party.guests)
-    .filter((guest) => guest.online)
-    .map(({ id, name }) => ({ guestId: id, guestName: name }))
+  const here = (party === null ? [] : party.guests).filter(
+    (guest) => guest.online,
+  )
   if (here.length === 0) return ''
-  return `${namesHtml(here)} ${here.length === 1 ? 'is' : 'are'} in`
+  const shown = here.slice(0, LOBBY_CHIPS)
+  const chips = shown
+    .map((guest) => {
+      const rgb = lightOf(guest.id).join(',')
+      const color = inkOf(guest.id)
+      const dot = `<i class="join-dot" style="background:${color}" aria-hidden="true"></i>`
+      return (
+        `<span class="join-chip" style="border-color:rgba(${rgb},0.34);background:rgba(${rgb},0.1)">` +
+        `${dot}<span class="join-chip-name" style="color:${color}">${escapeHtml(guest.name)}</span></span>`
+      )
+    })
+    .join('')
+  const extra = here.length - shown.length
+  const more =
+    extra > 0
+      ? `<span class="join-chip join-chip-more">+${extra} more</span>`
+      : ''
+  return `${chips}${more}`
 }
 
 function renderLobby(view: TvView): void {
@@ -134,16 +159,39 @@ function renderLobby(view: TvView): void {
 
 // ── Intro ────────────────────────────────────────────────────
 
+function introRingHtml(seconds: number): string {
+  const share = Math.max(0, Math.min(1, seconds / INTRO_SECS))
+  const offset = (INTRO_RING_C * (1 - share)).toFixed(2)
+  return (
+    `<div class="intro-ring">` +
+    `<svg viewBox="0 0 84 84" aria-hidden="true">` +
+    `<circle class="intro-ring-track" cx="42" cy="42" r="36" />` +
+    `<circle class="intro-ring-arc" cx="42" cy="42" r="36" ` +
+    `stroke-dasharray="${INTRO_RING_C.toFixed(1)}" stroke-dashoffset="${offset}" /></svg>` +
+    `<span class="intro-ring-num">${seconds}</span></div>`
+  )
+}
+
 function renderIntro(view: TvView): void {
   if (view.current === null) return
+  const introEl = byId('intro')
+  introEl.style.setProperty('--singer', inkOf(view.current.guestId))
+  introEl.style.setProperty(
+    '--singer-rgb',
+    lightOf(view.current.guestId).join(','),
+  )
   setName('intro-singer', view.current)
   setText('intro-title', displayTitle(view.current.title))
   setText('intro-by', view.current.by)
   setHtml('intro-mic', view.mic ? `${ICON_MIC}Mic on` : '')
   const isNumber = /^\d+$/.test(view.introLine)
   const count = byId('intro-count')
-  count.textContent = view.introLine
   count.className = isNumber ? 'intro-count is-number' : 'intro-count'
+  if (isNumber) {
+    setHtml('intro-count', introRingHtml(Number(view.introLine)))
+  } else {
+    setText('intro-count', view.introLine)
+  }
 }
 
 // ── The next song is still on a phone ────────────────────────
@@ -183,6 +231,7 @@ const NIGHT_WORDS = [
   'best-title',
   'set-list',
   'new-party',
+  'ended-games',
 ]
 
 let scoreOrb: ScoreOrb | null = null
@@ -378,10 +427,16 @@ function rowHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
     !isFirst && item.arrival === 'refused'
       ? '<span class="waits">waiting</span>'
       : ''
-  return (
-    `<li${isFirst ? ' class="is-first"' : ''}>${whoHtml(item, isFirst, isStuck)}` +
-    `<span class="what">${escapeHtml(displayTitle(item.title))}</span>${waits}</li>`
-  )
+  const wave = item.media.kind !== 'youtube' ? ICON_STAGE_SONG : ''
+  const title = `<span class="what">${escapeHtml(displayTitle(item.title))}</span>`
+  if (isFirst) {
+    return (
+      `<li class="is-first"><div class="q-body">` +
+      `<div class="q-top">${whoHtml(item, true, isStuck)}${wave}</div>` +
+      `${title}</div></li>`
+    )
+  }
+  return `<li>${whoHtml(item, false, isStuck)}${title}${wave}${waits}</li>`
 }
 
 function nextHtml(
@@ -601,10 +656,7 @@ function renderOriginal(original: OriginalView, playing: boolean): void {
   byId('original-knob').style.left = `${((level - 5) / 90) * 100}%`
 }
 
-function renderPills(view: TvView): void {
-  const lobby = view.screen === 'welcome' || view.screen === 'idle'
-  const playing = view.screen === 'playing'
-  const plays = !playing || view.paused || view.stuck
+function renderOkPill(view: TvView, lobby: boolean, playing: boolean): void {
   if (view.screen === 'waiting') {
     const isStuck = view.waiting !== null && view.waiting.isStuck
     setText('pill-ok-label', 'Try again')
@@ -614,14 +666,19 @@ function renderPills(view: TvView): void {
       isStuck || view.isTrying,
       ` shows-again ${isStuck ? 'is-primary' : 'is-trying'}`,
     )
-  } else {
-    setText('pill-ok-label', !playing ? 'Start now' : plays ? 'Play' : 'Pause')
-    pill(
-      'pill-ok',
-      !lobby,
-      `${plays ? ' shows-play' : ''}${playing && plays ? ' is-primary' : ''}`,
-    )
+    return
   }
+  const plays = !playing || view.paused || view.stuck
+  const label = !playing ? 'Start now' : plays ? 'Play' : 'Pause'
+  const state = `${plays ? ' shows-play' : ''}${playing && plays ? ' is-primary' : ''}`
+  setText('pill-ok-label', label)
+  pill('pill-ok', !lobby, state)
+}
+
+function renderPills(view: TvView): void {
+  const lobby = view.screen === 'welcome' || view.screen === 'idle'
+  const playing = view.screen === 'playing'
+  renderOkPill(view, lobby, playing)
   setText('pill-skip-label', view.skipArmed ? 'Press again to skip' : 'Skip')
   pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
   setText('pill-wide-label', view.wide ? 'Show queue' : 'Full screen')

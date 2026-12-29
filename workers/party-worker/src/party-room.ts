@@ -19,9 +19,10 @@ import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import { tickAfter } from './party-after'
 import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-core'
-import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setLayout, setOriginal, setPaused, setVideoLyrics, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
+import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
 import type { RoomPresence } from './party-public'
 import { readPresence, toPublicState } from './party-public'
+import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import { applyAfterMessage, clearAfterForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
@@ -127,12 +128,14 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         code: string
         hostToken: string
         tvToken: string
+        theme?: unknown
       }
       this.party = createParty(
         body.code,
         body.hostToken,
         body.tvToken,
         Date.now(),
+        body.theme,
       )
       await this.save(this.party)
       return Response.json({ ok: true }, { status: 201 })
@@ -514,6 +517,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return setPaused(party, actor, false, msg.itemId)
       case 'original':
         return setOriginal(party, actor, msg)
+      case 'setTheme':
+        return setTheme(party, actor, msg.theme)
       case 'layout':
         return setLayout(party, actor, {
           layout: msg.layout,

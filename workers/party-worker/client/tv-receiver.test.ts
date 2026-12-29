@@ -570,6 +570,58 @@ describe('the TV’s receiver', () => {
     expect(wanted()).toEqual(['a', 'b', 'c', 'c'])
   })
 
+  it('evicts the back of the queue when a prioritized song needs room, never evicting current', async () => {
+    const { receiver, sent, wanted } = setUp()
+    const big = 40 * 1024 * 1024
+    const [a, b, c] = [item('a'), item('b', ben), item('c')]
+    receiver.follow({ current: a, queue: [b, c] } as unknown as PublicState)
+    await (await sendSong(receiver, 'a', big)).rest()
+    await (await sendSong(receiver, 'b', big)).rest()
+    // c is behind b so it gets FULL.
+    const full = await sendSong(receiver, 'c', big)
+    expect(full.link.channel.sent).toEqual([FULL])
+    // Host moves c ahead of b: TV asks for c right away, evicts b (never current a), and tells the room.
+    receiver.follow({
+      current: { ...a, arrival: 'here' },
+      queue: [c, { ...b, arrival: 'here' }],
+    } as unknown as PublicState)
+    expect(wanted()).toEqual(['a', 'b', 'c', 'c'])
+    await (await sendSong(receiver, 'c', big)).rest()
+    expect(receiver.songIds()).toEqual(['song-a', 'song-c'])
+    expect(sent).toContainEqual({ t: 'have', songIds: ['song-a'] })
+    expect(sent).toContainEqual({ t: 'have', songIds: ['song-a', 'song-c'] })
+    // Evicted b is not re-asked while full, avoiding churn.
+    expect(wanted()).toEqual(['a', 'b', 'c', 'c'])
+  })
+
+  it('evicts smaller songs behind a large song near the front so it never starves', async () => {
+    const { receiver, wanted } = setUp()
+    const MB = 1024 * 1024
+    const bigItem = item('big', { arrival: 'missing' })
+    const smalls = Array.from({ length: 10 }, (_, i) => item(`s${i}`))
+    // While big is briefly away, ten 8 MB songs (80 MB) fill most of the 96 MB budget.
+    receiver.follow(party(bigItem, ...smalls))
+    for (const s of smalls) {
+      await (await sendSong(receiver, s.id, 8 * MB)).rest()
+    }
+    expect(receiver.songIds()).toHaveLength(10)
+    // big (40 MB) comes back at the front: TV evicts enough tail songs to fit it cleanly.
+    receiver.follow(
+      party(
+        { ...bigItem, arrival: 'coming' },
+        ...smalls.map((s) => ({ ...s, arrival: 'here' as const })),
+      ),
+    )
+    const asked = wanted()
+    expect(asked[asked.length - 1]).toBe('big')
+    await (await sendSong(receiver, 'big', 40 * MB)).rest()
+    expect(receiver.songIds()).toContain('song-big')
+    expect(receiver.songIds()).not.toContain('song-s9')
+    expect(receiver.songIds()).not.toContain('song-s8')
+    expect(receiver.songIds()).not.toContain('song-s7')
+    expect(receiver.songIds()).toContain('song-s0')
+  })
+
   it('has a song whose phone is gone with its last byte', async () => {
     const { receiver, sent } = setUp()
     receiver.follow(party(item('a')))

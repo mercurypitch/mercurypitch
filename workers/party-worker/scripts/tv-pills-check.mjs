@@ -175,6 +175,7 @@ try {
         qr: document.getElementById('qr-big').innerHTML,
         title: document.getElementById('join-title').textContent,
         people: document.getElementById('join-people').textContent,
+        chips: document.querySelectorAll('#join-people .join-chip').length,
         host: document.getElementById('pill-host-label').textContent,
       }
     })
@@ -183,7 +184,8 @@ try {
     'lobby: one code and the names of who is in',
     party.codes === 1 &&
       party.qrWidth >= W * 0.28 &&
-      party.people === 'Marta, Ivo and Lea are in' &&
+      party.chips === 3 &&
+      ['Marta', 'Ivo', 'Lea'].every((name) => party.people.includes(name)) &&
       party.host === 'Host code',
     { ...party, qr: party.qr.length },
   )
@@ -440,7 +442,7 @@ try {
         }
       }
       const side = document.querySelector('.side')
-      const pills = [...document.querySelectorAll('.pill')]
+      const pills = [...document.querySelectorAll('#controls .pill')]
         .filter((p) => getComputedStyle(p).display !== 'none')
         .map((p) => ({ id: p.id, ...r('#' + p.id) }))
       return {

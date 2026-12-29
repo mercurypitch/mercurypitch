@@ -5,6 +5,7 @@
 // Projects stored PartyState and live socket Presence into PublicState,
 // stripping tokens and phone secrets.
 
+import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import { isAutoAdvance, publicAfter } from './after-song'
 import { ORIGINAL_AT_FIRST, originalId } from './original'
 import type { PartyState, QueueItem } from './party-core'
@@ -134,6 +135,7 @@ export function toPublicState(
             },
     videoLyrics: sanitizeVideoLyrics(state.videoLyrics),
     autoAdvance: isAutoAdvance(state.autoAdvance),
+    theme: isPartyThemeId(state.theme) ? state.theme : DEFAULT_PARTY_THEME,
     ...(after === undefined ? {} : { after }),
     queue: inTurn(state).map(toPublic),
     played: state.played,

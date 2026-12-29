@@ -3,6 +3,7 @@
 // ============================================================
 
 import { renderSVG } from 'uqr'
+import { readSavedTheme } from '../../party-shared/client/themes'
 import { escapeHtml, formatCode, setHtml, setText } from './common'
 import type { TvSession } from './tv-saved'
 import { savedSession, saveSession } from './tv-saved'
@@ -25,7 +26,11 @@ export async function resumeOrCreate(
   }
   await beforeNew()
   try {
-    const response = await fetch('/api/party', { method: 'POST' })
+    const response = await fetch('/api/party', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme: readSavedTheme() }),
+    })
     if (!response.ok) return null
     const created = (await response.json()) as TvSession
     saveSession(created)
