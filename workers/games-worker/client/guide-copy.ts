@@ -93,7 +93,14 @@ export const GAMES_GUIDE_OPTIONS_EN: GuideOptions = {
 
 export function guideOptionsFor(
   locale: GamesLocale,
-  extra?: Pick<GuideOptions, 'headerHtml' | 'onMount'>,
+  extra?: Pick<
+    GuideOptions,
+    | 'headerHtml'
+    | 'settingsHtml'
+    | 'infoTabLabel'
+    | 'settingsTabLabel'
+    | 'onMount'
+  >,
 ): GuideOptions {
   const base = locale === 'en' ? GAMES_GUIDE_OPTIONS_EN : GAMES_GUIDE_OPTIONS
   return extra === undefined ? base : { ...base, ...extra }

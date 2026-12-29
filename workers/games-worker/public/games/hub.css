@@ -67,6 +67,7 @@ body {
 .hub-join-btn {
   display: inline-flex;
   align-items: center;
+  flex: none;
   height: 38px;
   padding: 0 16px;
   border: 1px solid var(--line);
@@ -75,6 +76,7 @@ body {
   color: var(--ink);
   font-size: 14.5px;
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition:
     border-color 0.16s ease,
@@ -284,23 +286,43 @@ body {
 
 @media (max-width: 720px) {
   .hub-shell {
-    padding: 20px 16px 32px;
+    padding: max(18px, env(safe-area-inset-top)) 16px 32px;
+  }
+  .hub-top {
+    flex-wrap: nowrap;
+  }
+  .hub-main {
+    margin: 22px 0 28px;
   }
   .hub-title {
-    font-size: 32px;
-    margin-bottom: 18px;
+    font-size: 30px;
+    margin-bottom: 16px;
   }
   .brand {
-    font-size: 19px;
-    margin-bottom: 12px;
+    font-size: 18px;
+    min-width: 0;
+    margin-right: 12px;
+  }
+  .brand .mark {
+    width: 28px;
+    height: 28px;
+    margin-right: 9px;
+  }
+  .brand-sub {
+    margin-left: 9px;
+    padding-left: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .hub-actions {
-    width: 100%;
-    justify-content: flex-end;
+    display: none;
   }
-  .hub-join-btn {
-    flex: 1;
-    justify-content: center;
+  .card-body {
+    padding: 15px 18px 18px;
+  }
+  .card-name {
+    font-size: 23px;
   }
   .key-hint {
     display: none;

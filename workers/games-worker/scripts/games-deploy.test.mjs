@@ -76,3 +76,17 @@ test('every games path is routed on dev and prod without overlapping karaoke', (
     }
   }
 })
+
+test('games-worker CSP connect-src permits configured dev and prod APP_API origins', () => {
+  const headers = read('workers/games-worker/public/_headers')
+  const match = /connect-src\s+([^;]+);/.exec(headers)
+  assert.ok(match !== null, 'missing connect-src directive in _headers')
+  const connectSrc = match[1]
+  for (const env of ['dev', 'prod']) {
+    const api = games.env[env].vars.APP_API
+    assert.ok(
+      connectSrc.includes(api),
+      `_headers connect-src missing ${env} APP_API (${api})`,
+    )
+  }
+})

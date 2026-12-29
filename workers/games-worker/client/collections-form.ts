@@ -1,6 +1,12 @@
 // ============================================================
-// Custom Collection Maker form renderers & readers (Quiz & Debate items)
+// Custom Collection Maker — LineForm composer renderers & inline validation
 // ============================================================
+//
+// Inspired by TokenCircles' LineForm ("questions on a line"):
+//   - Orbital circle nodes linked by a vertical wire that lights up as rows fill
+//   - Borderless underline typography instead of heavy nested grey boxes
+//   - Optional fields (hint, explanation, debate hints) tucked behind dashed chips
+//   - Field-scoped inline validation errors returned with field + focus target
 
 import { escapeHtml } from '../../party-shared/client/dom'
 import type { CustomDebatePrompt } from '../games/debate/types'
@@ -10,6 +16,35 @@ import type { GamesLocale } from '../src/i18n'
 import type { CollectionItem } from './collections-store'
 
 const LETTERS = ['A', 'B', 'C', 'D']
+
+export type ComposerFieldKey =
+  | 'title'
+  | 'prompt'
+  | 'options'
+  | 'answer'
+  | 'est-ans'
+  | 'statement'
+
+export interface OptionalDrawerState {
+  hint: boolean
+  explanation: boolean
+  debateHints: boolean
+}
+
+export type FormValidationError = {
+  ok: false
+  field: ComposerFieldKey
+  focusId: string
+  error: string
+}
+
+export type QuizFormResult =
+  | { ok: true; item: CustomQuizQuestion }
+  | FormValidationError
+
+export type DebateFormResult =
+  | { ok: true; item: CustomDebatePrompt }
+  | FormValidationError
 
 function valOf(id: string): string {
   const el = document.getElementById(id) as
@@ -29,30 +64,66 @@ export function quizKindLabelFor(
   return en ? 'Multiple choice' : 'Izbor (A–D)'
 }
 
+export const ERROR_GLYPH_SVG =
+  '<svg class="lf-err-ic" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.3" r="0.85" fill="currentColor"/></svg>'
+
+const NODE_ICONS = {
+  question:
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.4 7.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10" cy="15.2" r="1" fill="currentColor"/></svg>',
+  options:
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5h11M4.5 10.5h11M4.5 14.5h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  answer:
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-7.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  number:
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 13.5h12M6.5 10.5v3M10 8v5.5M13.5 10.5v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  hint: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3.5a4.5 4.5 0 0 0-2.5 8.2v1.6h5v-1.6A4.5 4.5 0 0 0 10 3.5zM8 16h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  note: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 4.5h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM7 8.2h6M7 11.6h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  stance:
+    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 7h12M12.5 4l3.5 3-3.5 3M16 13H4M7.5 10L4 13l3.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+} as const
+
 const FORM_COPY = {
   hr: {
-    ansLabel: 'Točni odgovori (odvoji zarezom)',
-    ansPh: 'Npr. Zagreb, Grad Zagreb',
+    ansLabel: 'Točan odgovor',
+    ansPh: 'Točni odgovori odvojeni zarezom (npr. Zagreb, Grad Zagreb)',
     estAns: 'Točan broj',
-    estUnit: 'Jedinica (opcionalno)',
+    estAnsPh: 'Točan broj (npr. 1991)',
+    estUnit: 'Jedinica',
     estUnitPh: 'km, god., %',
-    estMin: 'Minimum klizača',
-    estMax: 'Maksimum klizača',
+    estMin: 'Min',
+    estMax: 'Max',
+    estRangeLabel: 'Raspon klizača',
     stmtWord: 'Tvrdnja',
     optWord: 'Opcija',
     correctWord: 'Točno',
-    twoLiesLabel: 'Tvrdnje (označi JEDNU istinitu tvrdnju)',
-    choiceLabel: 'Ponuđeni odgovori (označi točan)',
-    promptLabel: 'Tekst pitanja',
+    twoLiesHint: 'Dodirni slovo za JEDNU istinitu tvrdnju',
+    choiceHint: 'Dodirni slovo za točan odgovor',
+    promptLabel: 'Pitanje',
     promptPh: 'Upiši svoje pitanje...',
-    hintLabel: 'Hint (opcionalno)',
-    explLabel: 'Objašnjenje na otkrivanju (opcionalno)',
-    errPrompt: 'Tekst pitanja je prekratak',
-    errAnswer: 'Upiši točan odgovor',
-    errNum: 'Upiši valjani točan broj',
-    errOpts: 'Upiši barem 2 ponuđene opcije',
-    errCorrectEmpty: 'Označi ispunjeni odgovor kao točan',
-    empty: 'Još nema unosa. Dodaj prvo pitanje ili temu iznad.',
+    hintLabel: 'Hint',
+    hintPh: 'Kratki trag za igrače...',
+    explLabel: 'Objašnjenje',
+    explPh: 'Zanimljivost koja se prikaže nakon odgovora...',
+    addHintChip: 'Dodaj hint',
+    addExplChip: 'Dodaj objašnjenje',
+    addDebateHintsChip: 'Dodaj hintove za stavove',
+    stmtLabel: 'Tvrdnja',
+    stmtPh: 'Npr. Ananas na pizzi treba zakonom zabraniti.',
+    stanceALabel: 'Stav A (ZA)',
+    stanceAPh: 'Brani stav',
+    stanceBLabel: 'Stav B (PROTIV)',
+    stanceBPh: 'Napadni stav',
+    hintsALabel: 'Hintovi A',
+    hintsAPh: 'Hintovi za ZA (jedan po redu, max 3)',
+    hintsBLabel: 'Hintovi B',
+    hintsBPh: 'Hintovi za PROTIV (jedan po redu, max 3)',
+    errPrompt: 'Upiši pitanje od barem 4 znaka.',
+    errAnswer: 'Upiši barem jedan točan odgovor.',
+    errNum: 'Upiši valjani točan broj.',
+    errOpts: 'Ispuni barem 2 ponuđene opcije.',
+    errCorrectEmpty: 'Označi ispunjeni odgovor kao točan.',
+    errStatement: 'Upiši tvrdnju od barem 6 znakova.',
+    empty: 'Još nema unosa. Upiši prvo pitanje ili temu iznad.',
     answerKey: 'Odgovor',
     targetKey: 'Točno',
     debateTag: 'Debata',
@@ -60,28 +131,46 @@ const FORM_COPY = {
     del: 'Obriši',
   },
   en: {
-    ansLabel: 'Accepted answers (comma-separated)',
-    ansPh: 'e.g. Zagreb, Grad Zagreb',
-    estAns: 'Exact answer',
-    estUnit: 'Unit (optional)',
+    ansLabel: 'Answer',
+    ansPh: 'Accepted answers, comma-separated (e.g. Zagreb, Grad Zagreb)',
+    estAns: 'Exact number',
+    estAnsPh: 'Target number (e.g. 1991)',
+    estUnit: 'Unit',
     estUnitPh: 'km, years, %',
-    estMin: 'Slider min',
-    estMax: 'Slider max',
+    estMin: 'Min',
+    estMax: 'Max',
+    estRangeLabel: 'Slider range',
     stmtWord: 'Statement',
     optWord: 'Option',
     correctWord: 'Correct',
-    twoLiesLabel: 'Statements (pick the ONE true statement)',
-    choiceLabel: 'Options (pick the correct answer)',
-    promptLabel: 'Question prompt',
+    twoLiesHint: 'Tap a letter to mark the ONE true statement',
+    choiceHint: 'Tap a letter to mark the correct answer',
+    promptLabel: 'Question',
     promptPh: 'Write your question...',
-    hintLabel: 'Hint (optional)',
-    explLabel: 'Reveal explanation (optional)',
-    errPrompt: 'Question prompt is too short',
-    errAnswer: 'Enter at least one accepted answer',
-    errNum: 'Enter a valid target number',
-    errOpts: 'Fill in at least 2 options',
-    errCorrectEmpty: 'Select a filled-in option as correct',
-    empty: 'No entries yet. Use the form above to add your first one.',
+    hintLabel: 'Hint',
+    hintPh: 'Optional clue for players...',
+    explLabel: 'Explanation',
+    explPh: 'Short note shown on reveal...',
+    addHintChip: 'Add hint',
+    addExplChip: 'Add explanation',
+    addDebateHintsChip: 'Add debate hints',
+    stmtLabel: 'Statement',
+    stmtPh: 'e.g. Pineapple belongs on pizza.',
+    stanceALabel: 'Stance A (FOR)',
+    stanceAPh: 'Defend it',
+    stanceBLabel: 'Stance B (AGAINST)',
+    stanceBPh: 'Attack it',
+    hintsALabel: 'Hints A',
+    hintsAPh: 'Hints for A (one per line, max 3)',
+    hintsBLabel: 'Hints B',
+    hintsBPh: 'Hints for B (one per line, max 3)',
+    errPrompt: 'Enter a question of at least 4 characters.',
+    errAnswer: 'Enter at least one accepted answer.',
+    errNum: 'Enter a valid target number.',
+    errOpts: 'Fill in at least 2 options.',
+    errCorrectEmpty: 'Mark a filled-in option as correct.',
+    errStatement: 'Enter a debate statement of at least 6 characters.',
+    empty: 'No entries yet. Write your first entry above.',
     answerKey: 'Answer',
     targetKey: 'Target',
     debateTag: 'Debate',
@@ -90,65 +179,168 @@ const FORM_COPY = {
   },
 } as const
 
-function renderEstimateFieldsHtml(
-  editing: CustomQuizQuestion | null,
-  c: (typeof FORM_COPY)[GamesLocale],
+type FormCopy = (typeof FORM_COPY)[GamesLocale]
+
+function renderOrbitalLine(
+  field: ComposerFieldKey | 'optional',
+  icon: keyof typeof NODE_ICONS,
+  answered: boolean,
+  bodyHtml: string,
+  extraCls = '',
 ): string {
-  const ans = editing?.answer ?? ''
-  const unit = editing?.unit ?? ''
-  const min = editing?.min ?? 0
-  const max = editing?.max ?? 100
+  const ansCls = answered ? 'is-answered' : ''
   return `
-      <div class="col-row-2">
-        <div class="col-field">
-          <label for="ci-est-ans">${escapeHtml(c.estAns)}</label>
-          <input id="ci-est-ans" type="number" step="any" value="${escapeHtml(String(ans))}" />
-        </div>
-        <div class="col-field">
-          <label for="ci-est-unit">${escapeHtml(c.estUnit)}</label>
-          <input id="ci-est-unit" type="text" maxlength="24" value="${escapeHtml(unit)}" placeholder="${escapeHtml(c.estUnitPh)}" />
-        </div>
+    <div class="lf-line ${ansCls} ${extraCls}" data-field="${field}">
+      <span class="lf-wire" aria-hidden="true"><i></i></span>
+      <span class="lf-mark" aria-hidden="true">${NODE_ICONS[icon]}</span>
+      <div class="lf-content">
+        ${bodyHtml}
+        <p class="lf-error" data-error-for="${field}" role="alert" hidden></p>
       </div>
-      <div class="col-row-2">
-        <div class="col-field">
-          <label for="ci-est-min">${escapeHtml(c.estMin)}</label>
-          <input id="ci-est-min" type="number" step="any" value="${escapeHtml(String(min))}" />
-        </div>
-        <div class="col-field">
-          <label for="ci-est-max">${escapeHtml(c.estMax)}</label>
-          <input id="ci-est-max" type="number" step="any" value="${escapeHtml(String(max))}" />
-        </div>
-      </div>`
+    </div>`
 }
 
-function renderChoiceFieldsHtml(
+function renderEstimateLinesHtml(
+  editing: CustomQuizQuestion | null,
+  c: FormCopy,
+): string {
+  const ans = editing?.answer !== undefined ? String(editing.answer) : ''
+  const unit = editing?.unit ?? ''
+  const min = editing?.min !== undefined ? String(editing.min) : ''
+  const max = editing?.max !== undefined ? String(editing.max) : ''
+  const numRow = `
+    <div class="lf-twin">
+      <div class="lf-slot is-main">
+        <input id="ci-est-ans" class="lf-input lf-num" type="number" step="any" value="${escapeHtml(ans)}" placeholder="${escapeHtml(c.estAnsPh)}" aria-label="${escapeHtml(c.estAns)}" />
+        <span class="lf-tag">${escapeHtml(c.estAns)}</span>
+      </div>
+      <div class="lf-slot is-side">
+        <input id="ci-est-unit" class="lf-input" type="text" maxlength="24" value="${escapeHtml(unit)}" placeholder="${escapeHtml(c.estUnitPh)}" aria-label="${escapeHtml(c.estUnit)}" />
+        <span class="lf-tag">${escapeHtml(c.estUnit)}</span>
+      </div>
+    </div>`
+  const rangeRow = `
+    <div class="lf-twin">
+      <div class="lf-slot">
+        <input id="ci-est-min" class="lf-input lf-num" type="number" step="any" value="${escapeHtml(min)}" placeholder="${escapeHtml(c.estMin)}" aria-label="${escapeHtml(c.estMin)}" />
+        <span class="lf-tag">${escapeHtml(c.estMin)}</span>
+      </div>
+      <div class="lf-slot">
+        <input id="ci-est-max" class="lf-input lf-num" type="number" step="any" value="${escapeHtml(max)}" placeholder="${escapeHtml(c.estMax)}" aria-label="${escapeHtml(c.estMax)}" />
+        <span class="lf-tag">${escapeHtml(c.estMax)}</span>
+      </div>
+    </div>`
+  return (
+    renderOrbitalLine('est-ans', 'answer', ans !== '', numRow) +
+    renderOrbitalLine('optional', 'number', min !== '' || max !== '', rangeRow)
+  )
+}
+
+function renderChoiceLinesHtml(
   kind: 'choice' | 'two_lies',
   editing: CustomQuizQuestion | null,
-  c: (typeof FORM_COPY)[GamesLocale],
+  c: FormCopy,
 ): string {
   const isLies = kind === 'two_lies'
   const count = isLies ? 3 : 4
   const opts = editing?.options ?? []
   const correctIdx = editing?.correctIndex ?? 0
   const word = isLies ? c.stmtWord : c.optWord
-  const heading = isLies ? c.twoLiesLabel : c.choiceLabel
+  const hint = isLies ? c.twoLiesHint : c.choiceHint
+  const filledCount = opts.filter((o) => o.trim() !== '').length
   const rows = Array.from({ length: count }, (_, i) => {
     const letter = LETTERS[i] ?? String(i + 1)
-    const checked = i === correctIdx ? 'checked' : ''
+    const isCorrect = i === correctIdx
     return `
-        <div class="col-opt-row">
-          <input type="radio" name="ci-correct" value="${i}" ${checked} aria-label="${escapeHtml(`${c.correctWord} ${letter}`)}" />
-          <span class="col-opt-letter">${letter}</span>
-          <input id="ci-opt-${i}" type="text" maxlength="120" value="${escapeHtml(opts[i] ?? '')}" placeholder="${escapeHtml(`${word} ${letter}`)}" />
-        </div>`
+      <div class="lf-opt-row ${isCorrect ? 'is-correct' : ''}" data-opt-slot="${i}">
+        <button type="button" class="lf-opt-pick" data-pick-correct="${i}" aria-pressed="${String(isCorrect)}" aria-label="${escapeHtml(`${c.correctWord}: ${letter}`)}">${letter}</button>
+        <input id="ci-opt-${i}" class="lf-input lf-opt-input" type="text" maxlength="120" value="${escapeHtml(opts[i] ?? '')}" placeholder="${escapeHtml(`${word} ${letter}`)}" />
+        <span class="lf-opt-badge">${escapeHtml(c.correctWord)}</span>
+      </div>`
   }).join('')
-  return `<div class="col-field"><label>${escapeHtml(heading)}</label>${rows}</div>`
+  const body = `
+    <input id="ci-correct-idx" type="hidden" value="${correctIdx}" />
+    <div class="lf-opts-head">${escapeHtml(hint)}</div>
+    <div class="lf-opts">${rows}</div>`
+  return renderOrbitalLine('options', 'options', filledCount >= 2, body)
+}
+
+function renderQuizOptionalLines(
+  editing: CustomQuizQuestion | null,
+  open: OptionalDrawerState,
+  c: FormCopy,
+): { linesHtml: string; chipsHtml: string } {
+  const hintVal = editing?.hint ?? ''
+  const explVal = editing?.explanation ?? ''
+  const showHint = open.hint || hintVal !== ''
+  const showExpl = open.explanation || explVal !== ''
+  let linesHtml = ''
+  if (showHint) {
+    linesHtml += renderOrbitalLine(
+      'optional',
+      'hint',
+      hintVal !== '',
+      `<div class="lf-row">
+        <input id="ci-hint" class="lf-input" type="text" maxlength="140" value="${escapeHtml(hintVal)}" placeholder="${escapeHtml(c.hintPh)}" aria-label="${escapeHtml(c.hintLabel)}" />
+        <span class="lf-tag">${escapeHtml(c.hintLabel)}</span>
+      </div>`,
+      'lf-reveal',
+    )
+  }
+  if (showExpl) {
+    linesHtml += renderOrbitalLine(
+      'optional',
+      'note',
+      explVal !== '',
+      `<div class="lf-row">
+        <input id="ci-expl" class="lf-input" type="text" maxlength="240" value="${escapeHtml(explVal)}" placeholder="${escapeHtml(c.explPh)}" aria-label="${escapeHtml(c.explLabel)}" />
+        <span class="lf-tag">${escapeHtml(c.explLabel)}</span>
+      </div>`,
+      'lf-reveal',
+    )
+  }
+  const chips: string[] = []
+  if (!showHint) {
+    chips.push(
+      `<button type="button" class="lf-chip" data-open-more="hint">+ ${escapeHtml(c.addHintChip)}</button>`,
+    )
+  }
+  if (!showExpl) {
+    chips.push(
+      `<button type="button" class="lf-chip" data-open-more="explanation">+ ${escapeHtml(c.addExplChip)}</button>`,
+    )
+  }
+  const chipsHtml =
+    chips.length > 0 ? `<div class="lf-more">${chips.join('')}</div>` : ''
+  return { linesHtml, chipsHtml }
+}
+
+function renderQuizAnswerLines(
+  kind: CustomQuizQuestionKind,
+  editing: CustomQuizQuestion | null,
+  c: FormCopy,
+): string {
+  if (kind === 'type') {
+    const ansText = editing?.answerText ?? ''
+    return renderOrbitalLine(
+      'answer',
+      'answer',
+      ansText !== '',
+      `<div class="lf-row">
+        <input id="ci-answer" class="lf-input" type="text" maxlength="80" value="${escapeHtml(ansText)}" placeholder="${escapeHtml(c.ansPh)}" aria-label="${escapeHtml(c.ansLabel)}" />
+        <span class="lf-tag">${escapeHtml(c.ansLabel)}</span>
+      </div>`,
+    )
+  }
+  if (kind === 'estimate') return renderEstimateLinesHtml(editing, c)
+  return renderChoiceLinesHtml(kind, editing, c)
 }
 
 export function renderQuizItemComposer(
   kind: CustomQuizQuestionKind,
   editing: CustomQuizQuestion | null,
   locale: GamesLocale,
+  open: OptionalDrawerState,
 ): string {
   const en = locale === 'en'
   const c = FORM_COPY[locale]
@@ -158,76 +350,118 @@ export function renderQuizItemComposer(
     'two_lies',
     'estimate',
   ]
-  const tabsHtml = kinds
+  const trackHtml = kinds
     .map(
       (k) =>
-        `<button type="button" class="col-kind-tab ${k === kind ? 'is-on' : ''}" data-item-kind="${k}">${escapeHtml(quizKindLabelFor(k, en))}</button>`,
+        `<button type="button" class="lf-seg ${k === kind ? 'is-on' : ''}" role="radio" aria-checked="${String(k === kind)}" data-item-kind="${k}">${escapeHtml(quizKindLabelFor(k, en))}</button>`,
     )
     .join('')
 
-  const bodyHtml =
-    kind === 'type'
-      ? `<div class="col-field"><label for="ci-answer">${escapeHtml(c.ansLabel)}</label><input id="ci-answer" type="text" maxlength="80" value="${escapeHtml(editing?.answerText ?? '')}" placeholder="${escapeHtml(c.ansPh)}" /></div>`
-      : kind === 'estimate'
-        ? renderEstimateFieldsHtml(editing, c)
-        : renderChoiceFieldsHtml(kind, editing, c)
+  const promptVal = editing?.prompt ?? ''
+  const promptLine = renderOrbitalLine(
+    'prompt',
+    'question',
+    promptVal.length >= 4,
+    `<div class="lf-row lf-title-row">
+      <textarea id="ci-prompt" class="lf-textarea lf-title-input" rows="1" maxlength="200" placeholder="${escapeHtml(c.promptPh)}" aria-label="${escapeHtml(c.promptLabel)}">${escapeHtml(promptVal)}</textarea>
+      <span class="lf-tag">${escapeHtml(c.promptLabel)}</span>
+    </div>`,
+  )
+
+  const answerLines = renderQuizAnswerLines(kind, editing, c)
+  const opt = renderQuizOptionalLines(editing, open, c)
 
   return `
-    <div class="col-kind-tabs">${tabsHtml}</div>
-    <div class="col-field">
-      <label for="ci-prompt">${escapeHtml(c.promptLabel)}</label>
-      <textarea id="ci-prompt" rows="2" maxlength="200" placeholder="${escapeHtml(c.promptPh)}">${escapeHtml(editing?.prompt ?? '')}</textarea>
+    <div class="lf-track" role="radiogroup">${trackHtml}</div>
+    <div class="lf-path">
+      ${promptLine}
+      ${answerLines}
+      ${opt.linesHtml}
     </div>
-    ${bodyHtml}
-    <div class="col-row-2">
-      <div class="col-field">
-        <label for="ci-hint">${escapeHtml(c.hintLabel)}</label>
-        <input id="ci-hint" type="text" maxlength="140" value="${escapeHtml(editing?.hint ?? '')}" />
+    ${opt.chipsHtml}`
+}
+
+function renderDebateHintsBlock(
+  showHints: boolean,
+  hintsA: string,
+  hintsB: string,
+  c: FormCopy,
+): { line: string; chip: string } {
+  if (!showHints) {
+    return {
+      line: '',
+      chip: `<div class="lf-more"><button type="button" class="lf-chip" data-open-more="debateHints">+ ${escapeHtml(c.addDebateHintsChip)}</button></div>`,
+    }
+  }
+  const hasAny = hintsA !== '' || hintsB !== ''
+  const line = renderOrbitalLine(
+    'optional',
+    'hint',
+    hasAny,
+    `<div class="lf-twin">
+      <div class="lf-slot">
+        <textarea id="ci-hints-a" class="lf-textarea" rows="2" placeholder="${escapeHtml(c.hintsAPh)}" aria-label="${escapeHtml(c.hintsALabel)}">${escapeHtml(hintsA)}</textarea>
+        <span class="lf-tag">${escapeHtml(c.hintsALabel)}</span>
       </div>
-      <div class="col-field">
-        <label for="ci-expl">${escapeHtml(c.explLabel)}</label>
-        <input id="ci-expl" type="text" maxlength="240" value="${escapeHtml(editing?.explanation ?? '')}" />
+      <div class="lf-slot">
+        <textarea id="ci-hints-b" class="lf-textarea" rows="2" placeholder="${escapeHtml(c.hintsBPh)}" aria-label="${escapeHtml(c.hintsBLabel)}">${escapeHtml(hintsB)}</textarea>
+        <span class="lf-tag">${escapeHtml(c.hintsBLabel)}</span>
       </div>
-    </div>`
+    </div>`,
+    'lf-reveal',
+  )
+  return { line, chip: '' }
 }
 
 export function renderDebateItemComposer(
   editing: CustomDebatePrompt | null,
   locale: GamesLocale,
+  open: OptionalDrawerState,
 ): string {
-  const en = locale === 'en'
+  const c = FORM_COPY[locale]
+  const stmtVal = editing?.statement ?? ''
+  const stanceA = editing?.stanceA ?? ''
+  const stanceB = editing?.stanceB ?? ''
   const hintsA = (editing?.hintsA ?? []).join('\n')
   const hintsB = (editing?.hintsB ?? []).join('\n')
-  return `
-    <div class="col-field">
-      <label for="ci-statement">${escapeHtml(en ? 'Debate statement' : 'Tvrdnja za debatu')}</label>
-      <textarea id="ci-statement" rows="2" maxlength="180" placeholder="${escapeHtml(en ? 'e.g. Pineapple belongs on pizza.' : 'Npr. Ananas na pizzi treba zakonom zabraniti.')}">${escapeHtml(editing?.statement ?? '')}</textarea>
-    </div>
-    <div class="col-row-2">
-      <div class="col-field">
-        <label for="ci-stance-a">${escapeHtml(en ? 'Stance A (FOR)' : 'Stav A (ZA)')}</label>
-        <input id="ci-stance-a" type="text" maxlength="60" value="${escapeHtml(editing?.stanceA ?? '')}" placeholder="${escapeHtml(en ? 'Defend it' : 'Brani stav')}" />
-      </div>
-      <div class="col-field">
-        <label for="ci-stance-b">${escapeHtml(en ? 'Stance B (AGAINST)' : 'Stav B (PROTIV)')}</label>
-        <input id="ci-stance-b" type="text" maxlength="60" value="${escapeHtml(editing?.stanceB ?? '')}" placeholder="${escapeHtml(en ? 'Attack it' : 'Napadni stav')}" />
-      </div>
-    </div>
-    <div class="col-row-2">
-      <div class="col-field">
-        <label for="ci-hints-a">${escapeHtml(en ? 'Optional hints for A (one per line, max 3)' : 'Opcionalni hintovi za A (jedan po redu, max 3)')}</label>
-        <textarea id="ci-hints-a" rows="2">${escapeHtml(hintsA)}</textarea>
-      </div>
-      <div class="col-field">
-        <label for="ci-hints-b">${escapeHtml(en ? 'Optional hints for B (one per line, max 3)' : 'Opcionalni hintovi za B (jedan po redu, max 3)')}</label>
-        <textarea id="ci-hints-b" rows="2">${escapeHtml(hintsB)}</textarea>
-      </div>
-    </div>`
-}
+  const showHints = open.debateHints || hintsA !== '' || hintsB !== ''
 
-type QuizFormResult =
-  | { ok: true; item: CustomQuizQuestion }
-  | { ok: false; error: string }
+  const stmtLine = renderOrbitalLine(
+    'statement',
+    'question',
+    stmtVal.length >= 6,
+    `<div class="lf-row lf-title-row">
+      <textarea id="ci-statement" class="lf-textarea lf-title-input" rows="1" maxlength="180" placeholder="${escapeHtml(c.stmtPh)}" aria-label="${escapeHtml(c.stmtLabel)}">${escapeHtml(stmtVal)}</textarea>
+      <span class="lf-tag">${escapeHtml(c.stmtLabel)}</span>
+    </div>`,
+  )
+
+  const stancesLine = renderOrbitalLine(
+    'optional',
+    'stance',
+    Boolean(stanceA || stanceB),
+    `<div class="lf-twin">
+      <div class="lf-slot">
+        <input id="ci-stance-a" class="lf-input" type="text" maxlength="60" value="${escapeHtml(stanceA)}" placeholder="${escapeHtml(c.stanceAPh)}" aria-label="${escapeHtml(c.stanceALabel)}" />
+        <span class="lf-tag">${escapeHtml(c.stanceALabel)}</span>
+      </div>
+      <div class="lf-slot">
+        <input id="ci-stance-b" class="lf-input" type="text" maxlength="60" value="${escapeHtml(stanceB)}" placeholder="${escapeHtml(c.stanceBPh)}" aria-label="${escapeHtml(c.stanceBLabel)}" />
+        <span class="lf-tag">${escapeHtml(c.stanceBLabel)}</span>
+      </div>
+    </div>`,
+  )
+
+  const hints = renderDebateHintsBlock(showHints, hintsA, hintsB, c)
+
+  return `
+    <div class="lf-path">
+      ${stmtLine}
+      ${stancesLine}
+      ${hints.line}
+    </div>
+    ${hints.chip}`
+}
 
 function readEstimateQuizFromForm(
   base: { id: string; prompt: string; hint: string; explanation: string },
@@ -235,7 +469,9 @@ function readEstimateQuizFromForm(
 ): QuizFormResult {
   const rawAns = valOf('ci-est-ans')
   const answer = rawAns === '' ? NaN : Number(rawAns)
-  if (!Number.isFinite(answer)) return { ok: false, error: errNum }
+  if (!Number.isFinite(answer)) {
+    return { ok: false, field: 'est-ans', focusId: 'ci-est-ans', error: errNum }
+  }
   const rawMin = valOf('ci-est-min')
   const rawMax = valOf('ci-est-max')
   const min = rawMin === '' ? NaN : Number(rawMin)
@@ -265,22 +501,38 @@ function readChoiceQuizFromForm(
   errCorrectEmpty: string,
 ): QuizFormResult {
   const count = kind === 'two_lies' ? 3 : 4
-  const checked = document.querySelector<HTMLInputElement>(
-    'input[name="ci-correct"]:checked',
-  )
-  const rawIdx = checked !== null ? parseInt(checked.value, 10) : 0
+  const rawIdx = parseInt(valOf('ci-correct-idx'), 10)
   const wantedSlot = Number.isNaN(rawIdx) ? 0 : rawIdx
   const options: string[] = []
   let correctIndex = -1
+  let firstEmptyIdx = 0
+  let foundEmpty = false
   for (let i = 0; i < count; i += 1) {
     const v = valOf(`ci-opt-${i}`)
     if (v !== '') {
       if (i === wantedSlot) correctIndex = options.length
       options.push(v)
+    } else if (!foundEmpty) {
+      firstEmptyIdx = i
+      foundEmpty = true
     }
   }
-  if (options.length < 2) return { ok: false, error: errOpts }
-  if (correctIndex === -1) return { ok: false, error: errCorrectEmpty }
+  if (options.length < 2) {
+    return {
+      ok: false,
+      field: 'options',
+      focusId: `ci-opt-${firstEmptyIdx}`,
+      error: errOpts,
+    }
+  }
+  if (correctIndex === -1) {
+    return {
+      ok: false,
+      field: 'options',
+      focusId: `ci-opt-${wantedSlot}`,
+      error: errCorrectEmpty,
+    }
+  }
   return { ok: true, item: { ...base, kind, options, correctIndex } }
 }
 
@@ -291,7 +543,14 @@ export function readQuizItemFromForm(
 ): QuizFormResult {
   const c = FORM_COPY[en ? 'en' : 'hr']
   const prompt = valOf('ci-prompt')
-  if (prompt.length < 4) return { ok: false, error: c.errPrompt }
+  if (prompt.length < 4) {
+    return {
+      ok: false,
+      field: 'prompt',
+      focusId: 'ci-prompt',
+      error: c.errPrompt,
+    }
+  }
   const base = {
     id: existingId ?? `q-${Date.now().toString(36)}`,
     prompt,
@@ -301,7 +560,12 @@ export function readQuizItemFromForm(
   if (kind === 'type') {
     const answerText = valOf('ci-answer')
     return answerText === ''
-      ? { ok: false, error: c.errAnswer }
+      ? {
+          ok: false,
+          field: 'answer',
+          focusId: 'ci-answer',
+          error: c.errAnswer,
+        }
       : { ok: true, item: { ...base, kind, answerText } }
   }
   if (kind === 'estimate') return readEstimateQuizFromForm(base, c.errNum)
@@ -311,14 +575,15 @@ export function readQuizItemFromForm(
 export function readDebateItemFromForm(
   existingId: string | null,
   en: boolean,
-): { ok: true; item: CustomDebatePrompt } | { ok: false; error: string } {
+): DebateFormResult {
+  const c = FORM_COPY[en ? 'en' : 'hr']
   const statement = valOf('ci-statement')
   if (statement.length < 6) {
     return {
       ok: false,
-      error: en
-        ? 'Debate statement must be at least 6 characters'
-        : 'Tvrdnja mora imati barem 6 znakova',
+      field: 'statement',
+      focusId: 'ci-statement',
+      error: c.errStatement,
     }
   }
   const stanceA = valOf('ci-stance-a') || (en ? 'FOR' : 'ZA')
@@ -344,6 +609,36 @@ export function readDebateItemFromForm(
   }
 }
 
+function summarizeQuizItem(
+  q: CustomQuizQuestion,
+  badge: string,
+  c: FormCopy,
+): { badge: string; title: string; sub: string } {
+  if (q.kind === 'type') {
+    return {
+      badge,
+      title: q.prompt,
+      sub: `${c.answerKey}: ${q.answerText ?? ''}`,
+    }
+  }
+  if (q.kind === 'estimate') {
+    const unit = q.unit ? ` ${q.unit}` : ''
+    const range = `${q.min ?? 0}–${q.max ?? 100}`
+    return {
+      badge,
+      title: q.prompt,
+      sub: `${c.targetKey}: ${q.answer ?? 0}${unit} (${range})`,
+    }
+  }
+  const ci = q.correctIndex ?? 0
+  const letter = LETTERS[ci] ?? 'A'
+  return {
+    badge,
+    title: q.prompt,
+    sub: `${c.correctWord}: ${letter} · ${q.options?.[ci] ?? ''}`,
+  }
+}
+
 function summarizeCollectionItem(
   gameId: PlayableGameId,
   item: CollectionItem,
@@ -361,28 +656,7 @@ function summarizeCollectionItem(
   }
   const q = item as CustomQuizQuestion
   const badge = `${idx + 1}. ${quizKindLabelFor(q.kind, locale === 'en')}`
-  if (q.kind === 'type') {
-    return {
-      badge,
-      title: q.prompt,
-      sub: `${c.answerKey}: ${q.answerText ?? ''}`,
-    }
-  }
-  if (q.kind === 'estimate') {
-    const unit = q.unit ? ` ${q.unit}` : ''
-    return {
-      badge,
-      title: q.prompt,
-      sub: `${c.targetKey}: ${q.answer ?? 0}${unit} (${q.min ?? 0}–${q.max ?? 100})`,
-    }
-  }
-  const ci = q.correctIndex ?? 0
-  const ans = q.options?.[ci] ?? ''
-  return {
-    badge,
-    title: q.prompt,
-    sub: `${c.correctWord}: ${LETTERS[ci] ?? 'A'} · ${ans}`,
-  }
+  return summarizeQuizItem(q, badge, c)
 }
 
 export function renderCollectionItemsList(
@@ -412,8 +686,8 @@ export function renderCollectionItemsList(
             <div class="col-item-sub">${escapeHtml(sub)}</div>
           </div>
           <div class="col-item-acts">
-            <button type="button" class="col-btn is-sm" data-item-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Up">↑</button>
-            <button type="button" class="col-btn is-sm" data-item-down="${idx}" ${idx === items.length - 1 ? 'disabled' : ''} aria-label="Down">↓</button>
+            <button type="button" class="col-btn is-sm" data-item-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Up">&#8593;</button>
+            <button type="button" class="col-btn is-sm" data-item-down="${idx}" ${idx === items.length - 1 ? 'disabled' : ''} aria-label="Down">&#8595;</button>
             <button type="button" class="col-btn is-sm" data-item-edit="${idx}">${escapeHtml(c.edit)}</button>
             <button type="button" class="col-btn is-sm is-danger" data-item-del="${idx}">${escapeHtml(c.del)}</button>
           </div>

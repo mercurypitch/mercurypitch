@@ -4,6 +4,7 @@
 //
 // Full create/edit/delete/reorder/import/export editor for Kviz na Eks and
 // Bez Filtera custom collections, synced to the signed-in MercuryPitch account.
+// Uses TokenCircles-inspired LineForm UX and strict field-inline validation.
 
 import { byId, escapeHtml, setText } from '../../party-shared/client/dom'
 import { initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
@@ -11,11 +12,15 @@ import type { CustomDebatePrompt } from '../games/debate/types'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
+import type { OptionalDrawerState } from './collections-form'
 import { readDebateItemFromForm, readQuizItemFromForm, renderCollectionItemsList, renderDebateItemComposer, renderQuizItemComposer, } from './collections-form'
+import { autoSizeTextarea, bindEditorFocusHighlight, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
 import type { AccountIdentity, CollectionItem, PartyCollection, } from './collections-store'
-import { deletePartyCollection, fetchAccountIdentity, listPartyCollections, loginReturnUrl, parseCollectionImport, readLocalCollections, savePartyCollection, serializeCollectionExport, writeLocalCollections, } from './collections-store'
+import { deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, savePartyCollection, writeLocalCollections, } from './collections-store'
 import { readGamesPrefs, readGamesRuntime } from './games-runtime'
 import { mountGamesGuideAndSettings } from './games-settings'
+import type { MobileMenuOptions } from './mobile-menu'
+import { mountMobileMenu } from './mobile-menu'
 
 let locale: GamesLocale = readGamesPrefs().locale
 let account: AccountIdentity = { signedIn: false, name: null, token: '' }
@@ -29,20 +34,31 @@ let dirty = false
 let toastTimer = 0
 let deleteArmedUntil = 0
 let deleteArmTimer = 0
+let showNotesField = false
+let moreOpen: OptionalDrawerState = {
+  hint: false,
+  explanation: false,
+  debateHints: false,
+}
 
 function en(): boolean {
   return locale === 'en'
 }
 
+function resetDrawers(): void {
+  moreOpen = { hint: false, explanation: false, debateHints: false }
+}
+
 function showToast(msg: string, isError = false): void {
   const el = byId('col-toast')
   el.textContent = msg
-  el.className = isError ? 'col-toast is-error' : 'col-toast'
+  el.className = isError ? 'col-toast is-error is-on' : 'col-toast is-on'
   el.hidden = false
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
+    el.classList.remove('is-on')
     el.hidden = true
-  }, 4200)
+  }, 3800)
 }
 
 function renderChromeLocale(): void {
@@ -61,104 +77,15 @@ function renderChromeLocale(): void {
   )
 }
 
-const COL_UI = {
-  hr: {
-    lanHead: 'Lokalni LAN način',
-    lanSub: 'Kolekcije se spremaju u ovaj preglednik dok radiš lokalno.',
-    signedPrefix: 'Prijavljen kao',
-    signedSub: 'Kolekcije su privatne i sinkroniziraju se na tvojim uređajima.',
-    syncLocal: (n: number) => `Sinkroniziraj lokalne (${n})`,
-    anonHead: 'Nisi prijavljen — sprema se samo u ovaj preglednik',
-    anonSub:
-      'Prijavi se u MercuryPitch račun da sinkroniziraš kolekcije na svim uređajima.',
-    signInBtn: 'Prijavi se za sinkronizaciju',
-    emptyHead: 'Odaberi ili napravi kolekciju',
-    emptySub:
-      'Složi privatni pub kviz ili vlastite debate, uredi bilo koju stavku naknadno i učitaj sve jednim dodirom u TV sobu.',
-    saveDirty: 'Spremi promjene *',
-    saveClean: 'Spremi kolekciju',
-    exportBtn: 'Izvezi JSON',
-    delBtn: 'Obriši',
-    delConfirm: 'Potvrdi brisanje',
-    untitled: 'Nova kolekcija',
-    nameLabel: 'Naziv kolekcije',
-    namePh: 'Npr. Petak pub kviz #1',
-    langLabel: 'Jezik',
-    descLabel: 'Opis / bilješka (opcionalno)',
-    editEntry: (n: number) => `Uređivanje stavke #${n}`,
-    addQuiz: 'Dodaj pitanje',
-    addDebate: 'Dodaj temu debate',
-    updateEntry: 'Spremi izmjenu',
-    addEntry: 'Dodaj u kolekciju',
-    cancelEdit: 'Odustani',
-    entries: 'Stavke',
-  },
-  en: {
-    lanHead: 'Local LAN mode',
-    lanSub: 'Collections are stored in this browser while running locally.',
-    signedPrefix: 'Signed in as',
-    signedSub: 'Collections stay private and sync across your devices.',
-    syncLocal: (n: number) => `Sync ${n} local draft(s)`,
-    anonHead: 'Not signed in — saving locally in this browser',
-    anonSub:
-      'Sign in with MercuryPitch to sync private collections across phone and desktop.',
-    signInBtn: 'Sign in to sync',
-    emptyHead: 'Pick or create a collection',
-    emptySub:
-      'Build private pub-quiz rounds or custom debate decks, edit any entry anytime, and load them straight into a live TV lobby.',
-    saveDirty: 'Save changes *',
-    saveClean: 'Save collection',
-    exportBtn: 'Export JSON',
-    delBtn: 'Delete',
-    delConfirm: 'Click again to delete',
-    untitled: 'Untitled collection',
-    nameLabel: 'Collection name',
-    namePh: 'e.g. Friday Pub Quiz #1',
-    langLabel: 'Language',
-    descLabel: 'Notes / description (optional)',
-    editEntry: (n: number) => `Editing entry #${n}`,
-    addQuiz: 'Add question',
-    addDebate: 'Add debate prompt',
-    updateEntry: 'Update entry',
-    addEntry: 'Add to collection',
-    cancelEdit: 'Cancel edit',
-    entries: 'Entries',
-  },
-} as const
-
 function renderAccountBar(): void {
-  const c = COL_UI[locale]
   const { api } = readGamesRuntime()
-  if (api === '') {
-    byId('col-account-bar').innerHTML =
-      `<div class="col-account-meta"><strong>${escapeHtml(c.lanHead)}</strong><span>${escapeHtml(c.lanSub)}</span></div>`
-    return
-  }
-  if (account.signedIn) {
-    const locals = readLocalCollections().length
-    const syncBtn =
-      locals > 0
-        ? `<button type="button" class="col-btn is-sm" data-acct-sync="1">${escapeHtml(c.syncLocal(locals))}</button>`
-        : ''
-    byId('col-account-bar').innerHTML = `
-      <div class="col-account-meta">
-        <strong>${escapeHtml(`${c.signedPrefix} ${account.name ?? 'MercuryPitch'}`)}</strong>
-        <span>${escapeHtml(c.signedSub)}</span>
-      </div>
-      <div class="col-account-actions">${syncBtn}</div>`
-    return
-  }
-  const loginHref = loginReturnUrl(
-    window.location.pathname + window.location.search,
+  const returnPath = window.location.pathname + window.location.search
+  byId('col-account-bar').innerHTML = renderAccountBarHtml(
+    api,
+    account,
+    locale,
+    returnPath,
   )
-  byId('col-account-bar').innerHTML = `
-    <div class="col-account-meta">
-      <strong>${escapeHtml(c.anonHead)}</strong>
-      <span>${escapeHtml(c.anonSub)}</span>
-    </div>
-    <div class="col-account-actions">
-      <a class="col-btn is-primary" href="${escapeHtml(loginHref)}">${escapeHtml(c.signInBtn)}</a>
-    </div>`
 }
 
 function renderList(): void {
@@ -179,38 +106,47 @@ function renderList(): void {
       ? collections
       : collections.filter((c) => c.gameId === filterGame)
 
-  if (visible.length === 0) {
-    byId('col-list').innerHTML = `<p class="col-empty">${escapeHtml(
-      en() ? 'No collections yet.' : 'Još nema kolekcija.',
-    )}</p>`
-    return
-  }
-  byId('col-list').innerHTML = visible
-    .map((c) => {
-      const sel = c.id === selectedId ? 'is-selected' : ''
-      const gameLbl =
-        c.gameId === 'quiz'
-          ? en()
-            ? 'Pub Quiz'
-            : 'Kviz na Eks'
-          : en()
-            ? 'No Filter Debate'
-            : 'Bez Filtera'
-      const syncTag =
-        c.source === 'account'
-          ? en()
-            ? 'Synced'
-            : 'Račun'
-          : en()
-            ? 'Local'
-            : 'Lokalno'
-      return `
-        <button type="button" class="col-card ${sel}" data-select-col="${escapeHtml(c.id)}">
-          <span class="col-card-title">${escapeHtml(c.title)}</span>
-          <span class="col-card-meta">${escapeHtml(`${gameLbl} · ${c.items.length} · ${c.locale.toUpperCase()} · ${syncTag}`)}</span>
-        </button>`
-    })
-    .join('')
+  byId('col-list').innerHTML = renderCollectionCardsHtml(
+    visible,
+    selectedId,
+    locale,
+  )
+}
+
+function renderMetaHeaderHtml(
+  current: PartyCollection,
+  c: (typeof COL_UI)[GamesLocale],
+): string {
+  const saveLabel = dirty ? c.saveDirty : c.saveClean
+  const delLabel = Date.now() < deleteArmedUntil ? c.delConfirm : c.delBtn
+  const delBtn =
+    current.id !== ''
+      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(delLabel)}</button>`
+      : ''
+  const hasNotes = showNotesField || current.description.trim() !== ''
+  const notesHtml = hasNotes
+    ? `<div class="col-meta-notes lf-reveal">
+        <input id="col-desc" class="lf-input col-desc-input" type="text" maxlength="240" value="${escapeHtml(current.description)}" placeholder="${escapeHtml(c.notesPh)}" />
+      </div>`
+    : `<div class="col-meta-notes"><button type="button" class="lf-chip is-compact" data-open-notes="1">+ ${escapeHtml(c.addNotesChip)}</button></div>`
+  const isHr = current.locale === 'hr'
+  return `
+    <div class="col-meta-header" data-field="title">
+      <div class="col-meta-main">
+        <input id="col-title" class="col-title-edit" type="text" maxlength="80" value="${escapeHtml(current.title)}" placeholder="${escapeHtml(c.namePh)}" aria-label="${escapeHtml(c.namePh)}" />
+        <div class="col-lang-track" role="radiogroup" aria-label="Language">
+          <button type="button" class="col-lang-seg ${isHr ? 'is-on' : ''}" data-draft-locale="hr" aria-checked="${String(isHr)}">HR</button>
+          <button type="button" class="col-lang-seg ${isHr ? '' : 'is-on'}" data-draft-locale="en" aria-checked="${String(!isHr)}">EN</button>
+        </div>
+      </div>
+      <p class="lf-error col-title-err" data-error-for="title" role="alert" hidden></p>
+      ${notesHtml}
+      <div class="col-btn-row col-head-actions">
+        <button type="button" class="col-btn is-primary" data-col-save="1">${escapeHtml(saveLabel)}</button>
+        <button type="button" class="col-btn" data-col-export="1">${escapeHtml(c.exportBtn)}</button>
+        ${delBtn}
+      </div>
+    </div>`
 }
 
 function renderEditor(): void {
@@ -229,61 +165,34 @@ function renderEditor(): void {
           quizKind,
           editingItem as CustomQuizQuestion | null,
           locale,
+          moreOpen,
         )
       : renderDebateItemComposer(
           editingItem as CustomDebatePrompt | null,
           locale,
+          moreOpen,
         )
 
-  const saveLabel = dirty ? c.saveDirty : c.saveClean
   const addHead = draft.gameId === 'quiz' ? c.addQuiz : c.addDebate
   const composerTitle =
     editingItemIdx !== null ? c.editEntry(editingItemIdx + 1) : addHead
   const commitLabel = editingItemIdx !== null ? c.updateEntry : c.addEntry
   const cancelBtn =
     editingItemIdx !== null
-      ? `<button type="button" class="col-btn" data-item-cancel="1">${escapeHtml(c.cancelEdit)}</button>`
-      : ''
-  const delBtn =
-    draft.id !== ''
-      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(Date.now() < deleteArmedUntil ? c.delConfirm : c.delBtn)}</button>`
+      ? `<button type="button" class="lf-word-btn" data-item-cancel="1">${escapeHtml(c.cancelEdit)}</button>`
       : ''
 
   el.innerHTML = `
-    <div class="col-section-head">
-      <h2 id="col-editor-heading">${escapeHtml(draft.title || c.untitled)}</h2>
-      <div class="col-btn-row">
-        <button type="button" class="col-btn is-primary" data-col-save="1">${escapeHtml(saveLabel)}</button>
-        <button type="button" class="col-btn" data-col-export="1">${escapeHtml(c.exportBtn)}</button>
-        ${delBtn}
-      </div>
-    </div>
-
-    <div class="col-row-2">
-      <div class="col-field">
-        <label for="col-title">${escapeHtml(c.nameLabel)}</label>
-        <input id="col-title" type="text" maxlength="80" value="${escapeHtml(draft.title)}" placeholder="${escapeHtml(c.namePh)}" />
-      </div>
-      <div class="col-field">
-        <label for="col-locale">${escapeHtml(c.langLabel)}</label>
-        <select id="col-locale">
-          <option value="hr" ${draft.locale === 'hr' ? 'selected' : ''}>Hrvatski (HR)</option>
-          <option value="en" ${draft.locale === 'en' ? 'selected' : ''}>English (EN)</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="col-field">
-      <label for="col-desc">${escapeHtml(c.descLabel)}</label>
-      <input id="col-desc" type="text" maxlength="240" value="${escapeHtml(draft.description)}" />
-    </div>
+    ${renderMetaHeaderHtml(draft, c)}
 
     <div class="col-composer">
-      <h3>${escapeHtml(composerTitle)}</h3>
+      <div class="col-composer-head">
+        <h3>${escapeHtml(composerTitle)}</h3>
+      </div>
       ${composerBody}
-      <div class="col-btn-row">
-        <button type="button" class="col-btn is-primary" data-item-commit="1">${escapeHtml(commitLabel)}</button>
+      <div class="col-composer-foot">
         ${cancelBtn}
+        <button type="button" class="col-btn is-primary col-commit-btn" data-item-commit="1">${escapeHtml(commitLabel)}</button>
       </div>
     </div>
 
@@ -293,17 +202,16 @@ function renderEditor(): void {
     <div id="col-items-list">
       ${renderCollectionItemsList(draft.gameId, draft.items, editingItemIdx, locale)}
     </div>`
+
+  syncAllTextareas()
 }
 
 function syncMetaInputsToDraft(): void {
   if (draft === null) return
   const t = document.getElementById('col-title') as HTMLInputElement | null
   const d = document.getElementById('col-desc') as HTMLInputElement | null
-  const l = document.getElementById('col-locale') as HTMLSelectElement | null
   if (t !== null) draft.title = t.value
   if (d !== null) draft.description = d.value
-  if (l !== null && (l.value === 'hr' || l.value === 'en'))
-    draft.locale = l.value
 }
 
 function disarmDelete(): void {
@@ -322,6 +230,8 @@ function selectCollection(id: string): void {
   }
   editingItemIdx = null
   quizKind = 'choice'
+  showNotesField = draft.description.trim() !== ''
+  resetDrawers()
   dirty = false
   renderList()
   renderEditor()
@@ -349,14 +259,22 @@ function createDraft(gameId: PlayableGameId): void {
   }
   editingItemIdx = null
   quizKind = 'choice'
+  showNotesField = false
+  resetDrawers()
   dirty = true
   renderList()
   renderEditor()
+  const promptId = gameId === 'quiz' ? 'ci-prompt' : 'ci-statement'
+  document.getElementById(promptId)?.focus()
 }
 
 async function persistDraft(): Promise<void> {
   if (draft === null) return
   syncMetaInputsToDraft()
+  if (draft.title.trim() === '') {
+    showFieldError('title', 'col-title', COL_UI[locale].errTitle)
+    return
+  }
   const res = await savePartyCollection(account, draft)
   if (!res.ok) {
     showToast(res.error, true)
@@ -420,7 +338,7 @@ function commitItem(): void {
       ? readQuizItemFromForm(quizKind, existingId, en())
       : readDebateItemFromForm(existingId, en())
   if (!result.ok) {
-    showToast(result.error, true)
+    showFieldError(result.field, result.focusId, result.error)
     return
   }
   if (editingItemIdx !== null) {
@@ -438,28 +356,17 @@ function commitItem(): void {
     draft.items.push(result.item as CollectionItem)
   }
   editingItemIdx = null
+  resetDrawers()
   dirty = true
   renderEditor()
+  const nextId = draft.gameId === 'quiz' ? 'ci-prompt' : 'ci-statement'
+  document.getElementById(nextId)?.focus()
 }
 
 function exportDraftJson(): void {
   if (draft === null) return
   syncMetaInputsToDraft()
-  const blob = new Blob([serializeCollectionExport(draft)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  const slug = (draft.title || 'collection')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-  a.href = url
-  a.download = `${slug || 'collection'}.json`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadCollectionJson(draft)
 }
 
 async function syncLocalToAccount(): Promise<void> {
@@ -508,46 +415,60 @@ function moveDraftItem(idx: number, delta: -1 | 1): void {
   renderEditor()
 }
 
+function editDraftItem(idx: number): void {
+  if (draft === null || draft.items[idx] === undefined) return
+  syncMetaInputsToDraft()
+  editingItemIdx = idx
+  resetDrawers()
+  if (draft.gameId === 'quiz') {
+    quizKind = (draft.items[idx] as CustomQuizQuestion).kind
+  }
+  renderEditor()
+  document.querySelector('.col-composer')?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'nearest',
+  })
+}
+
+function deleteDraftItem(idx: number): void {
+  if (draft === null) return
+  syncMetaInputsToDraft()
+  draft.items.splice(idx, 1)
+  if (editingItemIdx === idx) editingItemIdx = null
+  else if (editingItemIdx !== null && editingItemIdx > idx) editingItemIdx -= 1
+  dirty = true
+  renderEditor()
+}
+
+function readDataIndex(el: Element, attr: string): number | null {
+  const n = parseInt(el.getAttribute(attr) ?? '', 10)
+  return Number.isNaN(n) ? null : n
+}
+
 function handleItemListClick(target: Element): boolean {
   if (draft === null) return false
   const editBtn = target.closest('[data-item-edit]')
   if (editBtn !== null) {
-    const idx = parseInt(editBtn.getAttribute('data-item-edit') ?? '', 10)
-    if (!Number.isNaN(idx) && draft.items[idx] !== undefined) {
-      syncMetaInputsToDraft()
-      editingItemIdx = idx
-      if (draft.gameId === 'quiz') {
-        quizKind = (draft.items[idx] as CustomQuizQuestion).kind
-      }
-      renderEditor()
-    }
+    const idx = readDataIndex(editBtn, 'data-item-edit')
+    if (idx !== null) editDraftItem(idx)
     return true
   }
   const delBtn = target.closest('[data-item-del]')
   if (delBtn !== null) {
-    const idx = parseInt(delBtn.getAttribute('data-item-del') ?? '', 10)
-    if (!Number.isNaN(idx)) {
-      syncMetaInputsToDraft()
-      draft.items.splice(idx, 1)
-      if (editingItemIdx === idx) editingItemIdx = null
-      else if (editingItemIdx !== null && editingItemIdx > idx) {
-        editingItemIdx -= 1
-      }
-      dirty = true
-      renderEditor()
-    }
+    const idx = readDataIndex(delBtn, 'data-item-del')
+    if (idx !== null) deleteDraftItem(idx)
     return true
   }
   const upBtn = target.closest('[data-item-up]')
   if (upBtn !== null) {
-    const idx = parseInt(upBtn.getAttribute('data-item-up') ?? '', 10)
-    if (!Number.isNaN(idx)) moveDraftItem(idx, -1)
+    const idx = readDataIndex(upBtn, 'data-item-up')
+    if (idx !== null) moveDraftItem(idx, -1)
     return true
   }
   const downBtn = target.closest('[data-item-down]')
   if (downBtn !== null) {
-    const idx = parseInt(downBtn.getAttribute('data-item-down') ?? '', 10)
-    if (!Number.isNaN(idx)) moveDraftItem(idx, 1)
+    const idx = readDataIndex(downBtn, 'data-item-down')
+    if (idx !== null) moveDraftItem(idx, 1)
     return true
   }
   return false
@@ -573,6 +494,10 @@ function handleToolbarClick(target: Element): boolean {
     if (id !== null) selectCollection(id)
     return true
   }
+  return handleDraftBarClick(target)
+}
+
+function handleDraftBarClick(target: Element): boolean {
   if (target.closest('[data-col-save]') !== null) {
     void persistDraft()
     return true
@@ -588,21 +513,79 @@ function handleToolbarClick(target: Element): boolean {
   return false
 }
 
+function openOptionalDrawer(key: string | null): void {
+  if (key !== 'hint' && key !== 'explanation' && key !== 'debateHints') return
+  syncMetaInputsToDraft()
+  const savedDraftValues = captureComposerInputs()
+  moreOpen[key] = true
+  renderEditor()
+  restoreComposerInputs(savedDraftValues)
+  const focusMap = {
+    hint: 'ci-hint',
+    explanation: 'ci-expl',
+    debateHints: 'ci-hints-a',
+  } as const
+  document.getElementById(focusMap[key])?.focus()
+}
+
+function handleComposerMetaClick(target: Element): boolean {
+  const langBtn = target.closest('[data-draft-locale]')
+  if (langBtn !== null && draft !== null) {
+    const val = langBtn.getAttribute('data-draft-locale')
+    if (val === 'hr' || val === 'en') {
+      syncMetaInputsToDraft()
+      draft.locale = val
+      dirty = true
+      syncDraftLocalePills(val, COL_UI[locale].saveDirty)
+    }
+    return true
+  }
+  if (target.closest('[data-open-notes]') !== null && draft !== null) {
+    syncMetaInputsToDraft()
+    showNotesField = true
+    renderEditor()
+    document.getElementById('col-desc')?.focus()
+    return true
+  }
+  const moreBtn = target.closest('[data-open-more]')
+  if (moreBtn !== null && draft !== null) {
+    openOptionalDrawer(moreBtn.getAttribute('data-open-more'))
+    return true
+  }
+  const pickBtn = target.closest('[data-pick-correct]')
+  if (pickBtn !== null) {
+    const slot = readDataIndex(pickBtn, 'data-pick-correct')
+    if (slot !== null) pickCorrectOption(slot)
+    return true
+  }
+  return false
+}
+
+function switchQuizKind(val: string | null): void {
+  if (
+    val !== 'choice' &&
+    val !== 'type' &&
+    val !== 'two_lies' &&
+    val !== 'estimate'
+  ) {
+    return
+  }
+  syncMetaInputsToDraft()
+  const preserved = captureComposerInputs()
+  quizKind = val
+  renderEditor()
+  restoreComposerInputs({
+    'ci-prompt': preserved['ci-prompt'] ?? '',
+    'ci-hint': preserved['ci-hint'] ?? '',
+    'ci-expl': preserved['ci-expl'] ?? '',
+  })
+}
+
 function handleCollectionClick(target: Element): void {
-  if (handleToolbarClick(target)) return
+  if (handleToolbarClick(target) || handleComposerMetaClick(target)) return
   const kindBtn = target.closest('[data-item-kind]')
   if (kindBtn !== null) {
-    const val = kindBtn.getAttribute('data-item-kind')
-    if (
-      val === 'choice' ||
-      val === 'type' ||
-      val === 'two_lies' ||
-      val === 'estimate'
-    ) {
-      syncMetaInputsToDraft()
-      quizKind = val
-      renderEditor()
-    }
+    switchQuizKind(kindBtn.getAttribute('data-item-kind'))
     return
   }
   if (target.closest('[data-item-commit]') !== null) {
@@ -612,10 +595,48 @@ function handleCollectionClick(target: Element): void {
   if (target.closest('[data-item-cancel]') !== null) {
     syncMetaInputsToDraft()
     editingItemIdx = null
+    resetDrawers()
     renderEditor()
     return
   }
   handleItemListClick(target)
+}
+
+function pickInitialCollection(): void {
+  if (selectedId !== null && collections.some((c) => c.id === selectedId)) {
+    selectCollection(selectedId)
+    return
+  }
+  const firstMatch =
+    filterGame === 'all'
+      ? collections[0]
+      : (collections.find((c) => c.gameId === filterGame) ?? collections[0])
+  if (firstMatch !== undefined) {
+    selectCollection(firstMatch.id)
+    return
+  }
+  selectedId = null
+  draft = null
+  renderList()
+  renderEditor()
+}
+
+async function refreshAccountAndCollections(
+  preserveDirty: boolean,
+): Promise<void> {
+  const prevToken = account.token
+  const nextAccount = await fetchAccountIdentity()
+  const sameAuth =
+    nextAccount.token === prevToken && nextAccount.signedIn === account.signedIn
+  if (preserveDirty && sameAuth) return
+  account = nextAccount
+  collections = (await listPartyCollections(account)).collections
+  renderAccountBar()
+  if (preserveDirty && dirty && draft !== null) {
+    renderList()
+    return
+  }
+  pickInitialCollection()
 }
 
 function bindEvents(): void {
@@ -641,6 +662,8 @@ function bindEvents(): void {
         source: account.signedIn ? 'account' : 'local',
       }
       editingItemIdx = null
+      showNotesField = draft.description.trim() !== ''
+      resetDrawers()
       dirty = true
       renderList()
       renderEditor()
@@ -657,32 +680,79 @@ function bindEvents(): void {
     if (target instanceof Element) handleCollectionClick(target)
   })
 
-  const onMetaChange = (event: Event): void => {
-    const target = event.target as HTMLElement | null
-    if (
-      target?.id === 'col-title' ||
-      target?.id === 'col-desc' ||
-      target?.id === 'col-locale'
-    ) {
+  const editor = byId('col-editor')
+  editor.addEventListener('input', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target instanceof HTMLTextAreaElement) autoSizeTextarea(target)
+    if (target.id === 'col-title' || target.id === 'col-desc') {
       syncMetaInputsToDraft()
       dirty = true
-      const c = COL_UI[locale]
-      const heading = document.getElementById('col-editor-heading')
-      if (heading !== null && draft !== null) {
-        heading.textContent = draft.title.trim() || c.untitled
-      }
+      if (target.id === 'col-title') clearFieldError('title')
       const saveBtn = document.querySelector('[data-col-save]')
-      if (saveBtn !== null) saveBtn.textContent = c.saveDirty
+      if (saveBtn !== null) saveBtn.textContent = COL_UI[locale].saveDirty
+      return
     }
+    syncLineAnswered(target)
+  })
+
+  bindEditorFocusHighlight(editor)
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void refreshAccountAndCollections(true)
+    }
+  })
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'mp:authToken') {
+      void refreshAccountAndCollections(true)
+    }
+  })
+}
+
+function buildCollectionsMobileMenu(
+  onOpenGuide: () => void,
+): MobileMenuOptions {
+  return {
+    sectionTitle: en() ? 'My Collections' : 'Moje kolekcije',
+    locale,
+    items: [
+      {
+        id: 'games',
+        icon: 'games',
+        label: en() ? 'All games' : 'Sve igre',
+        sub: en() ? 'Back to Party Games hub' : 'Povratak na izbor igara',
+        href: '/games',
+      },
+      {
+        id: 'join',
+        icon: 'phone',
+        label: en() ? 'Join from phone' : 'Pridruži se s mobitela',
+        sub: en()
+          ? 'Enter a TV room code or scan QR'
+          : 'Upiši kod s TV-a ili skeniraj QR',
+        href: '/games/join',
+        emphasis: true,
+      },
+      {
+        id: 'guide',
+        icon: 'guide',
+        label: en() ? 'Guide & settings' : 'Pravila i postavke',
+        sub: en()
+          ? 'Rules, language & content packs'
+          : 'Pravila, jezik i paketi pitanja',
+        onSelect: onOpenGuide,
+      },
+    ],
   }
-  byId('col-editor').addEventListener('input', onMetaChange)
-  byId('col-editor').addEventListener('change', onMetaChange)
 }
 
 async function boot(): Promise<void> {
   initPartyTheme()
   mountThemeSwitcher(byId('btn-theme'))
-  mountGamesGuideAndSettings(byId('btn-guide'), {
+  let mobMenu: ReturnType<typeof mountMobileMenu> | null = null
+  const guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
     showCollectionsLink: false,
     getLocale: () => locale,
     onChange: (prefs) => {
@@ -691,29 +761,20 @@ async function boot(): Promise<void> {
       renderAccountBar()
       renderList()
       renderEditor()
+      mobMenu?.update(buildCollectionsMobileMenu(() => guideHandle.toggle()))
     },
   })
+  mobMenu = mountMobileMenu(
+    byId('btn-mob-menu'),
+    buildCollectionsMobileMenu(() => guideHandle.toggle()),
+  )
 
   const paramGame = new URLSearchParams(window.location.search).get('game')
   if (paramGame === 'quiz' || paramGame === 'debate') filterGame = paramGame
 
   renderChromeLocale()
   bindEvents()
-
-  account = await fetchAccountIdentity()
-  const listed = await listPartyCollections(account)
-  collections = listed.collections
-  renderAccountBar()
-  if (collections.length > 0) {
-    const firstMatch =
-      filterGame === 'all'
-        ? collections[0]
-        : (collections.find((c) => c.gameId === filterGame) ?? collections[0])
-    if (firstMatch !== undefined) selectCollection(firstMatch.id)
-  } else {
-    renderList()
-    renderEditor()
-  }
+  await refreshAccountAndCollections(false)
 }
 
 void boot()
