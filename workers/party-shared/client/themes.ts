@@ -210,14 +210,19 @@ export interface GuideLegendItem {
 
 export interface GuideOptions {
   title?: string
+  closeLabel?: string
+  ariaLabel?: string
+  headerHtml?: string
   rules: readonly string[]
   icons: readonly GuideLegendItem[]
+  onMount?: (overlayEl: HTMLElement) => void
 }
 
 export interface GuideHandle {
   close: () => void
   toggle: () => void
   isOpen: () => boolean
+  setOptions: (next: GuideOptions) => void
 }
 
 /**
@@ -228,25 +233,29 @@ export function mountGuideOverlay(
   opts: GuideOptions,
 ): GuideHandle {
   triggerBtn.innerHTML = partyIconSvg('guideQ', 'mp-ic')
-  triggerBtn.setAttribute('aria-label', 'Vodič i ikone')
 
   const overlay = document.createElement('div')
   overlay.className = 'mp-guide-backdrop'
   overlay.hidden = true
 
-  const rulesHtml = opts.rules
-    .map(
-      (line, i) => `
+  const renderContent = (current: GuideOptions): void => {
+    const title = current.title ?? 'Kako se igra'
+    const closeLabel = current.closeLabel ?? 'Zatvori'
+    triggerBtn.setAttribute('aria-label', current.ariaLabel ?? 'Vodič i ikone')
+
+    const rulesHtml = current.rules
+      .map(
+        (line, i) => `
       <div class="mp-guide-rule">
         <span class="mp-guide-num">${i + 1}</span>
         <span>${escapeHtml(line)}</span>
       </div>`,
-    )
-    .join('')
+      )
+      .join('')
 
-  const iconsHtml = opts.icons
-    .map(
-      (item) => `
+    const iconsHtml = current.icons
+      .map(
+        (item) => `
       <div class="mp-guide-item">
         <span class="mp-guide-orb">${partyIconSvg(item.icon, 'mp-ic')}</span>
         <span class="mp-guide-meta">
@@ -254,19 +263,25 @@ export function mountGuideOverlay(
           <span>${escapeHtml(item.desc)}</span>
         </span>
       </div>`,
-    )
-    .join('')
+      )
+      .join('')
 
-  overlay.innerHTML = `
-    <div class="mp-guide-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(opts.title ?? 'Kako se igra')}">
+    const extra = current.headerHtml ?? ''
+    overlay.innerHTML = `
+    <div class="mp-guide-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
       <div class="mp-guide-head">
-        <h2>${escapeHtml(opts.title ?? 'Kako se igra')}</h2>
-        <button type="button" class="mp-guide-close" data-mp-guide-close>Zatvori</button>
+        <h2>${escapeHtml(title)}</h2>
+        <button type="button" class="mp-guide-close" data-mp-guide-close>${escapeHtml(closeLabel)}</button>
       </div>
+      ${extra}
       <div class="mp-guide-rules">${rulesHtml}</div>
       <div class="mp-guide-icons">${iconsHtml}</div>
     </div>`
 
+    if (current.onMount !== undefined) current.onMount(overlay)
+  }
+
+  renderContent(opts)
   document.body.appendChild(overlay)
 
   const close = (): void => {
@@ -323,6 +338,7 @@ export function mountGuideOverlay(
     close,
     toggle,
     isOpen: () => !overlay.hidden,
+    setOptions: (next) => renderContent(next),
   }
 }
 

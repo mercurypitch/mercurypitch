@@ -3,30 +3,34 @@
 // ============================================================
 
 import { byId, escapeHtml, setText } from '../../party-shared/client/dom'
-import { bindTapTooltips, cyclePartyTheme, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, } from '../../party-shared/client/themes'
+import { bindTapTooltips, cyclePartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import { checkTypeface, KEY } from '../../party-shared/client/tv-device'
-import { HUB_GAMES } from '../games/registry'
-import { GAMES_GUIDE_OPTIONS } from './guide-copy'
+import { HUB_GAMES, localizedHubCard } from '../games/registry'
+import type { GamesLocale } from '../src/i18n'
+import { readGamesPrefs, readGamesRuntime } from './games-runtime'
+import { mountGamesGuideAndSettings } from './games-settings'
+import { applyHubStaticLocale } from './static-i18n'
 
 let selectedIndex = 0
+let activeLocale: GamesLocale = readGamesPrefs().locale
 
 function renderCards(): void {
   const container = byId('game-cards')
   container.innerHTML = HUB_GAMES.map((game, index) => {
     const statusClass = game.status === 'live' ? 'is-live' : ''
     const selectedClass = index === selectedIndex ? 'is-selected' : ''
-    const meta = `${game.badge} · ${game.playersLabel} · ${game.durationLabel}`
+    const copy = localizedHubCard(game, activeLocale)
     return `
       <a class="game-card ${statusClass} ${selectedClass}"
          href="${escapeHtml(game.href)}"
          role="listitem"
          data-card-index="${index}">
         <div class="card-art">
-          <img src="${escapeHtml(game.image)}" alt="${escapeHtml(game.title)}" />
+          <img src="${escapeHtml(game.image)}" alt="${escapeHtml(copy.title)}" />
         </div>
         <div class="card-body">
-          <h2 class="card-name">${escapeHtml(game.title)}</h2>
-          <p class="card-meta">${escapeHtml(meta)}</p>
+          <h2 class="card-name">${escapeHtml(copy.title)}</h2>
+          <p class="card-meta">${escapeHtml(copy.meta)}</p>
         </div>
       </a>`
   }).join('')
@@ -59,8 +63,17 @@ initPartyTheme()
 checkTypeface()
 bindTapTooltips()
 
+const runtime = readGamesRuntime()
 const themeHandle = mountThemeSwitcher(byId('btn-theme'))
-const guideHandle = mountGuideOverlay(byId('btn-guide'), GAMES_GUIDE_OPTIONS)
+const guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
+  showCollectionsLink: true,
+  getLocale: () => activeLocale,
+  onChange: (prefs) => {
+    activeLocale = prefs.locale
+    applyHubStaticLocale(activeLocale, runtime.devFeatures)
+    renderCards()
+  },
+})
 
 function bindRemote(): void {
   document.addEventListener(
@@ -106,6 +119,7 @@ function bindRemote(): void {
   })
 }
 
+applyHubStaticLocale(activeLocale, runtime.devFeatures)
 renderCards()
 setText('hub-host', `${window.location.host}/games`)
 bindRemote()

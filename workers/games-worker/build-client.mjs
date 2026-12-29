@@ -37,6 +37,7 @@ await Promise.all([
       hub: 'client/hub.ts',
       tv: 'client/tv.ts',
       guest: 'client/guest.ts',
+      collections: 'client/collections.ts',
     },
   }),
   esbuild.build({
@@ -47,7 +48,7 @@ await Promise.all([
   }),
 ])
 
-assertTvCompatible(out, ['hub', 'tv', 'guest'])
+assertTvCompatible(out, ['hub', 'tv', 'guest', 'collections'])
 copyBrandAssets(repo, out)
 
 function copyDirWebp(fromDir, toDir) {

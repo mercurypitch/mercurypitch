@@ -20,6 +20,7 @@ export function validateWrite(entity: string, body: Row): string | null {
   // Admin-only, but the dates decide when a code hands out credits: one that
   // does not parse would otherwise never expire.
   if (entity === 'promoCodes') return validatePromoWrite(body)
+  if (entity === 'partyCollections') return validatePartyCollectionWrite(body)
   if (entity === 'sessionRecords') {
     const inRange = (v: unknown, lo: number, hi: number): boolean =>
       v === undefined || (typeof v === 'number' && v >= lo && v <= hi)
@@ -117,6 +118,52 @@ export function validateWrite(entity: string, body: Row): string | null {
  * out of the column the leaderboard sorts on.
  */
 export const MAX_STREAK_DAYS = 36_500
+
+const MAX_PARTY_COLLECTION_ITEMS = 100
+const MAX_PARTY_COLLECTION_BYTES = 131_072
+
+function validatePartyCollectionWrite(body: Row): string | null {
+  if (
+    body.gameId !== undefined &&
+    body.gameId !== 'quiz' &&
+    body.gameId !== 'debate'
+  ) {
+    return 'gameId must be quiz or debate'
+  }
+  if (
+    body.locale !== undefined &&
+    body.locale !== 'hr' &&
+    body.locale !== 'en'
+  ) {
+    return 'locale must be hr or en'
+  }
+  if (
+    body.title !== undefined &&
+    (typeof body.title !== 'string' ||
+      body.title.trim().length === 0 ||
+      body.title.length > 80)
+  ) {
+    return 'title must be a non-empty string of at most 80 characters'
+  }
+  if (
+    body.description !== undefined &&
+    (typeof body.description !== 'string' || body.description.length > 240)
+  ) {
+    return 'description must be a string of at most 240 characters'
+  }
+  if (body.items !== undefined) {
+    if (
+      !Array.isArray(body.items) ||
+      body.items.length > MAX_PARTY_COLLECTION_ITEMS
+    ) {
+      return `items must be an array of at most ${MAX_PARTY_COLLECTION_ITEMS} entries`
+    }
+    if (JSON.stringify(body.items).length > MAX_PARTY_COLLECTION_BYTES) {
+      return 'items payload exceeds 128 KB limit'
+    }
+  }
+  return null
+}
 
 /** Profile columns counted in days, all of which must stay whole and >= 0. */
 export const STREAK_COUNTERS = [

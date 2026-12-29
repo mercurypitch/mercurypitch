@@ -8,31 +8,24 @@ import { byId, escapeHtml, formatCode, isPhone, randomHex, setHtml, setText, } f
 import { partyIconSvg } from '../../party-shared/client/icons'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
-import { applyPartyTheme, bindTapTooltips, currentPartyTheme, initPartyTheme, mountGuideOverlay, mountThemeSwitcher, readSavedTheme, } from '../../party-shared/client/themes'
+import { applyPartyTheme, bindTapTooltips, currentPartyTheme, initPartyTheme, mountThemeSwitcher, readSavedTheme, } from '../../party-shared/client/themes'
 import { checkTypeface, fillScreen, holdScreen, KEY, setKeepAwakeVideo, } from '../../party-shared/client/tv-device'
 import type { TvSession } from '../../party-shared/client/tv-saved'
 import { createSavedSession } from '../../party-shared/client/tv-saved'
-import { PERSONA_BY_ID } from '../games/debate/personas'
-import type { DebatePersonaId } from '../games/debate/types'
-import { QUIZ_FLAVORS } from '../games/quiz/flavors'
 import type { PlayableGameId } from '../games/registry'
-import { COPY_HR } from '../src/i18n-hr'
+import type { GamesLocale } from '../src/i18n'
+import { copyForLocale } from '../src/i18n'
 import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
+import { hasExplicitGamesPrefs, readGamesPrefs } from './games-runtime'
+import type { GamesSettingsHandle } from './games-settings'
+import { mountGamesGuideAndSettings } from './games-settings'
 import { spawnReactionBurst } from './reactions'
-import { GAMES_GUIDE_OPTIONS } from './guide-copy'
-import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
-import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { applyTvStaticLocale } from './static-i18n'
+import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyPills, renderDebateLobbyPreview, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
+import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyPreview, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
 import { createQuizVoicePlayer } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
-
-const DEBATE_LOBBY_PREVIEW_IDS: readonly DebatePersonaId[] = [
-  'tajkun',
-  'kratki-fitilj',
-  'baka',
-  'detektiv',
-  'kralj',
-  'pirat',
-]
+import { createSwitchPrompt } from './tv-switch'
 
 const savedStore = createSavedSession('mp-games-tv')
 const cues = createAudioCues()
@@ -56,6 +49,12 @@ let lastPhaseKey = ''
 let lastTickSec = -1
 let lastQrUrl = ''
 let keepAwakeWanted = false
+let lastAppliedLocale: GamesLocale | null = null
+let lastAppliedPack: GamesLocale | null = null
+
+function activeLocale(): GamesLocale {
+  return room?.locale ?? readGamesPrefs().locale
+}
 
 const quizVoice = createQuizVoicePlayer({
   isMuted: () => cues.isMuted(),
@@ -103,12 +102,15 @@ async function resumeOrCreateRoom(): Promise<TvSession | null> {
     }
   }
   try {
+    const prefs = readGamesPrefs()
     const res = await fetch('/api/games', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         gameId: requestedGame(),
         theme: readSavedTheme(),
+        locale: prefs.locale,
+        contentPack: prefs.contentPack,
       }),
     })
     if (!res.ok) return null
@@ -121,6 +123,8 @@ async function resumeOrCreateRoom(): Promise<TvSession | null> {
 }
 
 function renderQr(ready: TvSession, forHost: boolean): void {
+  const copy = copyForLocale(activeLocale())
+  setText('qr-mode-label', forHost ? copy.hostCode : copy.scanToJoin)
   const origin = `${window.location.protocol}//${window.location.host}`
   const target = forHost
     ? `${origin}/GH/${ready.code}/${ready.hostToken}`
@@ -128,66 +132,14 @@ function renderQr(ready: TvSession, forHost: boolean): void {
   if (lastQrUrl === target) return
   lastQrUrl = target
   setHtml('qr-big', renderSVG(target, { ecc: 'M', border: 2 }))
-  setText('qr-mode-label', forHost ? COPY_HR.hostCode : COPY_HR.scanToJoin)
-}
-
-function renderDebateLobbyPills(state: PublicRoomState): string {
-  const cfg = state.debateConfig
-  const personaModeText =
-    cfg.personaMode === 'secret'
-      ? COPY_HR.debate.personaSecret
-      : cfg.personaMode === 'audience'
-        ? COPY_HR.debate.personaAudience
-        : COPY_HR.debate.personaPublic
-  return [
-    `${cfg.speechSec}s govor / ${cfg.rebuttalSec}s replika`,
-    `${cfg.roundsPerMatch} runde · ${cfg.matchesCount} dvoboja`,
-    `Persone: ${personaModeText}`,
-    cfg.rotationMode === 'winner_stays'
-      ? COPY_HR.debate.rotationWinnerStays
-      : COPY_HR.debate.rotationFresh,
-    cfg.twistRound ? 'Preokret uklj.' : '',
-  ]
-    .filter(Boolean)
-    .map((part) => `<span>${escapeHtml(part)}</span>`)
-    .join('<span class="spec-sep">·</span>')
-}
-
-function renderEmptyLobbyPreview(isQuiz: boolean): string {
-  if (isQuiz) {
-    const cards = QUIZ_FLAVORS.map(
-      (f) => `
-          <div class="poster-card" style="border-color:${f.accent}">
-            <div class="poster-art">
-              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(f.name)}" />
-            </div>
-            <div class="poster-foot">
-              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(f.name)}</div>
-            </div>
-          </div>`,
-    ).join('')
-    return `<div class="lobby-posters is-preview-12">${cards}</div>`
-  }
-  const cards = DEBATE_LOBBY_PREVIEW_IDS.map((id) => {
-    const persona = PERSONA_BY_ID[id]
-    return `
-          <div class="poster-card is-debate-preview">
-            <div class="poster-art">
-              <img src="${escapeHtml(persona.image)}" alt="${escapeHtml(persona.name)}" />
-            </div>
-            <div class="poster-foot">
-              <div class="poster-flavor">${escapeHtml(persona.name)}</div>
-            </div>
-          </div>`
-  }).join('')
-  return `<div class="lobby-posters is-preview-6">${cards}</div>`
 }
 
 function renderLobby(state: PublicRoomState): void {
+  const copy = copyForLocale(state.locale)
   const isQuiz = state.gameId === 'quiz'
-  setText('brand-game', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
-  setText('lobby-title', isQuiz ? COPY_HR.quiz.title : COPY_HR.debate.title)
-  setText('lobby-count', COPY_HR.playersJoined(state.players.length))
+  setText('brand-game', isQuiz ? copy.quiz.title : copy.debate.title)
+  setText('lobby-title', isQuiz ? copy.quiz.title : copy.debate.title)
+  setText('lobby-count', copy.playersJoined(state.players.length))
 
   if (session !== null) {
     renderQr(session, hostCode)
@@ -210,7 +162,12 @@ function renderLobby(state: PublicRoomState): void {
   const previewBox = byId('lobby-quiz-preview')
   previewBox.hidden = state.players.length > 0
   if (state.players.length === 0) {
-    setHtml('lobby-quiz-preview', renderEmptyLobbyPreview(isQuiz))
+    setHtml(
+      'lobby-quiz-preview',
+      isQuiz
+        ? renderQuizLobbyPreview(state.locale)
+        : renderDebateLobbyPreview(state.locale),
+    )
   }
 }
 
@@ -296,7 +253,7 @@ function handleAudioCues(state: PublicRoomState): void {
 function activeControlsFor(state: PublicRoomState | null) {
   if (state !== null && state.phase === 'playing' && state.scoreboardOpen) {
     return {
-      primaryLabel: COPY_HR.resumeGame,
+      primaryLabel: copyForLocale(state.locale).resumeGame,
       primaryMessage: {
         t: 'toggleScoreboard',
         open: false,
@@ -322,6 +279,7 @@ function showNotice(text: string): void {
 }
 
 function renderControls(): void {
+  const copy = copyForLocale(activeLocale())
   const spec = activeControlsFor(room)
   const primary = byId('btn-primary')
   const secondary = byId('btn-secondary')
@@ -340,7 +298,7 @@ function renderControls(): void {
     setHtml('btn-scoreboard-icon', partyIconSvg('podium'))
     setText(
       'btn-scoreboard-label',
-      room.scoreboardOpen ? COPY_HR.resumeGame : COPY_HR.showScoreboard,
+      room.scoreboardOpen ? copy.resumeGame : copy.showScoreboard,
     )
   }
   byId('btn-host-qr').hidden = room !== null && room.phase !== 'lobby'
@@ -350,20 +308,17 @@ function renderControls(): void {
   setHtml('btn-mute-icon', partyIconSvg(muted ? 'soundOff' : 'soundOn'))
   byId('btn-mute').setAttribute(
     'aria-label',
-    muted ? COPY_HR.muteAudio : COPY_HR.unmuteAudio,
+    muted ? copy.muteAudio : copy.unmuteAudio,
   )
 }
 
 function render(): void {
+  const copy = copyForLocale(activeLocale())
   const top = byId('top')
   top.className = online ? 'top is-online' : 'top is-waiting'
   setText(
     'conn',
-    online
-      ? COPY_HR.connected
-      : wasOnline
-        ? COPY_HR.reconnecting
-        : COPY_HR.connecting,
+    online ? copy.connected : wasOnline ? copy.reconnecting : copy.connecting,
   )
 
   const chip = byId('room-chip')
@@ -402,8 +357,8 @@ function render(): void {
   } else if (room.phase === 'playing' && room.scoreboardOpen) {
     showView('scoreboard')
     const gameTitle =
-      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
-    setText('brand-game', `${gameTitle} · ${COPY_HR.debate.liveStandingsTitle}`)
+      room.gameId === 'quiz' ? copy.quiz.title : copy.debate.title
+    setText('brand-game', `${gameTitle} · ${copy.debate.liveStandingsTitle}`)
     setHtml(
       'sb-sky',
       renderScoreboardSky(
@@ -422,7 +377,7 @@ function render(): void {
     showView('game')
     setText(
       'brand-game',
-      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title,
+      room.gameId === 'quiz' ? copy.quiz.title : copy.debate.title,
     )
     setHtml(
       'view-game',
@@ -433,8 +388,8 @@ function render(): void {
   } else if (room.phase === 'scoreboard') {
     showView('scoreboard')
     const gameTitle =
-      room.gameId === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
-    setText('brand-game', `${gameTitle} · ${COPY_HR.quiz.scoreboardTitle}`)
+      room.gameId === 'quiz' ? copy.quiz.title : copy.debate.title
+    setText('brand-game', `${gameTitle} · ${copy.quiz.scoreboardTitle}`)
     setHtml(
       'sb-sky',
       renderScoreboardSky(
@@ -538,45 +493,8 @@ function startFreshRoom(): void {
 }
 
 let themeHandle: { isOpen: () => boolean } | null = null
-let guideHandle: { isOpen: () => boolean } | null = null
-let switchPromptOpen = false
-let switchFocus = 0
-const SWITCH_IDS = ['switch-confirm', 'switch-keep', 'switch-fresh'] as const
-
-function gameTitleOf(id: PlayableGameId): string {
-  return id === 'quiz' ? COPY_HR.quiz.title : COPY_HR.debate.title
-}
-
-function renderSwitchFocus(): void {
-  for (let i = 0; i < SWITCH_IDS.length; i += 1) {
-    byId(SWITCH_IDS[i]).classList.toggle('is-focused', i === switchFocus)
-  }
-}
-
-function openSwitchPrompt(
-  active: PlayableGameId,
-  wanted: PlayableGameId,
-): void {
-  switchPromptOpen = true
-  switchFocus = 0
-  setText('switch-title', `U tijeku je ${gameTitleOf(active)}`)
-  setText(
-    'switch-copy',
-    `Ova soba već ima aktivnu igru. Želiš li prebaciti sve igrače na ${gameTitleOf(wanted)} ili nastaviti trenutnu igru?`,
-  )
-  setText('switch-confirm', `Prebaci na ${gameTitleOf(wanted)}`)
-  setText('switch-keep', `Nastavi ${gameTitleOf(active)}`)
-  renderSwitchFocus()
-  byId('switch-prompt').hidden = false
-}
-
-function closeSwitchPrompt(): void {
-  switchPromptOpen = false
-  byId('switch-prompt').hidden = true
-}
-
-function runSwitchChoice(choice: 'switch' | 'keep' | 'fresh'): void {
-  closeSwitchPrompt()
+let guideHandle: GamesSettingsHandle | null = null
+const switchPrompt = createSwitchPrompt((choice) => {
   if (choice === 'switch') {
     send({ t: 'selectGame', gameId: requestedGame() })
   } else if (choice === 'fresh') {
@@ -584,7 +502,7 @@ function runSwitchChoice(choice: 'switch' | 'keep' | 'fresh'): void {
   } else if (room !== null) {
     window.history.replaceState(null, '', `/games/tv?game=${room.gameId}`)
   }
-}
+})
 
 function handleActionClick(action: string | null): void {
   if (action === 'ok') {
@@ -607,30 +525,6 @@ function handleActionClick(action: string | null): void {
     toggleHostQr()
   } else if (action === 'new') {
     startFreshRoom()
-  }
-}
-
-function handleSwitchKey(event: KeyboardEvent, key: number): void {
-  if (key === KEY.left || key === KEY.up) {
-    event.preventDefault()
-    switchFocus = (switchFocus + SWITCH_IDS.length - 1) % SWITCH_IDS.length
-    renderSwitchFocus()
-  } else if (key === KEY.right || key === KEY.down) {
-    event.preventDefault()
-    switchFocus = (switchFocus + 1) % SWITCH_IDS.length
-    renderSwitchFocus()
-  } else if (key === KEY.ok || key === KEY.colorGreen || key === KEY.digit1) {
-    event.preventDefault()
-    const choices = ['switch', 'keep', 'fresh'] as const
-    runSwitchChoice(choices[switchFocus] ?? 'switch')
-  } else if (
-    key === KEY.colorRed ||
-    key === KEY.digit0 ||
-    key === KEY.escape ||
-    key === KEY.backTizen
-  ) {
-    event.preventDefault()
-    runSwitchChoice('keep')
   }
 }
 
@@ -679,7 +573,7 @@ function bindEvents(): void {
     if (sw !== null) {
       const choice = sw.getAttribute('data-switch')
       if (choice === 'switch' || choice === 'keep' || choice === 'fresh') {
-        runSwitchChoice(choice)
+        switchPrompt.choose(choice)
       }
       return
     }
@@ -701,8 +595,8 @@ function bindEvents(): void {
     'keydown',
     (event) => {
       const key = event.keyCode || event.which
-      if (switchPromptOpen) {
-        handleSwitchKey(event, key)
+      if (switchPrompt.isOpen()) {
+        switchPrompt.handleKey(event, key)
         return
       }
       if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true)
@@ -711,6 +605,33 @@ function bindEvents(): void {
     },
     true,
   )
+}
+
+function syncInitialState(state: PublicRoomState): void {
+  if (state.gameId !== requestedGame()) {
+    if (state.phase === 'lobby') {
+      send({ t: 'selectGame', gameId: requestedGame() })
+    } else if (state.phase === 'playing' || state.phase === 'scoreboard') {
+      switchPrompt.open(state.gameId, requestedGame(), state.locale)
+    }
+  }
+  if (
+    state.phase === 'lobby' &&
+    state.players.length === 0 &&
+    hasExplicitGamesPrefs()
+  ) {
+    const prefs = readGamesPrefs()
+    if (
+      prefs.locale !== state.locale ||
+      prefs.contentPack !== state.contentPack
+    ) {
+      send({
+        t: 'setRoomLocale',
+        locale: prefs.locale,
+        contentPack: prefs.contentPack,
+      })
+    }
+  }
 }
 
 function onServerMessage(msg: GamesServerMessage): void {
@@ -722,13 +643,16 @@ function onServerMessage(msg: GamesServerMessage): void {
     if (room.theme !== currentPartyTheme()) {
       applyPartyTheme(room.theme, true)
     }
-    if (first && room.gameId !== requestedGame()) {
-      if (room.phase === 'lobby') {
-        send({ t: 'selectGame', gameId: requestedGame() })
-      } else if (room.phase === 'playing' || room.phase === 'scoreboard') {
-        openSwitchPrompt(room.gameId, requestedGame())
-      }
+    if (
+      room.locale !== lastAppliedLocale ||
+      room.contentPack !== lastAppliedPack
+    ) {
+      lastAppliedLocale = room.locale
+      lastAppliedPack = room.contentPack
+      applyTvStaticLocale(room.locale)
+      guideHandle?.refresh()
     }
+    if (first) syncInitialState(room)
     handleAudioCues(room)
     render()
   } else if (msg.t === 'react') {
@@ -773,12 +697,26 @@ function connectTo(ready: TvSession): void {
 
 async function boot(): Promise<void> {
   initPartyTheme()
+  applyTvStaticLocale(activeLocale())
   checkTypeface()
   bindTapTooltips()
   themeHandle = mountThemeSwitcher(byId('btn-theme'), (theme) => {
     send({ t: 'setTheme', theme })
   })
-  guideHandle = mountGuideOverlay(byId('btn-guide'), GAMES_GUIDE_OPTIONS)
+  guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
+    showCollectionsLink: false,
+    getLocale: activeLocale,
+    getContentPack: () => room?.contentPack ?? readGamesPrefs().contentPack,
+    onChange: (prefs) => {
+      applyTvStaticLocale(prefs.locale)
+      send({
+        t: 'setRoomLocale',
+        locale: prefs.locale,
+        contentPack: prefs.contentPack,
+      })
+      render()
+    },
+  })
   bindEvents()
   window.setInterval(tickClock, 250)
   await showPhoneGuardIfNeeded()

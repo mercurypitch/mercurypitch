@@ -4255,6 +4255,8 @@ const USER_OWNED_TABLES: { table: string; column: string }[] = [
   // so nothing cascades it away. Without this line a deleted account's whole
   // library stayed in D1 forever under an id no longer belonging to anyone.
   { table: 'songManifests', column: 'userId' },
+  // Private Party Games custom collections authored by the account holder.
+  { table: 'partyCollections', column: 'userId' },
   // The sealed key to somebody's Drive folder. `googleDriveTokens` is
   // deliberately worker-internal (absent from tables.ts, like sessions and
   // passwordResets), which is correct for an OAuth secret but also means it

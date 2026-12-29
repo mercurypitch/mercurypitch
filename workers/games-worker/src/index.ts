@@ -12,11 +12,46 @@ import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../p
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import { GameRoom } from './game-room'
+import type { GamesLocale } from './i18n'
+import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import { isPlayableGame } from './room-core'
 
 export { GameRoom }
 
 const ROOM_PATH = /^\/api\/games\/([A-Za-z0-9-]{8,12})(\/ws)?$/
+
+function devEnabled(env: GamesEnv): boolean {
+  return env.GAMES_DEV_FEATURES === '1'
+}
+
+function escapeAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+async function serveHtmlPage(
+  request: Request,
+  env: GamesEnv,
+  url: URL,
+  at: string,
+): Promise<Response> {
+  const res = await env.ASSETS.fetch(new Request(new URL(at, url), request))
+  const ctype = res.headers.get('Content-Type') ?? ''
+  if (!res.ok || !ctype.includes('text/html')) return res
+  const html = await res.text()
+  const meta =
+    `<meta name="mp-games-api" content="${escapeAttr(env.APP_API ?? '')}" />` +
+    `<meta name="mp-games-dev" content="${devEnabled(env) ? '1' : '0'}" />`
+  const injected = html.includes('</head>')
+    ? html.replace('</head>', `    ${meta}\n  </head>`)
+    : `${meta}${html}`
+  const headers = new Headers(res.headers)
+  headers.delete('Content-Length')
+  return new Response(injected, { status: res.status, headers })
+}
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, {
@@ -38,15 +73,26 @@ async function createRoom(request: Request, env: GamesEnv): Promise<Response> {
   }
   let gameId: PlayableGameId = 'debate'
   let theme: PartyThemeId = DEFAULT_PARTY_THEME
+  let locale: GamesLocale = DEFAULT_GAMES_LOCALE
+  let contentPack: GamesLocale = DEFAULT_GAMES_LOCALE
+  const allowDev = devEnabled(env)
   try {
     const parsed = (await request.json()) as {
       gameId?: unknown
       theme?: unknown
+      locale?: unknown
+      contentPack?: unknown
     }
     if (isPlayableGame(parsed?.gameId)) gameId = parsed.gameId
     if (isPartyThemeId(parsed?.theme)) theme = parsed.theme
+    if (allowDev && isGamesLocale(parsed?.locale)) locale = parsed.locale
+    if (allowDev && isGamesLocale(parsed?.contentPack)) {
+      contentPack = parsed.contentPack
+    } else {
+      contentPack = locale
+    }
   } catch {
-    // Empty body defaults to debate + obsidian.
+    // Empty body defaults to debate + obsidian + hr.
   }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -56,10 +102,21 @@ async function createRoom(request: Request, env: GamesEnv): Promise<Response> {
     const room = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code))
     const created = await room.fetch('https://games/create', {
       method: 'POST',
-      body: JSON.stringify({ code, hostToken, tvToken, gameId, theme }),
+      body: JSON.stringify({
+        code,
+        hostToken,
+        tvToken,
+        gameId,
+        theme,
+        locale,
+        contentPack,
+      }),
     })
     if (created.status === 201) {
-      return json({ code, hostToken, tvToken, gameId }, 201)
+      return json(
+        { code, hostToken, tvToken, gameId, locale, contentPack },
+        201,
+      )
     }
   }
   return json({ error: 'busy' }, 503)
@@ -93,19 +150,41 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
     const path = url.pathname
+    if (path === '/api/games/config') {
+      return json({
+        api: env.APP_API ?? '',
+        devFeatures: devEnabled(env),
+      })
+    }
     if (path === '/api/games') return createRoom(request, env)
     const match = ROOM_PATH.exec(path)
     if (match !== null) return toRoom(request, env, match[1] ?? '', match[2])
 
     const page = (at: string): Promise<Response> =>
-      env.ASSETS.fetch(new Request(new URL(at, url), request))
+      serveHtmlPage(request, env, url, at)
 
-    if (path === '/' || path === '/games' || path === '/games/') {
+    if (
+      path === '/' ||
+      path === '/games' ||
+      path === '/games/' ||
+      path === '/games/index.html'
+    ) {
       return page('/games/')
     }
-    if (path === '/games/tv') return page('/games/tv')
+    if (path === '/games/tv' || path === '/games/tv.html') {
+      return page('/games/tv')
+    }
+    if (
+      path === '/games/collections' ||
+      path === '/games/collections/' ||
+      path === '/games/collections.html'
+    ) {
+      if (!devEnabled(env)) return new Response('Not found', { status: 404 })
+      return page('/games/collections')
+    }
     if (
       path === '/games/join' ||
+      path === '/games/join.html' ||
       path.startsWith('/G/') ||
       path.startsWith('/GH/')
     ) {

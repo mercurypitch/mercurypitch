@@ -9,15 +9,17 @@
 import { cleanName } from '../../party-shared/src/room-codes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
-import type { DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
-import { addCustomDebatePrompt, applyDebateAction, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
+import type { CustomDebatePromptInput, DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
+import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, loadCustomDebateCollection, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
 import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
-import { addCustomQuizQuestion, applyQuizAction, defaultFlavorForIndex, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
+import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, loadCustomQuizCollection, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
 import type { QuizConfig, QuizFlavorId, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
+import type { GamesLocale } from './i18n'
+import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import type { DebateAction, GamesErrorCode, PublicPlayer, PublicRoomState, QuizAction, RoomPhase, } from './protocol'
 import { GAMES_LIMITS } from './protocol'
 
@@ -37,6 +39,8 @@ export interface GameRoomState {
   tvToken: string
   gameId: PlayableGameId
   theme: PartyThemeId
+  locale: GamesLocale
+  contentPack: GamesLocale
   phase: RoomPhase
   scoreboardOpen: boolean
   players: RoomPlayer[]
@@ -70,7 +74,11 @@ export function createGameRoomState(
   gameId: PlayableGameId,
   now: number,
   theme: PartyThemeId = DEFAULT_PARTY_THEME,
+  locale: GamesLocale = DEFAULT_GAMES_LOCALE,
+  contentPack: GamesLocale = locale,
 ): GameRoomState {
+  const safeLocale = isGamesLocale(locale) ? locale : DEFAULT_GAMES_LOCALE
+  const safePack = isGamesLocale(contentPack) ? contentPack : safeLocale
   return {
     version: 1,
     code,
@@ -80,6 +88,8 @@ export function createGameRoomState(
     tvToken,
     gameId,
     theme: isPartyThemeId(theme) ? theme : DEFAULT_PARTY_THEME,
+    locale: safeLocale,
+    contentPack: safePack,
     phase: 'lobby',
     scoreboardOpen: false,
     players: [],
@@ -91,6 +101,7 @@ export function createGameRoomState(
     debate: null,
     quizConfig: {
       ...DEFAULT_QUIZ_CONFIG,
+      deckId: safePack === 'en' ? 'en-starter' : 'hr-starter',
       selectedTopicIds: [],
       customQuestions: [],
     },
@@ -193,7 +204,10 @@ export function makePlayerHost(
   }
   state.notice = {
     id: (state.notice?.id ?? 0) + 1,
-    text: `Novi domaćin: ${target.name}`,
+    text:
+      state.locale === 'en'
+        ? `New host: ${target.name}`
+        : `Novi domaćin: ${target.name}`,
   }
   return OK
 }
@@ -206,6 +220,36 @@ export function setRoomTheme(
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (!isPartyThemeId(theme)) return fail('bad_message')
   state.theme = theme
+  return OK
+}
+
+export function setRoomLocale(
+  state: GameRoomState,
+  actor: RoomActor,
+  locale: unknown,
+  contentPack?: unknown,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase === 'ended') return fail('ended')
+  if (!isGamesLocale(locale)) return fail('bad_message')
+  const nextPack: GamesLocale = isGamesLocale(contentPack)
+    ? contentPack
+    : state.contentPack
+  const packChanged = nextPack !== state.contentPack
+  state.locale = locale
+  state.contentPack = nextPack
+  if (packChanged) {
+    state.debateConfig = sanitizeDebateConfig(
+      { ...state.debateConfig, selectedTopicIds: [] },
+      {},
+      nextPack,
+    )
+    state.quizConfig = sanitizeQuizConfig(
+      { ...state.quizConfig, selectedTopicIds: [] },
+      nextPack === 'en' ? { voiceHost: false } : {},
+      nextPack,
+    )
+  }
   return OK
 }
 
@@ -243,7 +287,11 @@ export function updateDebateConfig(
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
-  state.debateConfig = sanitizeDebateConfig(state.debateConfig, patch)
+  state.debateConfig = sanitizeDebateConfig(
+    state.debateConfig,
+    patch,
+    state.contentPack,
+  )
   return OK
 }
 
@@ -253,10 +301,47 @@ export function addRoomCustomPrompt(
   statement: string,
   stanceA: string,
   stanceB: string,
+  hintsA?: string[],
+  hintsB?: string[],
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
-  return addCustomDebatePrompt(state.debateConfig, statement, stanceA, stanceB)
+  return addCustomDebatePrompt(
+    state.debateConfig,
+    statement,
+    stanceA,
+    stanceB,
+    state.locale,
+    hintsA,
+    hintsB,
+  )
+}
+
+export function loadRoomCustomDebateCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+  title: string,
+  prompts: readonly CustomDebatePromptInput[],
+  customOnly: boolean,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return loadCustomDebateCollection(
+    state.debateConfig,
+    title,
+    prompts,
+    customOnly,
+    state.locale,
+  )
+}
+
+export function clearRoomCustomDebateCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return clearCustomDebateCollection(state.debateConfig)
 }
 
 export function removeRoomCustomPrompt(
@@ -276,7 +361,11 @@ export function updateQuizConfig(
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
-  state.quizConfig = sanitizeQuizConfig(state.quizConfig, patch)
+  state.quizConfig = sanitizeQuizConfig(
+    state.quizConfig,
+    patch,
+    state.contentPack,
+  )
   return OK
 }
 
@@ -288,6 +377,33 @@ export function addRoomCustomQuizQuestion(
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
   return addCustomQuizQuestion(state.quizConfig, input)
+}
+
+export function loadRoomCustomQuizCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+  title: string,
+  questions: readonly CustomQuizQuestionInput[],
+  customOnly: boolean,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return loadCustomQuizCollection(
+    state.quizConfig,
+    title,
+    questions,
+    customOnly,
+    state.locale,
+  )
+}
+
+export function clearRoomCustomQuizCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return clearCustomQuizCollection(state.quizConfig)
 }
 
 export function removeRoomCustomQuizQuestion(
@@ -424,6 +540,10 @@ export function toRecipientState(
     code: state.code,
     gameId: state.gameId,
     theme: isPartyThemeId(state.theme) ? state.theme : DEFAULT_PARTY_THEME,
+    locale: isGamesLocale(state.locale) ? state.locale : DEFAULT_GAMES_LOCALE,
+    contentPack: isGamesLocale(state.contentPack)
+      ? state.contentPack
+      : DEFAULT_GAMES_LOCALE,
     phase: state.phase,
     scoreboardOpen: state.scoreboardOpen === true,
     tvOnline: presence.tvOnline,

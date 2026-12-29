@@ -20,8 +20,12 @@
     "run_worker_first": [
       "/",
       "/games",
+      "/games/",
       "/games/tv",
       "/games/join",
+      "/games/collections",
+      "/games/collections/",
+      "/games/*.html",
       "/api/*",
       "/G/*",
       "/GH/*",
@@ -43,6 +47,7 @@
       "simple": { "limit": 150, "period": 60 },
     },
   ],
+  "vars": { "APP_API": "", "GAMES_DEV_FEATURES": "1" },
   "observability": { "enabled": false },
   "env": {
     // Deployed by .github/workflows/deploy-games.yml when main moves.
@@ -84,6 +89,10 @@
           "simple": { "limit": 150, "period": 60 },
         },
       ],
+      "vars": {
+        "APP_API": "https://api-dev.mercurypitch.com",
+        "GAMES_DEV_FEATURES": "1",
+      },
       "observability": {
         "enabled": false,
         "logs": {
@@ -126,6 +135,10 @@
           "simple": { "limit": 150, "period": 60 },
         },
       ],
+      "vars": {
+        "APP_API": "https://api.mercurypitch.com",
+        "GAMES_DEV_FEATURES": "0",
+      },
       "observability": {
         "enabled": false,
         "logs": {

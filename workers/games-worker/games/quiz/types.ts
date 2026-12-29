@@ -41,14 +41,15 @@ export type QuizTeamId = 't1' | 't2' | 't3' | 't4'
 export interface QuizTeamInfo {
   id: QuizTeamId
   name: string
+  enName: string
   color: string
 }
 
 export const QUIZ_TEAMS: readonly QuizTeamInfo[] = [
-  { id: 't1', name: 'Tim Vatreni', color: '#ff6bb0' },
-  { id: 't2', name: 'Tim Valovi', color: '#63f2dc' },
-  { id: 't3', name: 'Tim Limeta', color: '#b8f04a' },
-  { id: 't4', name: 'Tim Zlatni', color: '#ffd9a0' },
+  { id: 't1', name: 'Tim Vatreni', enName: 'Team Blaze', color: '#ff6bb0' },
+  { id: 't2', name: 'Tim Valovi', enName: 'Team Wave', color: '#63f2dc' },
+  { id: 't3', name: 'Tim Limeta', enName: 'Team Lime', color: '#b8f04a' },
+  { id: 't4', name: 'Tim Zlatni', enName: 'Team Gold', color: '#ffd9a0' },
 ]
 
 export interface QuizFlavor {
@@ -56,6 +57,7 @@ export interface QuizFlavor {
   name: string
   enName: string
   tagline: string
+  enTagline: string
   accent: string
   image: string
 }
@@ -118,14 +120,21 @@ export type QuizQuestion =
   | QuizTypeQuestion
   | QuizImageQuestion
 
+export type CustomQuizQuestionKind = 'choice' | 'type' | 'two_lies' | 'estimate'
+
 export interface CustomQuizQuestion {
   id: string
-  kind: 'choice' | 'type'
+  kind: CustomQuizQuestionKind
   prompt: string
   options?: string[]
   correctIndex?: number
   answerText?: string
+  answer?: number
+  unit?: string
+  min?: number
+  max?: number
   hint: string
+  explanation?: string
 }
 
 export interface QuizTopic {
@@ -164,6 +173,10 @@ export interface QuizConfig {
   stealEnabled: boolean
   /** Host-authored custom questions mixed into the show. */
   customQuestions: CustomQuizQuestion[]
+  /** When true (and customQuestions is non-empty), draw only from custom questions. */
+  customOnly?: boolean
+  /** Name of the currently loaded custom collection, if any. */
+  collectionTitle?: string
 }
 
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
@@ -178,6 +191,8 @@ export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   teamMode: false,
   stealEnabled: true,
   customQuestions: [],
+  customOnly: false,
+  collectionTitle: '',
 }
 
 export const QUIZ_SHOP_COSTS = {

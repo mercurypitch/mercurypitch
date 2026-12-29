@@ -6,7 +6,8 @@ import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import type { QrScannerCopy } from '../../party-shared/client/qr-scan'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
-import { COPY_HR } from '../src/i18n-hr'
+import type { GamesLocale } from '../src/i18n'
+import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 
 export const GAMES_QR_COPY: QrScannerCopy = {
@@ -18,10 +19,24 @@ export const GAMES_QR_COPY: QrScannerCopy = {
   wrongQr: 'Ovo nije MercuryPitch kod sobe. Usmjeri na QR na TV-u.',
 }
 
+export const GAMES_QR_COPY_EN: QrScannerCopy = {
+  title: 'Scan QR code',
+  hint: 'Point your camera at the QR code shown on the TV.',
+  close: 'Close',
+  denied: 'Camera access was denied. Enter the code manually.',
+  unavailable: 'Camera is unavailable. Enter the code manually.',
+  wrongQr: 'Not a MercuryPitch room code. Point at the TV QR code.',
+}
+
+export function qrCopyForLocale(locale: GamesLocale): QrScannerCopy {
+  return locale === 'en' ? GAMES_QR_COPY_EN : GAMES_QR_COPY
+}
+
 export function renderPlayersFoldHtml(
   state: PublicRoomState,
   isHost: boolean,
 ): string {
+  const copy = copyForLocale(state.locale)
   return state.players
     .map((p) => {
       const canPromote = isHost && !p.isHost
@@ -29,11 +44,11 @@ export function renderPlayersFoldHtml(
         <li class="player-row">
           <span class="player-row-left">
             <strong class="player-row-name">${escapeHtml(p.name)}</strong>
-            ${p.isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+            ${p.isHost ? `<span class="me-host-pill">${escapeHtml(copy.hostBadge)}</span>` : ''}
           </span>
           <span class="player-row-right">
-            <strong class="player-row-pts">${escapeHtml(COPY_HR.pointsShort(p.points))}</strong>
-            ${canPromote ? `<button type="button" class="host-pass-btn" data-make-host="${escapeHtml(p.id)}" aria-label="${escapeHtml(COPY_HR.makeHost)}" title="${escapeHtml(COPY_HR.makeHost)}">${partyIconSvg('hostCrown', 'mp-ic')}</button>` : ''}
+            <strong class="player-row-pts">${escapeHtml(copy.pointsShort(p.points))}</strong>
+            ${canPromote ? `<button type="button" class="host-pass-btn" data-make-host="${escapeHtml(p.id)}" aria-label="${escapeHtml(copy.makeHost)}" title="${escapeHtml(copy.makeHost)}">${partyIconSvg('hostCrown', 'mp-ic')}</button>` : ''}
           </span>
         </li>`
     })
@@ -45,6 +60,7 @@ export function renderPlayerStripHtml(
   self: PublicPlayer,
   isHost: boolean,
 ): string {
+  const copy = copyForLocale(state.locale)
   const flavorChip =
     state.gameId === 'quiz'
       ? `<img class="me-avatar" src="${escapeHtml(FLAVOR_BY_ID[self.flavorId].image)}" alt="" style="border-color:${FLAVOR_BY_ID[self.flavorId].accent}" />`
@@ -53,16 +69,18 @@ export function renderPlayerStripHtml(
     <div class="me-badge">
       ${flavorChip}
       <span class="me-name">${escapeHtml(self.name)}</span>
-      ${isHost ? `<span class="me-host-pill">${escapeHtml(COPY_HR.hostBadge)}</span>` : ''}
+      ${isHost ? `<span class="me-host-pill">${escapeHtml(copy.hostBadge)}</span>` : ''}
     </div>
-    <div class="me-points">${escapeHtml(COPY_HR.pointsShort(self.points))}</div>`
+    <div class="me-points">${escapeHtml(copy.pointsShort(self.points))}</div>`
 }
 
 export function renderGameSwitchBarHtml(state: PublicRoomState): string {
+  const copy = copyForLocale(state.locale)
+  const aria = state.locale === 'en' ? 'Choose game' : 'Odaberi igru'
   return (
-    `<div class="game-switch-bar" role="tablist" aria-label="Odaberi igru">` +
-    `<button type="button" class="game-switch-btn${state.gameId === 'debate' ? ' is-active' : ''}" role="tab" aria-selected="${String(state.gameId === 'debate')}" data-select-game="debate">${escapeHtml(COPY_HR.debate.title)}</button>` +
-    `<button type="button" class="game-switch-btn${state.gameId === 'quiz' ? ' is-active' : ''}" role="tab" aria-selected="${String(state.gameId === 'quiz')}" data-select-game="quiz">${escapeHtml(COPY_HR.quiz.title)}</button>` +
+    `<div class="game-switch-bar" role="tablist" aria-label="${escapeHtml(aria)}">` +
+    `<button type="button" class="game-switch-btn${state.gameId === 'debate' ? ' is-active' : ''}" role="tab" aria-selected="${String(state.gameId === 'debate')}" data-select-game="debate">${escapeHtml(copy.debate.title)}</button>` +
+    `<button type="button" class="game-switch-btn${state.gameId === 'quiz' ? ' is-active' : ''}" role="tab" aria-selected="${String(state.gameId === 'quiz')}" data-select-game="quiz">${escapeHtml(copy.quiz.title)}</button>` +
     `</div>`
   )
 }

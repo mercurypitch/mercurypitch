@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="hr" data-theme="obsidian">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0c10" />
+    <title>Moje kolekcije · MercuryPitch</title>
+    <link rel="icon" href="/games/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/games/build/inter-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/games/brand.css" />
+    <link rel="stylesheet" href="/games/collections.css" />
+  </head>
+  <body>
+    <div class="col-shell">
+      <header class="col-top">
+        <a class="brand" href="/games">
+          <svg
+            class="mark"
+            viewBox="0 0 24 24"
+            width="30"
+            height="30"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <clipPath id="col-orb">
+                <circle cx="12" cy="12" r="11.625" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#col-orb)">
+              <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+              <path
+                class="mark-liquid"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+              />
+              <path
+                class="mark-wave"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+              />
+              <ellipse
+                class="mark-shine"
+                cx="8.25"
+                cy="5.8"
+                rx="2.625"
+                ry="1.4"
+                transform="rotate(-20 8.25 5.8)"
+              />
+            </g>
+            <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+          </svg>
+          <span>MercuryPitch</span>
+          <span id="col-brand-sub" class="brand-sub grad-ink"
+            >Moje kolekcije</span
+          >
+        </a>
+        <div class="col-top-tools">
+          <a id="col-back-games" class="col-top-link" href="/games">Sve igre</a>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn"
+            type="button"
+            aria-label="Tema"
+          ></button>
+          <button
+            id="btn-guide"
+            class="mp-icon-btn is-round"
+            type="button"
+            aria-label="Vodič i postavke"
+          ></button>
+        </div>
+      </header>
+
+      <div id="col-account-bar" class="col-account-bar"></div>
+      <div id="col-toast" class="col-toast" role="status" hidden></div>
+
+      <main class="col-layout">
+        <aside class="col-sidebar">
+          <div class="col-side-head">
+            <h1 id="col-list-heading" class="grad-ink">Kolekcije</h1>
+            <div class="col-side-actions">
+              <button
+                id="btn-new-quiz"
+                class="col-btn is-primary"
+                type="button"
+              >
+                + Kviz
+              </button>
+              <button id="btn-new-debate" class="col-btn" type="button">
+                + Debata
+              </button>
+            </div>
+          </div>
+          <div id="col-filter-row" class="col-filter-row"></div>
+          <div id="col-list" class="col-list"></div>
+          <div class="col-import-box">
+            <label class="col-btn col-import-label" for="col-import-file">
+              <span id="col-import-label-text">Uvezi JSON datoteku</span>
+            </label>
+            <input
+              id="col-import-file"
+              type="file"
+              accept="application/json,.json"
+              hidden
+            />
+          </div>
+        </aside>
+
+        <section id="col-editor" class="col-editor"></section>
+      </main>
+    </div>
+    <script src="/games/build/collections.js"></script>
+  </body>
+</html>
