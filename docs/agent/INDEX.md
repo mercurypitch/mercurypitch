@@ -132,7 +132,7 @@ These are the rules that break things when ignored.
 | `falling-notes` | [useFallingNotesController.ts](../../src/features/falling-notes/useFallingNotesController.ts) | 1.0k | useFallingNotesController — Game logic for Synthesia-style piano practice |
 | `practice` | [usePracticeController.ts](../../src/features/practice/usePracticeController.ts) | 1.0k | usePracticeController — mic capture and scoring for the Singing tab Owns one mic lease for the duration of the practice run. |
 | `community` | [ProfileView.tsx](../../src/features/community/ProfileView.tsx) | 700 | ProfileView — your voice, so far Lifted out of CommunityShare, where it was ~200 lines inside an 1100-line component and could not be loo... |
-| `routing` | [useHashRouter.ts](../../src/features/routing/useHashRouter.ts) | 650 | useHashRouter — binds the URL hash to app state, both directions The app has no file-system router. |
+| `routing` | [useHashRouter.ts](../../src/features/routing/useHashRouter.ts) | 700 | useHashRouter — binds the URL hash to app state, both directions The app has no file-system router. |
 | `whats-new` | [whats-new-content.tsx](../../src/features/whats-new/whats-new-content.tsx) | 650 | What's New — the 0.9 line, in the visitor's terms One page for the whole release LINE, not one per version, because that is the granulari... |
 | `tabs` | [constants.ts](../../src/features/tabs/constants.ts) | 550 | ── Tab ID constants Use these everywhere instead of raw strings. |
 | `session` | [useSessionSequencer.ts](../../src/features/session/useSessionSequencer.ts) | 500 | useSessionSequencer — drives a multi-item practice session item by item Between items it rewrites global musical context (key, scale, bpm... |
@@ -358,10 +358,10 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 23.7k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 14.7k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 23.8k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 14.9k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
-| `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 1.8k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
+| `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 2.2k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 
 <!-- END:GENERATED module-map -->
 

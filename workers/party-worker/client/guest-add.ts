@@ -222,10 +222,22 @@ function renderMine(): void {
   const hasApi = phone.api !== ''
   const signedIn = hasApi && isSignedIn()
   const label = signedIn ? accountLabel() : null
+  const loginHref = `/#/login?return=${encodeURIComponent(window.location.pathname || '/party')}`
   const accountBtn = document.getElementById('btn-account')
   if (accountBtn !== null) {
     accountBtn.hidden = !hasApi
     accountBtn.classList.toggle('is-signed-in', signedIn)
+    accountBtn.setAttribute(
+      'href',
+      signedIn ? '/#/settings/account' : loginHref,
+    )
+    if (signedIn) {
+      accountBtn.setAttribute('target', '_blank')
+      accountBtn.setAttribute('rel', 'noopener')
+    } else {
+      accountBtn.removeAttribute('target')
+      accountBtn.removeAttribute('rel')
+    }
     const tip = signedIn
       ? label !== null
         ? `Signed in as ${label} · Switch account`
@@ -243,7 +255,7 @@ function renderMine(): void {
         ? `<span class="mp-signin-text">MercuryPitch · <strong class="mp-signin-who">${escapeHtml(label ?? 'Signed in')}</strong></span>` +
             '<a class="mp-signin-link is-subtle" href="/#/settings/account" target="_blank" rel="noopener">Switch</a>'
         : '<span class="mp-signin-text">Have songs in MercuryPitch? Sign in to load your library.</span>' +
-            '<a class="mp-signin-link" href="/#/settings/account" target="_blank" rel="noopener">Sign in</a>',
+            `<a class="mp-signin-link" href="${escapeHtml(loginHref)}">Sign in</a>`,
     )
   }
   byId('examples-title').hidden = none && !hasApi

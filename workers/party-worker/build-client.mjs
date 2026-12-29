@@ -90,6 +90,13 @@ await Promise.all([
     target: ['chrome87', 'safari14'],
     minify: true,
   }),
+  // Lazy QR fallback decoder for browsers without BarcodeDetector (iOS Safari).
+  esbuild.build({
+    ...pages,
+    entryPoints: { 'qr-decoder': '../party-shared/client/qr-decoder.ts' },
+    target: ['chrome87', 'safari14'],
+    minify: true,
+  }),
   writeExampleSongs(),
   meltFaces(join(repo, 'public/legends'), join(out, 'faces')),
 ])

@@ -62,6 +62,8 @@ export interface UseHashRouterDeps {
   ) => void
   /** Open Settings with a specific sub-tab (deep links + billing return). */
   openSettingsSection: (section: SettingsSection) => void
+  /** Handle #/login[?return=...] arrival (opens AuthModal when signed out). */
+  openLoginRoute?: (returnTo: string | null) => void
   /** Current Settings sub-tab — synced into #/settings/<slug>. */
   settingsSection: Accessor<SettingsSection>
   /** Open the owner-only Content Studio at a specific authoring section. */
@@ -126,6 +128,19 @@ function followPlanRoute(route: HashRoute, deps: UseHashRouterDeps): void {
     deps.dismissWelcome()
     deps.openPlan()
   }
+}
+
+function followLoginRoute(route: HashRoute, deps: UseHashRouterDeps): void {
+  if (route.type !== 'login') return
+  deps.dismissWelcome()
+  deps.openSettingsSection('account')
+  if (IS_NATIVE_BUILD) {
+    replaceHash({ type: 'tab', tab: deps.activeTab() })
+    return
+  }
+  deps.setActiveUvrSessionId(null)
+  deps.openLoginRoute?.(route.returnTo)
+  replaceHash({ type: 'settings-section', section: 'account' })
 }
 
 /** A numbering id for the position stamps of one page load. */
@@ -214,7 +229,8 @@ export function useHashRouter(deps: UseHashRouterDeps): void {
     // Natively Settings is a screen the shell pushes over the current tab,
     // so a section link has no tab to go to (see applyRoute).
     if (
-      (route.type === 'settings-section' && !IS_NATIVE_BUILD) ||
+      ((route.type === 'settings-section' || route.type === 'login') &&
+        !IS_NATIVE_BUILD) ||
       route.type === 'billing-return'
     ) {
       return TAB_SETTINGS
@@ -259,6 +275,7 @@ export function useHashRouter(deps: UseHashRouterDeps): void {
     setSharedRunRequest(resultRequest)
     if (route.type !== 'reset-password') deps.closeResetPassword()
     followPlanRoute(route, deps)
+    followLoginRoute(route, deps)
     if (resultRequest) {
       deps.dismissWelcome()
       deps.setActiveTab(TAB_COMMUNITY)
@@ -348,6 +365,7 @@ export function useHashRouter(deps: UseHashRouterDeps): void {
         route.sectionId === 'all' ? undefined : [route.sectionId]
       deps.startWalkthrough(sectionIds)
     } else if (route.type === 'settings-section') {
+      deps.dismissWelcome()
       deps.openSettingsSection(route.section)
       if (IS_NATIVE_BUILD) {
         // The shell pushed Settings over the tab the link was on, and that

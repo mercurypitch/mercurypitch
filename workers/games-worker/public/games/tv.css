@@ -2720,3 +2720,69 @@ p {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Active-Game Switch Prompt Modal ─────────────────────────── */
+.switch-sheet {
+  max-width: 920px;
+  text-align: center;
+}
+
+.switch-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+}
+
+.switch-copy {
+  margin: 0 0 28px;
+  font-size: 22px;
+  line-height: 1.42;
+  color: var(--ink-2);
+}
+
+.switch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: -8px;
+}
+
+.switch-btn {
+  margin: 8px;
+  padding: 15px 28px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch-btn.is-focused {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.switch-btn.is-subtle {
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+@media (min-width: 1500px) and (min-height: 800px) {
+  .switch-sheet {
+    max-width: 1180px;
+  }
+  .switch-title {
+    font-size: 48px;
+    margin-bottom: 18px;
+  }
+  .switch-copy {
+    font-size: 27px;
+    margin-bottom: 34px;
+  }
+  .switch-btn {
+    padding: 18px 34px;
+    font-size: 24px;
+  }
+}

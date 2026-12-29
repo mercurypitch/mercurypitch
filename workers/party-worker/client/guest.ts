@@ -6,6 +6,7 @@
 // /H/<code>/<token> (the TV's host code) keeps the host token on this phone
 // and then drops it from the address bar.
 
+import { canScanQr, openQrScanner } from '../../party-shared/client/qr-scan'
 import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import { applyPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
@@ -376,6 +377,31 @@ function bind(): void {
   byId('join-form').addEventListener('submit', (event) => {
     event.preventDefault()
     joinByCode()
+  })
+  const scanBtn = byId('scan-qr')
+  scanBtn.hidden = !canScanQr()
+  scanBtn.addEventListener('click', () => {
+    openQrScanner({
+      decoderUrl: '/party/build/qr-decoder.js',
+      copy: {
+        title: 'Scan TV QR code',
+        hint: 'Point your camera at the QR code on the TV.',
+        close: 'Close',
+        denied:
+          'Camera permission was blocked. Enter the code by hand instead.',
+        unavailable:
+          'Camera isn’t available here. Enter the code by hand instead.',
+        wrongQr: 'That isn’t a MercuryPitch party code. Aim at the TV QR.',
+      },
+      onResult: (target) => {
+        if (target.kind === 'url') {
+          window.location.href = target.url
+        } else {
+          byId<HTMLInputElement>('join-code').value = formatCode(target.code)
+          joinByCode()
+        }
+      },
+    })
   })
   byId('name-form').addEventListener('submit', (event) => {
     event.preventDefault()

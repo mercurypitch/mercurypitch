@@ -55,6 +55,12 @@ export function initPartyTheme(): PartyThemeId {
   return applyPartyTheme(readSavedTheme(), false)
 }
 
+export function cyclePartyTheme(persist = true): PartyThemeId {
+  const idx = PARTY_THEMES.findIndex((t) => t.id === activeTheme)
+  const next = PARTY_THEMES[(idx + 1) % PARTY_THEMES.length]
+  return applyPartyTheme(next?.id ?? DEFAULT_PARTY_THEME, persist)
+}
+
 function renderAnchorDots(theme: PartyThemeId): string {
   const m = partyThemeMeta(theme)
   return `<span class="mp-theme-dots"><i style="background:${m.swatchBg}"></i><i style="background:${m.dotA}"></i><i style="background:${m.dotB}"></i></span>`
@@ -172,10 +178,16 @@ export function mountThemeSwitcher(
   })
 
   document.addEventListener('keydown', (e) => {
+    const k = e.keyCode || e.which
     if (
-      (e.key === 'Escape' || e.keyCode === 27 || e.keyCode === 10009) &&
+      (e.key === 'Escape' ||
+        k === 27 ||
+        k === 10009 ||
+        k === 403 ||
+        k === 48) &&
       !popover.hidden
     ) {
+      e.preventDefault()
       close()
     }
   })
@@ -204,6 +216,7 @@ export interface GuideOptions {
 
 export interface GuideHandle {
   close: () => void
+  toggle: () => void
   isOpen: () => boolean
 }
 
@@ -292,13 +305,23 @@ export function mountGuideOverlay(
   })
 
   document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Escape' || e.keyCode === 27) && !overlay.hidden) {
+    const k = e.keyCode || e.which
+    if (
+      (e.key === 'Escape' ||
+        k === 27 ||
+        k === 10009 ||
+        k === 403 ||
+        k === 48) &&
+      !overlay.hidden
+    ) {
+      e.preventDefault()
       close()
     }
   })
 
   return {
     close,
+    toggle,
     isOpen: () => !overlay.hidden,
   }
 }

@@ -3,6 +3,7 @@
 // ============================================================
 
 import { TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LAB, TAB_LAB_DIFF, TAB_LAB_TRANSCRIBE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_PITCH_ALGO, TAB_PITCH_TEST, TAB_PROGRESS, TAB_SETTINGS, TAB_SINGING, TAB_STUDIO_NIGHT, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
+import { safeLoginReturn } from '@/lib/login-return'
 import { stashPendingFriendCode } from '@/lib/pending-friend-code'
 import { parseSyncLinkHash } from '@/lib/room-code'
 import { decodeSharePayload } from '@/lib/share-codec'
@@ -85,6 +86,9 @@ export type HashRoute =
   /** The password-reset form: emailed link landing (#/reset-password?token=…)
    *  or the bare request-a-link form (#/reset-password). */
   | { type: 'reset-password'; token: string | null }
+  /** Sign-in deep link (#/login[?return=/P/CODE]): opens the auth dialog on
+   *  arrival when signed out and returns to a safe same-origin path on sign-in. */
+  | { type: 'login'; returnTo: string | null }
   | { type: 'unknown' }
 
 const VALID_TABS: Set<string> = new Set([
@@ -187,6 +191,13 @@ function sheetRoute(hash: string): HashRoute | undefined {
     key: params.get('key'),
     scale: params.get('scale'),
   }
+}
+
+function loginRoute(hash: string): HashRoute | undefined {
+  const match = /^\/login(?:\?(.*))?$/.exec(hash)
+  if (match === null) return undefined
+  const ret = new URLSearchParams(match[1] ?? '').get('return')
+  return { type: 'login', returnTo: safeLoginReturn(ret) }
 }
 
 /** A sheet route's address, naming the key and the scale it has. */
@@ -348,8 +359,8 @@ export function parseHash(rawHash: string): HashRoute {
     return { type: 'voice-constellation' }
   }
 
-  // Match: /map (replay the First Light Map) and /plan (the plan layer)
-  const bare = BARE_ROUTES.get(hash) ?? sheetRoute(hash)
+  // Match: /map (replay the First Light Map), /plan, /singing/sheet, and /login
+  const bare = BARE_ROUTES.get(hash) ?? sheetRoute(hash) ?? loginRoute(hash)
   if (bare !== undefined) return { ...bare }
 
   // Stripe checkout return URLs (see workers/db-worker/src/billing.ts):
@@ -483,6 +494,10 @@ export function buildHash(route: HashRoute): string {
       return route.token != null && route.token !== ''
         ? `/reset-password?token=${encodeURIComponent(route.token)}`
         : '/reset-password'
+    case 'login':
+      return route.returnTo !== null
+        ? `/login?return=${encodeURIComponent(route.returnTo)}`
+        : '/login'
     case 'unknown':
       return '/'
   }

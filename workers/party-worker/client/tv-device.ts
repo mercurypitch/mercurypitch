@@ -3,6 +3,7 @@
 // ============================================================
 
 export {
+  bindTvMediaSession,
   checkTypeface,
   fillScreen,
   heapLine,
