@@ -228,18 +228,23 @@ export function askDrive(): void {
   refreshAccount()
   if (driveIs !== 'unasked' && driveIs !== 'failed') return
   if (phone.api === '' || !isSignedIn()) return
+  const token = readAuthToken()
   driveIs = 'asking'
   onChange()
   loadReader()
     .then((module) => module.drive(phone.api))
     .then((found) => {
+      if (readAuthToken() !== token || invalidAuthToken) return
       inDrive = found ?? []
       driveIs = found === null ? 'none' : 'listed'
     })
     .catch(() => {
+      if (readAuthToken() !== token || invalidAuthToken) return
       driveIs = 'failed'
     })
-    .then(onChange)
+    .then(() => {
+      if (readAuthToken() === token) onChange()
+    })
 }
 
 /** How far the song being got ready is, 0 to 1, or null for any other. */

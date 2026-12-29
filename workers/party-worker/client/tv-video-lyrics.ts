@@ -438,13 +438,13 @@ export function createTvVideoLyrics(
         fitted.next === ''
           ? 0
           : Math.min(availW, measure(fitted.next, fitted.subPx, 600))
-      const span = Math.max(curW, nextW)
+      const span = curW > 0 ? curW : nextW
       const waveW =
         span === 0
-          ? Math.min(availW, 320)
+          ? Math.min(availW, 280)
           : Math.max(
-              Math.min(availW, 240),
-              Math.min(availW, Math.round(span + 44)),
+              Math.min(availW, 200),
+              Math.min(availW, Math.round(span + 32)),
             )
       style.setProperty('--vl-wave-w', `${waveW}px`)
     }

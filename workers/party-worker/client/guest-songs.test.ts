@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicItem, PublicState } from '../src/protocol'
-import { isCutOff, isSignedIn, onAnswer, onWant, openSong, tripNews, } from './guest-songs'
+import { accountLabel, askDrive, driveState, isCutOff, isSignedIn, mySongs, onAnswer, onWant, openSong, refreshAccount, tripNews, } from './guest-songs'
 import { phone } from './guest-state'
 import type { PhoneSongsModule, SendingEvents } from './phone-songs-api'
 
@@ -19,10 +19,12 @@ const link = { onAnswer: vi.fn(), stop: vi.fn() }
 const send = vi.fn(
   (_songId: string, _events: SendingEvents, _relay: unknown) => link,
 )
+const drive = vi.fn(async () => [] as unknown[])
 const module = {
   open: async () => ({ ok: false, problem: 'not_a_song' }),
   songIds: () => ['song-a', 'song-t'],
   send,
+  drive,
 } as unknown as PhoneSongsModule
 const toRoom = vi.fn(() => true)
 
@@ -157,5 +159,68 @@ describe('what a phone says of its song', () => {
     expect(isSignedIn()).toBe(false)
     bag.set('mp:authToken', makeJwt({ provider: 'google', exp: future }))
     expect(isSignedIn()).toBe(true)
+  })
+
+  it('loads account label from /api/auth/me, clears on 401, and drops stale Drive responses on switch', async () => {
+    const bag = new Map<string, string>()
+    const ls = {
+      getItem: (k: string) => bag.get(k) ?? null,
+      setItem: (k: string, v: string) => bag.set(k, v),
+      removeItem: (k: string) => bag.delete(k),
+    }
+    let resolveDriveA: (songs: unknown[]) => void = () => undefined
+    drive.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDriveA = resolve
+        }),
+    )
+    vi.stubGlobal('localStorage', ls)
+    ;(window as unknown as { localStorage: typeof ls }).localStorage = ls
+    const makeJwt = (payload: Record<string, unknown>) =>
+      `hdr.${btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.sig`
+    const future = Math.floor(Date.now() / 1000) + 3600
+    const tokenA = makeJwt({ sub: 'a', provider: 'google', exp: future })
+    const tokenB = makeJwt({ sub: 'b', provider: 'google', exp: future })
+    phone.api = 'https://api.example.test'
+
+    const fetchMock = vi.fn(
+      async (_url: string, init?: { headers?: { Authorization?: string } }) => {
+        const auth = init?.headers?.Authorization
+        if (auth === `Bearer ${tokenA}`) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              user: { email: 'a@example.test', authProvider: 'google' },
+              profile: { displayName: 'Maff' },
+            }),
+          }
+        }
+        return { ok: false, status: 401, json: async () => ({}) }
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const flush = () => new Promise((r) => setTimeout(r, 0))
+    bag.set('mp:authToken', tokenA)
+    askDrive()
+    await flush()
+    expect(accountLabel()).toBe('Maff')
+    expect(driveState()).toBe('asking')
+
+    // Switch account to tokenB before Account A's Drive list arrives.
+    bag.set('mp:authToken', tokenB)
+    expect(isSignedIn()).toBe(true)
+    resolveDriveA([{ id: 'stale-a', title: 'Old Account Song', duration: 120 }])
+    await flush()
+    expect(mySongs().some((s) => s.id === 'stale-a')).toBe(false)
+
+    // A 401 from /api/auth/me marks tokenB invalid and clears signed-in state.
+    refreshAccount()
+    await flush()
+    expect(isSignedIn()).toBe(false)
+    expect(accountLabel()).toBeNull()
+    phone.api = ''
   })
 })

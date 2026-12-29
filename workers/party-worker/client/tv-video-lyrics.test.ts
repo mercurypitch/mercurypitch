@@ -77,6 +77,7 @@ function setupTv(
     'vl-badge',
     'vl-body',
   ]) {
+    const vars = new Map<string, string>()
     els.set(id, {
       hidden: true,
       innerHTML: '',
@@ -87,7 +88,8 @@ function setupTv(
         height: '',
         marginLeft: '',
         marginTop: '',
-        setProperty: () => undefined,
+        setProperty: (k: string, v: string) => vars.set(k, v),
+        getPropertyValue: (k: string) => vars.get(k) ?? '',
       },
     })
   }
@@ -940,5 +942,69 @@ describe('createTvVideoLyrics alignment, retries and stale guards', () => {
     expect(railHtml).toContain('vl-stop is-active')
     expect(railHtml).toContain('vl-stop is-next')
     expect(railHtml).toContain('vl-stop is-dim')
+  })
+
+  it('scopes the below Mercury Wave width to the active line rather than a long upcoming line', async () => {
+    vi.useFakeTimers()
+    const cand = {
+      id: 701,
+      artist: 'Test Band',
+      title: 'Tempo Scope',
+      content: {
+        kind: 'timed' as const,
+        lines: [
+          { time: 5, text: 'Run' },
+          {
+            time: 9,
+            text: 'This is a much longer second lyric line stretching across the television screen',
+          },
+        ],
+      },
+    }
+    let nowSec = 6
+    const { tv, els } = setupTv(
+      {
+        search: vi.fn(async () => ({
+          candidates: [cand],
+          picked: cand,
+          query: 'Tempo Scope',
+          answered: true,
+        })),
+        windowAt: (ls, pb, _e, _s, last) => {
+          const t = pb === null ? last : pb.time
+          const idx = t >= 9 ? 1 : 0
+          return {
+            songTimeSec: t,
+            window: {
+              activeIndex: idx,
+              prev: idx > 0 ? ls[idx - 1].text : '',
+              current: ls[idx]?.text ?? '',
+              next: ls[idx + 1]?.text ?? '',
+              after: '',
+            },
+          }
+        },
+      },
+      () => ({ time: nowSec, duration: 180, videoId: 'vid12345678' }),
+    )
+    tv.follow(true, mkItem(), mkParty({ party: 'below' }))
+    await vi.advanceTimersByTimeAsync(0)
+    const panelStyle = els.get('video-lyrics')?.style as {
+      getPropertyValue(k: string): string
+    }
+    const shortW = parseInt(
+      panelStyle.getPropertyValue('--vl-wave-w') || '0',
+      10,
+    )
+    expect(shortW).toBeGreaterThanOrEqual(200)
+    expect(shortW).toBeLessThan(350)
+
+    nowSec = 10
+    await vi.advanceTimersByTimeAsync(150)
+    const longW = parseInt(
+      panelStyle.getPropertyValue('--vl-wave-w') || '0',
+      10,
+    )
+    expect(longW).toBeGreaterThan(shortW + 250)
   })
 })
