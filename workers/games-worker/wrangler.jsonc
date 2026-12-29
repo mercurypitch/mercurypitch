@@ -2,7 +2,11 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // Party games platform (docs/plans/party-games-platform.md).
   // Top level is the home LAN server (`pnpm dev:games` on port 8792).
-  // `env.dev` serves dev.mercurypitch.com and `env.prod` serves mercurypitch.com.
+  // `env.dev` serves dev.mercurypitch.com (deployed by deploy-games.yml on main)
+  // and `env.prod` serves mercurypitch.com (deployed by build.yml on v* tags).
+  // A named environment inherits no bindings, so each stands in all three
+  // (scripts/games-deploy.test.mjs compares them). Its name is no site's, so a
+  // deploy that forgets --env cannot land on one.
   "name": "mercury-pitch-games-home",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-30",
@@ -41,8 +45,11 @@
   ],
   "observability": { "enabled": false },
   "env": {
+    // Deployed by .github/workflows/deploy-games.yml when main moves.
     "dev": {
       "name": "mercury-pitch-games-dev",
+      // /games* is last: should wrangler set these one by one and stop halfway,
+      // nobody reaches the hub before the API and phone join paths behind it.
       "routes": [
         {
           "pattern": "dev.mercurypitch.com/api/games*",
@@ -86,8 +93,11 @@
         },
       },
     },
+    // Deployed by the same workflow, only as part of a v* release tag
+    // (.github/workflows/build.yml, deploy-games-prod).
     "prod": {
       "name": "mercury-pitch-games",
+      // /games* is last so the hub opens only after /api/games*, /G/*, /GH/*.
       "routes": [
         {
           "pattern": "mercurypitch.com/api/games*",

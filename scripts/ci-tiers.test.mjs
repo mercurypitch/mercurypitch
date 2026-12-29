@@ -134,6 +134,8 @@ const EVERY_SCOPE = {
   beside: 'true',
   db: 'true',
   jam: 'true',
+  party: 'true',
+  games: 'true',
   mercurypitch: 'true',
   install: 'true',
 }
@@ -142,6 +144,8 @@ const NO_SCOPE = {
   beside: 'false',
   db: 'false',
   jam: 'false',
+  party: 'false',
+  games: 'false',
   mercurypitch: 'false',
   install: 'false',
 }
@@ -569,8 +573,16 @@ test('a pull request is scoped by its own changes, not by what main gained since
     'PR Gate must diff from the first parent of the test merge',
   )
   assert.deepEqual(
-    [gate.root, gate.beside, gate.db, gate.jam, gate.mercurypitch],
-    ['false', 'false', 'false', 'false', 'false'],
+    [
+      gate.root,
+      gate.beside,
+      gate.db,
+      gate.jam,
+      gate.party,
+      gate.games,
+      gate.mercurypitch,
+    ],
+    ['false', 'false', 'false', 'false', 'false', 'false', 'false'],
     "a docs-only pull request was scoped by main's own commits",
   )
   assert.equal(gate.install, 'false')
@@ -875,6 +887,20 @@ test('everything that deploys the karaoke party runs its tests first', () => {
   }
 })
 
+// deploy-games.yml puts party games on the dev site when one of these changes
+// on main, and runs no tests itself.
+test('everything that deploys party games runs its tests first', () => {
+  const { paths } = readYaml('.github/workflows/deploy-games.yml').on.push
+  assert.ok(paths.length > 0)
+  const changes = Object.fromEntries(
+    paths.map((path) => [path.replace('**', 'some-file.ts'), 'changed\n']),
+  )
+  for (const [path, content] of Object.entries(changes)) {
+    const { gate } = scopePullRequest({ [path]: content })
+    assert.equal(gate.games, 'true', `${path} deploys party games untested`)
+  }
+})
+
 test('a checkout that is not a test merge is scoped as everything', () => {
   const { gate, preview } = scopePullRequest(
     { 'docs/guide.md': 'a guide\n' },
@@ -882,8 +908,16 @@ test('a checkout that is not a test merge is scoped as everything', () => {
   )
   assert.equal(gate.diff_base, '')
   assert.deepEqual(
-    [gate.root, gate.beside, gate.db, gate.jam, gate.mercurypitch],
-    ['true', 'true', 'true', 'true', 'true'],
+    [
+      gate.root,
+      gate.beside,
+      gate.db,
+      gate.jam,
+      gate.party,
+      gate.games,
+      gate.mercurypitch,
+    ],
+    ['true', 'true', 'true', 'true', 'true', 'true', 'true'],
   )
   assert.equal(preview.deploy, 'true')
 })
