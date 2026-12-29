@@ -9,8 +9,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--ground)
-    linear-gradient(180deg, var(--ground-lift) 0, var(--ground) 18rem) no-repeat;
+  background-color: var(--ground);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
   color: var(--ink);
   font: 16px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -26,51 +27,73 @@ main {
 }
 h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.625rem;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--track-display);
   text-wrap: balance;
 }
 p {
   margin: 0;
 }
 
-/* Header: centred on join/name/ended; compact single-row bar inside a party. */
+/* Header: compact single-row bar with brand left and share/theme tools right. */
 .top {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.5rem 0 0.25rem;
-}
-.in-party .top {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  padding: 0.35rem 0 0.45rem;
+}
+.in-party .top {
   padding: 0.25rem 0;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.top-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.top-tools .mp-icon-btn {
+  margin-left: 0.45rem;
+  height: 2.375rem;
+  min-height: 2.375rem;
+  min-width: 2.375rem;
+  padding: 0 0.65rem;
+}
+.top-tools .conn[hidden] + .mp-icon-btn {
+  margin-left: 0;
 }
 .brand {
   display: flex;
   align-items: center;
   min-width: 0;
   font-size: 1.0625rem;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-display);
 }
 .brand-name {
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-weight: 700;
   white-space: nowrap;
 }
 .brand-sub {
-  margin-left: 0.6rem;
-  padding-left: 0.6rem;
+  margin-left: 0.55rem;
+  padding-left: 0.55rem;
   border-left: 1px solid var(--line);
-  font-weight: 450;
+  font-family: var(--font-display);
+  font-weight: 600;
   color: var(--ink-2);
   white-space: nowrap;
 }
 @media (max-width: 440px) {
   .in-party .brand-sub {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .brand-sub {
     display: none;
   }
 }
@@ -84,21 +107,85 @@ p {
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
-  margin-top: 0.6rem;
-  padding: 0 0.75rem;
+  min-height: 2.375rem;
+  margin-top: 0;
+  padding: 0 0.7rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(26, 11, 46, 0.75);
+  background: var(--surface);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1;
   color: var(--ink-2);
 }
 .in-party .conn {
-  min-height: 2.75rem;
-  margin-top: 0;
-  padding: 0 0.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.65rem;
+}
+.in-party .top-tools .mp-icon-btn {
+  height: 2.5rem;
+  min-height: 2.5rem;
+}
+@media (max-width: 375px) {
+  .in-party .brand {
+    font-size: 0.9375rem;
+  }
+  .in-party .brand .mark {
+    width: 1.45rem;
+    height: 1.45rem;
+    margin-right: 0.35rem;
+  }
+  .in-party .conn {
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+  }
+  .in-party .conn .wave {
+    width: 0.9rem;
+    height: 0.45rem;
+    margin-right: 0.35rem;
+  }
+  .in-party .conn-code {
+    letter-spacing: 0.02em;
+  }
+  .in-party .conn-copy {
+    margin-left: 0.3rem;
+  }
+  .in-party .top-tools .mp-icon-btn {
+    margin-left: 0.35rem;
+    padding: 0 0.5rem;
+  }
+}
+@media (max-width: 350px) {
+  .in-party .brand {
+    font-size: 0.875rem;
+  }
+  .in-party .brand .mark {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: 0.3rem;
+  }
+  .in-party .conn {
+    min-height: 2.25rem;
+    padding: 0 0.45rem;
+    font-size: 0.72rem;
+  }
+  .in-party .conn .wave {
+    width: 0.8rem;
+    height: 0.4rem;
+    margin-right: 0.28rem;
+  }
+  .in-party .conn-copy {
+    width: 12px;
+    height: 12px;
+    margin-left: 0.25rem;
+  }
+  .in-party .top-tools .mp-icon-btn {
+    height: 2.25rem;
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    margin-left: 0.28rem;
+    padding: 0 0.45rem;
+  }
 }
 .conn .wave {
   width: 1.05rem;
@@ -106,8 +193,8 @@ p {
   margin-right: 0.45rem;
 }
 .top.is-online .conn {
-  border-color: rgba(88, 166, 255, 0.35);
-  background: rgba(88, 166, 255, 0.1);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 /* Connected is the healthy default: keep text for assistive tech, hide visually. */
 .top.is-online .conn-text {
@@ -133,7 +220,8 @@ p {
   margin-left: 0.55rem;
   padding-left: 0.55rem;
   border-left: 1px solid var(--line);
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
   color: var(--ink);
@@ -185,8 +273,9 @@ p {
   margin-top: 0.75rem;
 }
 #join-code {
+  font-family: var(--font-display);
   font-size: 1.5rem;
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -243,7 +332,7 @@ button {
   padding: 0 1rem;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(205, 189, 230, 0.08);
+  background: var(--chip-bg);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -252,7 +341,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 button:active {
-  background: rgba(205, 189, 230, 0.16);
+  background: var(--chip-bg-hover);
 }
 button:focus-visible {
   outline: 2px solid var(--signal);
@@ -262,14 +351,17 @@ button.primary {
   border-color: transparent;
   background: var(--signal);
   color: var(--signal-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
 }
 button.primary:active {
   background: var(--signal-hover);
 }
 /* Disabled primary: a muted neutral, so it reads as not ready yet rather
-   than as a faded blue slab. */
+   than as a faded accent slab. */
 button.primary:disabled {
-  background: rgba(205, 189, 230, 0.08);
+  background: var(--chip-bg);
   color: var(--ink-3);
   opacity: 1;
 }
@@ -321,10 +413,11 @@ button.link {
 .now-title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.28rem;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-display);
   /* Korean breaks between its words, like the rest. */
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -352,16 +445,16 @@ button.link {
   min-height: 2.75rem;
   margin: -0.45rem -0.1rem -0.45rem 0.5rem;
   padding: 0 0.7rem;
-  border: 1px solid rgba(205, 189, 230, 0.22);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(205, 189, 230, 0.08);
+  background: var(--chip-bg);
   color: var(--ink-2);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 .assign-chip.is-open {
-  border-color: rgba(88, 166, 255, 0.55);
-  background: rgba(88, 166, 255, 0.14);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 .assign-chip-icon {
@@ -405,7 +498,7 @@ button.link {
   text-align: left;
 }
 .assign-guest[aria-pressed='true'] {
-  background: rgba(205, 189, 230, 0.14);
+  background: var(--chip-bg-hover);
 }
 .assign-name {
   flex: 1;
@@ -608,12 +701,12 @@ button.link {
 .original-slider input::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: rgba(205, 189, 230, 0.35);
+  background: var(--track-bg);
 }
 .original-slider input::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: rgba(205, 189, 230, 0.35);
+  background: var(--track-bg);
 }
 .original-slider input::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -641,8 +734,10 @@ button.link {
 /* Adding a song. */
 .add-title {
   margin: 0 0 0.6rem;
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
 }
 .tabs {
   display: flex;
@@ -672,7 +767,7 @@ button.link {
 }
 .tab[aria-selected='true'],
 .tab[aria-pressed='true'] {
-  background: rgba(205, 189, 230, 0.16);
+  background: var(--chip-bg-hover);
   color: var(--ink);
 }
 /* Host TV layout switch inside the stage card (#now): one "On the TV" switch,
@@ -701,7 +796,7 @@ button.link {
   white-space: nowrap;
 }
 .layout-tabs .tab[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px rgba(205, 189, 230, 0.24);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .layout-note {
   display: flex;
@@ -954,16 +1049,25 @@ button.link {
   flex: none;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: rgba(205, 189, 230, 0.12);
+  background: var(--chip-bg);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-2);
 }
 .vl-pick-kind.is-timed {
-  background: rgba(88, 166, 255, 0.16);
+  background: var(--accent-soft);
   color: var(--signal);
 }
 @media (max-width: 340px) {
+  .tab {
+    padding: 0 0.35rem;
+    font-size: 0.85rem;
+  }
+  .tab-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 0.25rem;
+  }
   .layout-tabs .tab {
     padding: 0 0.2rem;
     font-size: 0.78rem;
@@ -1011,11 +1115,7 @@ button.link {
 /* The one song being fetched or packed fills up as it comes. */
 .songs button.is-busy:disabled {
   border-color: var(--signal);
-  background: linear-gradient(
-      90deg,
-      rgba(88, 166, 255, 0.4),
-      rgba(88, 166, 255, 0.4)
-    )
+  background: linear-gradient(90deg, var(--accent-busy), var(--accent-busy))
     no-repeat 0 0 / var(--done, 0%) 100%;
   color: var(--ink);
   opacity: 1;
@@ -1096,8 +1196,10 @@ button.link {
 
 .section-title {
   margin: 1.75rem 0 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
 }
 .queue {
   margin: 0;
@@ -1123,7 +1225,7 @@ button.link {
   text-align: left;
 }
 button.row:active {
-  background: rgba(205, 189, 230, 0.06);
+  background: var(--chip-bg);
 }
 .item .pos {
   flex: none;
@@ -1131,7 +1233,7 @@ button.row:active {
   height: 1.75rem;
   margin-right: 0.75rem;
   border-radius: 50%;
-  background: rgba(205, 189, 230, 0.1);
+  background: var(--chip-bg);
   color: var(--ink-2);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -1196,7 +1298,7 @@ button.row:active {
   padding: 0.3rem;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
-  background: #2a1a47;
+  background: var(--popover-bg);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 .menu button {
@@ -1377,9 +1479,9 @@ button.row:active {
 .tag {
   flex: none;
   padding: 0.15rem 0.5rem;
-  border: 1px solid rgba(205, 189, 230, 0.22);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(205, 189, 230, 0.08);
+  background: var(--chip-bg);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-2);
@@ -1420,7 +1522,7 @@ button.row:active {
   color: var(--ink-3);
 }
 .rename-btn:active {
-  background: rgba(205, 189, 230, 0.12);
+  background: var(--chip-bg-hover);
   color: var(--ink);
 }
 .tvlog-lines {
@@ -1532,7 +1634,11 @@ button.row:active {
   left: 0;
   z-index: 2;
   padding: 2.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(18, 8, 31, 0), var(--ground) 2.5rem);
+  background: linear-gradient(
+    180deg,
+    var(--ground-clear),
+    var(--ground) 2.5rem
+  );
   pointer-events: none;
   visibility: hidden;
 }
@@ -1552,7 +1658,9 @@ button.row:active {
   border: 0;
   border-radius: 999px;
   background: rgb(var(--light));
+  font-family: var(--font-display);
   font-size: 1.125rem;
+  letter-spacing: var(--track-display);
   color: var(--signal-ink);
   pointer-events: auto;
   /* Fast taps must not zoom the page. */
@@ -1599,7 +1707,7 @@ button.row:active {
 .can-cheer .add .primary:not(:disabled),
 .has-trouble .add .primary:not(:disabled) {
   border-color: var(--line);
-  background: rgba(205, 189, 230, 0.08);
+  background: var(--chip-bg);
   color: var(--ink);
 }
 .cheer-label {

@@ -231,6 +231,7 @@ const NIGHT_WORDS = [
   'best-title',
   'set-list',
   'new-party',
+  'ended-games',
 ]
 
 let scoreOrb: ScoreOrb | null = null

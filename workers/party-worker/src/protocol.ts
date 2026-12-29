@@ -5,6 +5,7 @@
 // JSON text frames, and the whole public state on every change: a party queue
 // is a few dozen rows at most.
 
+import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { AfterVoice, PublicAfter } from './after-song'
 import type { OriginalSinger } from './original'
 import type { StageLayout, StageLayoutState } from './stage-layout'
@@ -154,6 +155,8 @@ export interface PublicState {
   /** State between two songs while an end card stands. Absent while a song
    * plays, in the lobby, or from an older room. */
   after?: PublicAfter
+  /** Shared 4-theme stage palette (`obsidian` default if absent). */
+  theme?: PartyThemeId
   /** So many milliseconds ago one was last sung to its end. */
   sinceSong?: number
   notice: PublicNotice | null
@@ -244,6 +247,8 @@ export type ClientMessage =
   /** The TV or a host: the original singer on or off, and how loud. `id` is a
    * short TV-chosen token echoed back in state so the TV tells old from new. */
   | { t: 'original'; on?: boolean; level?: number; id?: string }
+  /** Host or TV: switch the party's visual theme across TV and phones. */
+  | { t: 'setTheme'; theme: PartyThemeId }
   /** Host or TV: set the TV stage layout for the whole party or this song. */
   | {
       t: 'layout'

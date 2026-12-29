@@ -1,17 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#12081f" />
+    <meta name="theme-color" content="#0a0c10" />
     <title>Karaoke party · MercuryPitch</title>
     <link rel="icon" href="/party/build/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
+      href="/party/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
       href="/party/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/inter-latin-ext.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -59,47 +80,59 @@
             <circle class="mark-rim" cx="12" cy="12" r="11.55" />
           </svg>
           <span class="brand-name">MercuryPitch</span>
-          <span class="brand-sub">Karaoke party</span>
+          <span class="brand-sub grad-ink">Karaoke party</span>
         </div>
-        <button
-          id="conn"
-          class="conn"
-          type="button"
-          aria-label="Copy party join link"
-          hidden
-        >
-          <svg
-            class="wave"
-            viewBox="0 0 24 12"
-            aria-hidden="true"
-            focusable="false"
+        <div class="top-tools">
+          <button
+            id="conn"
+            class="conn"
+            type="button"
+            aria-label="Copy party join link"
+            hidden
           >
-            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
-          </svg>
-          <span id="conn-text" class="conn-text" role="status">Connecting</span>
-          <span id="party-code" class="conn-code"></span>
-          <span id="conn-copied" class="conn-copied" hidden>Copied</span>
-          <svg
-            class="conn-copy"
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.1"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <rect x="9" y="9" width="13" height="13" rx="2" />
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-          </svg>
-        </button>
+            <svg
+              class="wave"
+              viewBox="0 0 24 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+            </svg>
+            <span id="conn-text" class="conn-text" role="status"
+              >Connecting</span
+            >
+            <span id="party-code" class="conn-code"></span>
+            <span id="conn-copied" class="conn-copied" hidden>Copied</span>
+            <svg
+              class="conn-copy"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+          </button>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn"
+            type="button"
+            aria-label="Theme"
+          ></button>
+        </div>
       </header>
 
       <section id="join" class="screen" hidden>
-        <h1>Join the party</h1>
+        <h1 class="grad-ink">Join the party</h1>
         <form id="join-form" class="stack">
           <input
             id="join-code"
@@ -121,7 +154,7 @@
       </section>
 
       <section id="name" class="screen" hidden>
-        <h1>What should the TV call you?</h1>
+        <h1 class="grad-ink">What should the TV call you?</h1>
         <form id="name-form" class="stack">
           <input
             id="name-input"
@@ -423,7 +456,7 @@
       </section>
 
       <section id="gone" class="screen" hidden>
-        <h1 id="gone-title">Party over</h1>
+        <h1 id="gone-title" class="grad-ink">Party over</h1>
         <p id="gone-text" class="lead"></p>
         <div id="my-best" class="my-best" hidden>
           <div id="my-best-orb" class="my-best-orb"></div>
@@ -434,6 +467,7 @@
         <ol id="set-list" class="queue set-list"></ol>
       </section>
       <footer class="foot">
+        <a href="/games">All games</a>
         <a href="/party/terms" target="_blank" rel="noopener">Terms</a>
         <a href="/party/privacy" target="_blank" rel="noopener">Privacy</a>
         <a

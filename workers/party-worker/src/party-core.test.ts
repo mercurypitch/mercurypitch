@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { continueAfter } from './party-after'
 import type { Actor, PartyState, SongMeta } from './party-core'
-import { addItem, assignSinger, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setLayout, setPaused, setVideoLyrics, setVideos, singAgain, skip, songEnded, songFailed, } from './party-core'
+import { addItem, assignSinger, checkCanAdd, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, } from './party-core'
 import { toPublicState } from './party-public'
+import { setLayout, setTheme, setVideoLyrics } from './party-settings'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
 import { activeStageLayout, readStageLayout } from './stage-layout'
@@ -1147,5 +1148,29 @@ describe('host song assignment', () => {
       guestId: ana.guestId,
       addedBy: HANA.guestId,
     })
+  })
+
+  it('defaults to obsidian and lets only host or TV switch the shared 4-theme stage', () => {
+    const party = createParty('ABCD2345', HOST_TOKEN, TV_TOKEN, 0, 'velvet')
+    expect(toPublicState(party, PRESENCE).theme).toBe('velvet')
+    join(party, 'Hana')
+    const ana = join(party, 'Ana')
+
+    expect(setTheme(party, ana, 'neon')).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    expect(setTheme(party, HANA, 'cobalt')).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).theme).toBe('cobalt')
+    expect(setTheme(party, TV, 'neon')).toEqual({ ok: true })
+    expect(toPublicState(party, PRESENCE).theme).toBe('neon')
+    expect(setTheme(party, HANA, 'invalid-theme')).toEqual({
+      ok: false,
+      error: 'bad_message',
+    })
+    expect(toPublicState(party, PRESENCE).theme).toBe('neon')
+
+    const fallback = createParty('ABCD2345', HOST_TOKEN, TV_TOKEN, 0)
+    expect(toPublicState(fallback, PRESENCE).theme).toBe('obsidian')
   })
 })

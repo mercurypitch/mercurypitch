@@ -1383,4 +1383,29 @@ describe('between two songs', () => {
       { t: 'voice', itemId, n: 1, sdp: 'ben-offer' },
     ])
   })
+
+  it('syncs the 4-theme stage across TV and guest phones when TV or host changes it', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const host = await party.guest('Ana')
+    const guest = await party.guest('Ben')
+
+    expect(tv.state().theme).toBe('obsidian')
+    expect(guest.state().theme).toBe('obsidian')
+
+    await party.say(guest, { t: 'setTheme', theme: 'neon' })
+    expect(guest.got('error').at(-1)).toEqual({
+      t: 'error',
+      error: 'not_allowed',
+    })
+    expect(tv.state().theme).toBe('obsidian')
+
+    await party.say(host, { t: 'setTheme', theme: 'cobalt' })
+    expect(tv.state().theme).toBe('cobalt')
+    expect(guest.state().theme).toBe('cobalt')
+
+    await party.say(tv, { t: 'setTheme', theme: 'velvet' })
+    expect(host.state().theme).toBe('velvet')
+    expect(guest.state().theme).toBe('velvet')
+  })
 })

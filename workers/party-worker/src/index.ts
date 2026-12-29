@@ -7,6 +7,8 @@
 // has is under /party/, so it can share an address with the app. Start it with
 // `pnpm dev:party` and open http://<this PC's LAN address>:8791/tv on the TV.
 
+import type { PartyThemeId } from '../../party-shared/src/themes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import type { PartyEnv } from './env'
 import { addressKey } from './limits'
 import { PartyRoom } from './party-room'
@@ -74,6 +76,13 @@ async function createPartyRoom(
   if (await overLimit(request, env.PARTY_CREATE_LIMIT)) {
     return json({ error: 'rate_limited' }, 429)
   }
+  let theme: PartyThemeId = DEFAULT_PARTY_THEME
+  try {
+    const parsed = (await request.json()) as { theme?: unknown }
+    if (isPartyThemeId(parsed?.theme)) theme = parsed.theme
+  } catch {
+    // Empty or non-JSON body defaults to Obsidian.
+  }
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const code = randomCode(CODE_LENGTH)
     const hostToken = randomCode(TOKEN_LENGTH)
@@ -81,7 +90,7 @@ async function createPartyRoom(
     const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
     const created = await room.fetch('https://party/create', {
       method: 'POST',
-      body: JSON.stringify({ code, hostToken, tvToken }),
+      body: JSON.stringify({ code, hostToken, tvToken, theme }),
     })
     if (created.status === 201) return json({ code, hostToken, tvToken }, 201)
   }

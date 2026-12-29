@@ -9,6 +9,8 @@
 // The room says which song is on stage and whether it is paused. This page
 // calls the singer up, hands the song to a player and follows the room.
 
+import type { ThemeSwitcherHandle } from '../../party-shared/client/themes'
+import { applyPartyTheme, currentPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import { activeStageLayout } from '../src/stage-layout'
 import type { PartyConnection } from './common'
@@ -118,6 +120,7 @@ let seenFirstState = false
 let shownNoticeId = 0
 let noticeText = ''
 let noticeTimer = 0
+let themeHandle: ThemeSwitcherHandle | null = null
 
 /** A player that gave its song up may still report; only the one on stage counts. */
 function eventsOf(self: () => StagePlayer): PlayerEvents {
@@ -316,6 +319,9 @@ function onState(now: PublicState): void {
   hasMoved = false
   comesBack = false
   party = now
+  if (now.theme !== undefined && now.theme !== currentPartyTheme()) {
+    applyPartyTheme(now.theme, true)
+  }
   if (outcome !== null && currentItem()?.id !== outcome.itemId) outcome = null
   after.sync(party)
   videos.follow(party)
@@ -761,9 +767,14 @@ function begin(): void {
   })
 }
 
+initPartyTheme()
+themeHandle = mountThemeSwitcher(byId('btn-theme'), (theme) => {
+  send({ t: 'setTheme', theme })
+})
 bindRemote({
   onAction: remote.onAction,
   isSliding: () => screen() === 'playing' && original.view().hasArrows,
+  isOverlayOpen: () => themeHandle !== null && themeHandle.isOpen(),
   onTouch: remote.onTouch,
   onNote: probe,
 })

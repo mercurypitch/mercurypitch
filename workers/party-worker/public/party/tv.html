@@ -1,15 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="obsidian">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0c10" />
     <!-- YouTube refuses embeds that arrive without a referrer (player error 153). -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Karaoke party TV · MercuryPitch</title>
     <link rel="icon" href="/party/build/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
+      href="/party/build/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/outfit-latin-ext.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
       href="/party/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/party/build/inter-latin-ext.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -120,21 +142,48 @@
             <circle class="mark-rim" cx="12" cy="12" r="11.55" />
           </svg>
           <span>MercuryPitch</span>
-          <span class="brand-sub">Karaoke party</span>
+          <span class="brand-sub grad-ink">Karaoke party</span>
         </div>
-        <p class="legal">
-          Terms and privacy: <span id="legal-host"></span>/party/terms
-        </p>
-        <div class="status" role="status">
-          <svg
-            class="wave"
-            viewBox="0 0 24 12"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
-          </svg>
-          <span id="conn" class="conn">Connecting</span>
+        <div class="top-right">
+          <p class="legal">
+            Terms and privacy: <span id="legal-host"></span>/party/terms
+          </p>
+          <div class="status" role="status">
+            <svg
+              class="wave"
+              viewBox="0 0 24 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+            </svg>
+            <span id="conn" class="conn">Connecting</span>
+          </div>
+          <a id="all-games" class="tv-games-btn" href="/games" tabindex="-1">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>All games</span>
+          </a>
+          <button
+            id="btn-theme"
+            class="mp-icon-btn tv-corner-btn"
+            type="button"
+            tabindex="-1"
+            aria-label="Theme"
+          ></button>
         </div>
       </header>
       <div id="score-bar" class="score-bar is-hidden">
@@ -192,7 +241,7 @@
                 <div id="qr-big" class="qr qr-big"></div>
                 <div class="join-text">
                   <p id="join-count" class="label join-count"></p>
-                  <h1 id="join-title">Scan to add songs</h1>
+                  <h1 id="join-title" class="grad-ink">Scan to add songs</h1>
                   <p id="join-alt" class="join-alt">
                     or open <strong id="join-host"></strong> on a phone<br />and
                     enter <span id="code-big" class="code code-big"></span>
@@ -275,15 +324,24 @@
                   </div>
                   <ol id="set-list" class="set-list"></ol>
                 </div>
-                <button
-                  id="new-party"
-                  class="start"
-                  type="button"
-                  data-action="ok"
-                >
-                  <span>New party</span>
-                  <span class="keycap">OK</span>
-                </button>
+                <div class="ended-actions">
+                  <button
+                    id="new-party"
+                    class="start"
+                    type="button"
+                    data-action="ok"
+                  >
+                    <span>New party</span>
+                    <span class="keycap">OK</span>
+                  </button>
+                  <a
+                    id="ended-games"
+                    class="start is-ghost"
+                    href="/games"
+                    tabindex="-1"
+                    >All games</a
+                  >
+                </div>
               </section>
               <section id="moved" class="message">
                 <h1>The party moved to another tab</h1>

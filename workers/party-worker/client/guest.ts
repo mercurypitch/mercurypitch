@@ -6,6 +6,8 @@
 // /H/<code>/<token> (the TV's host code) keeps the host token on this phone
 // and then drops it from the address bar.
 
+import { applyPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
+import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { ErrorCode, LogLine, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
@@ -34,6 +36,7 @@ let wasOnline = false
 /** Let in just now, and hasn't seen the queue yet. */
 let justIn = false
 let copyTimer = 0
+let lastRoomTheme: PartyThemeId | null = null
 
 function hostKey(partyCode: string): string {
   return `mp-party-host-${partyCode}`
@@ -171,6 +174,10 @@ function onMessage(message: ServerMessage): void {
 
 function onState(party: PublicState): void {
   phone.party = party
+  if (party.theme !== undefined && party.theme !== lastRoomTheme) {
+    lastRoomTheme = party.theme
+    applyPartyTheme(party.theme, true)
+  }
   if (party.status === 'ended') {
     showGone(party.history.length === 0 ? 'The host ended it.' : '')
     return
@@ -312,6 +319,13 @@ function bind(): void {
 }
 
 function boot(): void {
+  initPartyTheme()
+  mountThemeSwitcher(byId('btn-theme'), (theme) => {
+    if (isHost()) {
+      lastRoomTheme = theme
+      phone.send({ t: 'setTheme', theme })
+    }
+  })
   bind()
   const path = window.location.pathname
   const hostLink = /^\/H\/([A-Za-z0-9-]+)\/([A-Za-z0-9]+)\/?$/.exec(path)

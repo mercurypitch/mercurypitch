@@ -1,11 +1,9 @@
-/* MercuryPitch tokens for the party pages: Karaoke Night's plum ground and
-   lilac ink, Signal Blue for actions, and the mark itself as the connection
-   indicator. Plain values only (no color-mix, no nesting, no :is), so TV
-   engines as old as Chromium 53 read all of it. */
+/* MercuryPitch shared 4-theme token architecture for Karaoke Party (Chromium 53 /
+   Safari 12 safe — no color-mix, no CSS grid, no flex gap, no inset, no :is).
+   Default: Obsidian Stage (Outfit + Inter). Additional themes: Neon Party,
+   Velvet, Cobalt — synced with /games via html[data-theme] and mp-party-theme. */
 
-/* Inter is the app's own typeface (src/styles/app.css), copied in at build
-   time from the app's font package by build-client.mjs. */
-
+/* Self-hosted variable fonts copied by build-client.mjs (Latin + Latin-Ext). */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -17,7 +15,6 @@
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
 }
-/* Latin Extended: guest names such as Đurđica or Łukasz. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -29,31 +26,251 @@
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
     U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/party/build/outfit-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/party/build/outfit-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02FF, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/party/build/jakarta-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/party/build/jakarta-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02FF, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Gabarito';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/party/build/gabarito-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Gabarito';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/party/build/gabarito-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02FF, U+1E00-1EFF;
+}
 
-:root {
-  --ground: #12081f;
-  --ground-lift: #1d0d33;
-  --surface: #1a0b2e;
-  --surface-sunk: #0e0619;
-  --line: rgba(205, 189, 230, 0.14);
-  /* Input borders: 3:1 against the card, as a control boundary needs. */
-  --line-strong: rgba(205, 189, 230, 0.5);
-  --ink: #f4ecff;
-  --ink-2: #cdbde6;
-  --ink-3: #8f7bb0;
-  --signal: #58a6ff;
-  --signal-hover: #79b8ff;
-  --signal-ink: #0d1117;
+/* ── 1. Obsidian Stage (Default) ─────────────────────────────── */
+:root,
+html[data-theme='obsidian'] {
+  --ground: #0a0c10;
+  --ground-lift: #111520;
+  --ground-clear: rgba(10, 12, 16, 0);
+  --bg-glow: radial-gradient(
+    ellipse 75% 55% at 50% -14%,
+    rgba(114, 166, 240, 0.16) 0%,
+    rgba(10, 12, 16, 0) 68%
+  );
+  --surface: rgba(20, 24, 33, 0.84);
+  --surface-solid: #141821;
+  --surface-lift: rgba(28, 34, 46, 0.94);
+  --surface-sunk: #0d1017;
+  --popover-bg: #10131b;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --chip-bg-hover: rgba(255, 255, 255, 0.13);
+  --track-bg: rgba(255, 255, 255, 0.22);
+  --track-mid: rgba(255, 255, 255, 0.48);
+  --ink: #f4f7fb;
+  --ink-2: #9ba6b8;
+  --ink-3: #647084;
+  --accent: #6cb2ff;
+  --accent-soft: rgba(108, 178, 255, 0.16);
+  --accent-border: rgba(108, 178, 255, 0.5);
+  --accent-busy: rgba(108, 178, 255, 0.36);
+  --accent-grad: linear-gradient(120deg, #6cb2ff 0%, #c6e0ff 100%);
+  --cta-bg: #f4f7fb;
+  --cta-ink: #0a0c10;
+  --signal: #6cb2ff;
+  --signal-hover: #8fc5ff;
+  --signal-ink: #0a0c10;
   --warm: #ffd9a0;
-  --error: #ff9a9a;
+  --error: #ff8e8e;
+  --font-display:
+    'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Arial, sans-serif;
   --font:
     'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
+  --track-display: -0.025em;
+  --card-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* ── 2. Neon Party (Fixed Plum with Luminous Gradient Accents) ── */
+html[data-theme='neon'] {
+  --ground: #130822;
+  --ground-lift: #1f0e38;
+  --ground-clear: rgba(19, 8, 34, 0);
+  --bg-glow:
+    radial-gradient(
+      ellipse 68% 54% at 22% -8%,
+      rgba(255, 92, 184, 0.24) 0%,
+      rgba(19, 8, 34, 0) 62%
+    ),
+    radial-gradient(
+      ellipse 68% 54% at 82% -6%,
+      rgba(86, 198, 255, 0.22) 0%,
+      rgba(19, 8, 34, 0) 62%
+    );
+  --surface: rgba(31, 14, 54, 0.78);
+  --surface-solid: #1f0e36;
+  --surface-lift: rgba(42, 19, 72, 0.94);
+  --surface-sunk: #10061e;
+  --popover-bg: #1a0b2e;
+  --line: rgba(255, 196, 245, 0.14);
+  --line-strong: rgba(255, 196, 245, 0.3);
+  --chip-bg: rgba(255, 196, 245, 0.08);
+  --chip-bg-hover: rgba(255, 196, 245, 0.16);
+  --track-bg: rgba(255, 196, 245, 0.28);
+  --track-mid: rgba(255, 196, 245, 0.55);
+  --ink: #faf5ff;
+  --ink-2: #cab9e4;
+  --ink-3: #8c76b0;
+  --accent: #ff79c6;
+  --accent-soft: rgba(255, 121, 198, 0.18);
+  --accent-border: rgba(255, 121, 198, 0.55);
+  --accent-busy: rgba(255, 121, 198, 0.38);
+  --accent-grad: linear-gradient(110deg, #ff6ec7 0%, #ffa96b 48%, #58f0c8 100%);
+  --cta-bg: #ffffff;
+  --cta-ink: #130822;
+  --signal: #ff79c6;
+  --signal-hover: #ff99d6;
+  --signal-ink: #130822;
+  --warm: #ffd9a0;
+  --error: #ff9a9a;
+  --font-display:
+    'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Arial, sans-serif;
+  --track-display: -0.025em;
+}
+
+/* ── 3. Velvet Lounge (Warm Espresso + Ivory + Ember) ────────── */
+html[data-theme='velvet'] {
+  --ground: #0f0d10;
+  --ground-lift: #1a161b;
+  --ground-clear: rgba(15, 13, 16, 0);
+  --bg-glow: radial-gradient(
+    ellipse 74% 55% at 50% -10%,
+    rgba(242, 125, 66, 0.17) 0%,
+    rgba(15, 13, 16, 0) 66%
+  );
+  --surface: rgba(27, 23, 29, 0.84);
+  --surface-solid: #1b171d;
+  --surface-lift: rgba(36, 31, 39, 0.94);
+  --surface-sunk: #131014;
+  --popover-bg: #171419;
+  --line: rgba(246, 236, 224, 0.11);
+  --line-strong: rgba(246, 236, 224, 0.24);
+  --chip-bg: rgba(246, 236, 224, 0.06);
+  --chip-bg-hover: rgba(246, 236, 224, 0.13);
+  --track-bg: rgba(246, 236, 224, 0.24);
+  --track-mid: rgba(246, 236, 224, 0.5);
+  --ink: #f6f0e8;
+  --ink-2: #b0a59a;
+  --ink-3: #766d64;
+  --accent: #f27d42;
+  --accent-soft: rgba(242, 125, 66, 0.18);
+  --accent-border: rgba(242, 125, 66, 0.55);
+  --accent-busy: rgba(242, 125, 66, 0.38);
+  --accent-grad: linear-gradient(115deg, #f27d42 0%, #ffc196 100%);
+  --cta-bg: #f6f0e8;
+  --cta-ink: #121013;
+  --signal: #f27d42;
+  --signal-hover: #ff9b68;
+  --signal-ink: #121013;
+  --warm: #ffd9a0;
+  --error: #ff9a9a;
+  --font-display:
+    'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Arial, sans-serif;
+  --track-display: -0.03em;
+}
+
+/* ── 4. Midnight Cobalt (Midnight Ink + Royal Cobalt + Tangerine) */
+html[data-theme='cobalt'] {
+  --ground: #080c18;
+  --ground-lift: #101933;
+  --ground-clear: rgba(8, 12, 24, 0);
+  --bg-glow: radial-gradient(
+    ellipse 80% 60% at 50% -14%,
+    rgba(28, 102, 255, 0.28) 0%,
+    rgba(8, 12, 24, 0) 65%
+  );
+  --surface: rgba(17, 25, 48, 0.84);
+  --surface-solid: #111930;
+  --surface-lift: rgba(24, 35, 66, 0.94);
+  --surface-sunk: #0b1020;
+  --popover-bg: #0e1529;
+  --line: rgba(206, 224, 255, 0.13);
+  --line-strong: rgba(206, 224, 255, 0.26);
+  --chip-bg: rgba(206, 224, 255, 0.07);
+  --chip-bg-hover: rgba(206, 224, 255, 0.15);
+  --track-bg: rgba(206, 224, 255, 0.25);
+  --track-mid: rgba(206, 224, 255, 0.52);
+  --ink: #f7faff;
+  --ink-2: #9cb2d8;
+  --ink-3: #647aa3;
+  --accent: #ff8426;
+  --accent-soft: rgba(255, 132, 38, 0.18);
+  --accent-border: rgba(255, 132, 38, 0.55);
+  --accent-busy: rgba(255, 132, 38, 0.38);
+  --accent-grad: linear-gradient(115deg, #ff8426 0%, #ffc078 100%);
+  --cta-bg: #ffffff;
+  --cta-ink: #080c18;
+  --signal: #ff8426;
+  --signal-hover: #ffa052;
+  --signal-ink: #080c18;
+  --warm: #ffd9a0;
+  --error: #ff9a9a;
+  --font-display:
+    'Gabarito', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Arial, sans-serif;
+  --track-display: -0.02em;
+}
+
+/* Neon Party luminous gradient accent on hero headings */
+html[data-theme='neon'] .grad-ink {
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* The mark at small sizes, drawn from public/favicon.svg: chrome dome,
-   liquid, the pitch wave as its waterline, and the full mark's hairline rim
-   so the orb holds on the plum ground. A logo only: it carries no state. */
+   liquid, the pitch wave as its waterline, and the full mark's hairline rim. */
 .mark {
   display: block;
   flex: none;
@@ -81,10 +298,8 @@
   stroke-width: 0.9;
 }
 
-/* The connection glyph: the mark's waterline on its own. Steady Signal Blue
-   when connected, a dashed line flowing while connecting, lilac grey while the
-   TV is away. The header's state class (is-online, is-waiting, is-off) sets
-   it, and tints the pill around it. */
+/* The connection glyph: the mark's waterline on its own. Steady accent when
+   connected, a dashed line flowing while connecting, muted while offline. */
 .wave {
   display: block;
   flex: none;
@@ -92,7 +307,7 @@
 }
 .wave-line {
   fill: none;
-  stroke: #58a6ff;
+  stroke: var(--accent);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
@@ -101,7 +316,7 @@
   animation: wave-flow 1.1s linear infinite;
 }
 .is-off .wave-line {
-  stroke: #8f7bb0;
+  stroke: var(--ink-3);
 }
 @keyframes wave-flow {
   to {
@@ -112,6 +327,120 @@
   .is-waiting .wave-line {
     animation: none;
   }
+}
+
+/* ── Shared Theme Swatch Button & Popover (matches /games) ───── */
+.mp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+.mp-icon-btn:hover,
+.mp-icon-btn:focus,
+.mp-icon-btn.is-open {
+  outline: none;
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.09);
+}
+.mp-theme-dots {
+  display: inline-flex;
+  align-items: center;
+}
+.mp-theme-dots i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+.mp-theme-dots i + i {
+  margin-left: 3px;
+}
+.mp-theme-pop {
+  position: fixed;
+  z-index: 220;
+  width: 228px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--popover-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+.mp-theme-pop[hidden] {
+  display: none !important;
+}
+.mp-theme-opt {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: var(--track-display);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+.mp-theme-opt + .mp-theme-opt {
+  margin-top: 4px;
+}
+.mp-theme-opt:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.mp-theme-opt.is-active {
+  border-color: var(--cta-bg);
+  background: rgba(255, 255, 255, 0.08);
+}
+.mp-theme-orb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+.mp-theme-orb-a,
+.mp-theme-orb-b {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.mp-theme-orb-b {
+  margin-left: 3px;
+}
+.mp-theme-name {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The score orb (client/score-orb.ts): the mark as a glass. One em is its

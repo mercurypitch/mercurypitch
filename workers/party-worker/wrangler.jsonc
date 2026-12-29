@@ -12,7 +12,7 @@
   // browsers, and writes the example songs there.
   "build": {
     "command": "node build-client.mjs",
-    "watch_dir": ["client", "src", "stage"],
+    "watch_dir": ["client", "src", "stage", "../party-shared"],
   },
   "assets": {
     "directory": "./public",
