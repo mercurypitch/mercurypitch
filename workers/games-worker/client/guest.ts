@@ -4,6 +4,8 @@
 
 import { byId, escapeHtml, formatCode, randomHex, setText, store, } from '../../party-shared/client/dom'
 import { canScanQr, openQrScanner } from '../../party-shared/client/qr-scan'
+import type { LiveRecentRoom } from '../../party-shared/client/recent-rooms'
+import { forgetRecentRoom, probeLiveRecentRooms, rememberRecentRoom, renderRecentRoomsHtml, } from '../../party-shared/client/recent-rooms'
 import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
@@ -47,6 +49,23 @@ let lastHostLobby = false
 let guideHandle: GamesSettingsHandle | null = null
 let switchArmedUntil = 0
 let switchArmTimer = 0
+let liveRecentRooms: LiveRecentRoom[] = []
+let lastRememberedGameId: 'debate' | 'quiz' | null = null
+
+function renderRecentRooms(): void {
+  const el = document.getElementById('recent-rooms')
+  if (el === null) return
+  const html = renderRecentRoomsHtml(liveRecentRooms, activeLocale())
+  el.hidden = html === ''
+  el.innerHTML = html
+}
+
+function refreshRecentRooms(): void {
+  void probeLiveRecentRooms().then((found) => {
+    liveRecentRooms = found
+    renderRecentRooms()
+  })
+}
 
 function activeLocale(): GamesLocale {
   return room?.locale ?? readGamesPrefs().locale
@@ -257,9 +276,11 @@ function enterRoom(): void {
       onMessage: (msg) => {
         if (msg.t === 'welcome') {
           myGuestId = msg.guestId
+          if (code !== null) rememberRecentRoom({ kind: 'games', code })
         } else if (msg.t === 'state') {
           room = msg.s
           if (room.phase === 'ended') {
+            if (code !== null) forgetRecentRoom(code)
             showScreen('gone')
             setText(
               'gone-text',
@@ -268,6 +289,10 @@ function enterRoom(): void {
                 : 'Domaćin je završio igru.',
             )
             return
+          }
+          if (code !== null && room.gameId !== lastRememberedGameId) {
+            lastRememberedGameId = room.gameId
+            rememberRecentRoom({ kind: 'games', code, gameId: room.gameId })
           }
           renderRoom()
         } else if (msg.t === 'error') {
@@ -279,6 +304,7 @@ function enterRoom(): void {
         renderHeader()
       },
       onGone: (closeCode) => {
+        if (code !== null && closeCode !== 4403) forgetRecentRoom(code)
         const loc = activeLocale()
         showScreen('gone')
         setText(
@@ -556,6 +582,7 @@ guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
       })
     }
     renderHeader()
+    renderRecentRooms()
     if (room !== null) {
       lastBodyHtml = ''
       renderRoom()
@@ -567,6 +594,7 @@ bind()
 parseRoute()
 if (code === null) {
   showScreen('join')
+  refreshRecentRooms()
 } else if (myName() === '') {
   showScreen('name')
   byId<HTMLInputElement>('name-input').focus()

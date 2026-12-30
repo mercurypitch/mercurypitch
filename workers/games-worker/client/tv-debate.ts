@@ -478,13 +478,28 @@ function debateModeMeta(
   }
 }
 
-function renderTopTimer(debate: PublicDebateView, nowMs: number): string {
-  if (debate.activeSpeakerSide !== null) return ''
+function renderCenterRingTimer(
+  room: PublicRoomState,
+  debate: PublicDebateView,
+  nowMs: number,
+): string {
   const timerText = formatRemaining(debate.phaseEndsAt, nowMs)
   if (timerText === '') return ''
   const urgent =
     debate.phaseEndsAt !== null && debate.phaseEndsAt - nowMs <= 5500
-  return `<div id="tv-timer" class="timer-pill-tv ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</div>`
+  const offset = debateRingOffset(
+    debate.phaseEndsAt,
+    debatePhaseDurationMs(room),
+    nowMs,
+  )
+  return `
+    <div class="d1-center-timer" aria-live="off">
+      <svg class="d1-center-ring-svg" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+        <circle class="d1-center-ring-track" cx="80" cy="80" r="70" />
+        <circle id="tv-ring-arc" class="d1-ring-arc ${urgent ? 'is-urgent' : ''}" cx="80" cy="80" r="70" style="stroke-dashoffset:${offset}" />
+      </svg>
+      <span id="tv-timer" class="d1-center-timer-num ${urgent ? 'is-urgent' : ''}">${escapeHtml(timerText)}</span>
+    </div>`
 }
 
 export function renderDebateStage(
@@ -511,8 +526,12 @@ export function renderDebateStage(
         <button type="button" class="meta-mode-chip" data-tip-title="${escapeHtml(mode.label)}" data-tip-body="${escapeHtml(mode.tip)}">${mode.icon}<span>${escapeHtml(mode.label)}</span></button>
         ${twistMeta}
       </div>
-      ${renderTopTimer(debate, nowMs)}
     </div>`
+
+  const centerTimerHtml =
+    debate.activeSpeakerSide === null
+      ? renderCenterRingTimer(room, debate, nowMs)
+      : ''
 
   if (debate.phase === 'twist_reveal' && debate.twist !== null) {
     return `
@@ -522,6 +541,7 @@ export function renderDebateStage(
         <div class="twist-kicker">${escapeHtml(copy.debate.twistBanner)}</div>
         <h1 class="twist-title grad-ink">${escapeHtml(debate.twist.title)}</h1>
         <p class="twist-rule">${escapeHtml(debate.twist.rule)}</p>
+        ${centerTimerHtml}
       </div>`
   }
 
@@ -529,6 +549,11 @@ export function renderDebateStage(
     debate.twist !== null
       ? `<div class="d1-twist-line">${partyIconSvg('twistVortex', 'meta-ic')}<strong>${escapeHtml(debate.twist.title)}:</strong> <span>${escapeHtml(debate.twist.rule)}</span></div>`
       : ''
+
+  const vsHtml =
+    centerTimerHtml !== ''
+      ? `<div class="d1-vs has-timer">${centerTimerHtml}<span class="d1-vs-label" aria-hidden="true">VS</span></div>`
+      : `<div class="d1-vs" aria-hidden="true"><span class="d1-vs-label">VS</span></div>`
 
   return `
     ${topHtml}
@@ -540,7 +565,7 @@ export function renderDebateStage(
     </div>
     <div class="d1-duel">
       ${renderDebaterSpotlight(room, debate, 'a', debate.sideA, nowMs)}
-      <div class="d1-vs" aria-hidden="true"><span>VS</span></div>
+      ${vsHtml}
       ${renderDebaterSpotlight(room, debate, 'b', debate.sideB, nowMs)}
     </div>
     ${renderPhaseFooter(room, debate)}`

@@ -2,9 +2,12 @@
 // /games Hub controller — game cards, theme switcher, ? guide & TV remote keys
 // ============================================================
 
-import { byId, escapeHtml, setText } from '../../party-shared/client/dom'
+import { byId, escapeHtml, formatCode, setText, } from '../../party-shared/client/dom'
+import type { LiveTvRooms } from '../../party-shared/client/recent-rooms'
+import { formatPlayersCount, formatSongsCount, probeSavedTvRooms, } from '../../party-shared/client/recent-rooms'
 import { bindTapTooltips, cyclePartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import { checkTypeface, KEY } from '../../party-shared/client/tv-device'
+import type { HubCardId } from '../games/registry'
 import { HUB_GAMES, localizedHubCard } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
@@ -16,6 +19,29 @@ import { applyHubStaticLocale } from './static-i18n'
 
 let selectedIndex = 0
 let activeLocale: GamesLocale = readGamesPrefs().locale
+let liveTvRooms: LiveTvRooms = { games: null, party: null }
+
+function activeBadgeHtml(cardId: HubCardId): string {
+  const label = activeLocale === 'en' ? 'Active room' : 'Aktivna soba'
+  if (cardId === 'karaoke') {
+    const p = liveTvRooms.party
+    if (p === null) return ''
+    const parts = [formatCode(p.code)]
+    if (p.queueCount !== undefined && p.queueCount > 0) {
+      parts.push(formatSongsCount(p.queueCount, activeLocale))
+    } else if (p.guestCount !== undefined && p.guestCount > 0) {
+      parts.push(formatPlayersCount(p.guestCount, activeLocale))
+    }
+    return `<div class="card-live"><span class="card-live-label">${escapeHtml(label)}</span><span class="card-live-meta">${escapeHtml(parts.join(' · '))}</span></div>`
+  }
+  const g = liveTvRooms.games
+  if (g === null || g.gameId !== cardId) return ''
+  const parts = [formatCode(g.code)]
+  if (g.playerCount > 0) {
+    parts.push(formatPlayersCount(g.playerCount, activeLocale))
+  }
+  return `<div class="card-live"><span class="card-live-label">${escapeHtml(label)}</span><span class="card-live-meta">${escapeHtml(parts.join(' · '))}</span></div>`
+}
 
 function renderCards(): void {
   const container = byId('game-cards')
@@ -23,8 +49,9 @@ function renderCards(): void {
     const statusClass = game.status === 'live' ? 'is-live' : ''
     const selectedClass = index === selectedIndex ? 'is-selected' : ''
     const copy = localizedHubCard(game, activeLocale)
+    const liveHtml = activeBadgeHtml(game.id)
     return `
-      <a class="game-card ${statusClass} ${selectedClass}"
+      <a class="game-card ${statusClass} ${selectedClass} ${liveHtml !== '' ? 'has-active-room' : ''}"
          href="${escapeHtml(game.href)}"
          role="listitem"
          data-card-index="${index}">
@@ -34,6 +61,7 @@ function renderCards(): void {
         <div class="card-body">
           <h2 class="card-name">${escapeHtml(copy.title)}</h2>
           <p class="card-meta">${escapeHtml(copy.meta)}</p>
+          ${liveHtml}
         </div>
       </a>`
   }).join('')
@@ -177,3 +205,8 @@ applyHubStaticLocale(activeLocale, runtime.devFeatures)
 renderCards()
 setText('hub-host', `${window.location.host}/games`)
 bindRemote()
+void probeSavedTvRooms().then((found) => {
+  if (found.games === null && found.party === null) return
+  liveTvRooms = found
+  renderCards()
+})

@@ -329,6 +329,60 @@ p {
   margin-right: 0.5rem;
   color: var(--accent);
 }
+.recent-rooms {
+  margin-top: 1.25rem;
+  text-align: left;
+}
+.recent-rooms-head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  margin-bottom: 0.5rem;
+  padding-left: 0.2rem;
+}
+.recent-room-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.95rem;
+  margin-top: 0.45rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.recent-room-link:first-child {
+  margin-top: 0;
+}
+.recent-room-link:hover,
+.recent-room-link:active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.recent-room-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.recent-room-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.recent-room-meta {
+  margin-top: 0.16rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.recent-room-arrow {
+  flex: none;
+  margin-left: 0.65rem;
+  color: var(--ink-3);
+}
 .mp-qr-backdrop {
   position: fixed;
   top: 0;

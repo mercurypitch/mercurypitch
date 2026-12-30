@@ -56,11 +56,24 @@ function activeLocale(): GamesLocale {
   return room?.locale ?? readGamesPrefs().locale
 }
 
+function shouldKeepAwakeVideo(): boolean {
+  if (!keepAwakeWanted) return false
+  if (
+    room !== null &&
+    room.gameId === 'quiz' &&
+    room.phase === 'playing' &&
+    room.quizConfig.voiceHost
+  ) {
+    return false
+  }
+  return !quizVoice.isSpeaking()
+}
+
 const quizVoice = createQuizVoicePlayer({
   isMuted: () => cues.isMuted(),
   onKeepAwakePause: (paused) => {
     if (paused) setKeepAwakeVideo(false)
-    else if (keepAwakeWanted)
+    else if (shouldKeepAwakeVideo())
       setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
   },
   onQuestionReadEnded: () => {
@@ -312,7 +325,7 @@ function renderControls(): void {
   )
 }
 
-function render(): void {
+function render(initial = false): void {
   const copy = copyForLocale(activeLocale())
   const top = byId('top')
   top.className = online ? 'top is-online' : 'top is-waiting'
@@ -330,18 +343,22 @@ function render(): void {
   }
 
   if (failedToStart) {
+    quizVoice.stop()
     showView('error')
     return
   }
   if (hasMoved) {
+    quizVoice.stop()
     showView('moved')
     return
   }
   if (gone || room?.phase === 'ended') {
+    quizVoice.stop()
     showView('ended')
     return
   }
   if (room === null) {
+    quizVoice.stop()
     showView('loading')
     return
   }
@@ -406,7 +423,14 @@ function render(): void {
     )
   }
   renderControls()
-  quizVoice.sync(room)
+  if (
+    room.gameId === 'quiz' &&
+    room.phase === 'playing' &&
+    room.quizConfig.voiceHost
+  ) {
+    setKeepAwakeVideo(false)
+  }
+  quizVoice.sync(room, { initial })
 }
 
 function tickClock(): void {
@@ -422,8 +446,12 @@ function tickClock(): void {
   if (el !== null) {
     el.textContent = formatRemaining(endsAt, now)
     if (el.className.indexOf('quiz-auto-num') === -1) {
-      const isChip = el.className.indexOf('d1-timer-chip') !== -1
-      const baseCls = isChip ? 'd1-timer-chip' : 'timer-pill-tv'
+      const baseCls =
+        el.className.indexOf('d1-timer-chip') !== -1
+          ? 'd1-timer-chip'
+          : el.className.indexOf('d1-center-timer-num') !== -1
+            ? 'd1-center-timer-num'
+            : 'timer-pill-tv'
       el.className = sec <= 5 ? `${baseCls} is-urgent` : baseCls
     }
   }
@@ -452,11 +480,24 @@ function tickClock(): void {
   }
 }
 
+function stopVoiceBeforeQuizAction(msg: GamesClientMessage | null): void {
+  if (msg === null || msg.t !== 'quiz') return
+  const k = msg.action.kind
+  if (
+    k === 'start_answering' ||
+    k === 'close_question' ||
+    k === 'next_question' ||
+    k === 'finish_game'
+  ) {
+    quizVoice.stop()
+  }
+}
+
 function triggerPrimary(): void {
   cues.unlock()
   holdScreen()
   keepAwakeWanted = true
-  if (!quizVoice.isSpeaking()) {
+  if (shouldKeepAwakeVideo()) {
     setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
   }
   if (hasMoved && session !== null) {
@@ -465,12 +506,14 @@ function triggerPrimary(): void {
     return
   }
   const spec = activeControlsFor(room)
+  stopVoiceBeforeQuizAction(spec.primaryMessage)
   if (spec.primaryMessage !== null) send(spec.primaryMessage)
 }
 
 function triggerSecondary(): void {
   cues.unlock()
   const spec = activeControlsFor(room)
+  stopVoiceBeforeQuizAction(spec.secondaryMessage)
   if (spec.secondaryMessage !== null) send(spec.secondaryMessage)
 }
 
@@ -581,15 +624,29 @@ function bindEvents(): void {
     if (btn !== null) handleActionClick(btn.getAttribute('data-action'))
   })
 
-  // Unlock Web Audio on the very first interaction anywhere on the TV page.
-  const unlockOnce = (): void => {
+  // Unlock Web Audio on the very first interaction; only retry autoplay-blocked
+  // reading voiceover on non-advancing taps/keys so Next Question never replays.
+  const onPointerUnlock = (event: Event): void => {
     cues.unlock()
-    quizVoice.unlock(room)
-    document.removeEventListener('pointerdown', unlockOnce, true)
-    document.removeEventListener('keydown', unlockOnce, true)
+    const target = event.target instanceof Element ? event.target : null
+    const act = target?.closest('[data-action]')?.getAttribute('data-action')
+    if (act !== 'ok' && act !== 'next') quizVoice.unlock(room)
   }
-  document.addEventListener('pointerdown', unlockOnce, true)
-  document.addEventListener('keydown', unlockOnce, true)
+  const onKeyUnlock = (event: KeyboardEvent): void => {
+    cues.unlock()
+    const key = event.keyCode || event.which
+    const advances =
+      key === KEY.ok ||
+      key === KEY.right ||
+      key === KEY.colorGreen ||
+      key === KEY.colorYellow ||
+      key === KEY.digit1 ||
+      key === KEY.digit2
+    if (!advances) quizVoice.unlock(room)
+  }
+  document.addEventListener('pointerdown', onPointerUnlock, true)
+  document.addEventListener('keydown', onKeyUnlock, true)
+  window.addEventListener('pagehide', () => quizVoice.stop())
 
   document.addEventListener(
     'keydown',
@@ -654,7 +711,7 @@ function onServerMessage(msg: GamesServerMessage): void {
     }
     if (first) syncInitialState(room)
     handleAudioCues(room)
-    render()
+    render(first)
   } else if (msg.t === 'react') {
     spawnReactionBurst(msg.guestId, msg.kind)
     cues.cheer(msg.kind)

@@ -123,7 +123,13 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (party === null || party.status === 'ended') {
       return Response.json({ error: 'no_party' }, { status: 404 })
     }
-    if (url.pathname === '/info') return Response.json({ code: party.code })
+    if (url.pathname === '/info') {
+      return Response.json({
+        code: party.code,
+        guestCount: party.guests.length,
+        queueCount: party.queue.length,
+      })
+    }
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
         return new Response('Expected a WebSocket', { status: 426 })

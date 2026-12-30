@@ -17,9 +17,9 @@ export const COL_UI = {
     signedSub: 'Kolekcije su privatne i sinkroniziraju se na tvojim uređajima.',
     accountBtn: 'Račun',
     syncLocal: (n: number) => `Sinkroniziraj lokalne (${n})`,
-    anonHead: 'Nisi prijavljen — sprema se samo u ovaj preglednik',
+    anonHead: 'Lokalni način rada (bez prijave)',
     anonSub:
-      'Prijavi se u MercuryPitch račun da sinkroniziraš kolekcije na svim uređajima.',
+      'Stavke se automatski spremaju u ovaj preglednik. Izvezi JSON za dijeljenje ili se prijavi za sinkronizaciju.',
     signInBtn: 'Prijavi se za sinkronizaciju',
     emptyHead: 'Odaberi ili napravi kolekciju',
     emptySub:
@@ -48,9 +48,9 @@ export const COL_UI = {
     signedSub: 'Collections stay private and sync across your devices.',
     accountBtn: 'Account',
     syncLocal: (n: number) => `Sync ${n} local draft(s)`,
-    anonHead: 'Not signed in — saving locally in this browser',
+    anonHead: 'Local mode (no sign-in needed)',
     anonSub:
-      'Sign in with MercuryPitch to sync private collections across phone and desktop.',
+      'Entries auto-save in this browser. Export JSON to share, or sign in to sync across devices.',
     signInBtn: 'Sign in to sync',
     emptyHead: 'Pick or create a collection',
     emptySub:
@@ -143,6 +143,43 @@ export function renderAccountBarHtml(
     </div>
     <div class="col-account-actions">
       <a class="col-btn is-primary" href="${escapeHtml(loginHref)}">${escapeHtml(c.signInBtn)}</a>
+    </div>`
+}
+
+export function renderMetaHeaderHtml(
+  current: PartyCollection,
+  c: (typeof COL_UI)[GamesLocale],
+  state: { dirty: boolean; deleteArmed: boolean; showNotesField: boolean },
+): string {
+  const saveLabel = state.dirty ? c.saveDirty : c.saveClean
+  const delLabel = state.deleteArmed ? c.delConfirm : c.delBtn
+  const delBtn =
+    current.id !== ''
+      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(delLabel)}</button>`
+      : ''
+  const hasNotes = state.showNotesField || current.description.trim() !== ''
+  const notesHtml = hasNotes
+    ? `<div class="col-meta-notes lf-reveal">
+        <input id="col-desc" class="lf-input col-desc-input" type="text" maxlength="240" value="${escapeHtml(current.description)}" placeholder="${escapeHtml(c.notesPh)}" />
+      </div>`
+    : `<div class="col-meta-notes"><button type="button" class="lf-chip is-compact" data-open-notes="1">+ ${escapeHtml(c.addNotesChip)}</button></div>`
+  const isHr = current.locale === 'hr'
+  return `
+    <div class="col-meta-header" data-field="title">
+      <div class="col-meta-main">
+        <input id="col-title" class="col-title-edit" type="text" maxlength="80" value="${escapeHtml(current.title)}" placeholder="${escapeHtml(c.namePh)}" aria-label="${escapeHtml(c.namePh)}" />
+        <div class="col-lang-track" role="radiogroup" aria-label="Language">
+          <button type="button" class="col-lang-seg ${isHr ? 'is-on' : ''}" data-draft-locale="hr" aria-checked="${String(isHr)}">HR</button>
+          <button type="button" class="col-lang-seg ${isHr ? '' : 'is-on'}" data-draft-locale="en" aria-checked="${String(!isHr)}">EN</button>
+        </div>
+      </div>
+      <p class="lf-error col-title-err" data-error-for="title" role="alert" hidden></p>
+      ${notesHtml}
+      <div class="col-btn-row col-head-actions">
+        <button type="button" class="col-btn is-primary" data-col-save="1">${escapeHtml(saveLabel)}</button>
+        <button type="button" class="col-btn" data-col-export="1">${escapeHtml(c.exportBtn)}</button>
+        ${delBtn}
+      </div>
     </div>`
 }
 
