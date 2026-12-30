@@ -7,6 +7,7 @@
 // and then drops it from the address bar.
 
 import { canScanQr, openQrScanner } from '../../party-shared/client/qr-scan'
+import { forgetRecentRoom, probeLiveRecentRooms, rememberRecentRoom, renderRecentRoomsHtml, } from '../../party-shared/client/recent-rooms'
 import { resolveRoomJoin } from '../../party-shared/client/room-lookup'
 import { applyPartyTheme, initPartyTheme, mountThemeSwitcher, } from '../../party-shared/client/themes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
@@ -72,10 +73,21 @@ function show(section: Section): void {
 }
 
 function showGone(text: string): void {
+  if (code !== null) forgetRecentRoom(code)
   followMic()
   show('gone')
   setText('gone-text', text)
   renderSetList()
+}
+
+function refreshRecentRooms(): void {
+  void probeLiveRecentRooms().then((found) => {
+    const el = document.getElementById('recent-rooms')
+    if (el === null) return
+    const html = renderRecentRoomsHtml(found, 'en')
+    el.hidden = html === ''
+    el.innerHTML = html
+  })
 }
 
 // ── Joining ──────────────────────────────────────────────────
@@ -156,6 +168,7 @@ function onOpen(): void {
 
 function onMessage(message: ServerMessage): void {
   if (message.t === 'welcome') {
+    if (code !== null) rememberRecentRoom({ kind: 'party', code })
     phone.guestId = message.guestId
     phone.api = message.api
     refreshAccount()
@@ -462,6 +475,7 @@ function boot(): void {
   if (code === null) {
     setText('tv-address', `${window.location.host}/tv`)
     show('join')
+    refreshRecentRooms()
     return
   }
   hostToken = store.get(hostKey(code)) ?? ''

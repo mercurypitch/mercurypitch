@@ -359,8 +359,8 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.9k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
 | `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 25.1k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
-| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 24.0k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
-| `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 2.3k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
+| `games-worker` | [index.ts](../../workers/games-worker/src/index.ts) | 24.3k | Games worker — routes for /games hub, TV stage, QR phone join, and room API Serves the Game Selector (/games), TV stage (/games/tv), phon... |
+| `party-shared` | [audio-cues.ts](../../workers/party-shared/client/audio-cues.ts) | 2.6k | Party TV audio cues — studio-grade pop-free Web Audio game & crowd synth Follows MercuryPitch audible-envelope rules: exponential attack... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 2.2k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->

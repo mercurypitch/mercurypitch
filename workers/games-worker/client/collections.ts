@@ -14,7 +14,7 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
 import type { OptionalDrawerState } from './collections-form'
 import { readDebateItemFromForm, readQuizItemFromForm, renderCollectionItemsList, renderDebateItemComposer, renderQuizItemComposer, } from './collections-form'
-import { autoSizeTextarea, bindEditorFocusHighlight, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
+import { autoSizeTextarea, bindEditorFocusHighlight, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, renderMetaHeaderHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
 import type { AccountIdentity, CollectionItem, PartyCollection, } from './collections-store'
 import { deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, savePartyCollection, writeLocalCollections, } from './collections-store'
 import { readGamesPrefs, readGamesRuntime } from './games-runtime'
@@ -113,42 +113,6 @@ function renderList(): void {
   )
 }
 
-function renderMetaHeaderHtml(
-  current: PartyCollection,
-  c: (typeof COL_UI)[GamesLocale],
-): string {
-  const saveLabel = dirty ? c.saveDirty : c.saveClean
-  const delLabel = Date.now() < deleteArmedUntil ? c.delConfirm : c.delBtn
-  const delBtn =
-    current.id !== ''
-      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(delLabel)}</button>`
-      : ''
-  const hasNotes = showNotesField || current.description.trim() !== ''
-  const notesHtml = hasNotes
-    ? `<div class="col-meta-notes lf-reveal">
-        <input id="col-desc" class="lf-input col-desc-input" type="text" maxlength="240" value="${escapeHtml(current.description)}" placeholder="${escapeHtml(c.notesPh)}" />
-      </div>`
-    : `<div class="col-meta-notes"><button type="button" class="lf-chip is-compact" data-open-notes="1">+ ${escapeHtml(c.addNotesChip)}</button></div>`
-  const isHr = current.locale === 'hr'
-  return `
-    <div class="col-meta-header" data-field="title">
-      <div class="col-meta-main">
-        <input id="col-title" class="col-title-edit" type="text" maxlength="80" value="${escapeHtml(current.title)}" placeholder="${escapeHtml(c.namePh)}" aria-label="${escapeHtml(c.namePh)}" />
-        <div class="col-lang-track" role="radiogroup" aria-label="Language">
-          <button type="button" class="col-lang-seg ${isHr ? 'is-on' : ''}" data-draft-locale="hr" aria-checked="${String(isHr)}">HR</button>
-          <button type="button" class="col-lang-seg ${isHr ? '' : 'is-on'}" data-draft-locale="en" aria-checked="${String(!isHr)}">EN</button>
-        </div>
-      </div>
-      <p class="lf-error col-title-err" data-error-for="title" role="alert" hidden></p>
-      ${notesHtml}
-      <div class="col-btn-row col-head-actions">
-        <button type="button" class="col-btn is-primary" data-col-save="1">${escapeHtml(saveLabel)}</button>
-        <button type="button" class="col-btn" data-col-export="1">${escapeHtml(c.exportBtn)}</button>
-        ${delBtn}
-      </div>
-    </div>`
-}
-
 function renderEditor(): void {
   const el = byId('col-editor')
   const c = COL_UI[locale]
@@ -183,7 +147,7 @@ function renderEditor(): void {
       : ''
 
   el.innerHTML = `
-    ${renderMetaHeaderHtml(draft, c)}
+    ${renderMetaHeaderHtml(draft, c, { dirty, deleteArmed: Date.now() < deleteArmedUntil, showNotesField })}
 
     <div class="col-composer">
       <div class="col-composer-head">
@@ -328,6 +292,22 @@ async function removeDraft(): Promise<void> {
   showToast(en() ? 'Collection deleted' : 'Kolekcija obrisana')
 }
 
+async function autoSaveLocalDraft(): Promise<void> {
+  if (account.signedIn || draft === null || draft.title.trim() === '') return
+  const res = await savePartyCollection(account, draft)
+  if (!res.ok) return
+  const saved = res.collection
+  const idx = collections.findIndex((c) => c.id === saved.id)
+  if (idx === -1) collections.unshift(saved)
+  else collections[idx] = saved
+  selectedId = saved.id
+  draft = { ...saved, items: saved.items.map((i) => ({ ...i })) }
+  dirty = false
+  renderList()
+  const saveBtn = document.querySelector('[data-col-save]')
+  if (saveBtn !== null) saveBtn.textContent = COL_UI[locale].saveClean
+}
+
 function commitItem(): void {
   if (draft === null) return
   syncMetaInputsToDraft()
@@ -359,6 +339,7 @@ function commitItem(): void {
   resetDrawers()
   dirty = true
   renderEditor()
+  void autoSaveLocalDraft()
   const nextId = draft.gameId === 'quiz' ? 'ci-prompt' : 'ci-statement'
   document.getElementById(nextId)?.focus()
 }
@@ -413,6 +394,7 @@ function moveDraftItem(idx: number, delta: -1 | 1): void {
   else if (editingItemIdx === nextIdx) editingItemIdx = idx
   dirty = true
   renderEditor()
+  void autoSaveLocalDraft()
 }
 
 function editDraftItem(idx: number): void {
@@ -438,6 +420,7 @@ function deleteDraftItem(idx: number): void {
   else if (editingItemIdx !== null && editingItemIdx > idx) editingItemIdx -= 1
   dirty = true
   renderEditor()
+  void autoSaveLocalDraft()
 }
 
 function readDataIndex(el: Element, attr: string): number | null {
@@ -537,6 +520,7 @@ function handleComposerMetaClick(target: Element): boolean {
       draft.locale = val
       dirty = true
       syncDraftLocalePills(val, COL_UI[locale].saveDirty)
+      void autoSaveLocalDraft()
     }
     return true
   }
@@ -669,8 +653,8 @@ function bindEvents(): void {
       renderEditor()
       showToast(
         en()
-          ? `Imported ${draft.items.length} entries — click Save to keep`
-          : `Uvezeno ${draft.items.length} stavki — klikni Spremi`,
+          ? `Imported ${draft.items.length} entries. Click Save to keep.`
+          : `Uvezeno ${draft.items.length} stavki. Klikni Spremi.`,
       )
     })
   })
@@ -708,6 +692,12 @@ function bindEvents(): void {
     if (event.key === 'mp:authToken') {
       void refreshAccountAndCollections(true)
     }
+  })
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!dirty) return
+    event.preventDefault()
+    event.returnValue = ''
   })
 }
 
