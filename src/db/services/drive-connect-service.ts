@@ -110,14 +110,18 @@ export type DriveStatus =
   | { known: true; connected: boolean; email?: string }
   | { known: false }
 
-export async function fetchDriveStatus(): Promise<DriveStatus> {
+export async function fetchDriveStatus(
+  options: { userAction?: boolean } = {},
+): Promise<DriveStatus> {
   const token = getAuthToken()
   if (token == null || token === '') return { known: true, connected: false }
   let res: Response
   try {
-    res = await fetchWithDeadline(`${requireBaseUrl()}/api/auth/drive/status`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    res = await fetchWithDeadline(
+      `${requireBaseUrl()}/api/auth/drive/status`,
+      { headers: { Authorization: `Bearer ${token}` } },
+      { userAction: options.userAction === true },
+    )
   } catch {
     return { known: false }
   }

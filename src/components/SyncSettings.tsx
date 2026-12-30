@@ -27,7 +27,9 @@ import { storageEstimate } from '@/db/durable-write'
 import { isStoragePersisted, requestPersistentStorage, } from '@/db/persistent-storage'
 import { accountHeld, takeDriveConnectResult } from '@/db/services/auth-service'
 import { finishDriveConnect } from '@/db/services/drive-connect-service'
+import { refreshSyncedPlaylists } from '@/db/services/playlist-drive-sync'
 import { readLibraryManifests, syncLibraryList, } from '@/db/services/song-manifest-service'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { isStandalone, needsIosInstallHint } from '@/lib/pwa-install'
 import { backUpToDrive, connectDrive, disconnectDriveSync, driveBusy, driveEmail, driveError, driveFolderId, driveJob, driveJobFailures, driveJobStopping, driveScan, driveState, refreshDriveStatus, restoreFromDrive, scanDrive, stopDriveJob, } from '@/stores/drive-sync-store'
 import { getAllUvrSessions, whenSessionStoreReady } from '@/stores/uvr-store'
@@ -35,6 +37,7 @@ import { LinkChain, RotateCcw } from './icons'
 import { InstallAppButton } from './InstallAppButton'
 import panel from './SettingsPanel.module.css'
 import { Spinner } from './shared/Spinner'
+import { SyncDrivePlaylists } from './SyncDrivePlaylists'
 import styles from './SyncSettings.module.css'
 
 /** Why a connect attempt came back without a grant. */
@@ -149,6 +152,9 @@ export const SyncSettings: Component = () => {
       const freshConnect = result !== null && 'ok' in result && result.ok
       if (driveScan() === null || freshConnect) {
         void scanDrive()
+      }
+      if (!IS_NATIVE_BUILD) {
+        void refreshSyncedPlaylists()
       }
     } catch {
       setConnectRefusal('Could not check your Google Drive.')
@@ -330,7 +336,12 @@ export const SyncSettings: Component = () => {
               type="button"
               class={`${panel.settingsActionBtn} ${styles.iconAction}`}
               disabled={driveBusy()}
-              onClick={() => void scanDrive({ userAction: true })}
+              onClick={() => {
+                void scanDrive({ userAction: true })
+                if (!IS_NATIVE_BUILD) {
+                  void refreshSyncedPlaylists({ userAction: true })
+                }
+              }}
               aria-label="Check Drive again"
               title="Check Drive again"
             >
@@ -615,6 +626,8 @@ export const SyncSettings: Component = () => {
                 </button>
               </Show>
             </div>
+
+            {IS_NATIVE_BUILD ? null : <SyncDrivePlaylists />}
 
             <p class={styles.note}>
               Songs are stored in a MercuryPitch folder in your Drive — one file

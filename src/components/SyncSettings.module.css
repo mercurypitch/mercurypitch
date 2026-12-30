@@ -201,3 +201,75 @@
   line-height: 1.5;
   color: var(--warning, #d29922);
 }
+
+.playlistBlock {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, #30363d);
+}
+
+.playlistRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+}
+
+.playlistRow + .playlistRow {
+  border-top: 1px solid var(--border, #30363d);
+}
+
+.playlistMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.statusOk {
+  color: var(--accent, #58a6ff);
+  font-weight: 500;
+}
+
+.statusPending {
+  color: var(--warning, #d29922);
+  font-weight: 500;
+}
+
+.playlistSyncBtn {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #30363d);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.playlistSyncBtn:hover:not(:disabled) {
+  border-color: var(--accent, #58a6ff);
+  color: var(--accent, #58a6ff);
+}
+
+.playlistSyncBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.driveOnlyTag {
+  flex: none;
+  font-size: 0.72rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-muted);
+}
+
+.inlineLink {
+  color: var(--accent, #58a6ff);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

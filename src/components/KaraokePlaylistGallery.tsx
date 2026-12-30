@@ -6,14 +6,15 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
-import { refreshSyncedPlaylists, syncedPlaylists, } from '@/db/services/playlist-drive-sync'
+import { driveConnectFailureMessage, finishPendingDriveConnect, refreshSyncedPlaylists, syncedPlaylists, takePendingPlaylistSync, } from '@/db/services/playlist-drive-sync'
 import { getAuthToken } from '@/db/services/user-service'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
 import { createPersistedSignal } from '@/lib/storage'
-import { createPlaylist, deletePlaylist, getPlaylistsReactive, playlistSongCount, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { driveState } from '@/stores/drive-sync-store'
+import { createPlaylist, deletePlaylist, getPlaylistsReactive, initKaraokePlaylistStore, playlistSongCount, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckSmall, ChevronDown, ChevronUp, CloudCheck, CloudUpload, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
 import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-playlist-titles'
@@ -80,8 +81,11 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
   const [pendingDelete, setPendingDelete] =
     createSignal<KaraokePlaylistRecord | null>(null)
   // Playlist open in the Party TV Drive sync dialog (web only).
-  const [pendingSync, setPendingSync] =
-    createSignal<KaraokePlaylistRecord | null>(null)
+  const [pendingSync, setPendingSync] = createSignal<{
+    playlist: KaraokePlaylistRecord
+    autoSync?: boolean
+    initialError?: string | null
+  } | null>(null)
 
   onMount(() => {
     if (IS_NATIVE_BUILD) return
@@ -95,9 +99,31 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
         galleryRef?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     }
-    if (getAuthToken() !== null) {
-      void refreshSyncedPlaylists()
-    }
+    void (async () => {
+      const connectResult = await finishPendingDriveConnect()
+      const resumedId = takePendingPlaylistSync()
+      if (resumedId !== null) {
+        if (typeof initKaraokePlaylistStore === 'function') {
+          await initKaraokePlaylistStore()
+        }
+        const match = getPlaylistsReactive().find((p) => p.id === resumedId)
+        if (match !== undefined) {
+          setOpen(true)
+          const refused =
+            connectResult !== null && 'ok' in connectResult && !connectResult.ok
+              ? driveConnectFailureMessage(connectResult.error)
+              : null
+          setPendingSync({
+            playlist: match,
+            autoSync: refused === null && driveState() === 'connected',
+            initialError: refused,
+          })
+        }
+      }
+      if (getAuthToken() !== null) {
+        void refreshSyncedPlaylists()
+      }
+    })()
   })
 
   const confirmDelete = () => {
@@ -272,7 +298,7 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
                                 playlist={pl}
                                 synced={syncedPlaylists()[pl.id] !== undefined}
                                 disabled={playlistSongCount(pl) === 0}
-                                onClick={() => setPendingSync(pl)}
+                                onClick={() => setPendingSync({ playlist: pl })}
                               />
                             )}
                             {/* The web's alone too. The export ends in a
@@ -399,7 +425,9 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
             onClose={playlistExport.close}
           />
           <PlaylistSyncDialog
-            playlist={pendingSync()}
+            playlist={pendingSync()?.playlist ?? null}
+            autoSyncOnOpen={pendingSync()?.autoSync === true}
+            initialError={pendingSync()?.initialError ?? null}
             onClose={() => setPendingSync(null)}
             onOpenSession={props.onOpenSession}
           />

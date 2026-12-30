@@ -17,7 +17,7 @@ import { MPPLAY_FORMAT, MPPLAY_MAX_TRACKS, MPPLAY_VERSION, } from '@/lib/portabl
 import type { QueueEntry } from '@/stores/karaoke-playlist-store'
 import { buildQueue } from '@/stores/karaoke-playlist-store'
 import type { UvrSession } from '@/stores/uvr-store'
-import { getAllUvrSessions, getGroupsReactive } from '@/stores/uvr-store'
+import { getAllUvrSessions, getGroupsReactive, whenSessionStoreReady, } from '@/stores/uvr-store'
 
 export type PlaylistTrackIssue =
   | 'missing_stems'
@@ -73,6 +73,7 @@ const DEFAULT_DEPS: ReadinessProbeDeps = {
   getSessions: () => getAllUvrSessions(),
   getGroups: () => getGroupsReactive(),
   repairIdentities: async () => {
+    await whenSessionStoreReady()
     await repairMissingSongIdentities()
   },
   stemPresence: sessionStemPresence,

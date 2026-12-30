@@ -4,15 +4,16 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, createUniqueId, For, Show } from 'solid-js'
+import { createEffect, createSignal, createUniqueId, For, Show, untrack, } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
 import type { PlaylistSyncOutcome, PlaylistSyncProgress, } from '@/db/services/playlist-drive-sync'
-import { downloadMpplayFile, syncPlaylistToDrive, } from '@/db/services/playlist-drive-sync'
+import { clearPendingPlaylistSync, downloadMpplayFile, stashPendingPlaylistSync, syncPlaylistToDrive, } from '@/db/services/playlist-drive-sync'
 import type { PlaylistReadinessAudit } from '@/db/services/playlist-readiness-service'
 import { auditPlaylistReadiness, describeTrackIssues, } from '@/db/services/playlist-readiness-service'
 import type { EncodeAbort } from '@/lib/portable/portable-audio'
 import { useFocusTrap } from '@/lib/use-focus-trap'
-import { connectDrive, driveState, refreshDriveStatus, } from '@/stores/drive-sync-store'
+import type { DriveConnectionState } from '@/stores/drive-sync-store'
+import { connectDrive, driveBusy, driveError, driveState, refreshDriveStatus, } from '@/stores/drive-sync-store'
 import { CheckSmall, ChevronDown, CloudUpload, Download, Loader2, X, XCircle, } from './icons'
 import styles from './PlaylistSyncDialog.module.css'
 
@@ -20,9 +21,44 @@ interface PlaylistSyncDialogProps {
   playlist: KaraokePlaylistRecord | null
   onClose: () => void
   onOpenSession?: (sessionId: string) => void
+  /** Automatically begin syncing once audit & Drive check confirm connected. */
+  autoSyncOnOpen?: boolean
+  /** One-shot refusal message when returning from a failed/declined Drive connect. */
+  initialError?: string | null
 }
 
 type SyncStep = 'audit' | 'syncing' | 'done' | 'error'
+
+function auditSubtitle(
+  state: DriveConnectionState,
+  checking: boolean,
+  err: string | null,
+): string {
+  if (checking) return 'Checking your Google Drive connection…'
+  if (state === 'connected') {
+    return 'Uploads missing tracks to Drive so you can load this set on TV.'
+  }
+  if (state === 'unknown') {
+    return (
+      err ??
+      'Could not verify your Google Drive connection. Retry below, or save a .mpplay file locally.'
+    )
+  }
+  return 'Connect Google Drive to sync this set, or save a .mpplay file locally.'
+}
+
+function primarySyncLabel(
+  state: DriveConnectionState,
+  checking: boolean,
+  connecting: boolean,
+  issueCount: number,
+): string {
+  if (checking) return 'Checking Drive…'
+  if (connecting) return 'Connecting…'
+  if (state === 'unknown') return 'Retry Drive check'
+  if (state === 'disconnected') return 'Connect Google Drive'
+  return issueCount > 0 ? 'Sync anyway' : 'Sync to Drive'
+}
 
 function progressHeadline(p: PlaylistSyncProgress | null): string {
   if (p === null || p.phase === 'checking') {
@@ -44,6 +80,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
 
   const [step, setStep] = createSignal<SyncStep>('audit')
   const [auditing, setAuditing] = createSignal(false)
+  const [checkingDrive, setCheckingDrive] = createSignal(false)
   const [audit, setAudit] = createSignal<PlaylistReadinessAudit | null>(null)
   const [progress, setProgress] = createSignal<PlaylistSyncProgress | null>(
     null,
@@ -54,62 +91,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
 
   const isOpen = () => props.playlist !== null
 
-  createEffect(() => {
-    const pl = props.playlist
-    if (pl === null) return undefined
-    abortSignal = { aborted: false }
-    setStep('audit')
-    setProgress(null)
-    setOutcome(null)
-    setErrorText(null)
-    setAuditing(true)
-    setAudit(null)
-    let cancelled = false
-    if (driveState() === 'unknown') {
-      void refreshDriveStatus()
-    }
-    void auditPlaylistReadiness(pl)
-      .then((res) => {
-        if (!cancelled) setAudit(res)
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setErrorText(
-            err instanceof Error
-              ? err.message
-              : 'Could not inspect this playlist.',
-          )
-          setStep('error')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setAuditing(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  })
-
-  const close = () => {
-    if (step() === 'syncing') {
-      abortSignal.aborted = true
-    }
-    props.onClose()
-  }
-
-  useFocusTrap(() => dialogRef, {
-    isOpen,
-    onClose: close,
-    initialFocus: () => dialogRef,
-  })
-
-  const handleSync = async () => {
-    const current = audit()
-    if (current === null) return
-    if (driveState() !== 'connected') {
-      await connectDrive()
-      return
-    }
+  const runSync = async (current: PlaylistReadinessAudit): Promise<void> => {
     abortSignal = { aborted: false }
     setStep('syncing')
     setErrorText(null)
@@ -132,6 +114,102 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     }
   }
 
+  createEffect(() => {
+    const pl = props.playlist
+    if (pl === null) return undefined
+    abortSignal = { aborted: false }
+    setStep('audit')
+    setProgress(null)
+    setOutcome(null)
+    setErrorText(untrack(() => props.initialError ?? null))
+    setAuditing(true)
+    setAudit(null)
+    let cancelled = false
+
+    const needsCheck = untrack(() => driveState() !== 'connected')
+    setCheckingDrive(needsCheck)
+    const driveCheck = needsCheck
+      ? refreshDriveStatus({ userAction: true }).finally(() => {
+          if (!cancelled) setCheckingDrive(false)
+        })
+      : Promise.resolve()
+
+    const auditTask = auditPlaylistReadiness(pl)
+      .then((res) => {
+        if (!cancelled) setAudit(res)
+        return res
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorText(
+            err instanceof Error
+              ? err.message
+              : 'Could not inspect this playlist.',
+          )
+          setStep('error')
+        }
+        return null
+      })
+      .finally(() => {
+        if (!cancelled) setAuditing(false)
+      })
+
+    if (untrack(() => props.autoSyncOnOpen === true)) {
+      void Promise.all([auditTask, driveCheck]).then(([res]) => {
+        if (
+          !cancelled &&
+          res !== null &&
+          res.syncableTracks > 0 &&
+          driveState() === 'connected'
+        ) {
+          void runSync(res)
+        }
+      })
+    }
+
+    return () => {
+      cancelled = true
+    }
+  })
+
+  const close = () => {
+    if (step() === 'syncing') {
+      abortSignal.aborted = true
+    }
+    props.onClose()
+  }
+
+  useFocusTrap(() => dialogRef, {
+    isOpen,
+    onClose: close,
+    initialFocus: () => dialogRef,
+  })
+
+  const handleSync = async () => {
+    const current = audit()
+    if (current === null || checkingDrive()) return
+    if (driveState() === 'unknown') {
+      setCheckingDrive(true)
+      setErrorText(null)
+      try {
+        await refreshDriveStatus({ userAction: true })
+      } finally {
+        setCheckingDrive(false)
+      }
+      if (driveState() !== 'connected') return
+    }
+    if (driveState() === 'disconnected') {
+      stashPendingPlaylistSync(current.playlistId)
+      await connectDrive()
+      // connectDrive() navigates away on success; reaching here means it failed.
+      clearPendingPlaylistSync()
+      const err = driveError()
+      if (err !== null && err !== '') setErrorText(err)
+      return
+    }
+    await runSync(current)
+  }
+
   const handleDownload = () => {
     const current = audit()
     if (current === null || current.syncableTracks === 0) return
@@ -149,12 +227,13 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
     return Math.round((a.readyTracks / a.totalTracks) * 100)
   }
 
-  const syncPrimaryLabel = () => {
-    if (driveState() !== 'connected') return 'Connect Google Drive'
-    const a = audit()
-    if (a !== null && a.issueTracks > 0) return 'Sync anyway'
-    return 'Sync to Drive'
-  }
+  const syncPrimaryLabel = () =>
+    primarySyncLabel(
+      driveState(),
+      checkingDrive(),
+      driveBusy(),
+      audit()?.issueTracks ?? 0,
+    )
 
   return (
     <Show when={props.playlist}>
@@ -187,9 +266,7 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                 </h4>
                 <Show when={step() === 'audit'}>
                   <p>
-                    {driveState() === 'connected'
-                      ? 'Uploads missing tracks to Drive so you can load this set on TV.'
-                      : 'Connect Google Drive to sync this set, or save a .mpplay file locally.'}
+                    {auditSubtitle(driveState(), checkingDrive(), driveError())}
                   </p>
                 </Show>
               </div>
@@ -207,6 +284,16 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
 
             <div class={styles.body}>
               <Show when={step() === 'audit'}>
+                <Show when={errorText() !== null}>
+                  <div
+                    class={styles.errorBox}
+                    role="alert"
+                    style={{ 'margin-bottom': '0.85rem' }}
+                  >
+                    <XCircle />
+                    <span>{errorText()}</span>
+                  </div>
+                </Show>
                 <Show
                   when={!auditing() && audit() !== null}
                   fallback={
@@ -418,7 +505,10 @@ export const PlaylistSyncDialog: Component<PlaylistSyncDialogProps> = (
                     type="button"
                     class={styles.btnPrimary}
                     disabled={
-                      auditing() || (audit()?.syncableTracks ?? 0) === 0
+                      auditing() ||
+                      checkingDrive() ||
+                      driveBusy() ||
+                      (audit()?.syncableTracks ?? 0) === 0
                     }
                     onClick={() => void handleSync()}
                   >
