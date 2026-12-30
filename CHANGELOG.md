@@ -5,6 +5,48 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.40] - 2026-12-30
+
+Karaoke Party and Party Games come to your TV, YouTube karaoke gains timed
+lyrics, and karaoke audio, iPhones, and older TVs get sharper.
+
+### Added
+
+- **Karaoke Party on the TV.** Open mercurypitch.com/tv and guests scan the QR
+  code to queue YouTube or MercuryPitch songs, cheer, and get scored.
+- **Party Games on the TV.** Open mercurypitch.com/games for Bez Filtera, a
+  persona debate for 3 to 16 players, and Kviz na Eks, a Croatian pub quiz.
+- **Timed lyrics on YouTube karaoke.** Show synced lyrics beside or below a
+  YouTube video, nudge timing from the phone, and follow a lead-in bar.
+- **The Ear Quiz inside the app.** Start the 26-question ear check directly
+  from MercuryPitch.
+- **One count-in for every first take.** First takes in onboarding and Voice
+  Mirror count 4, 3, 2, 1 right on the recording screen.
+- **Standard LRC export and lyric lookup.** Export timed lyrics as an LRC file
+  for other players, and match songs with noisy file names.
+
+### Changed
+
+- **Original vocals on the TV.** Dial the original singer up or down from a
+  phone or TV remote, with an Off stop and steady timing on slow links.
+- **Host controls and themes on the TV.** Assign active or queued songs to any
+  guest, pick from four themes, and control rooms with a Samsung or LG remote.
+- **Guitar highway and Add music.** The Guitar highway gains bar lines and a
+  clear theme, and Add music matches each room.
+- **Clearer reset warnings.** Settings and the crash screen list what a reset
+  deletes and what an account restores.
+
+### Fixed
+
+- **Cleaner karaoke audio.** Removed clicks on play, pause and preview jumps,
+  fixed a dropped phone sample, and aligned browser-split stems.
+- **Better on iPhones and small screens.** Audio recovers in iPhone Safari,
+  Guitar Pro files open, held fingers skip iOS menus, and sideways rooms fit.
+- **Older TVs and remotes.** Older TVs keep mixed colors and faders, remotes
+  close sheets and reach Play, and the TV pitch dot stays on the playhead.
+- **Smaller things.** The update card works in light mode and returns after
+  Stay. Mixer panels swap only over another. Unsynced songs say why.
+
 ## [0.9.39] - 2026-12-27
 
 Karaoke Night opens on televisions from 2022, and the purchase email says when
