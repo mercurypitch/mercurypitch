@@ -966,7 +966,6 @@
 }
 
 .enterBtn:hover {
-  transform: translateY(-1px);
   filter: brightness(1.06);
   box-shadow: 0 12px 26px rgba(88, 166, 255, 0.38);
 }

@@ -32,6 +32,7 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { copyShareUrl, encodeRoutineForShare } from '@/lib/share-codec'
 import { exerciseHistory } from '@/stores/exercise-history-store'
 import { showNotification } from '@/stores/notifications-store'
+import { openMuseumHall } from '@/stores/onboarding-store'
 import { openAuthModal } from '@/stores/ui-store'
 import { HomeCheckupCardMount } from './HomeCheckupCardMount'
 import styles from './HomePage.module.css'
@@ -61,6 +62,26 @@ const segmentLabels: Record<SegmentKind, string> = {
   exercise: 'Exercise',
   'challenge-prep': 'Challenge',
   cooldown: 'Cool-down',
+}
+
+function IconRoomArch(): JSX.Element {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 14V7.5a5 5 0 0 1 10 0V14" />
+      <path d="M1.5 14h13" />
+      <circle cx="8" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  )
 }
 
 function greeting(): string {
@@ -196,6 +217,16 @@ const HomePage: Component = () => {
               and Tour, and Home's one learning door is the singing course.
               What's new stays: Home is where you arrive. */}
           <div class={styles.headActions}>
+            <button
+              type="button"
+              class={`${styles.headAction} ${styles.headActionHall}`}
+              onClick={() => openMuseumHall()}
+              title="Open the interactive room hall"
+              data-testid="home-rooms-hall"
+            >
+              <IconRoomArch />
+              Rooms
+            </button>
             <a
               class={styles.headAction}
               href={currentLessonHref()}

@@ -31,7 +31,7 @@ import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, isFirstRun, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, isFirstRun, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
@@ -131,11 +131,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     void loadFeaturedPromo()
   })
 
-  /** The launch gift beside the account ask: only for somebody with no
-   *  account to put it in yet. */
+  const isReplay = (): boolean => props.replay === true || replayMode()
+
   const gift = () => (accountHeld() ? null : offeredPromo())
-  // Asks before the welcome's close or a Not now skips the voiceprint or plan.
-  const skip = createSkipConfirm(props, planDueAtOpen, gift, PLAN_SKIP_ASK)
+  const replayHost = {
+    get replay() {
+      return isReplay()
+    },
+  }
+  const skip = createSkipConfirm(replayHost, planDueAtOpen, gift, PLAN_SKIP_ASK)
 
   // Keep shown with the gift card, counted once beside `onboarding_keep`.
   let keepGiftCounted = false
@@ -387,11 +391,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const leave = () => {
     // A replay must not re-close the first run's seen-flag logic —
     // it was already set the first time through.
-    if (props.replay === true) closeOnboarding()
+    if (isReplay()) closeOnboarding()
     else finishOnboarding()
   }
 
-  const leaveByLink = () => leaveOnboardingByLink(props.replay === true)
+  const leaveByLink = () => leaveOnboardingByLink(isReplay())
 
   /** To a room with a page of its own (Karaoke Night, the Mirror, a lesson).
    *  The flow is over at once and stays drawn until that page is here. */
@@ -490,13 +494,13 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   // Direct jump from Beat 1's museum room portal: skips survey on first run.
   const handleSkyRoom = (target: RoomTarget) => {
     trackOnboarding('onboarding_map_room')
-    if (props.replay !== true) markPlanShown('welcome-skip')
+    if (!isReplay()) markPlanShown('welcome-skip')
     goTo(target)
   }
 
   /** True once this visitor has already walked onboarding or finished a voiceprint. */
   const voiceIntroDone = (): boolean =>
-    props.replay === true || !isFirstRun() || voiceprint() !== null
+    isReplay() || !isFirstRun() || voiceprint() !== null
 
   // aria-modal is a claim; holding focus is what makes it true. Without
   // the trap the overlay never took focus, so the first Tab landed in the
@@ -682,7 +686,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
           <Match when={currentBeat() === 'map'}>
             <BeatMap
               voiceprint={voiceprint()}
-              replay={props.replay}
+              replay={isReplay()}
               onEnter={handleEnterRoom}
               onTour={handleRoomTour}
               onDone={handleDone}
@@ -742,17 +746,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               }}
             />
           </div>
-          {/* One way out, top right, and never two (owner decisions V1 and
-            V8). The welcome's is a close button: the beat itself carries
-            one action. Everywhere else it is "Not now", in words. On Keep
-            it declines the account and moves on (to the four questions
-            while the plan is due, else the Map), at full contrast:
-            declining is an answer to the question on screen. On
-            the Fork it is the old "Take me in" card, so it lands past the
-            walk without a voiceprint. On the other beats it lands there
-            too (V9). The questions and the plan carry their own Not now,
-            in the corner of their own box, so the rail adds none. The Map
-            is the last beat; its rooms are the way out. */}
+          {/* One way out, top right (owner decisions V1 and V8): Not now on
+            Keep declines the account; on Fork/voiceprint/first-light it skips
+            ahead to questions or Map. Questions, Map and BeatMuseum carry their
+            own exits so the rail adds none. */}
           <Switch>
             <Match when={currentBeat() === 'keep'}>
               <button
