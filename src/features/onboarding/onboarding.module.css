@@ -727,6 +727,109 @@
   color: var(--ob-ink);
 }
 
+/* Option A1: quiet link under the voice-first CTA for visitors who landed on /
+   looking for instruments, Ear Lab, Jam, Studio or Free Lessons. Keeps a 44 px
+   tap target without inflating vertical spacing above the legal line. */
+.skyEscape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ob-ink-2);
+}
+
+.skyEscapeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ob-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ob-blue) 58%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition:
+    color 0.2s var(--ob-ease),
+    text-decoration-color 0.2s var(--ob-ease);
+}
+
+.skyEscapeLink:hover {
+  color: var(--ob-blue);
+  text-decoration-color: var(--ob-blue);
+}
+
+.skyEscapeLink:focus-visible {
+  outline: 2px solid var(--ob-blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skyEscapeArrow {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.2s var(--ob-ease);
+}
+
+.skyEscapeArrowOpen {
+  transform: rotate(90deg);
+}
+
+.skyRoomDrawer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 520px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ob-blue) 32%, var(--ob-rule));
+  background: var(--ob-card-solid);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  animation: beatIn 0.25s var(--ob-ease) both;
+}
+
+.skyRoomPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--ob-rule);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ob-card) 78%, transparent);
+  color: var(--ob-ink-2);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ob-ease),
+    background-color 0.2s var(--ob-ease),
+    color 0.2s var(--ob-ease);
+}
+
+.skyRoomPill:hover {
+  border-color: color-mix(in srgb, var(--ob-blue) 58%, var(--ob-rule));
+  background: color-mix(in srgb, var(--ob-blue) 14%, var(--ob-card));
+  color: var(--ob-ink);
+}
+
+.skyRoomPill:focus-visible {
+  outline: 2px solid var(--ob-blue);
+  outline-offset: 2px;
+}
+
 /* ── Actions ─────────────────────────────────────────────────── */
 
 .actions {
@@ -1902,7 +2005,8 @@
 /* ── Motion ──────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .beat {
+  .beat,
+  .skyRoomDrawer {
     animation: none;
   }
 
@@ -1919,6 +2023,9 @@
   .secondary,
   .roomCard,
   .sideDoor,
+  .skyEscapeLink,
+  .skyEscapeArrow,
+  .skyRoomPill,
   .railNotNow,
   .railClose,
   .railAction {
@@ -2147,6 +2254,11 @@
     vertical-align: top;
   }
 
+  .skyRoomPill {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
   /* The lesson's cover narrower beside the words, still whole. */
   .lessonCard {
     align-items: center;
@@ -2198,8 +2310,13 @@
   }
 
   .skyBeat .actions,
+  .skyBeat .skyEscape,
   .skyBeat .consent {
     margin-top: 0;
+  }
+
+  .skyBeat .skyEscape {
+    font-size: 0.8rem;
   }
 
   .skyBeat .primaryLarge {

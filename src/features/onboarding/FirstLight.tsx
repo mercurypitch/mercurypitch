@@ -499,6 +499,16 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     goTo(target)
   }
 
+  /**
+   * Direct jump from Beat 1's "Pick a room" drawer: skips the voice check and
+   * four-question survey on first run and opens the chosen room straight away.
+   */
+  const handleSkyRoom = (target: RoomTarget) => {
+    trackOnboarding('onboarding_map_room')
+    if (props.replay !== true) markPlanShown('welcome-skip')
+    goTo(target)
+  }
+
   // aria-modal is a claim; holding focus is what makes it true. Without
   // the trap the overlay never took focus, so the first Tab landed in the
   // obscured app behind it (CLAUDE-JOURNEY-018). Same shared trap as every
@@ -628,7 +638,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       <div ref={frameRef} class={styles.frame} tabIndex={-1}>
         <Switch>
           <Match when={currentBeat() === 'sky'}>
-            <BeatSky onContinue={() => advanceBeat()} />
+            <BeatSky
+              onContinue={() => advanceBeat()}
+              onEnterRoom={handleSkyRoom}
+            />
           </Match>
           <Match when={currentBeat() === 'first-light'}>
             <BeatFirstLight

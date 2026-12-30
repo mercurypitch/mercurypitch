@@ -15,7 +15,7 @@
 // and in words a first-timer already owns: no "harmonics", no "orbs".
 
 import type { ActiveTab } from '@/features/tabs/constants'
-import { TAB_ANALYSIS, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, } from '@/features/tabs/constants'
+import { TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import { currentLessonHref } from '@/lib/current-lesson'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { OnboardingFunnelEvent } from '@/lib/funnel-event-catalog'
@@ -211,6 +211,77 @@ export const SIDE_DOORS: readonly SideDoor[] = [
       return { kind: 'page', href: currentLessonHref() }
     },
     event: 'onboarding_map_door_lessons',
+    webOnly: true,
+  },
+]
+
+export interface SkyDoor {
+  id:
+    | 'piano'
+    | 'guitar'
+    | 'drums'
+    | 'karaoke'
+    | 'ear-lab'
+    | 'jam'
+    | 'studio'
+    | 'lessons'
+  label: string
+  target: RoomTarget
+  /** Web-only standalone pages omitted in the native build. */
+  webOnly?: true
+}
+
+/**
+ * Direct doors offered under Beat 1's "Pick a room" link for visitors who
+ * landed on the root URL looking for instruments, Ear Lab, Jam, Studio or
+ * Free Lessons rather than the 60-second voice check.
+ */
+export const SKY_DOORS: readonly SkyDoor[] = [
+  {
+    id: 'piano',
+    label: 'Piano',
+    target: { kind: 'page', href: '/piano-night' },
+    webOnly: true,
+  },
+  {
+    id: 'guitar',
+    label: 'Guitar',
+    target: { kind: 'page', href: '/guitar-night' },
+    webOnly: true,
+  },
+  {
+    id: 'drums',
+    label: 'Drums',
+    target: { kind: 'page', href: '/drum-night' },
+    webOnly: true,
+  },
+  {
+    id: 'karaoke',
+    label: 'Karaoke',
+    target: { kind: 'page', href: '/karaoke-night' },
+    webOnly: true,
+  },
+  {
+    id: 'ear-lab',
+    label: 'Ear Lab',
+    target: { kind: 'tab', tab: TAB_EAR_LAB },
+  },
+  {
+    id: 'jam',
+    label: 'Jam Rooms',
+    target: { kind: 'tab', tab: TAB_JAM },
+  },
+  {
+    id: 'studio',
+    label: 'Studio',
+    target: { kind: 'tab', tab: TAB_STUDIO_NIGHT },
+  },
+  {
+    id: 'lessons',
+    label: 'Free Lessons',
+    get target(): RoomTarget {
+      return { kind: 'page', href: currentLessonHref() }
+    },
     webOnly: true,
   },
 ]
