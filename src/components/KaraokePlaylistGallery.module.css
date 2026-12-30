@@ -197,8 +197,76 @@
 
 .cardActions {
   display: flex;
+  align-items: center;
   gap: 0.15rem;
   flex-shrink: 0;
+}
+
+.syncPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding: 0 0.55rem;
+  margin-right: 0.2rem;
+  border-radius: 0.45rem;
+  border: 1px solid
+    color-mix(in srgb, var(--accent, #58a6ff) 34%, var(--border, #30363d));
+  background: color-mix(
+    in srgb,
+    var(--accent, #58a6ff) 10%,
+    var(--bg-secondary, #161b22)
+  );
+  color: color-mix(in srgb, var(--accent, #58a6ff) 86%, white);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.syncPill:hover:not(:disabled) {
+  border-color: var(--accent, #58a6ff);
+  background: color-mix(
+    in srgb,
+    var(--accent, #58a6ff) 18%,
+    var(--bg-secondary, #161b22)
+  );
+  color: #ffffff;
+}
+
+.syncPill:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.syncPillSynced {
+  border-color: var(--border, #30363d);
+  background: var(--bg-tertiary, #21262d);
+  color: var(--fg-primary, #c9d1d9);
+}
+
+[data-theme='light'] .syncPill {
+  color: var(--accent, #0969da);
+}
+
+@media (max-width: 520px) {
+  .syncPill {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    justify-content: center;
+    margin-right: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent, #58a6ff);
+  }
+  .syncPillLabel {
+    display: none;
+  }
 }
 
 .iconBtn {

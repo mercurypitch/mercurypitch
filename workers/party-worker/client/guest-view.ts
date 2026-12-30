@@ -17,7 +17,7 @@ import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { onOriginalTap, originalButton, originalSlider, showLevel, } from './guest-original'
 import type { SongNews } from './guest-songs'
-import { hasSong, retry, tripNews } from './guest-songs'
+import { hasLibrarySource, hasSong, retry, slidingWindowSummary, transferProgress, tripNews, } from './guest-songs'
 import { hidesTvPage, isHost, isMine, isUploader, phone } from './guest-state'
 import { myTurn } from './guest-turn'
 import { onVideoLyricsTap, renderHostVideoLyrics } from './guest-video-lyrics'
@@ -565,11 +565,24 @@ function rowMenu(
   return `<div class="menu">${first}${up}${down}${assign}${removeButton(item, true)}</div>`
 }
 
-function songText(item: PublicItem, note: string): string {
+function songText(
+  item: PublicItem,
+  note: string,
+  state: PublicState | null = phone.party,
+): string {
   const src = item.media.kind === 'youtube' ? ICON_SRC_YT : ICON_SRC_MP
+  const me =
+    state === null
+      ? undefined
+      : state.guests.find((g) => g.id === phone.guestId)
+  const isMyName = me !== undefined && item.guestName === me.name
+  const whoHtml =
+    item.unassigned === true
+      ? '<span class="name is-unassigned">Unassigned</span>'
+      : `<span class="name" ${inkAttr(item.guestId)}>${isMine(item) && isMyName ? 'You' : escapeHtml(item.guestName)}</span>`
   return (
     `<span class="meta"><span class="title">${escapeHtml(displayTitle(item.title))}</span>` +
-    `<span class="who"><span class="name" ${inkAttr(item.guestId)}>${isMine(item) ? 'You' : escapeHtml(item.guestName)}</span>${src}${note}</span></span>`
+    `<span class="who">${whoHtml}${src}${note}</span></span>`
   )
 }
 
@@ -609,10 +622,29 @@ function myNews(item: PublicItem): News | null {
   if (news === null) return null
   const { id } = item
   let button: News['button'] = null
-  if (item.arrival === 'missing' && !hasSong(item.media.id))
+  if (
+    item.arrival === 'missing' &&
+    !hasSong(item.media.id) &&
+    !hasLibrarySource(item.media.id)
+  )
     button = { act: 'pick', label: 'Pick it again', id }
   else if (news.isTrouble) button = { act: 'retry', label: 'Try again', id }
   return { ...news, button }
+}
+
+function quickAssignHtml(
+  state: PublicState,
+  item: PublicItem,
+  host: boolean,
+): string {
+  if (item.unassigned !== true || !canAssign(state, host)) return ''
+  return `<button type="button" class="q-assign" data-act="assign-open" data-id="${escapeHtml(item.id)}">${ICON_ASSIGN}<span>Assign</span></button>`
+}
+
+function progressBarHtml(item: PublicItem): string {
+  const progress = transferProgress(item)
+  if (progress === null || progress <= 0 || progress >= 1) return ''
+  return `<span class="q-bar" style="width:${Math.round(progress * 100)}%" aria-hidden="true"></span>`
 }
 
 function queueRow(
@@ -627,17 +659,20 @@ function queueRow(
   const trip = isOnTop
     ? ''
     : newsHtml(myNews(item) ?? (isFirst ? videosNews(item) : null))
-  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
+  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item), state)}`
   const host = isHost()
   // With one song waiting and no other guests, or a guest's own, there is only Remove.
   const hasMenu = host && (queue.length > 1 || canAssign(state, host))
   const isOpen = hasMenu && openRow === item.id
+  const quickAssign = quickAssignHtml(state, item, host)
   const bin = mine || host ? removeButton(item, false) : ''
+  const trailing = quickAssign === '' ? ICON_MORE : ''
   const row = hasMenu
-    ? `<button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${ICON_MORE}</button>`
+    ? `<div class="row-wrap"><button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${trailing}</button>${quickAssign}</div>`
     : `<div class="row">${text}${bin}</div>`
+  const bar = progressBarHtml(item)
   return (
-    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}` +
+    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}${bar}` +
     `${isOpen ? rowMenu(state, item, index, queue.length) : ''}</li>`
   )
 }
@@ -652,6 +687,12 @@ function renderQueue(state: PublicState): void {
           .map((item, index) => queueRow(state, item, index, queue))
           .join(''),
   )
+  const noteEl = document.getElementById('queue-window-note')
+  if (noteEl !== null) {
+    const summary = slidingWindowSummary()
+    noteEl.hidden = summary === ''
+    noteEl.textContent = summary
+  }
 }
 
 // ── Played ───────────────────────────────────────────────────

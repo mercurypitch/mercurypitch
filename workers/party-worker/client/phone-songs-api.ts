@@ -25,6 +25,29 @@ export interface LibrarySong {
   readonly inDrive: boolean
 }
 
+export interface LibraryPlaylistTrack {
+  readonly fileHash: string
+  readonly title: string
+  readonly durationSec?: number
+  readonly singerName?: string
+  readonly vocalVolume?: number
+  readonly keyShift?: number
+}
+
+export interface LibraryPlaylist {
+  readonly id: string
+  readonly name: string
+  readonly source: 'drive' | 'local' | 'file'
+  readonly updatedAt: string
+  readonly tracks: readonly LibraryPlaylistTrack[]
+  readonly unassignedCount: number
+  readonly singers: readonly string[]
+}
+
+export type OpenedPlaylist =
+  | { ok: true; playlist: LibraryPlaylist }
+  | { ok: false; error: string }
+
 export type OpenedSong =
   | { ok: true; song: PhoneSongInfo }
   | { ok: false; problem: SongFileProblem | LibraryProblem }
@@ -49,15 +72,23 @@ export interface Sending {
 export interface PhoneSongsModule {
   /** Reads a song file and keeps what the TV needs of it. */
   open(file: File): Promise<OpenedSong>
+  /** Reads a local `.mpplay` JSON playlist file. */
+  openPlaylist(file: File): Promise<OpenedPlaylist>
   /** The app's songs in this browser, newest first. Only the app's own web
    * address has any: a browser keeps each site's data to itself. */
   library(): Promise<LibrarySong[]>
+  /** The app's karaoke playlists in this browser, newest first. */
+  libraryPlaylists(): Promise<LibraryPlaylist[]>
   /** The songs in the owner's Google Drive, newest first, or null where nobody
    * is signed in to the app or no Drive is connected. `api` is the app's
    * server. Rejects when it can't be reached. */
   drive(api: string): Promise<LibrarySong[] | null>
+  /** The `.mpplay` playlists in the owner's Google Drive, newest first. */
+  drivePlaylists(api: string): Promise<LibraryPlaylist[] | null>
   /** Gets one of either ready to send. */
   take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
+  /** Drops cached songs outside `keepIds` once memory holds more than needed. */
+  prune(keepIds: readonly string[]): void
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */
   send(

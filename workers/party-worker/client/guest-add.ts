@@ -7,6 +7,7 @@ import type { ClientMessage, Media, PublicState, ServerMessage, } from '../src/p
 import { ERROR_TEXT, sameMedia } from '../src/protocol'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { bindPlaylists, handlePickedPlaylistFile, renderPlaylists, } from './guest-playlists'
 import { accountLabel, askDrive, driveState, isSignedIn, mySongIds, mySongs, openSong, readiness, takeSong, } from './guest-songs'
 import { phone } from './guest-state'
 import type { LibrarySong } from './phone-songs-api'
@@ -14,7 +15,7 @@ import type { LibrarySong } from './phone-songs-api'
 type Result = Extract<ServerMessage, { t: 'result' }>
 type AddMessage = Extract<
   ClientMessage,
-  { t: 'add' | 'addExample' | 'addPhone' }
+  { t: 'add' | 'addExample' | 'addPhone' | 'addPlaylist' }
 >
 
 /** The last song asked for, by its number. */
@@ -304,6 +305,7 @@ function renderFileButton(): void {
 export function renderAdd(): void {
   renderAddButton()
   renderMine()
+  renderPlaylists()
   renderExamples()
   renderFileButton()
 }
@@ -347,10 +349,18 @@ export function bindAdd(): void {
   byId('pick-song').addEventListener('click', () => file.click())
   file.addEventListener('change', () => {
     const picked = file.files === null ? null : file.files[0]
-    if (picked !== null && picked !== undefined)
-      addOwn('Reading the song…', () => openSong(picked))
+    if (picked !== null && picked !== undefined) {
+      if (picked.name.trim().toLowerCase().endsWith('.mpplay')) {
+        handlePickedPlaylistFile(picked)
+      } else addOwn('Reading the song…', () => openSong(picked))
+    }
     // The same file can be picked again.
     file.value = ''
+  })
+  bindPlaylists({
+    sendBatch: (build) => ask(build),
+    setStatus: setAddStatus,
+    canAddNow: canAddMine,
   })
   const input = field()
   input.addEventListener('input', () => {

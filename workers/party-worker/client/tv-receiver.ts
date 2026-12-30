@@ -11,12 +11,11 @@ import type { ClientMessage, IceServer, PublicItem, PublicState, } from '../src/
 import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader, Trouble } from './song-link'
 import { answerTo, FULL, GOT_IT, isRelayed, openLink, troubleBetween, waysOf, } from './song-link'
+import { computeTvCacheBudget, probeTvStorageNote } from './tv-budget'
 import { createTurns } from './tv-turns'
 import type { VoiceIn } from './voice-in'
 import { takeVoice } from './voice-in'
 
-/** Sound kept for songs that wait or played: about 16 of four minutes. */
-const MAX_KEPT_BYTES = 96 * 1024 * 1024
 const MAX_STAGE_BYTES = 4 * 1024 * 1024
 /** From asking a phone to its first byte. */
 const CONNECT_MS = 15000
@@ -111,6 +110,8 @@ function readHeader(raw: unknown, songId: string): SongHeader | null {
 
 export function createReceiver(events: ReceiverEvents): SongReceiver {
   const receives = typeof RTCPeerConnection === 'function'
+  const maxKeptBytes = computeTvCacheBudget()
+  probeTvStorageNote(events.onNote)
   /** Oldest first, so the first one no longer waiting is the first to go. */
   let kept: { id: string; song: ReceivedSong }[] = []
   /** Phone songs in the queue or on stage, in the order they are sung. */
@@ -286,7 +287,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     const pinned = kept.filter(
       (entry) => isCurrentSong(entry.id) || rankOf(entry.id) <= rank,
     )
-    return bytesOf(pinned) + bytes <= MAX_KEPT_BYTES
+    return bytesOf(pinned) + bytes <= maxKeptBytes
   }
 
   function stopVoicesFor(songId: string): number {
@@ -297,7 +298,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   }
 
   function dropLaterSongs(targetRank: number, total: number): boolean {
-    if (total <= MAX_KEPT_BYTES || !Number.isFinite(targetRank)) return false
+    if (total <= maxKeptBytes || !Number.isFinite(targetRank)) return false
     let droppedWaiting = false
     const later = kept
       .filter(
@@ -305,7 +306,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       )
       .sort((a, b) => rankOf(b.id) - rankOf(a.id))
     for (const victim of later) {
-      if (total <= MAX_KEPT_BYTES) break
+      if (total <= maxKeptBytes) break
       total -= victim.song.audio.size + voiceBytes(victim)
       total -= stopVoicesFor(victim.id)
       tooBig[victim.id] = victim.song.audio.size
@@ -321,13 +322,13 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   function makeRoomFor(itemId: string | null, bytes: number): void {
     let total = allBytesOf(kept) + bytes
     kept = kept.filter((entry) => {
-      if (total <= MAX_KEPT_BYTES || isWanted(entry)) return true
+      if (total <= maxKeptBytes || isWanted(entry)) return true
       total -= entry.song.audio.size + voiceBytes(entry)
       return false
     })
     const mayGo = waiting.filter((item) => item.id !== currentId).reverse()
     for (const { media } of mayGo) {
-      if (total <= MAX_KEPT_BYTES) return
+      if (total <= maxKeptBytes) return
       total -= stopVoicesFor(media.id)
       kept = kept.map((entry) => {
         if (entry.id !== media.id || entry.song.voice === null) return entry
@@ -348,7 +349,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   ): void {
     const voice = takeVoice(link, channel, {
       fits: (bytes) =>
-        allBytesOf(kept.filter(isWanted)) + bytes <= MAX_KEPT_BYTES,
+        allBytesOf(kept.filter(isWanted)) + bytes <= maxKeptBytes,
       onHere: (sound) => {
         makeRoomFor(null, sound.size)
         kept = kept.map((entry) =>
@@ -413,7 +414,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       // Nothing is wrong with it: it comes once another was sung.
       tooBig[from.songId] = audioBytes
       goodbye(from, channel, FULL)
-      events.onNote(`no room yet for a phone song: ${audioBytes} bytes`)
+      events.onNote(
+        `no room yet for a phone song: ${audioBytes} bytes (budget ${Math.round(maxKeptBytes / (1024 * 1024))} MB)`,
+      )
       events.onChange()
       askNext()
       return

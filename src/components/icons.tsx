@@ -1869,3 +1869,38 @@ export const Key: Component<{ size?: number }> = (p) => (
     <path d="M20.5 12v2.5" />
   </svg>
 )
+
+export const CloudUpload: Component<{ size?: number }> = (p) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    width={p.size ?? 16}
+    height={p.size ?? 16}
+    aria-hidden="true"
+  >
+    <path d="M12 13v8" />
+    <path d="m8 17 4-4 4 4" />
+    <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
+  </svg>
+)
+
+export const CloudCheck: Component<{ size?: number }> = (p) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    width={p.size ?? 16}
+    height={p.size ?? 16}
+    aria-hidden="true"
+  >
+    <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" />
+    <path d="m9 15 2 2 4-4" />
+  </svg>
+)

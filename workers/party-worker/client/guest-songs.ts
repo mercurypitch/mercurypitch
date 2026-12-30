@@ -5,7 +5,7 @@
 import type { IceServer, PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
 import { hidesTvPage, isUploader, phone } from './guest-state'
-import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
+import type { LibraryPlaylist, LibrarySong, OpenedPlaylist, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 import type { Trouble } from './song-link'
 
 const PROBLEM_TEXT = {
@@ -58,10 +58,16 @@ const trips: Record<string, Trip> = {}
 let sending: { itemId: string; n?: number; link: Sending } | null = null
 /** The app's songs in this browser, empty anywhere but on its own address. */
 let library: LibrarySong[] = []
+/** The app's playlists in this browser. */
+let libraryLists: LibraryPlaylist[] = []
 /** Those in the owner's Google Drive. */
 let inDrive: LibrarySong[] = []
+/** `.mpplay` manifests found in the owner's Google Drive. */
+let driveLists: LibraryPlaylist[] = []
 export type DriveState = 'unasked' | 'asking' | 'none' | 'failed' | 'listed'
 let driveIs: DriveState = 'unasked'
+/** Upcoming uncached songs staged ahead on this phone (well inside MAX_PAGE_SONGS=12). */
+const STAGING_WINDOW = 5
 /** Where the app keeps its sign-in on its own address (storage-port.ts). */
 const SIGN_IN_KEY = 'mp:authToken'
 let lastAuthToken = ''
@@ -100,16 +106,50 @@ function songOrProblem(
     .catch(() => PROBLEM_TEXT.not_loaded)
 }
 
-/** Reads the picked file. */
+/** Reads the picked song file. */
 export function openSong(file: File): Promise<PhoneSongInfo | string> {
   return songOrProblem((module) => module.open(file))
 }
 
-// ── The app's songs on this phone, and in its owner's Drive ──
+/** Reads a picked `.mpplay` playlist file. */
+export function openPlaylistFile(file: File): Promise<OpenedPlaylist> {
+  return loadReader()
+    .then((module) => module.openPlaylist(file))
+    .catch(() => ({ ok: false, error: PROBLEM_TEXT.not_loaded }))
+}
+
+// ── The app's songs & playlists on this phone, and in its owner's Drive ──
 
 export function mySongs(): LibrarySong[] {
   const here = library.map((song) => song.id)
   return library.concat(inDrive.filter((song) => here.indexOf(song.id) === -1))
+}
+
+export function myPlaylists(): LibraryPlaylist[] {
+  const byId: Record<string, LibraryPlaylist> = {}
+  const order: string[] = []
+  const put = (list: LibraryPlaylist): void => {
+    const prev = byId[list.id]
+    if (prev === undefined) {
+      byId[list.id] = list
+      order.push(list.id)
+      return
+    }
+    if (list.source === 'drive' && prev.source !== 'drive') {
+      byId[list.id] = list
+    } else if (list.updatedAt > prev.updatedAt) {
+      byId[list.id] = list
+    }
+  }
+  driveLists.forEach(put)
+  libraryLists.forEach(put)
+  return order
+    .map((id) => byId[id])
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+}
+
+export function hasLibrarySource(songId: string): boolean {
+  return mySongs().some((song) => song.id === songId)
 }
 
 export function driveState(): DriveState {
@@ -159,6 +199,7 @@ export function isSignedIn(): boolean {
     accountName = null
     accountAskedFor = ''
     inDrive = []
+    driveLists = []
     driveIs = 'unasked'
   }
   return !invalidAuthToken && isRealAccountToken(token)
@@ -184,6 +225,7 @@ export function refreshAccount(): void {
         invalidAuthToken = true
         accountName = null
         inDrive = []
+        driveLists = []
         driveIs = 'unasked'
         onChange()
         return null
@@ -232,10 +274,18 @@ export function askDrive(): void {
   driveIs = 'asking'
   onChange()
   loadReader()
-    .then((module) => module.drive(phone.api))
-    .then((found) => {
+    .then((module) =>
+      Promise.all([
+        module.drive(phone.api),
+        typeof module.drivePlaylists === 'function'
+          ? module.drivePlaylists(phone.api).catch(() => null)
+          : Promise.resolve(null),
+      ]),
+    )
+    .then(([found, foundLists]) => {
       if (readAuthToken() !== token || invalidAuthToken) return
       inDrive = found ?? []
+      driveLists = foundLists ?? []
       driveIs = found === null ? 'none' : 'listed'
     })
     .catch(() => {
@@ -275,32 +325,62 @@ function findSongs(): void {
     .databases()
     .then((all) => {
       if (!all.some((each) => each.name === 'MercuryPitchDB')) return undefined
-      return loadReader().then((module) => module.library())
+      return loadReader().then(
+        (module): Promise<[LibrarySong[], LibraryPlaylist[]]> =>
+          Promise.all([
+            module.library(),
+            typeof module.libraryPlaylists === 'function'
+              ? module.libraryPlaylists().catch(() => [] as LibraryPlaylist[])
+              : Promise.resolve([] as LibraryPlaylist[]),
+          ]),
+      )
     })
     .then((found) => {
-      if (found === undefined || found.length === 0) return
-      library = found
+      if (found === undefined) return
+      const [localSongs, localPlaylists] = found
+      if (localSongs.length === 0 && localPlaylists.length === 0) return
+      library = localSongs
+      libraryLists = localPlaylists
       onChange()
     })
     .catch(() => undefined)
 }
 
-/** After a reload this page holds no song. Those of the app come back by
- * themselves, for as long as they wait in the queue. */
+/** Collects the next STAGING_WINDOW uncached songs owned by this phone. */
+function upcomingWindow(): PublicItem[] {
+  if (phone.party === null) return []
+  const all =
+    phone.party.current === null
+      ? phone.party.queue
+      : [phone.party.current].concat(phone.party.queue)
+  const wanted: PublicItem[] = []
+  for (let i = 0; i < all.length && wanted.length < STAGING_WINDOW; i += 1) {
+    const each = all[i]
+    if (
+      isUploader(each) &&
+      each.media.kind === 'phone' &&
+      each.arrival !== 'here' &&
+      lost.indexOf(each.media.id) === -1
+    ) {
+      wanted.push(each)
+    }
+  }
+  return wanted
+}
+
+/** Keeps the next STAGING_WINDOW songs staged on this phone (sliding window),
+ * automatically pulling from local library or Google Drive as the queue moves. */
 export function bringBack(): void {
   if (taking !== null || phone.party === null) return
-  const item = phone.party.queue.find(
-    (each) =>
-      isUploader(each) &&
-      each.arrival === 'missing' &&
-      each.media.kind === 'phone' &&
-      !hasSong(each.media.id) &&
-      lost.indexOf(each.media.id) === -1,
-  )
-  if (item === undefined) return
-  const songId = item.media.id
-  if (!mySongs().some((song) => song.id === songId)) {
-    // Not on this phone: it may have come from Drive.
+  const windowItems = upcomingWindow()
+  if (songs !== null && typeof songs.prune === 'function') {
+    songs.prune(windowItems.map((each) => each.media.id))
+  }
+  const next = windowItems.find((each) => !hasSong(each.media.id))
+  if (next === undefined) return
+  const songId = next.media.id
+  if (!hasLibrarySource(songId)) {
+    // Not on this phone yet: it may live in Google Drive.
     if (driveIs === 'unasked') askDrive()
     return
   }
@@ -308,7 +388,31 @@ export function bringBack(): void {
     if (typeof opened === 'string') lost.push(songId)
     else phone.send({ t: 'have', songIds: mySongIds() })
     onChange()
+    bringBack()
   })
+}
+
+/** 0..1 active send or staging progress for a queue row's hairline bar, or null. */
+export function transferProgress(item: PublicItem): number | null {
+  if (item.arrival === 'here' || !isUploader(item)) return null
+  const trip = trips[item.id]
+  if (trip !== undefined && trip.state === 'sending') return trip.ratio
+  const ready = readiness(item.media.id)
+  return ready === null ? null : ready
+}
+
+/** Quiet 1-line sliding-window summary shown under Up next while playlist songs stage ahead. */
+export function slidingWindowSummary(): string {
+  if (phone.party === null) return ''
+  const mineWaiting = phone.party.queue.filter(
+    (each) =>
+      isUploader(each) &&
+      each.media.kind === 'phone' &&
+      each.arrival !== 'here',
+  )
+  if (mineWaiting.length < 2) return ''
+  const ahead = Math.min(STAGING_WINDOW, mineWaiting.length)
+  return `Sending ${ahead} songs ahead to the TV as the queue moves.`
 }
 
 /** The songs this page can send, for the room. */
@@ -333,8 +437,12 @@ export function tripNews(item: PublicItem): SongNews | null {
   const ready = readiness(item.media.id)
   if (ready !== null)
     return onItsWay(`Getting it ready, ${Math.round(ready * 100)}%`)
-  if (item.arrival === 'missing')
+  if (item.arrival === 'missing') {
+    if (hasLibrarySource(item.media.id) && lost.indexOf(item.media.id) === -1) {
+      return onItsWay('Queued ahead')
+    }
     return onItsWay('No longer open on this phone')
+  }
   if (trip === undefined || !isTvOn()) return onItsWay('Waiting for the TV')
   if (trip.state === 'full')
     return onItsWay('The TV is full. It takes this song once there’s room.')

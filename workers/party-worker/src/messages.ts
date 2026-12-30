@@ -5,7 +5,7 @@
 import type { AfterVoice } from './after-song'
 import { exampleSong } from './example-songs'
 import type { SongMeta } from './party-core'
-import type { ClientMessage, ErrorCode, PhoneSongInfo } from './protocol'
+import type { ClientMessage, ErrorCode, PhoneSongInfo, PlaylistTrackInput, } from './protocol'
 import { PARTY_LIMITS } from './protocol'
 
 const MAX_FRAME_CHARS = 4096
@@ -44,7 +44,7 @@ export function parseMessage(raw: string): ClientMessage | null {
     const limit =
       msg?.t === 'videoLyricsCustom'
         ? MAX_LYRICS_FRAME_CHARS
-        : msg?.t === 'signal' || msg?.t === 'voice'
+        : msg?.t === 'signal' || msg?.t === 'voice' || msg?.t === 'addPlaylist'
           ? MAX_SIGNAL_CHARS
           : MAX_FRAME_CHARS
     return raw.length > limit ? null : msg
@@ -76,4 +76,36 @@ export function phoneMeta(value: unknown): SongMeta | ErrorCode {
   const bytes = Number(song.bytes)
   if (!(bytes > 0 && bytes <= PARTY_LIMITS.maxSongBytes)) return 'song_too_big'
   return { media: { kind: 'phone', id }, title, by: '' }
+}
+
+export interface ValidPlaylistTrack {
+  song: SongMeta
+  singerName?: string
+  unassigned?: boolean
+  vocalVolume?: number
+}
+
+export function parsePlaylistTracks(
+  raw: unknown,
+): ValidPlaylistTrack[] | ErrorCode {
+  if (!Array.isArray(raw) || raw.length === 0) return 'bad_message'
+  if (raw.length > PARTY_LIMITS.maxQueue) return 'queue_full'
+  const out: ValidPlaylistTrack[] = []
+  for (const entry of raw) {
+    const rec = (entry ?? {}) as Partial<PlaylistTrackInput>
+    const meta = phoneMeta(rec.song)
+    if (typeof meta === 'string') return meta
+    const singer = text(rec.singerName, PARTY_LIMITS.maxNameLength).trim()
+    const level =
+      typeof rec.vocalVolume === 'number' && Number.isFinite(rec.vocalVolume)
+        ? Math.max(0, Math.min(1, rec.vocalVolume))
+        : undefined
+    out.push({
+      song: meta,
+      ...(singer !== '' ? { singerName: singer } : {}),
+      ...(rec.unassigned === true && singer === '' ? { unassigned: true } : {}),
+      ...(level !== undefined ? { vocalVolume: level } : {}),
+    })
+  }
+  return out
 }

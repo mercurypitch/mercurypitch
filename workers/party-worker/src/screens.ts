@@ -2,6 +2,8 @@
 // Party screens — what the room notes about a TV or a phone
 // ============================================================
 
+import type { Actor } from './party-core'
+
 /** Kept on the screen's socket, where it outlasts the room's sleep. */
 export type Attachment =
   | { role: 'pending' }
@@ -34,4 +36,23 @@ export function readAttachment(ws: WebSocket): Attachment {
 /** Whether a page is a phone that has this song. */
 export function canSend(page: Attachment, songId: string): boolean {
   return page.role === 'guest' && page.songIds?.includes(songId) === true
+}
+
+/** Constant-time token comparison for host/TV room secrets. */
+export function sameToken(given: string, expected: string): boolean {
+  if (given.length !== expected.length || expected === '') return false
+  let diff = 0
+  for (let i = 0; i < given.length; i += 1) {
+    diff |= given.charCodeAt(i) ^ expected.charCodeAt(i)
+  }
+  return diff === 0
+}
+
+/** Actor identity derived from a joined WebSocket attachment. */
+export function actorOf(attachment: Attachment): Actor | null {
+  if (attachment.role === 'tv') return { kind: 'tv' }
+  if (attachment.role === 'guest') {
+    return { kind: 'guest', guestId: attachment.guestId }
+  }
+  return null
 }
