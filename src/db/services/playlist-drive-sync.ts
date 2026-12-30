@@ -4,8 +4,9 @@
 // ============================================================
 
 import { createSignal } from 'solid-js'
-import { currentAccountId } from '@/db/services/auth-service'
-import { fetchDriveAccessToken } from '@/db/services/drive-connect-service'
+import type { DriveConnectResult } from '@/db/services/auth-service'
+import { currentAccountId, takeDriveConnectResult, } from '@/db/services/auth-service'
+import { fetchDriveAccessToken, finishDriveConnect, } from '@/db/services/drive-connect-service'
 import type { AuditedPlaylistTrack, PlaylistReadinessAudit, } from '@/db/services/playlist-readiness-service'
 import { buildPortableBundle } from '@/db/services/portable-bundle-service'
 import type { DrivePlaylistFile } from '@/lib/drive/drive-client'
@@ -19,6 +20,7 @@ import { driveState, refreshDriveStatus, scanDrive, } from '@/stores/drive-sync-
 
 export interface SyncedPlaylistInfo {
   fileId: string
+  name: string
   updatedAt: string
   songCount: number
 }
@@ -39,12 +41,73 @@ export interface PlaylistSyncOutcome {
 }
 
 const FOLDER_ID_KEY_PREFIX = 'pitchperfect_drive_folder:'
+const PENDING_PLAYLIST_SYNC_KEY = 'mp:pendingPlaylistSyncId'
+
+const CONNECT_REFUSAL_COPY: Record<string, string> = {
+  declined: 'Google Drive access was not granted.',
+  no_refresh_token:
+    'Google did not return lasting access. Try again and pick your Google account.',
+  store_failed: 'Drive access could not be saved. Please try again.',
+  finish_failed: 'Drive access could not be finished. Please try again.',
+  signed_out: 'Sign in to MercuryPitch first to connect Google Drive.',
+  offline: 'Could not reach the server to finish connecting Google Drive.',
+}
 
 const [syncedPlaylists, setSyncedPlaylists] = createSignal<
   Record<string, SyncedPlaylistInfo>
 >({})
+const [syncedPlaylistsLoaded, setSyncedPlaylistsLoaded] = createSignal(false)
+const [syncedPlaylistsBusy, setSyncedPlaylistsBusy] = createSignal(false)
 
-export { syncedPlaylists }
+export { syncedPlaylists, syncedPlaylistsBusy, syncedPlaylistsLoaded }
+
+/** Remember which playlist triggered a Google Drive OAuth redirect so we can resume on return. */
+export function stashPendingPlaylistSync(playlistId: string): void {
+  try {
+    localStorage.setItem(PENDING_PLAYLIST_SYNC_KEY, playlistId)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** One-shot read of the playlist id stashed before a Google Drive OAuth redirect. */
+export function takePendingPlaylistSync(): string | null {
+  try {
+    const id = localStorage.getItem(PENDING_PLAYLIST_SYNC_KEY)
+    localStorage.removeItem(PENDING_PLAYLIST_SYNC_KEY)
+    return id !== null && id !== '' ? id : null
+  } catch {
+    return null
+  }
+}
+
+/** Clear a stashed playlist id if the OAuth redirect failed before leaving the page. */
+export function clearPendingPlaylistSync(): void {
+  try {
+    localStorage.removeItem(PENDING_PLAYLIST_SYNC_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function driveConnectFailureMessage(error: string): string {
+  return CONNECT_REFUSAL_COPY[error] ?? 'Google Drive could not be connected.'
+}
+
+/**
+ * Commit a sealed Drive OAuth grant when returning to non-Settings routes
+ * (such as `/#/karaoke`), then refresh `driveState()` so callers immediately
+ * see the newly connected Drive.
+ */
+export async function finishPendingDriveConnect(): Promise<DriveConnectResult | null> {
+  let result = takeDriveConnectResult()
+  if (result === null) return null
+  if ('pending' in result) {
+    result = await finishDriveConnect(result.pending)
+  }
+  await refreshDriveStatus({ userAction: true })
+  return result
+}
 
 function rememberedFolderId(): string | null {
   try {
@@ -86,6 +149,13 @@ function makeDriveClient(userAction: boolean) {
   })
 }
 
+function playlistDisplayName(fileName: string): string {
+  const base = fileName.endsWith(PLAYLIST_FILE_SUFFIX)
+    ? fileName.slice(0, -PLAYLIST_FILE_SUFFIX.length)
+    : fileName
+  return base.replace(/[-_]+/g, ' ').trim() || 'Karaoke playlist'
+}
+
 function indexRemotePlaylists(
   remote: readonly DrivePlaylistFile[],
 ): Record<string, SyncedPlaylistInfo> {
@@ -96,6 +166,7 @@ function indexRemotePlaylists(
     if (prev === undefined || file.modifiedTime > prev.updatedAt) {
       map[pid] = {
         fileId: file.fileId,
+        name: playlistDisplayName(file.name),
         updatedAt: file.properties.updatedAt || file.modifiedTime,
         songCount: file.properties.songCount,
       }
@@ -104,21 +175,28 @@ function indexRemotePlaylists(
   return map
 }
 
-/** Query Drive for `.mpplay` manifests so gallery cards reflect synced state. */
-export async function refreshSyncedPlaylists(): Promise<void> {
+/** Query Drive for `.mpplay` manifests so gallery cards & Sync settings reflect synced state. */
+export async function refreshSyncedPlaylists(
+  options: { userAction?: boolean } = {},
+): Promise<void> {
   if (driveState() === 'unknown') {
-    await refreshDriveStatus()
+    await refreshDriveStatus(options)
   }
   if (driveState() !== 'connected') {
     setSyncedPlaylists({})
+    setSyncedPlaylistsLoaded(false)
     return
   }
+  setSyncedPlaylistsBusy(true)
   try {
-    const drive = makeDriveClient(false)
+    const drive = makeDriveClient(options.userAction === true)
     const remote = await drive.listPlaylists()
     setSyncedPlaylists(indexRemotePlaylists(remote))
+    setSyncedPlaylistsLoaded(true)
   } catch {
     /* quiet refresh — user can still open the sync dialog */
+  } finally {
+    setSyncedPlaylistsBusy(false)
   }
 }
 
@@ -312,10 +390,12 @@ export async function syncPlaylistToDrive(
       ...prev,
       [audit.playlistId]: {
         fileId,
+        name: audit.playlistName,
         updatedAt: syncedManifest.updatedAt,
         songCount: syncedManifest.tracks.length,
       },
     }))
+    setSyncedPlaylistsLoaded(true)
 
     opts.onProgress?.({
       phase: 'done',

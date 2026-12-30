@@ -344,9 +344,11 @@ async function readyForPress(options: {
 }
 
 /** Ask the worker whether this account has Drive connected. */
-export async function refreshDriveStatus(): Promise<void> {
+export async function refreshDriveStatus(
+  options: { userAction?: boolean } = {},
+): Promise<void> {
   forgetIfAccountChanged()
-  const status = await fetchDriveStatus()
+  const status = await fetchDriveStatus(options)
   // "Could not ask" is not "not connected": answering an offline device
   // with a Connect button offers a redirect that cannot complete, for a
   // Drive that may well already be attached. Leave the state unresolved,
