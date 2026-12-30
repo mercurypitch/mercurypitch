@@ -391,9 +391,8 @@ export class JamRoom extends DurableObject<JamEnv> {
     this.hydrate()
     const peerId = this.wsToPeerId.get(ws)
     if (peerId) {
-      const peer = this.peers.get(peerId)
       console.log(
-        `[JamRoom ${this.roomId}] ${peer?.displayName || 'Anonymous'} disconnected (${peerId}). Remaining peers: ${this.peers.size - 1}`,
+        `[JamRoom] peer disconnected. Remaining peers: ${this.peers.size - 1}`,
       )
       this.peers.delete(peerId)
       this.wsToPeerId.delete(ws)
@@ -470,7 +469,7 @@ export class JamRoom extends DurableObject<JamEnv> {
       // The persisted deadline still rejects this token after a cold start.
       // Retry physical cleanup with an alarm rather than weakening the proof.
       console.error(
-        `[JamRoom ${this.roomId}] failed to purge expired host proof: ${String(error)}`,
+        `[JamRoom] failed to purge expired host proof: ${String(error)}`,
       )
       await this.ctx.storage.setAlarm(Date.now() + 60_000)
       return false
@@ -519,9 +518,7 @@ export class JamRoom extends DurableObject<JamEnv> {
     this.peers.set(peerId, { id: peerId, displayName: msg.displayName, ws })
     this.wsToPeerId.set(ws, peerId)
 
-    console.log(
-      `[JamRoom ${this.roomId}] Room created by ${msg.displayName || 'Anonymous'} (${peerId})`,
-    )
+    console.log(`[JamRoom] Room created`)
 
     // ownerToken is the secret that proves host on reconnect — returned once,
     // and never derived from the (publicly broadcast) display name.
@@ -584,9 +581,7 @@ export class JamRoom extends DurableObject<JamEnv> {
         ownerName: msg.displayName,
         ownerToken: freshToken,
       })
-      console.log(
-        `[JamRoom ${this.roomId}] ownerless room adopted by ${msg.displayName || 'Anonymous'} (${peerId})`,
-      )
+      console.log(`[JamRoom] ownerless room adopted`)
     }
 
     const isHost =
@@ -612,9 +607,6 @@ export class JamRoom extends DurableObject<JamEnv> {
     this.wsToPeerId.set(ws, peerId)
     await this.cancelDelete()
 
-    console.log(
-      `[JamRoom ${this.roomId}] host check: incoming="${msg.displayName}" isHost=${isHost}`,
-    )
     await this.hydrateBackground()
     this.send(ws, {
       type: 'room-joined',
@@ -634,7 +626,7 @@ export class JamRoom extends DurableObject<JamEnv> {
     }
 
     console.log(
-      `[JamRoom ${this.roomId}] ${msg.displayName || 'Anonymous'} joined (${peerId}). Total peers: ${this.peers.size}`,
+      `[JamRoom] peer joined (isHost=${isHost}). Total peers: ${this.peers.size}`,
     )
 
     this.broadcast(
@@ -646,9 +638,8 @@ export class JamRoom extends DurableObject<JamEnv> {
   private async handleLeave(ws: WebSocket): Promise<void> {
     const peerId = this.wsToPeerId.get(ws)
     if (peerId) {
-      const peer = this.peers.get(peerId)
       console.log(
-        `[JamRoom ${this.roomId}] ${peer?.displayName || 'Anonymous'} left (${peerId}). Remaining peers: ${this.peers.size - 1}`,
+        `[JamRoom] peer left. Remaining peers: ${this.peers.size - 1}`,
       )
       this.peers.delete(peerId)
       this.wsToPeerId.delete(ws)
@@ -821,7 +812,7 @@ export class JamRoom extends DurableObject<JamEnv> {
       // The in-memory state and persisted deadline already fail closed. Keep a
       // cleanup alarm alive beyond Cloudflare's finite automatic retry budget.
       console.error(
-        `[JamRoom ${this.roomId}] failed to delete expired room storage: ${String(error)}`,
+        `[JamRoom] failed to delete expired room storage: ${String(error)}`,
       )
       await this.ctx.storage.setAlarm(Date.now() + 60_000)
     }

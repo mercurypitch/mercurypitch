@@ -18,6 +18,7 @@ import { expectSenderLast, SENDER_VARS } from './mail-sender.fixture'
 import { applyMigrations, SqliteD1Database } from './sqlite-d1'
 
 const ADMIN_KEY = 'report-digest-test-admin'
+const FIFTEEN_MIN = '*/15 * * * *'
 const DAILY = '17 7 * * *'
 const SIX_HOURLY = '17 */6 * * *'
 const HOUR = 60 * 60 * 1000
@@ -434,7 +435,7 @@ describe('the schedule', () => {
     )
     expect(triggers).toHaveLength(3)
     for (const trigger of triggers) {
-      expect(trigger.crons).toEqual([SIX_HOURLY, DAILY])
+      expect(trigger.crons).toEqual([FIFTEEN_MIN, SIX_HOURLY, DAILY])
     }
   })
 })

@@ -101,8 +101,8 @@ test('warns on the run page and never fails the run', () => {
 
   assert.equal(result.status, 0, result.stderr)
   const lines = result.stdout.trim().split('\n')
-  // All but JWT_SECRET are missing. The three that guard something are one line.
-  assert.equal(lines.length, Object.keys(api.needed).length - 1 - 3 + 1)
+  // All but JWT_SECRET are missing. The four that guard something are one line.
+  assert.equal(lines.length, Object.keys(api.needed).length - 1 - 4 + 1)
   for (const line of lines) {
     assert.match(line, /^::warning title=Production secrets::The production /)
   }

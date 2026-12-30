@@ -637,6 +637,46 @@ describe('one rule failing', () => {
   })
 })
 
+describe('admin request logs after 7 days', () => {
+  const sqliteUtc = (ms: number): string =>
+    new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
+
+  function adminLog(id: string, createdAtMs: number): void {
+    sqlite
+      .prepare(
+        `INSERT INTO adminRequestLog (id, createdAt, actorType, method, path, status)
+         VALUES (?, ?, 'rejected', 'GET', '/api/admin/reports', 403)`,
+      )
+      .run(id, sqliteUtc(createdAtMs))
+  }
+
+  it('deletes rows older than 7 days and keeps rows inside the window', async () => {
+    adminLog('log-old', NOW - 8 * DAY)
+    adminLog('log-on-line', NOW - 7 * DAY)
+    adminLog('log-fresh', NOW - DAY)
+
+    const result = await sweepFunnelRetention(db, DEFAULTS, NOW)
+
+    expect(result.adminRequestLogsDeleted).toBe(1)
+    expect(result.failed).toEqual([])
+    const remaining = (
+      sqlite
+        .prepare('SELECT id FROM adminRequestLog ORDER BY id')
+        .all() as Array<{ id: string }>
+    ).map((row) => row.id)
+    expect(remaining).toEqual(['log-fresh', 'log-on-line'])
+  })
+
+  it('skips cleanly when adminRequestLog is absent on partial schemas', async () => {
+    sqlite.exec('DROP TABLE adminRequestLog')
+
+    const result = await sweepFunnelRetention(db, DEFAULTS, NOW)
+
+    expect(result.adminRequestLogsDeleted).toBe(0)
+    expect(result.failed).toEqual([])
+  })
+})
+
 describe('the cron', () => {
   it('runs the sweep with the periods from the env', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })

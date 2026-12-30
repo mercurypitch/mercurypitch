@@ -460,12 +460,13 @@ export async function sendBillingAlert(
   return sendOwnerAlert(cfg, to, 'billing', subject, lines, sender)
 }
 
-/** sendBillingAlert for any of the operator's topics: billing, and a
- *  singer's report (reports.ts). The topic leads the subject. */
+/** sendBillingAlert for any of the operator's topics: billing, a singer's
+ *  report (reports.ts), or periodic operational diagnostics
+ *  (diagnostics-sweep.ts). The topic leads the subject. */
 export async function sendOwnerAlert(
   cfg: ResendConfig,
   to: string,
-  topic: 'billing' | 'report',
+  topic: 'billing' | 'report' | 'ops',
   subject: string,
   lines: string[],
   sender: MailSender | undefined,

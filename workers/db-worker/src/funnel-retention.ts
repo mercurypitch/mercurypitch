@@ -168,10 +168,21 @@ export interface SweepResult {
   rateLimitsDeleted: number
   /** Closed codes' records and those of codes that no longer exist. */
   promoEmailsDeleted: number
+  /** Admin request log rows older than the 7-day operational retention window. */
+  adminRequestLogsDeleted: number
   /** True when no rule hit its cap, so nothing past a cutoff is left. */
   drained: boolean
   /** Rules that threw, by name. */
   failed: string[]
+}
+
+const ADMIN_REQUEST_LOG_RETENTION_DAYS = 7
+
+function adminRequestLogCutoff(nowMs: number): string {
+  return new Date(daysBefore(nowMs, ADMIN_REQUEST_LOG_RETENTION_DAYS))
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ')
 }
 
 type RuleName =
@@ -181,6 +192,7 @@ type RuleName =
   | 'rateLimits'
   | 'promoEmails'
   | 'promoOrphans'
+  | 'adminRequestLog'
 
 /** The exact shape of an admin-written instant, 2027-01-01T23:59:59.000Z,
  *  as a GLOB ('.' is literal there). The strftime round trip beside it
@@ -191,8 +203,14 @@ const INSTANT_GLOB =
 interface Rule {
   name: RuleName
   sql: string
+  /** Optional: ignore `no such table` errors on partial test schemas. */
+  optionalTable?: boolean
   /** The statement's bindings, the batch size always last. */
-  bind: (cutoffs: RetentionCutoffs, batchRows: number) => Array<string | number>
+  bind: (
+    cutoffs: RetentionCutoffs,
+    batchRows: number,
+    nowMs: number,
+  ) => Array<string | number>
 }
 
 /** Every date rule takes its cutoff as ?1 and the batch size as ?2, and
@@ -255,6 +273,16 @@ const RULES: ReadonlyArray<Rule> = [
              LIMIT ?1)`,
     bind: (_c, n) => [n],
   },
+  // Operational admin request logs kept for 7 days (matching native Worker log
+  // retention). Absent in partial pre-0078 test schemas, so skipped gracefully.
+  {
+    name: 'adminRequestLog',
+    optionalTable: true,
+    sql: `DELETE FROM adminRequestLog WHERE rowid IN (
+            SELECT rowid FROM adminRequestLog
+             WHERE createdAt < ?1 ORDER BY createdAt LIMIT ?2)`,
+    bind: (_c, n, nowMs) => [adminRequestLogCutoff(nowMs), n],
+  },
 ]
 
 /**
@@ -275,6 +303,7 @@ export async function sweepFunnelRetention(
     rateLimits: 0,
     promoEmails: 0,
     promoOrphans: 0,
+    adminRequestLog: 0,
   }
   const failed: string[] = []
   let drained = true
@@ -286,7 +315,7 @@ export async function sweepFunnelRetention(
       do {
         const result = await db
           .prepare(rule.sql)
-          .bind(...rule.bind(cutoffs, limits.batchRows))
+          .bind(...rule.bind(cutoffs, limits.batchRows, nowMs))
           .run()
         lastBatch = result.meta.changes
         changed[rule.name] += lastBatch
@@ -295,6 +324,9 @@ export async function sweepFunnelRetention(
       // A full last batch at the cap may have left rows behind.
       if (lastBatch >= limits.batchRows) drained = false
     } catch (error) {
+      if (rule.optionalTable && /no such table/i.test(String(error))) {
+        continue
+      }
       failed.push(rule.name)
       console.error(`[cron] retention sweep: ${rule.name} failed:`, error)
     }
@@ -306,6 +338,7 @@ export async function sweepFunnelRetention(
     acquisitionsDeleted: changed.acquisitions,
     rateLimitsDeleted: changed.rateLimits,
     promoEmailsDeleted: changed.promoEmails + changed.promoOrphans,
+    adminRequestLogsDeleted: changed.adminRequestLog,
     drained,
     failed,
   }

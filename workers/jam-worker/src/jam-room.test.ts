@@ -864,4 +864,37 @@ describe('/internal/room-active', () => {
     ctx.sockets = [socket('join')]
     expect(await (await ask(ctx)).json()).toEqual({ active: false, peers: 0 })
   })
+
+  it('omits room codes, display names, and peer ids from JamRoom console logs', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      const ctx = new FakeContext()
+      const creator = socket('create')
+      const guest = socket('join')
+      ctx.sockets = [creator, guest]
+      const instance = room(ctx)
+
+      await instance.webSocketMessage(
+        creator as unknown as WebSocket,
+        JSON.stringify({ type: 'create-room', displayName: 'Ada Secret' }),
+      )
+      await instance.webSocketMessage(
+        guest as unknown as WebSocket,
+        JSON.stringify({ type: 'join-room', displayName: 'Grace Secret' }),
+      )
+      await instance.webSocketMessage(
+        guest as unknown as WebSocket,
+        JSON.stringify({ type: 'leave' }),
+      )
+      await instance.webSocketClose(creator as unknown as WebSocket)
+
+      const logged = logSpy.mock.calls.map((args) => args.join(' ')).join('\n')
+      expect(logged).toContain('[JamRoom] Room created')
+      expect(logged).not.toContain('ABCDEFGH')
+      expect(logged).not.toContain('Ada')
+      expect(logged).not.toContain('Grace')
+    } finally {
+      logSpy.mockRestore()
+    }
+  })
 })

@@ -41,7 +41,12 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
  * run's page on a public repository is read by anybody, so it counts them,
  * and every switch that is for dev only, and names none.
  */
-const GUARDS = ['ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'FREE_SONG_EMAIL_SECRET']
+const GUARDS = [
+  'ACCESS_AUD',
+  'ACCESS_STRICT',
+  'ACCESS_TEAM_DOMAIN',
+  'FREE_SONG_EMAIL_SECRET',
+]
 
 /** An older name the code still takes in a newer one's place. */
 const STANDS_IN = { RUNPOD_ENDPOINT_ID_GPU: 'RUNPOD_ENDPOINT_ID' }
@@ -95,6 +100,8 @@ export const WORKERS = {
       BACKGROUND_CAPABILITY_SECRET: 'The premium room pictures do not open.',
       ACCESS_TEAM_DOMAIN: 'The admin routes are guarded by a shared key alone.',
       ACCESS_AUD: 'The admin routes are guarded by a shared key alone.',
+      ACCESS_STRICT:
+        'The shared admin key fallback remains enabled alongside Cloudflare Access.',
     },
     review: {
       REVENUECAT_SANDBOX_ON_PRODUCTION:
@@ -106,9 +113,15 @@ export const WORKERS = {
       // Not needed once ACCESS_STRICT retires it.
       'ADMIN_KEY',
       'ACCESS_ALLOWED_EMAILS',
-      'ACCESS_STRICT',
       'APP_GIFT_SONGS',
       'APP_ORIGINS',
+      'AXIOM_API_TOKEN',
+      'AXIOM_DATASET',
+      'AXIOM_EDGE_URL',
+      'CF_ACCOUNT_ID',
+      'CF_D1_DATABASE_ID',
+      'CF_DIAGNOSTICS_READ_TOKEN',
+      'DIAGNOSTICS_D1_ROWS_READ_WARN',
       'EMAIL_FROM',
       'FREE_MONTHLY_SONG',
       'REVENUECAT_SANDBOX_DAILY_SONGS',

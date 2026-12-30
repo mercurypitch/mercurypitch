@@ -48,7 +48,7 @@
 import type { Env } from './auth'
 import { checkRateLimit, getAuth } from './auth'
 import { confirmPurchase, consentCheckoutParams, withdrawalMode, } from './checkout-consent'
-import { mailSender, sendBillingAlert } from './email'
+import { mailSender, maskAddresses, sendBillingAlert } from './email'
 import type { AppDebit } from './app-songs'
 import { debitAppSongs, giveFreeSongBack, readAppSongs, spenderOf, } from './app-songs'
 import { LedgerBusy } from './ledger'
@@ -394,7 +394,7 @@ async function handleCheckout(
     console.error(
       '[billing] checkout session failed',
       session.status,
-      session.data,
+      maskAddresses(JSON.stringify(session.data)),
     )
     return respond({ error: 'Could not start checkout' }, { status: 502 })
   }

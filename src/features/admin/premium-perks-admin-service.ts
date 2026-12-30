@@ -641,9 +641,13 @@ export async function revokeSupporterGroupMember(
     return { ok: false, error: 'Enter a complete email address.' }
   }
   const result = await request<{ ok: true; revokedAt: string }>(
-    `/api/admin/supporter-groups/${encode(groupId)}/members/${encode(email)}`,
+    `/api/admin/supporter-groups/${encode(groupId)}/members`,
     adminKey,
-    { method: 'DELETE' },
+    {
+      method: 'DELETE',
+      headers: adminHeaders(adminKey, true),
+      body: JSON.stringify({ email }),
+    },
   )
   return result.ok ? refreshedGroup(adminKey, groupId) : result
 }
