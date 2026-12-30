@@ -257,6 +257,26 @@ describe('the gate itself', () => {
     expect(reopenedAtOnce).toBe(false)
     expect(next.onboarding.flowOpen()).toBe(false)
   })
+
+  it.each(['voice', 'now', 'true'])(
+    'jumps straight to first-light vocal onboarding for ?onboarding=%s ad links',
+    async (mode) => {
+      const { onboarding } = await load(`/?onboarding=${mode}`)
+
+      expect(onboarding.flowOpen()).toBe(true)
+      expect(onboarding.currentBeat()).toBe('first-light')
+    },
+  )
+
+  it('opens the museum beat on demand via ?onboarding=museum even after onboarding is done', async () => {
+    const first = await load('/')
+    first.onboarding.finishOnboarding()
+
+    const next = await load('/?onboarding=museum')
+
+    expect(next.onboarding.flowOpen()).toBe(true)
+    expect(next.onboarding.currentBeat()).toBe('sky')
+  })
 })
 
 describe('under the native build', () => {

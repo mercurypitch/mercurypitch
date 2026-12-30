@@ -232,7 +232,7 @@ describe('the keyboard stays in the flow', () => {
   it('still cycles Tab inside the trap, from the last control to the first and back', async () => {
     // Arrange: the welcome's controls in DOM order, the way out last.
     await at('sky')
-    const first = screen.getByRole('button', { name: 'Sing one note' })
+    const first = screen.getByRole('button', { name: 'Start singing' })
     const last = screen.getByRole('button', { name: 'Skip the intro' })
     const heard = overheard()
     last.focus()

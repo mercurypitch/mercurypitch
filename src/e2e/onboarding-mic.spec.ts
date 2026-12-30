@@ -136,7 +136,7 @@ test.describe('First Light with a microphone', () => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await micStart(page).click()
 
     // The claim the whole beat rests on: we heard you, and here is what.
@@ -156,7 +156,7 @@ test.describe('First Light with a microphone', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await micStart(page).click()
 
     const heading = beat(page, 'first-light').locator('h1')
@@ -172,7 +172,7 @@ test.describe('First Light with a microphone', () => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await micStart(page).click()
     await expect(beat(page, 'first-light').locator('h1')).toContainText(
       TONE_NOTE,
@@ -216,7 +216,7 @@ test.describe('First Light with a microphone', () => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await micStart(page).click()
     await expect(beat(page, 'first-light').locator('h1')).toContainText(
       TONE_NOTE,
@@ -262,7 +262,7 @@ test.describe('First Light with a microphone', () => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await micStart(page).click()
     await expect(beat(page, 'first-light').locator('h1')).toContainText(
       TONE_NOTE,

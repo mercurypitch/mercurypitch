@@ -18,7 +18,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal } from 'solid-js'
-import { flowOpen, openBeat, startOrResumeOnboarding, } from '@/stores/onboarding-store'
+import { flowOpen, openBeat, startOnboarding, startOrResumeOnboarding, } from '@/stores/onboarding-store'
 import { noteFirstLightDeferred, showWelcome } from '@/stores/ui-store'
 
 export interface FirstLightGate {
@@ -26,6 +26,16 @@ export interface FirstLightGate {
   readonly replay: Accessor<boolean>
   /** Open the Map on its own, as the #/map replay does. */
   readonly openMap: () => void
+}
+
+type OnboardingQueryMode = 'museum' | 'voice' | null
+
+function onboardingQueryMode(): OnboardingQueryMode {
+  if (typeof window === 'undefined') return null
+  const param = new URLSearchParams(window.location.search).get('onboarding')
+  if (param === 'museum') return 'museum'
+  if (param === 'voice' || param === 'now' || param === 'true') return 'voice'
+  return null
 }
 
 /**
@@ -39,7 +49,24 @@ export function useFirstLight(held: Accessor<boolean>): FirstLightGate {
   const [replay, setReplay] = createSignal(false)
   noteFirstLightDeferred()
 
+  const queryMode = onboardingQueryMode()
+  let queryConsumed = false
+
   createEffect(() => {
+    if (queryMode !== null && !queryConsumed && !flowOpen() && !held()) {
+      queryConsumed = true
+      if (queryMode === 'voice') {
+        // Ad / direct vocal-onboarding link: bypass Beat 1's museum selector
+        // and open Beat 2 (first-light voice check) directly.
+        setReplay(!showWelcome())
+        startOnboarding()
+        openBeat('first-light')
+        return
+      }
+      setReplay(!showWelcome())
+      startOrResumeOnboarding()
+      return
+    }
     if (!showWelcome() || flowOpen() || held()) return
     setReplay(false)
     // Not plain startOnboarding: a Google sign-in mid-flow is a full-page

@@ -438,18 +438,16 @@ describe('the welcome beat', () => {
     resetOnboarding()
   })
 
-  it('carries one primary button plus the quiet room-picker toggle, and the way out is a close button at the top', async () => {
+  it('defaults to Sing with a single voice-intro action and confirms before skipping', async () => {
     render(() => <FirstLight />)
     await waitFor(() => expect(beat('sky')).not.toBeNull())
 
-    const buttons = beat('sky')?.querySelectorAll('button') ?? []
-    expect([...buttons].map((b) => b.textContent)).toEqual([
-      'Sing one note',
-      'Pick a room',
-    ])
+    expect(
+      screen.getByRole('button', { name: 'Start singing' }).textContent,
+    ).toBe('Start singing')
+    expect(screen.queryByRole('button', { name: 'New voiceprint' })).toBeNull()
 
     const close = screen.getByRole('button', { name: 'Skip the intro' })
-    expect(close.closest('[data-beat]')).toBeNull()
     fireEvent.click(close)
     // It asks first (skip-confirm.tsx); Yes, skip is the skip.
     expect(mocks.trackOnboarding).not.toHaveBeenCalledWith('onboarding_skipped')
