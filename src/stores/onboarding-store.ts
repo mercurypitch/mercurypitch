@@ -394,4 +394,5 @@ export function resetOnboarding(): void {
 /* eslint-disable solid/reactivity */
 exposeForE2E('__resetOnboarding', () => resetOnboarding())
 exposeForE2E('__startOnboarding', () => startOnboarding())
+exposeForE2E('__finishOnboarding', () => finishOnboarding())
 /* eslint-enable solid/reactivity */

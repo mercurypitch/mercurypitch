@@ -219,7 +219,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
 
     const resize = (): void => {
       const rect = el.getBoundingClientRect()
-      dpr = Math.min(2, window.devicePixelRatio || 1)
+      dpr = Math.min(1.5, window.devicePixelRatio || 1)
       w = Math.max(1, Math.round(rect.width))
       h = Math.max(1, Math.round(rect.height))
       el.width = Math.round(w * dpr)
@@ -614,12 +614,53 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
     }
     window.addEventListener('resize', onResize)
 
+    const isCanvasVisible = (): boolean => {
+      if (document.hidden || el.clientWidth === 0 || el.clientHeight === 0) {
+        return false
+      }
+      if (typeof el.checkVisibility === 'function') {
+        return el.checkVisibility({ checkVisibilityCSS: true })
+      }
+      return true
+    }
+
+    let frameCheckCounter = 0
+    let cachedVisible = true
+
     const loop = (now: number): void => {
+      raf = requestAnimationFrame(loop)
+      if (document.hidden) {
+        lastNow = now
+        return
+      }
+      // Check CSS visibility periodically without forcing layout every frame.
+      if (frameCheckCounter++ % 20 === 0) {
+        cachedVisible = isCanvasVisible()
+      }
+      if (!cachedVisible) {
+        lastNow = now
+        return
+      }
+      // Full 60fps during interactive parallax or Day/Night transitions;
+      // cruise cleanly at ~30fps at rest to save GPU/CPU battery.
+      const p = props.parallax()
+      const targetNight = props.atmosphere() === 'night' ? 1 : 0
+      const interactive =
+        Math.abs(p.x - smoothPx) > 0.002 ||
+        Math.abs(p.y - smoothPy) > 0.002 ||
+        Math.abs(targetNight - nightK) > 0.002
+      if (!interactive && now - lastNow < 30) return
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000))
       lastNow = now
       drawFrame(dt)
-      raf = requestAnimationFrame(loop)
     }
+
+    const onVisibilityChange = (): void => {
+      cachedVisible = isCanvasVisible()
+      lastNow = performance.now()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     if (!reduced) {
       raf = requestAnimationFrame(loop)
@@ -627,6 +668,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
 
     onCleanup(() => {
       window.removeEventListener('resize', onResize)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       if (raf !== 0) cancelAnimationFrame(raf)
     })
   })
