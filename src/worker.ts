@@ -8,7 +8,7 @@ import { withCastReceiverHeaders } from './lib/cast-receiver/receiver-headers'
 import { VOICEPRINT_PARAM } from './lib/mirror/shared-voiceprint'
 import { apexMirrorUrl } from './lib/mirror-subdomain'
 import { nativeAppOrigin, nativePreflight, withNativeCors, } from './lib/native-app-cors'
-import { getRunpodConfig, requestedRunpodTier } from './lib/runpod'
+import { getRunpodConfig, redactUvrPathname, requestedRunpodTier, UNSIGNED_READ_ROLLOUT_GRACE_MS, UNSIGNED_READ_ROLLOUT_KV_KEY, } from './lib/runpod'
 import { handleRunpodRequest, rejectUnconfiguredRunpod, } from './lib/runpod-bridge'
 import type { UvrInputBucket } from './lib/runpod-stem-storage'
 import { getMeteringConfig } from './lib/uvr-metering'
@@ -68,6 +68,8 @@ export interface Env {
    *  prod, "1" on dev, previews and a local `wrangler dev`
    *  (src/lesson-gate.ts). */
   LESSON_DRAFTS?: string
+  /** Optional immediate cutover override for signed UVR session reads. */
+  UVR_REQUIRE_SIGNED_SESSION?: string
 }
 
 // Voice Mirror and the vocal-range search entry share the same app code but
@@ -186,6 +188,40 @@ async function validateDbSession(
   }
 }
 
+const rolloutSunsetCache = new WeakMap<object, number>()
+
+/** Resolve the one-time 36 h unsigned-read sunset timestamp tied to the first
+ *  post-deploy UVR request on this environment's SHARE_STORE KV namespace. */
+async function resolveUnsignedReadSunsetMs(
+  store: KVNamespace | undefined,
+): Promise<number | undefined> {
+  if (store === undefined || typeof store.get !== 'function') {
+    return undefined
+  }
+  const cached = rolloutSunsetCache.get(store)
+  if (cached !== undefined) return cached
+  try {
+    const existing = await store.get(UNSIGNED_READ_ROLLOUT_KV_KEY)
+    const parsed = existing !== null ? Number(existing) : Number.NaN
+    let rolloutAt: number
+    if (Number.isFinite(parsed) && parsed > 0) {
+      rolloutAt = parsed
+    } else {
+      rolloutAt = Date.now()
+      if (typeof store.put === 'function') {
+        await store
+          .put(UNSIGNED_READ_ROLLOUT_KV_KEY, String(rolloutAt))
+          .catch(() => {})
+      }
+    }
+    const sunsetMs = rolloutAt + UNSIGNED_READ_ROLLOUT_GRACE_MS
+    rolloutSunsetCache.set(store, sunsetMs)
+    return sunsetMs
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Everything under `/api/uvr/*`. `native` is a request from the native app,
  * which cannot follow a finished stem's redirect to storage on another
@@ -205,11 +241,12 @@ async function routeUvr(
   // <audio> playback and status polling keep working without auth headers.
   // Signature + expiry only (no DB lookup) — enough to stop anonymous
   // compute abuse and arbitrary session deletion.
-  if (method !== 'GET' && method !== 'OPTIONS') {
-    const auth = await verifyBearer(request, env.JWT_SECRET)
-    if (!auth) {
-      return json({ error: 'Unauthorized' }, 401)
-    }
+  const isWrite = method !== 'GET' && method !== 'OPTIONS'
+  const auth = isWrite ? await verifyBearer(request, env.JWT_SECRET) : null
+  if (isWrite && !auth) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+  if (isWrite) {
     const rejected = await validateDbSession(request, env.DB_API_URL)
     if (rejected !== null) return rejected
   }
@@ -275,6 +312,11 @@ async function routeUvr(
       )
     }
     try {
+      const requireSigned = env.UVR_REQUIRE_SIGNED_SESSION === '1'
+      const unsignedReadSunsetMs =
+        env.JWT_SECRET !== undefined && env.JWT_SECRET !== '' && !requireSigned
+          ? await resolveUnsignedReadSunsetMs(env.SHARE_STORE)
+          : undefined
       const handled = await handleRunpodRequest(
         request,
         url,
@@ -285,7 +327,18 @@ async function routeUvr(
         // bridge's minimal interface; the runtime shape is compatible.
         (env.UVR_INPUT_BUCKET ?? null) as UvrInputBucket | null,
         env.RUNPOD_STEM_PREFIX ?? 'runpod',
-        { inlineStems: native },
+        {
+          inlineStems: native,
+          sessionAuth:
+            env.JWT_SECRET !== undefined && env.JWT_SECRET !== ''
+              ? {
+                  userId: auth?.sub,
+                  secret: env.JWT_SECRET,
+                  requireSigned,
+                  unsignedReadSunsetMs,
+                }
+              : undefined,
+        },
       )
       if (handled !== null) return handled
       // A valid process request can still be unhandled when the selected
@@ -427,7 +480,7 @@ export default {
     const url = new URL(request.url)
     const method = request.method
 
-    console.log(`[worker] ${method} ${url.pathname}`)
+    console.log(`[worker] ${method} ${redactUvrPathname(url.pathname)}`)
 
     // Proxy UVR API requests to the UVR backend (RunPod GPU or CPU container).
     // The native app is the one cross-origin caller (native-app-cors.ts): its

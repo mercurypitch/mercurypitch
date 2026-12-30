@@ -96,10 +96,14 @@ async function openConfirmLink(singer: Singer, email: string): Promise<string> {
       new Date().toISOString(),
       new Date(Date.now() + 60_000).toISOString(),
     )
-  const response = await call(
+  const preview = await call(
     `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
   )
-  expect(response.status).toBe(302)
+  expect(preview.status).toBe(200)
+  const response = await call('/api/auth/verify-email', {
+    body: { token },
+  })
+  expect([302, 303]).toContain(response.status)
   return response.headers.get('Location') ?? ''
 }
 

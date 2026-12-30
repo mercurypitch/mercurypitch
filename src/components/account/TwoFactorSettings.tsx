@@ -20,8 +20,8 @@ import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Match, onMount, Show, Switch } from 'solid-js'
 import { AlertTriangle, CheckCircle, Copy, Download, Lock, } from '@/components/icons'
 import { QrCode } from '@/components/QrCode'
-import type { TwofaSetup } from '@/db/services/auth-mfa-service'
-import { disableTwofa, enableTwofa, fetchTwofaStatus, startTwofaSetup, } from '@/db/services/auth-mfa-service'
+import type { TwofaProof, TwofaSetup } from '@/db/services/auth-mfa-service'
+import { disableTwofa, enableTwofa, fetchTwofaStatus, startTwofaSetup, TwofaReauthRequired, } from '@/db/services/auth-mfa-service'
 import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import styles from './TwoFactorSettings.module.css'
@@ -54,6 +54,8 @@ export const TwoFactorSettings: Component = () => {
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal('')
   const [copied, setCopied] = createSignal('')
+  const [needsProof, setNeedsProof] = createSignal<TwofaProof[] | null>(null)
+  const [proof, setProof] = createSignal('')
 
   async function load(): Promise<void> {
     try {
@@ -84,11 +86,23 @@ export const TwoFactorSettings: Component = () => {
     setBusy(true)
     setError('')
     try {
-      setSetup(await startTwofaSetup())
+      const trimmedProof = proof().trim()
+      setSetup(
+        trimmedProof === ''
+          ? await startTwofaSetup()
+          : await startTwofaSetup(trimmedProof),
+      )
+      setNeedsProof(null)
+      setProof('')
       setCode('')
       setStage('enrolling')
     } catch (err) {
-      setError(failureLine(err, 'Could not start setup'))
+      if (err instanceof TwofaReauthRequired) {
+        setNeedsProof(err.accepts)
+        setError(err.message)
+      } else {
+        setError(failureLine(err, 'Could not start setup'))
+      }
     } finally {
       setBusy(false)
     }
@@ -98,7 +112,13 @@ export const TwoFactorSettings: Component = () => {
     setBusy(true)
     setError('')
     try {
-      setRecoveryCodes(await enableTwofa(code().trim()))
+      const trimmedCode = code().trim()
+      const enrollCeremony = setup()?.ceremony ?? ''
+      setRecoveryCodes(
+        enrollCeremony === ''
+          ? await enableTwofa(trimmedCode)
+          : await enableTwofa(trimmedCode, enrollCeremony),
+      )
       setCode('')
       setStage('codes')
     } catch (err) {
@@ -193,11 +213,35 @@ export const TwoFactorSettings: Component = () => {
               Ask for a six-digit code from an authenticator app whenever you
               sign in. A stolen password stops being enough on its own.
             </p>
+            <Show when={needsProof()?.includes('password') === true}>
+              <input
+                class={styles.codeInput}
+                data-testid="twofa-proof"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Your password"
+                aria-label="Your password"
+                value={proof()}
+                disabled={busy()}
+                onInput={(e) => setProof(e.currentTarget.value)}
+              />
+            </Show>
+            <Show when={needsProof()?.length === 0}>
+              <p class={styles.subHint} data-testid="twofa-reauth-only">
+                Sign out and back in, then set up two-step verification within
+                ten minutes.
+              </p>
+            </Show>
             <button
               type="button"
               class={styles.primary}
               data-testid="twofa-setup-start"
-              disabled={busy()}
+              disabled={
+                busy() ||
+                needsProof()?.length === 0 ||
+                (needsProof()?.includes('password') === true &&
+                  proof().trim() === '')
+              }
               onClick={() => void beginSetup()}
             >
               <Lock />

@@ -233,10 +233,29 @@ function saveVoiceprint(userId: string, twin: string): void {
     )
 }
 
-/** Where a link lands: the redirect back into the app. */
+/** Where a link lands: the redirect back into the app after confirming. */
 async function follow(link: string): Promise<string> {
   const response = await call(link)
-  return response.headers.get('Location') ?? `status ${response.status}`
+  const direct = response.headers.get('Location')
+  if (direct !== null) return direct
+  if (response.status !== 200) return `status ${response.status}`
+  const parsed = new URL(link)
+  const formOrigin =
+    response.headers.get('Referrer-Policy') === 'no-referrer'
+      ? 'null'
+      : parsed.origin
+  const confirmed = await call(`${parsed.origin}/api/auth/verify-email`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Origin: formOrigin,
+    },
+    body: new URLSearchParams({
+      token: parsed.searchParams.get('token') ?? '',
+      returnTo: parsed.searchParams.get('returnTo') ?? '',
+    }).toString(),
+  })
+  return confirmed.headers.get('Location') ?? `status ${confirmed.status}`
 }
 
 beforeEach(() => {

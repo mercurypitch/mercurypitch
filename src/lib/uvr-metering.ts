@@ -19,6 +19,7 @@
 // spend it is (`from: 'app'`). That can only narrow what is spent.
 
 import type { RunpodTier } from './runpod'
+import { parseSession, toSessionId } from './runpod'
 
 /** The subset of worker env this module reads. */
 export interface MeteringEnvLike {
@@ -187,6 +188,9 @@ export async function debitForJob(
   model?: string,
   durationSeconds?: number,
 ): Promise<DebitVerdict> {
+  const parsedRef = parseSession(jobRef)
+  const canonicalJobRef =
+    parsedRef !== null ? toSessionId(parsedRef.tier, parsedRef.jobId) : jobRef
   if (cfg.serviceKey === undefined || cfg.serviceKey === '') {
     return {
       allowed: false,
@@ -203,7 +207,7 @@ export async function debitForJob(
   }
   const payload = JSON.stringify({
     tier,
-    jobRef,
+    jobRef: canonicalJobRef,
     ...(model !== undefined ? { model } : {}),
     ...(durationSeconds !== undefined ? { durationSeconds } : {}),
     ...(cfg.forApp === true ? { from: 'app' } : {}),
@@ -232,10 +236,10 @@ export async function debitForJob(
     }
     if (failure !== null) return buildDebitRefusal(res, failure.details)
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
-    logDebitOutcome(jobRef, body)
+    logDebitOutcome(canonicalJobRef, body)
     return { allowed: true, status: res.status }
   } catch (err) {
-    console.error(`[metering] ${jobRef} debit unreachable:`, err)
+    console.error(`[metering] ${canonicalJobRef} debit unreachable:`, err)
     return {
       allowed: false,
       error: 'Server processing billing is unavailable',
@@ -260,6 +264,9 @@ export async function refundJob(
   jobRef: string,
   options?: { maxAgeMs?: number },
 ): Promise<RefundOutcome | null> {
+  const parsedRef = parseSession(jobRef)
+  const canonicalJobRef =
+    parsedRef !== null ? toSessionId(parsedRef.tier, parsedRef.jobId) : jobRef
   if (cfg.serviceKey === undefined) return null
   try {
     const res = await fetch(`${cfg.baseUrl}/api/billing/refund`, {
@@ -269,14 +276,14 @@ export async function refundJob(
         'X-Service-Key': cfg.serviceKey,
       },
       body: JSON.stringify({
-        jobRef,
+        jobRef: canonicalJobRef,
         ...(options?.maxAgeMs !== undefined
           ? { maxAgeMs: options.maxAgeMs }
           : {}),
       }),
     })
     if (!res.ok) {
-      console.error(`[metering] ${jobRef} refund failed:`, res.status)
+      console.error(`[metering] ${canonicalJobRef} refund failed:`, res.status)
       return null
     }
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
@@ -284,7 +291,9 @@ export async function refundJob(
     // Repeated error polls re-call this; only the first refund (not the
     // idempotent duplicates) is worth a line.
     if (refunded > 0 && body.duplicate !== true) {
-      console.log(`[metering] ${jobRef} refunded ${refunded} credit(s)`)
+      console.log(
+        `[metering] ${canonicalJobRef} refunded ${refunded} credit(s)`,
+      )
     }
     return {
       refunded,
@@ -293,7 +302,7 @@ export async function refundJob(
       ...(body.expired === true ? { expired: true } : {}),
     }
   } catch (err) {
-    console.error(`[metering] ${jobRef} refund unreachable:`, err)
+    console.error(`[metering] ${canonicalJobRef} refund unreachable:`, err)
     return null
   }
 }

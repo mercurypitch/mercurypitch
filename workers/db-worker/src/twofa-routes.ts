@@ -11,9 +11,9 @@
 // way — this file imports auth.ts, never the reverse.
 
 import { answer, tooMany } from './answer-codes'
-import type { Env } from './auth'
-import { checkRateLimit, clearRateLimit, getAuth, issueSessionFor, reissueLegacySession, sessionOrigin, } from './auth'
-import { readCeremony } from './auth-ceremony'
+import type { AuthUser, Env } from './auth'
+import { checkRateLimit, clearRateLimit, getAuth, isFreshDirectSession, issueSessionFor, reissueLegacySession, sessionOrigin, verifyAccountPassword, } from './auth'
+import { issueCeremony, readCeremony } from './auth-ceremony'
 import { endOtherSessions } from './auth-sessions'
 import { generateTotpSecret, otpauthUri, verifyTotp } from './totp'
 import { claimTotpStep, confirmTotp, consumeRecoveryCode, disableTotp, enrollTotp, generateRecoveryCodes, getPendingTotpSecret, getTotpForLogin, markTotpStepUsed, storeRecoveryCodes, totpStatus, twofaConfigured, } from './twofa'
@@ -155,6 +155,45 @@ export async function handleTwofaRoute(
   }
 }
 
+async function verifySudoForTwofa(
+  env: Env,
+  auth: AuthUser,
+  proof: string,
+  respond: Respond,
+): Promise<Response | null> {
+  if (await isFreshDirectSession(env, auth)) return null
+  const row = await env.DB.prepare(
+    'SELECT passwordHash FROM users WHERE id = ?',
+  )
+    .bind(auth.userId)
+    .first<{ passwordHash: string | null }>()
+  const accepts = row?.passwordHash ? ['password'] : []
+  const bucket = `passkey-sudo:${auth.userId}`
+  if (proof !== '' && accepts.length > 0) {
+    const sudoRl = await checkRateLimit(env.DB, bucket, 'passkey-sudo')
+    if (!sudoRl.allowed) return tooMany(respond, sudoRl, 'too_many_attempts')
+  }
+  const validPassword =
+    accepts.includes('password') &&
+    proof !== '' &&
+    (await verifyAccountPassword(env, auth.userId, proof))
+  if (!validPassword) {
+    return respond(
+      {
+        error:
+          accepts.length === 0
+            ? 'Sign in again before turning on two-factor authentication'
+            : 'Confirm it is you before turning on two-factor authentication',
+        reauth: true,
+        accepts,
+      },
+      { status: 403 },
+    )
+  }
+  await clearRateLimit(env.DB, bucket, 'passkey-sudo')
+  return null
+}
+
 /** POST /api/auth/2fa/setup — mint a pending secret and its QR payload. */
 async function handleSetup(
   request: Request,
@@ -177,8 +216,22 @@ async function handleSetup(
       { status: 409 },
     )
   }
+  const body = await readBody(request)
+  const sudoRejected = await verifySudoForTwofa(
+    env,
+    auth,
+    stringField(body, 'proof'),
+    respond,
+  )
+  if (sudoRejected !== null) return sudoRejected
+
   const secret = generateTotpSecret()
   await enrollTotp(env, auth.userId, secret)
+  const ceremony = await issueCeremony(env.JWT_SECRET as string, {
+    purpose: '2fa-enroll',
+    userId: auth.userId,
+    sessionId: auth.sessionId ?? '',
+  })
   return respond({
     secret,
     otpauthUri: otpauthUri(
@@ -186,6 +239,7 @@ async function handleSetup(
       user.email ?? `singer-${auth.userId.slice(0, 8)}`,
       TOTP_ISSUER,
     ),
+    ceremony,
   })
 }
 
@@ -197,18 +251,38 @@ async function handleEnable(
 ): Promise<Response> {
   const auth = await getAuth(request, env)
   if (auth === null) return respond({ error: 'Unauthorized' }, { status: 401 })
-  const bucket = twofaBucket(auth.userId)
-  const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
   if ((await verifiedTwofaUser(env, auth.userId)) === null) {
     return respond({ error: UNVERIFIED_TWOFA_ERROR }, { status: 403 })
   }
+  const body = await readBody(request)
+  const enrollClaims = await readCeremony(
+    env.JWT_SECRET,
+    stringField(body, 'ceremony'),
+    '2fa-enroll',
+  )
+  const hasValidEnrollCeremony =
+    enrollClaims !== null &&
+    enrollClaims.userId === auth.userId &&
+    (enrollClaims.sessionId ?? '') === (auth.sessionId ?? '')
+  if (!hasValidEnrollCeremony) {
+    const sudoRejected = await verifySudoForTwofa(
+      env,
+      auth,
+      stringField(body, 'proof'),
+      respond,
+    )
+    if (sudoRejected !== null) return sudoRejected
+  }
+
+  const bucket = twofaBucket(auth.userId)
+  const rl = await checkRateLimit(env.DB, bucket, '2fa')
+  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
 
   const secret = await getPendingTotpSecret(env, auth.userId)
   if (secret === null) {
     return respond({ error: 'No 2FA setup in progress' }, { status: 400 })
   }
-  const code = stringField(await readBody(request), 'code')
+  const code = stringField(body, 'code')
   const matched = await verifyTotp(secret, code)
   if (matched === null) {
     return respond(

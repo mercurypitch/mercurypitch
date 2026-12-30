@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { signRunpodSessionId } from '@/lib/runpod'
 import type { Env } from '@/worker'
 import worker from '@/worker'
 
@@ -80,8 +81,14 @@ describe('UVR worker routing protections', () => {
     })
     vi.stubGlobal('fetch', upstream)
 
+    const signedSessionId = await signRunpodSessionId(
+      'gpu',
+      'job-1',
+      'anonymous-user',
+      secret,
+    )
     const response = await worker.fetch(
-      new Request('https://app.test/api/uvr/session/rp_gpu_job-1', {
+      new Request(`https://app.test/api/uvr/session/${signedSessionId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${await bearer(secret)}` },
       }),

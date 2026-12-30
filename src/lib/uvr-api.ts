@@ -739,10 +739,18 @@ export async function getProcessStatus(
       : ''
   const response = await fetchWithDeadline(
     `${API_BASE}/status/${sessionId}${query}`,
-    signal ? { signal } : undefined,
+    signal ? { signal } : {},
     { ...SITE_WORKER, deadlineMs: STATUS_FETCH_TIMEOUT_MS },
   )
   if (!response.ok) {
+    const isJson = (response.headers?.get?.('Content-Type') ?? '')
+      .toLowerCase()
+      .includes('application/json')
+    if ((response.status === 403 && isJson) || response.status === 410) {
+      throw new TerminalPollError(
+        'This cloud separation has expired. Start a new separation to process this song again.',
+      )
+    }
     throw new Error(`Failed to get status: ${response.statusText}`)
   }
   return ProcessStatusResponseSchema.parse(await response.json())
@@ -762,7 +770,7 @@ export async function getOutputFile(
 ): Promise<Response> {
   return fetchWithDeadline(
     `${API_BASE}/output/${sessionId}/${encodeURIComponent(path)}`,
-    signal ? { signal } : undefined,
+    signal ? { signal } : {},
     { ...SITE_WORKER, deadlineMs: OUTPUT_FETCH_TIMEOUT_MS, untilHeaders: true },
   )
 }
@@ -984,6 +992,13 @@ export async function pollForCompletion(
         // A real cancel (the caller's signal) is terminal.
         if (signal?.aborted ?? false) {
           reject(new DOMException('Polling aborted', 'AbortError'))
+          return
+        }
+        // A server-confirmed refused or expired job id (403/404/410) is final;
+        // surface it now so callers clear apiSessionId instead of retrying.
+        if (error instanceof TerminalPollError) {
+          onError(error.message)
+          reject(error)
           return
         }
         // Otherwise this is a transient failure — a status-fetch timeout (the

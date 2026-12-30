@@ -25,11 +25,25 @@ export interface TwofaStatus {
   available: boolean
 }
 
+export type TwofaProof = 'password'
+
+export class TwofaReauthRequired extends Error {
+  readonly accepts: TwofaProof[]
+
+  constructor(message: string, accepts: TwofaProof[] = []) {
+    super(message)
+    this.name = 'TwofaReauthRequired'
+    this.accepts = accepts
+  }
+}
+
 export interface TwofaSetup {
   /** The base32 secret, for someone typing it in by hand. */
   secret: string
   /** The otpauth:// payload behind the QR code. */
   otpauthUri: string
+  /** Enrollment ceremony binding a stale session's verified proof to /2fa/enable. */
+  ceremony?: string
 }
 
 function requireBaseUrl(): string {
@@ -81,12 +95,29 @@ export async function fetchTwofaStatus(): Promise<TwofaStatus> {
   return (await res.json()) as TwofaStatus
 }
 
-/** Mint a pending secret. Nothing is demanded of anyone until it is confirmed. */
-export async function startTwofaSetup(): Promise<TwofaSetup> {
+/** Mint a pending secret. Asks for a password first when the session is stale. */
+export async function startTwofaSetup(proof = ''): Promise<TwofaSetup> {
   const res = await authedJson('/api/auth/2fa/setup', {
     method: 'POST',
-    body: '{}',
+    body: proof === '' ? '{}' : JSON.stringify({ proof }),
   })
+  if (res.status === 403) {
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => ({}))) as {
+      error?: string
+      accepts?: TwofaProof[]
+      reauth?: boolean
+    }
+    if (body.reauth === true) {
+      throw new TwofaReauthRequired(
+        body.error ??
+          'Confirm it is you before turning on two-factor authentication',
+        body.accepts ?? [],
+      )
+    }
+  }
   if (!res.ok) throw await accountError(res, 'Could not start 2FA setup')
   return (await res.json()) as TwofaSetup
 }
@@ -99,10 +130,15 @@ export async function startTwofaSetup(): Promise<TwofaSetup> {
  * This also signs out every OTHER device: any session predating enrollment got
  * in on a single factor.
  */
-export async function enableTwofa(code: string): Promise<string[]> {
+export async function enableTwofa(
+  code: string,
+  ceremony?: string,
+): Promise<string[]> {
   const res = await authedJson('/api/auth/2fa/enable', {
     method: 'POST',
-    body: JSON.stringify({ code }),
+    body: JSON.stringify(
+      ceremony !== undefined && ceremony !== '' ? { code, ceremony } : { code },
+    ),
   })
   if (!res.ok) throw await notMatched(res)
   const body = (await res.json()) as {

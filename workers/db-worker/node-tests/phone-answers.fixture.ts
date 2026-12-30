@@ -555,6 +555,7 @@ export const STAGED = {
   'a deletion when the shared gifts cannot be reached': async (
     world: World,
   ) => {
+    world.env.PUBLIC_API_ORIGIN = 'https://api.mercurypitch.com'
     const { token, userId } = await register(world, 'gifted')
     world.sqlite
       .prepare('UPDATE users SET emailVerified = 1 WHERE id = ?')

@@ -1890,10 +1890,12 @@ export function updateUvrSessionOutputs(
 
   for (const f of files) {
     if (f.stem === 'vocal') {
-      outputs.vocal = f.path
+      if (outputs.vocal?.startsWith('blob:') !== true) outputs.vocal = f.path
       meta.vocal = { duration: f.duration, size: f.size }
     } else if (f.stem === 'instrumental') {
-      outputs.instrumental = f.path
+      if (outputs.instrumental?.startsWith('blob:') !== true) {
+        outputs.instrumental = f.path
+      }
       meta.instrumental = { duration: f.duration, size: f.size }
     }
   }

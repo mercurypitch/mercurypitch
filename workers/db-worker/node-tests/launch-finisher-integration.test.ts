@@ -153,10 +153,19 @@ async function confirmedSinger(email: string): Promise<Singer> {
       new Date().toISOString(),
       new Date(Date.now() + 60_000).toISOString(),
     )
-  const confirmed = await call(
-    `/api/auth/verify-email?token=${encodeURIComponent(link)}`,
+  const preview = await worker.fetch(
+    new Request(
+      `https://api.test/api/auth/verify-email?token=${encodeURIComponent(link)}`,
+      { redirect: 'manual' },
+    ),
+    env,
+    {} as ExecutionContext,
   )
-  expect(confirmed.status).toBe(302)
+  expect(preview.status).toBe(200)
+  const confirmed = await call('/api/auth/verify-email', {
+    body: { token: link },
+  })
+  expect([302, 303]).toContain(confirmed.status)
   return { userId, token, email }
 }
 

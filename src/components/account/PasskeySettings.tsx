@@ -45,6 +45,7 @@ export const PasskeySettings: Component = () => {
   // identity with no second factor), which is a different screen entirely.
   const [needsProof, setNeedsProof] = createSignal<PasskeyProof[] | null>(null)
   const [proof, setProof] = createSignal('')
+  const [pendingDelete, setPendingDelete] = createSignal<Passkey | null>(null)
 
   /** A code field, a password field, or neither. */
   const proofKind = (): PasskeyProof | null => {
@@ -76,11 +77,13 @@ export const PasskeySettings: Component = () => {
     setError('')
     try {
       setPasskeys(await addPasskey(proof().trim()))
+      setPendingDelete(null)
       setNeedsProof(null)
       setProof('')
       showNotification('Passkey added.', 'success')
     } catch (err) {
       if (err instanceof PasskeyReauthRequired) {
+        setPendingDelete(null)
         setNeedsProof(err.accepts)
         setError(err.message)
       } else {
@@ -95,13 +98,34 @@ export const PasskeySettings: Component = () => {
     setBusy(passkey.id)
     setError('')
     try {
-      setPasskeys(await removePasskey(passkey.id))
+      const trimmedProof = proof().trim()
+      setPasskeys(
+        trimmedProof === ''
+          ? await removePasskey(passkey.id)
+          : await removePasskey(passkey.id, trimmedProof),
+      )
+      setPendingDelete(null)
+      setNeedsProof(null)
+      setProof('')
       showNotification(`Removed ${passkey.name}.`, 'success')
     } catch (err) {
-      setError(failureLine(err, 'Could not remove it'))
+      if (err instanceof PasskeyReauthRequired) {
+        setPendingDelete(passkey)
+        setNeedsProof(err.accepts)
+        setError(err.message)
+      } else {
+        setError(failureLine(err, 'Could not remove it'))
+      }
     } finally {
       setBusy('')
     }
+  }
+
+  function cancelPendingDelete(): void {
+    setPendingDelete(null)
+    setNeedsProof(null)
+    setProof('')
+    setError('')
   }
 
   return (
@@ -179,24 +203,64 @@ export const PasskeySettings: Component = () => {
             offering a box nobody can fill. */}
         <Show when={needsProof()?.length === 0}>
           <p class={styles.hint} data-testid="passkey-reauth-only">
-            Sign out and back in, then add a passkey within ten minutes.
+            {pendingDelete() !== null
+              ? 'Sign out and back in, then remove this passkey within ten minutes.'
+              : 'Sign out and back in, then add a passkey within ten minutes.'}
           </p>
         </Show>
 
-        <button
-          type="button"
-          class={styles.addButton}
-          disabled={
-            busy() !== '' ||
-            needsProof()?.length === 0 ||
-            (proofKind() !== null && proof().trim() === '')
+        <Show
+          when={pendingDelete()}
+          fallback={
+            <button
+              type="button"
+              class={styles.addButton}
+              disabled={
+                busy() !== '' ||
+                needsProof()?.length === 0 ||
+                (proofKind() !== null && proof().trim() === '')
+              }
+              onClick={() => void add()}
+              data-testid="passkey-add"
+            >
+              <Key />
+              {busy() === 'add' ? 'Waiting for your device…' : 'Add a passkey'}
+            </button>
           }
-          onClick={() => void add()}
-          data-testid="passkey-add"
         >
-          <Key />
-          {busy() === 'add' ? 'Waiting for your device…' : 'Add a passkey'}
-        </button>
+          {(target) => (
+            <div class={styles.headerRow}>
+              <button
+                type="button"
+                class={styles.addButton}
+                disabled={
+                  busy() !== '' ||
+                  needsProof()?.length === 0 ||
+                  (proofKind() !== null && proof().trim() === '')
+                }
+                onClick={() => {
+                  const item = target()
+                  void remove(item)
+                }}
+                data-testid="passkey-confirm-remove"
+              >
+                <Trash2 />
+                {busy() === target().id
+                  ? 'Removing…'
+                  : `Confirm remove ${target().name}`}
+              </button>
+              <button
+                type="button"
+                class={styles.rowAction}
+                disabled={busy() !== ''}
+                onClick={cancelPendingDelete}
+                data-testid="passkey-cancel-remove"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </Show>
 
         <p class={styles.hint}>
           Sign in with your fingerprint, face or device PIN — no password and no
