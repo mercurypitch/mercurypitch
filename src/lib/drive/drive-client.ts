@@ -19,6 +19,7 @@
 
 export const DRIVE_FOLDER_NAME = 'MercuryPitch'
 export const SONG_FILE_SUFFIX = '.mpsong'
+export const PLAYLIST_FILE_SUFFIX = '.mpplay'
 
 /**
  * Upload slice size. Drive requires a multiple of 256 KiB for every
@@ -68,6 +69,20 @@ export interface DriveSongFile {
   bytes: number
   modifiedTime: string
   properties: DriveSongProperties
+}
+
+export interface DrivePlaylistProperties {
+  playlistId: string
+  updatedAt: string
+  songCount: number
+}
+
+export interface DrivePlaylistFile {
+  fileId: string
+  name: string
+  bytes: number
+  modifiedTime: string
+  properties: DrivePlaylistProperties
 }
 
 export interface DriveClientDeps {
@@ -442,6 +457,155 @@ export function createDriveClient(deps: DriveClientDeps) {
     )
   }
 
+  function toPlaylistFile(file: DriveFileResource): DrivePlaylistFile | null {
+    const props = file.appProperties
+    if (
+      file.id === undefined ||
+      props === undefined ||
+      props['mpKind'] !== 'playlist' ||
+      props['playlistId'] === undefined ||
+      props['playlistId'] === ''
+    ) {
+      return null
+    }
+    const songCount = Number(props['songCount'] ?? 0)
+    return {
+      fileId: file.id,
+      name: file.name ?? 'Karaoke playlist',
+      bytes: Number(file.size ?? 0),
+      modifiedTime: file.modifiedTime ?? '',
+      properties: {
+        playlistId: props['playlistId'],
+        updatedAt: props['updatedAt'] ?? file.modifiedTime ?? '',
+        songCount: Number.isFinite(songCount) && songCount >= 0 ? songCount : 0,
+      },
+    }
+  }
+
+  /** Every .mpplay manifest in the folder (or across the app's Drive scope). */
+  async function listPlaylists(
+    folderId?: string,
+  ): Promise<DrivePlaylistFile[]> {
+    const inFolder =
+      folderId === undefined ? '' : `'${folderId}' in parents and `
+    const out: DrivePlaylistFile[] = []
+    let pageToken: string | undefined
+    do {
+      const q = encodeURIComponent(
+        `${inFolder}trashed = false and appProperties has { key = 'mpKind' and value = 'playlist' }`,
+      )
+      const fields = encodeURIComponent(
+        'nextPageToken, files(id, name, size, modifiedTime, appProperties)',
+      )
+      const page = await requestJson<{
+        files?: DriveFileResource[]
+        nextPageToken?: string
+      }>(
+        `${API}/files?q=${q}&fields=${fields}&pageSize=1000${pageToken !== undefined ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`,
+      )
+      for (const file of page.files ?? []) {
+        const playlist = toPlaylistFile(file)
+        if (playlist !== null) out.push(playlist)
+      }
+      pageToken = page.nextPageToken
+    } while (pageToken !== undefined && pageToken !== '')
+    return out
+  }
+
+  /** Create or replace one small JSON `.mpplay` playlist manifest in Drive. */
+  async function uploadPlaylist(
+    folderId: string,
+    manifestJson: string,
+    meta: {
+      name: string
+      properties: DrivePlaylistProperties
+      existingFileId?: string
+    },
+  ): Promise<string> {
+    const body = new Blob([manifestJson], {
+      type: 'application/json; charset=UTF-8',
+    })
+    const fileName = meta.name.endsWith(PLAYLIST_FILE_SUFFIX)
+      ? meta.name
+      : `${meta.name}${PLAYLIST_FILE_SUFFIX}`
+    const metadata: Record<string, unknown> = {
+      name: fileName,
+      mimeType: 'application/json',
+      appProperties: {
+        mpKind: 'playlist',
+        playlistId: meta.properties.playlistId,
+        updatedAt: meta.properties.updatedAt,
+        songCount: String(meta.properties.songCount),
+      },
+      ...(meta.existingFileId === undefined ? { parents: [folderId] } : {}),
+    }
+    const sessionRes = await request(
+      meta.existingFileId === undefined
+        ? `${UPLOAD_API}/files?uploadType=resumable`
+        : `${UPLOAD_API}/files/${meta.existingFileId}?uploadType=resumable`,
+      {
+        method: meta.existingFileId === undefined ? 'POST' : 'PATCH',
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(body.size),
+        },
+        body: JSON.stringify(metadata),
+      },
+    )
+    if (!sessionRes.ok) {
+      throw new DriveApiError(
+        sessionRes.status,
+        'Drive would not open a playlist upload session.',
+      )
+    }
+    const sessionUrl = sessionRes.headers.get('Location')
+    if (sessionUrl === null || sessionUrl === '') {
+      throw new DriveApiError(
+        500,
+        'Drive did not return a playlist upload URL.',
+      )
+    }
+    const putRes = await fetchImpl(sessionUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body,
+    })
+    if (!putRes.ok) {
+      throw new DriveApiError(
+        putRes.status,
+        `Drive refused the playlist upload (${putRes.status}).`,
+      )
+    }
+    const saved = (await putRes.json().catch(() => ({}))) as DriveFileResource
+    const fileId = saved.id ?? meta.existingFileId ?? ''
+    if (fileId === '') {
+      throw new DriveApiError(500, 'Drive did not return the playlist file id.')
+    }
+    return fileId
+  }
+
+  /** Download a small text/JSON Drive file (such as `.mpplay`), capped by maxBytes. */
+  async function downloadText(
+    fileId: string,
+    maxBytes = 256 * 1024,
+  ): Promise<string> {
+    const res = await request(`${API}/files/${fileId}?alt=media`)
+    if (!res.ok) {
+      throw new DriveApiError(
+        res.status,
+        `Drive refused the playlist download (${res.status}).`,
+      )
+    }
+    const text = await res.text()
+    if (text.length > maxBytes) {
+      throw new DriveApiError(0, 'The playlist file in Drive is too large.')
+    }
+    return text
+  }
+
   /** Move a song file to the Drive trash (the user can still recover it). */
   async function trashFile(fileId: string): Promise<void> {
     await requestJson<DriveFileResource>(`${API}/files/${fileId}`, {
@@ -454,8 +618,11 @@ export function createDriveClient(deps: DriveClientDeps) {
   return {
     ensureFolder,
     listSongs,
+    listPlaylists,
     uploadSong,
+    uploadPlaylist,
     downloadRange,
+    downloadText,
     trashFile,
   }
 }

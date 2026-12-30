@@ -162,3 +162,39 @@ export function changeVideoLyrics(
     ? changeSongVideoLyrics(clean, asked)
     : changePartyVideoLyrics(clean, asked)
 }
+
+/** Builds a transient TV video-lyrics relay frame from a phone/TV message, or null if ignored. */
+export function buildVideoLyricsRelay(
+  current: { id: string; media: { kind: string } } | null,
+  msg:
+    | {
+        t: 'videoLyrics'
+        itemId?: unknown
+        recordId?: unknown
+        align?: unknown
+      }
+    | { t: 'videoLyricsCustom'; itemId?: unknown; text?: unknown },
+):
+  | { t: 'videoLyricsCustom'; itemId: string; text: string }
+  | { t: 'videoLyricsAlign'; itemId: string; recordId: number; align: number }
+  | null {
+  const itemId = typeof msg.itemId === 'string' ? msg.itemId.trim() : ''
+  if (
+    current === null ||
+    current.media.kind !== 'youtube' ||
+    (itemId !== '' && current.id !== itemId)
+  ) {
+    return null
+  }
+  if (msg.t === 'videoLyricsCustom') {
+    const custom = readCustomLrc(msg.text)
+    return custom === undefined
+      ? null
+      : { t: 'videoLyricsCustom', itemId: current.id, text: custom }
+  }
+  const recordId = readRecordId(msg.recordId)
+  const align = readAlignLine(msg.align)
+  return recordId !== undefined && align !== undefined
+    ? { t: 'videoLyricsAlign', itemId: current.id, recordId, align }
+    : null
+}

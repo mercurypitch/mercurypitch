@@ -2,13 +2,8 @@
 // Party room — one Durable Object per karaoke party
 // ============================================================
 //
-// Holds one party's queue and fans every change out to the TV and the
-// phones. It uses the WebSocket Hibernation API like the Jam room, so a
-// party between songs bills no duration: the object sleeps, and keep-alive
-// pings are answered by the runtime without waking it. It keeps no outgoing
-// sockets, which would keep it awake, and a timer only for the two seconds
-// after a cheer. Only the party state is stored; no audio or video ever
-// passes through.
+// Holds one party's queue and fans changes to TV and phones via WebSocket Hibernation.
+// Only party state is stored; no audio or video ever passes through.
 
 import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
@@ -20,15 +15,16 @@ import { lookupVideo } from './oembed'
 import { tickAfter } from './party-after'
 import type { Actor, Outcome, PartyState, QueueItem, SongMeta, } from './party-core'
 import { addItem, assignSinger, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songFailed, touch, } from './party-core'
+import { applyPlaylistMessage } from './party-playlist'
 import type { RoomPresence } from './party-public'
 import { readPresence, toPublicState } from './party-public'
 import { setLayout, setOriginal, setTheme, setVideoLyrics, } from './party-settings'
 import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import { applyAfterMessage, clearAfterForLegacyTv, IDLE_EXPIRY_MS, nextAlarmAt, } from './room-after'
 import type { Attachment } from './screens'
-import { canSend, readAttachment } from './screens'
+import { actorOf, canSend, readAttachment, sameToken } from './screens'
 import { borrowRelay } from './song-relay'
-import { readAlignLine, readCustomLrc, readRecordId } from './video-lyrics'
+import { buildVideoLyricsRelay } from './video-lyrics'
 import type { VoiceRoom } from './voice'
 import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
@@ -60,23 +56,6 @@ const MAX_SOCKETS = 100
 const MAX_CACHED_LOOKUPS = 200
 /** A crowd's cheers reach the storage and the phones in batches. */
 const CHEERS_SAVED_MS = 2000
-
-function sameToken(given: string, expected: string): boolean {
-  if (given.length !== expected.length || expected === '') return false
-  let diff = 0
-  for (let i = 0; i < given.length; i += 1) {
-    diff |= given.charCodeAt(i) ^ expected.charCodeAt(i)
-  }
-  return diff === 0
-}
-
-function actorOf(attachment: Attachment): Actor | null {
-  if (attachment.role === 'tv') return { kind: 'tv' }
-  if (attachment.role === 'guest') {
-    return { kind: 'guest', guestId: attachment.guestId }
-  }
-  return null
-}
 
 function handoffWord(
   msg: Handoff,
@@ -194,7 +173,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     try {
       ws.close(closeCode, 'Bye')
     } catch {
-      // Already closed by the runtime.
+      /* already closed */
     }
     this.broadcast(ws)
   }
@@ -222,7 +201,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       try {
         ws.close(4410, 'Party over')
       } catch {
-        // Already closing.
+        /* already closing */
       }
     }
     this.party = null
@@ -253,8 +232,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       ws.serializeAttachment({ ...page, songIds } satisfies Attachment)
   }
 
-  /** One page that can send this song, its uploader's if there is one: a guest
-   * with two open would answer twice. */
+  /** One page that can send this song, preferring its uploader. */
   private phoneWith({
     media,
     guestId,
@@ -310,8 +288,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (lent !== null) await this.commit()
   }
 
-  /** Passes a word between the TV and the phone that has a song, so the two
-   * can connect. The song itself never comes through here. */
+  /** Passes handoff messages between the TV and phone; audio stays peer-to-peer. */
   private async handOff(
     ws: WebSocket,
     party: PartyState,
@@ -337,8 +314,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
-  /** A screen's message, or null if it is none or one too many. The screen has
-   * been told so then. */
+  /** A screen's message, or null when invalid or rate-limited. */
   private read(ws: WebSocket, raw: string | ArrayBuffer): ClientMessage | null {
     if (typeof raw !== 'string' || raw.length > MAX_LYRICS_FRAME_CHARS) {
       this.sendError(ws, 'bad_message')
@@ -402,6 +378,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'addPhone':
         await this.add(ws, party, actor, msg)
         return
+      case 'addPlaylist':
+        await this.addBatch(ws, party, actor, msg)
+        return
       default:
     }
     if (msg.t === 'have' && actor.kind === 'guest') {
@@ -448,30 +427,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     actor: Actor,
     msg: Extract<ClientMessage, { t: 'videoLyrics' | 'videoLyricsCustom' }>,
   ): void {
-    if (actor.kind !== 'tv' && !isHost(party, actor.guestId))
-      return this.sendError(ws, 'not_allowed')
-    const current = party.current
-    const itemId = text(msg.itemId)
-    if (
-      current === null ||
-      current.media.kind !== 'youtube' ||
-      (itemId !== '' && current.id !== itemId)
-    )
-      return
-    if (msg.t === 'videoLyricsCustom') {
-      const custom = readCustomLrc(msg.text)
-      if (custom !== undefined)
-        this.toTvs({ t: 'videoLyricsCustom', itemId: current.id, text: custom })
+    if (actor.kind !== 'tv' && !isHost(party, actor.guestId)) {
+      this.sendError(ws, 'not_allowed')
       return
     }
-    const recordId = readRecordId(msg.recordId)
-    const align = readAlignLine(msg.align)
-    if (recordId !== undefined && align !== undefined)
-      this.toTvs({ t: 'videoLyricsAlign', itemId: current.id, recordId, align })
+    const frame = buildVideoLyricsRelay(party.current, msg)
+    if (frame !== null) this.toTvs(frame)
   }
 
-  /** Someone pressed OK on this TV, its page left the front or came back, or
-   * it has a song's original singer: what phones may say and offer. */
+  /** Someone pressed OK on this TV, its page visibility changed, or it got vocals. */
   private tvIs(
     ws: WebSocket,
     now: { ready: true } | { behind: boolean } | { originalOf: string },
@@ -638,8 +602,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.commit()
   }
 
-  /** One TV page has the party, the one that came last: each holds songs of its
-   * own, and two would take them off each other's stage. */
+  /** One TV page has the party, the one that came last. */
   private takeOver(ws: WebSocket, page: string): void {
     for (const socket of this.ctx.getWebSockets()) {
       if (socket === ws || readAttachment(socket).role !== 'tv') continue
@@ -684,6 +647,34 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     // The queue first: until a phone has it, the song could be asked for again.
     await this.commit()
     this.send(ws, { t: 'result', req, ok: true, title: song.title })
+  }
+
+  private async addBatch(
+    ws: WebSocket,
+    party: PartyState,
+    actor: Actor,
+    msg: Extract<ClientMessage, { t: 'addPlaylist' }>,
+  ): Promise<void> {
+    const req = Number(msg.req) || 0
+    if (actor.kind !== 'guest') {
+      this.send(ws, { t: 'result', req, ok: false, error: 'not_allowed' })
+      return
+    }
+    const tvs = this.presence().tvs
+    const res = applyPlaylistMessage(
+      party,
+      actor.guestId,
+      msg,
+      tvs.length === 0 || tvs.some((tv) => tv.receives === true),
+      Date.now(),
+    )
+    if (!res.ok) {
+      this.send(ws, { t: 'result', req, ok: false, error: res.error })
+      return
+    }
+    touch(party, Date.now())
+    await this.commit()
+    this.send(ws, { t: 'result', req, ok: true, title: res.title })
   }
 
   private async findSong(
@@ -733,11 +724,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     return result
   }
 
-  /** Saves the party and shows it to every screen. When the storage refuses,
-   * the evening goes on from memory, until the next change is saved or the room
-   * sleeps. A write that was taken and fails later doesn't come back here: the
-   * runtime starts the room anew with what it last saved, and every page
-   * connects again. */
+  /** Saves party state and broadcasts to every joined screen. */
   private async commit(): Promise<void> {
     const party = this.party
     if (party === null) return

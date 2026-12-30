@@ -4,8 +4,10 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
+import { refreshSyncedPlaylists, syncedPlaylists, } from '@/db/services/playlist-drive-sync'
+import { getAuthToken } from '@/db/services/user-service'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -13,15 +15,56 @@ import { leaveFor } from '@/lib/page-leave'
 import { createPersistedSignal } from '@/lib/storage'
 import { createPlaylist, deletePlaylist, getPlaylistsReactive, playlistSongCount, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { ConfirmDialog } from './ConfirmDialog'
-import { CheckSmall, ChevronDown, ChevronUp, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
+import { CheckSmall, ChevronDown, ChevronUp, CloudCheck, CloudUpload, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
 import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-playlist-titles'
 import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 import { KaraokePlaylistEditor } from './KaraokePlaylistEditor'
 import styles from './KaraokePlaylistGallery.module.css'
 import { createPlaylistExportController } from './playlist-export-controller'
 import { PlaylistExportDialog } from './PlaylistExportDialog'
+import { PlaylistSyncDialog } from './PlaylistSyncDialog'
 
-export const KaraokePlaylistGallery: Component = () => {
+export interface KaraokePlaylistGalleryProps {
+  onOpenSession?: (sessionId: string) => void
+}
+
+const PartySyncButton: Component<{
+  playlist: KaraokePlaylistRecord
+  synced: boolean
+  disabled: boolean
+  onClick: () => void
+}> = (p) => (
+  <button
+    type="button"
+    class={styles.syncPill}
+    classList={{ [styles.syncPillSynced]: p.synced }}
+    title={
+      p.synced
+        ? 'Synced to Google Drive for Karaoke Party TV. Click to update or check readiness.'
+        : 'Sync this playlist to Google Drive for Karaoke Party TV'
+    }
+    aria-label={
+      p.synced
+        ? `Synced ${p.playlist.name} for Party TV`
+        : `Sync ${p.playlist.name} to Drive for Party TV`
+    }
+    disabled={p.disabled}
+    onClick={() => p.onClick()}
+    data-testid={`playlist-party-sync-${p.playlist.id}`}
+  >
+    <Show when={p.synced} fallback={<CloudUpload size={14} />}>
+      <CloudCheck size={14} />
+    </Show>
+    <span class={styles.syncPillLabel}>
+      {p.synced ? 'Synced' : 'Party sync'}
+    </span>
+  </button>
+)
+
+export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
+  props,
+) => {
+  let galleryRef: HTMLDivElement | undefined
   const playlists = () => getPlaylistsReactive()
   const [open, setOpen] = createPersistedSignal(
     'uvr-playlist-gallery-open',
@@ -36,6 +79,26 @@ export const KaraokePlaylistGallery: Component = () => {
   // Playlist queued for deletion (drives the confirm modal).
   const [pendingDelete, setPendingDelete] =
     createSignal<KaraokePlaylistRecord | null>(null)
+  // Playlist open in the Party TV Drive sync dialog (web only).
+  const [pendingSync, setPendingSync] =
+    createSignal<KaraokePlaylistRecord | null>(null)
+
+  onMount(() => {
+    if (IS_NATIVE_BUILD) return
+    const hash = window.location?.hash ?? ''
+    const search = window.location?.search ?? ''
+    const wantsPlaylists =
+      hash.includes('playlists=1') || search.includes('playlists=1')
+    if (wantsPlaylists) {
+      setOpen(true)
+      requestAnimationFrame(() => {
+        galleryRef?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    if (getAuthToken() !== null) {
+      void refreshSyncedPlaylists()
+    }
+  })
 
   const confirmDelete = () => {
     const pl = pendingDelete()
@@ -77,7 +140,7 @@ export const KaraokePlaylistGallery: Component = () => {
   const hasPlaylists = createMemo(() => playlists().length > 0)
 
   return (
-    <div class={styles.gallery}>
+    <div ref={galleryRef} class={styles.gallery}>
       <div class={styles.sectionHeader}>
         <button
           type="button"
@@ -204,6 +267,14 @@ export const KaraokePlaylistGallery: Component = () => {
                                 <StageCurtains size={13} />
                               </button>
                             )}
+                            {IS_NATIVE_BUILD ? null : (
+                              <PartySyncButton
+                                playlist={pl}
+                                synced={syncedPlaylists()[pl.id] !== undefined}
+                                disabled={playlistSongCount(pl) === 0}
+                                onClick={() => setPendingSync(pl)}
+                              />
+                            )}
                             {/* The web's alone too. The export ends in a
                                 download link on a blob URL, and no native
                                 WebView saves one: iOS cancels the navigation
@@ -318,14 +389,21 @@ export const KaraokePlaylistGallery: Component = () => {
         onCancel={() => setPendingDelete(null)}
       />
       {IS_NATIVE_BUILD ? null : (
-        <PlaylistExportDialog
-          open={exportTask() !== null}
-          playlistName={exportTask()?.playlistName ?? ''}
-          songCount={exportTask()?.songCount ?? 0}
-          progress={exportTask()?.progress ?? 0}
-          status={exportTask()?.status ?? 'running'}
-          onClose={playlistExport.close}
-        />
+        <>
+          <PlaylistExportDialog
+            open={exportTask() !== null}
+            playlistName={exportTask()?.playlistName ?? ''}
+            songCount={exportTask()?.songCount ?? 0}
+            progress={exportTask()?.progress ?? 0}
+            status={exportTask()?.status ?? 'running'}
+            onClose={playlistExport.close}
+          />
+          <PlaylistSyncDialog
+            playlist={pendingSync()}
+            onClose={() => setPendingSync(null)}
+            onOpenSession={props.onOpenSession}
+          />
+        </>
       )}
     </div>
   )

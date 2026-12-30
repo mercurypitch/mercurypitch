@@ -79,6 +79,8 @@ export interface PublicItem {
   guestName: string
   /** Guest who added the song when someone else is assigned to sing it. */
   addedBy?: string
+  /** True when loaded from a playlist without a singer assigned yet. */
+  unassigned?: boolean
   arrival: Arrival
   /** Absent until somebody cheers. */
   cheers?: Cheers
@@ -176,6 +178,14 @@ export interface PhoneSongInfo {
   bytes: number
 }
 
+/** One track inside a batch `addPlaylist` message from a phone. */
+export interface PlaylistTrackInput {
+  song: PhoneSongInfo
+  singerName?: string
+  unassigned?: boolean
+  vocalVolume?: number
+}
+
 export type ClientMessage =
   /** ready: OK was already pressed on this page, so a reconnect stays ready. */
   | {
@@ -211,6 +221,14 @@ export type ClientMessage =
   | { t: 'addExample'; songId: string; req: number }
   /** A song on this phone. */
   | { t: 'addPhone'; song: PhoneSongInfo; req: number }
+  /** A batch of phone songs from a MercuryPitch `.mpplay` playlist. */
+  | {
+      t: 'addPlaylist'
+      name: string
+      mode: 'append' | 'replace'
+      tracks: PlaylistTrackInput[]
+      req: number
+    }
   | { t: 'remove'; itemId: string }
   | { t: 'playNext'; itemId: string }
   /** Host: one place up (-1) or down (1) in the queue. */

@@ -386,6 +386,7 @@
           </form>
           <div id="from-ours" role="tabpanel" aria-labelledby="tab-ours" hidden>
             <div id="mp-signin" class="mp-signin" hidden></div>
+            <div id="playlists-section" hidden></div>
             <div id="mine-section" hidden>
               <h3 id="mine-title" class="list-title">Your songs</h3>
               <ul
@@ -420,11 +421,11 @@
                   />
                   <polyline points="14 2 14 8 20 8" />
                 </svg>
-                Your own song file
+                Song or playlist file
               </button>
               <input id="song-file" type="file" hidden />
               <details class="info">
-                <summary aria-label="About song files">
+                <summary aria-label="About song and playlist files">
                   <svg
                     viewBox="0 0 24 24"
                     width="17"
@@ -442,8 +443,8 @@
                   </svg>
                 </summary>
                 <p>
-                  .mpsong files backed up from MercuryPitch to Drive or Files.
-                  Sent straight from this phone to the TV.
+                  .mpsong songs and .mpplay playlists saved from MercuryPitch to
+                  Drive or Files. Sent straight from this phone to the TV.
                 </p>
               </details>
             </div>
@@ -455,6 +456,7 @@
         </section>
         <h2 class="section-title">Up next</h2>
         <ol id="queue" class="queue"></ol>
+        <p id="queue-window-note" class="queue-window-note" hidden></p>
         <div id="played-section" hidden>
           <h2 class="section-title">Played</h2>
           <ol id="played" class="queue played"></ol>
@@ -568,6 +570,7 @@
         <a href="/party/privacy" target="_blank" rel="noopener">Privacy</a>
       </footer>
     </main>
+    <div id="playlist-sheet" hidden></div>
     <script src="/party/build/guest.js"></script>
   </body>
 </html>

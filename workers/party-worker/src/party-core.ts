@@ -44,6 +44,10 @@ export interface QueueItem {
   guestId: string
   /** Guest who added the song when someone else is assigned to sing it. */
   addedBy?: string
+  /** Planned singer name from a playlist before that friend joins the room. */
+  singerLabel?: string
+  /** True when loaded from a playlist with no singer assigned yet. */
+  unassigned?: boolean
   addedAt: number
   round: number
   /** Set by the host's "Play next": boosted songs go first, latest first. */
@@ -231,7 +235,29 @@ export function joinGuest(
     playedRound: -1,
   }
   state.guests.push(guest)
+  claimNamedSongs(state, guest)
   return { ok: true, guest }
+}
+
+/** Auto-binds playlist songs whose planned singer name matches a guest who joins. */
+function claimNamedSongs(state: PartyState, guest: Guest): void {
+  const target = guest.name.trim().toLowerCase()
+  if (target === '' || target === 'guest') return
+  const live =
+    state.current === null ? state.queue : [state.current, ...state.queue]
+  for (const item of live) {
+    if (
+      item.singerLabel !== undefined &&
+      item.singerLabel.trim().toLowerCase() === target
+    ) {
+      const uploader = item.addedBy ?? item.guestId
+      item.guestId = guest.id
+      if (uploader === guest.id) delete item.addedBy
+      else item.addedBy = uploader
+      delete item.singerLabel
+      delete item.unassigned
+    }
+  }
 }
 
 export function renameGuest(
@@ -242,6 +268,7 @@ export function renameGuest(
   const guest = state.guests.find((g) => g.id === guestId)
   if (guest === undefined) return fail('not_joined')
   guest.name = cleanName(rawName)
+  claimNamedSongs(state, guest)
   return OK
 }
 
@@ -639,9 +666,18 @@ export function assignSinger(
     state.current?.id === itemId
       ? state.current
       : state.queue.find((each) => each.id === itemId)
-  if (item === undefined || item.guestId === guestId) return OK
+  if (item === undefined) return OK
+  if (
+    item.guestId === guestId &&
+    item.unassigned !== true &&
+    item.singerLabel === undefined
+  ) {
+    return OK
+  }
   const uploader = item.addedBy ?? item.guestId
   item.guestId = guestId
+  delete item.unassigned
+  delete item.singerLabel
   if (uploader === guestId) delete item.addedBy
   else item.addedBy = uploader
   if (item === state.current) {

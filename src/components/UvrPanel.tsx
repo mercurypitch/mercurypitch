@@ -2668,7 +2668,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
               </Show>
 
               {/* Karaoke playlists gallery (above the session list) */}
-              <KaraokePlaylistGallery />
+              <KaraokePlaylistGallery
+                onOpenSession={(sessionId) => {
+                  void handleOpenMixerFromHistory(sessionId, { vocal: true })
+                }}
+              />
 
               <div class="section-header">
                 <button

@@ -10,8 +10,9 @@
 
 import type { DriveSongFile } from '@/lib/drive/drive-client'
 import { createDriveClient, SONG_FILE_SUFFIX } from '@/lib/drive/drive-client'
+import { distinctSingers, parseMpplayText, unassignedTrackCount, } from '@/lib/portable/portable-playlist'
 import { AUTH_TOKEN_KEY } from '@/lib/storage-port'
-import type { LibraryProblem, LibrarySong, SongFileProblem, } from '../client/phone-songs-api'
+import type { LibraryPlaylist, LibraryProblem, LibrarySong, SongFileProblem, } from '../client/phone-songs-api'
 import type { SongFile } from './song-file'
 import { readSongFile } from './song-file'
 
@@ -76,6 +77,52 @@ export async function listDrive(api: string): Promise<LibrarySong[] | null> {
 
 export function isInDrive(songId: string): boolean {
   return files.has(songId)
+}
+
+/** Lists and parses `.mpplay` playlist manifests stored in the owner's Drive. */
+export async function listDrivePlaylists(
+  api: string,
+): Promise<LibraryPlaylist[] | null> {
+  appApi = api
+  if ((await driveKey()) === null) return null
+  const found = await drive.listPlaylists()
+  found.sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1))
+  const seen = new Set<string>()
+  const unique = found.filter((file) => {
+    const pid = file.properties.playlistId
+    if (seen.has(pid)) return false
+    seen.add(pid)
+    return true
+  })
+  const results: LibraryPlaylist[] = []
+  for (let i = 0; i < unique.length; i += 4) {
+    const batch = unique.slice(i, i + 4)
+    const loaded = await Promise.all(
+      batch.map(async (file): Promise<LibraryPlaylist | null> => {
+        try {
+          const raw = await drive.downloadText(file.fileId)
+          const parsed = parseMpplayText(raw)
+          if (!parsed.ok) return null
+          const m = parsed.manifest
+          return {
+            id: m.id,
+            name: m.name,
+            source: 'drive',
+            updatedAt: m.updatedAt || file.modifiedTime,
+            tracks: m.tracks,
+            unassignedCount: unassignedTrackCount(m),
+            singers: distinctSingers(m),
+          }
+        } catch {
+          return null
+        }
+      }),
+    )
+    for (const item of loaded) {
+      if (item !== null) results.push(item)
+    }
+  }
+  return results
 }
 
 /** Fetches what the TV needs of one: its backing track, words and notes. The

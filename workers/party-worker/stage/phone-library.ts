@@ -8,7 +8,7 @@
 // every read, so the app in another tab can still upgrade it. The app's own
 // database code stays out, because it migrates and seeds what it opens.
 
-import type { OfflinePitchAnalysisRecord, UvrSessionLyrics, UvrSessionRecord, UvrStemBlob, } from '@/db/entities'
+import type { KaraokePlaylistItem, KaraokePlaylistRecord, OfflinePitchAnalysisRecord, SessionGroupRecord, UvrSessionLyrics, UvrSessionRecord, UvrStemBlob, } from '@/db/entities'
 import { stemDataBlob } from '@/db/stem-blob-data'
 import type { PitchEditLayer } from '@/features/stem-mixer/pitch-edit-model'
 import { stripAudioExtension } from '@/lib/audio-file-name'
@@ -16,7 +16,9 @@ import { isExampleSession } from '@/lib/example-session'
 import type { LyricsVersion, LyricsVersionKind } from '@/lib/lyrics-versions'
 import type { MergedNote } from '@/lib/midi-generator'
 import { encodeStemToAac } from '@/lib/portable/portable-audio'
-import type { LibraryProblem, LibrarySong } from '../client/phone-songs-api'
+import type { MPPlayTrack } from '@/lib/portable/portable-playlist'
+import { distinctSingers, MPPLAY_MAX_TRACKS, unassignedTrackCount, } from '@/lib/portable/portable-playlist'
+import type { LibraryPlaylist, LibraryProblem, LibrarySong, } from '../client/phone-songs-api'
 import type { PartSound, SongFile } from './song-file'
 import { prepared } from './song-file'
 import { stageSong } from './stage-song'
@@ -160,6 +162,99 @@ export async function listLibrary(): Promise<LibrarySong[]> {
     },
   )
   return songs ?? []
+}
+
+function expandLocalItem(
+  item: KaraokePlaylistItem,
+  sessionsByAppId: Map<string, UvrSessionRecord>,
+  groupsById: Map<string, SessionGroupRecord>,
+): MPPlayTrack[] {
+  const sids =
+    item.kind === 'session'
+      ? [item.refId]
+      : (groupsById.get(item.refId)?.sessionIds ?? [])
+  const out: MPPlayTrack[] = []
+  for (const sid of sids) {
+    const session = sessionsByAppId.get(sid)
+    if (session === undefined) continue
+    const singer = item.singerName?.trim()
+    const dur = durationOf(session)
+    out.push({
+      fileHash: songId(session),
+      title: stripAudioExtension(session.originalFileName),
+      ...(dur > 0 ? { durationSec: Math.round(dur) } : {}),
+      ...(singer !== undefined && singer !== '' ? { singerName: singer } : {}),
+      ...(item.vocalVolume !== undefined
+        ? { vocalVolume: item.vocalVolume }
+        : {}),
+    })
+  }
+  return out
+}
+
+function takeRoundRobin(buckets: readonly MPPlayTrack[][]): MPPlayTrack[] {
+  const out: MPPlayTrack[] = []
+  let round = 0
+  while (out.length < MPPLAY_MAX_TRACKS) {
+    const start = out.length
+    for (const bucket of buckets) {
+      if (round < bucket.length && out.length < MPPLAY_MAX_TRACKS) {
+        out.push(bucket[round])
+      }
+    }
+    if (out.length === start) break
+    round += 1
+  }
+  return out
+}
+
+function expandLocalPlaylist(
+  record: KaraokePlaylistRecord,
+  sessionsByAppId: Map<string, UvrSessionRecord>,
+  groupsById: Map<string, SessionGroupRecord>,
+): MPPlayTrack[] {
+  const buckets = record.items
+    .map((item) => expandLocalItem(item, sessionsByAppId, groupsById))
+    .filter((list) => list.length > 0)
+  if (record.playMode === 'roundRobin') return takeRoundRobin(buckets)
+  return buckets
+    .reduce<MPPlayTrack[]>((acc, b) => acc.concat(b), [])
+    .slice(0, MPPLAY_MAX_TRACKS)
+}
+
+/** Local playlists in MercuryPitchDB whose songs are ready on this device. */
+export async function listLibraryPlaylists(): Promise<LibraryPlaylist[]> {
+  const lists = await reading(
+    ['karaokePlaylists', 'uvrSessions', 'uvrStemBlobs', 'sessionGroups'],
+    async (store) => {
+      const [playlists, sessions, groups] = await Promise.all([
+        result<KaraokePlaylistRecord[]>(store('karaokePlaylists').getAll()),
+        songSessions(store),
+        result<SessionGroupRecord[]>(store('sessionGroups').getAll()),
+      ])
+      const sessionsByAppId = new Map<string, UvrSessionRecord>()
+      for (const s of sessions) sessionsByAppId.set(s.appSessionId, s)
+      const groupsById = new Map<string, SessionGroupRecord>()
+      for (const g of groups) groupsById.set(g.id, g)
+      const out: LibraryPlaylist[] = []
+      for (const pl of playlists) {
+        const tracks = expandLocalPlaylist(pl, sessionsByAppId, groupsById)
+        if (tracks.length === 0) continue
+        out.push({
+          id: pl.id,
+          name: pl.name,
+          source: 'local',
+          updatedAt: pl.updatedAt || pl.createdAt || '',
+          tracks,
+          unassignedCount: unassignedTrackCount({ tracks }),
+          singers: distinctSingers({ tracks }),
+        })
+      }
+      out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+      return out
+    },
+  )
+  return lists ?? []
 }
 
 interface StoredSound {

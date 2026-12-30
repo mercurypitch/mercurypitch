@@ -132,6 +132,7 @@ describe('KaraokePlaylistGallery', () => {
       expect(off.map((button) => button.title)).toEqual([
         'Start this playlist here in the studio',
         'Sing this playlist on Karaoke Night, the theatre stage',
+        'Sync this playlist to Google Drive for Karaoke Party TV',
         'Export this playlist + its songs (singers, groups) to a ZIP',
       ])
     } finally {
@@ -193,6 +194,20 @@ describe('KaraokePlaylistGallery', () => {
     expect(actionButtons()[0]?.title).toBe(
       "Sing this playlist's first song in the Karaoke room",
     )
+  })
+
+  it('offers Party TV Drive sync on the web and hides it in native builds', () => {
+    render(() => <KaraokePlaylistGallery />)
+    expect(
+      screen.getByRole('button', {
+        name: 'Sync Friday Set to Drive for Party TV',
+      }),
+    ).toBeVisible()
+
+    build.native = true
+    document.body.innerHTML = ''
+    render(() => <KaraokePlaylistGallery />)
+    expect(screen.queryByRole('button', { name: /Party TV/iu })).toBeNull()
   })
 })
 

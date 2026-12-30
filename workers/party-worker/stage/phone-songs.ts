@@ -4,12 +4,13 @@
 
 import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
-import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
+import { distinctSingers, MPPLAY_MAX_BYTES, parseMpplayText, unassignedTrackCount, } from '@/lib/portable/portable-playlist'
+import type { OpenedPlaylist, OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader, VoiceHeader } from '../client/song-link'
 import { AND_VOICE, FULL, GO_ON, GOT_IT, HOLD, offerOf, openLink, troubleBetween, } from '../client/song-link'
 import type { IceServer } from '../src/protocol'
-import { isInDrive, listDrive, readDriveSong } from './phone-drive'
-import { listLibrary, readLibrarySong } from './phone-library'
+import { isInDrive, listDrive, listDrivePlaylists, readDriveSong, } from './phone-drive'
+import { listLibrary, listLibraryPlaylists, readLibrarySong, } from './phone-library'
 import type { PartSound, SongFile } from './song-file'
 import { readSongFile, sourceOf } from './song-file'
 
@@ -170,13 +171,38 @@ function keep(file: SongFile): OpenedSong {
   return { ok: true, song: { id, title, bytes: audio.byteLength } }
 }
 
+async function readPlaylistFile(file: File): Promise<OpenedPlaylist> {
+  if (file.size > MPPLAY_MAX_BYTES) {
+    return { ok: false, error: 'That playlist file is too large.' }
+  }
+  const raw = await file.text()
+  const parsed = parseMpplayText(raw)
+  if (!parsed.ok) return { ok: false, error: parsed.error }
+  const m = parsed.manifest
+  return {
+    ok: true,
+    playlist: {
+      id: m.id,
+      name: m.name,
+      source: 'file',
+      updatedAt: m.updatedAt,
+      tracks: m.tracks,
+      unassignedCount: unassignedTrackCount(m),
+      singers: distinctSingers(m),
+    },
+  }
+}
+
 const module: PhoneSongsModule = {
   async open(file) {
     const read = await readSongFile(sourceOf(file), measure)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
+  openPlaylist: readPlaylistFile,
   library: listLibrary,
+  libraryPlaylists: listLibraryPlaylists,
   drive: listDrive,
+  drivePlaylists: listDrivePlaylists,
   async take(songId, onProgress) {
     const options = { measure, onProgress }
     let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
@@ -186,6 +212,14 @@ const module: PhoneSongsModule = {
     if (read === 'not_here' && isInDrive(songId))
       read = await readDriveSong(songId, options)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
+  },
+  prune(keepIds) {
+    if (songs.size <= 6) return
+    const keepSet = new Set(keepIds)
+    for (const id of songs.keys()) {
+      if (songs.size <= 6) break
+      if (!keepSet.has(id)) songs.delete(id)
+    }
   },
   songIds: () => [...songs.keys()],
   send(songId, events, relay) {
