@@ -14,11 +14,12 @@
 // picture first and the activity second. Write every line that way round,
 // and in words a first-timer already owns: no "harmonics", no "orbs".
 
-import type { ActiveTab } from '@/features/tabs/constants'
-import { TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
+import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constants'
+import { isTabVisible, TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import { currentLessonHref } from '@/lib/current-lesson'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { OnboardingFunnelEvent } from '@/lib/funnel-event-catalog'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 
 export type RoomId =
   | 'practice'
@@ -285,6 +286,19 @@ export const SKY_DOORS: readonly SkyDoor[] = [
     webOnly: true,
   },
 ]
+
+export function visibleSkyDoors(
+  scope: PracticeScope,
+  mode: UiMode,
+): readonly SkyDoor[] {
+  return SKY_DOORS.filter((door) => {
+    if (door.webOnly === true && IS_NATIVE_BUILD) return false
+    if (door.target.kind === 'tab') {
+      return isTabVisible(door.target.tab, scope, mode)
+    }
+    return true
+  })
+}
 
 export function roomById(id: RoomId): Room {
   const room = ROOMS.find((r) => r.id === id)

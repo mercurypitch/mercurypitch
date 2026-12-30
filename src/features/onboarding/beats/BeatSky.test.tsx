@@ -26,7 +26,7 @@ vi.mock('@/stores/app-store', async (importOriginal) =>
 
 import { PLAN_OPENED_KEY, PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
 import { planRecord } from '@/features/plan/plan-store'
-import { connectTabExperiments, TAB_EAR_LAB, TAB_JAM, } from '@/features/tabs/constants'
+import { connectTabExperiments, TAB_EAR_LAB, TAB_JAM, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import { forgetLeaving, isLeaving } from '@/lib/page-leave'
 import { applyPersistedValue } from '@/lib/storage'
 import { flowOpen, openBeat, resetOnboarding } from '@/stores/onboarding-store'
@@ -110,14 +110,19 @@ describe('BeatSky quiet room-picker escape', () => {
       on: (feature) => feature === 'studio',
       pending: () => false,
     })
+    const onEnterRoom = vi.fn<(target: RoomTarget) => void>()
     const { container, getByRole } = render(() => (
-      <BeatSky onContinue={() => undefined} onEnterRoom={() => undefined} />
+      <BeatSky onContinue={() => undefined} onEnterRoom={onEnterRoom} />
     ))
 
     fireEvent.click(getByRole('button', { name: SKY_OTHER_ROOMS_LINK }))
 
     const drawer = container.querySelector<HTMLElement>('[data-sky-rooms]')
-    expect(within(drawer!).getByRole('button', { name: 'Studio' })).toBeTruthy()
+    fireEvent.click(within(drawer!).getByRole('button', { name: 'Studio' }))
+    expect(onEnterRoom).toHaveBeenCalledExactlyOnceWith({
+      kind: 'tab',
+      tab: TAB_STUDIO_NIGHT,
+    })
   })
 
   it('enters a tab room from FirstLight, skips the survey and closes onboarding', async () => {

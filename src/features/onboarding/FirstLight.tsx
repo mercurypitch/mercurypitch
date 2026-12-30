@@ -47,7 +47,7 @@ import { BeatTwin } from './beats/BeatTwin'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
 import type { Beat, OnboardingTrack } from './flow'
-import { BEAT_EVENT, MAP_ROOM_EVENT, MAP_STORE_EVENT, trackOnboarding, } from './funnel'
+import { BEAT_EVENT, isMapRoomId, MAP_ROOM_EVENT, MAP_STORE_EVENT, TRACK_EVENT, trackOnboarding, } from './funnel'
 import styles from './onboarding.module.css'
 import type { Plate } from './plates'
 import { plateFor, platesAhead, plateSrc, TALL_QUERY } from './plates'
@@ -199,12 +199,6 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     const event = BEAT_EVENT[currentBeat()]
     if (event !== undefined) trackOnboarding(event)
   })
-
-  const TRACK_EVENT = {
-    full: 'onboarding_track_full',
-    short: 'onboarding_track_short',
-    gallery: 'onboarding_track_gallery',
-  } as const
 
   const handleTrack = (track: OnboardingTrack) => {
     chooseTrack(track)
@@ -474,11 +468,6 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     leave()
   }
 
-  const isRoomId = (id: EnteredRoomId): id is RoomId =>
-    Object.hasOwn(MAP_ROOM_EVENT, id)
-
-  /** Opens a room's tab, on the drill it was asked for, or its page, and
-      closes the flow. */
   const goTo = (target: RoomTarget) => {
     if (target.kind === 'tab') {
       if (target.drill !== undefined) startExercise(target.drill)
@@ -492,17 +481,14 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const handleEnterRoom = (target: RoomTarget, roomId: EnteredRoomId) => {
     trackOnboarding('onboarding_map_room')
     // A room counts which room it was, a door under the grid which door.
-    if (isRoomId(roomId)) trackOnboarding(MAP_ROOM_EVENT[roomId])
+    if (isMapRoomId(roomId)) trackOnboarding(MAP_ROOM_EVENT[roomId])
     const door = SIDE_DOORS.find((d) => d.id === roomId)
     if (door !== undefined) trackOnboarding(door.event)
     console.info('[onboarding] entering room', roomId)
     goTo(target)
   }
 
-  /**
-   * Direct jump from Beat 1's "Pick a room" drawer: skips the voice check and
-   * four-question survey on first run and opens the chosen room straight away.
-   */
+  // Direct jump from Beat 1's "Pick a room" drawer: skips survey on first run.
   const handleSkyRoom = (target: RoomTarget) => {
     trackOnboarding('onboarding_map_room')
     if (props.replay !== true) markPlanShown('welcome-skip')

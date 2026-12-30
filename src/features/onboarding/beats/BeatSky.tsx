@@ -33,14 +33,12 @@
 
 import type { Component, JSX } from 'solid-js'
 import { createMemo, createSignal, For, Show } from 'solid-js'
-import { isTabVisible } from '@/features/tabs/constants'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import { SKY_OTHER_ROOMS_LINK, SKY_OTHER_ROOMS_PROMPT } from '../copy'
 import styles from '../onboarding.module.css'
 import type { RoomTarget } from '../rooms'
-import { SKY_DOORS } from '../rooms'
+import { visibleSkyDoors } from '../rooms'
 
 /**
  * One mark per promise. Deliberately three different glyphs rather than
@@ -123,13 +121,7 @@ export const BeatSky: Component<BeatSkyProps> = (props) => {
   const [roomsOpen, setRoomsOpen] = createSignal(false)
 
   const visibleDoors = createMemo(() =>
-    SKY_DOORS.filter((door) => {
-      if (door.webOnly === true && IS_NATIVE_BUILD) return false
-      if (door.target.kind === 'tab') {
-        return isTabVisible(door.target.tab, practiceScope(), uiMode())
-      }
-      return true
-    }),
+    visibleSkyDoors(practiceScope(), uiMode()),
   )
 
   return (
