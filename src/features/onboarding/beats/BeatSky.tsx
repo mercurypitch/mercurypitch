@@ -32,9 +32,13 @@
 // buttons ask the visitor to choose before they know what either does.
 
 import type { Component, JSX } from 'solid-js'
-import { For } from 'solid-js'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
+import { practiceScope, uiMode } from '@/stores/settings-store'
+import { SKY_OTHER_ROOMS_LINK, SKY_OTHER_ROOMS_PROMPT } from '../copy'
 import styles from '../onboarding.module.css'
+import type { RoomTarget } from '../rooms'
+import { visibleSkyDoors } from '../rooms'
 
 /**
  * One mark per promise. Deliberately three different glyphs rather than
@@ -110,51 +114,114 @@ const PROMISES: readonly { icon: () => JSX.Element; text: string }[] = [
 
 export interface BeatSkyProps {
   onContinue: () => void
+  onEnterRoom?: (target: RoomTarget) => void
 }
 
-export const BeatSky: Component<BeatSkyProps> = (props) => (
-  <div class={`${styles.beat} ${styles.skyBeat}`} data-beat="sky">
-    <p class={`${styles.eyebrow} ${styles.skyEyebrow}`}>
-      Welcome to MercuryPitch
-    </p>
-    <h1 class={styles.headline}>
-      Your voice, <span class={styles.lit}>made visible</span>
-    </h1>
-    <ul class={styles.promises}>
-      <For each={PROMISES}>
-        {(promise) => (
-          <li class={styles.promise}>
-            <span class={styles.promiseMark} aria-hidden="true">
-              {promise.icon()}
+export const BeatSky: Component<BeatSkyProps> = (props) => {
+  const [roomsOpen, setRoomsOpen] = createSignal(false)
+
+  const visibleDoors = createMemo(() =>
+    visibleSkyDoors(practiceScope(), uiMode()),
+  )
+
+  return (
+    <div class={`${styles.beat} ${styles.skyBeat}`} data-beat="sky">
+      <p class={`${styles.eyebrow} ${styles.skyEyebrow}`}>
+        Welcome to MercuryPitch
+      </p>
+      <h1 class={styles.headline}>
+        Your voice, <span class={styles.lit}>made visible</span>
+      </h1>
+      <ul class={styles.promises}>
+        <For each={PROMISES}>
+          {(promise) => (
+            <li class={styles.promise}>
+              <span class={styles.promiseMark} aria-hidden="true">
+                {promise.icon()}
+              </span>
+              {promise.text}
+            </li>
+          )}
+        </For>
+      </ul>
+
+      <div class={styles.actions}>
+        <button
+          type="button"
+          class={`${styles.primary} ${styles.primaryLarge}`}
+          onClick={() => props.onContinue()}
+        >
+          Sing one note
+        </button>
+      </div>
+
+      <Show when={props.onEnterRoom !== undefined}>
+        <p class={styles.skyEscape}>
+          <span>{SKY_OTHER_ROOMS_PROMPT}</span>
+          <button
+            type="button"
+            class={styles.skyEscapeLink}
+            aria-expanded={roomsOpen()}
+            aria-controls="sky-room-drawer"
+            onClick={() => setRoomsOpen((open) => !open)}
+          >
+            <span>{SKY_OTHER_ROOMS_LINK}</span>
+            <span
+              class={`${styles.skyEscapeArrow} ${roomsOpen() ? styles.skyEscapeArrowOpen : ''}`}
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" />
+              </svg>
             </span>
-            {promise.text}
-          </li>
-        )}
-      </For>
-    </ul>
+          </button>
+        </p>
 
-    <div class={styles.actions}>
-      <button
-        type="button"
-        class={`${styles.primary} ${styles.primaryLarge}`}
-        onClick={() => props.onContinue()}
-      >
-        Sing one note
-      </button>
+        <Show when={roomsOpen()}>
+          <div
+            id="sky-room-drawer"
+            class={styles.skyRoomDrawer}
+            role="region"
+            aria-label="Other rooms"
+            data-sky-rooms
+          >
+            <For each={visibleDoors()}>
+              {(door) => (
+                <button
+                  type="button"
+                  class={styles.skyRoomPill}
+                  onClick={() => props.onEnterRoom?.(door.target)}
+                >
+                  {door.label}
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
+      </Show>
+
+      <p class={styles.consent}>
+        By continuing, you agree to our{' '}
+        <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+          Terms of Use
+        </a>{' '}
+        and{' '}
+        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+          Privacy Notice
+        </a>
+        .
+      </p>
     </div>
-
-    <p class={styles.consent}>
-      By continuing, you agree to our{' '}
-      <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-        Terms of Use
-      </a>{' '}
-      and{' '}
-      <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-        Privacy Notice
-      </a>
-      .
-    </p>
-  </div>
-)
+  )
+}
 
 export default BeatSky

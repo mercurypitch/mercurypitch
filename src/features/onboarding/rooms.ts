@@ -14,11 +14,12 @@
 // picture first and the activity second. Write every line that way round,
 // and in words a first-timer already owns: no "harmonics", no "orbs".
 
-import type { ActiveTab } from '@/features/tabs/constants'
-import { TAB_ANALYSIS, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, } from '@/features/tabs/constants'
+import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constants'
+import { isTabVisible, TAB_ANALYSIS, TAB_EAR_LAB, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import { currentLessonHref } from '@/lib/current-lesson'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { OnboardingFunnelEvent } from '@/lib/funnel-event-catalog'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 
 export type RoomId =
   | 'practice'
@@ -214,6 +215,90 @@ export const SIDE_DOORS: readonly SideDoor[] = [
     webOnly: true,
   },
 ]
+
+export interface SkyDoor {
+  id:
+    | 'piano'
+    | 'guitar'
+    | 'drums'
+    | 'karaoke'
+    | 'ear-lab'
+    | 'jam'
+    | 'studio'
+    | 'lessons'
+  label: string
+  target: RoomTarget
+  /** Web-only standalone pages omitted in the native build. */
+  webOnly?: true
+}
+
+/**
+ * Direct doors offered under Beat 1's "Pick a room" link for visitors who
+ * landed on the root URL looking for instruments, Ear Lab, Jam, Studio or
+ * Free Lessons rather than the 60-second voice check.
+ */
+export const SKY_DOORS: readonly SkyDoor[] = [
+  {
+    id: 'piano',
+    label: 'Piano',
+    target: { kind: 'page', href: '/piano-night' },
+    webOnly: true,
+  },
+  {
+    id: 'guitar',
+    label: 'Guitar',
+    target: { kind: 'page', href: '/guitar-night' },
+    webOnly: true,
+  },
+  {
+    id: 'drums',
+    label: 'Drums',
+    target: { kind: 'page', href: '/drum-night' },
+    webOnly: true,
+  },
+  {
+    id: 'karaoke',
+    label: 'Karaoke',
+    target: { kind: 'page', href: '/karaoke-night' },
+    webOnly: true,
+  },
+  {
+    id: 'ear-lab',
+    label: 'Ear Lab',
+    target: { kind: 'tab', tab: TAB_EAR_LAB },
+  },
+  {
+    id: 'jam',
+    label: 'Jam Rooms',
+    target: { kind: 'tab', tab: TAB_JAM },
+  },
+  {
+    id: 'studio',
+    label: 'Studio',
+    target: { kind: 'tab', tab: TAB_STUDIO_NIGHT },
+  },
+  {
+    id: 'lessons',
+    label: 'Free Lessons',
+    get target(): RoomTarget {
+      return { kind: 'page', href: currentLessonHref() }
+    },
+    webOnly: true,
+  },
+]
+
+export function visibleSkyDoors(
+  scope: PracticeScope,
+  mode: UiMode,
+): readonly SkyDoor[] {
+  return SKY_DOORS.filter((door) => {
+    if (door.webOnly === true && IS_NATIVE_BUILD) return false
+    if (door.target.kind === 'tab') {
+      return isTabVisible(door.target.tab, scope, mode)
+    }
+    return true
+  })
+}
 
 export function roomById(id: RoomId): Room {
   const room = ROOMS.find((r) => r.id === id)

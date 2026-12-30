@@ -14,6 +14,11 @@
 
 import { GIFT_ARRIVES, giftCount } from '@/lib/launch-gift-copy'
 
+/** Beat 1 (Sky): quiet link out for visitors looking for instruments, Ear Lab or Jam. */
+export const SKY_OTHER_ROOMS_PROMPT =
+  'Here for piano, guitar, drums, Ear Lab or Jam?'
+export const SKY_OTHER_ROOMS_LINK = 'Pick a room'
+
 /** First light, before the microphone: who is listening. */
 export const FIRST_LIGHT_HEADLINE = 'Merc is all ears'
 

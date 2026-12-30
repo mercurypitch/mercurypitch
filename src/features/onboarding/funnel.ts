@@ -18,7 +18,8 @@ import type { StoreId } from '@/components/shared/StoreChips'
 import { AD_CONVERSIONS } from '@/lib/consent'
 import { createFunnel } from '@/lib/funnel'
 import type { OnboardingFunnelEvent } from '@/lib/funnel-event-catalog'
-import type { RoomId } from './rooms'
+import type { OnboardingTrack } from './flow'
+import type { EnteredRoomId, RoomId } from './rooms'
 
 export type OnboardingEvent = OnboardingFunnelEvent
 
@@ -88,6 +89,12 @@ export const MAP_STORE_EVENT: Record<StoreId, OnboardingEvent> = {
  * entered and these say which: events carry no metrics, so the room goes in
  * the name, as it does for `onboarding_map_door_*`.
  */
+export const TRACK_EVENT: Readonly<Record<OnboardingTrack, OnboardingEvent>> = {
+  full: 'onboarding_track_full',
+  short: 'onboarding_track_short',
+  gallery: 'onboarding_track_gallery',
+}
+
 export const MAP_ROOM_EVENT: Readonly<Record<RoomId, OnboardingEvent>> = {
   practice: 'onboarding_map_room_practice',
   exercises: 'onboarding_map_room_exercises',
@@ -95,4 +102,8 @@ export const MAP_ROOM_EVENT: Readonly<Record<RoomId, OnboardingEvent>> = {
   karaoke: 'onboarding_map_room_karaoke',
   jam: 'onboarding_map_room_jam',
   analysis: 'onboarding_map_room_analysis',
+}
+
+export function isMapRoomId(id: EnteredRoomId): id is RoomId {
+  return Object.hasOwn(MAP_ROOM_EVENT, id)
 }

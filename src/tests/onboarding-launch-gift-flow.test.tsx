@@ -438,12 +438,15 @@ describe('the welcome beat', () => {
     resetOnboarding()
   })
 
-  it('carries one button, and the way out is a close button at the top', async () => {
+  it('carries one primary button plus the quiet room-picker toggle, and the way out is a close button at the top', async () => {
     render(() => <FirstLight />)
     await waitFor(() => expect(beat('sky')).not.toBeNull())
 
     const buttons = beat('sky')?.querySelectorAll('button') ?? []
-    expect([...buttons].map((b) => b.textContent)).toEqual(['Sing one note'])
+    expect([...buttons].map((b) => b.textContent)).toEqual([
+      'Sing one note',
+      'Pick a room',
+    ])
 
     const close = screen.getByRole('button', { name: 'Skip the intro' })
     expect(close.closest('[data-beat]')).toBeNull()
