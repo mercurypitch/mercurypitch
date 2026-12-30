@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignSinger, createParty, joinGuest, setHeld } from './party-core'
+import { assignSinger, createParty, joinGuest, renameGuest, setHeld, } from './party-core'
 import { addPlaylistItems, applyPlaylistMessage } from './party-playlist'
 import { toPublicState } from './party-public'
 
@@ -60,6 +60,7 @@ describe('party-playlist', () => {
       sendable: new Set(['song-hash-1']),
     })
     expect(pub1.queue[1].guestName).toBe('Marko')
+    expect(pub1.queue[2].guestName).toBe('Unassigned')
     expect(pub1.queue[2].unassigned).toBe(true)
 
     // When Marko joins later, his named song auto-binds while preserving host as uploader.
@@ -137,5 +138,52 @@ describe('party-playlist', () => {
       2000,
     )
     expect(many).toEqual({ ok: false, error: 'guest_limit' })
+  })
+
+  it('auto-claims named songs on rename and preserves queue if replace fails', () => {
+    const party = createParty('ABCD2345', 'host-tok', 'tv-tok', 1000)
+    const host = joinGuest(party, 'secret-host-123456', 'Maff', true)
+    const friend = joinGuest(party, 'secret-friend-12345', 'Guest 2', false)
+    expect(host.ok && friend.ok).toBe(true)
+    if (!host.ok || !friend.ok) return
+
+    setHeld(party, ['song-hash-1'])
+    const added = addPlaylistItems(
+      party,
+      host.guest.id,
+      {
+        name: 'Warmup',
+        mode: 'append',
+        tracks: [
+          makeTrack('song-hash-1', 'Opening'),
+          makeTrack('song-hash-2', 'Ballad', 'Ivana'),
+        ],
+      },
+      2000,
+    )
+    expect(added.ok).toBe(true)
+    expect(party.current?.title).toBe('Opening')
+    expect(party.queue).toHaveLength(1)
+    expect(party.queue[0].singerLabel).toBe('Ivana')
+
+    // Renaming claims Ivana's planned song cleanly.
+    renameGuest(party, friend.guest.id, 'Ivana')
+    expect(party.queue[0].guestId).toBe(friend.guest.id)
+    expect(party.queue[0].singerLabel).toBeUndefined()
+
+    // Failed replace (only track duplicates current song) must NOT wipe existing queue.
+    const badReplace = addPlaylistItems(
+      party,
+      host.guest.id,
+      {
+        name: 'Duplicate',
+        mode: 'replace',
+        tracks: [makeTrack('song-hash-1', 'Opening')],
+      },
+      3000,
+    )
+    expect(badReplace).toEqual({ ok: false, error: 'duplicate' })
+    expect(party.queue).toHaveLength(1)
+    expect(party.queue[0].title).toBe('Ballad')
   })
 })

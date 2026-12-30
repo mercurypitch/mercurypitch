@@ -42,9 +42,9 @@ export function parseMessage(raw: string): ClientMessage | null {
   try {
     const msg = JSON.parse(raw) as ClientMessage | null
     const limit =
-      msg?.t === 'videoLyricsCustom'
+      msg?.t === 'videoLyricsCustom' || msg?.t === 'addPlaylist'
         ? MAX_LYRICS_FRAME_CHARS
-        : msg?.t === 'signal' || msg?.t === 'voice' || msg?.t === 'addPlaylist'
+        : msg?.t === 'signal' || msg?.t === 'voice'
           ? MAX_SIGNAL_CHARS
           : MAX_FRAME_CHARS
     return raw.length > limit ? null : msg

@@ -86,7 +86,10 @@ export function toPublicState(
     title: item.title,
     by: item.by,
     guestId: item.guestId,
-    guestName: item.singerLabel ?? names.get(item.guestId) ?? 'Guest',
+    guestName:
+      item.unassigned === true
+        ? 'Unassigned'
+        : (item.singerLabel ?? names.get(item.guestId) ?? 'Guest'),
     ...(item.addedBy !== undefined && item.addedBy !== item.guestId
       ? { addedBy: item.addedBy }
       : {}),

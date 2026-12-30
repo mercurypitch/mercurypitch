@@ -79,31 +79,29 @@ function checkPlaylistPermission(
   return null
 }
 
-function isDuplicateTrack(
-  state: PartyState,
+function isDuplicateIn(
+  current: QueueItem | null,
+  queue: readonly QueueItem[],
   track: ValidPlaylistTrack,
 ): boolean {
-  if (
-    state.current !== null &&
-    sameMedia(state.current.media, track.song.media)
-  ) {
+  if (current !== null && sameMedia(current.media, track.song.media)) {
     return true
   }
-  return state.queue.some((item) => sameMedia(item.media, track.song.media))
+  return queue.some((item) => sameMedia(item.media, track.song.media))
 }
 
 function buildPlaylistQueueItem(
   state: PartyState,
   uploaderId: string,
   track: ValidPlaylistTrack,
+  seq: number,
   round: number,
   now: number,
 ): QueueItem {
   const who = resolveSinger(state, uploaderId, track)
-  state.seq += 1
   return {
-    id: `i${state.seq}`,
-    seq: state.seq,
+    id: `i${seq}`,
+    seq,
     media: track.song.media,
     title: track.song.title,
     by: track.song.by,
@@ -122,6 +120,7 @@ function buildPlaylistQueueItem(
  * - `mode: 'replace'` (host-only) clears waiting songs while leaving `current`.
  * - Preserves exact playlist track order without fair-order scrambling.
  * - Skips duplicates already on stage or in the queue; caps at `maxQueue`.
+ * - Never mutates `state.queue` or `state.seq` if zero tracks can be added.
  */
 export function addPlaylistItems(
   state: PartyState,
@@ -133,24 +132,23 @@ export function addPlaylistItems(
   if (denied !== null) return { ok: false, error: denied }
   if (input.tracks.length === 0) return { ok: false, error: 'bad_message' }
 
-  if (input.mode === 'replace') {
-    state.queue = []
-  }
-
+  const nextQueue = input.mode === 'replace' ? [] : [...state.queue]
   let baseRound = nextBaseRound(state)
+  let nextSeq = state.seq
   let added = 0
   let skipped = 0
 
   for (const track of input.tracks) {
     const blocked =
-      state.queue.length >= PARTY_LIMITS.maxQueue ||
-      isDuplicateTrack(state, track)
+      nextQueue.length >= PARTY_LIMITS.maxQueue ||
+      isDuplicateIn(state.current, nextQueue, track)
     if (blocked) {
       skipped += 1
       continue
     }
-    state.queue.push(
-      buildPlaylistQueueItem(state, uploaderId, track, baseRound, now),
+    nextSeq += 1
+    nextQueue.push(
+      buildPlaylistQueueItem(state, uploaderId, track, nextSeq, baseRound, now),
     )
     baseRound += 1
     added += 1
@@ -158,9 +156,12 @@ export function addPlaylistItems(
 
   if (added === 0) {
     const error: ErrorCode =
-      state.queue.length >= PARTY_LIMITS.maxQueue ? 'queue_full' : 'duplicate'
+      nextQueue.length >= PARTY_LIMITS.maxQueue ? 'queue_full' : 'duplicate'
     return { ok: false, error }
   }
+
+  state.seq = nextSeq
+  state.queue = nextQueue
 
   if (state.current === null && state.after === undefined) {
     advance(state)

@@ -11,7 +11,7 @@ import { bestOf, cheersLine, cheersOf, fansOf, playedNote, setList, setListLine,
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { autoAdvanceHtml, endedSong, followAfterClock, isOrbCounting, onAutoAdvanceTap, playedRowHtml, renderAfterCard, stopAfterCountdown, stopOrbWatch, syncAfterCountdown, watchOrbLand, } from './guest-after'
-import { assignPickerHtml, canAssign, ICON_ASSIGN, nowAssignButtonHtml, } from './guest-assign'
+import { assignPickerHtml, canAssign, ICON_ASSIGN, isSingingIt, nowAssignButtonHtml, queueAssignButtonHtml, } from './guest-assign'
 import { onLayoutTap, stageLayoutHtml } from './guest-layout'
 import { inkAttr, inkOf, namesHtml } from './guest-light'
 import { micHtml, onMicTap, voiceIn } from './guest-mic'
@@ -362,8 +362,9 @@ function renderNowSinging(
   hint: string,
 ): void {
   const mine = isMine(current)
+  const singing = isSingingIt(current, state)
   const still = why !== '' || state.paused
-  now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
+  now.className = `card now${singing ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
   now.style.setProperty('--singer', inkOf(current.guestId))
   const eq = still
     ? ''
@@ -381,11 +382,15 @@ function renderNowSinging(
     ? assignPickerHtml(state, current, 'panel')
     : ''
   const whoCls = assignBtn === '' ? 'now-who' : 'now-who now-who-row'
+  const whoNameHtml =
+    current.unassigned === true
+      ? '<span class="now-who-name is-unassigned">Unassigned</span>'
+      : `<span class="now-who-name">${singing ? 'You' : escapeHtml(current.guestName)}</span>`
   setHtml(
     'now-main',
-    `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
+    `<div class="now-kicker">${eq}${nowLabel(state, singing)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="${whoCls}"><span class="now-who-name">${mine ? 'You' : escapeHtml(current.guestName)}</span>${assignBtn}</div>${assignPanel}${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
+      `<div class="${whoCls}">${whoNameHtml}${assignBtn}</div>${assignPanel}${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}${layout}`,
   )
   renderHostVideoLyrics(state)
   renderPartySetting(state)
@@ -571,15 +576,10 @@ function songText(
   state: PublicState | null = phone.party,
 ): string {
   const src = item.media.kind === 'youtube' ? ICON_SRC_YT : ICON_SRC_MP
-  const me =
-    state === null
-      ? undefined
-      : state.guests.find((g) => g.id === phone.guestId)
-  const isMyName = me !== undefined && item.guestName === me.name
   const whoHtml =
     item.unassigned === true
       ? '<span class="name is-unassigned">Unassigned</span>'
-      : `<span class="name" ${inkAttr(item.guestId)}>${isMine(item) && isMyName ? 'You' : escapeHtml(item.guestName)}</span>`
+      : `<span class="name" ${inkAttr(item.guestId)}>${isSingingIt(item, state) ? 'You' : escapeHtml(item.guestName)}</span>`
   return (
     `<span class="meta"><span class="title">${escapeHtml(displayTitle(item.title))}</span>` +
     `<span class="who">${whoHtml}${src}${note}</span></span>`
@@ -632,15 +632,6 @@ function myNews(item: PublicItem): News | null {
   return { ...news, button }
 }
 
-function quickAssignHtml(
-  state: PublicState,
-  item: PublicItem,
-  host: boolean,
-): string {
-  if (item.unassigned !== true || !canAssign(state, host)) return ''
-  return `<button type="button" class="q-assign" data-act="assign-open" data-id="${escapeHtml(item.id)}">${ICON_ASSIGN}<span>Assign</span></button>`
-}
-
 function progressBarHtml(item: PublicItem): string {
   const progress = transferProgress(item)
   if (progress === null || progress <= 0 || progress >= 1) return ''
@@ -664,7 +655,7 @@ function queueRow(
   // With one song waiting and no other guests, or a guest's own, there is only Remove.
   const hasMenu = host && (queue.length > 1 || canAssign(state, host))
   const isOpen = hasMenu && openRow === item.id
-  const quickAssign = quickAssignHtml(state, item, host)
+  const quickAssign = queueAssignButtonHtml(state, item, host)
   const bin = mine || host ? removeButton(item, false) : ''
   const trailing = quickAssign === '' ? ICON_MORE : ''
   const row = hasMenu

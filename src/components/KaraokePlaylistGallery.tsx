@@ -40,7 +40,7 @@ const PartySyncButton: Component<{
     classList={{ [styles.syncPillSynced]: p.synced }}
     title={
       p.synced
-        ? 'Synced to Google Drive for Karaoke Party TV — click to update or check readiness'
+        ? 'Synced to Google Drive for Karaoke Party TV. Click to update or check readiness.'
         : 'Sync this playlist to Google Drive for Karaoke Party TV'
     }
     aria-label={
@@ -85,9 +85,10 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
 
   onMount(() => {
     if (IS_NATIVE_BUILD) return
+    const hash = window.location?.hash ?? ''
+    const search = window.location?.search ?? ''
     const wantsPlaylists =
-      window.location.hash.includes('playlists=1') ||
-      window.location.search.includes('playlists=1')
+      hash.includes('playlists=1') || search.includes('playlists=1')
     if (wantsPlaylists) {
       setOpen(true)
       requestAnimationFrame(() => {
@@ -242,14 +243,6 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
                         when={editingId() === pl.id}
                         fallback={
                           <>
-                            {IS_NATIVE_BUILD ? null : (
-                              <PartySyncButton
-                                playlist={pl}
-                                synced={syncedPlaylists()[pl.id] !== undefined}
-                                disabled={playlistSongCount(pl) === 0}
-                                onClick={() => setPendingSync(pl)}
-                              />
-                            )}
                             <button
                               class={`${styles.iconBtn} ${styles.playBtn}`}
                               title={startPlaylistTitle()}
@@ -273,6 +266,14 @@ export const KaraokePlaylistGallery: Component<KaraokePlaylistGalleryProps> = (
                               >
                                 <StageCurtains size={13} />
                               </button>
+                            )}
+                            {IS_NATIVE_BUILD ? null : (
+                              <PartySyncButton
+                                playlist={pl}
+                                synced={syncedPlaylists()[pl.id] !== undefined}
+                                disabled={playlistSongCount(pl) === 0}
+                                onClick={() => setPendingSync(pl)}
+                              />
                             )}
                             {/* The web's alone too. The export ends in a
                                 download link on a blob URL, and no native

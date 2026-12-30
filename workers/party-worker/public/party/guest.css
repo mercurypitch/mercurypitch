@@ -2263,7 +2263,8 @@ main {
   margin: 0.5rem 0 0.75rem;
   background: var(--line);
 }
-.item .name.is-unassigned {
+.item .name.is-unassigned,
+.now-who-name.is-unassigned {
   color: var(--warm);
 }
 .row-wrap {

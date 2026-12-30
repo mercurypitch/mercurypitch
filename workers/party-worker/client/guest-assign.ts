@@ -9,7 +9,7 @@
 import type { PublicGuest, PublicItem, PublicState } from '../src/protocol'
 import { escapeHtml } from './common'
 import { inkAttr } from './guest-light'
-import { phone } from './guest-state'
+import { isMine, phone } from './guest-state'
 
 const ASSIGN_ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
@@ -36,6 +36,29 @@ export function orderedGuests(guests: readonly PublicGuest[]): PublicGuest[] {
 
 const ICON_ASSIGN_SM = `<svg class="assign-chip-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" /><path d="M16 11h6M19 8v6" /></svg>`
 
+/** True when this phone's guest is actually the bound singer for `item` (not unassigned or planned for another name). */
+export function isSingingIt(
+  item: PublicItem,
+  state: PublicState | null = phone.party,
+): boolean {
+  if (!isMine(item) || item.unassigned === true) return false
+  const me =
+    state === null
+      ? undefined
+      : state.guests.find((g) => g.id === phone.guestId)
+  return me !== undefined && item.guestName === me.name
+}
+
+/** Inline "Assign" pill shown on unassigned queue rows for hosts. */
+export function queueAssignButtonHtml(
+  state: PublicState,
+  item: PublicItem,
+  host: boolean,
+): string {
+  if (item.unassigned !== true || !canAssign(state, host)) return ''
+  return `<button type="button" class="q-assign" data-act="assign-open" data-id="${escapeHtml(item.id)}">${ICON_ASSIGN}<span>Assign</span></button>`
+}
+
 /** Compact "Assign" button beside the singer's name on the active stage card (#now). */
 export function nowAssignButtonHtml(
   state: PublicState,
@@ -60,7 +83,10 @@ export function assignPickerHtml(
   const itemId = escapeHtml(item.id)
   const rows = orderedGuests(state.guests)
     .map((guest) => {
-      const selected = guest.id === item.guestId
+      const selected =
+        item.unassigned !== true &&
+        guest.id === item.guestId &&
+        guest.name === item.guestName
       const name = guest.id === phone.guestId ? 'You' : escapeHtml(guest.name)
       const off = guest.online ? '' : '<span class="assign-off">Offline</span>'
       const check = selected ? ICON_CHECK : ''

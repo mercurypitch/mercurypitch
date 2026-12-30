@@ -268,6 +268,7 @@ export function renameGuest(
   const guest = state.guests.find((g) => g.id === guestId)
   if (guest === undefined) return fail('not_joined')
   guest.name = cleanName(rawName)
+  claimNamedSongs(state, guest)
   return OK
 }
 

@@ -368,13 +368,35 @@ function upcomingWindow(): PublicItem[] {
   return wanted
 }
 
+function pruneKeepIds(windowItems: readonly PublicItem[]): string[] {
+  const keepIds = windowItems.map((each) => each.media.id)
+  if (phone.party === null) return keepIds
+  const allQueued =
+    phone.party.current === null
+      ? phone.party.queue
+      : [phone.party.current].concat(phone.party.queue)
+  // Preserve manually picked .mpsong files that cannot be reloaded from library/Drive.
+  for (let i = 0; i < allQueued.length; i += 1) {
+    const each = allQueued[i]
+    if (
+      isUploader(each) &&
+      each.media.kind === 'phone' &&
+      each.arrival !== 'here' &&
+      !hasLibrarySource(each.media.id)
+    ) {
+      keepIds.push(each.media.id)
+    }
+  }
+  return keepIds
+}
+
 /** Keeps the next STAGING_WINDOW songs staged on this phone (sliding window),
  * automatically pulling from local library or Google Drive as the queue moves. */
 export function bringBack(): void {
   if (taking !== null || phone.party === null) return
   const windowItems = upcomingWindow()
   if (songs !== null && typeof songs.prune === 'function') {
-    songs.prune(windowItems.map((each) => each.media.id))
+    songs.prune(pruneKeepIds(windowItems))
   }
   const next = windowItems.find((each) => !hasSong(each.media.id))
   if (next === undefined) return
