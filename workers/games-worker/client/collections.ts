@@ -716,6 +716,15 @@ function bindEvents(): void {
 
   bindEditorFocusHighlight(editor)
 
+  let lastEditorWidth = editor.clientWidth
+  window.addEventListener('resize', () => {
+    const nextWidth = editor.clientWidth
+    if (Math.abs(nextWidth - lastEditorWidth) >= 1) {
+      lastEditorWidth = nextWidth
+      syncAllTextareas()
+    }
+  })
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       flushLocalDraftIfDirty()

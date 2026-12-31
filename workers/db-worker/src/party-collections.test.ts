@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { TABLES } from './tables'
 import { validateWrite } from './validation'
 
@@ -35,6 +36,24 @@ describe('partyCollections table & write validation', () => {
         ],
       }),
     ).toBeNull()
+    expect(
+      validateWrite('partyCollections', {
+        gameId: 'quiz',
+        title: 'a'.repeat(PARTY_PACK_TEXT_LIMITS.title),
+        description: 'b'.repeat(PARTY_PACK_TEXT_LIMITS.description),
+        locale: 'hr',
+        items: [
+          {
+            id: 'q-rich',
+            kind: 'type',
+            prompt: 'P'.repeat(PARTY_PACK_TEXT_LIMITS.quizPrompt),
+            answerText: 'A'.repeat(PARTY_PACK_TEXT_LIMITS.quizAnswerText),
+            hint: 'H'.repeat(PARTY_PACK_TEXT_LIMITS.quizHint),
+            explanation: 'E'.repeat(PARTY_PACK_TEXT_LIMITS.quizExplanation),
+          },
+        ],
+      }),
+    ).toBeNull()
   })
 
   it('rejects invalid gameId, locale, title, description, or oversized items', () => {
@@ -50,13 +69,13 @@ describe('partyCollections table & write validation', () => {
     expect(
       validateWrite('partyCollections', {
         gameId: 'quiz',
-        title: 'a'.repeat(81),
+        title: 'a'.repeat(PARTY_PACK_TEXT_LIMITS.title + 1),
       }),
     ).toContain('title')
     expect(
       validateWrite('partyCollections', {
         gameId: 'quiz',
-        description: 'b'.repeat(241),
+        description: 'b'.repeat(PARTY_PACK_TEXT_LIMITS.description + 1),
       }),
     ).toContain('description')
     expect(
@@ -68,8 +87,8 @@ describe('partyCollections table & write validation', () => {
     expect(
       validateWrite('partyCollections', {
         gameId: 'quiz',
-        items: [{ big: 'x'.repeat(140_000) }],
+        items: [{ big: 'x'.repeat(250_000) }],
       }),
-    ).toContain('128 KB')
+    ).toContain('240 KB')
   })
 })

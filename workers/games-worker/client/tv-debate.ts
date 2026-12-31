@@ -297,7 +297,7 @@ function renderDebaterSpotlight(
         ${renderDebaterTurnBadge(room, debate, side, name, isSpeaking)}
         <div class="${isSpeaking || isWinner ? 'd1-name grad-ink' : 'd1-name'}">${escapeHtml(name)}</div>
         ${persona !== null ? `<div class="d1-persona">${escapeHtml(persona.name)}</div>` : ''}
-        <div class="d1-stance">${escapeHtml(debater.stance)}</div>
+        <div class="d1-stance ${debate.sideA.stance.length > 60 || debate.sideB.stance.length > 60 ? 'is-long' : ''}">${escapeHtml(debater.stance)}</div>
         ${debater.forcedWord !== null ? `<div class="d1-forced">${escapeHtml(c.dropPrefix)} &ldquo;${escapeHtml(debater.forcedWord)}&rdquo;</div>` : ''}
         ${renderPips(debater.roundsWon, debate.totalRounds)}
         ${stealth}
@@ -559,7 +559,7 @@ export function renderDebateStage(
     ${topHtml}
     <div class="d1-quote-wrap">
       <div class="d1-kicker">${escapeHtml(debate.topicName)}</div>
-      <h1 class="d1-quote">&ldquo;${escapeHtml(debate.statement)}&rdquo;</h1>
+      <h1 class="d1-quote ${debate.statement.length > 180 ? 'is-long' : ''}">&ldquo;${escapeHtml(debate.statement)}&rdquo;</h1>
       <div class="d1-rule" aria-hidden="true"></div>
       ${twistStrip}
     </div>

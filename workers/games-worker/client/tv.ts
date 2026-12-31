@@ -26,6 +26,7 @@ import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, rend
 import { syncQuizBannerTimer } from './tv-quiz-tactical'
 import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
+import { bindTvStageFitResize, fitTvGameStage } from './tv-stage-fit'
 import { createSwitchPrompt } from './tv-switch'
 
 const savedStore = createSavedSession('mp-games-tv')
@@ -62,18 +63,14 @@ function shouldKeepAwakeVideo(): boolean {
 }
 
 function syncKeepAwakeVideo(): void {
-  if (shouldKeepAwakeVideo()) {
+  if (shouldKeepAwakeVideo())
     setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
-  } else {
-    setKeepAwakeVideo(false)
-  }
+  else setKeepAwakeVideo(false)
 }
 
 const quizVoice = createQuizVoicePlayer({
   isMuted: () => cues.isMuted(),
-  onKeepAwakePause: () => {
-    syncKeepAwakeVideo()
-  },
+  onKeepAwakePause: syncKeepAwakeVideo,
   onQuestionReadEnded: () => {
     if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
       send({
@@ -435,6 +432,7 @@ function render(initial = false): void {
     )
   }
   renderControls()
+  if (room.phase === 'playing' && !room.scoreboardOpen) fitTvGameStage()
   if (quizVoice.needsAudioFocus(room)) setKeepAwakeVideo(false)
   quizVoice.sync(room, { initial })
   syncKeepAwakeVideo()
@@ -782,6 +780,7 @@ async function boot(): Promise<void> {
     },
   })
   bindEvents()
+  bindTvStageFitResize(() => room?.phase === 'playing' && !room.scoreboardOpen)
   window.setInterval(tickClock, 250)
   await showPhoneGuardIfNeeded()
   const ready = await resumeOrCreateRoom()

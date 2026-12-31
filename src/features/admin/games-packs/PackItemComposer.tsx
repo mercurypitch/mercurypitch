@@ -5,7 +5,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, PartyPackQuizKind, } from '@/lib/party-game-packs'
-import { computeEstimateBounds } from '@/lib/party-game-packs'
+import { computeEstimateBounds, PARTY_PACK_TEXT_LIMITS, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 import { DebateComposerFields } from './DebateComposerFields'
 import { focusFieldById, syncAllTextareas } from './LineFormLine'
@@ -54,7 +54,7 @@ function emptyOptions(): [string, string, string, string] {
 function splitLines(raw: string): string[] {
   return raw
     .split('\n')
-    .map((line) => line.trim().slice(0, 140))
+    .map((line) => line.trim().slice(0, PARTY_PACK_TEXT_LIMITS.debateHint))
     .filter((line) => line !== '')
     .slice(0, 3)
 }
@@ -227,7 +227,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     hint: string
     explanation: string
   }): PartyPackQuizItem | null => {
-    const ans = answerText().trim().slice(0, 80)
+    const ans = answerText()
+      .trim()
+      .slice(0, PARTY_PACK_TEXT_LIMITS.quizAnswerText)
     if (ans === '') {
       return fail({
         field: 'answer',
@@ -292,7 +294,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
       ...base,
       kind: 'estimate',
       answer: num,
-      unit: estUnit().trim().slice(0, 24),
+      unit: estUnit().trim().slice(0, PARTY_PACK_TEXT_LIMITS.quizUnit),
       min,
       max,
     }
@@ -310,7 +312,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     let firstEmptyIdx = 0
     let foundEmpty = false
     for (let i = 0; i < slotCount; i += 1) {
-      const val = (options()[i] ?? '').trim().slice(0, 120)
+      const val = (options()[i] ?? '')
+        .trim()
+        .slice(0, PARTY_PACK_TEXT_LIMITS.quizOption)
       if (val !== '') {
         if (i === wanted) mappedCorrect = cleaned.length
         cleaned.push(val)
@@ -340,7 +344,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   }
 
   const buildQuizItem = (): PartyPackQuizItem | null => {
-    const cleanPrompt = prompt().trim().slice(0, 200)
+    const cleanPrompt = prompt()
+      .trim()
+      .slice(0, PARTY_PACK_TEXT_LIMITS.quizPrompt)
     if (cleanPrompt.length < 4) {
       return fail({
         field: 'prompt',
@@ -351,8 +357,10 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     const base = {
       id: props.editingItem?.id ?? nextItemId('q'),
       prompt: cleanPrompt,
-      hint: hint().trim().slice(0, 140),
-      explanation: explanation().trim().slice(0, 240),
+      hint: hint().trim().slice(0, PARTY_PACK_TEXT_LIMITS.quizHint),
+      explanation: explanation()
+        .trim()
+        .slice(0, PARTY_PACK_TEXT_LIMITS.quizExplanation),
     }
     const kind = quizKind()
     if (kind === 'type') return buildTypeQuizItem(base)
@@ -361,7 +369,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   }
 
   const buildDebateItem = (): PartyPackDebateItem | null => {
-    const cleanStatement = statement().trim().slice(0, 180)
+    const cleanStatement = statement()
+      .trim()
+      .slice(0, PARTY_PACK_TEXT_LIMITS.debateStatement)
     if (cleanStatement.length < 6) {
       return fail({
         field: 'statement',
@@ -369,8 +379,11 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
         message: 'Enter a debate statement of at least 6 characters.',
       })
     }
-    const cleanA = stanceA().trim().slice(0, 60) || 'FOR'
-    const cleanB = stanceB().trim().slice(0, 60) || 'AGAINST'
+    const cleanA =
+      stanceA().trim().slice(0, PARTY_PACK_TEXT_LIMITS.debateStance) || 'FOR'
+    const cleanB =
+      stanceB().trim().slice(0, PARTY_PACK_TEXT_LIMITS.debateStance) ||
+      'AGAINST'
     const hA = splitLines(hintsA())
     const hB = splitLines(hintsB())
     return {

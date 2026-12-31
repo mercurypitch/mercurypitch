@@ -2,7 +2,7 @@
 // Kviz na Eks custom question & custom collection builders
 // ============================================================
 
-import { computeEstimateBounds } from '../../../../src/lib/party-game-packs'
+import { computeEstimateBounds, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode } from '../../src/protocol'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuestion, } from './types'
@@ -10,11 +10,13 @@ import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuesti
 export const QUIZ_LIMITS = {
   maxCustomQuestions: 50,
   maxCollectionQuestions: 100,
-  maxPromptLength: 200,
-  maxOptionLength: 120,
-  maxAnswerLength: 80,
-  maxHintLength: 140,
-  maxExplanationLength: 240,
+  maxPromptLength: PARTY_PACK_TEXT_LIMITS.quizPrompt,
+  maxOptionLength: PARTY_PACK_TEXT_LIMITS.quizOption,
+  maxAnswerLength: PARTY_PACK_TEXT_LIMITS.quizAnswerText,
+  maxTypedAnswerLength: PARTY_PACK_TEXT_LIMITS.quizTypedAnswer,
+  maxUnitLength: PARTY_PACK_TEXT_LIMITS.quizUnit,
+  maxHintLength: PARTY_PACK_TEXT_LIMITS.quizHint,
+  maxExplanationLength: PARTY_PACK_TEXT_LIMITS.quizExplanation,
 } as const
 
 export interface CustomQuizQuestionInput {
@@ -159,7 +161,7 @@ function buildEstimateCustomItem(
     kind: 'estimate',
     prompt,
     answer: input.answer,
-    unit: (input.unit ?? '').trim().slice(0, 24),
+    unit: (input.unit ?? '').trim().slice(0, QUIZ_LIMITS.maxUnitLength),
     min,
     max,
     hint,
@@ -260,7 +262,8 @@ export function loadCustomQuizCollection(
   config.customQuestions = cleaned
   config.customOnly = customOnly
   const fallbackTitle = locale === 'en' ? 'Custom quiz' : 'Vlastiti kviz'
-  config.collectionTitle = title.trim().slice(0, 80) || fallbackTitle
+  config.collectionTitle =
+    title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title) || fallbackTitle
   config.officialPackId = officialPack?.id
   config.officialPackSlug = officialPack?.slug
   if (customOnly) {

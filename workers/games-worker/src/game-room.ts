@@ -8,6 +8,7 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import type { PartyPackQuizItem } from '../../../src/lib/party-game-packs'
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
@@ -27,7 +28,7 @@ const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 const ENDED_GRACE_MS = 60 * 1000
 const MAX_SOCKETS = 80
-const MAX_MESSAGE_BYTES = 65_536
+const MAX_MESSAGE_BYTES = 393_216
 const MAX_MESSAGES = 45
 const MESSAGE_WINDOW_MS = 10_000
 const MAX_REACTIONS = 12
@@ -461,14 +462,14 @@ export class GameRoom extends DurableObject<GamesEnv> {
         return addRoomCustomPrompt(
           room,
           actor,
-          text(msg.statement, 240),
-          text(msg.stanceA, 80),
-          text(msg.stanceB, 80),
+          text(msg.statement, PARTY_PACK_TEXT_LIMITS.debateStatement),
+          text(msg.stanceA, PARTY_PACK_TEXT_LIMITS.debateStance),
+          text(msg.stanceB, PARTY_PACK_TEXT_LIMITS.debateStance),
           Array.isArray(msg.hintsA)
-            ? msg.hintsA.map((h) => text(h, 140))
+            ? msg.hintsA.map((h) => text(h, PARTY_PACK_TEXT_LIMITS.debateHint))
             : undefined,
           Array.isArray(msg.hintsB)
-            ? msg.hintsB.map((h) => text(h, 140))
+            ? msg.hintsB.map((h) => text(h, PARTY_PACK_TEXT_LIMITS.debateHint))
             : undefined,
         )
       case 'loadCustomDebateCollection':
@@ -476,7 +477,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
           loadRoomCustomDebateCollection(
             room,
             actor,
-            text(msg.title, 80),
+            text(msg.title, PARTY_PACK_TEXT_LIMITS.title),
             Array.isArray(msg.prompts) ? msg.prompts : [],
             msg.customOnly === true,
           ),
@@ -498,7 +499,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
           loadRoomCustomQuizCollection(
             room,
             actor,
-            text(msg.title, 80),
+            text(msg.title, PARTY_PACK_TEXT_LIMITS.title),
             Array.isArray(msg.questions)
               ? msg.questions.map((q) => this.parseCustomQuizInput(q))
               : [],
@@ -553,19 +554,22 @@ export class GameRoom extends DurableObject<GamesEnv> {
         : 'choice'
     return {
       kind,
-      prompt: text(raw.prompt, 240),
+      prompt: text(raw.prompt, PARTY_PACK_TEXT_LIMITS.quizPrompt),
       options: Array.isArray(raw.options)
-        ? raw.options.map((o) => text(o, 140))
+        ? raw.options.map((o) => text(o, PARTY_PACK_TEXT_LIMITS.quizOption))
         : undefined,
       correctIndex:
         typeof raw.correctIndex === 'number' ? raw.correctIndex : undefined,
-      answerText: text(raw.answerText, 100),
+      answerText: text(raw.answerText, PARTY_PACK_TEXT_LIMITS.quizAnswerText),
       answer: typeof raw.answer === 'number' ? raw.answer : undefined,
-      unit: text(raw.unit, 24),
+      unit: text(raw.unit, PARTY_PACK_TEXT_LIMITS.quizUnit),
       min: typeof raw.min === 'number' ? raw.min : undefined,
       max: typeof raw.max === 'number' ? raw.max : undefined,
-      hint: text(raw.hint, 180),
-      explanation: text(raw.explanation, 240),
+      hint: text(raw.hint, PARTY_PACK_TEXT_LIMITS.quizHint),
+      explanation: text(
+        raw.explanation,
+        PARTY_PACK_TEXT_LIMITS.quizExplanation,
+      ),
     }
   }
 

@@ -2,6 +2,7 @@
 // Phone Debate controller — Host setup, Secret/Audience Personas, Shop, Vote
 // ============================================================
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import { debateContentForPack, localizedDebatePersona, } from '../games/debate/content-packs'
@@ -232,9 +233,9 @@ export function renderHostSetup(room: PublicRoomState): string {
       <details class="fold" data-fold="debate-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(copy.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>
         <div style="margin-top:0.6rem">
-          <input id="custom-statement" type="text" maxlength="180" placeholder="${escapeHtml(copy.debate.customPromptPlaceholder)}" />
-          <input id="custom-stance-a" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceAPlaceholder)}" />
-          <input id="custom-stance-b" type="text" maxlength="60" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceBPlaceholder)}" />
+          <input id="custom-statement" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStatement}" placeholder="${escapeHtml(copy.debate.customPromptPlaceholder)}" />
+          <input id="custom-stance-a" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceAPlaceholder)}" />
+          <input id="custom-stance-b" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceBPlaceholder)}" />
           <button type="button" class="secondary" data-act="add-custom">${escapeHtml(copy.debate.addCustomPrompt)}</button>
           ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
         </div>

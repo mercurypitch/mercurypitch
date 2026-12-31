@@ -5,6 +5,7 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { PartyPackQuizKind } from '@/lib/party-game-packs'
+import { PARTY_PACK_TEXT_LIMITS } from '@/lib/party-game-packs'
 import { autoSizeTextarea, focusFieldById, handleRadioKeyDown, OrbitalLine, } from './LineFormLine'
 import lf from './LineFormLine.module.css'
 
@@ -101,7 +102,7 @@ export function QuizComposerFields(
               id="admin-pack-prompt"
               class={`${lf.lfTextarea} ${lf.lfTitleInput}`}
               rows={1}
-              maxlength={200}
+              maxlength={PARTY_PACK_TEXT_LIMITS.quizPrompt}
               value={props.prompt}
               placeholder="Write your question..."
               aria-label="Question"
@@ -160,7 +161,7 @@ export function QuizComposerFields(
                       id={`admin-pack-opt-${slotIdx}`}
                       class={lf.lfInput}
                       type="text"
-                      maxlength={120}
+                      maxlength={PARTY_PACK_TEXT_LIMITS.quizOption}
                       value={props.options[slotIdx] ?? ''}
                       placeholder={
                         props.quizKind === 'two_lies'
@@ -199,7 +200,7 @@ export function QuizComposerFields(
                 id="admin-pack-answer"
                 class={lf.lfInput}
                 type="text"
-                maxlength={80}
+                maxlength={PARTY_PACK_TEXT_LIMITS.quizAnswerText}
                 value={props.answerText}
                 placeholder="Accepted answers, comma-separated (e.g. Zagreb, Grad Zagreb)"
                 aria-label="Accepted answers (comma-separated)"
@@ -254,7 +255,7 @@ export function QuizComposerFields(
                   id="admin-pack-est-unit"
                   class={lf.lfInput}
                   type="text"
-                  maxlength={24}
+                  maxlength={PARTY_PACK_TEXT_LIMITS.quizUnit}
                   value={props.estUnit}
                   placeholder="km, years, %"
                   aria-label="Unit"
@@ -320,16 +321,19 @@ export function QuizComposerFields(
 
         <Show when={props.showHint}>
           <OrbitalLine icon="hint" answered={props.hint.trim() !== ''} reveal>
-            <div class={lf.lfRow}>
-              <input
+            <div class={`${lf.lfRow} ${lf.lfTitleRow}`}>
+              <textarea
                 id="admin-pack-hint"
-                class={lf.lfInput}
-                type="text"
-                maxlength={140}
+                class={lf.lfTextarea}
+                rows={1}
+                maxlength={PARTY_PACK_TEXT_LIMITS.quizHint}
                 value={props.hint}
                 placeholder="Optional clue for players..."
                 aria-label="Hint"
-                onInput={(e) => props.onHintChange(e.currentTarget.value)}
+                onInput={(e) => {
+                  props.onHintChange(e.currentTarget.value)
+                  autoSizeTextarea(e.currentTarget)
+                }}
               />
               <span class={lf.lfTag}>Hint</span>
             </div>
@@ -342,18 +346,19 @@ export function QuizComposerFields(
             answered={props.explanation.trim() !== ''}
             reveal
           >
-            <div class={lf.lfRow}>
-              <input
+            <div class={`${lf.lfRow} ${lf.lfTitleRow}`}>
+              <textarea
                 id="admin-pack-expl"
-                class={lf.lfInput}
-                type="text"
-                maxlength={240}
+                class={lf.lfTextarea}
+                rows={1}
+                maxlength={PARTY_PACK_TEXT_LIMITS.quizExplanation}
                 value={props.explanation}
-                placeholder="Short note shown on reveal..."
+                placeholder="Short note or trivia shown on reveal..."
                 aria-label="Explanation"
-                onInput={(e) =>
+                onInput={(e) => {
                   props.onExplanationChange(e.currentTarget.value)
-                }
+                  autoSizeTextarea(e.currentTarget)
+                }}
               />
               <span class={lf.lfTag}>Explanation</span>
             </div>

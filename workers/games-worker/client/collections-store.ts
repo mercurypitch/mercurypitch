@@ -7,6 +7,7 @@
 // syncs private collections with `${api}/api/partyCollections`. Falls back to
 // localStorage drafts when offline or on home LAN (`api === ''`).
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { store } from '../../party-shared/client/dom'
 import type { PlayableGameId } from '../games/registry'
 import type { CollectionItem } from '../src/collections-codec'
@@ -92,11 +93,13 @@ function normalizeRow(
   const gameId =
     raw.gameId === 'debate' ? 'debate' : raw.gameId === 'quiz' ? 'quiz' : null
   const title =
-    typeof raw.title === 'string' ? raw.title.trim().slice(0, 80) : ''
+    typeof raw.title === 'string'
+      ? raw.title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title)
+      : ''
   if (id === '' || gameId === null || title === '') return null
   const description =
     typeof raw.description === 'string'
-      ? raw.description.trim().slice(0, 240)
+      ? raw.description.trim().slice(0, PARTY_PACK_TEXT_LIMITS.description)
       : ''
   const locale: GamesLocale = isGamesLocale(raw.locale) ? raw.locale : 'hr'
   const items = sanitizeCollectionItems(gameId, raw.items)
@@ -156,7 +159,10 @@ export function saveLocalCollectionSync(
   fallbackTitle?: string,
 ): { ok: true; collection: PartyCollection } | { ok: false; error: string } {
   const cleanItems = sanitizeCollectionItems(col.gameId, col.items)
-  const title = (col.title.trim() || fallbackTitle?.trim() || '').slice(0, 80)
+  const title = (col.title.trim() || fallbackTitle?.trim() || '').slice(
+    0,
+    PARTY_PACK_TEXT_LIMITS.title,
+  )
   if (title === '') return { ok: false, error: 'Title is required' }
   const existing = readLocalCollections()
   const id =
@@ -165,7 +171,9 @@ export function saveLocalCollectionSync(
     id,
     gameId: col.gameId,
     title,
-    description: col.description.trim().slice(0, 240),
+    description: col.description
+      .trim()
+      .slice(0, PARTY_PACK_TEXT_LIMITS.description),
     locale: col.locale,
     items: cleanItems,
     updatedAt: new Date().toISOString(),
@@ -231,8 +239,10 @@ export async function savePartyCollection(
   const cleanItems = sanitizeCollectionItems(col.gameId, col.items)
   const payload = {
     gameId: col.gameId,
-    title: col.title.trim().slice(0, 80),
-    description: col.description.trim().slice(0, 240),
+    title: col.title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title),
+    description: col.description
+      .trim()
+      .slice(0, PARTY_PACK_TEXT_LIMITS.description),
     locale: col.locale,
     items: cleanItems,
   }

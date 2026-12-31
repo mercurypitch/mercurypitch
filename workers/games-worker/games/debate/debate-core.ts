@@ -6,7 +6,7 @@
 // points-out shop action, and secret-persona redaction invariant tests cleanly
 // in Node Vitest.
 
-import { MAX_PARTY_PACK_ITEMS } from '../../../../src/lib/party-game-packs'
+import { MAX_PARTY_PACK_ITEMS, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
@@ -175,7 +175,11 @@ function cleanCustomPrompt(
   const cleanHints = (arr: string[] | undefined): string[] | undefined => {
     if (!Array.isArray(arr)) return undefined
     const cleaned = arr
-      .map((s) => (typeof s === 'string' ? s.trim().slice(0, 140) : ''))
+      .map((s) =>
+        typeof s === 'string'
+          ? s.trim().slice(0, PARTY_PACK_TEXT_LIMITS.debateHint)
+          : '',
+      )
       .filter((s) => s !== '')
       .slice(0, 3)
     return cleaned.length > 0 ? cleaned : undefined
@@ -222,7 +226,7 @@ export function loadCustomDebateCollection(
   locale: GamesLocale = 'hr',
   officialPack?: { id: string; slug: string },
 ): DebateOutcome {
-  const cleanTitle = title.trim().slice(0, 80)
+  const cleanTitle = title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title)
   const cleaned: CustomDebatePrompt[] = []
   for (
     let i = 0;

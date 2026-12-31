@@ -2,6 +2,7 @@
 // Custom Collection Maker — LineForm DOM helpers (inline errors, focus, wire state)
 // ============================================================
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import type { MobileMenuOptions } from './mobile-menu'
 import { escapeHtml } from '../../party-shared/client/dom'
 import type { GamesLocale } from '../src/i18n'
@@ -158,14 +159,14 @@ export function renderMetaHeaderHtml(
   const hasNotes = state.showNotesField || current.description.trim() !== ''
   const notesHtml = hasNotes
     ? `<div class="col-meta-notes lf-reveal">
-        <input id="col-desc" class="lf-input col-desc-input" type="text" maxlength="240" value="${escapeHtml(current.description)}" placeholder="${escapeHtml(c.notesPh)}" />
+        <input id="col-desc" class="lf-input col-desc-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.description}" value="${escapeHtml(current.description)}" placeholder="${escapeHtml(c.notesPh)}" />
       </div>`
     : `<div class="col-meta-notes"><button type="button" class="lf-chip is-compact" data-open-notes="1">+ ${escapeHtml(c.addNotesChip)}</button></div>`
   const isHr = current.locale === 'hr'
   return `
     <div class="col-meta-header" data-field="title">
       <div class="col-meta-main">
-        <input id="col-title" class="col-title-edit" type="text" maxlength="80" value="${escapeHtml(current.title)}" placeholder="${escapeHtml(c.namePh)}" aria-label="${escapeHtml(c.namePh)}" />
+        <input id="col-title" class="col-title-edit" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.title}" value="${escapeHtml(current.title)}" placeholder="${escapeHtml(c.namePh)}" aria-label="${escapeHtml(c.namePh)}" />
         <div class="col-lang-track" role="radiogroup" aria-label="Language">
           <button type="button" class="col-lang-seg ${isHr ? 'is-on' : ''}" data-draft-locale="hr" aria-checked="${String(isHr)}">HR</button>
           <button type="button" class="col-lang-seg ${isHr ? '' : 'is-on'}" data-draft-locale="en" aria-checked="${String(!isHr)}">EN</button>
