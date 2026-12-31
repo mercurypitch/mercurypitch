@@ -6,7 +6,8 @@
 // at the top of the main column and push the page down. It floats now
 // (chip-place.ts). Opened with its offer due, on every tab that offers a
 // tour and on Karaoke Night, which shows the same chip, at 390x844,
-// 1024x768 and 1440x900:
+// 1024x768 and 1440x900, and Exercises, whose header has an action of its
+// own beside the title, on a tablet held upright too:
 //
 // - Nothing moves. The page's title, its first controls and its canvases
 //   stand where they stand once the chip is taken down (Not now), and the
@@ -36,6 +37,8 @@ const SIZES = [
   { width: 1024, height: 768 },
   { width: 1440, height: 900 },
 ] as const
+/** The sidebar stays open beside a column of 520 px. */
+const TABLET_UPRIGHT = { width: 820, height: 1180 } as const
 
 const MERC_LINE = 'Merc can show you around, 30 s'
 
@@ -247,8 +250,11 @@ async function placedChip(page: Page) {
   return chip
 }
 
+const sizesOf = (name: string) =>
+  name === 'exercises' ? [...SIZES, TABLET_UPRIGHT] : SIZES
+
 for (const of of PAGES) {
-  for (const size of SIZES) {
+  for (const size of sizesOf(of.name)) {
     test(`${of.name}: the tour offer moves nothing and covers nothing, at ${size.width}x${size.height}`, async ({
       page,
     }) => {
