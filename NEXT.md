@@ -11246,3 +11246,11 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `-p345rest` at 360 px: part1, account, failed, left, notices, ear1 and the rooms after a miss looked at (what changed against p12 and p13ear): all fine. `sync` failed because the walk script did not know `Uredi pjesme` (taught: `i18n-es-11/walk11/two-devices.mjs`), walked again as `hr-360-p345sync`.
 - **Open decision 8** (open-points.md): the sheet "What counts where" calls exercises "Not ranked", the server's default counts them on the general leaderboard. In the morning message.
 - The release change stands on part 5's tree now (`feat/native-v1-i18n-hr-release` 572261de2 on 99f465013; before: `refs/keep/hr-release-before`).
+
+## 31 Dec 06:06 UTC: #1869 (part 5) is up
+- **#1869** https://github.com/mercurypitch/mercurypitch/pull/1869, head 127f6fd4a7865fa5d06e3ae24cde6bef0ccf0f8d on main 590bc6d50; subscribed, wait-checks running. Every gate exit 0: related 1,248 files, 16,013 tests; app 122 s. Merge with `$S/i18n-hr-5/merge-message.txt`, title "feat(i18n): Progress, Leagues and the Legend in Croatian (#1869)".
+- Its text on GitHub is `PR-BODY-open.md`; `PR-BODY.md` still has the hole `@@WALK@@`: fill it when the pictures of leagues, share, marks at 320 px, the drawn cards and room-options (walk `-p5b`) are looked at, then PATCH.
+- Looked at so far from `-p5b`: progress and constellation at 320 px (all), what changed at 360 px in both: fine. `-p345rest` and `p345sync`: all looked at, fine.
+- Worktrees hr-1, hr-3, hr-4 and the local branches of parts 1 to 4 are gone (`refs/keep/hr-4-merged`); `i18n-hr/cloud/cover-*.mjs` read `/home/user/wt/hr-release` now. Trial build p345 removed.
+- For the release change: `croatian-release/{lane.sh <a|b> <folder>,tools/last-look-hr.sh <url> <out>,COMMIT.txt,merge-message.txt,PR-BODY.md (holes @@SIZE@@, @@PROOF@@, @@SLIPS@@)}`. It stays a draft until the owner has read the Croatian. Order: part 5, small finds 4, then the release change on the new main, its gates once.
+- TAUGHT.md has section 8 (part 5's wordings).
