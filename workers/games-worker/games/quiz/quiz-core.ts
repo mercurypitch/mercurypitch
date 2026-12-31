@@ -96,12 +96,16 @@ function topicNameOf(
   contentPack: GamesLocale = 'hr',
   locale: GamesLocale = 'hr',
   collectionTitle?: string,
+  liveTopicNames?: Record<string, string>,
 ): string {
   if (topicId === 'custom') {
     if (collectionTitle && collectionTitle.trim() !== '') {
       return collectionTitle.trim()
     }
     return locale === 'en' ? 'Host question' : 'Pitanje domaćina'
+  }
+  if (liveTopicNames && liveTopicNames[topicId] !== undefined) {
+    return liveTopicNames[topicId]
   }
   const deck = quizDeckForPack(contentPack)
   return (
@@ -213,7 +217,8 @@ export function sanitizeQuizConfig(
     : isAutoAdvanceSec(current.autoAdvanceSec)
       ? current.autoAdvanceSec
       : 0
-  const maxQ = current.customOnly === true ? 50 : 25
+  const maxQ =
+    current.customOnly === true ? QUIZ_LIMITS.maxCollectionQuestions : 25
   const selectedTopicIds = Array.isArray(patch.selectedTopicIds)
     ? [...new Set(patch.selectedTopicIds.filter((id) => validTopics.has(id)))]
     : current.selectedTopicIds
@@ -284,15 +289,38 @@ function assignBalancedTeams(players: QuizRoomPlayer[]): void {
   }
 }
 
+function mergeLiveQuizQuestions(
+  pool: QuizQuestion[],
+  room: QuizRoomHost,
+  session: QuizSessionState,
+): QuizQuestion[] {
+  const live = session.liveQuestions
+  if (!live || live.length === 0) return pool
+  if (
+    room.quizConfig.customOnly === true ||
+    room.quizConfig.preset !== 'all' ||
+    room.quizConfig.selectedTopicIds.length > 0
+  ) {
+    return pool
+  }
+  const seen = new Set(pool.map((q) => q.id))
+  const extra = live.filter((q) => !seen.has(q.id))
+  return extra.length > 0 ? [...pool, ...extra] : pool
+}
+
 function drawNextQuestion(
   room: QuizRoomHost,
   session: QuizSessionState,
   rng: () => number,
 ): QuizQuestion | null {
-  const pool = buildQuestionPool(
-    room.quizConfig,
-    room.contentPack ?? 'hr',
-    room.locale ?? 'hr',
+  const pool = mergeLiveQuizQuestions(
+    buildQuestionPool(
+      room.quizConfig,
+      room.contentPack ?? 'hr',
+      room.locale ?? 'hr',
+    ),
+    room,
+    session,
   )
   const used = new Set(session.usedQuestionIds)
   const unusedCustom = pool.filter(
@@ -336,6 +364,7 @@ function createRound(
       room.contentPack ?? 'hr',
       room.locale ?? 'hr',
       room.quizConfig.collectionTitle,
+      room.quiz?.liveTopicNames,
     ),
     question,
     phase: 'topic_spin',
@@ -406,13 +435,30 @@ export function startQuizSession(
   _onlineIds: ReadonlySet<string>,
   now: number,
   rng: () => number = Math.random,
+  liveExtra?: {
+    questions: QuizQuestion[]
+    topicNames: Record<string, string>
+  },
 ): QuizOutcome {
   if (room.players.length < 1) return fail('need_players')
-  const pool = buildQuestionPool(
+  const basePool = buildQuestionPool(
     room.quizConfig,
     room.contentPack ?? 'hr',
     room.locale ?? 'hr',
   )
+  const session: QuizSessionState = {
+    usedQuestionIds: [],
+    lastStealAtIndex: {},
+    streaks: {},
+    ...(liveExtra && liveExtra.questions.length > 0
+      ? {
+          liveQuestions: liveExtra.questions,
+          liveTopicNames: liveExtra.topicNames,
+        }
+      : {}),
+    round: null,
+  }
+  const pool = mergeLiveQuizQuestions(basePool, room, session)
   if (pool.length === 0) return fail('invalid_action')
 
   for (let i = 0; i < room.players.length; i += 1) {
@@ -433,17 +479,14 @@ export function startQuizSession(
     1,
     Math.min(room.quizConfig.questionCount, pool.length),
   )
-  const session: QuizSessionState = {
-    usedQuestionIds: [],
-    lastStealAtIndex: {},
-    streaks: {},
-    round: null,
-  }
+  room.quiz = session
   const firstQ = drawNextQuestion(room, session, rng)
-  if (firstQ === null) return fail('invalid_action')
+  if (firstQ === null) {
+    room.quiz = null
+    return fail('invalid_action')
+  }
 
   session.round = createRound(room, firstQ, 0, totalQuestions, now)
-  room.quiz = session
   room.phase = 'playing'
   room.notice = null
   return { ok: true, nextAlarmAt: session.round.phaseEndsAt }

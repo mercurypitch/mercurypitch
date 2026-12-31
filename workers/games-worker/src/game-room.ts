@@ -7,6 +7,7 @@
 // state so secret debate personas never cross the wire to anyone else.
 
 import { DurableObject } from 'cloudflare:workers'
+import type { PartyPackDebateItem, PartyPackQuizItem, } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
@@ -16,6 +17,7 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
+import { fetchLiveGamePacks, livePacksToDebatePool, livePacksToQuizPool, } from './live-packs'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
 import { addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
@@ -189,7 +191,12 @@ export class GameRoom extends DurableObject<GamesEnv> {
       this.relayReaction(room, actor, msg.kind)
       return
     }
-    const outcome = this.apply(room, actor, msg)
+    const outcome =
+      msg.t === 'loadOfficialPack'
+        ? await this.handleLoadOfficialPack(room, actor, msg)
+        : msg.t === 'startGame'
+          ? await this.handleStartGame(room, actor)
+          : this.apply(room, actor, msg)
     if (!outcome.ok) {
       this.sendError(ws, outcome.error)
       return
@@ -367,6 +374,66 @@ export class GameRoom extends DurableObject<GamesEnv> {
     return this.env.GAMES_DEV_FEATURES === '1'
       ? fn()
       : { ok: false, error: 'not_allowed' }
+  }
+
+  private async handleLoadOfficialPack(
+    room: GameRoomState,
+    actor: RoomActor,
+    msg: Extract<GamesClientMessage, { t: 'loadOfficialPack' }>,
+  ): Promise<RoomOutcome> {
+    if (room.phase !== 'lobby') return { ok: false, error: 'invalid_action' }
+    const packId = text(msg.packId, 80)
+    if (packId === '') return { ok: false, error: 'bad_message' }
+    const api = this.env.APP_API ?? ''
+    let packs = await fetchLiveGamePacks(api)
+    let found = packs.find((p) => p.id === packId && p.gameId === room.gameId)
+    if (found === undefined && api !== '') {
+      packs = await fetchLiveGamePacks(api, { forceRefresh: true })
+      found = packs.find((p) => p.id === packId && p.gameId === room.gameId)
+    }
+    if (found === undefined) return { ok: false, error: 'invalid_action' }
+    if (room.gameId === 'quiz') {
+      const items = found.items as PartyPackQuizItem[]
+      return loadRoomCustomQuizCollection(
+        room,
+        actor,
+        found.title,
+        items.map((q) => this.parseCustomQuizInput(q)),
+        msg.customOnly === true,
+      )
+    }
+    const items = found.items as PartyPackDebateItem[]
+    return loadRoomCustomDebateCollection(
+      room,
+      actor,
+      found.title,
+      items.map((d) => ({
+        statement: d.statement,
+        stanceA: d.stanceA,
+        stanceB: d.stanceB,
+        hintsA: d.hintsA,
+        hintsB: d.hintsB,
+      })),
+      msg.customOnly === true,
+    )
+  }
+
+  private async handleStartGame(
+    room: GameRoomState,
+    actor: RoomActor,
+  ): Promise<RoomOutcome> {
+    const online = this.presence().online
+    const now = Date.now()
+    const api = this.env.APP_API ?? ''
+    const packs = api !== '' ? await fetchLiveGamePacks(api) : []
+    const liveExtra =
+      packs.length > 0
+        ? {
+            quiz: livePacksToQuizPool(packs, room.contentPack, room.locale),
+            debate: livePacksToDebatePool(packs, room.contentPack, room.locale),
+          }
+        : undefined
+    return startRoomGame(room, actor, online, Math.random, now, liveExtra)
   }
 
   private apply(

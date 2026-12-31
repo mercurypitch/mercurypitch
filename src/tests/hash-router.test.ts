@@ -459,6 +459,7 @@ describe('parseHash', () => {
       'premium-perks',
       'lessons',
       'features',
+      'games',
     ]) {
       expect(parseHash(`#/admin/${section}`)).toEqual({
         type: 'admin',

@@ -19,6 +19,7 @@ import styles from './AdminContentStudio.module.css'
 import { AdminDemoSongPage } from './AdminDemoSongPage'
 import { AdminExercisesPage } from './AdminExercisesPage'
 import { AdminFeaturesPage } from './AdminFeaturesPage'
+import { AdminGamesPage } from './AdminGamesPage'
 import { AdminLessonsPage } from './AdminLessonsPage'
 import { AdminPremiumPerksPage } from './AdminPremiumPerksPage'
 
@@ -100,6 +101,13 @@ const SECTIONS: readonly SectionMeta[] = [
     shortLabel: 'Features',
     description:
       'Switch an experimental feature, Studio first, on or off for this environment, or back to its build default.',
+  },
+  {
+    id: 'games',
+    label: 'Party Games Packs',
+    shortLabel: 'Party Games',
+    description:
+      'Author, import, and publish versioned Kviz na Eks and Bez Filtera packs live without an app deploy.',
   },
 ] as const
 
@@ -557,6 +565,13 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
                     <Match when={props.section === 'features'}>
                       <AdminFeaturesPage
                         adminKey={verifiedKey()}
+                        onChangeKey={changeKey}
+                      />
+                    </Match>
+                    <Match when={props.section === 'games'}>
+                      <AdminGamesPage
+                        adminKey={verifiedKey()}
+                        onDirtyChange={setContentDirty}
                         onChangeKey={changeKey}
                       />
                     </Match>

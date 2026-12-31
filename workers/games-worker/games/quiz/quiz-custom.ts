@@ -8,6 +8,7 @@ import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuesti
 
 export const QUIZ_LIMITS = {
   maxCustomQuestions: 50,
+  maxCollectionQuestions: 100,
   maxPromptLength: 200,
   maxOptionLength: 120,
   maxAnswerLength: 80,
@@ -253,7 +254,7 @@ export function loadCustomQuizCollection(
   const cleaned: CustomQuizQuestion[] = []
   for (
     let i = 0;
-    i < questions.length && cleaned.length < QUIZ_LIMITS.maxCustomQuestions;
+    i < questions.length && cleaned.length < QUIZ_LIMITS.maxCollectionQuestions;
     i += 1
   ) {
     const q = questions[i]
@@ -270,7 +271,7 @@ export function loadCustomQuizCollection(
     config.questionCount = clamp(
       cleaned.length,
       1,
-      QUIZ_LIMITS.maxCustomQuestions,
+      QUIZ_LIMITS.maxCollectionQuestions,
     )
   }
   return OK

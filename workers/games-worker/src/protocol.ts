@@ -177,6 +177,7 @@ export type GamesClientMessage =
       customOnly: boolean
     }
   | { t: 'clearCustomQuizCollection' }
+  | { t: 'loadOfficialPack'; packId: string; customOnly: boolean }
   | { t: 'startGame' }
   | { t: 'debate'; action: DebateAction }
   | { t: 'quiz'; action: QuizAction }

@@ -222,11 +222,8 @@ export function loadCustomDebateCollection(
 ): DebateOutcome {
   const cleanTitle = title.trim().slice(0, 80)
   const cleaned: CustomDebatePrompt[] = []
-  for (
-    let i = 0;
-    i < prompts.length && cleaned.length < GAMES_LIMITS.maxCustomPrompts;
-    i += 1
-  ) {
+  const maxPack = 100
+  for (let i = 0; i < prompts.length && cleaned.length < maxPack; i += 1) {
     const item = prompts[i]
     if (item === undefined) continue
     const entry = cleanCustomPrompt(item, cleaned.length, locale)
@@ -333,7 +330,15 @@ function drawPrompt(
   contentPack: GamesLocale = 'hr',
   locale: GamesLocale = 'hr',
 ): { prompt: DebatePrompt; topicName: string } {
-  const pool = buildPromptPool(config, contentPack, locale)
+  const basePool = buildPromptPool(config, contentPack, locale)
+  const canMergeLive =
+    config.customOnly !== true &&
+    config.selectedTopicIds.length === 0 &&
+    session.livePrompts !== undefined &&
+    session.livePrompts.length > 0
+  const pool = canMergeLive
+    ? [...basePool, ...(session.livePrompts ?? [])]
+    : basePool
   let unused = pool.filter(
     (entry) => !session.usedPromptIds.includes(entry.prompt.id),
   )
@@ -516,6 +521,7 @@ export function startDebateSession(
   room: DebateRoomHost,
   onlineIds: ReadonlySet<string>,
   rng: () => number = Math.random,
+  livePrompts?: { prompt: DebatePrompt; topicName: string }[],
 ): DebateOutcome {
   if (room.players.length < 2) return fail('need_players')
   for (const player of room.players) {
@@ -532,6 +538,7 @@ export function startDebateSession(
     usedWordIndices: [],
     debatedCounts: {},
     lastMatchWinnerId: null,
+    ...(livePrompts && livePrompts.length > 0 ? { livePrompts } : {}),
     match: null,
   }
   const match = createMatch(room, onlineIds, rng)

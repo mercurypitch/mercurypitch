@@ -20,6 +20,7 @@ import { mountGamesGuideAndSettings } from './games-settings'
 import { handleDebateConfigClick, handleDebatePlayClick, handleQuizConfigClick, handleQuizPlayClick, } from './guest-actions'
 import { qrCopyForLocale, renderGameSwitchBarHtml, renderPlayersFoldHtml, renderPlayerStripHtml, renderRoomBodyWithFolds, } from './guest-chrome'
 import { handleHostCollectionClick, refreshHostCollections, setCollectionsUpdateHandler, submitQuickCustomDebateFromDom, submitQuickCustomQuizFromDom, } from './guest-collections'
+import { handleOfficialPackClick, refreshOfficialPacks, setOfficialPacksUpdateHandler, } from './guest-live-packs'
 import { renderDebatePhone, renderHostSetup, renderScoreboardPhone, } from './guest-debate'
 import { renderQuizLobbyPhone, renderQuizPhone, renderQuizScoreboardPhone, } from './guest-quiz'
 import { applyGuestStaticLocale } from './static-i18n'
@@ -210,6 +211,7 @@ function renderRoom(): void {
   const inHostLobby = isHost && room.phase === 'lobby'
   if (inHostLobby && !lastHostLobby) {
     lastHostLobby = true
+    refreshOfficialPacks()
     refreshHostCollections()
   } else if (!inHostLobby) {
     lastHostLobby = false
@@ -399,17 +401,13 @@ function handleBodyClick(event: MouseEvent): void {
   if (!(target instanceof Element)) return
 
   const locale = activeLocale()
+  const refreshBody = () => {
+    lastBodyHtml = ''
+    renderRoom()
+  }
   if (
-    handleHostCollectionClick(
-      target,
-      send,
-      () => {
-        lastBodyHtml = ''
-        renderRoom()
-      },
-      showToast,
-      locale,
-    )
+    handleOfficialPackClick(target, send, refreshBody, showToast, locale) ||
+    handleHostCollectionClick(target, send, refreshBody, showToast, locale)
   ) {
     return
   }
@@ -538,6 +536,7 @@ function bind(): void {
       room?.phase === 'lobby' &&
       me()?.isHost === true
     ) {
+      refreshOfficialPacks(true)
       refreshHostCollections(true)
     }
   })
@@ -567,6 +566,10 @@ initPartyTheme()
 applyGuestStaticLocale(activeLocale())
 bindTapTooltips()
 setCollectionsUpdateHandler(() => {
+  lastBodyHtml = ''
+  renderRoom()
+})
+setOfficialPacksUpdateHandler(() => {
   lastBodyHtml = ''
   renderRoom()
 })

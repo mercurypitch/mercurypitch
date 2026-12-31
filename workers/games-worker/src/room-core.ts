@@ -11,11 +11,11 @@ import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import type { CustomDebatePromptInput, DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
 import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, loadCustomDebateCollection, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
-import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
+import type { DebateConfig, DebatePersonaId, DebatePrompt, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
 import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, loadCustomQuizCollection, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
-import type { QuizConfig, QuizFlavorId, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
+import type { QuizConfig, QuizFlavorId, QuizQuestion, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from './i18n'
@@ -416,12 +416,21 @@ export function removeRoomCustomQuizQuestion(
   return removeCustomQuizQuestion(state.quizConfig, questionId)
 }
 
+export interface LiveRoomPackExtra {
+  quiz?: {
+    questions: QuizQuestion[]
+    topicNames: Record<string, string>
+  }
+  debate?: { prompt: DebatePrompt; topicName: string }[]
+}
+
 export function startRoomGame(
   state: GameRoomState,
   actor: RoomActor,
   onlineIds: ReadonlySet<string>,
   rng: () => number = Math.random,
   now: number = Date.now(),
+  liveExtra?: LiveRoomPackExtra,
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby' && state.phase !== 'scoreboard') {
@@ -429,10 +438,10 @@ export function startRoomGame(
   }
   state.scoreboardOpen = false
   if (state.gameId === 'debate') {
-    return startDebateSession(state, onlineIds, rng)
+    return startDebateSession(state, onlineIds, rng, liveExtra?.debate)
   }
   if (state.gameId === 'quiz') {
-    return startQuizSession(state, onlineIds, now, rng)
+    return startQuizSession(state, onlineIds, now, rng, liveExtra?.quiz)
   }
   return fail('invalid_action')
 }

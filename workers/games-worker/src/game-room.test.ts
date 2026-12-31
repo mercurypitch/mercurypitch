@@ -137,4 +137,82 @@ describe('Games room-core shared platform', () => {
     )
     expect(view.theme).toBe('cobalt')
   })
+
+  it('auto-merges published live DB packs into Quiz and Debate sessions without leaking them in PublicRoomState', () => {
+    const room = createGameRoomState(
+      'LIVE2345',
+      'HOSTSECRET1234567890',
+      'TVSECRET123456789012',
+      'quiz',
+      1000,
+    )
+    joinPlayer(room, 'secret-one-00000000', 'Ana')
+    joinPlayer(room, 'secret-two-00000000', 'Ivo')
+    const online = new Set(['g1', 'g2'])
+
+    const startedQuiz = startRoomGame(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      online,
+      () => 0.999,
+      1000,
+      {
+        quiz: {
+          questions: [
+            {
+              id: 'live:summer:q1',
+              topicId: 'live:summer',
+              kind: 'type',
+              prompt: 'Live DB question?',
+              accepted: ['Yes'],
+              displayAnswer: 'Yes',
+              hints: ['Hint 1', 'Hint 2'],
+              explanation: '',
+            },
+          ],
+          topicNames: { 'live:summer': 'Summer Live Pack' },
+        },
+      },
+    )
+    expect(startedQuiz.ok).toBe(true)
+    expect(room.quiz?.liveQuestions).toHaveLength(1)
+    expect(room.quiz?.round?.topicName).toBe('Summer Live Pack')
+
+    const quizView = toRecipientState(
+      room,
+      { tvOnline: true, tvReady: true, online },
+      null,
+    )
+    expect(
+      'liveQuestions' in (quizView.quiz as unknown as Record<string, unknown>),
+    ).toBe(false)
+
+    selectGame(room, { kind: 'guest', guestId: 'g1' }, 'debate')
+    const startedDebate = startRoomGame(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      online,
+      () => 0.999,
+      2000,
+      {
+        debate: [
+          {
+            prompt: {
+              id: 'live:hot-takes:d1',
+              topicId: 'live:hot-takes',
+              statement: 'Live DB debate statement',
+              stanceA: 'FOR',
+              stanceB: 'AGAINST',
+              hintsA: ['A1'],
+              hintsB: ['B1'],
+            },
+            topicName: 'Hot Takes Live',
+          },
+        ],
+      },
+    )
+    expect(startedDebate.ok).toBe(true)
+    expect(room.debate?.livePrompts).toHaveLength(1)
+    expect(room.debate?.match?.topicName).toBe('Hot Takes Live')
+  })
 })

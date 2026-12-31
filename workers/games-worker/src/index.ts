@@ -6,12 +6,14 @@
 // (/games/join, /G/<code>, /GH/<code>/<token>), and /api/games*. Start locally
 // on your home LAN with `pnpm dev:games` and open http://<LAN-IP>:8792/games.
 
+import { isPartyPackGameId, isPartyPackLocale, PARTY_GAME_PACKS_SCHEMA_VERSION, } from '../../../src/lib/party-game-packs'
 import { addressKey } from '../../party-shared/src/limits'
 import { CODE_LENGTH, normalizeCode, originMismatch, randomCode, TOKEN_LENGTH, } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import { GameRoom } from './game-room'
+import { fetchLiveGamePacks, filterLivePacks } from './live-packs'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import { isPlayableGame } from './room-core'
@@ -155,6 +157,29 @@ export default {
         api: env.APP_API ?? '',
         devFeatures: devEnabled(env),
       })
+    }
+    if (path === '/api/games/live-packs') {
+      if (request.method !== 'GET') return json({ error: 'method' }, 405)
+      const refresh = url.searchParams.get('refresh') === '1'
+      const rawGame = url.searchParams.get('gameId')
+      const rawLocale = url.searchParams.get('locale')
+      const all = await fetchLiveGamePacks(env.APP_API ?? '', {
+        forceRefresh: refresh,
+      })
+      const packs = filterLivePacks(all, {
+        gameId: isPartyPackGameId(rawGame) ? rawGame : undefined,
+        locale: isPartyPackLocale(rawLocale) ? rawLocale : undefined,
+      })
+      return Response.json(
+        { schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION, packs },
+        {
+          headers: {
+            'Cache-Control': refresh
+              ? 'no-store'
+              : 'public, max-age=30, stale-while-revalidate=120',
+          },
+        },
+      )
     }
     if (path === '/api/games') return createRoom(request, env)
     const match = ROOM_PATH.exec(path)

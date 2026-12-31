@@ -40,6 +40,7 @@ import { handleFriendAccept, handleFriendCode, handleFriendRedeem, handleFriendR
 import { handleAchievementBulk, handleBadgeBulk, handleGrantContext, } from './grants'
 import { handleGuidedExerciseRequest } from './guided-exercises'
 import { handleExperimentalFeatureRequest, isExperimentalFeaturePath, } from './experimental-feature-routes'
+import { handlePartyGamePacksRequest, isPartyGamePacksPath, } from './party-game-packs-routes'
 import { handleLessonStateRequest, isLessonStatePath, } from './lesson-state-routes'
 import { awardForSessionRecord, awardStreakBonuses, getLeagueMe, runWeeklyLeagueCut, } from './league'
 import { cleanMirrorMetrics, lessonEventInBounds } from './mirror-metrics'
@@ -3213,6 +3214,24 @@ async function handleRequest(
       if (!rl.allowed) return rateLimited(rl)
     }
     return handleExperimentalFeatureRequest(request, env, url, {
+      respond,
+      admin: () =>
+        resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+    })
+  }
+
+  // Admin-authored Party Games content packs (Kviz na Eks & Bez Filtera):
+  // public version-filtered published feed + admin draft/publish CMS routes.
+  if (isPartyGamePacksPath(url.pathname)) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      const rl = await checkRateLimit(
+        env.DB,
+        rateLimitSubject(request, auth),
+        'crud-write',
+      )
+      if (!rl.allowed) return rateLimited(rl)
+    }
+    return handlePartyGamePacksRequest(request, env, url, {
       respond,
       admin: () =>
         resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),

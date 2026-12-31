@@ -156,6 +156,7 @@ const VALID_ADMIN_SECTIONS: Set<string> = new Set([
   'premium-perks',
   'lessons',
   'features',
+  'games',
 ])
 
 function isValidTab(tab: string): tab is ActiveTab {

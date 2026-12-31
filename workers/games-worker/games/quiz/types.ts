@@ -261,6 +261,10 @@ export interface QuizSessionState {
   lastStealAtIndex: Record<string, number>
   /** Consecutive correct answers per guest. */
   streaks: Record<string, number>
+  /** Published DB pack questions auto-merged for this session (server-side only). */
+  liveQuestions?: QuizQuestion[]
+  /** Pack titles keyed by live topicId (server-side only). */
+  liveTopicNames?: Record<string, string>
   round: QuizRoundState | null
 }
 

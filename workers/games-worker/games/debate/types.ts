@@ -235,6 +235,8 @@ export interface DebateSessionState {
   /** How many matches each guestId has debated, for fair fresh pairing. */
   debatedCounts: Record<string, number>
   lastMatchWinnerId: string | null
+  /** Published DB pack prompts auto-merged for this session (server-side only). */
+  livePrompts?: { prompt: DebatePrompt; topicName: string }[]
   match: DebateMatchState | null
 }
 
