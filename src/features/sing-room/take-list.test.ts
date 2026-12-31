@@ -24,7 +24,7 @@ describe('a take row', () => {
   it('dates it, times it, and says the same four numbers the card did', () => {
     const row = singTakeRow(take())
     expect(row.when).toBe('2 September 2026, 9:41')
-    expect(row.duration).toBe('3 min')
+    expect(row.duration).toBe('3\u00a0min')
     expect(row.range).toBe('D3 to A4')
     expect(row.held).toBe('12\u00a0cents')
   })
@@ -35,7 +35,7 @@ describe('a take row', () => {
     // …and the spoken line simply leaves the clause out rather than reading
     // an em dash aloud.
     expect(row.announce).toBe(
-      '2 September 2026, 9:41, 3 min, held within 12\u00a0cents',
+      '2 September 2026, 9:41, 3\u00a0min, held within 12\u00a0cents',
     )
   })
 

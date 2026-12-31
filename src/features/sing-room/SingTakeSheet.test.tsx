@@ -59,7 +59,9 @@ function mount(over: Partial<Parameters<typeof SingTakeSheet>[0]> = {}) {
 describe('the four counts', () => {
   it('says duration, takes, range and cents', () => {
     mount()
-    expect(screen.getByTestId('sing-stat-duration').textContent).toBe('3 min')
+    expect(screen.getByTestId('sing-stat-duration').textContent).toBe(
+      '3\u00a0min',
+    )
     expect(screen.getByTestId('sing-stat-takes').textContent).toBe('2 takes')
     expect(screen.getByTestId('sing-stat-range').textContent).toBe('D3 to A4')
     expect(screen.getByTestId('sing-stat-cents').textContent).toBe(
@@ -70,7 +72,7 @@ describe('the four counts', () => {
   it('repeats them as the one sentence, in the mock’s own words', () => {
     mount()
     expect(screen.getByTestId('sing-take-sentence').textContent).toBe(
-      '3 min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
+      '3\u00a0min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
     )
   })
 

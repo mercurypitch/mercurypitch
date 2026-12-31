@@ -95,11 +95,11 @@ describe('the end card', () => {
 
   it('says the sentence for a first take in seconds', () => {
     expect(takeSentence(SUMMARY)).toBe(
-      '42 sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
+      '42\u00a0sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
     )
     card()
     expect(screen.getByTestId('sing-take-sentence').textContent).toBe(
-      '42 sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
+      '42\u00a0sec · 1 take · D3 to A4 touched · held within 7\u00a0cents',
     )
   })
 
@@ -144,9 +144,9 @@ describe('the takes list', () => {
   it('says a row with a range, seen and heard', () => {
     list([take()])
     expect(lines()).toEqual([
-      '2 September 2026, 9:41, 3 min, D3 to A4 touched, held within 12\u00a0cents',
+      '2 September 2026, 9:41, 3\u00a0min, D3 to A4 touched, held within 12\u00a0cents',
       '2 September 2026, 9:41',
-      '3 min · D3 to A4 · held within 12\u00a0cents',
+      '3\u00a0min · D3 to A4 · held within 12\u00a0cents',
     ])
     expect(
       screen.getByTestId('sing-takes-remove').getAttribute('aria-label'),
@@ -157,26 +157,26 @@ describe('the takes list', () => {
   it('says a row with no range: two hyphens seen, the clause left out heard', () => {
     list([take({ lowNote: null, highNote: null })])
     expect(lines()).toEqual([
-      '2 September 2026, 9:41, 3 min, held within 12\u00a0cents',
+      '2 September 2026, 9:41, 3\u00a0min, held within 12\u00a0cents',
       '2 September 2026, 9:41',
-      '3 min · -- · held within 12\u00a0cents',
+      '3\u00a0min · -- · held within 12\u00a0cents',
     ])
   })
 
   it('reads a broken timestamp as nothing, and the rest of the line as it was', () => {
     const row = singTakeRow(take({ endedAt: Number.NaN }))
     expect(row.announce).toBe(
-      ', 3 min, D3 to A4 touched, held within 12\u00a0cents',
+      ', 3\u00a0min, D3 to A4 touched, held within 12\u00a0cents',
     )
     expect(
       singTakeRow(take({ endedAt: Number.NaN, lowNote: null })).announce,
-    ).toBe(', 3 min, held within 12\u00a0cents')
+    ).toBe(', 3\u00a0min, held within 12\u00a0cents')
   })
 
   it('says a row of seconds', () => {
     const row = singTakeRow(take({ durationMs: 42_000, heldWithinCents: 7 }))
     expect(row.announce).toBe(
-      '2 September 2026, 9:41, 42 sec, D3 to A4 touched, held within 7\u00a0cents',
+      '2 September 2026, 9:41, 42\u00a0sec, D3 to A4 touched, held within 7\u00a0cents',
     )
   })
 })

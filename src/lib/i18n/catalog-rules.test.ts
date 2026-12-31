@@ -9,7 +9,7 @@
 // banned-words.test.ts.
 
 import { describe, expect, it } from 'vitest'
-import { apostropheProblems, readsAsEnglish, spacingProblems, } from './catalog-rules'
+import { apostropheProblems, quoteProblems, readsAsEnglish, spacingProblems, } from './catalog-rules'
 import type { Translation } from './copy'
 import { defineCopy, plural, registerCatalog } from './copy'
 import { checkCatalogs, withLocale } from './testing'
@@ -180,6 +180,85 @@ describe('the spaces French sets', () => {
 
   it('are asked of no other language', () => {
     expect(spacingProblems('line', '¿Listo? {n} s: «ya»', 'es')).toEqual([])
+  })
+})
+
+describe('the spaces Croatian sets', () => {
+  /** The signs and units of a Croatian text that miss their space. */
+  const missing = (text: string) =>
+    spacingProblems('line', text, 'hr').map(
+      (problem) => /"(.+)" without/u.exec(problem)?.[1],
+    )
+
+  it('are missed whether nothing stands there or a plain space', () => {
+    expect(missing('Pogođeno: 86%, prije {pct} %')).toEqual(['%', '%'])
+    expect(missing('{cents}¢ previsoko, 12 ¢ prenisko')).toEqual(['¢', '¢'])
+    expect(missing('{n} s, 12 min, 440 Hz i 14,3 MB')).toEqual([
+      's',
+      'min',
+      'Hz',
+      'MB',
+    ])
+  })
+
+  it('leave the marks of a sentence against its words, and "s" to mean "with"', () => {
+    const fine = [
+      'Krećemo? Da! Dom: C4; onda {note}.',
+      'Pogođeno: 86\u00a0%, za {n}\u00a0s',
+      '{song} s tekstom, {n} s „{name}”, {drill} s {n}\u00a0pitanja',
+    ]
+    expect(fine.flatMap(missing)).toEqual([])
+  })
+})
+
+describe('the quotation marks of a language', () => {
+  const PAIRS = [
+    ['es', '«Escucha»'],
+    ['de', '„Anhören“'],
+    ['fr', '«\u00a0Écouter\u00a0»'],
+    ['it', '“Ascolta”'],
+    ['hr', '„Slušaj”'],
+  ] as const
+
+  it.each(PAIRS)('are its own two in %s', (language, quoted) => {
+    expect(quoteProblems('line', quoted, language)).toEqual([])
+  })
+
+  it.each(PAIRS)("are never the typewriter's in %s", (language) => {
+    expect(quoteProblems('line', '"C4"', language)).toHaveLength(2)
+  })
+
+  it('tell the two that open low apart by the mark that closes', () => {
+    expect(quoteProblems('line', '„Slušaj“', 'hr')).toEqual([
+      'line: the quotation mark “, where hr has „ and ”',
+    ])
+    expect(quoteProblems('line', '„Anhören”', 'de')).toEqual([
+      'line: the quotation mark ”, where de has „ and “',
+    ])
+  })
+
+  it('fail a translation with another, in text and in each form', async () => {
+    registerCatalog(
+      'i18n:test-rules.it',
+      faulty({
+        holding: 'Resti su «Oro»',
+        rooms: 'Stanze',
+        points: plural({
+          one: '{n} punto',
+          many: '{n} di punti',
+          other: '{n} "punti"',
+        }),
+        count: '{n}',
+        note: 'C4',
+      }),
+    )
+
+    expect(await problemsOf('i18n:test-rules.it')).toEqual([
+      'i18n:test-rules.it holding: the quotation mark «, where it has “ and ”',
+      'i18n:test-rules.it holding: the quotation mark », where it has “ and ”',
+      'i18n:test-rules.it points.other: the quotation mark ", where it has “ and ”',
+      'i18n:test-rules.it points.other: the quotation mark ", where it has “ and ”',
+    ])
   })
 })
 

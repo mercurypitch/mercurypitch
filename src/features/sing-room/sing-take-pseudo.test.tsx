@@ -26,7 +26,7 @@ import type { TakeSummary } from './take-summary'
 const PSEUDO = /^⟦.*⟧$/su
 
 /** A take's duration, with the unit `Intl` writes. */
-const DURATION = ['42 sec']
+const DURATION = ['42\u00a0sec']
 
 const SUMMARY: TakeSummary = {
   durationMs: 42_000,
