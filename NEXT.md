@@ -11347,3 +11347,5 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Voice Mirror (part 33)** started 11:52 on c68f12f2e with helper (builder) (/home/user/wt/web-33); **Ear Quiz in five languages** with (builder) (/home/user/wt/web-quiz).
 - New brief: $S/briefs/i18n-web-guitar.md (the Guitar tab's 149 messages in fr, it, hr).
 - Part 2's finds for later (section 9 of its hand-back) go into next-copy-fix.md.
+
+- 12:33: **#1878 merged** (icons keep their size) as ffe9dcfcedb7923a85edf3ca1eb7b530a990492b (14 success, 7 skipped, same tree as tested); worktree and branch gone (refs/keep/icons-merged). **#1880** (Compose's transport no longer covers "Session Editor", 27765761d, /home/user/wt/compose-row) is open, its checks run. **Break a glass (part 38)** started 12:08 with helper (builder) on 14f26bffd (/home/user/wt/web-38). The small change is 65c3eb966 on part 2's da2f6f98d. New: $S/briefs/decisions-ready.md (how each of the four decisions is built once the owner says yes; nothing started).

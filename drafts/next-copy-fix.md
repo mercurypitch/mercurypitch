@@ -82,3 +82,22 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - "MercuryPitch" in one word in `auth-modal.newHere` and `phone-sign-in.unreachable`; running text says "Mercury Pitch" elsewhere (the mark is the owner's).
 - `email-confirmation.sent` "Sent. Check your inbox." is fine as it is.
 - A passkey pressed with no network shows the browser's own "Failed to fetch": `NO_ANSWER_TEXT` for a `TypeError` in `describeWebAuthnError`.
+
+## 9. Found by part 2, the page around every room (31 December)
+
+- **Layout, on main in English too: Compose's row on a desktop between 1,541 and about 1,663 px.** The transport covers "Session Editor"; the row changes its shape at 1,240 px of its own width and needs about 1,363. At 769 px the four tabs stand 6 px outside the row on each side. A longer language makes both worse. Worth a small fix of its own before Compose gets a language (`src/components/compose/ComposeToolbar.tsx` after part 2).
+- 'Donation cancelled.' (`billing-return`) is never said: a donation called off comes back to `#/pricing`, which always says 'Checkout cancelled.'. A shared link that names no exercise is turned away by `decodeSharePayload` before its own notice.
+- After "in use in another tab" the notice and the dialog say nearly the same thing at once.
+- Two texts with a dash stay in the code: the mascot's name for a screen reader, the version's tip.
+- 'cancelled' (British) in two notices; "MercuryPitch" in one word in several (the owner's word).
+- `SignUpLegalLine` is handed on by `LegalLinks.tsx`: `AuthModal.tsx` and `KaraokeAccount.tsx` can import it straight with their next change (two tests mock the old path).
+- Google's two notices stand once more in Voice Mirror, Karaoke, Guitar and Drum Night: they can read `google-return.messages.ts` when those rooms move. Their `{reason}` is half a sentence written in English by `auth-service.ts`: it should become a kind with a whole sentence each before a language comes.
+- `shareOutcomeStatus` and `copyOutcomeStatus` for Cosmic (`CosmicMode.tsx`) and First Light (`FirstLight.tsx`), which keep a shared card's sentence in a signal (Glass is in part 38's message).
+- Four names `cloud-words.mjs` allows (`WHATS_NEW`) are not in the app's bundle any more.
+
+## 10. Found by the icons' change (31 December)
+
+- 136 one-place rules in 86 sheets hold the width of one place's svg (`$S/web-icons/needless.txt`): no longer needed where the svg is a shared icon; they can go when a sheet is touched.
+- The play button of a playlist in the karaoke sidebar draws a 24 px icon in a circle of 24.
+- "Practice this phrase" (Piano Night) and Studio's "Saved in this browser" have no room at 320 px for a label twice as long.
+- `ear-quiz.spec.ts`, "a small phone keeps its pads still": fails 1 of 12 on main, 2 of 12 there: it can read the first pad's size while the last tap still holds it pressed. A test to mend at its cause.
