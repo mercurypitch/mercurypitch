@@ -30,23 +30,31 @@ import { adoptDeviceVoiceprints, buildVoiceprintHint, } from '@/db/services/voic
 import { NativeSignInError, signInWithApple, signInWithGoogle, } from '@/features/account/native-sign-in'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { API_BASE_URL } from '@/lib/defaults'
-import { googleSignInPending, googleSignInUnavailableReason, startGoogleSignIn, } from '@/lib/google-sign-in'
+import { googleSignInLine, googleSignInPending, googleSignInUnavailableReason, startGoogleSignIn, } from '@/lib/google-sign-in'
 import type { SignInMethod } from '@/lib/last-sign-in'
-import { dismissReturningPrompt, lastSignInMethod, returningPromptDismissed, signInMethodLabel, } from '@/lib/last-sign-in'
+import { dismissReturningPrompt, lastSignInMethod, returningPromptDismissed, } from '@/lib/last-sign-in'
 import { describeWebAuthnError, passkeysSupported } from '@/lib/webauthn'
 import { showNotification } from '@/stores/notifications-store'
 import { isFirstRun } from '@/stores/onboarding-store'
 import { openAuthModal } from '@/stores/ui-store'
 import { AppleMark } from './AppleMark'
+import { AUTH_MODAL } from './auth-modal.messages'
 import { GoogleMark } from './GoogleMark'
+import { RETURNING_SIGN_IN } from './returning-sign-in.messages'
 import styles from './ReturningSignIn.module.css'
+import { signInMethodLabel } from './sign-in-method-label'
+import { VERIFY_EMAIL } from './verify-email.messages'
 
 export const ReturningSignIn: Component = () => {
   const cloudConfigured = API_BASE_URL != null && API_BASE_URL !== ''
   const [me, setMe] = createSignal<MeResponse | null>(null)
   const [resolved, setResolved] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal('')
+  // What stopped the last try. Its line is written where it is drawn.
+  const [failure, setFailure] = createSignal<{ line: () => string } | null>(
+    null,
+  )
+  const error = (): string => failure()?.line() ?? ''
 
   const method = (): SignInMethod | '' => lastSignInMethod()
 
@@ -113,20 +121,20 @@ export const ReturningSignIn: Component = () => {
       return
     }
     if (outcome.isNew) void adoptDeviceVoiceprints()
-    showNotification('Signed in', 'info')
+    showNotification(AUTH_MODAL.signedIn, 'info')
   }
 
   async function act(): Promise<void> {
     const current = method()
     if (current === '' || busy()) return
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       if (current === 'passkey') {
         // A press, so the system dialog opening now is expected. This is the
         // one place a non-conditional get() is correct.
         await signInWithPasskey()
-        showNotification('Signed in', 'info')
+        showNotification(AUTH_MODAL.signedIn, 'info')
       } else if (current === 'google') {
         if (nativeGoogleSignInOffered()) {
           // Inside a shell the redirect has nowhere to come back to, and
@@ -134,8 +142,10 @@ export const ReturningSignIn: Component = () => {
           // platform's own sheet behind it.
           landNativeSignIn(await signInWithGoogle(signup()))
         } else {
-          const failure = await startGoogleSignIn({ signup: signup() })
-          if (failure !== null) setError(failure)
+          const failed = await startGoogleSignIn({ signup: signup() })
+          if (failed !== null) {
+            setFailure({ line: () => googleSignInLine(failed) })
+          }
         }
       } else if (current === 'apple') {
         // The iPhone's own sheet. Only reached where that sheet exists (see
@@ -149,11 +159,10 @@ export const ReturningSignIn: Component = () => {
     } catch (err) {
       if (err instanceof NativeSignInError) {
         // Closing the system sheet is an answer, not a fault.
-        if (err.kind !== 'cancelled') setError(err.message)
+        if (err.kind !== 'cancelled') setFailure({ line: () => err.message })
         return
       }
-      const message = describeWebAuthnError(err)
-      if (message !== '') setError(message)
+      setFailure({ line: () => describeWebAuthnError(err) })
     } finally {
       setBusy(false)
     }
@@ -190,7 +199,7 @@ export const ReturningSignIn: Component = () => {
         </span>
 
         <span class={styles.text}>
-          <span class={styles.title}>Welcome back</span>
+          <span class={styles.title}>{RETURNING_SIGN_IN.title}</span>
           <Show
             when={error() === ''}
             fallback={
@@ -199,9 +208,7 @@ export const ReturningSignIn: Component = () => {
               </span>
             }
           >
-            <span class={styles.sub}>
-              Your progress and credits are on your account.
-            </span>
+            <span class={styles.sub}>{RETURNING_SIGN_IN.line}</span>
           </Show>
         </span>
 
@@ -214,7 +221,7 @@ export const ReturningSignIn: Component = () => {
             data-testid="returning-signin-action"
           >
             {busy() || googleSignInPending()
-              ? 'Just a moment…'
+              ? RETURNING_SIGN_IN.busy
               : signInMethodLabel(method() as SignInMethod)}
           </button>
         </Show>
@@ -227,14 +234,14 @@ export const ReturningSignIn: Component = () => {
           onClick={() => openAuthModal('login')}
           data-testid="returning-signin-other"
         >
-          Another way
+          {RETURNING_SIGN_IN.other}
         </button>
 
         <button
           type="button"
           class={styles.dismiss}
-          aria-label="Dismiss"
-          title="Dismiss"
+          aria-label={VERIFY_EMAIL.dismiss}
+          title={VERIFY_EMAIL.dismiss}
           onClick={() => dismissReturningPrompt()}
           data-testid="returning-signin-dismiss"
         >

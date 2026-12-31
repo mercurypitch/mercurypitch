@@ -18,7 +18,10 @@ import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { QrCode } from '@/components/QrCode'
 import type { DeviceLinkRequest } from '@/db/services/auth-service'
 import { pollDeviceLink, startDeviceLink } from '@/db/services/auth-service'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { syncDeviceLabel } from '@/lib/sync/device-label'
+import { AUTH_MODAL } from './auth-modal.messages'
+import { PHONE_SIGN_IN } from './phone-sign-in.messages'
 import styles from './PhoneSignIn.module.css'
 
 export interface PhoneSignInProps {
@@ -122,26 +125,25 @@ export const PhoneSignIn: Component<PhoneSignInProps> = (props) => {
   return (
     <div class={styles.pane} data-testid="phone-sign-in">
       <Show when={phase() === 'starting'}>
-        <p class={styles.sub}>Getting a code…</p>
+        <p class={styles.sub}>{PHONE_SIGN_IN.starting}</p>
       </Show>
 
       <Show when={phase() === 'unreachable'}>
         <p class={styles.sub} role="alert">
-          Could not reach MercuryPitch. Check this device's connection and try
-          again.
+          {PHONE_SIGN_IN.unreachable}
         </p>
         <button
           type="button"
           class={styles.action}
           onClick={() => void begin()}
         >
-          Try again
+          {PHONE_SIGN_IN.tryAgain}
         </button>
       </Show>
 
       <Show when={phase() === 'expired'}>
         <p class={styles.sub} role="alert" data-testid="phone-sign-in-expired">
-          That code has expired.
+          {PHONE_SIGN_IN.expired}
         </p>
         <button
           type="button"
@@ -149,41 +151,45 @@ export const PhoneSignIn: Component<PhoneSignInProps> = (props) => {
           onClick={() => void begin()}
           data-testid="phone-sign-in-retry"
         >
-          Show a new code
+          {PHONE_SIGN_IN.newCode}
         </button>
       </Show>
 
       <Show when={phase() === 'waiting' && request() != null}>
         <p class={styles.sub}>
-          Scan this with your phone, or open{' '}
-          <strong>{window.location.host}</strong> on it and enter the code.
+          {withSlots(PHONE_SIGN_IN.scan(slots('address')), {
+            address: () => <strong>{window.location.host}</strong>,
+          })}
         </p>
         <div class={styles.pairing}>
           <div class={styles.qr}>
             <QrCode
               value={linkUrlFor(request()!.code)}
               size={200}
-              label="Scan to sign this device in"
+              label={PHONE_SIGN_IN.qrName}
             />
           </div>
           <div class={styles.codeBlock}>
-            <span class={styles.codeLabel}>Code</span>
+            <span class={styles.codeLabel}>{AUTH_MODAL.code}</span>
             <span class={styles.code} data-testid="phone-sign-in-code">
               {spaced(request()!.code)}
             </span>
             <span class={styles.expiry}>
-              Expires in {Math.floor(secondsLeft() / 60)}:
-              {String(secondsLeft() % 60).padStart(2, '0')}
+              {withSlots(PHONE_SIGN_IN.expires(slots('time')), {
+                time: () => (
+                  <>
+                    {Math.floor(secondsLeft() / 60)}:
+                    {String(secondsLeft() % 60).padStart(2, '0')}
+                  </>
+                ),
+              })}
             </span>
           </div>
         </div>
         <p class={styles.waiting} data-testid="phone-sign-in-waiting">
-          Waiting for you to confirm on your phone…
+          {PHONE_SIGN_IN.waiting}
         </p>
-        <p class={styles.note}>
-          You will be asked to confirm there. Nobody can sign in here just by
-          reading this code.
-        </p>
+        <p class={styles.note}>{PHONE_SIGN_IN.note}</p>
       </Show>
     </div>
   )

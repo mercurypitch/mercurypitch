@@ -8,7 +8,10 @@
 
 import { createSignal, Show } from 'solid-js'
 import { resendVerificationEmail } from '@/db/services/auth-service'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import styles from './AccountSection.module.css'
+import { EMAIL_CONFIRMATION } from './email-confirmation.messages'
+import { VERIFY_EMAIL } from './verify-email.messages'
 
 interface EmailVerificationRowProps {
   email: string
@@ -30,16 +33,17 @@ export function EmailVerificationRow(props: EmailVerificationRowProps) {
   }
   return (
     <div data-testid="account-email-verification">
-      <div class={styles.fieldLabel}>Email confirmation</div>
+      <div class={styles.fieldLabel}>{EMAIL_CONFIRMATION.title}</div>
       <p class={styles.fieldHint}>
-        <strong>{props.email}</strong> is not confirmed yet. The link is in the
-        email we sent; if it never arrived, send a fresh one.
+        {withSlots(EMAIL_CONFIRMATION.text(slots('email')), {
+          email: () => <strong>{props.email}</strong>,
+        })}
       </p>
       <div class={styles.buttonRow}>
         <Show
           when={state() !== 'sent'}
           fallback={
-            <span class={styles.mutedNote}>Sent. Check your inbox.</span>
+            <span class={styles.mutedNote}>{EMAIL_CONFIRMATION.sent}</span>
           }
         >
           <button
@@ -48,13 +52,13 @@ export function EmailVerificationRow(props: EmailVerificationRowProps) {
             disabled={state() === 'sending'}
             onClick={() => void resend()}
           >
-            {state() === 'sending' ? 'Sending…' : 'Resend confirmation email'}
+            {state() === 'sending'
+              ? VERIFY_EMAIL.sending
+              : EMAIL_CONFIRMATION.resend}
           </button>
         </Show>
         <Show when={state() === 'error'}>
-          <span class={styles.errorNote}>
-            That did not send. Try again in a moment.
-          </span>
+          <span class={styles.errorNote}>{EMAIL_CONFIRMATION.failed}</span>
         </Show>
       </div>
     </div>

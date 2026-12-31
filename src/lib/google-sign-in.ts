@@ -14,23 +14,23 @@
 //
 // What genuinely differs between the three is where a failure is SHOWN — an
 // inline field in the two modals, a notification in the panel. So this hands
-// the message back rather than taking a reporter to call: deciding how to
+// the failure back rather than taking a reporter to call: deciding how to
 // show it stays with the component, and deciding *when there is something to
-// show* stops being copied.
+// show* stops being copied. It hands back which failure it was, and
+// googleSignInLine has the words, so a line on screen is read in the language
+// of the moment.
 
 import { createSignal } from 'solid-js'
 import { googleSignInUrl } from '@/db/services/auth-service'
 import type { SignupContext } from '@/db/services/signup-context'
 import { IS_PR_PREVIEW } from '@/lib/defaults'
+import { GOOGLE_SIGN_IN } from './google-sign-in.messages'
 import { leaveFor } from './page-leave'
-
-/** Shown when the consent URL could not be fetched. */
-export const GOOGLE_SIGN_IN_UNREACHABLE =
-  'Could not reach Google sign-in. Try again.'
 
 /**
  * Versioned Workers previews cannot use Google's exact-match callback URI.
  * Email/password auth remains available there; dev and production keep Google.
+ * In English alone: no visitor of the website opens a preview.
  */
 export const GOOGLE_SIGN_IN_PR_PREVIEW_UNAVAILABLE =
   'Google sign-in is unavailable on pull request previews. Use email and password here, or test Google sign-in on dev.mercurypitch.com.'
@@ -55,6 +55,19 @@ export const googleSignInUnavailableReason =
 // instant invites the double-redirect this exists to prevent.
 const [pending, setPending] = createSignal(false)
 export const googleSignInPending = pending
+
+/**
+ * Why the redirect did not start: on a preview Google is not to be had, and
+ * elsewhere the consent URL could not be fetched.
+ */
+export type GoogleSignInFailure = 'preview' | 'unreachable'
+
+/** The line that says so. Read it where it is drawn. */
+export function googleSignInLine(failure: GoogleSignInFailure): string {
+  return failure === 'preview'
+    ? GOOGLE_SIGN_IN_PR_PREVIEW_UNAVAILABLE
+    : GOOGLE_SIGN_IN.unreachable
+}
 
 /** Test seam: in production the page unloads after a successful start. */
 export function resetGoogleSignInPending(): void {
@@ -86,8 +99,8 @@ if (typeof window !== 'undefined') {
 /**
  * Send the browser to Google's consent screen.
  *
- * Resolves to `null` once the navigation has been asked for, or to the
- * message to show when it could not be started.
+ * Resolves to `null` once the navigation has been asked for, or to why it
+ * could not be started (googleSignInLine has the line to show).
  *
  * Never rejects, deliberately. The URL is fetched rather than assembled — the
  * device secret that authorises absorbing this browser's anonymous progress
@@ -98,10 +111,8 @@ if (typeof window !== 'undefined') {
  */
 export async function startGoogleSignIn(
   options: GoogleSignInOptions = {},
-): Promise<string | null> {
-  if (googleSignInUnavailableReason !== null) {
-    return googleSignInUnavailableReason
-  }
+): Promise<GoogleSignInFailure | null> {
+  if (googleSignInUnavailableReason !== null) return 'preview'
   if (pending()) return null
   setPending(true)
   let rollbackRedirect: (() => void) | undefined
@@ -113,6 +124,6 @@ export async function startGoogleSignIn(
   } catch {
     rollbackRedirect?.()
     setPending(false)
-    return GOOGLE_SIGN_IN_UNREACHABLE
+    return 'unreachable'
   }
 }

@@ -16,7 +16,7 @@ vi.mock('@/db/services/auth-service', () => ({
   googleSignInUrl: mocks.googleSignInUrl,
 }))
 
-import { getGoogleSignInUnavailableReason, GOOGLE_SIGN_IN_PR_PREVIEW_UNAVAILABLE, GOOGLE_SIGN_IN_UNREACHABLE, googleSignInPending, resetGoogleSignInPending, startGoogleSignIn, } from '@/lib/google-sign-in'
+import { getGoogleSignInUnavailableReason, GOOGLE_SIGN_IN_PR_PREVIEW_UNAVAILABLE, googleSignInLine, googleSignInPending, resetGoogleSignInPending, startGoogleSignIn, } from '@/lib/google-sign-in'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -46,7 +46,8 @@ describe('startGoogleSignIn', () => {
     try {
       const previewSignIn = await import('@/lib/google-sign-in')
 
-      await expect(previewSignIn.startGoogleSignIn()).resolves.toBe(
+      await expect(previewSignIn.startGoogleSignIn()).resolves.toBe('preview')
+      expect(previewSignIn.googleSignInLine('preview')).toBe(
         GOOGLE_SIGN_IN_PR_PREVIEW_UNAVAILABLE,
       )
       expect(mocks.googleSignInUrl).not.toHaveBeenCalled()
@@ -70,7 +71,10 @@ describe('startGoogleSignIn', () => {
   it('reports the failure instead of navigating to nothing', async () => {
     mocks.googleSignInUrl.mockRejectedValue(new Error('offline'))
 
-    await expect(startGoogleSignIn()).resolves.toBe(GOOGLE_SIGN_IN_UNREACHABLE)
+    await expect(startGoogleSignIn()).resolves.toBe('unreachable')
+    expect(googleSignInLine('unreachable')).toBe(
+      'Could not reach Google sign-in. Try again.',
+    )
     expect(mocks.assign).not.toHaveBeenCalled()
   })
 
@@ -80,7 +84,7 @@ describe('startGoogleSignIn', () => {
     mocks.googleSignInUrl.mockRejectedValue(new Error('offline'))
 
     await expect(startGoogleSignIn({ prepareRedirect })).resolves.toBe(
-      GOOGLE_SIGN_IN_UNREACHABLE,
+      'unreachable',
     )
 
     expect(prepareRedirect).toHaveBeenCalledOnce()
@@ -96,7 +100,7 @@ describe('startGoogleSignIn', () => {
     })
 
     await expect(startGoogleSignIn({ prepareRedirect })).resolves.toBe(
-      GOOGLE_SIGN_IN_UNREACHABLE,
+      'unreachable',
     )
 
     expect(prepareRedirect).toHaveBeenCalledOnce()
@@ -104,7 +108,7 @@ describe('startGoogleSignIn', () => {
   })
 
   it('never rejects, so a click handler cannot die silently', async () => {
-    // The reason this returns a message rather than throwing. A rejected
+    // The reason this returns the failure rather than throwing. A rejected
     // handler leaves the button looking dead: nothing navigates, nothing is
     // said, and the only trace is an unhandled rejection in a console the
     // singer is not reading.
@@ -148,13 +152,16 @@ describe('startGoogleSignIn', () => {
   // button of its own any more, only a chip that opens the modal listed here.
   it('every Google button is wired to the shared pending state', async () => {
     const { readFileSync } = await import('node:fs')
-    for (const file of [
-      'src/components/account/AuthModal.tsx',
-      'src/features/karaoke-night/KaraokeAccount.tsx',
-    ]) {
+    for (const [file, opening] of [
+      ['src/components/account/AuthModal.tsx', 'AUTH_MODAL.openingGoogle'],
+      [
+        'src/features/karaoke-night/KaraokeAccount.tsx',
+        "'Opening Google\\u2026'",
+      ],
+    ] as const) {
       const source = readFileSync(file, 'utf8')
       expect(source, file).toContain('disabled={googleSignInPending()}')
-      expect(source, file).toContain("'Opening Google\\u2026'")
+      expect(source, file).toContain(opening)
     }
   })
 })

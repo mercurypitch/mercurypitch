@@ -91,19 +91,3 @@ export function forgetSignInMethod(): void {
   setStored('')
   setDismissed('')
 }
-
-/** How the affordance names the method, in a sentence somebody reads. */
-export function signInMethodLabel(method: SignInMethod): string {
-  switch (method) {
-    case 'passkey':
-      return 'Sign in with your passkey'
-    case 'google':
-      return 'Continue with Google'
-    case 'apple':
-      return 'Continue with Apple'
-    case 'emailcode':
-      return 'Email me a code'
-    case 'password':
-      return 'Sign in'
-  }
-}
