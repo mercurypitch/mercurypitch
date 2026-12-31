@@ -47,6 +47,12 @@ const BUDGETS = {
 export const RETURNING_SIGN_IN = /* @__PURE__ */ defineCopy(
   'i18n:returning-sign-in',
   EN,
-  {},
+  {
+    es: () => import('./returning-sign-in.messages.es'),
+    de: () => import('./returning-sign-in.messages.de'),
+    fr: () => import('./returning-sign-in.messages.fr'),
+    it: () => import('./returning-sign-in.messages.it'),
+    hr: () => import('./returning-sign-in.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

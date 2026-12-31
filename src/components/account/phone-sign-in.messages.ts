@@ -56,6 +56,12 @@ const BUDGETS = {
 export const PHONE_SIGN_IN = /* @__PURE__ */ defineCopy(
   'i18n:phone-sign-in',
   EN,
-  {},
+  {
+    es: () => import('./phone-sign-in.messages.es'),
+    de: () => import('./phone-sign-in.messages.de'),
+    fr: () => import('./phone-sign-in.messages.fr'),
+    it: () => import('./phone-sign-in.messages.it'),
+    hr: () => import('./phone-sign-in.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

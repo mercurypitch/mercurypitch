@@ -67,6 +67,12 @@ const BUDGETS = {
 export const HEADER_ACCOUNT = /* @__PURE__ */ defineCopy(
   'i18n:header-account',
   EN,
-  {},
+  {
+    es: () => import('./header-account.messages.es'),
+    de: () => import('./header-account.messages.de'),
+    fr: () => import('./header-account.messages.fr'),
+    it: () => import('./header-account.messages.it'),
+    hr: () => import('./header-account.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

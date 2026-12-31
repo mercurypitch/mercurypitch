@@ -28,4 +28,10 @@ const EN = {
 
 export type WebauthnMessages = typeof EN
 
-export const WEBAUTHN = /* @__PURE__ */ defineCopy('i18n:webauthn', EN)
+export const WEBAUTHN = /* @__PURE__ */ defineCopy('i18n:webauthn', EN, {
+  es: () => import('./webauthn.messages.es'),
+  de: () => import('./webauthn.messages.de'),
+  fr: () => import('./webauthn.messages.fr'),
+  it: () => import('./webauthn.messages.it'),
+  hr: () => import('./webauthn.messages.hr'),
+})
