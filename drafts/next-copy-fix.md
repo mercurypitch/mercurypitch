@@ -70,3 +70,7 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - **The word beside the points on the share card is picked from the number before it is rounded** (`progress-share-model.ts:174-178`): 1.04 reads "+1 points over your best", 3.96 in Croatian `+4 bodova`. Count the rounded number, as `toTenth` does in `model.ts:782`.
 - `progress-share.handleOff` "Off by default. Your name stays private." stays under the switch when it is on, beside a handle that is on the card. Croatian says "It is not on the card until you turn this on. Your name stays private."
 - `what-counts.comparedText` and the chip `Not ranked` beside Exercise (`run-kinds.ts:71`): by the code's default the general leaderboard takes exercise scores too (`workers/db-worker/src/index.ts:1145`, `migrations/0004_leaderboardConfig.sql:16`). The live setting is in the database: the owner's word first.
+
+## 7. Found on 31 December after the ten mends (#1870), every language
+
+- **The Legend's list shines through its foot** (`.mp-legend-dock`, `apps/mercurypitch/src/shell/legend/legend.css:621-636`): the ground is 92 % solid from 22 % of its height on, so behind the outlined second button ("Practice") the words of the past Legends stand faintly at rest (brightness 21 of 255 on a ground of 8; seen at 390 px in Croatian, the same in every language). Cure: solid from there on (`#05081a 22%`). One line of CSS; look at the door, the result and the sung page after it (they share the dock).

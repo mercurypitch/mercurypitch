@@ -11286,3 +11286,8 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Six languages in one tree**: `/home/user/wt/six`, `refs/keep/six-languages` = e68965b4d on #1871's head; its store build passed every check (es, de, fr, it, hr: 222 surfaces each). On the owner's yes: push it as `feat/native-v1-six-languages` and dispatch (contents=store, api-target=dev).
 - The Croatian checklist page's 14 pictures are made and looked at (`checklist-hr/page/pictures`); missing: the APK link and the sentence @@HOLDS@@.
 - Seen in passing, every language, by design so far: under the Legend's foot the list shines through faintly behind the outlined second button.
+
+## 31 Dec 06:50 UTC: the website's planner is at work
+- Planner (xhigh, read-only) started 06:49 with `briefs/i18n-plan-web.md` and its addendum `briefs/i18n-plan-web-2.md`; its file will be `i18n/web-parts.md`. Not to be started again. When it is back: read the half page on top, check three of its counts, then the owner's six questions go into open-points.md (not into this morning's message).
+- Sideways walk: part1, part3, ear1, ear2, share, studio looked at: whole. Croatian store pictures packed: `croatian-release/pack/croatian-{phones,tablets}.zip` (46 pictures).
+- New small find for a later batch: the Legend's foot (`drafts/next-copy-fix.md` section 7).
