@@ -90,6 +90,7 @@ export const LIT_FIELD_BOOK = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-field-book.messages.de'),
     fr: () => import('./lit-field-book.messages.fr'),
     it: () => import('./lit-field-book.messages.it'),
+    hr: () => import('./lit-field-book.messages.hr'),
   },
   { budgets: BUDGETS },
 )

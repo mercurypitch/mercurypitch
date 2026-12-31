@@ -54,5 +54,6 @@ export const PHRASE_ANSWER = /* @__PURE__ */ defineCopy(
     de: () => import('./phrase-answer.messages.de'),
     fr: () => import('./phrase-answer.messages.fr'),
     it: () => import('./phrase-answer.messages.it'),
+    hr: () => import('./phrase-answer.messages.hr'),
   },
 )

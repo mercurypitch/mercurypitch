@@ -82,6 +82,7 @@ export const BEAT_HUNT_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./beat-hunt-drill.messages.de'),
     fr: () => import('./beat-hunt-drill.messages.fr'),
     it: () => import('./beat-hunt-drill.messages.it'),
+    hr: () => import('./beat-hunt-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )

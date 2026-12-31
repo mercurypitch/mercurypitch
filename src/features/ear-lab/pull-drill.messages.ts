@@ -76,6 +76,7 @@ export const PULL_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./pull-drill.messages.de'),
     fr: () => import('./pull-drill.messages.fr'),
     it: () => import('./pull-drill.messages.it'),
+    hr: () => import('./pull-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )

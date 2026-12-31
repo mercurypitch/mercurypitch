@@ -64,6 +64,7 @@ export const LIT_DESK = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-desk.messages.de'),
     fr: () => import('./lit-desk.messages.fr'),
     it: () => import('./lit-desk.messages.it'),
+    hr: () => import('./lit-desk.messages.hr'),
   },
   { budgets: BUDGETS },
 )

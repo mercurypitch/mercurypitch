@@ -139,6 +139,7 @@ export const AT_THE_DESK = /* @__PURE__ */ defineCopy(
     de: () => import('./desk-drills.messages.de'),
     fr: () => import('./desk-drills.messages.fr'),
     it: () => import('./desk-drills.messages.it'),
+    hr: () => import('./desk-drills.messages.hr'),
   },
   { budgets: BUDGETS },
 )

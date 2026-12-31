@@ -65,6 +65,7 @@ export const LIT_DIAL = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-dial.messages.de'),
     fr: () => import('./lit-dial.messages.fr'),
     it: () => import('./lit-dial.messages.it'),
+    hr: () => import('./lit-dial.messages.hr'),
   },
   { budgets: BUDGETS },
 )

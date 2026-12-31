@@ -69,6 +69,7 @@ export const LIT_STRINGS = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-strings.messages.de'),
     fr: () => import('./lit-strings.messages.fr'),
     it: () => import('./lit-strings.messages.it'),
+    hr: () => import('./lit-strings.messages.hr'),
   },
   { budgets: BUDGETS },
 )

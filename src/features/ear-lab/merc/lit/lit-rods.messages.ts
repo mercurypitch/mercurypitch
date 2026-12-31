@@ -69,6 +69,7 @@ export const LIT_RODS = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-rods.messages.de'),
     fr: () => import('./lit-rods.messages.fr'),
     it: () => import('./lit-rods.messages.it'),
+    hr: () => import('./lit-rods.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -106,6 +106,7 @@ export const EAR_INSTRUMENTS = /* @__PURE__ */ defineCopy(
     de: () => import('./instruments.messages.de'),
     fr: () => import('./instruments.messages.fr'),
     it: () => import('./instruments.messages.it'),
+    hr: () => import('./instruments.messages.hr'),
   },
   { budgets: BUDGETS },
 )

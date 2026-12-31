@@ -74,6 +74,7 @@ export const LIT_CHAIN = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-chain.messages.de'),
     fr: () => import('./lit-chain.messages.fr'),
     it: () => import('./lit-chain.messages.it'),
+    hr: () => import('./lit-chain.messages.hr'),
   },
   { budgets: BUDGETS },
 )

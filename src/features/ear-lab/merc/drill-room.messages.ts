@@ -219,6 +219,7 @@ export const DRILL_ROOM = /* @__PURE__ */ defineCopy(
     de: () => import('./drill-room.messages.de'),
     fr: () => import('./drill-room.messages.fr'),
     it: () => import('./drill-room.messages.it'),
+    hr: () => import('./drill-room.messages.hr'),
   },
   { budgets: BUDGETS },
 )

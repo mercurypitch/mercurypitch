@@ -88,6 +88,7 @@ export const DESK_VIEW = /* @__PURE__ */ defineCopy(
     de: () => import('./desk-view.messages.de'),
     fr: () => import('./desk-view.messages.fr'),
     it: () => import('./desk-view.messages.it'),
+    hr: () => import('./desk-view.messages.hr'),
   },
   { budgets: BUDGETS },
 )

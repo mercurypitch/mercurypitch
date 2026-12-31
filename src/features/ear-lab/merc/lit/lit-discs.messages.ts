@@ -58,6 +58,7 @@ export const LIT_DISCS = /* @__PURE__ */ defineCopy(
     de: () => import('./lit-discs.messages.de'),
     fr: () => import('./lit-discs.messages.fr'),
     it: () => import('./lit-discs.messages.it'),
+    hr: () => import('./lit-discs.messages.hr'),
   },
   { budgets: BUDGETS },
 )

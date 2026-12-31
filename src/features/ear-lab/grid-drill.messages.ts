@@ -105,6 +105,7 @@ export const GRID_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./grid-drill.messages.de'),
     fr: () => import('./grid-drill.messages.fr'),
     it: () => import('./grid-drill.messages.it'),
+    hr: () => import('./grid-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )

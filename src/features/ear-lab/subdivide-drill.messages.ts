@@ -39,5 +39,6 @@ export const SUBDIVIDE_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./subdivide-drill.messages.de'),
     fr: () => import('./subdivide-drill.messages.fr'),
     it: () => import('./subdivide-drill.messages.it'),
+    hr: () => import('./subdivide-drill.messages.hr'),
   },
 )

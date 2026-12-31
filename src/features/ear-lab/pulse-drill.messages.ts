@@ -66,6 +66,7 @@ export const PULSE_DRILL = /* @__PURE__ */ defineCopy(
     de: () => import('./pulse-drill.messages.de'),
     fr: () => import('./pulse-drill.messages.fr'),
     it: () => import('./pulse-drill.messages.it'),
+    hr: () => import('./pulse-drill.messages.hr'),
   },
   { budgets: BUDGETS },
 )
