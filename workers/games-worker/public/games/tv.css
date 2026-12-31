@@ -2143,6 +2143,17 @@ p {
   margin-right: 0;
 }
 
+/* Sound that waits for a press of the remote. The next OK is for that. */
+.pill.is-asking {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.controls.is-asking .pill.is-primary .keycap {
+  display: none;
+}
+
 .pill-ic svg {
   width: 1.32vw;
   height: 1.32vw;

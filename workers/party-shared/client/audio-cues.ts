@@ -6,16 +6,27 @@
 // floor, release via setTargetAtTime(0, end, release / 5), and oscillator/source
 // stop only after release tail + slack so TV speakers never pop.
 // Chrome 53 / Safari 12 safe (standard Web Audio nodes only, no AudioWorklet).
+// audio-output.ts keeps the context alive across app switches.
 
-type AudioCtor = new () => AudioContext
+import { createAudioOutput } from './audio-output'
+
 export type CheerSoundKind = 'applause' | 'fire' | 'nonsense'
 
 const FLOOR = 0.0001
 const STOP_SLACK = 0.04
 
+export interface AudioCueOptions {
+  /** needsPress() has changed. */
+  onChange?(): void
+}
+
 export interface AudioCues {
+  /** For every press: a browser may let sound start only there. */
   unlock(): void
+  /** The next press starts the sound. */
   isLocked(): boolean
+  /** Sound was tried and won't come without a press. */
+  needsPress(): boolean
   setMuted(muted: boolean): void
   isMuted(): boolean
   tick(): void
@@ -31,12 +42,12 @@ export interface AudioCues {
   cheerNonsense(): void
 }
 
-function audioContextCtor(): AudioCtor | null {
-  const win = window as Window & {
-    AudioContext?: AudioCtor
-    webkitAudioContext?: AudioCtor
-  }
-  return win.AudioContext ?? win.webkitAudioContext ?? null
+/** What the cues play into. */
+interface CueGraph {
+  audio: AudioContext
+  bus: GainNode
+  wet: GainNode | null
+  noise: AudioBuffer
 }
 
 /** Deterministic-free white noise buffer, reused across all claps/whooshes. */
@@ -70,73 +81,63 @@ function makeRoomImpulse(audio: AudioContext): AudioBuffer {
   return buf
 }
 
-export function createAudioCues(): AudioCues {
-  let ctx: AudioContext | null = null
-  let master: GainNode | null = null
-  let wetSend: GainNode | null = null
-  let noiseBuf: AudioBuffer | null = null
-  let muted = false
+function buildGraph(audio: AudioContext): CueGraph {
+  const bus = audio.createGain()
+  bus.gain.value = 0.88
+  let wet: GainNode | null = null
+  try {
+    const comp = audio.createDynamicsCompressor()
+    comp.threshold.value = -14
+    comp.knee.value = 18
+    comp.ratio.value = 6
+    comp.attack.value = 0.003
+    comp.release.value = 0.16
+    bus.connect(comp)
+    comp.connect(audio.destination)
+    try {
+      const conv = audio.createConvolver()
+      conv.buffer = makeRoomImpulse(audio)
+      const send = audio.createGain()
+      send.gain.value = 0.24
+      send.connect(conv)
+      conv.connect(comp)
+      wet = send
+    } catch {
+      wet = null
+    }
+  } catch {
+    bus.connect(audio.destination)
+  }
+  return { audio, bus, wet, noise: makeNoiseBuffer(audio, 1.6) }
+}
+
+/** A cue that fails costs a sound, never the screen it belongs to. */
+function safely(cue: () => void): () => void {
+  return () => {
+    try {
+      cue()
+    } catch {
+      // The context closed under it.
+    }
+  }
+}
+
+export function createAudioCues(opts: AudioCueOptions = {}): AudioCues {
   const lastCheerAt: Record<CheerSoundKind, number> = {
     applause: 0,
     fire: 0,
     nonsense: 0,
   }
-
-  function ensureGraph(): {
-    audio: AudioContext
-    bus: GainNode
-    wet: GainNode | null
-    noise: AudioBuffer
-  } | null {
-    if (muted) return null
-    if (ctx === null) {
-      const Ctor = audioContextCtor()
-      if (Ctor === null) return null
-      try {
-        ctx = new Ctor()
-      } catch {
-        return null
-      }
-    }
-    if (ctx.state === 'suspended') {
-      const resumed = ctx.resume() as Promise<void> | undefined
-      if (resumed !== undefined && typeof resumed.catch === 'function') {
-        resumed.catch(() => undefined)
-      }
-    }
-    if (master === null) {
-      const bus = ctx.createGain()
-      bus.gain.value = 0.88
-      try {
-        const comp = ctx.createDynamicsCompressor()
-        comp.threshold.value = -14
-        comp.knee.value = 18
-        comp.ratio.value = 6
-        comp.attack.value = 0.003
-        comp.release.value = 0.16
-        bus.connect(comp)
-        comp.connect(ctx.destination)
-        try {
-          const conv = ctx.createConvolver()
-          conv.buffer = makeRoomImpulse(ctx)
-          const send = ctx.createGain()
-          send.gain.value = 0.24
-          send.connect(conv)
-          conv.connect(comp)
-          wetSend = send
-        } catch {
-          wetSend = null
-        }
-      } catch {
-        bus.connect(ctx.destination)
-      }
-      master = bus
-    }
-    if (noiseBuf === null) {
-      noiseBuf = makeNoiseBuffer(ctx, 1.6)
-    }
-    return { audio: ctx, bus: master, wet: wetSend, noise: noiseBuf }
-  }
+  const output = createAudioOutput<CueGraph>({
+    build(audio) {
+      // A new context counts its time from zero again.
+      lastCheerAt.applause = 0
+      lastCheerAt.fire = 0
+      lastCheerAt.nonsense = 0
+      return buildGraph(audio)
+    },
+    onChange: opts.onChange,
+  })
 
   function routeOut(
     node: AudioNode,
@@ -168,7 +169,7 @@ export function createAudioCues(): AudioCues {
     filterHz?: number,
     wetAmount = 0.65,
   ): void {
-    const g = ensureGraph()
+    const g = output.graph()
     if (g === null) return
     const { audio, bus, wet } = g
     const start = audio.currentTime + delay
@@ -265,7 +266,7 @@ export function createAudioCues(): AudioCues {
 
   /** Rich multi-person room applause (~1.2s): 14 staggered claps + room swell. */
   function cheerApplause(): void {
-    const g = ensureGraph()
+    const g = output.graph()
     if (g === null) return
     const { audio, bus, wet, noise } = g
     const now = audio.currentTime
@@ -309,7 +310,7 @@ export function createAudioCues(): AudioCues {
 
   /** Hype flare + stadium brass power chord + ember crackle (~0.95s). */
   function cheerFire(): void {
-    const g = ensureGraph()
+    const g = output.graph()
     if (g === null) return
     const { audio, bus, wet, noise } = g
     const now = audio.currentTime
@@ -411,7 +412,7 @@ export function createAudioCues(): AudioCues {
 
   /** Comedic muted-trombone "wah-wah-waaah" disbelief bend (~0.92s). */
   function cheerNonsense(): void {
-    const g = ensureGraph()
+    const g = output.graph()
     if (g === null) return
     const { audio, bus, wet } = g
     const now = audio.currentTime
@@ -507,22 +508,15 @@ export function createAudioCues(): AudioCues {
   }
 
   return {
-    unlock(): void {
-      ensureGraph()
-    },
-    isLocked(): boolean {
-      return ctx !== null && ctx.state === 'suspended'
-    },
-    setMuted(next: boolean): void {
-      muted = next
-    },
-    isMuted(): boolean {
-      return muted
-    },
-    tick(): void {
+    unlock: output.unlock,
+    isLocked: output.isLocked,
+    needsPress: output.needsPress,
+    setMuted: output.setMuted,
+    isMuted: output.isMuted,
+    tick: safely(() => {
       tone(740, 0, 0.018, 0.045, 0.085, 'triangle', 680, 2200, 0.35)
-    },
-    urgentTick(): void {
+    }),
+    urgentTick: safely(() => {
       tone(987.77, 0, 0.028, 0.055, 0.14, 'triangle', 932, 2800, 0.45)
       tone(
         1479.98,
@@ -535,41 +529,41 @@ export function createAudioCues(): AudioCues {
         undefined,
         0.4,
       )
-    },
-    startChime(): void {
+    }),
+    startChime: safely(() => {
       tone(523.25, 0, 0.07, 0.2, 0.13, 'triangle', undefined, 2600, 0.85)
       tone(659.25, 0.075, 0.08, 0.22, 0.13, 'triangle', undefined, 2800, 0.85)
       tone(783.99, 0.15, 0.12, 0.3, 0.15, 'triangle', undefined, 3200, 0.9)
       tone(1174.66, 0.21, 0.12, 0.36, 0.08, 'sine', undefined, undefined, 0.95)
-    },
-    buzzer(): void {
+    }),
+    buzzer: safely(() => {
       tone(220, 0, 0.22, 0.24, 0.15, 'sawtooth', 165, 920, 0.65)
       tone(146.83, 0, 0.25, 0.26, 0.15, 'triangle', 110, 720, 0.65)
-    },
-    twistHit(): void {
+    }),
+    twistHit: safely(() => {
       // Low sub punch + dramatic rising tension stab
       tone(110, 0, 0.12, 0.28, 0.22, 'sine', 62, undefined, 0.5)
       tone(311.13, 0.02, 0.07, 0.16, 0.14, 'sawtooth', undefined, 1800, 0.8)
       tone(466.16, 0.1, 0.09, 0.2, 0.14, 'triangle', undefined, 2400, 0.85)
       tone(622.25, 0.18, 0.16, 0.36, 0.17, 'triangle', undefined, 3200, 0.9)
-    },
-    votePop(): void {
+    }),
+    votePop: safely(() => {
       tone(740, 0, 0.02, 0.06, 0.07, 'sine', 920, undefined, 0.4)
-    },
-    revealFanfare(): void {
+    }),
+    revealFanfare: safely(() => {
       tone(523.25, 0, 0.08, 0.2, 0.13, 'triangle', undefined, 2800, 0.85)
       tone(659.25, 0.085, 0.08, 0.2, 0.13, 'triangle', undefined, 2900, 0.85)
       tone(783.99, 0.17, 0.1, 0.24, 0.14, 'triangle', undefined, 3200, 0.9)
       tone(1046.5, 0.26, 0.26, 0.5, 0.17, 'triangle', undefined, 3600, 0.95)
       tone(1567.98, 0.27, 0.22, 0.46, 0.07, 'sine', undefined, undefined, 0.95)
-    },
+    }),
     cheer(kind: CheerSoundKind): void {
-      if (kind === 'fire') cheerFire()
-      else if (kind === 'nonsense') cheerNonsense()
-      else cheerApplause()
+      if (kind === 'fire') safely(cheerFire)()
+      else if (kind === 'nonsense') safely(cheerNonsense)()
+      else safely(cheerApplause)()
     },
-    cheerApplause,
-    cheerFire,
-    cheerNonsense,
+    cheerApplause: safely(cheerApplause),
+    cheerFire: safely(cheerFire),
+    cheerNonsense: safely(cheerNonsense),
   }
 }

@@ -1,15 +1,14 @@
 // ============================================================
-// Party Games TV stage controller — QR lobby, themes, ? guide, audio & live play
+// Party Games TV stage controller — QR lobby, themes, ? guide & live play
 // ============================================================
 
 import { renderSVG } from 'uqr'
-import { createAudioCues } from '../../party-shared/client/audio-cues'
 import { byId, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
 import { applyPartyTheme, bindTapTooltips, currentPartyTheme, initPartyTheme, mountThemeSwitcher, readSavedTheme, } from '../../party-shared/client/themes'
-import { checkTypeface, fillScreen, holdScreen, KEY, setKeepAwakeVideo, } from '../../party-shared/client/tv-device'
+import { checkTypeface, fillScreen, KEY, } from '../../party-shared/client/tv-device'
 import type { TvSession } from '../../party-shared/client/tv-saved'
 import { createSavedSession } from '../../party-shared/client/tv-saved'
 import type { PlayableGameId } from '../games/registry'
@@ -25,14 +24,14 @@ import { applyTvStaticLocale } from './static-i18n'
 import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, EMPTY_CONTROLS, formatRemaining, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
 import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
 import { syncQuizBannerTimer } from './tv-quiz-tactical'
-import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
+import { shouldStopVoiceBeforeQuizAction } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
 import { lobbyHasContent, renderTvLobby } from './tv-lobby'
+import { createTvSound } from './tv-sound'
 import { bindTvStageFitResize, fitTvGameStage } from './tv-stage-fit'
 import { createSwitchPrompt } from './tv-switch'
 
 const savedStore = createSavedSession('mp-games-tv')
-const cues = createAudioCues()
 const PAGE_ID = randomHex(8)
 const HOST_CODE_MS = 30_000
 const NOTICE_MS = 7_000
@@ -52,7 +51,6 @@ let noticeTimer = 0
 let lastPhaseKey = ''
 let lastTickSec = -1
 let lastQrUrl = ''
-let keepAwakeWanted = false
 let lastAppliedLocale: GamesLocale | null = null
 let lastAppliedPack: GamesLocale | null = null
 
@@ -60,20 +58,10 @@ function activeLocale(): GamesLocale {
   return room?.locale ?? readGamesPrefs().locale
 }
 
-function shouldKeepAwakeVideo(): boolean {
-  return keepAwakeWanted && !quizVoice.needsAudioFocus(room)
-}
-
-function syncKeepAwakeVideo(): void {
-  if (shouldKeepAwakeVideo())
-    setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
-  else setKeepAwakeVideo(false)
-}
-
-const quizVoice = createQuizVoicePlayer({
-  isMuted: () => cues.isMuted(),
-  onKeepAwakePause: syncKeepAwakeVideo,
-  onQuestionReadEnded: () => {
+const sound = createTvSound({
+  getRoom: () => (hasMoved || gone || room?.phase === 'ended' ? null : room),
+  getCopy: () => copyForLocale(activeLocale()),
+  onQuestionRead: () => {
     if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
       send({
         t: 'quiz',
@@ -182,37 +170,6 @@ function showView(
   document.body.className = `screen-${active}`
 }
 
-function playQuizPhaseCue(quiz: NonNullable<PublicRoomState['quiz']>): void {
-  if (
-    quiz.phase === 'answering' ||
-    quiz.phase === 'stake_select' ||
-    quiz.phase === 'final_wager'
-  ) {
-    cues.startChime()
-    return
-  }
-  if (quiz.phase !== 'reveal') return
-  const dramatic =
-    quiz.stealOutcomes.some((s) => s.succeeded) ||
-    quiz.bluffOutcomes.some((b) => b.succeeded) ||
-    quiz.chaosRolls.some((r) => r.multiplier === 3 || r.multiplier === 0) ||
-    quiz.isFinalQuestion
-  if (dramatic) cues.twistHit()
-  else cues.revealFanfare()
-}
-
-function playDebatePhaseCue(
-  debate: NonNullable<PublicRoomState['debate']>,
-): void {
-  if (debate.phase === 'twist_reveal') cues.twistHit()
-  else if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
-    cues.startChime()
-  } else if (debate.phase === 'voting') cues.buzzer()
-  else if (debate.phase === 'round_result' || debate.phase === 'match_result') {
-    cues.revealFanfare()
-  }
-}
-
 function handleAudioCues(state: PublicRoomState): void {
   const phaseKey =
     state.phase === 'playing' && state.debate !== null
@@ -230,13 +187,7 @@ function handleAudioCues(state: PublicRoomState): void {
   ) {
     byId('notice-bar').hidden = true
   }
-  if (state.phase === 'scoreboard') {
-    cues.revealFanfare()
-    return
-  }
-  if (state.phase !== 'playing') return
-  if (state.quiz !== null) playQuizPhaseCue(state.quiz)
-  else if (state.debate !== null) playDebatePhaseCue(state.debate)
+  sound.playPhase(state)
 }
 
 function activeControlsFor(state: PublicRoomState | null) {
@@ -296,12 +247,7 @@ function renderControls(): void {
   byId('btn-host-qr').hidden = room !== null && room.phase !== 'lobby'
   byId('tv-join').hidden = room !== null && room.phase !== 'lobby'
   setHtml('btn-host-qr-icon', partyIconSvg('qrCode'))
-  const muted = cues.isMuted()
-  setHtml('btn-mute-icon', partyIconSvg(muted ? 'soundOff' : 'soundOn'))
-  byId('btn-mute').setAttribute(
-    'aria-label',
-    muted ? copy.muteAudio : copy.unmuteAudio,
-  )
+  sound.renderButton()
 }
 
 function render(initial = false): void {
@@ -322,26 +268,22 @@ function render(initial = false): void {
   }
 
   if (failedToStart) {
-    quizVoice.stop()
-    syncKeepAwakeVideo()
+    sound.stopVoice()
     showView('error')
     return
   }
   if (hasMoved) {
-    quizVoice.stop()
-    syncKeepAwakeVideo()
+    sound.stopVoice()
     showView('moved')
     return
   }
   if (gone || room?.phase === 'ended') {
-    quizVoice.stop()
-    syncKeepAwakeVideo()
+    sound.stopVoice()
     showView('ended')
     return
   }
   if (room === null) {
-    quizVoice.stop()
-    syncKeepAwakeVideo()
+    sound.stopVoice()
     showView('loading')
     return
   }
@@ -382,7 +324,7 @@ function render(initial = false): void {
     setHtml(
       'view-game',
       room.gameId === 'quiz'
-        ? renderQuizStage(room, Date.now(), quizVoice.isSpeaking())
+        ? renderQuizStage(room, Date.now(), sound.isSpeaking())
         : renderDebateStage(room, Date.now()),
     )
   } else if (room.phase === 'scoreboard') {
@@ -407,9 +349,7 @@ function render(initial = false): void {
   }
   renderControls()
   if (room.phase === 'playing' && !room.scoreboardOpen) fitTvGameStage()
-  if (quizVoice.needsAudioFocus(room)) setKeepAwakeVideo(false)
-  quizVoice.sync(room, { initial })
-  syncKeepAwakeVideo()
+  sound.follow(initial)
 }
 
 function tickClock(): void {
@@ -457,23 +397,16 @@ function tickClock(): void {
       : room.debate?.phase === 'arguing' || room.debate?.phase === 'rebuttal'
   if (sec !== lastTickSec && sec > 0 && sec <= 5 && shouldTick) {
     lastTickSec = sec
-    if (sec <= 3) cues.urgentTick()
-    else cues.tick()
+    sound.playTick(sec)
   }
 }
 
 function stopVoiceBeforeQuizAction(msg: GamesClientMessage | null): void {
-  if (shouldStopVoiceBeforeQuizAction(msg)) {
-    quizVoice.stop()
-  }
+  if (shouldStopVoiceBeforeQuizAction(msg)) sound.stopVoice()
 }
 
 function triggerPrimary(): void {
-  cues.unlock()
-  quizVoice.prime()
-  holdScreen()
-  keepAwakeWanted = true
-  syncKeepAwakeVideo()
+  sound.start()
   if (hasMoved && session !== null) {
     hasMoved = false
     connectTo(session)
@@ -485,8 +418,7 @@ function triggerPrimary(): void {
 }
 
 function triggerSecondary(): void {
-  cues.unlock()
-  quizVoice.prime()
+  sound.unlock()
   const spec = activeControlsFor(room)
   stopVoiceBeforeQuizAction(spec.secondaryMessage)
   if (spec.secondaryMessage !== null) send(spec.secondaryMessage)
@@ -523,22 +455,14 @@ const switchPrompt = createSwitchPrompt((choice) => {
 })
 
 function handleActionClick(action: string | null): void {
-  if (action === 'ok') {
+  if ((action === 'ok' || action === 'next') && sound.takeClick()) {
+    sound.start()
+  } else if (action === 'ok') {
     triggerPrimary()
   } else if (action === 'next') {
     triggerSecondary()
   } else if (action === 'mute') {
-    if (cues.isMuted() || !cues.isLocked()) cues.setMuted(!cues.isMuted())
-    if (cues.isMuted()) {
-      quizVoice.sync(room)
-    } else {
-      cues.unlock()
-      quizVoice.prime()
-      quizVoice.unlock(room)
-      quizVoice.sync(room)
-    }
-    renderControls()
-    syncKeepAwakeVideo()
+    sound.toggle()
   } else if (action === 'scoreboard') {
     send({ t: 'toggleScoreboard' })
   } else if (action === 'host') {
@@ -601,42 +525,24 @@ function bindEvents(): void {
     if (btn !== null) handleActionClick(btn.getAttribute('data-action'))
   })
 
-  // Unlock Web Audio on the very first interaction (Chrome 53 / Safari 12 safe:
-  // mousedown + touchstart alongside pointerdown); only retry autoplay-blocked
-  // reading voiceover on non-advancing taps/keys so Next Question never replays.
-  const onPointerUnlock = (event: Event): void => {
-    const target = event.target instanceof Element ? event.target : null
-    const act =
-      target?.closest('[data-action]')?.getAttribute('data-action') ?? null
-    // Let the mute button's click handler observe cues.isLocked() on first click
-    // so tapping the sound icon unlocks instead of muting on Chrome 53 / Safari 12.
-    if (act === 'mute') return
-    cues.unlock()
-    quizVoice.prime()
-    if (shouldUnlockQuizVoiceForAction(act)) quizVoice.unlock(room)
-  }
-  const onKeyUnlock = (event: KeyboardEvent): void => {
-    cues.unlock()
-    quizVoice.prime()
-    const key = event.keyCode || event.which
-    if (shouldUnlockQuizVoiceForKey(key)) quizVoice.unlock(room)
-  }
-  document.addEventListener('pointerdown', onPointerUnlock, true)
-  document.addEventListener('mousedown', onPointerUnlock, true)
-  document.addEventListener('touchstart', onPointerUnlock, true)
-  document.addEventListener('keydown', onKeyUnlock, true)
-  window.addEventListener('pagehide', () => quizVoice.stop())
-
+  sound.listen()
   document.addEventListener(
     'keydown',
     (event) => {
       const key = event.keyCode || event.which
+      const isForSound = sound.takeKey(event)
       if (switchPrompt.isOpen()) {
         switchPrompt.handleKey(event, key)
         return
       }
       if (themeHandle?.isOpen() === true || guideHandle?.isOpen() === true)
         return
+      if (isForSound) {
+        event.preventDefault()
+        fillScreen()
+        sound.start()
+        return
+      }
       handleTvKey(event, key)
     },
     true,
@@ -693,17 +599,32 @@ function onServerMessage(msg: GamesServerMessage): void {
     render(first)
   } else if (msg.t === 'react') {
     spawnReactionBurst(msg.guestId, msg.kind)
-    cues.cheer(msg.kind)
+    sound.cheer(msg.kind)
   } else if (
     msg.t === 'error' &&
     (msg.error === 'packs_unavailable' || msg.error === 'no_content')
   ) {
     showNotice(errorTextForLocale(activeLocale(), msg.error))
   } else if (msg.t === 'moved') {
-    hasMoved = true
-    connection?.close()
-    render()
+    // To this very page: the hello of a connection it gave up came in late.
+    if (msg.page === PAGE_ID) sayHello()
+    else {
+      hasMoved = true
+      connection?.close()
+      render()
+    }
   }
+}
+
+function sayHello(): void {
+  if (session === null) return
+  send({
+    t: 'hello',
+    role: 'tv',
+    tvToken: session.tvToken,
+    page: PAGE_ID,
+    ready: true,
+  })
 }
 
 function connectTo(ready: TvSession): void {
@@ -712,15 +633,7 @@ function connectTo(ready: TvSession): void {
     `/api/games/${ready.code}/ws`,
     `/api/games/${ready.code}`,
     {
-      onOpen: () => {
-        send({
-          t: 'hello',
-          role: 'tv',
-          tvToken: ready.tvToken,
-          page: PAGE_ID,
-          ready: true,
-        })
-      },
+      onOpen: sayHello,
       onMessage: onServerMessage,
       onStatus: (isOnline) => {
         online = isOnline

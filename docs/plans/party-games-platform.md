@@ -11,17 +11,19 @@ Architecture and design plan for MercuryPitch's living-room TV + phone party gam
 
 ## Shared Layer (`workers/party-shared/`)
 
-| Module                              | Shared by                                       | Responsibility                                                                                                                    |
-| ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `src/limits.ts`                     | `party-worker`, `games-worker`                  | `WindowLimit` per-socket/guest rate limiter and IPv6 `/64` `addressKey`                                                           |
-| `src/room-codes.ts`                 | `games-worker` (and reusable by `party-worker`) | Unambiguous 8-char room codes, token generation, constant-time `sameToken`, `originMismatch`, `cleanName`                         |
-| `src/testing/cloudflare-workers.ts` | `party-worker`, `games-worker`                  | Node Vitest shim for `DurableObject`                                                                                              |
-| `client/dom.ts`                     | `party-worker`, `games-worker`                  | `escapeHtml`, `formatCode`, `byId`, `setText`, `setHtml`, `onceDrawn`, `movesLess`, `isPhone`, `store`, `randomHex`, `loadScript` |
-| `client/socket.ts`                  | `party-worker`, `games-worker`                  | Reconnecting WebSocket with ping/pong heartbeat, backoff, 404 existence check, and `visibilitychange`/`online` immediate wake     |
-| `client/tv-device.ts`               | `party-worker`, `games-worker`                  | TV key codes (`KEY`), `setKeepAwakeVideo`, `holdScreen`, `fillScreen`, `checkTypeface` (Chromium 68 Inter fix)                    |
-| `client/guest-light.ts`             | `party-worker`, `games-worker`                  | 6 color-blind-safe neon player colors and name helpers                                                                            |
-| `client/tv-saved.ts`                | `party-worker`, `games-worker`                  | Parameterized `localStorage` TV session persistence                                                                               |
-| `client/audio-cues.ts`              | `games-worker`                                  | Pop-free Web Audio cues (exponential attack from `1e-4`, `setTargetAtTime` release) for ticks, buzzers, reveals, and fanfare      |
+| Module                              | Shared by                                       | Responsibility                                                                                                                           |
+| ----------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/limits.ts`                     | `party-worker`, `games-worker`                  | `WindowLimit` per-socket/guest rate limiter and IPv6 `/64` `addressKey`                                                                  |
+| `src/room-codes.ts`                 | `games-worker` (and reusable by `party-worker`) | Unambiguous 8-char room codes, token generation, constant-time `sameToken`, `originMismatch`, `cleanName`                                |
+| `src/testing/cloudflare-workers.ts` | `party-worker`, `games-worker`                  | Node Vitest shim for `DurableObject`                                                                                                     |
+| `client/dom.ts`                     | `party-worker`, `games-worker`                  | `escapeHtml`, `formatCode`, `byId`, `setText`, `setHtml`, `onceDrawn`, `movesLess`, `isPhone`, `store`, `randomHex`, `loadScript`        |
+| `client/socket.ts`                  | `party-worker`, `games-worker`                  | Reconnecting WebSocket with ping/pong heartbeat, backoff, 404 existence check, and a 1.5 s check of the connection when the page is back |
+| `client/page-return.ts`             | `party-worker`, `games-worker`                  | One signal for a page that is in front again (`visibilitychange`, `pageshow` from the back/forward cache, `focus`)                       |
+| `client/tv-device.ts`               | `party-worker`, `games-worker`                  | TV key codes (`KEY`), `setKeepAwakeVideo`, `holdScreen`, `fillScreen`, `checkTypeface` (Chromium 68 Inter fix)                           |
+| `client/guest-light.ts`             | `party-worker`, `games-worker`                  | 6 color-blind-safe neon player colors and name helpers                                                                                   |
+| `client/tv-saved.ts`                | `party-worker`, `games-worker`                  | Parameterized `localStorage` TV session persistence                                                                                      |
+| `client/audio-output.ts`            | `games-worker`                                  | Keeps the TV's `AudioContext` alive across app switches: resumes it, and replaces one that is closed, stuck, or whose clock stands still |
+| `client/audio-cues.ts`              | `games-worker`                                  | Pop-free Web Audio cues (exponential attack from `1e-4`, `setTargetAtTime` release) for ticks, buzzers, reveals, and fanfare             |
 
 ## Routing & Worker Layout (`workers/games-worker/`)
 

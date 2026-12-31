@@ -7,6 +7,7 @@ import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQui
 
 interface FakeAudio {
   src: string
+  currentTime: number
   preload: string
   playCalls: string[]
   pauseCalls: number
@@ -25,6 +26,7 @@ function makeFakeAudio(): FakeAudio {
   const listeners: Record<string, Array<() => void>> = {}
   const el: FakeAudio = {
     src: '',
+    currentTime: 0,
     preload: '',
     playCalls: [],
     pauseCalls: 0,
@@ -561,5 +563,113 @@ describe('createQuizVoicePlayer', () => {
     )
     clock.flushAll()
     expect(audio.playCalls).toEqual([])
+  })
+})
+
+describe('a voice that another app cut off', () => {
+  const READ = '/games/audio/quiz/q-aps-1-q.mp3'
+  const notAllowed = (): Promise<void> =>
+    Promise.reject(
+      Object.assign(new Error('Autoplay blocked'), { name: 'NotAllowedError' }),
+    )
+
+  function setUp() {
+    const audio = makeFakeAudio()
+    const clock = makeFakeClock()
+    const onEnded = vi.fn()
+    const player = createQuizVoicePlayer({
+      isMuted: () => false,
+      onKeepAwakePause: vi.fn(),
+      onQuestionReadEnded: onEnded,
+      createAudio: () => audio as unknown as HTMLAudioElement,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    })
+    return { audio, clock, onEnded, player }
+  }
+
+  it('reads the question again from the start, and the round goes on after it', () => {
+    const { audio, clock, onEnded, player } = setUp()
+    player.sync(makeQuizRoom({ quizPhase: 'reading' }))
+    audio.emit('playing')
+    audio.currentTime = 1.4
+
+    player.recover()
+    player.recover()
+    expect(clock.pendingCount()).toBe(1)
+    clock.flushAll()
+    expect(audio.playCalls).toEqual([READ, READ])
+    expect(player.isSpeaking()).toBe(true)
+
+    audio.emit('playing')
+    audio.emit('ended')
+    expect(onEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a clip be that plays on, or that has not started yet', () => {
+    const { audio, clock, player } = setUp()
+    player.sync(makeQuizRoom({ quizPhase: 'reading' }))
+    // Still loading.
+    player.recover()
+    expect(clock.pendingCount()).toBe(0)
+
+    audio.emit('playing')
+    audio.currentTime = 1.4
+    player.recover()
+    audio.currentTime = 2
+    clock.flushAll()
+    expect(audio.playCalls).toEqual([READ])
+    expect(player.isSpeaking()).toBe(true)
+  })
+
+  it('drops the clip where the game has gone on', () => {
+    const { audio, clock, onEnded, player } = setUp()
+    player.sync(makeQuizRoom({ quizPhase: 'reveal' }))
+    clock.flushAll()
+    audio.emit('playing')
+    audio.currentTime = 1.4
+    player.recover()
+    clock.flushAll()
+    expect(audio.playCalls).toHaveLength(1)
+    expect(player.isSpeaking()).toBe(false)
+    expect(onEnded).not.toHaveBeenCalled()
+
+    // The next state must not start it again.
+    player.sync(makeQuizRoom({ quizPhase: 'reveal' }))
+    clock.flushAll()
+    expect(audio.playCalls).toHaveLength(1)
+  })
+
+  it('leaves the next question alone', () => {
+    const { audio, clock, player } = setUp()
+    player.sync(makeQuizRoom({ quizPhase: 'reading' }))
+    audio.emit('playing')
+    player.recover()
+    player.sync(
+      makeQuizRoom({
+        quizPhase: 'reading',
+        questionIndex: 1,
+        questionId: 'q-hra-1',
+      }),
+    )
+    clock.flushAll()
+    expect(audio.playCalls).toEqual([READ, '/games/audio/quiz/q-hra-1-q.mp3'])
+  })
+
+  it('waits for a press when the browser wants one first', async () => {
+    const { audio, clock, player } = setUp()
+    const reading = makeQuizRoom({ quizPhase: 'reading' })
+    player.sync(reading)
+    audio.emit('playing')
+    player.recover()
+    audio.nextPlayPromise = notAllowed
+    clock.flushAll()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(player.isBlocked()).toBe(true)
+
+    player.unlock(reading)
+    expect(player.isBlocked()).toBe(false)
+    expect(audio.playCalls).toEqual([READ, READ, READ])
   })
 })

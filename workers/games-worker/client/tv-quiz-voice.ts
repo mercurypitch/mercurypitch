@@ -12,6 +12,7 @@ import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 
 export interface QuizVoiceOptions {
   readonly isMuted: () => boolean
+  /** The voice starts or stops, or waits for a press. */
   readonly onKeepAwakePause: (paused: boolean) => void
   readonly onQuestionReadEnded: () => void
   readonly createAudio?: () => HTMLAudioElement
@@ -29,13 +30,19 @@ export interface QuizVoicePlayer {
   unlock(room: PublicRoomState | null): void
   /** Synchronously creates & primes the shared <audio> inside a user gesture (Chrome 53 / Safari 12). */
   prime(): void
+  /** After a return or a press: brings back a voice that another app cut off. */
+  recover(): void
   stop(): void
   isSpeaking(): boolean
+  /** The browser refused to read the question aloud before a press. */
+  isBlocked(): boolean
   /** True only while a voice clip is playing, queued, or due to play for this room state. */
   needsAudioFocus(room: PublicRoomState | null): boolean
 }
 
 const REVEAL_LEAD_MS = 350
+/** A clip that plays has moved on within this time. */
+const CUT_OFF_MS = 600
 
 /** True when a TV button action advances the quiz (so tapping it must NOT retry blocked reading). */
 export function shouldUnlockQuizVoiceForAction(action: string | null): boolean {
@@ -143,6 +150,11 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   let playingRunId = 0
   let currentPart: 'q' | 'r' | null = null
   let currentPhase: string | null = null
+  let currentClipKey = ''
+  /** The clip has been heard, so it no longer waits for the network. */
+  let hasBegun = false
+  let cutOffTimer = 0
+  let lastRoom: PublicRoomState | null = null
   let blockedRetryKey = ''
   const playedClips = new Set<string>()
 
@@ -167,6 +179,8 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       if (playingRunId !== activeRunId || opts.isMuted()) {
         clearAudioSrc(el)
         setSpeaking(false)
+      } else {
+        hasBegun = true
       }
     })
     el.addEventListener('ended', () => {
@@ -215,10 +229,33 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       clearTimer(pendingTimer)
       pendingTimer = 0
     }
+    if (cutOffTimer !== 0) {
+      clearTimer(cutOffTimer)
+      cutOffTimer = 0
+    }
     currentPart = null
     currentPhase = null
     if (audio !== null) clearAudioSrc(audio)
     setSpeaking(false)
+  }
+
+  /** Another app can stop a clip without a word: no 'ended' and no 'error', so
+   * the question would be read forever. A question still being read starts over;
+   * after that the game has gone on, and the clip is dropped. */
+  function recover(): void {
+    const el = audio
+    if (el === null || !speaking || !hasBegun || cutOffTimer !== 0) return
+    const runId = activeRunId
+    const from = el.currentTime
+    cutOffTimer = setTimer(() => {
+      cutOffTimer = 0
+      if (runId !== activeRunId || !speaking || el.currentTime !== from) return
+      const isReading = currentPart === 'q' && currentPhase === 'reading'
+      stop()
+      if (!isReading) return
+      playedClips.delete(currentClipKey)
+      sync(lastRoom)
+    }, CUT_OFF_MS)
   }
 
   function handlePlayRejected(
@@ -229,17 +266,16 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     err: unknown,
   ): void {
     if (runId !== activeRunId) return
+    const waitsForPress = phase === 'reading' && isAutoplayError(err)
+    if (waitsForPress) {
+      blockedRetryKey = clipKey
+      playedClips.delete(clipKey)
+    }
     currentPart = null
     currentPhase = null
     clearAudioSrc(el)
     setSpeaking(false)
-    if (phase !== 'reading') return
-    if (isAutoplayError(err)) {
-      blockedRetryKey = clipKey
-      playedClips.delete(clipKey)
-    } else {
-      opts.onQuestionReadEnded()
-    }
+    if (phase === 'reading' && !waitsForPress) opts.onQuestionReadEnded()
   }
 
   function startClip(
@@ -259,6 +295,8 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       playingRunId = runId
       currentPart = part
       currentPhase = phase
+      currentClipKey = clipKey
+      hasBegun = false
       setSpeaking(true)
       hasAudioSrc = true
       el.src = quizVoiceUrl(questionId, part)
@@ -353,6 +391,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     room: PublicRoomState | null,
     syncOpts?: QuizVoiceSyncOptions,
   ): void {
+    lastRoom = room
     if (isVoiceInactive(room, opts.isMuted())) {
       const wasReading =
         currentPart === 'q' &&
@@ -420,8 +459,10 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     sync,
     unlock,
     prime,
+    recover,
     stop,
     isSpeaking: () => speaking,
+    isBlocked: () => blockedRetryKey !== '',
     needsAudioFocus,
   }
 }
