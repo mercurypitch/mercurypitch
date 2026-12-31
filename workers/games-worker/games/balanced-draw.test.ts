@@ -98,6 +98,25 @@ describe('drawBalanced', () => {
     }
   })
 
+  it('opens with a pack and changes the order from round to round', () => {
+    const pool = [
+      ...bucket('live:filmski', 20),
+      ...bucket('live:opce', 20),
+      ...bucket('glazba', 12),
+    ]
+    let fixedRotations = 0
+    for (const seed of SEEDS) {
+      const order = drawAll(pool, 12, seed).map((d) => d.topicId)
+      expect(order[0]).toMatch(/^live:/)
+      for (let round = 0; round < 4; round += 1) {
+        const turns = order.slice(round * 3, round * 3 + 3)
+        expect(new Set(turns).size).toBe(3)
+      }
+      if (order.every((id, i) => id === order[i % 3])) fixedRotations += 1
+    }
+    expect(fixedRotations).toBeLessThan(SEEDS.length / 4)
+  })
+
   it('keeps small packs in every short game next to a large built-in deck', () => {
     const topics = Array.from({ length: 11 }, (_, i) => bucket(`tema-${i}`, 14))
     const pool = [
@@ -106,15 +125,16 @@ describe('drawBalanced', () => {
       ...bucket('live:opce', 20),
     ]
     for (const seed of SEEDS) {
-      const drawn = drawAll(pool, 10, seed)
+      const drawn = drawAll(pool, 12, seed)
       const counts = tally(drawn)
-      expect(counts['live:filmski']! + counts['live:opce']!).toBe(5)
-      expect(
-        Math.abs(counts['live:filmski']! - counts['live:opce']!),
-      ).toBeLessThanOrEqual(1)
+      expect(counts['live:filmski']).toBe(3)
+      expect(counts['live:opce']).toBe(3)
       const builtIn = drawn.filter((d) => d.topicId.indexOf('live:') !== 0)
-      expect(new Set(builtIn.map((d) => d.topicId)).size).toBe(5)
+      expect(new Set(builtIn.map((d) => d.topicId)).size).toBe(6)
       expect(repeats(drawn)).toBe(0)
+      const early = tally(drawn.slice(0, 4))
+      expect(early['live:filmski']).toBe(1)
+      expect(early['live:opce']).toBe(1)
     }
   })
 
@@ -148,11 +168,23 @@ describe('drawBalanced', () => {
   it('returns null for an empty pool and draws the last bucket when it is alone', () => {
     const state: BalancedDrawState = { lastTopicId: 'live:filmski' }
     expect(
-      drawBalanced([] as Item[], (i) => i.topicId, state, () => 0),
+      drawBalanced(
+        [] as Item[],
+        (i) => i.topicId,
+        state,
+        () => 0,
+      ),
     ).toBeNull()
     expect(state.drawnByTopic).toBeUndefined()
     const only = bucket('live:filmski', 1)
-    expect(drawBalanced(only, (i) => i.topicId, state, () => 0)).toBe(only[0])
+    expect(
+      drawBalanced(
+        only,
+        (i) => i.topicId,
+        state,
+        () => 0,
+      ),
+    ).toBe(only[0])
     expect(state.drawnByTopic).toEqual({ 'live:filmski': 1 })
   })
 

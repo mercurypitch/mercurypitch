@@ -10,7 +10,7 @@ import { MAX_PARTY_PACK_ITEMS, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/l
 import type { GamesLocale } from '../../src/i18n'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
-import { drawBalanced, pickRandom, recordDraw, shuffled } from '../balanced-draw'
+import { drawBalanced, pickRandom, recordDraw, shuffled, } from '../balanced-draw'
 import { dropAllCollections, dropCollection, endCustomOnlyWithoutItems, isCollectionId, OWN_ITEMS_ID, putCollection, removeOwnItem, sanitizeSelection, switchOn, } from '../content-sources'
 import { debateContentForPack } from './content-packs'
 import { ALL_PERSONA_IDS } from './personas'
@@ -332,8 +332,7 @@ function drawPrompt(
   let unused = unusedOf(pool, session)
   if (unused.length === 0) {
     const last = session.usedPromptIds[session.usedPromptIds.length - 1]
-    session.usedPromptIds =
-      last !== undefined && pool.length > 1 ? [last] : []
+    session.usedPromptIds = last !== undefined && pool.length > 1 ? [last] : []
     session.drawnByTopic = {}
     unused = unusedOf(pool, session)
   }

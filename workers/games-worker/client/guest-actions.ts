@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
-import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPhase, QuizPresetId, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
+import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPhase, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
 import type { GamesLocale } from '../src/i18n'
 import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 
@@ -12,17 +12,6 @@ export interface GuestClickCtx {
   locale: GamesLocale
   send: (msg: GamesClientMessage) => void
   showToast: (text: string) => void
-}
-
-function toggleTopicSelection(
-  current: readonly string[],
-  id: string,
-): string[] {
-  if (id === 'ALL') return []
-  if (current.length === 0) return [id]
-  return current.indexOf(id) !== -1
-    ? current.filter((x) => x !== id)
-    : [...current, id]
 }
 
 export function handleDebateConfigClick(
@@ -54,28 +43,6 @@ export function handleDebateConfigClick(
     send({ t: 'configDebate', patch: { [field]: !room.debateConfig[field] } })
     return true
   }
-  const topicBtn = target.closest('[data-topic]')
-  if (topicBtn !== null && room !== null) {
-    const id = topicBtn.getAttribute('data-topic') ?? ''
-    send({
-      t: 'configDebate',
-      patch: {
-        selectedTopicIds: toggleTopicSelection(
-          room.debateConfig.selectedTopicIds,
-          id,
-        ),
-      },
-    })
-    return true
-  }
-  const delBtn = target.closest('[data-del-prompt]')
-  if (delBtn !== null) {
-    send({
-      t: 'removeCustomPrompt',
-      promptId: delBtn.getAttribute('data-del-prompt') ?? '',
-    })
-    return true
-  }
   return false
 }
 
@@ -93,19 +60,6 @@ function applyQuizConfigField(
     })
   } else if (field === 'teamMode') {
     send({ t: 'configQuiz', patch: { teamMode: raw === 'true' } })
-  } else if (field === 'preset') {
-    const preset = raw as QuizPresetId
-    const patch =
-      preset === 'voice_demo'
-        ? {
-            preset,
-            selectedTopicIds: [] as string[],
-            voiceHost: true,
-            waitForRead: true,
-            questionCount: 12,
-          }
-        : { preset, selectedTopicIds: [] as string[] }
-    send({ t: 'configQuiz', patch })
   }
 }
 
@@ -151,27 +105,6 @@ export function handleQuizConfigClick(
         ? room.quizConfig.tacticalMode === true
         : room.quizConfig[field]
     send({ t: 'configQuiz', patch: { [field]: !currentVal } })
-    return true
-  }
-  const qtopicBtn = target.closest('[data-qtopic]')
-  if (qtopicBtn !== null && room !== null) {
-    send({
-      t: 'configQuiz',
-      patch: {
-        selectedTopicIds: toggleTopicSelection(
-          room.quizConfig.selectedTopicIds,
-          qtopicBtn.getAttribute('data-qtopic') ?? '',
-        ),
-      },
-    })
-    return true
-  }
-  const delQBtn = target.closest('[data-del-qcustom]')
-  if (delQBtn !== null) {
-    send({
-      t: 'removeCustomQuizQuestion',
-      questionId: delQBtn.getAttribute('data-del-qcustom') ?? '',
-    })
     return true
   }
   return false

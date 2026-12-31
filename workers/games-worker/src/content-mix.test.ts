@@ -567,7 +567,8 @@ describe('Debate with several packs', () => {
         topicName: match.topicName,
         statement: match.statement,
       })
-      match.phase = match.round < match.totalRounds ? 'round_result' : 'match_result'
+      match.phase =
+        match.round < match.totalRounds ? 'round_result' : 'match_result'
       if (match.phase === 'match_result') room.debate!.matchesPlayed += 1
       handleDebateAction(room, TV, { kind: 'next_step' }, ONLINE, 9000, rng)
     }

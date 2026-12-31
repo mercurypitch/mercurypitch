@@ -7,7 +7,7 @@
 // live without redeploying games-worker. Uses an isolate-level 60s cache with
 // ETag revalidation and fails open to cached/empty packs if the API is offline.
 
-import type { PartyPackDebateItem, PartyPackGameId, PartyPackLocale, PartyPackQuizItem, PublicPartyGamePack, PublicPartyGamePackSummary, } from '../../../src/lib/party-game-packs'
+import type { PartyPackDebateItem, PartyPackGameId, PartyPackLocale, PublicPartyGamePack, PublicPartyGamePackSummary, } from '../../../src/lib/party-game-packs'
 import { isPartyPackGameId, isPartyPackLocale, MAX_PARTY_PACK_ITEMS, PARTY_GAME_PACKS_SCHEMA_VERSION, PUBLIC_GAME_PACKS_PATH, sanitizePartyPackItems, } from '../../../src/lib/party-game-packs'
 import { shuffled } from '../games/balanced-draw'
 import type { ContentSelection } from '../games/content-sources'

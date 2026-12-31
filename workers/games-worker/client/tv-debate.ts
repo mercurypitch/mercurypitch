@@ -65,12 +65,6 @@ function playerName(room: PublicRoomState, guestId: string): string {
 
 const TV_DEBATE_COPY = {
   hr: {
-    custom: 'Vlastite',
-    speechRebuttal: (s: number, r: number) => `${s}s govor / ${r}s replika`,
-    roundsMatches: (r: number, m: number) =>
-      `${roundsLabel(r, 'hr')} · ${m} dvoboja`,
-    personas: 'Persone',
-    twistOn: 'Preokret uklj.',
     leadTip: (name: string, sec: number) =>
       `${name} otvara rundu glavnim argumentom (${sec}s).`,
     replicaTip: (name: string, sec: number) =>
@@ -91,12 +85,6 @@ const TV_DEBATE_COPY = {
     scorePrefix: 'Rezultat:',
   },
   en: {
-    custom: 'Custom',
-    speechRebuttal: (s: number, r: number) => `${s}s speech / ${r}s rebuttal`,
-    roundsMatches: (r: number, m: number) =>
-      `${roundsLabel(r, 'en')} · ${m} ${m === 1 ? 'match' : 'matches'}`,
-    personas: 'Personas',
-    twistOn: 'Twist on',
     leadTip: (name: string, sec: number) =>
       `${name} opens the round with the main argument (${sec}s).`,
     replicaTip: (name: string, sec: number) =>
@@ -117,36 +105,6 @@ const TV_DEBATE_COPY = {
     scorePrefix: 'Score:',
   },
 } as const
-
-export function renderDebateLobbyPills(state: PublicRoomState): string {
-  const cfg = state.debateConfig
-  const copy = copyForLocale(state.locale)
-  const c = TV_DEBATE_COPY[state.locale]
-  const modeMap = {
-    secret: copy.debate.personaSecret,
-    audience: copy.debate.personaAudience,
-    public: copy.debate.personaPublic,
-  } as const
-  const hasCol = cfg.collectionTitle !== undefined && cfg.collectionTitle !== ''
-  const customPill = hasCol
-    ? `${cfg.collectionTitle} (${cfg.customPrompts.length})`
-    : cfg.customPrompts.length > 0
-      ? `${c.custom}: ${cfg.customPrompts.length}`
-      : ''
-  return [
-    c.speechRebuttal(cfg.speechSec, cfg.rebuttalSec),
-    c.roundsMatches(cfg.roundsPerMatch, cfg.matchesCount),
-    `${c.personas}: ${modeMap[cfg.personaMode]}`,
-    cfg.rotationMode === 'winner_stays'
-      ? copy.debate.rotationWinnerStays
-      : copy.debate.rotationFresh,
-    cfg.twistRound ? c.twistOn : '',
-    customPill,
-  ]
-    .filter(Boolean)
-    .map((part) => `<span>${escapeHtml(part)}</span>`)
-    .join('<span class="spec-sep">·</span>')
-}
 
 export function formatRemaining(endsAt: number | null, nowMs: number): string {
   if (endsAt === null) return ''
@@ -571,7 +529,7 @@ export function renderDebateStage(
     ${renderPhaseFooter(room, debate)}`
 }
 
-function roundsLabel(n: number, locale: GamesLocale = 'hr'): string {
+export function roundsLabel(n: number, locale: GamesLocale = 'hr'): string {
   if (locale === 'en') return n === 1 ? '1 round' : `${n} rounds`
   if (n % 10 === 1 && n % 100 !== 11) return `${n} runda`
   if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) {
@@ -703,7 +661,7 @@ export function renderScoreboard(
   })
 }
 
-const EMPTY_CONTROLS: TvControlSpec = {
+export const EMPTY_CONTROLS: TvControlSpec = {
   primaryLabel: null,
   primaryMessage: null,
   secondaryLabel: null,

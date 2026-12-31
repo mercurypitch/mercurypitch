@@ -3,8 +3,7 @@
 // ============================================================
 //
 // Turns the lobby selection into the questions a session may draw. The phone
-// picker and the TV lobby count with the same functions, so the number the host
-// reads is the number in play.
+// picker and the TV lobby count built-in questions with the same functions.
 
 import type { GamesLocale } from '../../src/i18n'
 import type { ContentSelection } from '../content-sources'
@@ -92,7 +91,9 @@ export function builtInQuestions(
   const { questions } = quizDeckForPack(contentPack)
   const topics = new Set(selection.selectedTopicIds)
   const inTopics =
-    topics.size === 0 ? questions : questions.filter((q) => topics.has(q.topicId))
+    topics.size === 0
+      ? questions
+      : questions.filter((q) => topics.has(q.topicId))
   const preset = resolvePresetForPack(selection.preset, 'all', contentPack)
   const filtered = inTopics.filter((q) => matchesPreset(q, preset))
   return filtered.length > 0 ? filtered : inTopics

@@ -4,10 +4,11 @@
 //
 // Every topic, official pack and loaded collection is one bucket. A draw never
 // repeats the last bucket while another one is open, prefers the bucket that has
-// given the least, and picks a random item inside it. Packs and built-in topics
-// also take turns as two sides: each pack is one lane, and the built-in topics
-// get as many lanes as there are packs. Without that, 11 topics would leave a
-// single pack one question in twelve.
+// given the least, and picks a random item inside it. When packs and built-in
+// topics are both on, the game runs in rounds: every pack gets one turn, the
+// topics together get as many turns as there are packs, and the order inside a
+// round is random after a pack has opened the game. Without rounds, 11 topics
+// would leave a single pack one question in twelve.
 
 import { isPackTopic } from './content-sources'
 
@@ -16,12 +17,11 @@ export interface BalancedDrawState {
   drawnByTopic?: Record<string, number>
   /** Bucket of the latest draw. */
   lastTopicId?: string
-  /** Share of a turn the packs have saved up; a full 1 buys the next draw. */
-  packCredit?: number
+  /** Turns the packs still have in this round. */
+  packTurns?: number
+  /** Turns the built-in topics still have in this round. */
+  topicTurns?: number
 }
-
-const FIRST_TURN_CREDIT = 0.5
-const FULL_TURN = 1 - 1e-9
 
 export function pickRandom<T>(items: readonly T[], rng: () => number): T {
   const index = Math.floor(rng() * items.length)
@@ -44,17 +44,24 @@ function pickSide(
   open: readonly string[],
   fresh: readonly string[],
   state: BalancedDrawState,
+  rng: () => number,
 ): readonly string[] {
   const packs = open.filter(isPackTopic).length
   const topics = open.length - packs
   if (packs === 0 || topics === 0) return fresh
-  const credit =
-    (state.packCredit ?? FIRST_TURN_CREDIT) +
-    packs / (packs + Math.min(packs, topics))
-  const wantsPack = credit >= FULL_TURN
+  const lanes = Math.min(packs, topics)
+  const isOpening = state.packTurns === undefined
+  let packTurns = Math.min(state.packTurns ?? 0, packs)
+  let topicTurns = Math.min(state.topicTurns ?? 0, lanes)
+  if (packTurns + topicTurns === 0) {
+    packTurns = packs
+    topicTurns = lanes
+  }
+  const wantsPack = isOpening || rng() * (packTurns + topicTurns) < packTurns
   const wanted = fresh.filter((id) => isPackTopic(id) === wantsPack)
   const takesPack = wanted.length > 0 ? wantsPack : !wantsPack
-  state.packCredit = takesPack ? credit - 1 : credit
+  state.packTurns = Math.max(0, packTurns - (takesPack ? 1 : 0))
+  state.topicTurns = Math.max(0, topicTurns - (takesPack ? 0 : 1))
   return wanted.length > 0 ? wanted : fresh
 }
 
@@ -64,7 +71,7 @@ function pickBucket(
   rng: () => number,
 ): string {
   const other = open.filter((id) => id !== state.lastTopicId)
-  const side = pickSide(open, other.length > 0 ? other : open, state)
+  const side = pickSide(open, other.length > 0 ? other : open, state, rng)
   const drawn = state.drawnByTopic ?? {}
   const least = side.reduce(
     (min, id) => Math.min(min, drawn[id] ?? 0),

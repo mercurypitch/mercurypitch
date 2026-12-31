@@ -19,10 +19,14 @@ import type { GamesSettingsHandle } from './games-settings'
 import { mountGamesGuideAndSettings } from './games-settings'
 import { handleDebateConfigClick, handleDebatePlayClick, handleQuizConfigClick, handleQuizPlayClick, } from './guest-actions'
 import { qrCopyForLocale, renderGameSwitchBarHtml, renderPlayersFoldHtml, renderPlayerStripHtml, renderRoomBodyWithFolds, } from './guest-chrome'
-import { handleHostCollectionClick, refreshHostCollections, setCollectionsUpdateHandler, submitQuickCustomDebateFromDom, submitQuickCustomQuizFromDom, } from './guest-collections'
-import { handleOfficialPackClick, refreshOfficialPacks, setOfficialPacksUpdateHandler, } from './guest-live-packs'
-import { renderDebatePhone, renderHostSetup, renderScoreboardPhone, } from './guest-debate'
+import { refreshHostCollections, setCollectionsUpdateHandler, } from './guest-collections'
+import { renderDebatePhone, renderScoreboardPhone } from './guest-debate'
+import { renderDebateHostLobby } from './guest-debate-setup'
+import { dropPendingSelection, handlePackPickerChange, handlePackPickerClick, hostContentOf, settlePendingSelection, withPendingSelection, } from './guest-pack-picker'
+import { bindPackSheet, endPendingAdd, updatePackSheet, } from './guest-pack-sheet'
 import { renderQuizLobbyPhone, renderQuizPhone, renderQuizScoreboardPhone, } from './guest-quiz'
+import { lookUpLivePacks, refreshLivePacks, setLivePacksUpdateHandler, } from './live-packs-store'
+import { selectionOf } from './pack-selection'
 import { applyGuestStaticLocale } from './static-i18n'
 import { formatRemaining } from './tv-debate'
 
@@ -47,7 +51,6 @@ let lastRoomTheme: PartyThemeId | null = null
 let lastAppliedLocale: GamesLocale | null = null
 let lastAppliedPack: GamesLocale | null = null
 let lastHostState: boolean | null = null
-let lastHostLobby = false
 let guideHandle: GamesSettingsHandle | null = null
 let switchArmedUntil = 0
 let switchArmTimer = 0
@@ -104,6 +107,16 @@ function send(msg: GamesClientMessage): void {
   connection?.send(msg)
 }
 
+/** The room while this phone sets it up, otherwise null. */
+function hostLobbyRoom(): PublicRoomState | null {
+  return room?.phase === 'lobby' && me()?.isHost === true ? room : null
+}
+
+function redrawBody(): void {
+  lastBodyHtml = ''
+  renderRoom()
+}
+
 function showScreen(active: Screen): void {
   const all: Screen[] = ['join', 'name', 'room', 'gone']
   for (const name of all) byId(`screen-${name}`).hidden = name !== active
@@ -158,11 +171,14 @@ function buildRoomBodyHtml(
 ): string {
   const copy = copyForLocale(state.locale)
   if (state.phase === 'lobby') {
+    const shown = isHost ? withPendingSelection(state) : state
     const switcher = isHost ? renderGameSwitchBarHtml(state) : ''
     if (state.gameId === 'quiz') {
-      return switcher + renderQuizLobbyPhone(state, self, isHost)
+      return switcher + renderQuizLobbyPhone(shown, self, isHost)
     }
-    if (isHost) return switcher + renderHostSetup(state)
+    if (isHost) {
+      return switcher + renderDebateHostLobby(shown, hostContentOf(shown))
+    }
     return `<section class="card"><h2 class="card-title">${escapeHtml(copy.waitingForHost)}</h2></section>`
   }
   if (state.phase === 'playing') {
@@ -217,13 +233,10 @@ function renderRoom(): void {
     applyGuestStaticLocale(room.locale)
     guideHandle?.refresh()
   }
-  const inHostLobby = isHost && room.phase === 'lobby'
-  if (inHostLobby && !lastHostLobby) {
-    lastHostLobby = true
-    refreshOfficialPacks()
+  if (hostLobbyRoom() !== null) {
+    refreshLivePacks()
     refreshHostCollections()
-  } else if (!inHostLobby) {
-    lastHostLobby = false
+    lookUpLivePacks(selectionOf(room).selectedOfficialPackIds ?? [])
   }
   const copy = copyForLocale(room.locale)
 
@@ -243,8 +256,8 @@ function renderRoom(): void {
   const activeEl = document.activeElement
   const activeId = activeEl?.id ?? ''
   const isTyping =
-    activeEl?.tagName === 'INPUT' &&
-    (activeId.indexOf('custom-') === 0 || activeId.indexOf('quiz-') === 0)
+    (activeEl?.tagName === 'INPUT' || activeEl?.tagName === 'SELECT') &&
+    activeId.indexOf('quiz-') === 0
   const phaseChanged = phaseKey !== lastPhaseKey
   const preserveDraft = promptKey !== '' && promptKey === lastPromptKey
   if ((phaseChanged || !isTyping) && bodyHtml !== lastBodyHtml) {
@@ -321,7 +334,9 @@ function enterRoom(): void {
             lastRememberedGameId = room.gameId
             rememberRecentRoom({ kind: 'games', code, gameId: room.gameId })
           }
+          settlePendingSelection(room)
           renderRoom()
+          updatePackSheet()
         } else if (msg.t === 'error') {
           onError(msg.error)
         }
@@ -355,6 +370,9 @@ function onError(error: GamesErrorCode): void {
     setText('gone-text', msg)
     return
   }
+  dropPendingSelection()
+  endPendingAdd()
+  renderRoom()
   showToast(msg)
 }
 
@@ -393,42 +411,24 @@ function saveNameAndJoin(): void {
   enterRoom()
 }
 
-function handleActAction(act: string | null, locale: GamesLocale): void {
+function handleActAction(act: string | null): void {
   if (act === 'start-game') send({ t: 'startGame' })
   else if (act === 'play-again') send({ t: 'playAgain' })
   else if (act === 'toggle-scoreboard') send({ t: 'toggleScoreboard' })
   else if (act === 'close-scoreboard')
     send({ t: 'toggleScoreboard', open: false })
   else if (act === 'switch-debate') send({ t: 'selectGame', gameId: 'debate' })
-  else if (
-    act === 'add-quiz-custom' &&
-    submitQuickCustomQuizFromDom(send, showToast, locale)
-  ) {
-    lastBodyHtml = ''
-  } else if (
-    act === 'add-custom' &&
-    submitQuickCustomDebateFromDom(send, showToast, locale)
-  ) {
-    lastBodyHtml = ''
-  }
 }
 
 function handleBodyClick(event: MouseEvent): void {
   const target = event.target
   if (!(target instanceof Element)) return
 
-  const locale = activeLocale()
-  const refreshBody = () => {
-    lastBodyHtml = ''
-    renderRoom()
-  }
-  if (
-    handleOfficialPackClick(target, send, refreshBody, showToast, locale) ||
-    handleHostCollectionClick(target, send, refreshBody, showToast, locale)
-  ) {
+  if (handlePackPickerClick(target, { room, send, rerender: redrawBody })) {
     return
   }
 
+  const locale = activeLocale()
   const ctx = { room, locale, send, showToast }
   if (
     handleDebateConfigClick(target, ctx) ||
@@ -440,7 +440,7 @@ function handleBodyClick(event: MouseEvent): void {
 
   const actBtn = target.closest('[data-act]')
   if (actBtn !== null) {
-    handleActAction(actBtn.getAttribute('data-act'), locale)
+    handleActAction(actBtn.getAttribute('data-act'))
     return
   }
 
@@ -473,6 +473,16 @@ function bind(): void {
     saveNameAndJoin()
   })
   byId('room-body').addEventListener('click', handleBodyClick)
+  byId('room-body').addEventListener('change', (e) => {
+    handlePackPickerChange(e.target, { room, send, rerender: redrawBody })
+  })
+  // An open question filter holds back redraws; catch up once it closes and the
+  // tap that closed it is through.
+  byId('room-body').addEventListener('focusout', (e) => {
+    if (e.target instanceof HTMLSelectElement) {
+      window.setTimeout(renderRoom, 300)
+    }
+  })
   byId('room-body').addEventListener('input', (e) => {
     const target = e.target
     if (!(target instanceof HTMLInputElement)) return
@@ -548,12 +558,8 @@ function bind(): void {
     send({ t: 'end' })
   })
   document.addEventListener('visibilitychange', () => {
-    if (
-      document.visibilityState === 'visible' &&
-      room?.phase === 'lobby' &&
-      me()?.isHost === true
-    ) {
-      refreshOfficialPacks(true)
+    if (document.visibilityState === 'visible' && hostLobbyRoom() !== null) {
+      refreshLivePacks(true)
       refreshHostCollections(true)
     }
   })
@@ -582,14 +588,9 @@ function parseRoute(): void {
 initPartyTheme()
 applyGuestStaticLocale(activeLocale())
 bindTapTooltips()
-setCollectionsUpdateHandler(() => {
-  lastBodyHtml = ''
-  renderRoom()
-})
-setOfficialPacksUpdateHandler(() => {
-  lastBodyHtml = ''
-  renderRoom()
-})
+setCollectionsUpdateHandler(updatePackSheet)
+setLivePacksUpdateHandler(renderRoom)
+bindPackSheet({ room: hostLobbyRoom, send, showToast })
 mountThemeSwitcher(byId('btn-theme'), (theme) => {
   if (me()?.isHost === true) {
     lastRoomTheme = theme
@@ -612,10 +613,7 @@ guideHandle = mountGamesGuideAndSettings(byId('btn-guide'), {
     }
     renderHeader()
     renderRecentRooms()
-    if (room !== null) {
-      lastBodyHtml = ''
-      renderRoom()
-    }
+    if (room !== null) redrawBody()
   },
 })
 setText('tv-address', `${window.location.host}/games`)

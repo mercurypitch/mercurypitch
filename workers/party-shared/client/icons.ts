@@ -18,6 +18,12 @@ export type PartyIconName =
   | 'guideQ'
   | 'qrCode'
   | 'phone'
+  | 'check'
+  | 'plus'
+  | 'close'
+  | 'refresh'
+  | 'pencil'
+  | 'chevronDown'
 
 const ICON_PATHS: Record<PartyIconName, string> = {
   leadMic:
@@ -50,6 +56,17 @@ const ICON_PATHS: Record<PartyIconName, string> = {
     '<rect x="5" y="5" width="6.5" height="6.5" rx="1.2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8"/><rect x="16.5" y="5" width="6.5" height="6.5" rx="1.2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8"/><rect x="5" y="16.5" width="6.5" height="6.5" rx="1.2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 16.5h2.2v2.2h-2.2zM20.8 16.5H23v2.2h-2.2zM16.5 20.8h2.2V23h-2.2zM20.8 20.8H23V23h-2.2z" fill="currentColor"/>',
   phone:
     '<rect x="8" y="3.5" width="12" height="21" rx="2.6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/><circle cx="14" cy="20.2" r="1.1" fill="currentColor"/>',
+  check:
+    '<path d="M6.5 14.8 11.6 20 21.5 8.8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  plus: '<path d="M14 6.5v15M6.5 14h15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  close:
+    '<path d="m8 8 12 12M20 8 8 20" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+  refresh:
+    '<path d="M21.6 14a7.6 7.6 0 1 1-2.3-5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21.9 5.2v4.4h-4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  pencil:
+    '<path d="m6.5 21.5 1.1-4.6L18.4 6.1a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L11.1 20.4l-4.6 1.1Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m16.4 8.1 3.5 3.5" stroke="currentColor" stroke-width="1.8"/>',
+  chevronDown:
+    '<path d="m8 11.5 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
 }
 
 export function partyIconSvg(name: PartyIconName, cls = 'mp-ic'): string {

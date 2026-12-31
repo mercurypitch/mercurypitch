@@ -3,8 +3,8 @@
 // ============================================================
 //
 // Turns the lobby selection into the prompts a session may draw, with the name
-// the TV shows for each of them. The phone picker and the TV lobby count with
-// the same functions.
+// the TV shows for each of them. The phone picker and the TV lobby count
+// built-in prompts with the same functions.
 
 import type { GamesLocale } from '../../src/i18n'
 import type { ContentSelection } from '../content-sources'
@@ -117,8 +117,10 @@ export function buildPromptPool(
     topicName:
       topicNames.get(prompt.topicId) ?? (locale === 'en' ? 'Debate' : 'Debata'),
   }))
-  return mergeSources([...ownPrompts(config, locale), ...official], builtIn, (e) =>
-    normTextKey(e.prompt.statement),
+  return mergeSources(
+    [...ownPrompts(config, locale), ...official],
+    builtIn,
+    (e) => normTextKey(e.prompt.statement),
   )
 }
 

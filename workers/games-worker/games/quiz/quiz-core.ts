@@ -130,11 +130,7 @@ export function sanitizeQuizConfig(
 
   return {
     ...current,
-    ...sanitizeSelection(
-      current,
-      patch,
-      new Set(deck.topics.map((t) => t.id)),
-    ),
+    ...sanitizeSelection(current, patch, new Set(deck.topics.map((t) => t.id))),
     deckId: deck.id,
     answerSec: pickClamped(patch.answerSec, current.answerSec, 15, 600),
     waitForRead: pickBool(patch.waitForRead, current.waitForRead),

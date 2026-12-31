@@ -113,7 +113,12 @@ function livePoolsFor(
   const options = { packIds: roomOfficialPackIds(room), rng }
   return room.gameId === 'quiz'
     ? {
-        quiz: livePacksToQuizPool(packs, room.contentPack, room.locale, options),
+        quiz: livePacksToQuizPool(
+          packs,
+          room.contentPack,
+          room.locale,
+          options,
+        ),
       }
     : {
         debate: livePacksToDebatePool(

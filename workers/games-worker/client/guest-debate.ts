@@ -1,17 +1,14 @@
 // ============================================================
-// Phone Debate controller — Host setup, Secret/Audience Personas, Shop, Vote
+// Phone Debate controller — Secret/Audience Personas, Shop, Vote
 // ============================================================
 
-import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
-import { debateContentForPack, localizedDebatePersona, } from '../games/debate/content-packs'
-import type { DebateConfig, DebatePersonaId, PublicDebateView, } from '../games/debate/types'
+import { localizedDebatePersona } from '../games/debate/content-packs'
+import type { DebatePersonaId, PublicDebateView } from '../games/debate/types'
 import { DEBATE_SHOP_COSTS } from '../games/debate/types'
 import { copyForLocale } from '../src/i18n'
 import type { PublicRoomState } from '../src/protocol'
-import { renderHostCollectionsFold } from './guest-collections'
-import { renderOfficialPacksFold } from './guest-live-packs'
 import { formatRemaining } from './tv-debate'
 
 function playerName(room: PublicRoomState, guestId: string): string {
@@ -21,33 +18,8 @@ function playerName(room: PublicRoomState, guestId: string): string {
   )
 }
 
-function segButtons(
-  field: string,
-  options: readonly { value: string | number; label: string }[],
-  active: string | number,
-): string {
-  return `<div class="seg-row">${options
-    .map(
-      (opt) => `
-      <button type="button"
-              class="seg-btn ${String(opt.value) === String(active) ? 'is-active' : ''}"
-              data-cfg="${escapeHtml(field)}"
-              data-val="${escapeHtml(String(opt.value))}">
-        ${escapeHtml(opt.label)}
-      </button>`,
-    )
-    .join('')}</div>`
-}
-
 const GUEST_DEBATE_COPY = {
   hr: {
-    remove: 'Ukloni',
-    on: 'Uklj.',
-    off: 'Isklj.',
-    r1: '1 runda',
-    r3: '3 runde',
-    r5: '5 rundi',
-    selected: 'odabrano',
     leadTip: (sec: number) =>
       `Ti otvaraš rundu. Prvi govoriš u svojoj personi (${sec}s).`,
     replicaTip: (sec: number) =>
@@ -63,13 +35,6 @@ const GUEST_DEBATE_COPY = {
     tieBtn: 'Izjednačeno (+1)',
   },
   en: {
-    remove: 'Remove',
-    on: 'On',
-    off: 'Off',
-    r1: '1 round',
-    r3: '3 rounds',
-    r5: '5 rounds',
-    selected: 'selected',
     leadTip: (sec: number) => `You open the round in character (${sec}s).`,
     replicaTip: (sec: number) => `You speak second with a ${sec}s rebuttal.`,
     secretTip:
@@ -83,165 +48,6 @@ const GUEST_DEBATE_COPY = {
     tieBtn: 'Tie (+1)',
   },
 } as const
-
-export function renderHostSetup(room: PublicRoomState): string {
-  const copy = copyForLocale(room.locale)
-  const c = GUEST_DEBATE_COPY[room.locale]
-  const cfg: DebateConfig = room.debateConfig
-  const canStart = room.players.length >= 2
-  const allSelected = cfg.selectedTopicIds.length === 0
-  const packTopics = debateContentForPack(room.contentPack).topics
-
-  const topicsHtml = packTopics
-    .map((t) => {
-      const on = allSelected || cfg.selectedTopicIds.indexOf(t.id) !== -1
-      return `<button type="button" class="topic-chip ${on ? 'is-on' : ''}" data-topic="${escapeHtml(t.id)}">${escapeHtml(t.name)}</button>`
-    })
-    .join('')
-
-  const customItems = cfg.customPrompts
-    .map(
-      (p) => `
-      <li class="custom-item">
-        <span>${escapeHtml(p.statement)}</span>
-        <button type="button" class="custom-del" data-del-prompt="${escapeHtml(p.id)}">${escapeHtml(c.remove)}</button>
-      </li>`,
-    )
-    .join('')
-  const guessRow =
-    cfg.personaMode === 'secret'
-      ? `<div class="toggle-row"><span>${escapeHtml(copy.debate.guessToggle)}</span><button type="button" class="toggle-pill ${cfg.guessBonus ? 'is-on' : ''}" data-toggle="guessBonus">${cfg.guessBonus ? c.on : c.off}</button></div>`
-      : ''
-
-  return `
-    <section class="card">
-      <h2 class="card-title">${escapeHtml(copy.debate.setupTitle)}</h2>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.debate.personaModeLabel)}</span></div>
-        ${segButtons(
-          'personaMode',
-          [
-            { value: 'secret', label: copy.debate.personaSecret },
-            { value: 'audience', label: copy.debate.personaAudience },
-            { value: 'public', label: copy.debate.personaPublic },
-          ],
-          cfg.personaMode,
-        )}
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.debate.speechSecLabel)}</span></div>
-        ${segButtons(
-          'speechSec',
-          [
-            { value: 30, label: '30s' },
-            { value: 45, label: '45s' },
-            { value: 60, label: '60s' },
-            { value: 90, label: '90s' },
-          ],
-          cfg.speechSec,
-        )}
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.debate.rebuttalSecLabel)}</span></div>
-        ${segButtons(
-          'rebuttalSec',
-          [
-            { value: 15, label: '15s' },
-            { value: 20, label: '20s' },
-            { value: 30, label: '30s' },
-            { value: 45, label: '45s' },
-          ],
-          cfg.rebuttalSec,
-        )}
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.debate.roundsLabel)}</span></div>
-        ${segButtons(
-          'roundsPerMatch',
-          [
-            { value: 1, label: c.r1 },
-            { value: 3, label: c.r3 },
-            { value: 5, label: c.r5 },
-          ],
-          cfg.roundsPerMatch,
-        )}
-      </div>
-
-      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
-        ${escapeHtml(copy.debate.startGame)}
-      </button>
-      ${!canStart ? `<p class="status">${escapeHtml(copy.needPlayers(2))}</p>` : ''}
-
-      <details class="fold" data-fold="debate-more" style="margin-top:0.9rem">
-        <summary>${escapeHtml(copy.debate.moreSettings)}</summary>
-        <div style="margin-top:0.75rem">
-          <div class="cfg-row">
-            <div class="cfg-label"><span>${escapeHtml(copy.debate.matchesLabel)}</span></div>
-            ${segButtons(
-              'matchesCount',
-              [
-                { value: 1, label: '1' },
-                { value: 2, label: '2' },
-                { value: 3, label: '3' },
-                { value: 5, label: '5' },
-              ],
-              cfg.matchesCount,
-            )}
-          </div>
-
-          <div class="cfg-row">
-            <div class="cfg-label"><span>${escapeHtml(copy.debate.rotationLabel)}</span></div>
-            ${segButtons(
-              'rotationMode',
-              [
-                { value: 'fresh', label: copy.debate.rotationFresh },
-                {
-                  value: 'winner_stays',
-                  label: copy.debate.rotationWinnerStays,
-                },
-              ],
-              cfg.rotationMode,
-            )}
-          </div>
-
-          <div class="toggle-row">
-            <span>${escapeHtml(copy.debate.twistToggle)}</span>
-            <button type="button" class="toggle-pill ${cfg.twistRound ? 'is-on' : ''}" data-toggle="twistRound">
-              ${cfg.twistRound ? c.on : c.off}
-            </button>
-          </div>
-          ${guessRow}
-        </div>
-      </details>
-
-      <details class="fold" data-fold="debate-topics" style="margin-top:0.75rem">
-        <summary>${escapeHtml(copy.debate.topicsLabel)}: ${allSelected ? copy.debate.allTopics : `${cfg.selectedTopicIds.length} ${c.selected}`}</summary>
-        <div style="margin-top:0.6rem">
-          <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-topic="ALL">${escapeHtml(copy.debate.allTopics)}</button>
-          <div class="topic-chips">${topicsHtml}</div>
-        </div>
-      </details>
-
-      ${renderOfficialPacksFold('debate', room.locale, room.contentPack, cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true, cfg.officialPackId)}
-
-      ${renderHostCollectionsFold('debate', room.locale, cfg.officialPackId ? undefined : cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true)}
-
-      <details class="fold" data-fold="debate-custom" style="margin-top:0.75rem">
-        <summary>${escapeHtml(copy.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>
-        <div style="margin-top:0.6rem">
-          <input id="custom-statement" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStatement}" placeholder="${escapeHtml(copy.debate.customPromptPlaceholder)}" />
-          <input id="custom-stance-a" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceAPlaceholder)}" />
-          <input id="custom-stance-b" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.debate.stanceBPlaceholder)}" />
-          <button type="button" class="secondary" data-act="add-custom">${escapeHtml(copy.debate.addCustomPrompt)}</button>
-          ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
-        </div>
-      </details>
-    </section>`
-}
 
 function renderDebaterPills(
   room: PublicRoomState,

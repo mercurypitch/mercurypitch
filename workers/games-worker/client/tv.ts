@@ -14,18 +14,20 @@ import type { TvSession } from '../../party-shared/client/tv-saved'
 import { createSavedSession } from '../../party-shared/client/tv-saved'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
-import { copyForLocale } from '../src/i18n'
+import { copyForLocale, errorTextForLocale } from '../src/i18n'
 import type { GamesClientMessage, GamesServerMessage, PublicRoomState, } from '../src/protocol'
 import { hasExplicitGamesPrefs, readGamesPrefs } from './games-runtime'
 import type { GamesSettingsHandle } from './games-settings'
 import { mountGamesGuideAndSettings } from './games-settings'
 import { spawnReactionBurst } from './reactions'
+import { setLivePacksUpdateHandler } from './live-packs-store'
 import { applyTvStaticLocale } from './static-i18n'
-import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyPills, renderDebateLobbyPreview, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
-import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyPreview, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
+import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, EMPTY_CONTROLS, formatRemaining, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
+import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
 import { syncQuizBannerTimer } from './tv-quiz-tactical'
 import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
+import { lobbyHasContent, renderTvLobby } from './tv-lobby'
 import { bindTvStageFitResize, fitTvGameStage } from './tv-stage-fit'
 import { createSwitchPrompt } from './tv-switch'
 
@@ -146,43 +148,12 @@ function renderQr(ready: TvSession, forHost: boolean): void {
 }
 
 function renderLobby(state: PublicRoomState): void {
-  const copy = copyForLocale(state.locale)
-  const isQuiz = state.gameId === 'quiz'
-  setText('brand-game', isQuiz ? copy.quiz.title : copy.debate.title)
-  setText('lobby-title', isQuiz ? copy.quiz.title : copy.debate.title)
-  setText('lobby-count', copy.playersJoined(state.players.length))
-
   if (session !== null) {
     renderQr(session, hostCode)
     setText('code-big', formatCode(session.code))
     setText('join-host', `${window.location.host}/games/join`)
   }
-
-  setHtml(
-    'lobby-config-summary',
-    isQuiz ? renderQuizLobbyPills(state) : renderDebateLobbyPills(state),
-  )
-
-  const rosterEl = byId('lobby-roster')
-  rosterEl.hidden = state.players.length === 0
-  setHtml(
-    'lobby-roster',
-    isQuiz ? renderQuizLobbyRoster(state) : renderDebateLobbyRoster(state),
-  )
-
-  const previewBox = byId('lobby-quiz-preview')
-  previewBox.hidden = state.players.length > 0
-  if (state.players.length === 0) {
-    setHtml(
-      'lobby-quiz-preview',
-      isQuiz
-        ? renderQuizLobbyPreview(
-            state.locale,
-            state.quizConfig.tacticalMode === true,
-          )
-        : renderDebateLobbyPreview(state.locale),
-    )
-  }
+  renderTvLobby(state)
 }
 
 function showView(
@@ -279,6 +250,9 @@ function activeControlsFor(state: PublicRoomState | null) {
       secondaryLabel: null,
       secondaryMessage: null,
     }
+  }
+  if (state?.phase === 'lobby' && !lobbyHasContent(state)) {
+    return EMPTY_CONTROLS
   }
   if (state !== null && state.gameId === 'quiz') {
     return tvQuizControlsFor(state)
@@ -720,6 +694,11 @@ function onServerMessage(msg: GamesServerMessage): void {
   } else if (msg.t === 'react') {
     spawnReactionBurst(msg.guestId, msg.kind)
     cues.cheer(msg.kind)
+  } else if (
+    msg.t === 'error' &&
+    (msg.error === 'packs_unavailable' || msg.error === 'no_content')
+  ) {
+    showNotice(errorTextForLocale(activeLocale(), msg.error))
   } else if (msg.t === 'moved') {
     hasMoved = true
     connection?.close()
@@ -780,6 +759,7 @@ async function boot(): Promise<void> {
     },
   })
   bindEvents()
+  setLivePacksUpdateHandler(() => render())
   bindTvStageFitResize(() => room?.phase === 'playing' && !room.scoreboardOpen)
   window.setInterval(tickClock, 250)
   await showPhoneGuardIfNeeded()
