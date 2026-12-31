@@ -18,23 +18,27 @@ Everything here can wait until you have time for it. Each decision comes with wh
   every part, and I walked every screen on phones 320 and 360 px wide. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
   recommended word stays. The change that turns it on is on main since 31 December (#1835), on the same word of yours. The 46 store pictures and
   the store listing are done too. No Italian singer has read it yet.
-- **Croatian** is being written, with the words I recommend, in five parts. Nothing waits for you: what you choose differently I change. **The page with nine
-  questions**: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R . The glossary is done and a second reader has gone over it (#1863). What it asks of the code is
-  small: how thousands are grouped (`1240`, `12 400`, #1820, on main), spaces and quotation marks (#1860, on main), and a little more room for a long name in
-  the bar of a narrow phone (#1862).
+- **Croatian** is written: about 6,050 texts, all on main since 31 December, in five parts (#1864, #1865, #1867, #1868, #1869), after its glossary (#1863) and what it
+  asks of the code (#1820, #1860, #1862). Second readers, other agents of mine, read the glossary and every part, and I walked every screen on phones 320 and
+  360 px wide, upright and sideways. The change that turns it on is a draft pull request, #1871, green and complete with 46 store pictures and the store listing.
+  It waits for you. **The page with nine questions**: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R . What you choose differently I change.
 - **The one line that says what the note letters mean** (C = do, D = re ...) is in Spanish and Italian too now, as you chose on the French page (#1829, on main).
   Your TestFlight build 0.8.67 is older and does not have it; the next tag does, with French and Italian.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
-- **The website's texts** come after the languages of the app.
+- **The website's languages**: the groundwork is under way. The English moves out of the code, group by group, and visitors see no difference. On main: signing in
+  (#1876), the page around every room (#1881), and three places of the phone app that still spoke English (#1882). Faults found on the way and mended: Voice
+  Mirror and Break a glass load a third less (#1873), icons squeezed beside long words (#1878), Compose's "Session Editor" tab under the microphone button
+  (#1880), and the tour's offer on top of a button on the Exercises page on a tablet (#1883, in its checks).
 
 ## What waits for you
 
 1. **The German, in its test build** (links under "Reading the German"). Tell me when it is fine: then I merge it.
 2. **The French and the Italian, in one test build** (links under "Reading the French and the Italian"). They are on main already, so your notes become
    corrections. Read the German first: that APK is older, and Android does not go back to an older build.
-3. **The nine Croatian questions**, two or three minutes: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R .
+3. **The nine Croatian questions**, two or three minutes: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R . Then the draft #1871 can go to main on your word. One
+   APK with all six languages, for reading the Croatian, takes about 15 minutes to build; it needs your yes.
 4. The Spanish on an iPhone: build 0.8.67 is in TestFlight (uploaded on 27 December, 18:43 UTC). The Android part of **its checklist** is done.
    The iPhone part starts with two new points, the iPhone's own language setting and the microphone question in Spanish. The 268 lines to read
    and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
