@@ -1041,8 +1041,8 @@
 
 /* Three controls in the slot (Harmony's way of singing, its level and "?")
    leave the name the least room of any bar, so they stand closer together and
-   the name closer to Back. On the narrowest phones every room's do. The pills
-   give way as well (LevelControl.module.css). */
+   the name closer to Back. On a phone narrower than 375 px every room's do.
+   The pills give way as well (LevelControl.module.css). */
 .mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3)) {
   gap: 5px;
 }
@@ -1053,9 +1053,11 @@
   margin-left: -12px;
 }
 
-@media (max-width: 359px) {
-  /* 3 px more at each side of the name: "Primera nota" is 105 px wide and had
-     100 beside "Profesional", so it ended in dots. */
+@media (max-width: 374px) {
+  /* 3 px more at each side of the name: at 320 px "Primera nota" is 105 px
+     wide and had 100 beside "Profesional", so it ended in dots. At 360 px
+     "Vibracija usana", Croatian's Lip roll, is 126 px wide and had 123 beside
+     "Osnovno". */
   .mp-pushed--bleed .mp-pushed__bar,
   .mp-pushed--bleed .mp-pushed__end {
     gap: 5px;
@@ -1064,15 +1066,21 @@
   .mp-pushed--bleed .mp-pushed__title {
     margin-left: -12px;
   }
+}
 
-  /* Three controls at 320 px: the bar gives 4 px at each end and round the
-     name, and the name goes three sizes down, or it was "Ar..." beside
-     "Turnos" and "Cantante" and "Harm..." beside "Together" and "Singer".
-     So it is whole beside the widest pair, "Together" and "Learning". */
-  .mp-pushed--bleed .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3)) {
-    gap: 4px;
+@media (max-width: 359px) {
+  /* 4 px more at each end of the bar: at 320 px "Vibracija usana" had 121. */
+  .mp-pushed--bleed .mp-pushed__bar {
     padding-right: max(8px, var(--safe-right));
     padding-left: max(8px, var(--safe-left));
+  }
+
+  /* Three controls at 320 px: they and the name stand 4 px apart, and the
+     name goes three sizes down, or it was "Ar..." beside "Turnos" and
+     "Cantante" and "Harm..." beside "Together" and "Singer". So it is whole
+     beside the widest pair, "Together" and "Learning". */
+  .mp-pushed--bleed .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3)) {
+    gap: 4px;
   }
 
   .mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3)) {

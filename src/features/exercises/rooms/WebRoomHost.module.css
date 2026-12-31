@@ -136,7 +136,7 @@
   margin-left: -12px;
 }
 
-@media (max-width: 359px) {
+@media (max-width: 374px) {
   .bar,
   .end {
     gap: 5px;
@@ -145,11 +145,16 @@
   .title {
     margin-left: -12px;
   }
+}
+
+@media (max-width: 359px) {
+  .bar {
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
 
   .bar:has(> .end > * > :nth-child(3)) {
     gap: 4px;
-    padding-right: max(8px, env(safe-area-inset-right, 0px));
-    padding-left: max(8px, env(safe-area-inset-left, 0px));
   }
 
   .end:has(> * > :nth-child(3)) {
