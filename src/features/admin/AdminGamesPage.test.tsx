@@ -308,4 +308,98 @@ describe('AdminGamesPage', () => {
     expect(dirtyStates[dirtyStates.length - 1]).toBe(true)
     expect(questionBox.value).toBe('Edited second question in progress')
   })
+
+  it('supports LineForm inline validation, locale toggle, optional drawers, and debate prompts', async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ packs: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(() => <AdminGamesPage adminKey="test-admin-key" />)
+    await screen.findByText(/No packs yet/)
+
+    // Create a new Quiz pack
+    await fireEvent.click(screen.getByRole('button', { name: '+ Quiz' }))
+
+    // Empty title shows inline field error right under the editorial title input
+    const titleInput = screen.getByLabelText('Pack title') as HTMLInputElement
+    await fireEvent.input(titleInput, { target: { value: 'A' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(
+      screen.getByText('Pack title must be at least 2 characters.'),
+    ).toBeInTheDocument()
+
+    // Typing a valid title clears the error; locale pill switches cleanly
+    await fireEvent.input(titleInput, { target: { value: 'Pub Quiz Night' } })
+    expect(
+      screen.queryByText('Pack title must be at least 2 characters.'),
+    ).not.toBeInTheDocument()
+    const enRadio = screen.getByRole('radio', { name: 'EN' })
+    await fireEvent.click(enRadio)
+    expect(enRadio).toHaveAttribute('aria-checked', 'true')
+
+    // Collapsible notes chip opens the description underline field
+    await fireEvent.click(screen.getByRole('button', { name: '+ Add notes' }))
+    expect(screen.getByLabelText('Description')).toBeInTheDocument()
+
+    // Separate optional chips reveal Hint and Explanation orbital rows
+    await fireEvent.click(screen.getByRole('button', { name: '+ Add hint' }))
+    expect(screen.getByLabelText('Hint')).toBeInTheDocument()
+    await fireEvent.click(
+      screen.getByRole('button', { name: '+ Add explanation' }),
+    )
+    expect(screen.getByLabelText('Explanation')).toBeInTheDocument()
+
+    // Estimate inline range validation reports error on min/max node
+    await fireEvent.click(screen.getByRole('radio', { name: 'Estimate' }))
+    await fireEvent.input(screen.getByLabelText('Question'), {
+      target: { value: 'Year Croatia joined the EU?' },
+    })
+    await fireEvent.input(screen.getByLabelText('Target number'), {
+      target: { value: '2013' },
+    })
+    await fireEvent.input(screen.getByLabelText('Max'), {
+      target: { value: '2000' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(
+      screen.getByText('Max cannot be lower than the target number.'),
+    ).toBeInTheDocument()
+
+    // Fix Max and commit Estimate entry
+    await fireEvent.input(screen.getByLabelText('Max'), {
+      target: { value: '2025' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(screen.getByText('Entries (1 / 100)')).toBeInTheDocument()
+
+    // Switch to a new Debate pack (confirm discard) and add a debate prompt with hints
+    await fireEvent.click(screen.getByRole('button', { name: '+ Debate' }))
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Discard changes' }),
+    )
+    await fireEvent.input(screen.getByLabelText('Debate statement'), {
+      target: { value: 'Cats make better coworkers than dogs.' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: '+ Add debate hints' }),
+    )
+    await fireEvent.input(screen.getByLabelText('Hints A (one per line)'), {
+      target: { value: 'Quiet during Zoom calls' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(screen.getByText('Entries (1 / 100)')).toBeInTheDocument()
+    expect(
+      screen.getByText('Cats make better coworkers than dogs.'),
+    ).toBeInTheDocument()
+  })
 })

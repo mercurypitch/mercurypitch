@@ -1,5 +1,5 @@
 // ============================================================
-// PackItemComposer — reusable inline entry authoring for Quiz & Debate packs
+// PackItemComposer — TokenCircles LineForm entry composer for Quiz & Debate
 // ============================================================
 
 import type { JSX } from 'solid-js'
@@ -7,6 +7,9 @@ import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, PartyPackQuizKind, } from '@/lib/party-game-packs'
 import { computeEstimateBounds } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
+import { DebateComposerFields } from './DebateComposerFields'
+import { autoSizeTextarea, focusFieldById, OrbitalLine } from './LineFormLine'
+import lf from './LineFormLine.module.css'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 const QUIZ_KINDS: readonly { id: PartyPackQuizKind; label: string }[] = [
@@ -15,6 +18,20 @@ const QUIZ_KINDS: readonly { id: PartyPackQuizKind; label: string }[] = [
   { id: 'two_lies', label: '2 Lies & 1 Truth' },
   { id: 'estimate', label: 'Estimate' },
 ]
+
+type ComposerErrorField =
+  | 'prompt'
+  | 'options'
+  | 'answer'
+  | 'estimate'
+  | 'estimate-range'
+  | 'statement'
+
+interface ComposerError {
+  field: ComposerErrorField
+  focusId: string
+  message: string
+}
 
 export interface PackItemComposerProps {
   /** Monotonic key incremented ONLY when switching/creating/importing/deleting a pack. */
@@ -61,7 +78,8 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   const [estMax, setEstMax] = createSignal('')
   const [hint, setHint] = createSignal('')
   const [explanation, setExplanation] = createSignal('')
-  const [showQuizExtras, setShowQuizExtras] = createSignal(false)
+  const [showHint, setShowHint] = createSignal(false)
+  const [showExplanation, setShowExplanation] = createSignal(false)
 
   const [statement, setStatement] = createSignal('')
   const [stanceA, setStanceA] = createSignal('')
@@ -70,10 +88,23 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   const [hintsB, setHintsB] = createSignal('')
   const [showDebateHints, setShowDebateHints] = createSignal(false)
 
-  const [fieldError, setFieldError] = createSignal<{
-    field: string
-    message: string
-  } | null>(null)
+  const [fieldError, setFieldError] = createSignal<ComposerError | null>(null)
+
+  let promptRef: HTMLTextAreaElement | undefined
+  let statementRef: HTMLTextAreaElement | undefined
+
+  const fail = (err: ComposerError): null => {
+    setFieldError(err)
+    queueMicrotask(() => focusFieldById(err.focusId))
+    return null
+  }
+
+  const syncTitleHeights = (): void => {
+    queueMicrotask(() => {
+      if (promptRef !== undefined) autoSizeTextarea(promptRef)
+      if (statementRef !== undefined) autoSizeTextarea(statementRef)
+    })
+  }
 
   const resetFields = (): void => {
     setQuizKind('choice')
@@ -87,7 +118,8 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     setEstMax('')
     setHint('')
     setExplanation('')
-    setShowQuizExtras(false)
+    setShowHint(false)
+    setShowExplanation(false)
     setStatement('')
     setStanceA('')
     setStanceB('')
@@ -95,6 +127,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     setHintsB('')
     setShowDebateHints(false)
     setFieldError(null)
+    syncTitleHeights()
   }
 
   // Memoize primitive key so Solid compares by `===`: recreating props.editingItem
@@ -117,13 +150,12 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
         const q = item as PartyPackQuizItem
         setQuizKind(q.kind)
         setPrompt(q.prompt)
-        const padded = [
+        setOptions([
           q.options?.[0] ?? '',
           q.options?.[1] ?? '',
           q.options?.[2] ?? '',
           q.options?.[3] ?? '',
-        ]
-        setOptions(padded)
+        ])
         setCorrectIndex(q.correctIndex ?? 0)
         setAnswerText(q.answerText ?? '')
         setEstAnswer(q.answer !== undefined ? String(q.answer) : '')
@@ -132,9 +164,8 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
         setEstMax(q.max !== undefined ? String(q.max) : '')
         setHint(q.hint ?? '')
         setExplanation(q.explanation ?? '')
-        setShowQuizExtras(
-          (q.hint ?? '').trim() !== '' || (q.explanation ?? '').trim() !== '',
-        )
+        setShowHint((q.hint ?? '').trim() !== '')
+        setShowExplanation((q.explanation ?? '').trim() !== '')
       } else {
         const d = item as PartyPackDebateItem
         setStatement(d.statement)
@@ -146,6 +177,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
           (d.hintsA?.length ?? 0) > 0 || (d.hintsB?.length ?? 0) > 0,
         )
       }
+      syncTitleHeights()
     }),
   )
 
@@ -170,13 +202,20 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     props.onComposerDirtyChange?.(hasText || props.editingIndex !== null)
   })
 
+  const clearErrorIf = (field: ComposerErrorField): void => {
+    if (fieldError()?.field === field) setFieldError(null)
+  }
+
+  const errorFor = (field: ComposerErrorField): string | undefined =>
+    fieldError()?.field === field ? fieldError()!.message : undefined
+
   const setOptionAt = (idx: number, val: string): void => {
     setOptions((prev) => {
       const next = [...prev]
       next[idx] = val
       return next
     })
-    if (fieldError()?.field === 'options') setFieldError(null)
+    clearErrorIf('options')
   }
 
   const buildTypeQuizItem = (base: {
@@ -187,11 +226,11 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   }): PartyPackQuizItem | null => {
     const ans = answerText().trim().slice(0, 80)
     if (ans === '') {
-      setFieldError({
+      return fail({
         field: 'answer',
+        focusId: 'admin-pack-answer',
         message: 'Enter at least one accepted answer.',
       })
-      return null
     }
     return { ...base, kind: 'type', answerText: ans }
   }
@@ -204,11 +243,11 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   }): PartyPackQuizItem | null => {
     const num = estAnswer().trim() === '' ? NaN : Number(estAnswer().trim())
     if (!Number.isFinite(num)) {
-      setFieldError({
+      return fail({
         field: 'estimate',
+        focusId: 'admin-pack-est-ans',
         message: 'Enter a valid numeric target.',
       })
-      return null
     }
     const minStr = estMin().trim()
     const maxStr = estMax().trim()
@@ -218,32 +257,32 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
       (rawMin !== undefined && !Number.isFinite(rawMin)) ||
       (rawMax !== undefined && !Number.isFinite(rawMax))
     ) {
-      setFieldError({
-        field: 'estimate',
+      return fail({
+        field: 'estimate-range',
+        focusId: 'admin-pack-est-min',
         message: 'Min and Max must be valid numbers.',
       })
-      return null
     }
     if (rawMin !== undefined && rawMin > num) {
-      setFieldError({
-        field: 'estimate',
+      return fail({
+        field: 'estimate-range',
+        focusId: 'admin-pack-est-min',
         message: 'Min cannot be greater than the target number.',
       })
-      return null
     }
     if (rawMax !== undefined && rawMax < num) {
-      setFieldError({
-        field: 'estimate',
+      return fail({
+        field: 'estimate-range',
+        focusId: 'admin-pack-est-max',
         message: 'Max cannot be lower than the target number.',
       })
-      return null
     }
     if (rawMin !== undefined && rawMax !== undefined && rawMin >= rawMax) {
-      setFieldError({
-        field: 'estimate',
+      return fail({
+        field: 'estimate-range',
+        focusId: 'admin-pack-est-max',
         message: 'Max must be greater than Min.',
       })
-      return null
     }
     const { min, max } = computeEstimateBounds(num, rawMin, rawMax)
     return {
@@ -265,29 +304,34 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     const wanted = correctIndex()
     const cleaned: string[] = []
     let mappedCorrect = -1
+    let firstEmptyIdx = 0
+    let foundEmpty = false
     for (let i = 0; i < slotCount; i += 1) {
       const val = (options()[i] ?? '').trim().slice(0, 120)
       if (val !== '') {
         if (i === wanted) mappedCorrect = cleaned.length
         cleaned.push(val)
+      } else if (!foundEmpty) {
+        firstEmptyIdx = i
+        foundEmpty = true
       }
     }
     if (cleaned.length < minNeeded) {
-      setFieldError({
+      return fail({
         field: 'options',
+        focusId: `admin-pack-opt-${firstEmptyIdx}`,
         message:
           kind === 'two_lies'
             ? 'Fill in all 3 statements for 2 Lies & 1 Truth.'
             : 'Fill in at least 2 options.',
       })
-      return null
     }
     if (mappedCorrect === -1) {
-      setFieldError({
+      return fail({
         field: 'options',
+        focusId: `admin-pack-opt-${wanted}`,
         message: 'Mark a filled-in option as the correct answer.',
       })
-      return null
     }
     return { ...base, kind, options: cleaned, correctIndex: mappedCorrect }
   }
@@ -295,11 +339,11 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   const buildQuizItem = (): PartyPackQuizItem | null => {
     const cleanPrompt = prompt().trim().slice(0, 200)
     if (cleanPrompt.length < 4) {
-      setFieldError({
+      return fail({
         field: 'prompt',
+        focusId: 'admin-pack-prompt',
         message: 'Enter a question of at least 4 characters.',
       })
-      return null
     }
     const base = {
       id: props.editingItem?.id ?? nextItemId('q'),
@@ -316,11 +360,11 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   const buildDebateItem = (): PartyPackDebateItem | null => {
     const cleanStatement = statement().trim().slice(0, 180)
     if (cleanStatement.length < 6) {
-      setFieldError({
+      return fail({
         field: 'statement',
+        focusId: 'admin-pack-statement',
         message: 'Enter a debate statement of at least 6 characters.',
       })
-      return null
     }
     const cleanA = stanceA().trim().slice(0, 60) || 'FOR'
     const cleanB = stanceB().trim().slice(0, 60) || 'AGAINST'
@@ -347,6 +391,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
   const slotIndexes = (): number[] =>
     quizKind() === 'two_lies' ? [0, 1, 2] : [0, 1, 2, 3]
 
+  const filledOptionCount = (): number =>
+    slotIndexes().filter((idx) => (options()[idx] ?? '').trim() !== '').length
+
   return (
     <form
       class={styles.composer}
@@ -359,189 +406,125 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
           {props.editingIndex !== null
             ? `Editing entry #${props.editingIndex + 1}`
             : props.gameId === 'quiz'
-              ? 'Add quiz question'
-              : 'Add debate prompt'}
+              ? 'New question'
+              : 'New debate prompt'}
         </h4>
-        <Show when={props.editingIndex !== null}>
-          <button
-            type="button"
-            class={styles.subtleButton}
-            onClick={() => {
-              resetFields()
-              props.onCancelEdit()
-            }}
-          >
-            Cancel edit
-          </button>
-        </Show>
       </div>
 
       <Show
         when={props.gameId === 'quiz'}
         fallback={
-          <div class={styles.fieldStack}>
-            <div class={styles.field}>
-              <label for="admin-pack-statement">Debate statement</label>
-              <textarea
-                id="admin-pack-statement"
-                rows={2}
-                maxlength={180}
-                value={statement()}
-                placeholder="e.g. Pineapple belongs on pizza."
-                onInput={(e) => {
-                  setStatement(e.currentTarget.value)
-                  if (fieldError()?.field === 'statement') setFieldError(null)
-                }}
-              />
-              <Show when={fieldError()?.field === 'statement'}>
-                <p class={styles.fieldError} role="alert">
-                  {fieldError()!.message}
-                </p>
-              </Show>
-            </div>
-
-            <div class={styles.twinGrid}>
-              <div class={styles.field}>
-                <label for="admin-pack-stance-a">Stance A (FOR)</label>
-                <input
-                  id="admin-pack-stance-a"
-                  type="text"
-                  maxlength={60}
-                  value={stanceA()}
-                  placeholder="Defend it"
-                  onInput={(e) => setStanceA(e.currentTarget.value)}
-                />
-              </div>
-              <div class={styles.field}>
-                <label for="admin-pack-stance-b">Stance B (AGAINST)</label>
-                <input
-                  id="admin-pack-stance-b"
-                  type="text"
-                  maxlength={60}
-                  value={stanceB()}
-                  placeholder="Attack it"
-                  onInput={(e) => setStanceB(e.currentTarget.value)}
-                />
-              </div>
-            </div>
-
-            <Show
-              when={showDebateHints()}
-              fallback={
-                <button
-                  type="button"
-                  class={styles.chipButton}
-                  onClick={() => setShowDebateHints(true)}
-                >
-                  + Add debate hints (optional)
-                </button>
-              }
-            >
-              <div class={styles.twinGrid}>
-                <div class={styles.field}>
-                  <label for="admin-pack-hints-a">Hints A (one per line)</label>
-                  <textarea
-                    id="admin-pack-hints-a"
-                    rows={2}
-                    value={hintsA()}
-                    placeholder="Up to 3 hints for stance A"
-                    onInput={(e) => setHintsA(e.currentTarget.value)}
-                  />
-                </div>
-                <div class={styles.field}>
-                  <label for="admin-pack-hints-b">Hints B (one per line)</label>
-                  <textarea
-                    id="admin-pack-hints-b"
-                    rows={2}
-                    value={hintsB()}
-                    placeholder="Up to 3 hints for stance B"
-                    onInput={(e) => setHintsB(e.currentTarget.value)}
-                  />
-                </div>
-              </div>
-            </Show>
-          </div>
+          <DebateComposerFields
+            statement={statement()}
+            stanceA={stanceA()}
+            stanceB={stanceB()}
+            hintsA={hintsA()}
+            hintsB={hintsB()}
+            showHints={showDebateHints()}
+            statementError={errorFor('statement')}
+            onStatementRef={(el) => {
+              statementRef = el
+            }}
+            onStatementChange={(val) => {
+              setStatement(val)
+              clearErrorIf('statement')
+            }}
+            onStanceAChange={setStanceA}
+            onStanceBChange={setStanceB}
+            onHintsAChange={setHintsA}
+            onHintsBChange={setHintsB}
+            onOpenHints={() => setShowDebateHints(true)}
+          />
         }
       >
-        <div class={styles.fieldStack}>
-          <div
-            class={styles.kindRow}
-            role="radiogroup"
-            aria-label="Question format"
-          >
-            <For each={QUIZ_KINDS}>
-              {(k) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={quizKind() === k.id}
-                  class={styles.kindButton}
-                  classList={{ [styles.kindButtonActive]: quizKind() === k.id }}
-                  onClick={() => {
-                    setQuizKind(k.id)
-                    if (k.id === 'two_lies' && correctIndex() > 2) {
-                      setCorrectIndex(0)
-                    }
-                    setFieldError(null)
-                  }}
-                >
-                  {k.label}
-                </button>
-              )}
-            </For>
-          </div>
+        <div class={lf.lfTrack} role="radiogroup" aria-label="Question format">
+          <For each={QUIZ_KINDS}>
+            {(k) => (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={quizKind() === k.id}
+                class={lf.lfSeg}
+                classList={{ [lf.lfSegActive]: quizKind() === k.id }}
+                onClick={() => {
+                  setQuizKind(k.id)
+                  if (k.id === 'two_lies' && correctIndex() > 2) {
+                    setCorrectIndex(0)
+                  }
+                  setFieldError(null)
+                }}
+              >
+                {k.label}
+              </button>
+            )}
+          </For>
+        </div>
 
-          <div class={styles.field}>
-            <label for="admin-pack-prompt">Question</label>
-            <textarea
-              id="admin-pack-prompt"
-              rows={2}
-              maxlength={200}
-              value={prompt()}
-              placeholder="Write the quiz question..."
-              onInput={(e) => {
-                setPrompt(e.currentTarget.value)
-                if (fieldError()?.field === 'prompt') setFieldError(null)
-              }}
-            />
-            <Show when={fieldError()?.field === 'prompt'}>
-              <p class={styles.fieldError} role="alert">
-                {fieldError()!.message}
-              </p>
-            </Show>
-          </div>
+        <div class={lf.lfPath}>
+          <OrbitalLine
+            icon="question"
+            answered={prompt().trim().length >= 4}
+            wrong={errorFor('prompt') !== undefined}
+            error={errorFor('prompt')}
+          >
+            <div class={`${lf.lfRow} ${lf.lfTitleRow}`}>
+              <textarea
+                ref={promptRef}
+                id="admin-pack-prompt"
+                class={`${lf.lfTextarea} ${lf.lfTitleInput}`}
+                rows={1}
+                maxlength={200}
+                value={prompt()}
+                placeholder="Write your question..."
+                aria-label="Question"
+                onInput={(e) => {
+                  setPrompt(e.currentTarget.value)
+                  autoSizeTextarea(e.currentTarget)
+                  clearErrorIf('prompt')
+                }}
+              />
+              <span class={lf.lfTag}>Question</span>
+            </div>
+          </OrbitalLine>
 
           <Show when={quizKind() === 'choice' || quizKind() === 'two_lies'}>
-            <div class={styles.field}>
-              <span class={styles.fieldSubLabel}>
+            <OrbitalLine
+              icon="options"
+              answered={
+                filledOptionCount() >= (quizKind() === 'two_lies' ? 3 : 2)
+              }
+              wrong={errorFor('options') !== undefined}
+              error={errorFor('options')}
+            >
+              <div class={lf.lfOptsHead}>
                 {quizKind() === 'two_lies'
-                  ? 'Select the letter of the ONE true statement'
-                  : 'Select the letter of the correct answer'}
-              </span>
-              <div class={styles.optionRows}>
+                  ? 'Tap a letter to mark the ONE true statement'
+                  : 'Tap a letter to mark the correct answer'}
+              </div>
+              <div class={lf.lfOpts}>
                 <For each={slotIndexes()}>
                   {(slotIdx) => (
                     <div
-                      class={styles.optionRow}
+                      class={lf.lfOptRow}
                       classList={{
-                        [styles.optionRowCorrect]: correctIndex() === slotIdx,
+                        [lf.lfOptRowCorrect]: correctIndex() === slotIdx,
                       }}
                     >
                       <button
                         type="button"
-                        class={styles.optionLetter}
+                        class={lf.lfOptPick}
                         aria-pressed={correctIndex() === slotIdx}
                         aria-label={`Mark ${LETTERS[slotIdx]} correct`}
                         onClick={() => {
                           setCorrectIndex(slotIdx)
-                          if (fieldError()?.field === 'options') {
-                            setFieldError(null)
-                          }
+                          clearErrorIf('options')
                         }}
                       >
                         {LETTERS[slotIdx]}
                       </button>
                       <input
+                        id={`admin-pack-opt-${slotIdx}`}
+                        class={lf.lfInput}
                         type="text"
                         maxlength={120}
                         value={options()[slotIdx] ?? ''}
@@ -554,141 +537,212 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
                           setOptionAt(slotIdx, e.currentTarget.value)
                         }
                       />
+                      <span class={lf.lfOptBadge}>Correct</span>
                     </div>
                   )}
                 </For>
               </div>
-              <Show when={fieldError()?.field === 'options'}>
-                <p class={styles.fieldError} role="alert">
-                  {fieldError()!.message}
-                </p>
-              </Show>
-            </div>
+            </OrbitalLine>
           </Show>
 
           <Show when={quizKind() === 'type'}>
-            <div class={styles.field}>
-              <label for="admin-pack-answer">
-                Accepted answers (comma-separated)
-              </label>
-              <input
-                id="admin-pack-answer"
-                type="text"
-                maxlength={80}
-                value={answerText()}
-                placeholder="e.g. Zagreb, Grad Zagreb"
-                onInput={(e) => {
-                  setAnswerText(e.currentTarget.value)
-                  if (fieldError()?.field === 'answer') setFieldError(null)
-                }}
-              />
-              <Show when={fieldError()?.field === 'answer'}>
-                <p class={styles.fieldError} role="alert">
-                  {fieldError()!.message}
-                </p>
-              </Show>
-            </div>
+            <OrbitalLine
+              icon="answer"
+              answered={answerText().trim() !== ''}
+              wrong={errorFor('answer') !== undefined}
+              error={errorFor('answer')}
+            >
+              <div class={lf.lfRow}>
+                <input
+                  id="admin-pack-answer"
+                  class={lf.lfInput}
+                  type="text"
+                  maxlength={80}
+                  value={answerText()}
+                  placeholder="Accepted answers, comma-separated (e.g. Zagreb, Grad Zagreb)"
+                  aria-label="Accepted answers (comma-separated)"
+                  onInput={(e) => {
+                    setAnswerText(e.currentTarget.value)
+                    clearErrorIf('answer')
+                  }}
+                />
+                <span class={lf.lfTag}>Answer</span>
+              </div>
+            </OrbitalLine>
           </Show>
 
           <Show when={quizKind() === 'estimate'}>
-            <div class={styles.quadGrid}>
-              <div class={styles.field}>
-                <label for="admin-pack-est-ans">Target number</label>
-                <input
-                  id="admin-pack-est-ans"
-                  type="number"
-                  step="any"
-                  value={estAnswer()}
-                  placeholder="1991"
-                  onInput={(e) => {
-                    setEstAnswer(e.currentTarget.value)
-                    if (fieldError()?.field === 'estimate') setFieldError(null)
-                  }}
-                />
+            <OrbitalLine
+              icon="answer"
+              answered={estAnswer().trim() !== ''}
+              wrong={errorFor('estimate') !== undefined}
+              error={errorFor('estimate')}
+            >
+              <div class={lf.lfTwin}>
+                <div class={`${lf.lfSlot} ${lf.lfSlotMain}`}>
+                  <input
+                    id="admin-pack-est-ans"
+                    class={`${lf.lfInput} ${lf.lfNum}`}
+                    type="number"
+                    step="any"
+                    value={estAnswer()}
+                    placeholder="Target number (e.g. 1991)"
+                    aria-label="Target number"
+                    onInput={(e) => {
+                      setEstAnswer(e.currentTarget.value)
+                      clearErrorIf('estimate')
+                      clearErrorIf('estimate-range')
+                    }}
+                  />
+                  <span class={lf.lfTag}>Exact number</span>
+                </div>
+                <div class={`${lf.lfSlot} ${lf.lfSlotSide}`}>
+                  <input
+                    id="admin-pack-est-unit"
+                    class={lf.lfInput}
+                    type="text"
+                    maxlength={24}
+                    value={estUnit()}
+                    placeholder="km, years, %"
+                    aria-label="Unit"
+                    onInput={(e) => setEstUnit(e.currentTarget.value)}
+                  />
+                  <span class={lf.lfTag}>Unit</span>
+                </div>
               </div>
-              <div class={styles.field}>
-                <label for="admin-pack-est-unit">Unit</label>
-                <input
-                  id="admin-pack-est-unit"
-                  type="text"
-                  maxlength={24}
-                  value={estUnit()}
-                  placeholder="km, yr, %"
-                  onInput={(e) => setEstUnit(e.currentTarget.value)}
-                />
+            </OrbitalLine>
+
+            <OrbitalLine
+              icon="number"
+              answered={estMin().trim() !== '' || estMax().trim() !== ''}
+              wrong={errorFor('estimate-range') !== undefined}
+              error={errorFor('estimate-range')}
+            >
+              <div class={lf.lfTwin}>
+                <div class={lf.lfSlot}>
+                  <input
+                    id="admin-pack-est-min"
+                    class={`${lf.lfInput} ${lf.lfNum}`}
+                    type="number"
+                    step="any"
+                    value={estMin()}
+                    placeholder="Min (auto)"
+                    aria-label="Min"
+                    onInput={(e) => {
+                      setEstMin(e.currentTarget.value)
+                      clearErrorIf('estimate-range')
+                    }}
+                  />
+                  <span class={lf.lfTag}>Min</span>
+                </div>
+                <div class={lf.lfSlot}>
+                  <input
+                    id="admin-pack-est-max"
+                    class={`${lf.lfInput} ${lf.lfNum}`}
+                    type="number"
+                    step="any"
+                    value={estMax()}
+                    placeholder="Max (auto)"
+                    aria-label="Max"
+                    onInput={(e) => {
+                      setEstMax(e.currentTarget.value)
+                      clearErrorIf('estimate-range')
+                    }}
+                  />
+                  <span class={lf.lfTag}>Max</span>
+                </div>
               </div>
-              <div class={styles.field}>
-                <label for="admin-pack-est-min">Min</label>
-                <input
-                  id="admin-pack-est-min"
-                  type="number"
-                  step="any"
-                  value={estMin()}
-                  placeholder="Auto"
-                  onInput={(e) => setEstMin(e.currentTarget.value)}
-                />
-              </div>
-              <div class={styles.field}>
-                <label for="admin-pack-est-max">Max</label>
-                <input
-                  id="admin-pack-est-max"
-                  type="number"
-                  step="any"
-                  value={estMax()}
-                  placeholder="Auto"
-                  onInput={(e) => setEstMax(e.currentTarget.value)}
-                />
-              </div>
-            </div>
-            <Show when={fieldError()?.field === 'estimate'}>
-              <p class={styles.fieldError} role="alert">
-                {fieldError()!.message}
-              </p>
-            </Show>
+            </OrbitalLine>
           </Show>
 
-          <Show
-            when={showQuizExtras()}
-            fallback={
-              <button
-                type="button"
-                class={styles.chipButton}
-                onClick={() => setShowQuizExtras(true)}
-              >
-                + Add hint or explanation (optional)
-              </button>
-            }
-          >
-            <div class={styles.twinGrid}>
-              <div class={styles.field}>
-                <label for="admin-pack-hint">Hint</label>
+          <Show when={showHint()}>
+            <OrbitalLine icon="hint" answered={hint().trim() !== ''} reveal>
+              <div class={lf.lfRow}>
                 <input
                   id="admin-pack-hint"
+                  class={lf.lfInput}
                   type="text"
                   maxlength={140}
                   value={hint()}
-                  placeholder="Short clue for players"
+                  placeholder="Optional clue for players..."
+                  aria-label="Hint"
                   onInput={(e) => setHint(e.currentTarget.value)}
                 />
+                <span class={lf.lfTag}>Hint</span>
               </div>
-              <div class={styles.field}>
-                <label for="admin-pack-expl">Explanation</label>
+            </OrbitalLine>
+          </Show>
+
+          <Show when={showExplanation()}>
+            <OrbitalLine
+              icon="note"
+              answered={explanation().trim() !== ''}
+              reveal
+            >
+              <div class={lf.lfRow}>
                 <input
                   id="admin-pack-expl"
+                  class={lf.lfInput}
                   type="text"
                   maxlength={240}
                   value={explanation()}
-                  placeholder="Shown on reveal"
+                  placeholder="Short note shown on reveal..."
+                  aria-label="Explanation"
                   onInput={(e) => setExplanation(e.currentTarget.value)}
                 />
+                <span class={lf.lfTag}>Explanation</span>
               </div>
-            </div>
+            </OrbitalLine>
           </Show>
         </div>
+
+        <Show when={!showHint() || !showExplanation()}>
+          <div class={lf.lfMore}>
+            <Show when={!showHint()}>
+              <button
+                type="button"
+                class={lf.lfChip}
+                onClick={() => {
+                  setShowHint(true)
+                  queueMicrotask(() => focusFieldById('admin-pack-hint'))
+                }}
+              >
+                + Add hint
+              </button>
+            </Show>
+            <Show when={!showExplanation()}>
+              <button
+                type="button"
+                class={lf.lfChip}
+                onClick={() => {
+                  setShowExplanation(true)
+                  queueMicrotask(() => focusFieldById('admin-pack-expl'))
+                }}
+              >
+                + Add explanation
+              </button>
+            </Show>
+          </div>
+        </Show>
       </Show>
 
       <div class={styles.composerFoot}>
-        <button type="submit" class={styles.primaryButton}>
+        <Show when={props.editingIndex !== null}>
+          <button
+            type="button"
+            class={lf.lfWordBtn}
+            onClick={() => {
+              resetFields()
+              props.onCancelEdit()
+            }}
+          >
+            Cancel edit
+          </button>
+        </Show>
+        <button
+          type="submit"
+          class={`${styles.primaryButton} ${styles.commitBtn}`}
+        >
           {props.editingIndex !== null ? 'Update entry' : 'Add entry to pack'}
         </button>
       </div>
