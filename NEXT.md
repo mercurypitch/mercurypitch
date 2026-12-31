@@ -11070,3 +11070,16 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **German after both**: `COMMIT-4.txt`, `merge-message-4.txt`, `PR-BODY-4.md` in `$S/german-release/` are ready (German's file 325,092 bytes, 90,861 gzipped; first file +8,676, 1,482 gzipped).
 - **The two checklist pages** now say that the APK holds English, Spanish, French and Italian, and that the German should be read first in its own build (Android does not go back to an older one).
 - **Croatian**: `$S/i18n-hr/{make-hard.py,HARD.md}` made from the hand-back (8 limits, 72 hard rows); `start-draft.py hr 1..5` works. **Small change under way: `feat/native-v1-hr-signs` = e97a729c4** in `/home/user/wt/hr-signs` (Croatian's no-break spaces and every language's own quotation marks in the catalog checks, "12 s" held together in every language, "kB"), lanes `$S/hr-signs/lane-{a,b}.sh`, results `$S/hr-signs/gates/`.
+
+## 31 Dec, 01:17 UTC: work again after the weekly limit (it held from 27 Dec 21:41 to 31 Dec 01:00)
+
+- The container was restarted: no servers, no lanes from before. The hourly check's prompt is short now.
+- **Italian #1835**: rebased onto main c05b354b9 = 3bafc43e229a87421966da41b44b78ab0555269b (before: refs/keep/italian-3585055589), pushed 01:15, final text set. On it: tsc, app, validate, i18n (250 in 9 files), store build
+  (es, fr, it for each of 222 surfaces), appcat exit 0; suite 4,312 of 4,315 in 381 files (the three known); logs `$S/italian-release/gates-now/`. Last look in the build without German: 0 of 64 pictures changed. Sideways: 1,235 different
+  pictures of a turned phone, all looked at. `wait-checks` runs. When `clean`: merge with `$S/italian-release/merge-message-3.txt`.
+- **main since the French merge** (38 commits of another session: party games, playlist sync, the website's first start): no file under apps/mercurypitch changed, no message file; what they put into the Karaoke studio page stands behind
+  IS_NATIVE_BUILD. No new English on the phone. The red "Mercury Pitch Mobile" run of 27 Dec 21:28 is the Mac alone (none free in 15 minutes); its Android build passed. Tags since: v0.9.40, no new mp-v tag.
+- **hr-signs**: the red test was `src/tests/exercise-numbers-spanish.test.tsx` (a plain space in "42 s"); mended, rebased = 07bf8661a791ed3033063258c2c7ef38ef837457 (before: refs/keep/hr-signs-e97a729c4), lanes a2 and b2 run since 01:15
+  (`$S/hr-signs/gates-2/`). Left: look at the Sing take card (`part3` of the walk: sing-take.png) at 320 and 360 px from its store build, fill `@@CHECKED@@` in `$S/hr-signs/PR-BODY.md`, push, pull request.
+- **Croatian glossary, second reader** `(builder)`: resumed 01:10 with SendMessage.
+- German's own lines for after the Italian merge: `$S/german-release/german-alone.patch` (11 files); old head kept as refs/keep/german-23a93c4f6.
