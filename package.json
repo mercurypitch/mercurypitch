@@ -1,6 +1,6 @@
 {
   "name": "mercury-pitch",
-  "version": "0.9.40",
+  "version": "0.9.41",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.12.0",

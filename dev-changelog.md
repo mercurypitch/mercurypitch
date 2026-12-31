@@ -9,6 +9,106 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.41] - 2026-12-31
+
+22 commits on `main` since `v0.9.40` (`90a76d0a6`), up to `72de15cba` plus this
+release commit. Ships `.mpplay` Google Drive playlist sync and TV batch
+queueing, Kviz na Eks Tactical Mode, Content Studio Party Games live packs CMS
+(`0077_party_game_packs.sql`), lazy Dexie loading on Voice Mirror and Break a
+glass, auth confirmation and session-scoping alignment, Worker OpenTelemetry
+log export with periodic operational diagnostics (`0078_admin_request_log.sql`),
+and native/i18n catalog work (Italian in the native store build; Croatian
+catalogs completed on `main`, not yet enabled in any build; `WEB_LOCALES`
+remains `['en']`).
+
+### At the tag
+
+- **Database migrations `0077_party_game_packs.sql` (#1858) and
+  `0078_admin_request_log.sql` (#1854).** Both are additive (`CREATE TABLE IF
+NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`): `party_game_packs` (with a
+  `revision` column and JSON items) for versioned live Party Games content
+  packs, plus `adminRequestLog`, `diagnosticsAlertState`, and
+  `idx_creditLedger_reason_createdAt` for admin request logging and 15-minute
+  operational health checks. Applied automatically by `deploy-db.yml` before
+  the prod DB worker deploys.
+- **Privacy Notice `mp-v0.1.39` (`about.mercurypitch.com/privacy/`).** Shipped
+  ahead of this tag on `disjoint-colliders` (`ae4ecb85`) so sections 9, 10, 11,
+  and 14 cover the 7-day Axiom EU Central 1 (Frankfurt) diagnostic log export,
+  15-minute aggregate service totals, and 7-day `/24` and `/64` shortened
+  `adminRequestLog`.
+- **Production secrets & strict Access.** `ACCESS_STRICT=1` is active and
+  `ADMIN_KEY` is retired on both `mercury-pitch-db-dev` and `mercury-pitch-db`,
+  and `AXIOM_API_TOKEN`, `AXIOM_DATASET`, and `AXIOM_EDGE_URL` are configured
+  on both environments alongside the Cloudflare `axiom-logs` destination.
+- **Social cards.** `pnpm run og:versions` confirms all OG card hashes match on
+  disk.
+
+### Karaoke Party & Party Games (`workers/party-worker`, `workers/games-worker`)
+
+- **Portable `.mpplay` karaoke playlists & Drive sync (#1851, #1856).**
+  Portable `.mpplay` export/import and Google Drive sync from Karaoke Studio,
+  committed OAuth return handling and `.mpplay` status in Settings -> Sync ->
+  Google Drive, automatic playlist discovery in Karaoke Party, atomic
+  append/replace batch queueing, singer auto-claim, adaptive TV cache
+  budgeting, and a 5-song sliding staging window.
+- **Content Studio Party Games packs CMS & live delivery (#1858).** Admin CMS
+  and versioned D1 pack delivery for Bez Filtera and Kviz na Eks with DO cache
+  coordination, batched item mutations, and round-robin pack selection.
+- **Kviz na Eks Tactical Mode (#1861).** Enabled by default on Kviz na Eks with
+  12 balanced character abilities, grace windows, and host toggle back to
+  classic scoring.
+- **Quiz voiceover, timers & active room switching (#1857, #1859).** Stabilized
+  quiz voiceover playback and blocked-audio priming, keep-awake handling,
+  centered debate countdown ring, autosave guards, and active room switching.
+
+### Auth, cloud separation & Worker diagnostics (`src/`, `workers/db-worker`, `workers/jam-worker`)
+
+- **Auth confirmation, fresh-session checks & UVR session scoping (#1855).**
+  `GET /api/auth/verify-email` renders an explicit confirmation form (`POST`)
+  with `Referrer-Policy: same-origin` and scoped `form-action`; passkey
+  enrollment/deletion and 2FA setup/enablement require a fresh direct session
+  (within 10 minutes) or password/second-factor re-verification, with inline
+  passkey removal confirmation when step-up is needed; shared-IP auth rate
+  limits refund one count on valid proof; OAuth and email `returnTo` origins
+  are scoped per environment; shared `perkGrants` purge atomically on prod
+  account deletion and fail closed on snapshot errors; RunPod UVR sessions use
+  capability-signed IDs; `public/_headers` drops `'unsafe-eval'` from
+  `script-src` while writing pre-packed TypeGPU buffers directly via
+  `device.queue.writeBuffer`.
+- **Worker OpenTelemetry log export & periodic diagnostics sweep (#1854).**
+  Enables `observability.logs` (`axiom-logs`, `invocation_logs: false`,
+  `traces.enabled: false`, `redact_query_string: true`) on `dev` and `prod` for
+  the site, DB, and Jam workers; removes room codes, display names, and peer
+  IDs from Jam room logs; records admin credential outcomes in
+  `adminRequestLog` with `/24` and `/64` prefix normalization, body-based
+  supporter member revocation, and email masking; and runs a `*/15 * * * *`
+  `diagnostics-sweep` cron (plus `POST /api/admin/diagnostics-sweep`) covering
+  indexed D1 checks, optional Cloudflare audit/D1 volume checks, aggregate
+  Axiom health summaries, and atomic cooldown-backed operator alerts.
+
+### Web studio performance, onboarding & native/i18n
+
+- **Lazy database loading on Voice Mirror and Break a glass (#1873).**
+  `voiceprint-service` and the glass room load Dexie and take persistence on
+  first save/keep rather than initial render, trimming initial JS before first
+  paint (Voice Mirror 448 -> 315 KB, glass room 407 -> 267 KB) with lowered
+  bundle ceilings.
+- **Welcome room-picker link (#1852).** Adds a direct "Pick a room" link on the
+  welcome screen (`BeatSky`) into Piano, Guitar, Drums, Karaoke, Ear Lab, and
+  other rooms.
+- **Room bar, tablature & level progression fixes (#1862, #1866, #1870).**
+  Tighter control spacing on phones narrower than 375 px so longer room names
+  fit; guitar string bends formatted in steps (`1½`) rather than semitones;
+  Merc no longer prompts for a next level from the final level; plural/count
+  and wording fixes across catalogs.
+- **Native store locales & Croatian catalogs (#1835, #1860, #1863, #1864,
+  #1865, #1867, #1868, #1869, #1872).** Italian (`it`) enabled in the native
+  store build (`LOCALES`, iOS `CFBundleLocalizations` / `it.lproj`, Android
+  `locales_config.xml`); Legend bottom-button backdrop made solid in the native
+  shell (#1872); narrow Progress tile padding and non-breaking unit spaces
+  (#1860, #1870); Croatian glossary and all five Croatian message catalog
+  batches merged on `main` (not yet enabled in any build).
+
 ## [0.9.40] - 2026-12-30
 
 220 commits on `main` since `v0.9.39` (`a31828260`, which cherry-picked six
