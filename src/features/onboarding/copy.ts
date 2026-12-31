@@ -12,7 +12,7 @@
 // dash; and the privacy line says where the sound stays, never what is not
 // uploaded (the owner's standing rule).
 
-import { GIFT_ARRIVES, giftCount } from '@/lib/launch-gift-copy'
+import { giftCount } from '@/lib/launch-gift-copy'
 
 /** Beat 1 (Sky): quiet link out for visitors looking for instruments, Ear Lab or Jam. */
 export const SKY_OTHER_ROOMS_PROMPT =
@@ -112,10 +112,11 @@ export const TWIN_NEXT_PLAN = 'Next, your plan: four taps, then where to start.'
 export const PRINTS_NEXT_PLAN = 'Make my plan'
 export const PRINTS_NEXT_MAP = 'See my map'
 
-// The gift's own words are shared with the Voice Mirror's account ask, so
-// they live in src/lib/launch-gift-copy.ts; re-exported here so the beats
-// keep importing every line from this one file.
-export { GIFT_BODY, giftTitle } from '@/lib/launch-gift-copy'
+// The gift's own words are shared with the Voice Mirror's account ask: its
+// title is src/lib/launch-gift-copy.ts's, re-exported here, and the lines
+// under the title and under Keep's button are LAUNCH_GIFT's
+// (src/lib/launch-gift.messages.ts).
+export { giftTitle } from '@/lib/launch-gift-copy'
 
 /** The Map, for an account whose gift is waiting to be claimed. */
 export function mapGiftWaiting(credits: number): string {
@@ -135,6 +136,3 @@ export const KARAOKE_GIFT_TAG = 'Launch gift'
 
 /** The Map's way back to Keep, while the gift is on offer. */
 export const MAP_KEEP_GIFT_LINK = 'Save it and get the launch gift'
-
-/** Under Keep's button while the gift is on offer: when it lands. */
-export const KEEP_GIFT_CAPTION = GIFT_ARRIVES

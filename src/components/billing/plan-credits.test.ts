@@ -13,7 +13,8 @@
 // screen dresses the gift differently from the other two.
 
 import { describe, expect, it } from 'vitest'
-import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
+import { giftTitle } from '@/lib/launch-gift-copy'
 import { formatPrice } from '@/lib/price-format'
 import type { CreditsInput } from './plan-credits'
 import { planCreditsLine } from './plan-credits'
@@ -66,7 +67,7 @@ describe('a new visitor', () => {
     expect(planCreditsLine(VISITOR)).toEqual({
       kind: 'gift',
       title: giftTitle(5),
-      sub: GIFT_ARRIVES,
+      sub: LAUNCH_GIFT.arrives,
     })
   })
 

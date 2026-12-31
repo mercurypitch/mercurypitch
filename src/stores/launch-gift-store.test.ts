@@ -420,6 +420,59 @@ describe('a sign-up made beside the gift', () => {
 
 // The header and the confirm banner call these without waiting on them, so a
 // failed read must end in no toast, never in an unhandled rejection.
+describe('in another language', () => {
+  /** The store of a page in German. */
+  const german = async (): Promise<typeof LaunchGiftStore> => {
+    const store = await freshStore()
+    const { loadLocale } = await import('@/lib/i18n/copy')
+    const { setAppLocale } = await import('@/lib/i18n/locale')
+    await loadLocale('de')
+    setAppLocale('de')
+    return store
+  }
+  /** A line without the marks that hold its words together. */
+  const plain = (line: unknown): string =>
+    String(line)
+      .replace(/\u00a0/g, ' ')
+      .replace(/\u2060/g, '')
+
+  it('says the gift waits for the confirm link, and what using it earns', async () => {
+    mocks.offer = { ...LAUNCH, offer: TERMS }
+    const store = await german()
+    expect(plain(store.signUpGiftMessage())).toBe(
+      'Bestätige deine E-Mail-Adresse, dann kannst du bis zu 5 Songs kostenlos in Gesang und Musik trennen. Nutze alle 5 bis zum 3. November, dann reicht dein nächstes Guthabenpaket für bis zu 30 Songs mehr.',
+    )
+  })
+
+  it('says the gift landed, and what it does here', async () => {
+    mocks.fetchBillingMe.mockResolvedValue(me([claimedAgo(MINUTE)]))
+    const store = await german()
+    await store.syncPromoClaims({ upgraded: true, verified: true })
+    expect(
+      mocks.showNotification.mock.calls.map(([line]) => plain(line)),
+    ).toEqual([
+      'Guthaben für bis zu 5 Songs ist da. Probier es in Karaoke Night aus.',
+    ])
+  })
+
+  it('says it behind a good confirm link too', async () => {
+    mocks.fetchBillingMe.mockResolvedValue(me([claimedAgo(MINUTE)]))
+    const store = await german()
+    expect(plain(await store.confirmedGiftMessage())).toBe(
+      'E-Mail-Adresse bestätigt. Guthaben für bis zu 5 Songs ist da.',
+    )
+  })
+
+  it('says that others have taken all of it', async () => {
+    const store = await german()
+    store.signUpGiftMessage()
+    mocks.offer = null
+    expect(plain(await store.confirmedGiftMessage())).toBe(
+      'Das Geschenk zum Start ist vergriffen. Dein Konto ist eingerichtet.',
+    )
+  })
+})
+
 describe('a read that fails', () => {
   it('leaves the header with nothing to say, and no rejection', async () => {
     const store = await freshStore()

@@ -30,7 +30,8 @@
 // A build that cannot take payment (the store build) gets no line at all.
 
 import type { PackPrice } from '@/lib/credit-facts'
-import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
+import { giftTitle } from '@/lib/launch-gift-copy'
 import { formatPrice, referencePriceLine } from '@/lib/price-format'
 import { UVR_BASE_MINUTES } from '../../../workers/db-worker/src/billing-core'
 import { creditCount } from './credit-cost-model'
@@ -67,7 +68,11 @@ const WHAT_A_CREDIT_BUYS = `One credit splits a song of up to ${UVR_BASE_MINUTES
 /** The gift, when a new visitor has one on offer. */
 function giftLine(gift: CreditsInput['gift']): CreditsLine | null {
   if (gift === null || gift.credits <= 0) return null
-  return { kind: 'gift', title: giftTitle(gift.credits), sub: GIFT_ARRIVES }
+  return {
+    kind: 'gift',
+    title: giftTitle(gift.credits),
+    sub: LAUNCH_GIFT.arrives,
+  }
 }
 
 /** A signed-in singer's line: what they hold, or where credits start. */

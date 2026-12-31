@@ -24,9 +24,9 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { FeaturedPromo } from '@/db/services/billing-service'
 import { LegendCaricature } from '@/features/mirror/LegendCaricature'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { cleanRange } from '@/lib/mirror/singer-match'
-import { KEEP_GIFT_CAPTION } from '../copy'
 import keep from '../keep.module.css'
 import styles from '../onboarding.module.css'
 import type { KeepChipKind, KeepChipTone } from './KeepChips'
@@ -180,7 +180,7 @@ export const BeatKeep: Component<BeatKeepProps> = (props) => {
           Create my free account
         </button>
         <Show when={props.gift !== null}>
-          <p class={keep.keepCaption}>{KEEP_GIFT_CAPTION}</p>
+          <p class={keep.keepCaption}>{LAUNCH_GIFT.arrives}</p>
         </Show>
       </div>
     </div>

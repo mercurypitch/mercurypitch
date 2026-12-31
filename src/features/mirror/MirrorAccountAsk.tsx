@@ -19,7 +19,8 @@ import { createSignal, createUniqueId, ErrorBoundary, lazy, onMount, Show, Suspe
 import type { FeaturedPromo } from '@/db/services/billing-service'
 import { formatDay } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
-import { GIFT_ARRIVES, GIFT_BODY, giftOfferLine, giftTitle, } from '@/lib/launch-gift-copy'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
+import { giftOfferLine, giftTitle } from '@/lib/launch-gift-copy'
 import type * as PromoStoreModule from '@/stores/promo-store'
 import { askForAccount, asksForAccount, hostDidNotLoad, hostFailed, hostWanted, signUpAsked, } from './account-ask'
 import { trackFunnel } from './funnel'
@@ -94,7 +95,7 @@ const AccountAsk: Component = () => {
         </p>
       </Show>
       <Show when={gift() !== null && !hostFailed()}>
-        <p class="mirror-keep-fine">{GIFT_ARRIVES}</p>
+        <p class="mirror-keep-fine">{LAUNCH_GIFT.arrives}</p>
       </Show>
     </section>
   )
@@ -125,7 +126,7 @@ const GiftLine: Component<{ promo: FeaturedPromo }> = (props) => {
         </Show>
       </p>
       <p class="mirror-keep-gift-line">{giftTitle(props.promo.credits)}</p>
-      <p class="mirror-keep-gift-body">{GIFT_BODY}</p>
+      <p class="mirror-keep-gift-body">{LAUNCH_GIFT.body}</p>
       <Show when={giftOfferLine(props.promo)}>
         {(line) => (
           <p class="mirror-keep-gift-offer" data-testid="gift-offer-line">

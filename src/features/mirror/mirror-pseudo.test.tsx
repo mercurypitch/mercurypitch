@@ -151,11 +151,14 @@ const GIVEN = [
   later(0),
   later(14),
   SINCE,
-  formatDay(Date.UTC(2027, 0, 1), {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }),
+  // The gift's last day, and the day its credits must be used by.
+  ...[1, 14].map((day) =>
+    formatDay(Date.UTC(2027, 0, day), {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }),
+  ),
   // The line of a change, a melody's name and the singer's own title are
   // worded before the results or a card is drawn. The first two have cases of
   // their own below, the third is legend-epithets-pseudo.test.tsx's.
@@ -167,15 +170,6 @@ const GIVEN = [
 
 const plainOf = (lines: readonly string[]): string[] =>
   lines.filter((line) => holdsPlain(line, GIVEN))
-
-/** What the launch gift is and does, in launch-gift-copy.ts's words. */
-const OF_OTHERS: Partial<Record<Screen, string[]>> = {
-  'the ask, with a gift until a day': [
-    'Up to 30 free song separations',
-    'Sing your favorite songs at Karaoke Night and see how you score.',
-    'Your gift arrives when your email is confirmed.',
-  ],
-}
 
 /** One run against the one before, for each thing the line can say. */
 const run = (
@@ -280,7 +274,7 @@ describe('Voice Mirror, in the pseudo-language', () => {
   it.each(Object.keys(SCREENS) as Screen[])('turns %s', async (name) => {
     const [before, after, plain] = turned(await SCREENS[name](), GIVEN)
     expect(after).toBe(before)
-    expect(plain).toEqual(OF_OTHERS[name] ?? [])
+    expect(plain).toEqual([])
   })
 
   it.each(Object.keys(RUN) as RunScreen[])('turns %s', async (name) => {
