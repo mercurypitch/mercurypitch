@@ -120,7 +120,9 @@ export type VoiceprintMessages = typeof EN
  *   since,       one line of 960 px that shrinks to 600 at 22 px: 91 for all
  *   spanMoved,   of it, with a day of seven ("28 Sept"), two dots and two
  *   scoreMoved,  numbers of two digits in each piece. A longer one runs into
- *   similar      the picture's sides
+ *   similar      the picture's sides. It is the whole line that has to fit:
+ *                German's scores are 30 and its `since` 22, French's `since`
+ *                27 and its scores 25, Italian's span 37 and its `since` 24
  *   sameAsLast   the same line at its full size, 600 at 40 px
  *
  * What is sent with the picture, and the line under the buttons, may be of
@@ -135,9 +137,9 @@ const BUDGETS = {
   like: 20,
   yourTwin: 29,
   typeRange: 30,
-  since: 26,
-  spanMoved: 33,
-  scoreMoved: 29,
+  since: 27,
+  spanMoved: 37,
+  scoreMoved: 30,
   similar: 20,
   sameAsLast: 47,
 } as const
@@ -145,6 +147,12 @@ const BUDGETS = {
 export const VOICEPRINT = /* @__PURE__ */ defineCopy(
   'i18n:voiceprint',
   EN,
-  {},
+  {
+    es: () => import('./voiceprint.messages.es'),
+    de: () => import('./voiceprint.messages.de'),
+    fr: () => import('./voiceprint.messages.fr'),
+    it: () => import('./voiceprint.messages.it'),
+    hr: () => import('./voiceprint.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

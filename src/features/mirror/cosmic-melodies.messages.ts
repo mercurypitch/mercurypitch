@@ -93,6 +93,12 @@ const BUDGETS = {
 export const COSMIC = /* @__PURE__ */ defineCopy(
   'i18n:cosmic',
   EN,
-  {},
+  {
+    es: () => import('./cosmic-melodies.messages.es'),
+    de: () => import('./cosmic-melodies.messages.de'),
+    fr: () => import('./cosmic-melodies.messages.fr'),
+    it: () => import('./cosmic-melodies.messages.it'),
+    hr: () => import('./cosmic-melodies.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

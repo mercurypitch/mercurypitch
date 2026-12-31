@@ -55,6 +55,12 @@ const BUDGETS = {
 export const TAKE_CUES = /* @__PURE__ */ defineCopy(
   'i18n:take-cues',
   EN,
-  {},
+  {
+    es: () => import('./take-cues.messages.es'),
+    de: () => import('./take-cues.messages.de'),
+    fr: () => import('./take-cues.messages.fr'),
+    it: () => import('./take-cues.messages.it'),
+    hr: () => import('./take-cues.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

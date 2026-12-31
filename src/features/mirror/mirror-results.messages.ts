@@ -250,6 +250,12 @@ const BUDGETS = {
 export const MIRROR_RESULTS = /* @__PURE__ */ defineCopy(
   'i18n:mirror-results',
   EN,
-  {},
+  {
+    es: () => import('./mirror-results.messages.es'),
+    de: () => import('./mirror-results.messages.de'),
+    fr: () => import('./mirror-results.messages.fr'),
+    it: () => import('./mirror-results.messages.it'),
+    hr: () => import('./mirror-results.messages.hr'),
+  },
   { budgets: BUDGETS },
 )
