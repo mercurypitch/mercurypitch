@@ -46,6 +46,12 @@ const BUDGETS = {
 export const STORE_CHIPS = /* @__PURE__ */ defineCopy(
   'i18n:store-chips',
   EN,
-  {},
+  {
+    es: () => import('./store-chips.messages.es'),
+    de: () => import('./store-chips.messages.de'),
+    fr: () => import('./store-chips.messages.fr'),
+    it: () => import('./store-chips.messages.it'),
+    hr: () => import('./store-chips.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

@@ -27,4 +27,10 @@ const EN = {
 
 export type CardShareMessages = typeof EN
 
-export const CARD_SHARE = /* @__PURE__ */ defineCopy('i18n:card-share', EN)
+export const CARD_SHARE = /* @__PURE__ */ defineCopy('i18n:card-share', EN, {
+  es: () => import('./card-share.messages.es'),
+  de: () => import('./card-share.messages.de'),
+  fr: () => import('./card-share.messages.fr'),
+  it: () => import('./card-share.messages.it'),
+  hr: () => import('./card-share.messages.hr'),
+})

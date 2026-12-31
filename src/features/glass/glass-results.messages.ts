@@ -77,6 +77,12 @@ const BUDGETS = {
 export const GLASS_RESULTS = /* @__PURE__ */ defineCopy(
   'i18n:glass-results',
   EN,
-  {},
+  {
+    es: () => import('./glass-results.messages.es'),
+    de: () => import('./glass-results.messages.de'),
+    fr: () => import('./glass-results.messages.fr'),
+    it: () => import('./glass-results.messages.it'),
+    hr: () => import('./glass-results.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

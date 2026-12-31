@@ -81,6 +81,12 @@ const BUDGETS = {
 export const MIC_PANEL = /* @__PURE__ */ defineCopy(
   'i18n:mic-panel',
   EN,
-  {},
+  {
+    es: () => import('./mic-panel.messages.es'),
+    de: () => import('./mic-panel.messages.de'),
+    fr: () => import('./mic-panel.messages.fr'),
+    it: () => import('./mic-panel.messages.it'),
+    hr: () => import('./mic-panel.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

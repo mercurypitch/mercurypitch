@@ -52,6 +52,12 @@ const BUDGETS = {
 export const GLASS_SINCE = /* @__PURE__ */ defineCopy(
   'i18n:glass-since',
   EN,
-  {},
+  {
+    es: () => import('./glass-since.messages.es'),
+    de: () => import('./glass-since.messages.de'),
+    fr: () => import('./glass-since.messages.fr'),
+    it: () => import('./glass-since.messages.it'),
+    hr: () => import('./glass-since.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

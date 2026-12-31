@@ -88,6 +88,12 @@ const BUDGETS = {
 export const GLASS_TAKES = /* @__PURE__ */ defineCopy(
   'i18n:glass-takes',
   EN,
-  {},
+  {
+    es: () => import('./glass-takes.messages.es'),
+    de: () => import('./glass-takes.messages.de'),
+    fr: () => import('./glass-takes.messages.fr'),
+    it: () => import('./glass-takes.messages.it'),
+    hr: () => import('./glass-takes.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

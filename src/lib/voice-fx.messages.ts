@@ -51,6 +51,12 @@ const BUDGETS = {
 export const VOICE_FX = /* @__PURE__ */ defineCopy(
   'i18n:voice-fx',
   EN,
-  {},
+  {
+    es: () => import('./voice-fx.messages.es'),
+    de: () => import('./voice-fx.messages.de'),
+    fr: () => import('./voice-fx.messages.fr'),
+    it: () => import('./voice-fx.messages.it'),
+    hr: () => import('./voice-fx.messages.hr'),
+  },
   { budgets: BUDGETS },
 )
