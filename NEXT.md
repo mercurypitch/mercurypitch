@@ -11455,3 +11455,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Running: page language a1fe2d108, Break a glass's languages ad02798fd, Voice Mirror's languages adcba0c55 (the three places).
 - MINE, a visible fault of today: the microphone hint ran off a phone's screen on Singing, Piano, Guitar ("Don't show again" with it): branch feat/mic-hint-two-lines, /home/user/wt/mic-hint; one rule overTheNotes in MicInsightHint.tsx, spec mic-hint-fits.spec.ts; scratch mic-hint/ (look.mjs measures 63 cases: 46 out before, 0 after). Text mic-hint/COMMIT.txt. Servers: 5605 (main's build), 5606 (its build).
 - next-copy-fix.md section 13: the Guitar tab's finds.
+
+## Thu 31 Dec, 17:19 UTC: #1890 open (the microphone hint); main's checks green again
+- #1890 (feat/mic-hint-two-lines, ba5423f9535c03bc8aa3c577ae79bbbf1bfc8ab8 on 57b3a4ac9): all gates green here; subscribed; wait-checks runs. When green and 0 threads: merge with mic-hint/merge-message.txt, compare the tree, remove the worktree, stop my servers 5605 and 5606.
+- main's PR Gate: SUCCESS on e7ba2cc5d (run 52992143099, 17:0x): the first with #1885.
+- GUITAR TAB: head is now 71731d005 (my amend: es and de lines of the bar shorter, German tryAgain "Nicht ganz"). Its reader's papers are ready: briefs/prompts/sent-reader-guitar.txt (made by i18n-next/tools/start-web-reader.py guitar), lists web-reader-guitar/list-{fr,it,hr}.md (web-lists.py). Start it (general-purpose, xhigh) when one of the three agents ends.
+- Hourly look 17:03: 0 answers on fr, it, de, hr; drafts 0 threads; limit allowed.
