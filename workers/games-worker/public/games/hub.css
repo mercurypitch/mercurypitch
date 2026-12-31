@@ -134,6 +134,10 @@ body {
     box-shadow 0.22s ease;
 }
 
+.game-card.has-active-room {
+  border-color: var(--accent-border);
+}
+
 .game-card:hover,
 .game-card:focus,
 .game-card.is-selected {

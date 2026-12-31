@@ -150,4 +150,93 @@ describe('recent-rooms', () => {
     expect(html).toContain('Karaoke Party')
     expect(html).toContain('6 pjesama')
   })
+
+  it('enforces 7-hour TTL, 4-room cap, malformed storage resilience, ended-room pruning, and cross-tab safety', async () => {
+    const base = 1_700_000_000_000
+    // Malformed JSON or non-array storage returns []
+    mem.set('mp-party-recent-rooms', '{not-json')
+    expect(readRecentRooms(base)).toEqual([])
+    mem.set('mp-party-recent-rooms', JSON.stringify({ nope: true }))
+    expect(readRecentRooms(base)).toEqual([])
+
+    // 4-room cap keeps newest 4 entries
+    const codes = ['AAAA2345', 'BBBB2345', 'CCCC2345', 'DDDD2345', 'EEEE2345']
+    codes.forEach((c, idx) =>
+      rememberRecentRoom(
+        { kind: 'games', code: c, gameId: 'quiz' },
+        base + idx * 1000,
+      ),
+    )
+    expect(readRecentRooms(base + 10_000).map((r) => r.code)).toEqual([
+      'EEEE2345',
+      'DDDD2345',
+      'CCCC2345',
+      'BBBB2345',
+    ])
+
+    // 7-hour TTL drops stale entries cleanly
+    const after7h = base + 7 * 60 * 60 * 1000 + 5000
+    expect(readRecentRooms(after7h)).toEqual([])
+
+    // Cross-tab addition during async probe is NOT clobbered when pruning an ended room
+    mem.clear()
+    rememberRecentRoom(
+      { kind: 'games', code: 'DEAD2345', gameId: 'quiz' },
+      base,
+    )
+    rememberRecentRoom(
+      { kind: 'games', code: 'LVEX2345', gameId: 'debate' },
+      base + 1000,
+    )
+
+    const fetcher = (async (url: string) => {
+      if (url === '/api/games/DEAD2345') {
+        // Simulate another tab adding a brand new party room while probe is in flight
+        rememberRecentRoom({ kind: 'party', code: 'NEWT2345' }, base + 2000)
+        return new Response(
+          JSON.stringify({
+            code: 'DEAD2345',
+            gameId: 'quiz',
+            phase: 'ended',
+            playerCount: 0,
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          code: 'LVEX2345',
+          gameId: 'debate',
+          phase: 'lobby',
+          playerCount: 2,
+        }),
+        { status: 200 },
+      )
+    }) as typeof fetch
+
+    const live = await probeLiveRecentRooms(fetcher, base + 3000)
+    expect(live.map((r) => r.code)).toEqual(['LVEX2345'])
+    // DEAD2345 pruned (phase: ended), LVEX2345 and NEWT2345 (added by other tab) preserved!
+    expect(readRecentRooms(base + 3000).map((r) => r.code)).toEqual([
+      'NEWT2345',
+      'LVEX2345',
+    ])
+
+    // Invalid saved TV code is rejected without fetching
+    mem.set(
+      'mp-games-tv',
+      JSON.stringify({ code: '../evil', tvToken: 't', hostToken: 'h' }),
+    )
+    mem.set(
+      'mp-party-tv',
+      JSON.stringify({ code: 'BAD', tvToken: 't', hostToken: 'h' }),
+    )
+    let fetched = 0
+    const tvRes = await probeSavedTvRooms((async () => {
+      fetched += 1
+      return new Response('', { status: 404 })
+    }) as typeof fetch)
+    expect(tvRes).toEqual({ games: null, party: null })
+    expect(fetched).toBe(0)
+  })
 })
