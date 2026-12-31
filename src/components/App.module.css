@@ -142,8 +142,11 @@
 }
 
 /* Four view tabs plus the full transport need a second row at ordinary
-   desktop content widths (the sidebar removes ~300px from the viewport). */
-@container (max-width: 1240px) {
+   desktop content widths (the sidebar removes ~300px from the viewport).
+   In one row they take 1386px: the tabs' 481 on either side of the centred
+   transport's 376, and 48 of gaps and padding. Any narrower, and the transport
+   covers the last tab. Longer words need more: measure again with them. */
+@container (max-width: 1386px) {
   .composeToolbar {
     grid-template-columns: 1fr;
     justify-items: center;
