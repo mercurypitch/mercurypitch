@@ -16,7 +16,7 @@ import type { OptionalDrawerState } from './collections-form'
 import { readDebateItemFromForm, readQuizItemFromForm, renderCollectionItemsList, renderDebateItemComposer, renderQuizItemComposer, } from './collections-form'
 import { autoSizeTextarea, bindEditorFocusHighlight, buildCollectionsMobileMenu, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, renderMetaHeaderHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
 import type { AccountIdentity, CollectionItem, PartyCollection, } from './collections-store'
-import { deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, saveLocalCollectionSync, savePartyCollection, writeLocalCollections, } from './collections-store'
+import { createLocalCollectionId, deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, saveLocalCollectionSync, savePartyCollection, writeLocalCollections, } from './collections-store'
 import { readGamesPrefs, readGamesRuntime } from './games-runtime'
 import { mountGamesGuideAndSettings } from './games-settings'
 import { mountMobileMenu } from './mobile-menu'
@@ -300,6 +300,13 @@ function fallbackDraftTitle(gameId: PlayableGameId): string {
 function autoSaveLocalDraft(): void {
   if (account.signedIn || draft === null) return
   syncMetaInputsToDraft()
+  const hasContent =
+    draft.title.trim() !== '' ||
+    draft.description.trim() !== '' ||
+    draft.items.length > 0
+  if (!hasContent) return
+  // Assign a stable ID before saving so retries when storage is full don't duplicate.
+  if (draft.id === '') draft.id = createLocalCollectionId()
   const res = saveLocalCollectionSync(draft, fallbackDraftTitle(draft.gameId))
   if (!res.ok) return
   const saved = res.collection
@@ -307,7 +314,6 @@ function autoSaveLocalDraft(): void {
   if (idx === -1) collections.unshift(saved)
   else collections[idx] = saved
   selectedId = saved.id
-  draft.id = saved.id
   draft.updatedAt = saved.updatedAt
   draft.source = saved.source
   dirty = false

@@ -331,6 +331,10 @@ select {
     border-color 0.14s ease;
 }
 
+.col-btn[hidden] {
+  display: none;
+}
+
 .col-btn:hover {
   background: rgba(255, 255, 255, 0.06);
 }

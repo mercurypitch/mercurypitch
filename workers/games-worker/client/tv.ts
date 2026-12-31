@@ -619,11 +619,14 @@ function bindEvents(): void {
   // mousedown + touchstart alongside pointerdown); only retry autoplay-blocked
   // reading voiceover on non-advancing taps/keys so Next Question never replays.
   const onPointerUnlock = (event: Event): void => {
-    cues.unlock()
-    quizVoice.prime()
     const target = event.target instanceof Element ? event.target : null
     const act =
       target?.closest('[data-action]')?.getAttribute('data-action') ?? null
+    // Let the mute button's click handler observe cues.isLocked() on first click
+    // so tapping the sound icon unlocks instead of muting on Chrome 53 / Safari 12.
+    if (act === 'mute') return
+    cues.unlock()
+    quizVoice.prime()
     if (shouldUnlockQuizVoiceForAction(act)) quizVoice.unlock(room)
   }
   const onKeyUnlock = (event: KeyboardEvent): void => {

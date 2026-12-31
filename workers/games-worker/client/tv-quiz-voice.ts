@@ -183,6 +183,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     })
     el.addEventListener('error', () => {
       if (playingRunId !== activeRunId) return
+      activeRunId += 1
       const failedPart = currentPart
       const failedPhase = currentPhase
       currentPart = null
@@ -198,7 +199,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   }
 
   function prime(): void {
-    if (audio !== null) return
+    if (hasAudioSrc) return
     const el = ensureAudio()
     try {
       el.load()

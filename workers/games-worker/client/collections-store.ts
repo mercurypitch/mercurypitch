@@ -143,6 +143,10 @@ export function writeLocalCollections(
   )
 }
 
+export function createLocalCollectionId(): string {
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
 /** Synchronous localStorage save (safe for pagehide / visibilitychange on iOS Safari). */
 export function saveLocalCollectionSync(
   col: Omit<PartyCollection, 'id' | 'updatedAt' | 'source'> & {
@@ -156,9 +160,7 @@ export function saveLocalCollectionSync(
   if (title === '') return { ok: false, error: 'Title is required' }
   const existing = readLocalCollections()
   const id =
-    col.id !== undefined && col.id !== ''
-      ? col.id
-      : `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+    col.id !== undefined && col.id !== '' ? col.id : createLocalCollectionId()
   const saved: PartyCollection = {
     id,
     gameId: col.gameId,

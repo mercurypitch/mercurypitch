@@ -229,11 +229,16 @@ describe('createQuizVoicePlayer', () => {
     expect(audio.removeSrcCalls).toBeGreaterThan(0)
     const pausesBefore = audio.pauseCalls
 
-    // Stale play() promise resolves late -> must stay stopped and never resume speaking.
+    // Stale play() promise resolves late -> must stay stopped, never resume speaking,
+    // and an unexpected late 'playing' event must also stay stopped.
     resolvePlay()
     await Promise.resolve()
-    expect(audio.pauseCalls).toBeGreaterThanOrEqual(pausesBefore)
+    expect(audio.src).toBe('')
     expect(player.isSpeaking()).toBe(false)
+    audio.emit('playing')
+    expect(audio.src).toBe('')
+    expect(player.isSpeaking()).toBe(false)
+    expect(audio.pauseCalls).toBe(pausesBefore)
   })
 
   it('does NOT kill a newly started clip B when an older stale play() from clip A resolves late', async () => {
@@ -301,7 +306,12 @@ describe('createQuizVoicePlayer', () => {
       clearTimer: clock.clearTimer,
     })
 
-    // 1. Audio element error during reading advances cleanly instead of stalling
+    // 1. Audio element error during reading advances ONCE even if play() also rejects
+    let rejectErrPlay: (err: Error) => void = () => {}
+    audio.nextPlayPromise = () =>
+      new Promise<void>((_res, rej) => {
+        rejectErrPlay = rej
+      })
     const q0 = makeQuizRoom({
       questionIndex: 0,
       questionId: 'q-aps-1',
@@ -309,6 +319,11 @@ describe('createQuizVoicePlayer', () => {
     })
     player.sync(q0)
     audio.emit('error')
+    rejectErrPlay(
+      Object.assign(new Error('load failed'), { name: 'AbortError' }),
+    )
+    await Promise.resolve()
+    await Promise.resolve()
     expect(onEnded).toHaveBeenCalledTimes(1)
 
     // 2. Non-autoplay play() rejection (e.g. NotSupportedError) advances cleanly
@@ -400,6 +415,11 @@ describe('createQuizVoicePlayer', () => {
     player.stop()
     player.stop()
     expect(audio.loadCalls).toBe(loadsBefore)
+
+    // Calling prime() AFTER an autoplay-blocked clip still calls load() inside a user gesture
+    // so Safari 12 / Chrome 53 unlock the already-created <audio> element!
+    player.prime()
+    expect(audio.loadCalls).toBe(loadsBefore + 1)
 
     // After reading finishes and answering starts with waitForRead=true, keep-awake resumes
     player.unlock(reading)
