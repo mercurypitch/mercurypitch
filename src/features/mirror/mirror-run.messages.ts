@@ -43,35 +43,12 @@ const EN = {
   back: 'Back',
 
   // ── The microphone ──
-  micTitle: 'One thing first',
-  // The browser is asking the visitor for the microphone.
-  waiting: 'Waiting for microphone permission…',
-  // The microphone is open and is being tried for two seconds.
-  checking: 'Checking your microphone. Say "ahh"…',
-  // Under it: what the device calls that microphone, "USB Mic".
-  listeningTo: 'Listening to: {microphone}',
-  // It opened, and next to nothing comes in.
-  quiet: "We're not hearing much from your microphone.",
-  // Then what to do, where the device has no other microphone.
+  // The screen that asks for it has the words of src/lib/mic-panel.messages.ts,
+  // which "Break glass with your voice" draws too. This line is Voice
+  // Mirror's alone: what to do when next to nothing comes in and the device
+  // has no other microphone, under `quiet` of that file.
   quietAdvice:
     "Close other apps that might be using the mic, check the microphone permission in your phone's browser settings, then test again.",
-  // And where it has. `{microphone}` is what the device calls the one in use,
-  // or `defaultInput` where it does not say.
-  picked:
-    "The browser picked {microphone}. If that's not the mic in front of you, switch it here and test again.",
-  defaultInput: 'a default input',
-  // Over the list of the microphones to pick from, and in it for one with no
-  // name.
-  microphone: 'Microphone',
-  testAgain: 'Test again',
-  continueAnyway: 'Continue anyway',
-  backToStart: 'Back to start',
-  // It did not open: the visitor or the browser said no, or the microphone
-  // they picked from the list would not start. Often the browser's reason
-  // stands there instead (mic-errors.messages.ts).
-  denied: 'Microphone access was denied. Allow mic access to continue.',
-  notOpened: 'Could not open that microphone.',
-  tryAgain: 'Try again',
 
   // ── A task ──
   // Which of the three it is, over its name. The siren up and the siren down
@@ -147,20 +124,15 @@ export type MirrorRunMessages = typeof EN
  * in the device's own font: here Inter.
  *
  *   overviewTitle   two lines of 700 at 27.2 px (13.4 px a character)
- *   micTitle, task, one line of the same. A second pushes the canvas of a
+ *   task,           one line of the same. A second pushes the canvas of a
  *   freeTitle       task down. `task` names a card of the overview too, which
  *                   holds 34
  *   holdCard,       a card's name on one line of 316 px, 600 at 16.3 px (8 px)
  *   matchCard
- *   letsGo,         a button on one line, 600 at 16.8 px (8.2 px).
- *   testAgain,      `tryAgain` and `backToStart` stand side by side up to 22
- *   continueAnyway, characters together, and one under the other past that
- *   backToStart,
- *   tryAgain,
+ *   letsGo,         a button on one line, 600 at 16.8 px (8.2 px)
  *   imReady,
  *   addAccuracy
  *   back, copyLink  a quiet button, 400 at 14.4 px (6.9 px)
- *   microphone      over the list, 400 at 10 px in capitals, 320 px wide
  *   taskOf          over a task's name, 400 at 13.6 px in capitals, 1.9 px
  *                   apart (10 px)
  *   noteOf          one line of 400 at 16 px (7.7 px)
@@ -170,21 +142,15 @@ export type MirrorRunMessages = typeof EN
  */
 const BUDGETS = {
   overviewTitle: 45,
-  micTitle: 24,
   task: 24,
   freeTitle: 24,
   holdCard: 34,
   matchCard: 34,
   letsGo: 33,
-  testAgain: 33,
-  continueAnyway: 33,
-  backToStart: 33,
-  tryAgain: 33,
   imReady: 33,
   addAccuracy: 33,
   back: 46,
   copyLink: 43,
-  microphone: 39,
   taskOf: 34,
   noteOf: 44,
   countIn: 46,

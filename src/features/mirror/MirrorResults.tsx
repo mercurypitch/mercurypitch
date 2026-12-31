@@ -14,6 +14,7 @@ import type { ShareStatus } from '@/lib/card-share'
 import { supportsImageClipboard } from '@/lib/card-share'
 import { formatFixed } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { MIC_PANEL } from '@/lib/mic-panel.messages'
 import type { FreeSingResult } from '@/lib/mirror/free-sing'
 import type { MirrorResult, RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
@@ -25,7 +26,6 @@ import type { MirrorEntryIntent } from './entry-intent'
 import { STORE_CHIP_EVENTS, trackFunnel } from './funnel'
 import { IconAlert, IconCheck, IconCopy, IconLink, IconMore, IconRocket, IconShare, IconSpark, } from './icons'
 import { MIRROR_RESULTS } from './mirror-results.messages'
-import { MIRROR_RUN } from './mirror-run.messages'
 import { MirrorAccountAsk } from './MirrorAccountAsk'
 import type { RevealMode } from './RevealCard'
 import { RevealCard } from './RevealCard'
@@ -100,7 +100,7 @@ export const FreeResults: Component<{
             <h2>{MIRROR_RESULTS.notEnough}</h2>
             <p class="mirror-dim">{MIRROR_RESULTS.quieterRoom}</p>
             <button class="mirror-cta" onClick={() => props.onAgain()}>
-              {MIRROR_RUN.tryAgain}
+              {MIC_PANEL.tryAgain}
             </button>
           </>
         }

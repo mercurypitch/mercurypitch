@@ -41,6 +41,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { keepMediaLocal } from '@/lib/local-media'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
+import { MIC_PANEL } from '@/lib/mic-panel.messages'
 import { CONF_MIN, hzToCents } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { F0Stream, PitchFrame } from '@/lib/pitch-f0-stream'
@@ -56,7 +57,6 @@ import { FxRackPanel } from './FxRackPanel'
 import type { CoachLine } from './glass-coach'
 import { COACH_START, coachFor, coachText, sameCoachLine } from './glass-coach'
 import { GLASS_LANDING } from './glass-landing.messages'
-import { GLASS_MIC } from './glass-mic.messages'
 import { GLASS_ROOM } from './glass-room.messages'
 import { GLASS_TAKES } from './glass-takes.messages'
 import type { LiveReadout } from './glass-widgets'
@@ -140,7 +140,7 @@ interface MicTrouble {
 function micTroubleLine({ error, at }: MicTrouble): string {
   const message = (error as MicError | null)?.message
   if (message !== undefined && message !== '') return message
-  return at === 'start' ? GLASS_MIC.refused : GLASS_MIC.notOpened
+  return at === 'start' ? MIC_PANEL.denied : MIC_PANEL.notOpened
 }
 
 /** The last visit's numbers and this one's, kept so that the line about them
