@@ -46,7 +46,7 @@ import { SingRoomStage } from '@/features/sing-room/SingRoomStage'
 import { GOOGLE_RETURN } from '@/lib/google-return.messages'
 import { IS_NATIVE_BUILD, NATIVE_PROGRESS, PIANO_GUITAR, } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
-import { MIC_FOR_CALIBRATION, WEB_SHELL } from '@/lib/web-shell.messages'
+import { WEB_SHELL } from '@/lib/web-shell.messages'
 import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/native-shell-store'
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
@@ -229,6 +229,7 @@ import { createMercurySingVoiceCommands } from '@/features/mercury-sing/mercury-
 import { mercurySingOpen } from '@/features/mercury-sing/mercury-sing-store'
 import { MercurySingStage } from '@/features/mercury-sing/MercurySingStage'
 import { autoCalibrateSensitivity } from '@/features/mic-feedback/auto-calibrate'
+import { MIC_FEEDBACK } from '@/features/mic-feedback/mic-feedback.messages'
 import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
 import { usePlaybackMicNudge } from '@/features/mic-feedback/usePlaybackMicNudge'
 import { useFirstLight } from '@/features/onboarding/useFirstLight'
@@ -2504,10 +2505,7 @@ const AppShell: Component<AppProps> = (props) => {
     if (!micActive()) {
       const ok = await practiceEngine.startMic()
       if (!ok) {
-        showNotification(
-          IS_NATIVE_BUILD ? MIC_FOR_CALIBRATION : WEB_SHELL.micForCalibration,
-          'warning',
-        )
+        showNotification(MIC_FEEDBACK.calibrateNeedsMic, 'warning')
         return
       }
     }

@@ -32,6 +32,7 @@ export const MESSAGES = registerCatalog('i18n:mic-feedback.it', {
   openMicSettings: 'Apri le impostazioni',
 
   // ── The check, from a Run button ──
+  calibrateNeedsMic: 'Accendi il microfono per calibrare la\u00a0sensibilità.',
   calibrating: 'Calibrazione: resta in silenzio per un\u00a0momento…',
   calibrated: select({
     quiet:

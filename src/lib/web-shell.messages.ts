@@ -15,14 +15,6 @@
 
 import { defineCopy } from '@/lib/i18n/copy'
 
-/**
- * `micForCalibration`, in plain English for the phone app too. Its Sing room
- * has the same check and can say this, and it has no translations yet: read
- * this one behind `IS_NATIVE_BUILD`, and the app's bundle holds no messages
- * without them.
- */
-export const MIC_FOR_CALIBRATION = 'Enable your mic to auto-calibrate.'
-
 const EN = {
   // ── While it opens ──
   // Under the website's name, alone on the screen, when opening it takes a
@@ -46,9 +38,6 @@ const EN = {
   presetLoaded: 'Shared preset loaded from URL',
   // A file was let go over the notes, and it is not a MIDI file.
   dropNotMidi: 'Drop a .mid or .midi file to load it as a melody.',
-  // The check that sets how much sound the microphone needs was started, and
-  // the microphone would not turn on.
-  micForCalibration: MIC_FOR_CALIBRATION,
 
   // ── The Sing page ──
   // The page's name, small, over what the view in use shows. The Piano room

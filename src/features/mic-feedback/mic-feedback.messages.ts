@@ -47,6 +47,9 @@ const EN = {
   openMicSettings: 'Open mic settings',
 
   // ── The check, from a Run button ──
+  // It needs the microphone, and the microphone did not turn on: no
+  // permission, or another app has it.
+  calibrateNeedsMic: 'Enable your mic to auto-calibrate.',
   // It listens to the room for a moment, then picks one of three settings
   // by how noisy the room is. The quoted word names the setting it picked.
   calibrating: 'Calibrating. Stay quiet for a moment…',

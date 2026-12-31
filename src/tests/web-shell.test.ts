@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COMPOSE_TOOLBAR } from '@/components/compose/compose-toolbar.messages'
 import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
+import { MIC_FEEDBACK } from '@/features/mic-feedback/mic-feedback.messages'
 import { GOOGLE_RETURN } from '@/lib/google-return.messages'
 import { WEB_SHELL } from '@/lib/web-shell.messages'
 
@@ -54,9 +55,9 @@ const IN_APP: readonly (readonly [where: string, says: string, now: string])[] =
       WEB_SHELL.dropNotMidi,
     ],
     [
-      "showNotification( IS_NATIVE_BUILD ? MIC_FOR_CALIBRATION : WEB_SHELL.micForCalibration, 'warning', )",
+      "showNotification(MIC_FEEDBACK.calibrateNeedsMic, 'warning')",
       'Enable your mic to auto-calibrate.',
-      WEB_SHELL.micForCalibration,
+      MIC_FEEDBACK.calibrateNeedsMic,
     ],
     [
       "showNotification(GOOGLE_RETURN.signedIn, 'info')",
