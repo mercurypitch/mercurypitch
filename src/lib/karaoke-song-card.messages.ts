@@ -268,6 +268,7 @@ export const KARAOKE_SONG_CARD = /* @__PURE__ */ defineCopy(
     de: () => import('./karaoke-song-card.messages.de'),
     fr: () => import('./karaoke-song-card.messages.fr'),
     it: () => import('./karaoke-song-card.messages.it'),
+    hr: () => import('./karaoke-song-card.messages.hr'),
   },
   { budgets: BUDGETS },
 )

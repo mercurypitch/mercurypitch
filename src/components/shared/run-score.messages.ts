@@ -69,6 +69,7 @@ export const RUN_SCORE = /* @__PURE__ */ defineCopy(
     de: () => import('./run-score.messages.de'),
     fr: () => import('./run-score.messages.fr'),
     it: () => import('./run-score.messages.it'),
+    hr: () => import('./run-score.messages.hr'),
   },
   { budgets: BUDGETS },
 )

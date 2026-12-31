@@ -90,6 +90,7 @@ export const REVIEW_ACCESS = /* @__PURE__ */ defineCopy(
     de: () => import('./review-access.cloud.messages.de'),
     fr: () => import('./review-access.cloud.messages.fr'),
     it: () => import('./review-access.cloud.messages.it'),
+    hr: () => import('./review-access.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

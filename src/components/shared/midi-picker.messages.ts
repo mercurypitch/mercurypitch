@@ -107,4 +107,5 @@ export const MIDI_PICKER = /* @__PURE__ */ defineCopy('i18n:midi-picker', EN, {
   de: () => import('./midi-picker.messages.de'),
   fr: () => import('./midi-picker.messages.fr'),
   it: () => import('./midi-picker.messages.it'),
+  hr: () => import('./midi-picker.messages.hr'),
 })

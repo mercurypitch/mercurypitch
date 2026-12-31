@@ -243,6 +243,7 @@ export const KARAOKE_STUDIO = /* @__PURE__ */ defineCopy(
     de: () => import('./karaoke-studio.messages.de'),
     fr: () => import('./karaoke-studio.messages.fr'),
     it: () => import('./karaoke-studio.messages.it'),
+    hr: () => import('./karaoke-studio.messages.hr'),
   },
   { budgets: BUDGETS },
 )

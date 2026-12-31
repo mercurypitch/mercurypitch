@@ -46,4 +46,5 @@ export const CONTROL_BAR = /* @__PURE__ */ defineCopy('i18n:control-bar', EN, {
   de: () => import('./control-bar.messages.de'),
   fr: () => import('./control-bar.messages.fr'),
   it: () => import('./control-bar.messages.it'),
+  hr: () => import('./control-bar.messages.hr'),
 })

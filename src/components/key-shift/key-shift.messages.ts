@@ -150,6 +150,7 @@ export const KEY_SHIFT = /* @__PURE__ */ defineCopy(
     de: () => import('./key-shift.messages.de'),
     fr: () => import('./key-shift.messages.fr'),
     it: () => import('./key-shift.messages.it'),
+    hr: () => import('./key-shift.messages.hr'),
   },
   { budgets: BUDGETS },
 )

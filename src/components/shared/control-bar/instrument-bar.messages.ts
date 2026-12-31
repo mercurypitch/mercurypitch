@@ -95,6 +95,7 @@ export const INSTRUMENT_BAR = /* @__PURE__ */ defineCopy(
     de: () => import('./instrument-bar.messages.de'),
     fr: () => import('./instrument-bar.messages.fr'),
     it: () => import('./instrument-bar.messages.it'),
+    hr: () => import('./instrument-bar.messages.hr'),
   },
   { budgets: BUDGETS },
 )

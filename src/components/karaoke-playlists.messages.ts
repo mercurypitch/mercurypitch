@@ -202,6 +202,7 @@ export const KARAOKE_PLAYLISTS = /* @__PURE__ */ defineCopy(
     de: () => import('./karaoke-playlists.messages.de'),
     fr: () => import('./karaoke-playlists.messages.fr'),
     it: () => import('./karaoke-playlists.messages.it'),
+    hr: () => import('./karaoke-playlists.messages.hr'),
   },
   { budgets: BUDGETS },
 )
