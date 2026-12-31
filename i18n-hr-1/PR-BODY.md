@@ -31,8 +31,8 @@ In English: "If you subscribe to Mercury Pitch Cloud", "Deleting your account do
 - The 19 texts the second reading changed came after that walk. All stand in boxes that wrap; they are walked again with the next part.
 - Every text read by a Croatian spell checker: no misspelling.
 - The catalog tests (no missing key, no banned word, no length over its limit, the spaces before units).
-- The @@RELATED_FILES@@ test files that reach the changed files: @@RELATED_TESTS@@ tests passed@@RELATED_SKIPPED@@. Both type checks, lint and format, and the app's whole suite, @@SUITE@@. The other three are `store-upload-workflow.test.ts`, whose shell has no `HOME` where I ran it; they pass in CI.
-- A store build holds none of @@SEARCHED@@ Croatian texts searched in it, and the build with Croatian in it holds all of them but those the second reading changed and one line of a build without the Piano and Guitar rooms.
+- The 1,251 test files that reach the changed files: 16,178 tests passed and 1 was skipped. Both type checks, lint and format, and the app's whole suite, 4,314 of 4,317. The other three are `store-upload-workflow.test.ts`, whose shell has no `HOME` where I ran it; they pass in CI.
+- A store build holds none of the 899 Croatian texts searched in it but `Studio Karaoke`, the name of that page in French and Italian too, and the build with Croatian in it holds all of them but those the second reading changed and one line of a build without the Piano and Guitar rooms.
 - `scripts/i18n-english-diff.mjs`: "the static English held" (895 strings on both sides).
 
 ## Left for later
