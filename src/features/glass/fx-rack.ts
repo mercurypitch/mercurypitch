@@ -11,6 +11,7 @@ export {
 } from '@/lib/voice-fx-rack'
 export type {
   FxPreset,
+  FxPresetName,
   FxRack,
   FxRackOptions,
   FxSettings,

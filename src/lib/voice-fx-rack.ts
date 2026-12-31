@@ -9,8 +9,11 @@ export interface FxSettings {
   hall: number
 }
 
+/** A preset's name, by which code knows it. voice-fx.messages.ts says it. */
+export type FxPresetName = 'Dry' | 'Starlight' | 'Nebula' | 'Supernova'
+
 export interface FxPreset {
-  name: string
+  name: FxPresetName
   settings: FxSettings
 }
 
@@ -36,7 +39,7 @@ export function normalizeFxSettings(settings: FxSettings): FxSettings {
 }
 
 /** The preset matching `settings`, if any (sliders may leave all of them). */
-export function presetNameFor(settings: FxSettings): string | null {
+export function presetNameFor(settings: FxSettings): FxPresetName | null {
   const normalized = normalizeFxSettings(settings)
   for (const preset of FX_PRESETS) {
     if (

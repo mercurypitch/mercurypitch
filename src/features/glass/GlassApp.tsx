@@ -17,14 +17,16 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
 import { LegalLinks } from '@/components/LegalLinks'
 import { BusyLink } from '@/components/shared/BusyLink'
 import type { CardFormat } from '@/features/mirror/card-renderer'
 import { trackEvent } from '@/lib/analytics'
-import { cardToPngBlob, copyCardToClipboard, copyOutcomeMessage, datedFilename, shareCard, supportsImageClipboard, } from '@/lib/card-share'
+import type { ShareStatus } from '@/lib/card-share'
+import { cardToPngBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, } from '@/lib/card-share'
 import type { DemoSound } from '@/lib/demo-audio'
 import { playApproachAndLock, playSirenSweep, playTargetHum, } from '@/lib/demo-audio'
+import type { GlassBaseline } from '@/lib/glass/baseline'
 import { formatGlassDelta, loadGlassBaseline, saveGlassBaseline, } from '@/lib/glass/baseline'
 import { GLASS_CONFIG } from '@/lib/glass/config'
 import { computeShatterTimeline } from '@/lib/glass/fracture'
@@ -35,6 +37,7 @@ import { initialPhysics, shatterReady, startRep, tickPhysics, } from '@/lib/glas
 import type { GlassEvent, GlassSessionState } from '@/lib/glass/session'
 import { initialSessionState, reduceSession } from '@/lib/glass/session'
 import { computeTarget } from '@/lib/glass/target'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { keepMediaLocal } from '@/lib/local-media'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
@@ -50,7 +53,17 @@ import { trackGlass } from './funnel'
 import type { FxRack as FxAudio, FxSettings } from './fx-rack'
 import { createFxRack, DEFAULT_FX } from './fx-rack'
 import { FxRackPanel } from './FxRackPanel'
-import { IconGlide, IconReplay, IconShatter } from './icons'
+import type { CoachLine } from './glass-coach'
+import { COACH_START, coachFor, coachText, sameCoachLine } from './glass-coach'
+import { GLASS_LANDING } from './glass-landing.messages'
+import { GLASS_MIC } from './glass-mic.messages'
+import { GLASS_ROOM } from './glass-room.messages'
+import { GLASS_TAKES } from './glass-takes.messages'
+import type { LiveReadout } from './glass-widgets'
+import { Chips, GlideDemo, IDLE_READOUT, LevelBar, LiveNote, TimeBar, TrustInfo, } from './glass-widgets'
+import { HowItWillWork, Landing } from './GlassLanding'
+import { MicPanel } from './GlassMicPanel'
+import { ResultsPanel } from './GlassResults'
 // Type-only: the renderer module (and typegpu behind it) loads lazily at
 // Start so the landing ships zero renderer bytes.
 import type { GlassRenderer } from './renderer/GlassRenderer'
@@ -116,18 +129,25 @@ function saveFxSettings(settings: FxSettings): void {
 const RUNAWAY_RMS = 0.32
 const RUNAWAY_HOLD_SEC = 0.7
 
-interface LiveReadout {
-  offCents: number | null
-  resonance: number
-  fatigue: number
-  lockRun: number
+/** A microphone that did not open: what it threw, and when. */
+interface MicTrouble {
+  readonly error: unknown
+  readonly at: 'start' | 'switch'
 }
 
-const IDLE_READOUT: LiveReadout = {
-  offCents: null,
-  resonance: 0,
-  fatigue: 0,
-  lockRun: 0,
+/** What the panel says of it: the error's own words, or the room's where it
+ *  has none. */
+function micTroubleLine({ error, at }: MicTrouble): string {
+  const message = (error as MicError | null)?.message
+  if (message !== undefined && message !== '') return message
+  return at === 'start' ? GLASS_MIC.refused : GLASS_MIC.notOpened
+}
+
+/** The last visit's numbers and this one's, kept so that the line about them
+ *  is worded where it is drawn or painted. */
+interface Visits {
+  readonly previous: GlassBaseline
+  readonly current: Omit<GlassBaseline, 'at'>
 }
 
 export const GlassApp: Component = () => {
@@ -138,7 +158,7 @@ export const GlassApp: Component = () => {
   const [subPhase, setSubPhase] = createSignal<'brief' | 'active'>('brief')
   const [remaining, setRemaining] = createSignal(0)
   const [live, setLive] = createSignal<LiveReadout>(IDLE_READOUT)
-  const [micError, setMicError] = createSignal<string | null>(null)
+  const [micError, setMicError] = createSignal<MicTrouble | null>(null)
   const [micChecking, setMicChecking] = createSignal(false)
   const [micSilent, setMicSilent] = createSignal(false)
   // Input picker on the mic panel: the browser's default device is often NOT
@@ -152,10 +172,10 @@ export const GlassApp: Component = () => {
   const [fxSettings, setFxSettings] = createSignal<FxSettings>(loadFxSettings())
   const [monitorOn, setMonitorOn] = createSignal(false)
   const [monitorConfirming, setMonitorConfirming] = createSignal(false)
-  const [monitorNotice, setMonitorNotice] = createSignal<string | null>(null)
-  const [sinceLine, setSinceLine] = createSignal<string | null>(null)
+  const [monitorFedBack, setMonitorFedBack] = createSignal(false)
+  const [visits, setVisits] = createSignal<Visits | null>(null)
   const [cardFormat, setCardFormat] = createSignal<CardFormat>('square')
-  const [shareStatus, setShareStatus] = createSignal<string | null>(null)
+  const [shareStatus, setShareStatus] = createSignal<ShareStatus | null>(null)
   // The glide brief waits on an I'm-ready click so users can read + watch
   // the demo; false once they commit (then a short prep count-in runs).
   const [awaitingReady, setAwaitingReady] = createSignal(false)
@@ -255,7 +275,7 @@ export const GlassApp: Component = () => {
     }
   }
 
-  function disableMonitor(notice: string | null = null): void {
+  function disableMonitor(fedBack = false): void {
     monitorSource?.disconnect()
     monitorSource = null
     if (monitorOn()) {
@@ -263,7 +283,7 @@ export const GlassApp: Component = () => {
       trackGlass('glass_monitor_off')
     }
     setMonitorConfirming(false)
-    setMonitorNotice(notice)
+    setMonitorFedBack(fedBack)
   }
 
   // Silence the live monitor DURING playback (you're listening to your take,
@@ -476,6 +496,8 @@ export const GlassApp: Component = () => {
           blob: take.blob,
           peaks,
           contour: take.contour,
+          // Stored in English, whatever the page speaks: the take outlives
+          // its language, and `source` and `context` say the same.
           title: `Glass · ${target} · Take ${take.rep}`,
           context: {
             targetMidi,
@@ -504,28 +526,22 @@ export const GlassApp: Component = () => {
         )
         if (result.ok) {
           trackEvent('voice_keep_success')
-          showNotification(
-            'Take kept in Hear Yourself on this device.',
-            'success',
-            { channel: 'voice-take-save' },
-          )
+          showNotification(GLASS_TAKES.kept, 'success', {
+            channel: 'voice-take-save',
+          })
           return
         }
 
         trackEvent('voice_keep_failure')
         if (result.quotaExceeded || !result.roomAvailable) {
           trackEvent('voice_storage_warning')
-          showNotification(
-            'This device is too low on browser storage to keep the take. Export or clear space, then retry.',
-            'warning',
-            { channel: 'voice-take-save' },
-          )
+          showNotification(GLASS_TAKES.noRoom, 'warning', {
+            channel: 'voice-take-save',
+          })
         } else {
-          showNotification(
-            'The take could not be kept. Your session copy is still here; retry before leaving Glass.',
-            'error',
-            { channel: 'voice-take-save' },
-          )
+          showNotification(GLASS_TAKES.notKept, 'error', {
+            channel: 'voice-take-save',
+          })
         }
       } catch {
         if (cancelled) return
@@ -537,11 +553,9 @@ export const GlassApp: Component = () => {
           ),
         )
         trackEvent('voice_keep_failure')
-        showNotification(
-          'The take could not be kept. Your session copy is still here; retry before leaving Glass.',
-          'error',
-          { channel: 'voice-take-save' },
-        )
+        showNotification(GLASS_TAKES.notKept, 'error', {
+          channel: 'voice-take-save',
+        })
       }
     })()
   }
@@ -567,7 +581,7 @@ export const GlassApp: Component = () => {
     monitorSource.connect(fxAudio.wetInput)
     setMonitorOn(true)
     setMonitorConfirming(false)
-    setMonitorNotice(null)
+    setMonitorFedBack(false)
     trackGlass('glass_monitor_on')
   }
 
@@ -619,8 +633,8 @@ export const GlassApp: Component = () => {
     setMicChecking(false)
     setMicSilent(false)
     setCalRetry(false)
-    setMonitorNotice(null)
-    setSinceLine(null)
+    setMonitorFedBack(false)
+    setVisits(null)
     setShareStatus(null)
     setAwaitingReady(false)
     burstSeed = 1
@@ -774,13 +788,8 @@ export const GlassApp: Component = () => {
       await rebuildAudio()
       await refreshMicDevices()
       setMicError(null)
-    } catch (err) {
-      const message = (err as MicError | null)?.message
-      setMicError(
-        message !== undefined && message !== ''
-          ? message
-          : 'Could not open that microphone.',
-      )
+    } catch (error) {
+      setMicError({ error, at: 'switch' })
       return
     } finally {
       setMicChecking(false)
@@ -837,18 +846,13 @@ export const GlassApp: Component = () => {
       } else {
         setMicSilent(true)
       }
-    } catch (err) {
+    } catch (error) {
       starting = false
       // Without this every denied attempt leaks an AudioContext and the
       // hardware-context cap eventually blocks 'Try again'.
       teardownAudio()
       trackGlass('glass_mic_denied')
-      const message = (err as MicError | null)?.message
-      setMicError(
-        message !== undefined && message !== ''
-          ? message
-          : 'Microphone access was denied. Allow mic access to continue.',
-      )
+      setMicError({ error, at: 'start' })
       dispatch({ type: 'mic-denied' })
     }
   }
@@ -952,9 +956,7 @@ export const GlassApp: Component = () => {
       if (monitorOn()) {
         runawaySec = rawRms > RUNAWAY_RMS ? runawaySec + dt : 0
         if (runawaySec > RUNAWAY_HOLD_SEC) {
-          disableMonitor(
-            'That was starting to feed back, so live monitoring turned itself off. Headphones fix it.',
-          )
+          disableMonitor(true)
         }
       }
       if (shatterReady(physics)) {
@@ -1226,9 +1228,7 @@ export const GlassApp: Component = () => {
             last?.meanAbsCents == null ? null : Math.round(last.meanAbsCents),
         }
         const previous = loadGlassBaseline(storage)
-        setSinceLine(
-          previous === null ? null : formatGlassDelta(previous, current),
-        )
+        setVisits(previous === null ? null : { previous, current })
         saveGlassBaseline(storage, current)
       } catch {
         // Storage blocked — no delta, nothing else changes.
@@ -1254,32 +1254,15 @@ export const GlassApp: Component = () => {
     finishRun()
   }
 
-  /** The artifact's live coaching line — precise, encouraging, never shaming. */
-  const liveCoach = (): string => {
-    const off = live().offCents
-    if (off === null) return 'Take a breath. The glass is listening.'
-    if (Math.abs(off) <= GLASS_CONFIG.target.tolCents) {
-      return live().resonance > 0.55
-        ? 'Locked. Keep pouring into it.'
-        : 'There. Hold it steady.'
-    }
-    if (Math.abs(off) > 140) {
-      return off < 0
-        ? 'Slide up to the gold line.'
-        : 'Come down to the gold line.'
-    }
-    return `You're ${Math.abs(Math.round(off))}¢ ${off < 0 ? 'flat' : 'sharp'}. Ease ${off < 0 ? 'up' : 'off'}.`
-  }
-
   // The coach feeds off a ~30 Hz loop; throttle the visible text so the
   // heading never strobes between phrasings at pitch boundaries. Layout
   // safety is CSS's job (.glass-coach is a fixed-height single line).
-  const [coachLine, setCoachLine] = createSignal('Sing to the glass')
+  const [coachLine, setCoachLine] = createSignal<CoachLine>(COACH_START)
   let coachChangedAt = 0
   createEffect(() => {
-    const line = liveCoach()
+    const line = coachFor(live().offCents, live().resonance)
     const now = performance.now()
-    if (line !== coachLine() && now - coachChangedAt >= 400) {
+    if (!sameCoachLine(line, coachLine()) && now - coachChangedAt >= 400) {
       coachChangedAt = now
       setCoachLine(line)
     }
@@ -1291,6 +1274,17 @@ export const GlassApp: Component = () => {
   }
 
   const phase = (): GlassSessionState['phase'] => session().phase
+
+  // What the panels are told, worded as it is read.
+  const micErrorLine = (): string | null => {
+    const trouble = micError()
+    return trouble === null ? null : micTroubleLine(trouble)
+  }
+  const sinceLine = (): string | null => {
+    const both = visits()
+    return both === null ? null : formatGlassDelta(both.previous, both.current)
+  }
+  const shareLine = (): string | null => shareStatus()?.text ?? null
 
   function buildShatterCard(): HTMLCanvasElement | null {
     const state = session()
@@ -1327,7 +1321,7 @@ export const GlassApp: Component = () => {
       await cardToPngBlob(card),
       datedFilename(shattered ? 'glass-shattered' : 'glass-held'),
       {
-        title: 'Break glass with your voice',
+        title: GLASS_LANDING.title,
         text: glassShareText(shattered),
       },
     )
@@ -1336,9 +1330,7 @@ export const GlassApp: Component = () => {
     // claim anything in the status line.
     if (outcome === 'dismissed') return
     trackGlass('glass_card_shared')
-    setShareStatus(
-      outcome === 'shared' ? 'Shared!' : 'Saved. Post it anywhere.',
-    )
+    setShareStatus(shareOutcomeStatus(outcome))
   }
 
   async function onCopyCard(): Promise<void> {
@@ -1347,7 +1339,7 @@ export const GlassApp: Component = () => {
     markCardGenerated()
     const outcome = await copyCardToClipboard(cardToPngBlob(card))
     if (outcome === 'copied') trackGlass('glass_card_shared')
-    setShareStatus(copyOutcomeMessage(outcome))
+    setShareStatus(copyOutcomeStatus(outcome))
   }
 
   function guardTakeSaveNavigation(event: MouseEvent): void {
@@ -1379,7 +1371,7 @@ export const GlassApp: Component = () => {
 
         <Show when={phase() === 'mic' || phase() === 'mic-denied'}>
           <MicPanel
-            error={micError()}
+            error={micErrorLine()}
             checking={micChecking()}
             silent={micSilent()}
             level={() => f0?.latestLevel() ?? 0}
@@ -1396,15 +1388,10 @@ export const GlassApp: Component = () => {
 
         <Show when={phase() === 'calibrate'}>
           <section class="glass-panel glass-panel-wide glass-panel-clear">
-            <h2>Find your ceiling</h2>
-            <p>
-              Slide low to high, like the siren. The glass tunes itself to you.
-            </p>
+            <h2>{GLASS_ROOM.ceilingTitle}</h2>
+            <p>{GLASS_ROOM.ceilingHow}</p>
             <Show when={calRetry()}>
-              <p class="glass-dim">
-                We could not hear enough of a glide. One more try, a little
-                longer and louder.
-              </p>
+              <p class="glass-dim">{GLASS_ROOM.glideAgain}</p>
             </Show>
             <Show
               when={subPhase() === 'active'}
@@ -1431,7 +1418,7 @@ export const GlassApp: Component = () => {
                         releaseReadyGate()
                       }}
                     >
-                      I'm ready
+                      {GLASS_ROOM.ready}
                     </button>
                   </Show>
                 </div>
@@ -1450,13 +1437,11 @@ export const GlassApp: Component = () => {
 
         <Show when={phase() === 'calibrate-failed'}>
           <section class="glass-panel">
-            <h2>We couldn't hear enough</h2>
-            <p class="glass-dim">
-              A quieter room, or singing a little louder, usually fixes it.
-            </p>
+            <h2>{GLASS_ROOM.unheardTitle}</h2>
+            <p class="glass-dim">{GLASS_ROOM.unheardWays}</p>
             <div class="glass-actions">
               <button class="glass-cta" onClick={() => resetAll()}>
-                Start over
+                {GLASS_ROOM.startOver}
               </button>
             </div>
           </section>
@@ -1465,19 +1450,15 @@ export const GlassApp: Component = () => {
         <Show when={phase() === 'announce'}>
           <section class="glass-panel">
             <p class="glass-dim glass-announce-eyebrow">
-              <Show when={session().usedFallback}>
-                We mapped what we heard:{' '}
-              </Show>
-              this glass rings at
+              {session().usedFallback
+                ? GLASS_ROOM.mapped({ ringsAt: GLASS_ROOM.ringsAt })
+                : GLASS_ROOM.ringsAt}
             </p>
             <div class="glass-note-hero">{targetLabel()}</div>
-            <p>
-              Land it, hold it, pour into it. Every close call weakens the
-              glass.
-            </p>
+            <p>{GLASS_ROOM.pour}</p>
             <div class="glass-actions">
               <button class="glass-cta" onClick={() => releaseReadyGate()}>
-                I'm ready
+                {GLASS_ROOM.ready}
               </button>
             </div>
           </section>
@@ -1486,16 +1467,20 @@ export const GlassApp: Component = () => {
         <Show when={phase() === 'sing'}>
           <section class="glass-panel glass-panel-wide glass-panel-clear">
             <TrustInfo />
-            <div class="glass-progress">Rep {session().rep}</div>
+            <div class="glass-progress">
+              {withSlots(GLASS_ROOM.rep(slots('n')), {
+                n: () => session().rep,
+              })}
+            </div>
             <h2 class="glass-coach">
-              {subPhase() === 'active' ? coachLine() : 'Sing to the glass'}
+              {coachText(subPhase() === 'active' ? coachLine() : COACH_START)}
             </h2>
             {/* One line that SWAPS (never appends) — growing text would
                 reflow the stage below it on phones. */}
             <p class="glass-dim glass-subline">
               {session().rep > GLASS_CONFIG.reps.restNudgeAfterReps
-                ? 'Rest your voice a moment. Steadier beats louder.'
-                : `Reach ${targetLabel()} and hold it steady.`}
+                ? GLASS_ROOM.rest
+                : GLASS_ROOM.reach({ note: targetLabel() })}
             </p>
             <Show
               when={subPhase() === 'active'}
@@ -1515,7 +1500,7 @@ export const GlassApp: Component = () => {
                     showMonitor={true}
                     monitorOn={monitorOn()}
                     monitorConfirming={monitorConfirming()}
-                    monitorNotice={monitorNotice()}
+                    monitorFedBack={monitorFedBack()}
                     onMonitorToggle={() => {
                       if (monitorOn()) disableMonitor()
                       else setMonitorConfirming(true)
@@ -1544,7 +1529,7 @@ export const GlassApp: Component = () => {
               </div>
             </Show>
             <button class="glass-textbtn" onClick={() => endSession()}>
-              End session
+              {GLASS_ROOM.endSession}
             </button>
           </section>
         </Show>
@@ -1552,11 +1537,8 @@ export const GlassApp: Component = () => {
         <Show when={phase() === 'playback'}>
           <section class="glass-panel glass-panel-wide glass-panel-clear">
             <TrustInfo />
-            <h2>That was you</h2>
-            <p class="glass-dim glass-subline">
-              Getting used to your voice IS the exercise. Shape the room with
-              the sliders.
-            </p>
+            <h2>{GLASS_ROOM.heardTitle}</h2>
+            <p class="glass-dim glass-subline">{GLASS_ROOM.heardHow}</p>
             <div class="glass-stagegrid">
               <div class="glass-rail">
                 <FxRackPanel
@@ -1566,7 +1548,7 @@ export const GlassApp: Component = () => {
                   showMonitor={false}
                   monitorOn={false}
                   monitorConfirming={false}
-                  monitorNotice={null}
+                  monitorFedBack={false}
                   onMonitorToggle={() => undefined}
                   onMonitorConfirm={() => undefined}
                   onMonitorCancel={() => undefined}
@@ -1590,7 +1572,7 @@ export const GlassApp: Component = () => {
               </div>
             </div>
             <button class="glass-textbtn" onClick={() => endSession()}>
-              End session
+              {GLASS_ROOM.endSession}
             </button>
           </section>
         </Show>
@@ -1600,10 +1582,8 @@ export const GlassApp: Component = () => {
               room, study the cracked pane — the next rep starts on a tap. */}
           <section class="glass-panel glass-panel-wide glass-panel-clear">
             <TrustInfo />
-            <h2>You know where it lives now</h2>
-            <p class="glass-dim glass-subline">
-              Replay your takes, tweak the room, go when ready.
-            </p>
+            <h2>{GLASS_ROOM.gapTitle}</h2>
+            <p class="glass-dim glass-subline">{GLASS_ROOM.gapHow}</p>
             <div class="glass-stagegrid">
               <div class="glass-rail">
                 <FxRackPanel
@@ -1613,7 +1593,7 @@ export const GlassApp: Component = () => {
                   showMonitor={false}
                   monitorOn={false}
                   monitorConfirming={false}
-                  monitorNotice={null}
+                  monitorFedBack={false}
                   onMonitorToggle={() => undefined}
                   onMonitorConfirm={() => undefined}
                   onMonitorCancel={() => undefined}
@@ -1632,13 +1612,13 @@ export const GlassApp: Component = () => {
                 <div class="glass-stage" ref={(el) => mountStage(el)} />
                 <div class="glass-actions">
                   <button class="glass-cta" onClick={() => releaseReadyGate()}>
-                    Sing again
+                    {GLASS_ROOM.singAgain}
                   </button>
                 </div>
               </div>
             </div>
             <button class="glass-textbtn" onClick={() => endSession()}>
-              End session
+              {GLASS_ROOM.endSession}
             </button>
           </section>
         </Show>
@@ -1669,7 +1649,7 @@ export const GlassApp: Component = () => {
                   showMonitor={false}
                   monitorOn={false}
                   monitorConfirming={false}
-                  monitorNotice={null}
+                  monitorFedBack={false}
                   onMonitorToggle={() => undefined}
                   onMonitorConfirm={() => undefined}
                   onMonitorCancel={() => undefined}
@@ -1691,7 +1671,7 @@ export const GlassApp: Component = () => {
                   fatigue={physics.fatigue}
                   saveInFlight={takeSaveInFlight()}
                   sinceLine={sinceLine()}
-                  shareStatus={shareStatus()}
+                  shareStatus={shareLine()}
                   storyFormat={cardFormat() === 'story'}
                   onToggleFormat={() =>
                     setCardFormat((f) => (f === 'story' ? 'square' : 'story'))
@@ -1713,7 +1693,7 @@ export const GlassApp: Component = () => {
           target="_blank"
           rel="noopener"
         >
-          Powered by TypeGPU
+          {GLASS_ROOM.poweredBy}
         </a>
         <span class="glass-foot-sep" aria-hidden="true">
           ·
@@ -1721,7 +1701,7 @@ export const GlassApp: Component = () => {
         <BusyLink
           class="glass-foot-link"
           href="/mirror"
-          busyLabel="Opening the Voice Mirror…"
+          busyLabel={GLASS_ROOM.opening('mirror')}
           aria-disabled={takeSaveInFlight()}
           onClick={guardTakeSaveNavigation}
         >
@@ -1733,7 +1713,7 @@ export const GlassApp: Component = () => {
         <BusyLink
           class="glass-foot-link"
           href="/karaoke-night"
-          busyLabel="Opening Karaoke Night…"
+          busyLabel={GLASS_ROOM.opening('karaoke')}
           aria-disabled={takeSaveInFlight()}
           onClick={guardTakeSaveNavigation}
         >
@@ -1746,526 +1726,3 @@ export const GlassApp: Component = () => {
     </div>
   )
 }
-
-// ── live widgets ──────────────────────────────────────────────
-
-/** Input-level bar — visible proof the mic is (or isn't) heard. */
-const LevelBar: Component<{ level: () => number }> = (props) => {
-  const [percent, setPercent] = createSignal(0)
-  let rafId = 0
-  const tick = (): void => {
-    rafId = requestAnimationFrame(tick)
-    setPercent(Math.min(100, (props.level() / 0.12) * 100))
-  }
-  rafId = requestAnimationFrame(tick)
-  onCleanup(() => cancelAnimationFrame(rafId))
-  return (
-    <div class="glass-levelbar" title="Microphone input level">
-      <div class="glass-levelbar-fill" style={{ width: `${percent()}%` }} />
-    </div>
-  )
-}
-
-/** The privacy story, tucked into a corner: an "i" button with a popover.
- *  The full text lives on the landing; every other screen carries only
- *  this — so trust stays one tap away without occluding the experience. */
-const TrustInfo: Component = () => {
-  const [open, setOpen] = createSignal(false)
-  return (
-    <div class="glass-info">
-      <button
-        class="glass-info-btn"
-        aria-expanded={open()}
-        aria-label="Privacy: how your audio is handled"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9.5" />
-          <path d="M12 10.8v5.4" />
-          <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
-        </svg>
-      </button>
-      <Show when={open()}>
-        <div class="glass-info-pop" role="note">
-          Private by design: your audio never leaves this device. Analysis runs
-          in your browser. Unkept takes are gone when you leave; a take enters
-          local Hear Yourself history only when you choose Keep. Your numbers
-          stay on device.
-        </div>
-      </Show>
-    </div>
-  )
-}
-
-/** The note currently detected (calibration feedback). */
-const LiveNote: Component<{ latest: () => PitchFrame | null }> = (props) => {
-  const [label, setLabel] = createSignal('—')
-  let rafId = 0
-  const tick = (): void => {
-    rafId = requestAnimationFrame(tick)
-    const frame = props.latest()
-    if (frame !== null && frame.f0 > 0 && frame.conf >= CONF_MIN) {
-      setLabel(midiToNoteNameOctave(Math.round(hzToCents(frame.f0) / 100)))
-    }
-  }
-  rafId = requestAnimationFrame(tick)
-  onCleanup(() => cancelAnimationFrame(rafId))
-  return <div class="glass-live-note">{label()}</div>
-}
-
-/** Floating HUD chips (artifact style): offset · resonance · integrity · rep. */
-const Chips: Component<{ live: LiveReadout; rep: number }> = (props) => {
-  const off = (): number | null => props.live.offCents
-  const inBand = (): boolean =>
-    off() !== null && Math.abs(off()!) <= GLASS_CONFIG.target.tolCents
-  const offText = (): string => {
-    const value = off()
-    if (value === null) return '· · ·'
-    if (Math.abs(value) <= GLASS_CONFIG.target.tolCents) return 'locked'
-    // Beyond the pane's visible range a cents number is noise ("−1906¢"
-    // mid-glide) — say where the voice is instead.
-    if (Math.abs(value) > 999) return value < 0 ? 'low' : 'high'
-    const rounded = Math.abs(Math.round(value))
-    return `${value > 0 ? '+' : '−'}${rounded}¢`
-  }
-  return (
-    <div class="glass-chips">
-      <div class="glass-chip">
-        <span class="k">Offset</span>
-        <span class="v" classList={{ good: inBand() }}>
-          {offText()}
-        </span>
-      </div>
-      <div class="glass-chip">
-        <span class="k">Resonance</span>
-        <span class="v" classList={{ warm: props.live.resonance > 0.6 }}>
-          {Math.round(props.live.resonance * 100)}%
-        </span>
-      </div>
-      <div class="glass-chip">
-        <span class="k">Integrity</span>
-        <span class="v">{Math.round((1 - props.live.fatigue) * 100)}%</span>
-      </div>
-      <div class="glass-chip">
-        <span class="k">Rep</span>
-        <span class="v">{props.rep}</span>
-      </div>
-    </div>
-  )
-}
-
-const TimeBar: Component<{ remaining: number; total: number }> = (props) => (
-  <div class="glass-timebar">
-    <div
-      class="glass-timebar-fill"
-      style={{
-        width: `${Math.max(0, Math.min(100, (props.remaining / props.total) * 100))}%`,
-      }}
-    />
-  </div>
-)
-
-// ── panels ────────────────────────────────────────────────────
-
-const MicPanel: Component<{
-  error: string | null
-  checking: boolean
-  silent: boolean
-  level: () => number
-  devices: MediaDeviceInfo[]
-  activeId: string
-  activeLabel: string
-  onSelectDevice: (deviceId: string) => void
-  onRetry: () => void
-  onTestAgain: () => void
-  onContinueAnyway: () => void
-  onStartOver: () => void
-}> = (props) => {
-  // The picker: which input is live + a one-tap switch. The default device
-  // is often a webcam/virtual input that probes ~0 with AGC off.
-  const picker = (): ReturnType<Component> => (
-    <Show when={props.devices.length > 1}>
-      <div class="glass-micpick">
-        <label class="glass-micpick-label" for="glass-mic-select">
-          Microphone
-        </label>
-        <select
-          id="glass-mic-select"
-          class="glass-select"
-          value={props.activeId}
-          onChange={(e) => props.onSelectDevice(e.currentTarget.value)}
-        >
-          <For each={props.devices}>
-            {(device) => (
-              <option value={device.deviceId}>
-                {device.label !== '' ? device.label : 'Microphone'}
-              </option>
-            )}
-          </For>
-        </select>
-      </div>
-    </Show>
-  )
-  return (
-    <section class="glass-panel">
-      <TrustInfo />
-      <h2>One thing first</h2>
-      <p class="glass-trust">
-        We analyze your voice right here in your browser.
-      </p>
-      <Show when={props.error}>
-        <p class="glass-error">{props.error}</p>
-        <div class="glass-actions">
-          <button class="glass-cta" onClick={() => props.onRetry()}>
-            Try again
-          </button>
-          <button
-            class="glass-cta glass-cta-secondary"
-            onClick={() => props.onStartOver()}
-          >
-            Back to start
-          </button>
-        </div>
-      </Show>
-      <Show when={props.error === null && props.checking}>
-        <p class="glass-dim">Checking your microphone. Say "ahh"…</p>
-        <LevelBar level={props.level} />
-        <Show when={props.activeLabel !== ''}>
-          <p class="glass-dim glass-mic-hearing">
-            Listening to: {props.activeLabel}
-          </p>
-        </Show>
-      </Show>
-      <Show when={props.error === null && props.silent && !props.checking}>
-        <p class="glass-error">We're not hearing much from your microphone.</p>
-        <Show
-          when={props.devices.length > 1}
-          fallback={
-            <p class="glass-dim">
-              Close other apps that might be using the mic, check the browser's
-              microphone permission, then test again.
-            </p>
-          }
-        >
-          <p class="glass-dim">
-            The browser picked{' '}
-            {props.activeLabel !== '' ? (
-              <strong>{props.activeLabel}</strong>
-            ) : (
-              'a default input'
-            )}
-            . If that's not the mic in front of you, switch it here and test
-            again.
-          </p>
-        </Show>
-        {picker()}
-        <LevelBar level={props.level} />
-        <div class="glass-actions">
-          <button class="glass-cta" onClick={() => props.onTestAgain()}>
-            Test again
-          </button>
-          <button
-            class="glass-cta glass-cta-secondary"
-            onClick={() => props.onContinueAnyway()}
-          >
-            Continue anyway
-          </button>
-          <button
-            class="glass-cta glass-cta-secondary"
-            onClick={() => props.onStartOver()}
-          >
-            Back to start
-          </button>
-        </div>
-      </Show>
-      <Show when={props.error === null && !props.checking && !props.silent}>
-        <p class="glass-dim">Waiting for microphone permission…</p>
-      </Show>
-    </section>
-  )
-}
-
-const ResultsPanel: Component<{
-  session: GlassSessionState
-  fatigue: number
-  saveInFlight: boolean
-  /** Cross-visit baseline delta ("Since Tue: lock +0.8s"), if any. */
-  sinceLine: string | null
-  shareStatus: string | null
-  storyFormat: boolean
-  onToggleFormat: () => void
-  onShare: () => void
-  onCopy: () => void
-  onAgain: () => void
-}> = (props) => {
-  const shattered = (): boolean => props.session.shatterRep !== null
-  const last = (): RepMetrics | undefined =>
-    props.session.repMetrics[props.session.repMetrics.length - 1]
-  const first = (): RepMetrics | undefined => props.session.repMetrics[0]
-  const deltaLine = (): string | null => {
-    const a = first()
-    const b = last()
-    if (
-      a === undefined ||
-      b === undefined ||
-      a === b ||
-      a.meanAbsCents === null ||
-      b.meanAbsCents === null ||
-      a.meanAbsCents === 0
-    ) {
-      return null
-    }
-    const gain = Math.round((1 - b.meanAbsCents / a.meanAbsCents) * 100)
-    return gain > 0
-      ? `${gain}% tighter than rep 1. The reps did their job.`
-      : null
-  }
-  const target = (): string =>
-    props.session.targetMidi === null
-      ? '—'
-      : midiToNoteNameOctave(props.session.targetMidi)
-
-  return (
-    // Overlay ON the pane (a sibling of the stage host — the renderer's
-    // mount() replaceChildren()s the host, so this can't live inside it).
-    <div
-      class="glass-results-overlay glass-panel-clear"
-      aria-busy={props.saveInFlight}
-    >
-      <p class="glass-dim glass-announce-eyebrow">
-        {shattered() ? 'the glass gave way' : 'the glass held, this time'}
-      </p>
-      <h2>
-        {shattered()
-          ? props.session.shatterRep === 1
-            ? 'Shattered, first try'
-            : `Shattered on rep ${props.session.shatterRep}`
-          : `${target()} is still waiting for you`}
-      </h2>
-      <div class="glass-metrics">
-        <div class="glass-metric">
-          <span class="glass-metric-k">Target</span>
-          <span class="glass-metric-v">{target()}</span>
-        </div>
-        <div class="glass-metric">
-          <span class="glass-metric-k">Reps</span>
-          <span class="glass-metric-v">{props.session.repMetrics.length}</span>
-        </div>
-        <Show when={last()?.meanAbsCents != null}>
-          <div class="glass-metric">
-            <span class="glass-metric-k">Precision</span>
-            <span class="glass-metric-v">
-              ±{Math.min(999, Math.round(last()?.meanAbsCents ?? 0))}¢
-            </span>
-          </div>
-        </Show>
-        <div class="glass-metric">
-          <span class="glass-metric-k">Best lock</span>
-          <span class="glass-metric-v">
-            {(last()?.bestLockSec ?? 0).toFixed(1)}s
-          </span>
-        </div>
-        <Show when={!shattered()}>
-          <div class="glass-metric">
-            <span class="glass-metric-k">Glass integrity</span>
-            <span class="glass-metric-v">
-              {Math.round((1 - props.fatigue) * 100)}%
-            </span>
-          </div>
-        </Show>
-      </div>
-      <Show when={deltaLine()}>
-        <p class="glass-delta">{deltaLine()}</p>
-      </Show>
-      <Show when={props.sinceLine}>
-        <p class="glass-dim">{props.sinceLine}</p>
-      </Show>
-      <Show when={!shattered()}>
-        <p class="glass-dim">
-          The damage is real, but a new session starts a fresh glass.
-        </p>
-      </Show>
-      <div class="glass-actions">
-        <button class="glass-cta" onClick={() => props.onShare()}>
-          Share the shatter card
-        </button>
-        <Show when={supportsImageClipboard()}>
-          <button
-            class="glass-cta glass-cta-secondary"
-            onClick={() => props.onCopy()}
-            title="Copy the card image to the clipboard"
-          >
-            Copy card
-          </button>
-        </Show>
-        <button
-          type="button"
-          class="glass-fx-pill"
-          classList={{ on: props.storyFormat }}
-          aria-pressed={props.storyFormat}
-          onClick={() => props.onToggleFormat()}
-          title="Export a tall 9:16 story card instead of the square card"
-        >
-          Story format {props.storyFormat ? 'on' : 'off'}
-        </button>
-      </div>
-      <Show when={props.shareStatus}>
-        <p class="glass-dim">{props.shareStatus}</p>
-      </Show>
-      <div class="glass-actions">
-        <button
-          class="glass-cta glass-cta-secondary"
-          disabled={props.saveInFlight}
-          onClick={() => props.onAgain()}
-        >
-          Sing it again
-        </button>
-        <a
-          class="glass-cta glass-cta-secondary"
-          href="/#/exercises"
-          target="_blank"
-          rel="noopener"
-          onClick={() => trackGlass('glass_cta_app_click')}
-        >
-          Train in MercuryPitch
-        </a>
-      </div>
-    </div>
-  )
-}
-
-// ── landing + preview (P0 surfaces) ───────────────────────────
-
-/** An animated glide demo shown during the calibration brief — a dot rides a
- *  rising siren curve (synced to the audible sweep), so users SEE the "slide
- *  low to high" they hear. Reduced-motion drops the travelling dot. */
-const GlideDemo: Component = () => (
-  <div class="glass-glide-demo" aria-hidden="true">
-    <svg viewBox="0 0 220 120" preserveAspectRatio="xMidYMid meet">
-      <defs>
-        <linearGradient id="glideStroke" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#58a6ff" />
-          <stop offset="1" stop-color="#2dd4bf" />
-        </linearGradient>
-      </defs>
-      <path
-        id="glassGlidePath"
-        class="glass-glide-track"
-        d="M14,104 C60,100 78,44 118,32 S196,18 206,14"
-        fill="none"
-        stroke="url(#glideStroke)"
-      />
-      <circle class="glass-glide-dot" r="5" fill="#7ff0dd">
-        <animateMotion
-          dur="2.2s"
-          repeatCount="indefinite"
-          calcMode="spline"
-          keyPoints="0;1"
-          keyTimes="0;1"
-          keySplines="0.4 0 0.2 1"
-          path="M14,104 C60,100 78,44 118,32 S196,18 206,14"
-        />
-      </circle>
-    </svg>
-    <span class="glass-glide-label">low → high</span>
-  </div>
-)
-
-const Landing: Component<{
-  onStart: () => void
-  onHowItWorks: () => void
-}> = (props) => (
-  <section class="glass-panel glass-landing">
-    <p class="glass-wordmark">
-      <span class="glass-wm-mercury">Mercury</span>
-      <span class="glass-wm-pitch">Pitch</span>
-      <span class="glass-wm-tail">Glass</span>
-    </p>
-    <h1>Break glass with your voice</h1>
-    <p class="glass-lead">
-      This mirror rings at a note near the top of <em>your</em> range. Land it,
-      hold it, and the resonance builds until the glass gives way. Real fracture
-      physics, live in your browser.
-    </p>
-    <div class="glass-actions">
-      <button class="glass-cta" onClick={() => props.onStart()}>
-        Start singing
-      </button>
-    </div>
-    <button class="glass-textbtn" onClick={() => props.onHowItWorks()}>
-      How it works
-    </button>
-    <p class="glass-trust">
-      Your audio never leaves this device. Takes are recorded on-device and gone
-      when you leave unless you explicitly Keep one in local voice history.
-    </p>
-  </section>
-)
-
-const HowItWillWork: Component<{
-  onStart: () => void
-  onBack: () => void
-}> = (props) => (
-  <section class="glass-panel glass-steps">
-    <h2>How it works</h2>
-    <ol class="glass-step-list">
-      <li>
-        <span class="glass-step-icon">
-          <IconGlide />
-        </span>
-        <div>
-          <h3>Calibrate</h3>
-          <p>
-            Slide low to high, like a siren. The glass tunes itself just below
-            your ceiling.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="glass-step-icon">
-          <IconReplay />
-        </span>
-        <div>
-          <h3>Sing, then hear yourself</h3>
-          <p>
-            Your voice dances in the mirror as you reach for the gold line.
-            After each take it plays back to you. Getting used to your own voice
-            is the exercise.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="glass-step-icon">
-          <IconShatter />
-        </span>
-        <div>
-          <h3>Shatter it</h3>
-          <p>
-            Every near-miss leaves a real crack. Hold the note and the glass
-            bursts into a hundred shards. Persistence always wins.
-          </p>
-        </div>
-      </li>
-    </ol>
-    <div class="glass-actions">
-      <button class="glass-cta" onClick={() => props.onStart()}>
-        Start singing
-      </button>
-      <button
-        class="glass-cta glass-cta-secondary"
-        onClick={() => props.onBack()}
-      >
-        Back
-      </button>
-    </div>
-  </section>
-)

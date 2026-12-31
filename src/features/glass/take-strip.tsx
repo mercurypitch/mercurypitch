@@ -17,8 +17,11 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { VoiceTakeWaveform } from '@/components/VoiceTakeWaveform'
+import { formatFixed } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { computeVoicePeaks } from '@/lib/voice-capture'
 import type { VoiceAtlasContourPayloadV1 } from '@/lib/voice-contour'
+import { GLASS_TAKES } from './glass-takes.messages'
 import { IconShatter } from './icons'
 
 export interface GlassTake {
@@ -92,6 +95,14 @@ const IconRemove: Component = () => (
   </svg>
 )
 
+/** What the button that keeps a take is called, by what came of it. */
+const keepName = (take: GlassTake): string => {
+  const { saveState } = take
+  const kept =
+    saveState === 'saved' ? 'kept' : saveState === 'error' ? 'retry' : 'keep'
+  return GLASS_TAKES.keepName(kept, { n: take.rep })
+}
+
 /** How long a Keep may stand at "Saving" before it says why it is slow. */
 const SLOW_SAVE_NOTICE_MS = 4000
 
@@ -121,7 +132,7 @@ export const TakeStrip: Component<{
   })
   return (
     <Show when={props.takes.length > 0}>
-      <div class="glass-takes" role="list" aria-label="Your recorded takes">
+      <div class="glass-takes" role="list" aria-label={GLASS_TAKES.takes}>
         <For each={props.takes}>
           {(take) => {
             const playing = (): boolean => props.playingId === take.id
@@ -136,7 +147,9 @@ export const TakeStrip: Component<{
                   class="glass-take-main"
                   disabled={props.disabled}
                   onClick={() => props.onToggle(take.id)}
-                  aria-label={`${playing() ? 'Pause' : 'Play'} take ${take.rep}`}
+                  aria-label={GLASS_TAKES.play(playing() ? 'pause' : 'play', {
+                    n: take.rep,
+                  })}
                 >
                   <span class="glass-take-btn">
                     <Show when={playing()} fallback={<IconPlay />}>
@@ -145,15 +158,21 @@ export const TakeStrip: Component<{
                   </span>
                   <span class="glass-take-body">
                     <span class="glass-take-head">
-                      <span class="glass-take-label">Take {take.rep}</span>
+                      <span class="glass-take-label">
+                        {withSlots(GLASS_TAKES.take(slots('n')), {
+                          n: () => take.rep,
+                        })}
+                      </span>
                       <Show when={take.shattered}>
                         <span class="glass-take-badge">
-                          <IconShatter size={11} /> Shattered
+                          <IconShatter size={11} /> {GLASS_TAKES.shattered}
                         </span>
                       </Show>
                       <Show when={!take.shattered && take.durationSec > 0}>
                         <span class="glass-take-time">
-                          {take.durationSec.toFixed(1)}s
+                          {withSlots(GLASS_TAKES.seconds(slots('n')), {
+                            n: () => formatFixed(take.durationSec, 1),
+                          })}
                         </span>
                       </Show>
                     </span>
@@ -174,28 +193,16 @@ export const TakeStrip: Component<{
                     take.saveState === 'saved'
                   }
                   onClick={() => props.onKeep(take.id)}
-                  aria-label={`${
-                    take.saveState === 'saved'
-                      ? 'Kept'
-                      : take.saveState === 'error'
-                        ? 'Retry keeping'
-                        : 'Keep'
-                  } take ${take.rep} in voice history`}
+                  aria-label={keepName(take)}
                 >
-                  {take.saveState === 'saving'
-                    ? 'Saving'
-                    : take.saveState === 'saved'
-                      ? 'Kept'
-                      : take.saveState === 'error'
-                        ? 'Retry keep'
-                        : 'Keep'}
+                  {GLASS_TAKES.keep(take.saveState)}
                 </button>
                 <button
                   class="glass-take-remove"
                   disabled={props.disabled || take.saveState === 'saving'}
                   onClick={() => props.onRemove(take.id)}
-                  aria-label={`Remove take ${take.rep}`}
-                  title="Remove this take (your numbers stay)"
+                  aria-label={GLASS_TAKES.remove({ n: take.rep })}
+                  title={GLASS_TAKES.removeHint}
                 >
                   <IconRemove />
                 </button>
@@ -205,9 +212,7 @@ export const TakeStrip: Component<{
         </For>
         <Show when={slowSave()}>
           <p class="glass-take-notice" role="status">
-            Still saving: the first save after an update re-indexes the
-            recordings kept on this device. It can take a minute; nothing is
-            lost.
+            {GLASS_TAKES.slowSave}
           </p>
         </Show>
       </div>

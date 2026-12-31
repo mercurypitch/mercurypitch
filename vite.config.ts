@@ -942,6 +942,14 @@ export default defineConfig(({ command, mode }) => {
             ) {
               return 'local-song-library'
             }
+            // What the glass room says of the last visit, and its words: that
+            // page alone reads them. The rule below would file them under
+            // pitch-core, and the formatting of their figures would ride onto
+            // the first paint of every page that loads it (Voice Mirror, the
+            // Ear Quiz, Glassworks).
+            if (/src\/lib\/glass\/(baseline|glass-since)\./.test(id)) {
+              return undefined
+            }
             if (
               /src\/lib\/(mirror\/|glass\/|pitch-measurements\/|pitch-pipeline\/(?:log-pitch|running-median)|pitch-f0-stream|pitch-detector|swift-f0-detector|scale-data|note-utils|mic-manager|mic-lock|mic-level|input-health|id\.|defaults|frequency-to-note|vocal-analyzer|legal-links|analytics\.|consent\.)/.test(
                 id,
