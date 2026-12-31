@@ -11313,3 +11313,9 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 ## 31 Dec 07:17 UTC: #1872 is merged; the six-language tree is on the new main
 - **#1872 merged** as 3a8bc2477eea06729fb5d6c863ba8ac178166447 (6 success, 9 skipped; same tree as tested); worktree and branch gone. #1871 and #1827 merge without a conflict on it (tried with merge-tree).
 - Six languages: 506ddefd8750fc65ad4ec793f99bcfea129cdb48 (refs/keep/six-languages) on that main: hr, then de. Only the Legend's foot differs from the tree whose store build passed.
+
+## 31 Dec 08:05 UTC: Croatian's sideways walk is looked at; #1871's text is complete
+- Walk done 08:03 (`hr-360-side`, `-side2`): 1,462 pictures, 1,237 of them wide; steps that end with exit 1: `cloud`, `marks` (as in French and Italian), `notices` (`piano`, `loaded`, `mic-room`: the script's own reach). Probe: no Croatian word split, spilling or overlapping; tight but whole `m. sekunda`, `Pumpanje`, `Kreni ispočetka`. All sheets looked at (`croatian-release/look/side*.png`). #1871's body is the final one (`croatian-release/PR-BODY-final.md`), `clean`, draft.
+- Main 3a8bc2477: all five runs success (PR Gate too).
+- Servers 4706, 4707 stopped. Removed: the French and Italian walks but `p5b` (fr-360-p5), Croatian's interim walks, `croatian-release/{g1,g2}/out/bundles`, `text-zoom` pictures. Kept: `hr-*-p5b`, `hr-360-side*`, `croatian-release/six/bundles` (to compare with the six-language APK). Disk 19 GB free.
+- Waiting: the owner (message of 07:16), the two website builders.
