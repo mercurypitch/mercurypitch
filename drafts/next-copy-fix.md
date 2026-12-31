@@ -74,3 +74,11 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 ## 7. Found on 31 December after the ten mends (#1870), every language
 
 - **The Legend's list shines through its foot** (`.mp-legend-dock`, `apps/mercurypitch/src/shell/legend/legend.css:621-636`): the ground is 92 % solid from 22 % of its height on, so behind the outlined second button ("Practice") the words of the past Legends stand faintly at rest (brightness 21 of 255 on a ground of 8; seen at 390 px in Croatian, the same in every language). Cure: solid from there on (`#05081a 22%`). One line of CSS; look at the door, the result and the sung page after it (they share the dock).
+
+## 8. The website's English, found by the moves (31 December; each changes what a visitor reads, so for a small copy change of its own)
+
+- Part 4, signing in: the toast "Account created — progress is now synced" (a dash, still in the code, `AuthModal.tsx`): say "Account created. Your progress is in it now." and move it into `auth-modal.messages.ts`.
+- `webauthn.cancelled` "That was cancelled.": US spelling is "canceled".
+- "MercuryPitch" in one word in `auth-modal.newHere` and `phone-sign-in.unreachable`; running text says "Mercury Pitch" elsewhere (the mark is the owner's).
+- `email-confirmation.sent` "Sent. Check your inbox." is fine as it is.
+- A passkey pressed with no network shows the browser's own "Failed to fetch": `NO_ANSWER_TEXT` for a `TypeError` in `describeWebAuthnError`.

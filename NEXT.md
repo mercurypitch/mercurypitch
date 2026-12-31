@@ -11319,3 +11319,19 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Main 3a8bc2477: all five runs success (PR Gate too).
 - Servers 4706, 4707 stopped. Removed: the French and Italian walks but `p5b` (fr-360-p5), Croatian's interim walks, `croatian-release/{g1,g2}/out/bundles`, `text-zoom` pictures. Kept: `hr-*-p5b`, `hr-360-side*`, `croatian-release/six/bundles` (to compare with the six-language APK). Disk 19 GB free.
 - Waiting: the owner (message of 07:16), the two website builders.
+
+## 31 Dec 08:21 UTC: Voice Mirror and the glass room load the database later (my own small branch)
+- Found while looking for room for the translated words: Dexie, adapters and seed (133 KB) stood in the first paint of Voice Mirror's four pages and of Break a glass. Branch `feat/mirror-loads-later`, worktree `/home/user/wt/mirror`, commit 26c513047 (3 files). Voice Mirror 448 -> 315 KB, glass 407 -> 267 KB; ceilings 345 and 300 KB (30 KB of room each for parts 2, 4, 33, 38: no more raising needed). Papers: `mirror-room/` (COMMIT.txt, PR-BODY.md, lanes, keep.mjs: one take sung and kept in the browser, also offline then "Retry keep").
+- Gates run now (lane-a.sh; chain.sh with the browser specs). Then PR, merge when green. The builders of parts 2 and 4 stand on the main before it: rebase their commits on it.
+- Brief for the Ear Quiz in five languages: `briefs/i18n-web-quiz.md` (start when a builder is done). Voice Mirror's CSS stands at its ceiling (40 of 40 KB): part A's language row needs room there.
+- #1873 is open (26c513047), waiting for its checks; its two servers are stopped, its builds removed.
+- **#1873 merged** 08:58 as 530e5104f343f5238c9fc41bebd532aac11caecd (14 success, 7 skipped, same tree as tested); worktree and branch gone. Parts 2 and 4 rebase on it; 33 and 38 start from it (start messages ready: briefs/prompts/sent-web-33.txt, sent-web-38.txt; part A's brief: briefs/i18n-web-language.md).
+
+### Thu 31 Dec 09:45 UTC
+- Main is d0456ce5a (#1855 of another session merged: parts 5 and 23 of the website are free now). My #1873 is on it.
+- **Website part 4 (signing in)** handed back, read, rebased: bb3ba3c5a on d0456ce5a (tested state kept as refs/keep/web-4-tested). Gates: web-gates/lane.sh <worktree> <name> a|b|c, logs web-gates/4. Its three small decisions stand in drafts/next-copy-fix.md section 8; the services' words went into part A's brief.
+- **The Ear Quiz in five languages** started: /home/user/wt/web-quiz, scratch web-quiz, ports 5560 to 5564, start message briefs/prompts/sent-web-quiz.txt. Part 2 is still at work.
+- 10:01: **Icons keep their size** (part B) started: /home/user/wt/web-icons, branch feat/icons-keep-size, scratch web-icons, ports 5571 to 5574, start message briefs/prompts/sent-web-icons.txt (measured first: 4 kinds of places of 3,419 icons change in English).
+- 10:07: Part 4's related run ended with exit 1 though 12,275 tests passed: a load left hanging behind sign-out (EnvironmentTeardownError). Mended with two mocks in both new test files; the trap is in briefs/i18n-move-web.md, tool web-gates/each-alone.sh <worktree> <logs> <test file>... (each test in a run of its own). NEVER `vitest list --json <file>`: it writes its list INTO that file (it hit my copy of sign-in-english.test.tsx; restored from the commit).
+- 10:26: part 4 pushed as 5b70ecec8 on 72de15cba (#1854 of another session came in, workers only) and opened as a pull request (see the next line for its number).
+- 10:27: **#1876** (part 4, head 5b70ecec8, subscribed, waiter running). Brief for part C's guitar half ready: briefs/i18n-web-guitar.md. Freed 3 GB: web-4/web, italian-release/apk/run-2226, italian-release/gates-now/out/bundles, web-gates/4/out, lang-walk/walk/hr-360-side and -side2. Another session prepares the website's release 0.9.41 (#1875): leave it alone.

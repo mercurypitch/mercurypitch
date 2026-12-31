@@ -50,6 +50,10 @@ Working rules: commit in working steps with the repository's identity (the lead'
 `pnpm` in `/home/user/mercurypitch`, literal paths in every `rm`, background commands for anything over a minute, never `.env*` or `.dev.vars`, never the production
 host, no dashes, no emojis and no word about AI in anything you commit. A denied permission is reported, not worked around.
 
+**A test file may not end while something it started is still loading.** Code that fires `void import(...)` behind the page (`logout` in `auth-service.ts` does it twice) leaves an
+"EnvironmentTeardownError ... after the environment was torn down" when the file ends first: every test passes, the run fails, and only on a busy machine. Mock what your
+screens load that way, and at the end run each of your new tests alone: `$S/web-gates/each-alone.sh <worktree> <log folder> <test file>...` in the background (about 6 s a test).
+
 Hand-back: `HANDBACK.md` in your scratch folder (what moved, by file; counts; pairs of near twins; what stayed English and why; traps for the translators; first
 paint before and after; gates with their numbers; what is left), `COMMIT.txt`, `merge-message.txt`, `PR-BODY.md` (Why / What changes / How it was checked / Left for
 later; plain words, no scratch paths, US spelling), all commits squashed into one.
