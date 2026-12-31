@@ -23,8 +23,9 @@ import { For, Show } from 'solid-js'
 import { CreditCoin } from '@/components/billing/CreditCoin'
 import { Mascot } from '@/components/Mascot'
 import type { FeaturedPromo } from '@/db/services/billing-service'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
 import { giftOfferLine } from '@/lib/launch-gift-copy'
-import { GIFT_BODY, giftTitle } from '../copy'
+import { giftTitle } from '../copy'
 import keep from '../keep.module.css'
 
 /** "1 January": the day the offer ends, in UTC, where the server ends it. */
@@ -60,7 +61,7 @@ export const KeepGiftCard: Component<{ gift: FeaturedPromo }> = (props) => {
       <div class={keep.giftCopy}>
         <p class={keep.giftEyebrow}>Launch gift</p>
         <p class={keep.giftTitle}>{giftTitle(props.gift.credits)}</p>
-        <p class={keep.giftBody}>{GIFT_BODY}</p>
+        <p class={keep.giftBody}>{LAUNCH_GIFT.body}</p>
         <Show
           when={until()}
           fallback={<p class={keep.giftFine}>With a free account.</p>}

@@ -359,6 +359,20 @@ export const SCREENS = {
     }
     return ask()
   },
+  'the ask, with a gift and what using it earns': () => {
+    gift.offered = {
+      code: 'LAUNCH',
+      credits: 5,
+      expiresAt: '2027-01-01T23:59:59.000Z',
+      // The page judges this day by the clock on the wall, so it is far off.
+      offer: {
+        goal: 5,
+        deadline: '2099-01-14T23:59:59.999Z',
+        bonusCredits: 30,
+      },
+    }
+    return ask()
+  },
   'the ask, opening its form': async () => {
     const page = await ask()
     askForAccount()

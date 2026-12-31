@@ -15,7 +15,8 @@ import type { CoachRunner } from '@/components/coach/runner'
 import { CELEBRATE_MS, createCoachRunner } from '@/components/coach/runner'
 import type { CoachEventName } from '@/lib/coach-events'
 import type { CoachStep, CoachTour } from '@/lib/coach-types'
-import { GIFT_ARRIVES, giftTitle } from '@/lib/launch-gift-copy'
+import { LAUNCH_GIFT } from '@/lib/launch-gift.messages'
+import { giftTitle } from '@/lib/launch-gift-copy'
 import type * as NativeBuild from '@/lib/native-build'
 import type * as KaraokeTourModule from './karaoke-tour'
 
@@ -276,7 +277,7 @@ describe('the credits line at the last stop', () => {
 
       expect(lastStep(tour.KARAOKE_TOUR, phone).aside?.()).toEqual({
         title: giftTitle(5),
-        sub: GIFT_ARRIVES,
+        sub: LAUNCH_GIFT.arrives,
       })
     },
   )

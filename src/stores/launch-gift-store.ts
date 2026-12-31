@@ -35,17 +35,12 @@ import { currentAccountId, hasValidToken } from '@/db/services/auth-service'
 import type { BillingMe, FeaturedPromo, PromoClaim, } from '@/db/services/billing-service'
 import { fetchBillingMe, redeemPromoCode } from '@/db/services/billing-service'
 import { trackEvent } from '@/lib/analytics'
-import { giftCount, giftOfferLine } from '@/lib/launch-gift-copy'
+import { giftOfferLine } from '@/lib/launch-gift-copy'
 import { failureLine } from '@/lib/no-answer-copy'
 import { refreshBalance } from './billing-store'
+import { LAUNCH_GIFT_NEWS } from './launch-gift-news.messages'
 import { showNotification } from './notifications-store'
 import { loadFeaturedPromo, offeredPromo } from './promo-store'
-
-/** "1 credit added" or "5 credits added". Account holders see the balance in
- *  credits, so the toasts count credits, and one credit is singular. */
-function creditsAdded(credits: number): string {
-  return credits === 1 ? '1 credit added' : `${credits} credits added`
-}
 
 /** How long a claim stays news. */
 export const FRESH_CLAIM_MS = 30 * 60 * 1000
@@ -59,9 +54,6 @@ const EXPECTED_KEY = 'mp.launchGift.expected.v1'
 /** Announced claims remembered; a claim is once per account and code, so a
  *  short list covers every account this browser has held. */
 const ANNOUNCED_KEPT = 20
-
-export const GIFT_RUN_OUT =
-  'The launch gift has run out. Your account is ready.'
 
 /** What the store knows about the signed-in account. */
 interface AccountClaims {
@@ -79,7 +71,7 @@ const [known, setKnown] = createSignal<AccountClaims | null>(null)
  */
 export type GiftSpendLine = (credits: number) => string
 
-const KARAOKE_SPEND: GiftSpendLine = () => 'Try one in Karaoke Night.'
+const KARAOKE_SPEND: GiftSpendLine = () => LAUNCH_GIFT_NEWS.tryOne
 
 /** The account `syncPromoClaims` describes, as its caller knows it. */
 export interface GiftAccount {
@@ -285,11 +277,11 @@ async function readClaims(
   const news = await giftNews(claims, account.verified)
   if (news?.kind === 'claimed') {
     showNotification(
-      `${creditsAdded(news.claim.credits)}. ${spend(news.claim.credits)}`,
+      `${LAUNCH_GIFT_NEWS.added(news.claim.credits)} ${spend(news.claim.credits)}`,
       'success',
     )
   } else if (news?.kind === 'run-out') {
-    showNotification(GIFT_RUN_OUT, 'info')
+    showNotification(LAUNCH_GIFT_NEWS.runOut, 'info')
   }
 }
 
@@ -310,9 +302,9 @@ export async function confirmedGiftMessage(): Promise<string | null> {
     setKnown({ accountId, verified: true, claims })
     const news = await giftNews(claims, true)
     if (news?.kind === 'claimed') {
-      return `Email confirmed. ${creditsAdded(news.claim.credits)}.`
+      return `${LAUNCH_GIFT_NEWS.emailConfirmed} ${LAUNCH_GIFT_NEWS.added(news.claim.credits)}`
     }
-    return news?.kind === 'run-out' ? GIFT_RUN_OUT : null
+    return news?.kind === 'run-out' ? LAUNCH_GIFT_NEWS.runOut : null
   } catch (err) {
     // The confirm toast still shows, in its plain words.
     console.warn('[launch-gift] could not read the promo claims:', err)
@@ -331,11 +323,12 @@ export function signUpGiftMessage(): string | null {
   const promo = offeredPromo()
   if (promo === null) return null
   rememberGiftOffered(promo)
-  // In the gift's own unit (launch-gift-copy): the ask beside the form named
-  // song separations, and one credit is one separation, singular. Then what
-  // using them earns, while the server states an offer.
+  // In the gift's own unit (LAUNCH_GIFT): the ask beside the form named song
+  // separations, and one credit is one separation, singular. Then what using
+  // them earns, while the server states an offer.
   const offer = giftOfferLine(promo)
-  return `Confirm your email to get ${giftCount(promo.credits)}.${offer === null ? '' : ` ${offer}`}`
+  const confirm = LAUNCH_GIFT_NEWS.confirm(promo.credits)
+  return offer === null ? confirm : `${confirm} ${offer}`
 }
 
 /** A claim made with the Claim button or a typed code: the caller has said
@@ -376,14 +369,11 @@ export function claimGiftNow(): Promise<void> {
       })
       refreshBalance()
       showNotification(
-        `${creditsAdded(claimed.creditsGranted)}. Try one in Karaoke Night.`,
+        `${LAUNCH_GIFT_NEWS.added(claimed.creditsGranted)} ${LAUNCH_GIFT_NEWS.tryOne}`,
         'success',
       )
     } catch (err) {
-      showNotification(
-        failureLine(err, 'Could not claim the credits.'),
-        'error',
-      )
+      showNotification(failureLine(err, LAUNCH_GIFT_NEWS.notClaimed), 'error')
     }
   })().finally(() => {
     claiming = null

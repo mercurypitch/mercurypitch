@@ -350,6 +350,15 @@ const SAID: Record<Held, readonly string[]> = {
     'Create my free account',
     'Your gift arrives when your email is confirmed.',
   ],
+  'the ask, with a gift and what using it earns': [
+    ...KEEP,
+    'Launch gift · until 1 January',
+    'Up to 5 free song separations',
+    'Sing your favorite songs at Karaoke Night and see how you score.',
+    'Use all 5 by 14 January and your next credit pack comes with 30 extra credits.',
+    'Create my free account',
+    'Your gift arrives when your email is confirmed.',
+  ],
   'the ask, opening its form': [...KEEP, 'Opening…'],
   'the ask, whose form did not load': [
     ...KEEP,
