@@ -28,6 +28,12 @@ export type GamesErrorCode =
   | 'need_players'
   | 'insufficient_points'
   | 'invalid_action'
+  /** Nothing is selected in the lobby, so there is nothing to draw. */
+  | 'no_content'
+  /** The chosen official packs can't be read right now. */
+  | 'packs_unavailable'
+  /** No room for more own questions or collections. */
+  | 'content_full'
 
 export type RoomPhase = 'lobby' | 'playing' | 'scoreboard' | 'ended'
 
@@ -151,9 +157,11 @@ export type GamesClientMessage =
         hintsA?: string[]
         hintsB?: string[]
       }>
-      customOnly: boolean
+      /** Loads next to what is there; without it the pack replaces everything. */
+      collectionId?: string
+      customOnly?: boolean
     }
-  | { t: 'clearCustomDebateCollection' }
+  | { t: 'clearCustomDebateCollection'; collectionId?: string }
   | { t: 'configQuiz'; patch: Partial<QuizConfig> }
   | {
       t: 'addCustomQuizQuestion'
@@ -186,9 +194,12 @@ export type GamesClientMessage =
         hint?: string
         explanation?: string
       }>
-      customOnly: boolean
+      /** Loads next to what is there; without it the pack replaces everything. */
+      collectionId?: string
+      customOnly?: boolean
     }
-  | { t: 'clearCustomQuizCollection' }
+  | { t: 'clearCustomQuizCollection'; collectionId?: string }
+  /** Older phone pages only; the picker sends `selectedOfficialPackIds`. */
   | { t: 'loadOfficialPack'; packId: string; customOnly: boolean }
   | { t: 'startGame' }
   | { t: 'debate'; action: DebateAction }
@@ -227,4 +238,7 @@ export const GAMES_ERROR_TEXT: Record<GamesErrorCode, string> = {
   need_players: 'Treba barem 2 igrača za početak',
   insufficient_points: 'Nemaš dovoljno bodova za ovu akciju',
   invalid_action: 'Ova akcija trenutno nije dostupna',
+  no_content: 'Odaberi barem jedan paket ili temu',
+  packs_unavailable: 'Odabrani paketi se ne mogu učitati. Pokušaj opet',
+  content_full: 'Nema više mjesta. Prvo ukloni nešto s popisa',
 }

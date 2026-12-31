@@ -241,4 +241,7 @@ export const GAMES_ERROR_TEXT_EN: Record<GamesErrorCode, string> = {
   need_players: 'Need at least 2 players to start',
   insufficient_points: 'Not enough points for that action',
   invalid_action: 'That action is not available right now',
+  no_content: 'Pick at least one pack or topic',
+  packs_unavailable: 'The selected packs could not be loaded. Try again',
+  content_full: 'No room left. Remove something from the list first',
 }

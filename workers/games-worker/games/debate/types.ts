@@ -2,6 +2,9 @@
 // Bez Filtera (Debate) types — personas, prompts, config, state, and private views
 // ============================================================
 
+import type { BalancedDrawState } from '../balanced-draw'
+import type { ContentSelection } from '../content-sources'
+
 export type DebatePersonaId =
   | 'tajkun'
   | 'svorc'
@@ -71,6 +74,8 @@ export interface CustomDebatePrompt {
   stanceB: string
   hintsA?: readonly string[]
   hintsB?: readonly string[]
+  /** Loaded collection it belongs to; missing for prompts typed in the lobby. */
+  collectionId?: string
 }
 
 export interface DebateTwist {
@@ -91,7 +96,7 @@ export type PersonaMode = 'secret' | 'audience' | 'public'
 export type RotationMode = 'fresh' | 'winner_stays'
 export type DebateSide = 'a' | 'b'
 
-export interface DebateConfig {
+export interface DebateConfig extends ContentSelection {
   /** Main argument timer in seconds (20..180). */
   speechSec: number
   /** Rebuttal / replika timer in seconds (10..90). */
@@ -108,18 +113,8 @@ export interface DebateConfig {
   twistRound: boolean
   /** Let the audience guess secret personas at match end for bonus points. */
   guessBonus: boolean
-  /** Selected topic IDs. Empty means all topics enabled. */
-  selectedTopicIds: string[]
-  /** Host-authored custom prompts mixed into the session. */
+  /** Prompts the host typed in the lobby or loaded with collections. */
   customPrompts: CustomDebatePrompt[]
-  /** When true (and customPrompts is non-empty), draw only from custom prompts. */
-  customOnly?: boolean
-  /** Name of the currently loaded custom collection or official pack, if any. */
-  collectionTitle?: string
-  /** Set when the loaded collection came from an official published DB pack. */
-  officialPackId?: string
-  /** Slug of the loaded official DB pack (used to avoid duplicates in Mix mode). */
-  officialPackSlug?: string
 }
 
 export const DEFAULT_DEBATE_CONFIG: DebateConfig = {
@@ -231,7 +226,7 @@ export interface DebateMatchState {
   stealthBonusB: boolean
 }
 
-export interface DebateSessionState {
+export interface DebateSessionState extends BalancedDrawState {
   matchesPlayed: number
   usedPromptIds: string[]
   usedTwistIds: string[]
@@ -239,7 +234,7 @@ export interface DebateSessionState {
   /** How many matches each guestId has debated, for fair fresh pairing. */
   debatedCounts: Record<string, number>
   lastMatchWinnerId: string | null
-  /** Published DB pack prompts auto-merged for this session (server-side only). */
+  /** Prompts of the official packs in play (server-side only). */
   livePrompts?: { prompt: DebatePrompt; topicName: string }[]
   match: DebateMatchState | null
 }

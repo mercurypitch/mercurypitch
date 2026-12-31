@@ -9,7 +9,11 @@
 
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackLocale, PartyPackQuizItem, PublicPartyGamePack, PublicPartyGamePackSummary, } from '../../../src/lib/party-game-packs'
 import { isPartyPackGameId, isPartyPackLocale, MAX_PARTY_PACK_ITEMS, PARTY_GAME_PACKS_SCHEMA_VERSION, PUBLIC_GAME_PACKS_PATH, sanitizePartyPackItems, } from '../../../src/lib/party-game-packs'
-import type { DebatePrompt } from '../games/debate/types'
+import { shuffled } from '../games/balanced-draw'
+import type { ContentSelection } from '../games/content-sources'
+import { officialPackIdsInPlay, officialTopicId, usesOfficialPacks, } from '../games/content-sources'
+import type { DebatePoolEntry } from '../games/debate/prompt-pool'
+import { hintsOrDefault } from '../games/debate/prompt-pool'
 import { customToQuestion } from '../games/quiz/quiz-custom'
 import type { CustomQuizQuestion, QuizQuestion } from '../games/quiz/types'
 import type { GamesLocale } from './i18n'
@@ -263,24 +267,39 @@ export function filterLivePacks(
   )
 }
 
+/** Which packs feed a session, and the shuffle that decides what fits the cap. */
+export interface LivePoolOptions {
+  /** Packs the host selected; null or missing takes every pack in the language. */
+  packIds?: readonly string[] | null
+  /** Shuffles each pack before sampling; without it items keep their order. */
+  rng?: () => number
+}
+
 /** Samples items round-robin across packs so later packs are never shut out by the session cap. */
-function roundRobinPackItems<T>(
+function samplePackItems<T>(
   packs: readonly PublicPartyGamePack[],
-  limit: number,
-  build: (
-    pack: PublicPartyGamePack,
-    raw: unknown,
-  ) => { id: string; item: T } | null,
+  options: LivePoolOptions,
+  build: (pack: PublicPartyGamePack, raw: unknown) => { id: string; item: T },
 ): T[] {
+  const { packIds = null, rng } = options
+  const queues = packs
+    .filter((pack) => packIds === null || packIds.indexOf(pack.id) !== -1)
+    .map((pack) => ({
+      pack,
+      items:
+        rng === undefined
+          ? [...pack.items]
+          : shuffled<unknown>(pack.items, rng),
+    }))
   const out: T[] = []
   const seen = new Set<string>()
-  const maxLen = packs.reduce((m, p) => Math.max(m, p.items.length), 0)
-  for (let idx = 0; idx < maxLen && out.length < limit; idx += 1) {
-    for (const pack of packs) {
-      if (out.length >= limit) break
-      if (idx >= pack.items.length) continue
-      const built = build(pack, pack.items[idx])
-      if (built === null || seen.has(built.id)) continue
+  const longest = queues.reduce((max, q) => Math.max(max, q.items.length), 0)
+  for (let idx = 0; idx < longest; idx += 1) {
+    for (const { pack, items } of queues) {
+      if (out.length >= MAX_LIVE_SESSION_ITEMS) return out
+      if (idx >= items.length) continue
+      const built = build(pack, items[idx])
+      if (seen.has(built.id)) continue
       seen.add(built.id)
       out.push(built.item)
     }
@@ -292,83 +311,48 @@ export function livePacksToQuizPool(
   packs: readonly PublicPartyGamePack[],
   contentPack: GamesLocale,
   locale: GamesLocale,
+  options: LivePoolOptions = {},
 ): { questions: QuizQuestion[]; topicNames: Record<string, string> } {
   const matching = filterLivePacks(packs, {
     gameId: 'quiz',
     locale: contentPack,
   })
   const topicNames: Record<string, string> = {}
-  const questions = roundRobinPackItems(
-    matching,
-    MAX_LIVE_SESSION_ITEMS,
-    (pack, raw) => {
-      const topicId = `live:${pack.slug}`
-      topicNames[topicId] = pack.title
-      const q = customToQuestion(raw as CustomQuizQuestion, locale)
-      const uniqueId = `live:${pack.slug}:${q.id}`
-      return { id: uniqueId, item: { ...q, id: uniqueId, topicId } }
-    },
-  )
+  const questions = samplePackItems(matching, options, (pack, raw) => {
+    const topicId = officialTopicId(pack.slug)
+    topicNames[topicId] = pack.title
+    const q = customToQuestion(raw as CustomQuizQuestion, locale)
+    const id = `${topicId}:${q.id}`
+    return { id, item: { ...q, id, topicId } }
+  })
   return { questions, topicNames }
-}
-
-function defaultDebateHintsFor(locale: GamesLocale): {
-  hintsA: string[]
-  hintsB: string[]
-} {
-  if (locale === 'en') {
-    return {
-      hintsA: [
-        'Attack the topic from your persona angle and commit all the way.',
-        'Drop a totally made-up personal anecdote with a straight face.',
-      ],
-      hintsB: [
-        'Flip your opponent’s strongest point into a joke in your opening line.',
-        'Ask the crowd one rhetorical question everyone has to nod along to.',
-      ],
-    }
-  }
-  return {
-    hintsA: [
-      'Napadni temu iz kuta svoje persone i pretjeraj do kraja.',
-      'Ubaci osobnu "istinitu" anegdotu koja zvuči potpuno uvjerljivo.',
-    ],
-    hintsB: [
-      'Okreni protivnikov najjači argument na sprdnju u prvoj rečenici.',
-      'Pitaj publiku jedno retoričko pitanje na koje svi moraju kimnuti.',
-    ],
-  }
 }
 
 export function livePacksToDebatePool(
   packs: readonly PublicPartyGamePack[],
   contentPack: GamesLocale,
   locale: GamesLocale,
-): { prompt: DebatePrompt; topicName: string }[] {
+  options: LivePoolOptions = {},
+): DebatePoolEntry[] {
   const matching = filterLivePacks(packs, {
     gameId: 'debate',
     locale: contentPack,
   })
-  const defaults = defaultDebateHintsFor(locale)
-  return roundRobinPackItems(matching, MAX_LIVE_SESSION_ITEMS, (pack, raw) => {
-    const topicId = `live:${pack.slug}`
+  return samplePackItems(matching, options, (pack, raw) => {
+    const topicId = officialTopicId(pack.slug)
     const item = raw as PartyPackDebateItem
-    const uniqueId = `live:${pack.slug}:${item.id}`
-    const hintsA =
-      item.hintsA && item.hintsA.length > 0 ? item.hintsA : defaults.hintsA
-    const hintsB =
-      item.hintsB && item.hintsB.length > 0 ? item.hintsB : defaults.hintsB
+    const id = `${topicId}:${item.id}`
     return {
-      id: uniqueId,
+      id,
       item: {
         prompt: {
-          id: uniqueId,
+          id,
           topicId,
           statement: item.statement,
           stanceA: item.stanceA,
           stanceB: item.stanceB,
-          hintsA,
-          hintsB,
+          hintsA: hintsOrDefault(item.hintsA, 'hintsA', locale),
+          hintsB: hintsOrDefault(item.hintsB, 'hintsB', locale),
         },
         topicName: pack.title,
       },
@@ -376,24 +360,23 @@ export function livePacksToDebatePool(
   })
 }
 
-export function roomNeedsLivePacks(room: {
+interface RoomSelection {
   gameId: PartyPackGameId
-  quizConfig: {
-    customOnly?: boolean
-    preset: string
-    selectedTopicIds: readonly string[]
-  }
-  debateConfig: { customOnly?: boolean; selectedTopicIds: readonly string[] }
-}): boolean {
-  if (room.gameId === 'quiz') {
-    return (
-      room.quizConfig.customOnly !== true &&
-      room.quizConfig.preset === 'all' &&
-      room.quizConfig.selectedTopicIds.length === 0
-    )
-  }
-  return (
-    room.debateConfig.customOnly !== true &&
-    room.debateConfig.selectedTopicIds.length === 0
-  )
+  quizConfig: ContentSelection
+  debateConfig: ContentSelection
+}
+
+function selectionOf(room: RoomSelection): ContentSelection {
+  return room.gameId === 'quiz' ? room.quizConfig : room.debateConfig
+}
+
+/** Official packs the room's current game plays, or null for all of them. */
+export function roomOfficialPackIds(
+  room: RoomSelection,
+): readonly string[] | null {
+  return officialPackIdsInPlay(selectionOf(room))
+}
+
+export function roomNeedsLivePacks(room: RoomSelection): boolean {
+  return usesOfficialPacks(selectionOf(room))
 }
