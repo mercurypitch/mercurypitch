@@ -52,7 +52,7 @@ describe('formatNumber', () => {
     expect(shown).toEqual([
       '1\u00a0234\u00a0567,5',
       '\u221212\u00a0400',
-      '12\u00a0400 tj.',
+      '12\u00a0400\u00a0tj.',
       'Drift 2,4 %, 10\u00a0000 points',
     ])
   })
@@ -291,7 +291,7 @@ describe('a figure and its unit', () => {
     )
   })
 
-  it('count a size in megabytes, and in French in octets', () => {
+  it('count a size in megabytes, in French in octets', () => {
     const sizes = () => [
       withSizeUnit('900', 'B'),
       withSizeUnit('12', 'KB'),
@@ -314,6 +314,11 @@ describe('a figure and its unit', () => {
       '2\u00a0Go',
       '8\u00a0Mo/s',
     ])
+  })
+
+  it('write the kilo of a size small in Croatian', () => {
+    const sizes = () => [withSizeUnit('325', 'KB'), withSizeUnit('14,3', 'MB')]
+    expect(withLocale('hr', sizes)).toEqual(['325\u00a0kB', '14,3\u00a0MB'])
   })
 })
 
@@ -541,13 +546,13 @@ describe('the region of the device', () => {
 
 describe('formatUnit', () => {
   it('writes a unit in words when asked for the long form', () => {
-    expect(formatUnit(3, 'hour', { unitDisplay: 'long' })).toBe('3 hours')
+    expect(formatUnit(3, 'hour', { unitDisplay: 'long' })).toBe('3\u00a0hours')
   })
 
   it('writes the same unit in German', () => {
     expect(
       withLocale('de', () => formatUnit(3, 'hour', { unitDisplay: 'long' })),
-    ).toBe('3 Stunden')
+    ).toBe('3\u00a0Stunden')
   })
 
   it("writes German's signs, which end in no full stop", () => {
@@ -560,7 +565,16 @@ describe('formatUnit', () => {
   })
 
   it('abbreviates by default, as Intl does', () => {
-    expect(formatUnit(5, 'minute')).toBe('5 min')
+    expect(formatUnit(5, 'minute')).toBe('5\u00a0min')
+  })
+
+  it.each(PLANNED_LOCALES)('ends no line between the two in %s', (locale) => {
+    const shown = withLocale(locale, () => [
+      formatUnit(12, 'second'),
+      formatUnit(12400, 'day'),
+      formatUnit(1.5, 'hour', { unitDisplay: 'long' }),
+    ])
+    expect(shown.filter((text) => text.includes(' '))).toEqual([])
   })
 })
 

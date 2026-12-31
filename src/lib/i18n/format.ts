@@ -253,9 +253,16 @@ export function withUnit(figure: string, unit: string): string {
 /** What a file's size, or a transfer's speed, is counted in. */
 export type SizeUnit = 'B' | 'KB' | 'MB' | 'GB' | 'MB/s'
 
-/** French counts in octets: "14,3 Mo" is "14.3 MB". */
-const SIZE_UNIT: Partial<Record<Locale, Readonly<Record<SizeUnit, string>>>> = {
+/**
+ * What a language writes in place of the English signs. French counts in
+ * octets: "14,3 Mo" is "14.3 MB". Croatian has the small "k" of the
+ * international sign: "325 kB".
+ */
+const SIZE_UNIT: Partial<
+  Record<Locale, Readonly<Partial<Record<SizeUnit, string>>>>
+> = {
   fr: { B: 'o', KB: 'ko', MB: 'Mo', GB: 'Go', 'MB/s': 'Mo/s' },
+  hr: { KB: 'kB' },
 }
 
 /** A figure and the size it counts: "14.3 MB", and "14,3 Mo" in French. */
@@ -273,10 +280,14 @@ const GERMAN_SIGN: Partial<Record<FormatUnit, string>> = {
   hour: 'h',
 }
 
+/** The plain space `Intl` leaves between a figure and its unit. */
+const BEFORE_UNIT = /(?<=\d) (?=\p{L})/u
+
 /**
- * A count of a unit: "5 min", or "5 minutes" with `unitDisplay: 'long'`.
- * For a duration inside a sentence, where the unit takes a case, use a
- * plural message instead.
+ * A count of a unit: "5 min", or "5 minutes" with `unitDisplay: 'long'`,
+ * with a no-break space between the two, as in `withUnit`. For a duration
+ * inside a sentence, where the unit takes a case, use a plural message
+ * instead.
  */
 export function formatUnit(
   value: number,
@@ -287,9 +298,13 @@ export function formatUnit(
     appLocale() === 'de' && options.unitDisplay === undefined
       ? GERMAN_SIGN[unit]
       : undefined
-  return sign === undefined
-    ? formatNumber(value, { ...options, style: 'unit', unit })
-    : `${formatNumber(value, options)}\u00a0${sign}`
+  if (sign !== undefined) {
+    return `${formatNumber(value, options)}\u00a0${sign}`
+  }
+  return formatNumber(value, { ...options, style: 'unit', unit }).replace(
+    BEFORE_UNIT,
+    '\u00a0',
+  )
 }
 
 /**

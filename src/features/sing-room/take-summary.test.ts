@@ -239,9 +239,9 @@ describe('the accumulator', () => {
 
 describe('the end card’s words', () => {
   it('says minutes over a minute and seconds under one', () => {
-    expect(formatTakeDuration(182_000)).toBe('3 min')
-    expect(formatTakeDuration(12_400)).toBe('12 sec')
-    expect(formatTakeDuration(61_000)).toBe('1 min')
+    expect(formatTakeDuration(182_000)).toBe('3\u00a0min')
+    expect(formatTakeDuration(12_400)).toBe('12\u00a0sec')
+    expect(formatTakeDuration(61_000)).toBe('1\u00a0min')
   })
 
   it('writes each length in English as its number and its unit', () => {
@@ -250,7 +250,7 @@ describe('the end card’s words', () => {
     const seconds = [...Array(130).keys(), 3570, 3600, 59_970, 120_000]
     expect(seconds.map((each) => formatTakeDuration(each * 1000))).toEqual(
       seconds.map((each) =>
-        each < 60 ? `${each} sec` : `${Math.round(each / 60)} min`,
+        each < 60 ? `${each}\u00a0sec` : `${Math.round(each / 60)}\u00a0min`,
       ),
     )
   })
@@ -264,7 +264,7 @@ describe('the end card’s words', () => {
       heldWithinCents: 12,
     }
     expect(takeSentence(summary)).toBe(
-      '3 min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
+      '3\u00a0min · 2 takes · D3 to A4 touched · held within 12\u00a0cents',
     )
   })
 
@@ -276,7 +276,7 @@ describe('the end card’s words', () => {
       range: null,
       heldWithinCents: 20,
     })
-    expect(sentence).toBe('3 min · 1 take · held within 20\u00a0cents')
+    expect(sentence).toBe('3\u00a0min · 1 take · held within 20\u00a0cents')
     expect(formatRange(null)).toBe('--')
   })
 

@@ -65,7 +65,7 @@ describe('the takes sheet', () => {
     mount([take()])
     const text = screen.getByTestId('sing-takes-row').textContent ?? ''
     expect(text).toContain('2 September 2026, 9:41')
-    expect(text).toContain('3 min')
+    expect(text).toContain('3\u00a0min')
     expect(text).toContain('D3 to A4')
     expect(text).toContain('held within 12\u00a0cents')
   })

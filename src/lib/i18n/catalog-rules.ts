@@ -15,6 +15,8 @@
 //                       language sets around a sign or before a unit
 //   apostropheProblems()  every form and case of a message with the
 //                       apostrophe its language is printed with
+//   quoteProblems()     every form and case of a message with no quotation
+//                       mark but its language's own two
 //   budgetProblems()    every form and case of a message within its budget
 //   readsAsEnglish()    a translation that is its English word for word
 
@@ -275,8 +277,25 @@ const FRENCH_SPACING: readonly Spacing[] = [
   },
 ]
 
+/**
+ * The no-break spaces Croatian sets where English sets none or a plain one:
+ * before `%` and `¢`, and between a number and its unit. Its `:`, `;`, `!`
+ * and `?` stand against the word, as in English. A single `s` is a unit only
+ * where the phrase ends behind it: before a word it is "with" ("{song} s
+ * tekstom").
+ */
+const CROATIAN_SPACING: readonly Spacing[] = [
+  { missing: /(?<=[\p{N}}] ?)[%¢]/gu, asks: 'before it' },
+  {
+    missing:
+      /(?<=[\p{N}}] )(?:(?:ms|min|h|k?Hz|dB|BPM|[kMG]B)(?![\p{L}\p{N}])|s(?! ?[\p{L}\p{N}{„]))/gu,
+    asks: 'before it',
+  },
+]
+
 const SPACING: Partial<Record<TranslationLocale, readonly Spacing[]>> = {
   fr: FRENCH_SPACING,
+  hr: CROATIAN_SPACING,
 }
 
 /**
@@ -324,6 +343,43 @@ export function apostropheProblems(
       ([part]) =>
         `${pathOf(path, part)}: a straight apostrophe, where ${language} has the curly one (’)`,
     )
+}
+
+/**
+ * The two marks each language quotes with. Croatian and German both open low,
+ * and their closing marks (” and “) look almost the same.
+ */
+const QUOTES: Readonly<Record<TranslationLocale, string>> = {
+  es: '«»',
+  de: '„“',
+  fr: '«»',
+  it: '“”',
+  hr: '„”',
+}
+
+/** Every mark one of them quotes with, and the typewriter's. */
+const ANY_QUOTE = /["„“”«»]/gu
+
+/**
+ * Each quotation mark in a form or case of a message that is not one of its
+ * language's two, as `path: problem`.
+ */
+export function quoteProblems(
+  path: string,
+  message: Message,
+  language: TranslationLocale,
+): string[] {
+  const [opening, closing] = QUOTES[language]
+  const found: string[] = []
+  for (const [part, text] of Object.entries(textParts(message))) {
+    for (const [mark] of (text ?? '').matchAll(ANY_QUOTE)) {
+      if (mark === opening || mark === closing) continue
+      found.push(
+        `${pathOf(path, part)}: the quotation mark ${mark}, where ${language} has ${opening} and ${closing}`,
+      )
+    }
+  }
+  return found
 }
 
 /** Code points as written, `{name}` included: what a budget counts. */

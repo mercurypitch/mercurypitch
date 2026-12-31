@@ -206,7 +206,7 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
         onDiscard={nothing}
       />
     ),
-    says: ['42 s · 2 tomas', '7\u00a0cents'],
+    says: ['42\u00a0s · 2 tomas', '7\u00a0cents'],
   },
   "the Sing room's cents, one and more": {
     draw: () => (
