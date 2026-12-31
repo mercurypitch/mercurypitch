@@ -11,7 +11,6 @@ export const TACTICAL_CONSTANTS = {
   stakeSelectLongMs: 15_000,
   finalWagerMs: 12_000,
   stakeAdvanceGuardMs: 1_500,
-  disconnectGraceMs: 5_000,
   speedCapSec: 30,
   speedCapReadSec: 10,
   antiStallThreshold: 0.75,
@@ -152,24 +151,6 @@ export function computeSpeedBonus(
   return Math.round(QUIZ_SCORING.maxSpeedBonus * ratio)
 }
 
-export function activeRosterOf(
-  room: QuizRoomHost,
-  onlineIds: ReadonlySet<string>,
-): QuizRoomPlayer[] {
-  const online = room.players.filter((p) => onlineIds.has(p.id))
-  return online.length > 0 ? online : room.players
-}
-
-export function allStakeCommitted(
-  room: QuizRoomHost,
-  round: QuizRoundState,
-  onlineIds: ReadonlySet<string>,
-): boolean {
-  const roster = activeRosterOf(room, onlineIds)
-  if (roster.length === 0) return false
-  return roster.every((p) => round.submissions[p.id]?.stakeCommitted === true)
-}
-
 export function hasActiveBluffHold(
   round: QuizRoundState,
   now: number,
@@ -235,72 +216,6 @@ export function wakeSpavalicaSleepers(
   const bluffEnd = latestBluffEndsAt(round) ?? 0
   round.phaseEndsAt = Math.max(targetEnd, bluffEnd)
   return true
-}
-
-export function prepareSpavalicaSleepers(
-  room: QuizRoomHost,
-  round: QuizRoundState,
-  onlineIds: ReadonlySet<string>,
-  now: number,
-): void {
-  if (!room.quizConfig.tacticalMode) return
-  let sleeperCount = 0
-  for (const p of room.players) {
-    const sub = round.submissions[p.id]
-    if (p.flavorId === 'kremasti-spavalica' && sub?.commit === 'moc') {
-      sub.sleeping = true
-      sleeperCount += 1
-    }
-  }
-  if (sleeperCount === 0) return
-  const roster = activeRosterOf(room, onlineIds)
-  const anyNonSleeper = roster.some(
-    (p) => round.submissions[p.id]?.sleeping !== true,
-  )
-  if (!anyNonSleeper) wakeSpavalicaSleepers(room, round, now, true)
-}
-
-export function maybeWakeSpavalicaOnLocks(
-  room: QuizRoomHost,
-  round: QuizRoundState,
-  onlineIds: ReadonlySet<string>,
-  now: number,
-): boolean {
-  if (!hasSleepingPlayers(room, round)) return false
-  const nonSleepers = activeRosterOf(room, onlineIds).filter(
-    (p) => round.submissions[p.id]?.sleeping !== true,
-  )
-  if (nonSleepers.length === 0) {
-    return wakeSpavalicaSleepers(room, round, now, true)
-  }
-  const allLocked = nonSleepers.every(
-    (p) => (round.submissions[p.id]?.submittedAt ?? 0) > 0,
-  )
-  return allLocked ? wakeSpavalicaSleepers(room, round, now, false) : false
-}
-
-export function maybeApplyAntiStallClamp(
-  room: QuizRoomHost,
-  round: QuizRoundState,
-  onlineIds: ReadonlySet<string>,
-  now: number,
-): void {
-  if (round.antiStallClamped === true || round.phaseEndsAt === null) return
-  if (round.phaseEndsAt - now <= TACTICAL_CONSTANTS.antiStallClampMs) return
-  const roster = activeRosterOf(room, onlineIds).filter(
-    (p) => round.submissions[p.id]?.sleeping !== true,
-  )
-  if (roster.length < 2) return
-  const locked = roster.filter(
-    (p) => (round.submissions[p.id]?.submittedAt ?? 0) > 0,
-  ).length
-  if (locked / roster.length < TACTICAL_CONSTANTS.antiStallThreshold) return
-  const bluffEnd = latestBluffEndsAt(round) ?? 0
-  round.phaseEndsAt = Math.max(
-    now + TACTICAL_CONSTANTS.antiStallClampMs,
-    bluffEnd,
-  )
-  round.antiStallClamped = true
 }
 
 export function nextAnsweringAlarmAt(

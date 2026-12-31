@@ -11,7 +11,8 @@ import type { PartyPackQuizItem } from '../../../src/lib/party-game-packs'
 import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
-import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
+import type { PartyThemeId } from '../../party-shared/src/themes'
+import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import { CONTENT_LIMITS } from '../games/content-sources'
 import type { ReactionKind } from '../games/debate/types'
 import type { CustomQuizQuestionKind } from '../games/quiz/types'
@@ -38,13 +39,13 @@ const REACTION_WINDOW_MS = 5_000
 type Attachment =
   | { role: 'pending' }
   | { role: 'tv'; ready: boolean }
-  | { role: 'guest'; guestId: string }
+  | { role: 'guest'; guestId: string; page: string }
 
 function readAttachment(ws: WebSocket): Attachment {
   const raw = ws.deserializeAttachment() as Partial<Attachment> | null
   if (raw?.role === 'tv') return { role: 'tv', ready: raw.ready === true }
   if (raw?.role === 'guest' && typeof raw.guestId === 'string') {
-    return { role: 'guest', guestId: raw.guestId }
+    return { role: 'guest', guestId: raw.guestId, page: text(raw.page, 32) }
   }
   return { role: 'pending' }
 }
@@ -148,7 +149,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
         return new Response('Expected a WebSocket', { status: 426 })
       }
-      if (this.ctx.getWebSockets().length >= MAX_SOCKETS) {
+      if (this.openSockets().length >= MAX_SOCKETS) {
         return Response.json({ error: 'rate_limited' }, { status: 429 })
       }
       const pair = new WebSocketPair()
@@ -216,11 +217,10 @@ export class GameRoom extends DurableObject<GamesEnv> {
 
   private async onSocketGone(ws: WebSocket): Promise<void> {
     const room = this.room
-    if (room !== null && room.phase === 'playing') {
+    if (room !== null && room.phase !== 'ended') {
       const now = Date.now()
       const res = handleRoomPresenceChange(room, this.presence(ws).online, now)
       if (res.changed) {
-        touchRoom(room, now)
         try {
           await this.save(room, res.nextAlarmAt)
         } catch (error) {
@@ -337,7 +337,9 @@ export class GameRoom extends DurableObject<GamesEnv> {
         ws.close(4403, 'Cannot join')
         return
       }
-      att = { role: 'guest', guestId: joined.player.id }
+      const page = text(msg.page, 32)
+      att = { role: 'guest', guestId: joined.player.id, page }
+      if (page !== '') this.retireOlder(ws, joined.player.id, page)
     } else {
       this.sendError(ws, 'bad_message')
       return
@@ -350,12 +352,36 @@ export class GameRoom extends DurableObject<GamesEnv> {
       api: this.env.APP_API ?? '',
       devFeatures: this.env.GAMES_DEV_FEATURES === '1',
     })
-    touchRoom(room, Date.now())
-    await this.commit(this.activePhaseEndsAt(room))
+    const now = Date.now()
+    touchRoom(room, now)
+    const { online } = this.presence()
+    await this.commit(handleRoomPresenceChange(room, online, now).nextAlarmAt)
   }
 
   private activePhaseEndsAt(room: GameRoomState): number | null {
     return activeRoomAlarmAt(room, Date.now())
+  }
+
+  /** A phone that comes back opens a new connection, while its old one can look
+   * open from here for minutes. That one speaks for nobody any more. */
+  private retireOlder(ws: WebSocket, guestId: string, page: string): void {
+    for (const socket of this.ctx.getWebSockets()) {
+      const att = readAttachment(socket)
+      if (socket === ws || att.role !== 'guest') continue
+      if (att.guestId !== guestId || att.page !== page) continue
+      socket.serializeAttachment({ role: 'pending' } satisfies Attachment)
+      try {
+        socket.close(4409, 'Replaced')
+      } catch {
+        // Already closing.
+      }
+    }
+  }
+
+  /** The runtime also lists the ones this side closed, until the other side
+   * answers. A dead phone never does. */
+  private openSockets(): WebSocket[] {
+    return this.ctx.getWebSockets().filter((ws) => ws.readyState === 1)
   }
 
   private takeOverTv(ws: WebSocket, page: string): void {

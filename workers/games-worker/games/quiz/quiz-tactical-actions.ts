@@ -6,7 +6,8 @@ import type { GamesErrorCode } from '../../src/protocol'
 import { FLAVOR_BY_ID, isActiveMocFlavor, isSocialMocFlavor } from './flavors'
 import { buildLetterMask } from './fuzzy-match'
 import type { QuizActor, QuizOutcome, QuizRoomHost, QuizRoomPlayer, } from './quiz-core'
-import { allStakeCommitted, computeWagerAmount, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, maybeApplyAntiStallClamp, maybeWakeSpavalicaOnLocks, nextAnsweringAlarmAt, rivalsOf, scaledChargesForQuestions, stealFeeFor, TACTICAL_CONSTANTS, wagerAmountsFor, } from './quiz-tactical'
+import { computeWagerAmount, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, nextAnsweringAlarmAt, rivalsOf, scaledChargesForQuestions, stealFeeFor, TACTICAL_CONSTANTS, wagerAmountsFor, } from './quiz-tactical'
+import { allLocked, allStakeCommitted, maybeWakeSpavalicaOnLocks, shortenAnswerClock, } from './quiz-waiting'
 import type { PrivateQuizPlayerView, QuizRoundState, QuizSessionState, QuizSubmission, QuizWagerTier, } from './types'
 import { QUIZ_SHOP_COSTS } from './types'
 
@@ -99,11 +100,6 @@ export interface TacticalActionDeps {
     onlineIds: ReadonlySet<string>,
     now: number,
   ) => number | null
-  allOnlineLocked: (
-    room: QuizRoomHost,
-    round: QuizRoundState,
-    onlineIds: ReadonlySet<string>,
-  ) => boolean
   finalizeQuizRound: (
     room: QuizRoomHost,
     onlineIds: ReadonlySet<string>,
@@ -165,7 +161,7 @@ export function handleCommitStakeAction(
   }
 
   sub.stakeCommitted = true
-  if (allStakeCommitted(room, round, onlineIds)) {
+  if (allStakeCommitted(room, round, onlineIds, now)) {
     const nextAt = deps.enterQuestionFromStake(room, round, onlineIds, now)
     return { ok: true, nextAlarmAt: nextAt }
   }
@@ -200,7 +196,7 @@ export function handleCommitWagerAction(
   sub.commit = amount > 0 ? 'wager' : 'normal'
   sub.stakeCommitted = true
 
-  if (allStakeCommitted(room, round, onlineIds)) {
+  if (allStakeCommitted(room, round, onlineIds, now)) {
     const nextAt = deps.enterQuestionFromStake(room, round, onlineIds, now)
     return { ok: true, nextAlarmAt: nextAt }
   }
@@ -269,11 +265,11 @@ export function handlePostAnswerLock(
   }
 
   maybeWakeSpavalicaOnLocks(room, round, onlineIds, now)
-  maybeApplyAntiStallClamp(room, round, onlineIds, now)
+  shortenAnswerClock(room, round, onlineIds, now)
 
   if (
     !hasSleepingPlayers(room, round) &&
-    deps.allOnlineLocked(room, round, onlineIds)
+    allLocked(room, round, onlineIds, now)
   ) {
     if (hasActiveBluffHold(round, now)) {
       const holdUntil = latestBluffEndsAt(round)

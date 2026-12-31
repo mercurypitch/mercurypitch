@@ -7,6 +7,7 @@
 // standings, and strict pre-reveal answer redaction test cleanly in Vitest.
 
 import type { GamesLocale } from '../../src/i18n'
+import type { PresentPlayer } from '../../src/presence'
 import type { GamesErrorCode, QuizAction } from '../../src/protocol'
 import { drawBalanced } from '../balanced-draw'
 import { sanitizeSelection } from '../content-sources'
@@ -16,10 +17,11 @@ import { matchesTypedAnswer } from './fuzzy-match'
 import { buildQuestionPool, quizTopicName, resolvePresetForPack, } from './question-pool'
 import type { CustomQuizQuestionInput } from './quiz-custom'
 import { addCustomQuizQuestion, clearCustomQuizCollection, dropCustomQuizCollection, loadCustomQuizCollection, putCustomQuizCollection, QUIZ_LIMITS, removeCustomQuizQuestion, } from './quiz-custom'
-import { activeSpavalicaAlarmEndsAt, allStakeCommitted, applyPlayerStreak, applyTacticalRoundEffects, computeSpeedBonus, computeTacticalStage, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, maybeApplyAntiStallClamp, maybeWakeSpavalicaOnLocks, nextAnsweringAlarmAt, prepareSpavalicaSleepers, resolveMuljatorCopies, resolveStealsCapped, settleBluffs, spavalicaAlarmDurationMs, speedWindowMsFor, stakeWindowMs, TACTICAL_CONSTANTS, wakeSpavalicaSleepers, } from './quiz-tactical'
+import { activeSpavalicaAlarmEndsAt, applyPlayerStreak, applyTacticalRoundEffects, computeSpeedBonus, computeTacticalStage, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, nextAnsweringAlarmAt, resolveMuljatorCopies, resolveStealsCapped, settleBluffs, spavalicaAlarmDurationMs, speedWindowMsFor, stakeWindowMs, TACTICAL_CONSTANTS, wakeSpavalicaSleepers, } from './quiz-tactical'
 import { grantOvertimeCharges, handleCallBluffAction, handleCommitStakeAction, handleCommitWagerAction, handleCopyRivalAction, handlePostAnswerLock, handleToggleLateDuploAction, initLateJoinerTacticalCharges, initSessionTacticalCharges, } from './quiz-tactical-actions'
 import { buildFinalRevealOrder, floorScoresAndPickHeadline, } from './quiz-tactical-view'
 import { computeTeamStandings, toPublicQuizView } from './quiz-view'
+import { allLocked, maybeWakeSpavalicaOnLocks, prepareSpavalicaSleepers, shortenAnswerClock, } from './quiz-waiting'
 import type { QuizAutoAdvanceSec, QuizChaosMultiplier, QuizConfig, QuizFlavorId, QuizPhase, QuizPreSettleSnapshot, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS, QUIZ_TEAMS } from './types'
 import { quizVoiceDurationMs } from './voice-demo'
@@ -39,8 +41,7 @@ export {
   toPublicQuizView,
 }
 
-export interface QuizRoomPlayer {
-  id: string
+export interface QuizRoomPlayer extends PresentPlayer {
   name: string
   isHost: boolean
   points: number
@@ -334,6 +335,7 @@ function startAnsweringPhase(
   round.answeringStartedAt = now
   round.phaseEndsAt = now + room.quizConfig.answerSec * 1000
   prepareSpavalicaSleepers(room, round, onlineIds, now)
+  shortenAnswerClock(room, round, onlineIds, now)
   return nextAnsweringAlarmAt(room, round, now)
 }
 
@@ -438,20 +440,6 @@ export function startQuizSession(
   room.phase = 'playing'
   room.notice = null
   return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
-}
-
-function allOnlineLocked(
-  room: QuizRoomHost,
-  round: QuizRoundState,
-  onlineIds: ReadonlySet<string>,
-): boolean {
-  const activePlayers = room.players.filter((p) => onlineIds.has(p.id))
-  const roster = activePlayers.length > 0 ? activePlayers : room.players
-  if (roster.length === 0) return false
-  return roster.every((p) => {
-    const sub = round.submissions[p.id]
-    return sub !== undefined && sub.submittedAt > 0
-  })
 }
 
 function evaluateRoundAnswers(
@@ -847,7 +835,6 @@ export function applyQuizAction(
   const tacticalDeps = {
     ensureSubmission,
     enterQuestionFromStake,
-    allOnlineLocked,
     finalizeQuizRound,
   }
   const tactical = room.quizConfig.tacticalMode === true
@@ -1065,8 +1052,8 @@ export function applyQuizAction(
       player.points -= QUIZ_SHOP_COSTS.skipShield
       sub.skipped = true
       sub.submittedAt = now
-      maybeApplyAntiStallClamp(room, round, onlineIds, now)
-      if (allOnlineLocked(room, round, onlineIds)) {
+      shortenAnswerClock(room, round, onlineIds, now)
+      if (allLocked(room, round, onlineIds, now)) {
         const nextAlarmAt = finalizeQuizRound(room, onlineIds, now, rng)
         return { ok: true, nextAlarmAt }
       }
@@ -1194,51 +1181,25 @@ function maybeTickSpavalicaWake(
   return { changed: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
 }
 
-/** Re-evaluates Spavalica wake, anti-stall clamp & reconnect grace when a player disconnects. */
+/** A phone dropped or came back. True when that woke Spavalica or cut a long
+ * answer countdown; nobody loses their turn over it. */
 export function onQuizPresenceChange(
   room: QuizRoomHost,
   onlineIds: ReadonlySet<string>,
   now: number,
-): { changed: boolean; nextAlarmAt: number | null } {
+): boolean {
   const round = room.quiz?.round ?? null
-  if (room.phase !== 'playing' || round === null || onlineIds.size === 0) {
-    return { changed: false, nextAlarmAt: null }
-  }
-  if (round.phase === 'stake_select' || round.phase === 'final_wager') {
-    const capAt = now + TACTICAL_CONSTANTS.disconnectGraceMs
-    if (
-      round.phaseEndsAt !== null &&
-      round.phaseEndsAt > capAt &&
-      allStakeCommitted(room, round, onlineIds)
-    ) {
-      round.phaseEndsAt = capAt
-      return { changed: true, nextAlarmAt: round.phaseEndsAt }
-    }
-    return { changed: false, nextAlarmAt: null }
-  }
-  if (round.phase !== 'answering') return { changed: false, nextAlarmAt: null }
-  const woke = maybeWakeSpavalicaOnLocks(room, round, onlineIds, now)
-  const prevEnd = round.phaseEndsAt
-  maybeApplyAntiStallClamp(room, round, onlineIds, now)
-  let changed = woke || round.phaseEndsAt !== prevEnd
   if (
-    round.phaseEndsAt !== null &&
-    !hasSleepingPlayers(room, round) &&
-    allOnlineLocked(room, round, onlineIds)
+    room.phase !== 'playing' ||
+    round?.phase !== 'answering' ||
+    onlineIds.size === 0
   ) {
-    const minEnd = Math.max(
-      now + TACTICAL_CONSTANTS.disconnectGraceMs,
-      latestBluffEndsAt(round) ?? 0,
-      activeSpavalicaAlarmEndsAt(room, round, now) ?? 0,
-    )
-    if (round.phaseEndsAt > minEnd) {
-      round.phaseEndsAt = minEnd
-      changed = true
-    }
+    return false
   }
-  return changed
-    ? { changed: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
-    : { changed: false, nextAlarmAt: null }
+  const prevEnd = round.phaseEndsAt
+  const woke = maybeWakeSpavalicaOnLocks(room, round, onlineIds, now)
+  shortenAnswerClock(room, round, onlineIds, now)
+  return woke || round.phaseEndsAt !== prevEnd
 }
 
 /** Advances timed Quiz phases (topic_spin -> stake/wager -> reading/answering -> reveal -> next). */

@@ -2,6 +2,7 @@
 // A party room in Node — fake storage and sockets around the real PartyRoom
 // ============================================================
 
+import { FakeContext, FakeSocket as RoomSocket, installFakeRuntime, } from '../../../party-shared/src/testing/fake-durable'
 import type { PartyEnv } from '../env'
 import { PartyRoom } from '../party-room'
 import type { ClientMessage, PublicState, ServerMessage } from '../protocol'
@@ -9,34 +10,7 @@ import type { ClientMessage, PublicState, ServerMessage } from '../protocol'
 export const HOST_TOKEN = 'HOSTTOKENHOSTTOKEN22'
 export const TV_TOKEN = 'TVTOKENTVTOKENTVTOK3'
 
-export class FakeSocket {
-  readonly sent: ServerMessage[] = []
-  closed: number | null = null
-  private attachment: unknown = null
-
-  serializeAttachment(value: unknown): void {
-    this.attachment = structuredClone(value)
-  }
-
-  deserializeAttachment(): unknown {
-    return this.attachment
-  }
-
-  send(frame: string): void {
-    this.sent.push(JSON.parse(frame) as ServerMessage)
-  }
-
-  close(code?: number): void {
-    this.closed = code ?? 1000
-  }
-
-  /** The messages of one kind, oldest first. */
-  got<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }>[] {
-    return this.sent.filter(
-      (message): message is Extract<ServerMessage, { t: T }> => message.t === t,
-    )
-  }
-
+export class FakeSocket extends RoomSocket<ServerMessage> {
   /** The last state this screen was sent. */
   state(): PublicState {
     const states = this.got('state')
@@ -46,65 +20,7 @@ export class FakeSocket {
   }
 }
 
-class FakeContext {
-  readonly sockets: FakeSocket[] = []
-  readonly values = new Map<string, unknown>()
-  alarm: number | null = null
-  /** The storage refuses every write. */
-  refuses = false
-
-  readonly storage = {
-    get: async (key: string): Promise<unknown> => this.values.get(key),
-    put: async (key: string, value: unknown): Promise<void> => {
-      if (this.refuses) throw new Error('storage is overloaded')
-      this.values.set(key, structuredClone(value))
-    },
-    getAlarm: async (): Promise<number | null> => this.alarm,
-    setAlarm: async (at: number): Promise<void> => {
-      this.alarm = at
-    },
-    deleteAlarm: async (): Promise<void> => {
-      this.alarm = null
-    },
-    deleteAll: async (): Promise<void> => {
-      this.values.clear()
-    },
-  }
-
-  setWebSocketAutoResponse(): void {}
-
-  blockConcurrencyWhile<T>(run: () => Promise<T>): Promise<T> {
-    return run()
-  }
-
-  acceptWebSocket(socket: FakeSocket): void {
-    this.sockets.push(socket)
-  }
-
-  getWebSockets(): FakeSocket[] {
-    return this.sockets.filter((socket) => socket.closed === null)
-  }
-}
-
-/** The Workers globals the room touches. */
-class FakePair {
-  readonly 0 = new FakeSocket()
-  readonly 1 = new FakeSocket()
-}
-/** The answer the runtime gives to a ping without waking the room. */
-class FakeAutoAnswer {
-  readonly request: string
-  readonly response: string
-
-  constructor(request: string, response: string) {
-    this.request = request
-    this.response = response
-  }
-}
-Object.assign(globalThis, {
-  WebSocketPair: FakePair,
-  WebSocketRequestResponsePair: FakeAutoAnswer,
-})
+installFakeRuntime(() => new FakeSocket())
 
 export interface TestRoom {
   room: PartyRoom
@@ -125,7 +41,7 @@ export interface TestRoom {
 }
 
 export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
-  const ctx = new FakeContext()
+  const ctx = new FakeContext<FakeSocket>()
   const room = new PartyRoom(
     ctx as unknown as DurableObjectState,
     { APP_API: 'https://api.example.test', ...env } as PartyEnv,

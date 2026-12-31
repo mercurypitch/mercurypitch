@@ -8,6 +8,8 @@
 
 import { MAX_PARTY_PACK_ITEMS, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
+import type { PresentPlayer } from '../../src/presence'
+import { whoIsHere } from '../../src/presence'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
 import { drawBalanced, pickRandom, recordDraw, shuffled, } from '../balanced-draw'
@@ -19,8 +21,7 @@ import { buildPromptPool, hasPackPrompts } from './prompt-pool'
 import type { CustomDebatePrompt, DebateConfig, DebateMatchState, DebatePersonaId, DebatePlayerState, DebateSessionState, DebateSide, DebateTwist, GuessSummary, PrivateDebaterView, PublicDebateView, RoundOutcome, } from './types'
 import { DEBATE_SCORING, DEBATE_SHOP_COSTS, DEFAULT_DEBATE_CONFIG, } from './types'
 
-export interface DebateRoomPlayer {
-  id: string
+export interface DebateRoomPlayer extends PresentPlayer {
   name: string
   isHost: boolean
   points: number
@@ -534,16 +535,19 @@ export function startDebateSession(
   return { ok: true, nextAlarmAt: null }
 }
 
+/** Whose votes and guesses a round waits for. A phone that just dropped still
+ * counts, so the others can't close the vote on somebody who is on their way
+ * back; the countdown and the host's button end the wait. */
 function eligibleVoters(
   room: DebateRoomHost,
   match: DebateMatchState,
   onlineIds: ReadonlySet<string>,
+  now: number,
 ): DebateRoomPlayer[] {
   const spectators = room.players.filter(
     (p) => p.id !== match.sideA.guestId && p.id !== match.sideB.guestId,
   )
-  const onlineSpectators = spectators.filter((p) => onlineIds.has(p.id))
-  return onlineSpectators.length > 0 ? onlineSpectators : spectators
+  return whoIsHere(spectators, onlineIds, now)
 }
 
 function activeSpeakerSide(match: DebateMatchState): DebateSide | null {
@@ -786,7 +790,7 @@ function advanceAfterRoundResult(
   }
 
   // Final round completed -> Secret persona guess phase if enabled & spectators exist.
-  const voters = eligibleVoters(room, match, onlineIds)
+  const voters = eligibleVoters(room, match, onlineIds, now)
   if (
     room.debateConfig.personaMode === 'secret' &&
     room.debateConfig.guessBonus &&
@@ -876,7 +880,7 @@ export function applyDebateAction(
         return { ok: true, nextAlarmAt: match.phaseEndsAt }
       }
       match.phase = 'voting'
-      const voters = eligibleVoters(room, match, onlineIds)
+      const voters = eligibleVoters(room, match, onlineIds, now)
       match.phaseEndsAt = voters.length > 0 ? now + VOTE_MS : null
       return { ok: true, nextAlarmAt: match.phaseEndsAt }
     }
@@ -984,7 +988,7 @@ export function applyDebateAction(
         return fail('not_allowed')
       }
       match.votes[actor.guestId] = action.side
-      const voters = eligibleVoters(room, match, onlineIds)
+      const voters = eligibleVoters(room, match, onlineIds, now)
       if (
         voters.length > 0 &&
         voters.every((v) => match.votes[v.id] !== undefined)
@@ -1027,7 +1031,7 @@ export function applyDebateAction(
         next.b = action.guessB
       }
       match.guesses[actor.guestId] = next
-      const voters = eligibleVoters(room, match, onlineIds)
+      const voters = eligibleVoters(room, match, onlineIds, now)
       if (
         voters.length > 0 &&
         voters.every(
@@ -1123,7 +1127,7 @@ export function tickDebateTimer(
     }
     case 'rebuttal': {
       match.phase = 'voting'
-      const voters = eligibleVoters(room, match, onlineIds)
+      const voters = eligibleVoters(room, match, onlineIds, now)
       match.phaseEndsAt = voters.length > 0 ? now + VOTE_MS : null
       return { changed: true, nextAlarmAt: match.phaseEndsAt }
     }
@@ -1146,6 +1150,7 @@ export function toPublicDebateView(
   room: DebateRoomHost,
   recipientGuestId: string | null,
   onlineIds: ReadonlySet<string>,
+  now: number,
 ): PublicDebateView | null {
   const session = room.debate
   if (session === null || session.match === null) return null
@@ -1160,7 +1165,7 @@ export function toPublicDebateView(
     personasRevealed ||
     (room.debateConfig.personaMode === 'audience' && isAudienceGuest)
 
-  const voters = eligibleVoters(room, match, onlineIds)
+  const voters = eligibleVoters(room, match, onlineIds, now)
   const voteEntries = Object.values(match.votes)
   const votesRevealed =
     match.phase === 'round_result' ||

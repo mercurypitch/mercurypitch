@@ -6,6 +6,7 @@ import { localizedTeamName } from './content-packs'
 import type { QuizRoomHost } from './quiz-core'
 import { buildPrivateQuizView } from './quiz-tactical-actions'
 import { buildActiveTvBanner, buildStakeNotices } from './quiz-tactical-view'
+import { roundRosterSize } from './quiz-waiting'
 import type { PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizChoiceQuestion, QuizImageOption, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, TeamStanding, } from './types'
 import { QUIZ_SCORING, QUIZ_TEAMS } from './types'
 
@@ -236,7 +237,6 @@ export function toPublicQuizView(
     round.phase === 'answering' ||
     round.phase === 'reveal'
   const options = promptVisible ? normalizeOptions(round.question) : undefined
-  const activeRoster = room.players.filter((p) => onlineIds.has(p.id))
   const me =
     recipientGuestId !== null
       ? room.players.find((p) => p.id === recipientGuestId)
@@ -263,8 +263,7 @@ export function toPublicQuizView(
     answeredCount: room.players.filter(
       (p) => (round.submissions[p.id]?.submittedAt ?? 0) > 0,
     ).length,
-    totalPlayersCount:
-      activeRoster.length > 0 ? activeRoster.length : room.players.length,
+    totalPlayersCount: roundRosterSize(room, round, onlineIds, now),
     optionCounts: isReveal ? buildOptionCounts(room, round, options) : [],
     answerRows: isReveal ? buildAnswerRows(room, round) : [],
     stealOutcomes: isReveal ? round.stealOutcomes : [],
