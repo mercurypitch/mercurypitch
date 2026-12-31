@@ -11291,3 +11291,25 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Planner (xhigh, read-only) started 06:49 with `briefs/i18n-plan-web.md` and its addendum `briefs/i18n-plan-web-2.md`; its file will be `i18n/web-parts.md`. Not to be started again. When it is back: read the half page on top, check three of its counts, then the owner's six questions go into open-points.md (not into this morning's message).
 - Sideways walk: part1, part3, ear1, ear2, share, studio looked at: whole. Croatian store pictures packed: `croatian-release/pack/croatian-{phones,tablets}.zip` (46 pictures).
 - New small find for a later batch: the Legend's foot (`drafts/next-copy-fix.md` section 7).
+
+## 31 Dec 06:59 UTC: #1871 is green, the sideways walk is two thirds done
+- #1871: 6 success, 9 skipped, `clean`, 0 failures, a draft.
+- Sideways looked at and whole: part1, part3, ear1, ear2, leagues, wild, progress, constellation (a choice of the long lists), share, studio, cloud, marks (a choice). `cloud` (room-one, room-more, room-more-320-light, room-warm-up, taste-picker, taste-picker-fresh-320) and `marks` (chip, chip-one, warm) end with exit 1: the very same steps stop in the French and the Italian walk; the script cannot reach a button out of view on a turned phone. Not a defect of the app.
+
+## 31 Dec 07:05 UTC: the Legend's foot is #1872; the sideways walk goes on
+- **#1872** `fix(legend): Let nothing shine through the foot of the Legend's door` (worktree `/home/user/wt/foot`, branch `feat/native-v1-legend-foot`, 5d3dbe799 on 6a6f89c03; 2 files under apps/mercurypitch). App check clean, suite 2,476 + 1,862 passed (the 3 known failures of store-upload-workflow). Pictures before and after `legend-foot/look/sheet.png`. In its checks, subscribed; when green: merge with `legend-foot/merge-message.txt`, then re-parent #1871 (its tree does not touch these files) only if GitHub asks for it.
+- Sideways looked at and whole: also function, stage. 0 answers on the four pages at 07:03.
+
+## 31 Dec 07:12 UTC: the website's plan is written
+- `i18n/web-parts.md` (1,155 lines; the planner is done, not to be resumed): 45 moves with 8,902 texts, about 57,000 words a language without the Night rooms; groups: first doors (A, C, 2, 4, 33, 38), the app, tours, Night rooms. Checked by me: the sign-in window's count, the games' language, Voice Mirror's budgets.
+- **My plan**: after the morning message start with parts 4 (signing in, 146 texts) and 2 (notices, footer, App.tsx, 206), then C, 33 and 38, A; the website stays `['en']`, nothing a visitor sees changes. #1853 and #1855 are open: parts 3, 5, 7, 23 wait for them. `src/lib/i18n` rules: a new key needs all five languages only when the module is in a language on main AND drawn by the app; read CONVENTIONS section 9 before the first move.
+- Six decisions of theirs for the website stand at the end of open-points.md.
+
+## 31 Dec 07:16 UTC: the morning message goes out; the website's first two builders start
+- **The morning message is sent** (text: `drafts/morning-31-dec.md`) with one phone notification. It asks: German, French/Italian and Croatian reading; four decisions (cancelled subscription, many-day goals, measuring again, exercises on the leaderboard; "yes to all" is enough); one APK with six languages (their word needed); it says that the website's groundwork starts until they say something else.
+- **Builders** (max): part 4 `/home/user/wt/web-4` (`feat/web-i18n-signing-in`), part 2 `/home/user/wt/web-2` (`feat/web-i18n-page-and-notices`), both from 6a6f89c03; start messages `briefs/prompts/sent-web-{4,2}.txt`, brief `briefs/i18n-move-web.md`. That is the two writers at once.
+- Trial trees fr-all, german-all, hr-all removed (all of it on main). Disk 12 GB free. After the last look at the sideways walk: remove the French and Italian walk pictures (`lang-walk/walk/{fr,it}-*`).
+
+## 31 Dec 07:17 UTC: #1872 is merged; the six-language tree is on the new main
+- **#1872 merged** as 3a8bc2477eea06729fb5d6c863ba8ac178166447 (6 success, 9 skipped; same tree as tested); worktree and branch gone. #1871 and #1827 merge without a conflict on it (tried with merge-tree).
+- Six languages: 506ddefd8750fc65ad4ec793f99bcfea129cdb48 (refs/keep/six-languages) on that main: hr, then de. Only the Legend's foot differs from the tree whose store build passed.
