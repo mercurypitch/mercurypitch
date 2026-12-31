@@ -43,7 +43,8 @@ import { AccountSuspendedError, assertAccountActive } from './moderation'
 import { DISPLAY_NAME_MAX, nameProblem, providerName } from './name-filter'
 import { setNewsletterConsent } from './newsletter-consent'
 import { decodePathSegment } from './path-segment'
-import { purgePerksByEmail } from './perks'
+import type { PerkGrantSnapshotRow } from './perks'
+import { purgePerksByEmail, restorePerksSnapshot, shouldPurgeSharedPerks, } from './perks'
 import { forgetRevenueCatCustomer } from './revenuecat-customer'
 import type { ManagedTestAccountState } from './testing-account-state'
 import { assertManagedTestAccountActive, isManagedTestEmail, managedStateForIdentity, } from './testing-account-state'
@@ -362,6 +363,8 @@ export interface AuthUser {
    * optional: those must keep working until they expire.
    */
   sessionId?: string
+  /** Token issue timestamp in ms, used for pre-0038 tokens that lack `sid`. */
+  issuedAt?: number
   isTestAccount?: boolean
   testAccountExpiresAt?: string | null
 }
@@ -609,9 +612,40 @@ export async function getAuth(
     userId: payload.sub,
     provider: payload.provider,
     ...(payload.sid === undefined ? {} : { sessionId: payload.sid }),
+    ...(typeof payload.iat === 'number'
+      ? { issuedAt: payload.iat * 1000 }
+      : {}),
     isTestAccount: testAccount !== null,
     testAccountExpiresAt: testAccount?.expiresAt ?? null,
   }
+}
+
+/**
+ * True only when the caller holds a session created directly (not via a
+ * device-link handoff) within `windowMs`.
+ */
+export async function isFreshDirectSession(
+  env: Env,
+  auth: Pick<AuthUser, 'provider' | 'sessionId' | 'issuedAt'>,
+  windowMs = 10 * 60_000,
+): Promise<boolean> {
+  if (auth.provider === 'device-link') return false
+  if (auth.sessionId !== undefined) {
+    const row = await env.DB.prepare(
+      'SELECT createdAt, provider FROM authSessions WHERE id = ?',
+    )
+      .bind(auth.sessionId)
+      .first<{ createdAt: string; provider: string | null }>()
+    if (row === null || row.provider === 'device-link') return false
+    const started = Date.parse(`${row.createdAt.replace(' ', 'T')}Z`)
+    if (Number.isNaN(started)) return false
+    return Date.now() - started < windowMs
+  }
+  if (auth.issuedAt === undefined || !Number.isFinite(auth.issuedAt)) {
+    return false
+  }
+  const ageMs = Date.now() - auth.issuedAt
+  return ageMs >= -30_000 && ageMs < windowMs
 }
 
 // ── Password hashing (PBKDF2-SHA256) ─────────────────────────────────
@@ -865,6 +899,7 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   // The OAuth callback creates a user on first sign-in, so it needs its own
   // bucket: it is reached before the generic auth limiter and a real Google
   // code exchange is the only thing standing in front of it.
+  'google-start': { max: 30, windowMs: 60_000 }, // 30/min per IP
   'google-callback': { max: 30, windowMs: 300_000 }, // 30/5min
   logout: { max: 30, windowMs: 60_000 }, // 30/min
   // Signing out everywhere is a deliberate, rare act; the cap only bounds a
@@ -903,6 +938,7 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   // single address burns those with nobody having clicked anything — which is
   // why it gets far more room than the verify that follows a real gesture.
   passkey: { max: 30, windowMs: 300_000 }, // 30/5min per account
+  'passkey-sudo': { max: 10, windowMs: 900_000 }, // 10/15min per account
   'passkey-options': { max: 120, windowMs: 300_000 }, // 120/5min per IP
   'passkey-verify': { max: 20, windowMs: 300_000 }, // 20/5min per IP
   // Email-verification: the confirm link is a cheap GET; resend actually
@@ -1116,6 +1152,24 @@ export async function clearRateLimit(
   try {
     await db
       .prepare('DELETE FROM auth_ratelimit WHERE ip = ? AND endpoint = ?')
+      .bind(subject, endpoint)
+      .run()
+  } catch {
+    // Ignore: the sign-in already succeeded.
+  }
+}
+
+/** Undo the single request count charged to a shared bucket on a completed check. */
+export async function refundRateLimitHit(
+  db: D1Database,
+  subject: string,
+  endpoint: string,
+): Promise<void> {
+  try {
+    await db
+      .prepare(
+        'UPDATE auth_ratelimit SET count = CASE WHEN count > 0 THEN count - 1 ELSE 0 END WHERE ip = ? AND endpoint = ?',
+      )
       .bind(subject, endpoint)
       .run()
   } catch {
@@ -2063,11 +2117,11 @@ async function handleLogin(
   if (!row?.passwordHash || !ok) {
     return respond(answer('credentials_invalid'), { status: 401 })
   }
-  // Correct credentials must not spend the budget that exists to stop people
-  // guessing them — see clearRateLimit. Failures still accumulate.
+  // Refund the single request count on the shared address counter and clear
+  // the account's own email counter.
   const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
   await Promise.all([
-    clearRateLimit(env.DB, ip, 'login'),
+    refundRateLimitHit(env.DB, ip, 'login'),
     clearRateLimit(env.DB, emailSubject, 'login-email'),
   ])
   const challenge = await twofaChallenge(env, row.id, 'password')
@@ -2353,7 +2407,7 @@ async function handleEmailCodeVerify(
 
   const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
   await Promise.all([
-    clearRateLimit(env.DB, ip, 'email-code/verify'),
+    refundRateLimitHit(env.DB, ip, 'email-code/verify'),
     clearRateLimit(
       env.DB,
       `email:${outcome.claim.email}`,
@@ -2415,7 +2469,7 @@ async function finishSignUpCode(
 
   const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
   await Promise.all([
-    clearRateLimit(env.DB, ip, 'email-code/verify'),
+    refundRateLimitHit(env.DB, ip, 'email-code/verify'),
     clearRateLimit(env.DB, `email:${email}`, 'email-code-address'),
     clearRateLimit(env.DB, `email:${email}`, 'email-code-sign-up'),
   ])
@@ -2873,17 +2927,47 @@ export function fallbackAppOrigin(env: Env): string {
 }
 
 export function isAllowedReturnTo(returnTo: string, env: Env): boolean {
-  let origin: string
+  let parsed: URL
   try {
-    origin = new URL(returnTo).origin
+    parsed = new URL(returnTo)
   } catch {
     return false
   }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return false
+  }
+  const origin = parsed.origin
+  const host = parsed.hostname
   const extra = (env.APP_ORIGINS ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter((s) => s !== '')
-  return [...DEFAULT_APP_ORIGINS, ...extra].includes(origin)
+  const allowedRules = (env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s !== '')
+  const allowsLocalhost = allowedRules.includes('localhost')
+  const hasExplicitEnv =
+    (env.APP_FALLBACK_ORIGIN ?? '').trim() !== '' || extra.length > 0
+
+  // Android Capacitor uses https://localhost (no port), which is not a browser
+  // return address for emailed links; local web servers use http: or a port.
+  if (
+    allowsLocalhost &&
+    (host === 'localhost' || host === '127.0.0.1') &&
+    (parsed.protocol === 'http:' || parsed.port !== '')
+  ) {
+    return true
+  }
+  if (!hasExplicitEnv) {
+    return DEFAULT_APP_ORIGINS.includes(origin)
+  }
+  try {
+    if (new URL(fallbackAppOrigin(env)).origin === origin) return true
+  } catch {
+    /* ignore malformed fallback */
+  }
+  return extra.includes(origin)
 }
 
 interface OAuthState {
@@ -3915,18 +3999,126 @@ async function handleDeviceLinkPoll(
   })
 }
 
-/** GET /api/auth/verify-email?token=&returnTo= — the emailed confirm link.
- *  A top-level navigation, so success/failure land back in the app as a
- *  fragment (#everified=1 / #everified_error=…), mirroring the Google flow. */
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function safeCspHttpOrigin(raw: string): string | null {
+  try {
+    const origin = new URL(raw).origin
+    return /^https?:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::\d+)?$/i.test(origin)
+      ? origin
+      : null
+  } catch {
+    return null
+  }
+}
+
+function renderVerifyEmailConfirmationPage(
+  token: string,
+  returnTo: string,
+  fallbackOrigin: string,
+): Response {
+  const safeToken = escapeHtmlAttr(token)
+  const safeReturnTo = escapeHtmlAttr(returnTo)
+  const formActionSources = ["'self'"]
+  for (const candidate of [returnTo, fallbackOrigin]) {
+    const origin = safeCspHttpOrigin(candidate)
+    if (origin !== null && !formActionSources.includes(origin)) {
+      formActionSources.push(origin)
+    }
+  }
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Confirm your email | MercuryPitch</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0b0d13;
+        color: #f4f6fb;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      main {
+        max-width: 400px;
+        width: 100%;
+        background: #141824;
+        border: 1px solid #262d40;
+        border-radius: 16px;
+        padding: 28px 24px;
+        box-sizing: border-box;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      p {
+        margin: 0 0 22px;
+        color: #a9b2c7;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      button {
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        background: #e8b85c;
+        color: #10131c;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Confirm your email address</h1>
+      <p>Press below to finish confirming your email for MercuryPitch.</p>
+      <form method="POST" action="/api/auth/verify-email">
+        <input type="hidden" name="token" value="${safeToken}" />
+        <input type="hidden" name="returnTo" value="${safeReturnTo}" />
+        <button type="submit">Confirm email</button>
+      </form>
+    </main>
+  </body>
+</html>`
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      'Referrer-Policy': 'same-origin',
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action ${formActionSources.join(' ')}; frame-ancestors 'none'`,
+    },
+  })
+}
+
+/** GET /api/auth/verify-email?token=&returnTo= — renders the confirmation step
+ *  so link previews do not consume the single-use token before submission. */
 async function handleVerifyEmail(
   request: Request,
   env: Env,
 ): Promise<Response> {
   const url = new URL(request.url)
+  const fallbackOrigin = fallbackAppOrigin(env)
   const returnToRaw = url.searchParams.get('returnTo') ?? ''
   const returnTo = isAllowedReturnTo(returnToRaw, env)
     ? returnToRaw
-    : fallbackAppOrigin(env)
+    : fallbackOrigin
   const fail = (reason: string): Response =>
     redirect(`${returnTo}/#everified_error=${encodeURIComponent(reason)}`)
 
@@ -3939,10 +4131,76 @@ async function handleVerifyEmail(
     .bind(tokenHash)
     .first<{ userId: string; email: string; expiresAt: string }>()
   if (!row) return fail('invalid_or_used')
-  // Single-use: consume the token whatever the outcome below.
-  await env.DB.prepare('DELETE FROM emailVerifications WHERE tokenHash = ?')
+  if (Date.parse(row.expiresAt) < Date.now()) {
+    await env.DB.prepare('DELETE FROM emailVerifications WHERE tokenHash = ?')
+      .bind(tokenHash)
+      .run()
+    return fail('expired')
+  }
+  const user = await findUserById(env.DB, row.userId)
+  if (!user || user.email?.toLowerCase() !== row.email.toLowerCase()) {
+    return fail('invalid_or_used')
+  }
+  return renderVerifyEmailConfirmationPage(token, returnTo, fallbackOrigin)
+}
+
+const MAX_VERIFY_EMAIL_BODY_BYTES = 8192
+
+async function readVerifyEmailForm(
+  request: Request,
+): Promise<{ token: string; returnToRaw: string }> {
+  const contentLength = Number(request.headers.get('Content-Length'))
+  if (
+    Number.isFinite(contentLength) &&
+    contentLength > MAX_VERIFY_EMAIL_BODY_BYTES
+  ) {
+    return { token: '', returnToRaw: '' }
+  }
+  const contentType = (request.headers.get('Content-Type') ?? '').toLowerCase()
+  const raw = await request.text().catch(() => '')
+  if (raw.length > MAX_VERIFY_EMAIL_BODY_BYTES) {
+    return { token: '', returnToRaw: '' }
+  }
+  if (contentType.includes('application/json')) {
+    try {
+      const body = JSON.parse(raw) as Record<string, unknown>
+      return {
+        token: typeof body?.token === 'string' ? body.token : '',
+        returnToRaw: typeof body?.returnTo === 'string' ? body.returnTo : '',
+      }
+    } catch {
+      return { token: '', returnToRaw: '' }
+    }
+  }
+  const params = new URLSearchParams(raw)
+  return {
+    token: params.get('token') ?? '',
+    returnToRaw: params.get('returnTo') ?? '',
+  }
+}
+
+/** POST /api/auth/verify-email — consumes the token and confirms the address. */
+async function handleConfirmVerifyEmail(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const { token, returnToRaw } = await readVerifyEmailForm(request)
+  const returnTo = isAllowedReturnTo(returnToRaw, env)
+    ? returnToRaw
+    : fallbackAppOrigin(env)
+  const redirect303 = (location: string): Response =>
+    new Response(null, { status: 303, headers: { Location: location } })
+  const fail = (reason: string): Response =>
+    redirect303(`${returnTo}/#everified_error=${encodeURIComponent(reason)}`)
+
+  if (token === '') return fail('missing_token')
+  const tokenHash = await sha256b64url(token)
+  const row = await env.DB.prepare(
+    'DELETE FROM emailVerifications WHERE tokenHash = ? RETURNING userId, email, expiresAt',
+  )
     .bind(tokenHash)
-    .run()
+    .first<{ userId: string; email: string; expiresAt: string }>()
+  if (!row) return fail('invalid_or_used')
   if (Date.parse(row.expiresAt) < Date.now()) return fail('expired')
   const user = await findUserById(env.DB, row.userId)
   // The address must still be the one the token was minted for.
@@ -3983,7 +4241,7 @@ async function handleVerifyEmail(
   } catch (err) {
     console.error(`[auth] fresh-link confirm not recorded: ${String(err)}`)
   }
-  return redirect(`${returnTo}/#everified=1`)
+  return redirect303(`${returnTo}/#everified=1`)
 }
 
 /** POST /api/auth/resend-verification (Bearer) — re-send the confirm link. */
@@ -4386,15 +4644,17 @@ async function handleDeleteMe(
       ? userRow.email.trim().toLowerCase()
       : null
 
-  // Purge the shared, email-keyed row first. There is no transaction across
-  // two D1 databases: deleting this operator-restorable cosmetic grant before
-  // the irreversible user row is the only ordering that remains retryable.
-  // Password accounts work before mailbox verification, so an unverified
-  // address must never be allowed to delete somebody else's shared grant.
-  try {
-    await purgePerksByEmail(env, verifiedEmail)
-  } catch {
-    return respond(answer('deletion_unavailable'), { status: 503 })
+  // Purge the shared, email-keyed row first on production so an unreachable
+  // shared perks binding stays retryable (503) before the user row is erased,
+  // while non-production environments leave shared grants untouched.
+  const purgeSharedPerks = shouldPurgeSharedPerks(env)
+  let purgedPerksSnapshot: PerkGrantSnapshotRow[] = []
+  if (purgeSharedPerks) {
+    try {
+      purgedPerksSnapshot = await purgePerksByEmail(env, verifiedEmail)
+    } catch {
+      return respond(answer('deletion_unavailable'), { status: 503 })
+    }
   }
 
   // Before the batch below erases the row: revoking needs the token it is
@@ -4517,9 +4777,35 @@ async function handleDeleteMe(
   ]
 
   // One batch so a mid-way failure can't strand a user row without its data
-  // (or, worse, orphaned data without its user).
-  const results = await env.DB.batch(statements)
+  // (or, worse, orphaned data without its user). Restore snapshotted shared
+  // perks only when the user row remains in place after a hold or error.
+  const restorePerksIfUserRemains = async (
+    assumeRemainsOnError: boolean,
+  ): Promise<void> => {
+    if (purgedPerksSnapshot.length === 0) return
+    const remaining = await findUserById(env.DB, userId).catch(() =>
+      assumeRemainsOnError ? ({ id: userId } as UserRow) : null,
+    )
+    if (remaining !== null) {
+      await restorePerksSnapshot(env, purgedPerksSnapshot).catch(
+        (restoreErr) => {
+          console.error(
+            `[perks] failed to restore shared perk grants (${purgedPerksSnapshot.length}): ${String(restoreErr)}`,
+          )
+        },
+      )
+    }
+  }
+
+  let results: D1Result[]
+  try {
+    results = await env.DB.batch(statements)
+  } catch (err) {
+    await restorePerksIfUserRemains(true)
+    throw err
+  }
   if (results.at(-1)?.meta.changes === 0) {
+    await restorePerksIfUserRemains(false)
     return deletionRefusedLate(env, userId, respond)
   }
 
@@ -4610,6 +4896,9 @@ export async function handleAuth(
     route === 'google/start' &&
     (request.method === 'GET' || request.method === 'POST')
   ) {
+    const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
+    const rl = await checkRateLimit(env.DB, ip, 'google-start')
+    if (!rl.allowed) return tooMany(respond, rl)
     return handleGoogleStart(request, env, respond)
   }
   if (route === 'google/callback' && request.method === 'GET') {
@@ -4687,6 +4976,9 @@ export async function handleAuth(
   }
   if (route === 'drive/finish') {
     return handleDriveFinish(request, env, respond)
+  }
+  if (route === 'verify-email') {
+    return handleConfirmVerifyEmail(request, env)
   }
 
   const body = await parseBody(request)

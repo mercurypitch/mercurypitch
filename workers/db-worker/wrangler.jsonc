@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "mercury-pitch-db",
+  "name": "mercury-pitch-db-local",
   // Worker implementation lands in src/index.ts (Hono CRUD API).
   // Until then this config exists so `wrangler d1 execute` / migrations work.
   "main": "src/index.ts",
@@ -49,9 +49,10 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "mercurypitch-db",
-      // Filled in by scripts/init-cloudflare-db.sh after `wrangler d1 create`
-      "database_id": "35d9bae5-4818-4acf-8bd1-4644b6b24949",
+      "database_name": "mercurypitch-db-dev",
+      // Default top-level DB and R2 bindings point at dev rather than
+      // production; PERKS_DB below is intentionally shared across environments.
+      "database_id": "e00340be-93fd-44ee-b22e-cb1124a1aadc",
       // Tracked schema history. `wrangler d1 migrations apply` records applied
       // files in d1_migrations, so each runs exactly once per database.
       "migrations_dir": "migrations",
@@ -71,19 +72,21 @@
   "r2_buckets": [
     {
       "binding": "GUIDED_MEDIA_BUCKET",
-      "bucket_name": "mercurypitch-guided-media",
+      "bucket_name": "mercurypitch-guided-media-dev",
     },
     {
       // Private premium originals and variants. No public domain and no UVR
       // expiry rules: published revision keys are immutable. The top-level
-      // config mirrors prod for local/default config resolution; supported
+      // config points at dev for local/default config resolution; supported
       // deployments still use the explicit `--env dev|prod` scripts below.
       "binding": "PREMIUM_BACKGROUNDS_BUCKET",
-      "bucket_name": "mercurypitch-premium-backgrounds-prod",
+      "bucket_name": "mercurypitch-premium-backgrounds-dev",
     },
   ],
   "services": [
     {
+      // Matches workers/jam-worker/wrangler.jsonc's top-level name so local
+      // `pnpm dev:jam` + `pnpm dev:db` link cleanly (`env.dev` binds `-dev`).
       "binding": "JAM_WORKER",
       "service": "mercury-pitch-jam",
       "entrypoint": "JamHostVerifier",

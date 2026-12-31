@@ -118,8 +118,18 @@ function originAllowed(request: Request, env: Env): boolean {
   // through — but "already passes for a reason nobody wrote down" is how a
   // later tightening of that rule silently breaks account deletion at Apple.
   // Nothing is granted here that the payload signature does not re-prove.
-  const { pathname } = new URL(request.url)
+  const url = new URL(request.url)
+  const { pathname } = url
   if (pathname === APPLE_NOTIFICATIONS_PATH) return true
+  // The email confirmation page is served directly by this worker and posts
+  // back to its own origin (or `Origin: null` under strict browser referrer
+  // overrides) with a single-use token before redirecting to the app.
+  if (
+    pathname === '/api/auth/verify-email' &&
+    (origin === url.origin || (request.method === 'POST' && origin === 'null'))
+  ) {
+    return true
+  }
   // The price list is a public file, for any site to read: no account, no
   // cookie, and nothing in it but the prices. Reading only.
   if (['GET', 'HEAD'].includes(request.method) && isPriceListPath(pathname)) {

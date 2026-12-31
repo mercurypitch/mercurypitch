@@ -329,7 +329,9 @@ jobs:
         id: deploy-preview
         if: steps.preview-scope.outputs.deploy == 'true' && github.event_name == 'pull_request'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Uses a preview-scoped Cloudflare token once CLOUDFLARE_PREVIEW_API_TOKEN
+          # is configured in repository secrets, falling back to CLOUDFLARE_API_TOKEN.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
@@ -345,7 +347,7 @@ jobs:
           # drift toward either protected Worker or the template already holds
           # a real D1 id. The generated config is checked again against the id
           # resolved by name before any Worker upload.
-          node scripts/assert-pr-preview-isolation.mjs \
+          env -u CLOUDFLARE_API_TOKEN node scripts/assert-pr-preview-isolation.mjs \
             workers/db-worker/wrangler.pr-preview.template.jsonc \
             "$db_worker_name" \
             "$preview_database_name"
@@ -399,7 +401,7 @@ jobs:
           writeFileSync(process.env.GENERATED_DB_CONFIG, generated)
           NODE
 
-          node scripts/assert-pr-preview-isolation.mjs \
+          env -u CLOUDFLARE_API_TOKEN node scripts/assert-pr-preview-isolation.mjs \
             "$generated_db_config" \
             "$db_worker_name" \
             "$preview_database_name" \
@@ -432,7 +434,7 @@ jobs:
           # no admin key, so it applies the identical content as SQL.
           # Upserts keyed on deterministic ids, so concurrent PR runs
           # against this shared database converge instead of conflicting.
-          node scripts/gen-preview-definitions-sql.mjs \
+          env -u CLOUDFLARE_API_TOKEN node scripts/gen-preview-definitions-sql.mjs \
             > "$RUNNER_TEMP/preview-definitions.sql"
           pnpm exec wrangler d1 execute "$preview_database_name" \
             --remote \

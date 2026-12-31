@@ -41,6 +41,8 @@ function timingSafeEqual(a: string, b: string): boolean {
 export type CeremonyPurpose =
   /** First factor proved; a TOTP code is still owed. */
   | '2fa'
+  /** Stale session proved its password to enroll TOTP 2FA. */
+  | '2fa-enroll'
   /** A 6-digit code was mailed; this names the row it may be checked against. */
   | 'logincode'
   | 'webauthn-reg'
@@ -53,6 +55,7 @@ export interface CeremonyClaims {
   /** '2fa': whose sign-in this is, and how the first factor was proved. */
   userId?: string
   provider?: string
+  sessionId?: string
   /** 'logincode': the one row this browser may attempt, and for which address. */
   codeId?: number
   email?: string
@@ -93,6 +96,7 @@ export const CEREMONY_TTL: Record<CeremonyPurpose, number> = {
   // Long enough to open an authenticator app and read a code; short enough
   // that a proved first factor is not a standing invitation.
   '2fa': 300,
+  '2fa-enroll': 600,
   // Matches the mailed code's own ten-minute life — a ceremony that expired
   // first would refuse a code the email still says is good.
   logincode: 600,

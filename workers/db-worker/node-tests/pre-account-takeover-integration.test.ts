@@ -523,14 +523,32 @@ describe('an unverified account claimed by the inbox owner', () => {
       'second-owner@example.com',
       86_400_000,
     )
-    const confirmRes = await worker.fetch(
+    const previewRes = await worker.fetch(
       new Request(
         `https://api.test/api/auth/verify-email?token=${encodeURIComponent(confirmToken)}&returnTo=${encodeURIComponent(APP_ORIGIN)}`,
       ),
       env,
       {} as ExecutionContext,
     )
-    expect(confirmRes.status).toBe(302)
+    expect(previewRes.status).toBe(200)
+    expect(countRows('webauthnCredentials', second.userId)).toBe(1)
+
+    const confirmRes = await worker.fetch(
+      new Request('https://api.test/api/auth/verify-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Origin: 'https://api.test',
+        },
+        body: new URLSearchParams({
+          token: confirmToken,
+          returnTo: APP_ORIGIN,
+        }).toString(),
+      }),
+      env,
+      {} as ExecutionContext,
+    )
+    expect([302, 303]).toContain(confirmRes.status)
     expect(confirmRes.headers.get('Location')).toContain('#everified=1')
     expect(countRows('webauthnCredentials', second.userId)).toBe(0)
   })

@@ -6,7 +6,7 @@
 // delivery.
 
 import type { BridgeStatusResponse, RunpodConfig, RunpodStatus } from './runpod'
-import { activeWorkerCount, cancelJob, endpointFor, fetchEndpointHealth, isEndpointStalledZeroWorkers, requestedRunpodTier, resolveTier, RunpodHttpError, } from './runpod'
+import { activeWorkerCount, cancelJob, endpointFor, fetchEndpointHealth, isEndpointStalledZeroWorkers, parseSession, requestedRunpodTier, resolveTier, RunpodHttpError, toSessionId, } from './runpod'
 import type { UvrInputBucket } from './runpod-stem-storage'
 import { isJobMarkedNonRefundable } from './runpod-stem-storage'
 import type { MeteringConfig } from './uvr-metering'
@@ -118,11 +118,13 @@ export async function abortStalledZeroWorkerJob(
   const health = await fetchEndpointHealth(cfg, endpointId).catch(() => null)
   if (health === null || activeWorkerCount(health) > 0) return null
 
+  const parsed = parseSession(sessionId)
+  const logId = parsed !== null ? toSessionId(parsed.tier, parsed.jobId) : jobId
   console.error(
-    `[runpod] ${sessionId} stalled IN_QUEUE with 0 active/initializing workers — cancelling and refunding`,
+    `[runpod] ${logId} stalled IN_QUEUE with 0 active/initializing workers — cancelling and refunding`,
   )
   await cancelJob(cfg, endpointId, jobId).catch((cancelErr) => {
-    console.warn(`[runpod] ${sessionId} stalled-job cancel failed:`, cancelErr)
+    console.warn(`[runpod] ${logId} stalled-job cancel failed:`, cancelErr)
   })
   if (meter !== null) {
     await refundJob(meter, sessionId)

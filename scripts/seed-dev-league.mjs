@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CONFIG = 'workers/db-worker/wrangler.jsonc'
-const DB = 'mercurypitch-db'
+const DB = 'mercurypitch-db-dev'
 const WORKER_PORT = 8788
 
 const args = process.argv.slice(2)
@@ -101,7 +101,18 @@ function run(wranglerArgs) {
   try {
     return execFileSync(
       'pnpm',
-      ['exec', 'wrangler', 'd1', 'execute', DB, '--local', '--config', CONFIG, '-y', ...wranglerArgs],
+      [
+        'exec',
+        'wrangler',
+        'd1',
+        'execute',
+        DB,
+        '--local',
+        '--config',
+        CONFIG,
+        '-y',
+        ...wranglerArgs,
+      ],
       { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     )
   } catch (err) {
@@ -155,7 +166,9 @@ function weekStart(weeksAgo = 0) {
   const monday = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   )
-  monday.setUTCDate(monday.getUTCDate() - ((now.getUTCDay() + 6) % 7) - weeksAgo * 7)
+  monday.setUTCDate(
+    monday.getUTCDate() - ((now.getUTCDay() + 6) % 7) - weeksAgo * 7,
+  )
   return monday.toISOString()
 }
 
@@ -177,8 +190,12 @@ if (!tables.includes('leagues') || !tables.includes('userProfiles')) {
 
 if (RESET) {
   for (const t of [
-    'leaguePointEvents', 'leagueMembership', 'leagueCohorts',
-    'sessionRecords', 'userProfiles', 'users',
+    'leaguePointEvents',
+    'leagueMembership',
+    'leagueCohorts',
+    'sessionRecords',
+    'userProfiles',
+    'users',
   ]) {
     sql(`DELETE FROM ${t} WHERE id LIKE 'dev-%'`)
   }
@@ -197,31 +214,206 @@ if (RESET) {
 // 10-person cohort where all 10 promote has no boundary to show.
 
 const CAST = [
-  { id: 'dev-ava',   name: 'Ava Quill',      league: 'l3', points: 412, streak: 11, longest: 14 },
-  { id: 'dev-bo',    name: 'Bo Wren',        league: 'l3', points: 388, streak: 9,  longest: 9 },
-  { id: 'dev-cy',    name: 'Cyra Vale',      league: 'l3', points: 350, streak: 7,  longest: 12 },
-  { id: 'dev-dex',   name: 'Dex Marlow',     league: 'l3', points: 244, streak: 5,  longest: 6 },
-  { id: 'dev-eli',   name: 'Eli Fontaine',   league: 'l3', points: 180, streak: 4,  longest: 8 },
-  { id: 'dev-fin',   name: 'Fin Oakes',      league: 'l3', points: 96,  streak: 3,  longest: 3 },
-  { id: 'dev-gus',   name: 'Gus Halloway',   league: 'l3', points: 40,  streak: 2,  longest: 5 },
-  { id: 'dev-hana',  name: 'Hana Reyes',     league: 'l3', points: 0,   streak: 0,  longest: 4 },
-  { id: 'dev-iris',  name: 'Iris Bloom',     league: 'l3', points: 0,   streak: 0,  longest: 2 },
-  { id: 'dev-nia',   name: 'Nia Solene',     league: 'l3', points: 322, streak: 8,  longest: 10 },
-  { id: 'dev-remy',  name: 'Remy Falk',      league: 'l3', points: 288, streak: 6,  longest: 9 },
-  { id: 'dev-sable', name: 'Sable Kade',     league: 'l3', points: 214, streak: 5,  longest: 5 },
-  { id: 'dev-theo',  name: 'Theo Brisk',     league: 'l3', points: 158, streak: 3,  longest: 6 },
-  { id: 'dev-una',   name: 'Una Vex',        league: 'l3', points: 132, streak: 3,  longest: 4 },
-  { id: 'dev-vera',  name: 'Vera Lume',      league: 'l3', points: 118, streak: 2,  longest: 8 },
-  { id: 'dev-wren',  name: 'Wren Odari',     league: 'l3', points: 74,  streak: 2,  longest: 3 },
-  { id: 'dev-xan',   name: 'Xan Pyre',       league: 'l3', points: 58,  streak: 1,  longest: 2 },
-  { id: 'dev-yara',  name: 'Yara Moss',      league: 'l3', points: 34,  streak: 1,  longest: 4 },
-  { id: 'dev-zeke',  name: 'Zeke Hollow',    league: 'l3', points: 22,  streak: 1,  longest: 1 },
-  { id: 'dev-pia',   name: 'Pia Nightly',    league: 'l3', points: 8,   streak: 1,  longest: 2 },
-  { id: 'dev-quill', name: 'Quill Farrow',   league: 'l3', points: 0,   streak: 0,  longest: 3 },
-  { id: 'dev-rho',   name: 'Rho Ember',      league: 'l3', points: 0,   streak: 0,  longest: 1 },
-  { id: 'dev-juno',  name: 'Juno Sparks',    league: 'l5', points: 620, streak: 21, longest: 25 },
-  { id: 'dev-kai',   name: 'Kai Rivers',     league: 'l6', points: 910, streak: 34, longest: 40 },
-  { id: 'dev-lux',   name: 'Lux Amari',      league: 'l1', points: 18,  streak: 1,  longest: 1 },
+  {
+    id: 'dev-ava',
+    name: 'Ava Quill',
+    league: 'l3',
+    points: 412,
+    streak: 11,
+    longest: 14,
+  },
+  {
+    id: 'dev-bo',
+    name: 'Bo Wren',
+    league: 'l3',
+    points: 388,
+    streak: 9,
+    longest: 9,
+  },
+  {
+    id: 'dev-cy',
+    name: 'Cyra Vale',
+    league: 'l3',
+    points: 350,
+    streak: 7,
+    longest: 12,
+  },
+  {
+    id: 'dev-dex',
+    name: 'Dex Marlow',
+    league: 'l3',
+    points: 244,
+    streak: 5,
+    longest: 6,
+  },
+  {
+    id: 'dev-eli',
+    name: 'Eli Fontaine',
+    league: 'l3',
+    points: 180,
+    streak: 4,
+    longest: 8,
+  },
+  {
+    id: 'dev-fin',
+    name: 'Fin Oakes',
+    league: 'l3',
+    points: 96,
+    streak: 3,
+    longest: 3,
+  },
+  {
+    id: 'dev-gus',
+    name: 'Gus Halloway',
+    league: 'l3',
+    points: 40,
+    streak: 2,
+    longest: 5,
+  },
+  {
+    id: 'dev-hana',
+    name: 'Hana Reyes',
+    league: 'l3',
+    points: 0,
+    streak: 0,
+    longest: 4,
+  },
+  {
+    id: 'dev-iris',
+    name: 'Iris Bloom',
+    league: 'l3',
+    points: 0,
+    streak: 0,
+    longest: 2,
+  },
+  {
+    id: 'dev-nia',
+    name: 'Nia Solene',
+    league: 'l3',
+    points: 322,
+    streak: 8,
+    longest: 10,
+  },
+  {
+    id: 'dev-remy',
+    name: 'Remy Falk',
+    league: 'l3',
+    points: 288,
+    streak: 6,
+    longest: 9,
+  },
+  {
+    id: 'dev-sable',
+    name: 'Sable Kade',
+    league: 'l3',
+    points: 214,
+    streak: 5,
+    longest: 5,
+  },
+  {
+    id: 'dev-theo',
+    name: 'Theo Brisk',
+    league: 'l3',
+    points: 158,
+    streak: 3,
+    longest: 6,
+  },
+  {
+    id: 'dev-una',
+    name: 'Una Vex',
+    league: 'l3',
+    points: 132,
+    streak: 3,
+    longest: 4,
+  },
+  {
+    id: 'dev-vera',
+    name: 'Vera Lume',
+    league: 'l3',
+    points: 118,
+    streak: 2,
+    longest: 8,
+  },
+  {
+    id: 'dev-wren',
+    name: 'Wren Odari',
+    league: 'l3',
+    points: 74,
+    streak: 2,
+    longest: 3,
+  },
+  {
+    id: 'dev-xan',
+    name: 'Xan Pyre',
+    league: 'l3',
+    points: 58,
+    streak: 1,
+    longest: 2,
+  },
+  {
+    id: 'dev-yara',
+    name: 'Yara Moss',
+    league: 'l3',
+    points: 34,
+    streak: 1,
+    longest: 4,
+  },
+  {
+    id: 'dev-zeke',
+    name: 'Zeke Hollow',
+    league: 'l3',
+    points: 22,
+    streak: 1,
+    longest: 1,
+  },
+  {
+    id: 'dev-pia',
+    name: 'Pia Nightly',
+    league: 'l3',
+    points: 8,
+    streak: 1,
+    longest: 2,
+  },
+  {
+    id: 'dev-quill',
+    name: 'Quill Farrow',
+    league: 'l3',
+    points: 0,
+    streak: 0,
+    longest: 3,
+  },
+  {
+    id: 'dev-rho',
+    name: 'Rho Ember',
+    league: 'l3',
+    points: 0,
+    streak: 0,
+    longest: 1,
+  },
+  {
+    id: 'dev-juno',
+    name: 'Juno Sparks',
+    league: 'l5',
+    points: 620,
+    streak: 21,
+    longest: 25,
+  },
+  {
+    id: 'dev-kai',
+    name: 'Kai Rivers',
+    league: 'l6',
+    points: 910,
+    streak: 34,
+    longest: 40,
+  },
+  {
+    id: 'dev-lux',
+    name: 'Lux Amari',
+    league: 'l1',
+    points: 18,
+    streak: 1,
+    longest: 1,
+  },
 ]
 
 const thisWeek = weekStart(0)
@@ -277,7 +469,8 @@ for (const p of CAST) {
   const runs = Math.max(1, Math.round(p.points / 60))
   for (let i = 0; i < runs; i++) {
     const score = Math.min(100, 55 + ((p.points + i * 7) % 45))
-    const source = i % 3 === 0 ? 'challenge' : i % 3 === 1 ? 'exercise' : 'weekly'
+    const source =
+      i % 3 === 0 ? 'challenge' : i % 3 === 1 ? 'exercise' : 'weekly'
     const day = new Date(Date.now() - i * 86_400_000).toISOString()
     sql(
       `INSERT OR REPLACE INTO sessionRecords

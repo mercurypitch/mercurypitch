@@ -147,6 +147,7 @@ export const WORKERS = {
       'RUNPOD_ENDPOINT_ID',
       'RUNPOD_ENDPOINT_ID_CPU',
       'RUNPOD_BASE_URL',
+      'UVR_REQUIRE_SIGNED_SESSION',
     ],
     never: [],
     gated: [],

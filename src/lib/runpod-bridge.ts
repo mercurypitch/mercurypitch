@@ -7,8 +7,8 @@
 // this orchestration is unit-testable with a mocked global fetch — see
 // src/tests/runpod-bridge.test.ts.
 
-import type { RunpodConfig, RunpodStatus, RunpodTier } from './runpod'
-import { base64ToBytes, buildJobInput, bytesToBase64, cancelJob, classifyStemFromFilename, contentTypeForFilename, endpointFor, fetchJobStatus, findStemOutput, mapStatusToResponse, parseSession, requestedRunpodTier, resolveTier, RUNPOD_ALLOWED_MODELS, RUNPOD_DEFAULT_MODEL, RUNPOD_STEM_NAMES, RunpodJobGoneError, submitJob, toSessionId, } from './runpod'
+import type { RunpodConfig, RunpodSessionAuth, RunpodStatus, RunpodTier, } from './runpod'
+import { base64ToBytes, buildJobInput, bytesToBase64, canAccessRunpodSession, cancelJob, classifyStemFromFilename, contentTypeForFilename, endpointFor, fetchJobStatus, findStemOutput, issueRunpodSessionId, mapStatusToResponse, parseSession, requestedRunpodTier, resolveTier, RUNPOD_ALLOWED_MODELS, RUNPOD_DEFAULT_MODEL, RUNPOD_STEM_NAMES, RunpodJobGoneError, sanitizeRunpodErrorForLog, submitJob, toSessionId, } from './runpod'
 import { abortStalledZeroWorkerJob, buildGoneRunpodResponse, handleRunpodHealth, isInactiveEndpointError, studioInactive, } from './runpod-health'
 import type { UvrInputBucket } from './runpod-stem-storage'
 import { baseName, inlineStem, markJobNonRefundable, serveStemFromR2, statusFromR2, stemDir, } from './runpod-stem-storage'
@@ -128,7 +128,7 @@ export async function handleRunpodRequest(
   /** `inlineStems`: hand a finished stem over as bytes, never as a redirect
    *  to its storage URL. For the native app, whose page is on another origin
    *  and could not read a response from storage that granted it nothing. */
-  options: { inlineStems?: boolean } = {},
+  options: { inlineStems?: boolean; sessionAuth?: RunpodSessionAuth } = {},
 ): Promise<Response | null> {
   const stripped = url.pathname.replace(/^\/api\/uvr/, '')
   const match = stripped.match(
@@ -159,6 +159,7 @@ export async function handleRunpodRequest(
       meter,
       bucket,
       stemPrefix,
+      options.sessionAuth,
     )
   }
 
@@ -167,10 +168,19 @@ export async function handleRunpodRequest(
   if (sessionId === undefined) return null
   const parsed = parseSession(sessionId)
   if (parsed === null) return null
+  const accessMode =
+    route === 'session' && method === 'DELETE' ? 'cancel' : 'read'
+  if (
+    !(await canAccessRunpodSession(sessionId, accessMode, options.sessionAuth))
+  ) {
+    return json({ error: 'Forbidden' }, 403)
+  }
   const endpointId = endpointFor(cfg, parsed.tier)
   if (endpointId === null) {
     return json({ error: `RunPod ${parsed.tier} tier not configured` }, 404)
   }
+
+  const logId = toSessionId(parsed.tier, parsed.jobId)
 
   if (route === 'status' && method === 'GET') {
     // RunPod retains a job's result only ~30 min. Past that it 404s (the job is
@@ -185,7 +195,7 @@ export async function handleRunpodRequest(
     } catch (err) {
       gone = err instanceof RunpodJobGoneError
       console.warn(
-        `[runpod] ${sessionId} status unreadable (${err instanceof Error ? err.message : String(err)}) — trying R2`,
+        `[runpod] ${logId} status unreadable (${sanitizeRunpodErrorForLog(err instanceof Error ? err.message : String(err))}) — trying R2`,
       )
     }
     if (status !== null) {
@@ -198,7 +208,7 @@ export async function handleRunpodRequest(
       // would let a mid-processing cancel claw the credit back via polling.
       if (mapped.status === 'error') {
         console.error(
-          `[runpod] ${sessionId} failed: ${mapped.error ?? 'unknown'} (runpod status ${status.status ?? '?'})`,
+          `[runpod] ${logId} failed: ${sanitizeRunpodErrorForLog(mapped.error ?? 'unknown')} (runpod status ${status.status ?? '?'})`,
         )
         if (meter !== null && state !== 'CANCELLED') {
           await refundJob(meter, sessionId)
@@ -238,7 +248,7 @@ export async function handleRunpodRequest(
       ).catch(() => null)
       if (recovered !== null) {
         console.log(
-          `[runpod] ${sessionId} recovered from R2 (${recovered.files.length} stem(s))`,
+          `[runpod] ${logId} recovered from R2 (${recovered.files.length} stem(s))`,
         )
         return json(recovered)
       }
@@ -292,7 +302,7 @@ export async function handleRunpodRequest(
       await cancelJob(cfg, endpointId, parsed.jobId)
       const refundable = preState === 'IN_QUEUE'
       console.log(
-        `[runpod] ${sessionId} cancelled (was ${preState}${refundable ? ', refunding' : ', keeping debit'})`,
+        `[runpod] ${logId} cancelled (was ${preState}${refundable ? ', refunding' : ', keeping debit'})`,
       )
       if (refundable) {
         await refundJob(meter, sessionId)
@@ -303,7 +313,7 @@ export async function handleRunpodRequest(
       }
     } else {
       await cancelJob(cfg, endpointId, parsed.jobId)
-      console.log(`[runpod] ${sessionId} cancelled`)
+      console.log(`[runpod] ${logId} cancelled`)
     }
     return json({
       status: 'success',
@@ -324,6 +334,7 @@ async function startRunpodJob(
   meter: MeteringConfig | null,
   bucket: UvrInputBucket | null,
   stemPrefix = 'runpod',
+  sessionAuth?: RunpodSessionAuth,
 ): Promise<Response> {
   const modelHeader = request.headers.get('X-UVR-Model')
   const declaredModel =
@@ -482,6 +493,17 @@ async function startRunpodJob(
     if (parsedReuse === null) {
       return json({ error: 'Invalid reuse_session' }, 400)
     }
+    // Pre-deploy unsigned ids or ids belonging to another account answer 410 so
+    // the client transparently falls back to uploading its stored instrumental.
+    if (!(await canAccessRunpodSession(reuseSession, 'reuse', sessionAuth))) {
+      return json(
+        {
+          error: 'The stored stem has expired on the server — re-uploading it.',
+          code: 'stem-expired',
+        },
+        410,
+      )
+    }
     if (bucket === null) {
       return json({ error: 'Stem reuse is not available right now.' }, 503)
     }
@@ -582,7 +604,7 @@ async function startRunpodJob(
   const sizeMb = ((file?.size ?? reuseKey?.size ?? 0) / 1_000_000).toFixed(1)
   const refused = (why: string): Response => {
     console.error(
-      `[runpod] submit failed (tier=${tier} file="${input.filename}" ${sizeMb}MB ${via}): ${why}`,
+      `[runpod] submit failed (tier=${tier} ${sizeMb}MB ${via}): ${why}`,
     )
     return studioBusy()
   }
@@ -604,10 +626,9 @@ async function startRunpodJob(
   if (res.id === undefined || res.id === '') {
     return refused(res.error ?? 'no job id')
   }
-  const sessionId = toSessionId(tier, res.id)
-  console.log(
-    `[runpod] ${sessionId} accepted: "${input.filename}" ${sizeMb}MB ${via} tier=${tier}`,
-  )
+  const logJobId = toSessionId(tier, res.id)
+  const sessionId = await issueRunpodSessionId(tier, res.id, sessionAuth)
+  console.log(`[runpod] ${logJobId} accepted: ${sizeMb}MB ${via} tier=${tier}`)
 
   // Debit on acceptance (premium.md): the session id is the job's ledger
   // idempotency ref, so it can only exist after submit. If the user can't
@@ -628,7 +649,7 @@ async function startRunpodJob(
         await cancelJob(cfg, endpointId, res.id)
       } catch (err) {
         console.error(
-          `[runpod] ${sessionId} cancellation failed after debit refusal:`,
+          `[runpod] ${logJobId} cancellation failed after debit refusal:`,
           err,
         )
       }
@@ -638,7 +659,7 @@ async function startRunpodJob(
       // caller never receives this job's session, even if the debit committed.
       await refundJob(meter, sessionId)
       console.warn(
-        `[runpod] ${sessionId} debit refused (balance ${verdict.balance ?? '?'}, required ${verdict.required ?? '?'})`,
+        `[runpod] ${logJobId} debit refused (balance ${verdict.balance ?? '?'}, required ${verdict.required ?? '?'})`,
       )
       return json(
         {

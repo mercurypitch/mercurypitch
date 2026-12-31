@@ -46,7 +46,7 @@ apply_local() {
   # Local D1 state is shared via the top-level binding (no --env), so
   # `pnpm dev:db` always finds it.
   echo "→ Applying schema to LOCAL D1 (.wrangler/state)..."
-  $WRANGLER d1 migrations apply mercurypitch-db --local --config "$CONFIG"
+  $WRANGLER d1 migrations apply mercurypitch-db-dev --local --config "$CONFIG"
 }
 
 apply_remote() {

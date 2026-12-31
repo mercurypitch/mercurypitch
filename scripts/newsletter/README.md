@@ -40,7 +40,7 @@ It also means changing the slug to "send it again" mails everyone a second
 copy. If a send genuinely needs repeating to one person, delete their row:
 
 ```sh
-npx wrangler d1 execute mercurypitch-db --env dev --remote \
+npx wrangler d1 execute mercurypitch-db-dev --env dev --remote \
   --command "DELETE FROM newsletterSends WHERE issue = 'v0-9-10' AND userId = '…'"
 ```
 

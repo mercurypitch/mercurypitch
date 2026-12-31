@@ -21,8 +21,23 @@
 // translation logic is unit-tested without a live endpoint (see
 // src/tests/runpod.test.ts).
 
-/** Prefix marking a session id as RunPod-backed. */
-export const RUNPOD_SESSION_PREFIX = 'rp_'
+import type { RunpodSessionAuth, RunpodTier } from './runpod-session-auth'
+import { canAccessRunpodSession, isRunpodSessionId, issueRunpodSessionId, parseSession, redactUvrPathname, RUNPOD_SESSION_PREFIX, sanitizeRunpodErrorForLog, signRunpodSessionId, toSessionId, UNSIGNED_READ_ROLLOUT_GRACE_MS, UNSIGNED_READ_ROLLOUT_KV_KEY, } from './runpod-session-auth'
+
+export type { RunpodSessionAuth, RunpodTier }
+export {
+  canAccessRunpodSession,
+  isRunpodSessionId,
+  issueRunpodSessionId,
+  parseSession,
+  redactUvrPathname,
+  RUNPOD_SESSION_PREFIX,
+  sanitizeRunpodErrorForLog,
+  signRunpodSessionId,
+  toSessionId,
+  UNSIGNED_READ_ROLLOUT_GRACE_MS,
+  UNSIGNED_READ_ROLLOUT_KV_KEY,
+}
 
 /** Registry quality tiers the handler accepts (see runpod/handler.py
  *  MODEL_REGISTRY — that copy is the source of truth). The legacy MDX
@@ -49,9 +64,6 @@ const DEFAULT_BASE_URL = 'https://api.runpod.ai/v2'
 const RUNPOD_ESTIMATED_SECS = 180
 
 const RUNPOD_TERMINAL_ERROR = new Set(['FAILED', 'CANCELLED', 'TIMED_OUT'])
-
-/** Server-side separation tiers, each backed by its own RunPod endpoint. */
-export type RunpodTier = 'gpu' | 'cpu'
 
 // ── Config ──────────────────────────────────────────────────────
 
@@ -120,25 +132,6 @@ export function resolveTier(
   requested: RunpodTier,
 ): RunpodTier {
   return endpointFor(cfg, requested) !== null ? requested : cfg.defaultTier
-}
-
-// ── Session id <-> {tier, job id} ───────────────────────────────
-
-export function isRunpodSessionId(sessionId: string): boolean {
-  return sessionId.startsWith(RUNPOD_SESSION_PREFIX)
-}
-
-export function toSessionId(tier: RunpodTier, jobId: string): string {
-  return `${RUNPOD_SESSION_PREFIX}${tier}_${jobId}`
-}
-
-/** Recover {tier, jobId} from a session id, or null if it isn't ours. */
-export function parseSession(
-  sessionId: string,
-): { tier: RunpodTier; jobId: string } | null {
-  const m = sessionId.match(/^rp_(gpu|cpu)_(.+)$/)
-  if (!m) return null
-  return { tier: m[1] as RunpodTier, jobId: m[2] }
 }
 
 /** The tier a request opts into, or null when it doesn't want RunPod.

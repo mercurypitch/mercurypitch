@@ -33,7 +33,7 @@ linking. Decision S5 in
 Once, to give the local D1 its tables:
 
 ```bash
-cd workers/db-worker && npx wrangler d1 migrations apply mercurypitch-db --local
+cd workers/db-worker && npx wrangler d1 migrations apply mercurypitch-db-dev --local
 ```
 
 Build the app against the real workers. This is a different build from the

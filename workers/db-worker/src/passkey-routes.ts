@@ -16,8 +16,8 @@
 
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse, } from '@simplewebauthn/server'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON, } from '@simplewebauthn/server'
-import type { Env } from './auth'
-import { checkRateLimit, clearRateLimit, getAuth, ipRateLimitKey, issueSessionFor, sessionOrigin, verifyAccountPassword, } from './auth'
+import type { AuthUser, Env } from './auth'
+import { checkRateLimit, clearRateLimit, getAuth, ipRateLimitKey, isFreshDirectSession, issueSessionFor, refundRateLimitHit, sessionOrigin, verifyAccountPassword, } from './auth'
 import { issueCeremony, readCeremony } from './auth-ceremony'
 import { deletePasskey, expectedOrigins, findPasskey, listPasskeys, MAX_PASSKEYS_PER_USER, passkeyName, passkeysConfigured, passkeySummary, rpIdFor, savePasskey, SUDO_WINDOW_MS, touchPasskey, transportsOf, } from './passkeys'
 import { twofaBucket, verifySecondFactor } from './twofa-routes'
@@ -130,54 +130,35 @@ async function acceptedProofs(env: Env, userId: string): Promise<string[]> {
       .bind(userId)
       .first<{ userId: string }>(),
   ])
-  const accepts: string[] = []
-  if (totp !== null) accepts.push('code')
-  if (user?.passwordHash) accepts.push('password')
-  return accepts
+  if (totp !== null) return ['code']
+  if (user?.passwordHash) return ['password']
+  return []
 }
 
-/**
- * Is this session fresh enough to add a passkey on its own say-so?
- *
- * A session that just signed in has proved something within the last few
- * minutes. An old one has proved nothing recently, and adding a passkey from
- * it would let anyone who found an unlocked laptop mint a credential that
- * survives the owner's next password change.
- */
-async function withinSudoWindow(
-  env: Env,
-  sessionId: string | undefined,
-): Promise<boolean> {
-  if (sessionId === undefined) return false
-  const row = await env.DB.prepare(
-    'SELECT createdAt FROM authSessions WHERE id = ?',
-  )
-    .bind(sessionId)
-    .first<{ createdAt: string }>()
-  if (row === null) return false
-  const started = Date.parse(`${row.createdAt.replace(' ', 'T')}Z`)
-  if (Number.isNaN(started)) return false
-  return Date.now() - started < SUDO_WINDOW_MS
+function passkeySudoBucket(userId: string): string {
+  return `passkey-sudo:${userId}`
 }
 
 async function verifySudoForPasskey(
   env: Env,
-  userId: string,
-  sessionId: string | undefined,
+  auth: AuthUser,
   proof: string,
   respond: Respond,
+  actionLabel = 'adding a passkey',
 ): Promise<Response | null> {
-  if (await withinSudoWindow(env, sessionId)) return null
+  if (await isFreshDirectSession(env, auth, SUDO_WINDOW_MS)) return null
+  const { userId } = auth
   const accepts = await acceptedProofs(env, userId)
-  const bucket = twofaBucket(userId)
+  const usesCode = accepts.includes('code')
+  const bucket = usesCode ? twofaBucket(userId) : passkeySudoBucket(userId)
+  const endpoint = usesCode ? '2fa' : 'passkey-sudo'
   if (proof !== '' && accepts.length > 0) {
-    const sudoRl = await checkRateLimit(env.DB, bucket, '2fa')
+    const sudoRl = await checkRateLimit(env.DB, bucket, endpoint)
     if (!sudoRl.allowed) return tooMany(respond, sudoRl)
   }
   // The cheap check first: a TOTP comparison is a hash, a password is 100k
   // PBKDF2 rounds, and a six-digit code is never a password worth trying.
-  const validCode =
-    accepts.includes('code') && (await verifySecondFactor(env, userId, proof))
+  const validCode = usesCode && (await verifySecondFactor(env, userId, proof))
   const validPassword =
     !validCode &&
     accepts.includes('password') &&
@@ -185,21 +166,21 @@ async function verifySudoForPasskey(
   if (proof === '' || (!validCode && !validPassword)) {
     return respond(
       {
-        // An account with neither — a Google identity that has not enrolled
-        // a second factor — genuinely cannot prove anything here. Saying so,
-        // with an empty `accepts`, lets the client offer the one thing that
-        // does work (sign in again) instead of an unfillable box.
         error:
           accepts.length === 0
-            ? 'Sign in again before adding a passkey'
-            : 'Confirm it is you before adding a passkey',
+            ? `Sign in again before ${actionLabel}`
+            : `Confirm it is you before ${actionLabel}`,
         reauth: true,
         accepts,
       },
       { status: 403 },
     )
   }
-  await clearRateLimit(env.DB, bucket, '2fa')
+  if (usesCode) {
+    await refundRateLimitHit(env.DB, bucket, '2fa')
+  } else {
+    await clearRateLimit(env.DB, bucket, 'passkey-sudo')
+  }
   return null
 }
 
@@ -241,13 +222,7 @@ async function handleRegisterOptions(
   // this button permanently unusable for them.
   const body = await readBody(request)
   const proof = stringField(body, 'proof')
-  const sudoRejected = await verifySudoForPasskey(
-    env,
-    auth.userId,
-    auth.sessionId,
-    proof,
-    respond,
-  )
+  const sudoRejected = await verifySudoForPasskey(env, auth, proof, respond)
   if (sudoRejected !== null) return sudoRejected
 
   const options = await generateRegistrationOptions({
@@ -478,6 +453,14 @@ async function handleDelete(
   const id = stringField(body, 'id')
   if (id === '')
     return respond({ error: 'Passkey id required' }, { status: 400 })
+  const sudoRejected = await verifySudoForPasskey(
+    env,
+    auth,
+    stringField(body, 'proof'),
+    respond,
+    'removing a passkey',
+  )
+  if (sudoRejected !== null) return sudoRejected
   // Scoped by userId in the DELETE itself, so knowing somebody else's
   // credential id buys nothing.
   if (!(await deletePasskey(env.DB, auth.userId, id))) {

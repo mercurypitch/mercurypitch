@@ -203,7 +203,7 @@ Run against **dev first**, never production, per AGENTS.md.
 
 ```bash
 cd workers/db-worker
-npx wrangler d1 execute mercurypitch-db --env dev --command "<SQL>"
+npx wrangler d1 execute mercurypitch-db-dev --env dev --command "<SQL>"
 ```
 
 **How many anonymous accounts exist at all:**

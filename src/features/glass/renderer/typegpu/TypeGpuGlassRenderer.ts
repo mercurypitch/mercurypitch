@@ -226,6 +226,10 @@ export class TypeGpuGlassRenderer implements GlassRenderer {
   private format: GPUTextureFormat
   private uniforms
   private ribbonBuffer
+  private readonly uniformBytes = new ArrayBuffer(40)
+  private readonly uniformF32 = new Float32Array(this.uniformBytes)
+  private readonly uniformU32 = new Uint32Array(this.uniformBytes)
+  private readonly ribbonFloats = new Float32Array(RIBBON_MAX * 2)
   private drawScene: (pass: GPURenderPassEncoder) => void
 
   private observer: ResizeObserver | null = null
@@ -463,30 +467,41 @@ export class TypeGpuGlassRenderer implements GlassRenderer {
     const inBand =
       (s.mode === 'live' || s.mode === 'playback') && headOffCents <= 35
 
-    this.uniforms.write({
-      time: t,
-      resonance: s.resonance,
-      mode:
-        s.mode === 'calibrate'
-          ? 1
-          : s.mode === 'live'
-            ? 2
-            : s.mode === 'playback'
-              ? 3
-              : 0,
-      ribbonCount: this.ribbon.length,
-      aspect: this.width / this.height,
-      heightPx: this.height,
-      headY: head?.y ?? 0.5,
-      headVoiced: head?.voiced ?? 0,
-      headInBand: inBand ? 1 : 0,
-      level: s.level,
-    })
-    this.ribbonBuffer.write(
-      Array.from({ length: RIBBON_MAX }, (_, i) => {
-        const sample = this.ribbon[i]
-        return vec2f(sample?.y ?? 0.5, sample?.voiced ?? 0)
-      }),
+    // Pack WGSL layout directly into pre-allocated typed views and write via
+    // device.queue.writeBuffer so strict CSPs without 'unsafe-eval' never hit
+    // TypeGPU's per-write eval fallback warning or allocate per-frame arrays.
+    this.uniformF32[0] = t
+    this.uniformF32[1] = s.resonance
+    this.uniformU32[2] =
+      s.mode === 'calibrate'
+        ? 1
+        : s.mode === 'live'
+          ? 2
+          : s.mode === 'playback'
+            ? 3
+            : 0
+    this.uniformU32[3] = this.ribbon.length
+    this.uniformF32[4] = this.width / this.height
+    this.uniformF32[5] = this.height
+    this.uniformF32[6] = head?.y ?? 0.5
+    this.uniformF32[7] = head?.voiced ?? 0
+    this.uniformF32[8] = inBand ? 1 : 0
+    this.uniformF32[9] = s.level
+    this.root.device.queue.writeBuffer(
+      this.uniforms.buffer,
+      0,
+      this.uniformBytes,
+    )
+
+    for (let i = 0; i < RIBBON_MAX; i++) {
+      const sample = this.ribbon[i]
+      this.ribbonFloats[i * 2] = sample?.y ?? 0.5
+      this.ribbonFloats[i * 2 + 1] = sample?.voiced ?? 0
+    }
+    this.root.device.queue.writeBuffer(
+      this.ribbonBuffer.buffer,
+      0,
+      this.ribbonFloats,
     )
 
     const encoder = this.root.device.createCommandEncoder()

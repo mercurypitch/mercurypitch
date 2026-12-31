@@ -160,8 +160,28 @@ export async function addPasskey(proof = ''): Promise<Passkey[]> {
   return ((await finish.json()) as { passkeys: Passkey[] }).passkeys
 }
 
-export async function removePasskey(id: string): Promise<Passkey[]> {
-  const res = await post('/api/auth/passkey/delete', { id })
+export async function removePasskey(
+  id: string,
+  proof = '',
+): Promise<Passkey[]> {
+  const res = await post(
+    '/api/auth/passkey/delete',
+    proof === '' ? { id } : { id, proof },
+  )
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: string
+      accepts?: PasskeyProof[]
+      reauth?: boolean
+    }
+    if (body.reauth === true) {
+      throw new PasskeyReauthRequired(
+        body.error ?? 'Confirm it is you before removing a passkey',
+        body.accepts ?? [],
+      )
+    }
+    throw new Error(body.error ?? 'Could not remove it')
+  }
   if (!res.ok) throw new Error(await messageOf(res, 'Could not remove it'))
   return ((await res.json()) as { passkeys: Passkey[] }).passkeys
 }

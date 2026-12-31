@@ -76,14 +76,61 @@ export async function getPerksForUser(
   }
 }
 
-/** Account deletion: drop every shared grant before erasing the user row. */
+export interface PerkGrantSnapshotRow {
+  id: string
+  email: string
+  perkId: string
+  source: string
+  note: string | null
+  grantedAt: string
+  revokedAt: string | null
+}
+
+/** Shared perkGrants live on one database across environments. Purge only on
+ *  the production API origin so dev, local wrangler dev, previews, or unset
+ *  origins leave shared grants intact. */
+export function shouldPurgeSharedPerks(env: Env): boolean {
+  if (env.PR_PREVIEW === 'true') return false
+  return (env.PUBLIC_API_ORIGIN ?? '').trim() === 'https://api.mercurypitch.com'
+}
+
+/** Account deletion: drop every shared grant, returning a full-row snapshot
+ *  that can be restored if a withdrawal hold or DB error aborts erasure.
+ *  Throws if the snapshot read or delete fails so deletion answers 503. */
 export async function purgePerksByEmail(
   env: Env,
   email: string | null,
-): Promise<void> {
-  if (!email) return
+): Promise<PerkGrantSnapshotRow[]> {
+  if (!email) return []
   if (!env.PERKS_DB) throw new Error('Shared perks database unavailable')
-  await env.PERKS_DB.prepare('DELETE FROM perkGrants WHERE email = ?1')
+  const deleted = await env.PERKS_DB.prepare(
+    'DELETE FROM perkGrants WHERE email = ?1 RETURNING id, email, perkId, source, note, grantedAt, revokedAt',
+  )
     .bind(email)
-    .run()
+    .all<PerkGrantSnapshotRow>()
+  return deleted.results ?? []
+}
+
+export async function restorePerksSnapshot(
+  env: Env,
+  rows: PerkGrantSnapshotRow[],
+): Promise<void> {
+  if (rows.length === 0 || !env.PERKS_DB) return
+  await env.PERKS_DB.batch(
+    rows.map((row) =>
+      env
+        .PERKS_DB!.prepare(
+          'INSERT OR IGNORE INTO perkGrants (id, email, perkId, source, note, grantedAt, revokedAt) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
+        )
+        .bind(
+          row.id,
+          row.email,
+          row.perkId,
+          row.source,
+          row.note,
+          row.grantedAt,
+          row.revokedAt,
+        ),
+    ),
+  )
 }

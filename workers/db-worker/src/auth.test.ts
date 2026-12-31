@@ -670,8 +670,18 @@ class PerksStatement {
 
   async all<T>(): Promise<{ results: T[] }> {
     if (
+      this.sql ===
+      'DELETE FROM perkGrants WHERE email = ?1 RETURNING id, email, perkId, source, note, grantedAt, revokedAt'
+    ) {
+      if (this.db.failDeletes) throw new Error('shared perks unavailable')
+      this.db.deletedEmails.push(String(this.values[0]))
+      return { results: [] }
+    }
+    if (
       this.sql !==
-      'SELECT perkId FROM perkGrants WHERE email = ?1 AND revokedAt IS NULL'
+        'SELECT perkId FROM perkGrants WHERE email = ?1 AND revokedAt IS NULL' &&
+      this.sql !==
+        'SELECT id, email, perkId, source, note, grantedAt, revokedAt FROM perkGrants WHERE email = ?1'
     ) {
       throw new Error(`Unexpected perks all() SQL: ${this.sql}`)
     }
@@ -699,6 +709,7 @@ function makeEnv(db: AuthDatabase, perks?: PerksDatabase): Env {
     // Turnstile is disabled for a local origin and no configured secret,
     // which is what these tests are: the CAPTCHA has its own tests.
     ALLOWED_ORIGINS: 'http://localhost:5173',
+    PUBLIC_API_ORIGIN: 'https://api.mercurypitch.com',
     ...(perks === undefined
       ? {}
       : { PERKS_DB: perks as unknown as D1Database }),
