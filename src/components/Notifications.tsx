@@ -23,6 +23,7 @@ import type { Notification } from '@/stores/notifications-store'
 import { notificationPresenter, notifications, removeNotification, showActionNotification, showNotification, toastsBesideStage, } from '@/stores/notifications-store'
 import styles from '@/styles/Notifications.module.css'
 import { AlertTriangle, CheckCircle, XCircle } from './icons'
+import { NOTIFICATIONS } from './notifications.messages'
 
 // There is no title unless a caller asks for one.
 //
@@ -97,7 +98,7 @@ export const Notifications: Component = () => {
       <div
         class={styles.notificationContainer}
         role="region"
-        aria-label="Notifications"
+        aria-label={NOTIFICATIONS.name}
       >
         <For
           each={
@@ -162,7 +163,7 @@ export const Notifications: Component = () => {
                 class={styles.closeBtn}
                 type="button"
                 onClick={() => removeNotification(notif.id)}
-                aria-label="Dismiss notification"
+                aria-label={NOTIFICATIONS.dismiss}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path

@@ -20,7 +20,11 @@ function leftClick(): MouseEvent {
 
 describe('BusyLink', () => {
   it('says nothing until it is clicked', () => {
-    render(() => <BusyLink href="/guitar-night">Guitar Night</BusyLink>)
+    render(() => (
+      <BusyLink busyLabel="Opening…" href="/guitar-night">
+        Guitar Night
+      </BusyLink>
+    ))
 
     const link = screen.getByRole('link', { name: 'Guitar Night' })
     expect(link).not.toHaveAttribute('aria-busy')
@@ -45,7 +49,11 @@ describe('BusyLink', () => {
   })
 
   it('stays quiet for a click that opens somewhere else', () => {
-    render(() => <BusyLink href="/guitar-night">Guitar Night</BusyLink>)
+    render(() => (
+      <BusyLink busyLabel="Opening…" href="/guitar-night">
+        Guitar Night
+      </BusyLink>
+    ))
     const link = screen.getByRole('link', { name: 'Guitar Night' })
 
     // Cmd-click, ctrl-click and middle-click all leave this page alone, so a
@@ -73,7 +81,7 @@ describe('BusyLink', () => {
 
   it('stays quiet for a link that opens a new tab', () => {
     render(() => (
-      <BusyLink href="/guitar-night" target="_blank">
+      <BusyLink busyLabel="Opening…" href="/guitar-night" target="_blank">
         Guitar Night
       </BusyLink>
     ))
@@ -87,7 +95,7 @@ describe('BusyLink', () => {
   it('still runs the click handler it was given', () => {
     const onClick = vi.fn()
     render(() => (
-      <BusyLink href="/mirror" onClick={onClick}>
+      <BusyLink busyLabel="Opening…" href="/mirror" onClick={onClick}>
         Mirror
       </BusyLink>
     ))
@@ -100,6 +108,7 @@ describe('BusyLink', () => {
   it('stays quiet when the click was already called off', () => {
     render(() => (
       <BusyLink
+        busyLabel="Opening…"
         href="/guitar-night"
         onClick={(event: MouseEvent) => event.preventDefault()}
       >
@@ -118,7 +127,11 @@ describe('BusyLink', () => {
   it('still runs a handler given in Solid\u2019s bound form', () => {
     const onClick = vi.fn()
     render(() => (
-      <BusyLink href="/mirror" onClick={[onClick, 'mirror'] as const}>
+      <BusyLink
+        busyLabel="Opening…"
+        href="/mirror"
+        onClick={[onClick, 'mirror'] as const}
+      >
         Mirror
       </BusyLink>
     ))
@@ -134,7 +147,11 @@ describe('BusyLink', () => {
   })
 
   it('gives up spinning when the page comes back from the back button', async () => {
-    render(() => <BusyLink href="/mirror">Mirror</BusyLink>)
+    render(() => (
+      <BusyLink busyLabel="Opening…" href="/mirror">
+        Mirror
+      </BusyLink>
+    ))
     const link = screen.getByRole('link', { name: 'Mirror' })
     link.dispatchEvent(leftClick())
     expect(link).toHaveAttribute('aria-busy', 'true')
@@ -150,7 +167,11 @@ describe('BusyLink', () => {
   it('lets go on its own if the navigation never happens', () => {
     vi.useFakeTimers()
     try {
-      render(() => <BusyLink href="/mirror">Mirror</BusyLink>)
+      render(() => (
+        <BusyLink busyLabel="Opening…" href="/mirror">
+          Mirror
+        </BusyLink>
+      ))
       const link = screen.getByRole('link', { name: 'Mirror' })
       link.dispatchEvent(leftClick())
       expect(link).toHaveAttribute('aria-busy', 'true')
@@ -190,7 +211,10 @@ describe('BusyButton', () => {
 
   it('stops waiting when the work fails', async () => {
     render(() => (
-      <BusyButton onClick={() => Promise.reject(new Error('offline'))}>
+      <BusyButton
+        busyLabel="Working…"
+        onClick={() => Promise.reject(new Error('offline'))}
+      >
         Replay the intro
       </BusyButton>
     ))
@@ -205,7 +229,11 @@ describe('BusyButton', () => {
 
   it('refuses a second press while the first is still running', async () => {
     const onClick = vi.fn(() => new Promise<void>(() => {}))
-    render(() => <BusyButton onClick={onClick}>Go</BusyButton>)
+    render(() => (
+      <BusyButton busyLabel="Working…" onClick={onClick}>
+        Go
+      </BusyButton>
+    ))
     const button = screen.getByRole('button', { name: /Go/ })
 
     fireEvent.click(button)
@@ -220,7 +248,11 @@ describe('BusyButton', () => {
     // finger (or a double-click) can both be dispatched before it does. The
     // guard, not the attribute, is what makes the second press a no-op.
     const onClick = vi.fn(() => new Promise<void>(() => {}))
-    render(() => <BusyButton onClick={onClick}>Go</BusyButton>)
+    render(() => (
+      <BusyButton busyLabel="Working…" onClick={onClick}>
+        Go
+      </BusyButton>
+    ))
     const button = screen.getByRole('button', { name: /Go/ })
 
     button.dispatchEvent(leftClick())
@@ -231,7 +263,11 @@ describe('BusyButton', () => {
 
   it('does not spin for a handler with nothing to wait for', () => {
     const onClick = vi.fn()
-    render(() => <BusyButton onClick={onClick}>Mute</BusyButton>)
+    render(() => (
+      <BusyButton busyLabel="Working…" onClick={onClick}>
+        Mute
+      </BusyButton>
+    ))
     const button = screen.getByRole('button', { name: /Mute/ })
 
     // Most buttons do their work synchronously. A spinner here would flash
@@ -244,7 +280,11 @@ describe('BusyButton', () => {
   })
 
   it('can be told it is busy by whoever owns the work', () => {
-    render(() => <BusyButton busy>Go</BusyButton>)
+    render(() => (
+      <BusyButton busyLabel="Working…" busy>
+        Go
+      </BusyButton>
+    ))
 
     const button = screen.getByRole('button', { name: /Go/ })
     expect(button).toHaveAttribute('aria-busy', 'true')
@@ -252,7 +292,11 @@ describe('BusyButton', () => {
   })
 
   it('does not announce a spinner that duplicates its own label', () => {
-    render(() => <BusyButton busy>Go</BusyButton>)
+    render(() => (
+      <BusyButton busyLabel="Working…" busy>
+        Go
+      </BusyButton>
+    ))
 
     // The default label is generic on purpose; what must never happen is an
     // aria-hidden spinner with no announcement at all on a disabled control.

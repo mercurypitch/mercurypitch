@@ -23,7 +23,7 @@ import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
 import { MicFace } from '@/components/mic/MicFace'
 import { micManager } from '@/lib/mic-manager'
-import { SOUND_STANDS, soundPastHelp } from '@/lib/sound-start'
+import { soundPastHelp, soundStandsNotice } from '@/lib/sound-start'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { onAppReturn } from './app-leave'
 import { micRefusedWords } from './mic-start-words'
@@ -151,7 +151,7 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
    *  the mic had opened (sound-start.ts). */
   const failed = () =>
     soundPastHelp() && micManager.getError() === null
-      ? SOUND_STANDS
+      ? soundStandsNotice()
       : ROOM_KIT.micFailed
   /** Settings would not open: the app is not leaving, so nothing comes back. */
   const [stuck, setStuck] = createSignal(false)

@@ -26,7 +26,6 @@ import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-sur
 import { isLocalSaveNavigationLocked } from '@/lib/local-save-navigation-lock'
 import { barIndexAtBeat } from '@/lib/midi-bars'
 import { ownTouch } from '@/lib/own-touch'
-import { SOUND_STANDS } from '@/lib/sound-start'
 import { installSpacePlaybackToggle } from '@/lib/space-playback'
 import { acquireStandaloneRouteHistory } from '@/lib/standalone-route-history'
 import { createPersistedSignal } from '@/lib/storage'
@@ -60,7 +59,7 @@ import { createDrumStemPlayAlongController } from './play-along/drum-stem-play-a
 import { DrumPlayLoadMeter } from './play-along/DrumPlayLoadMeter'
 import { createLazyDrumArrangementBackingPlayer } from './play-along/lazy-drum-arrangement-player'
 import type { DrumKitAuthoredFamily, DrumKitPrewarmHit, DrumNightRuntimeOptions, DrumTransportState, EssentialDrumPadId, } from './runtime'
-import { DRUM_KIT_AUTHORED_FAMILIES, ESSENTIAL_DRUM_PADS, useDrumNightLoopRange, useDrumNightRuntime, } from './runtime'
+import { DRUM_KIT_AUTHORED_FAMILIES, ESSENTIAL_DRUM_PADS, soundTrouble, useDrumNightLoopRange, useDrumNightRuntime, } from './runtime'
 import { padStrike } from './runtime/pad-pointer'
 import type { DrumCapturedHit, DrumCoachingOptions, DrumRecoveryLoop, DrumScoreIndex, DrumSeatLiveHit, DrumSessionDocument, DrumSessionHumanize, DrumSessionImportController, DrumSessionImportState, FirstPocketVariantId, PreparedPocketProjection, } from './session'
 import { createDrumScoreIndex, createDrumSessionImportController, createDrumSessionScheduler, createFirstPocketGroove, createLazyDrumHumanizer, DrumSessionCoach, drumSessionStateCopy, FIRST_POCKET_DEFAULT_VARIANT, FIRST_POCKET_VARIANTS, IDLE_DRUM_SESSION, projectDrumPocket, readyDrumSessionDocument, } from './session'
@@ -1440,14 +1439,9 @@ export function DrumNightApp(props: DrumNightAppProps = {}): JSX.Element {
     }
     return rawNote
   })
-  const audioErrorMessage = createMemo(() => {
-    const snapshot = kitSnapshot()
-    const error = runtime.runtimeError()
-    // No sound at all: Mercury Synth doesn't stand in for that.
-    if (error === SOUND_STANDS) return error
-    if (snapshot.fallbackReady) return null
-    return snapshot.error ?? error
-  })
+  const audioErrorMessage = createMemo(() =>
+    soundTrouble(runtime.runtimeFault(), kitSnapshot()),
+  )
   const calibrationEvidenceCopy = createMemo(() => {
     const result = runtime.calibrationResult()
     if (calibrationRunning()) {

@@ -4,6 +4,7 @@ import type { MascotProps } from '@/components/Mascot'
 import { Mascot } from '@/components/Mascot'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
+import { MASCOT_DOCK } from './mascot-dock.messages'
 import styles from './MascotDock.module.css'
 
 /**
@@ -138,8 +139,8 @@ export const MascotDock: Component<MascotDockProps> = (props) => {
       style={dockStyle()}
       role="button"
       tabindex="0"
-      aria-label="Merc — drag to reposition, or press Enter to move to the next corner"
-      title="Drag Merc anywhere"
+      aria-label={`Merc — ${MASCOT_DOCK.move}`}
+      title={MASCOT_DOCK.drag}
       onKeyDown={onKeyDown}
     >
       <Mascot

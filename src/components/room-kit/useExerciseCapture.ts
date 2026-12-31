@@ -55,7 +55,7 @@ import { micManager } from '@/lib/mic-manager'
 import type { F0Stream, PitchFrame } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import type { ReferenceTone } from '@/lib/reference-tone'
-import { knowTheMic, pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from '@/lib/sound-start'
+import { knowTheMic, pressStart, soundMayStand, soundRuns, soundStands, soundStandsNotice, } from '@/lib/sound-start'
 import { nativeDeviceApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { announceAppLeave } from './app-leave'
@@ -240,7 +240,7 @@ export function useExerciseCapture(
     ctx: AudioContext | null,
   ): Promise<AudioContext | null> => {
     if (await soundRuns(ctx)) return ctx
-    showNotification(SOUND_STANDS, 'error', { channel: 'sound' })
+    showNotification(soundStandsNotice(), 'error', { channel: 'sound' })
     return null
   }
 

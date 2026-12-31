@@ -39,6 +39,7 @@ import { Smartphone } from '@/components/icons'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { StoreListings } from '@/lib/store-listings'
 import { STORE_LISTINGS, STORE_PREVIEW_VIDEO_URL, storeLinks, } from '@/lib/store-listings'
+import { STORE_CHIPS } from './store-chips.messages'
 import styles from './StoreChips.module.css'
 
 /** Which store a chip or badge names. */
@@ -49,8 +50,9 @@ interface Store {
   name: string
   /** The listing, once live and well formed. */
   href?: string
-  /** The official badge: its words are its accessible name. */
-  badge: { label: string; src: string; width: number; height: number }
+  /** The official badge: its words, a message by the store's id, are its
+   *  accessible name. */
+  badge: { src: string; width: number; height: number }
 }
 
 export interface StoreChipsProps {
@@ -75,7 +77,6 @@ const WebStoreChips: Component<StoreChipsProps> = (props) => {
         name: 'App Store',
         href: links.appStore,
         badge: {
-          label: 'Download on the App Store',
           src: '/stores/app-store-badge.svg',
           width: 120,
           height: 40,
@@ -86,7 +87,6 @@ const WebStoreChips: Component<StoreChipsProps> = (props) => {
         name: 'Google Play',
         href: links.googlePlay,
         badge: {
-          label: 'Get it on Google Play',
           src: '/stores/google-play-badge.png',
           width: 646,
           height: 250,
@@ -97,7 +97,7 @@ const WebStoreChips: Component<StoreChipsProps> = (props) => {
 
   return (
     <div class={`${styles.root} ${props.class ?? ''}`}>
-      <ul class={styles.row} aria-label="MercuryPitch phone apps">
+      <ul class={styles.row} aria-label={STORE_CHIPS.name}>
         <For each={stores()}>
           {(store) => (
             <li>
@@ -110,14 +110,14 @@ const WebStoreChips: Component<StoreChipsProps> = (props) => {
                     href={STORE_PREVIEW_VIDEO_URL}
                     target="_blank"
                     rel="noopener"
-                    aria-label={`Coming soon: ${store.name}. Opens a video of the app on YouTube, in a new tab.`}
+                    aria-label={STORE_CHIPS.soonName({ store: store.name })}
                     onClick={() => props.onChipClick?.(store.id)}
                   >
                     <span class={styles.chipIcon}>
                       <Smartphone size={22} />
                     </span>
                     <span class={styles.chipText}>
-                      <span class={styles.chipSoon}>Coming soon</span>
+                      <span class={styles.chipSoon}>{STORE_CHIPS.soon}</span>
                       <span class={styles.chipName}>{store.name}</span>
                     </span>
                   </a>
@@ -136,7 +136,7 @@ const WebStoreChips: Component<StoreChipsProps> = (props) => {
                       src={store.badge.src}
                       width={store.badge.width}
                       height={store.badge.height}
-                      alt={store.badge.label}
+                      alt={STORE_CHIPS.badge(store.id)}
                       decoding="async"
                     />
                   </a>

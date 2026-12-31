@@ -4,22 +4,23 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, ErrorBoundary, For, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
+import { createEffect, createMemo, createSignal, ErrorBoundary, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { lazy } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { VerifyEmailBanner } from '@/components/account/VerifyEmailBanner'
 import { AppSidebar } from '@/components/AppSidebar'
+import { COMPOSE_TOOLBAR } from '@/components/compose/compose-toolbar.messages'
 import { ComposeMobileToolbar } from '@/components/compose/ComposeMobileToolbar'
 import { CONTROL_NAMES } from '@/components/control-names.messages'
 import { DatabaseLifecycleNotice } from '@/components/DatabaseLifecycleNotice'
 import { FocusMode } from '@/components/FocusMode'
 import { HistoryCanvas } from '@/components/HistoryCanvas'
-import { Drum, Music, MusicBoard, MusicNote, PianoKeys, SlidersHorizontal, Split, } from '@/components/icons'
 import KeyboardShortcutOverlay from '@/components/KeyboardShortcutOverlay'
 import { LibraryModal } from '@/components/LibraryModal'
 import { MicHandoffPrompt } from '@/components/MicHandoffPrompt'
 import { MicInsightHint } from '@/components/MicInsightHint'
 import { Notifications } from '@/components/Notifications'
+import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import type { PianoRollEditorApi } from '@/components/PianoRollCanvas'
 import { PianoRollCanvas } from '@/components/PianoRollCanvas'
 import PitchAccuracyHeatmap from '@/components/PitchAccuracyHeatmap'
@@ -42,8 +43,10 @@ import type { PlanLayerProps } from '@/features/plan/PlanLayer'
 import { syncPlanForAccount } from '@/features/plan/sync-for-account'
 import type { SingRoomCanvasOptions } from '@/features/sing-room/SingRoomStage'
 import { SingRoomStage } from '@/features/sing-room/SingRoomStage'
+import { GOOGLE_RETURN } from '@/lib/google-return.messages'
 import { IS_NATIVE_BUILD, NATIVE_PROGRESS, PIANO_GUITAR, } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
+import { MIC_FOR_CALIBRATION, WEB_SHELL } from '@/lib/web-shell.messages'
 import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/native-shell-store'
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
@@ -190,11 +193,11 @@ import './styles/guitar-practice.css'
 import './components/AppHeader.css'
 import { AuthModal } from '@/components/account/AuthModal'
 import { DeviceLinkModal } from '@/components/account/DeviceLinkModal'
-import { HeaderAccount } from '@/components/account/HeaderAccount'
 import { LocalProgressNotice } from '@/components/account/LocalProgressNotice'
+import type { HeaderPracticeContext } from '@/components/AppHeader'
+import { AppHeader } from '@/components/AppHeader'
 import { ComposeControlBar } from '@/components/compose/ComposeControlBar'
 import { ComposeTakeReview } from '@/components/compose/ComposeTakeReview'
-import { InstallAppButton } from '@/components/InstallAppButton'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
 import { SessionCelebration } from '@/components/SessionCelebration'
 import { SessionLibraryModal } from '@/components/SessionLibraryModal'
@@ -204,7 +207,6 @@ import { EngineProvider, useEngines } from '@/contexts/EngineContext'
 import { GuitarProvider, useGuitar } from '@/contexts/GuitarContext'
 import { PlaybackProvider } from '@/contexts/PlaybackContext'
 import { hasValidToken, takeGoogleRedirectResult, } from '@/db/services/auth-service'
-import { takeExpectedCredits } from '@/db/services/billing-service'
 import { initSettingsSync, registerSyncPrecedence, } from '@/db/services/settings-service'
 import { authVersion } from '@/db/services/user-service'
 import { adoptAfterGoogleSignup, syncLocalVoiceprints, } from '@/db/services/voiceprint-service'
@@ -238,14 +240,13 @@ import { useSingingBacking } from '@/features/playback/useSingingBacking'
 import { shownOnCard } from '@/features/practice/result-card'
 import { provideSingDemoHost, singDemo, } from '@/features/practice/sing-demo-host'
 import { usePracticeController } from '@/features/practice/usePracticeController'
-import { SparklineChart } from '@/features/practice-intelligence/components/SparklineChart'
 import { clearLaunchOverride, setLaunchOverride, } from '@/features/practice-intelligence/launch-override'
-import { computeImprovementRate, computePracticeStats, getRecentScores, } from '@/features/practice-intelligence/trends-computer'
-import { generateWeaknessReport } from '@/features/practice-intelligence/weakness-analyzer'
 import { PracticeTimerPill } from '@/features/practice-timer/PracticeTimerPill'
 import { shiftTakeFrames, useRecordingController, } from '@/features/recording/useRecordingController'
 import type { RoutineTemplate } from '@/features/routines/types'
 import { loadSharedRoutine } from '@/features/routines/use-daily-routine'
+import { handleBillingReturn } from '@/features/routing/billing-return'
+import { copyMelodyLink, createSharedLinks, } from '@/features/routing/shared-links'
 import { useHashRouter } from '@/features/routing/useHashRouter'
 import { useSessionSequencer } from '@/features/session/useSessionSequencer'
 import { appModeBounce } from '@/features/tabs/app-mode-guard'
@@ -278,7 +279,6 @@ import type { InstrumentType } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { activateAudioPlayback } from '@/lib/audio-unlock'
 import { coachBusy } from '@/lib/coach-state'
-import { flushPendingPurchase } from '@/lib/consent'
 import { drumVoiceForMidi } from '@/lib/drum-lanes'
 import { registerE2EBridge } from '@/lib/e2e-bridge'
 import { isEarQuizDoor } from '@/lib/first-light-landing'
@@ -293,11 +293,10 @@ import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import { freqToMidi, keyTonicFreq, melodyIndicesAtBeat, melodyTotalBeats, midiToFreq, midiToNote, } from '@/lib/scale-data'
 import { installSelectBlurOnPointerChange } from '@/lib/select-blur'
 import { buildScaleMelody, buildSessionPlaybackMelody, } from '@/lib/session-builder'
-import { copyShareUrl, decodeSharePayload, encodeMelodyForShare, fetchShortPayload, generateMelodyItemsFromCompact, } from '@/lib/share-codec'
 import { hasSharedPresetInURL, loadFromURL } from '@/lib/share-url'
 import { buildFingerprintIndex, loadStemFingerprints, } from '@/lib/shazam/melody-fingerprints'
 import { createPersistedSignal } from '@/lib/storage'
-import { applyPersistedValue, storageGet } from '@/lib/storage'
+import { storageGet } from '@/lib/storage'
 import { surveyMomentOk, surveyUsageEarned } from '@/lib/survey-timing'
 import { provideTourDetour, provideTourLeave } from '@/lib/tour-screen'
 import { useBeforeUnloadGuard } from '@/lib/use-before-unload-guard'
@@ -321,7 +320,7 @@ import { SettingsPage } from '@/pages/SettingsPage'
 import { adminContentSection, celebrationData, closeFeedbackSurvey, dismissCelebration, dismissSurvey, dismissWelcome, feedbackSurveyOpen, firstVisitThroughRoom, openWalkthroughChapter, pendingDrill, requestAdminContentSection, requestCloseAdminContentStudio, resetPasswordView, selectedWalkthrough, setActiveTab, setActiveUserSession, setBpm, setEditorView, setInstrument, setKeyName, setPendingDrill, setPlaybackSpeed, setResetPasswordView, setScaleType, setShowWelcome, setSidebarCollapsed, setSidebarOpen, setStudioSidebarExpanded, showAdminContentStudio, showSelection, sidebarCollapsed, sidebarOpen, studioSidebarExpanded, walkthroughModalOpen, } from '@/stores'
 import { activeTab as activeTabSignal, appStore, bpm, countIn, editorView, endPracticeSession, focusMode as focusModeSignal, getNoteAccuracyMap, getSessionHistory, hideLibrary, hideSessionLibrary, hideSessionPresetsLibrary, isLibraryModalOpen as isLibraryModalOpenSignal, isSessionLibraryModalOpen as isSessionLibraryModalOpenSignal, keyName as keyNameSignal, micActive, micError, onTabTransition, openLearningWalkthrough, playbackSpeed, scaleType as scaleTypeSignal, sessionMode, showNotification, showSessionBrowser, showSessionPresetsLibrary, showWelcome, startWalkthrough, surveySeen, walkthroughActive, } from '@/stores'
 import { getAllUvrSessionsReactive, initGroupStore, initSessionStore, sessionLostOnLeave, } from '@/stores/app-store'
-import { refreshBalance, waitForCreditGrant } from '@/stores/billing-store'
+import { refreshBalance } from '@/stores/billing-store'
 import { selectedSongName as pianoSongName } from '@/stores/falling-notes-store'
 import { setJamRoomToJoin } from '@/stores/jam-store'
 import { initKaraokePlaylistStore } from '@/stores/karaoke-playlist-store'
@@ -335,20 +334,24 @@ import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { getSession, setSelectedMelodyIds, templateToSession, userSession, } from '@/stores/session-store'
 import { CHARACTER_INFO, fontFamily, practiceScope, selectedCharacter, showHistoryPanel, swipeNavEnabled, uiMode, VOCAL_RANGES, vocalRangePreset, } from '@/stores/settings-store'
 import { takeAddressedSheetKey } from '@/stores/singing-sheet-store'
-import { authModalMode, challengeStageLaunch, closeChallengeStage, closeSingingZen, openAuthModal, openSettingsSection, openSingingZen, setSingingSheetView, settingsSection, singingSheetView, singingZenLaunch, startEarDrill, triggerTargetFocus, } from '@/stores/ui-store'
+import { authModalMode, challengeStageLaunch, closeChallengeStage, closeSingingZen, openAuthModal, openSettingsSection, openSingingZen, setSingingSheetView, settingsSection, singingSheetView, singingZenLaunch, startEarDrill, } from '@/stores/ui-store'
 import { completionCount, recordActivity, startUsageTracking, usageMs, } from '@/stores/usage-store'
 import { uvrUploadQueue } from '@/stores/uvr-upload-queue-store'
 import type { PlaybackSession } from '@/types'
 import type { ActiveTab, MelodyItem, PlaybackMode, PracticeSubMode, SpacedRestMode, } from '@/types'
 import { CHORD_INTERVALS } from '@/types'
-import { SupportBadge, Walkthrough, WalkthroughControl } from './components'
+import { Walkthrough } from './components'
 import { LyricsUploaderStyles, StemMixerStyles } from './components'
 import styles from './components/App.module.css'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
+import { COMPOSE_VIEWS, ComposeToolbar, } from './components/compose/ComposeToolbar'
 import { CrashModal } from './components/CrashModal'
 import { GuideSelection } from './components/GuideSelection'
 import { TabErrorBoundary } from './components/TabErrorBoundary'
 import UserSurveyModal from './components/UserSurveyModal'
+// With its card styles in App.module.css, so after it: a stylesheet stands where
+// it is first imported.
+import { RunResultCard, SessionSummaryCard, } from './features/practice-intelligence/components/RunCards'
 
 // ============================================================
 // Tab type
@@ -429,25 +432,6 @@ function filterMelodyForPractice(
 // Instrument glyphs for the header practice-context pill (Piano / Guitar).
 // Guitar path mirrors the nav-tab icon for continuity; the character avatar is
 // used instead on the Singing tab.
-const GuitarGlyph = () => (
-  <svg
-    class="header-melody-glyph"
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    aria-hidden="true"
-  >
-    <g transform="rotate(45 12 12)" fill="currentColor">
-      <path d="M10.7 1.6h2.6l.55 3.1h-3.7z" />
-      <path d="M11.05 5.4h1.9l.25 5.2h-2.4z" />
-      <path
-        fill-rule="evenodd"
-        d="M12 10.3c2.7 0 3.9 1.3 3.5 2.8-.2.9-.2 1.4.4 2.4 1 1.7.1 6.2-3.9 6.2s-4.9-4.5-3.9-6.2c.6-1 .6-1.5.4-2.4-.4-1.5.8-2.8 3.5-2.8zm0 2.7a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5z"
-      />
-    </g>
-  </svg>
-)
-
 // ── The plan layer's open state ─────────────────────────────
 // The plan record and the layer's mode live in plan-store, which the native
 // build must not carry: a module-level createPersistedSignal is a side effect
@@ -690,10 +674,12 @@ const AppShell: Component<AppProps> = (props) => {
   onCleanup(
     // eslint-disable-next-line solid/reactivity -- tracked where the tour offer reads it
     provideTourDetour((tab) => {
+      // The app has no tours.
+      if (IS_NATIVE_BUILD) return null
       const open = selectedExercise()
       if (tab !== TAB_EXERCISES || open === null) return null
       return {
-        name: exerciseTitle(open) ?? 'this exercise',
+        name: exerciseTitle(open) ?? WEB_SHELL.thisExercise,
         close: () => {
           returnFromGuidedPractice()
           resetExerciseLaunchState()
@@ -723,7 +709,8 @@ const AppShell: Component<AppProps> = (props) => {
     // slug that collides with a prototype key (e.g. `constructor`) still
     // resolves to "not found" rather than an inherited value.
     if (!Object.hasOwn(EXERCISE_SLUGS, slug)) {
-      showNotification('Exercise not found', 'warning')
+      if (!IS_NATIVE_BUILD)
+        showNotification(WEB_SHELL.exerciseNotFound, 'warning')
       return
     }
     const launch = EXERCISE_SLUGS[slug]
@@ -1094,222 +1081,29 @@ const AppShell: Component<AppProps> = (props) => {
     touchStartY = 0
   }
 
-  // ── Share handlers ─────────────────────────────────────────
-  const handleShareMelody = (payload: string) => {
-    const decoded = decodeSharePayload(payload)
-    if (!decoded || decoded.t !== 'melody') return
-    const data = decoded.d as unknown as Record<string, unknown>
-    const name = typeof data.n === 'string' ? data.n : 'Shared Melody'
-    const bpmVal = typeof data.b === 'number' ? data.b : 120
-    const keyVal = typeof data.k === 'string' ? data.k : undefined
-    const scaleVal = typeof data.s === 'string' ? data.s : undefined
-    const items = Array.isArray(data.i)
-      ? generateMelodyItemsFromCompact(
-          data.i as Parameters<typeof generateMelodyItemsFromCompact>[0],
-        )
-      : []
-    if (items.length === 0) {
-      showNotification('Shared melody is empty or invalid', 'warning')
-      return
-    }
-    handleTabChange(TAB_COMPOSE, (accepted) => {
-      if (!accepted) return
-      // Land the shared notes in a melody actually CALLED that — setMelody
-      // would have kept whatever name was open, so the toast and the header
-      // disagreed about what had just been loaded.
-      melodyStore.loadImportedMelody(items, name, { bpm: bpmVal })
-      // Drum-kit share links restore the drum preset (legacy links carry no
-      // dk field and default to melody).
-      melodyStore.setMelodyKind(data.dk === 1 ? 'drums' : 'melody')
-      if (bpmVal > 0) setBpm(bpmVal)
-      if (keyVal != null && keyVal !== '') setKeyName(keyVal)
-      if (scaleVal != null && scaleVal !== '') setScaleType(scaleVal)
-      showNotification(`Loaded shared melody: ${name}`, 'info')
-    })
-  }
-
-  const handleShareExercise = (payload: string) => {
-    const decoded = decodeSharePayload(payload)
-    if (!decoded || decoded.t !== 'exercise') return
-    const data = decoded.d as unknown as Record<string, unknown>
-    if (typeof data.e !== 'string') {
-      showNotification('Shared exercise is invalid', 'warning')
-      return
-    }
-    handleTabChange(TAB_EXERCISES, (accepted) => {
-      if (!accepted) return
-      exerciseEntered()
-      setSelectedExercise(data.e as ExerciseType)
-      setAutoStartExercise(true)
-      showNotification(`Loaded shared exercise: ${decoded.n ?? data.e}`, 'info')
-    })
-  }
-
-  const handleShareRoutine = (payload: string) => {
-    const decoded = decodeSharePayload(payload)
-    if (!decoded || decoded.t !== 'routine') return
-    const data = decoded.d as unknown as Record<string, unknown>
-    const id = typeof data.id === 'string' ? data.id : ''
-    const name = typeof data.n === 'string' ? data.n : 'Shared Routine'
-    const description = typeof data.desc === 'string' ? data.desc : ''
-    const segs = Array.isArray(data.seg) ? data.seg : []
-    if (segs.length === 0) {
-      showNotification('Shared routine has no segments', 'warning')
-      return
-    }
-    const routine: RoutineTemplate = {
-      id,
-      name,
-      description,
-      segments: segs.map((s: unknown) => {
-        const seg = s as Record<string, unknown>
-        return {
-          type: (typeof seg.k === 'string'
-            ? seg.k
-            : 'exercise') as RoutineTemplate['segments'][0]['type'],
-          durationSec: typeof seg.d === 'number' ? seg.d : 60,
-          config: (typeof seg.c === 'object' && seg.c !== null
-            ? seg.c
-            : {}) as RoutineTemplate['segments'][0]['config'],
-        }
+  // ── Shared links ───────────────────────────────────────────
+  const sharedLinks = createSharedLinks({
+    openCompose: (then) =>
+      handleTabChange(TAB_COMPOSE, (accepted) => {
+        if (accepted) then()
       }),
-    }
-    handleTabChange(TAB_EXERCISES, (accepted) => {
-      if (!accepted) return
-      const hadProgress = loadSharedRoutine(routine)
+    openExercises: (then) =>
+      handleTabChange(TAB_EXERCISES, (accepted) => {
+        if (accepted) then()
+      }),
+    startExercise: (id) => {
+      exerciseEntered()
+      setSelectedExercise(id as ExerciseType)
       setAutoStartExercise(true)
-      if (hadProgress) {
-        showNotification(
-          `Loaded shared routine. Your previous progress was replaced.`,
-          'warning',
-        )
-      } else {
-        showNotification(`Loaded shared routine: ${decoded.n ?? name}`, 'info')
-      }
-    })
-  }
-
-  const handleShareFallback = (_shareType: string, _shareId: string) => {
-    showNotification(
-      'This shared link may have expired or was created in an older version.',
-      'warning',
-    )
-  }
-
-  const handleShareShort = (shortId: string) => {
-    void (async () => {
-      const raw = await fetchShortPayload(shortId)
-      if (raw == null || raw === '') {
-        showNotification(
-          'This shared link has expired or is invalid.',
-          'warning',
-        )
-        return
-      }
-      const decoded = decodeSharePayload(raw)
-      if (!decoded) {
-        showNotification(
-          'Shared content is corrupted or in an older format.',
-          'warning',
-        )
-        return
-      }
-      if (decoded.t === 'melody') {
-        handleShareMelody(raw)
-      } else if (decoded.t === 'exercise') {
-        handleShareExercise(raw)
-      } else if (decoded.t === 'routine') {
-        handleShareRoutine(raw)
-      }
-    })()
-  }
-
-  const handleCopyShareLink = () => {
-    const items = melodyStore.items()
-    if (items.length === 0) {
-      showNotification('No melody to share', 'warning')
-      return
-    }
-    const encoded = encodeMelodyForShare(
-      items,
-      bpm(),
-      keyNameSignal(),
-      scaleTypeSignal(),
-      melodyTotalBeats(items),
-      melodyStore.currentMelody()?.name,
-      melodyStore.getCurrentKind(),
-    )
-    void copyShareUrl(encoded).then((ok) => {
-      if (ok) showNotification('Share link copied!', 'info')
-      else showNotification('Failed to copy link', 'error')
-    })
-  }
+    },
+    startRoutine: (routine) => {
+      const hadProgress = loadSharedRoutine(routine as RoutineTemplate)
+      setAutoStartExercise(true)
+      return hadProgress
+    },
+  })
 
   // ── Hash routing ────────────────────────────────────────────
-  // Return from Stripe checkout: the router already navigated to Settings
-  // (Account is its default sub-tab); confirm and watch the balance. The
-  // credit grant arrives via webhook, which can trail the redirect — poll
-  // until the stashed expected balance shows up, and SAY SO if it doesn't
-  // (a silent webhook failure once left buyers with a success toast over an
-  // unchanged balance).
-  const handleBillingReturn = (
-    outcome: 'success' | 'cancel',
-    kind: 'credits' | 'donation' = 'credits',
-  ): void => {
-    if (kind === 'donation') {
-      // Donations buy no credits, so there is nothing to poll for and no
-      // credits_purchase ads conversion to fire (a custom amount has no
-      // client-known value anyway). The supporter entitlement lands via the
-      // same webhook; refreshing the balance re-fetches /billing/me with it.
-      if (outcome === 'success') {
-        showNotification(
-          'Thank you for supporting Mercury Pitch. Your supporter perks are being applied.',
-          'success',
-          { channel: 'billing-return' },
-        )
-        refreshBalance()
-        window.setTimeout(refreshBalance, 3000)
-      } else {
-        showNotification('Donation cancelled.', 'info')
-      }
-      return
-    }
-    if (outcome === 'success') {
-      showNotification(
-        'Payment received. Credits are being added to your account.',
-        'success',
-        { channel: 'billing-return' },
-      )
-      // Fire the Google Ads credits_purchase conversion (with the stashed EUR
-      // value). Dedup-safe: only fires once per checkout.
-      flushPendingPurchase()
-      const expectedMin = takeExpectedCredits()
-      if (expectedMin != null) {
-        void waitForCreditGrant(expectedMin).then((arrived) => {
-          if (arrived) {
-            showNotification('Credits added. You are all set.', 'success', {
-              channel: 'billing-return',
-            })
-          } else {
-            showNotification(
-              'Your payment went through, but the credits are taking longer than usual. They are added automatically. If they have not appeared within a few hours, open Account and use Contact us.',
-              'warning',
-              { channel: 'billing-return', durationMs: 15000 },
-            )
-          }
-        })
-      } else {
-        // No stash (storage blocked / checkout started elsewhere) — fall back
-        // to blind refreshes; we cannot tell what balance to expect.
-        refreshBalance()
-        window.setTimeout(refreshBalance, 3000)
-        window.setTimeout(refreshBalance, 10000)
-      }
-    } else {
-      showNotification('Checkout cancelled.', 'info')
-    }
-  }
-
   let requestVoiceHistoryLeave: VoiceHistoryLeaveRequester | null = null
   let pendingVoiceHistoryTab: ActiveTab | null = null
   const [voiceHistoryDraftTitle, setVoiceHistoryDraftTitle] = createSignal('')
@@ -1466,11 +1260,7 @@ const AppShell: Component<AppProps> = (props) => {
     setShowGuideSelection,
     setJamRoomToJoin,
     dismissWelcome,
-    handleShareMelody,
-    handleShareExercise,
-    handleShareRoutine,
-    handleShareFallback,
-    handleShareShort,
+    ...sharedLinks,
     handleBillingReturn,
     openSettingsSection,
     openLoginRoute: (returnTo) => {
@@ -1858,19 +1648,14 @@ const AppShell: Component<AppProps> = (props) => {
   // reads each tab's OWN loaded song. Singing also shows the guide character
   // (avatar + name); character playback is singing-only, so Piano/Guitar show
   // an instrument glyph and no character. Returns null elsewhere (plain title).
-  const headerPracticeContext = (): {
-    tab: typeof TAB_SINGING | typeof TAB_PIANO | typeof TAB_GUITAR
-    name: string
-    character?: string
-    avatar?: string
-  } | null => {
+  const headerPracticeContext = (): HeaderPracticeContext | null => {
     const tab = activeTab()
     if (tab === TAB_SINGING) {
       const m = melodyStore.currentMelody()
       if (m == null) return null
       return {
         tab: TAB_SINGING,
-        name: m.name ?? 'Untitled',
+        name: m.name,
         character: CHARACTER_INFO[selectedCharacter()].displayName,
         avatar: `characters/${selectedCharacter()}_idle.svg`,
       }
@@ -2198,14 +1983,13 @@ const AppShell: Component<AppProps> = (props) => {
       // experimental tab that is off was not hidden by App Mode, so the
       // toast would send the user looking for a setting that is not there.
       if (
+        !IS_NATIVE_BUILD &&
         performance.now() - appMountedAt > 2000 &&
         untrack(() => isTabAvailable(tab))
       ) {
-        showNotification(
-          'That page is hidden by your App Mode settings (Settings → General).',
-          'info',
-          { channel: 'app-mode-guard' },
-        )
+        showNotification(WEB_SHELL.pageHidden, 'info', {
+          channel: 'app-mode-guard',
+        })
       }
       void handleTabChange(target)
     })
@@ -2280,33 +2064,6 @@ const AppShell: Component<AppProps> = (props) => {
     setLoopEnabled(true)
   }
 
-  /** The four Compose views, for the phone toolbar's icon-only tab row. */
-  const COMPOSE_VIEWS = [
-    {
-      id: 'piano-roll' as const,
-      label: 'Piano Roll',
-      icon: () => <MusicBoard />,
-    },
-    {
-      id: 'sheet-music' as const,
-      label: 'Sheet Music',
-      testId: 'view-sheet-music',
-      icon: () => <Music />,
-    },
-    {
-      id: 'split' as const,
-      label: 'Split piano roll and sheet music',
-      testId: 'view-split',
-      icon: () => <Split />,
-    },
-    {
-      id: 'session-editor' as const,
-      label: 'Session Editor',
-      testId: 'view-session-editor',
-      icon: () => <SlidersHorizontal />,
-    },
-  ]
-
   /**
    * Say once, on a phone, that Compose is built for a bigger screen.
    *
@@ -2320,13 +2077,14 @@ const AppShell: Component<AppProps> = (props) => {
    * up re-running a computation it is in the middle of.
    */
   createEffect(() => {
+    // The app has no Compose.
+    if (IS_NATIVE_BUILD) return
     if (activeTab() !== TAB_COMPOSE || !isNarrow() || composeHintShown()) return
     setComposeHintShown(true)
-    showNotification(
-      'Compose is built for a bigger screen. Rotate your phone, or open Mercury Pitch on a desktop, for the full piano roll.',
-      'info',
-      { channel: 'compose-desktop-first', durationMs: 9000 },
-    )
+    showNotification(COMPOSE_TOOLBAR.biggerScreen, 'info', {
+      channel: 'compose-desktop-first',
+      durationMs: 9000,
+    })
   })
 
   const composeControls = () => (
@@ -2359,7 +2117,7 @@ const AppShell: Component<AppProps> = (props) => {
           void recording.handleRecordToggle()
         }
       }}
-      onShareMelody={handleCopyShareLink}
+      onShareMelody={copyMelodyLink}
       onMicToggle={() => {
         void handleMicToggle()
       }}
@@ -2588,11 +2346,9 @@ const AppShell: Component<AppProps> = (props) => {
   const singingDropZone = useFileDropZone({
     accept: /\.(mid|midi)$/i,
     onFiles: (files) => void singingPicker.importMidiFile(files[0]),
-    onRejected: () =>
-      showNotification(
-        'Drop a .mid or .midi file to load it as a melody.',
-        'info',
-      ),
+    onRejected: () => {
+      if (!IS_NATIVE_BUILD) showNotification(WEB_SHELL.dropNotMidi, 'info')
+    },
   })
 
   // Product funnel: app_open, deduped to one per browser session inside
@@ -2748,7 +2504,10 @@ const AppShell: Component<AppProps> = (props) => {
     if (!micActive()) {
       const ok = await practiceEngine.startMic()
       if (!ok) {
-        showNotification('Enable your mic to auto-calibrate.', 'warning')
+        showNotification(
+          IS_NATIVE_BUILD ? MIC_FOR_CALIBRATION : WEB_SHELL.micForCalibration,
+          'warning',
+        )
         return
       }
     }
@@ -2799,26 +2558,6 @@ const AppShell: Component<AppProps> = (props) => {
   const noteAccuracyMap = createMemo(() => {
     void getSessionHistory().length
     return getNoteAccuracyMap() as Map<number, number>
-  })
-
-  const scoreGrade = createMemo(() => {
-    const pr = practiceResult()
-    if (!pr) return ''
-    if (pr.score >= 90) return 'grade-perfect'
-    if (pr.score >= 80) return 'grade-excellent'
-    if (pr.score >= 65) return 'grade-good'
-    if (pr.score >= 50) return 'grade-okay'
-    return 'grade-needs-work'
-  })
-
-  const scoreLabel = createMemo(() => {
-    const pr = practiceResult()
-    if (!pr) return ''
-    if (pr.score >= 90) return 'Pitch Perfect!'
-    if (pr.score >= 80) return 'Excellent!'
-    if (pr.score >= 65) return 'Good!'
-    if (pr.score >= 50) return 'Okay!'
-    return 'Needs Work'
   })
 
   const closeScoreOverlay = () => {
@@ -3020,13 +2759,14 @@ const AppShell: Component<AppProps> = (props) => {
     // Surface the outcome of a Google sign-in redirect (token handling
     // itself ran in index.tsx before render). App-level so the toast
     // shows no matter which route the user signed in from.
+    // The website's alone: the app signs in without leaving it.
     const googleRedirect = takeGoogleRedirectResult()
-    if (googleRedirect != null) {
+    if (!IS_NATIVE_BUILD && googleRedirect != null) {
       if (googleRedirect.ok) {
-        showNotification('Signed in with Google', 'info')
+        showNotification(GOOGLE_RETURN.signedIn, 'info')
       } else {
         showNotification(
-          `Google sign-in failed: ${googleRedirect.error}`,
+          GOOGLE_RETURN.failed({ reason: googleRedirect.error }),
           'error',
         )
       }
@@ -3161,7 +2901,7 @@ const AppShell: Component<AppProps> = (props) => {
         if (sharedData.scaleType !== undefined && sharedData.scaleType !== '') {
           setScaleType(sharedData.scaleType)
         }
-        showNotification('Shared preset loaded from URL', 'info')
+        if (!IS_NATIVE_BUILD) showNotification(WEB_SHELL.presetLoaded, 'info')
         setMelodyOGTags({
           noteCount: sharedData.melody.length,
           bpm: sharedData.bpm,
@@ -3535,7 +3275,7 @@ const AppShell: Component<AppProps> = (props) => {
                   Mercury<span>Pitch</span>
                 </span>
               </div>
-              <p class={styles.appOpeningHint}>Preparing your first note…</p>
+              <p class={styles.appOpeningHint}>{WEB_SHELL.opening}</p>
             </div>
           </Show>
         )}
@@ -3591,11 +3331,13 @@ const AppShell: Component<AppProps> = (props) => {
           }}
         />
 
-        <Show when={whatsNew.open()}>
-          <Suspense fallback={null}>
-            <WhatsNewPage release={RELEASE_0_9} onClose={whatsNew.close} />
-          </Suspense>
-        </Show>
+        {IS_NATIVE_BUILD ? null : (
+          <Show when={whatsNew.open()}>
+            <Suspense fallback={null}>
+              <WhatsNewPage release={RELEASE_0_9} onClose={whatsNew.close} />
+            </Suspense>
+          </Show>
+        )}
 
         <Show when={voiceConstellationOpen()}>
           <ErrorBoundary
@@ -3647,162 +3389,60 @@ const AppShell: Component<AppProps> = (props) => {
               the viewport: `isNarrow()` is width and pointer, and a native
               tablet is still the app, not a desktop. The constant folds to a
               literal, so the web bundle keeps the branch and the native one
-              drops it outright. */}
-          <Show when={labTab() === null && !IS_NATIVE_BUILD}>
-            {/* The docked voice pill shares this row with the title, and a
-                phone's row is about three hundred pixels wide. While there
-                are words to show the title steps aside and the transcript
-                takes the room; a few seconds after the last of them the pill
-                collapses back to a mic and a cog, and the title returns.
-                Narrow only — the pill floats on a desktop and takes nothing
-                from this row at all. */}
-            <header
-              data-voice={
-                isNarrow() && voiceControl.hasSomethingToSay()
-                  ? 'talking'
-                  : undefined
-              }
-            >
-              <div class="header-left">
-                <button
-                  class="sidebar-toggle-btn"
-                  onClick={toggleSidebar}
-                  title="Menu"
-                  aria-label="Menu"
-                >
-                  <svg viewBox="0 0 24 24" width="20" height="20">
-                    <path
-                      fill="currentColor"
-                      d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"
-                    />
-                  </svg>
-                </button>
-                <button
-                  id="app-title"
-                  class="logo-btn"
-                  onClick={() => void handleTabChange(TAB_SINGING)}
-                  title="Go to Practice"
-                  aria-label="MercuryPitch: go to Practice"
-                >
-                  <span class="app-title" role="heading" aria-level="1">
-                    MercuryPitch
-                  </span>
-                </button>
-                <Show
-                  when={headerPracticeContext()}
-                  fallback={<p class="subtitle">Voice Pitch Practice</p>}
-                  keyed
-                >
-                  {/* Dynamic practice context — opens the sidebar controls for
-                    the active song/character. Own class (not .subtitle) so it
-                    stays visible on mobile. */}
-                  {(ctx) => (
-                    <button
-                      type="button"
-                      class="header-melody-context"
-                      onClick={() => {
-                        setSidebarCollapsed(false)
-                        setSidebarOpen(true)
-                        if (ctx.tab === TAB_SINGING) {
-                          applyPersistedValue('sidebar-character-open', 'true')
-                          triggerTargetFocus([
-                            'sidebar-character',
-                            'sidebar-library',
-                          ])
-                        } else {
-                          triggerTargetFocus('sidebar-library')
-                        }
+              drops it outright: a ternary, because a <Show> would keep both
+              bars and their words. */}
+          {IS_NATIVE_BUILD ? null : (
+            <Show when={labTab() === null}>
+              <AppHeader
+                talking={isNarrow() && voiceControl.hasSomethingToSay()}
+                context={headerPracticeContext()}
+                onMenu={toggleSidebar}
+                onTitle={() => handleTabChange(TAB_SINGING)}
+                onOpenGuide={openGuideSelection}
+                // Desktop and tablet: the tab bar up here. On narrow viewports
+                // it unmounts and BottomTabBar (same #tab-* ids) takes over, so
+                // tour selectors resolve on whichever bar is actually visible.
+                tabs={
+                  <Show when={!isNarrow()}>
+                    <AppNavTabs
+                      activeTab={activeTab}
+                      handleTabChange={(tab) => {
+                        handleTabChange(tab)
                       }}
-                      title={
-                        ctx.character != null
-                          ? `Now loaded: ${ctx.name} · ${ctx.character} (Click to change)`
-                          : `Now loaded: ${ctx.name} (Click to change)`
-                      }
-                    >
-                      <Show
-                        when={ctx.tab === TAB_SINGING}
-                        fallback={
-                          ctx.tab === TAB_PIANO ? (
-                            <PianoKeys class="header-melody-glyph" size={18} />
-                          ) : (
-                            <GuitarGlyph />
-                          )
-                        }
-                      >
-                        <img
-                          class="header-melody-avatar"
-                          src={ctx.avatar}
-                          alt=""
-                          aria-hidden="true"
-                        />
-                      </Show>
-                      <span class="header-melody-name">{ctx.name}</span>
-                      <Show when={ctx.character != null}>
-                        <span class="header-melody-char">{ctx.character}</span>
-                      </Show>
-                    </button>
-                  )}
-                </Show>
-              </div>
-              <div class="header-right">
-                {/* Current melody indicator pill */}
+                      tabLabel={tabLabel}
+                    />
+                  </Show>
+                }
+                // On a phone the voice pill lives up here, beside the account
+                // glyph, rather than floating over the bottom-left corner. Down
+                // there it sat on top of whatever the page had put in that
+                // corner: in the Ear Lab, the answer console, which paid 46px of
+                // a 390px stage to clear it. The header is fixed chrome and
+                // occludes nothing. A phone on its side keeps the desktop's top
+                // bar, but its corner is the phone stage's controls, so the pill
+                // is in the header there too.
+                voice={
+                  <Show when={isPhoneStage()}>
+                    <VoiceControlHud
+                      controller={voiceControl}
+                      onShowCommands={() => setShowVoiceHelp(true)}
+                      placement="docked"
+                    />
+                  </Show>
+                }
+              />
 
-                {/* Walkthrough Control Button */}
-                <WalkthroughControl
-                  showOnStart={false}
-                  onOpenGuide={openGuideSelection}
-                />
-              </div>
-              {/* Desktop/tablet: top tab bar. On narrow viewports it unmounts
-                and BottomTabBar (same #tab-* ids) takes over, so tour
-                selectors resolve on whichever bar is actually visible. */}
-              <Show when={!isNarrow()}>
-                <AppNavTabs
-                  activeTab={activeTab}
-                  handleTabChange={(tab) => {
-                    handleTabChange(tab)
-                  }}
-                  tabLabel={tabLabel}
-                />
-              </Show>
-
-              {/* Version + support (Ko-fi) double-pill, pinned to the far
-                right of the header row (after the nav tabs) */}
-              <div class="header-support">
-                {/* On a phone the voice pill lives here, beside the account
-                    glyph, rather than floating over the bottom-left corner.
-                    Down there it sat on top of whatever the page had put in
-                    that corner — in the Ear Lab, the answer console, which
-                    paid 46px of a 390px stage to clear it. The header is
-                    fixed chrome and occludes nothing. A phone on its side
-                    keeps the desktop's top bar, but its corner is the phone
-                    stage's controls, so the pill is in the header there too. */}
-                <Show when={isPhoneStage()}>
-                  <VoiceControlHud
-                    controller={voiceControl}
-                    onShowCommands={() => setShowVoiceHelp(true)}
-                    placement="docked"
-                  />
-                </Show>
-                {/* Renders nothing unless the browser can actually install the
-                  app and has not already, so it only ever crowds this row in
-                  the one case where it is worth the space. */}
-                <InstallAppButton />
-                <HeaderAccount />
-                <SupportBadge />
-              </div>
-            </header>
-
-            {/* Mobile primary nav — floating glass bar (self-gates on
+              {/* Mobile primary nav: a floating glass bar (self-gates on
                 isNarrow; sits under stages/FocusMode by z-scale design). */}
-            <BottomTabBar
-              activeTab={activeTab}
-              handleTabChange={(tab) => {
-                handleTabChange(tab)
-              }}
-              tabLabel={tabLabel}
-            />
-          </Show>
+              <BottomTabBar
+                activeTab={activeTab}
+                handleTabChange={(tab) => {
+                  handleTabChange(tab)
+                }}
+                tabLabel={tabLabel}
+              />
+            </Show>
+          )}
 
           {/* Main layout: sidebar + content */}
           <div class={styles.mainLayout} id="main-layout">
@@ -4046,7 +3686,7 @@ const AppShell: Component<AppProps> = (props) => {
                         </div>
 
                         <PracticeViewToolbar
-                          context="Vocal guide"
+                          context={WEB_SHELL.guide}
                           sheetActive={singingSheetView}
                           onViewChange={setSingingSheetView}
                         />
@@ -4080,7 +3720,7 @@ const AppShell: Component<AppProps> = (props) => {
                                   <Suspense
                                     fallback={
                                       <div class="sheet-loading">
-                                        Preparing notation…
+                                        {PIANO_ROOM.preparingNotation}
                                       </div>
                                     }
                                   >
@@ -4102,7 +3742,7 @@ const AppShell: Component<AppProps> = (props) => {
                             <Show when={singingDropZone.isDragOver()}>
                               <div class={statusBarStyles.dropOverlay}>
                                 <span class={statusBarStyles.dropLabel}>
-                                  Drop MIDI to load as melody
+                                  {WEB_SHELL.dropMidi}
                                 </span>
                               </div>
                             </Show>
@@ -4218,165 +3858,39 @@ const AppShell: Component<AppProps> = (props) => {
                       and say so once, as a dismissible toast (see the effect by
                       composeHintShown). It was a banner in the flow, which spent
                       permanent vertical space on the screen with the least of it
-                      to repeat something you cannot act on twice. */}
-                  <Show
-                    when={isNarrow()}
-                    fallback={
-                      <div class={styles.composeToolbarOuter}>
-                        <div class={styles.composeToolbar}>
-                          {/* Column 1 wraps the identity + the view tabs so the
-                          toolbar keeps exactly three grid children and
-                          data-tour="compose.editor" stays on the tablist. */}
-                          <div class={styles.editorLeft}>
-                            <div
-                              class={styles.composeIdentity}
-                              data-testid="compose-melody-name"
-                              title={currentMelodyName() ?? 'No melody loaded'}
-                            >
-                              <span class={styles.composeIdentityIcon}>
-                                <MusicNote />
-                              </span>
-                              <span class={styles.composeIdentityName}>
-                                {currentMelodyName() ?? 'Untitled'}
-                              </span>
-                            </div>
-                            <div
-                              class={styles.editorTabs}
-                              role="tablist"
-                              aria-label="Editor view"
-                              data-tour="compose.editor"
-                            >
-                              <button
-                                type="button"
-                                role="tab"
-                                class={styles.editorTab}
-                                classList={{
-                                  [styles.editorTabActive]:
-                                    editorView() === 'piano-roll',
-                                }}
-                                aria-selected={editorView() === 'piano-roll'}
-                                data-testid="view-piano-roll"
-                                onClick={() => setEditorView('piano-roll')}
-                                title="Piano Roll"
-                              >
-                                <MusicBoard /> Piano Roll
-                              </button>
-                              <button
-                                type="button"
-                                role="tab"
-                                class={styles.editorTab}
-                                classList={{
-                                  [styles.editorTabActive]:
-                                    editorView() === 'sheet-music',
-                                }}
-                                aria-selected={editorView() === 'sheet-music'}
-                                data-testid="view-sheet-music"
-                                onClick={() => setEditorView('sheet-music')}
-                                title="Sheet Music"
-                              >
-                                <Music /> Sheet Music
-                              </button>
-                              <button
-                                type="button"
-                                role="tab"
-                                class={styles.editorTab}
-                                classList={{
-                                  [styles.editorTabActive]:
-                                    editorView() === 'split',
-                                }}
-                                aria-selected={editorView() === 'split'}
-                                data-testid="view-split"
-                                onClick={() => setEditorView('split')}
-                                title="Split piano roll and sheet music"
-                              >
-                                <Split /> Split
-                              </button>
-                              <button
-                                type="button"
-                                role="tab"
-                                class={styles.editorTab}
-                                classList={{
-                                  [styles.editorTabActive]:
-                                    editorView() === 'session-editor',
-                                }}
-                                aria-selected={
-                                  editorView() === 'session-editor'
-                                }
-                                data-testid="view-session-editor"
-                                onClick={() => setEditorView('session-editor')}
-                                title="Session Editor"
-                              >
-                                <SlidersHorizontal /> Session Editor
-                              </button>
-                            </div>
-                          </div>
-
-                          <ControlOverlay static inline idPrefix="compose">
-                            {composeControls()}
-                          </ControlOverlay>
-
-                          <div
-                            class={styles.kindToggle}
-                            role="tablist"
-                            aria-label="Compose mode"
-                            data-tour="compose.kind"
-                          >
-                            <button
-                              type="button"
-                              role="tab"
-                              class={styles.editorTab}
-                              classList={{
-                                [styles.editorTabActive]:
-                                  melodyStore.getCurrentKind() === 'melody',
-                              }}
-                              aria-selected={
-                                melodyStore.getCurrentKind() === 'melody'
-                              }
-                              data-testid="compose-kind-melody"
-                              onClick={() =>
-                                melodyStore.setMelodyKind('melody')
-                              }
-                              title="Melody preset: pitched note rows"
-                            >
-                              <MusicNote /> Melody
-                            </button>
-                            <button
-                              type="button"
-                              role="tab"
-                              class={styles.editorTab}
-                              classList={{
-                                [styles.editorTabActive]:
-                                  melodyStore.getCurrentKind() === 'drums',
-                              }}
-                              aria-selected={
-                                melodyStore.getCurrentKind() === 'drums'
-                              }
-                              data-testid="compose-kind-drums"
-                              onClick={() => melodyStore.setMelodyKind('drums')}
-                              title="Drum preset: GM drum lanes with synthesized kit sounds"
-                            >
-                              <Drum /> Drums
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    }
-                  >
-                    <ComposeMobileToolbar
-                      melodyName={currentMelodyName}
-                      editorView={editorView}
-                      onSelectView={setEditorView}
-                      kind={() => melodyStore.getCurrentKind()}
-                      onSelectKind={(k) => melodyStore.setMelodyKind(k)}
-                      isPlaying={editorIsPlaying}
-                      isPaused={editorIsPaused}
-                      onPlay={() => void handleEditorPlay()}
-                      onPause={handleEditorPause}
-                      onResume={handleEditorResume}
-                      controls={composeControls()}
-                      views={COMPOSE_VIEWS}
-                    />
-                  </Show>
+                      to repeat something you cannot act on twice.
+                      The app has no way in to Compose, so its two toolbars
+                      fold out of that bundle with their words. */}
+                  {IS_NATIVE_BUILD ? null : (
+                    <Show
+                      when={isNarrow()}
+                      fallback={
+                        <ComposeToolbar
+                          melodyName={currentMelodyName}
+                          editorView={editorView}
+                          onSelectView={setEditorView}
+                          kind={() => melodyStore.getCurrentKind()}
+                          onSelectKind={(k) => melodyStore.setMelodyKind(k)}
+                          controls={composeControls()}
+                        />
+                      }
+                    >
+                      <ComposeMobileToolbar
+                        melodyName={currentMelodyName}
+                        editorView={editorView}
+                        onSelectView={setEditorView}
+                        kind={() => melodyStore.getCurrentKind()}
+                        onSelectKind={(k) => melodyStore.setMelodyKind(k)}
+                        isPlaying={editorIsPlaying}
+                        isPaused={editorIsPaused}
+                        onPlay={() => void handleEditorPlay()}
+                        onPause={handleEditorPause}
+                        onResume={handleEditorResume}
+                        controls={composeControls()}
+                        views={COMPOSE_VIEWS}
+                      />
+                    </Show>
+                  )}
 
                   <Show when={editorView() === 'session-editor'}>
                     <div class={styles.sessionEditorContainer}>
@@ -4390,7 +3904,9 @@ const AppShell: Component<AppProps> = (props) => {
                     <div class={styles.sheetMusicEditorContainer}>
                       <Suspense
                         fallback={
-                          <div class="sheet-loading">Preparing notation…</div>
+                          <div class="sheet-loading">
+                            {PIANO_ROOM.preparingNotation}
+                          </div>
                         }
                       >
                         <SheetMusicView
@@ -4504,7 +4020,7 @@ const AppShell: Component<AppProps> = (props) => {
                           <Suspense
                             fallback={
                               <div class="sheet-loading">
-                                Preparing notation…
+                                {PIANO_ROOM.preparingNotation}
                               </div>
                             }
                           >
@@ -4767,196 +4283,15 @@ const AppShell: Component<AppProps> = (props) => {
             a sheet of its own. */}
         {IS_NATIVE_BUILD ? null : (
           <Show when={resultCard() !== null}>
-            <div class={styles.overlay} onClick={closeScoreOverlay}>
-              <div
-                id="score-card"
-                onClick={(e) => {
-                  e.stopPropagation()
-                }}
-              >
-                <button class={styles.overlayClose} onClick={closeScoreOverlay}>
-                  &times;
-                </button>
-                <h2 id="score-title">Run Complete!</h2>
-                <div id="score-grade" class={scoreGrade()}>
-                  {scoreLabel()}
-                </div>
-                <div id="score-pct">{practiceResult()!.score}%</div>
-                <div id="score-detail">
-                  {practiceResult()!.noteCount} notes ·{' '}
-                  {practiceResult()!.avgCents.toFixed(1)}¢ avg
-                </div>
-                <div id="score-stats">
-                  <div class={styles.scoreStatPerfect}>
-                    <div class={styles.scoreStatValue}>
-                      {
-                        (noteResults() ?? []).filter(
-                          (r) => r.rating === 'perfect',
-                        ).length
-                      }
-                    </div>
-                    <div class={styles.scoreStatLabel}>Perfect</div>
-                  </div>
-                  <div class={styles.scoreStatExcellent}>
-                    <div class={styles.scoreStatValue}>
-                      {
-                        (noteResults() ?? []).filter(
-                          (r) => r.rating === 'excellent',
-                        ).length
-                      }
-                    </div>
-                    <div class={styles.scoreStatLabel}>Excellent</div>
-                  </div>
-                  <div class={styles.scoreStatGood}>
-                    <div class={styles.scoreStatValue}>
-                      {
-                        (noteResults() ?? []).filter((r) => r.rating === 'good')
-                          .length
-                      }
-                    </div>
-                    <div class={styles.scoreStatLabel}>Good</div>
-                  </div>
-                  <div class={styles.scoreStatOkay}>
-                    <div class={styles.scoreStatValue}>
-                      {
-                        (noteResults() ?? []).filter((r) => r.rating === 'okay')
-                          .length
-                      }
-                    </div>
-                    <div class={styles.scoreStatLabel}>Okay</div>
-                  </div>
-                  <div class={styles.scoreStatOff}>
-                    <div class={styles.scoreStatValue}>
-                      {
-                        (noteResults() ?? []).filter((r) => r.rating === 'off')
-                          .length
-                      }
-                    </div>
-                    <div class={styles.scoreStatLabel}>Off</div>
-                  </div>
-                </div>
-                <div id="score-actions">
-                  <button
-                    class={[styles.overlayBtn, 'primary'].join(' ')}
-                    onClick={() => {
-                      closeScoreOverlay()
-                      handleReset()
-                      handlePlay()
-                    }}
-                    aria-label="Try again"
-                    title="Try again"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <polyline points="1 4 1 10 7 10" />
-                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                    </svg>{' '}
-                    Try Again
-                  </button>
-                  <button
-                    class={styles.overlayBtn}
-                    onClick={closeScoreOverlay}
-                    aria-label="Close"
-                    title="Close"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>{' '}
-                    Close
-                  </button>
-                </div>
-
-                <Show when={getSessionHistory().length > 0}>
-                  <div id="score-history">
-                    <h3 class={styles.historyTitle}>Recent Progress</h3>
-                    <div class={styles.historyChart}>
-                      <For each={getSessionHistory().slice(0, 10)}>
-                        {(session) => (
-                          <div
-                            class={styles.historyBar}
-                            style={{ height: `${session.score}%` }}
-                            title={`Score: ${session.score}%`}
-                          />
-                        )}
-                      </For>
-                    </div>
-                    {/* Practice Intelligence trend insights */}
-                    {(() => {
-                      const scores = getRecentScores(20)
-                      if (scores.length < 1) return null
-                      const stats = computePracticeStats()
-                      const improvement = computeImprovementRate()
-                      const report = generateWeaknessReport()
-                      return (
-                        <div class={styles.trendSection}>
-                          <div class={styles.trendSparkline}>
-                            <SparklineChart
-                              data={scores}
-                              width={180}
-                              height={36}
-                            />
-                          </div>
-                          <div class={styles.trendStats}>
-                            <span>
-                              {stats.sessionsThisWeek} session
-                              {stats.sessionsThisWeek !== 1 ? 's' : ''} this
-                              week · {stats.overallAvg}% avg
-                            </span>
-                            {improvement !== null && (
-                              <span
-                                classList={{
-                                  [styles.trendUp]: improvement > 0,
-                                  [styles.trendDown]: improvement < 0,
-                                }}
-                              >
-                                {improvement > 0
-                                  ? '↑'
-                                  : improvement < 0
-                                    ? '↓'
-                                    : '→'}{' '}
-                                {Math.abs(improvement).toFixed(1)} pts/week
-                              </span>
-                            )}
-                          </div>
-                          {report.weakPitches.length > 0 && (
-                            <div class={styles.weakNoteRow}>
-                              <For each={report.weakPitches.slice(0, 3)}>
-                                {(p) => (
-                                  <span
-                                    class={styles.weakNoteBadge}
-                                    title={`${p.avgDeviation}¢ avg deviation`}
-                                  >
-                                    {p.noteName} {p.avgDeviation}¢
-                                  </span>
-                                )}
-                              </For>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })()}
-                  </div>
-                </Show>
-              </div>
-            </div>
+            <RunResultCard
+              result={practiceResult()!}
+              notes={noteResults() ?? []}
+              onClose={closeScoreOverlay}
+              onAgain={() => {
+                handleReset()
+                handlePlay()
+              }}
+            />
           </Show>
         )}
 
@@ -4967,44 +4302,11 @@ const AppShell: Component<AppProps> = (props) => {
 
         {IS_NATIVE_BUILD ? null : (
           <Show when={summaryCard() !== null}>
-            <div class={styles.overlay} onClick={() => setSessionSummary(null)}>
-              <div
-                id="session-summary-card"
-                onClick={(e) => {
-                  e.stopPropagation()
-                }}
-              >
-                <button
-                  class={styles.overlayClose}
-                  onClick={() => setSessionSummary(null)}
-                >
-                  &times;
-                </button>
-                <h2>Session Complete!</h2>
-                <p id="session-summary-name">{sessionSummary()!.name}</p>
-                <div id="session-summary-score">{sessionSummary()!.score}%</div>
-                <div id="session-summary-items">
-                  {sessionSummary()!.items} items completed
-                </div>
-                <div id="score-actions">
-                  <button
-                    class={[styles.overlayBtn, 'primary'].join(' ')}
-                    onClick={() => {
-                      setSessionSummary(null)
-                      showSessionPresetsLibrary()
-                    }}
-                  >
-                    New Session
-                  </button>
-                  <button
-                    class={styles.overlayBtn}
-                    onClick={() => setSessionSummary(null)}
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
+            <SessionSummaryCard
+              summary={sessionSummary()!}
+              onClose={() => setSessionSummary(null)}
+              onNew={showSessionPresetsLibrary}
+            />
           </Show>
         )}
 
@@ -5055,8 +4357,9 @@ const AppShell: Component<AppProps> = (props) => {
 
         {/* A superseded or blocked database breaks every surface at once,
             so the explanation belongs to the shell rather than to whichever
-            spinner the visitor happens to be watching. */}
-        <DatabaseLifecycleNotice />
+            spinner the visitor happens to be watching. The app is one page,
+            so no other tab can do either to it. */}
+        {IS_NATIVE_BUILD ? null : <DatabaseLifecycleNotice />}
 
         {/* The native shell draws the same notices as its own pill under
             the status bar (src/components/notice-pill/NoticePill.tsx). */}

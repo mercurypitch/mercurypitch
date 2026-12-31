@@ -14,9 +14,12 @@
 import type { Component } from 'solid-js'
 import { onCleanup, onMount, Show } from 'solid-js'
 import { render } from 'solid-js/web'
-import { acceptConsent, closeConsentSettings, consentSettingsLine, declineConsent, initConsent, isConsentActive, isConsentBannerOpen, isConsentSettingsOpen, markConsentBannerMounted, } from '@/lib/consent'
+import type { ConsentChoice } from '@/lib/consent'
+import { acceptConsent, closeConsentSettings, consentChoice, declineConsent, initConsent, isConsentActive, isConsentBannerOpen, isConsentSettingsOpen, markConsentBannerMounted, } from '@/lib/consent'
 import { publishFootSpace } from '@/lib/foot-space'
+import { formatDay } from '@/lib/i18n/format'
 import { PRIVACY_URL } from '@/lib/legal-links'
+import { CONSENT_BANNER } from './consent-banner.messages'
 import styles from './ConsentBanner.module.css'
 
 const ShieldIcon: Component = () => (
@@ -53,6 +56,22 @@ export const CONSENT_SPACE_VAR = '--consent-banner-space'
 const publishSpace = (el: HTMLElement): void =>
   publishFootSpace(el, CONSENT_SPACE_VAR)
 
+/** What this browser holds, in words, over the question. */
+function choiceLine(choice: ConsentChoice): string {
+  if (choice.kind === 'unchosen') return CONSENT_BANNER.unchosen
+  if (choice.kind === 'off') return CONSENT_BANNER.off
+  const accepted = choice.kind === 'accepted'
+  if (choice.on === null) {
+    return accepted
+      ? CONSENT_BANNER.acceptedUndated
+      : CONSENT_BANNER.declinedUndated
+  }
+  const date = formatDay(choice.on)
+  return accepted
+    ? CONSENT_BANNER.accepted({ date })
+    : CONSENT_BANNER.declined({ date })
+}
+
 export const ConsentBanner: Component = () => {
   // Escape closes Cookie settings, as the landing's banner does. The first
   // ask has no close: it waits for a choice.
@@ -68,19 +87,21 @@ export const ConsentBanner: Component = () => {
         ref={publishSpace}
         class={styles.banner}
         role="dialog"
-        aria-label="Cookie consent"
+        aria-label={CONSENT_BANNER.name}
         aria-live="polite"
       >
-        <Show when={consentSettingsLine() !== ''}>
-          <p class={styles.status} data-testid="consent-status">
-            {consentSettingsLine()}
-          </p>
+        <Show when={consentChoice()}>
+          {(choice) => (
+            <p class={styles.status} data-testid="consent-status">
+              {choiceLine(choice())}
+            </p>
+          )}
         </Show>
         <Show when={isConsentSettingsOpen()}>
           <button
             type="button"
             class={styles.close}
-            aria-label="Close cookie settings"
+            aria-label={CONSENT_BANNER.close}
             onClick={() => closeConsentSettings()}
           >
             <CloseIcon />
@@ -89,16 +110,14 @@ export const ConsentBanner: Component = () => {
         <div class={styles.copy}>
           <ShieldIcon />
           <p class={styles.text}>
-            We'd like to use Google cookies to measure our ads and see how the
-            site is used.{' '}
-            <strong>Pitch detection runs on your device either way.</strong>{' '}
+            {CONSENT_BANNER.ask} <strong>{CONSENT_BANNER.onDevice}</strong>{' '}
             <a
               class={styles.link}
               href={PRIVACY_URL}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Privacy&nbsp;Notice
+              {CONSENT_BANNER.privacyNotice}
             </a>
           </p>
         </div>
@@ -111,7 +130,7 @@ export const ConsentBanner: Component = () => {
             data-testid="consent-decline"
             onClick={() => declineConsent()}
           >
-            Decline
+            {CONSENT_BANNER.decline}
           </button>
           <button
             type="button"
@@ -119,7 +138,7 @@ export const ConsentBanner: Component = () => {
             data-testid="consent-accept"
             onClick={() => acceptConsent()}
           >
-            Accept
+            {CONSENT_BANNER.accept}
           </button>
         </div>
       </section>

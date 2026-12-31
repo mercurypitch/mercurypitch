@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FakeClock, FakePhone } from '@/lib/ios-sound.fixture'
 import { PHONE_TIMERS, usePhone } from '@/lib/ios-sound.fixture'
 import { micManager } from '@/lib/mic-manager'
-import { SOUND_STANDS } from '@/lib/sound-start'
+import { soundStandsNotice } from '@/lib/sound-start'
 import { notifications, removeNotification } from '@/stores/notifications-store'
 import { actAsIphone, timeRests, useIphoneMic, } from '@/tests/helpers/iphone-navigator'
 import { ROOM_KIT } from './room-kit.messages'
@@ -235,7 +235,7 @@ describe("a room's sound on an iPhone's browser", () => {
     render(() => (
       <MicBlocked block="unavailable" onRetry={vi.fn()} retryTestId="retry" />
     ))
-    expect(screen.getByRole('alert').textContent).toBe(SOUND_STANDS)
+    expect(screen.getByRole('alert').textContent).toBe(soundStandsNotice())
     expect(said()).toEqual([])
   })
 
@@ -268,7 +268,7 @@ describe("a room's sound on an iPhone's browser", () => {
     await pass(5000)
 
     expect(await sounds).toEqual([null, null])
-    expect(said()).toEqual([`error: ${SOUND_STANDS}`])
+    expect(said()).toEqual([`error: ${soundStandsNotice()}`])
   })
 
   it('has tried twice, and not four times, when a room on the clock fails', async () => {

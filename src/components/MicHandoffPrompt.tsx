@@ -12,11 +12,24 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micManager } from '@/lib/mic-manager'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { micBlockedBy, setMicBlockedBy } from '@/stores/mic-store'
 import { showNotification } from '@/stores/notifications-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Mic } from './icons'
+import { MIC_HANDOFF, MIC_HANDOFF_ENGLISH } from './mic-handoff.messages'
+
+/** The words, or the phone app's, which are in English still. */
+const words = (): Pick<
+  typeof MIC_HANDOFF_ENGLISH,
+  'title' | 'held' | 'useHere' | 'moved' | 'noAnswer'
+> => (IS_NATIVE_BUILD ? MIC_HANDOFF_ENGLISH : MIC_HANDOFF)
+const heldByTab = (): string =>
+  IS_NATIVE_BUILD
+    ? MIC_HANDOFF_ENGLISH.heldByTab
+    : MIC_HANDOFF.heldByTab(slots('tab'))
 
 export const MicHandoffPrompt: Component = () => {
   const [busy, setBusy] = createSignal(false)
@@ -27,18 +40,12 @@ export const MicHandoffPrompt: Component = () => {
       const won = await micManager.takeOverFromOtherTab()
       if (won) {
         setMicBlockedBy(null)
-        showNotification(
-          'Microphone moved to this tab. Turn it on to start singing.',
-          'success',
-        )
+        showNotification(words().moved, 'success')
       } else {
         // The holder never answered — frozen rather than closed. Opening the
         // device anyway would put two live handles on it, which is the exact
         // thing the lock exists to prevent.
-        showNotification(
-          'The other tab did not respond. Close it, then try again.',
-          'error',
-        )
+        showNotification(words().noAnswer, 'error')
       }
     } finally {
       setBusy(false)
@@ -60,23 +67,19 @@ export const MicHandoffPrompt: Component = () => {
       {(holder) => (
         <ConfirmDialog
           open
-          title="Your mic is open in another tab"
+          title={words().title}
           message={
-            <>
-              <Show
-                when={holderName(holder().label)}
-                fallback={<>Another Mercury Pitch tab is already listening.</>}
-              >
-                {(name) => (
-                  <>
-                    The tab <strong>{name()}</strong> is already listening.
-                  </>
-                )}
-              </Show>{' '}
-              Only one tab can use the microphone at a time.
-            </>
+            <Show when={holderName(holder().label)} fallback={words().held}>
+              {(name) => (
+                <>
+                  {withSlots(heldByTab(), {
+                    tab: () => <strong>{name()}</strong>,
+                  })}
+                </>
+              )}
+            </Show>
           }
-          confirmLabel="Use it here"
+          confirmLabel={words().useHere}
           confirmIcon={<Mic />}
           busy={busy()}
           onConfirm={() => void takeOver()}

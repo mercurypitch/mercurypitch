@@ -75,6 +75,7 @@ import { soundAnElement, unlockForPlayback } from './audio-unlock'
 import { isAppleTouchDevice } from './device-tier'
 import { IS_NATIVE_BUILD } from './native-build'
 import type { ElementEnd } from './output-keeper'
+import { SOUND_START, SOUND_START_ENGLISH } from './sound-start.messages'
 
 /** What is asked of the page's mic (mic-manager.ts). */
 interface PageMic {
@@ -96,10 +97,10 @@ export function knowTheMic(mic: PageMic): void {
 /** The mic as it is now: its stream, or null while it is closed. */
 const micNow = (): unknown => pageMic?.getStream() ?? null
 
-/** Said when two tries leave the sound where it was. The website's alone, so
- *  English, as the website is. */
-export const SOUND_STANDS =
-  'The sound did not start. Reload the page to try again.'
+/** Said when two tries leave the sound where it was. The website's alone: the
+ *  app never comes to it (`soundMayStand`). */
+export const soundStandsNotice = (): string =>
+  (IS_NATIVE_BUILD ? SOUND_START_ENGLISH : SOUND_START).stands
 
 /** How often a clock is looked at, ms. */
 const LOOK_EVERY_MS = 25
@@ -399,7 +400,7 @@ export function pressStart(ensure: () => AudioContext | null): void {
  * Whether the sound runs. It is started over first, unless the clock runs
  * trusted. Asked once the mic is open, or before the first note where there is
  * none. False when two tries leave the clock standing: the caller says so
- * (`SOUND_STANDS`).
+ * (`soundStandsNotice`).
  */
 export async function soundRuns(clock: AudioContext | null): Promise<boolean> {
   if (clock === null || !soundMayStand()) return true
@@ -420,7 +421,7 @@ export async function soundRuns(clock: AudioContext | null): Promise<boolean> {
 }
 
 /** Whether the last look found the sound past help, so that the page has
- *  said to reload (`SOUND_STANDS`). */
+ *  said to reload (`soundStandsNotice`). */
 export const soundPastHelp = (): boolean => pastHelp
 
 /**

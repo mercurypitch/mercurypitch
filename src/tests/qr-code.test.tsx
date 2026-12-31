@@ -10,7 +10,10 @@ import { QrCode } from '@/components/QrCode'
 describe('QrCode', () => {
   it('encodes what it was given, with a quiet zone around it', () => {
     const { container } = render(() => (
-      <QrCode value="https://mercurypitch.com/#/sync:ABCD2345" />
+      <QrCode
+        label="QR code"
+        value="https://mercurypitch.com/#/sync:ABCD2345"
+      />
     ))
     const svg = container.querySelector('svg')
     expect(svg).not.toBeNull()
@@ -33,8 +36,17 @@ describe('QrCode', () => {
     expect(Math.max(...modules.map((m) => m.y))).toBeLessThanOrEqual(size - 5)
   })
 
+  it('has the name its room gives it, for who cannot see it', () => {
+    const { container } = render(() => (
+      <QrCode label="Link this television" value="x" />
+    ))
+    const svg = container.querySelector('svg')
+    expect(svg?.getAttribute('role')).toBe('img')
+    expect(svg?.getAttribute('aria-label')).toBe('Link this television')
+  })
+
   it('keeps camera contrast fixed rather than following the theme', () => {
-    const { container } = render(() => <QrCode value="x" />)
+    const { container } = render(() => <QrCode label="QR code" value="x" />)
     // A themed QR is a QR that fails in a dim living room, which is
     // precisely where a TV is.
     expect(container.querySelector('rect')?.getAttribute('fill')).toBe(
@@ -50,7 +62,10 @@ describe('QrCode', () => {
 
   it('draws every module in one element', () => {
     const { container } = render(() => (
-      <QrCode value="https://mercurypitch.com/#/link:ZZZZ9999" />
+      <QrCode
+        label="QR code"
+        value="https://mercurypitch.com/#/link:ZZZZ9999"
+      />
     ))
     // Several hundred rects is a visible pause on a TV browser, and this
     // renders while somebody is waiting to scan it.
@@ -59,8 +74,8 @@ describe('QrCode', () => {
   })
 
   it('re-encodes when the code changes', () => {
-    const first = render(() => <QrCode value="AAAA1111" />)
-    const second = render(() => <QrCode value="BBBB2222" />)
+    const first = render(() => <QrCode label="QR code" value="AAAA1111" />)
+    const second = render(() => <QrCode label="QR code" value="BBBB2222" />)
     expect(first.container.querySelector('path')?.getAttribute('d')).not.toBe(
       second.container.querySelector('path')?.getAttribute('d'),
     )

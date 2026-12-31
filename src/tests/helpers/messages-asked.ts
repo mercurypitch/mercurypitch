@@ -40,6 +40,22 @@ export function noteAsked<T extends object>(id: string, copy: T): T {
   })
 }
 
+/**
+ * The factory of such a mock, for a walk over many modules:
+ *
+ *   vi.mock('./what-counts.messages', async (original) =>
+ *     (await import('@/tests/helpers/messages-asked')).noted(
+ *       'i18n:what-counts', 'WHAT_COUNTS', original))
+ */
+export async function noted(
+  id: string,
+  name: string,
+  original: () => Promise<Record<string, object>>,
+): Promise<Record<string, object>> {
+  const module = await original()
+  return { ...module, [name]: noteAsked(id, module[name]) }
+}
+
 /** Forget what was asked, so that one walk is held to every message. */
 export function forgetAsked(): void {
   asked.clear()

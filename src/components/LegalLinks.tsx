@@ -1,20 +1,35 @@
 // ============================================================
-// LegalLinks — the in-app legal row, and the sign-up line
+// LegalLinks: the in-app legal row
 // ============================================================
 //
 // One row for every place the app lists its legal documents: Privacy, Terms
-// and Imprint from LEGAL_DOCUMENT_LINKS, then Cookie settings. The entry
-// documents carry the same three links as raw HTML (render-entry-page.ts), but
-// that prelude hides itself once the app boots, so the booted app needs this.
+// and Imprint, then Cookie settings. The entry documents carry the same three
+// links as raw HTML (LEGAL_DOCUMENT_LINKS, render-entry-page.ts), but that
+// prelude hides itself once the app boots, so the booted app needs this.
 //
 // Cookie settings shows only where the page mounted the consent banner
 // (canReopenConsent): a button that opens nothing is worse than no button.
+//
+// What a new account accepts (SignUpLegalLine.tsx) is a file of its own: the
+// pages that open with this row do not load it before somebody signs in.
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { canReopenConsent, openConsentSettings } from '@/lib/consent'
-import { LEGAL_DOCUMENT_LINKS, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
+import { IMPRINT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
+import { LEGAL_LINKS } from './legal-links.messages'
 import styles from './LegalLinks.module.css'
+
+// The sign-in windows know the line from here.
+export { SignUpLegalLine } from './SignUpLegalLine'
+
+/** The documents of LEGAL_DOCUMENT_LINKS (lib/legal-links.ts), in its order,
+ *  each under its message's name. */
+const DOCUMENTS = [
+  { name: 'privacy', href: PRIVACY_URL },
+  { name: 'terms', href: TERMS_URL },
+  { name: 'imprint', href: IMPRINT_URL },
+] as const
 
 export interface LegalLinksProps {
   /** Extra class for the row, so a host can place it. */
@@ -25,18 +40,18 @@ export function LegalLinks(props: LegalLinksProps): JSX.Element {
   return (
     <nav
       class={`${styles.row} ${props.class ?? ''}`}
-      aria-label="Legal"
+      aria-label={LEGAL_LINKS.name}
       data-testid="legal-links"
     >
-      <For each={LEGAL_DOCUMENT_LINKS}>
-        {(link) => (
+      <For each={DOCUMENTS}>
+        {(document) => (
           <a
             class={styles.item}
-            href={link.href}
+            href={document.href}
             target="_blank"
             rel="noopener noreferrer"
           >
-            {link.label}
+            {LEGAL_LINKS[document.name]}
           </a>
         )}
       </For>
@@ -47,42 +62,9 @@ export function LegalLinks(props: LegalLinksProps): JSX.Element {
           data-testid="legal-cookie-settings"
           onClick={() => openConsentSettings()}
         >
-          Cookie settings
+          {LEGAL_LINKS.cookies}
         </button>
       </Show>
     </nav>
-  )
-}
-
-export interface SignUpLegalLineProps {
-  /** Extra class, so a host with its own palette can restyle the line. */
-  class?: string
-  /**
-   * 'create' (default) sits under a create-account button. 'continue' sits
-   * under Google and Apple sign-in, which can create an account too.
-   */
-  variant?: 'create' | 'continue'
-}
-
-/** What a new account agrees to, under the button that can create one. */
-export function SignUpLegalLine(props: SignUpLegalLineProps): JSX.Element {
-  const continuing = (): boolean => props.variant === 'continue'
-  return (
-    <p
-      class={`${styles.signUpLine} ${props.class ?? ''}`}
-      data-testid={continuing() ? 'continue-legal-line' : 'signup-legal-line'}
-    >
-      {continuing()
-        ? 'By continuing, you accept our '
-        : 'By creating an account you accept our '}
-      <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-        Terms
-      </a>
-      . Our{' '}
-      <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-        Privacy&nbsp;Notice
-      </a>{' '}
-      explains what we keep and why.
-    </p>
   )
 }

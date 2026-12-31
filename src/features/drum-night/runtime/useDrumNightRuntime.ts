@@ -2,7 +2,7 @@
 // ============================================================
 
 import { createSignal, onCleanup, onMount } from 'solid-js'
-import { SOUND_STANDS, soundMayStand, soundPastHelp } from '@/lib/sound-start'
+import { soundMayStand, soundPastHelp, soundStandsNotice, } from '@/lib/sound-start'
 import type { DrumLatencyCalibrationResult } from '@/lib/timing/input-latency'
 import { DrumLatencyCalibration } from '@/lib/timing/input-latency'
 import type { DrumMidiEnvironment, DrumMidiMappingStore, DrumMidiState, } from './drum-input'
@@ -31,6 +31,36 @@ export interface DrumNightRuntimeOptions {
   readonly reducedMotionQuery?: MediaQueryList | null
   /** Test/integration override for the bounded live-take evidence window. */
   readonly maxRecordedHits?: number
+}
+
+/** Why the kit is silent. Ask it for its kind; its message is for the player. */
+interface DrumRuntimeFault {
+  /** `no-sound` is the whole page's: nothing on it is heard (sound-start.ts). */
+  readonly kind: 'no-sound' | 'failed'
+  readonly message: string
+}
+
+const NO_SOUND: DrumRuntimeFault = {
+  kind: 'no-sound',
+  get message() {
+    return soundStandsNotice()
+  },
+}
+
+const failed = (message: string): DrumRuntimeFault => ({
+  kind: 'failed',
+  message,
+})
+
+/** What the room says of its sound, or null while a kit can be heard. */
+export function soundTrouble(
+  fault: DrumRuntimeFault | null,
+  kit: { readonly fallbackReady: boolean; readonly error: string | null },
+): string | null {
+  // No sound at all: Mercury Synth doesn't stand in for that.
+  if (fault?.kind === 'no-sound') return fault.message
+  if (kit.fallbackReady) return null
+  return kit.error ?? fault?.message ?? null
 }
 
 function browserMidiMappingStore(): DrumMidiMappingStore | null {
@@ -99,7 +129,9 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
   const [midiMapping, setMidiMapping] = createSignal<
     ReadonlyMap<number, number>
   >(new Map())
-  const [runtimeError, setRuntimeError] = createSignal<string | null>(null)
+  const [runtimeFault, setRuntimeFault] = createSignal<DrumRuntimeFault | null>(
+    null,
+  )
   const [latencyCompensationMs, setLatencyCompensationMs] = createSignal(0)
   const [latencyCompensationSourceId, setLatencyCompensationSourceId] =
     createSignal<string | null>(null)
@@ -171,8 +203,8 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
       const activationResult = player.activate()
       if (typeof activationResult === 'boolean') {
         playerActivated = activationResult
-        setRuntimeError(
-          playerActivated ? null : 'Drum audio could not be started.',
+        setRuntimeFault(
+          playerActivated ? null : failed('Drum audio could not be started.'),
         )
         return Promise.resolve(playerActivated)
       }
@@ -183,22 +215,24 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
           if (soundMayStand() && timesAway !== awayBefore) return false
           playerActivated = result !== false
           if (!playerActivated) {
-            setRuntimeError(
+            setRuntimeFault(
               soundPastHelp()
-                ? SOUND_STANDS
-                : 'Drum audio could not be started.',
+                ? NO_SOUND
+                : failed('Drum audio could not be started.'),
             )
           } else {
-            setRuntimeError(null)
+            setRuntimeFault(null)
           }
           return playerActivated
         })
         .catch((error: unknown) => {
           if (disposed) return false
-          setRuntimeError(
-            error instanceof Error
-              ? error.message
-              : 'Drum audio could not be started.',
+          setRuntimeFault(
+            failed(
+              error instanceof Error
+                ? error.message
+                : 'Drum audio could not be started.',
+            ),
           )
           return false
         })
@@ -207,10 +241,12 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
         })
       return playerActivation
     } catch (error) {
-      setRuntimeError(
-        error instanceof Error
-          ? error.message
-          : 'Drum audio could not be started.',
+      setRuntimeFault(
+        failed(
+          error instanceof Error
+            ? error.message
+            : 'Drum audio could not be started.',
+        ),
       )
       return Promise.resolve(false)
     }
@@ -453,7 +489,7 @@ export function useDrumNightRuntime(options: DrumNightRuntimeOptions = {}) {
     recentHit,
     midiState,
     midiMapping,
-    runtimeError,
+    runtimeFault,
     latencyCompensationMs,
     latencyCompensationSourceId,
     calibrationResult,

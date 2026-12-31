@@ -520,9 +520,9 @@ describe('useDrumNightRuntime', () => {
     })
 
     await expect(controller.play()).resolves.toBe(false)
-    expect(controller.runtimeError()).toBe('Audio context refused')
+    expect(controller.runtimeFault()?.message).toBe('Audio context refused')
     await expect(controller.play()).resolves.toBe(true)
-    expect(controller.runtimeError()).toBeNull()
+    expect(controller.runtimeFault()).toBeNull()
   })
 
   it('settles an in-flight MIDI permission request safely after cleanup', async () => {

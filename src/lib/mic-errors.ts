@@ -6,6 +6,12 @@
 // of a few kinds, so a surface can tell a denial it cannot retry from a busy
 // device it can, and names the two refusals of its own: another tab holding
 // the microphone, and an input of its own asked for again before it opened.
+//
+// Code asks an error for its kind. Its message is for the person, in the
+// language the app is showing when it is read.
+
+import { MIC_ERRORS, MIC_ERRORS_ENGLISH } from './mic-errors.messages'
+import { IS_NATIVE_BUILD } from './native-build'
 
 export type MicErrorKind =
   | 'permission-denied'
@@ -17,7 +23,22 @@ export type MicErrorKind =
 
 export interface MicError {
   kind: MicErrorKind
+  /** What to tell the person. Read it where it is drawn. */
   message: string
+}
+
+/** A failure that says one of our own sentences. */
+function saying(
+  kind: MicErrorKind,
+  sentence: keyof typeof MIC_ERRORS_ENGLISH,
+): MicError {
+  return {
+    kind,
+    get message() {
+      // The rooms of the phone app say it in words of their own, by the kind.
+      return (IS_NATIVE_BUILD ? MIC_ERRORS_ENGLISH : MIC_ERRORS)[sentence]
+    },
+  }
 }
 
 /**
@@ -35,35 +56,22 @@ export function classifyError(err: unknown): MicError {
     case 'NotAllowedError':
     case 'PermissionDeniedError':
     case 'SecurityError':
-      return {
-        kind: 'permission-denied',
-        message:
-          'Microphone access was denied. Allow microphone access in your browser to continue.',
-      }
+      return saying('permission-denied', 'denied')
     case 'NotReadableError':
     case 'AbortError':
     case 'TrackStartError':
-      return {
-        kind: 'device-busy',
-        message: 'The microphone is in use by another app or browser tab.',
-      }
+      return saying('device-busy', 'busy')
     case 'NotFoundError':
     case 'DevicesNotFoundError':
-      return { kind: 'no-device', message: 'No microphone was found.' }
+      return saying('no-device', 'none')
     case NO_CAPTURE:
       // A retry cannot help, so it is a missing device, not a busy one.
-      return {
-        kind: 'no-device',
-        message: 'This browser cannot use a microphone.',
-      }
+      return saying('no-device', 'unsupported')
     default:
-      return {
-        kind: 'unknown',
-        message:
-          rawMessage !== undefined && rawMessage.length > 0
-            ? rawMessage
-            : 'The microphone is unavailable.',
-      }
+      // The browser's own words are more use than none, in whatever language.
+      return rawMessage !== undefined && rawMessage.length > 0
+        ? { kind: 'unknown', message: rawMessage }
+        : saying('unknown', 'unknown')
   }
 }
 
@@ -75,14 +83,10 @@ export function isMicDenied(error: unknown): boolean {
 }
 
 export function heldElsewhere(): MicError {
-  return {
-    kind: 'held-elsewhere',
-    message:
-      'Another Mercury Pitch tab is using your microphone. Use it here instead to move it over.',
-  }
+  return saying('held-elsewhere', 'otherTab')
 }
 
 /** An input of its own asked for again, or let go, before its open ran. */
 export function superseded(): MicError {
-  return { kind: 'unknown', message: 'The input changed before it opened.' }
+  return saying('unknown', 'switched')
 }

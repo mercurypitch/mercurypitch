@@ -19,6 +19,7 @@
 import type { JSX, ParentComponent } from 'solid-js'
 import { ErrorBoundary } from 'solid-js'
 import { isStaleBuildError } from '@/lib/global-error-handler'
+import { CHUNK_ERROR } from './chunk-error.messages'
 import styles from './ChunkErrorBoundary.module.css'
 import { StaleBuildRecovery } from './StaleBuildRecovery'
 
@@ -57,13 +58,11 @@ export const ChunkErrorBoundary: ParentComponent<ChunkErrorBoundaryProps> = (
             role="alert"
           >
             <p class={styles.text}>
-              {props.label} could not be loaded.{' '}
-              <span class={styles.hint}>
-                Check your connection and reload the page.
-              </span>
+              {CHUNK_ERROR.notLoaded({ part: props.label })}{' '}
+              <span class={styles.hint}>{CHUNK_ERROR.whatToDo}</span>
             </p>
             <button type="button" class={styles.button} onClick={reload}>
-              Reload
+              {CHUNK_ERROR.reload}
             </button>
           </div>
         )
