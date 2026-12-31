@@ -300,6 +300,14 @@ export function visibleSkyDoors(
   })
 }
 
+export function isMuseumTabVisible(
+  tab: ActiveTab,
+  scope: PracticeScope,
+  mode: UiMode,
+): boolean {
+  return isTabVisible(tab, scope, mode)
+}
+
 export function roomById(id: RoomId): Room {
   const room = ROOMS.find((r) => r.id === id)
   // Every RoomId in the union has an entry above; the fallback exists

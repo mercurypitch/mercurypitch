@@ -57,6 +57,7 @@ const [authResumeBeat, setAuthResumeBeat] = createPersistedSignal<string>(
 // ── Live flow state ─────────────────────────────────────────────
 
 const [flowOpen, setFlowOpen] = createSignal(false)
+const [replayMode, setReplayMode] = createSignal(false)
 const [currentBeat, setCurrentBeat] = createSignal<Beat>('sky')
 const [track, setTrack] = createSignal<OnboardingTrack | null>(null)
 const [voiceprint, setVoiceprint] = createSignal<MirrorResult | null>(null)
@@ -91,6 +92,7 @@ export {
   firstNote,
   flowOpen,
   micDenied,
+  replayMode,
   savedVoiceprints,
   track,
   voiceprint,
@@ -161,6 +163,18 @@ export function startOnboarding(): void {
 export function openBeat(beat: Beat): void {
   setCurrentBeat(beat)
   setFlowOpen(true)
+}
+
+/**
+ * Open Beat 1's interactive room hall on demand from Home without disturbing
+ * first-run bookkeeping or asking for skip confirmation on close.
+ */
+export function openMuseumHall(): void {
+  batch(() => {
+    setReplayMode(true)
+    setCurrentBeat('sky')
+    setFlowOpen(true)
+  })
 }
 
 /**
@@ -260,6 +274,7 @@ export function advanceBeat(): Beat | null {
 export function finishOnboarding(): void {
   batch(() => {
     setFlowOpen(false)
+    setReplayMode(false)
     spendOnboarding()
   })
 }
@@ -283,7 +298,10 @@ function spendOnboarding(): void {
  * reopening the Map later resumes where it was rather than restarting.
  */
 export function closeOnboarding(): void {
-  setFlowOpen(false)
+  batch(() => {
+    setFlowOpen(false)
+    setReplayMode(false)
+  })
 }
 
 /**
@@ -367,6 +385,7 @@ export function resetOnboarding(): void {
   setPlanDueSignal(false)
   setCurrentBeat('sky')
   setFlowOpen(false)
+  setReplayMode(false)
   setLessonArrival(null)
 }
 
@@ -375,4 +394,5 @@ export function resetOnboarding(): void {
 /* eslint-disable solid/reactivity */
 exposeForE2E('__resetOnboarding', () => resetOnboarding())
 exposeForE2E('__startOnboarding', () => startOnboarding())
+exposeForE2E('__finishOnboarding', () => finishOnboarding())
 /* eslint-enable solid/reactivity */

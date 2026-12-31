@@ -2,7 +2,7 @@
 // Beat 1 (Sky) — quiet room-picker escape under "Sing one note"
 // ============================================================
 
-import { cleanup, fireEvent, render, waitFor, within, } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../StarField', async () =>
@@ -126,18 +126,19 @@ describe('BeatSky quiet room-picker escape', () => {
   })
 
   it('enters a tab room from FirstLight, skips the survey and closes onboarding', async () => {
+    vi.useFakeTimers()
     render(() => <FirstLight />)
     openBeat('sky')
-    const sky = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-beat="sky"]')
-      expect(el).not.toBeNull()
-      return el as HTMLElement
-    })
+    const sky = document.querySelector<HTMLElement>('[data-beat="sky"]')!
 
     fireEvent.click(
-      within(sky).getByRole('button', { name: SKY_OTHER_ROOMS_LINK }),
+      within(sky).getByRole('button', {
+        name: 'Ear Lab, Chronometer Workshop',
+      }),
     )
-    fireEvent.click(within(sky).getByRole('button', { name: 'Ear Lab' }))
+    fireEvent.click(within(sky).getByRole('button', { name: 'Open Ear Lab' }))
+    vi.advanceTimersByTime(260)
+    vi.useRealTimers()
 
     expect(activeTab()).toBe(TAB_EAR_LAB)
     expect(flowOpen()).toBe(false)
@@ -146,25 +147,23 @@ describe('BeatSky quiet room-picker escape', () => {
     expect(mocks.trackOnboarding).toHaveBeenCalledWith('onboarding_map_room')
   })
 
-  it('opens Jam Rooms directly when picked from the drawer', async () => {
+  it('opens Jam Rooms directly when picked from the museum dock', () => {
+    vi.useFakeTimers()
     render(() => <FirstLight />)
     openBeat('sky')
-    const sky = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-beat="sky"]')
-      expect(el).not.toBeNull()
-      return el as HTMLElement
-    })
+    const sky = document.querySelector<HTMLElement>('[data-beat="sky"]')!
 
-    fireEvent.click(
-      within(sky).getByRole('button', { name: SKY_OTHER_ROOMS_LINK }),
-    )
     fireEvent.click(within(sky).getByRole('button', { name: 'Jam Rooms' }))
+    fireEvent.click(within(sky).getByRole('button', { name: 'Open Jam Rooms' }))
+    vi.advanceTimersByTime(260)
+    vi.useRealTimers()
 
     expect(activeTab()).toBe(TAB_JAM)
     expect(flowOpen()).toBe(false)
   })
 
-  it('navigates cleanly to a standalone Night page and spends first run', async () => {
+  it('navigates cleanly to a standalone Night page and spends first run', () => {
+    vi.useFakeTimers()
     const browser = {
       href: '',
       assign: (to: string) => void (browser.href = to),
@@ -172,16 +171,15 @@ describe('BeatSky quiet room-picker escape', () => {
     vi.stubGlobal('location', browser)
     render(() => <FirstLight />)
     openBeat('sky')
-    const sky = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-beat="sky"]')
-      expect(el).not.toBeNull()
-      return el as HTMLElement
-    })
+    const sky = document.querySelector<HTMLElement>('[data-beat="sky"]')!
 
     fireEvent.click(
-      within(sky).getByRole('button', { name: SKY_OTHER_ROOMS_LINK }),
+      within(sky).getByRole('button', { name: 'Guitar, Rehearsal Hall' }),
     )
-    fireEvent.click(within(sky).getByRole('button', { name: 'Guitar' }))
+    fireEvent.click(
+      within(sky).getByRole('button', { name: 'Enter Guitar Night' }),
+    )
+    vi.advanceTimersByTime(260)
 
     expect(browser.href).toBe('/guitar-night')
     expect(isLeaving()).toBe(true)
@@ -192,9 +190,11 @@ describe('BeatSky quiet room-picker escape', () => {
       new PageTransitionEvent('pageshow', { persisted: true }),
     )
     expect(flowOpen()).toBe(false)
+    vi.useRealTimers()
   })
 
-  it('does not spend first-run or plan flags when opened as a replay', async () => {
+  it('does not spend first-run or plan flags when opened as a replay', () => {
+    vi.useFakeTimers()
     const browser = {
       href: '',
       assign: (to: string) => void (browser.href = to),
@@ -202,16 +202,16 @@ describe('BeatSky quiet room-picker escape', () => {
     vi.stubGlobal('location', browser)
     render(() => <FirstLight replay />)
     openBeat('sky')
-    const sky = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-beat="sky"]')
-      expect(el).not.toBeNull()
-      return el as HTMLElement
-    })
+    const sky = document.querySelector<HTMLElement>('[data-beat="sky"]')!
 
     fireEvent.click(
-      within(sky).getByRole('button', { name: SKY_OTHER_ROOMS_LINK }),
+      within(sky).getByRole('button', { name: 'Piano, Afterglow Studio' }),
     )
-    fireEvent.click(within(sky).getByRole('button', { name: 'Piano' }))
+    fireEvent.click(
+      within(sky).getByRole('button', { name: 'Enter Piano Night' }),
+    )
+    vi.advanceTimersByTime(260)
+    vi.useRealTimers()
 
     expect(browser.href).toBe('/piano-night')
     expect(showWelcome()).toBe(true)

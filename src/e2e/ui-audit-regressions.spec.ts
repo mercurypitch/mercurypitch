@@ -271,7 +271,7 @@ test('onboarding button stays hovered and clickable at its bottom edge @smoke', 
   await page.addInitScript(FRESH_VISITOR_INIT)
   await page.goto('/')
   const button = page.getByRole('button', {
-    name: 'Sing one note',
+    name: 'Start singing',
     exact: true,
   })
   await expect(button).toBeVisible()

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { BEAT_ORDER } from '@/features/onboarding/flow'
 import type { MirrorResult } from '@/lib/mirror/metrics'
-import { advanceBeat, chooseTrack, currentBeat, firstNote, markMicDenied, micDenied, onboardingBeads, openBeat, recordFirstNote, recordVoiceprint, resetOnboarding, setBeatsAvailable, setPlanDue, startOnboarding, track, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, firstNote, flowOpen, markMicDenied, micDenied, onboardingBeads, openBeat, openMuseumHall, recordFirstNote, recordVoiceprint, replayMode, resetOnboarding, setBeatsAvailable, setPlanDue, startOnboarding, track, voiceStrip, } from '@/stores/onboarding-store'
 
 describe('onboarding replay', () => {
   it('startOnboarding clears mic denial, track and first note', () => {
@@ -23,6 +23,19 @@ describe('onboarding replay', () => {
     // With the denial cleared the walk restarts at the top — not at the
     // Map, which is where a remembered denial used to send it.
     expect(currentBeat()).toBe('sky')
+  })
+
+  it('openMuseumHall opens Beat 1 in replay mode and clears replay on close', () => {
+    resetOnboarding()
+    openMuseumHall()
+
+    expect(flowOpen()).toBe(true)
+    expect(currentBeat()).toBe('sky')
+    expect(replayMode()).toBe(true)
+
+    closeOnboarding()
+    expect(flowOpen()).toBe(false)
+    expect(replayMode()).toBe(false)
   })
 })
 

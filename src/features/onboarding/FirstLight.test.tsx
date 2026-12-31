@@ -258,10 +258,10 @@ describe('the pictures fetched ahead', () => {
 const EXIT_INSIDE = /(Skip|Not now|Take me in)/
 
 describe('one way out on every beat', () => {
-  // The Map is the last beat: its rooms and its own button are the way
-  // on, so the rail carries nothing there.
+  // The museum welcome beat (`sky`) renders its own top-right Skip to Home
+  // control inside its full-bleed stage; the Map is the last beat whose rooms
+  // are the way on, so the rail carries nothing on either.
   it.each<[Beat, number]>([
-    ['sky', 1],
     ['first-light', 1],
     ['fork', 1],
     ['prints', 1],

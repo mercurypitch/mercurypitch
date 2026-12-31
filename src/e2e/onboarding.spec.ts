@@ -71,14 +71,13 @@ test.describe('First Light onboarding', () => {
       page.getByRole('button', { name: 'Show me around' }),
     ).toHaveCount(0)
     await expect(
-      page.getByRole('button', { name: 'Sing one note' }),
+      page.getByRole('button', { name: 'Start singing' }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Skip the intro' }),
     ).toBeVisible()
-    // The terms line moved here with the door, and has to be on screen
-    // before anything is measured.
-    await expect(beat(page, 'sky')).toContainText(/Terms of Use/)
+    // The legal links stay on screen before anything is measured.
+    await expect(beat(page, 'sky')).toContainText(/Terms/)
 
     // The questions this screen used to ask before showing any value.
     // If any of these come back, the regression is the whole point of
@@ -99,7 +98,7 @@ test.describe('First Light onboarding', () => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
-    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await page.getByRole('button', { name: 'Start singing' }).click()
     await expect(beat(page, 'first-light')).toBeVisible()
 
     const micAsk = page.getByRole('button', { name: 'Allow microphone' })
@@ -231,7 +230,7 @@ test.describe('First Light onboarding', () => {
     expect(overflows).toBe(false)
 
     // The primary action has to be reachable without hunting for it.
-    const cta = page.getByRole('button', { name: 'Sing one note' })
+    const cta = page.getByRole('button', { name: 'Start singing' })
     await expect(cta).toBeVisible()
     const box = await cta.boundingBox()
     expect(box).not.toBeNull()

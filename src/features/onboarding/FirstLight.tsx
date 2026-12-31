@@ -13,7 +13,6 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, Match, on, onMount, Show, Switch, untrack, } from 'solid-js'
-import { X } from '@/components/icons'
 import { accountHeld, hasUpgradedAccount } from '@/db/services/auth-service'
 import { listVoiceprints, saveVoiceprint, } from '@/db/services/voiceprint-service'
 import { shareVoiceprintRecord } from '@/features/mirror/voiceprint-share'
@@ -32,7 +31,7 @@ import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
@@ -42,12 +41,12 @@ import { BeatKeep } from './beats/BeatKeep'
 import type { MapGift } from './beats/BeatMap'
 import { BeatMap } from './beats/BeatMap'
 import { BeatPrints } from './beats/BeatPrints'
-import { BeatSky } from './beats/BeatSky'
 import { BeatTwin } from './beats/BeatTwin'
 import { BeatVoiceprint } from './beats/BeatVoiceprint'
 import { pickFirstStop } from './first-stop'
 import type { Beat, OnboardingTrack } from './flow'
 import { BEAT_EVENT, isMapRoomId, MAP_ROOM_EVENT, MAP_STORE_EVENT, TRACK_EVENT, trackOnboarding, } from './funnel'
+import { BeatMuseum } from './museum/BeatMuseum'
 import styles from './onboarding.module.css'
 import type { Plate } from './plates'
 import { plateFor, platesAhead, plateSrc, TALL_QUERY } from './plates'
@@ -132,11 +131,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     void loadFeaturedPromo()
   })
 
-  /** The launch gift beside the account ask: only for somebody with no
-   *  account to put it in yet. */
+  const isReplay = (): boolean => props.replay === true || replayMode()
+
   const gift = () => (accountHeld() ? null : offeredPromo())
-  // Asks before the welcome's close or a Not now skips the voiceprint or plan.
-  const skip = createSkipConfirm(props, planDueAtOpen, gift, PLAN_SKIP_ASK)
+  const replayHost = {
+    get replay() {
+      return isReplay()
+    },
+  }
+  const skip = createSkipConfirm(replayHost, planDueAtOpen, gift, PLAN_SKIP_ASK)
 
   // Keep shown with the gift card, counted once beside `onboarding_keep`.
   let keepGiftCounted = false
@@ -388,11 +391,11 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const leave = () => {
     // A replay must not re-close the first run's seen-flag logic —
     // it was already set the first time through.
-    if (props.replay === true) closeOnboarding()
+    if (isReplay()) closeOnboarding()
     else finishOnboarding()
   }
 
-  const leaveByLink = () => leaveOnboardingByLink(props.replay === true)
+  const leaveByLink = () => leaveOnboardingByLink(isReplay())
 
   /** To a room with a page of its own (Karaoke Night, the Mirror, a lesson).
    *  The flow is over at once and stays drawn until that page is here. */
@@ -402,6 +405,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   }
 
   const handleSkip = () => {
+    if (isReplay()) {
+      closeOnboarding()
+      return
+    }
     trackOnboarding('onboarding_skipped')
     // The intro was met and skipped, and that is the visitor's answer: the
     // app never takes the plan over later.
@@ -488,12 +495,15 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     goTo(target)
   }
 
-  // Direct jump from Beat 1's "Pick a room" drawer: skips survey on first run.
+  // Direct jump from Beat 1's museum room portal: skips survey on first run.
   const handleSkyRoom = (target: RoomTarget) => {
     trackOnboarding('onboarding_map_room')
-    if (props.replay !== true) markPlanShown('welcome-skip')
+    if (!isReplay()) markPlanShown('welcome-skip')
     goTo(target)
   }
+
+  /** True when browsing the hall as a returning visitor (Rooms chip / replay) or after capturing a voiceprint. */
+  const voiceIntroDone = (): boolean => isReplay() || voiceprint() !== null
 
   // aria-modal is a claim; holding focus is what makes it true. Without
   // the trap the overlay never took focus, so the first Tab landed in the
@@ -563,7 +573,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     >
       {/* Keyed, so a new picture mounts fresh and fades in over the
           ground rather than snapping in under the beat's own entrance. */}
-      <Show when={plate()} keyed>
+      <Show when={currentBeat() === 'sky'}>
+        <div data-plate="museum" aria-hidden="true" />
+      </Show>
+      <Show when={currentBeat() !== 'sky' && plate()} keyed>
         {(art) => (
           <div
             class={`${styles.plate} ${
@@ -624,9 +637,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
       <div ref={frameRef} class={styles.frame} tabIndex={-1}>
         <Switch>
           <Match when={currentBeat() === 'sky'}>
-            <BeatSky
+            <BeatMuseum
+              voiceIntroDone={voiceIntroDone}
               onContinue={() => advanceBeat()}
               onEnterRoom={handleSkyRoom}
+              onAnotherVoiceprint={handleAnotherVoiceprint}
+              onSkip={() => skip.ask('intro', handleSkip)}
             />
           </Match>
           <Match when={currentBeat() === 'first-light'}>
@@ -673,7 +689,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
           <Match when={currentBeat() === 'map'}>
             <BeatMap
               voiceprint={voiceprint()}
-              replay={props.replay}
+              replay={isReplay()}
               onEnter={handleEnterRoom}
               onTour={handleRoomTour}
               onDone={handleDone}
@@ -720,74 +736,56 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
 
       {/* After the frame in the DOM, so Tab reaches the beat's own controls
           before the way out; `order` keeps it at the top on screen. */}
-      <div class={styles.rail}>
-        <div class={styles.progress}>
-          {/* Floored at 10%: an empty bar on the first screen reads as
+      <Show when={currentBeat() !== 'sky'}>
+        <div class={styles.rail}>
+          <div class={styles.progress}>
+            {/* Floored at 10%: an empty bar on the first screen reads as
               "nothing has happened yet", and endowed progress is the
               cheapest honest encouragement we have. */}
-          <div
-            class={styles.progressFill}
-            style={{
-              width: `${Math.max(10, Math.round(onboardingProgress() * 100))}%`,
-            }}
-          />
+            <div
+              class={styles.progressFill}
+              style={{
+                width: `${Math.max(10, Math.round(onboardingProgress() * 100))}%`,
+              }}
+            />
+          </div>
+          {/* One way out, top right (owner decisions V1 and V8): Not now on
+            Keep declines the account; on Fork/voiceprint/first-light it skips
+            ahead to questions or Map. Questions, Map and BeatMuseum carry their
+            own exits so the rail adds none. */}
+          <Switch>
+            <Match when={currentBeat() === 'keep'}>
+              <button
+                type="button"
+                class={styles.railAction}
+                onClick={handleDismissAccount}
+              >
+                Not now
+              </button>
+            </Match>
+            <Match when={currentBeat() === 'fork'}>
+              <button
+                type="button"
+                class={styles.railNotNow}
+                onClick={() => skip.ask('voiceprint', handleForkNotNow)}
+              >
+                Not now
+              </button>
+            </Match>
+            <Match
+              when={currentBeat() !== 'map' && currentBeat() !== 'questions'}
+            >
+              <button
+                type="button"
+                class={styles.railNotNow}
+                onClick={() => skip.ask('voiceprint', handleNotNow)}
+              >
+                Not now
+              </button>
+            </Match>
+          </Switch>
         </div>
-        {/* One way out, top right, and never two (owner decisions V1 and
-            V8). The welcome's is a close button: the beat itself carries
-            one action. Everywhere else it is "Not now", in words. On Keep
-            it declines the account and moves on (to the four questions
-            while the plan is due, else the Map), at full contrast:
-            declining is an answer to the question on screen. On
-            the Fork it is the old "Take me in" card, so it lands past the
-            walk without a voiceprint. On the other beats it lands there
-            too (V9). The questions and the plan carry their own Not now,
-            in the corner of their own box, so the rail adds none. The Map
-            is the last beat; its rooms are the way out. */}
-        <Switch>
-          <Match when={currentBeat() === 'sky'}>
-            <button
-              type="button"
-              class={styles.railClose}
-              aria-label="Skip the intro"
-              title="Skip the intro"
-              onClick={() => skip.ask('intro', handleSkip)}
-            >
-              <span aria-hidden="true">
-                <X />
-              </span>
-            </button>
-          </Match>
-          <Match when={currentBeat() === 'keep'}>
-            <button
-              type="button"
-              class={styles.railAction}
-              onClick={handleDismissAccount}
-            >
-              Not now
-            </button>
-          </Match>
-          <Match when={currentBeat() === 'fork'}>
-            <button
-              type="button"
-              class={styles.railNotNow}
-              onClick={() => skip.ask('voiceprint', handleForkNotNow)}
-            >
-              Not now
-            </button>
-          </Match>
-          <Match
-            when={currentBeat() !== 'map' && currentBeat() !== 'questions'}
-          >
-            <button
-              type="button"
-              class={styles.railNotNow}
-              onClick={() => skip.ask('voiceprint', handleNotNow)}
-            >
-              Not now
-            </button>
-          </Match>
-        </Switch>
-      </div>
+      </Show>
       <skip.Confirm />
     </div>
   )

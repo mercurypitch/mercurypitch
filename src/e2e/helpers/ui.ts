@@ -9,7 +9,64 @@ export async function dismissOverlays(page: Page) {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
   const seeds = { version: pkg.version, plan: settledPlanSeed() }
 
-  // Force hide any overlays and reset focus mode via hash and localStorage
+  // First try the E2E bridge hook to unmount First Light cleanly. When a spec
+  // runs without E2E_TEST_MODE the bridge is absent, so we detect whether a
+  // fresh first-run landing is opening First Light and dismiss it through its
+  // real Skip flow so Solid unmounts BeatMuseum (and its sky canvas) cleanly.
+  const preState = await page.evaluate(() => {
+    const finishOnboarding = (
+      window as unknown as {
+        __finishOnboarding?: () => void
+      }
+    ).__finishOnboarding
+    if (typeof finishOnboarding === 'function') {
+      finishOnboarding()
+      return { unmountedByBridge: true, needsUiSkip: false }
+    }
+    const alreadyOpen =
+      document.querySelector('[data-onboarding-flow]') !== null
+    const freshRoot =
+      localStorage.getItem('pitchperfect_welcome_version') === null &&
+      localStorage.getItem('pitchperfect_onboarding_done') !== '1' &&
+      (window.location.pathname === '/' ||
+        window.location.pathname === '/index.html')
+    return { unmountedByBridge: false, needsUiSkip: alreadyOpen || freshRoot }
+  })
+
+  if (
+    !preState.unmountedByBridge &&
+    preState.needsUiSkip &&
+    typeof page.locator === 'function'
+  ) {
+    const flow = page.locator('[data-onboarding-flow]')
+    const appeared = await flow
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false)
+    if (appeared) {
+      const skipBtn = flow.getByRole('button', {
+        name: 'Skip the intro',
+        exact: true,
+      })
+      if (await skipBtn.isVisible().catch(() => false)) {
+        await skipBtn.click()
+        const confirmYes = page
+          .getByRole('alertdialog', { name: 'Skip the intro?' })
+          .getByRole('button', { name: 'Yes, skip' })
+        if (
+          await confirmYes
+            .waitFor({ state: 'visible', timeout: 1500 })
+            .then(() => true)
+            .catch(() => false)
+        ) {
+          await confirmYes.click()
+        }
+        await flow.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      }
+    }
+  }
+
+  // Force hide any remaining overlays and reset focus mode via localStorage
   await page.evaluate(({ version, plan }) => {
     // Hide all overlays including focus mode in DOM immediately.
     //
@@ -24,6 +81,7 @@ export async function dismissOverlays(page: Page) {
     )
     for (let i = 0; i < overlays.length; i++) {
       const el = overlays[i] as HTMLElement
+      el.style.display = 'none'
       el.style.visibility = 'hidden'
       el.style.pointerEvents = 'none'
     }

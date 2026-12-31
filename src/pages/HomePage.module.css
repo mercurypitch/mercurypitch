@@ -33,6 +33,7 @@
 .headAction {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   /* A real target on a phone without looking like a primary action. */
   min-height: 36px;
   padding: 0 12px;
@@ -59,6 +60,29 @@
   .headAction {
     min-height: 44px;
   }
+}
+
+.headActionHall {
+  border-color: color-mix(in srgb, #d8c48a 42%, var(--border));
+  background: color-mix(in srgb, #d8c48a 8%, var(--bg-tertiary));
+  color: var(--text-primary);
+}
+
+.headActionHall:hover {
+  border-color: #d8c48a;
+  color: #f4e6be;
+}
+
+:global([data-theme='light']) .headActionHall {
+  border-color: color-mix(in srgb, #b28b43 48%, var(--border));
+  background: #fffbef;
+  color: #244943;
+}
+
+:global([data-theme='light']) .headActionHall:hover {
+  border-color: #b28b43;
+  background: #f9f2dc;
+  color: #16302c;
 }
 
 .headActionAccent {

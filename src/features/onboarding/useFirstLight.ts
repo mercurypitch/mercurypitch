@@ -18,7 +18,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal } from 'solid-js'
-import { flowOpen, openBeat, startOrResumeOnboarding, } from '@/stores/onboarding-store'
+import { currentBeat, flowOpen, openBeat, startOrResumeOnboarding, } from '@/stores/onboarding-store'
 import { noteFirstLightDeferred, showWelcome } from '@/stores/ui-store'
 
 export interface FirstLightGate {
@@ -26,6 +26,28 @@ export interface FirstLightGate {
   readonly replay: Accessor<boolean>
   /** Open the Map on its own, as the #/map replay does. */
   readonly openMap: () => void
+}
+
+type OnboardingQueryMode = 'museum' | 'voice' | null
+
+function consumeOnboardingQueryMode(): OnboardingQueryMode {
+  if (typeof window === 'undefined') return null
+  const url = new URL(window.location.href)
+  const param = url.searchParams.get('onboarding')
+  const mode: OnboardingQueryMode =
+    param === 'museum'
+      ? 'museum'
+      : param === 'voice' || param === 'now' || param === 'true'
+        ? 'voice'
+        : null
+  if (mode !== null) {
+    // Strip the one-shot launch param so reloads and OAuth returns never loop
+    // back into the intro after the visitor has finished or moved onward.
+    url.searchParams.delete('onboarding')
+    const clean = `${url.pathname}${url.search}${url.hash}`
+    window.history.replaceState(window.history.state, '', clean)
+  }
+  return mode
 }
 
 /**
@@ -39,7 +61,24 @@ export function useFirstLight(held: Accessor<boolean>): FirstLightGate {
   const [replay, setReplay] = createSignal(false)
   noteFirstLightDeferred()
 
+  const queryMode = consumeOnboardingQueryMode()
+  let queryConsumed = false
+
   createEffect(() => {
+    if (queryMode !== null && !queryConsumed && !flowOpen() && !held()) {
+      queryConsumed = true
+      if (queryMode === 'voice') {
+        // Ad / direct vocal-onboarding link: honor any pending OAuth resume
+        // beat first; otherwise bypass Beat 1's museum selector and open Beat 2.
+        setReplay(!showWelcome())
+        startOrResumeOnboarding()
+        if (currentBeat() === 'sky') openBeat('first-light')
+        return
+      }
+      setReplay(!showWelcome())
+      startOrResumeOnboarding()
+      return
+    }
     if (!showWelcome() || flowOpen() || held()) return
     setReplay(false)
     // Not plain startOnboarding: a Google sign-in mid-flow is a full-page

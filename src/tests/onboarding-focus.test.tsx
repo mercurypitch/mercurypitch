@@ -90,7 +90,7 @@ describe('FirstLight focus containment', () => {
     expect(close).not.toBeNull()
     expect(document.activeElement).not.toBe(close)
     const main = [...dialog.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'Sing one note',
+      (button) => button.textContent?.trim() === 'Start singing',
     )
     expect(main).toBeDefined()
     expect(document.activeElement!.contains(main!)).toBe(true)
@@ -195,7 +195,7 @@ describe('FirstLight focus containment', () => {
       },
       { timeout: 4000 },
     )
-    const first = within(dialog).getByRole('button', { name: 'Sing one note' })
+    const first = within(dialog).getByRole('button', { name: 'Start singing' })
     const last = within(dialog).getByRole('button', { name: 'Skip the intro' })
     const heard = overheard()
 
