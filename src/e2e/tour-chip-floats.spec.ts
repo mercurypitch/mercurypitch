@@ -147,6 +147,35 @@ async function landmarks(page: Page, column: string): Promise<Landmarks> {
   }, column)
 }
 
+/**
+ * The landmarks once the page has drawn them and they stand still: a tab's
+ * page loads by itself, and what it asks its data for can come after the chip.
+ */
+async function settledLandmarks(
+  page: Page,
+  column: string,
+): Promise<Landmarks> {
+  let now = await landmarks(page, column)
+  let previous = ''
+  await expect
+    .poll(
+      async () => {
+        now = await landmarks(page, column)
+        const text = JSON.stringify(now)
+        const still = now.boxes.length > 0 && text === previous
+        previous = text
+        return still
+      },
+      {
+        message: 'the page has a title or controls, and they stand still',
+        intervals: [400],
+        timeout: 20_000,
+      },
+    )
+    .toBe(true)
+  return now
+}
+
 /** Everything under the chip it must not cover: controls, stages, words. */
 async function underChip(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -265,11 +294,9 @@ for (const of of PAGES) {
       await open(page, of)
 
       const chip = await placedChip(page)
-      const shown = await landmarks(page, of.column)
-      expect(
-        shown.boxes.length,
-        'the page has a title or controls',
-      ).toBeGreaterThan(0)
+      await settledLandmarks(page, of.column)
+      // What came after the chip may have moved it.
+      await placedChip(page)
 
       // Nothing under it.
       expect(await underChip(page)).toEqual([])
@@ -306,6 +333,8 @@ for (const of of PAGES) {
       ).toBe(false)
 
       // Taken down, the page stands where it stood: the chip took no room.
+      // Measured right before, since Home's streak can add its row this late.
+      const shown = await settledLandmarks(page, of.column)
       await chip.getByRole('button', { name: 'Not now' }).click()
       await expect(chip).toHaveCount(0)
       expect(await landmarks(page, of.column)).toEqual(shown)

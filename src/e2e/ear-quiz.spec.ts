@@ -226,6 +226,9 @@ test('a small phone keeps its pads still and its words readable, whatever Merc s
   let missed = false
   for (let n = 0; n < 12 && !missed; n++) {
     await hearOut(page)
+    // The page's clock is turned by hand here, so this comes sooner than the
+    // browser lets go of the pad tapped last, which is drawn a little smaller.
+    await expect(first).toHaveCSS('transform', 'none')
     const before = await first.boundingBox()
     await first.tap()
     // Past the drawing's own reveal, where its words are.
