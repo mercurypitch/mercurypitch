@@ -72,7 +72,13 @@ function makeQuizRoom(
     waitForRead?: boolean
     questionIndex?: number
     questionId?: string
-    quizPhase?: 'topic_spin' | 'reading' | 'answering' | 'reveal'
+    quizPhase?:
+      | 'topic_spin'
+      | 'stake_select'
+      | 'final_wager'
+      | 'reading'
+      | 'answering'
+      | 'reveal'
     answeredCount?: number
   } = {},
 ): PublicRoomState {
@@ -114,6 +120,18 @@ function makeQuizRoom(
       stealOutcomes: [],
       closestEstimateGuestIds: [],
       teamStandings: [],
+      tacticalMode: true,
+      tacticalStage: 'plain',
+      isFinalQuestion: false,
+      isPenultimateWarning: false,
+      stakeNotices: [],
+      activeBanner: null,
+      activeBluffs: [],
+      bluffOutcomes: [],
+      chaosRolls: [],
+      revealHeadline: null,
+      preFinalPoints: {},
+      finalRevealOrder: [],
       myQuiz: null,
     },
     notice: null,

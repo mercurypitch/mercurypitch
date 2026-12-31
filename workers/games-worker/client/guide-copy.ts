@@ -32,8 +32,8 @@ export const GAMES_GUIDE_OPTIONS: GuideOptions = {
     },
     {
       icon: 'stealHeist',
-      title: 'Krađa bodova',
-      desc: 'Ulog 30 bod. Ako pogodiš a meta promaši, uzimaš 100.',
+      title: 'Duplo, Moći i Krađa',
+      desc: 'U Taktičkom kvizu ulažeš Duplo ili Moć lika prije pitanja, a u finalu stavljaš tajni ulog.',
     },
     {
       icon: 'hintBulb',
@@ -75,8 +75,8 @@ export const GAMES_GUIDE_OPTIONS_EN: GuideOptions = {
     },
     {
       icon: 'stealHeist',
-      title: 'Point steal',
-      desc: 'Wager 30 pts. If you hit and your target misses, you take 100.',
+      title: 'Double, Powers & Steal',
+      desc: 'In Tactical Quiz you commit Double or your character power before the prompt, plus a secret Final Wager.',
     },
     {
       icon: 'hintBulb',

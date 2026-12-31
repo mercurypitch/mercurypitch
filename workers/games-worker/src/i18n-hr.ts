@@ -147,6 +147,29 @@ export interface GamesCopy {
     questionCountLabel: string
     presetLabel: string
     stealToggle: string
+    tacticalToggle: string
+    tacticalPill: string
+    classicPill: string
+    stakeTitle: string
+    stakeSub: string
+    finalWagerTitle: string
+    finalWagerSub: string
+    commitNormal: string
+    commitDuplo: string
+    commitMoc: string
+    wagerZero: string
+    wagerHalf: string
+    wagerAll: string
+    pomocLabel: string
+    pomocFree: string
+    lateDuploBtn: string
+    bluffCallBtn: string
+    bluffCalled: string
+    sleepingTitle: string
+    sleepingSub: string
+    alarmBanner: string
+    copyPickTitle: string
+    copyLockedTitle: string
     topicsLabel: string
     allTopics: string
     customQuestionTitle: string
@@ -346,6 +369,29 @@ export const COPY_HR: GamesCopy = {
     questionCountLabel: 'Broj pitanja',
     presetLabel: 'Način kviza',
     stealToggle: 'Krađa bodova (ulog -30)',
+    tacticalToggle: 'Taktički način (moći i ulog)',
+    tacticalPill: 'Taktički',
+    classicPill: 'Klasični',
+    stakeTitle: 'Uloži prije pitanja',
+    stakeSub: 'Odaberi potez dok još ne znaš pitanje',
+    finalWagerTitle: 'Tajni finalni ulog',
+    finalWagerSub: 'Tvoj ulog ostaje skriven do otkrića odgovora',
+    commitNormal: 'Normalno',
+    commitDuplo: 'Duplo',
+    commitMoc: 'Moć',
+    wagerZero: 'Čuvam (0)',
+    wagerHalf: 'Pola',
+    wagerAll: 'Sve',
+    pomocLabel: 'Pomoć',
+    pomocFree: 'Besplatno',
+    lateDuploBtn: 'Uključi Duplo',
+    bluffCallBtn: 'LAŽE!',
+    bluffCalled: 'Prozvao si laž',
+    sleepingTitle: 'Spavaš dok ekipa zaključava',
+    sleepingSub: 'Čim se oglasi BUĐENJE!, zaključaj točan odgovor za +80 bod.',
+    alarmBanner: 'BUĐENJE! Sad zaključaj za +80',
+    copyPickTitle: 'Prepiši odgovor naslijepo',
+    copyLockedTitle: 'Prepisano naslijepo',
     topicsLabel: 'Teme kviza',
     allTopics: 'Sve teme (11)',
     customQuestionTitle: 'Vlastita pitanja',

@@ -278,7 +278,12 @@ describe('Kviz na Eks state machine', () => {
     updateQuizConfig(
       room,
       { kind: 'guest', guestId: 'g1' },
-      { waitForRead: true, answerSec: 45, questionCount: 5 },
+      {
+        waitForRead: true,
+        answerSec: 45,
+        questionCount: 5,
+        tacticalMode: false,
+      },
     )
     startRoomGame(room, { kind: 'guest', guestId: 'g1' }, online, rng, 1000)
     // Topic spin -> reading (not answering!)

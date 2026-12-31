@@ -8,13 +8,17 @@
 
 import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode, QuizAction } from '../../src/protocol'
-import { localizedTeamName, quizDeckForPack } from './content-packs'
+import { quizDeckForPack } from './content-packs'
 import { ALL_FLAVOR_IDS, isQuizFlavorId } from './flavors'
-import { buildLetterMask, matchesTypedAnswer } from './fuzzy-match'
+import { matchesTypedAnswer } from './fuzzy-match'
 import type { CustomQuizQuestionInput } from './quiz-custom'
 import { addCustomQuizQuestion, clearCustomQuizCollection, customToQuestion, loadCustomQuizCollection, QUIZ_LIMITS, removeCustomQuizQuestion, } from './quiz-custom'
+import { applyPlayerStreak, applyTacticalRoundEffects, computeSpeedBonus, computeTacticalStage, grantOvertimeCharges, hasSleepingPlayers, initSessionTacticalCharges, nextAnsweringAlarmAt, prepareSpavalicaSleepers, resolveMuljatorCopies, resolveStealsCapped, settleBluffs, spavalicaAlarmDurationMs, speedWindowMsFor, stakeWindowMs, TACTICAL_CONSTANTS, } from './quiz-tactical'
+import { applyHostApproveTacticalDelta, handleCallBluffAction, handleCommitStakeAction, handleCommitWagerAction, handleCopyRivalAction, handlePostAnswerLock, handleToggleLateDuploAction, } from './quiz-tactical-actions'
+import { buildFinalRevealOrder, floorScoresAndPickHeadline, } from './quiz-tactical-view'
+import { computeTeamStandings, toPublicQuizView } from './quiz-view'
 import { isQuizPresetId } from './topics'
-import type { PrivateQuizPlayerView, PublicQuizAnswerRow, PublicQuizQuestion, PublicQuizView, QuizAutoAdvanceSec, QuizChoiceQuestion, QuizConfig, QuizFlavorId, QuizImageOption, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, StealOutcome, TeamStanding, } from './types'
+import type { QuizAutoAdvanceSec, QuizConfig, QuizFlavorId, QuizPresetId, QuizQuestion, QuizRoundState, QuizSessionState, QuizSubmission, QuizTeamId, } from './types'
 import { QUIZ_SCORING, QUIZ_SHOP_COSTS, QUIZ_TEAMS } from './types'
 import { hasQuizVoice, quizVoiceDurationMs } from './voice-demo'
 
@@ -22,9 +26,11 @@ export type { CustomQuizQuestionInput }
 export {
   addCustomQuizQuestion,
   clearCustomQuizCollection,
+  computeTeamStandings,
   loadCustomQuizCollection,
   QUIZ_LIMITS,
   removeCustomQuizQuestion,
+  toPublicQuizView,
 }
 
 export interface QuizRoomPlayer {
@@ -243,6 +249,7 @@ export function sanitizeQuizConfig(
     selectedTopicIds,
     teamMode: pickBool(patch.teamMode, current.teamMode),
     stealEnabled: pickBool(patch.stealEnabled, current.stealEnabled),
+    tacticalMode: pickBool(patch.tacticalMode, current.tacticalMode ?? true),
     customOnly: pickBool(patch.customOnly, current.customOnly === true),
   }
 }
@@ -373,6 +380,17 @@ function createRound(
   totalQuestions: number,
   now: number,
 ): QuizRoundState {
+  const tacticalStage = computeTacticalStage(
+    room.quizConfig,
+    questionIndex,
+    totalQuestions,
+  )
+  const isFinalQuestion = tacticalStage === 'final'
+  if (isFinalQuestion && room.quiz !== null) {
+    const pre: Record<string, number> = {}
+    for (const p of room.players) pre[p.id] = p.points
+    room.quiz.preFinalPoints = pre
+  }
   return {
     questionIndex,
     totalQuestions,
@@ -388,6 +406,20 @@ function createRound(
     phase: 'topic_spin',
     phaseStartedAt: now,
     phaseEndsAt: now + TOPIC_SPIN_MS,
+    tacticalStage,
+    isFinalQuestion,
+    duploOpen: tacticalStage === 'duplo_only' || tacticalStage === 'full',
+    mocOpen: tacticalStage === 'full',
+    readAloud: false,
+    answeringStartedAt: 0,
+    antiStallClamped: false,
+    spavalicaAlarmAt: null,
+    spavalicaAlarmEndsAt: null,
+    bluffs: [],
+    bluffOutcomes: [],
+    chaosRolls: [],
+    revealHeadline: null,
+    finalRevealOrder: [],
     submissions: {},
     stealOutcomes: [],
     closestEstimateGuestIds: [],
@@ -406,10 +438,16 @@ function ensureSubmission(
     hintsBought: 0,
     eliminatedIndices: [],
     stealTargetId: null,
+    commit: 'normal',
+    stakeCommitted: false,
+    duploStake: 0,
+    wagerAmount: 0,
+    copyTargetId: null,
     correct: false,
     pointsDelta: 0,
     speedBonus: 0,
     streakBonus: 0,
+    abilityBonus: 0,
   }
   round.submissions[guestId] = created
   return created
@@ -426,25 +464,62 @@ function cooldownRoundsLeft(
   return Math.max(0, QUIZ_SCORING.stealCooldownRounds + 1 - diff)
 }
 
-function hasStealTargets(room: QuizRoomHost, guestId: string): boolean {
-  const me = room.players.find((p) => p.id === guestId)
-  if (me === undefined) return false
-  return room.players.some(
-    (other) =>
-      other.id !== guestId &&
-      (!room.quizConfig.teamMode || other.teamId !== me.teamId),
-  )
-}
-
 function startAnsweringPhase(
   room: QuizRoomHost,
   round: QuizRoundState,
+  onlineIds: ReadonlySet<string>,
   now: number,
-): number {
+): number | null {
+  if (round.phase === 'reading' || room.quizConfig.waitForRead) {
+    round.readAloud = true
+  }
   round.phase = 'answering'
   round.phaseStartedAt = now
+  round.answeringStartedAt = now
   round.phaseEndsAt = now + room.quizConfig.answerSec * 1000
-  return round.phaseEndsAt
+  prepareSpavalicaSleepers(room, round, onlineIds, now)
+  return nextAnsweringAlarmAt(room, round, now)
+}
+
+function enterQuestionFromStake(
+  room: QuizRoomHost,
+  round: QuizRoundState,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+): number | null {
+  if (room.quizConfig.waitForRead) {
+    round.phase = 'reading'
+    round.phaseStartedAt = now
+    round.phaseEndsAt = null
+    round.readAloud = true
+    return null
+  }
+  return startAnsweringPhase(room, round, onlineIds, now)
+}
+
+function enterPostTopicSpin(
+  room: QuizRoomHost,
+  round: QuizRoundState,
+  onlineIds: ReadonlySet<string>,
+  now: number,
+): number | null {
+  const stage = round.tacticalStage ?? 'plain'
+  if (
+    room.quizConfig.tacticalMode &&
+    (stage === 'duplo_only' || stage === 'full')
+  ) {
+    round.phase = 'stake_select'
+    round.phaseStartedAt = now
+    round.phaseEndsAt = now + stakeWindowMs(room.quizConfig)
+    return round.phaseEndsAt
+  }
+  if (room.quizConfig.tacticalMode && stage === 'final') {
+    round.phase = 'final_wager'
+    round.phaseStartedAt = now
+    round.phaseEndsAt = now + TACTICAL_CONSTANTS.finalWagerMs
+    return round.phaseEndsAt
+  }
+  return enterQuestionFromStake(room, round, onlineIds, now)
 }
 
 /** Starts a new Kviz na Eks session from lobby or scoreboard. */
@@ -504,6 +579,7 @@ export function startQuizSession(
     1,
     Math.min(room.quizConfig.questionCount, pool.length),
   )
+  initSessionTacticalCharges(room, session, totalQuestions)
   room.quiz = session
   const firstQ = drawNextQuestion(room, session, rng)
   if (firstQ === null) {
@@ -536,8 +612,10 @@ function evaluateRoundAnswers(
   round: QuizRoundState,
   answeringStartedAt: number,
 ): void {
+  resolveMuljatorCopies(room, round)
   const q = round.question
-  const durationMs = Math.max(1000, room.quizConfig.answerSec * 1000)
+  const tactical = room.quizConfig.tacticalMode === true
+  const speedWinMs = speedWindowMsFor(room.quizConfig, round.readAloud === true)
 
   if (q.kind === 'estimate') {
     const entries: { guestId: string; diff: number }[] = []
@@ -562,15 +640,16 @@ function evaluateRoundAnswers(
       Math.abs(q.answer) * 0.15,
       (q.max - q.min) * 0.08,
     )
+    const soloOutside = entries.length === 1 && minDiff > tolerance
     const closest: string[] = []
     for (const entry of entries) {
       const sub = round.submissions[entry.guestId]
       if (sub === undefined) continue
-      if (entry.diff === minDiff) {
+      if (!soloOutside && entry.diff === minDiff) {
         closest.push(entry.guestId)
         sub.correct = true
         sub.pointsDelta = QUIZ_SCORING.estimateWinner
-      } else if (entry.diff <= tolerance) {
+      } else if (!soloOutside && entry.diff <= tolerance) {
         sub.correct = true
         sub.pointsDelta = QUIZ_SCORING.estimateClose
       } else {
@@ -597,9 +676,13 @@ function evaluateRoundAnswers(
     }
     sub.correct = isCorrect
     if (isCorrect) {
-      const elapsed = Math.max(0, sub.submittedAt - answeringStartedAt)
-      const ratio = Math.max(0, Math.min(1, 1 - elapsed / durationMs))
-      sub.speedBonus = Math.round(QUIZ_SCORING.maxSpeedBonus * ratio)
+      sub.speedBonus = computeSpeedBonus(
+        p,
+        sub,
+        answeringStartedAt,
+        speedWinMs,
+        tactical,
+      )
       sub.pointsDelta = QUIZ_SCORING.baseCorrect + sub.speedBonus
     }
   }
@@ -622,82 +705,41 @@ function revealAutoAdvanceEndsAt(
   return now + totalMs
 }
 
-function finalizeQuizRound(room: QuizRoomHost, now: number): number | null {
+function finalizeQuizRound(
+  room: QuizRoomHost,
+  now: number,
+  rng: () => number = Math.random,
+): number | null {
   const session = room.quiz
   const round = session?.round ?? null
   if (session === null || round === null || round.phase === 'reveal') {
     return round?.phaseEndsAt ?? null
   }
 
-  const answeringStartedAt = round.phaseStartedAt
+  const answeringStartedAt =
+    round.answeringStartedAt !== undefined && round.answeringStartedAt > 0
+      ? round.answeringStartedAt
+      : round.phaseStartedAt
   round.phase = 'reveal'
   round.phaseStartedAt = now
   round.phaseEndsAt = revealAutoAdvanceEndsAt(room, round.question.id, now)
 
   evaluateRoundAnswers(room, round, answeringStartedAt)
 
+  const tactical = room.quizConfig.tacticalMode === true
   for (const player of room.players) {
-    const sub = round.submissions[player.id]
-    if (sub !== undefined && sub.skipped === true) {
-      // Skip shield preserves streak and awards 0.
-      continue
-    }
-    if (sub !== undefined && sub.correct) {
-      const nextStreak = (session.streaks[player.id] ?? 0) + 1
-      session.streaks[player.id] = nextStreak
-      const streakBonus =
-        nextStreak >= QUIZ_SCORING.streakThreshold
-          ? QUIZ_SCORING.streakBonus
-          : 0
-      sub.streakBonus = streakBonus
-      sub.pointsDelta += streakBonus
-      player.points += sub.pointsDelta
-      player.roundsWon += 1
-    } else {
-      session.streaks[player.id] = 0
-    }
+    applyPlayerStreak(player, round.submissions[player.id], session, tactical)
   }
 
-  // Resolve Krađa wager steals after base points are credited.
-  const outcomes: StealOutcome[] = []
-  const notices: string[] = []
-  for (const stealer of room.players) {
-    const sub = round.submissions[stealer.id]
-    if (sub === undefined || sub.stealTargetId === null) continue
-    const target = room.players.find((p) => p.id === sub.stealTargetId)
-    if (target === undefined) continue
-    const targetSub = round.submissions[target.id]
-    const targetWrong =
-      targetSub === undefined ||
-      (!targetSub.correct && targetSub.skipped !== true)
-    if (sub.correct && targetWrong) {
-      const taken = Math.min(target.points, QUIZ_SCORING.stealAmount)
-      target.points -= taken
-      stealer.points += taken
-      sub.pointsDelta += taken
-      if (targetSub !== undefined) targetSub.pointsDelta -= taken
-      stealer.guessesCorrect += 1
-      outcomes.push({
-        stealerId: stealer.id,
-        targetId: target.id,
-        succeeded: true,
-        amount: taken,
-      })
-      notices.push(
-        room.locale === 'en'
-          ? `Steal: ${stealer.name} takes ${taken} pts from ${target.name}`
-          : `Krađa: ${stealer.name} uzima ${taken} bod. od ${target.name}`,
-      )
-    } else {
-      outcomes.push({
-        stealerId: stealer.id,
-        targetId: target.id,
-        succeeded: false,
-        amount: 0,
-      })
-    }
-  }
+  applyTacticalRoundEffects(room, round, rng)
+  settleBluffs(room, round, ensureSubmission)
+
+  const { outcomes, notices } = resolveStealsCapped(room, round, session)
   round.stealOutcomes = outcomes
+  floorScoresAndPickHeadline(room, round)
+  if (round.isFinalQuestion === true) {
+    round.finalRevealOrder = buildFinalRevealOrder(room, session)
+  }
   if (notices.length > 0) {
     setNotice(room, notices[0] as string)
   }
@@ -754,15 +796,7 @@ function handleHostApproveAnswer(
 
   sub.correct = true
   sub.hostApproved = true
-  const nextStreak = (session.streaks[player.id] ?? 0) + 1
-  session.streaks[player.id] = nextStreak
-  const streakBonus =
-    nextStreak >= QUIZ_SCORING.streakThreshold ? QUIZ_SCORING.streakBonus : 0
-  const gain = QUIZ_SCORING.baseCorrect + streakBonus
-  sub.streakBonus = streakBonus
-  sub.pointsDelta += gain
-  player.points += gain
-  player.roundsWon += 1
+  const gain = applyHostApproveTacticalDelta(room, player, sub, session)
 
   // Refund any Krađa steal that succeeded against this player.
   for (const outcome of round.stealOutcomes) {
@@ -784,14 +818,24 @@ function handleHostApproveAnswer(
 
   // Trigger this player's own Krađa if they had targeted someone who got it wrong.
   for (const outcome of round.stealOutcomes) {
-    if (outcome.stealerId === player.id && !outcome.succeeded) {
+    if (
+      outcome.stealerId === player.id &&
+      !outcome.succeeded &&
+      outcome.refunded !== true
+    ) {
       const target = room.players.find((p) => p.id === outcome.targetId)
       const targetSub = round.submissions[outcome.targetId]
       const targetWrong =
         targetSub === undefined ||
         (!targetSub.correct && targetSub.skipped !== true)
-      if (target !== undefined && targetWrong) {
-        const taken = Math.min(target.points, QUIZ_SCORING.stealAmount)
+      const alreadyStolen = round.stealOutcomes.reduce(
+        (sum, o) =>
+          o.targetId === outcome.targetId && o.succeeded ? sum + o.amount : sum,
+        0,
+      )
+      const capLeft = Math.max(0, QUIZ_SCORING.stealAmount - alreadyStolen)
+      if (target !== undefined && targetWrong && capLeft > 0) {
+        const taken = Math.min(target.points, capLeft)
         target.points -= taken
         player.points += taken
         sub.pointsDelta += taken
@@ -837,6 +881,7 @@ export function applyQuizAction(
     if (nextQ === null) return fail('invalid_action')
     const prevDone = (session.round?.questionIndex ?? -1) + 1
     const nextTotal = prevDone + extra
+    grantOvertimeCharges(room, session, extra)
     session.round = createRound(room, nextQ, prevDone, nextTotal, now)
     room.phase = 'playing'
     room.notice = null
@@ -847,13 +892,75 @@ export function applyQuizAction(
     return fail('invalid_action')
   }
 
+  const tacticalDeps = {
+    ensureSubmission,
+    enterQuestionFromStake,
+    allOnlineLocked,
+    finalizeQuizRound,
+  }
+  const tactical = room.quizConfig.tacticalMode === true
+
   switch (action.kind) {
+    case 'commit_stake':
+      return handleCommitStakeAction(
+        room,
+        session,
+        round,
+        actor,
+        action.choice,
+        onlineIds,
+        now,
+        tacticalDeps,
+      )
+
+    case 'commit_wager':
+      return handleCommitWagerAction(
+        room,
+        session,
+        round,
+        actor,
+        action.tier,
+        onlineIds,
+        now,
+        tacticalDeps,
+      )
+
+    case 'toggle_late_duplo':
+      return handleToggleLateDuploAction(
+        room,
+        session,
+        round,
+        actor,
+        now,
+        tacticalDeps,
+      )
+
+    case 'copy_rival':
+      return handleCopyRivalAction(
+        room,
+        round,
+        actor,
+        action.targetId,
+        onlineIds,
+        now,
+        rng,
+        tacticalDeps,
+      )
+
+    case 'call_bluff':
+      return handleCallBluffAction(room, round, actor, action.blufferId, now)
+
     case 'start_answering': {
       if (!isHostLike(room, actor)) return fail('not_allowed')
-      if (round.phase !== 'topic_spin' && round.phase !== 'reading') {
+      if (
+        round.phase !== 'topic_spin' &&
+        round.phase !== 'stake_select' &&
+        round.phase !== 'final_wager' &&
+        round.phase !== 'reading'
+      ) {
         return fail('invalid_action')
       }
-      const endsAt = startAnsweringPhase(room, round, now)
+      const endsAt = startAnsweringPhase(room, round, onlineIds, now)
       return { ok: true, nextAlarmAt: endsAt }
     }
 
@@ -864,7 +971,9 @@ export function applyQuizAction(
       const player = room.players.find((p) => p.id === actor.guestId)
       if (player === undefined) return fail('not_joined')
       const sub = ensureSubmission(round, player.id)
-      if (sub.submittedAt > 0) return fail('invalid_action')
+      if (sub.submittedAt > 0 || sub.sleeping === true) {
+        return fail('invalid_action')
+      }
 
       const q = round.question
       if (q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image') {
@@ -894,11 +1003,24 @@ export function applyQuizAction(
       }
 
       sub.submittedAt = now
-      if (allOnlineLocked(room, round, onlineIds)) {
-        const nextAlarmAt = finalizeQuizRound(room, now)
-        return { ok: true, nextAlarmAt }
+      if (
+        tactical &&
+        player.flavorId === 'kremasti-spavalica' &&
+        sub.commit === 'moc' &&
+        round.spavalicaAlarmAt != null
+      ) {
+        sub.wokeInAlarm = true
       }
-      return { ok: true, nextAlarmAt: round.phaseEndsAt }
+      return handlePostAnswerLock(
+        room,
+        round,
+        player,
+        sub,
+        onlineIds,
+        now,
+        rng,
+        tacticalDeps,
+      )
     }
 
     case 'buy_hint1': {
@@ -908,13 +1030,25 @@ export function applyQuizAction(
       const player = room.players.find((p) => p.id === actor.guestId)
       if (player === undefined) return fail('not_joined')
       const sub = ensureSubmission(round, player.id)
-      if (sub.submittedAt > 0 || sub.hintsBought >= 1) {
+      const commit = sub.commit ?? 'normal'
+      if (
+        sub.submittedAt > 0 ||
+        sub.sleeping === true ||
+        sub.hintsBought >= 1 ||
+        (tactical && player.flavorId === 'gorki-genijalac') ||
+        (tactical && commit !== 'normal' && commit !== 'shop')
+      ) {
         return fail('invalid_action')
       }
-      if (player.points < QUIZ_SHOP_COSTS.hint1) {
-        return fail('insufficient_points')
+      const freeLeft = session.freeHintCharges?.[player.id] ?? 0
+      const cost = freeLeft > 0 ? 0 : QUIZ_SHOP_COSTS.hint1
+      if (player.points < cost) return fail('insufficient_points')
+      if (freeLeft > 0 && session.freeHintCharges !== undefined) {
+        session.freeHintCharges[player.id] = freeLeft - 1
+      } else {
+        player.points -= cost
       }
-      player.points -= QUIZ_SHOP_COSTS.hint1
+      sub.commit = 'shop'
       sub.hintsBought = 1
 
       const q = round.question
@@ -932,7 +1066,7 @@ export function applyQuizAction(
         }
         sub.eliminatedIndices = eliminated
       }
-      return { ok: true, nextAlarmAt: round.phaseEndsAt }
+      return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
     }
 
     case 'buy_hint2': {
@@ -942,19 +1076,31 @@ export function applyQuizAction(
       const player = room.players.find((p) => p.id === actor.guestId)
       if (player === undefined) return fail('not_joined')
       const sub = ensureSubmission(round, player.id)
-      if (sub.submittedAt > 0 || sub.hintsBought !== 1) {
+      const commit = sub.commit ?? 'normal'
+      if (
+        sub.submittedAt > 0 ||
+        sub.sleeping === true ||
+        sub.hintsBought !== 1 ||
+        (tactical && player.flavorId === 'gorki-genijalac') ||
+        (tactical && commit !== 'normal' && commit !== 'shop')
+      ) {
         return fail('invalid_action')
       }
-      if (player.points < QUIZ_SHOP_COSTS.hint2) {
-        return fail('insufficient_points')
+      const freeLeft = session.freeHintCharges?.[player.id] ?? 0
+      const cost = freeLeft > 0 ? 0 : QUIZ_SHOP_COSTS.hint2
+      if (player.points < cost) return fail('insufficient_points')
+      if (freeLeft > 0 && session.freeHintCharges !== undefined) {
+        session.freeHintCharges[player.id] = freeLeft - 1
+      } else {
+        player.points -= cost
       }
-      player.points -= QUIZ_SHOP_COSTS.hint2
+      sub.commit = 'shop'
       sub.hintsBought = 2
-      return { ok: true, nextAlarmAt: round.phaseEndsAt }
+      return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
     }
 
     case 'skip_shield': {
-      if (actor.kind !== 'guest' || round.phase !== 'answering') {
+      if (tactical || actor.kind !== 'guest' || round.phase !== 'answering') {
         return fail('invalid_action')
       }
       const player = room.players.find((p) => p.id === actor.guestId)
@@ -968,7 +1114,7 @@ export function applyQuizAction(
       sub.skipped = true
       sub.submittedAt = now
       if (allOnlineLocked(room, round, onlineIds)) {
-        const nextAlarmAt = finalizeQuizRound(room, now)
+        const nextAlarmAt = finalizeQuizRound(room, now, rng)
         return { ok: true, nextAlarmAt }
       }
       return { ok: true, nextAlarmAt: round.phaseEndsAt }
@@ -992,25 +1138,41 @@ export function applyQuizAction(
         return fail('bad_message')
       }
       const sub = ensureSubmission(round, player.id)
-      if (sub.submittedAt > 0 || sub.stealTargetId !== null) {
+      const commit = sub.commit ?? 'normal'
+      const finalBlocked =
+        round.isFinalQuestion === true &&
+        !(tactical && player.flavorId === 'papreni-osvetnik')
+      if (
+        sub.submittedAt > 0 ||
+        sub.sleeping === true ||
+        sub.stealTargetId !== null ||
+        finalBlocked ||
+        (tactical && commit !== 'normal' && commit !== 'shop')
+      ) {
         return fail('invalid_action')
       }
       if (cooldownRoundsLeft(session, player.id, round.questionIndex) > 0) {
         return fail('invalid_action')
       }
-      if (player.points < QUIZ_SHOP_COSTS.stealFee) {
+      const fee =
+        tactical && player.flavorId === 'papreni-osvetnik'
+          ? 0
+          : QUIZ_SHOP_COSTS.stealFee
+      if (player.points < fee) {
         return fail('insufficient_points')
       }
-      player.points -= QUIZ_SHOP_COSTS.stealFee
+      player.points -= fee
+      sub.commit = 'shop'
       sub.stealTargetId = target.id
+      sub.stealFeePaid = fee
       session.lastStealAtIndex[player.id] = round.questionIndex
-      return { ok: true, nextAlarmAt: round.phaseEndsAt }
+      return { ok: true, nextAlarmAt: nextAnsweringAlarmAt(room, round, now) }
     }
 
     case 'close_question': {
       if (!isHostLike(room, actor)) return fail('not_allowed')
       if (round.phase !== 'answering') return fail('invalid_action')
-      const nextAlarmAt = finalizeQuizRound(room, now)
+      const nextAlarmAt = finalizeQuizRound(room, now, rng)
       return { ok: true, nextAlarmAt }
     }
 
@@ -1042,9 +1204,45 @@ export function applyQuizAction(
   }
 }
 
-/** Advances timed Quiz phases (topic_spin -> reading/answering, answering -> reveal, reveal -> next). */
+/** Returns the next Durable Object alarm timestamp for an active Quiz round. */
+export function nextQuizAlarmAt(
+  room: QuizRoomHost,
+  now: number,
+): number | null {
+  const round = room.quiz?.round ?? null
+  if (room.phase !== 'playing' || round === null) return null
+  return nextAnsweringAlarmAt(room, round, now)
+}
+
+function maybeTickSpavalicaWake(
+  room: QuizRoomHost,
+  round: QuizRoundState,
+  now: number,
+): { changed: boolean; nextAlarmAt: number | null } | null {
+  if (
+    round.phase !== 'answering' ||
+    round.phaseEndsAt === null ||
+    !hasSleepingPlayers(room, round)
+  ) {
+    return null
+  }
+  const alarmMs = spavalicaAlarmDurationMs(room.quizConfig, false)
+  const wakeAt = round.phaseEndsAt - alarmMs
+  if (now < wakeAt) return { changed: false, nextAlarmAt: wakeAt }
+  if (now >= round.phaseEndsAt) return null
+  for (const p of room.players) {
+    const sub = round.submissions[p.id]
+    if (sub !== undefined && sub.sleeping === true) sub.sleeping = false
+  }
+  round.spavalicaAlarmAt = now
+  round.spavalicaAlarmEndsAt = round.phaseEndsAt
+  return { changed: true, nextAlarmAt: round.phaseEndsAt }
+}
+
+/** Advances timed Quiz phases (topic_spin -> stake/wager -> reading/answering -> reveal -> next). */
 export function tickQuizTimer(
   room: QuizRoomHost,
+  onlineIds: ReadonlySet<string>,
   now: number,
   rng: () => number = Math.random,
 ): { changed: boolean; nextAlarmAt: number | null } {
@@ -1056,279 +1254,28 @@ export function tickQuizTimer(
   ) {
     return { changed: false, nextAlarmAt: null }
   }
+  const wakeRes = maybeTickSpavalicaWake(room, round, now)
+  if (wakeRes !== null) return wakeRes
   if (now < round.phaseEndsAt) {
     return { changed: false, nextAlarmAt: round.phaseEndsAt }
   }
   if (round.phase === 'topic_spin') {
-    if (room.quizConfig.waitForRead) {
-      round.phase = 'reading'
-      round.phaseStartedAt = now
-      round.phaseEndsAt = null
-      return { changed: true, nextAlarmAt: null }
+    return {
+      changed: true,
+      nextAlarmAt: enterPostTopicSpin(room, round, onlineIds, now),
     }
-    const endsAt = startAnsweringPhase(room, round, now)
-    return { changed: true, nextAlarmAt: endsAt }
+  }
+  if (round.phase === 'stake_select' || round.phase === 'final_wager') {
+    return {
+      changed: true,
+      nextAlarmAt: enterQuestionFromStake(room, round, onlineIds, now),
+    }
   }
   if (round.phase === 'answering') {
-    const nextAlarmAt = finalizeQuizRound(room, now)
-    return { changed: true, nextAlarmAt }
+    return { changed: true, nextAlarmAt: finalizeQuizRound(room, now, rng) }
   }
   if (round.phase === 'reveal') {
-    const nextAlarmAt = advanceFromReveal(room, now, rng)
-    return { changed: true, nextAlarmAt }
+    return { changed: true, nextAlarmAt: advanceFromReveal(room, now, rng) }
   }
   return { changed: false, nextAlarmAt: null }
-}
-
-export function computeTeamStandings(room: QuizRoomHost): TeamStanding[] {
-  if (!room.quizConfig.teamMode) return []
-  const loc = room.locale ?? 'hr'
-  const byTeam: Record<QuizTeamId, TeamStanding> = {
-    t1: {
-      teamId: 't1',
-      name: localizedTeamName('t1', loc),
-      color: QUIZ_TEAMS[0]?.color ?? '#ff6bb0',
-      points: 0,
-      memberIds: [],
-    },
-    t2: {
-      teamId: 't2',
-      name: localizedTeamName('t2', loc),
-      color: QUIZ_TEAMS[1]?.color ?? '#63f2dc',
-      points: 0,
-      memberIds: [],
-    },
-    t3: {
-      teamId: 't3',
-      name: localizedTeamName('t3', loc),
-      color: QUIZ_TEAMS[2]?.color ?? '#b8f04a',
-      points: 0,
-      memberIds: [],
-    },
-    t4: {
-      teamId: 't4',
-      name: localizedTeamName('t4', loc),
-      color: QUIZ_TEAMS[3]?.color ?? '#ffd9a0',
-      points: 0,
-      memberIds: [],
-    },
-  }
-  for (const p of room.players) {
-    if (p.teamId === null) continue
-    const bucket = byTeam[p.teamId]
-    bucket.points += p.points
-    bucket.memberIds.push(p.id)
-  }
-  return Object.values(byTeam)
-    .filter((t) => t.memberIds.length > 0)
-    .sort((a, b) => b.points - a.points)
-}
-
-function normalizeOptions(
-  q: QuizQuestion,
-): readonly QuizImageOption[] | undefined {
-  if (q.kind === 'choice' || q.kind === 'two_lies') {
-    return (q as QuizChoiceQuestion).options.map((label) => ({ label }))
-  }
-  if (q.kind === 'image') {
-    return q.options
-  }
-  return undefined
-}
-
-function correctAnswerDisplayOf(q: QuizQuestion): string {
-  switch (q.kind) {
-    case 'choice':
-    case 'two_lies':
-      return q.options[q.correctIndex] ?? ''
-    case 'image':
-      return q.options[q.correctIndex]?.label ?? ''
-    case 'estimate':
-      return `${q.answer} ${q.unit}`.trim()
-    case 'type':
-      return q.displayAnswer
-  }
-}
-
-function formatSubmissionDisplay(q: QuizQuestion, sub: QuizSubmission): string {
-  if (sub.skipped === true) return 'Preskočeno (štit)'
-  if (q.kind === 'choice' || q.kind === 'two_lies') {
-    return typeof sub.choiceIndex === 'number'
-      ? (q.options[sub.choiceIndex] ?? '')
-      : ''
-  }
-  if (q.kind === 'image') {
-    return typeof sub.choiceIndex === 'number'
-      ? (q.options[sub.choiceIndex]?.label ?? '')
-      : ''
-  }
-  if (q.kind === 'estimate') {
-    return typeof sub.estimateValue === 'number'
-      ? `${sub.estimateValue} ${q.unit}`.trim()
-      : ''
-  }
-  return sub.typedText ?? ''
-}
-
-/** Projects internal Quiz state into a recipient-redacted PublicQuizView. */
-export function toPublicQuizView(
-  room: QuizRoomHost,
-  recipientGuestId: string | null,
-  onlineIds: ReadonlySet<string>,
-): PublicQuizView | null {
-  const session = room.quiz
-  const round = session?.round ?? null
-  if (session === null || round === null) return null
-
-  const q = round.question
-  const isReveal = round.phase === 'reveal'
-  const options = normalizeOptions(q)
-
-  const publicQuestion: PublicQuizQuestion = {
-    id: q.id,
-    topicId: q.topicId,
-    kind: q.kind,
-    prompt: q.prompt,
-    options,
-    unit: q.kind === 'estimate' ? q.unit : undefined,
-    min: q.kind === 'estimate' ? q.min : undefined,
-    max: q.kind === 'estimate' ? q.max : undefined,
-    visualId: q.kind === 'image' ? q.visualId : undefined,
-    imageUrl: q.kind === 'image' ? q.imageUrl : undefined,
-    correctIndex:
-      isReveal &&
-      (q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image')
-        ? q.correctIndex
-        : undefined,
-    correctAnswerDisplay: isReveal ? correctAnswerDisplayOf(q) : undefined,
-    explanation: isReveal ? q.explanation : undefined,
-  }
-
-  const activeRoster = room.players.filter((p) => onlineIds.has(p.id))
-  const totalPlayersCount =
-    activeRoster.length > 0 ? activeRoster.length : room.players.length
-  let answeredCount = 0
-  for (const p of room.players) {
-    const sub = round.submissions[p.id]
-    if (sub !== undefined && sub.submittedAt > 0) answeredCount += 1
-  }
-
-  let optionCounts: number[] = []
-  let answerRows: PublicQuizAnswerRow[] = []
-  if (isReveal) {
-    if (options !== undefined) {
-      optionCounts = options.map(() => 0)
-      for (const p of room.players) {
-        const sub = round.submissions[p.id]
-        if (
-          sub !== undefined &&
-          sub.skipped !== true &&
-          typeof sub.choiceIndex === 'number' &&
-          sub.choiceIndex >= 0 &&
-          sub.choiceIndex < optionCounts.length
-        ) {
-          optionCounts[sub.choiceIndex] =
-            (optionCounts[sub.choiceIndex] ?? 0) + 1
-        }
-      }
-    }
-    answerRows = room.players
-      .filter((p) => {
-        const sub = round.submissions[p.id]
-        return sub !== undefined && sub.submittedAt > 0
-      })
-      .map((p) => {
-        const sub = round.submissions[p.id] as QuizSubmission
-        return {
-          guestId: p.id,
-          displayValue: formatSubmissionDisplay(q, sub),
-          correct: sub.correct,
-          skipped: sub.skipped === true,
-          hostApproved: sub.hostApproved === true,
-          pointsDelta: sub.pointsDelta,
-        }
-      })
-  }
-
-  let myQuiz: PrivateQuizPlayerView | null = null
-  if (recipientGuestId !== null) {
-    const me = room.players.find((p) => p.id === recipientGuestId)
-    if (me !== undefined) {
-      const sub = round.submissions[me.id]
-      const locked = sub !== undefined && sub.submittedAt > 0
-      const hintsBought: 0 | 1 | 2 = sub?.hintsBought ?? 0
-      const hintsUnlocked =
-        hintsBought >= 2
-          ? [q.hints[0], q.hints[1]]
-          : hintsBought === 1
-            ? [q.hints[0]]
-            : []
-      const cooldownLeft = cooldownRoundsLeft(
-        session,
-        me.id,
-        round.questionIndex,
-      )
-      const isAnswering = round.phase === 'answering'
-      myQuiz = {
-        locked,
-        skipped: sub?.skipped === true,
-        choiceIndex: sub?.choiceIndex ?? null,
-        estimateValue: sub?.estimateValue ?? null,
-        typedText: sub?.typedText ?? '',
-        hintsUnlocked,
-        hintsBought,
-        eliminatedIndices: sub?.eliminatedIndices ?? [],
-        letterMask:
-          hintsBought >= 2 && q.kind === 'type'
-            ? buildLetterMask(q.displayAnswer)
-            : null,
-        stealTargetId: sub?.stealTargetId ?? null,
-        canBuyHint1:
-          isAnswering &&
-          !locked &&
-          hintsBought === 0 &&
-          me.points >= QUIZ_SHOP_COSTS.hint1,
-        canBuyHint2:
-          isAnswering &&
-          !locked &&
-          hintsBought === 1 &&
-          me.points >= QUIZ_SHOP_COSTS.hint2,
-        canSkipShield:
-          isAnswering && !locked && me.points >= QUIZ_SHOP_COSTS.skipShield,
-        canSteal:
-          isAnswering &&
-          !locked &&
-          room.quizConfig.stealEnabled &&
-          (sub?.stealTargetId ?? null) === null &&
-          cooldownLeft === 0 &&
-          me.points >= QUIZ_SHOP_COSTS.stealFee &&
-          hasStealTargets(room, me.id),
-        stealCooldownLeft: cooldownLeft,
-        myStreak: session.streaks[me.id] ?? 0,
-        myCorrect: isReveal ? (sub?.correct ?? false) : null,
-        myPointsDelta: isReveal ? (sub?.pointsDelta ?? 0) : null,
-      }
-    }
-  }
-
-  return {
-    questionIndex: round.questionIndex,
-    totalQuestions: round.totalQuestions,
-    topicName: round.topicName,
-    phase: round.phase,
-    phaseEndsAt: round.phaseEndsAt,
-    phaseDurationMs:
-      round.phaseEndsAt !== null
-        ? Math.max(1000, round.phaseEndsAt - round.phaseStartedAt)
-        : null,
-    question: publicQuestion,
-    answeredCount,
-    totalPlayersCount,
-    optionCounts,
-    answerRows,
-    stealOutcomes: isReveal ? round.stealOutcomes : [],
-    closestEstimateGuestIds: isReveal ? round.closestEstimateGuestIds : [],
-    teamStandings: computeTeamStandings(room),
-    myQuiz,
-  }
 }

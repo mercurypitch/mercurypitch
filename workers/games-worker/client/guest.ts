@@ -181,8 +181,9 @@ function buildPhaseKey(state: PublicRoomState): string {
   const sb = state.scoreboardOpen ? 1 : 0
   if (state.gameId === 'quiz') {
     const q = state.quiz
+    const m = q?.myQuiz
     const hasEnd = q?.phaseEndsAt !== null ? 1 : 0
-    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${q?.myQuiz?.locked === true ? 1 : 0}:${q?.myQuiz?.hintsBought ?? 0}`
+    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${m?.locked === true ? 1 : 0}:${m?.hintsBought ?? 0}:${m?.stakeCommitted === true ? 1 : 0}:${m?.commit ?? ''}:${m?.isSleeping === true ? 1 : 0}:${m?.alarmActive === true ? 1 : 0}:${m?.canCallBluffIds.length ?? 0}:${m?.calledBluffIds.length ?? 0}`
   }
   const d = state.debate
   return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`

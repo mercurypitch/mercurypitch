@@ -14,7 +14,7 @@ import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, 
 import type { DebateConfig, DebatePersonaId, DebatePrompt, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
-import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, loadCustomQuizCollection, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
+import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, loadCustomQuizCollection, nextQuizAlarmAt, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
 import type { QuizConfig, QuizFlavorId, QuizQuestion, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
@@ -502,9 +502,17 @@ export function tickRoomTimer(
     return tickDebateTimer(state, onlineIds, now, rng)
   }
   if (state.gameId === 'quiz') {
-    return tickQuizTimer(state, now, rng)
+    return tickQuizTimer(state, onlineIds, now, rng)
   }
   return { changed: false, nextAlarmAt: null }
+}
+
+export function activeRoomAlarmAt(
+  state: GameRoomState,
+  now: number = Date.now(),
+): number | null {
+  if (state.gameId === 'quiz') return nextQuizAlarmAt(state, now)
+  return state.debate?.match?.phaseEndsAt ?? null
 }
 
 export function playAgainRoom(
@@ -568,6 +576,7 @@ export function toRecipientState(
   state: GameRoomState,
   presence: RoomPresence,
   recipientGuestId: string | null,
+  now: number = Date.now(),
 ): PublicRoomState {
   const isLobbyHost =
     state.phase === 'lobby' &&
@@ -607,7 +616,7 @@ export function toRecipientState(
     quizConfig: redactQuizConfigForClient(state.quizConfig, isLobbyHost),
     quiz:
       state.gameId === 'quiz'
-        ? toPublicQuizView(state, recipientGuestId, presence.online)
+        ? toPublicQuizView(state, recipientGuestId, presence.online, now)
         : null,
     notice: state.notice,
   }

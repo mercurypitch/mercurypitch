@@ -289,7 +289,12 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     if (quiz === null || keys === null) return
     const { qId, qClipKey, rClipKey } = keys
 
-    if (quiz.phase === 'topic_spin' || !hasQuizVoice(qId)) {
+    if (
+      quiz.phase === 'topic_spin' ||
+      quiz.phase === 'stake_select' ||
+      quiz.phase === 'final_wager' ||
+      !hasQuizVoice(qId)
+    ) {
       stop()
       return
     }

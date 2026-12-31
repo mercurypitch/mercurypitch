@@ -4,7 +4,7 @@
 
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebateConfig, DebatePersonaId, DebateSide, PublicDebateView, ReactionKind, } from '../games/debate/types'
-import type { CustomQuizQuestionKind, PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, } from '../games/quiz/types'
+import type { CustomQuizQuestionKind, PublicQuizView, QuizConfig, QuizFlavorId, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from './i18n'
 
@@ -64,6 +64,17 @@ export interface PublicRoomState {
 
 export type QuizAction =
   | { kind: 'start_answering' }
+  | {
+      kind: 'commit_stake'
+      choice: 'normal' | 'duplo' | 'moc'
+    }
+  | {
+      kind: 'commit_wager'
+      tier: QuizWagerTier
+    }
+  | { kind: 'toggle_late_duplo' }
+  | { kind: 'copy_rival'; targetId: string }
+  | { kind: 'call_bluff'; blufferId: string }
   | {
       kind: 'submit_answer'
       choiceIndex?: number

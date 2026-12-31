@@ -4,7 +4,7 @@
 
 import { renderSVG } from 'uqr'
 import { createAudioCues } from '../../party-shared/client/audio-cues'
-import { byId, escapeHtml, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
+import { byId, formatCode, isPhone, randomHex, setHtml, setText, } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import type { RoomConnection } from '../../party-shared/client/socket'
 import { connectRoom } from '../../party-shared/client/socket'
@@ -207,6 +207,37 @@ function showView(
   document.body.className = `screen-${active}`
 }
 
+function playQuizPhaseCue(quiz: NonNullable<PublicRoomState['quiz']>): void {
+  if (
+    quiz.phase === 'answering' ||
+    quiz.phase === 'stake_select' ||
+    quiz.phase === 'final_wager'
+  ) {
+    cues.startChime()
+    return
+  }
+  if (quiz.phase !== 'reveal') return
+  const dramatic =
+    quiz.stealOutcomes.some((s) => s.succeeded) ||
+    quiz.bluffOutcomes.some((b) => b.succeeded) ||
+    quiz.chaosRolls.some((r) => r.multiplier === 3 || r.multiplier === 0) ||
+    quiz.isFinalQuestion
+  if (dramatic) cues.twistHit()
+  else cues.revealFanfare()
+}
+
+function playDebatePhaseCue(
+  debate: NonNullable<PublicRoomState['debate']>,
+): void {
+  if (debate.phase === 'twist_reveal') cues.twistHit()
+  else if (debate.phase === 'arguing' || debate.phase === 'rebuttal') {
+    cues.startChime()
+  } else if (debate.phase === 'voting') cues.buzzer()
+  else if (debate.phase === 'round_result' || debate.phase === 'match_result') {
+    cues.revealFanfare()
+  }
+}
+
 function handleAudioCues(state: PublicRoomState): void {
   const phaseKey =
     state.phase === 'playing' && state.debate !== null
@@ -229,35 +260,8 @@ function handleAudioCues(state: PublicRoomState): void {
     return
   }
   if (state.phase !== 'playing') return
-  if (state.quiz !== null) {
-    if (state.quiz.phase === 'answering') {
-      cues.startChime()
-    } else if (state.quiz.phase === 'reveal') {
-      const anySteal = state.quiz.stealOutcomes.some((s) => s.succeeded)
-      if (anySteal) cues.twistHit()
-      else cues.revealFanfare()
-    }
-    return
-  }
-  if (state.debate === null) return
-  switch (state.debate.phase) {
-    case 'twist_reveal':
-      cues.twistHit()
-      break
-    case 'arguing':
-    case 'rebuttal':
-      cues.startChime()
-      break
-    case 'voting':
-      cues.buzzer()
-      break
-    case 'round_result':
-    case 'match_result':
-      cues.revealFanfare()
-      break
-    default:
-      break
-  }
+  if (state.quiz !== null) playQuizPhaseCue(state.quiz)
+  else if (state.debate !== null) playDebatePhaseCue(state.debate)
 }
 
 function activeControlsFor(state: PublicRoomState | null) {
@@ -465,9 +469,18 @@ function tickClock(): void {
     const offset = quizAutoRingOffset(endsAt, room.quiz.phaseDurationMs, now)
     quizRing.style.strokeDashoffset = String(offset)
   }
+  const bannerTimer = document.getElementById('tv-banner-timer')
+  if (bannerTimer !== null) {
+    const bEnd = Number(bannerTimer.getAttribute('data-ends') ?? '0')
+    if (bEnd > 0) {
+      bannerTimer.textContent = formatRemaining(bEnd, now)
+    }
+  }
   const shouldTick =
     room.gameId === 'quiz'
-      ? room.quiz?.phase === 'answering'
+      ? room.quiz?.phase === 'answering' ||
+        room.quiz?.phase === 'stake_select' ||
+        room.quiz?.phase === 'final_wager'
       : room.debate?.phase === 'arguing' || room.debate?.phase === 'rebuttal'
   if (sec !== lastTickSec && sec > 0 && sec <= 5 && shouldTick) {
     lastTickSec = sec

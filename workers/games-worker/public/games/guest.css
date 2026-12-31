@@ -1799,3 +1799,217 @@ input[type='number']:focus {
   text-decoration: none;
   font-size: 0.86rem;
 }
+
+/* ── Kviz na Eks Tactical Mode Phone Controls ────────────────── */
+
+.flavor-pick-kind {
+  margin-top: 0.18rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-2);
+}
+
+.flavor-pick-kind.is-moc {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.qt-stake-note {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  margin: -0.25rem 0 0.8rem;
+}
+
+.qt-penult-pill {
+  margin-bottom: 0.7rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 184, 77, 0.5);
+  background: rgba(255, 184, 77, 0.14);
+  color: #fff2d6;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qt-stake-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.qt-stake-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.55rem;
+  border-radius: 0.95rem;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.qt-stake-btn:last-child {
+  margin-bottom: 0;
+}
+
+.qt-stake-btn strong {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+}
+
+.qt-stake-btn span {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.qt-stake-btn.is-duplo {
+  border-color: rgba(255, 184, 77, 0.65);
+  background: rgba(255, 184, 77, 0.12);
+}
+
+.qt-stake-btn.is-moc {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.qt-stake-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.qt-passive-note {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+.qt-passive-note strong {
+  color: var(--ink);
+}
+
+.qt-active-pill {
+  display: inline-block;
+  margin-bottom: 0.65rem;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.qt-active-pill.is-duplo {
+  border-color: rgba(255, 184, 77, 0.65);
+  background: rgba(255, 184, 77, 0.16);
+  color: #fff2d6;
+}
+
+.qt-active-pill.is-moc,
+.qt-active-pill.is-wager {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.qt-late-duplo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.8rem;
+  margin-bottom: 0.7rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(255, 184, 77, 0.65);
+  background: rgba(255, 184, 77, 0.14);
+  color: #fff2d6;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.qt-alarm-strip {
+  margin-bottom: 0.7rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid #d4b4ff;
+  background: rgba(157, 134, 255, 0.2);
+  color: #f4edff;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qt-bluff-card {
+  border: 1.5px solid var(--error);
+  background: rgba(255, 92, 102, 0.12);
+}
+
+.qt-bluff-btn {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  margin-top: 0.35rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid var(--error);
+  background: rgba(255, 92, 102, 0.24);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.qt-bluff-btn strong {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.qt-bluff-btn span {
+  margin-top: 0.18rem;
+  font-size: 0.8rem;
+  color: #ffe2e4;
+}
+
+.qt-bluff-done {
+  margin-top: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #ffe2e4;
+  text-align: center;
+}
+
+.qt-copy-box {
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.95rem;
+  border: 1.5px solid #ff6bb0;
+  background: rgba(255, 107, 176, 0.1);
+}
+
+.qt-sleep-card {
+  border-color: rgba(212, 180, 255, 0.45);
+  text-align: center;
+}
+
+.qt-sleep-count {
+  margin-top: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
