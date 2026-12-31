@@ -11146,3 +11146,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Part 1's reader: list and start message ready (`i18n-hr-reader-1/list.md`, `briefs/prompts/sent-hr-reader-1.txt`); start it when an agent ends (effort xhigh), and give it `i18n-hr/RELEASE-TEXTS.md` points 1 and 2 and the subscription's column too. Part 5's writer starts when a writer ends (worktree: `make-worktree.sh hr 5 <main>`, start message ready).
 - Ruler mended: `glossary-es-2/measure.mjs` loads the letters č ć đ š ž now.
 - After both readers: the glossary's new rows of parts 1 and 2 (hand-backs, section 5), "Listening" in one row.
+
+## Thu 31 Dec 03:23 UTC: the trial build of parts 1 and 2 walks; the release change stands
+- **My reading** of part 2 (all) and of part 1's first start, account, deleting, storage, Legends: good Croatian. Held for the readers' lists: `first-note.singOnLabel` "od mog ulaska" -> "od svog ulaska"; `ng-slides.start` and `exercises.ngSlidesLine` "pjevušeći otpjevaj" -> "na „ng” otpjevaj". Fixed: `onboarding.listening` (part 1, 55f1cbf70).
+- **Part 2** head ccbb1b99c (its new glossary rows: `i18n-hr/rows-2b.json`, once only). **Part 1** head 55f1cbf70; its own rows (hand-back section 5) go in after part 2 is merged.
+- **Trial** `i18n-hr/trial/bundles/p12` on port 4701; walks `hr-360-p12`, `hr-320-p12` (part1, rooms-, runs-, part3, account, sync, left, failed, notices).
+- **Release change**: branch `feat/native-v1-i18n-hr-release`, worktree /home/user/wt/hr-release, made by `release-stack/edit-croatian.py <tree> [the microphone question]` on main 232699837 (once per clean tree); the iPhone's question is my wording until part 1's reader has chosen. It merges last.
+- `drafts/next-copy-fix.md` section 5: Merc's "try the next level" at the last level, in every language.

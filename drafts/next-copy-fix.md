@@ -43,3 +43,9 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - `karaoke-room-cloud.nothingStreamed` 'Ni streaming ni téléchargement.' where Cloud is: the English says "for you"; the room itself says `Télécharger`. Something like `L’app ne diffuse pas de musique depuis internet et n’en télécharge pas pour toi.` German and Spanish say it.
 - The stage's mark `separating` ("Separating 2") counts the songs that are still being sent too, in en, es, de, fr. Italian says `2 in arrivo`. English "2 on the way"? Look at the width first (21 characters, beside the song's title).
 - `partsAdded` in fr/es: does the participle stand beside a noun of the other gender? Look.
+
+## 5. From Croatian part 2 (its hand-back, section 8): Merc's lines that are not true at Professional. Every language; checked by its writer in the code, not yet by me
+
+- "… When it feels easy, try the next level." is also said after a full run at Professional, the last level: `leap-merc.allLanded` (`leap-run.ts:179`), `home-note-merc.allHome` (`home-note-run.ts:128`), `harmony-merc.allHarmony` (`harmony-run.ts:173`). Each needs a second line for the last level.
+- `first-note-merc.introEntry` "The line shows once you do." At Professional it shows when the tone is landed (`first-note-rules.ts:103`). It is a line with a recording: its English words stay; another line for Professional.
+- `leap-merc.someLanded` "Hear each leap's song in your head before you leap.": at Professional no song is named (`leap-rules.ts:97`).
