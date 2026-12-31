@@ -50,5 +50,6 @@ export const CHALLENGE_RESULT = /* @__PURE__ */ defineCopy(
     de: () => import('./challenge-result.messages.de'),
     fr: () => import('./challenge-result.messages.fr'),
     it: () => import('./challenge-result.messages.it'),
+    hr: () => import('./challenge-result.messages.hr'),
   },
 )
