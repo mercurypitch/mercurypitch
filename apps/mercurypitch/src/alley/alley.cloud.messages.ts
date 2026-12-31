@@ -28,6 +28,7 @@ export const ALLEY_CLOUD = /* @__PURE__ */ defineCopy(
     de: () => import('./alley.cloud.messages.de'),
     fr: () => import('./alley.cloud.messages.fr'),
     it: () => import('./alley.cloud.messages.it'),
+    hr: () => import('./alley.cloud.messages.hr'),
   },
   { budgets: { karaokeLine: 60 } },
 )

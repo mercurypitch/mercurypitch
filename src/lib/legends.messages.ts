@@ -127,6 +127,7 @@ export const LEGENDS = /* @__PURE__ */ defineCopy(
     de: () => import('./legends.messages.de'),
     fr: () => import('./legends.messages.fr'),
     it: () => import('./legends.messages.it'),
+    hr: () => import('./legends.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -19,6 +19,7 @@ import { CRASH } from '@/components/crash.messages'
 import { MESSAGES as CRASH_DE } from '@/components/crash.messages.de'
 import { MESSAGES as CRASH_ES } from '@/components/crash.messages.es'
 import { MESSAGES as CRASH_FR } from '@/components/crash.messages.fr'
+import { MESSAGES as CRASH_HR } from '@/components/crash.messages.hr'
 import { MESSAGES as CRASH_IT } from '@/components/crash.messages.it'
 import { CrashModal, hardResetAppData } from '@/components/CrashModal'
 import { SettingsPanel } from '@/components/SettingsPanel'
@@ -44,6 +45,7 @@ const IN_WORDS: Partial<
       es: string
       fr: string
       it: string
+      hr: string
     }
   >
 > = {
@@ -54,6 +56,7 @@ const IN_WORDS: Partial<
     es: 'melodías',
     fr: 'mélodies',
     it: 'melodie',
+    hr: 'melodije',
   },
   practiceHistory: {
     settings: 'practice history',
@@ -62,6 +65,7 @@ const IN_WORDS: Partial<
     es: 'historial de práctica',
     fr: 'l’historique de tes séances',
     it: 'la cronologia delle sessioni',
+    hr: 'povijest vježbanja',
   },
   scores: {
     settings: 'scores',
@@ -70,6 +74,7 @@ const IN_WORDS: Partial<
     es: 'puntuaciones',
     fr: 'scores',
     it: 'punteggi',
+    hr: 'rezultati',
   },
   voiceprints: {
     settings: 'voiceprints',
@@ -78,6 +83,7 @@ const IN_WORDS: Partial<
     es: 'huellas vocales',
     fr: 'empreintes vocales',
     it: 'impronte vocali',
+    hr: 'otisci glasa',
   },
   lessonProgress: {
     settings: 'lesson progress',
@@ -86,6 +92,7 @@ const IN_WORDS: Partial<
     es: 'lecciones',
     fr: 'leçons',
     it: 'progressi nelle lezioni',
+    hr: 'napredak u lekcijama',
   },
   customScales: {
     settings: 'custom scales',
@@ -94,6 +101,7 @@ const IN_WORDS: Partial<
     es: 'escalas propias',
     fr: 'gammes personnalisées',
     it: 'scale personalizzate',
+    hr: 'vlastite ljestvice',
   },
   annotations: {
     settings: 'annotations',
@@ -102,6 +110,7 @@ const IN_WORDS: Partial<
     es: 'anotaciones',
     fr: 'annotations',
     it: 'annotazioni',
+    hr: 'bilješke',
   },
   lyricTimings: {
     settings: 'unfinished lyric timings',
@@ -110,6 +119,7 @@ const IN_WORDS: Partial<
     es: 'sincronizaciones de letras sin terminar',
     fr: 'synchronisations de paroles',
     it: 'sincronizzazioni dei testi',
+    hr: 'nedovršene sinkronizacije teksta',
   },
   plan: {
     settings: 'practice plan',
@@ -118,6 +128,7 @@ const IN_WORDS: Partial<
     es: 'plan de práctica',
     fr: 'programme d’entraînement',
     it: 'programma di allenamento',
+    hr: 'raspored vježbanja',
   },
 }
 
@@ -281,6 +292,7 @@ describe('the question before Reset App Data on the crash screen', () => {
       expect(CRASH_ES.resetLine.cases.web).toContain(said!.es)
       expect(CRASH_FR.resetLine.cases.web).toContain(said!.fr)
       expect(CRASH_IT.resetLine.cases.web).toContain(said!.it)
+      expect(CRASH_HR.resetLine.cases.web).toContain(said!.hr)
       // The phone app's, which names no page it has not.
       const inTheApp = !NOT_IN_THE_APP.includes(kind)
       expect(CRASH.resetLine('app').includes(said!.en)).toBe(inTheApp)
@@ -288,6 +300,7 @@ describe('the question before Reset App Data on the crash screen', () => {
       expect(CRASH_ES.resetLine.cases.app.includes(said!.es)).toBe(inTheApp)
       expect(CRASH_FR.resetLine.cases.app.includes(said!.fr)).toBe(inTheApp)
       expect(CRASH_IT.resetLine.cases.app.includes(said!.it)).toBe(inTheApp)
+      expect(CRASH_HR.resetLine.cases.app.includes(said!.hr)).toBe(inTheApp)
     }
   })
 })

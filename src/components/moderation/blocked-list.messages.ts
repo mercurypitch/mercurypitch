@@ -116,6 +116,7 @@ export const BLOCKED_LIST = /* @__PURE__ */ defineCopy(
     de: () => import('./blocked-list.messages.de'),
     fr: () => import('./blocked-list.messages.fr'),
     it: () => import('./blocked-list.messages.it'),
+    hr: () => import('./blocked-list.messages.hr'),
   },
   { budgets: BUDGETS },
 )

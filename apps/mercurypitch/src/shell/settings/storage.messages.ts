@@ -184,6 +184,7 @@ export const STORAGE = /* @__PURE__ */ defineCopy(
     de: () => import('./storage.messages.de'),
     fr: () => import('./storage.messages.fr'),
     it: () => import('./storage.messages.it'),
+    hr: () => import('./storage.messages.hr'),
   },
   { budgets: BUDGETS },
 )

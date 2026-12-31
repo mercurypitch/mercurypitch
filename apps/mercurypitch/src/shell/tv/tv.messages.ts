@@ -131,6 +131,7 @@ export const TV = /* @__PURE__ */ defineCopy(
     de: () => import('./tv.messages.de'),
     fr: () => import('./tv.messages.fr'),
     it: () => import('./tv.messages.it'),
+    hr: () => import('./tv.messages.hr'),
   },
   { budgets: BUDGETS },
 )

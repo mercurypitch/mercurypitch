@@ -96,6 +96,7 @@ export const ACCOUNT_ERRORS = /* @__PURE__ */ defineCopy(
     de: () => import('./account-errors.messages.de'),
     fr: () => import('./account-errors.messages.fr'),
     it: () => import('./account-errors.messages.it'),
+    hr: () => import('./account-errors.messages.hr'),
   },
   { budgets: BUDGETS },
 )

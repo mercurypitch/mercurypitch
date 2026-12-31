@@ -84,6 +84,7 @@ export const VOICEPRINT_ASK_COPY = /* @__PURE__ */ defineCopy(
     de: () => import('./voiceprint-ask.messages.de'),
     fr: () => import('./voiceprint-ask.messages.fr'),
     it: () => import('./voiceprint-ask.messages.it'),
+    hr: () => import('./voiceprint-ask.messages.hr'),
   },
   { budgets: BUDGETS },
 )

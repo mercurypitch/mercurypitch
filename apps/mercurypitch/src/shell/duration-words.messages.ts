@@ -46,4 +46,5 @@ export const DURATION = /* @__PURE__ */ defineCopy('i18n:duration-words', EN, {
   de: () => import('./duration-words.messages.de'),
   fr: () => import('./duration-words.messages.fr'),
   it: () => import('./duration-words.messages.it'),
+  hr: () => import('./duration-words.messages.hr'),
 })

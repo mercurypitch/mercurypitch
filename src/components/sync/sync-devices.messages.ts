@@ -204,6 +204,7 @@ export const SYNC_DEVICES = /* @__PURE__ */ defineCopy(
     de: () => import('./sync-devices.messages.de'),
     fr: () => import('./sync-devices.messages.fr'),
     it: () => import('./sync-devices.messages.it'),
+    hr: () => import('./sync-devices.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -76,6 +76,7 @@ export const LICENSES = /* @__PURE__ */ defineCopy(
     de: () => import('./licenses.messages.de'),
     fr: () => import('./licenses.messages.fr'),
     it: () => import('./licenses.messages.it'),
+    hr: () => import('./licenses.messages.hr'),
   },
   { budgets: BUDGETS },
 )

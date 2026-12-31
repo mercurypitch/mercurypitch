@@ -208,4 +208,5 @@ export const SYNC_REASON = /* @__PURE__ */ defineCopy('i18n:sync-reason', EN, {
   de: () => import('./sync-reason.messages.de'),
   fr: () => import('./sync-reason.messages.fr'),
   it: () => import('./sync-reason.messages.it'),
+  hr: () => import('./sync-reason.messages.hr'),
 })

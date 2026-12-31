@@ -49,6 +49,7 @@ export const APPEARANCE = /* @__PURE__ */ defineCopy(
     de: () => import('./appearance.messages.de'),
     fr: () => import('./appearance.messages.fr'),
     it: () => import('./appearance.messages.it'),
+    hr: () => import('./appearance.messages.hr'),
   },
   { budgets: BUDGETS },
 )

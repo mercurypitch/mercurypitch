@@ -78,6 +78,7 @@ export const TV_STAGE = /* @__PURE__ */ defineCopy(
     de: () => import('./tv-stage.messages.de'),
     fr: () => import('./tv-stage.messages.fr'),
     it: () => import('./tv-stage.messages.it'),
+    hr: () => import('./tv-stage.messages.hr'),
   },
   { budgets: BUDGETS },
 )
