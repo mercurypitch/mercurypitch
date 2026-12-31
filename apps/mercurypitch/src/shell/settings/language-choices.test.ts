@@ -47,7 +47,7 @@ describe('the Language row', () => {
 })
 
 describe('the rows of the Language screen', () => {
-  it('are English, Spanish and French in the store build, with nothing to mark', () => {
+  it('are English, Spanish, French and Italian in the store build, with nothing to mark', () => {
     const rows = languageRows('en', shipped('store', false), complete())
 
     expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
@@ -55,6 +55,7 @@ describe('the rows of the Language screen', () => {
       ['en', 'English', undefined],
       ['es', 'Español', undefined],
       ['fr', 'Français', undefined],
+      ['it', 'Italiano', undefined],
     ])
   })
 
@@ -71,6 +72,7 @@ describe('the rows of the Language screen', () => {
         'Translation in progress. Some screens are still in English.',
       ],
       ['fr', 'Français', undefined],
+      ['it', 'Italiano', undefined],
     ])
   })
 

@@ -139,8 +139,8 @@ export const SWITCHES = Object.freeze([
  * (src/store-languages.test.ts).
  */
 export const LOCALES = Object.freeze({
-  store: Object.freeze(['en', 'es', 'fr']),
-  all: Object.freeze(['en', 'es', 'de', 'fr']),
+  store: Object.freeze(['en', 'es', 'fr', 'it']),
+  all: Object.freeze(['en', 'es', 'de', 'fr', 'it']),
 })
 
 /**

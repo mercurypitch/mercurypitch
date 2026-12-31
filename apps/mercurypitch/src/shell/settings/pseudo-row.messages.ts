@@ -30,4 +30,5 @@ export const PSEUDO_ROW = /* @__PURE__ */ defineCopy('i18n:pseudo-row', EN, {
   es: () => import('./pseudo-row.messages.es'),
   de: () => import('./pseudo-row.messages.de'),
   fr: () => import('./pseudo-row.messages.fr'),
+  it: () => import('./pseudo-row.messages.it'),
 })
