@@ -5,16 +5,15 @@
 // `checkCatalogs()` (testing.ts) fails a translation that says one. For
 // testing.ts only; nothing the app ships imports this.
 //
-// Each language with a glossary has its list in a file beside this one, word
-// for word the glossary's section 9, and banned-words.test.ts holds each to
-// its own. Croatian, with no glossary yet, has a seed: the word for "unlock"
-// with its family, the word for "journey", and any claim that the app uses
-// AI. Each language's glossary and its human reviewer add to it.
+// Each language has its list in a file beside this one, word for word its
+// glossary's section 9, and banned-words.test.ts holds each to its own. Each
+// language's glossary and its human reviewer add to it.
 
 import type { BannedList, BannedWord } from './banned-word'
 import { DE } from './banned-words.de'
 import { ES } from './banned-words.es'
 import { FR } from './banned-words.fr'
+import { HR } from './banned-words.hr'
 import { IT } from './banned-words.it'
 import type { TranslationLocale } from './locale'
 
@@ -24,7 +23,7 @@ export const BANNED_WORDS: Readonly<Record<TranslationLocale, BannedList>> = {
   de: DE,
   fr: FR,
   it: IT,
-  hr: ['otključa*', 'putovanj*', 'UI', 'umjetn* inteligencij*'],
+  hr: HR,
 }
 
 /**

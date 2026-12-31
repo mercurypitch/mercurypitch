@@ -145,6 +145,8 @@ describe('checkCatalogs', () => {
       'i18n:test-check.hr',
       faulty({
         ...ES,
+        // The Spanish "Vas" is a formal "you" in Croatian, which its list bans.
+        upTo: 'Ovo mjesto vodi u ligu {rung}',
         points: plural({ one: '{n} bod', other: '{n} bodova' }),
         rank: ordinal({ one: '{n}.', other: '{n}.' }),
       }),
