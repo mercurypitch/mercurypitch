@@ -8,6 +8,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
+import { MIRROR_START } from './mirror-start.messages'
 
 /** The privacy story as an "i" affordance rather than a paragraph.
  *
@@ -29,7 +30,7 @@ export function TrustInfo(): JSX.Element {
         type="button"
         class="mirror-info-btn"
         aria-expanded={open()}
-        aria-label="Privacy: how your audio is handled"
+        aria-label={MIRROR_START.privacy}
         onClick={() => setOpen((v) => !v)}
       >
         <svg
@@ -48,7 +49,7 @@ export function TrustInfo(): JSX.Element {
         </svg>
       </button>
       <div class="mirror-info-pop" role="note" data-open={open()}>
-        Only you can hear you. The analysis runs here, in your browser.
+        {`${MIRROR_START.onlyYou} ${MIRROR_START.analyzedHere}`}
       </div>
     </div>
   )

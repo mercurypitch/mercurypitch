@@ -20,7 +20,8 @@ import type { MatchBand, MirrorResult, RangeResult } from '@/lib/mirror/metrics'
 import { markHowItWorksSeen } from '@/lib/mirror/onboarding'
 import { singerForRange } from '@/lib/mirror/singer-match'
 import type { MirrorEntryIntent } from './entry-intent'
-import { MirrorApp, Results } from './MirrorApp'
+import { MirrorApp } from './MirrorApp'
+import { Results } from './MirrorResults'
 
 const f0 = vi.hoisted(() => ({
   startTask: vi.fn(),

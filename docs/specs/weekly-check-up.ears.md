@@ -21,6 +21,7 @@ its comparison work without one, in this browser.
 `src/pages/HomeCheckupCardMount.tsx`, `src/pages/HomePage.tsx`,
 `src/features/mirror/entry-intent.ts` (`isCheckupVisit`),
 `src/features/mirror/MirrorLanding.tsx`, `src/features/mirror/MirrorApp.tsx`,
+`src/features/mirror/MirrorResults.tsx`,
 `src/features/mirror/ThenAndNowPanel.tsx`,
 `src/features/progress/then-and-now-card.ts`,
 `src/features/progress/share-card.ts`,

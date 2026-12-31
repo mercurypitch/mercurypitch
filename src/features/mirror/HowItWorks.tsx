@@ -19,6 +19,8 @@ import { createSignal, For, onCleanup, onMount } from 'solid-js'
 import type { DemoKind } from '@/lib/mirror/demo-timeline'
 import { buildDemoTimeline } from '@/lib/mirror/demo-timeline'
 import { trackFunnel } from './funnel'
+import { MIRROR_RUN } from './mirror-run.messages'
+import { MIRROR_START } from './mirror-start.messages'
 import { TaskDemo } from './TaskDemo'
 
 interface HowItWorksProps {
@@ -29,31 +31,46 @@ interface HowItWorksProps {
 
 interface StepCard {
   kind: DemoKind
-  title: string
-  blurb: string
+  readonly title: string
+  readonly blurb: string
 }
 
 const STEPS: StepCard[] = [
   {
     kind: 'glide-up',
-    title: 'Glide up',
-    blurb:
-      'Slide like a siren, from your lowest comfy note to your highest comfortable note.',
+    get title() {
+      return MIRROR_RUN.task('glide-up')
+    },
+    get blurb() {
+      return MIRROR_RUN.says('glide-up')
+    },
   },
   {
     kind: 'glide-down',
-    title: 'Glide down',
-    blurb: 'Then slide back down, top to bottom. Same siren, reversed.',
+    get title() {
+      return MIRROR_RUN.task('glide-down')
+    },
+    get blurb() {
+      return MIRROR_RUN.overviewSays('glide-down')
+    },
   },
   {
     kind: 'hold',
-    title: 'Hold a note',
-    blurb: 'Pick any comfortable note and keep it steady. The ring tightens.',
+    get title() {
+      return MIRROR_RUN.holdCard
+    },
+    get blurb() {
+      return MIRROR_RUN.overviewSays('hold')
+    },
   },
   {
     kind: 'match',
-    title: 'Sing it back',
-    blurb: 'Hear a tone, then match it with your voice. Any octave counts.',
+    get title() {
+      return MIRROR_RUN.matchCard
+    },
+    get blurb() {
+      return MIRROR_RUN.overviewSays('match')
+    },
   },
 ]
 
@@ -144,12 +161,9 @@ export const HowItWorks: Component<HowItWorksProps> = (props) => {
 
   return (
     <section class="mirror-panel mirror-howto">
-      <p class="mirror-progress">How it works</p>
-      <h2 class="mirror-howto-title">Three little tasks, one voiceprint</h2>
-      <p class="mirror-howto-sub">
-        Watch what to do. The timed part takes about a minute, and each task
-        starts when you say you're ready.
-      </p>
+      <p class="mirror-progress">{MIRROR_START.howItWorks('voice-mirror')}</p>
+      <h2 class="mirror-howto-title">{MIRROR_RUN.overviewTitle}</h2>
+      <p class="mirror-howto-sub">{MIRROR_RUN.overviewLede}</p>
       {/* Pinning is a pointer-only garnish — the auto-cycle already shows
           every step, so cards stay plain (non-focusable) divs. */}
       <div class="mirror-howto-steps">
@@ -169,7 +183,7 @@ export const HowItWorks: Component<HowItWorksProps> = (props) => {
               <TaskDemo
                 kind={step.kind}
                 size="card"
-                label={`Animated demo: ${step.blurb}`}
+                label={MIRROR_RUN.demo({ instruction: step.blurb })}
                 active={() => activeIndex() === index()}
                 onLoopEnd={() => handleLoopEnd(index())}
                 getAudioContext={() => audioContext}
@@ -182,7 +196,10 @@ export const HowItWorks: Component<HowItWorksProps> = (props) => {
       <div
         class="mirror-howto-dots"
         role="img"
-        aria-label={`Showing step ${activeIndex() + 1} of ${STEPS.length}`}
+        aria-label={MIRROR_RUN.showingStep({
+          n: activeIndex() + 1,
+          all: STEPS.length,
+        })}
       >
         <For each={STEPS}>
           {(_, index) => (
@@ -194,11 +211,11 @@ export const HowItWorks: Component<HowItWorksProps> = (props) => {
         </For>
       </div>
       <button class="mirror-cta" onClick={() => props.onLetsGo()}>
-        Let's go
+        {MIRROR_RUN.letsGo}
       </button>
-      <p class="mirror-trust">Only you can hear you.</p>
+      <p class="mirror-trust">{MIRROR_START.onlyYou}</p>
       <button class="mirror-textbtn" onClick={() => props.onBack()}>
-        Back
+        {MIRROR_RUN.back}
       </button>
     </section>
   )

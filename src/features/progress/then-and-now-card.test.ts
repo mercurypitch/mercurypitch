@@ -11,7 +11,10 @@ import type { CheckupTake } from '@/lib/check-up/then-and-now'
 import { thenAndNow } from '@/lib/check-up/then-and-now'
 import type { MirrorSummary } from '@/lib/mirror/metrics'
 import { MIRROR_SHARE_URL } from '@/lib/mirror/shared-voiceprint'
-import { renderThenAndNowCard, shareThenAndNowCard, THEN_AND_NOW_CLAIM, THEN_AND_NOW_MERC_URL, } from './then-and-now-card'
+import { renderThenAndNowCard, shareThenAndNowCard, THEN_AND_NOW_MERC_URL, } from './then-and-now-card'
+
+/** What the card claims, on its face and in the message beside it. */
+const CLAIM = 'My Check-up, then and now'
 
 interface Recorder {
   ctx: CanvasRenderingContext2D
@@ -127,7 +130,7 @@ describe('the then-and-now card', () => {
     expect(recorder.texts()).toEqual(
       expect.arrayContaining([
         'W E E K L Y   C H E C K - U P',
-        THEN_AND_NOW_CLAIM,
+        CLAIM,
         '5 Oct – 19 Oct 2026',
         'mercurypitch.com/mirror',
       ]),
@@ -178,7 +181,8 @@ describe('sharing it', () => {
 
     expect(status.outcome).toBe('shared')
     const sent = share.mock.calls[0]?.[0]
-    expect(sent?.text).toBe(`${THEN_AND_NOW_CLAIM}: ${MIRROR_SHARE_URL}`)
+    expect(sent?.title).toBe(CLAIM)
+    expect(sent?.text).toBe(`${CLAIM}: ${MIRROR_SHARE_URL}`)
     expect(sent?.files?.[0]?.name).toMatch(
       /^check-up-then-and-now-\d{4}-\d{2}-\d{2}\.png$/,
     )

@@ -10,9 +10,11 @@
 
 import { createResource, createSignal, onCleanup, onMount, Show, } from 'solid-js'
 import { isConsentBannerOpen } from '@/lib/consent'
-import { formatSpan, sharedRangeNotes, sharedVoiceprintTitle, } from '@/lib/mirror/shared-voiceprint'
 import type { VoiceprintShareData } from '@/lib/share-codec'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
+import { MIRROR_START } from './mirror-start.messages'
 import { renderSharedVoiceprintCard } from './shared-voiceprint-card'
+import { theirRange, theirSpan, theirTitle } from './shared-voiceprint-words'
 
 export interface SharedVoiceprintWelcomeProps {
   data: VoiceprintShareData
@@ -23,8 +25,8 @@ export interface SharedVoiceprintWelcomeProps {
 export function SharedVoiceprintWelcome(
   props: SharedVoiceprintWelcomeProps,
 ): ReturnType<typeof Show> {
-  const range = (): string | null => sharedRangeNotes(props.data)
-  const span = (): string | null => formatSpan(props.data.st)
+  const range = (): string | null => theirRange(props.data)
+  const span = (): string | null => theirSpan(props.data)
 
   // The real card, rebuilt from the numbers in the link — the same drawing
   // the sender exported, not a second rendering of the same data. Null
@@ -56,9 +58,9 @@ export function SharedVoiceprintWelcome(
 
   return (
     <section class="shared-vp" aria-labelledby="shared-vp-title">
-      <p class="shared-vp-eyebrow">Someone sent you this</p>
+      <p class="shared-vp-eyebrow">{MIRROR_START.sentToYou}</p>
       <h1 class="shared-vp-title" id="shared-vp-title">
-        {sharedVoiceprintTitle(props.data, 'theirs')}
+        {theirTitle(props.data)}
       </h1>
 
       <Show when={card()}>
@@ -83,13 +85,13 @@ export function SharedVoiceprintWelcome(
             <dl class="shared-vp-stats">
               <Show when={props.data.ac != null}>
                 <div class="shared-vp-stat">
-                  <dt>Accuracy</dt>
+                  <dt>{VOICEPRINT.reading('accuracy')}</dt>
                   <dd>{props.data.ac} / 100</dd>
                 </div>
               </Show>
               <Show when={props.data.sd != null}>
                 <div class="shared-vp-stat">
-                  <dt>Steadiness</dt>
+                  <dt>{VOICEPRINT.reading('steadiness')}</dt>
                   <dd>{props.data.sd} / 100</dd>
                 </div>
               </Show>
@@ -101,14 +103,8 @@ export function SharedVoiceprintWelcome(
       {/* Numbered because the order is real: the range comes out of a few
           notes, the metrics need a longer take. */}
       <ol class="shared-vp-steps">
-        <li>
-          Sing a few notes and we map your range, then name a famous singer of
-          your voice type, like the one above.
-        </li>
-        <li>
-          Keep going for about a minute and we measure your accuracy and
-          steadiness, so your next take has something to beat.
-        </li>
+        <li>{MIRROR_START.firstStep}</li>
+        <li>{MIRROR_START.secondStep}</li>
       </ol>
 
       {/* The start screen's pill. On a phone the row stays pinned to the
@@ -123,7 +119,7 @@ export function SharedVoiceprintWelcome(
           onClick={() => props.onStart()}
           type="button"
         >
-          Meet your voice
+          {MIRROR_START.meetYours}
         </button>
       </div>
       <div class="shared-vp-end" ref={end} aria-hidden="true" />

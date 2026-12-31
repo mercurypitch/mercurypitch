@@ -18,13 +18,13 @@
 // lessons for it.
 
 import mercBlueUrl from '@/assets/merc/merc-blue.png'
+import { CHECK_UP_NAME } from '@/lib/check-up/check-up-name.messages'
 import type { ThenAndNow } from '@/lib/check-up/then-and-now'
 import { periodLine, thenAndNowFacts } from '@/lib/check-up/then-and-now'
+import { THEN_AND_NOW } from '@/lib/check-up/then-and-now.messages'
 import { MIRROR_SHARE_URL } from '@/lib/mirror/shared-voiceprint'
 import type { ProgressShareExportStatus, ProgressShareFormat, ProgressShareMoment, ProgressShareRenderOptions, } from './share-card'
 import { exportProgressShareCard, renderProgressShareCard } from './share-card'
-
-export const THEN_AND_NOW_CLAIM = 'My Check-up, then and now'
 
 /** Merc's still, as the bundle serves it. */
 export const THEN_AND_NOW_MERC_URL: string = mercBlueUrl
@@ -41,8 +41,8 @@ export function thenAndNowMoment(
   practice: number,
 ): ProgressShareMoment {
   return {
-    claim: THEN_AND_NOW_CLAIM,
-    kicker: 'Weekly Check-up',
+    claim: THEN_AND_NOW.claim,
+    kicker: CHECK_UP_NAME.weekly,
     facts: thenAndNowFacts(comparison, practice),
     period: periodLine(comparison),
     site: bareMirrorAddress(),
@@ -79,8 +79,8 @@ export function shareThenAndNowCard(
 ): Promise<ProgressShareExportStatus> {
   return exportProgressShareCard(canvas, {
     filename: filename(),
-    title: THEN_AND_NOW_CLAIM,
-    text: `${THEN_AND_NOW_CLAIM}: ${MIRROR_SHARE_URL}`,
+    title: THEN_AND_NOW.claim,
+    text: THEN_AND_NOW.shareText({ link: MIRROR_SHARE_URL }),
     shouldDeliver,
   })
 }

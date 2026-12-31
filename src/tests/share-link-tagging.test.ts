@@ -24,7 +24,7 @@ import { quizLink } from '@/features/ear-quiz/quiz-link'
 import { shareWords } from '@/features/ear-quiz/reading-words'
 import { CARD_URL as EAR_QUIZ_CARD_URL } from '@/features/ear-quiz/share-card'
 import { CARD_URL as GLASS_CARD_URL, glassShareText, } from '@/features/glass/card-renderer'
-import { CARD_URL as MIRROR_CARD_URL, DEFAULT_SHARE_TEXT, defaultShareText, twinShareText, } from '@/features/mirror/card-renderer'
+import { CARD_URL as MIRROR_CARD_URL, defaultShareText, twinShareText, } from '@/features/mirror/card-renderer'
 import { voiceprintShareUrl } from '@/lib/mirror/shared-voiceprint'
 
 /** A take whose numbers ride along in the share link. */
@@ -60,7 +60,7 @@ const CARDS = [
     destination: 'https://mercurypitch.com/mirror',
     source: 'voiceprint',
     shareTexts: [
-      DEFAULT_SHARE_TEXT,
+      defaultShareText(),
       twinShareText('Freddie Mercury'),
       // The same texts once the link carries the voiceprint itself. The
       // payload must not change the tagging, and must never smuggle a paid

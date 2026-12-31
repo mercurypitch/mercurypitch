@@ -20,12 +20,16 @@
 //   (REQ-GVC-065, REQ-GVC-066). A fall is said as plainly as a rise.
 //
 // Pure: the history and the practice sessions come in as data, so the Home
-// card, the Mirror's panel and the share card all read one answer.
+// card, the Mirror's panel and the share card all read one answer. Its words
+// are messages (then-and-now.messages.ts), read as a function here is called.
 
+import { formatDay, formatList } from '@/lib/i18n/format'
 import type { MirrorSummary } from '@/lib/mirror/metrics'
 import { isCleanRange } from '@/lib/mirror/singer-match'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import { CHECKUP_INTERVAL_MS, takenAtMs } from './due'
+import { THEN_AND_NOW } from './then-and-now.messages'
 
 /**
  * How far a reading has to move before the Check-up names the change: the
@@ -225,9 +229,6 @@ export function thenAndNow<T extends CheckupTake>(
 
 // ── Words ────────────────────────────────────────────────────────
 
-/** What a change under its threshold is called, whichever way it went. */
-export const ABOUT_THE_SAME = 'About the same'
-
 /**
  * A change in words: "3 semitones wider", "accuracy up 9", "steadiness down
  * 6"; `short` drops the metric's name ("Up 9") where a heading already says
@@ -237,51 +238,69 @@ export function changeWords(
   change: CheckupChange,
   options: { short?: boolean } = {},
 ): string {
-  if (!change.named) return ABOUT_THE_SAME
-  const size = Math.abs(change.delta)
+  if (!change.named) return THEN_AND_NOW.aboutTheSame
+  const n = Math.abs(change.delta)
   if (change.metric === 'range') {
-    const unit = size === 1 ? 'semitone' : 'semitones'
-    return `${size} ${unit} ${change.delta > 0 ? 'wider' : 'narrower'}`
+    return change.delta > 0 ? THEN_AND_NOW.wider(n) : THEN_AND_NOW.narrower(n)
   }
   const way = change.delta > 0 ? 'up' : 'down'
   return options.short === true
-    ? `${way === 'up' ? 'Up' : 'Down'} ${size}`
-    : `${change.metric} ${way} ${size}`
+    ? THEN_AND_NOW[way]({ n })
+    : THEN_AND_NOW.scoreMoved(`${change.metric}-${way}`, { n })
 }
 
-/** "G2 to C4"; the card's tighter "G2–C4" with `joiner`. */
-export function rangeNotes(range: CheckupRange, joiner = ' to '): string {
-  return `${midiToNoteNameOctave(range.lowMidi)}${joiner}${midiToNoteNameOctave(range.highMidi)}`
+/** A change with nothing to name: both readings, and no way it went. */
+export function sameWords({ metric, then, now }: CheckupChange): string {
+  return metric === 'range'
+    ? THEN_AND_NOW.sameSpan(now, { then })
+    : THEN_AND_NOW.sameScore({ then, now })
 }
 
-/** Said when the history is this browser's rather than an account's:
- *  several people can sing on one browser (REQ-VPR-007). */
-export const THIS_BROWSER_NOTE =
-  "These readings are this browser's. Anyone who sings on it adds to them."
+const noteNames = (range: CheckupRange): { low: string; high: string } => ({
+  low: midiToNoteNameOctave(range.lowMidi),
+  high: midiToNoteNameOctave(range.highMidi),
+})
 
-/** The note a view carries about whose readings these are: none for an
- *  account's history, which is one singer's. */
+/** "G2 to C4". */
+export function rangeNotes(range: CheckupRange): string {
+  return VOICEPRINT.notes(noteNames(range))
+}
+
+/** The card's tighter "G2–C4". */
+function tightNotes(range: CheckupRange): string {
+  const { low, high } = noteNames(range)
+  return `${low}–${high}`
+}
+
+/** The note a view carries about whose readings these are: this browser's,
+ *  on which several people can sing (REQ-VPR-007). None for an account's
+ *  history, which is one singer's. */
 export function historyNote(signedIn: boolean): string | null {
-  return signedIn ? null : THIS_BROWSER_NOTE
+  return signedIn ? null : THEN_AND_NOW.thisBrowser
+}
+
+/** A day and its month: "5 Oct", or "5 Oct 2026". */
+function dayOf(ms: number, withYear: boolean): string {
+  return formatDay(ms, {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear ? { year: 'numeric' } : {}),
+  })
 }
 
 /** "19 Oct", with the year when it is not this one. */
 export function takeDay(ms: number, now: number): string {
-  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear()
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  }).format(ms)
+  return dayOf(ms, new Date(ms).getFullYear() !== new Date(now).getFullYear())
 }
 
 /** A side's dates: "5 Oct and 9 Oct", or one day. */
 export function sideDays(side: CheckupSide, now: number): string {
-  return side.takes
-    .map((take) => takenAtMs(take))
-    .filter((ms): ms is number => ms !== null)
-    .map((ms) => takeDay(ms, now))
-    .join(' and ')
+  return formatList(
+    side.takes
+      .map((take) => takenAtMs(take))
+      .filter((ms): ms is number => ms !== null)
+      .map((ms) => takeDay(ms, now)),
+  )
 }
 
 /** From Then's first take to Now's last, for the card: "5 Oct – 19 Oct 2026". */
@@ -289,15 +308,9 @@ export function periodLine(comparison: ThenAndNow): string {
   const first = takenAtMs(comparison.then.takes[0]) ?? 0
   const last =
     takenAtMs(comparison.now.takes[comparison.now.takes.length - 1]) ?? first
-  const format = (ms: number, withYear: boolean): string =>
-    new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      ...(withYear ? { year: 'numeric' } : {}),
-    }).format(ms)
   const sameYear =
     new Date(first).getFullYear() === new Date(last).getFullYear()
-  return `${format(first, !sameYear)} – ${format(last, true)}`
+  return `${dayOf(first, !sameYear)} – ${dayOf(last, true)}`
 }
 
 // ── Practice in between ──────────────────────────────────────────
@@ -341,8 +354,7 @@ export function practiceBetween(
 
 /** "9 practice sessions in between", or nothing below one. */
 export function practiceLine(count: number): string | null {
-  if (count < 1) return null
-  return `${count} practice ${count === 1 ? 'session' : 'sessions'} in between`
+  return count < 1 ? null : THEN_AND_NOW.practice(count)
 }
 
 // ── The share card's facts ───────────────────────────────────────
@@ -358,7 +370,7 @@ function readingText(
   value: number,
 ): string {
   return metric === 'range' && side.range !== null
-    ? rangeNotes(side.range, '–')
+    ? tightNotes(side.range)
     : String(value)
 }
 
@@ -374,11 +386,9 @@ function changeFact(
 
 /** Now's own reading of a metric, with no change claimed; none unmeasured. */
 function nowFact(metric: CheckupMetric, now: CheckupSide): CheckupFact | null {
-  const label = `${metric} now`
+  const label = THEN_AND_NOW.readingNow(metric)
   if (metric === 'range') {
-    return now.range === null
-      ? null
-      : { value: rangeNotes(now.range, '–'), label }
+    return now.range === null ? null : { value: tightNotes(now.range), label }
   }
   const value = now[metric]
   return value === null ? null : { value: String(value), label }
@@ -412,7 +422,7 @@ export function thenAndNowFacts(
       ? [
           {
             value: String(practice),
-            label: `practice ${practice === 1 ? 'session' : 'sessions'} in between`,
+            label: THEN_AND_NOW.practiceUnder(practice),
           },
         ]
       : []

@@ -15,7 +15,8 @@ import { thenAndNow } from '@/lib/check-up/then-and-now'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { voiceprintShareUrl } from '@/lib/mirror/shared-voiceprint'
 import type * as MirrorFunnel from './funnel'
-import { MirrorApp, Results } from './MirrorApp'
+import { MirrorApp } from './MirrorApp'
+import { Results } from './MirrorResults'
 import type { ThenAndNowView } from './ThenAndNowPanel'
 
 vi.mock('./funnel', async (importOriginal) => ({

@@ -9,9 +9,14 @@
 // download fallback.
 // ============================================================
 
+import { formatDate } from '@/lib/i18n/format'
+import type { StoredBaseline } from '@/lib/mirror/baseline'
 import type { F0Frame, MirrorResult, MirrorSummary } from '@/lib/mirror/metrics'
 import { centsToMidi, preprocess } from '@/lib/mirror/metrics'
 import { MIRROR_SHARE_URL } from '@/lib/mirror/shared-voiceprint'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
+import type { CardReadings } from './card-words'
+import { cardKicker, cardNotes, cardPills, cardScores, cardSpan, cardTypeRange, } from './card-words'
 
 // The destination appears on two surfaces that must NOT carry the same
 // string, however duplicated they look side by side.
@@ -40,18 +45,14 @@ export const CARD_URL = 'mercurypitch.com/mirror'
  *  opens the card they were sent instead of an empty Mirror. */
 const SHARE_URL = MIRROR_SHARE_URL
 
-/** Share text for a card whose caller has nothing more specific to say.
- *  Prefer `defaultShareText(link)` where a voiceprint is in hand. */
-export const DEFAULT_SHARE_TEXT = `My voice, mapped: ${SHARE_URL}`
-
-/** Share text for a card, optionally carrying its own voiceprint. */
+/** Share text for a card, with the link of its own voiceprint in hand. */
 export function defaultShareText(link: string = SHARE_URL): string {
-  return `My voice, mapped: ${link}`
+  return VOICEPRINT.mapped({ link })
 }
 
 /** Share text naming the singer someone matched. */
 export function twinShareText(twin: string, link: string = SHARE_URL): string {
-  return `${twin} is my voice twin: ${link}`
+  return VOICEPRINT.isMyTwin({ singer: twin, link })
 }
 
 export type CardFormat = 'story' | 'square'
@@ -97,15 +98,19 @@ interface DeltaPart {
 
 /** One reading of the change line; null when either run lacks it. */
 function deltaPart(
-  name: string,
-  earlier: number | null,
-  today: number | null,
-  unit: string,
+  name: 'span' | 'accuracy' | 'steadiness',
+  before: number | null,
+  now: number | null,
 ): DeltaPart | null {
-  if (earlier === null || today === null) return null
-  return earlier === today
-    ? { similar: true, text: `${name} similar` }
-    : { similar: false, text: `${name} ${earlier} to ${today}${unit}` }
+  if (before === null || now === null) return null
+  if (before === now) return { similar: true, text: VOICEPRINT.similar(name) }
+  return {
+    similar: false,
+    text:
+      name === 'span'
+        ? VOICEPRINT.spanMoved(now, { before })
+        : VOICEPRINT.scoreMoved(name, { before, now }),
+  }
 }
 
 /**
@@ -131,19 +136,34 @@ export function formatDeltaLine(
   since: Date,
 ): string {
   const parts = [
-    deltaPart('span', baseline.semitones, current.semitones, ' semitones'),
-    deltaPart('accuracy', baseline.accuracy, current.accuracy, ''),
-    deltaPart('steadiness', baseline.steadiness, current.steadiness, ''),
+    deltaPart('span', baseline.semitones, current.semitones),
+    deltaPart('accuracy', baseline.accuracy, current.accuracy),
+    deltaPart('steadiness', baseline.steadiness, current.steadiness),
   ].filter((part): part is DeltaPart => part !== null)
   if (parts.length === 0) return ''
-  const day = since.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  })
+  const date = formatDate(since, { day: 'numeric', month: 'short' })
   if (parts.every((part) => part.similar)) {
-    return `Similar today to your run on ${day}`
+    return VOICEPRINT.sameAsLast({ date })
   }
-  return `Since ${day}: ${parts.map((part) => part.text).join(' · ')}`
+  const changes = parts.map((part) => part.text).join(' · ')
+  return VOICEPRINT.since({ date, changes })
+}
+
+/** A change line that is worded where it is drawn: over the results and on
+ *  the card. '' when the two runs share no reading. */
+export interface ChangeLine {
+  readonly text: string
+}
+
+export function changeSince(
+  before: StoredBaseline,
+  today: MirrorSummary,
+): ChangeLine {
+  return {
+    get text() {
+      return formatDeltaLine(before.summary, today, new Date(before.savedAt))
+    },
+  }
 }
 
 export function renderCard(
@@ -219,18 +239,7 @@ export function renderTwinFaceCard(input: {
   /** Swap the "your voice twin" caption for the run's data block —
    *  range, accuracy · steadiness and the pills (card option). */
   showData?: boolean
-  /** Structural slice of MirrorResult the data block reads — widened so a
-   *  stored voiceprint (summary numbers only) can rebuild the same card. */
-  result?: {
-    range: {
-      lowNote: string
-      highNote: string
-      semitones: number
-      voiceHint?: string | null
-    } | null
-    accuracy: { score: number } | null
-    steadiness: { score: number } | null
-  }
+  result?: CardReadings
   glides?: F0Frame[][]
 }): HTMLCanvasElement {
   const width = 1080
@@ -292,32 +301,30 @@ export function renderTwinFaceCard(input: {
   ctx.textAlign = 'center'
   if (input.showData === true && input.result !== undefined) {
     // Data block instead of the caption: the run's numbers over the twin.
-    const { range, accuracy, steadiness } = input.result
+    const { range } = input.result
     let y = height - 322
     if (range !== null) {
       ctx.font = '700 72px system-ui, sans-serif'
       ctx.fillStyle = '#f4f0ff'
-      ctx.fillText(`${range.lowNote} to ${range.highNote}`, width / 2, y)
+      ctx.fillText(cardNotes(range), width / 2, y)
       y += 58
       ctx.font = '600 38px system-ui, sans-serif'
       ctx.fillStyle = '#b9b3d6'
-      ctx.fillText(`RANGE · ${range.semitones} SEMITONES`, width / 2, y)
+      ctx.fillText(cardSpan(range), width / 2, y)
       y += 62
     }
-    const subStats: string[] = []
-    if (accuracy !== null) subStats.push(`ACCURACY ${accuracy.score}`)
-    if (steadiness !== null) subStats.push(`STEADINESS ${steadiness.score}`)
-    if (subStats.length > 0) {
+    const scores = cardScores(input.result)
+    if (scores !== '') {
       ctx.font = '600 42px system-ui, sans-serif'
       ctx.fillStyle = '#ddd7f2'
-      ctx.fillText(subStats.join('   ·   '), width / 2, y)
+      ctx.fillText(scores, width / 2, y)
       y += 62
     }
     const voiceHint = range?.voiceHint ?? null
     if (voiceHint !== null) {
       drawPillRow(
         ctx,
-        [voiceHint, `like ${input.legend}`],
+        cardPills(voiceHint, input.legend),
         width / 2,
         y,
         32,
@@ -329,7 +336,7 @@ export function renderTwinFaceCard(input: {
     const kickerY = height - 296
     ctx.font = '600 24px system-ui, sans-serif'
     ctx.fillStyle = '#8fa3ff'
-    const kicker = 'Y O U R   V O I C E   T W I N'
+    const kicker = cardKicker()
     ctx.fillText(kicker, width / 2, kickerY)
     const kickerHalf = ctx.measureText(kicker).width / 2 + 34
     drawSpark(ctx, width / 2 - kickerHalf, kickerY - 8, 11, '#8fa3ff')
@@ -346,11 +353,7 @@ export function renderTwinFaceCard(input: {
     if (input.voiceType !== null) {
       ctx.font = '600 26px system-ui, sans-serif'
       ctx.fillStyle = 'rgba(143, 163, 255, 0.8)'
-      ctx.fillText(
-        `${input.voiceType.toUpperCase()}   R A N G E`,
-        width / 2,
-        kickerY + 172,
-      )
+      ctx.fillText(cardTypeRange(input.voiceType), width / 2, kickerY + 172)
     }
   }
 
@@ -556,7 +559,7 @@ function drawStats(
   traceBottom: number,
   isStory: boolean,
 ): number {
-  const { range, accuracy, steadiness } = input.result
+  const { range } = input.result
   // The square format has less vertical room between the trace and the
   // footer, so it uses a tighter scale to avoid colliding with the wordmark.
   const s = isStory ? 1 : 0.82
@@ -565,14 +568,12 @@ function drawStats(
   const legend = input.legend ?? null
   const portrait = input.legendImage ?? null
   const voiceHint = range?.voiceHint ?? null
-  const subStats: string[] = []
-  if (accuracy) subStats.push(`ACCURACY ${accuracy.score}`)
-  if (steadiness) subStats.push(`STEADINESS ${steadiness.score}`)
+  const scores = cardScores(input.result)
 
   // Pre-walk the rows so the medallion can be sized to span the whole block.
   let yEnd = yStart
   if (range) yEnd += (74 + 92) * s
-  if (subStats.length > 0) yEnd += 96 * s
+  if (scores !== '') yEnd += 96 * s
   const yPills = voiceHint !== null ? yEnd : null
 
   // Revealed twin: a large medallion anchored at the bottom left, spanning
@@ -605,7 +606,7 @@ function drawStats(
   if (range) {
     fillFitted(
       ctx,
-      `${range.lowNote} to ${range.highNote}`,
+      cardNotes(range),
       700,
       84 * s,
       '#f4f0ff',
@@ -616,7 +617,7 @@ function drawStats(
     y += 74 * s
     fillFitted(
       ctx,
-      `RANGE · ${range.semitones} SEMITONES`,
+      cardSpan(range),
       600,
       44 * s,
       '#b9b3d6',
@@ -627,17 +628,8 @@ function drawStats(
     y += 92 * s
   }
 
-  if (subStats.length > 0) {
-    fillFitted(
-      ctx,
-      subStats.join('   ·   '),
-      600,
-      48 * s,
-      '#ddd7f2',
-      centerX,
-      y,
-      maxWidth,
-    )
+  if (scores !== '') {
+    fillFitted(ctx, scores, 600, 48 * s, '#ddd7f2', centerX, y, maxWidth)
     y += 96 * s
   }
 
@@ -646,7 +638,7 @@ function drawStats(
     // reveal (§ card declutter), so its name pill only appears when `legend`
     // is set. The backdrop variant (twin face card) already IS the portrait,
     // so it keeps the plain pill row.
-    const pills = legend !== null ? [voiceHint, `like ${legend}`] : [voiceHint]
+    const pills = cardPills(voiceHint, legend)
     drawPillRow(ctx, pills, centerX, y, Math.round(36 * s), s, maxWidth)
   }
 

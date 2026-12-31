@@ -18,74 +18,26 @@
 // everything").
 //
 // The H1 and the promise of each door are what the ads and the search pages
-// promise, so they are data here and pinned by MirrorLanding.test.tsx. Home's
-// weekly Check-up card opens the guided door with `?checkup=1`, and then the
-// eyebrow names the Check-up; the run that follows is the same one.
+// promise, so they are messages by the door's name (mirror-start.messages.ts)
+// and pinned by MirrorLanding.test.tsx. Home's weekly Check-up card opens the
+// guided door with `?checkup=1`, and then the eyebrow names the Check-up; the
+// run that follows is the same one.
 
 import type { JSX } from 'solid-js'
 import { EntryFaq } from '@/components/EntryFaq'
+import { CHECK_UP_NAME } from '@/lib/check-up/check-up-name.messages'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MirrorEntryIntent } from './entry-intent'
 import { trackFunnel } from './funnel'
 import { IconGlass } from './icons'
+import { MIRROR_START } from './mirror-start.messages'
 import { TrustInfo } from './TrustInfo'
 
-interface DoorCopy {
-  /** The H1, split so its payoff words can carry the brand gradient. The
-   *  full stop rides in `lit`: a span followed by text reads to some
-   *  assistive tech as two words ("vocal range ."). */
-  headline: { lead: string; lit: string }
-  /** The door's promise, one paragraph. */
-  lede: string
-  /** The one primary action. */
-  cta: string
-  howItWorks: string
-  /** What the primary action starts. */
-  mode: 'guided' | 'free'
-}
-
-const DOOR_COPY: Record<MirrorEntryIntent, DoorCopy> = {
-  'vocal-range': {
-    headline: { lead: 'Find your ', lit: 'vocal range.' },
-    lede: 'Glide from your lowest comfortable note to your highest comfortable note. Your result leads with both notes, your span in semitones and a broad voice-type guide; two short follow-ups add accuracy and steadiness.',
-    cta: 'Test my vocal range',
-    howItWorks: 'How the test works',
-    mode: 'guided',
-  },
-  // The voice-type test and the singer match say what their documents say,
-  // in their words (src/seo/entry-pages.ts): the run behind both is the
-  // guided one, so nothing here promises more than it measures.
-  'voice-type': {
-    headline: { lead: 'Find your ', lit: 'voice type.' },
-    lede: 'Glide from your lowest comfortable note to your highest comfortable note. Your result shows which of six voice types, from bass to soprano, your range overlaps most: a guide, not a verdict. Two short follow-ups add accuracy and steadiness.',
-    cta: 'Find my voice type',
-    howItWorks: 'How the test works',
-    mode: 'guided',
-  },
-  'singer-match': {
-    headline: { lead: 'Which singer has ', lit: 'your vocal range?' },
-    lede: 'Glide from your lowest comfortable note to your highest and back. We measure the notes you actually reach, place your range in one of six voice types and introduce a famous singer of that type, on a card you can keep or share.',
-    cta: 'Find my singer',
-    howItWorks: 'How the match works',
-    mode: 'guided',
-  },
-  'voice-mirror': {
-    headline: { lead: 'Meet your ', lit: 'voice twin.' },
-    lede: 'Sing a couple of short tasks. We find your range, name a legend of your voice type, then map your voice as a voiceprint you can share.',
-    cta: 'Find my voice twin',
-    howItWorks: 'How it works',
-    mode: 'guided',
-  },
-  // The open take: kept off the other doors so it cannot be picked by
-  // accident, but addressable for anyone (a creator brief, a link) pointed
-  // at /free-sing on purpose.
-  'free-sing': {
-    headline: { lead: 'Just ', lit: 'sing.' },
-    lede: 'Forty seconds of anything you like. Your shower song counts. No targets and no score: we measure the range you actually use, the note you keep coming back to, and how long your phrases run.',
-    cta: 'Just sing · 40 s',
-    howItWorks: 'How it works',
-    mode: 'free',
-  },
-}
+/** What a door's primary action starts. The open take has a door of its own:
+ *  kept off the others so it cannot be picked by accident, but addressable
+ *  for anyone (a creator brief, a link) pointed at /free-sing on purpose. */
+const modeOf = (door: MirrorEntryIntent): 'guided' | 'free' =>
+  door === 'free-sing' ? 'free' : 'guided'
 
 export interface MirrorLandingProps {
   entryIntent: MirrorEntryIntent
@@ -98,8 +50,6 @@ export interface MirrorLandingProps {
 /** The start screen: blocks in the page shell, the screen itself, the
  *  document's questions and the side door at the foot above the legal row. */
 export function MirrorLanding(props: MirrorLandingProps): JSX.Element {
-  const door = (): DoorCopy => DOOR_COPY[props.entryIntent]
-
   return (
     <>
       <section
@@ -108,27 +58,34 @@ export function MirrorLanding(props: MirrorLandingProps): JSX.Element {
       >
         <TrustInfo />
         <p class="mirror-eyebrow">
-          {props.checkup === true ? 'Weekly Check-up' : 'MercuryPitch'}
+          {props.checkup === true ? CHECK_UP_NAME.weekly : 'MercuryPitch'}
         </p>
         <h1 class="mirror-headline">
-          {door().headline.lead}
-          <span class="mirror-lit">{door().headline.lit}</span>
+          {/* The full stop rides in `lit`: a span followed by text reads to
+              some assistive tech as two words ("vocal range ."). */}
+          {withSlots(MIRROR_START.headline(props.entryIntent, slots('lit')), {
+            lit: () => (
+              <span class="mirror-lit">
+                {MIRROR_START.lit(props.entryIntent)}
+              </span>
+            ),
+          })}
         </h1>
-        <p class="mirror-lede">{door().lede}</p>
+        <p class="mirror-lede">{MIRROR_START.lede(props.entryIntent)}</p>
         <div class="mirror-start-actions">
           <button
             type="button"
             class="mirror-pill"
-            onClick={() => props.onStart(door().mode)}
+            onClick={() => props.onStart(modeOf(props.entryIntent))}
           >
-            {door().cta}
+            {MIRROR_START.start(props.entryIntent)}
           </button>
           <button
             type="button"
             class="mirror-quiet"
             onClick={() => props.onHowItWorks()}
           >
-            {door().howItWorks}
+            {MIRROR_START.howItWorks(props.entryIntent)}
           </button>
         </div>
       </section>
@@ -140,7 +97,7 @@ export function MirrorLanding(props: MirrorLandingProps): JSX.Element {
           onClick={() => trackFunnel('cta_glass_click')}
         >
           <IconGlass size={18} />
-          Break glass with your voice
+          {MIRROR_START.breakGlass}
         </a>
       </div>
     </>

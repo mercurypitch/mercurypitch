@@ -10,12 +10,19 @@
 // to say the singer "shares your voice type. That is yours now", which gave
 // the visitor a type from range alone (Find Your Pitch, Lesson 7 FACTS 69).
 
+import type { VoiceTypeName } from '@/lib/mirror/legend-catalog'
+import { BASS_BARITONE, voiceTypeBand } from '@/lib/mirror/legend-catalog'
+import { MIRROR_RUN } from './mirror-run.messages'
+
 /** "Freddie Mercury: a famous tenor, the voice type your range overlaps
  *  most. A broad guide, not a verdict." */
 export function twinPeekLine(legend: string, voiceType: string | null): string {
-  const singer =
-    voiceType === null
-      ? 'a famous singer of the voice type your range overlaps most'
-      : `a famous ${voiceType.toLowerCase()}, the voice type your range overlaps most`
-  return `${legend}: ${singer}. A broad guide, not a verdict.`
+  const type =
+    voiceType === BASS_BARITONE ? BASS_BARITONE : voiceTypeBand(voiceType)
+  return type === null
+    ? MIRROR_RUN.twinNoType({ singer: legend })
+    : MIRROR_RUN.twin({
+        singer: legend,
+        who: MIRROR_RUN.who(type.toLowerCase() as Lowercase<VoiceTypeName>),
+      })
 }

@@ -17,10 +17,13 @@
 import type { Component } from 'solid-js'
 import { createSignal, createUniqueId, ErrorBoundary, lazy, onMount, Show, Suspense, } from 'solid-js'
 import type { FeaturedPromo } from '@/db/services/billing-service'
+import { formatDay } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { GIFT_ARRIVES, GIFT_BODY, giftOfferLine, giftTitle, } from '@/lib/launch-gift-copy'
 import type * as PromoStoreModule from '@/stores/promo-store'
 import { askForAccount, asksForAccount, hostDidNotLoad, hostFailed, hostWanted, signUpAsked, } from './account-ask'
 import { trackFunnel } from './funnel'
+import { MIRROR_ACCOUNT } from './mirror-account.messages'
 
 type PromoStore = typeof PromoStoreModule
 
@@ -31,11 +34,7 @@ export function offerEndDay(expiresAt: string | null): string | null {
   if (expiresAt === null) return null
   const at = Date.parse(expiresAt)
   if (!Number.isFinite(at)) return null
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(at)
+  return formatDay(at, { day: 'numeric', month: 'long', timeZone: 'UTC' })
 }
 
 /** The ask, when this browser has no account. Renders nothing otherwise. */
@@ -70,12 +69,9 @@ const AccountAsk: Component = () => {
       data-testid="mirror-account-ask"
     >
       <h2 class="mirror-keep-title" id={titleId}>
-        Keep your voiceprints
+        {MIRROR_ACCOUNT.title}
       </h2>
-      <p class="mirror-keep-line">
-        A free account keeps every one you make, this one included, on any
-        device you sign in on.
-      </p>
+      <p class="mirror-keep-line">{MIRROR_ACCOUNT.body}</p>
       <Show when={gift()}>{(promo) => <GiftLine promo={promo()} />}</Show>
       {/* aria-disabled, not disabled: a disabled button drops focus to the
           page, and the dialog hands focus back to whatever held it as it
@@ -90,12 +86,11 @@ const AccountAsk: Component = () => {
           askForAccount()
         }}
       >
-        {signUpAsked() ? 'Opening…' : 'Create my free account'}
+        {signUpAsked() ? MIRROR_ACCOUNT.opening : MIRROR_ACCOUNT.create}
       </button>
       <Show when={hostFailed()}>
         <p class="mirror-keep-fine mirror-error" role="status">
-          The sign-up form didn't load. Check your connection and reload the
-          page; your voiceprint stays saved here.
+          {MIRROR_ACCOUNT.noForm}
         </p>
       </Show>
       <Show when={gift() !== null && !hostFailed()}>
@@ -113,14 +108,18 @@ const GiftLine: Component<{ promo: FeaturedPromo }> = (props) => {
   return (
     <div class="mirror-keep-gift" data-testid="mirror-account-gift">
       <p class="mirror-keep-gift-tag">
-        Launch gift
+        {MIRROR_ACCOUNT.gift}
         {/* The space stays outside the nowrap span, so the tag can still
             break before the date. */}
         <Show when={until()}>
           {(day) => (
             <>
               {' '}
-              <span class="mirror-keep-gift-until">· until {day()}</span>
+              <span class="mirror-keep-gift-until">
+                {withSlots(`· ${MIRROR_ACCOUNT.until(slots('date'))}`, {
+                  date: () => day(),
+                })}
+              </span>
             </>
           )}
         </Show>

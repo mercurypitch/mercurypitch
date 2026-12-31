@@ -20,8 +20,12 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import { IconChevron, IconSpark } from './icons'
 import { legendArt, LegendCaricature, legendTierSrc } from './LegendCaricature'
+import { MIRROR_RESULTS } from './mirror-results.messages'
+import { voiceTypeName } from './voice-type-name'
 
 export type RevealMode = 'flip' | 'lenticular'
 
@@ -109,12 +113,12 @@ export const RevealCard: Component<{
         onPointerLeave={onLeave}
         aria-label={
           !hasLegend()
-            ? (props.frontLabel ?? 'Your voiceprint')
+            ? (props.frontLabel ?? MIRROR_RESULTS.voiceprint)
             : props.revealed
-              ? 'Show your voiceprint'
+              ? MIRROR_RESULTS.showVoiceprint
               : props.frontLabel !== undefined
-                ? `${props.frontLabel}. Reveal your voice twin`
-                : 'Reveal your voice twin'
+                ? `${props.frontLabel}. ${MIRROR_RESULTS.reveal}`
+                : MIRROR_RESULTS.reveal
         }
       >
         <div class="mirror-reveal-inner">
@@ -152,7 +156,8 @@ export const RevealCard: Component<{
               </Show>
               <div class="mirror-legend-caption">
                 <span class="mirror-legend-kicker">
-                  <IconSpark size={10} /> your voice twin{' '}
+                  <IconSpark size={10} />
+                  {` ${VOICEPRINT.yourTwin} `}
                   <IconSpark size={10} />
                 </span>
                 <strong class="mirror-legend-name">{props.legend}</strong>
@@ -161,7 +166,9 @@ export const RevealCard: Component<{
                 </span>
                 <Show when={props.voiceType}>
                   <span class="mirror-legend-type">
-                    {props.voiceType} range
+                    {withSlots(VOICEPRINT.typeRange(slots('type')), {
+                      type: () => voiceTypeName(props.voiceType ?? ''),
+                    })}
                   </span>
                 </Show>
               </div>
@@ -212,7 +219,7 @@ export const RevealCard: Component<{
                 <IconSpark size={13} />
               </span>
               {props.mode === 'flip'
-                ? 'tap to meet your voice twin'
+                ? MIRROR_RESULTS.tapToMeet
                 : 'tap, then tilt, to meet your voice twin'}
             </p>
           }
@@ -220,16 +227,19 @@ export const RevealCard: Component<{
           <p class="mirror-reveal-hint revealed">
             <span
               class="mirror-chip mirror-voicechip"
-              title="A playful range match. Voice type and the legend you overlap with depend on more than range, so it stays a hint."
+              title={MIRROR_RESULTS.onlyAHint}
             >
-              {props.voiceType} · like {props.legend}
+              {withSlots(MIRROR_RESULTS.typeAndTwin(slots('type', 'singer')), {
+                type: () => voiceTypeName(props.voiceType ?? ''),
+                singer: () => props.legend,
+              })}
             </span>
             <button
               type="button"
               class="mirror-textbtn mirror-reveal-back"
               onClick={() => props.onToggle()}
             >
-              {props.mode === 'flip' ? 'flip back' : 'hide twin'}
+              {props.mode === 'flip' ? MIRROR_RESULTS.flipBack : 'hide twin'}
             </button>
           </p>
         </Show>

@@ -9,6 +9,7 @@
 `src/features/mirror/voiceprint-share.ts`,
 `src/components/account/VoiceSection.tsx`,
 `src/features/onboarding/FirstLight.tsx`, `src/features/mirror/MirrorApp.tsx`,
+`src/features/mirror/MirrorResults.tsx`,
 `src/features/mirror/account-ask.ts`, `src/features/mirror/MirrorAccountAsk.tsx`,
 `src/db/services/account-known.ts`,
 `src/features/voice-constellation/VoiceConstellationSurface.tsx`,
