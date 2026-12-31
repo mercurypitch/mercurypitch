@@ -65,6 +65,11 @@ export const HR: BannedList = [
   'možete',
   'imate',
   'pjevate',
+  'slušate',
+  'vježbate',
+  'trebate',
+  'znate',
+  '*ujete',
   'nemojte',
   '*ajte',
   'molim',
@@ -82,6 +87,10 @@ export const HR: BannedList = [
       'zaštite',
       'kredite',
       'upite',
+      'favorite',
+      'cjelovite',
+      'valovite',
+      'glasovite',
     ],
   },
 
@@ -114,7 +123,6 @@ export const HR: BannedList = [
   '*ao si',
   '*uo si',
   'si *uo',
-  'si *la',
   'nisi *ao',
   'nisi *io',
   'nisi *uo',
@@ -133,6 +141,7 @@ export const HR: BannedList = [
   { entry: 'si *io', unless: ['dio'] },
   { entry: 'si * *io', unless: ['dio'] },
   { entry: '*la si', unless: ['pola'] },
+  { entry: 'si *la', unless: ['pola'] },
   { entry: 'si * *la', unless: ['pola'] },
 
   // The same, in a state: ready, sure, signed in, subscribed.
@@ -149,12 +158,12 @@ export const HR: BannedList = [
   'si najbolji',
   'prvi si',
   'si prvi',
-  'sam* sebe',
 
   // A place, a day and a number pass: "Ti si na redu", "Svaki dan si bliže".
-  { entry: '*an si', unless: ['dan', 'izvan'] },
+  { entry: '*an si', unless: ['dan', 'izvan', 'jedan'] },
+  { entry: 'sam* sebe', unless: ['samo sebe'] },
   { entry: 'si *an', unless: ['dan', 'izvan', 'jedan'] },
-  { entry: 'si *na', unless: ['si na'] },
+  { entry: 'si *na', unless: ['si na', 'si tona', 'si raspona'] },
   { entry: 'nisi *na', unless: ['nisi na'] },
   { entry: 'jesi li *na', unless: ['jesi li na'] },
 
@@ -199,6 +208,12 @@ export const HR: BannedList = [
   'obavještenj*',
   'sedmic*',
   'savlada*',
+  'podešavanj*',
+  'spisak',
+  'sopstven*',
+  'učestv*',
+  'korišćenj*',
+  'vjerovatno',
   'nazad',
   'nalog*',
   'mejl*',
@@ -221,6 +236,12 @@ export const HR: BannedList = [
   '*aćeš',
   '*ićeš',
   '*ućeš',
+
+  // Two verbs with "da" between them, where Croatian has the infinitive.
+  'možeš da',
+  'moraš da',
+  'nemoj da',
+  'probaj da',
 
   // Before "ćeš" and "će" the infinitive drops its last letter.
   '*ati ćeš',
@@ -417,7 +438,8 @@ export const HR: BannedList = [
   'odbrojav*',
   'zuj*',
   'mumlja*',
-  'treper* us*',
+  'treper* usn*',
+  'treper* usan*',
   'kotrlja*',
   'lip trill*',
   'zagrij*',
