@@ -96,7 +96,7 @@ export const MESSAGES = registerCatalog(
     }),
     whatNote: 'Welcher Ton?',
     correct: 'Richtig!',
-    tryAgain: 'Noch mal',
+    tryAgain: 'Nicht ganz',
 
     // ── Melody ──
     melodyPhase: select({

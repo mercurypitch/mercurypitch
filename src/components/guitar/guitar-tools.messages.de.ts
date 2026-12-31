@@ -86,7 +86,7 @@ export const MESSAGES = registerCatalog(
     }),
     locked: 'Sitzt',
     ofTwo: select({ low: '{string} (tief)', high: '{string} (hoch)' }),
-    tuneString: '{string} anhören und stimmen',
+    tuneString: 'Saite {string} anhören und stimmen',
     toneOf: 'Referenzton für {string} abspielen',
 
     // ── The audio devices ──

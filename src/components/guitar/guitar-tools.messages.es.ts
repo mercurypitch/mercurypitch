@@ -93,7 +93,7 @@ export const MESSAGES = registerCatalog('i18n:guitar-tools.es', {
   }),
   locked: 'Lista',
   ofTwo: select({ low: '{string} (grave)', high: '{string} (aguda)' }),
-  tuneString: 'Oír y afinar {string}',
+  tuneString: 'Oír y afinar la cuerda {string}',
   toneOf: 'Oír el sonido de referencia de {string}',
 
   // ── The audio devices ──
