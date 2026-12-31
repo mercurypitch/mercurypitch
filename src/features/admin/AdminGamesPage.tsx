@@ -80,6 +80,7 @@ function draftToWriteInput(d: PackDraft): PartyPackWriteInput {
     description: d.description.trim(),
     schemaVersion: d.schemaVersion,
     items: d.items,
+    ...(d.revision > 0 ? { expectedRevision: d.revision } : {}),
   }
 }
 
@@ -106,16 +107,24 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     'all',
   )
   const [draft, setDraft] = createSignal<PackDraft | null>(null)
+  const [draftKey, setDraftKey] = createSignal(0)
   const [editingIndex, setEditingIndex] = createSignal<number | null>(null)
   const [dirty, setDirty] = createSignal(false)
+  const [composerDirty, setComposerDirty] = createSignal(false)
   const [banner, setBanner] = createSignal<{
     tone: 'ok' | 'error'
     text: string
     forbidden?: boolean
   } | null>(null)
+  let editEpoch = 0
+
+  const totalDirty = createMemo(() => dirty() || composerDirty())
+  const currentGameId = createMemo<PartyPackGameId>(
+    () => draft()?.gameId ?? 'quiz',
+  )
 
   createEffect(() => {
-    props.onDirtyChange?.(dirty())
+    props.onDirtyChange?.(totalDirty())
   })
 
   const filteredPacks = createMemo(() => {
@@ -130,7 +139,17 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     return d.items[idx] ?? null
   })
 
+  const switchDraftTo = (next: PackDraft | null, nextDirty: boolean): void => {
+    editEpoch += 1
+    setDraft(next)
+    setEditingIndex(null)
+    setComposerDirty(false)
+    setDirty(nextDirty)
+    setDraftKey((k) => k + 1)
+  }
+
   const loadPacks = async (keepSelectedId?: string | null): Promise<void> => {
+    const reqEpoch = editEpoch
     setLoading(true)
     const res = await fetchAdminGamePacks(props.adminKey)
     setLoading(false)
@@ -143,6 +162,8 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       return
     }
     setPacks(res.value)
+    // Never overwrite edits made while the refresh request was in flight.
+    if (editEpoch !== reqEpoch) return
     if (
       keepSelectedId !== undefined &&
       keepSelectedId !== null &&
@@ -150,12 +171,10 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     ) {
       const found = res.value.find((p) => p.id === keepSelectedId)
       if (found) {
-        setDraft(packToDraft(found))
-        setDirty(false)
+        switchDraftTo(packToDraft(found), false)
       }
     } else if (draft() === null && res.value.length > 0) {
-      setDraft(packToDraft(res.value[0]!))
-      setDirty(false)
+      switchDraftTo(packToDraft(res.value[0]!), false)
     }
   }
 
@@ -164,7 +183,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
   })
 
   const guardSwitch = (nextAction: () => void): void => {
-    if (!dirty()) {
+    if (!totalDirty()) {
       nextAction()
       return
     }
@@ -174,6 +193,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       confirmLabel: 'Discard changes',
       onConfirm: () => {
         setDirty(false)
+        setComposerDirty(false)
         nextAction()
       },
     })
@@ -182,28 +202,25 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
   const selectPack = (pack: PartyGamePack): void => {
     if (draft()?.id === pack.id) return
     guardSwitch(() => {
-      setDraft(packToDraft(pack))
-      setEditingIndex(null)
-      setDirty(false)
+      switchDraftTo(packToDraft(pack), false)
       setBanner(null)
     })
   }
 
   const createNew = (gameId: PartyPackGameId): void => {
     guardSwitch(() => {
-      setDraft(blankDraft(gameId))
-      setEditingIndex(null)
-      setDirty(true)
+      switchDraftTo(blankDraft(gameId), true)
       setBanner(null)
     })
   }
 
   const patchDraft = (updater: (prev: PackDraft) => PackDraft): void => {
+    editEpoch += 1
     setDraft((prev) => (prev === null ? null : updater(prev)))
     setDirty(true)
   }
 
-  const upsertPackInList = (saved: PartyGamePack): void => {
+  const upsertPackOnlyInList = (saved: PartyGamePack): void => {
     setPacks((prev) => {
       const idx = prev.findIndex((p) => p.id === saved.id)
       if (idx === -1) return [saved, ...prev]
@@ -211,6 +228,29 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       copy[idx] = saved
       return copy
     })
+  }
+
+  const syncDraftAfterMutation = (
+    saved: PartyGamePack,
+    reqDraftKey: number,
+    reqEpoch: number,
+    keepLocalEdits = false,
+  ): void => {
+    upsertPackOnlyInList(saved)
+    if (draftKey() !== reqDraftKey) return
+    if (keepLocalEdits || editEpoch !== reqEpoch) {
+      setDraft((prev) =>
+        prev === null
+          ? null
+          : {
+              ...prev,
+              id: saved.id,
+              status: saved.status,
+              revision: saved.revision,
+            },
+      )
+      return
+    }
     setDraft(packToDraft(saved))
     setDirty(false)
   }
@@ -225,6 +265,8 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       })
       return null
     }
+    const reqDraftKey = draftKey()
+    const reqEpoch = editEpoch
     setSaving(true)
     setBanner(null)
     const input = draftToWriteInput(current)
@@ -241,7 +283,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       })
       return null
     }
-    upsertPackInList(res.value)
+    syncDraftAfterMutation(res.value, reqDraftKey, reqEpoch)
     setBanner({
       tone: 'ok',
       text: `Saved "${res.value.title}" (rev ${res.value.revision}).`,
@@ -249,15 +291,50 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     return res.value
   }
 
-  const executePublishToggle = async (publish: boolean): Promise<void> => {
-    let targetId = draft()?.id ?? null
-    if (targetId === null || dirty()) {
-      const saved = await savePack()
-      if (saved === null) return
-      targetId = saved.id
+  const requestSave = (): void => {
+    const current = draft()
+    if (current === null) return
+    if (
+      current.status === 'published' &&
+      environment().kind !== 'development'
+    ) {
+      confirm.request({
+        title: 'Save changes to live pack?',
+        message: `"${current.title}" is currently published. Saving pushes these changes live on ${environment().label} within 60 seconds.`,
+        confirmLabel: 'Save live',
+        onConfirm: () => void savePack(),
+      })
+      return
     }
+    void savePack()
+  }
+
+  const executePublishToggle = async (publish: boolean): Promise<void> => {
+    const current = draft()
+    if (current === null) return
+    const reqDraftKey = draftKey()
+    let targetId = current.id
+    let targetRevision = current.revision > 0 ? current.revision : undefined
+
+    if (publish) {
+      if (targetId === null || dirty()) {
+        const saved = await savePack()
+        if (saved === null) return
+        targetId = saved.id
+        targetRevision = saved.revision
+      }
+    } else if (targetId === null) {
+      return
+    }
+
+    const reqEpoch = editEpoch
     setSaving(true)
-    const res = await publishAdminGamePack(props.adminKey, targetId, publish)
+    const res = await publishAdminGamePack(
+      props.adminKey,
+      targetId,
+      publish,
+      targetRevision,
+    )
     setSaving(false)
     if (!res.ok) {
       setBanner({
@@ -267,7 +344,8 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       })
       return
     }
-    upsertPackInList(res.value)
+    // Unpublishing never saves unsaved local edits live, so preserve them locally.
+    syncDraftAfterMutation(res.value, reqDraftKey, reqEpoch, !publish)
     setBanner({
       tone: 'ok',
       text: publish
@@ -313,9 +391,10 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     }
     const remaining = packs().filter((p) => p.id !== idToDelete)
     setPacks(remaining)
-    setDraft(remaining.length > 0 ? packToDraft(remaining[0]!) : null)
-    setEditingIndex(null)
-    setDirty(false)
+    switchDraftTo(
+      remaining.length > 0 ? packToDraft(remaining[0]!) : null,
+      false,
+    )
     setBanner({ tone: 'ok', text: `Deleted "${title}".` })
   }
 
@@ -323,8 +402,13 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     const current = draft()
     if (current === null) return
     if (current.id === null) {
-      setDraft(packs().length > 0 ? packToDraft(packs()[0]!) : null)
-      setDirty(false)
+      const fallback = packs()[0]
+      guardSwitch(() => {
+        switchDraftTo(
+          fallback !== undefined ? packToDraft(fallback) : null,
+          false,
+        )
+      })
       return
     }
     const idToDelete = current.id
@@ -346,21 +430,22 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     }
     const imported = parsed.draft
     guardSwitch(() => {
-      setDraft({
-        id: null,
-        gameId: imported.gameId,
-        locale: imported.locale,
-        title: imported.title,
-        slug: imported.slug,
-        slugManuallyEdited: false,
-        description: imported.description,
-        schemaVersion: imported.schemaVersion,
-        status: 'draft',
-        revision: 0,
-        items: imported.items,
-      })
-      setEditingIndex(null)
-      setDirty(true)
+      switchDraftTo(
+        {
+          id: null,
+          gameId: imported.gameId,
+          locale: imported.locale,
+          title: imported.title,
+          slug: imported.slug,
+          slugManuallyEdited: false,
+          description: imported.description,
+          schemaVersion: imported.schemaVersion,
+          status: 'draft',
+          revision: 0,
+          items: imported.items,
+        },
+        true,
+      )
       setBanner({
         tone: 'ok',
         text: `Imported "${imported.title}" (${imported.items.length} entries) as a new draft. Review and save when ready.`,
@@ -368,38 +453,42 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     })
   }
 
-  const handleCommitItem = (item: PartyPackItem): void => {
+  const handleCommitItem = (item: PartyPackItem): boolean => {
+    const current = draft()
+    if (current === null) return false
     const idx = editingIndex()
+    const isEdit = idx !== null && idx >= 0 && idx < current.items.length
+    if (!isEdit && current.items.length >= MAX_PARTY_PACK_ITEMS) {
+      setBanner({
+        tone: 'error',
+        text: `Maximum ${MAX_PARTY_PACK_ITEMS} entries per pack reached.`,
+      })
+      return false
+    }
     patchDraft((prev) => {
       const nextItems = [...prev.items]
-      if (idx !== null && idx >= 0 && idx < nextItems.length) {
-        nextItems[idx] = item
-      } else {
-        if (nextItems.length >= MAX_PARTY_PACK_ITEMS) {
-          setBanner({
-            tone: 'error',
-            text: `Maximum ${MAX_PARTY_PACK_ITEMS} entries per pack reached.`,
-          })
-          return prev
-        }
-        nextItems.push(item)
-      }
+      if (isEdit && idx !== null) nextItems[idx] = item
+      else nextItems.push(item)
       return { ...prev, items: nextItems }
     })
     setEditingIndex(null)
+    return true
   }
 
   const handleMoveItem = (index: number, delta: -1 | 1): void => {
     const target = index + delta
+    const current = draft()
+    if (current === null || target < 0 || target >= current.items.length) return
     patchDraft((prev) => {
-      if (target < 0 || target >= prev.items.length) return prev
       const nextItems = [...prev.items]
       const moved = nextItems[index]!
       nextItems[index] = nextItems[target]!
       nextItems[target] = moved
       return { ...prev, items: nextItems }
     })
-    setEditingIndex(null)
+    const curEdit = editingIndex()
+    if (curEdit === index) setEditingIndex(target)
+    else if (curEdit === target) setEditingIndex(index)
   }
 
   const handleRemoveItem = (index: number): void => {
@@ -407,7 +496,9 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       ...prev,
       items: prev.items.filter((_, i) => i !== index),
     }))
-    if (editingIndex() === index) setEditingIndex(null)
+    const curEdit = editingIndex()
+    if (curEdit === index) setEditingIndex(null)
+    else if (curEdit !== null && curEdit > index) setEditingIndex(curEdit - 1)
   }
 
   const exportCurrentPack = (): void => {
@@ -451,7 +542,10 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
             type="button"
             class={styles.subtleButton}
             disabled={loading()}
-            onClick={() => void loadPacks(draft()?.id)}
+            onClick={() => {
+              const keepId = draft()?.id
+              guardSwitch(() => void loadPacks(keepId))
+            }}
           >
             {loading() ? 'Refreshing...' : 'Refresh packs'}
           </button>
@@ -642,18 +736,20 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   onSchemaVersionChange={(schemaVersion) =>
                     patchDraft((prev) => ({ ...prev, schemaVersion }))
                   }
-                  onSave={() => void savePack()}
+                  onSave={() => requestSave()}
                   onPublishToggle={(pub) => requestPublishToggle(pub)}
                   onExport={exportCurrentPack}
                   onDelete={requestDelete}
                 />
 
                 <PackItemComposer
-                  gameId={current().gameId}
+                  draftKey={draftKey()}
+                  gameId={currentGameId()}
                   editingItem={editingItem()}
                   editingIndex={editingIndex()}
                   onCommit={handleCommitItem}
                   onCancelEdit={() => setEditingIndex(null)}
+                  onComposerDirtyChange={setComposerDirty}
                 />
 
                 <div class={styles.panel}>

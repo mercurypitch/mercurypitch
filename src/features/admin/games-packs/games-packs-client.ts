@@ -190,16 +190,27 @@ export function publishAdminGamePack(
   adminKey: string,
   id: string,
   publish: boolean,
+  expectedRevision?: number,
   fetcher: Fetcher = fetchNow,
 ): Promise<GamePacksApiResult<PartyGamePack>> {
   const action = publish ? 'publish' : 'unpublish'
+  const init: RequestInit =
+    expectedRevision !== undefined
+      ? {
+          method: 'POST',
+          headers: adminAuthHeaders(adminKey, {
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({ expectedRevision }),
+        }
+      : {
+          method: 'POST',
+          headers: adminAuthHeaders(adminKey),
+        }
   return callAdmin(
     adminKey,
     `${ADMIN_GAME_PACKS_PATH}/${encodeURIComponent(id)}/${action}`,
-    {
-      method: 'POST',
-      headers: adminAuthHeaders(adminKey),
-    },
+    init,
     (body) => (isRecord(body) ? readPack(body.pack) : null),
     fetcher,
   )

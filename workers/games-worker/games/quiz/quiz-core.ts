@@ -289,22 +289,40 @@ function assignBalancedTeams(players: QuizRoomPlayer[]): void {
   }
 }
 
+const MAX_LIVE_QUIZ_SESSION_ITEMS = 120
+
+function normPromptKey(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+function canUseLiveQuizQuestions(config: QuizConfig): boolean {
+  return (
+    config.customOnly !== true &&
+    config.preset === 'all' &&
+    config.selectedTopicIds.length === 0
+  )
+}
+
 function mergeLiveQuizQuestions(
   pool: QuizQuestion[],
   room: QuizRoomHost,
   session: QuizSessionState,
 ): QuizQuestion[] {
   const live = session.liveQuestions
-  if (!live || live.length === 0) return pool
-  if (
-    room.quizConfig.customOnly === true ||
-    room.quizConfig.preset !== 'all' ||
-    room.quizConfig.selectedTopicIds.length > 0
-  ) {
+  if (!live || live.length === 0 || !canUseLiveQuizQuestions(room.quizConfig)) {
     return pool
   }
-  const seen = new Set(pool.map((q) => q.id))
-  const extra = live.filter((q) => !seen.has(q.id))
+  const loadedTopicId = room.quizConfig.officialPackSlug
+    ? `live:${room.quizConfig.officialPackSlug}`
+    : ''
+  const seenIds = new Set(pool.map((q) => q.id))
+  const seenPrompts = new Set(pool.map((q) => normPromptKey(q.prompt)))
+  const extra = live.filter(
+    (q) =>
+      q.topicId !== loadedTopicId &&
+      !seenIds.has(q.id) &&
+      !seenPrompts.has(normPromptKey(q.prompt)),
+  )
   return extra.length > 0 ? [...pool, ...extra] : pool
 }
 
@@ -446,13 +464,20 @@ export function startQuizSession(
     room.contentPack ?? 'hr',
     room.locale ?? 'hr',
   )
+  const useLive =
+    liveExtra !== undefined &&
+    liveExtra.questions.length > 0 &&
+    canUseLiveQuizQuestions(room.quizConfig)
   const session: QuizSessionState = {
     usedQuestionIds: [],
     lastStealAtIndex: {},
     streaks: {},
-    ...(liveExtra && liveExtra.questions.length > 0
+    ...(useLive
       ? {
-          liveQuestions: liveExtra.questions,
+          liveQuestions: liveExtra.questions.slice(
+            0,
+            MAX_LIVE_QUIZ_SESSION_ITEMS,
+          ),
           liveTopicNames: liveExtra.topicNames,
         }
       : {}),

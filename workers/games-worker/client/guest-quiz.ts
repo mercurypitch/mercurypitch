@@ -287,9 +287,9 @@ function renderQuizHostSetup(room: PublicRoomState): string {
         </div>
       </details>
 
-      ${renderOfficialPacksFold('quiz', room.locale, room.contentPack, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
+      ${renderOfficialPacksFold('quiz', room.locale, room.contentPack, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true, cfg.officialPackId)}
 
-      ${renderHostCollectionsFold('quiz', room.locale, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
+      ${renderHostCollectionsFold('quiz', room.locale, cfg.officialPackId ? undefined : cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
 
       <details class="fold" data-fold="quiz-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(copy.quiz.customQuestionTitle)} (${cfg.customQuestions.length})</summary>

@@ -87,6 +87,46 @@ function notFound(respond: Respond): Response {
   )
 }
 
+function revisionConflict(respond: Respond): Response {
+  return respond(
+    {
+      error:
+        'This pack was updated elsewhere (revision mismatch). Refresh packs before saving.',
+    },
+    { status: 409, headers: NO_STORE },
+  )
+}
+
+async function readOptionalExpectedRevision(
+  request: Request,
+  respond: Respond,
+): Promise<{ revision: number | undefined } | { error: Response }> {
+  let raw: string
+  try {
+    raw = await request.text()
+  } catch {
+    return { error: badRequest(respond, 'Invalid JSON body') }
+  }
+  if (raw.trim() === '') return { revision: undefined }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw) as unknown
+  } catch {
+    return { error: badRequest(respond, 'Invalid JSON body') }
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { error: badRequest(respond, 'Body must be a JSON object') }
+  }
+  const rev = (parsed as { expectedRevision?: unknown }).expectedRevision
+  if (rev === undefined) return { revision: undefined }
+  if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 1) {
+    return {
+      error: badRequest(respond, 'expectedRevision must be a positive integer'),
+    }
+  }
+  return { revision: rev }
+}
+
 function parseStoredItems(
   gameId: PartyPackGameId,
   rawJson: string,
@@ -384,27 +424,37 @@ async function updateAdminPack(
   }
 
   const now = new Date().toISOString()
+  let changes = 0
   try {
-    await env.DB.prepare(
-      `UPDATE party_game_packs
-          SET slug = ?, game_id = ?, locale = ?, title = ?, description = ?,
-              schema_version = ?, revision = revision + 1, items_json = ?,
-              updated_at = ?, updated_by = ?
-        WHERE id = ?`,
-    )
-      .bind(
-        v.slug,
-        v.gameId,
-        v.locale,
-        v.title,
-        v.description,
-        v.schemaVersion,
-        JSON.stringify(v.items),
-        now,
-        actor,
-        id,
-      )
+    const sql =
+      v.expectedRevision !== undefined
+        ? `UPDATE party_game_packs
+              SET slug = ?, game_id = ?, locale = ?, title = ?, description = ?,
+                  schema_version = ?, revision = revision + 1, items_json = ?,
+                  updated_at = ?, updated_by = ?
+            WHERE id = ? AND revision = ?`
+        : `UPDATE party_game_packs
+              SET slug = ?, game_id = ?, locale = ?, title = ?, description = ?,
+                  schema_version = ?, revision = revision + 1, items_json = ?,
+                  updated_at = ?, updated_by = ?
+            WHERE id = ?`
+    const binds: (string | number | null)[] = [
+      v.slug,
+      v.gameId,
+      v.locale,
+      v.title,
+      v.description,
+      v.schemaVersion,
+      JSON.stringify(v.items),
+      now,
+      actor,
+      id,
+      ...(v.expectedRevision !== undefined ? [v.expectedRevision] : []),
+    ]
+    const res = await env.DB.prepare(sql)
+      .bind(...binds)
       .run()
+    changes = res.meta.changes ?? 0
   } catch (err) {
     if (isUniqueConstraintError(err)) {
       return respond(
@@ -413,6 +463,15 @@ async function updateAdminPack(
       )
     }
     throw err
+  }
+
+  if (changes === 0 && v.expectedRevision !== undefined) {
+    const check = await env.DB.prepare(
+      `SELECT id FROM party_game_packs WHERE id = ?`,
+    )
+      .bind(id)
+      .first<{ id: string }>()
+    return check === null ? notFound(respond) : revisionConflict(respond)
   }
 
   const updated = await env.DB.prepare(
@@ -427,16 +486,28 @@ async function updateAdminPack(
 async function setPackPublishStatus(
   id: string,
   publish: boolean,
+  request: Request,
   env: Env,
   respond: Respond,
   actor: string | null,
 ): Promise<Response> {
+  const revCheck = await readOptionalExpectedRevision(request, respond)
+  if ('error' in revCheck) return revCheck.error
+  const expectedRevision = revCheck.revision
+
   const existing = await env.DB.prepare(
     `SELECT ${COLUMNS} FROM party_game_packs WHERE id = ?`,
   )
     .bind(id)
     .first<PackDbRow>()
   if (existing === null) return notFound(respond)
+
+  if (
+    expectedRevision !== undefined &&
+    existing.revision !== expectedRevision
+  ) {
+    return revisionConflict(respond)
+  }
 
   const current = toAdminPack(existing)
   if (publish && current.items.length === 0) {
@@ -446,23 +517,36 @@ async function setPackPublishStatus(
     )
   }
   const now = new Date().toISOString()
-  if (publish) {
-    await env.DB.prepare(
-      `UPDATE party_game_packs
-          SET status = 'published', revision = revision + 1,
-              published_at = ?, updated_at = ?, updated_by = ?
-        WHERE id = ?`,
+  const whereClause =
+    expectedRevision !== undefined
+      ? 'WHERE id = ? AND revision = ?'
+      : 'WHERE id = ?'
+  const whereBinds =
+    expectedRevision !== undefined ? [id, expectedRevision] : [id]
+  const res = publish
+    ? await env.DB.prepare(
+        `UPDATE party_game_packs
+            SET status = 'published', revision = revision + 1,
+                published_at = ?, updated_at = ?, updated_by = ?
+          ${whereClause}`,
+      )
+        .bind(now, now, actor, ...whereBinds)
+        .run()
+    : await env.DB.prepare(
+        `UPDATE party_game_packs
+            SET status = 'draft', revision = revision + 1,
+                updated_at = ?, updated_by = ?
+          ${whereClause}`,
+      )
+        .bind(now, actor, ...whereBinds)
+        .run()
+  if ((res.meta.changes ?? 0) === 0 && expectedRevision !== undefined) {
+    const check = await env.DB.prepare(
+      `SELECT id FROM party_game_packs WHERE id = ?`,
     )
-      .bind(now, now, actor, id)
-      .run()
-  } else {
-    await env.DB.prepare(
-      `UPDATE party_game_packs
-          SET status = 'draft', updated_at = ?, updated_by = ?
-        WHERE id = ?`,
-    )
-      .bind(now, actor, id)
-      .run()
+      .bind(id)
+      .first<{ id: string }>()
+    return check === null ? notFound(respond) : revisionConflict(respond)
   }
   const updated = await env.DB.prepare(
     `SELECT ${COLUMNS} FROM party_game_packs WHERE id = ?`,
@@ -527,6 +611,7 @@ async function handleAdminItemRoute(
     return setPackPublishStatus(
       id,
       action === 'publish',
+      request,
       env,
       respond,
       admin.accessIdentity?.subject ?? null,

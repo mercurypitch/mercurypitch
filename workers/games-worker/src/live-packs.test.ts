@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchLiveGamePacks, livePacksToDebatePool, livePacksToQuizPool, resetLivePacksCache, } from './live-packs'
+import type { GamesEnv } from './env'
+import gamesWorker from './index'
+import { fetchLiveGamePacks, fetchLiveGamePacksResult, livePacksToDebatePool, livePacksToQuizPool, resetLivePacksCache, summarizeLivePacks, } from './live-packs'
 
 afterEach(() => {
   resetLivePacksCache()
@@ -103,12 +105,113 @@ describe('live-packs fetcher and pool converters', () => {
     ).toBe('"tag-1"')
   })
 
-  it('falls back gracefully to cached packs or empty list on network errors', async () => {
+  it('caches failures briefly, throttles forceRefresh, and never shares hung promises across callers', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const failing = vi.fn().mockRejectedValue(new Error('offline'))
-    const packs = await fetchLiveGamePacks('https://api-down.test', {
+
+    const first = await fetchLiveGamePacksResult('https://api-down.test', {
       fetcher: failing as unknown as typeof fetch,
+      nowMs: 1_000,
     })
-    expect(packs).toEqual([])
+    expect(first).toEqual({ ok: false, packs: [] })
+    expect(failing).toHaveBeenCalledTimes(1)
+
+    // Within failure cooldown (15s), second call returns cached failure without hitting network
+    const second = await fetchLiveGamePacksResult('https://api-down.test', {
+      fetcher: failing as unknown as typeof fetch,
+      nowMs: 5_000,
+    })
+    expect(second).toEqual({ ok: false, packs: [] })
+    expect(failing).toHaveBeenCalledTimes(1)
+
+    // forceRefresh within 10s cooldown is throttled
+    await fetchLiveGamePacksResult('https://api-down.test', {
+      forceRefresh: true,
+      fetcher: failing as unknown as typeof fetch,
+      nowMs: 6_000,
+    })
+    expect(failing).toHaveBeenCalledTimes(1)
+
+    // After 10s cooldown, forceRefresh retries upstream
+    await fetchLiveGamePacksResult('https://api-down.test', {
+      forceRefresh: true,
+      fetcher: failing as unknown as typeof fetch,
+      nowMs: 12_000,
+    })
+    expect(failing).toHaveBeenCalledTimes(2)
+    warnSpy.mockRestore()
+  })
+
+  it('serves /api/games/live-packs with metadata + itemCount (never answers) and 503 on cold upstream outage', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const env = {
+      APP_API: 'https://api-route.test',
+      GAMES_DEV_FEATURES: '1',
+    } as unknown as GamesEnv
+
+    const fetchStub = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            schemaVersion: 1,
+            updatedAt: '2026-12-30T10:00:00.000Z',
+            packs: [
+              {
+                id: 'p-live',
+                slug: 'secret-answers',
+                gameId: 'quiz',
+                locale: 'hr',
+                title: 'Tajni Kviz',
+                description: 'Opis',
+                schemaVersion: 1,
+                revision: 1,
+                items: [
+                  {
+                    id: 'q1',
+                    kind: 'choice',
+                    prompt: 'Tajno pitanje?',
+                    options: ['Odgovor A', 'Odgovor B'],
+                    correctIndex: 1,
+                    hint: 'Hint',
+                  },
+                ],
+                publishedAt: '2026-12-30T10:00:00.000Z',
+                updatedAt: '2026-12-30T10:00:00.000Z',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+
+    // Cold upstream outage -> 503 no-store (never cacheable 200 [])
+    const outage = await gamesWorker.fetch(
+      new Request('https://games.test/api/games/live-packs'),
+      env,
+    )
+    expect(outage.status).toBe(503)
+    expect(outage.headers.get('Cache-Control')).toBe('no-store')
+
+    // After resetting cache, live endpoint returns summary with itemCount and NO items/answers
+    resetLivePacksCache()
+    const okRes = await gamesWorker.fetch(
+      new Request('https://games.test/api/games/live-packs?gameId=quiz'),
+      env,
+    )
+    expect(okRes.status).toBe(200)
+    const body = (await okRes.json()) as {
+      packs: Array<Record<string, unknown>>
+    }
+    expect(body.packs).toHaveLength(1)
+    expect(body.packs[0]?.itemCount).toBe(1)
+    expect('items' in (body.packs[0] ?? {})).toBe(false)
+    expect(JSON.stringify(body)).not.toContain('Odgovor B')
+    expect(summarizeLivePacks([])).toEqual([])
+
+    fetchStub.mockRestore()
+    warnSpy.mockRestore()
   })
 
   it('converts published quiz and debate packs into namespaced pools', () => {

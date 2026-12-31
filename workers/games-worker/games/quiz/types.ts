@@ -175,8 +175,12 @@ export interface QuizConfig {
   customQuestions: CustomQuizQuestion[]
   /** When true (and customQuestions is non-empty), draw only from custom questions. */
   customOnly?: boolean
-  /** Name of the currently loaded custom collection, if any. */
+  /** Name of the currently loaded custom collection or official pack, if any. */
   collectionTitle?: string
+  /** Set when the loaded collection came from an official published DB pack. */
+  officialPackId?: string
+  /** Slug of the loaded official DB pack (used to avoid duplicates in Mix mode). */
+  officialPackSlug?: string
 }
 
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {

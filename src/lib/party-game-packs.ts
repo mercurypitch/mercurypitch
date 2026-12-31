@@ -76,6 +76,21 @@ export interface PublicPartyGamePack {
   updatedAt: string
 }
 
+/** Lobby-safe metadata projection (omits items & answers). */
+export interface PublicPartyGamePackSummary {
+  id: string
+  slug: string
+  gameId: PartyPackGameId
+  locale: PartyPackLocale
+  title: string
+  description: string
+  schemaVersion: number
+  revision: number
+  itemCount: number
+  publishedAt: string | null
+  updatedAt: string
+}
+
 export interface PublicPartyGamePacksResponse {
   schemaVersion: number
   updatedAt: string | null
@@ -90,6 +105,7 @@ export interface PartyPackWriteInput {
   description: string
   schemaVersion: number
   items: PartyPackItem[]
+  expectedRevision?: number
 }
 
 export interface PartyPackImportDraft {
@@ -137,6 +153,7 @@ export function normalizePackSlug(raw: unknown, fallback = 'pack'): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 64)
+    .replace(/-+$/g, '')
   return cleaned !== '' ? cleaned : 'pack'
 }
 
@@ -157,6 +174,29 @@ export function parseSchemaVersionParam(
   return num
 }
 
+/** Computes safe slider bounds that always include `answer` (works for negative, 0, and positive). */
+export function computeEstimateBounds(
+  answer: number,
+  rawMin?: number,
+  rawMax?: number,
+): { min: number; max: number } {
+  const span = Math.max(Math.abs(answer) * 0.75, 10)
+  const autoMin =
+    answer > 0 ? Math.floor(answer * 0.25) : Math.floor(answer - span)
+  const autoMax =
+    answer > 0
+      ? Math.ceil(Math.max(answer * 2, answer + 10))
+      : Math.ceil(answer + span)
+  let min =
+    typeof rawMin === 'number' && Number.isFinite(rawMin) ? rawMin : autoMin
+  let max =
+    typeof rawMax === 'number' && Number.isFinite(rawMax) ? rawMax : autoMax
+  if (min > answer) min = Math.floor(Math.min(answer, autoMin))
+  if (max < answer) max = Math.ceil(Math.max(answer, autoMax))
+  if (max <= min) max = Math.ceil(min + Math.max(span, 10))
+  return { min, max }
+}
+
 function sanitizeEstimateQuizItem(
   r: Record<string, unknown>,
   base: { id: string; prompt: string; hint: string; explanation: string },
@@ -164,14 +204,11 @@ function sanitizeEstimateQuizItem(
   const answer =
     typeof r.answer === 'number' && Number.isFinite(r.answer) ? r.answer : NaN
   if (!Number.isFinite(answer)) return null
-  const min =
-    typeof r.min === 'number' && Number.isFinite(r.min)
-      ? r.min
-      : Math.floor(answer * 0.25)
-  const max =
-    typeof r.max === 'number' && Number.isFinite(r.max) && r.max > min
-      ? r.max
-      : Math.ceil(Math.max(answer * 2, min + 10))
+  const { min, max } = computeEstimateBounds(
+    answer,
+    typeof r.min === 'number' ? r.min : undefined,
+    typeof r.max === 'number' ? r.max : undefined,
+  )
   return {
     ...base,
     kind: 'estimate',
@@ -188,19 +225,23 @@ function sanitizeChoiceQuizItem(
   base: { id: string; prompt: string; hint: string; explanation: string },
 ): PartyPackQuizItem | null {
   const need = kind === 'two_lies' ? 3 : 4
-  const opts = Array.isArray(r.options)
-    ? r.options
-        .map((o) => cleanStr(o, 120))
-        .filter((o) => o !== '')
-        .slice(0, need)
-    : []
-  if (opts.length < 2) return null
+  const minOpts = kind === 'two_lies' ? 3 : 2
+  if (!Array.isArray(r.options)) return null
   const rawCi =
-    typeof r.correctIndex === 'number' && Number.isFinite(r.correctIndex)
-      ? Math.round(r.correctIndex)
-      : 0
-  const correctIndex = Math.max(0, Math.min(opts.length - 1, rawCi))
-  return { ...base, kind, options: opts, correctIndex }
+    typeof r.correctIndex === 'number' && Number.isInteger(r.correctIndex)
+      ? r.correctIndex
+      : -1
+  if (rawCi < 0 || rawCi >= r.options.length) return null
+  const opts: string[] = []
+  let mappedCorrect = -1
+  for (let i = 0; i < r.options.length && opts.length < need; i += 1) {
+    const val = cleanStr(r.options[i], 120)
+    if (val === '') continue
+    if (i === rawCi) mappedCorrect = opts.length
+    opts.push(val)
+  }
+  if (opts.length < minOpts || mappedCorrect === -1) return null
+  return { ...base, kind, options: opts, correctIndex: mappedCorrect }
 }
 
 export function sanitizePartyQuizItem(
@@ -277,7 +318,11 @@ export function sanitizePartyPackItems(
         : sanitizePartyDebateItem(rawItems[i], fallbackId)
     if (item === null) continue
     let uniqueId = item.id
-    if (seen.has(uniqueId)) uniqueId = `${item.id}-${out.length + 1}`
+    let suffix = 2
+    while (seen.has(uniqueId)) {
+      uniqueId = `${item.id}-${suffix}`
+      suffix += 1
+    }
     seen.add(uniqueId)
     out.push({ ...item, id: uniqueId })
   }
@@ -290,10 +335,16 @@ function parseWriteSchemaVersion(raw: unknown): number | null {
     typeof raw !== 'number' ||
     !Number.isInteger(raw) ||
     raw < 1 ||
-    raw > MAX_PARTY_PACK_SCHEMA_VERSION
+    raw > PARTY_GAME_PACKS_SCHEMA_VERSION
   ) {
     return null
   }
+  return raw
+}
+
+function parseExpectedRevision(raw: unknown): number | undefined | null {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1) return null
   return raw
 }
 
@@ -324,8 +375,12 @@ export function parsePartyPackWrite(
   if (schemaVersion === null) {
     return {
       ok: false,
-      error: `schemaVersion must be an integer between 1 and ${MAX_PARTY_PACK_SCHEMA_VERSION}`,
+      error: `schemaVersion must be an integer between 1 and ${PARTY_GAME_PACKS_SCHEMA_VERSION}`,
     }
+  }
+  const expectedRevision = parseExpectedRevision(raw.expectedRevision)
+  if (expectedRevision === null) {
+    return { ok: false, error: 'expectedRevision must be a positive integer' }
   }
   if (raw.items !== undefined && !Array.isArray(raw.items)) {
     return { ok: false, error: 'items must be an array' }
@@ -346,6 +401,7 @@ export function parsePartyPackWrite(
       description,
       schemaVersion,
       items,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
     },
   }
 }

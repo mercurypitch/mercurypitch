@@ -7,7 +7,7 @@
 // live without redeploying games-worker. Uses an isolate-level 60s cache with
 // ETag revalidation and fails open to cached/empty packs if the API is offline.
 
-import type { PartyPackDebateItem, PartyPackGameId, PartyPackLocale, PartyPackQuizItem, PublicPartyGamePack, } from '../../../src/lib/party-game-packs'
+import type { PartyPackDebateItem, PartyPackGameId, PartyPackLocale, PartyPackQuizItem, PublicPartyGamePack, PublicPartyGamePackSummary, } from '../../../src/lib/party-game-packs'
 import { isPartyPackGameId, isPartyPackLocale, MAX_PARTY_PACK_ITEMS, PARTY_GAME_PACKS_SCHEMA_VERSION, PUBLIC_GAME_PACKS_PATH, sanitizePartyPackItems, } from '../../../src/lib/party-game-packs'
 import type { DebatePrompt } from '../games/debate/types'
 import { customToQuestion } from '../games/quiz/quiz-custom'
@@ -15,21 +15,32 @@ import type { CustomQuizQuestion, QuizQuestion } from '../games/quiz/types'
 import type { GamesLocale } from './i18n'
 
 const CACHE_TTL_MS = 60_000
+const FAILURE_CACHE_TTL_MS = 15_000
+const FORCE_REFRESH_MIN_AGE_MS = 10_000
 const FETCH_TIMEOUT_MS = 3_000
+export const MAX_LIVE_SESSION_ITEMS = 120
 
 interface CacheEntry {
   packs: PublicPartyGamePack[]
   etag: string | null
+  fetchedAt: number
   expiresAt: number
+  ok: boolean
 }
 
+export interface LivePacksFetchResult {
+  readonly ok: boolean
+  readonly packs: PublicPartyGamePack[]
+}
+
+// Cache only resolved data — never share an in-flight Promise across requests
+// in a Cloudflare Workers isolate, because cancelling the originating request
+// aborts its I/O and would hang any other request awaiting that promise.
 const cacheByApi = new Map<string, CacheEntry>()
-const inFlightByApi = new Map<string, Promise<PublicPartyGamePack[]>>()
 
 /** Clears the isolate cache (intended for tests). */
 export function resetLivePacksCache(): void {
   cacheByApi.clear()
-  inFlightByApi.clear()
 }
 
 function normalizeApiBase(apiBase: string): string {
@@ -86,12 +97,30 @@ function parseRemotePacks(raw: unknown): PublicPartyGamePack[] | null {
   return out
 }
 
+function recordFailure(
+  base: string,
+  prev: CacheEntry | undefined,
+  nowMs: number,
+  reason: string,
+): LivePacksFetchResult {
+  console.warn(`[games-worker] live-packs upstream failed (${reason})`)
+  const fallback = prev?.packs ?? []
+  cacheByApi.set(base, {
+    packs: fallback,
+    etag: prev?.etag ?? null,
+    fetchedAt: nowMs,
+    expiresAt: nowMs + FAILURE_CACHE_TTL_MS,
+    ok: false,
+  })
+  return { ok: false, packs: fallback }
+}
+
 async function fetchFromDbWorker(
   base: string,
   prev: CacheEntry | undefined,
   fetcher: typeof fetch,
   nowMs: number,
-): Promise<PublicPartyGamePack[]> {
+): Promise<LivePacksFetchResult> {
   const url = `${base}${PUBLIC_GAME_PACKS_PATH}?schemaVersion=${PARTY_GAME_PACKS_SCHEMA_VERSION}`
   const headers: Record<string, string> = {}
   if (prev?.etag) headers['If-None-Match'] = prev.etag
@@ -105,23 +134,59 @@ async function fetchFromDbWorker(
       signal: controller.signal,
     })
     if (res.status === 304 && prev !== undefined) {
-      cacheByApi.set(base, { ...prev, expiresAt: nowMs + CACHE_TTL_MS })
-      return prev.packs
+      cacheByApi.set(base, {
+        ...prev,
+        fetchedAt: nowMs,
+        expiresAt: nowMs + CACHE_TTL_MS,
+        ok: true,
+      })
+      return { ok: true, packs: prev.packs }
     }
-    if (!res.ok) return prev?.packs ?? []
+    if (!res.ok) return recordFailure(base, prev, nowMs, `HTTP ${res.status}`)
     const parsed = parseRemotePacks(await res.json())
-    if (parsed === null) return prev?.packs ?? []
+    if (parsed === null) {
+      return recordFailure(base, prev, nowMs, 'invalid payload')
+    }
     cacheByApi.set(base, {
       packs: parsed,
       etag: res.headers.get('ETag'),
+      fetchedAt: nowMs,
       expiresAt: nowMs + CACHE_TTL_MS,
+      ok: true,
     })
-    return parsed
-  } catch {
-    return prev?.packs ?? []
+    return { ok: true, packs: parsed }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return recordFailure(base, prev, nowMs, msg)
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** Fetches live published packs compatible with this worker's schema version, with status. */
+export async function fetchLiveGamePacksResult(
+  apiBase: string,
+  options: {
+    forceRefresh?: boolean
+    fetcher?: typeof fetch
+    nowMs?: number
+  } = {},
+): Promise<LivePacksFetchResult> {
+  const base = normalizeApiBase(apiBase)
+  if (base === '') return { ok: true, packs: [] }
+  const nowMs = options.nowMs ?? Date.now()
+  const cached = cacheByApi.get(base)
+  if (cached !== undefined) {
+    const withinNormalTtl = !options.forceRefresh && nowMs < cached.expiresAt
+    const withinRefreshCooldown =
+      options.forceRefresh === true &&
+      nowMs - cached.fetchedAt < FORCE_REFRESH_MIN_AGE_MS
+    if (withinNormalTtl || withinRefreshCooldown) {
+      return { ok: cached.ok, packs: cached.packs }
+    }
+  }
+  const fetcher = options.fetcher ?? fetch
+  return fetchFromDbWorker(base, cached, fetcher, nowMs)
 }
 
 /** Fetches live published packs compatible with this worker's schema version. */
@@ -133,28 +198,26 @@ export async function fetchLiveGamePacks(
     nowMs?: number
   } = {},
 ): Promise<PublicPartyGamePack[]> {
-  const base = normalizeApiBase(apiBase)
-  if (base === '') return []
-  const nowMs = options.nowMs ?? Date.now()
-  const cached = cacheByApi.get(base)
-  if (
-    !options.forceRefresh &&
-    cached !== undefined &&
-    nowMs < cached.expiresAt
-  ) {
-    return cached.packs
-  }
-  const existing = inFlightByApi.get(base)
-  if (existing !== undefined && !options.forceRefresh) return existing
+  return (await fetchLiveGamePacksResult(apiBase, options)).packs
+}
 
-  const fetcher = options.fetcher ?? fetch
-  const promise = fetchFromDbWorker(base, cached, fetcher, nowMs).finally(
-    () => {
-      if (inFlightByApi.get(base) === promise) inFlightByApi.delete(base)
-    },
-  )
-  inFlightByApi.set(base, promise)
-  return promise
+/** Projects full packs down to lobby-safe metadata (no items or answers). */
+export function summarizeLivePacks(
+  packs: readonly PublicPartyGamePack[],
+): PublicPartyGamePackSummary[] {
+  return packs.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    gameId: p.gameId,
+    locale: p.locale,
+    title: p.title,
+    description: p.description,
+    schemaVersion: p.schemaVersion,
+    revision: p.revision,
+    itemCount: p.items.length,
+    publishedAt: p.publishedAt,
+    updatedAt: p.updatedAt,
+  }))
 }
 
 export function filterLivePacks(
@@ -181,9 +244,11 @@ export function livePacksToQuizPool(
   const topicNames: Record<string, string> = {}
   const seen = new Set<string>()
   for (const pack of matching) {
+    if (questions.length >= MAX_LIVE_SESSION_ITEMS) break
     const topicId = `live:${pack.slug}`
     topicNames[topicId] = pack.title
     for (const raw of pack.items) {
+      if (questions.length >= MAX_LIVE_SESSION_ITEMS) break
       const qItem = raw as PartyPackQuizItem
       const q = customToQuestion(qItem as CustomQuizQuestion, locale)
       const uniqueId = `live:${pack.slug}:${q.id}`
@@ -236,8 +301,10 @@ export function livePacksToDebatePool(
   const out: { prompt: DebatePrompt; topicName: string }[] = []
   const seen = new Set<string>()
   for (const pack of matching) {
+    if (out.length >= MAX_LIVE_SESSION_ITEMS) break
     const topicId = `live:${pack.slug}`
     for (const raw of pack.items) {
+      if (out.length >= MAX_LIVE_SESSION_ITEMS) break
       const item = raw as PartyPackDebateItem
       const uniqueId = `live:${pack.slug}:${item.id}`
       if (seen.has(uniqueId)) continue
@@ -261,4 +328,26 @@ export function livePacksToDebatePool(
     }
   }
   return out
+}
+
+export function roomNeedsLivePacks(room: {
+  gameId: PartyPackGameId
+  quizConfig: {
+    customOnly?: boolean
+    preset: string
+    selectedTopicIds: readonly string[]
+  }
+  debateConfig: { customOnly?: boolean; selectedTopicIds: readonly string[] }
+}): boolean {
+  if (room.gameId === 'quiz') {
+    return (
+      room.quizConfig.customOnly !== true &&
+      room.quizConfig.preset === 'all' &&
+      room.quizConfig.selectedTopicIds.length === 0
+    )
+  }
+  return (
+    room.debateConfig.customOnly !== true &&
+    room.debateConfig.selectedTopicIds.length === 0
+  )
 }

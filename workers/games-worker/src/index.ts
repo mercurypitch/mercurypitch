@@ -13,7 +13,7 @@ import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../p
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import { GameRoom } from './game-room'
-import { fetchLiveGamePacks, filterLivePacks } from './live-packs'
+import { fetchLiveGamePacksResult, filterLivePacks, summarizeLivePacks, } from './live-packs'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import { isPlayableGame } from './room-core'
@@ -163,13 +163,25 @@ export default {
       const refresh = url.searchParams.get('refresh') === '1'
       const rawGame = url.searchParams.get('gameId')
       const rawLocale = url.searchParams.get('locale')
-      const all = await fetchLiveGamePacks(env.APP_API ?? '', {
+      const result = await fetchLiveGamePacksResult(env.APP_API ?? '', {
         forceRefresh: refresh,
       })
-      const packs = filterLivePacks(all, {
-        gameId: isPartyPackGameId(rawGame) ? rawGame : undefined,
-        locale: isPartyPackLocale(rawLocale) ? rawLocale : undefined,
-      })
+      if (!result.ok && result.packs.length === 0) {
+        return json(
+          {
+            error: 'upstream_unavailable',
+            schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION,
+            packs: [],
+          },
+          503,
+        )
+      }
+      const packs = summarizeLivePacks(
+        filterLivePacks(result.packs, {
+          gameId: isPartyPackGameId(rawGame) ? rawGame : undefined,
+          locale: isPartyPackLocale(rawLocale) ? rawLocale : undefined,
+        }),
+      )
       return Response.json(
         { schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION, packs },
         {

@@ -82,7 +82,7 @@ function sampleDebatePack(overrides: Record<string, unknown> = {}) {
     title: 'Late Night Debates',
     description: 'Hot takes for 2am',
     slug: 'late-night-debates',
-    schemaVersion: 2,
+    schemaVersion: 1,
     items: [
       {
         id: 'd1',
@@ -115,21 +115,31 @@ afterEach(() => {
 })
 
 describe('admin auth and lifecycle for /api/admin/game-packs', () => {
-  it('blocks unauthenticated or wrong-key requests on all admin routes', async () => {
+  it('blocks unauthenticated or wrong-key requests on all admin routes (GET, POST, PUT, publish, unpublish, DELETE)', async () => {
     const listRes = await call('GET', ADMIN_GAME_PACKS_PATH)
     const createRes = await call('POST', ADMIN_GAME_PACKS_PATH, {
       body: sampleQuizPack(),
       headers: { 'X-Admin-Key': 'wrong' },
     })
+    const putRes = await call('PUT', `${ADMIN_GAME_PACKS_PATH}/fake`, {
+      body: sampleQuizPack(),
+      headers: { 'X-Admin-Key': 'wrong' },
+    })
     const pubRes = await call('POST', `${ADMIN_GAME_PACKS_PATH}/fake/publish`)
+    const unpubRes = await call(
+      'POST',
+      `${ADMIN_GAME_PACKS_PATH}/fake/unpublish`,
+    )
     const delRes = await call('DELETE', `${ADMIN_GAME_PACKS_PATH}/fake`)
 
     expect([
       listRes.status,
       createRes.status,
+      putRes.status,
       pubRes.status,
+      unpubRes.status,
       delRes.status,
-    ]).toEqual([403, 403, 403, 403])
+    ]).toEqual([403, 403, 403, 403, 403, 403])
   })
 
   it('creates draft, blocks publishing empty pack, publishes, updates, unpublishes, and deletes', async () => {
@@ -221,17 +231,46 @@ describe('admin auth and lifecycle for /api/admin/game-packs', () => {
     )
     expect(notModified.status).toBe(304)
 
-    // 6. Unpublish hides it immediately from public feed
+    // 6. Unpublish hides it immediately from public feed and bumps revision
+    const staleUnpub = await call(
+      'POST',
+      `${ADMIN_GAME_PACKS_PATH}/${createdEmpty.id}/unpublish`,
+      { headers: ADMIN, body: { expectedRevision: 1 } },
+    )
+    expect(staleUnpub.status).toBe(409)
+
     const unpubRes = await call(
       'POST',
       `${ADMIN_GAME_PACKS_PATH}/${createdEmpty.id}/unpublish`,
-      { headers: ADMIN },
+      { headers: ADMIN, body: { expectedRevision: published.revision } },
     )
     expect(unpubRes.status).toBe(200)
+    const unpublished = ((await unpubRes.json()) as { pack: PartyGamePack })
+      .pack
+    expect(unpublished.status).toBe('draft')
+    expect(unpublished.revision).toBe(published.revision + 1)
     const afterUnpub = await call('GET', PUBLIC_GAME_PACKS_PATH)
     expect(
       ((await afterUnpub.json()) as PublicPartyGamePacksResponse).packs,
     ).toEqual([])
+
+    // Stale expectedRevision on PUT returns 409 Conflict
+    const stalePut = await call(
+      'PUT',
+      `${ADMIN_GAME_PACKS_PATH}/${createdEmpty.id}`,
+      {
+        headers: ADMIN,
+        body: sampleQuizPack({ expectedRevision: 1 }),
+      },
+    )
+    expect(stalePut.status).toBe(409)
+
+    // Unsupported schemaVersion > 1 rejected on write
+    const badVerWrite = await call('POST', ADMIN_GAME_PACKS_PATH, {
+      headers: ADMIN,
+      body: sampleQuizPack({ slug: 'future-v2', schemaVersion: 2 }),
+    })
+    expect(badVerWrite.status).toBe(400)
 
     // 7. Delete removes the row completely
     const delRes = await call(
@@ -280,12 +319,22 @@ describe('public schemaVersion, gameId, and locale filtering', () => {
 
     const r2 = await call('POST', ADMIN_GAME_PACKS_PATH, {
       headers: ADMIN,
-      body: sampleDebatePack({ schemaVersion: 2 }),
+      body: sampleDebatePack({ schemaVersion: 1 }),
     })
     const p2 = ((await r2.json()) as { pack: PartyGamePack }).pack
     await call('POST', `${ADMIN_GAME_PACKS_PATH}/${p2.id}/publish`, {
       headers: ADMIN,
     })
+    // Simulate a future v2 pack already stored in D1 to verify client version gating.
+    sqlite
+      .prepare('UPDATE party_game_packs SET schema_version = 2 WHERE id = ?')
+      .run(p2.id)
+
+    // Missing schemaVersion defaults to 1, so only v1 packs are returned.
+    const defaultRes = await call('GET', PUBLIC_GAME_PACKS_PATH)
+    const defaultBody =
+      (await defaultRes.json()) as PublicPartyGamePacksResponse
+    expect(defaultBody.packs.map((p) => p.slug)).toEqual(['glazbeni-kviz-1'])
 
     // Client supporting schemaVersion=1 only sees v1 packs (never v2!)
     const v1Res = await call('GET', `${PUBLIC_GAME_PACKS_PATH}?schemaVersion=1`)

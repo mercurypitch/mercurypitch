@@ -11,8 +11,8 @@
 CREATE TABLE IF NOT EXISTS party_game_packs (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
-  game_id TEXT NOT NULL CHECK (game_id IN ('quiz', 'debate')),
-  locale TEXT NOT NULL DEFAULT 'hr' CHECK (locale IN ('hr', 'en')),
+  game_id TEXT NOT NULL,
+  locale TEXT NOT NULL DEFAULT 'hr',
   title TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version >= 1 AND schema_version <= 99),

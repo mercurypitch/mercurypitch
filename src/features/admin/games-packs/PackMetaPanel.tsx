@@ -5,7 +5,7 @@
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { PartyPackGameId, PartyPackLocale, PartyPackStatus, } from '@/lib/party-game-packs'
-import { normalizePackSlug } from '@/lib/party-game-packs'
+import { normalizePackSlug, PARTY_GAME_PACKS_SCHEMA_VERSION, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 
 export interface PackMetaValue {
@@ -166,12 +166,15 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
             id="admin-pack-version"
             type="number"
             min={1}
-            max={99}
+            max={PARTY_GAME_PACKS_SCHEMA_VERSION}
             value={props.meta.schemaVersion}
             onInput={(e) => {
               const n = Math.max(
                 1,
-                Math.min(99, Math.round(Number(e.currentTarget.value) || 1)),
+                Math.min(
+                  PARTY_GAME_PACKS_SCHEMA_VERSION,
+                  Math.round(Number(e.currentTarget.value) || 1),
+                ),
               )
               props.onSchemaVersionChange(n)
             }}

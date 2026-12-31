@@ -323,6 +323,7 @@ export function loadRoomCustomDebateCollection(
   title: string,
   prompts: readonly CustomDebatePromptInput[],
   customOnly: boolean,
+  officialPack?: { id: string; slug: string },
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
@@ -332,6 +333,7 @@ export function loadRoomCustomDebateCollection(
     prompts,
     customOnly,
     state.locale,
+    officialPack,
   )
 }
 
@@ -385,6 +387,7 @@ export function loadRoomCustomQuizCollection(
   title: string,
   questions: readonly CustomQuizQuestionInput[],
   customOnly: boolean,
+  officialPack?: { id: string; slug: string },
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
@@ -394,6 +397,7 @@ export function loadRoomCustomQuizCollection(
     questions,
     customOnly,
     state.locale,
+    officialPack,
   )
 }
 
@@ -526,12 +530,49 @@ export function endRoom(state: GameRoomState, actor: RoomActor): RoomOutcome {
   return { ok: true, nextAlarmAt: null }
 }
 
+/** Strips quiz answers & non-host prompts from PublicRoomState configs. */
+function redactQuizConfigForClient(
+  config: QuizConfig,
+  isLobbyHost: boolean,
+): QuizConfig {
+  if (config.customQuestions.length === 0) return config
+  return {
+    ...config,
+    customQuestions: config.customQuestions.map((q) => ({
+      id: q.id,
+      kind: q.kind,
+      prompt: isLobbyHost ? q.prompt : '',
+      hint: '',
+    })),
+  }
+}
+
+function redactDebateConfigForClient(
+  config: DebateConfig,
+  isLobbyHost: boolean,
+): DebateConfig {
+  if (config.customPrompts.length === 0) return config
+  return {
+    ...config,
+    customPrompts: config.customPrompts.map((d) => ({
+      id: d.id,
+      statement: isLobbyHost ? d.statement : '',
+      stanceA: '',
+      stanceB: '',
+    })),
+  }
+}
+
 /** Tailors room state to a specific recipient (null for TV, guestId for phone). */
 export function toRecipientState(
   state: GameRoomState,
   presence: RoomPresence,
   recipientGuestId: string | null,
 ): PublicRoomState {
+  const isLobbyHost =
+    state.phase === 'lobby' &&
+    recipientGuestId !== null &&
+    isHost(state, recipientGuestId)
   const players: PublicPlayer[] = state.players.map((p) => ({
     id: p.id,
     name: p.name,
@@ -558,12 +599,12 @@ export function toRecipientState(
     tvOnline: presence.tvOnline,
     tvReady: presence.tvReady,
     players,
-    debateConfig: state.debateConfig,
+    debateConfig: redactDebateConfigForClient(state.debateConfig, isLobbyHost),
     debate:
       state.gameId === 'debate'
         ? toPublicDebateView(state, recipientGuestId, presence.online)
         : null,
-    quizConfig: state.quizConfig,
+    quizConfig: redactQuizConfigForClient(state.quizConfig, isLobbyHost),
     quiz:
       state.gameId === 'quiz'
         ? toPublicQuizView(state, recipientGuestId, presence.online)

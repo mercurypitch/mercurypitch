@@ -6,14 +6,14 @@
 // the host load any pack directly into the room (verified server-side by
 // GameRoom via loadOfficialPack).
 
-import type { PublicPartyGamePack } from '../../../src/lib/party-game-packs'
+import type { PublicPartyGamePackSummary } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
 import type { GamesClientMessage } from '../src/protocol'
 
-let officialPacks: PublicPartyGamePack[] = []
-let loadState: 'idle' | 'loading' | 'ready' = 'idle'
+let officialPacks: PublicPartyGamePackSummary[] = []
+let loadState: 'idle' | 'loading' | 'ready' | 'error' = 'idle'
 let packOnlyMode = true
 let onPacksUpdate: (() => void) | null = null
 
@@ -29,16 +29,18 @@ export function refreshOfficialPacks(force = false): void {
     ? '/api/games/live-packs?refresh=1'
     : '/api/games/live-packs'
   void fetch(url)
-    .then((res) => (res.ok ? res.json() : null))
-    .then((body: { packs?: PublicPartyGamePack[] } | null) => {
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('http'))))
+    .then((body: { packs?: PublicPartyGamePackSummary[] } | null) => {
       if (body && Array.isArray(body.packs)) {
         officialPacks = body.packs
+        loadState = 'ready'
+      } else {
+        loadState = 'error'
       }
-      loadState = 'ready'
       onPacksUpdate?.()
     })
     .catch(() => {
-      loadState = 'ready'
+      loadState = 'error'
       onPacksUpdate?.()
     })
 }
@@ -56,6 +58,7 @@ const PACK_COPY = {
     load: 'Učitaj',
     refresh: 'Osvježi',
     autoNote: 'Objavljeni paketi automatski ulaze u miks čim pokreneš igru.',
+    unavailable: 'Službeni paketi trenutno nisu dostupni.',
   },
   en: {
     heading: 'Official packs',
@@ -70,6 +73,7 @@ const PACK_COPY = {
     refresh: 'Refresh',
     autoNote:
       'Published packs join the default mix automatically when you start.',
+    unavailable: 'Official packs could not be loaded right now.',
   },
 } as const
 
@@ -80,6 +84,7 @@ export function renderOfficialPacksFold(
   activeTitle: string | undefined,
   activeCount: number,
   activeCustomOnly: boolean,
+  activeOfficialPackId?: string,
 ): string {
   const matching = officialPacks
     .filter((p) => p.gameId === gameId)
@@ -88,15 +93,23 @@ export function renderOfficialPacksFold(
       const bMatch = b.locale === contentPack ? 0 : 1
       return aMatch - bMatch || a.title.localeCompare(b.title)
     })
-  if (matching.length === 0) return ''
+  const hasActiveOfficial =
+    activeOfficialPackId !== undefined &&
+    activeOfficialPackId !== '' &&
+    activeTitle !== undefined &&
+    activeTitle !== ''
+  if (matching.length === 0 && !hasActiveOfficial && loadState !== 'error') {
+    return ''
+  }
 
   const c = PACK_COPY[locale]
-  const hasActive = activeTitle !== undefined && activeTitle !== ''
-  const summary = hasActive
+  const summary = hasActiveOfficial
     ? `${c.heading}: ${activeTitle} (${activeCount})`
-    : `${c.heading} (${matching.length})`
+    : matching.length > 0
+      ? `${c.heading} (${matching.length})`
+      : c.heading
   const activeMode = activeCustomOnly ? c.onlyLabel : c.mixLabel
-  const activeBanner = hasActive
+  const activeBanner = hasActiveOfficial
     ? `<div class="col-active-bar"><div><strong>${escapeHtml(activeTitle)}</strong><span>${escapeHtml(`${activeCount} · ${activeMode}`)}</span></div><button type="button" class="custom-del" data-pack-clear="${gameId}">${escapeHtml(c.unload)}</button></div>`
     : ''
 
@@ -106,23 +119,27 @@ export function renderOfficialPacksFold(
       <li class="col-lobby-row">
         <div class="col-lobby-meta">
           <strong>${escapeHtml(pack.title)}</strong>
-          <span>${escapeHtml(`${pack.items.length} ${c.entries} · ${pack.locale.toUpperCase()} · v${pack.schemaVersion}`)}</span>
+          <span>${escapeHtml(`${pack.itemCount} ${c.entries} · ${pack.locale.toUpperCase()} · v${pack.schemaVersion}`)}</span>
         </div>
         <button type="button" class="col-load-btn" data-pack-load="${escapeHtml(pack.id)}">${escapeHtml(c.load)}</button>
       </li>`,
     )
     .join('')
+  const bodyHtml =
+    matching.length > 0
+      ? `<div class="toggle-row" style="margin-bottom:0.55rem">
+          <span>${escapeHtml(c.modePrompt)}</span>
+          <button type="button" class="toggle-pill ${packOnlyMode ? 'is-on' : ''}" data-pack-mode="1">${escapeHtml(packOnlyMode ? c.modeOnly : c.modeMix)}</button>
+        </div>
+        <ul class="col-lobby-list">${rows}</ul>`
+      : `<p class="status">${escapeHtml(c.unavailable)}</p>`
 
   return `
     <details class="fold" data-fold="${gameId}-official-packs" style="margin-top:0.75rem">
       <summary>${escapeHtml(summary)}</summary>
       <div style="margin-top:0.65rem">
         ${activeBanner}
-        <div class="toggle-row" style="margin-bottom:0.55rem">
-          <span>${escapeHtml(c.modePrompt)}</span>
-          <button type="button" class="toggle-pill ${packOnlyMode ? 'is-on' : ''}" data-pack-mode="1">${escapeHtml(packOnlyMode ? c.modeOnly : c.modeMix)}</button>
-        </div>
-        <ul class="col-lobby-list">${rows}</ul>
+        ${bodyHtml}
         <div class="col-lobby-actions">
           <span class="status" style="margin:0;flex:1">${escapeHtml(c.autoNote)}</span>
           <button type="button" class="link-btn" data-pack-refresh="1">${escapeHtml(c.refresh)}</button>
@@ -163,8 +180,8 @@ export function handleOfficialPackClick(
   send({ t: 'loadOfficialPack', packId: pack.id, customOnly: packOnlyMode })
   showToast(
     en
-      ? `Loading "${pack.title}" (${pack.items.length})...`
-      : `Učitavam "${pack.title}" (${pack.items.length})...`,
+      ? `Loading "${pack.title}" (${pack.itemCount})...`
+      : `Učitavam "${pack.title}" (${pack.itemCount})...`,
     true,
   )
   return true

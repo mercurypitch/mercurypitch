@@ -5,6 +5,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, For, on, Show } from 'solid-js'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, PartyPackQuizKind, } from '@/lib/party-game-packs'
+import { computeEstimateBounds } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
@@ -16,11 +17,22 @@ const QUIZ_KINDS: readonly { id: PartyPackQuizKind; label: string }[] = [
 ]
 
 export interface PackItemComposerProps {
+  /** Monotonic key incremented ONLY when switching/creating/importing/deleting a pack. */
+  draftKey: number
   gameId: PartyPackGameId
   editingItem: PartyPackItem | null
   editingIndex: number | null
-  onCommit: (item: PartyPackItem) => void
+  /** Returns true when accepted (clears fields) or false when rejected (keeps text). */
+  onCommit: (item: PartyPackItem) => boolean
   onCancelEdit: () => void
+  onComposerDirtyChange?: (dirty: boolean) => void
+}
+
+let localItemSeq = 0
+
+function nextItemId(prefix: 'q' | 'd'): string {
+  localItemSeq += 1
+  return `${prefix}-${Date.now().toString(36)}-${localItemSeq}`
 }
 
 function emptyOptions(): [string, string, string, string] {
@@ -85,8 +97,10 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
 
   createEffect(
     on(
-      () => [props.gameId, props.editingIndex, props.editingItem] as const,
-      ([gameId, _idx, item]) => {
+      () =>
+        [props.draftKey, props.gameId, props.editingItem?.id ?? null] as const,
+      ([_draftKey, gameId]) => {
+        const item = props.editingItem
         if (item === null) {
           resetFields()
           return
@@ -129,6 +143,27 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     ),
   )
 
+  createEffect(() => {
+    const hasQuizInput =
+      prompt().trim() !== '' ||
+      answerText().trim() !== '' ||
+      estAnswer().trim() !== '' ||
+      estUnit().trim() !== '' ||
+      estMin().trim() !== '' ||
+      estMax().trim() !== '' ||
+      hint().trim() !== '' ||
+      explanation().trim() !== '' ||
+      options().some((o) => o.trim() !== '')
+    const hasDebateInput =
+      statement().trim() !== '' ||
+      stanceA().trim() !== '' ||
+      stanceB().trim() !== '' ||
+      hintsA().trim() !== '' ||
+      hintsB().trim() !== ''
+    const hasText = props.gameId === 'quiz' ? hasQuizInput : hasDebateInput
+    props.onComposerDirtyChange?.(hasText || props.editingIndex !== null)
+  })
+
   const setOptionAt = (idx: number, val: string): void => {
     setOptions((prev) => {
       const next = [...prev]
@@ -169,13 +204,42 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
       })
       return null
     }
-    const rawMin = estMin().trim() === '' ? NaN : Number(estMin().trim())
-    const rawMax = estMax().trim() === '' ? NaN : Number(estMax().trim())
-    const min = Number.isFinite(rawMin) ? rawMin : Math.floor(num * 0.25)
-    const max =
-      Number.isFinite(rawMax) && rawMax > min
-        ? rawMax
-        : Math.ceil(Math.max(num * 2, min + 10))
+    const minStr = estMin().trim()
+    const maxStr = estMax().trim()
+    const rawMin = minStr === '' ? undefined : Number(minStr)
+    const rawMax = maxStr === '' ? undefined : Number(maxStr)
+    if (
+      (rawMin !== undefined && !Number.isFinite(rawMin)) ||
+      (rawMax !== undefined && !Number.isFinite(rawMax))
+    ) {
+      setFieldError({
+        field: 'estimate',
+        message: 'Min and Max must be valid numbers.',
+      })
+      return null
+    }
+    if (rawMin !== undefined && rawMin > num) {
+      setFieldError({
+        field: 'estimate',
+        message: 'Min cannot be greater than the target number.',
+      })
+      return null
+    }
+    if (rawMax !== undefined && rawMax < num) {
+      setFieldError({
+        field: 'estimate',
+        message: 'Max cannot be lower than the target number.',
+      })
+      return null
+    }
+    if (rawMin !== undefined && rawMax !== undefined && rawMin >= rawMax) {
+      setFieldError({
+        field: 'estimate',
+        message: 'Max must be greater than Min.',
+      })
+      return null
+    }
+    const { min, max } = computeEstimateBounds(num, rawMin, rawMax)
     return {
       ...base,
       kind: 'estimate',
@@ -191,6 +255,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     base: { id: string; prompt: string; hint: string; explanation: string },
   ): PartyPackQuizItem | null => {
     const slotCount = kind === 'two_lies' ? 3 : 4
+    const minNeeded = kind === 'two_lies' ? 3 : 2
     const wanted = correctIndex()
     const cleaned: string[] = []
     let mappedCorrect = -1
@@ -201,10 +266,13 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
         cleaned.push(val)
       }
     }
-    if (cleaned.length < 2) {
+    if (cleaned.length < minNeeded) {
       setFieldError({
         field: 'options',
-        message: 'Fill in at least 2 options.',
+        message:
+          kind === 'two_lies'
+            ? 'Fill in all 3 statements for 2 Lies & 1 Truth.'
+            : 'Fill in at least 2 options.',
       })
       return null
     }
@@ -228,7 +296,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
       return null
     }
     const base = {
-      id: props.editingItem?.id ?? `q-${Date.now().toString(36)}`,
+      id: props.editingItem?.id ?? nextItemId('q'),
       prompt: cleanPrompt,
       hint: hint().trim().slice(0, 140),
       explanation: explanation().trim().slice(0, 240),
@@ -253,7 +321,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     const hA = splitLines(hintsA())
     const hB = splitLines(hintsB())
     return {
-      id: props.editingItem?.id ?? `d-${Date.now().toString(36)}`,
+      id: props.editingItem?.id ?? nextItemId('d'),
       statement: cleanStatement,
       stanceA: cleanA,
       stanceB: cleanB,
@@ -267,8 +335,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     setFieldError(null)
     const built = props.gameId === 'quiz' ? buildQuizItem() : buildDebateItem()
     if (built === null) return
-    props.onCommit(built)
-    resetFields()
+    if (props.onCommit(built)) resetFields()
   }
 
   const slotIndexes = (): number[] =>

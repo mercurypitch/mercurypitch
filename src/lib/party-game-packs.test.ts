@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePackSlug, parsePartyPackImportJson, parsePartyPackWrite, parseSchemaVersionParam, PARTY_GAME_PACKS_SCHEMA_VERSION, sanitizePartyPackItems, serializePartyPackExport, } from '@/lib/party-game-packs'
+import { computeEstimateBounds, normalizePackSlug, parsePartyPackImportJson, parsePartyPackWrite, parseSchemaVersionParam, PARTY_GAME_PACKS_SCHEMA_VERSION, sanitizePartyPackItems, serializePartyPackExport, } from '@/lib/party-game-packs'
 
 describe('party-game-packs codec', () => {
   it('normalizes Croatian diacritics and punctuation into clean URL slugs', () => {
@@ -8,6 +8,11 @@ describe('party-game-packs codec', () => {
     )
     expect(normalizePackSlug('   ', 'Šarena Debata #2')).toBe('sarena-debata-2')
     expect(normalizePackSlug('!!!', '???')).toBe('pack')
+    // Long titles truncated at a dash boundary must never leave a trailing dash.
+    const longSlug = normalizePackSlug(`${'a'.repeat(63)} bbb`)
+    expect(longSlug.length).toBeLessThanOrEqual(64)
+    expect(longSlug.endsWith('-')).toBe(false)
+    expect(normalizePackSlug(longSlug)).toBe(longSlug)
   })
 
   it('validates schemaVersion query parameters strictly', () => {
@@ -67,7 +72,62 @@ describe('party-game-packs codec', () => {
     expect(items.map((item) => item.id)).toEqual(['q1', 'q2', 'q3', 'q4'])
   })
 
-  it('deduplicates repeated item IDs within a pack', () => {
+  it('preserves correctIndex across dropped blank options, rejects missing/invalid index, and bounds negative estimates', () => {
+    const items = sanitizePartyPackItems('quiz', [
+      {
+        id: 'shifted',
+        kind: 'choice',
+        prompt: 'Blank slot before correct answer?',
+        options: ['', 'Sava', 'Drava'],
+        correctIndex: 1,
+      },
+      {
+        id: 'missing-ci',
+        kind: 'choice',
+        prompt: 'Missing correctIndex must be dropped',
+        options: ['A', 'B'],
+      },
+      {
+        id: 'blank-ci',
+        kind: 'choice',
+        prompt: 'Pointing to blank slot must be dropped',
+        options: ['', 'A', 'B'],
+        correctIndex: 0,
+      },
+      {
+        id: 'two-lies-short',
+        kind: 'two_lies',
+        prompt: 'Two lies needs 3 statements',
+        options: ['One', 'Two'],
+        correctIndex: 0,
+      },
+      {
+        id: 'neg-est',
+        kind: 'estimate',
+        prompt: 'Lowest temperature in Celsius?',
+        answer: -50,
+        unit: 'C',
+      },
+    ])
+
+    expect(items).toHaveLength(2)
+    expect(items[0]).toMatchObject({
+      id: 'shifted',
+      options: ['Sava', 'Drava'],
+      correctIndex: 0,
+    })
+    expect(items[1]).toMatchObject({ id: 'neg-est', answer: -50 })
+    const est = items[1] as { min: number; max: number; answer: number }
+    expect(est.min).toBeLessThanOrEqual(est.answer)
+    expect(est.max).toBeGreaterThanOrEqual(est.answer)
+    expect(est.min).toBeLessThan(est.max)
+
+    const zeroBounds = computeEstimateBounds(0)
+    expect(zeroBounds.min).toBeLessThan(0)
+    expect(zeroBounds.max).toBeGreaterThan(0)
+  })
+
+  it('deduplicates repeated item IDs within a pack without colliding with pre-existing suffixes', () => {
     const items = sanitizePartyPackItems('debate', [
       {
         id: 'dup',
@@ -77,6 +137,12 @@ describe('party-game-packs codec', () => {
         hintsA: ['Sleep matters', '  ', 'Try tea'],
       },
       {
+        id: 'dup-2',
+        statement: 'Winter beats summer in every way',
+        stanceA: 'Winter',
+        stanceB: 'Summer',
+      },
+      {
         id: 'dup',
         statement: 'Cats make better bosses than dogs',
         stanceA: 'Cats',
@@ -84,12 +150,11 @@ describe('party-game-packs codec', () => {
       },
     ])
 
-    expect(items).toHaveLength(2)
-    expect(items[0]?.id).toBe('dup')
-    expect(items[1]?.id).toBe('dup-2')
+    expect(items).toHaveLength(3)
+    expect(items.map((i) => i.id)).toEqual(['dup', 'dup-2', 'dup-3'])
   })
 
-  it('validates admin write payloads and rejects invalid fields', () => {
+  it('validates admin write payloads and rejects unsupported schema versions', () => {
     const badGame = parsePartyPackWrite({
       gameId: 'karaoke',
       title: 'Nope',
@@ -105,12 +170,21 @@ describe('party-game-packs codec', () => {
     })
     expect(badVersion.ok).toBe(false)
 
+    const unsupportedFutureVersion = parsePartyPackWrite({
+      gameId: 'quiz',
+      title: 'Future v2',
+      schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION + 1,
+      items: [],
+    })
+    expect(unsupportedFutureVersion.ok).toBe(false)
+
     const ok = parsePartyPackWrite({
       gameId: 'quiz',
       locale: 'hr',
       title: 'Pub Kviz Specijal',
       description: 'Proljetni paket',
-      schemaVersion: 2,
+      schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION,
+      expectedRevision: 3,
       items: [
         {
           kind: 'type',
@@ -122,7 +196,8 @@ describe('party-game-packs codec', () => {
     expect(ok.ok).toBe(true)
     if (ok.ok) {
       expect(ok.value.slug).toBe('pub-kviz-specijal')
-      expect(ok.value.schemaVersion).toBe(2)
+      expect(ok.value.schemaVersion).toBe(PARTY_GAME_PACKS_SCHEMA_VERSION)
+      expect(ok.value.expectedRevision).toBe(3)
       expect(ok.value.items).toHaveLength(1)
     }
   })

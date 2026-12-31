@@ -121,8 +121,16 @@ describe('games-packs-client', () => {
     )
     expect(updated.ok && updated.value.revision).toBe(2)
 
-    const published = await publishAdminGamePack('k', 'pack-1', true, fetcher)
+    const published = await publishAdminGamePack(
+      'k',
+      'pack-1',
+      true,
+      2,
+      fetcher,
+    )
     expect(published.ok && published.value.status).toBe('published')
+    const [, pubInit] = fetcher.mock.calls[2] as [string, RequestInit]
+    expect(JSON.parse(String(pubInit.body))).toEqual({ expectedRevision: 2 })
 
     const deleted = await deleteAdminGamePack('k', 'pack-1', fetcher)
     expect(deleted.ok && deleted.value.deleted).toBe(true)
