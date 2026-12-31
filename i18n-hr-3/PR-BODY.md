@@ -1,0 +1,30 @@
+## Why
+
+Croatian comes in five parts, like the languages before it. Singing itself (#1864) and everything around the rooms (#1865) are on main. This is the third: the Ear Lab.
+
+Nobody sees it yet. No build offers Croatian, and a build carries no words of a language it does not offer.
+
+## What changes
+
+- **66 catalogs, 1,557 texts**: the bench and the day's three drills, the six stations and their drills, the calibration and its seal, the notebook and the drills made from songs, the Ear Path, the Ear Report, and Merc's lines through all of it. Each stands beside the English file it translates.
+- **The words follow the Croatian glossary** (`docs/i18n/glossary-hr.md`), with the first choice of each question in its section 11 where that is still open. Another answer changes single lines.
+- **A second reader read every text against its English** and found 25 to mend. The four that mattered most: the Ear Path's seals read as if the seal became something (`postaje` is "of the station", and also "becomes"); a phrase of five notes stood as `5 u nizu`, five in a row, as a streak is counted; a screen reader said the flattened sixth as "six flats", which is a key signature; and the app was spoken of as a man in one line. All 25 are in, one of them in other words than the reader's.
+- **The names of drills and stations were read once inside every sentence that holds one.** `Gore ili dolje` (Contour) and `Nađi grešku` (Critique) are questions or orders of their own, so before a question mark a name now keeps its quotation marks.
+- A sentence about a mix-up opens with its count, `Dvaput ti „kvarta” zvuči kao kvinta.`, since a drill's own labels may begin with a small letter.
+- Five lines that are on main lose a comma before `pa` where it only means "then": two of the microphone's notices, two of Merc's in Long note, one in Harmony.
+- The glossary has 7 rows more and 17 mended ones.
+
+In the English files the Croatian loader is new, and four length limits grow, each with its measured width in the file's note: "Gravity" on the station card from 9 to 11 (`Gravitacija`, 82.5 of 87.4 px), the band's name from 13 to 14, and the two lines under a reading that say which way is better from 22 to 25 and 23.
+
+## How it was checked
+
+@@WALK@@
+- Every text read by a Croatian spell checker: @@SPELL@@
+- The catalog tests (no missing key, no banned word, no length over its limit, the spaces before units).
+- @@RELATED@@
+- @@BUNDLE@@
+- @@ENGLISH@@
+
+## Left for later
+
+The other two parts: Karaoke with the Piano and Guitar rooms, written and being read a second time, and Progress with the Leagues, being written. A change of its own then puts Croatian into the builds.
