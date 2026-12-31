@@ -11530,3 +11530,47 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - TO DO NEXT: gates of signing in (lane.sh a, b, c with page-language ear-quiz toast-above-consent-banner mirror-account-ask home/sign-in specs), of the gaps, then a browser run of the draft; look at signing in's changed states (hr strip title "Drago nam je što si opet tu", hr nameHint, it strip "Ricevi codice via email", fr "Nom de ton compte", de "Läuft in … min ab"): sign-in-five/look/start.sh 5590 + tools/walk5.mjs.
 - WRITERS RUNNING (three, the limit): menus (builder) (web-1), home (builder) (web-3), account (builder) (web-5, since 20:01). All readers are done; never resume them.
 - Disk: 10 GB free. Remove when done: web-gates/{glass,stack}/out, glass-five/banner-2.
+
+## Thu 31 Dec, 20:14 UTC: #1895 green; signing in looked at; glass still in its related tests
+- #1895 (Voice Mirror): 14 success, 7 skipped, clean, 0 threads. Waits for the tag like #1893.
+- GLASS: lane b done (validate, i18n, build, appcat exit 0; lint 10+ parts exit 0, read the last line; app suite 2476 + 1862, known three); lane a: tsc exit 0, "related" running since 20:00 (about 700 files); lane c started 20:13.
+- SIGNING IN (f1f990a6b): drawn again after the readers at 390, 360, 320 px and sideways in five languages (register, login, google, code, phone, strip): nothing cut; the strip's button takes two rows on narrow phones in most languages, as before. The look server draws the sign-up line from a stand-in copy of the glass writer's first commit (not our text).
+- PR texts written: small-finds/PR-BODY.md, switch-on/PR-BODY.md (both with @@CHECKS@@ open).
+- FLAKY TEST FOUND (not ours): `src/features/routing/useHashRouter.test.tsx` "recognises the return traversal by its stamp …" (line 757): waits for a hash that already stands before `history.back()` has begun, then gives both traversals 20 ms; failed once at a load of 11, alone 4 of 4. Cure, one small pull request after the tag: wait for `requestActiveTabChange` to have been called once, THEN for the hash.
+- GLASS related: 9,230 of 9,231 (that one). Say so in the PR text.
+
+## Thu 31 Dec, 20:18 UTC: #1897 up (a test fix, waits for the tag too)
+- #1897 "test(routing): Wait for the vetoed way back, do not time it" (branch feat/hash-router-test, /home/user/wt/hash-test, head 6512a9a61, one test file). Counter-proof run: way forward slowed by 60 ms, old test fails with the same message, new one passes; 39 of 39; eslint exit 0. Papers /tmp/claude-0/s/005646870485/scratchpad/hash-test/{COMMIT,merge-message,PR-BODY}. Subscribed. Merge with merge-message.txt AFTER the tag.
+- GLASS (0ba1264d9): validate, i18n, build, tsc, appcat, app exit 0; lint "all 102 files in 13 parts, bad=0"; related 9,230 of 9,231 (the flaky one, cured by #1897); app suite 2476 of 2476 and 1862 of 1865 (known three); lane c in its browser specs.
+- SIGNING IN: lane b running since 20:15 (b3qm6tt3d), lane a after it; lane c is still to start (after glass's c).
+- Removed for room (mine, finished): spanish-release/walk/sweep/{es,de}-390, base/{32348d2c3,d0456ce5a,e7ba2cc5d,33f1e91fe,e81015240}, dist of mirror-five and web-guitar. New worktree /home/user/wt/small-gaps (feat/web-i18n-small-gaps at e1736d5b6).
+- ENGLISH LEFT ON THE THREE TEST PAGES, read out of the code by declaration ($S/switch-on/english-left.mjs, .tsv: 278 texts, nearly all data and internal errors): only the LAUNCH GIFT (`src/lib/launch-gift-copy.ts`, `src/stores/launch-gift-store.ts`; drawn by Voice Mirror's MirrorAccountAsk and by the toast signUpGiftMessage). They belong to part 6: PUT INTO ITS START MESSAGE that they are needed before a page in another language meets a gift. "Out of reach", failures and session notices come through service-words.ts.
+- The dev server's gift (asked 20:24): code LAUNCH, 5 credits, ends 2027-01-01 23:59:59 UTC; the offer "use all 5" until 14 January, 30 extra credits. For the owner, one line: if production has the same date, the gift ends tomorrow night. (Production was not asked.)
+- START MESSAGES of parts 6, 7, 8 are ready: python3 -I briefs/prompts/make-web-6-7-8.py <full base commit> writes sent-web-{6,7,8}.txt (drafts draft-web-*.txt). Part 7 after part 3, part 8 after part 3 and 6. Fresh count of today's main: i18n/web/now/{files,strings}.tsv (copy 14,185 texts).
+- SIGNING IN (f1f990a6b), 20:27: validate, i18n, build, appcat exit 0; lane c 52 of 52 browser tests (8 specs); first paint read; lint, app suite, then lane a still to come; six more specs running in web-gates/sign-in/specs-2. PR text: sign-in-five/PR-BODY-post.md (numbers to add).
+- After the lanes: amend its commit with two comments (returning-sign-in.messages.hr.ts:6 `Opet si tu`, auth-modal.messages.it.ts:6 `Ricevi un codice`), put it on GLASS 7969e488b (one comment changed, tested as 0ba1264d9 = refs/keep/glass-tested), then gaps and draft again.
+
+## Thu 31 Dec, 20:29 UTC: v0.9.42 IS TAGGED (3e8b2a6aa); #1893 and #1895 MERGED; Break a glass is #1898
+- Tag v0.9.42 on 3e8b2a6aa seen 20:28; Build & Deploy and Release Tours of the tag running (another session's; only read).
+- MERGED: #1893 (Guitar tab in fr, it, hr) = cd100a6428a4cbe48aa2ef02ea374c8dab867058, tree 8f5d6e2db4f1 as tested; #1895 (Voice Mirror in five) = c9c47c92f5dcb816af9d858015de9981812475e4, tree 3d7a3bc46c5c as tested. MAIN = c9c47c92f.
+- #1898 = BREAK A GLASS in five languages: branch feat/web-i18n-glass-languages, head c4cebb1ff67f2fb3d0bf64105b39effa1b4a83c0 on c9c47c92f; tree = the tested one plus one comment. Subscribed. Merge: title "feat(i18n): Break a glass and what small pages share in five languages (#1898)", glass-five/merge-message.txt.
+- #1897 (test fix): checks running.
+- NEXT: signing in on top (two comments to change), gaps (lint slip in MirrorApp.tsx mended, uncommitted in /home/user/wt/small-gaps), draft.
+- To clean after the merges: worktrees web-guitar, mirror-five; branches feat/web-i18n-guitar-tab, feat/web-i18n-mirror-languages; web-33/shots (251 MB).
+
+## Thu 31 Dec 2026, 20:52 UTC: the test fix merged; signing in and the small gaps nearly through; the launch gift's words translated
+
+- **#1897 merged** as 609388d91 at 20:40 (tree 25f7b9357 as expected); worktree hash-test and its branch removed.
+- **Signing in**: lanes a, b, c all exit 0 on f1f990a6b (991 of 991 related tests in 63 files, 52 + 31 browser tests). Two stale comments amended: now **2489d63cf** (feat/web-i18n-sign-in-languages). Goes on main after #1898 with rebase-onto.sh (old base 0ba1264d9).
+- **Small gaps** (0a74d6dfc): lanes b and c exit 0, 62 of 62 browser tests, suite with the three known failures; lane a running since 20:46 (tsc exit 0).
+- **NEW: the launch gift's words** in `/home/user/wt/gift-words`, branch `feat/web-i18n-launch-gift`, on 0a74d6dfc, NOT COMMITTED YET: `src/lib/launch-gift.messages*` (title, body, arrives, offer) and `src/stores/launch-gift-news.messages*` (added, tryOne, emailConfirmed, runOut, confirm, notClaimed), five languages each; launch-gift-copy/-store, plan-credits, MirrorAccountAsk, KeepGiftCard, BeatKeep read them; offerProgressLine and offerRewardLine (Settings > Credits) stay English for part 6. Drawn at 320, 360, 390, sideways, desk in six languages: nothing cut (`$S/gift-words/look.mjs`, server on 5586, pid in serve.pid). Two rows in each glossary (4.10). Then the three test pages have no English left. Order: #1898, signing in, small gaps, gift, switch-on draft.
+
+## Thu 31 Dec 2026, 21:00 UTC: Break a glass on main, signing in is #1899, the whole chain stands in the draft's worktree
+
+- **Main = 86da584f0** (#1898 Break a glass, tree 00ae0c4e8 as expected). Before it 3f263ce3e (#1894, the owner's, games only). v0.9.42's Build & Deploy and Release Tours: success.
+- **#1899** (https://github.com/mercurypitch/mercurypitch/pull/1899): signing in in five languages, head **55d0fe01d89c2601127329c68407d443707db047** on 86da584f0; the same change as tested (patch-id) but for two comments; subscribed; wait-checks in task ba1p5k5cw. Merge: title "feat(i18n): Signing in on the website, in five languages (#1899)", `$S/sign-in-five/merge-message.txt`.
+- **The gift's words are committed**: e1b9c9f3f in /home/user/wt/gift-words (on 0a74d6dfc); 2,676 of 2,676 tests around it; lanes b and c in task bug783b6y (results `$S/web-gates/gift/`), lane a still to run. Papers `$S/gift-words/{COMMIT.txt,PR-BODY.md (open: @@CHECKS@@)}`; merge-message.txt still to write (tail -n +3 of COMMIT.txt).
+- **Small gaps**: lane a on 0a74d6dfc running since 20:46 (no notice: look at `$S/web-gates/gaps/exits.txt`); PR-BODY.md filled but for `@@RELATED@@`.
+- **The chain on 55d0fe01d stands in /home/user/wt/stack** (branch feat/web-i18n-test-pages-on, not pushed): 7995eee89 = small gaps (refs/keep/chain-gaps), 20a3422be = gift (refs/keep/chain-gift), 853ca49b4 = the switch-on (older one: refs/keep/switch-on-older). Same patch-ids as the tested commits. Its tests: task b24dchzus, log `$S/switch-on/gates/vitest.log`.
+- **Part 6** is ready to start: /home/user/wt/web-6 (feat/web-i18n-prices on 20a3422be, packages in), `$S/briefs/prompts/sent-web-6.txt` (now says that the gift's words are messages already). Starts when a writer's place is free.
+- **For the owner**: `$S/drafts/website-legal-lines.md` made again with plain headings (41 lines, now with Voice Mirror's own promises and the gift's); the draft's PR text and the message no longer name the gift as English.
