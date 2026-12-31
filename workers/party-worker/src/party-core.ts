@@ -14,6 +14,7 @@
 // place and the first song behind it that can play goes on. The same goes for
 // videos while YouTube plays none.
 
+import type { WithTally } from '../../party-shared/src/play-tally'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import type { AfterState, AfterVoice } from './after-song'
@@ -68,7 +69,9 @@ export interface PlayedItem extends QueueItem {
   voice?: AfterVoice
 }
 
-export interface PartyState {
+/** `tally` is what the party counts of its own play (party-tally.ts). It stays
+ * on the server: toPublicState names every field a screen gets. */
+export interface PartyState extends WithTally {
   version: 1
   code: string
   createdAt: number

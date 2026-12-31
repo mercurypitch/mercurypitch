@@ -1,0 +1,321 @@
+/* The Usage view of Party Games. Its bar of controls and its banner are the
+   packs' (AdminGamesPage.module.css); the numbers are laid out here. */
+
+.usage {
+  display: grid;
+  gap: 16px;
+  transition: opacity 140ms ease;
+}
+
+/* The numbers of the range before, while the next ones are on their way. */
+.usage[aria-busy='true'] {
+  opacity: 0.5;
+}
+
+.card {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 18px;
+  background: var(--bg-card, #131a26);
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.none {
+  margin: 0;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* ── Headline numbers ──────────────────────────────────────────── */
+
+.headline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.headline > div {
+  min-width: 0;
+}
+
+.headline > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+}
+
+.headline dt {
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.82rem;
+}
+
+.headline dd {
+  margin: 4px 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* ── Sections ──────────────────────────────────────────────────── */
+
+/* The trend stands beside the other three. The last row takes the height it
+   has over them, so they stay together at the top. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.trend {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 7px 0 7px 12px;
+  text-align: right;
+  vertical-align: baseline;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.78rem;
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.table tbody th {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.table small {
+  display: block;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.78rem;
+}
+
+.table .group th {
+  padding-top: 14px;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.table tbody:first-of-type .group {
+  border-top: 0;
+}
+
+/* ── Trend ─────────────────────────────────────────────────────── */
+
+.trendHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+.trendHead h3 {
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.78rem;
+  list-style: none;
+}
+
+.legend li::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--game);
+  content: '';
+}
+
+[data-game='debate'] {
+  --game: var(--purple, #bc8cff);
+}
+
+[data-game='quiz'] {
+  --game: var(--orange, #db6d28);
+}
+
+[data-game='karaoke'] {
+  --game: var(--teal, #2dd4bf);
+}
+
+.trendTable th:first-child,
+.trendTable td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+.trendTable td:nth-child(2) {
+  width: 100%;
+  min-width: 64px;
+  vertical-align: middle;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+}
+
+.bar span {
+  min-width: 2px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--game);
+}
+
+/* ── How this is counted ───────────────────────────────────────── */
+
+.notes summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.86rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.notes summary::-webkit-details-marker {
+  display: none;
+}
+
+.notes summary:hover {
+  color: var(--text-primary, #f4f7fb);
+}
+
+.notes dl {
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.notes dt {
+  font-weight: 600;
+}
+
+.notes dd {
+  margin: 0;
+  color: var(--text-secondary, #b9c4d4);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The container is the studio's workspace (AdminContentStudio.module.css). */
+@container (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .trend {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@container (max-width: 640px) {
+  .headline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .headline > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .table {
+    font-size: 0.82rem;
+  }
+
+  .table th,
+  .table td {
+    padding-left: 8px;
+  }
+}
+
+@container (max-width: 320px) {
+  .card {
+    padding: 12px;
+  }
+
+  .table th,
+  .table td {
+    padding-left: 5px;
+  }
+
+  /* No narrower than its longest word. */
+  .table tbody th {
+    min-width: 76px;
+  }
+}
+
+@media (pointer: coarse) {
+  .notes summary {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage {
+    transition: none;
+  }
+}

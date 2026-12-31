@@ -23,13 +23,17 @@ export class FakeSocket extends RoomSocket<ServerMessage> {
 installFakeRuntime(() => new FakeSocket())
 
 export interface TestRoom {
-  room: PartyRoom
+  readonly room: PartyRoom
   /** Opens a socket, as a browser does before it says hello. */
   open(): FakeSocket
   say(socket: FakeSocket, message: ClientMessage): Promise<void>
   /** A phone that has said hello. The first one in hosts. */
   guest(name: string): Promise<FakeSocket>
   tv(): Promise<FakeSocket>
+  /** The screen's connection is gone. */
+  leave(socket: FakeSocket): Promise<void>
+  /** The room slept or was moved, and starts again from what it had saved. */
+  restart(): Promise<void>
   /** From now on the storage refuses every write, or takes them again. */
   refuseWrites(refuses: boolean): void
   /** What the storage holds of the party. */
@@ -42,10 +46,12 @@ export interface TestRoom {
 
 export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
   const ctx = new FakeContext<FakeSocket>()
-  const room = new PartyRoom(
-    ctx as unknown as DurableObjectState,
-    { APP_API: 'https://api.example.test', ...env } as PartyEnv,
-  )
+  const start = (): PartyRoom =>
+    new PartyRoom(
+      ctx as unknown as DurableObjectState,
+      { APP_API: 'https://api.example.test', ...env } as PartyEnv,
+    )
+  let room = start()
   await room.fetch(
     new Request('https://party/create', {
       method: 'POST',
@@ -68,9 +74,17 @@ export async function openRoom(env: Partial<PartyEnv> = {}): Promise<TestRoom> {
     return socket
   }
   return {
-    room,
+    get room() {
+      return room
+    },
     open,
     say,
+    leave: (socket) =>
+      room.webSocketClose(socket as unknown as WebSocket, 1000),
+    restart: async () => {
+      room = start()
+      await ctx.started
+    },
     refuseWrites: (refuses) => {
       ctx.refuses = refuses
     },

@@ -115,9 +115,10 @@ test('Jam’s worker has the same on every address', () => {
 
 test('the relay is lent by the same site’s Jam worker, which exports it', () => {
   for (const { env } of SITES) {
-    const [relay, ...others] = party.env[env].services
+    const [relay, analytics, ...others] = party.env[env].services
     assert.deepEqual(others, [])
     assert.equal(relay.binding, 'RELAY')
+    assert.equal(analytics.binding, 'PARTY_ANALYTICS')
     assert.equal(relay.service, jam.env[env].name)
     assert.match(
       read('workers/jam-worker/src/index.ts'),
@@ -126,6 +127,22 @@ test('the relay is lent by the same site’s Jam worker, which exports it', () =
   }
   // A home network has no such worker, and needs none.
   assert.equal(party.services, undefined)
+})
+
+test('what is played is counted by the same site’s DB worker, which exports the way in', () => {
+  for (const { env } of SITES)
+    for (const worker of [party, games]) {
+      const analytics = worker.env[env].services.find(
+        ({ binding }) => binding === 'PARTY_ANALYTICS',
+      )
+      assert.equal(analytics.service, db.env[env].name)
+      assert.match(
+        read('workers/db-worker/src/index.ts'),
+        new RegExp(`^export \\{[^}]*\\b${analytics.entrypoint}\\b`, 'm'),
+      )
+    }
+  // At home nothing is counted.
+  assert.equal(games.services, undefined)
 })
 
 test('no two rate limits share a counter', () => {

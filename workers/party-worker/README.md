@@ -159,6 +159,12 @@ and the voiceprint the app keeps in that browser.
   and when a shell would open too close to somebody.
 - The orb's glass, ring and liquid are drawn by `scripts/draw-orb.mjs`; run that
   by hand after changing it, and commit what it writes to `public/party/orb/`.
+- `src/party-tally.ts` counts what is sung, never who sings: the hour a party
+  opened, how long songs played, how many, and how many guests joined. The DB
+  worker keeps the numbers (the `PARTY_ANALYTICS` binding) and the Usage view of
+  `#/admin/games` adds them up. A home network has no such binding and counts
+  nothing. A new field needs a line under "What we count" in
+  `public/party/privacy.html` too.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 

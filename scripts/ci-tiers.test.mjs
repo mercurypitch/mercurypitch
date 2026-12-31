@@ -39,6 +39,8 @@ const GATE = '.github/workflows/pr-gate.yml'
 const BUILD = '.github/workflows/build.yml'
 const DEPLOY_DB = '.github/workflows/deploy-db.yml'
 const DEPLOY_JAM = '.github/workflows/deploy-jam.yml'
+const DEPLOY_GAMES = '.github/workflows/deploy-games.yml'
+const DEPLOY_PARTY = '.github/workflows/deploy-party.yml'
 const CAPACITOR = '.github/workflows/capacitor-app.yml'
 const MERCURYPITCH = '.github/workflows/mercurypitch-mobile.yml'
 const BESIDE_CUE = '.github/workflows/beside-cue-mobile.yml'
@@ -1091,6 +1093,74 @@ test('a Worker reaches dev although main has moved on without touching it', () =
       env.WATCHED.trim().split('\n'),
       readYaml(path).on.push.paths,
     )
+  }
+})
+
+/** How often a deploy asked after the DB worker, when GitHub answers this. */
+function timesAsked({ run }, answers) {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-db-first-'))
+  try {
+    const tool = (name, script) =>
+      writeFileSync(join(dir, name), `#!/bin/bash\n${script}\n`, {
+        mode: 0o755,
+      })
+    writeFileSync(join(dir, 'answers'), answers.join('\n'))
+    writeFileSync(join(dir, 'asked'), '')
+    tool('sleep', 'exit 0')
+    tool(
+      'gh',
+      `echo "$*" >> '${dir}/asked'
+      answer="$(sed -n "$(wc -l < '${dir}/asked')p" '${dir}/answers')"
+      if [[ "$answer" == failure ]]; then exit 1; fi
+      echo "$answer"`,
+    )
+    const { status, stderr } = spawnSync(
+      'bash',
+      ['--noprofile', '--norc', '-eo', 'pipefail', '-c', run],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${dir}:${process.env.PATH}`,
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_SHA: 'this-merge',
+        },
+      },
+    )
+    assert.equal(status, 0, stderr)
+    const asked = readFileSync(join(dir, 'asked'), 'utf8').trim().split('\n')
+    for (const line of asked)
+      assert.match(line, /--workflow deploy-db\.yml --commit this-merge /)
+    return asked.length
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('party games and the karaoke party let the DB worker of the same merge go first', () => {
+  // Both bind its PartyAnalytics entrypoint, which has to be there before them.
+  for (const [path, jobId] of [
+    [DEPLOY_GAMES, 'deploy-games-worker'],
+    [DEPLOY_PARTY, 'deploy-party-worker'],
+  ]) {
+    const step = findStep(path, jobId, "Let this merge's DB worker go first")
+    const order = readYaml(path).jobs[jobId].steps.map(({ name }) => name)
+    assert.ok(order.indexOf(step.name) < order.indexOf('Deploy worker'), path)
+    const onPush = (DEPLOY_ENV) =>
+      runsOn(step, { github: { event_name: 'push' }, env: { DEPLOY_ENV } })
+    assert.equal(onPush('dev'), true)
+    // A release pushes its tag, and brings the DB worker by itself.
+    assert.equal(onPush('prod'), false)
+
+    assert.equal(timesAsked(step, ['queued', 'in_progress', 'completed']), 3)
+    assert.equal(timesAsked(step, ['none']), 1)
+    assert.equal(timesAsked(step, ['failure']), 1)
+    assert.equal(timesAsked(step, Array(100).fill('in_progress')), 60)
+
+    // GitHub starts no release whose called workflow may do more than it may.
+    const { permissions } = readYaml(BUILD)
+    for (const [scope, level] of Object.entries(readYaml(path).permissions))
+      assert.equal(permissions[scope], level, `${path} asks for ${scope}`)
   }
 })
 

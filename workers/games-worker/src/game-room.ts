@@ -10,7 +10,9 @@ import { DurableObject } from 'cloudflare:workers'
 import type { PartyPackQuizItem } from '../../../src/lib/party-game-packs'
 import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
+import type { TallyMoment } from '../../party-shared/src/play-tally'
 import { sameToken } from '../../party-shared/src/room-codes'
+import { countPlay } from '../../party-shared/src/tell-analytics'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
 import { CONTENT_LIMITS } from '../games/content-sources'
@@ -27,6 +29,7 @@ import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './roo
 import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, putRoomCustomDebateCollection, putRoomCustomQuizCollection, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, resetSeenHistory, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 import type { StoredRoom } from './room-freshness'
 import { reviveRoom } from './room-freshness'
+import { tallyRoom } from './room-tally'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -128,6 +131,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
       locale,
       contentPack,
     )
+    this.count()
     await this.save(this.room, null)
     return Response.json({ ok: true, gameId }, { status: 201 })
   }
@@ -217,6 +221,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
     const latestRoom = this.room
     if (latestRoom === null) return
     touchRoom(latestRoom, Date.now())
+    if (msg.t === 'startGame') this.count('start')
     await this.commit(outcome.nextAlarmAt)
   }
 
@@ -225,7 +230,8 @@ export class GameRoom extends DurableObject<GamesEnv> {
     if (room !== null && room.phase !== 'ended') {
       const now = Date.now()
       const res = handleRoomPresenceChange(room, this.presence(ws).online, now)
-      if (res.changed) {
+      const mustSave = this.count('look', ws)
+      if (res.changed || mustSave) {
         try {
           await this.save(room, res.nextAlarmAt)
         } catch (error) {
@@ -259,6 +265,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
     if (room === null) return
 
     if (room.phase === 'ended' || now - room.lastActiveAt >= IDLE_EXPIRY_MS) {
+      this.count('close')
       for (const ws of this.ctx.getWebSockets()) {
         try {
           ws.close(4410, 'Game over')
@@ -648,9 +655,20 @@ export class GameRoom extends DurableObject<GamesEnv> {
     }
   }
 
+  /** Counts what is played here, never who plays (room-tally.ts). True when
+   * the room has to be saved for it. */
+  private count(moment: TallyMoment = 'look', leaving?: WebSocket): boolean {
+    const room = this.room
+    if (room === null) return false
+    return countPlay(this.ctx, this.env.PARTY_ANALYTICS, room, () =>
+      tallyRoom(room, this.presence(leaving).online.size, Date.now(), moment),
+    )
+  }
+
   private async commit(phaseAlarmAt?: number | null): Promise<void> {
     const room = this.room
     if (room === null) return
+    this.count()
     const targetAlarm =
       phaseAlarmAt !== undefined ? phaseAlarmAt : this.activePhaseEndsAt(room)
     try {

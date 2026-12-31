@@ -4,9 +4,10 @@ name: Deploy Games Worker
 # debate, Kviz na Eks pub quiz, phone join pages, and the GameRoom Durable
 # Object).
 #
-# - Push to main touching the worker, shared party helpers, or assets bundled
-#   by build-client.mjs → dev (mercury-pitch-games-dev, routed at
-#   dev.mercurypitch.com/api/games*, /G/*, /GH/*, and /games*)
+# - Push to main touching the worker, shared party helpers, the contract of its
+#   play counts, or assets bundled by build-client.mjs → dev
+#   (mercury-pitch-games-dev, routed at dev.mercurypitch.com/api/games*, /G/*,
+#   /GH/*, and /games*)
 # - Manual dispatch → dev
 # - workflow_call from build.yml on a v* release tag → prod
 #   (mercury-pitch-games, the same paths on mercurypitch.com)
@@ -28,6 +29,7 @@ on:
       - 'workers/games-worker/**'
       - 'workers/party-shared/**'
       - 'workers/party-worker/public/party/keepawake.mp4'
+      - 'src/lib/party-game-analytics.ts'
       - '.github/workflows/deploy-games.yml'
   workflow_dispatch:
   workflow_call:
@@ -39,6 +41,8 @@ on:
 
 permissions:
   contents: read
+  # To see whether the same merge is bringing a DB worker.
+  actions: read
 
 # One line for each environment: a merge must not push a waiting release out.
 concurrency:
@@ -91,6 +95,24 @@ jobs:
 
       - name: Typecheck worker
         run: pnpm typecheck:games
+
+      # A binding to an entrypoint needs the worker that has it, and the merge
+      # that adds one brings both. So a DB worker on its way goes first. In a
+      # release it is out already (build.yml, deploy-db-prod). If GitHub gives no
+      # answer, or after a quarter of an hour, this one tries its luck.
+      - name: Let this merge's DB worker go first
+        if: github.event_name == 'push' && env.DEPLOY_ENV == 'dev'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in {1..60}; do
+            state="$(gh run list --repo "$GITHUB_REPOSITORY" \
+              --workflow deploy-db.yml --commit "$GITHUB_SHA" --limit 1 \
+              --json status --jq '.[0].status // "none"')" || break
+            if [[ "$state" == completed || "$state" == none ]]; then break; fi
+            sleep 15
+          done
 
       # wrangler runs build-client.mjs first (wrangler.jsonc, "build").
       - name: Deploy worker

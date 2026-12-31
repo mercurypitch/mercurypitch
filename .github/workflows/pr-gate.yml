@@ -208,6 +208,14 @@ jobs:
                     root=true
                     party=true
                     ;;
+                  src/lib/party-game-analytics.ts)
+                    # What party games report too, on top of the rule below.
+                    root=true
+                    db=true
+                    party=true
+                    games=true
+                    mercurypitch=true
+                    ;;
                   src/*)
                     # The DB Worker imports shared catalogs and validators from
                     # the root application, so root source changes must validate

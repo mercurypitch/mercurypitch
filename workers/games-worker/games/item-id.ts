@@ -13,11 +13,16 @@ export function officialItemId(packSlug: string, itemId: string): string {
   return `${officialTopicId(packSlug)}:${itemId}`
 }
 
-/** Topic id of the published pack an item came from, or null for any other item. */
-export function officialTopicOf(itemId: string): string | null {
+/** Slug of the published pack an item came from, or null for any other item. */
+export function officialSlugOf(itemId: string): string | null {
   const [, packSlug = ''] = itemId.split(':')
-  const topicId = officialTopicId(packSlug)
-  return itemId.indexOf(`${topicId}:`) === 0 ? topicId : null
+  return itemId.indexOf(officialItemId(packSlug, '')) === 0 ? packSlug : null
+}
+
+/** Topic id of that pack. */
+export function officialTopicOf(itemId: string): string | null {
+  const packSlug = officialSlugOf(itemId)
+  return packSlug === null ? null : officialTopicId(packSlug)
 }
 
 /** Item a host wrote or loaded: the same words get the same id. */

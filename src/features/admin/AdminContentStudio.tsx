@@ -19,7 +19,7 @@ import styles from './AdminContentStudio.module.css'
 import { AdminDemoSongPage } from './AdminDemoSongPage'
 import { AdminExercisesPage } from './AdminExercisesPage'
 import { AdminFeaturesPage } from './AdminFeaturesPage'
-import { AdminGamesPage } from './AdminGamesPage'
+import { AdminGamesSection } from './AdminGamesSection'
 import { AdminLessonsPage } from './AdminLessonsPage'
 import { AdminPremiumPerksPage } from './AdminPremiumPerksPage'
 import { PanelLeft } from './console/console-icons'
@@ -495,7 +495,7 @@ export const AdminContentStudio: Component<AdminContentStudioProps> = (
                       />
                     </Match>
                     <Match when={props.section === 'games'}>
-                      <AdminGamesPage
+                      <AdminGamesSection
                         adminKey={verifiedKey()}
                         onDirtyChange={setContentDirty}
                         onChangeKey={changeKey}

@@ -5,7 +5,7 @@
 import type { AfterVoice } from './after-song'
 import { exampleSong } from './example-songs'
 import type { SongMeta } from './party-core'
-import type { ClientMessage, ErrorCode, PhoneSongInfo, PlaylistTrackInput, } from './protocol'
+import type { ClientMessage, ErrorCode, PhoneSongInfo, PlaylistTrackInput, ServerMessage, } from './protocol'
 import { PARTY_LIMITS } from './protocol'
 
 const MAX_FRAME_CHARS = 4096
@@ -58,6 +58,29 @@ export function parseMessage(raw: string): ClientMessage | null {
 /** The number a try to connect goes by, if it has one. */
 export function tryOf({ n }: { n?: unknown }): number | undefined {
   return typeof n === 'number' ? n : undefined
+}
+
+export type Hello = Extract<ClientMessage, { t: 'hello' }>
+export type TvHello = Extract<Hello, { role: 'tv' }>
+export type GuestHello = Extract<Hello, { role: 'guest' }>
+export type Add = Extract<
+  ClientMessage,
+  { t: 'add' | 'addExample' | 'addPhone' }
+>
+export type Cheer = Extract<ClientMessage, { t: 'cheer' }>
+/** What the TV and a singer's phone say to each other through the room. */
+export type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
+
+/** The room's own words for it, on the way to the other end. */
+export function handoffWord(
+  msg: Handoff,
+  itemId: string,
+  songId: string,
+): ServerMessage {
+  if (msg.t === 'retry') return { t: 'retry', itemId }
+  const n = tryOf(msg)
+  if (msg.t === 'want') return { t: 'want', itemId, n, songId }
+  return { t: 'signal', itemId, n, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
 }
 
 export function exampleMeta(songId: string): SongMeta | ErrorCode {

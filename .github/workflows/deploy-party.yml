@@ -47,6 +47,8 @@ on:
 
 permissions:
   contents: read
+  # To see whether the same merge is bringing a DB worker.
+  actions: read
 
 # One line for each environment: a merge must not push a waiting release out.
 concurrency:
@@ -112,6 +114,24 @@ jobs:
 
       - name: Typecheck worker
         run: pnpm typecheck:party
+
+      # A binding to an entrypoint needs the worker that has it, and the merge
+      # that adds one brings both. So a DB worker on its way goes first. In a
+      # release it is out already (build.yml, deploy-db-prod). If GitHub gives no
+      # answer, or after a quarter of an hour, this one tries its luck.
+      - name: Let this merge's DB worker go first
+        if: github.event_name == 'push' && env.DEPLOY_ENV == 'dev'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in {1..60}; do
+            state="$(gh run list --repo "$GITHUB_REPOSITORY" \
+              --workflow deploy-db.yml --commit "$GITHUB_SHA" --limit 1 \
+              --json status --jq '.[0].status // "none"')" || break
+            if [[ "$state" == completed || "$state" == none ]]; then break; fi
+            sleep 15
+          done
 
       # wrangler runs build-client.mjs first (wrangler.jsonc, "build").
       - name: Deploy worker
