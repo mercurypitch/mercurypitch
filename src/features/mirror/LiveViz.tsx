@@ -42,6 +42,10 @@ interface LiveVizProps {
   targetMidi: number | null
   /** Changing this clears the trail (a new take started). */
   resetKey: number
+  /** True while the 4-3-2-1 count-in overlay covers the stage, so idle shapes
+   *  (the hold ring and center dot, or match's target line) never collide with
+   *  the countdown text underneath. */
+  counting?: () => boolean
 }
 
 const WIDTH = 640
@@ -75,6 +79,7 @@ export const LiveViz: Component<LiveVizProps> = (props) => {
       }
 
       ctx.clearRect(0, 0, WIDTH, HEIGHT)
+      if (props.counting?.() === true) return
       if (props.mode === 'hold') drawHold(ctx)
       else if (props.mode === 'match') drawMatch(ctx)
       else drawGlide(ctx)

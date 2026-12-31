@@ -672,6 +672,7 @@ export const BeatVoiceprint: Component<BeatVoiceprintProps> = (props) => {
               mode={viz()?.mode ?? 'glide'}
               targetMidi={viz()?.target ?? null}
               resetKey={vizReset()}
+              counting={() => !isRecording() || countBeat() !== null}
             />
             <Show when={countBeat() !== null}>
               <div
