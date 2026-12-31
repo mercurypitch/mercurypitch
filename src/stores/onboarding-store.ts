@@ -23,7 +23,7 @@ import { onShownAgain } from '@/lib/page-leave'
 import { createPersistedSignal } from '@/lib/storage'
 import { exposeForE2E } from '@/lib/test-utils'
 // One-way: ui-store knows nothing about onboarding, so this is not a cycle.
-import { dismissWelcome, firstLightDeferredBefore, firstLightNeverOffered, welcomeSeen, } from '@/stores/ui-store'
+import { dismissWelcome, firstLightDeferredBefore, firstLightNeverOffered, setShowWelcome, welcomeSeen, } from '@/stores/ui-store'
 
 const DONE_KEY = 'pitchperfect_onboarding_done'
 
@@ -301,6 +301,20 @@ export function closeOnboarding(): void {
   batch(() => {
     setFlowOpen(false)
     setReplayMode(false)
+  })
+}
+
+/**
+ * Close Beat 1 for the current visit only without marking onboarding done.
+ * `showWelcome` drops in memory so the overlay stays shut while navigating
+ * this tab, while `welcomeSeen` and `onboardingDone` stay unspent so the
+ * next fresh load of `/` offers the intro again until completed or opted out.
+ */
+export function deferOnboarding(): void {
+  batch(() => {
+    setFlowOpen(false)
+    setReplayMode(false)
+    setShowWelcome(false)
   })
 }
 

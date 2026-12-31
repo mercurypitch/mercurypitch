@@ -29,8 +29,8 @@ import { planRecord } from '@/features/plan/plan-store'
 import { connectTabExperiments, TAB_EAR_LAB, TAB_JAM, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import { forgetLeaving, isLeaving } from '@/lib/page-leave'
 import { applyPersistedValue } from '@/lib/storage'
-import { flowOpen, openBeat, resetOnboarding } from '@/stores/onboarding-store'
-import { activeTab, setActiveTab, setShowWelcome, showWelcome, } from '@/stores/ui-store'
+import { flowOpen, isFirstRun, openBeat, resetOnboarding, } from '@/stores/onboarding-store'
+import { activeTab, setActiveTab, setShowWelcome, setWelcomeSeen, showWelcome, welcomeSeen, } from '@/stores/ui-store'
 import { SKY_OTHER_ROOMS_LINK, SKY_OTHER_ROOMS_PROMPT } from '../copy'
 import { FirstLight } from '../FirstLight'
 import { mocks } from '../FirstLight.fixture'
@@ -46,6 +46,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   forgetThePlan()
+  setWelcomeSeen('')
   forgetLeaving()
   resetOnboarding()
   setActiveTab('home')
@@ -64,6 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   forgetThePlan()
+  setWelcomeSeen('')
   forgetLeaving()
   resetOnboarding()
 })
@@ -125,7 +127,7 @@ describe('BeatSky quiet room-picker escape', () => {
     })
   })
 
-  it('enters a tab room from FirstLight, skips the survey and closes onboarding', async () => {
+  it('enters a tab room from FirstLight, defers onboarding for this visit, and keeps intro unspent', async () => {
     vi.useFakeTimers()
     render(() => <FirstLight />)
     openBeat('sky')
@@ -143,7 +145,9 @@ describe('BeatSky quiet room-picker escape', () => {
     expect(activeTab()).toBe(TAB_EAR_LAB)
     expect(flowOpen()).toBe(false)
     expect(showWelcome()).toBe(false)
-    expect(planRecord()?.via).toBe('welcome-skip')
+    expect(isFirstRun()).toBe(true)
+    expect(welcomeSeen()).toBe('')
+    expect(planRecord()).toBeNull()
     expect(mocks.trackOnboarding).toHaveBeenCalledWith('onboarding_map_room')
   })
 
@@ -162,7 +166,7 @@ describe('BeatSky quiet room-picker escape', () => {
     expect(flowOpen()).toBe(false)
   })
 
-  it('navigates cleanly to a standalone Night page and spends first run', () => {
+  it('navigates cleanly to a standalone Night page without spending first run or plan', () => {
     vi.useFakeTimers()
     const browser = {
       href: '',
@@ -184,12 +188,9 @@ describe('BeatSky quiet room-picker escape', () => {
     expect(browser.href).toBe('/guitar-night')
     expect(isLeaving()).toBe(true)
     expect(flowOpen()).toBe(true)
-    expect(showWelcome()).toBe(false)
-    expect(planRecord()?.via).toBe('welcome-skip')
-    window.dispatchEvent(
-      new PageTransitionEvent('pageshow', { persisted: true }),
-    )
-    expect(flowOpen()).toBe(false)
+    expect(isFirstRun()).toBe(true)
+    expect(welcomeSeen()).toBe('')
+    expect(planRecord()).toBeNull()
     vi.useRealTimers()
   })
 

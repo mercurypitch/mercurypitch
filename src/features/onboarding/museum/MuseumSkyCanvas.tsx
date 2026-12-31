@@ -17,6 +17,8 @@ export interface MuseumSkyCanvasProps {
   atmosphere: () => ResolvedAtmosphere
   /** Normalized pointer offset (-1..1) for subtle spring parallax. */
   parallax: () => { readonly x: number; readonly y: number }
+  /** Pause animation frames while offscreen (e.g. embedded card scrolled away). */
+  paused?: () => boolean
   class?: string
 }
 
@@ -629,7 +631,7 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
 
     const loop = (now: number): void => {
       raf = requestAnimationFrame(loop)
-      if (document.hidden) {
+      if (document.hidden || props.paused?.() === true) {
         lastNow = now
         return
       }

@@ -23,13 +23,14 @@
 // the plan's decline) fire from its handler, so only after Yes, skip.
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, untrack } from 'solid-js'
+import { createEffect, createSignal, Show, untrack } from 'solid-js'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { FeaturedPromo } from '@/db/services/billing-service'
 import { giftTitle } from '@/lib/launch-gift-copy'
 import { currentBeat, micDenied, savedVoiceprints, voiceprint, } from '@/stores/onboarding-store'
 import type { Beat } from './flow'
 import { trackOnboarding } from './funnel'
+import styles from './skip-confirm.module.css'
 
 /** What a way out skips: the whole intro, the voiceprint or the plan. */
 export type SkipAsk = 'intro' | 'voiceprint' | 'plan'
@@ -50,6 +51,7 @@ export const SKIP_COPY = {
   },
   keep: 'Keep going',
   skip: 'Yes, skip',
+  rememberSkip: "Don't show the intro again",
   gainVoiceprint:
     'Your range, your voiceprint and your legend twin, from about 90 seconds of singing',
   gainPlan:
@@ -104,7 +106,7 @@ interface Asking {
   /** The beat it was asked on. */
   beat: Beat
   /** The way out the person tapped, run on Yes, skip. */
-  skip: () => void
+  skip: (remember?: boolean) => void
   /** Is what it asks about still there? */
   stillTrue: () => boolean
 }
@@ -115,7 +117,11 @@ export interface SkipConfirm {
    * `stillTrue` turns false the question closes by itself, as it does when
    * the beat moves on.
    */
-  ask: (kind: SkipAsk, skip: () => void, stillTrue?: () => boolean) => void
+  ask: (
+    kind: SkipAsk,
+    skip: (remember?: boolean) => void,
+    stillTrue?: () => boolean,
+  ) => void
   /** The confirm itself, rendered inside the flow so it wears its skin. */
   Confirm: Component
 }
@@ -132,6 +138,7 @@ export function createSkipConfirm(
   planWords: SkipWords,
 ): SkipConfirm {
   const [asking, setAsking] = createSignal<Asking | null>(null)
+  const [rememberSkip, setRememberSkip] = createSignal(false)
 
   // Someone with saved voiceprints has no run in the flow: their Fork offers
   // their prints and the Voice Mirror, never the 90 seconds, so the confirm
@@ -171,10 +178,12 @@ export function createSkipConfirm(
     // neither counts again nor swaps the handler.
     if (untrack(asking) !== null) return
     if (!untrack(() => applies(kind))) {
-      skip()
+      // When nothing remains to offer on the intro (outside a replay), finish permanently.
+      skip(kind === 'intro' && host.replay !== true ? true : undefined)
       return
     }
     trackOnboarding(ASKED_EVENT[kind])
+    setRememberSkip(false)
     setAsking({ kind, beat: untrack(currentBeat), skip, stillTrue })
   }
 
@@ -188,8 +197,9 @@ export function createSkipConfirm(
   const confirm = (): void => {
     const open = asking()
     if (open === null) return
+    const remember = open.kind === 'intro' ? untrack(rememberSkip) : undefined
     setAsking(null)
-    open.skip()
+    open.skip(remember)
   }
 
   const copy = (): SkipWords => {
@@ -209,7 +219,19 @@ export function createSkipConfirm(
       isolateKeyboard
       onConfirm={confirm}
       onCancel={keep}
-    />
+    >
+      <Show when={asking()?.kind === 'intro'}>
+        <label class={styles.rememberRow}>
+          <input
+            type="checkbox"
+            class={styles.rememberBox}
+            checked={rememberSkip()}
+            onChange={(e) => setRememberSkip(e.currentTarget.checked)}
+          />
+          <span>{SKIP_COPY.rememberSkip}</span>
+        </label>
+      </Show>
+    </ConfirmDialog>
   )
 
   return { ask, Confirm }

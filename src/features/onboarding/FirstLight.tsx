@@ -31,7 +31,7 @@ import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, deferOnboarding, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
@@ -404,16 +404,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     leaveFor(href)
   }
 
-  const handleSkip = () => {
-    if (isReplay()) {
-      closeOnboarding()
-      return
-    }
+  const handleSkip = (remember = false) => {
+    if (isReplay()) return closeOnboarding()
     trackOnboarding('onboarding_skipped')
-    // The intro was met and skipped, and that is the visitor's answer: the
-    // app never takes the plan over later.
+    if (!remember) return deferOnboarding()
     markPlanShown('welcome-skip')
-    leave()
+    finishOnboarding()
   }
 
   /**
@@ -475,14 +471,18 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     leave()
   }
 
-  const goTo = (target: RoomTarget) => {
+  const goTo = (target: RoomTarget, finish = true) => {
     if (target.kind === 'tab') {
       if (target.drill !== undefined) startExercise(target.drill)
       else setActiveTab(target.tab)
-      leave()
+      if (finish) leave()
+      else if (isReplay()) closeOnboarding()
+      else deferOnboarding()
       return
     }
-    leaveForPage(target.href)
+    if (finish) return leaveForPage(target.href)
+    if (isReplay()) leaveOnboardingByLink(true)
+    leaveFor(target.href)
   }
 
   const handleEnterRoom = (target: RoomTarget, roomId: EnteredRoomId) => {
@@ -495,11 +495,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     goTo(target)
   }
 
-  // Direct jump from Beat 1's museum room portal: skips survey on first run.
+  // Direct jump from Beat 1 defers onboarding for this visit without completing it.
   const handleSkyRoom = (target: RoomTarget) => {
     trackOnboarding('onboarding_map_room')
-    if (!isReplay()) markPlanShown('welcome-skip')
-    goTo(target)
+    goTo(target, false)
   }
 
   /** True when browsing the hall as a returning visitor (Rooms chip / replay) or after capturing a voiceprint. */
