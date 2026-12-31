@@ -43,12 +43,3 @@ export const MIC_HANDOFF = /* @__PURE__ */ defineCopy(
   {},
   { budgets: BUDGETS },
 )
-
-/**
- * The same words in plain English, for the phone app, where the question can
- * come up for a moment after the app was killed with the microphone on. The
- * app is in five languages and these words are not yet, so it says what it
- * said before: read them behind `IS_NATIVE_BUILD ? ... : ...`, and the app's
- * bundle holds no messages without their translations.
- */
-export const MIC_HANDOFF_ENGLISH: Readonly<Record<keyof typeof EN, string>> = EN

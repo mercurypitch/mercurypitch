@@ -18,8 +18,13 @@
 // so the two can never disagree about who holds what. A holder that stops
 // heartbeating for STALE_MS is presumed dead and its record is ignored: that is
 // the crashed-tab and killed-process case, which no polite release covers.
+//
+// The phone app is one page and has no tabs. A record under another id there is
+// the app's own, from before it was closed or reloaded with the mic on, so it
+// is ignored at once: nobody is left to ask.
 
 import { generateId } from './id'
+import { IS_NATIVE_BUILD } from './native-build'
 
 const STORAGE_KEY = 'mercurypitch_mic_holder'
 const CHANNEL_NAME = 'mercurypitch-mic'
@@ -121,10 +126,12 @@ function readRaw(): MicLockRecord | null {
   }
 }
 
-/** The current holder, or null when free. A stale record reads as free. */
+/** The current holder, or null when free. A stale record reads as free, and in
+ *  the app any record but this page's own. */
 export function readMicLock(now = Date.now()): MicLockRecord | null {
   const record = readRaw()
   if (record === null) return null
+  if (IS_NATIVE_BUILD && record.tabId !== TAB_ID) return null
   if (now - record.at > STALE_MS) return null
   return record
 }

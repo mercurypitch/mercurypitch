@@ -17,6 +17,10 @@
 // load, and a reload would cancel the way there (lib/page-leave.ts). It turns
 // a spinner until that page is here, and reloads if Back shows this one again.
 // If the link comes to nothing, the person decides.
+//
+// The phone app is whole on the phone, and no server replaces a part of it. A
+// load can fail there all the same, so the card says that a part is missing
+// and speaks of no new version.
 
 import type { Component } from 'solid-js'
 import { createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js'
@@ -24,7 +28,7 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { isLeaving, LEAVING_MS, onShownAgain } from '@/lib/page-leave'
 import { reloadToLatest, requestUpdateCheck } from '@/lib/pwa-service-worker'
 import { Spinner } from './shared/Spinner'
-import { STALE_BUILD, STALE_BUILD_ENGLISH } from './stale-build.messages'
+import { STALE_BUILD } from './stale-build.messages'
 import styles from './StaleBuildRecovery.module.css'
 
 /** Session-scoped stamp of the last automatic recovery attempt. */
@@ -35,10 +39,6 @@ export const STALE_RELOAD_STAMP_KEY = 'mp-stale-reload-at'
  * did not move the page to a working build; reloading again would loop.
  */
 const AUTO_RELOAD_COOLDOWN_MS = 60_000
-
-/** The words, or the phone app's, which are in English still. */
-const words = (): typeof STALE_BUILD_ENGLISH =>
-  IS_NATIVE_BUILD ? STALE_BUILD_ENGLISH : STALE_BUILD
 
 export interface StaleBuildRecoveryProps {
   /** Test seam: defaults to `reloadToLatest`. */
@@ -125,21 +125,27 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
         </Show>
         <Switch>
           <Match when={state() === 'updating'}>
-            <h2 class={styles.title}>{words().ready}</h2>
-            <p class={styles.detail}>{words().updating}</p>
+            <h2 class={styles.title}>
+              {IS_NATIVE_BUILD ? STALE_BUILD.partMissing : STALE_BUILD.ready}
+            </h2>
+            <p class={styles.detail}>
+              {IS_NATIVE_BUILD
+                ? STALE_BUILD.loadingAgain
+                : STALE_BUILD.updating}
+            </p>
           </Match>
-          <Match when={state() === 'ask'}>
-            <h2 class={styles.title}>{words().ready}</h2>
-            <p class={styles.detail}>{words().notStuck}</p>
+          <Match when={state() === 'ask' && !IS_NATIVE_BUILD}>
+            <h2 class={styles.title}>{STALE_BUILD.ready}</h2>
+            <p class={styles.detail}>{STALE_BUILD.notStuck}</p>
             <button class={styles.reloadBtn} onClick={reload}>
-              {words().reload}
+              {STALE_BUILD.reload}
             </button>
           </Match>
-          <Match when={state() === 'stayed'}>
-            <h2 class={styles.title}>{words().partMissing}</h2>
-            <p class={styles.detail}>{words().reloadForRest}</p>
+          <Match when={state() === 'ask' || state() === 'stayed'}>
+            <h2 class={styles.title}>{STALE_BUILD.partMissing}</h2>
+            <p class={styles.detail}>{STALE_BUILD.reloadForRest}</p>
             <button class={styles.reloadBtn} onClick={reload}>
-              {words().reload}
+              {STALE_BUILD.reload}
             </button>
           </Match>
         </Switch>

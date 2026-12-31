@@ -31,6 +31,7 @@ export const MESSAGES = registerCatalog('i18n:mic-feedback.es', {
   openMicSettings: 'Abrir ajustes',
 
   // ── The check, from a Run button ──
+  calibrateNeedsMic: 'Activa el micrófono para autocalibrar la sensibilidad.',
   calibrating: 'Calibrando. Guarda silencio un momento…',
   calibrated: select({
     quiet: 'Sensibilidad del micrófono: «Silencioso» (ruido ambiente).',

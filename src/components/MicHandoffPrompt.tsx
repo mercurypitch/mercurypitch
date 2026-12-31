@@ -9,6 +9,8 @@
 //
 // Mounted once, near the app root. It is invisible until a mic start is
 // actually blocked, so there is nothing to gate it on.
+//
+// The website's alone. The app is one page, so nothing blocks its mic there.
 
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
@@ -19,19 +21,9 @@ import { micBlockedBy, setMicBlockedBy } from '@/stores/mic-store'
 import { showNotification } from '@/stores/notifications-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Mic } from './icons'
-import { MIC_HANDOFF, MIC_HANDOFF_ENGLISH } from './mic-handoff.messages'
+import { MIC_HANDOFF } from './mic-handoff.messages'
 
-/** The words, or the phone app's, which are in English still. */
-const words = (): Pick<
-  typeof MIC_HANDOFF_ENGLISH,
-  'title' | 'held' | 'useHere' | 'moved' | 'noAnswer'
-> => (IS_NATIVE_BUILD ? MIC_HANDOFF_ENGLISH : MIC_HANDOFF)
-const heldByTab = (): string =>
-  IS_NATIVE_BUILD
-    ? MIC_HANDOFF_ENGLISH.heldByTab
-    : MIC_HANDOFF.heldByTab(slots('tab'))
-
-export const MicHandoffPrompt: Component = () => {
+const WebMicHandoffPrompt: Component = () => {
   const [busy, setBusy] = createSignal(false)
 
   const takeOver = async (): Promise<void> => {
@@ -40,12 +32,12 @@ export const MicHandoffPrompt: Component = () => {
       const won = await micManager.takeOverFromOtherTab()
       if (won) {
         setMicBlockedBy(null)
-        showNotification(words().moved, 'success')
+        showNotification(MIC_HANDOFF.moved, 'success')
       } else {
         // The holder never answered — frozen rather than closed. Opening the
         // device anyway would put two live handles on it, which is the exact
         // thing the lock exists to prevent.
-        showNotification(words().noAnswer, 'error')
+        showNotification(MIC_HANDOFF.noAnswer, 'error')
       }
     } finally {
       setBusy(false)
@@ -67,19 +59,19 @@ export const MicHandoffPrompt: Component = () => {
       {(holder) => (
         <ConfirmDialog
           open
-          title={words().title}
+          title={MIC_HANDOFF.title}
           message={
-            <Show when={holderName(holder().label)} fallback={words().held}>
+            <Show when={holderName(holder().label)} fallback={MIC_HANDOFF.held}>
               {(name) => (
                 <>
-                  {withSlots(heldByTab(), {
+                  {withSlots(MIC_HANDOFF.heldByTab(slots('tab')), {
                     tab: () => <strong>{name()}</strong>,
                   })}
                 </>
               )}
             </Show>
           }
-          confirmLabel={words().useHere}
+          confirmLabel={MIC_HANDOFF.useHere}
           confirmIcon={<Mic />}
           busy={busy()}
           onConfirm={() => void takeOver()}
@@ -89,5 +81,9 @@ export const MicHandoffPrompt: Component = () => {
     </Show>
   )
 }
+
+export const MicHandoffPrompt: Component = IS_NATIVE_BUILD
+  ? () => null
+  : WebMicHandoffPrompt
 
 export default MicHandoffPrompt

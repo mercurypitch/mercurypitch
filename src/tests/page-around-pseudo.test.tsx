@@ -6,10 +6,6 @@
 // it up: each line of it comes through the language layer, the names aside.
 // The walk is held to every message of the modules it opens, so one that no
 // screen shows is named here with its reason.
-//
-// Two of the screens can come up in the phone app too, which is in five
-// languages while these words are in one. There they stay the English they
-// were, and that is held as well.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,13 +18,6 @@ vi.mock('@/lib/defaults', async (importOriginal) => ({
 }))
 vi.mock('@/components/account/HeaderAccount', () => ({
   HeaderAccount: () => null,
-}))
-const build = vi.hoisted(() => ({ native: false }))
-vi.mock('@/lib/native-build', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  get IS_NATIVE_BUILD() {
-    return build.native
-  },
 }))
 
 vi.mock('@/components/app-header.messages', async (original) =>
@@ -178,7 +167,6 @@ beforeEach(() => {
   setAppLocale('en')
 })
 afterEach(async () => {
-  build.native = false
   await clearAway()
 })
 
@@ -250,37 +238,8 @@ describe('what stands around a page, in the pseudo-language', () => {
     expect(left).toEqual([
       // A notice, which App.tsx raises: web-shell.test.ts.
       'i18n:compose-toolbar biggerScreen',
+      // The phone app's: StaleBuildRecovery.native.test.tsx.
+      'i18n:stale-build loadingAgain',
     ])
-  })
-})
-
-describe('in the phone app, which has no translation of them', () => {
-  it.each([
-    'a page of an old build that reloads',
-    'a page of an old build that asks',
-    'a page that stayed after a link',
-  ] as const)('stays in English: %s', (name) => {
-    build.native = true
-    const [before, after, plain] = turned(SCREENS[name]())
-    expect(after).toBe(before)
-    expect(plain).toHaveLength(before)
-  })
-
-  it('stays in English: a microphone open in another tab', async () => {
-    build.native = true
-    vi.spyOn(micManager, 'takeOverFromOtherTab').mockResolvedValue(true)
-    const page = SCREENS['a microphone open in a tab with a name']()
-    // Cancel is the dialog's own word, and in every language.
-    expect(turned(page)[2]).toEqual([
-      'Your mic is open in another tab',
-      'The tab Late set is already listening. Only one tab can use the microphone at a time.',
-      ' Use it here',
-    ])
-    useMicHere('Use it here')
-    await vi.waitFor(() => {
-      expect(notifications().map((notice) => notice.message)).toEqual([
-        'Microphone moved to this tab. Turn it on to start singing.',
-      ])
-    })
   })
 })
