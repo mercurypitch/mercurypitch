@@ -5,8 +5,11 @@
 // the same octave-folded match engine as Task C. Each melody is
 // stored as semitone offsets from a root; the root is chosen at
 // runtime so the melody sits inside the singer's detected range.
-// Pure data + math — no DOM, no audio.
+// Pure data + math: no DOM, no audio. A melody's words are messages
+// (cosmic-melodies.messages.ts), read where they are drawn.
 // ============================================================
+
+import { COSMIC } from './cosmic-melodies.messages'
 
 export interface CosmicNote {
   /** Semitone offset from the melody root. */
@@ -17,24 +20,39 @@ export interface CosmicNote {
 
 export interface CosmicMelody {
   id: string
-  name: string
+  readonly name: string
   /** One-line "what you are singing". */
-  blurb: string
+  readonly blurb: string
   /** Where the data comes from. */
-  source: string
+  readonly source: string
   /** Pins the root to a pitch class 0–11 (e.g. 10 = A#/B♭) when the note
    *  itself is the point, as with the Perseus B♭. */
   rootPitchClass?: number
   notes: CosmicNote[]
 }
 
+/** A melody of the list, its words read from the messages under its id. */
+function melody(
+  id: 'orion' | 'pulsar-clock' | 'perseus',
+  data: Pick<CosmicMelody, 'notes' | 'rootPitchClass'>,
+): CosmicMelody {
+  return {
+    ...data,
+    id,
+    get name() {
+      return COSMIC.melody(id)
+    },
+    get blurb() {
+      return COSMIC.blurb(id)
+    },
+    get source() {
+      return COSMIC.source(id)
+    },
+  }
+}
+
 export const COSMIC_MELODIES: CosmicMelody[] = [
-  {
-    id: 'orion',
-    name: 'Orion Rising',
-    blurb:
-      "Orion's belt and shoulders, sung by declination: one semitone per degree of sky.",
-    source: 'Star positions: ESA Gaia / Hipparcos',
+  melody('orion', {
     // Declination (degrees): Mintaka −0.30, Alnilam −1.20, Alnitak −1.94,
     // Bellatrix +6.35, Betelgeuse +7.41 → rounded to semitone offsets.
     notes: [
@@ -44,13 +62,8 @@ export const COSMIC_MELODIES: CosmicMelody[] = [
       { offset: 6, beats: 1 }, // Bellatrix
       { offset: 7, beats: 2 }, // Betelgeuse
     ],
-  },
-  {
-    id: 'pulsar-clock',
-    name: 'Pulsar Clock',
-    blurb:
-      'Five famous pulsars: each spin frequency octave-shifted into your voice.',
-    source: 'Spin rates: ATNF pulsar catalogue',
+  }),
+  melody('pulsar-clock', {
     // Spin frequency (Hz), octave-folded to one register, nearest semitone,
     // written relative to the Crab pulsar:
     //   Crab 29.6 Hz → A# · Vela 11.19 Hz → F (−5) · PSR B1919+21
@@ -63,16 +76,11 @@ export const COSMIC_MELODIES: CosmicMelody[] = [
       { offset: -6, beats: 1 }, // PSR B1937+21 (millisecond pulsar)
       { offset: -9, beats: 2 }, // Geminga
     ],
-  },
-  {
-    id: 'perseus',
-    name: 'The Perseus Note',
-    blurb:
-      'The deepest note observed in the universe: the Perseus cluster black hole hums a B♭. Hold it, 57 octaves up.',
-    source: 'NASA Chandra X-ray Observatory (2003)',
+  }),
+  melody('perseus', {
     rootPitchClass: 10, // it has to be a B♭
     notes: [{ offset: 0, beats: 4 }],
-  },
+  }),
 ]
 
 /**

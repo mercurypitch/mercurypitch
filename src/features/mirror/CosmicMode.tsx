@@ -10,19 +10,25 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
-import { cardToPngBlob, copyCardToClipboard, copyOutcomeMessage, datedFilename, shareCard, supportsImageClipboard, } from '@/lib/card-share'
+import type { ShareStatus } from '@/lib/card-share'
+import { cardToPngBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, supportsImageClipboard, } from '@/lib/card-share'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micManager } from '@/lib/mic-manager'
-import type { CosmicMelody } from '@/lib/mirror/cosmic-melodies'
-import { COSMIC_MELODIES, fitMelodyToRange } from '@/lib/mirror/cosmic-melodies'
 import type { AccuracyResult, F0Frame, NoteTakeResult, RangeResult, } from '@/lib/mirror/metrics'
 import { computeAccuracy, scoreMatchTake } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
-import { DEFAULT_SHARE_TEXT, renderCard } from './card-renderer'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
+import { defaultShareText, renderCard } from './card-renderer'
+import type { CosmicMelody } from './cosmic-melodies'
+import { COSMIC_MELODIES, fitMelodyToRange } from './cosmic-melodies'
+import { COSMIC } from './cosmic-melodies.messages'
 import { trackFunnel } from './funnel'
 import { IconCopy, IconShare } from './icons'
 import { LiveViz, MicLevelBar } from './LiveViz'
+import { MIRROR_RESULTS } from './mirror-results.messages'
+import { TAKE_CUES } from './take-cues.messages'
 import { playReferenceTone } from './tone-player'
 
 const MIC_CONSUMER_ID = 'voice-mirror-cosmic'
@@ -61,8 +67,8 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
   const [listening, setListening] = createSignal(false)
   const [targets, setTargets] = createSignal<number[]>([])
   const [result, setResult] = createSignal<AccuracyResult | null>(null)
-  const [shareStatus, setShareStatus] = createSignal<string | null>(null)
-  const [micError, setMicError] = createSignal<string | null>(null)
+  const [shareStatus, setShareStatus] = createSignal<ShareStatus | null>(null)
+  const [micFailed, setMicFailed] = createSignal(false)
   const [takeKey, setTakeKey] = createSignal(0)
 
   let audioContext: AudioContext | null = null
@@ -93,7 +99,7 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
     setMelody(pick)
     setResult(null)
     setShareStatus(null)
-    setMicError(null)
+    setMicFailed(false)
     sungFrames = []
     try {
       audioContext = new AudioContext()
@@ -120,9 +126,7 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
       running = false
       teardownAudio()
       setPhase('pick')
-      setMicError(
-        "We couldn't open the microphone. Check the browser's mic permission and try again.",
-      )
+      setMicFailed(true)
       return
     }
 
@@ -200,16 +204,14 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
     const outcome = await shareCard(
       await cardToPngBlob(card),
       datedFilename('sing-the-universe'),
-      { title: 'My voiceprint', text: DEFAULT_SHARE_TEXT },
+      { title: VOICEPRINT.title, text: defaultShareText() },
     )
     // Closing the sheet without sending is neither a share nor a save —
     // don't count it (card_shared feeds a live Ads conversion) and don't
     // claim anything in the status line.
     if (outcome === 'dismissed') return
     trackFunnel('card_shared')
-    setShareStatus(
-      outcome === 'shared' ? 'Shared!' : 'Saved. Post it anywhere.',
-    )
+    setShareStatus(shareOutcomeStatus(outcome))
   }
 
   async function onCopy(): Promise<void> {
@@ -217,19 +219,16 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
     if (!card) return
     const outcome = await copyCardToClipboard(cardToPngBlob(card))
     if (outcome === 'copied') trackFunnel('card_shared')
-    setShareStatus(copyOutcomeMessage(outcome))
+    setShareStatus(copyOutcomeStatus(outcome))
   }
 
   return (
     <section class="mirror-panel">
       <Show when={phase() === 'pick'}>
-        <h2>Sing the Universe</h2>
-        <p class="mirror-dim">
-          Short melodies made from real cosmic data, fitted to your range.
-          Listen, then sing them back.
-        </p>
-        <Show when={micError()}>
-          <p class="mirror-error">{micError()}</p>
+        <h2>{COSMIC.title}</h2>
+        <p class="mirror-dim">{COSMIC.lede}</p>
+        <Show when={micFailed()}>
+          <p class="mirror-error">{COSMIC.noMic}</p>
         </Show>
         <div class="mirror-melody-list">
           <For each={COSMIC_MELODIES}>
@@ -249,7 +248,7 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
           class="mirror-cta mirror-cta-secondary"
           onClick={() => props.onBack()}
         >
-          {props.backLabel ?? 'Back to results'}
+          {props.backLabel ?? COSMIC.back('results')}
         </button>
       </Show>
 
@@ -257,20 +256,22 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
         <h2>{melody()?.name}</h2>
         <p class="mirror-dim">{melody()?.blurb}</p>
         <div class="mirror-stage">
-          <div class="mirror-listening">listen…</div>
+          <div class="mirror-listening">{TAKE_CUES.listen}</div>
         </div>
       </Show>
 
       <Show when={phase() === 'sing'}>
         <h2>{melody()?.name}</h2>
         <p class="mirror-dim">
-          Note {noteIndex() + 1} of {targets().length}:{' '}
-          {midiToNoteNameOctave(targets()[noteIndex()] ?? 60)} (any octave
-          counts)
+          {withSlots(COSMIC.noteOf(slots('n', 'all', 'note')), {
+            n: () => noteIndex() + 1,
+            all: () => targets().length,
+            note: () => midiToNoteNameOctave(targets()[noteIndex()] ?? 60),
+          })}
         </p>
         <div class="mirror-stage">
           <Show when={listening()}>
-            <div class="mirror-listening">listen…</div>
+            <div class="mirror-listening">{TAKE_CUES.listen}</div>
           </Show>
           <Show when={!listening()}>
             <LiveViz
@@ -304,33 +305,33 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
         <div class="mirror-actions">
           <button class="mirror-cta" onClick={() => void onShare()}>
             <IconShare size={20} />
-            Share it
+            {COSMIC.share}
           </button>
           <Show when={supportsImageClipboard()}>
             <button
               class="mirror-cta mirror-cta-secondary"
               onClick={() => void onCopy()}
-              title="Copy the card image to the clipboard"
+              title={COSMIC.copyHint}
             >
               <IconCopy />
-              Copy
+              {MIRROR_RESULTS.copy}
             </button>
           </Show>
           <button
             class="mirror-cta mirror-cta-secondary"
             onClick={() => setPhase('pick')}
           >
-            Sing another
+            {COSMIC.another}
           </button>
           <button
             class="mirror-cta mirror-cta-secondary"
             onClick={() => props.onBack()}
           >
-            Done
+            {COSMIC.done}
           </button>
         </div>
         <Show when={shareStatus()}>
-          <p class="mirror-dim">{shareStatus()}</p>
+          <p class="mirror-dim">{shareStatus()?.text}</p>
         </Show>
       </Show>
     </section>

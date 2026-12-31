@@ -10,15 +10,14 @@
 // today, and no word says which way is better.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatDate } from '@/lib/i18n/format'
 import type { MirrorResult, MirrorSummary } from '@/lib/mirror/metrics'
 import { formatDeltaLine, renderCard, renderTwinFaceCard, } from './card-renderer'
 
 const SINCE = new Date('2026-05-12T12:00:00Z')
-// The line uses the browser's own short date, so the test asks for the same.
-const DAY = SINCE.toLocaleDateString(undefined, {
-  day: 'numeric',
-  month: 'short',
-})
+// The page's language on a device in any other, and an English device's own
+// order of the two ("May 12"), so the test asks for the same.
+const DAY = formatDate(SINCE, { day: 'numeric', month: 'short' })
 
 function run(
   semitones: number | null,

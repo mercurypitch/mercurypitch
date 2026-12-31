@@ -10,6 +10,7 @@
 // fit comfortably inside the localStorage budget.
 // ============================================================
 
+import type { StoredBaseline } from './baseline'
 import type { F0Frame, MirrorResult } from './metrics'
 
 const STORAGE_KEY = 'mirror.attempts.v1'
@@ -24,6 +25,10 @@ export interface StoredAttempt {
   glides: F0Frame[][]
   /** The delta line shown when this take finished (vs. the take before). */
   deltaLine: string
+  /** The run that line compares with, so that the results can say it again
+   *  in the language they are read in. A take from before this has the line
+   *  alone. */
+  baseline?: StoredBaseline
 }
 
 const round = (value: number, places: number): number => {
@@ -70,6 +75,7 @@ export function saveAttempt(
     result: MirrorResult
     glides: readonly F0Frame[][]
     deltaLine: string
+    baseline?: StoredBaseline
   },
   savedAt: number = Date.now(),
 ): StoredAttempt | null {
@@ -81,6 +87,7 @@ export function saveAttempt(
     result: input.result,
     glides: compactGlides(input.glides),
     deltaLine: input.deltaLine,
+    baseline: input.baseline,
   }
   const next = [...attempts, attempt]
     .sort((a, b) => a.n - b.n)

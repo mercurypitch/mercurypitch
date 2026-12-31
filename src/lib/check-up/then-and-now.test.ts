@@ -10,7 +10,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MirrorSummary } from '@/lib/mirror/metrics'
 import type { CheckupChange, CheckupTake } from './then-and-now'
-import { ABOUT_THE_SAME, changeWords, CHECKUP_THRESHOLDS, historyNote, periodLine, practiceBetween, practiceLine, sideDays, thenAndNow, thenAndNowFacts, } from './then-and-now'
+import { changeWords, CHECKUP_THRESHOLDS, historyNote, periodLine, practiceBetween, practiceLine, sideDays, thenAndNow, thenAndNowFacts, } from './then-and-now'
+
+/** A change under its threshold, whichever way it went. */
+const ABOUT_THE_SAME = 'About the same'
 
 const DAY = 24 * 60 * 60 * 1000
 const START = Date.parse('2026-10-05T12:00:00.000Z')
@@ -264,6 +267,10 @@ describe("the share card's facts", () => {
       { value: '64 → 78', label: 'accuracy up 14' },
       { value: '9', label: 'practice sessions in between' },
     ])
+    expect(thenAndNowFacts(comparison, 1)).toContainEqual({
+      value: '1',
+      label: 'practice session in between',
+    })
   })
 
   it('never puts a change under its threshold on the card', () => {

@@ -18,7 +18,9 @@
 // joined when it was cut down to one question: its Skip button's tooltip kept
 // its words and gave up the dash. The glass room had given up its dashes
 // before (GlassApp.copy.test.tsx) and joined as its words moved into messages
-// modules, which say what only a singer who got that far would read.
+// modules, which say what only a singer who got that far would read. What
+// Voice Mirror says from outside its own folder, the weekly Check-up's words
+// with it, joined in the same way.
 //
 // It reads the source rather than a rendered screen, because most of these
 // lines appear only after a sung take or a finished session. The TypeScript
@@ -43,7 +45,9 @@ const SWEPT: readonly (readonly [string, string])[] = [
   ['Home', 'src/pages/HomePage.tsx'],
   ['Home', 'src/features/home'],
   ['Voice Mirror', 'src/features/mirror'],
-  ['Voice Mirror', 'src/lib/mirror/cosmic-melodies.ts'],
+  ['Voice Mirror', 'src/lib/mirror'],
+  ['Voice Mirror', 'src/lib/check-up'],
+  ['Voice Mirror', 'src/lib/voiceprint.messages.ts'],
   ['Voice Mirror', 'src/features/community/ProfileView.tsx'],
   ['Break a glass', 'src/features/glass'],
   ['Break a glass', 'src/lib/glass'],

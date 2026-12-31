@@ -169,47 +169,64 @@ export function parseVoiceprintLink(
 }
 
 /**
- * The headline a shared voiceprint gets: "David Bowie is Marko's voice twin",
- * or whatever of that the link carries.
+ * The headline a link gets where it is posted: "David Bowie is Marko's voice
+ * twin", or whatever of that it carries.
  *
- * Two voices, because the same sentence has two readers. In a chat the
- * sender is speaking ("my voice twin"); on the page the recipient is being
- * told about someone ("their voice twin"). The nameless fallback moves the
- * same way: "A voiceprint" is how a link describes itself in a feed, but
- * under "Someone sent you this" it is theirs.
+ * It speaks for the sender ("my voice twin"), and in English to everybody: a
+ * preview is written by the site's worker, for a chat whose readers' language
+ * nobody knows. The page that the link opens tells the reader about the
+ * sender, in the reader's language (`theirTitle` in
+ * features/mirror/shared-voiceprint-words.ts).
  */
-export function sharedVoiceprintTitle(
-  data: VoiceprintShareData,
-  voice: 'mine' | 'theirs' = 'mine',
-): string {
+export function sharedVoiceprintTitle(data: VoiceprintShareData): string {
   const name = data.n
   const twin = data.tw
   const named = name != null && name !== ''
   if (twin != null && twin !== '') {
-    if (named) return `${twin} is ${name}'s voice twin`
-    return voice === 'mine'
-      ? `${twin} is my voice twin`
-      : `${twin} is their voice twin`
+    return named
+      ? `${twin} is ${name}'s voice twin`
+      : `${twin} is my voice twin`
   }
-  if (named) return `${name}'s voiceprint`
-  return voice === 'mine' ? 'A voiceprint' : 'Their voiceprint'
+  return named ? `${name}'s voiceprint` : 'A voiceprint'
 }
 
 /**
- * The range, as the card says it: "C3 to D5". Null when the payload carried
- * no range — a take can measure accuracy without completing the glide.
+ * The two ends of the range by name: C3 and D5. Null when the payload carried
+ * no range, since a take can measure accuracy without completing the glide.
  */
-export function sharedRangeNotes(data: VoiceprintShareData): string | null {
+export function sharedRange(
+  data: VoiceprintShareData,
+): { low: string; high: string } | null {
   if (data.lo == null || data.hi == null) return null
   // Rounded because a link is something anyone can write: a note is named by
   // indexing twelve names, and 60.5 indexes none of them.
-  const low = midiToNoteNameOctave(Math.round(data.lo))
-  const high = midiToNoteNameOctave(Math.round(data.hi))
-  return `${low} to ${high}`
+  return {
+    low: midiToNoteNameOctave(Math.round(data.lo)),
+    high: midiToNoteNameOctave(Math.round(data.hi)),
+  }
+}
+
+/** The range, as a preview says it: "C3 to D5". */
+export function sharedRangeNotes(data: VoiceprintShareData): string | null {
+  const range = sharedRange(data)
+  return range === null ? null : `${range.low} to ${range.high}`
+}
+
+/** A span in whole octaves and the semitones over them; null for none. */
+export function spanParts(
+  semitones: number | null | undefined,
+): { octaves: number; semitones: number } | null {
+  if (semitones == null || !Number.isFinite(semitones) || semitones <= 0) {
+    return null
+  }
+  return {
+    octaves: Math.floor(semitones / 12),
+    semitones: Math.round(semitones % 12),
+  }
 }
 
 /**
- * A semitone count in the words the Mirror uses: "2 octaves + 2 semitones".
+ * A semitone count in the words a preview uses: "2 octaves + 2 semitones".
  * Exact octaves drop the remainder, and a single unit is singular, because
  * "1 octaves + 1 semitones" is the kind of detail that makes a shared card
  * look automated.
@@ -217,15 +234,12 @@ export function sharedRangeNotes(data: VoiceprintShareData): string | null {
 export function formatSpan(
   semitones: number | null | undefined,
 ): string | null {
-  if (semitones == null || !Number.isFinite(semitones) || semitones <= 0) {
-    return null
-  }
-  const whole = Math.floor(semitones / 12)
-  const rest = Math.round(semitones % 12)
+  const span = spanParts(semitones)
+  if (span === null) return null
   const plural = (n: number, word: string): string =>
     `${n} ${word}${n === 1 ? '' : 's'}`
 
-  if (whole === 0) return plural(rest, 'semitone')
-  if (rest === 0) return plural(whole, 'octave')
-  return `${plural(whole, 'octave')} + ${plural(rest, 'semitone')}`
+  if (span.octaves === 0) return plural(span.semitones, 'semitone')
+  if (span.semitones === 0) return plural(span.octaves, 'octave')
+  return `${plural(span.octaves, 'octave')} + ${plural(span.semitones, 'semitone')}`
 }

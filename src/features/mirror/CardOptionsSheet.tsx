@@ -13,14 +13,17 @@
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { COSMIC } from './cosmic-melodies.messages'
 import { IconClose, IconCopy, IconFormat, IconGalaxy, IconStats, IconTrace, } from './icons'
+import { MIRROR_RESULTS } from './mirror-results.messages'
 
-/** One switchable card setting. `hint` explains what changes on the export —
- *  these are choices about an image the person is about to post, so the
- *  consequence belongs on screen rather than in a title attribute. */
+/** One switchable card setting, its words read where the row draws them.
+ *  `hint` explains what changes on the export: these are choices about an
+ *  image the person is about to post, so the consequence belongs on screen
+ *  rather than in a title attribute. */
 interface ToggleRow {
-  label: string
-  hint: string
+  readonly label: string
+  readonly hint: string
   on: boolean
   icon: Component<{ size?: number }>
   onToggle: () => void
@@ -56,15 +59,23 @@ export const CardOptionsSheet: Component<CardOptionsSheetProps> = (props) => {
   const rows = (): ToggleRow[] => {
     const base: ToggleRow[] = [
       {
-        label: 'Pitch trace',
-        hint: 'Draw the glide of your voice across the card.',
+        get label() {
+          return MIRROR_RESULTS.trace
+        },
+        get hint() {
+          return MIRROR_RESULTS.traceHint
+        },
         on: props.includeTrace,
         icon: IconTrace,
         onToggle: () => props.onToggleTrace(),
       },
       {
-        label: 'Story format',
-        hint: 'Export tall 9:16 for stories instead of square.',
+        get label() {
+          return MIRROR_RESULTS.story
+        },
+        get hint() {
+          return MIRROR_RESULTS.storyHint
+        },
         on: props.cardFormat === 'story',
         icon: IconFormat,
         onToggle: () => props.onToggleFormat(),
@@ -74,15 +85,23 @@ export const CardOptionsSheet: Component<CardOptionsSheetProps> = (props) => {
     return [
       ...base,
       {
-        label: 'Trace on twin',
-        hint: 'Off keeps your twin’s face clean.',
+        get label() {
+          return MIRROR_RESULTS.twinTrace
+        },
+        get hint() {
+          return MIRROR_RESULTS.twinTraceHint
+        },
         on: props.twinTrace,
         icon: IconTrace,
         onToggle: () => props.onToggleTwinTrace(),
       },
       {
-        label: 'Data on twin',
-        hint: 'Show range, accuracy and steadiness instead of the caption.',
+        get label() {
+          return MIRROR_RESULTS.twinData
+        },
+        get hint() {
+          return MIRROR_RESULTS.twinDataHint
+        },
         on: props.twinData,
         icon: IconStats,
         onToggle: () => props.onToggleTwinData(),
@@ -108,12 +127,12 @@ export const CardOptionsSheet: Component<CardOptionsSheetProps> = (props) => {
       >
         <div class="mirror-sheet-grip" aria-hidden="true" />
         <header class="mirror-sheet-head">
-          <h2 id="mirror-sheet-title">Card options</h2>
+          <h2 id="mirror-sheet-title">{MIRROR_RESULTS.optionsTitle}</h2>
           <button
             type="button"
             class="mirror-sheet-close"
             onClick={() => props.onClose()}
-            aria-label="Close card options"
+            aria-label={MIRROR_RESULTS.closeOptions}
           >
             <IconClose size={18} />
           </button>
@@ -162,7 +181,7 @@ export const CardOptionsSheet: Component<CardOptionsSheetProps> = (props) => {
               }}
             >
               <IconCopy size={18} />
-              Copy card image
+              {MIRROR_RESULTS.copyCard}
             </button>
           </Show>
           <button
@@ -174,7 +193,7 @@ export const CardOptionsSheet: Component<CardOptionsSheetProps> = (props) => {
             }}
           >
             <IconGalaxy size={18} />
-            Sing the Universe
+            {COSMIC.title}
           </button>
         </div>
       </div>

@@ -13,6 +13,7 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount } from 'solid-js'
 import type { F0Frame } from '@/lib/mirror/metrics'
 import { CONF_MIN, foldCents, HIT_TOLERANCE_CENTS, hzToCents, } from '@/lib/mirror/metrics'
+import { TAKE_CUES } from './take-cues.messages'
 
 /** Live input-level bar — visible proof the mic is (or isn't) being heard. */
 export const MicLevelBar: Component<{ level: () => number }> = (props) => {
@@ -28,7 +29,7 @@ export const MicLevelBar: Component<{ level: () => number }> = (props) => {
   })
   onCleanup(() => cancelAnimationFrame(rafId))
   return (
-    <div class="mirror-miclevel" title="Microphone input level">
+    <div class="mirror-miclevel" title={TAKE_CUES.level}>
       <div class="mirror-miclevel-fill" style={{ width: `${percent()}%` }} />
     </div>
   )

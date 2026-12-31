@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RangeResult } from '@/lib/mirror/metrics'
-import { VocalRangeResultSummary } from './MirrorApp'
 import { MirrorLanding } from './MirrorLanding'
+import { VocalRangeResultSummary } from './MirrorResults'
 
 afterEach(cleanup)
 

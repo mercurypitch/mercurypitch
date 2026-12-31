@@ -17,16 +17,18 @@
 import { createEffect, onMount } from 'solid-js'
 import { AuthModal } from '@/components/account/AuthModal'
 import { Notifications } from '@/components/Notifications'
+import { GOOGLE_RETURN } from '@/lib/google-return.messages'
 import { rememberGiftOffered, syncPromoClaims, } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openAuthModal } from '@/stores/ui-store'
 import { answerAccountAsk, signUpAsked, takeLanding } from './account-ask'
+import { MIRROR_ACCOUNT } from './mirror-account.messages'
 
 /** What a failed Google return says. Cancel at Google comes back as the
  *  bare code `access_denied`, which reads as a fault; it was a choice. */
 function googleFailure(error: string): string {
-  if (error === 'access_denied') return 'Google sign-in was canceled.'
-  return `Google sign-in failed: ${error}`
+  if (error === 'access_denied') return MIRROR_ACCOUNT.canceled
+  return GOOGLE_RETURN.failed({ reason: error })
 }
 
 export default function MirrorAccountHost() {
@@ -43,7 +45,7 @@ export default function MirrorAccountHost() {
       showNotification(googleFailure(landing.result.error), 'error')
       return
     }
-    showNotification('Signed in with Google', 'info')
+    showNotification(GOOGLE_RETURN.signedIn, 'info')
     // Google confirms the address as the account is made, so a launch gift
     // claimed then is news to say now, once (launch-gift-store).
     void syncPromoClaims({ upgraded: true, verified: true })

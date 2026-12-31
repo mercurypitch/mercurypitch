@@ -10,10 +10,11 @@
 // through the same renderer and the same Web Share / download fallback.
 
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
-import type { ShareOutcome } from '@/lib/card-share'
+import type { ShareOutcome, ShareStatus } from '@/lib/card-share'
 import { cardToPngBlob, cardToUnfurlBlob, copyText, datedFilename, shareCard, } from '@/lib/card-share'
 import type { ShareableVoiceprint } from '@/lib/mirror/shared-voiceprint'
 import { linkNamesCard, newOgCardId, uploadOgCard, voiceprintShareUrl, } from '@/lib/mirror/shared-voiceprint'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import { twinShareText } from './card-renderer'
 import { renderSummaryCard } from './shared-voiceprint-card'
 
@@ -50,7 +51,7 @@ export async function shareVoiceprintRecord(
   const ogCardId = newOgCardId()
   const link = voiceprintShareUrl(record.summary, record.twin, null, ogCardId)
   return shareCard(blob, datedFilename('voiceprint'), {
-    title: 'My voiceprint',
+    title: VOICEPRINT.title,
     text: twinShareText(record.twin ?? 'My twin', link),
     link,
     // Only when the link is really on its way out: a card stored for a link
@@ -98,6 +99,23 @@ export async function copyVoiceprintLink(
       })
   }
   return 'copied'
+}
+
+/** What to say after a copied link, worded where it is drawn. `opens` is what
+ *  the link shows: the whole card, or the twin before there are scores. */
+export function linkCopyStatus(
+  outcome: 'copied' | 'failed',
+  opens: 'card' | 'twin',
+): ShareStatus {
+  return {
+    get text() {
+      if (outcome === 'failed') return VOICEPRINT.linkNotCopied
+      return opens === 'card'
+        ? VOICEPRINT.linkCopied
+        : VOICEPRINT.twinLinkCopied
+    },
+    tone: outcome === 'copied' ? 'ok' : 'bad',
+  }
 }
 
 /** Copy the link of a stored voiceprint, unfurling as its numbers card. */

@@ -23,6 +23,7 @@ import type { DemoKind, DemoTimeline } from '@/lib/mirror/demo-timeline'
 import { buildDemoTimeline, demoStateAt } from '@/lib/mirror/demo-timeline'
 import { CONF_MIN, foldCents, HIT_TOLERANCE_CENTS, hzToCents, } from '@/lib/mirror/metrics'
 import { createDemoCue, planDemoCue } from './demo-cue'
+import { TAKE_CUES } from './take-cues.messages'
 
 interface TaskDemoProps {
   kind: DemoKind
@@ -50,12 +51,19 @@ const PAD_Y = 18
 // The same words the real match note shows at the same moments, so the demo
 // teaches the screen people are about to see: "Ready…" for the count-in, and
 // the ask to sing only once the voice is drawing.
-const CAPTIONS: Record<'listen' | 'ready' | 'sing' | 'rest', string> = {
-  listen: 'Listen…',
-  ready: 'Ready…',
-  sing: 'Your turn. Sing it back.',
-  rest: ' ',
-}
+const CAPTIONS: Readonly<Record<'listen' | 'ready' | 'sing' | 'rest', string>> =
+  {
+    get listen() {
+      return TAKE_CUES.demoListen
+    },
+    get ready() {
+      return TAKE_CUES.ready
+    },
+    get sing() {
+      return TAKE_CUES.yourTurn('match')
+    },
+    rest: ' ',
+  }
 
 /** Pre-rendered radial glow — building a gradient (two color-stop parses)
  *  per frame is among the pricier canvas allocations on the rAF path. */

@@ -28,8 +28,11 @@ import { accountHeld } from '@/db/services/auth-service'
 import { loadProgressSessionRecords } from '@/db/services/progress-session-records'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { listVoiceprints } from '@/db/services/voiceprint-service'
-import type { CheckupChange, CheckupMetric, CheckupSide, ThenAndNow, } from '@/lib/check-up/then-and-now'
-import { ABOUT_THE_SAME, changeWords, CHECKUP_METRICS, historyNote, practiceBetween, practiceLine, rangeNotes, sideDays, thenAndNow, } from '@/lib/check-up/then-and-now'
+import { CHECK_UP_NAME } from '@/lib/check-up/check-up-name.messages'
+import type { CheckupChange, CheckupSide, ThenAndNow, } from '@/lib/check-up/then-and-now'
+import { changeWords, CHECKUP_METRICS, historyNote, practiceBetween, practiceLine, rangeNotes, sameWords, sideDays, thenAndNow, } from '@/lib/check-up/then-and-now'
+import { THEN_AND_NOW } from '@/lib/check-up/then-and-now.messages'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
 import { askForAccount, asksForAccount } from './account-ask'
 import type { CardFormat } from './card-renderer'
 import styles from './ThenAndNowPanel.module.css'
@@ -64,56 +67,49 @@ export async function readThenAndNow(
   }
 }
 
-const METRIC_LABEL: Record<CheckupMetric, string> = {
-  range: 'Range',
-  accuracy: 'Accuracy',
-  steadiness: 'Steadiness',
-}
-
 /** A change under its threshold keeps both values and no direction. */
 function changeText(change: CheckupChange): string {
-  if (change.named) return changeWords(change, { short: true })
-  const unit = change.metric === 'range' ? ' semitones' : ''
-  return `${ABOUT_THE_SAME}, ${change.then} and ${change.now}${unit}`
+  return change.named ? changeWords(change, { short: true }) : sameWords(change)
 }
 
 function Side(props: {
-  label: string
+  when: 'then' | 'now'
   side: CheckupSide
   now: number
 }): JSX.Element {
   return (
-    <div class={styles.side} data-side={props.label.toLowerCase()}>
-      <h3 class={styles.sideTitle}>{props.label}</h3>
+    <div class={styles.side} data-side={props.when}>
+      <h3 class={styles.sideTitle}>{THEN_AND_NOW.side(props.when)}</h3>
       <p class={styles.days}>{sideDays(props.side, props.now)}</p>
       <dl class={styles.readings}>
         <div>
-          <dt>Range</dt>
+          <dt>{VOICEPRINT.reading('range')}</dt>
           <dd>
             {props.side.range === null
-              ? 'No clean read'
+              ? THEN_AND_NOW.noRange
               : rangeNotes(props.side.range)}
           </dd>
         </div>
         <div>
-          <dt>Accuracy</dt>
-          <dd>{props.side.accuracy ?? 'Not measured'}</dd>
+          <dt>{VOICEPRINT.reading('accuracy')}</dt>
+          <dd>{props.side.accuracy ?? THEN_AND_NOW.notMeasured}</dd>
         </div>
         <div>
-          <dt>Steadiness</dt>
-          <dd>{props.side.steadiness ?? 'Not measured'}</dd>
+          <dt>{VOICEPRINT.reading('steadiness')}</dt>
+          <dd>{props.side.steadiness ?? THEN_AND_NOW.notMeasured}</dd>
         </div>
       </dl>
     </div>
   )
 }
 
-/** What a delivery came to, in the panel's words; nothing for a closed sheet. */
-function shareWords(outcome: string): string | null {
-  if (outcome === 'shared') return 'Shared.'
-  if (outcome === 'downloaded') return 'Saved as a picture.'
+/** What a delivery came to, as the panel tells it: nothing for a closed
+ *  sheet, and one line for whatever kept the card from being made. */
+type Delivery = 'shared' | 'downloaded' | 'failed'
+
+function deliveryOf(outcome: string): Delivery | null {
   if (outcome === 'dismissed') return null
-  return "The card couldn't be made. Try again."
+  return outcome === 'shared' || outcome === 'downloaded' ? outcome : 'failed'
 }
 
 export interface ThenAndNowPanelProps {
@@ -144,7 +140,11 @@ export function ThenAndNowPanel(props: ThenAndNowPanelProps): JSX.Element {
   const titleId = createUniqueId()
   const now = (): number => props.now?.() ?? Date.now()
   const [sharing, setSharing] = createSignal(false)
-  const [status, setStatus] = createSignal<string | null>(null)
+  const [delivery, setDelivery] = createSignal<Delivery | null>(null)
+  const status = (): string => {
+    const came = delivery()
+    return came === null ? '' : THEN_AND_NOW.delivered(came)
+  }
   let disposed = false
   let drawn: { format: CardFormat; canvas: Promise<HTMLCanvasElement> } | null =
     null
@@ -176,13 +176,13 @@ export function ThenAndNowPanel(props: ThenAndNowPanelProps): JSX.Element {
     if (sharing()) return
     const format = props.format
     setSharing(true)
-    setStatus(null)
+    setDelivery(null)
     try {
       const [card, canvas] = await Promise.all([cardModule(), draw(format)])
       const result = await card.shareThenAndNowCard(canvas, () => !disposed)
-      if (!disposed) setStatus(shareWords(result.outcome))
+      if (!disposed) setDelivery(deliveryOf(result.outcome))
     } catch {
-      if (!disposed) setStatus(shareWords('failed'))
+      if (!disposed) setDelivery('failed')
     } finally {
       if (!disposed) setSharing(false)
     }
@@ -196,14 +196,14 @@ export function ThenAndNowPanel(props: ThenAndNowPanelProps): JSX.Element {
       aria-labelledby={titleId}
       data-testid="mirror-then-and-now"
     >
-      <p class={styles.eyebrow}>Weekly Check-up</p>
+      <p class={styles.eyebrow}>{CHECK_UP_NAME.weekly}</p>
       <h2 class={styles.title} id={titleId}>
-        Then and now
+        {THEN_AND_NOW.title}
       </h2>
 
       <div class={styles.sides}>
-        <Side label="Then" side={comparison().then} now={now()} />
-        <Side label="Now" side={comparison().now} now={now()} />
+        <Side when="then" side={comparison().then} now={now()} />
+        <Side when="now" side={comparison().now} now={now()} />
       </div>
 
       <ul class={styles.changes}>
@@ -212,7 +212,9 @@ export function ThenAndNowPanel(props: ThenAndNowPanelProps): JSX.Element {
             <Show when={comparison().changes[metric]}>
               {(change) => (
                 <li data-metric={metric}>
-                  <span class={styles.changeLabel}>{METRIC_LABEL[metric]}</span>
+                  <span class={styles.changeLabel}>
+                    {VOICEPRINT.reading(metric)}
+                  </span>
                   <span class={styles.changeText}>{changeText(change())}</span>
                 </li>
               )}
@@ -235,33 +237,30 @@ export function ThenAndNowPanel(props: ThenAndNowPanelProps): JSX.Element {
           aria-disabled={sharing() ? 'true' : undefined}
           onClick={() => void share()}
         >
-          Share then and now
+          {THEN_AND_NOW.share}
         </button>
         <button
           type="button"
           class={`mirror-cta mirror-cta-secondary ${styles.again}`}
           onClick={() => props.onSingAgain()}
         >
-          Sing it once more
+          {THEN_AND_NOW.singAgain}
         </button>
       </div>
-      <p class={styles.againLine}>
-        Your Check-up keeps the better of your last two takes this week.
-      </p>
+      <p class={styles.againLine}>{THEN_AND_NOW.better}</p>
       <p class={styles.status} role="status">
-        {status() ?? ''}
+        {status()}
       </p>
 
       <Show when={asksForAccount()}>
         <p class={styles.account} data-testid="mirror-then-and-now-account">
-          Your Check-ups stay in this browser. A free account keeps every one,
-          on every device.{' '}
+          {`${THEN_AND_NOW.staysHere} `}
           <button
             type="button"
             class={styles.accountButton}
             onClick={() => askForAccount()}
           >
-            Create a free account
+            {THEN_AND_NOW.createAccount}
           </button>
         </p>
       </Show>

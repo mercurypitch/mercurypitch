@@ -21,7 +21,7 @@ vi.mock('./funnel', async (importOriginal) => {
   return { ...actual, trackFunnel: mocks.trackFunnel }
 })
 
-import { FreeResults, Results } from './MirrorApp'
+import { FreeResults, Results } from './MirrorResults'
 
 const RANGE: RangeResult = {
   lowMidi: 45,

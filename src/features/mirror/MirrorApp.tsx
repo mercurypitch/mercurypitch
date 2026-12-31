@@ -11,58 +11,62 @@
 // ============================================================
 
 import type { Component, JSX } from 'solid-js'
-import { createEffect, createSignal, For, lazy, onCleanup, onMount, Show, Suspense, } from 'solid-js'
+import { createEffect, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { LegalLinks } from '@/components/LegalLinks'
-import { StoreChips } from '@/components/shared/StoreChips'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
 import type { ShareStatus } from '@/lib/card-share'
-import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, statusBad, statusOk, supportsImageClipboard, } from '@/lib/card-share'
+import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, } from '@/lib/card-share'
 import { runCountIn, waitAbortable } from '@/lib/count-in'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
 import { attemptByTake, parseTakeHash, saveAttempt, takeHash, } from '@/lib/mirror/attempts'
+import type { StoredBaseline } from '@/lib/mirror/baseline'
 import { deltaVsBaseline, saveBaseline } from '@/lib/mirror/baseline'
 import { CHECKPOINT_HASH, clearCheckpoint, isCheckpointHash, loadCheckpoint, saveCheckpoint, } from '@/lib/mirror/checkpoint'
 import type { DemoKind } from '@/lib/mirror/demo-timeline'
 import type { FreeSingResult } from '@/lib/mirror/free-sing'
 import { computeFreeSing } from '@/lib/mirror/free-sing'
-import type { F0Frame, MirrorResult, NoteTakeResult, RangeResult, } from '@/lib/mirror/metrics'
+import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
 import { summarize } from '@/lib/mirror/metrics'
 import { hasSeenHowItWorks, markHowItWorksSeen } from '@/lib/mirror/onboarding'
 import type { MirrorEvent, MirrorSessionState } from '@/lib/mirror/session'
 import { initialSessionState, reduceSession } from '@/lib/mirror/session'
 import { linkNamesCard, MIRROR_SHARE_URL, newOgCardId, OG_CARD_PARAM, parseVoiceprintLink, uploadOgCard, VOICEPRINT_PARAM, voiceprintShareUrl, } from '@/lib/mirror/shared-voiceprint'
 import { singerForRange } from '@/lib/mirror/singer-match'
-import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import type { VoiceprintShareData } from '@/lib/share-codec'
-import type { CardFormat } from './card-renderer'
-import { DEFAULT_SHARE_TEXT, defaultShareText, formatDeltaLine, renderCard, renderTwinFaceCard, twinShareText, } from './card-renderer'
-import { CardOptionsSheet } from './CardOptionsSheet'
+import { VOICEPRINT } from '@/lib/voiceprint.messages'
+import type { CardFormat, ChangeLine } from './card-renderer'
+import { changeSince, defaultShareText, renderCard, renderTwinFaceCard, twinShareText, } from './card-renderer'
+import { COSMIC } from './cosmic-melodies.messages'
 import { CosmicMode } from './CosmicMode'
 import type { MirrorEntryIntent } from './entry-intent'
 import { isCheckupVisit } from './entry-intent'
-import { STORE_CHIP_EVENTS, trackFunnel } from './funnel'
+import { trackFunnel } from './funnel'
 import { HowItWorks } from './HowItWorks'
-import { IconAlert, IconCheck, IconCopy, IconLink, IconMore, IconRocket, IconShare, IconSpark, } from './icons'
+import { IconLink, IconSpark } from './icons'
 import { legendArt, LegendCaricature, legendTierSrc } from './LegendCaricature'
 import { LiveViz, MicLevelBar } from './LiveViz'
-import { MirrorAccountAsk } from './MirrorAccountAsk'
+import { MIRROR_RESULTS } from './mirror-results.messages'
+import { MIRROR_RUN } from './mirror-run.messages'
 import type { MirrorScreen } from './MirrorBackdrop'
 import { MirrorBackdrop, plateFor } from './MirrorBackdrop'
 import { MirrorLanding } from './MirrorLanding'
+import { FreeResults, loadThenAndNow, Results, ShareStatusNote, } from './MirrorResults'
 import type { RevealMode } from './RevealCard'
-import { RevealCard } from './RevealCard'
 import { renderSummaryCard } from './shared-voiceprint-card'
 import { SharedVoiceprintWelcome } from './SharedVoiceprintWelcome'
+import { TAKE_CUES } from './take-cues.messages'
 import { TaskDemo } from './TaskDemo'
 import type { ThenAndNowView } from './ThenAndNowPanel'
 import { playReferenceTone } from './tone-player'
 import { TrustInfo } from './TrustInfo'
 import { twinPeekLine } from './twin-peek-line'
-import { copyVoiceprintLink } from './voiceprint-share'
+import { voiceTypeName } from './voice-type-name'
+import { copyVoiceprintLink, linkCopyStatus } from './voiceprint-share'
 
 // 8s was long enough that people ran out of glide and stood there filling
 // time. 6 still covers a full siren both ways, and the "I'm done" control
@@ -71,12 +75,11 @@ const GLIDE_SEC = 6
 const HOLD_SEC = 6
 const REFERENCE_SEC = 1.4
 const MATCH_TAKE_SEC = 3
-// Every count-in says "Ready…" and a line like this one, never "sing": a
+// Every count-in says "Ready…" and one of these lines, never "sing": a
 // number counting down beside an instruction to sing reads as "sing now", and
 // people sang into the count-in before the take had started (owner, 11 Oct
-// 2026). The instruction to sing is each task's `cue`, shown with the take.
-const COUNT_IN_LINE = 'Take a breath.'
-const FREE_SING_CUE = 'Your turn. Sing anything.'
+// 2026). The instruction to sing is each task's cue, shown with the take.
+type CountInLine = 'breath' | 'first' | 'keep'
 /** How much of a take must exist before "I'm done" appears. Below this there
  *  is not enough voiced audio to measure, and an instant tap would hand the
  *  analyser an empty take that reads as a failed mic. */
@@ -104,13 +107,6 @@ const isCosmicHash = (): boolean =>
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
-// The weekly Check-up's then and now: a chunk of its own, loaded once a run
-// lands and only drawn when the history holds a week (ThenAndNowPanel.tsx).
-const loadThenAndNow = () => import('./ThenAndNowPanel')
-const ThenAndNowPanel = lazy(async () =>
-  loadThenAndNow().then((m) => ({ default: m.ThenAndNowPanel })),
-)
-
 type SubPhase =
   | 'intro'
   | 'brief'
@@ -120,37 +116,19 @@ type SubPhase =
   /** The twin reveal between the hold and the match notes. */
   | 'twin-peek'
 
-interface TaskCopy {
-  title: string
-  instruction: string
-  /** The instruction to sing, on screen only while the take is recording. */
-  cue: string
-}
+/** The tasks, each under the phase that runs it: what one is called, what it
+ *  asks for and its cue are messages by this name. */
+const TASKS: readonly DemoKind[] = ['glide-up', 'glide-down', 'hold', 'match']
 
-const TASK_COPY: Record<string, TaskCopy> = {
-  'glide-up': {
-    title: 'Glide up',
-    instruction:
-      'Slide like a siren, from your lowest comfy note to your highest comfortable note.',
-    cue: 'Your turn. Slide up.',
+/** Why the microphone did not open, worded where it is drawn: in the error's
+ *  own words or, where it has none, in ours. */
+type MicFault = Readonly<Pick<MicError, 'message'>>
+const micFault = (err: unknown, ours: 'denied' | 'notOpened'): MicFault => ({
+  get message() {
+    const own = (err as MicError | null)?.message ?? ''
+    return own !== '' ? own : MIRROR_RUN[ours]
   },
-  'glide-down': {
-    title: 'Glide down',
-    instruction: 'Now slide back down, top to bottom. Same siren, reversed.',
-    cue: 'Your turn. Slide down.',
-  },
-  hold: {
-    title: 'Hold',
-    instruction:
-      'Pick any comfortable note and hold it steady. The ring tightens as you hold.',
-    cue: 'Your turn. Hold it.',
-  },
-  match: {
-    title: 'Match',
-    instruction: 'Listen to the tone, then match it back. Any octave counts.',
-    cue: 'Your turn. Sing it back.',
-  },
-}
+})
 
 interface CountInProps {
   line: string
@@ -162,7 +140,7 @@ interface CountInProps {
 function TakeCue(props: { live: boolean; cue: string }): JSX.Element {
   return (
     <p class={props.live ? 'mirror-sing-cue' : 'mirror-prepare-label'}>
-      {props.live ? props.cue : 'Ready…'}
+      {props.live ? props.cue : TAKE_CUES.ready}
     </p>
   )
 }
@@ -195,7 +173,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   const [pendingResume, setPendingResume] = createSignal(false)
   const [countBeat, setCountBeat] = createSignal<number | null>(null)
   const [remaining, setRemaining] = createSignal(0)
-  const [countInLine, setCountInLine] = createSignal(COUNT_IN_LINE)
+  const [countInLine, setCountInLine] = createSignal<CountInLine>('breath')
   /** True from the moment a take starts recording until it ends: the only
    *  time the screen asks someone to sing. */
   const [takeLive, setTakeLive] = createSignal(false)
@@ -203,7 +181,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
    *  hold; a 3s match note is too short to be worth cutting). */
   const [stoppable, setStoppable] = createSignal(false)
   const [taskKey, setTaskKey] = createSignal(0)
-  const [micError, setMicError] = createSignal<string | null>(null)
+  const [micError, setMicError] = createSignal<MicFault | null>(null)
   /** A voiceprint that arrived in the link. Read once at construction: the
    *  query is fixed for this document, and re-reading it after the
    *  recipient starts their own take would put the sender's card back. */
@@ -226,7 +204,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   // store another card. Ten of those in a minute and the store starts
   // refusing, so the link someone actually sends unfurls with nothing.
   const [copyingLink, setCopyingLink] = createSignal(false)
-  const [deltaLine, setDeltaLine] = createSignal<string | null>(null)
+  const [change, setChange] = createSignal<ChangeLine | null>(null)
+  const deltaLine = (): string => change()?.text ?? ''
   /** The weekly Check-up's comparison for the run on screen, once read. */
   const [thenAndNowView, setThenAndNowView] =
     createSignal<ThenAndNowView | null>(null)
@@ -466,7 +445,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     setSession(initialSessionState())
     setFreePhase(null)
     setFreeResult(null)
-    setDeltaLine(null)
+    setChange(null)
     setThenAndNowView(null)
     setTakeN(null)
     setShareStatus(null)
@@ -536,7 +515,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   }
 
   /** Short lead-in before listening to the first reference tone. */
-  async function briefLead(seconds: number, line: string): Promise<void> {
+  async function briefLead(seconds: number, line: CountInLine): Promise<void> {
     const gen = flowGen
     if (cancelled || gen !== flowGen) return
     abortCount()
@@ -551,7 +530,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
   /** The shared 4-3-2-1 count-in overlaid on the take stage, once the mic is
    *  ready. Keeps LiveViz mounted into recording so nothing swaps views.
    *  False when the run was left or started over meanwhile. */
-  async function prepare(line = COUNT_IN_LINE): Promise<boolean> {
+  async function prepare(line: CountInLine = 'breath'): Promise<boolean> {
     const gen = flowGen
     if (cancelled || gen !== flowGen || f0 === null) return false
     abortCount()
@@ -665,12 +644,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       await refreshMicDevices()
       setMicError(null)
     } catch (err) {
-      const message = (err as MicError | null)?.message
-      setMicError(
-        message !== undefined && message !== ''
-          ? message
-          : 'Could not open that microphone.',
-      )
+      setMicError(micFault(err, 'notOpened'))
       return
     } finally {
       setMicChecking(false)
@@ -748,12 +722,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       // browser's hardware-context cap eventually blocks 'Try again'.
       teardownAudio()
       trackFunnel('mic_denied')
-      const message = (err as MicError | null)?.message
-      setMicError(
-        message !== undefined && message !== ''
-          ? message
-          : 'Microphone access was denied. Allow mic access to continue.',
-      )
+      setMicError(micFault(err, 'denied'))
       if (mode() === 'guided') dispatch({ type: 'mic-denied' })
     }
   }
@@ -781,7 +750,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       {
         result: { range: analysis.range, accuracy: null, steadiness: null },
         glides: [freeTakeFrames],
-        title: '✦ FREE SING',
+        title: `✦ ${MIRROR_RESULTS.freeSing.toUpperCase()}`,
       },
       'story',
     )
@@ -793,7 +762,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const outcome = await shareCard(
       await cardToPngBlob(card),
       datedFilename('free-sing'),
-      { title: 'My voiceprint', text: DEFAULT_SHARE_TEXT },
+      { title: VOICEPRINT.title, text: defaultShareText() },
     )
     // Closing the sheet without sending is neither a share nor a save —
     // don't count it (card_shared feeds a live Ads conversion) and don't
@@ -861,7 +830,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const alive = (): boolean => !cancelled && gen === flowGen
     await taskIntro(gen)
     if (!alive()) return
-    await briefLead(2, 'Here comes the first note.')
+    await briefLead(2, 'first')
     while (alive() && session().phase === 'match') {
       const state = session()
       const target = state.targets[state.matchIndex]
@@ -875,7 +844,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       if (!alive()) return
       // Breathing room: hear the note, then the 4-3-2-1 count-in right on
       // the take stage before recording starts.
-      if (!(await prepare('Keep that note in your head.'))) return
+      if (!(await prepare('keep'))) return
       const take = await record(MATCH_TAKE_SEC)
       if (!alive()) return
       const next = dispatch({ type: 'match-done', frames: take })
@@ -917,7 +886,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     if (legendImage() === null) return
     const state = session()
     if (state.phase !== 'results' || state.result === null) return
-    paintCard(state.result, state.glides, deltaLine() ?? '', true)
+    paintCard(state.result, state.glides, deltaLine(), true)
   })
 
   function finishRun(state: MirrorSessionState): void {
@@ -944,10 +913,10 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       steadiness: summary.steadiness,
     })
     const previous = deltaVsBaseline(localStorage, summary)
-    const line = previous
-      ? formatDeltaLine(previous.baseline, summary, previous.since)
-      : ''
-    setDeltaLine(line !== '' ? line : null)
+    const baseline: StoredBaseline | undefined = previous
+      ? { summary: previous.baseline, savedAt: previous.since.getTime() }
+      : undefined
+    setChange(baseline ? changeSince(baseline, summary) : null)
     saveBaseline(localStorage, summary)
 
     // Every completed Mirror run is a voiceprint, exactly like the
@@ -970,7 +939,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     setRevealMode('flip')
 
     preloadLegendPortrait(result)
-    paintCard(result, state.glides, line)
+    paintCard(result, state.glides, deltaLine())
     trackFunnel('card_generated')
 
     // Persist the run as take N and make the URL returnable: /mirror#take-N
@@ -978,7 +947,8 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const attempt = saveAttempt(localStorage, {
       result,
       glides: state.glides,
-      deltaLine: line,
+      deltaLine: deltaLine(),
+      baseline,
     })
     setTakeN(attempt?.n ?? null)
     if (attempt !== null) {
@@ -1037,11 +1007,15 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     setIncludeTrace(true)
     setTwinTrace(false)
     setTwinData(false)
-    setDeltaLine(attempt.deltaLine !== '' ? attempt.deltaLine : null)
+    setChange(
+      attempt.baseline
+        ? changeSince(attempt.baseline, summarize(attempt.result))
+        : { text: attempt.deltaLine },
+    )
     setThenAndNowView(null)
     setTakeN(n)
     preloadLegendPortrait(attempt.result)
-    paintCard(attempt.result, attempt.glides, attempt.deltaLine)
+    paintCard(attempt.result, attempt.glides, deltaLine())
     setSession({
       ...initialSessionState(),
       phase: 'results',
@@ -1111,19 +1085,16 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const today = summarize(result)
     const earlier = (value: number | null, by: number): number | null =>
       value === null ? null : value - by
-    const line =
-      params.get('delta') !== null
-        ? formatDeltaLine(
-            {
-              ...today,
-              semitones: earlier(today.semitones, 5),
-              accuracy: earlier(today.accuracy, 1),
-              steadiness: earlier(today.steadiness, -11),
-            },
-            today,
-            new Date('2026-07-07'),
-          )
-        : ''
+    const before: StoredBaseline = {
+      summary: {
+        ...today,
+        semitones: earlier(today.semitones, 5),
+        accuracy: earlier(today.accuracy, 1),
+        steadiness: earlier(today.steadiness, -11),
+      },
+      savedAt: Date.parse('2026-07-07'),
+    }
+    setChange(params.get('delta') !== null ? changeSince(before, today) : null)
     // ?mode= can force a reveal style for screenshots (lenticular stays
     // reachable here even though the shipped reveal is flip-only).
     const forced = params.get('mode')
@@ -1132,8 +1103,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     setRevealed(startRevealed)
     setMetTwin(startRevealed)
     preloadLegendPortrait(result)
-    paintCard(result, glides, line)
-    setDeltaLine(line !== '' ? line : null)
+    paintCard(result, glides, deltaLine())
     setSession({
       ...initialSessionState(),
       phase: 'results',
@@ -1251,7 +1221,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const link = shareLink(ogCardId)
     const twin = sharedTwin()
     const outcome = await shareCard(png, cardFilename(withTwin), {
-      title: 'My voiceprint',
+      title: VOICEPRINT.title,
       text:
         withTwin && twin !== null
           ? twinShareText(twin, link)
@@ -1301,11 +1271,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
         renderSummaryCard(summary, legend, 'stats'),
       )
       if (outcome === 'copied') trackFunnel('link_copied')
-      setShareStatus(
-        outcome === 'copied'
-          ? statusOk('Link copied. Paste it anywhere and it shows your twin.')
-          : statusBad('The link could not be copied here.'),
-      )
+      setShareStatus(linkCopyStatus(outcome, 'twin'))
     } finally {
       setCopyingLink(false)
     }
@@ -1333,11 +1299,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
         () => (asTwin ? buildTwinCard() : buildStoryCard('square')),
       )
       if (outcome === 'copied') trackFunnel('link_copied')
-      setShareStatus(
-        outcome === 'copied'
-          ? statusOk('Link copied. Paste it anywhere and it shows your card.')
-          : statusBad('The link could not be copied here.'),
-      )
+      setShareStatus(linkCopyStatus(outcome, 'card'))
     } finally {
       setCopyingLink(false)
     }
@@ -1359,7 +1321,13 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       ? `https://${window.location.hostname.replace(/^mirror\./, '')}/#/exercises`
       : '/#/exercises'
 
-  const currentTask = (): TaskCopy | null => TASK_COPY[session().phase] ?? null
+  const currentTask = (): DemoKind | null =>
+    TASKS.find((task) => task === session().phase) ?? null
+  /** One of the task's own messages; nothing between two tasks. */
+  const taskSays = (message: (task: DemoKind) => string): string => {
+    const task = currentTask()
+    return task === null ? '' : message(task)
+  }
 
   /** The take length for the phase in progress — drives both the time bar and
    *  the point at which "I'm done" becomes available. */
@@ -1476,57 +1444,51 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       >
         <section class="mirror-panel">
           <TrustInfo />
-          <h2>One thing first</h2>
+          <h2>{MIRROR_RUN.micTitle}</h2>
           <Show when={micError()}>
-            <p class="mirror-error">{micError()}</p>
+            <p class="mirror-error">{micError()?.message}</p>
             <div class="mirror-actions">
               <button class="mirror-cta" onClick={() => void start()}>
-                Try again
+                {MIRROR_RUN.tryAgain}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => resetAll()}
               >
-                Back to start
+                {MIRROR_RUN.backToStart}
               </button>
             </div>
           </Show>
           <Show when={micError() === null && micChecking()}>
-            <p class="mirror-dim">Checking your microphone. Say "ahh"…</p>
+            <p class="mirror-dim">{MIRROR_RUN.checking}</p>
             <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
             <Show when={activeMicLabel() !== ''}>
               <p class="mirror-dim mirror-mic-hearing">
-                Listening to: {activeMicLabel()}
+                {withSlots(MIRROR_RUN.listeningTo(slots('microphone')), {
+                  microphone: () => activeMicLabel(),
+                })}
               </p>
             </Show>
           </Show>
           <Show when={micError() === null && micSilent() && !micChecking()}>
-            <p class="mirror-error">
-              We're not hearing much from your microphone.
-            </p>
+            <p class="mirror-error">{MIRROR_RUN.quiet}</p>
             <Show
               when={micDevices().length > 1}
-              fallback={
-                <p class="mirror-dim">
-                  Close other apps that might be using the mic, check the
-                  microphone permission in your phone's browser settings, then
-                  test again.
-                </p>
-              }
+              fallback={<p class="mirror-dim">{MIRROR_RUN.quietAdvice}</p>}
             >
               <p class="mirror-dim">
-                The browser picked{' '}
-                {activeMicLabel() !== '' ? (
-                  <strong>{activeMicLabel()}</strong>
-                ) : (
-                  'a default input'
-                )}
-                . If that's not the mic in front of you, switch it here and test
-                again.
+                {withSlots(MIRROR_RUN.picked(slots('microphone')), {
+                  microphone: () =>
+                    activeMicLabel() !== '' ? (
+                      <strong>{activeMicLabel()}</strong>
+                    ) : (
+                      MIRROR_RUN.defaultInput
+                    ),
+                })}
               </p>
               <div class="mirror-micpick">
                 <label class="mirror-micpick-label" for="mirror-mic-select">
-                  Microphone
+                  {MIRROR_RUN.microphone}
                 </label>
                 <select
                   id="mirror-mic-select"
@@ -1537,7 +1499,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   <For each={micDevices()}>
                     {(device) => (
                       <option value={device.deviceId}>
-                        {device.label !== '' ? device.label : 'Microphone'}
+                        {device.label !== ''
+                          ? device.label
+                          : MIRROR_RUN.microphone}
                       </option>
                     )}
                   </For>
@@ -1547,24 +1511,24 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
             <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
             <div class="mirror-actions">
               <button class="mirror-cta" onClick={() => void retryMicCheck()}>
-                Test again
+                {MIRROR_RUN.testAgain}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => beginFlow()}
               >
-                Continue anyway
+                {MIRROR_RUN.continueAnyway}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => resetAll()}
               >
-                Back to start
+                {MIRROR_RUN.backToStart}
               </button>
             </div>
           </Show>
           <Show when={micError() === null && !micChecking() && !micSilent()}>
-            <p class="mirror-dim">Waiting for microphone permission…</p>
+            <p class="mirror-dim">{MIRROR_RUN.waiting}</p>
           </Show>
         </section>
       </Show>
@@ -1573,14 +1537,11 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
         <section class="mirror-panel">
           {/* One text for the count and the take, and it never says "sing":
               the cue over the canvas does, once the take is on. */}
-          <h2>Free take</h2>
-          <p>
-            Anything you like, for 40 seconds. Your shower song counts. No
-            targets, no judgment: we map what your voice actually does.
-          </p>
+          <h2>{MIRROR_RUN.freeTitle}</h2>
+          <p>{MIRROR_RUN.freeSays}</p>
           <div class="mirror-stage">
             <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
-              <TakeCue live={takeLive()} cue={FREE_SING_CUE} />
+              <TakeCue live={takeLive()} cue={TAKE_CUES.yourTurn('free')} />
               <div class="mirror-viz-wrap" data-take-stage>
                 <LiveViz
                   latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}
@@ -1592,7 +1553,10 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   }
                 />
                 <Show when={countBeat() !== null}>
-                  <CountIn line={countInLine()} beat={countBeat() as number} />
+                  <CountIn
+                    line={MIRROR_RUN.countIn(countInLine())}
+                    beat={countBeat() as number}
+                  />
                 </Show>
               </div>
               <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
@@ -1621,9 +1585,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                       stopRequested = true
                     }}
                   >
-                    I'm done
+                    {MIRROR_RUN.done}
                   </button>
-                  <p class="mirror-dim">We keep what we've heard.</p>
+                  <p class="mirror-dim">{MIRROR_RUN.weKeep}</p>
                 </div>
               </Show>
             </Show>
@@ -1694,7 +1658,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
             </Show>
             <div class="mirror-legend-caption">
               <span class="mirror-legend-kicker">
-                <IconSpark size={10} /> your voice twin <IconSpark size={10} />
+                <IconSpark size={10} />
+                {` ${VOICEPRINT.yourTwin} `}
+                <IconSpark size={10} />
               </span>
               <strong class="mirror-legend-name">{peekLegend()}</strong>
               <span class="mirror-legend-epithet">
@@ -1702,7 +1668,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               </span>
               <Show when={session().range?.voiceHint}>
                 <span class="mirror-legend-type">
-                  {session().range?.voiceHint} range
+                  {withSlots(VOICEPRINT.typeRange(slots('type')), {
+                    type: () => voiceTypeName(session().range?.voiceHint ?? ''),
+                  })}
                 </span>
               </Show>
             </div>
@@ -1725,7 +1693,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                 else releaseIntroGate()
               }}
             >
-              Add my accuracy score
+              {MIRROR_RUN.addAccuracy}
             </button>
             {/* Quiet on purpose: the button above is the way on, and this
                 must not compete with it. But the twin is what people want to
@@ -1737,7 +1705,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               onClick={() => void onCopyPeekLink()}
             >
               <IconLink size={16} />
-              Copy a link to this
+              {MIRROR_RUN.copyLink}
             </button>
             {/* A resumed run sits at phase 'match', where the mic panel does
                 not render and the reducer ignores 'mic-denied' — so without
@@ -1748,29 +1716,36 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               when={pendingResume() && (micError() !== null || micSilent())}
             >
               <p class="mirror-error">
-                {micError() ?? "We're not hearing much from your microphone."}
+                {micError()?.message ?? MIRROR_RUN.quiet}
               </p>
             </Show>
           </div>
-          <p class="mirror-dim">
-            Five short notes to sing back (about a minute).
-          </p>
+          <p class="mirror-dim">{MIRROR_RUN.fiveNotes}</p>
           <ShareStatusNote status={shareStatus()} />
         </section>
       </Show>
 
       <Show when={isTaskPhase() && subPhase() !== 'twin-peek'}>
         <section class="mirror-panel">
-          <div class="mirror-progress">Task {taskNumber()} of 3</div>
-          <h2>{currentTask()?.title}</h2>
-          <p>{currentTask()?.instruction}</p>
+          <div class="mirror-progress">
+            {withSlots(MIRROR_RUN.taskOf(slots('n')), {
+              n: () => taskNumber(),
+            })}
+          </div>
+          <h2>{taskSays(MIRROR_RUN.task)}</h2>
+          <p>{taskSays(MIRROR_RUN.says)}</p>
 
           <Show when={session().phase === 'match'}>
             <p class="mirror-dim">
-              Note {session().matchIndex + 1} of {session().targets.length}
-              <Show when={retryNotice()}>
-                . We couldn't hear a note there. One more try!
-              </Show>
+              {withSlots(
+                retryNotice()
+                  ? MIRROR_RUN.noteAgain(slots('n', 'all'))
+                  : MIRROR_RUN.noteOf(slots('n', 'all')),
+                {
+                  n: () => session().matchIndex + 1,
+                  all: () => session().targets.length,
+                },
+              )}
             </p>
           </Show>
 
@@ -1779,7 +1754,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               <TaskDemo
                 kind={session().phase as DemoKind}
                 size="stage"
-                label={`Animated demo: ${currentTask()?.instruction ?? ''}`}
+                label={MIRROR_RUN.demo({
+                  instruction: taskSays(MIRROR_RUN.says),
+                })}
                 getAudioContext={() => audioContext}
               />
               <button
@@ -1793,18 +1770,20 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   releaseIntroGate()
                 }}
               >
-                I'm ready
+                {MIRROR_RUN.imReady}
               </button>
             </Show>
             <Show when={subPhase() === 'listening'}>
-              <div class="mirror-listening">listen…</div>
+              <div class="mirror-listening">{TAKE_CUES.listen}</div>
             </Show>
             <Show when={subPhase() === 'brief'}>
-              <span class="mirror-prepare-label">Ready…</span>
-              <span class="mirror-prepare-line">{countInLine()}</span>
+              <span class="mirror-prepare-label">{TAKE_CUES.ready}</span>
+              <span class="mirror-prepare-line">
+                {MIRROR_RUN.countIn(countInLine())}
+              </span>
             </Show>
             <Show when={subPhase() === 'prepare' || subPhase() === 'recording'}>
-              <TakeCue live={takeLive()} cue={currentTask()?.cue ?? ''} />
+              <TakeCue live={takeLive()} cue={taskSays(TAKE_CUES.yourTurn)} />
               <div class="mirror-viz-wrap" data-take-stage>
                 <LiveViz
                   latest={() => (takeLive() ? (f0?.latest() ?? null) : null)}
@@ -1826,7 +1805,10 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   }
                 />
                 <Show when={countBeat() !== null}>
-                  <CountIn line={countInLine()} beat={countBeat() as number} />
+                  <CountIn
+                    line={MIRROR_RUN.countIn(countInLine())}
+                    beat={countBeat() as number}
+                  />
                 </Show>
               </div>
               <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
@@ -1856,9 +1838,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                       stopRequested = true
                     }}
                   >
-                    I'm done
+                    {MIRROR_RUN.done}
                   </button>
-                  <p class="mirror-dim">We keep what we've heard.</p>
+                  <p class="mirror-dim">{MIRROR_RUN.weKeep}</p>
                 </div>
               </Show>
             </Show>
@@ -1870,9 +1852,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
         <CosmicMode
           range={session().result?.range ?? null}
           onBack={() => setCosmic(false)}
-          backLabel={
-            session().result ? 'Back to results' : 'Back to Voice Mirror'
-          }
+          backLabel={COSMIC.back(session().result ? 'results' : 'mirror')}
         />
       </Show>
 
@@ -1929,461 +1909,6 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       {/* An ad landing page with no route to Settings: the imprint has to
           be reachable from here (E-Commerce Directive Art. 5). */}
       <LegalLinks class="mirror-legal" />
-    </div>
-  )
-}
-
-/**
- * What just happened to the card or its link, said where the buttons are.
- *
- * A pill rather than a grey line: this is the only thing on screen that says
- * a link is now on the clipboard, and the line it replaced was small enough
- * to miss entirely. Announced as well as shown -- the clipboard is silent.
- */
-const ShareStatusNote: Component<{ status: ShareStatus | null }> = (props) => (
-  <>
-    {/* Mounted whether or not there is anything to say. A live region that
-        arrives already carrying its text is usually not announced at all --
-        a screen reader has to be watching the node before it changes -- and
-        a link reaching the clipboard makes no sound of its own. */}
-    <span class="mirror-spoken" role="status" aria-live="polite">
-      {props.status?.text ?? ''}
-    </span>
-    <Show when={props.status}>
-      <p
-        class="mirror-sharestatus"
-        data-tone={props.status?.tone}
-        aria-hidden="true"
-      >
-        <Show
-          when={props.status?.tone === 'ok'}
-          fallback={<IconAlert size={17} />}
-        >
-          <IconCheck size={17} />
-        </Show>
-        <span>{props.status?.text}</span>
-      </p>
-    </Show>
-  </>
-)
-
-/** The Free Sing result. Exported for its store-chip test. */
-export const FreeResults: Component<{
-  result: FreeSingResult | null
-  shareStatus: ShareStatus | null
-  onShare: () => void
-  onCopy: () => void
-  onAgain: () => void
-  onStartOver: () => void
-  appUrl: string
-}> = (props) => {
-  const r = (): FreeSingResult | null => props.result
-  const styleLabel = (): string => {
-    const agility = r()?.agilityMovesPerSec ?? 0
-    if (agility >= 0.8) return "You're a mover: lots of melodic motion."
-    if (agility <= 0.3) return "You're a sustainer: you live in held notes."
-    return 'You balance held notes and melodic motion.'
-  }
-  return (
-    <section class="mirror-panel mirror-results">
-      <Show
-        when={r()}
-        fallback={
-          <>
-            <h2>We couldn't hear enough</h2>
-            <p class="mirror-dim">
-              A quieter room (or singing a little louder) usually fixes it.
-            </p>
-            <button class="mirror-cta" onClick={() => props.onAgain()}>
-              Try again
-            </button>
-          </>
-        }
-      >
-        <h1 class="mirror-hero">
-          {r()?.range?.lowNote ?? '—'} – {r()?.range?.highNote ?? '—'}
-          <span class="mirror-hero-sub"> · in use</span>
-        </h1>
-        <p class="mirror-chip">
-          You live around {r()?.homeNote} · comfortable middle{' '}
-          {r()?.tessituraLowNote}–{r()?.tessituraHighNote}
-        </p>
-        <Show when={r()?.phrases}>
-          <div class="mirror-stat">
-            <h3>Breath</h3>
-            <p>
-              {r()?.phrases?.count} phrases: median{' '}
-              {r()?.phrases?.medianSec.toFixed(1)} s, longest{' '}
-              {r()?.phrases?.longestSec.toFixed(1)} s
-              {(r()?.phrases?.longestSec ?? 0) >= 6
-                ? '. Solid breath support.'
-                : '. Breath support to build on.'}
-            </p>
-          </div>
-        </Show>
-        <div class="mirror-stat">
-          <h3>Style</h3>
-          <p>{styleLabel()}</p>
-        </div>
-        <Show when={r()?.vibrato}>
-          <div class="mirror-stat">
-            <h3>Vibrato</h3>
-            <p>
-              {r()?.vibrato?.rateHz.toFixed(1)} Hz, ±{r()?.vibrato?.extentCents}{' '}
-              cents on your longest note. That's a feature worth keeping.
-            </p>
-          </div>
-        </Show>
-        <div class="mirror-actions">
-          <button class="mirror-cta" onClick={() => props.onShare()}>
-            <IconShare size={20} />
-            Share my voiceprint
-          </button>
-          <Show when={supportsImageClipboard()}>
-            <button
-              class="mirror-cta mirror-cta-secondary"
-              onClick={() => props.onCopy()}
-              title="Copy the voiceprint image to the clipboard"
-            >
-              <IconCopy />
-              Copy
-            </button>
-          </Show>
-          <button
-            class="mirror-cta mirror-cta-secondary"
-            onClick={() => props.onAgain()}
-          >
-            Sing again
-          </button>
-          <a
-            class="mirror-cta mirror-cta-secondary"
-            href={props.appUrl}
-            target="_blank"
-            rel="noopener"
-            onClick={() => trackFunnel('cta_app_click')}
-          >
-            <IconRocket />
-            Open MercuryPitch
-          </a>
-          <button
-            class="mirror-cta mirror-cta-secondary"
-            onClick={() => props.onStartOver()}
-          >
-            Start over
-          </button>
-        </div>
-        <ShareStatusNote status={props.shareStatus} />
-        <StoreChips
-          onChipClick={(store) =>
-            trackFunnel(STORE_CHIP_EVENTS.freeSing[store])
-          }
-        />
-      </Show>
-    </section>
-  )
-}
-
-const BAND_LABEL: Record<NoteTakeResult['band'], string> = {
-  bullseye: 'bullseye',
-  hit: 'hit',
-  close: 'close',
-  miss: 'miss',
-  'no-voice': 'no note heard',
-}
-
-/** The Voice Mirror result. Exported for its store-chip test. */
-export const Results: Component<{
-  entryIntent: MirrorEntryIntent
-  result: MirrorResult
-  deltaLine: string | null
-  /** The weekly Check-up's then and now, when the history holds a week. It
-   *  takes the change line's place while it shows. */
-  thenAndNow?: ThenAndNowView | null
-  /** Start the guided run again from the then-and-now panel. */
-  onSingAgain?: () => void
-  shareStatus: ShareStatus | null
-  revealed: boolean
-  revealMode: RevealMode
-  /** Twin share/copy variant available (revealed + portrait decoded). */
-  twinReady: boolean
-  /** Card option: include the pitch glide trace on shared cards. */
-  includeTrace: boolean
-  onToggleTrace: () => void
-  /** Card option: exported shape — square (1:1) vs story (9:16). */
-  cardFormat: CardFormat
-  onToggleFormat: () => void
-  /** Card option: draw the trace over the twin card too (default off). */
-  twinTrace: boolean
-  onToggleTwinTrace: () => void
-  /** Card option: the run's data block on the twin card (default off). */
-  twinData: boolean
-  onToggleTwinData: () => void
-  onToggleReveal: () => void
-  onShare: () => void
-  onShareTwin: () => void
-  onCopy: () => void
-  /** Put this take's link on the clipboard. */
-  onCopyLink: () => void
-  onCosmic: () => void
-  onStartOver: () => void
-  appUrl: string
-  voiceprintRef: (el: HTMLDivElement) => void
-}> = (props) => {
-  // Local to the results screen: the sheet is a view state, not part of the
-  // run, so it must not survive a Start over or leak into the session.
-  const [sheetOpen, setSheetOpen] = createSignal(false)
-  const range = (): MirrorResult['range'] => props.result.range
-  const accuracy = (): MirrorResult['accuracy'] => props.result.accuracy
-  const steadiness = (): MirrorResult['steadiness'] => props.result.steadiness
-  const hits = (): number =>
-    accuracy()?.takes.filter((t) => t.band === 'bullseye' || t.band === 'hit')
-      .length ?? 0
-  const drift = (): number => steadiness()?.driftCentsPerSec ?? 0
-  const legend = (): string | null => singerForRange(range())
-
-  // The card's data lives only in canvas pixels; this is its spoken and
-  // machine-readable summary (RevealCard aria-label).
-  const frontLabel = (): string | undefined => {
-    const r = range()
-    if (r === null) return undefined
-    const extras = [
-      accuracy() !== null ? `accuracy ${accuracy()?.score}` : null,
-      steadiness() !== null ? `steadiness ${steadiness()?.score}` : null,
-    ].filter((s): s is string => s !== null)
-    const tail = extras.length > 0 ? `, ${extras.join(', ')}` : ''
-    return `Your voiceprint: ${r.lowNote} to ${r.highNote}, ${r.semitones} semitones${tail}`
-  }
-
-  return (
-    <section class="mirror-panel mirror-results">
-      <Show when={(props.thenAndNow ?? null) === null && props.deltaLine}>
-        <p class="mirror-delta">{props.deltaLine}</p>
-      </Show>
-
-      {/* The range test's result leads with the range, and the voice-type
-          test's with the same block: its closest voice-type overlap is the
-          answer that door asked for. */}
-      <Show
-        when={
-          (props.entryIntent === 'vocal-range' ||
-            props.entryIntent === 'voice-type') &&
-          range() !== null
-        }
-      >
-        <VocalRangeResultSummary range={range() as RangeResult} />
-      </Show>
-
-      <Show when={props.thenAndNow}>
-        {(view) => (
-          <Suspense>
-            <ThenAndNowPanel
-              view={view()}
-              format={props.cardFormat}
-              onSingAgain={() => props.onSingAgain?.()}
-            />
-          </Suspense>
-        )}
-      </Show>
-
-      {/* The voiceprint card centered, with the detail "notes" flanking it
-          (left / right on desktop, stacked under it on mobile). */}
-      <div class="mirror-results-grid">
-        <Show when={accuracy()}>
-          <div class="mirror-notecard mirror-notecard-left">
-            <div class="mirror-notecard-head">
-              <span class="mirror-notecard-label">Accuracy</span>
-              <span class="mirror-notecard-score">{accuracy()?.score}</span>
-            </div>
-            <div class="mirror-pips">
-              <For each={accuracy()?.takes}>
-                {(take) => (
-                  <span
-                    class={`mirror-pip mirror-pip-${take.band}`}
-                    title={`${midiToNoteNameOctave(take.targetMidi)}: ${BAND_LABEL[take.band]}`}
-                  />
-                )}
-              </For>
-            </div>
-            {/* What the five notes did, and nothing about the ear: the task
-                measured the voice (REQ-GVC-045). */}
-            <p>
-              You hit {hits()} of {accuracy()?.takes.length} targets within a
-              third of a semitone
-              {hits() >= 3
-                ? '.'
-                : ". That's a trainable skill, and this is the honest baseline."}
-            </p>
-            <Show when={accuracy()?.scoopMedianMs !== null}>
-              <p class="mirror-note-sub">
-                {(accuracy()?.scoopMedianMs ?? 0) > 120
-                  ? `You scoop ~${accuracy()?.scoopMedianMs} ms into notes. Try landing the pitch directly.`
-                  : `Clean onset: you settle in ~${accuracy()?.scoopMedianMs} ms.`}
-              </p>
-            </Show>
-          </div>
-        </Show>
-
-        <div class="mirror-card-col">
-          <RevealCard
-            legend={legend()}
-            voiceType={range()?.voiceHint ?? null}
-            mode={props.revealMode}
-            revealed={props.revealed}
-            frontLabel={frontLabel()}
-            onToggle={props.onToggleReveal}
-            mountFront={props.voiceprintRef}
-          />
-          <Show when={!range()}>
-            <p class="mirror-dim">
-              We couldn't map a range this time. A quieter room usually fixes
-              it.
-            </p>
-          </Show>
-        </div>
-
-        <Show when={steadiness()}>
-          <div class="mirror-notecard mirror-notecard-right">
-            <div class="mirror-notecard-head">
-              <span class="mirror-notecard-label">Steadiness</span>
-              <span class="mirror-notecard-score">{steadiness()?.score}</span>
-            </div>
-            <p>
-              Your hold drifted ~{Math.abs(drift()).toFixed(1)} cents/sec{' '}
-              {drift() < 0 ? 'flat' : 'sharp'} with ±
-              {(steadiness()?.wobbleSdCents ?? 0).toFixed(0)} cents of wobble.
-            </p>
-            <Show when={steadiness()?.vibrato}>
-              <p class="mirror-note-sub">
-                Vibrato {steadiness()?.vibrato?.rateHz.toFixed(1)} Hz, ±
-                {steadiness()?.vibrato?.extentCents} cents. That's a feature,
-                not scored against you.
-              </p>
-            </Show>
-          </div>
-        </Show>
-      </div>
-
-      {/* The reward moment shows one decision: share the card. Everything that
-          tunes the export, plus the lesser actions, moves into the sheet behind
-          the overflow control — reachable in one tap, absent until wanted.
-          `Open MercuryPitch` stays on screen deliberately: it is the funnel's
-          conversion CTA and must not need a disclosure to be found. */}
-      <div class="mirror-actions mirror-actions-hero">
-        <div class="mirror-share-row">
-          <button
-            class="mirror-cta mirror-cta-hero"
-            onClick={() => props.onShare()}
-            title="Share the clean voiceprint card"
-          >
-            <IconShare size={20} />
-            Share voiceprint
-          </button>
-          <Show when={props.twinReady}>
-            <button
-              class="mirror-cta mirror-cta-hero mirror-cta-twin"
-              onClick={() => props.onShareTwin()}
-              title="Share the card with your twin's portrait behind the data"
-            >
-              <IconSpark size={18} />
-              Share with twin
-            </button>
-          </Show>
-        </div>
-        <div class="mirror-actions-sub">
-          {/* On screen rather than in the sheet: on a desktop there is no
-              share sheet, so this is the only way the link leaves at all —
-              and the link is what brings a friend back. */}
-          <button
-            type="button"
-            class="mirror-cta mirror-cta-secondary mirror-cta-sm"
-            data-testid="mirror-copy-link"
-            onClick={() => props.onCopyLink()}
-            title="Copy a link that opens this voiceprint"
-          >
-            <IconLink />
-            Copy link
-          </button>
-          <a
-            class="mirror-cta mirror-cta-secondary mirror-cta-sm"
-            href={props.appUrl}
-            target="_blank"
-            rel="noopener"
-            onClick={() => trackFunnel('cta_app_click')}
-          >
-            <IconRocket />
-            Open MercuryPitch
-          </a>
-          <button
-            type="button"
-            class="mirror-cta mirror-cta-secondary mirror-cta-sm mirror-cta-more"
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen()}
-            onClick={() => setSheetOpen(true)}
-          >
-            <IconMore size={18} />
-            Options
-          </button>
-        </div>
-        <button class="mirror-textbtn" onClick={() => props.onStartOver()}>
-          Start over
-        </button>
-      </div>
-
-      <CardOptionsSheet
-        isOpen={sheetOpen()}
-        onClose={() => setSheetOpen(false)}
-        twinReady={props.twinReady}
-        includeTrace={props.includeTrace}
-        onToggleTrace={() => props.onToggleTrace()}
-        cardFormat={props.cardFormat}
-        onToggleFormat={() => props.onToggleFormat()}
-        twinTrace={props.twinTrace}
-        onToggleTwinTrace={() => props.onToggleTwinTrace()}
-        twinData={props.twinData}
-        onToggleTwinData={() => props.onToggleTwinData()}
-        canCopy={supportsImageClipboard()}
-        onCopy={() => props.onCopy()}
-        onCosmic={() => props.onCosmic()}
-      />
-      <ShareStatusNote status={props.shareStatus} />
-      <StoreChips
-        onChipClick={(store) => trackFunnel(STORE_CHIP_EVENTS.results[store])}
-      />
-      <p class="mirror-foot">
-        Saved on this device. Come back any time to see your delta.
-      </p>
-      {/* Last, under the shares: the ask for a browser with no account
-          (owner rule, 11 Oct 2026). Never shown to an account holder. */}
-      <MirrorAccountAsk />
-    </section>
-  )
-}
-
-export interface VocalRangeResultSummaryProps {
-  range: RangeResult
-}
-
-/** Semantic, range-first result for visitors who entered through the range
- *  test. The voiceprint remains the visual hero; this gives the measured
- *  answer and its limitations a truthful DOM representation before it. */
-export function VocalRangeResultSummary(props: VocalRangeResultSummaryProps) {
-  return (
-    <div class="mirror-range-result">
-      <p class="mirror-progress">Vocal range result</p>
-      <h1 class="mirror-hero">
-        Your vocal range: {props.range.lowNote}–{props.range.highNote}
-      </h1>
-      <p class="mirror-chip">
-        {props.range.semitones} semitones
-        <Show when={props.range.voiceHint !== null}>
-          {' '}
-          · closest overlap: {props.range.voiceHint}
-        </Show>
-      </p>
-      <p class="mirror-dim mirror-range-note">
-        The voice-type overlap is a broad guide, not a verdict; comfortable
-        tessitura and tone matter too. Accuracy and steadiness follow below.
-      </p>
     </div>
   )
 }
