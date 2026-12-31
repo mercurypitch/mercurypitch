@@ -49,7 +49,7 @@ function hooksIn(selector: string): string[] {
     hooks.push(`id:${match[1]!}`)
   }
   for (const match of selector.matchAll(
-    /\[data-(tour|testid|collapsible|settings-anchor|tab-group)="([^"]+)"\]/g,
+    /\[data-(tour|testid|collapsible|settings-anchor|tab-group|sheet)="([^"]+)"\]/g,
   )) {
     hooks.push(`data-${match[1]!}:${match[2]!}`)
   }

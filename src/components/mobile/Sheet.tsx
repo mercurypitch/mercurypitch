@@ -63,6 +63,9 @@ interface SheetProps {
   isOpen: boolean
   close: () => void
   ariaLabel: string
+  /** The panel's `data-sheet`, for what looks for this one sheet (a tour):
+      its `ariaLabel` changes with the language. */
+  name?: string
   /** 'content' (default) sizes to content up to the max height;
       'tall' pins the sheet at its max height. */
   snap?: 'content' | 'tall'
@@ -195,6 +198,7 @@ export const Sheet: Component<SheetProps> = (props) => {
               aria-label={props.ariaLabel}
               tabindex="-1"
               data-testid="sheet-panel"
+              data-sheet={props.name}
               classList={{
                 [styles.panel]: true,
                 [styles.tall]: props.snap === 'tall',

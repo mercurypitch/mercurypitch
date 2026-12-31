@@ -4,6 +4,7 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import styles from '@/components/AppSidebar.module.css'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { gridLinesVisible, setGridLinesVisible, setShowPitchDisplay, setShowPlaybackBall, setShowPlayhead, setShowStats, showPitchDisplay, showPlaybackBall, showPlayhead, showStats, } from '@/stores'
@@ -11,10 +12,13 @@ import { setShowSidebarNoteList, showSidebarNoteList, uiMode, } from '@/stores/s
 
 export const DisplayPanel: Component = () => (
   <Show when={uiMode() === 'advanced'}>
-    <CollapsibleSection title="Display" storageKey="sidebar-display-open">
+    <CollapsibleSection
+      title={APP_SIDEBAR.display}
+      storageKey="sidebar-display-open"
+    >
       <div class={styles.visGrid} data-tour="singing.display">
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Ball</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.ball}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"
@@ -29,7 +33,7 @@ export const DisplayPanel: Component = () => (
           </label>
         </div>
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Playhead</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.playhead}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"
@@ -44,7 +48,7 @@ export const DisplayPanel: Component = () => (
           </label>
         </div>
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Grid</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.grid}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"
@@ -57,7 +61,7 @@ export const DisplayPanel: Component = () => (
           </label>
         </div>
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Notes</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.notes}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"
@@ -70,7 +74,7 @@ export const DisplayPanel: Component = () => (
           </label>
         </div>
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Stats</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.stats}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"
@@ -83,7 +87,7 @@ export const DisplayPanel: Component = () => (
           </label>
         </div>
         <div class={styles.visGridCell}>
-          <span class={styles.visGridLabel}>Pitch</span>
+          <span class={styles.visGridLabel}>{APP_SIDEBAR.pitch}</span>
           <label class={['settings-toggle', styles.visGridToggle].join(' ')}>
             <input
               type="checkbox"

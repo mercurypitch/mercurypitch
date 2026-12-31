@@ -9,13 +9,14 @@
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
 import { isTvDevice } from '@/lib/device-tier'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import styles from './TvSheetClose.module.css'
 
 export const TvSheetClose: Component<{ close: () => void }> = (props) => (
   <Show when={isTvDevice()}>
     <div class={styles.bar}>
       <button type="button" class={styles.close} onClick={() => props.close()}>
-        Close
+        {KARAOKE_SCORE.close}
       </button>
     </div>
   </Show>

@@ -57,7 +57,7 @@ export const RAIL_IDS: Partial<Record<ActiveTab, string>> = {
 
 const RAIL = 'nav[data-tour="mobile-tabbar"]'
 const MORE = '[data-tour="mobile-tabbar-more"]'
-const MORE_SHEET = '[data-testid="sheet-panel"][aria-label="More tabs"]'
+const MORE_SHEET = '[data-sheet="more-tabs"]'
 
 const HOME_LINE = "Home is your day: today's session and your streak."
 const PATH_LINE = 'The Ascent: a new climb every week.'

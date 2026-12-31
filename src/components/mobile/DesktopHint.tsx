@@ -10,6 +10,7 @@
 import type { Component } from 'solid-js'
 import { platform } from '@/lib/platform'
 import { showNotification } from '@/stores/notifications-store'
+import { DESKTOP_HINT } from './desktop-hint.messages'
 import styles from './DesktopHint.module.css'
 
 interface DesktopHintProps {
@@ -22,18 +23,15 @@ export const DesktopHint: Component<DesktopHintProps> = (props) => {
     void platform
       .share({ title: 'Mercury Pitch', url: window.location.origin })
       .then((ok) => {
-        if (ok) showNotification('Link copied. Open it on your computer')
+        if (ok) showNotification(DESKTOP_HINT.copied)
       })
   }
 
   return (
     <div class={styles.hint}>
-      <p>
-        {props.message ??
-          'The full studio (piano-roll editor, vocal analysis, stem mixing) lives on desktop.'}
-      </p>
+      <p>{props.message ?? DESKTOP_HINT.studio}</p>
       <button class={styles.btn} onClick={copyDesktopLink}>
-        Copy link
+        {DESKTOP_HINT.copyLink}
       </button>
     </div>
   )

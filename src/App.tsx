@@ -300,6 +300,7 @@ import { buildFingerprintIndex, loadStemFingerprints, } from '@/lib/shazam/melod
 import { createPersistedSignal } from '@/lib/storage'
 import { storageGet } from '@/lib/storage'
 import { surveyMomentOk, surveyUsageEarned } from '@/lib/survey-timing'
+import { tabName } from '@/lib/tab-names'
 import { provideTourDetour, provideTourLeave } from '@/lib/tour-screen'
 import { useBeforeUnloadGuard } from '@/lib/use-before-unload-guard'
 import { useFileDropZone } from '@/lib/use-file-drop-zone'
@@ -3402,10 +3403,8 @@ const AppShell: Component<AppProps> = (props) => {
                   <Show when={!isNarrow()}>
                     <AppNavTabs
                       activeTab={activeTab}
-                      handleTabChange={(tab) => {
-                        handleTabChange(tab)
-                      }}
-                      tabLabel={tabLabel}
+                      handleTabChange={handleTabChange}
+                      tabLabel={tabName}
                     />
                   </Show>
                 }
@@ -3432,10 +3431,8 @@ const AppShell: Component<AppProps> = (props) => {
                 isNarrow; sits under stages/FocusMode by z-scale design). */}
               <BottomTabBar
                 activeTab={activeTab}
-                handleTabChange={(tab) => {
-                  handleTabChange(tab)
-                }}
-                tabLabel={tabLabel}
+                handleTabChange={handleTabChange}
+                tabLabel={tabName}
               />
             </Show>
           )}
@@ -3445,36 +3442,38 @@ const AppShell: Component<AppProps> = (props) => {
             {/* Shared sidebar — with mobile open class. Absent under the
                 native shell: its only way in is the header's menu button,
                 which does not mount there. */}
-            <Show when={labTab() === null && !IS_NATIVE_BUILD}>
-              <AppSidebar
-                class={sidebarOpen() === true ? 'open' : ''}
-                onOctaveShift={handleOctaveShift}
-                onOpenScaleBuilder={() => setShowScaleBuilder(true)}
-                onOpenGuide={openGuideSelection}
-                melody={() => melodyStore.items()}
-                currentNoteIndex={currentNoteIndex}
-                noteResults={noteResults}
-                isPlaying={isPlaying}
-                onClose={closeSidebar}
-                // Collapse is a desktop-rail concept. On a phone the sidebar is
-                // the full-width off-canvas drawer; never apply the collapsed
-                // (40px, content-hidden) state there, or a desktop-collapsed
-                // preference leaves the mobile drawer stuck as a thin rail.
-                // A phone on its side has the drawer too (isPhoneStage, the
-                // condition AppSidebar.module.css turns the drawer on by).
-                collapsed={
-                  (activeTab() === TAB_STUDIO_NIGHT
-                    ? !studioSidebarExpanded()
-                    : sidebarCollapsed()) && !isPhoneStage()
-                }
-                onToggleCollapse={() =>
-                  activeTab() === TAB_STUDIO_NIGHT
-                    ? setStudioSidebarExpanded((prev) => !prev)
-                    : setSidebarCollapsed((prev) => !prev)
-                }
-                onAutoCalibrate={handleAutoCalibrate}
-              />
-            </Show>
+            {IS_NATIVE_BUILD ? null : (
+              <Show when={labTab() === null}>
+                <AppSidebar
+                  class={sidebarOpen() === true ? 'open' : ''}
+                  onOctaveShift={handleOctaveShift}
+                  onOpenScaleBuilder={() => setShowScaleBuilder(true)}
+                  onOpenGuide={openGuideSelection}
+                  melody={() => melodyStore.items()}
+                  currentNoteIndex={currentNoteIndex}
+                  noteResults={noteResults}
+                  isPlaying={isPlaying}
+                  onClose={closeSidebar}
+                  // Collapse is a desktop-rail concept. On a phone the sidebar is
+                  // the full-width off-canvas drawer; never apply the collapsed
+                  // (40px, content-hidden) state there, or a desktop-collapsed
+                  // preference leaves the mobile drawer stuck as a thin rail.
+                  // A phone on its side has the drawer too (isPhoneStage, the
+                  // condition AppSidebar.module.css turns the drawer on by).
+                  collapsed={
+                    (activeTab() === TAB_STUDIO_NIGHT
+                      ? !studioSidebarExpanded()
+                      : sidebarCollapsed()) && !isPhoneStage()
+                  }
+                  onToggleCollapse={() =>
+                    activeTab() === TAB_STUDIO_NIGHT
+                      ? setStudioSidebarExpanded((prev) => !prev)
+                      : setSidebarCollapsed((prev) => !prev)
+                  }
+                  onAutoCalibrate={handleAutoCalibrate}
+                />
+              </Show>
+            )}
 
             {/* Tab content */}
             <main class="main-content" id="main-content" tabindex="-1">

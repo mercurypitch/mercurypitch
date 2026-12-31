@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TAB_META } from '@/components/AppNavTabs'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { isTabVisible, MAX_INLINE_GROUP_TABS, MOBILE_BAR_TAB_PRIORITY, mobileBarTabs, PRIMARY_TABS, splitGroupTabs, TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_PROGRESS, TAB_SETTINGS, TAB_SINGING, TAB_STUDIO_NIGHT, TAB_VOICE_HISTORY, tabGroupOf, tabGroups, tabOrder, visibleTabOrder, } from '@/features/tabs/constants'
+import { tabFullName } from '@/lib/tab-names'
 
 // These tests pin the single source of truth that drives BOTH the visible tab
 // bar (AppNavTabs) and the mobile swipe navigation (App.tsx). If a tab is
@@ -56,10 +57,8 @@ describe('tab order', () => {
   )
 
   it('pins the Progress navigation identity and accessible label', () => {
-    expect(TAB_META[TAB_PROGRESS]).toMatchObject({
-      id: 'tab-progress',
-      ariaLabel: 'Practice progress',
-    })
+    expect(TAB_META[TAB_PROGRESS]).toMatchObject({ id: 'tab-progress' })
+    expect(tabFullName(TAB_PROGRESS)).toBe('Practice progress')
   })
 })
 

@@ -3,14 +3,20 @@
 // "now loaded" chip lives inside CharacterIcons itself.
 
 import type { Component } from 'solid-js'
+import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import { CharacterIcons } from '@/components/CharacterIcons'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { showNotification } from '@/stores'
 
 export const CharacterPanel: Component = () => (
-  <CollapsibleSection title="Character" storageKey="sidebar-character-open">
+  <CollapsibleSection
+    title={APP_SIDEBAR.character}
+    storageKey="sidebar-character-open"
+  >
     <CharacterIcons
-      onSelect={(name) => showNotification(`Selected ${name}!`, 'info')}
+      onSelect={(voice) =>
+        showNotification(APP_SIDEBAR.voiceChosen({ voice }), 'info')
+      }
     />
   </CollapsibleSection>
 )

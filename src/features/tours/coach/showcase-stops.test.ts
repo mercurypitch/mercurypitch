@@ -72,7 +72,7 @@ describe('the phone stops', () => {
     expect(stops[0]?.target).toBe('nav[data-tour="mobile-tabbar"] #tab-home')
     expect(stops.at(-1)).toMatchObject({
       target: '[data-tour="mobile-tabbar-more"]',
-      opens: '[data-testid="sheet-panel"][aria-label="More tabs"]',
+      opens: '[data-sheet="more-tabs"]',
     })
   })
 

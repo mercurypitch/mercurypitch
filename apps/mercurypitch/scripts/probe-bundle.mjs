@@ -5129,10 +5129,6 @@ const UPLOAD_CHUNKS = [
     'the link from the Sing view to the songs view: its test id, `shazam-upload-link`, is an id and not copy. A build with Cloud reads "Import a song instead" there, and a build without draws no link.',
   ],
   [
-    'KaraokeGroupsPanel',
-    '"No songs yet. Upload one to get started.": the empty state of a real upload.',
-  ],
-  [
     'SheetMusicView',
     'a font glyph name in the notation renderer (`elecUpload`), not copy.',
   ],

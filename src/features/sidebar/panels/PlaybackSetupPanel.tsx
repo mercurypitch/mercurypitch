@@ -9,9 +9,11 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import styles from '@/components/AppSidebar.module.css'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { IconDiamond } from '@/components/exercise-icons'
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
 import { SafeSelect } from '@/components/shared/SafeSelect'
 import { useSidebarHost } from '@/features/sidebar/sidebar-host'
 import { TAB_COMPOSE } from '@/features/tabs/constants'
@@ -21,6 +23,29 @@ import { activeTab } from '@/stores'
 import { keyName, scaleType, setKeyName, setScaleType, showPlaybackSetupInfo, } from '@/stores'
 import { melodyStore } from '@/stores/melody-store'
 import { customScales as customScalesMap, customScaleTypeId, } from '@/stores/settings-store'
+
+/** The scales everyone has, in the order of the list. */
+const SCALES = [
+  'major',
+  'natural-minor',
+  'harmonic-minor',
+  'melodic-minor',
+  'dorian',
+  'mixolydian',
+  'phrygian',
+  'lydian',
+  'pentatonic-major',
+  'pentatonic-minor',
+  'blues',
+  'chromatic',
+] as const
+
+/** A scale goes by one name here and in the Guitar room, but for the first
+ *  minor one, which this list has always called by its family first. */
+const scaleName = (scale: (typeof SCALES)[number]): string =>
+  scale === 'natural-minor'
+    ? APP_SIDEBAR.naturalMinor
+    : GUITAR_MODES.scaleName(scale)
 
 export const PlaybackSetupPanel: Component = () => {
   const host = useSidebarHost()
@@ -39,7 +64,7 @@ export const PlaybackSetupPanel: Component = () => {
   return (
     <Show when={showPlaybackSetupInfo()}>
       <CollapsibleSection
-        title="Playback Setup"
+        title={APP_SIDEBAR.playbackSetup}
         storageKey="sidebar-playback-open"
         defaultOpen={false}
       >
@@ -98,8 +123,8 @@ export const PlaybackSetupPanel: Component = () => {
             <button
               class={styles.octaveBtn}
               data-testid="octave-btn-down"
-              title="Lower octave"
-              aria-label="Lower octave"
+              title={APP_SIDEBAR.lowerOctave}
+              aria-label={APP_SIDEBAR.lowerOctave}
               onClick={() => host.onOctaveShift(-1)}
             >
               <svg viewBox="0 0 24 24" width="14" height="14">
@@ -115,8 +140,8 @@ export const PlaybackSetupPanel: Component = () => {
             <button
               class={styles.octaveBtn}
               data-testid="octave-btn-up"
-              title="Higher octave"
-              aria-label="Higher octave"
+              title={APP_SIDEBAR.higherOctave}
+              aria-label={APP_SIDEBAR.higherOctave}
               onClick={() => host.onOctaveShift(1)}
             >
               <svg viewBox="0 0 24 24" width="14" height="14">
@@ -142,22 +167,13 @@ export const PlaybackSetupPanel: Component = () => {
               )
             }}
           >
-            <option value="major">Major</option>
-            <option value="natural-minor">Minor (Natural)</option>
-            <option value="harmonic-minor">Harmonic Minor</option>
-            <option value="melodic-minor">Melodic Minor</option>
-            <option value="dorian">Dorian</option>
-            <option value="mixolydian">Mixolydian</option>
-            <option value="phrygian">Phrygian</option>
-            <option value="lydian">Lydian</option>
-            <option value="pentatonic-major">Pentatonic Major</option>
-            <option value="pentatonic-minor">Pentatonic Minor</option>
-            <option value="blues">Blues</option>
-            <option value="chromatic">Chromatic</option>
+            <For each={SCALES}>
+              {(scale) => <option value={scale}>{scaleName(scale)}</option>}
+            </For>
             {/* Custom scales saved by the user */}
             <Show when={Object.keys(customScalesMap()).length > 0}>
               <option disabled class={styles.customScaleSeparator}>
-                {'─── Custom Scales ───'}
+                {`─── ${APP_SIDEBAR.customScales} ───`}
               </option>
               <For each={Object.keys(customScalesMap()).sort()}>
                 {(name) => (
@@ -176,7 +192,7 @@ export const PlaybackSetupPanel: Component = () => {
             class={['ctrl-btn', 'roll-ctrl-btn', styles.openScaleBuilder].join(
               ' ',
             )}
-            title="Build custom scale"
+            title={APP_SIDEBAR.customTip}
             onClick={() => host.onOpenScaleBuilder()}
           >
             <svg
@@ -190,7 +206,7 @@ export const PlaybackSetupPanel: Component = () => {
                 d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"
               />
             </svg>
-            Custom
+            {APP_SIDEBAR.custom}
           </button>
         </div>
       </CollapsibleSection>

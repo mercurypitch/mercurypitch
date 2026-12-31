@@ -21,9 +21,11 @@ import { JamPickerList } from '@/components/jam/JamPickerList'
 import { JamPitchDisplay } from '@/components/jam/JamPitchDisplay'
 import { JamRoomCode } from '@/components/jam/JamRoomCode'
 import { JamSourcePicker } from '@/components/jam/JamSourcePicker'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { jamConnectedPeers, jamExerciseMelody, jamIsHost, jamIsMuted, jamPeers, jamRoomId, jamSong, jamState, } from '@/stores/jam-store'
 import { setSidebarOpen, sidebarOpen } from '@/stores/ui-store'
+import { JAM_RAIL } from './jam-rail.messages'
 import styles from './JamRail.module.css'
 
 const JamRoomPanel: Component = () => {
@@ -55,19 +57,19 @@ const JamRoomPanel: Component = () => {
           without a gap of their own the list's header sat flush under the
           listening pill. */}
       <div class={styles.sections}>
-        <CollapsibleSection title="Room" storageKey="sidebar-jam-room-open">
+        <CollapsibleSection
+          title={JAM_RAIL.room}
+          storageKey="sidebar-jam-room-open"
+        >
           <div class={styles.roomCard} data-tour="jam.rail-room">
             <div class={styles.codeRow}>
               <JamRoomCode roomId={jamRoomId() ?? ''} skin="card" />
             </div>
             <div class={styles.statusRow}>
               <span class={styles.statusDot} />
-              <span>
-                {jamConnectedPeers().length} peer
-                {jamConnectedPeers().length !== 1 ? 's' : ''} connected
-              </span>
+              <span>{JAM_RAIL.connected(jamConnectedPeers().length)}</span>
               <Show when={jamIsMuted()}>
-                <span class={styles.muted}>(muted)</span>
+                <span class={styles.muted}>{JAM_RAIL.muted}</span>
               </Show>
             </div>
             <JamPeerList peers={jamPeers()} />
@@ -75,7 +77,7 @@ const JamRoomPanel: Component = () => {
           </div>
         </CollapsibleSection>
         <CollapsibleSection
-          title="Your sound"
+          title={JAM_RAIL.sound}
           storageKey="sidebar-jam-source-open"
         >
           <JamSourcePicker />
@@ -89,7 +91,7 @@ const JamRoomPanel: Component = () => {
             in every bundle and only the RENDER is withheld. */}
         <Show when={jamNetworkPanelAvailable()}>
           <CollapsibleSection
-            title="Network diagnostics"
+            title={JAM_RAIL.network}
             storageKey="sidebar-jam-network-open"
             defaultOpen={false}
           >
@@ -97,7 +99,7 @@ const JamRoomPanel: Component = () => {
           </CollapsibleSection>
         </Show>
         <CollapsibleSection
-          title="Songs and drills"
+          title={JAM_RAIL.songs}
           storageKey="sidebar-jam-picker-open"
         >
           <div data-tour="jam.rail-picker">
@@ -110,11 +112,13 @@ const JamRoomPanel: Component = () => {
                 <p class={styles.guestNote}>
                   <Show
                     when={nowSinging() !== ''}
-                    fallback="Nothing is loaded yet."
+                    fallback={JAM_RAIL.nothingLoaded}
                   >
-                    Now in the room: <strong>{nowSinging()}</strong>.
+                    {withSlots(JAM_RAIL.nowSinging(slots('song')), {
+                      song: () => <strong>{nowSinging()}</strong>,
+                    })}
                   </Show>{' '}
-                  The host picks what the room sings.
+                  {JAM_RAIL.hostPicks}
                 </p>
               }
             >
