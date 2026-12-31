@@ -218,7 +218,9 @@ available as a full-tree local fix pass, but it is not a per-commit gate. Do
 not hand-format; do not argue with the formatter.
 
 No emojis anywhere — code, UI, logs, commits, PR text. Use an SVG icon
-component from `src/components/icons`.
+component from `src/components/icons`. Most draw at 24 px unless given a size,
+and none shrinks in a flex row (`src/styles/icon-size.css`): in a smaller box,
+size it.
 
 ## 9. Copy and languages
 

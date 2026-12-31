@@ -8,6 +8,8 @@
    standalone entries do not load app.css, so nothing here may reference
    app.css-only custom properties without a literal fallback. */
 
+@import './icon-size.css';
+
 :root {
   /* ── Safe areas ──
      Resolve to real insets only with viewport-fit=cover in the HTML entry;

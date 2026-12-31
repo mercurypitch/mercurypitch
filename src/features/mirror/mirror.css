@@ -8,6 +8,8 @@
    screens after it keep the Mirror's own tokens until their pass.
    ============================================================ */
 
+@import '../../styles/icon-size.css';
+
 :root {
   /* The page is always dark, so the browser's own paint is too: the
      account dialog's autofill and native controls under its floating labels,
@@ -1935,10 +1937,6 @@ body {
   border-color: rgba(255, 156, 156, 0.45);
   background: rgba(255, 156, 156, 0.12);
   color: #ff9c9c;
-}
-
-.mirror-sharestatus .mirror-icon {
-  flex: none;
 }
 
 @keyframes mirror-sharestatus-in {

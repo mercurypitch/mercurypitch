@@ -99,6 +99,12 @@
   flex-shrink: 0;
 }
 
+/* The shared icon asks for 24 px, half as much again as its button. */
+.sessionGroupTabDeleteBtn svg {
+  width: 16px;
+  height: 16px;
+}
+
 .sessionGroupTab:hover .sessionGroupTabDeleteBtn {
   opacity: 0.6;
 }
@@ -302,7 +308,6 @@
 }
 
 .sessionGroupRows .sessionGroupTab svg {
-  flex: none;
   width: 18px;
   height: 18px;
 }

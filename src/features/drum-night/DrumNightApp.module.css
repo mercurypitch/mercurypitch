@@ -3150,6 +3150,7 @@
     position: relative;
     width: 48px;
     justify-content: center;
+    padding: 0;
   }
   .compactInputState {
     position: absolute;
