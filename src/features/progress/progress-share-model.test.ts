@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '@/db/entities'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
+import { loadLocale } from '@/lib/i18n/copy'
 import { withLocale } from '@/lib/i18n/testing'
 import type { ProgressModel, ProgressModelInput, ProgressOneMoment, ProgressVoiceprintGrowth, } from './model'
 import { buildProgressModel } from './model'
@@ -184,6 +185,102 @@ describe('buildProgressShareMoment', () => {
       { value: '2', label: 'measured voiceprints' },
     ])
     expect(shared.period).toBe('Jun 1, 2026 to Aug 11, 2026')
+  })
+
+  // To a tenth 1.04 is 1 and 3.96 is 4, and the word beside each goes with
+  // what the card draws. Croatian has a form for 1, one for 2 to 4, and one
+  // for 5 and up; a number with a decimal goes by its last digit.
+  describe('the word beside a number', () => {
+    /** The last figure of a best by this many points. */
+    const over = (by: number) => {
+      const progress = model({
+        records: [
+          record('first', '2026-08-01T10:00:00.000Z', 60, {
+            comparabilityKey: 'voice:practice:long-note-v1',
+          }),
+          record('best', '2026-08-10T10:00:00.000Z', 60 + by, {
+            comparabilityKey: 'voice:practice:long-note-v1',
+          }),
+        ],
+      })
+      const best: ProgressOneMoment = {
+        kind: 'personal-best',
+        priority: 2,
+        headline: 'A new best on Long Note',
+        detail: 'Up from your previous best.',
+        occurredAt: '2026-08-10T10:00:00.000Z',
+        recordId: 'best',
+        score: 60 + by,
+        source: 'practice',
+      }
+      const shared = buildProgressShareMoment(best, progress).facts
+      return shared[shared.length - 1]
+    }
+
+    /** The first figure of a voice whose accuracy moved by this much. */
+    const moved = (accuracy: number) => {
+      const { model: progress, moment } = momentIn('a truer pitch')
+      const growth = moment.voiceprintGrowth ?? progress.voiceprintGrowth
+      return buildProgressShareMoment(
+        {
+          ...moment,
+          voiceprintGrowth: {
+            ...growth,
+            deltas: { ...growth.deltas, accuracy },
+          },
+        },
+        progress,
+      ).facts[0]
+    }
+
+    it('counts the number that is drawn, in English', () => {
+      expect(over(3.96)).toEqual({ value: '+4', label: 'points vs prior best' })
+      expect([1.04, 3.96, -1.04].map((by) => moved(by).value)).toEqual([
+        '+1 pt',
+        '+4 pts',
+        '−1 pt',
+      ])
+    })
+
+    it('counts the number that is drawn, in Croatian', async () => {
+      await loadLocale('hr')
+      const counted = (by: number) => {
+        const { value, label } = withLocale('hr', () => over(by))
+        return `${value} ${label.split(' ')[0]}`
+      }
+      expect([1.04, 1.5, 3.96, 4.96].map(counted)).toEqual([
+        '+1 bod',
+        '+1,5 bodova',
+        '+4 boda',
+        '+5 bodova',
+      ])
+    })
+  })
+
+  // The number over it is the streak's days, so its words begin with them.
+  it("agrees with the longest streak's days, and says what was read", async () => {
+    await loadLocale('de')
+    const { model: progress, moment } = momentIn(
+      'a streak of 3 days after one of 9',
+    )
+    const longest = (days: number, longestIsWindowed: boolean) =>
+      withLocale('de', () => {
+        const streak = { ...progress.streak, longest: days, longestIsWindowed }
+        const { facts } = buildProgressShareMoment(moment, {
+          ...progress,
+          streak,
+        })
+        const { value, label } = facts[facts.length - 1]
+        return `${value} ${label}`
+      })
+    expect([longest(1, false), longest(9, false)]).toEqual([
+      '1 Tag der längsten erfassten Serie',
+      '9 Tage der längsten erfassten Serie',
+    ])
+    expect([longest(1, true), longest(9, true)]).toEqual([
+      '1 Tag, längste Serie in letzter Zeit',
+      '9 Tage, längste Serie in letzter Zeit',
+    ])
   })
 
   it('writes its days in the language the app shows', () => {

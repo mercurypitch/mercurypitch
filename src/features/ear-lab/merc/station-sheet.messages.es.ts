@@ -29,7 +29,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.es', {
     shape: 'Salto pregunta la distancia. Contorno, solo la dirección.',
     colour:
       'En Acordes suena uno; en Cadencia, varios seguidos. La mesa usa una de las canciones de ejemplo.',
-    time: 'En Cuadrícula solo escuchas. Pulso y Partitura piden tus toques.',
+    time: 'Pulso y Partitura piden tus toques. En las demás solo escuchas.',
     wild: 'Las canciones de ejemplo, analizadas: en qué notas cae tu voz.',
   }),
 
@@ -64,7 +64,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.es', {
     echo: 'Repite la frase',
     span: 'Cuántas notas recuerdas',
     stack: 'Di de qué tipo es el acorde',
-    'desk-colour': 'La mesa de mezclas, con tus canciones',
+    'desk-colour': 'La mesa de mezclas, con una canción',
   }),
   sungTask: select({
     echo: 'Repite la frase cantando',

@@ -3,15 +3,20 @@
 // ============================================================
 
 import type { GuitarBendType, GuitarSlideType, } from '@/lib/guitar/guitar-notation'
-import { formatFixed } from '@/lib/i18n/format'
 import { GUITAR_3D } from '../../guitar-3d.messages'
 
+const QUARTERS = ['', '¼', '½', '¾'] as const
+
+/**
+ * How far a string is bent, as tablature writes it: in whole tones, to the
+ * nearest quarter of one, "¾", "1½", "2". One whole tone is a word, "full".
+ */
 export function bendAmountLabel(semitones: number): string {
-  const amount = Math.abs(semitones)
-  if (Math.abs(amount - 0.5) < 0.05) return '¼'
-  if (Math.abs(amount - 1) < 0.05) return '½'
-  if (Math.abs(amount - 2) < 0.05) return GUITAR_3D.fullBend
-  return GUITAR_3D.semitones(amount, { n: formatFixed(amount, 1) })
+  const quarters = Math.round(Math.abs(semitones) * 2)
+  if (quarters === 4) return GUITAR_3D.fullBend
+  const whole = Math.floor(quarters / 4)
+  const part = QUARTERS[quarters % 4]
+  return whole === 0 && part !== '' ? part : `${whole}${part}`
 }
 
 export type BendVisualMotion = 'up' | 'down' | 'up-down' | 'hold'

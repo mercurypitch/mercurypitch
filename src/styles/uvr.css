@@ -5607,6 +5607,11 @@ button.server-cost-hint:hover {
   color: var(--fg-secondary, #adbac7);
 }
 
+/* The cloud keeps its size beside a title in two rows. */
+.uvr-elsewhere-head svg {
+  flex-shrink: 0;
+}
+
 .uvr-elsewhere-head h4 {
   margin: 0;
   font-size: 0.92rem;

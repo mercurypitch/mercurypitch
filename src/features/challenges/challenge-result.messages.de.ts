@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:legend-result.de', {
   }),
   line: select({
     'beat-founder':
-      '{score}\u00a0% bei „{title}“. Den Gipfel hat Founder jetzt nicht mehr für sich allein.',
+      '{score}\u00a0% bei „{title}“. Jetzt hat Founder etwas aufzuholen.',
     completed:
       '{score}\u00a0% bei „{title}“ (verlangt waren {target}\u00a0%). Der Versuch steht auf der Bestenliste.',
     attempted:

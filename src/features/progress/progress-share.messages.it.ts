@@ -47,9 +47,8 @@ export const MESSAGES = registerCatalog('i18n:progress-share.it', {
 
   // ── The singer's name ──
   handle: 'Aggiungi il mio nome utente',
-  // The switch is off again each time the sheet opens.
   handleOff:
-    'Disattivato finché non lo attivi tu. Il tuo nome resta\u00a0privato.',
+    'Compare sulla scheda solo se lo attivi. Il tuo nome resta\u00a0privato.',
   handleField: 'Nome utente sulla scheda',
   handleExample: '@iltuonome',
 
@@ -121,10 +120,16 @@ export const MESSAGES = registerCatalog('i18n:progress-share.it', {
     many: 'di sessioni negli ultimi 7\u00a0giorni',
     other: 'sessioni negli ultimi 7\u00a0giorni',
   }),
-  // The number over these two is a streak's days, and neither text can take
-  // its form from it, so the streak is named and the days are not.
-  longestStreak: 'la tua serie più lunga, in\u00a0giorni',
-  longestLoaded: 'serie recente più lunga, in\u00a0giorni',
+  longestStreak: plural({
+    one: 'giorno nella serie più\u00a0lunga',
+    many: 'di giorni nella serie più\u00a0lunga',
+    other: 'giorni nella serie più\u00a0lunga',
+  }),
+  longestLoaded: plural({
+    one: 'giorno, serie recente più\u00a0lunga',
+    many: 'di giorni, serie recente più\u00a0lunga',
+    other: 'giorni, serie recente più\u00a0lunga',
+  }),
   daysAway: plural({
     one: 'giorno tra due\u00a0sessioni',
     many: 'di giorni tra due\u00a0sessioni',

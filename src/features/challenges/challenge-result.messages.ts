@@ -32,7 +32,7 @@ const EN = {
   // Under the headline, on the website's card only.
   line: select({
     'beat-founder':
-      '{score}% on "{title}". The top of the mountain just changed hands.',
+      '{score}% on "{title}". Now the Founder has someone to chase.',
     completed:
       '{score}% on "{title}" (target was {target}%). That run is on the board.',
     attempted:

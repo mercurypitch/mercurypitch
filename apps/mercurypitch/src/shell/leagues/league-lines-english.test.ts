@@ -144,7 +144,10 @@ describe('the rules of a rung, word for word', () => {
         'The top 1 with points move up to Skyvox.',
         'The bottom 1 drop to Mercling.',
       ],
-      ['The highest rung there is: hold it.', 'Nobody drops from this rung.'],
+      [
+        'The highest rung you can reach: hold it.',
+        'Nobody drops from this rung.',
+      ],
     ])
   })
 

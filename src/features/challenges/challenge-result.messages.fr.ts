@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:legend-result.fr', {
   line: select({
     // Others may stand higher still, so nobody is said to be first.
     'beat-founder':
-      '{score}\u00a0% sur «\u00a0{title}\u00a0». Le sommet n’appartient plus à\u00a0Founder.',
+      '{score}\u00a0% sur «\u00a0{title}\u00a0». Maintenant, Founder a quelqu’un à\u00a0rattraper.',
     completed:
       '{score}\u00a0% sur «\u00a0{title}\u00a0» (Legend demandait {target}\u00a0%). Cette tentative est au\u00a0classement.',
     attempted:

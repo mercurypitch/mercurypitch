@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     shape: '„Sprung“ benennt den Abstand. „Kontur“ fragt nur, wohin es geht.',
     colour:
       'Bei „Akkorde“ hörst du einen, bei „Kadenz“ ein paar nacheinander. Das Mischpult nimmt einen der Beispielsongs.',
-    time: '„Raster“ ist reines Zuhören. Bei „Puls“ und „Vom Blatt“ tippst du selbst.',
+    time: 'Bei „Puls“ und „Vom Blatt“ tippst du selbst. Bei den anderen hörst du nur zu.',
     wild: 'Die Beispielsongs, analysiert nach den Tönen, auf denen deine Stimme landet.',
   }),
 
@@ -68,7 +68,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     echo: 'Tippe die Phrase nach',
     span: 'Wie viele Töne du behältst',
     stack: 'Nenne den Akkordtyp',
-    'desk-colour': 'Das Mischpult, mit deinen Songs',
+    'desk-colour': 'Das Mischpult, mit einem Song',
   }),
   sungTask: select({
     echo: 'Sing die Phrase nach',

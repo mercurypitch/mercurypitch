@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.it', {
     other:
       'Chi chiude nei primi {n}\u00a0posti sale in\u00a0{rung}, se ha almeno un\u00a0punto.',
   }),
-  highest: 'È il gradino più alto: tienilo\u00a0stretto.',
+  highest: 'È il gradino più alto a cui puoi arrivare: tienilo\u00a0stretto.',
   bottomDrop: plural({
     one: 'Scende di un gradino {n}\u00a0persona: chi chiude all’ultimo\u00a0posto.',
     many: 'Chi chiude negli ultimi {n}\u00a0di posti scende di un\u00a0gradino.',

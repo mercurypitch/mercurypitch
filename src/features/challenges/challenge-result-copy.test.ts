@@ -21,10 +21,10 @@ function result(tier: ChallengeResult['tier'], score: number): ChallengeResult {
 }
 
 describe('challengeResultCopy', () => {
-  it('says the top changed hands when the Founder is beaten', () => {
+  it('says the Founder has someone to chase when the Founder is beaten', () => {
     expect(challengeResultCopy(result('beat-founder', 96))).toEqual({
       headline: 'You beat the Founder',
-      line: '96% on "The Show Must Go On". The top of the mountain just changed hands.',
+      line: '96% on "The Show Must Go On". Now the Founder has someone to chase.',
     })
   })
 

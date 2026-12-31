@@ -146,7 +146,7 @@ describe("a station's sheet", () => {
       echo: 'Tap the phrase back',
       span: 'How many notes hold',
       stack: "Name the chord's quality",
-      'desk-colour': 'The mixing desk, on your songs',
+      'desk-colour': 'The mixing desk, on a song',
     })
     expect({ ...SUNG_TASK }).toEqual({
       echo: 'Sing the phrase back',
@@ -198,7 +198,7 @@ describe("a station's sheet", () => {
         function: 'Home carries into real songs. Start there.',
         shape: 'Leap names the distance. Contour only asks which way.',
         colour: own.colour,
-        time: 'The Grid is pure listening. Pulse and The Chart want your taps.',
+        time: 'Pulse and The Chart want your taps. The others are pure listening.',
         wild: own.wild,
       })
       expect(fieldBookEmpty()).toBe(own.empty)

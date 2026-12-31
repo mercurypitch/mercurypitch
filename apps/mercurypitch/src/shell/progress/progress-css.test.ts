@@ -154,6 +154,55 @@ describe("a moment's button, beside Share", () => {
   })
 })
 
+describe("a tile's figure that is one long word", () => {
+  /** What a narrow phone's rule says over the selector's own, if one does. */
+  const narrow = (
+    phone: number,
+    selector: string,
+    property: string,
+  ): string | undefined =>
+    [...PAGE.matchAll(/@media \(max-width: (\d+)px\) \{([^}]*\})\s*\}/gu)]
+      .filter(
+        ([, most, inside]) =>
+          phone <= Number(most) && inside.trim().startsWith(`${selector} {`),
+      )
+      .map(([, , inside]) => value(inside, selector, property))
+      .pop()
+
+  // The words in Inter 700 at 17 px, measured in a browser: the widest of
+  // English, of German and of Croatian. The page leaves 16 px at each side,
+  // the card has its line, and so has each of the two tiles in a row.
+  it.each(
+    [
+      ['Achievement', 109.8],
+      ['Challenges', 93.4],
+      ['Postignuće', 93.7],
+      ['polutonova', 93.4],
+    ].flatMap(([word, at17]) =>
+      [320, 344, 345, 360, 374, 375].map(
+        (phone) => [word, at17, phone] as [string, number, number],
+      ),
+    ),
+  )('keeps "%s" (%f px) whole at %i px', (_, at17, phone) => {
+    const tile = '.mp-prog-tile'
+    const long = '.mp-prog-tile__value[data-long]'
+    const row =
+      phone -
+      32 -
+      2 -
+      2 * parseFloat(value(PAGE, '.mp-prog-card', 'padding')) -
+      parseFloat(value(PAGE, '.mp-prog-tiles', 'gap'))
+    const ends = parseFloat(
+      narrow(phone, tile, 'padding-inline') ??
+        value(PAGE, tile, 'padding').split(' ')[1],
+    )
+    const size = parseFloat(
+      narrow(phone, long, 'font-size') ?? value(PAGE, long, 'font-size'),
+    )
+    expect((at17 * size) / 17).toBeLessThanOrEqual(row / 2 - 2 - 2 * ends)
+  })
+})
+
 describe('the top line of a moment', () => {
   it('keeps its kind on one line, and the period beside it wraps', () => {
     expect(value(ALL, '.mp-prog-chip', 'white-space')).toBe('nowrap')

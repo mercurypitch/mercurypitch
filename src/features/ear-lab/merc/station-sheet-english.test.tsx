@@ -169,7 +169,7 @@ describe("each station's sheet as it opens, in English", () => {
           ...['Stack', "Name the chord's quality", 'Unmeasured'],
           ...['Cadence', 'Name the progression', 'Unmeasured'],
           ...['Bassline', 'Tap the roots back in order', 'Unmeasured'],
-          ...['The Desk', 'The mixing desk, on your songs', 'Unmeasured'],
+          ...['The Desk', 'The mixing desk, on a song', 'Unmeasured'],
         ],
       ],
       [
@@ -177,7 +177,7 @@ describe("each station's sheet as it opens, in English", () => {
         [
           'Time',
           'Where a beat lands, and how steadily.',
-          'The Grid is pure listening. Pulse and The Chart want your taps.',
+          'Pulse and The Chart want your taps. The others are pure listening.',
           ...['The Grid', 'Which click was off', 'Unmeasured'],
           ...['Drift', 'Did the tempo hold, gain or lose', 'Unmeasured'],
           ...['Pulse', 'Tap the call back', 'Unmeasured'],
@@ -231,7 +231,7 @@ describe('a row, to a screen reader', () => {
       "Start Stack: Name the chord's quality. Unmeasured.",
       'Start Cadence: Name the progression. Unmeasured.',
       'Start Bassline: Tap the roots back in order. Unmeasured.',
-      'Start The Desk: The mixing desk, on your songs. Unmeasured.',
+      'Start The Desk: The mixing desk, on a song. Unmeasured.',
     ])
   })
 

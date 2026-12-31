@@ -126,7 +126,7 @@ const SHARED: Readonly<Record<MomentName, Shared>> = {
     facts: [
       ['3', 'current streak days'],
       ['2', 'attempts in last 7 days'],
-      ['9', 'longest recorded streak'],
+      ['9', 'days in longest recorded streak'],
     ],
     period: DAY,
   },
@@ -134,7 +134,7 @@ const SHARED: Readonly<Record<MomentName, Shared>> = {
     facts: [
       ['12', 'current streak days'],
       ['1', 'attempt in last 7 days'],
-      ['30', 'longest in loaded history'],
+      ['30', 'days in longest recent streak'],
     ],
     period: DAY,
   },

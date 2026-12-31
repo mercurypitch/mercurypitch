@@ -141,6 +141,14 @@ describe('KaraokePlaylistEditor', () => {
     )
   })
 
+  it("keeps the start button's sign whole beside a label in two rows", () => {
+    renderEditor()
+
+    const start = document.querySelector('button[class*="startBtn"]')
+    expect(start?.querySelector('svg')).not.toBeNull()
+    expect(rule('startBtn svg')).toMatch(/flex-shrink: 0;/u)
+  })
+
   describe('on the web, where a playlist runs song into song', () => {
     it('sets how the playlist runs: its play mode and its shuffles', () => {
       renderEditor()

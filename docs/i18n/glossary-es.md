@@ -210,7 +210,7 @@ Each name says what the drill asks.
 | Span        | Memoria       | How many notes hold              |                                                                                                                                |
 | Stack       | Acordes       | Name the chord's quality         |                                                                                                                                |
 | Color       | Color         | (Color station's own drill)      |                                                                                                                                |
-| The desk    | La mesa       | The mixing desk, on your songs   | `mesa de mezclas` is the mixing desk                                                                                           |
+| The desk    | La mesa       | The mixing desk, on a song       | `mesa de mezclas` is the mixing desk                                                                                           |
 | Weight      | Peso          | The desk's second drill          |                                                                                                                                |
 | Critique    | Crítica       | The desk's third drill           |                                                                                                                                |
 | Calibration | Calibración   | Three pooled tracks, sealed      |                                                                                                                                |

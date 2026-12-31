@@ -50,7 +50,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.de', {
     one: '{n} Platz steigt nach {rung} auf: der erste mit Punkten.',
     other: 'Die ersten {n} Plätze mit Punkten steigen nach {rung} auf.',
   }),
-  highest: 'Das ist die höchste Sprosse, die es gibt: Halte sie.',
+  highest: 'Das ist die höchste Sprosse, die du erreichen kannst: Halte sie.',
   bottomDrop: plural({
     one: '{n} Platz steigt um eine Sprosse ab: der letzte.',
     other: 'Die letzten {n} Plätze steigen um eine Sprosse ab.',

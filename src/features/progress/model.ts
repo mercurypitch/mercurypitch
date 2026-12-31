@@ -778,8 +778,9 @@ export function challengeIdForRecord(
 }
 
 /** To a tenth, as the page's own figures are (`tenths` in the view model):
- *  88.7 less 84.3 is 4.400000000000006 to a computer. */
-const toTenth = (value: number): number => Math.round(value * 10) / 10
+ *  88.7 less 84.3 is 4.400000000000006 to a computer. A word beside a figure
+ *  counts what this gives, never the number before it. */
+export const toTenth = (value: number): number => Math.round(value * 10) / 10
 
 const signed = (value: number): string => formatSigned(toTenth(value))
 

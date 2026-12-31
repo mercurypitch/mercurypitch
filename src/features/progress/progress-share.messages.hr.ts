@@ -108,10 +108,16 @@ export const MESSAGES = registerCatalog('i18n:progress-share.hr', {
     few: 'kruga u\u00a0zadnjih 7\u00a0dana',
     other: 'krugova u\u00a0zadnjih 7\u00a0dana',
   }),
-  // The number over these two is a streak's days, and neither text can take
-  // its form from it, so the streak is named and the days stand apart.
-  longestStreak: 'najduži zabilježeni niz, u\u00a0danima',
-  longestLoaded: 'najduži nedavni niz, u\u00a0danima',
+  longestStreak: plural({
+    one: 'dan u\u00a0najdužem zabilježenom\u00a0nizu',
+    few: 'dana u\u00a0najdužem zabilježenom\u00a0nizu',
+    other: 'dana u\u00a0najdužem zabilježenom\u00a0nizu',
+  }),
+  longestLoaded: plural({
+    one: 'dan u\u00a0najdužem nedavnom\u00a0nizu',
+    few: 'dana u\u00a0najdužem nedavnom\u00a0nizu',
+    other: 'dana u\u00a0najdužem nedavnom\u00a0nizu',
+  }),
   daysAway: plural({
     one: 'dan između dva\u00a0kruga',
     few: 'dana između dva\u00a0kruga',

@@ -48,7 +48,8 @@ export const MESSAGES = registerCatalog('i18n:progress-share.es', {
 
   // ── The singer's name ──
   handle: 'Añadir mi nombre de usuario',
-  handleOff: 'Desactivado por defecto. Tu nombre sigue siendo privado.',
+  handleOff:
+    'Solo aparece en la tarjeta si lo activas. Tu nombre sigue siendo privado.',
   handleField: 'Nombre de usuario en la tarjeta',
   handleExample: '@tunombre',
 
@@ -120,8 +121,16 @@ export const MESSAGES = registerCatalog('i18n:progress-share.es', {
     many: 'de rondas en los últimos 7\u00a0días',
     other: 'rondas en los últimos 7\u00a0días',
   }),
-  longestStreak: 'racha más larga registrada',
-  longestLoaded: 'la más larga del historial cargado',
+  longestStreak: plural({
+    one: 'día en la racha más larga',
+    many: 'de días en la racha más larga',
+    other: 'días en la racha más larga',
+  }),
+  longestLoaded: plural({
+    one: 'día en la mejor racha reciente',
+    many: 'de días en la mejor racha reciente',
+    other: 'días en la mejor racha reciente',
+  }),
   daysAway: plural({
     one: 'día entre prácticas',
     many: 'de días entre prácticas',

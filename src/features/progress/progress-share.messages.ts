@@ -74,9 +74,10 @@ const EN = {
   trace: 'Voice trace',
 
   // ── The singer's name ──
-  // A switch, and under it what it does.
+  // A switch, and under it what it does, whether it is on or off.
   handle: 'Add my handle',
-  handleOff: 'Off by default. Your name stays private.',
+  handleOff:
+    'It is not on the card until you turn this on. Your name stays private.',
   // Over the field it opens.
   handleField: 'Handle shown on card',
   // In the field while it is empty, an example of a handle.
@@ -142,16 +143,18 @@ const EN = {
   range: 'measured range',
   accuracy: 'accuracy',
   steadiness: 'steadiness',
-  // Under a number of days in a row, of runs, and of days in the longest
-  // streak. A long history is read in part: then the longest is the longest
-  // of what was read, "loaded".
+  // Under a number of days in a row, of runs, and of the days in the longest
+  // streak: "9" over "days in longest recorded streak". A long history is
+  // read in part, its newest runs, and then the longest is the longest of
+  // those: "recent".
   streakDays: plural({ other: 'current streak days' }),
   weekAttempts: plural({
     one: 'attempt in last 7 days',
     other: 'attempts in last 7 days',
   }),
-  longestStreak: 'longest recorded streak',
-  longestLoaded: 'longest in loaded history',
+  // The longest is always longer than the current one, so three or more.
+  longestStreak: plural({ other: 'days in longest recorded streak' }),
+  longestLoaded: plural({ other: 'days in longest recent streak' }),
   // Under the number of days without a run before the singer came back.
   daysAway: plural({ other: 'days between practices' }),
   // A place in the weekly league, under the rung's name, "#4" and "120". No

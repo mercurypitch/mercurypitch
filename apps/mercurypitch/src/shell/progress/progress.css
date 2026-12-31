@@ -569,6 +569,20 @@
   color: var(--prog-text-3);
 }
 
+/* On a narrow phone a figure of one long word ("Achievement") stays whole. */
+@media (max-width: 374px) {
+  .mp-prog-tile {
+    padding-inline: 10px;
+  }
+}
+
+/* On the narrowest the wider tile still cannot hold that word at 17 px. */
+@media (max-width: 344px) {
+  .mp-prog-tile__value[data-long] {
+    font-size: 15px;
+  }
+}
+
 /* ---------- the period, when the record offers more than one ---------- */
 
 .mp-prog-switch {

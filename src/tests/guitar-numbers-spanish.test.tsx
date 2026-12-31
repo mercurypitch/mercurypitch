@@ -56,7 +56,7 @@ import { GuitarRiffTracker } from '@/components/guitar/GuitarRiffTracker'
 import { GuitarSignalFlow } from '@/components/guitar/GuitarSignalFlow'
 import { GuitarTuner } from '@/components/guitar/GuitarTuner'
 import { riffAt } from '@/features/guitar-practice/riff-tracker.fixture'
-import { controlsAt, marksDrawn } from '@/features/guitar-tab-3d/tab-3d.fixture'
+import { controlsAt } from '@/features/guitar-tab-3d/tab-3d.fixture'
 import { Tab3DHud } from '@/features/guitar-tab-3d/ui/Tab3DHud'
 import { loadLocale } from '@/lib/i18n/copy'
 import { setAppLocale } from '@/lib/i18n/locale'
@@ -163,8 +163,7 @@ const BAR_BEAT = '1.1'
 /** What each screen says, a line each, and the lines with English marks. */
 const walked = new Map<string, { said: string; english: string[] }>()
 
-/** The numbers the falling tab draws in a long run, and a bent string's: not
- *  the frets'. */
+/** The numbers the falling tab draws in a long run, not the frets'. */
 let drawn: string[] = []
 
 let nextFrame = (): void => undefined
@@ -198,10 +197,8 @@ beforeAll(async () => {
       })}
     />
   ))
-  drawn = [
-    ...canvas.frame(),
-    ...marksDrawn([{ kind: 'bend', bendType: 'hold', semitones: 3 }]),
-  ]
+  drawn = canvas
+    .frame()
     .map((run) => run.text)
     .filter((text) => /\d\D\d|\d{3}/u.test(text))
   cleanup()
@@ -222,11 +219,6 @@ describe("the Guitar's numbers in Spanish", () => {
 
   it('are Spanish on the canvases', () => {
     expect(drawn.filter((text) => ENGLISH_NUMBER.test(text))).toEqual([])
-    expect(drawn).toEqual([
-      '12.400x',
-      '1.240.000',
-      'Puntos 1.240.000',
-      'hold 3,0\u00a0st',
-    ])
+    expect(drawn).toEqual(['12.400x', '1.240.000', 'Puntos 1.240.000'])
   })
 })

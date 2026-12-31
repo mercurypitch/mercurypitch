@@ -63,8 +63,7 @@ const EN = {
   score: 'Score',
   combo: 'Combo',
   you: 'You',
-  // A number of semitones, with its sign after "Shift" ("+2 st") and with a
-  // decimal beside a bent string ("1.5 st").
+  // A number of semitones, with its sign, after "Shift": "+2 st".
   semitones: plural({ other: '{n} st' }),
 
   // ── The bar: its numbers, each a label in small capitals with buttons ──
@@ -150,8 +149,9 @@ const EN = {
   }),
 
   // ── Beside a note on the canvas: how far its string is bent ──
-  // A bend is written as guitar tablature writes it, very small: "¼" and "½"
-  // by code, a whole tone as `fullBend`, and more as `semitones` above.
+  // A bend is written as guitar tablature writes it, very small and in whole
+  // tones: one is `fullBend`, and the others are figures that code writes,
+  // "¼", "½", "1½", "2".
   fullBend: 'full',
   // `{amount}` is one of those: a string bent before it is struck, let back
   // down, or held where it is.
@@ -198,9 +198,9 @@ export type Guitar3DMessages = typeof EN
  *                 value, Inter 600 at 11 px (5.53), share a line
  *   beside a note
  *                 the system's sans serif, bold 9 px, where nothing wraps:
- *                 the English "hold 1.5 st", 44 px, reaches the next fret's
- *                 note already, so `bend` has its length, no more, and
- *                 `fullBend` that of the longest `{amount}`
+ *                 a mark of 44 px reaches the next fret's note already, so
+ *                 `bend` has the English's length, no more, and `fullBend`
+ *                 is held to a short word
  *
  * `{n}` and `{combo}` on the card are four digits at most, two fewer than
  * they count as written.

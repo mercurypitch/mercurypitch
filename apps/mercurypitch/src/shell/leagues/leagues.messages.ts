@@ -63,10 +63,11 @@ const EN = {
   droppingTo: 'On course to drop to {rung}',
   holding: 'Holding your rung',
   // Who moves up: `{n}` singers at most, and only those with points. On the
-  // highest rung nobody does.
+  // highest rung a singer can reach nobody does: the one above it on the
+  // ladder, the mystery rung, is nobody's.
   topMove: plural({ other: 'The top {n} with points move up a rung.' }),
   topMoveTo: plural({ other: 'The top {n} with points move up to {rung}.' }),
-  highest: 'The highest rung there is: hold it.',
+  highest: 'The highest rung you can reach: hold it.',
   // Who drops: the last `{n}` singers. From the first rung nobody does.
   bottomDrop: plural({ other: 'The bottom {n} drop a rung.' }),
   bottomDropTo: plural({ other: 'The bottom {n} drop to {rung}.' }),

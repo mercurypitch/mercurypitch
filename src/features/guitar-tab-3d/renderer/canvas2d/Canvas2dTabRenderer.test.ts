@@ -260,12 +260,39 @@ describe('Canvas2dTabRenderer notation', () => {
     expect(fake.canvas.height).toBe(1_200)
   })
 
-  it('uses guitar bend names for semitone-based import values', () => {
-    expect(bendAmountLabel(0.5)).toBe('¼')
-    expect(bendAmountLabel(1)).toBe('½')
-    expect(bendAmountLabel(2)).toBe('full')
-    expect(bendAmountLabel(3)).toBe('3.0 st')
-  })
+  it.each([
+    [0.5, '¼'],
+    [1, '½'],
+    [1.5, '¾'],
+    [2, 'full'],
+    [2.5, '1¼'],
+    [3, '1½'],
+    [3.5, '1¾'],
+    [4, '2'],
+    [4.5, '2¼'],
+    [5, '2½'],
+    [6, '3'],
+    [0, '0'],
+  ])(
+    'writes a bend of %f semitones as tablature does, "%s"',
+    (semitones, mark) => {
+      expect(bendAmountLabel(semitones)).toBe(mark)
+      expect(bendAmountLabel(-semitones)).toBe(mark)
+    },
+  )
+
+  it.each([
+    [0.7, '¼'],
+    [0.8, '½'],
+    [1.9, 'full'],
+    [2.9, '1½'],
+    [3.8, '2'],
+  ])(
+    'writes a bend of %f semitones to the nearest quarter of a tone, "%s"',
+    (semitones, mark) => {
+      expect(bendAmountLabel(semitones)).toBe(mark)
+    },
+  )
 
   it('keeps authored bend motion instead of drawing every variant upward', () => {
     expect(bendVisualMotion('release')).toBe('down')
