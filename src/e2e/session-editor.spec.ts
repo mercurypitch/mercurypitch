@@ -27,6 +27,42 @@ test.describe('Session Editor', () => {
     })
   })
 
+  test('the transport never covers the tab', async ({ page }) => {
+    // The row over the editor stands in one line where it has the room, and
+    // the sidebar takes 300px of the window. Between the two shapes the
+    // transport lay over "Session Editor".
+    for (const width of [1541, 1600, 1680, 1720]) {
+      await page.setViewportSize({ width, height: 900 })
+      const covered = () =>
+        page.evaluate(() => {
+          const row = document.querySelector(
+            '[data-tour="compose.kind"]',
+          )?.parentElement
+          const boxes = [...(row?.querySelectorAll('button') ?? [])].map(
+            (button) => ({
+              name: button.getAttribute('aria-label') ?? button.title,
+              box: button.getBoundingClientRect(),
+            }),
+          )
+          return boxes.flatMap((a, i) =>
+            boxes
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  Math.min(a.box.right, b.box.right) -
+                    Math.max(a.box.left, b.box.left) >
+                    1 &&
+                  Math.min(a.box.bottom, b.box.bottom) -
+                    Math.max(a.box.top, b.box.top) >
+                    1,
+              )
+              .map((b) => `${a.name} and ${b.name}`),
+          )
+        })
+      await expect.poll(covered, { message: `at ${width}px` }).toEqual([])
+    }
+  })
+
   test('Session Editor is visible in editor tab', async ({ page }) => {
     await expect(page.locator('[data-testid="session-editor"]')).toBeVisible()
   })
