@@ -9,6 +9,7 @@
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { MIC_PANEL } from '@/lib/mic-panel.messages'
 import { GLASS_MIC } from './glass-mic.messages'
 import { LevelBar, TrustInfo } from './glass-widgets'
 
@@ -32,7 +33,7 @@ export const MicPanel: Component<{
     <Show when={props.devices.length > 1}>
       <div class="glass-micpick">
         <label class="glass-micpick-label" for="glass-mic-select">
-          {GLASS_MIC.microphone}
+          {MIC_PANEL.microphone}
         </label>
         <select
           id="glass-mic-select"
@@ -43,7 +44,7 @@ export const MicPanel: Component<{
           <For each={props.devices}>
             {(device) => (
               <option value={device.deviceId}>
-                {device.label !== '' ? device.label : GLASS_MIC.microphone}
+                {device.label !== '' ? device.label : MIC_PANEL.microphone}
               </option>
             )}
           </For>
@@ -54,42 +55,42 @@ export const MicPanel: Component<{
   return (
     <section class="glass-panel">
       <TrustInfo />
-      <h2>{GLASS_MIC.title}</h2>
+      <h2>{MIC_PANEL.title}</h2>
       <p class="glass-trust">{GLASS_MIC.here}</p>
       <Show when={props.error}>
         <p class="glass-error">{props.error}</p>
         <div class="glass-actions">
           <button class="glass-cta" onClick={() => props.onRetry()}>
-            {GLASS_MIC.tryAgain}
+            {MIC_PANEL.tryAgain}
           </button>
           <button
             class="glass-cta glass-cta-secondary"
             onClick={() => props.onStartOver()}
           >
-            {GLASS_MIC.backToStart}
+            {MIC_PANEL.backToStart}
           </button>
         </div>
       </Show>
       <Show when={props.error === null && props.checking}>
-        <p class="glass-dim">{GLASS_MIC.checking}</p>
+        <p class="glass-dim">{MIC_PANEL.checking}</p>
         <LevelBar level={props.level} />
         <Show when={props.activeLabel !== ''}>
           <p class="glass-dim glass-mic-hearing">
-            {withSlots(GLASS_MIC.listeningTo(slots('mic')), {
+            {withSlots(MIC_PANEL.listeningTo(slots('mic')), {
               mic: () => props.activeLabel,
             })}
           </p>
         </Show>
       </Show>
       <Show when={props.error === null && props.silent && !props.checking}>
-        <p class="glass-error">{GLASS_MIC.quiet}</p>
+        <p class="glass-error">{MIC_PANEL.quiet}</p>
         <Show
           when={props.devices.length > 1}
           fallback={<p class="glass-dim">{GLASS_MIC.quietWays}</p>}
         >
           <p class="glass-dim">
             {withSlots(
-              GLASS_MIC.picked(
+              MIC_PANEL.picked(
                 props.activeLabel !== '' ? 'named' : 'unnamed',
                 slots('mic'),
               ),
@@ -101,24 +102,24 @@ export const MicPanel: Component<{
         <LevelBar level={props.level} />
         <div class="glass-actions">
           <button class="glass-cta" onClick={() => props.onTestAgain()}>
-            {GLASS_MIC.testAgain}
+            {MIC_PANEL.testAgain}
           </button>
           <button
             class="glass-cta glass-cta-secondary"
             onClick={() => props.onContinueAnyway()}
           >
-            {GLASS_MIC.continueAnyway}
+            {MIC_PANEL.continueAnyway}
           </button>
           <button
             class="glass-cta glass-cta-secondary"
             onClick={() => props.onStartOver()}
           >
-            {GLASS_MIC.backToStart}
+            {MIC_PANEL.backToStart}
           </button>
         </div>
       </Show>
       <Show when={props.error === null && !props.checking && !props.silent}>
-        <p class="glass-dim">{GLASS_MIC.waiting}</p>
+        <p class="glass-dim">{MIC_PANEL.waiting}</p>
       </Show>
     </section>
   )

@@ -21,6 +21,7 @@ import { runCountIn, waitAbortable } from '@/lib/count-in'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
+import { MIC_PANEL } from '@/lib/mic-panel.messages'
 import { attemptByTake, parseTakeHash, saveAttempt, takeHash, } from '@/lib/mirror/attempts'
 import type { StoredBaseline } from '@/lib/mirror/baseline'
 import { deltaVsBaseline, saveBaseline } from '@/lib/mirror/baseline'
@@ -126,7 +127,7 @@ type MicFault = Readonly<Pick<MicError, 'message'>>
 const micFault = (err: unknown, ours: 'denied' | 'notOpened'): MicFault => ({
   get message() {
     const own = (err as MicError | null)?.message ?? ''
-    return own !== '' ? own : MIRROR_RUN[ours]
+    return own !== '' ? own : MIC_PANEL[ours]
   },
 })
 
@@ -1444,51 +1445,50 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
       >
         <section class="mirror-panel">
           <TrustInfo />
-          <h2>{MIRROR_RUN.micTitle}</h2>
+          <h2>{MIC_PANEL.title}</h2>
           <Show when={micError()}>
             <p class="mirror-error">{micError()?.message}</p>
             <div class="mirror-actions">
               <button class="mirror-cta" onClick={() => void start()}>
-                {MIRROR_RUN.tryAgain}
+                {MIC_PANEL.tryAgain}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => resetAll()}
               >
-                {MIRROR_RUN.backToStart}
+                {MIC_PANEL.backToStart}
               </button>
             </div>
           </Show>
           <Show when={micError() === null && micChecking()}>
-            <p class="mirror-dim">{MIRROR_RUN.checking}</p>
+            <p class="mirror-dim">{MIC_PANEL.checking}</p>
             <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
             <Show when={activeMicLabel() !== ''}>
               <p class="mirror-dim mirror-mic-hearing">
-                {withSlots(MIRROR_RUN.listeningTo(slots('microphone')), {
-                  microphone: () => activeMicLabel(),
+                {withSlots(MIC_PANEL.listeningTo(slots('mic')), {
+                  mic: () => activeMicLabel(),
                 })}
               </p>
             </Show>
           </Show>
           <Show when={micError() === null && micSilent() && !micChecking()}>
-            <p class="mirror-error">{MIRROR_RUN.quiet}</p>
+            <p class="mirror-error">{MIC_PANEL.quiet}</p>
             <Show
               when={micDevices().length > 1}
               fallback={<p class="mirror-dim">{MIRROR_RUN.quietAdvice}</p>}
             >
               <p class="mirror-dim">
-                {withSlots(MIRROR_RUN.picked(slots('microphone')), {
-                  microphone: () =>
-                    activeMicLabel() !== '' ? (
-                      <strong>{activeMicLabel()}</strong>
-                    ) : (
-                      MIRROR_RUN.defaultInput
-                    ),
-                })}
+                {withSlots(
+                  MIC_PANEL.picked(
+                    activeMicLabel() !== '' ? 'named' : 'unnamed',
+                    slots('mic'),
+                  ),
+                  { mic: () => <strong>{activeMicLabel()}</strong> },
+                )}
               </p>
               <div class="mirror-micpick">
                 <label class="mirror-micpick-label" for="mirror-mic-select">
-                  {MIRROR_RUN.microphone}
+                  {MIC_PANEL.microphone}
                 </label>
                 <select
                   id="mirror-mic-select"
@@ -1501,7 +1501,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                       <option value={device.deviceId}>
                         {device.label !== ''
                           ? device.label
-                          : MIRROR_RUN.microphone}
+                          : MIC_PANEL.microphone}
                       </option>
                     )}
                   </For>
@@ -1511,24 +1511,24 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
             <MicLevelBar level={() => f0?.latestLevel() ?? 0} />
             <div class="mirror-actions">
               <button class="mirror-cta" onClick={() => void retryMicCheck()}>
-                {MIRROR_RUN.testAgain}
+                {MIC_PANEL.testAgain}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => beginFlow()}
               >
-                {MIRROR_RUN.continueAnyway}
+                {MIC_PANEL.continueAnyway}
               </button>
               <button
                 class="mirror-cta mirror-cta-secondary"
                 onClick={() => resetAll()}
               >
-                {MIRROR_RUN.backToStart}
+                {MIC_PANEL.backToStart}
               </button>
             </div>
           </Show>
           <Show when={micError() === null && !micChecking() && !micSilent()}>
-            <p class="mirror-dim">{MIRROR_RUN.waiting}</p>
+            <p class="mirror-dim">{MIC_PANEL.waiting}</p>
           </Show>
         </section>
       </Show>
@@ -1716,7 +1716,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
               when={pendingResume() && (micError() !== null || micSilent())}
             >
               <p class="mirror-error">
-                {micError()?.message ?? MIRROR_RUN.quiet}
+                {micError()?.message ?? MIC_PANEL.quiet}
               </p>
             </Show>
           </div>

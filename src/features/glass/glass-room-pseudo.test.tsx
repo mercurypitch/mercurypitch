@@ -87,6 +87,13 @@ vi.mock('./glass-takes.messages', async (original) =>
     original,
   ),
 )
+vi.mock('@/lib/mic-panel.messages', async (original) =>
+  (await import('@/tests/helpers/messages-asked')).noted(
+    'i18n:mic-panel',
+    'MIC_PANEL',
+    original,
+  ),
+)
 vi.mock('@/lib/glass/glass-since.messages', async (original) =>
   (await import('@/tests/helpers/messages-asked')).noted(
     'i18n:glass-since',
@@ -257,6 +264,7 @@ describe('the walk', () => {
     'i18n:glass-room',
     'i18n:glass-since',
     'i18n:glass-takes',
+    'i18n:mic-panel',
     'i18n:voice-fx',
   ])('asked for every message of %s', (id) => {
     expect(neverAsked(id)).toEqual([])

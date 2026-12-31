@@ -86,6 +86,13 @@ vi.mock('./cosmic-melodies.messages', async (original) =>
     original,
   ),
 )
+vi.mock('@/lib/mic-panel.messages', async (original) =>
+  (await import('@/tests/helpers/messages-asked')).noted(
+    'i18n:mic-panel',
+    'MIC_PANEL',
+    original,
+  ),
+)
 vi.mock('@/lib/voiceprint.messages', async (original) =>
   (await import('@/tests/helpers/messages-asked')).noted(
     'i18n:voiceprint',
@@ -388,6 +395,7 @@ describe('the messages', () => {
     const left = [
       'i18n:check-up-name',
       'i18n:cosmic',
+      'i18n:mic-panel',
       'i18n:mirror-account',
       'i18n:mirror-results',
       'i18n:mirror-run',
