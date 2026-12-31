@@ -2,6 +2,9 @@
 // Kviz na Eks (Pub Quiz) types — 12 flavors, 5 party formats, presets, Steal
 // ============================================================
 
+import type { BalancedDrawState } from '../balanced-draw'
+import type { ContentSelection } from '../content-sources'
+
 export type QuizFlavorId =
   | 'ljuti-feferon'
   | 'kiseli-krastavac'
@@ -146,6 +149,8 @@ export interface CustomQuizQuestion {
   max?: number
   hint: string
   explanation?: string
+  /** Loaded collection it belongs to; missing for questions typed in the lobby. */
+  collectionId?: string
 }
 
 export interface QuizTopic {
@@ -162,7 +167,7 @@ export interface QuizDeck {
   questions: readonly QuizQuestion[]
 }
 
-export interface QuizConfig {
+export interface QuizConfig extends ContentSelection {
   /** Answer countdown in seconds (15..600 = 15s to 10 min). */
   answerSec: number
   /** Show the question first and wait for host to start the countdown. */
@@ -171,12 +176,10 @@ export interface QuizConfig {
   voiceHost: boolean
   /** Seconds on reveal before auto-advancing to the next question (0 = manual). */
   autoAdvanceSec: QuizAutoAdvanceSec
-  /** Number of questions in the show (5..25). */
+  /** Number of questions in the show (5..100, at most the size of the pool). */
   questionCount: number
-  /** Quick party preset filter applied to the deck. */
+  /** Filter on the built-in questions; packs and own questions ignore it. */
   preset: QuizPresetId
-  /** Selected topic IDs; empty means all topics enabled. */
-  selectedTopicIds: string[]
   deckId: string
   /** Solo players vs 4-team mode. */
   teamMode: boolean
@@ -184,16 +187,8 @@ export interface QuizConfig {
   stealEnabled: boolean
   /** Tactical Mode with pre-question stakes, 12 character abilities, and Final Wager. */
   tacticalMode: boolean
-  /** Host-authored custom questions mixed into the show. */
+  /** Questions the host typed in the lobby or loaded with collections. */
   customQuestions: CustomQuizQuestion[]
-  /** When true (and customQuestions is non-empty), draw only from custom questions. */
-  customOnly?: boolean
-  /** Name of the currently loaded custom collection or official pack, if any. */
-  collectionTitle?: string
-  /** Set when the loaded collection came from an official published DB pack. */
-  officialPackId?: string
-  /** Slug of the loaded official DB pack (used to avoid duplicates in Mix mode). */
-  officialPackSlug?: string
 }
 
 export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
@@ -385,7 +380,7 @@ export interface QuizRoundState {
   preSettleSnapshot?: QuizPreSettleSnapshot
 }
 
-export interface QuizSessionState {
+export interface QuizSessionState extends BalancedDrawState {
   usedQuestionIds: string[]
   /** Last questionIndex where each guest triggered Krađa (for cooldown). */
   lastStealAtIndex: Record<string, number>
@@ -399,7 +394,7 @@ export interface QuizSessionState {
   freeHintCharges?: Record<string, number>
   /** Snapshot of player scores entering the Final Question (tie-break + reveal order). */
   preFinalPoints?: Record<string, number>
-  /** Published DB pack questions auto-merged for this session (server-side only). */
+  /** Questions of the official packs in play (server-side only). */
   liveQuestions?: QuizQuestion[]
   /** Pack titles keyed by live topicId (server-side only). */
   liveTopicNames?: Record<string, string>

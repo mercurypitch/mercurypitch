@@ -67,20 +67,19 @@ try {
   const phones = [host, p2, p3]
 
   await tv.waitForFunction(
-    () => document.querySelectorAll('.roster-chip').length === 3,
+    () => document.querySelectorAll('.medallion-card').length === 3,
   )
   await shot(tv, '02-lobby-tv')
   await shot(host.page, '03-lobby-host')
 
   // 4. Host configures 1 match of 3 rounds, secret personas + twist + guess bonus, and starts
-  await host.page.locator('details[data-fold="debate-more"] summary').click()
   await host.page.click('[data-cfg="matchesCount"][data-val="1"]')
   await host.page.click('[data-cfg="roundsPerMatch"][data-val="3"]')
   await host.page.click('[data-act="start-game"]')
 
   // Wait for match_intro on TV; confirm secret personas are hidden on TV
-  await tv.waitForSelector('.debater-card')
-  const tvMysteryCount = await tv.locator('.mystery-portrait').count()
+  await tv.waitForSelector('.d1-duel')
+  const tvMysteryCount = await tv.locator('.d1-mystery').count()
   assert.equal(
     tvMysteryCount,
     2,
@@ -102,11 +101,6 @@ try {
   assert.equal(audience.length, 1, 'Expected 1 audience phone')
   await shot(debaters[0].page, '04-debater-secret-phone')
 
-  // Debater 0 buys extra hint (-1 pt) and Debater 1 forces a word (-2 pts)
-  await debaters[0].page.click('[data-debate="buy_hint"]')
-  await debaters[1].page.click('[data-debate="force_word"]')
-  await tv.waitForSelector('.forced-word-chip')
-
   // Play all 3 rounds quickly via host controls + audience reactions & votes
   for (let round = 1; round <= 3; round += 1) {
     if (round === 3) {
@@ -116,8 +110,17 @@ try {
       await shot(tv, '05-round3-twist-tv')
       await host.page.click('[data-debate="skip_prep"]') // twist_reveal -> prep
     }
+    if (round === 2) {
+      // The shop takes points, so it opens for the winner of round 1.
+      const forceWord = '[data-debate="force_word"]:not([disabled])'
+      for (const p of debaters) {
+        if ((await p.page.locator(forceWord).count()) === 0) continue
+        await p.page.click(forceWord)
+        await tv.waitForSelector('.d1-forced')
+      }
+    }
     await host.page.click('[data-debate="skip_prep"]') // prep -> arguing
-    await tv.waitForSelector('.debater-card.is-speaking')
+    await tv.waitForSelector('.d1-fighter.is-speaking')
     if (round === 1) {
       await audience[0].page.click('[data-react="fire"]')
       await tv.waitForSelector('.reaction-burst')
@@ -143,8 +146,8 @@ try {
   await audience[0].page.locator('[data-guess-side="b"]').first().click()
 
   // Auto-transitions to match_result with revealed portraits!
-  await tv.waitForSelector('.portrait-wrap.is-revealed')
-  const revealedCount = await tv.locator('.portrait-wrap.is-revealed').count()
+  await tv.waitForSelector('.d1-portrait.is-revealed')
+  const revealedCount = await tv.locator('.d1-portrait.is-revealed').count()
   assert.equal(revealedCount, 2, 'Both portraits should reveal on match_result')
   // Wait for animations and portrait decode before snapping key reveal screenshots
   await tv.waitForTimeout(550)
@@ -152,17 +155,17 @@ try {
 
   // Advance to final scoreboard
   await host.page.click('[data-debate="next_step"]')
-  await tv.waitForSelector('.scoreboard-title')
+  await tv.waitForSelector('#view-scoreboard:not([hidden])')
   await tv.waitForTimeout(200)
   await shot(tv, '11-scoreboard-tv')
 
   // Verify scoreboard peek & resume on a newly continued match (+1 dvoboj)
   await host.page.click('[data-debate="continue_match"]')
-  await tv.waitForSelector('.debater-card')
+  await tv.waitForSelector('.d1-duel')
   await host.page.click('[data-act="toggle-scoreboard"]')
-  await tv.waitForSelector('.scoreboard-title')
+  await tv.waitForSelector('#view-scoreboard:not([hidden])')
   await host.page.click('[data-act="close-scoreboard"]')
-  await tv.waitForSelector('.debater-card')
+  await tv.waitForSelector('.d1-duel')
 
   console.log(
     'E2E_SMOKE_OK: hub -> lobby -> 3-round secret debate -> twist -> guess -> reveal -> scoreboard -> continue + peek/resume',

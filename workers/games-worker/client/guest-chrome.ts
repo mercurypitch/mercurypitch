@@ -144,6 +144,36 @@ function restoreDraftInputs(
   }
 }
 
+/** Identifies a control by its id and data attributes, which survive a redraw. */
+function controlKey(el: Element): string {
+  let key = ''
+  for (let i = 0; i < el.attributes.length; i += 1) {
+    const attr = el.attributes[i]
+    if (attr === undefined) continue
+    if (attr.name === 'id' || attr.name.indexOf('data-') === 0) {
+      key += `|${attr.name}=${attr.value}`
+    }
+  }
+  return key
+}
+
+/** Replaces the content and puts the focus back on the control that had it. */
+export function redrawKeepingFocus(container: HTMLElement, html: string): void {
+  const active = document.activeElement
+  const key =
+    active !== null && container.contains(active) ? controlKey(active) : ''
+  container.innerHTML = html
+  if (key === '') return
+  const controls = container.querySelectorAll<HTMLElement>('button, a, select')
+  for (let i = 0; i < controls.length; i += 1) {
+    const control = controls[i]
+    if (control !== undefined && controlKey(control) === key) {
+      control.focus({ preventScroll: true })
+      return
+    }
+  }
+}
+
 export function renderRoomBodyWithFolds(
   container: HTMLElement,
   bodyHtml: string,
@@ -160,7 +190,8 @@ export function renderRoomBodyWithFolds(
     }
   }
   const draft = preserveDraft ? captureDraftInputs(container) : null
-  container.innerHTML = bodyHtml
+  if (phaseChanged) container.innerHTML = bodyHtml
+  else redrawKeepingFocus(container, bodyHtml)
   if (draft !== null) restoreDraftInputs(container, draft)
   if (!phaseChanged && openFolds.length > 0) {
     const nextFolds = container.querySelectorAll('details[data-fold]')

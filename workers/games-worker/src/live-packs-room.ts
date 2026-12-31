@@ -7,14 +7,16 @@
 
 import type { PartyPackDebateItem, PartyPackQuizItem, PublicPartyGamePack, } from '../../../src/lib/party-game-packs'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
-import { livePacksToDebatePool, livePacksToQuizPool, roomNeedsLivePacks, } from './live-packs'
-import type { GameRoomState, RoomActor, RoomOutcome } from './room-core'
+import { livePacksToDebatePool, livePacksToQuizPool, roomNeedsLivePacks, roomOfficialPackIds, } from './live-packs'
+import type { GamesErrorCode } from './protocol'
+import type { GameRoomState, LiveRoomPackExtra, RoomActor, RoomOutcome, } from './room-core'
 import { isHost, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, startRoomGame, } from './room-core'
 
 function isHostActor(room: GameRoomState, actor: RoomActor): boolean {
   return actor.kind === 'tv' || isHost(room, actor.guestId)
 }
 
+/** Copies one pack into the own-items slot, for phones with an older page open. */
 export async function executeLoadOfficialPack(args: {
   getRoom: () => GameRoomState | null
   actor: RoomActor
@@ -82,55 +84,97 @@ export async function executeLoadOfficialPack(args: {
   )
 }
 
+type ReadPacks = (forceRefresh: boolean) => Promise<PublicPartyGamePack[]>
+
+/**
+ * Reads the published packs a game may need. A pack published moments ago can be
+ * missing from this isolate's cache, so an unknown id is looked up once more past
+ * it. Returns null when packs the host picked can't be read; the default mix
+ * (`packIds` null) starts without them instead.
+ */
+async function readPacksFor(
+  packIds: readonly string[] | null,
+  fetchPacks: ReadPacks,
+): Promise<PublicPartyGamePack[] | null> {
+  const cached = await fetchPacks(false).catch(() => null)
+  if (packIds === null) return cached ?? []
+  const hasEveryPack =
+    cached !== null &&
+    packIds.every((id) => cached.some((pack) => pack.id === id))
+  return hasEveryPack ? cached : fetchPacks(true).catch(() => null)
+}
+
+function livePoolsFor(
+  room: GameRoomState,
+  packs: readonly PublicPartyGamePack[],
+  rng: () => number,
+): LiveRoomPackExtra | undefined {
+  if (packs.length === 0 || !roomNeedsLivePacks(room)) return undefined
+  const options = { packIds: roomOfficialPackIds(room), rng }
+  return room.gameId === 'quiz'
+    ? {
+        quiz: livePacksToQuizPool(
+          packs,
+          room.contentPack,
+          room.locale,
+          options,
+        ),
+      }
+    : {
+        debate: livePacksToDebatePool(
+          packs,
+          room.contentPack,
+          room.locale,
+          options,
+        ),
+      }
+}
+
+function startBlockedBy(
+  room: GameRoomState | null,
+  actor: RoomActor,
+): GamesErrorCode | null {
+  if (room === null) return 'invalid_action'
+  if (!isHostActor(room, actor)) return 'not_allowed'
+  return room.phase === 'lobby' || room.phase === 'scoreboard'
+    ? null
+    : 'invalid_action'
+}
+
 export async function executeStartGame(args: {
   getRoom: () => GameRoomState | null
   actor: RoomActor
   hasApi: boolean
-  fetchPacks: () => Promise<PublicPartyGamePack[]>
+  /** Rejects when the packs can't be read. */
+  fetchPacks: ReadPacks
   getOnline: () => ReadonlySet<string>
   now: () => number
   rng?: () => number
 }): Promise<RoomOutcome> {
   const initial = args.getRoom()
-  if (initial === null) return { ok: false, error: 'invalid_action' }
-  if (!isHostActor(initial, args.actor)) {
-    return { ok: false, error: 'not_allowed' }
+  const blocked = startBlockedBy(initial, args.actor)
+  if (initial === null || blocked !== null) {
+    return { ok: false, error: blocked ?? 'invalid_action' }
   }
-  if (initial.phase !== 'lobby' && initial.phase !== 'scoreboard') {
-    return { ok: false, error: 'invalid_action' }
-  }
-
   const packs =
-    args.hasApi && roomNeedsLivePacks(initial) ? await args.fetchPacks() : []
+    args.hasApi && roomNeedsLivePacks(initial)
+      ? await readPacksFor(roomOfficialPackIds(initial), args.fetchPacks)
+      : []
 
+  // The room may have changed while the packs were on their way.
   const latest = args.getRoom()
-  if (
-    latest === null ||
-    (latest.phase !== 'lobby' && latest.phase !== 'scoreboard')
-  ) {
-    return { ok: false, error: 'invalid_action' }
+  const blockedNow = startBlockedBy(latest, args.actor)
+  if (latest === null || blockedNow !== null) {
+    return { ok: false, error: blockedNow ?? 'invalid_action' }
   }
-  if (!isHostActor(latest, args.actor)) {
-    return { ok: false, error: 'not_allowed' }
-  }
-
-  const liveExtra =
-    packs.length > 0 && roomNeedsLivePacks(latest)
-      ? {
-          quiz: livePacksToQuizPool(packs, latest.contentPack, latest.locale),
-          debate: livePacksToDebatePool(
-            packs,
-            latest.contentPack,
-            latest.locale,
-          ),
-        }
-      : undefined
+  if (packs === null) return { ok: false, error: 'packs_unavailable' }
+  const rng = args.rng ?? Math.random
   return startRoomGame(
     latest,
     args.actor,
     args.getOnline(),
-    args.rng ?? Math.random,
+    rng,
     args.now(),
-    liveExtra,
+    livePoolsFor(latest, packs, rng),
   )
 }

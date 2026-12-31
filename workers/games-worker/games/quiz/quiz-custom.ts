@@ -5,11 +5,14 @@
 import { computeEstimateBounds, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode } from '../../src/protocol'
+import { dropAllCollections, dropCollection, endCustomOnlyWithoutItems, isCollectionId, OWN_ITEMS_ID, putCollection, removeOwnItem, switchOn, } from '../content-sources'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuestion, } from './types'
+import { DEFAULT_QUIZ_CONFIG } from './types'
 
 export const QUIZ_LIMITS = {
   maxCustomQuestions: 50,
   maxCollectionQuestions: 100,
+  maxQuestionCount: 100,
   maxPromptLength: PARTY_PACK_TEXT_LIMITS.quizPrompt,
   maxOptionLength: PARTY_PACK_TEXT_LIMITS.quizOption,
   maxAnswerLength: PARTY_PACK_TEXT_LIMITS.quizAnswerText,
@@ -225,20 +228,77 @@ function buildCustomQuizItem(
   return buildChoiceCustomItem(id, prompt, hint, explanation, input)
 }
 
+function buildCustomQuizItems(
+  questions: readonly CustomQuizQuestionInput[],
+): CustomQuizQuestion[] {
+  const built: CustomQuizQuestion[] = []
+  for (const input of questions) {
+    if (built.length >= QUIZ_LIMITS.maxCollectionQuestions) break
+    const item = buildCustomQuizItem(input, built.length)
+    if (item !== null) built.push(item)
+  }
+  return built
+}
+
+function cleanTitle(title: string, locale: GamesLocale): string {
+  const fallback = locale === 'en' ? 'Custom quiz' : 'Vlastiti kviz'
+  return title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title) || fallback
+}
+
 export function addCustomQuizQuestion(
   config: QuizConfig,
   input: CustomQuizQuestionInput,
 ): QuizCustomOutcome {
-  if (config.customQuestions.length >= QUIZ_LIMITS.maxCustomQuestions) {
-    return fail('invalid_action')
+  const typed = config.customQuestions.filter(
+    (q) => q.collectionId === undefined,
+  )
+  if (typed.length >= QUIZ_LIMITS.maxCustomQuestions) {
+    return fail('content_full')
   }
   if (input.prompt.trim().length < 6) return fail('bad_message')
-  const built = buildCustomQuizItem(input, config.customQuestions.length)
+  const built = buildCustomQuizItem(input, typed.length)
   if (built === null) return fail('bad_message')
   config.customQuestions = [...config.customQuestions, built]
+  switchOn(config, OWN_ITEMS_ID)
   return OK
 }
 
+/** Adds a collection to the room, or updates the copy that is already there. */
+export function putCustomQuizCollection(
+  config: QuizConfig,
+  collection: { id: string; title: string },
+  questions: readonly CustomQuizQuestionInput[],
+  locale: GamesLocale = 'hr',
+): QuizCustomOutcome {
+  if (!isCollectionId(collection.id)) return fail('bad_message')
+  const built = buildCustomQuizItems(questions)
+  if (built.length === 0) return fail('bad_message')
+  const items = putCollection(
+    config,
+    config.customQuestions,
+    { id: collection.id, title: cleanTitle(collection.title, locale) },
+    built,
+  )
+  if (items === null) return fail('content_full')
+  config.customQuestions = items
+  return OK
+}
+
+/** Unloads one collection; the rest of the selection stays as it is. */
+export function dropCustomQuizCollection(
+  config: QuizConfig,
+  collectionId: string,
+): QuizCustomOutcome {
+  config.customQuestions = dropCollection(
+    config,
+    config.customQuestions,
+    collectionId,
+  )
+  endOwnQuestionsOnly(config)
+  return OK
+}
+
+/** Replaces all own questions with one pack, the way older phone pages load it. */
 export function loadCustomQuizCollection(
   config: QuizConfig,
   title: string,
@@ -247,46 +307,32 @@ export function loadCustomQuizCollection(
   locale: GamesLocale = 'hr',
   officialPack?: { id: string; slug: string },
 ): QuizCustomOutcome {
-  const cleaned: CustomQuizQuestion[] = []
-  for (
-    let i = 0;
-    i < questions.length && cleaned.length < QUIZ_LIMITS.maxCollectionQuestions;
-    i += 1
-  ) {
-    const q = questions[i]
-    if (q === undefined) continue
-    const built = buildCustomQuizItem(q, cleaned.length)
-    if (built !== null) cleaned.push(built)
-  }
-  if (cleaned.length === 0) return fail('bad_message')
-  config.customQuestions = cleaned
+  const built = buildCustomQuizItems(questions)
+  if (built.length === 0) return fail('bad_message')
+  dropAllCollections(config)
+  config.customQuestions = built
   config.customOnly = customOnly
-  const fallbackTitle = locale === 'en' ? 'Custom quiz' : 'Vlastiti kviz'
-  config.collectionTitle =
-    title.trim().slice(0, PARTY_PACK_TEXT_LIMITS.title) || fallbackTitle
+  config.selectedOfficialPackIds = null
+  config.collectionTitle = cleanTitle(title, locale)
   config.officialPackId = officialPack?.id
   config.officialPackSlug = officialPack?.slug
-  if (customOnly) {
-    config.questionCount = clamp(
-      cleaned.length,
-      1,
-      QUIZ_LIMITS.maxCollectionQuestions,
-    )
-  }
+  if (customOnly) config.questionCount = built.length
   return OK
+}
+
+function endOwnQuestionsOnly(config: QuizConfig): void {
+  const ended = endCustomOnlyWithoutItems(config, config.customQuestions)
+  if (ended && (config.questionCount < 5 || config.questionCount > 25)) {
+    config.questionCount = DEFAULT_QUIZ_CONFIG.questionCount
+  }
 }
 
 export function clearCustomQuizCollection(
   config: QuizConfig,
 ): QuizCustomOutcome {
   config.customQuestions = []
-  config.customOnly = false
-  config.collectionTitle = ''
-  config.officialPackId = undefined
-  config.officialPackSlug = undefined
-  if (config.questionCount < 5 || config.questionCount > 25) {
-    config.questionCount = 10
-  }
+  dropAllCollections(config)
+  endOwnQuestionsOnly(config)
   return OK
 }
 
@@ -294,17 +340,11 @@ export function removeCustomQuizQuestion(
   config: QuizConfig,
   questionId: string,
 ): QuizCustomOutcome {
-  config.customQuestions = config.customQuestions.filter(
-    (q) => q.id !== questionId,
+  config.customQuestions = removeOwnItem(
+    config,
+    config.customQuestions,
+    questionId,
   )
-  if (config.customQuestions.length === 0) {
-    config.customOnly = false
-    config.collectionTitle = ''
-    config.officialPackId = undefined
-    config.officialPackSlug = undefined
-    if (config.questionCount < 5 || config.questionCount > 25) {
-      config.questionCount = 10
-    }
-  }
+  endOwnQuestionsOnly(config)
   return OK
 }

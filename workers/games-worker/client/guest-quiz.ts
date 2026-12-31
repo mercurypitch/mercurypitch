@@ -1,22 +1,21 @@
 // ============================================================
-// Phone Quiz controller — Flavor picker, Host setup, 5 formats, Shop & Krađa
+// Phone Quiz controller — lobby, teams, 5 formats, Shop & Krađa
 // ============================================================
 
 import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
-import { localizedTeamName, quizTopicsForPack, } from '../games/quiz/content-packs'
+import { localizedTeamName } from '../games/quiz/content-packs'
 import { FLAVOR_BY_ID } from '../games/quiz/flavors'
-import { presetsForPack } from '../games/quiz/topics'
-import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, QuizConfig, } from '../games/quiz/types'
+import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, } from '../games/quiz/types'
 import { QUIZ_SHOP_COSTS, QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
 import { hasQuizVoice } from '../games/quiz/voice-demo'
 import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
-import { renderHostCollectionsFold } from './guest-collections'
-import { renderOfficialPacksFold } from './guest-live-packs'
+import { hostContentOf, renderPackPicker } from './guest-pack-picker'
+import { renderQuizRules, renderQuizStartBar } from './guest-quiz-setup'
 import { renderActiveCommitStrip, renderBluffCallCard, renderFlavorPicker, renderMuljatorCopyPicker, renderStakePhone, renderTacticalRevealNotes, renderTacticalShopCard, } from './guest-quiz-tactical'
 import { formatRemaining } from './tv-debate'
 import { quizKindLabel } from './tv-quiz'
@@ -29,25 +28,6 @@ function playerName(room: PublicRoomState, guestId: string): string {
     room.players.find((p) => p.id === guestId)?.name ??
     (room.locale === 'en' ? 'Player' : 'Igrač')
   )
-}
-
-function quizSegButtons(
-  field: string,
-  options: readonly { value: string | number | boolean; label: string }[],
-  active: string | number | boolean,
-  compact = false,
-): string {
-  return `<div class="seg-row ${compact ? 'is-compact' : ''}">${options
-    .map(
-      (opt) => `
-      <button type="button"
-              class="seg-btn ${String(opt.value) === String(active) ? 'is-active' : ''}"
-              data-qcfg="${escapeHtml(field)}"
-              data-val="${escapeHtml(String(opt.value))}">
-        ${escapeHtml(opt.label)}
-      </button>`,
-    )
-    .join('')}</div>`
 }
 
 function renderTeamPicker(
@@ -83,12 +63,6 @@ function renderTeamPicker(
 
 const GUEST_QUIZ_COPY = {
   hr: {
-    remove: 'Ukloni',
-    on: 'Uklj.',
-    off: 'Isklj.',
-    gameFormat: 'Format igre',
-    selected: 'odabrano',
-    wrongPh: 'Krivi odgovori odvojeni ; (prazno = upiši odgovor)',
     needSteal: (fee: number) => `Za Krađu treba barem ${fee} bod.`,
     skipShield: 'Štit preskoka',
     manualApprove: 'Ručno priznaj upisani odgovor',
@@ -99,12 +73,6 @@ const GUEST_QUIZ_COPY = {
     stealMiss: (s: string, t: string) => `Krađa propala: ${s} na ${t}`,
   },
   en: {
-    remove: 'Remove',
-    on: 'On',
-    off: 'Off',
-    gameFormat: 'Game format',
-    selected: 'selected',
-    wrongPh: 'Wrong options separated by ; (blank = typed answer)',
     needSteal: (fee: number) => `Need at least ${fee} pts to arm a Steal.`,
     skipShield: 'Skip shield',
     manualApprove: 'Approve typed answers manually',
@@ -116,186 +84,31 @@ const GUEST_QUIZ_COPY = {
   },
 } as const
 
-function renderQuizHostSetup(room: PublicRoomState): string {
-  const copy = copyForLocale(room.locale)
-  const c = GUEST_QUIZ_COPY[room.locale]
-  const en = room.locale === 'en'
-  const cfg: QuizConfig = room.quizConfig
-  const canStart = room.players.length >= 1
-  const allSelected = cfg.selectedTopicIds.length === 0
-  const topics = quizTopicsForPack(room.contentPack)
-
-  const topicsHtml = topics
-    .map((t) => {
-      const on = allSelected || cfg.selectedTopicIds.indexOf(t.id) !== -1
-      return `<button type="button" class="topic-chip ${on ? 'is-on' : ''}" data-qtopic="${escapeHtml(t.id)}">${escapeHtml(en ? t.enName : t.name)}</button>`
-    })
-    .join('')
-
-  const customItems = cfg.customQuestions
-    .map(
-      (q) =>
-        `<li class="custom-item"><span>${escapeHtml(q.prompt)}</span><button type="button" class="custom-del" data-del-qcustom="${escapeHtml(q.id)}">${escapeHtml(c.remove)}</button></li>`,
-    )
-    .join('')
-
-  const presets = presetsForPack(room.contentPack)
-  const activePreset = presets.find((p) => p.id === cfg.preset) ?? presets[0]
-  const activeDesc =
-    activePreset !== undefined
-      ? en
-        ? activePreset.enDescription
-        : activePreset.description
-      : ''
-  const presetHtml = presets
-    .map(
-      (p) =>
-        `<button type="button" class="preset-btn ${p.id === cfg.preset ? 'is-active' : ''}" data-qcfg="preset" data-val="${escapeHtml(p.id)}">${escapeHtml(en ? p.enName : p.name)}</button>`,
-    )
-    .join('')
-  const voiceToggleHtml =
-    room.contentPack === 'en'
-      ? ''
-      : `<div class="toggle-row"><span>${escapeHtml(copy.quiz.voiceHostToggle)}</span><button type="button" class="toggle-pill ${cfg.voiceHost ? 'is-on' : ''}" data-qtoggle="voiceHost">${cfg.voiceHost ? c.on : c.off}</button></div>`
-  const topicSummary = allSelected
-    ? copy.quiz.allTopics
-    : `${cfg.selectedTopicIds.length} ${c.selected}`
-
-  return `
-    <section class="card">
-      <h2 class="card-title">${escapeHtml(copy.quiz.setupTitle)}</h2>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.quiz.presetLabel)}</span></div>
-        <div class="preset-row">${presetHtml}</div>
-        <div class="preset-desc">${escapeHtml(activeDesc)}</div>
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.quiz.answerSecLabel)}</span></div>
-        ${quizSegButtons(
-          'answerSec',
-          [
-            { value: 15, label: '15s' },
-            { value: 30, label: '30s' },
-            { value: 45, label: '45s' },
-            { value: 60, label: '60s' },
-            { value: 180, label: '3m' },
-            { value: 600, label: '10m' },
-          ],
-          cfg.answerSec,
-          true,
-        )}
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(copy.quiz.questionCountLabel)}</span></div>
-        ${quizSegButtons(
-          'questionCount',
-          [
-            { value: 6, label: '6' },
-            { value: 10, label: '10' },
-            { value: 12, label: '12' },
-            { value: 15, label: '15' },
-            { value: 20, label: '20' },
-          ],
-          cfg.questionCount,
-        )}
-      </div>
-
-      <div class="cfg-row">
-        <div class="cfg-label"><span>${escapeHtml(c.gameFormat)}</span></div>
-        ${quizSegButtons(
-          'teamMode',
-          [
-            { value: false, label: copy.quiz.soloMode },
-            { value: true, label: copy.quiz.teamMode },
-          ],
-          cfg.teamMode,
-        )}
-      </div>
-
-      <button type="button" class="primary" data-act="start-game" ${canStart ? '' : 'disabled'}>
-        ${escapeHtml(copy.quiz.startGame)}
-      </button>
-
-      <details class="fold" data-fold="quiz-more" style="margin-top:0.9rem">
-        <summary>${escapeHtml(copy.quiz.moreSettings)}</summary>
-        <div style="margin-top:0.75rem">
-          <div class="cfg-row">
-            <div class="cfg-label"><span>${escapeHtml(copy.quiz.autoAdvanceLabel)}</span></div>
-            ${quizSegButtons(
-              'autoAdvanceSec',
-              [
-                { value: 0, label: copy.quiz.autoAdvanceManual },
-                { value: 8, label: '8s' },
-                { value: 12, label: '12s' },
-                { value: 15, label: '15s' },
-              ],
-              cfg.autoAdvanceSec ?? 0,
-            )}
-          </div>
-          ${voiceToggleHtml}
-          <div class="toggle-row">
-            <span>${escapeHtml(copy.quiz.waitForReadToggle)}</span>
-            <button type="button" class="toggle-pill ${cfg.waitForRead ? 'is-on' : ''}" data-qtoggle="waitForRead">${cfg.waitForRead ? c.on : c.off}</button>
-          </div>
-          <div class="toggle-row">
-            <span>${escapeHtml(copy.quiz.tacticalToggle)}</span>
-            <button type="button" class="toggle-pill ${cfg.tacticalMode === true ? 'is-on' : ''}" data-qtoggle="tacticalMode">${cfg.tacticalMode === true ? c.on : c.off}</button>
-          </div>
-          <div class="toggle-row">
-            <span>${escapeHtml(copy.quiz.stealToggle)}</span>
-            <button type="button" class="toggle-pill ${cfg.stealEnabled ? 'is-on' : ''}" data-qtoggle="stealEnabled">${cfg.stealEnabled ? c.on : c.off}</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="fold" data-fold="quiz-topics" style="margin-top:0.75rem">
-        <summary>${escapeHtml(copy.quiz.topicsLabel)}: ${escapeHtml(topicSummary)}</summary>
-        <div style="margin-top:0.6rem">
-          <button type="button" class="topic-chip ${allSelected ? 'is-on' : ''}" data-qtopic="ALL">${escapeHtml(copy.quiz.allTopics)}</button>
-          <div class="topic-chips">${topicsHtml}</div>
-        </div>
-      </details>
-
-      ${renderOfficialPacksFold('quiz', room.locale, room.contentPack, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true, cfg.officialPackId)}
-
-      ${renderHostCollectionsFold('quiz', room.locale, cfg.officialPackId ? undefined : cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
-
-      <details class="fold" data-fold="quiz-custom" style="margin-top:0.75rem">
-        <summary>${escapeHtml(copy.quiz.customQuestionTitle)} (${cfg.customQuestions.length})</summary>
-        <div style="margin-top:0.6rem">
-          <input id="quiz-custom-prompt" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizPrompt}" placeholder="${escapeHtml(copy.quiz.customPromptPlaceholder)}" />
-          <input id="quiz-custom-answer" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizAnswerText}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customAnswerPlaceholder)}" />
-          <input id="quiz-custom-wrong" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizOption * 3}" style="margin-top:0.45rem" placeholder="${escapeHtml(c.wrongPh)}" />
-          <input id="quiz-custom-hint" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizHint}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customHintPlaceholder)}" />
-          <button type="button" class="secondary" data-act="add-quiz-custom">${escapeHtml(copy.quiz.addCustomQuestion)}</button>
-          ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
-        </div>
-      </details>
-    </section>`
-}
-
 export function renderQuizLobbyPhone(
   room: PublicRoomState,
   self: PublicPlayer | undefined,
   isHost: boolean,
 ): string {
-  const copy = copyForLocale(room.locale)
-  const picker = renderFlavorPicker(
+  const flavors = renderFlavorPicker(
     self,
     room.locale,
     room.quizConfig.tacticalMode === true,
   )
   const teams = renderTeamPicker(room, self)
-  const lower = isHost
-    ? renderQuizHostSetup(room)
-    : `
+  if (!isHost) {
+    return `${flavors}${teams}
       <section class="card">
-        <h2 class="card-title">${escapeHtml(copy.waitingForHost)}</h2>
+        <h2 class="card-title">${escapeHtml(copyForLocale(room.locale).waitingForHost)}</h2>
       </section>`
-  return `${picker}${teams}${lower}`
+  }
+  const content = hostContentOf(room)
+  return (
+    renderPackPicker(room, content) +
+    renderQuizRules(room, content) +
+    teams +
+    flavors +
+    renderQuizStartBar(room, content)
+  )
 }
 
 function renderPhoneVisual(q: PublicQuizQuestion): string {

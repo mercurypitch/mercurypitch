@@ -53,7 +53,6 @@ export interface GamesCopy {
   debate: {
     title: string
     setupTitle: string
-    moreSettings: string
     startGame: string
     speechSecLabel: string
     rebuttalSecLabel: string
@@ -68,12 +67,10 @@ export interface GamesCopy {
     rotationWinnerStays: string
     twistToggle: string
     guessToggle: string
-    topicsLabel: string
-    allTopics: string
     customPromptTitle: string
     customPromptPlaceholder: string
-    stanceAPlaceholder: string
-    stanceBPlaceholder: string
+    stanceALabel: string
+    stanceBLabel: string
     addCustomPrompt: string
     matchLabel: (n: number, total: number) => string
     roundLabel: (n: number, total: number) => string
@@ -130,7 +127,6 @@ export interface GamesCopy {
   quiz: {
     title: string
     setupTitle: string
-    moreSettings: string
     startGame: string
     chooseFlavor: string
     chooseTeam: string
@@ -145,7 +141,6 @@ export interface GamesCopy {
     voiceSpeakingBadge: string
     voiceReadingSub: string
     questionCountLabel: string
-    presetLabel: string
     stealToggle: string
     tacticalToggle: string
     tacticalPill: string
@@ -170,12 +165,8 @@ export interface GamesCopy {
     alarmBanner: string
     copyPickTitle: string
     copyLockedTitle: string
-    topicsLabel: string
-    allTopics: string
     customQuestionTitle: string
     customPromptPlaceholder: string
-    customAnswerPlaceholder: string
-    customHintPlaceholder: string
     addCustomQuestion: string
     questionLabel: (n: number, total: number) => string
     readingKicker: string
@@ -274,7 +265,6 @@ export const COPY_HR: GamesCopy = {
   debate: {
     title: 'Bez Filtera',
     setupTitle: 'Postavke debate',
-    moreSettings: 'Više postavki',
     startGame: 'Pokreni debatu',
     speechSecLabel: 'Glavni argument',
     rebuttalSecLabel: 'Replika',
@@ -289,14 +279,12 @@ export const COPY_HR: GamesCopy = {
     rotationWinnerStays: 'Pobjednik ostaje',
     twistToggle: 'Preokret u zadnjoj rundi',
     guessToggle: 'Pogađanje tajne persone (+bod)',
-    topicsLabel: 'Teme',
-    allTopics: 'Sve teme (30)',
-    customPromptTitle: 'Vlastite teme',
+    customPromptTitle: 'Vlastite tvrdnje',
     customPromptPlaceholder:
       'Npr. Svi trebaju spavati popodne barem sat vremena',
-    stanceAPlaceholder: 'Stav A (ZA)',
-    stanceBPlaceholder: 'Stav B (PROTIV)',
-    addCustomPrompt: 'Dodaj temu',
+    stanceALabel: 'Stav A (ZA)',
+    stanceBLabel: 'Stav B (PROTIV)',
+    addCustomPrompt: 'Dodaj tvrdnju',
     matchLabel: (n, total) => `Dvoboj ${n} / ${total}`,
     roundLabel: (n, total) => `Runda ${n} / ${total}`,
     matchIntroTitle: 'Sljedeći dvoboj',
@@ -352,7 +340,6 @@ export const COPY_HR: GamesCopy = {
   quiz: {
     title: 'Kviz na Eks',
     setupTitle: 'Postavke kviza',
-    moreSettings: 'Više postavki',
     startGame: 'Pokreni kviz',
     chooseFlavor: 'Odaberi okus-lik',
     chooseTeam: 'Odaberi tim',
@@ -367,7 +354,6 @@ export const COPY_HR: GamesCopy = {
     voiceSpeakingBadge: 'Voditelj čita',
     voiceReadingSub: 'Sat kreće automatski kad završi čitanje',
     questionCountLabel: 'Broj pitanja',
-    presetLabel: 'Način kviza',
     stealToggle: 'Krađa bodova (ulog -30)',
     tacticalToggle: 'Taktički način (moći i ulog)',
     tacticalPill: 'Taktički',
@@ -392,12 +378,8 @@ export const COPY_HR: GamesCopy = {
     alarmBanner: 'BUĐENJE! Sad zaključaj za +80',
     copyPickTitle: 'Prepiši odgovor naslijepo',
     copyLockedTitle: 'Prepisano naslijepo',
-    topicsLabel: 'Teme kviza',
-    allTopics: 'Sve teme (11)',
     customQuestionTitle: 'Vlastita pitanja',
     customPromptPlaceholder: 'Npr. Koji je nadimak naše ekipe iz srednje?',
-    customAnswerPlaceholder: 'Točan odgovor (varijante odvoji zarezom)',
-    customHintPlaceholder: 'Hint (opcionalno)',
     addCustomQuestion: 'Dodaj pitanje',
     questionLabel: (n, total) => `Pitanje ${n} / ${total}`,
     readingKicker: 'Čitanje pitanja',

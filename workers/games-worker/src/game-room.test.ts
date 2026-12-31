@@ -428,20 +428,24 @@ describe('Games room-core shared platform', () => {
       },
     )
     expect(debStart.ok).toBe(true)
-    expect(room.debate?.match?.statement).toBe('Coffee is better cold than hot')
-    // Advance from match_result via next_step (rng -> 0.999 picks tail of merged pool):
-    // must draw the unique live prompt, NEVER the duplicate live:hot-takes:d1!
-    room.debate!.match!.phase = 'match_result'
-    const cont = handleDebateAction(
-      room,
-      { kind: 'tv' },
-      { kind: 'next_step' },
-      online,
-      12_000,
-      () => 0.999,
-    )
-    expect(cont.ok).toBe(true)
-    expect(room.debate?.match?.promptId).toBe('live:other:d2')
+    // Both packs get their turn within three matches, around a built-in topic, and
+    // the duplicate live:hot-takes:d1 is never drawn.
+    const drawn = [room.debate!.match!.promptId]
+    for (const now of [12_000, 13_000]) {
+      room.debate!.match!.phase = 'match_result'
+      const cont = handleDebateAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'next_step' },
+        online,
+        now,
+        () => 0.999,
+      )
+      expect(cont.ok).toBe(true)
+      drawn.push(room.debate!.match!.promptId)
+    }
+    expect(drawn).toContain(room.debateConfig.customPrompts[0]?.id)
+    expect(drawn).toContain('live:other:d2')
     expect(room.debate?.usedPromptIds).not.toContain('live:hot-takes:d1')
   })
 

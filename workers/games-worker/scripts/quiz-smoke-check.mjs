@@ -78,7 +78,7 @@ try {
   await p3.page.click('[data-pick-flavor="ljuti-feferon"]')
 
   await tv.waitForFunction(
-    () => document.querySelectorAll('.roster-chip.is-quiz-chip').length === 3,
+    () => document.querySelectorAll('.medallion-card').length === 3,
   )
   await tv.waitForTimeout(300)
   await shot(tv, '02-quiz-lobby-tv')
@@ -86,18 +86,20 @@ try {
 
   // 4. Host configures 6 questions, selects visual + absurdities + estimates, adds a custom typed question
   await host.page.click('[data-qcfg="questionCount"][data-val="6"]')
-  await host.page.locator('details[data-fold="quiz-topics"] summary').click()
-  await host.page.click('[data-qtopic="vizualno"]')
-  await host.page.click('[data-qtopic="hr-apsurdi"]')
-  await host.page.click('[data-qtopic="cijene-brojke"]')
+  await host.page.click('[data-src-set="none"]')
+  await host.page.click('[data-src="topic:vizualno"]')
+  await host.page.click('[data-src="topic:hr-apsurdi"]')
+  await host.page.click('[data-src="topic:cijene-brojke"]')
 
-  // Open custom question fold
-  await host.page.locator('details[data-fold="quiz-custom"] summary').click()
-  await host.page.fill('#quiz-custom-prompt', 'Koja je najdraža kava u kvartu?')
-  await host.page.fill('#quiz-custom-answer', 'Turska')
-  await host.page.fill('#quiz-custom-hint', 'Kuha se u džezvi kod kuće.')
-  await host.page.click('[data-act="add-quiz-custom"]')
-  await host.page.waitForSelector('.custom-item')
+  // Add a typed question from the sheet; it opens the game as the only pack
+  await host.page.click('[data-src-act="own-add"]')
+  await host.page.fill('#own-text', 'Koja je najdraža kava u kvartu?')
+  await host.page.fill('#own-answer', 'Turska')
+  await host.page.fill('#own-hint', 'Kuha se u džezvi kod kuće.')
+  await host.page.click('#own-form button[type="submit"]')
+  await host.page.waitForSelector('[data-sheet-remove]')
+  await host.page.click('[data-sheet-close]')
+  await host.page.waitForSelector('.pick-row.is-on >> text=Vlastita pitanja')
 
   // Start quiz!
   await host.page.click('[data-act="start-game"]')
@@ -151,8 +153,13 @@ try {
   for (let i = 0; i < 3; i += 1) {
     await host.page.click('[data-quiz="next_question"]')
     await host.page.waitForSelector('[data-quiz="start_answering"]')
-    await host.page.click('[data-quiz="start_answering"]')
-    await tv.waitForSelector('#tv-timer')
+    // Tactical mode has a stake step between the topic and the question.
+    while (await tv.locator('.quiz-prompt-text').isHidden()) {
+      await host.page
+        .click('[data-quiz="start_answering"]', { timeout: 1000 })
+        .catch(() => {})
+      await tv.waitForTimeout(150)
+    }
     await tv.waitForTimeout(250)
 
     const hasChoices =
@@ -204,7 +211,7 @@ try {
 
   // Finish to final scoreboard!
   await host.page.click('[data-quiz="finish_game"]')
-  await tv.waitForSelector('.scoreboard-title')
+  await tv.waitForSelector('#view-scoreboard:not([hidden])')
   await tv.waitForTimeout(300)
   await shot(tv, '11-quiz-scoreboard-tv')
   await shot(host.page, '12-quiz-scoreboard-phone')

@@ -9,7 +9,6 @@ import { escapeHtml } from '../../party-shared/client/dom'
 import { inkOf } from '../../party-shared/client/guest-light'
 import { localizedTeamName } from '../games/quiz/content-packs'
 import { FLAVOR_BY_ID, flavorCopy, QUIZ_FLAVORS } from '../games/quiz/flavors'
-import { presetNameOf } from '../games/quiz/topics'
 import type { PublicQuizQuestion, PublicQuizView, QuizQuestionKind, QuizTeamId, } from '../games/quiz/types'
 import { QUIZ_TEAMS } from '../games/quiz/types'
 import { QUIZ_VISUALS } from '../games/quiz/visuals'
@@ -49,13 +48,6 @@ function teamInfoOf(teamId: QuizTeamId | null) {
   return QUIZ_TEAMS.find((t) => t.id === teamId) ?? null
 }
 
-function formatTimerConfig(sec: number): string {
-  if (sec < 60) return `${sec}s`
-  const m = Math.floor(sec / 60)
-  const rem = sec % 60
-  return rem === 0 ? `${m} min` : `${m}m ${rem}s`
-}
-
 export function quizKindLabel(
   kind: QuizQuestionKind,
   locale: GamesLocale = 'hr',
@@ -93,76 +85,6 @@ export function renderQuizLobbyPreview(
           </div>`
   }).join('')
   return `<div class="lobby-posters is-preview-12">${cards}</div>`
-}
-
-const QUIZ_PILL_COPY = {
-  hr: {
-    topicsSelected: (n: number) => `${n} odabranih tema`,
-    custom: 'Vlastita',
-    clock: 'Sat',
-    voice: 'Glas voditelja',
-    waitRead: 'Čekaj čitanje',
-    questions: (n: number) => `${n} pitanja`,
-    stealOn: 'Krađa uklj.',
-    comingUp: 'Pitanje kreće za trenutak',
-  },
-  en: {
-    topicsSelected: (n: number) => `${n} topics selected`,
-    custom: 'Custom',
-    clock: 'Clock',
-    voice: 'Host voice',
-    waitRead: 'Wait for read',
-    questions: (n: number) => `${n} questions`,
-    stealOn: 'Steal on',
-    comingUp: 'Question coming right up',
-  },
-} as const
-
-function quizTopicPillText(room: PublicRoomState): string {
-  const cfg = room.quizConfig
-  if (cfg.customOnly === true && cfg.customQuestions.length > 0) return ''
-  if (cfg.selectedTopicIds.length > 0) {
-    return QUIZ_PILL_COPY[room.locale].topicsSelected(
-      cfg.selectedTopicIds.length,
-    )
-  }
-  return cfg.preset !== 'all' ? '' : copyForLocale(room.locale).quiz.allTopics
-}
-
-function quizCustomPillText(room: PublicRoomState): string {
-  const cfg = room.quizConfig
-  if (cfg.collectionTitle !== undefined && cfg.collectionTitle !== '') {
-    return `${cfg.collectionTitle} (${cfg.customQuestions.length})`
-  }
-  if (cfg.customQuestions.length > 0) {
-    return `${QUIZ_PILL_COPY[room.locale].custom}: ${cfg.customQuestions.length}`
-  }
-  return ''
-}
-
-export function renderQuizLobbyPills(room: PublicRoomState): string {
-  const cfg = room.quizConfig
-  const copy = copyForLocale(room.locale)
-  const c = QUIZ_PILL_COPY[room.locale]
-  const customOnly = cfg.customOnly === true && cfg.customQuestions.length > 0
-  const parts = [
-    cfg.tacticalMode === true ? copy.quiz.tacticalPill : copy.quiz.classicPill,
-    !customOnly && cfg.preset !== 'all'
-      ? presetNameOf(cfg.preset, room.locale)
-      : '',
-    `${c.clock} ${formatTimerConfig(cfg.answerSec)}`,
-    cfg.voiceHost && room.contentPack !== 'en' ? c.voice : '',
-    cfg.waitForRead ? c.waitRead : '',
-    cfg.autoAdvanceSec > 0 ? `Auto ${cfg.autoAdvanceSec}s` : '',
-    c.questions(cfg.questionCount),
-    quizTopicPillText(room),
-    cfg.teamMode ? copy.quiz.teamMode : copy.quiz.soloMode,
-    cfg.stealEnabled ? c.stealOn : '',
-    quizCustomPillText(room),
-  ].filter(Boolean)
-  return parts
-    .map((p) => `<span>${escapeHtml(p)}</span>`)
-    .join('<span class="spec-sep">·</span>')
 }
 
 export function renderQuizLobbyRoster(room: PublicRoomState): string {
@@ -559,7 +481,7 @@ export function renderQuizStage(
       <div class="twist-slam quiz-spin-card">
         <div class="twist-kicker">${escapeHtml(qLabel)} · ${escapeHtml(quizKindLabel(q.kind, room.locale))}</div>
         <h1 class="twist-title grad-ink">${escapeHtml(quiz.topicName)}</h1>
-        <p class="twist-rule">${escapeHtml(QUIZ_PILL_COPY[room.locale].comingUp)}</p>
+        <p class="twist-rule">${room.locale === 'en' ? 'Question coming right up' : 'Pitanje kreće za trenutak'}</p>
       </div>`
   }
   if (quiz.phase === 'stake_select' || quiz.phase === 'final_wager') {

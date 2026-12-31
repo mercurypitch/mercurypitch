@@ -12,17 +12,18 @@ import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
+import { CONTENT_LIMITS } from '../games/content-sources'
 import type { ReactionKind } from '../games/debate/types'
 import type { CustomQuizQuestionKind } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
-import { fetchLiveGamePacks } from './live-packs'
+import { fetchLiveGamePacks, fetchLiveGamePacksResult } from './live-packs'
 import { executeLoadOfficialPack, executeStartGame } from './live-packs-room'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, putRoomCustomDebateCollection, putRoomCustomQuizCollection, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -56,6 +57,10 @@ function actorOf(att: Attachment): RoomActor | null {
 
 function text(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+function collectionIdOf(msg: { collectionId?: unknown }): string {
+  return text(msg.collectionId, CONTENT_LIMITS.maxSourceIdLength)
 }
 
 function isReaction(raw: unknown): raw is ReactionKind {
@@ -418,7 +423,14 @@ export class GameRoom extends DurableObject<GamesEnv> {
       getRoom: () => this.room,
       actor,
       hasApi: api !== '',
-      fetchPacks: () => fetchLiveGamePacks(api),
+      fetchPacks: async (forceRefresh) => {
+        const read = await fetchLiveGamePacksResult(api, { forceRefresh })
+        // An outage may still leave usable cached packs, but not a fresh answer.
+        if (!read.ok && (forceRefresh || read.packs.length === 0)) {
+          throw new Error('official packs unavailable')
+        }
+        return read.packs
+      },
       getOnline: () => this.presence().online,
       now: () => Date.now(),
     })
@@ -473,17 +485,30 @@ export class GameRoom extends DurableObject<GamesEnv> {
             : undefined,
         )
       case 'loadCustomDebateCollection':
-        return this.devOnly(() =>
-          loadRoomCustomDebateCollection(
-            room,
-            actor,
-            text(msg.title, PARTY_PACK_TEXT_LIMITS.title),
-            Array.isArray(msg.prompts) ? msg.prompts : [],
-            msg.customOnly === true,
-          ),
-        )
+        return this.devOnly(() => {
+          const title = text(msg.title, PARTY_PACK_TEXT_LIMITS.title)
+          const prompts = Array.isArray(msg.prompts) ? msg.prompts : []
+          return msg.collectionId === undefined
+            ? loadRoomCustomDebateCollection(
+                room,
+                actor,
+                title,
+                prompts,
+                msg.customOnly === true,
+              )
+            : putRoomCustomDebateCollection(
+                room,
+                actor,
+                { id: collectionIdOf(msg), title },
+                prompts,
+              )
+        })
       case 'clearCustomDebateCollection':
-        return clearRoomCustomDebateCollection(room, actor)
+        return clearRoomCustomDebateCollection(
+          room,
+          actor,
+          msg.collectionId === undefined ? undefined : collectionIdOf(msg),
+        )
       case 'removeCustomPrompt':
         return removeRoomCustomPrompt(room, actor, text(msg.promptId, 64))
       case 'configQuiz':
@@ -495,19 +520,32 @@ export class GameRoom extends DurableObject<GamesEnv> {
           this.parseCustomQuizInput(msg),
         )
       case 'loadCustomQuizCollection':
-        return this.devOnly(() =>
-          loadRoomCustomQuizCollection(
-            room,
-            actor,
-            text(msg.title, PARTY_PACK_TEXT_LIMITS.title),
-            Array.isArray(msg.questions)
-              ? msg.questions.map((q) => this.parseCustomQuizInput(q))
-              : [],
-            msg.customOnly === true,
-          ),
-        )
+        return this.devOnly(() => {
+          const title = text(msg.title, PARTY_PACK_TEXT_LIMITS.title)
+          const questions = Array.isArray(msg.questions)
+            ? msg.questions.map((q) => this.parseCustomQuizInput(q))
+            : []
+          return msg.collectionId === undefined
+            ? loadRoomCustomQuizCollection(
+                room,
+                actor,
+                title,
+                questions,
+                msg.customOnly === true,
+              )
+            : putRoomCustomQuizCollection(
+                room,
+                actor,
+                { id: collectionIdOf(msg), title },
+                questions,
+              )
+        })
       case 'clearCustomQuizCollection':
-        return clearRoomCustomQuizCollection(room, actor)
+        return clearRoomCustomQuizCollection(
+          room,
+          actor,
+          msg.collectionId === undefined ? undefined : collectionIdOf(msg),
+        )
       case 'removeCustomQuizQuestion':
         return removeRoomCustomQuizQuestion(
           room,

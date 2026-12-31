@@ -371,6 +371,14 @@ p {
   color: var(--ink-2);
 }
 
+/* The packs and topics in play, right above the rules line. */
+.config-pills.is-content {
+  margin-bottom: 0.35vw;
+  color: var(--ink);
+  font-size: 1.45vw;
+  font-weight: 600;
+}
+
 .spec-sep {
   margin: 0 0.55vw;
   color: var(--ink-3);

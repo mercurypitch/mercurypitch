@@ -9,12 +9,14 @@
 import { cleanName } from '../../party-shared/src/room-codes'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, } from '../../party-shared/src/themes'
+import { selectionForNewLanguage } from '../games/content-sources'
 import type { CustomDebatePromptInput, DebateActor, DebateOutcome, DebateRoomPlayer, } from '../games/debate/debate-core'
-import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, loadCustomDebateCollection, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
-import type { DebateConfig, DebatePersonaId, DebatePrompt, DebateSessionState, } from '../games/debate/types'
+import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, dropCustomDebateCollection, loadCustomDebateCollection, putCustomDebateCollection, removeCustomDebatePrompt, sanitizeDebateConfig, startDebateSession, tickDebateTimer, toPublicDebateView, } from '../games/debate/debate-core'
+import type { DebatePoolEntry } from '../games/debate/prompt-pool'
+import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
-import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, initLateJoinerTacticalCharges, loadCustomQuizCollection, nextQuizAlarmAt, onQuizPresenceChange, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
+import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, dropCustomQuizCollection, initLateJoinerTacticalCharges, loadCustomQuizCollection, nextQuizAlarmAt, onQuizPresenceChange, putCustomQuizCollection, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
 import type { QuizConfig, QuizFlavorId, QuizQuestion, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
@@ -247,14 +249,18 @@ export function setRoomLocale(
   state.locale = locale
   state.contentPack = nextPack
   if (packChanged) {
+    const { debateConfig, quizConfig } = state
     state.debateConfig = sanitizeDebateConfig(
-      { ...state.debateConfig, selectedTopicIds: [] },
-      {},
+      debateConfig,
+      selectionForNewLanguage(debateConfig, debateConfig.customPrompts),
       nextPack,
     )
     state.quizConfig = sanitizeQuizConfig(
-      { ...state.quizConfig, selectedTopicIds: [] },
-      nextPack === 'en' ? { voiceHost: false } : {},
+      quizConfig,
+      {
+        ...selectionForNewLanguage(quizConfig, quizConfig.customQuestions),
+        ...(nextPack === 'en' ? { voiceHost: false } : {}),
+      },
       nextPack,
     )
   }
@@ -345,13 +351,34 @@ export function loadRoomCustomDebateCollection(
   )
 }
 
-export function clearRoomCustomDebateCollection(
+/** Loads a collection next to the ones already in the room. */
+export function putRoomCustomDebateCollection(
   state: GameRoomState,
   actor: RoomActor,
+  collection: { id: string; title: string },
+  prompts: readonly CustomDebatePromptInput[],
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
-  return clearCustomDebateCollection(state.debateConfig)
+  return putCustomDebateCollection(
+    state.debateConfig,
+    collection,
+    prompts,
+    state.locale,
+  )
+}
+
+/** Unloads one collection, or every own prompt when no id is given. */
+export function clearRoomCustomDebateCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+  collectionId?: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return collectionId === undefined
+    ? clearCustomDebateCollection(state.debateConfig)
+    : dropCustomDebateCollection(state.debateConfig, collectionId)
 }
 
 export function removeRoomCustomPrompt(
@@ -409,13 +436,34 @@ export function loadRoomCustomQuizCollection(
   )
 }
 
-export function clearRoomCustomQuizCollection(
+/** Loads a collection next to the ones already in the room. */
+export function putRoomCustomQuizCollection(
   state: GameRoomState,
   actor: RoomActor,
+  collection: { id: string; title: string },
+  questions: readonly CustomQuizQuestionInput[],
 ): RoomOutcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
   if (state.phase !== 'lobby') return fail('invalid_action')
-  return clearCustomQuizCollection(state.quizConfig)
+  return putCustomQuizCollection(
+    state.quizConfig,
+    collection,
+    questions,
+    state.locale,
+  )
+}
+
+/** Unloads one collection, or every own question when no id is given. */
+export function clearRoomCustomQuizCollection(
+  state: GameRoomState,
+  actor: RoomActor,
+  collectionId?: string,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby') return fail('invalid_action')
+  return collectionId === undefined
+    ? clearCustomQuizCollection(state.quizConfig)
+    : dropCustomQuizCollection(state.quizConfig, collectionId)
 }
 
 export function removeRoomCustomQuizQuestion(
@@ -433,7 +481,7 @@ export interface LiveRoomPackExtra {
     questions: QuizQuestion[]
     topicNames: Record<string, string>
   }
-  debate?: { prompt: DebatePrompt; topicName: string }[]
+  debate?: DebatePoolEntry[]
 }
 
 export function startRoomGame(
@@ -557,7 +605,10 @@ export function endRoom(state: GameRoomState, actor: RoomActor): RoomOutcome {
   return { ok: true, nextAlarmAt: null }
 }
 
-/** Strips quiz answers & non-host prompts from PublicRoomState configs. */
+/**
+ * Strips quiz answers & non-host prompts from PublicRoomState configs. Screens get
+ * loaded collections as titles and counts only, never their questions.
+ */
 function redactQuizConfigForClient(
   config: QuizConfig,
   isLobbyHost: boolean,
@@ -565,12 +616,14 @@ function redactQuizConfigForClient(
   if (config.customQuestions.length === 0) return config
   return {
     ...config,
-    customQuestions: config.customQuestions.map((q) => ({
-      id: q.id,
-      kind: q.kind,
-      prompt: isLobbyHost ? q.prompt : '',
-      hint: '',
-    })),
+    customQuestions: config.customQuestions
+      .filter((q) => q.collectionId === undefined)
+      .map((q) => ({
+        id: q.id,
+        kind: q.kind,
+        prompt: isLobbyHost ? q.prompt : '',
+        hint: '',
+      })),
   }
 }
 
@@ -581,12 +634,14 @@ function redactDebateConfigForClient(
   if (config.customPrompts.length === 0) return config
   return {
     ...config,
-    customPrompts: config.customPrompts.map((d) => ({
-      id: d.id,
-      statement: isLobbyHost ? d.statement : '',
-      stanceA: '',
-      stanceB: '',
-    })),
+    customPrompts: config.customPrompts
+      .filter((d) => d.collectionId === undefined)
+      .map((d) => ({
+        id: d.id,
+        statement: isLobbyHost ? d.statement : '',
+        stanceA: '',
+        stanceB: '',
+      })),
   }
 }
 
