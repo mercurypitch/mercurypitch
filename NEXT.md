@@ -11239,3 +11239,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **Trial build p5b** (22c79f021 + part 5's 724331d57): `bqwh32jn8`: build, then `walk-last.sh p5b 4705 p5b` after p345's rest walk: `hr-{360,320}-p5b` with progress, constellation, leagues, share, marks, room-options. To look at: the drawn share cards (all of them, once, from this walk), everything at 320 px, and at 360 px what changed against `hr-360-p345prog` (that one is looked at whole but for the drawn cards).
 - **Small finds 4**: helper `(builder)` (xhigh) in `/home/user/wt/narrow`, branch `feat/native-v1-small-finds-4`, on 99f465013; brief `$S/briefs/small-finds-4.md`; hands back in `$S/small-finds-4/`. Merges after part 5, before the release change.
 - Next: `-p345rest` pictures against p12 and p13ear (`changed-sheet.sh`), the release change onto part 5.
+
+## 31 Dec 05:54 UTC: #1868 merged (part 4), part 5 on the new main
+- **#1868 merged** as 590bc6d50e82b27338ad8d7bf675bea09ef22c24 (14 success, 7 skipped, 0 threads; the merged tree equals the tested 22c79f021).
+- **Part 5** re-parented onto it: **127f6fd4a7865fa5d06e3ae24cde6bef0ccf0f8d** (same tree as 99f465013, `refs/keep/hr-5-tested`): validate, i18n, build, appcat, tsc exit 0; lint 34 files bad=0; app suite 2,452 + 1,862 passed, the 3 known failures; English held (635 strings); store build holds none of 699 texts; layers 0/0; scan-added {}. Lane a (related, app) still running.
+- `-p345rest` at 360 px: part1, account, failed, left, notices, ear1 and the rooms after a miss looked at (what changed against p12 and p13ear): all fine. `sync` failed because the walk script did not know `Uredi pjesme` (taught: `i18n-es-11/walk11/two-devices.mjs`), walked again as `hr-360-p345sync`.
+- **Open decision 8** (open-points.md): the sheet "What counts where" calls exercises "Not ranked", the server's default counts them on the general leaderboard. In the morning message.
+- The release change stands on part 5's tree now (`feat/native-v1-i18n-hr-release` 572261de2 on 99f465013; before: `refs/keep/hr-release-before`).

@@ -19,8 +19,8 @@ In the English files the Croatian loader is new. No length limit had to grow.
 - Every text read by a Croatian spell checker: no misspelling. The 23 words it does not know, of 1,141, are such as `playlista`, `polutonova`, `miksetom` and the names in the constellation.
 - The catalog tests (no missing key, no banned word, no length over its limit, the spaces before units).
 @@RELATED@@
-@@BUNDLE@@
-@@ENGLISH@@
+- A store build of this branch, unpacked, holds none of the 699 Croatian texts looked for.
+- `node scripts/i18n-english-diff.mjs origin/main`: the static English held, 635 strings on both sides.
 
 ## Left for later
 

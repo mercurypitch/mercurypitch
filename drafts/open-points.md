@@ -40,7 +40,7 @@ Everything here can wait until you have time for it. Each decision comes with wh
    and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
    them from here.
 5. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
-6. Seven decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
+6. Eight decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
    The first four stand in the Spanish checklist too, as "Four small questions"; two are of 27 December, and the last, about cancelled subscriptions, is of 31 December.
 7. Before any store version from today's main, since French and Italian are in it: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
    deleting an account has to say the same in each language:
@@ -189,6 +189,11 @@ The same: the three lines about money, RevenueCat's Customer Center in Italian, 
    and does not keep it (`workers/db-worker/src/revenuecat.ts:533`). I recommend that the server keeps it and the app then says "Subscribed
    until January 3", before the first store version. It takes a change to the worker, which goes out with your next website tag, and one line in
    each language. Say yes and I write it.
+8. **Do exercises count on the leaderboard?** (31 December; read in the code). The sheet "What counts where" on Progress says that exercises are
+   "Not ranked", because an exercise is one you repeat as often as you like. The server's own default counts them on the general leaderboard, the
+   website's, for a singer who shows their name (`DEFAULT_LEADERBOARD_CONFIG` in `workers/db-worker/src/index.ts`, `migrations/0004_leaderboardConfig.sql`).
+   What the live database says I cannot see. My recommendation: take `exercise` out of `eligibleSources` in the table `leaderboardConfig`. That makes
+   the sheet true in every language, and needs no release, only your admin key. The other way is to change the sheet.
 
 ## Answered on 24 December
 
