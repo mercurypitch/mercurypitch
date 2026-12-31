@@ -41,6 +41,7 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.es', {
   creating: 'Creando tu cuenta…',
   signingIn: 'Iniciando sesión…',
   checking: 'Comprobando…',
+  created: 'Cuenta creada. Tu progreso ya se\u00a0sincroniza.',
   newHere: '¿Es tu primera vez en MercuryPitch? {create}',
   createOne: 'Crear una cuenta',
   haveOne: '¿Ya tienes una cuenta? {signIn}',

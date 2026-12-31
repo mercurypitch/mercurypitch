@@ -104,7 +104,7 @@ describe('a password sign-up while the gift is on offer', () => {
 
     await waitFor(() =>
       expect(mocks.showNotification).toHaveBeenCalledWith(
-        'Account created — progress is now synced',
+        'Account created. Your progress is now synced.',
         'info',
       ),
     )

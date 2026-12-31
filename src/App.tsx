@@ -44,6 +44,7 @@ import { syncPlanForAccount } from '@/features/plan/sync-for-account'
 import type { SingRoomCanvasOptions } from '@/features/sing-room/SingRoomStage'
 import { SingRoomStage } from '@/features/sing-room/SingRoomStage'
 import { GOOGLE_RETURN } from '@/lib/google-return.messages'
+import { googleReturnLine } from '@/lib/google-return-line'
 import { IS_NATIVE_BUILD, NATIVE_PROGRESS, PIANO_GUITAR, } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
 import { WEB_SHELL } from '@/lib/web-shell.messages'
@@ -2763,10 +2764,7 @@ const AppShell: Component<AppProps> = (props) => {
       if (googleRedirect.ok) {
         showNotification(GOOGLE_RETURN.signedIn, 'info')
       } else {
-        showNotification(
-          GOOGLE_RETURN.failed({ reason: googleRedirect.error }),
-          'error',
-        )
+        showNotification(googleReturnLine(googleRedirect), 'error')
       }
     }
 

@@ -42,6 +42,7 @@ export const MESSAGES = registerCatalog(
     creating: 'Konto wird erstellt\u00a0…',
     signingIn: 'Wird angemeldet\u00a0…',
     checking: 'Wird geprüft\u00a0…',
+    created: 'Konto erstellt. Dein Fortschritt wird jetzt\u00a0synchronisiert.',
     newHere: 'Neu bei MercuryPitch? {create}',
     createOne: 'Konto erstellen',
     haveOne: 'Du hast schon ein Konto? {signIn}',

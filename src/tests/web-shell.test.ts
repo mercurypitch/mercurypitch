@@ -12,6 +12,7 @@ import { COMPOSE_TOOLBAR } from '@/components/compose/compose-toolbar.messages'
 import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import { MIC_FEEDBACK } from '@/features/mic-feedback/mic-feedback.messages'
 import { GOOGLE_RETURN } from '@/lib/google-return.messages'
+import { googleReturnLine } from '@/lib/google-return-line'
 import { WEB_SHELL } from '@/lib/web-shell.messages'
 
 /** A source file, its lines run together. */
@@ -65,9 +66,13 @@ const IN_APP: readonly (readonly [where: string, says: string, now: string])[] =
       GOOGLE_RETURN.signedIn,
     ],
     [
-      "showNotification( GOOGLE_RETURN.failed({ reason: googleRedirect.error }), 'error', )",
+      "showNotification(googleReturnLine(googleRedirect), 'error')",
       'Google sign-in failed: that link expired.',
-      GOOGLE_RETURN.failed({ reason: 'that link expired.' }),
+      googleReturnLine({
+        ok: false,
+        code: 'no_code_we_know',
+        error: 'that link expired.',
+      }),
     ],
     [
       "showNotification(WEB_SHELL.presetLoaded, 'info')",

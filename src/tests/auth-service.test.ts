@@ -649,6 +649,7 @@ describe('Google redirect signup tracking', () => {
 
     expect(takeGoogleRedirectResult()).toEqual({
       ok: false,
+      code: 'account_suspended',
       error: expect.stringContaining('account is suspended'),
     })
     expect(showNotificationMock).not.toHaveBeenCalled()
@@ -668,7 +669,11 @@ describe('Google redirect signup tracking', () => {
     consumeGoogleRedirect()
 
     const expected = 'that sign-in link expired. Please try signing in again.'
-    expect(takeGoogleRedirectResult()).toEqual({ ok: false, error: expected })
+    expect(takeGoogleRedirectResult()).toEqual({
+      ok: false,
+      code: 'expired_state',
+      error: expected,
+    })
     // Reads as one sentence where App.tsx prefixes it.
     expect(`Google sign-in failed: ${expected}`).toBe(
       'Google sign-in failed: that sign-in link expired. Please try signing in again.',
@@ -686,6 +691,7 @@ describe('Google redirect signup tracking', () => {
 
     expect(takeGoogleRedirectResult()).toEqual({
       ok: false,
+      code: 'some_new_worker_code',
       error: 'some_new_worker_code',
     })
   })
@@ -720,6 +726,7 @@ describe('a Google return this browser never started', () => {
     expect(window.location.hash).toBe('')
     expect(takeGoogleRedirectResult()).toEqual({
       ok: false,
+      code: 'unstarted_return',
       error:
         "that sign-in didn't start in this browser, so it wasn't used. Sign in again from here.",
     })

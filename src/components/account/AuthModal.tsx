@@ -592,11 +592,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
           // account stays prompt-gated (spec REQ-VPR-014).
           void adoptDeviceVoiceprints()
           // With the launch gift on offer, the toast says what the confirm
-          // link will bring (launch-gift-store). The other line stays in
-          // English: no message may hold a dash (lib/i18n/catalog-rules.ts).
-          signedIn(
-            signUpGiftMessage() ?? 'Account created — progress is now synced',
-          )
+          // link will bring (launch-gift-store).
+          signedIn(signUpGiftMessage() ?? AUTH_MODAL.created)
         } else if (current === 'login') {
           const outcome = await loginWithPassword(
             credentials.email,

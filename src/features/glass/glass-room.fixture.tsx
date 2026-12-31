@@ -14,7 +14,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { vi } from 'vitest'
-import { classifyError } from '@/lib/mic-errors'
+import { classifyError, heldElsewhere } from '@/lib/mic-errors'
 import type { Written } from '@/lib/tv-stage/recording-context.fixture'
 import { notifications, resetNotifications } from '@/stores/notifications-store'
 import { readableCanvases } from './glass-canvas.fixture'
@@ -271,6 +271,10 @@ export const SCREENS = {
   },
   'the browser refuses the microphone': () => {
     mic.open = refuses(classifyError({ name: 'NotAllowedError' }))
+    return started(0)
+  },
+  'another tab has the microphone': () => {
+    mic.open = refuses(heldElsewhere())
     return started(0)
   },
   'the microphone fails without a word': () => {

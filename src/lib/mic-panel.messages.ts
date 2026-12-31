@@ -50,6 +50,9 @@ const EN = {
   // chose from the list.
   denied: 'Microphone access was denied. Allow mic access to continue.',
   notOpened: 'Could not open that microphone.',
+  // Another tab of this website has it. "Close" is what one does to a tab.
+  otherTab:
+    'Another Mercury Pitch tab is using your microphone. Close that tab, then try again.',
   // Voice Mirror has it under a free take with too little in it as well.
   tryAgain: 'Try again',
   backToStart: 'Back to start',

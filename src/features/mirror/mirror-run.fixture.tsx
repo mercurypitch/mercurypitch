@@ -14,7 +14,7 @@
 // parts that are drawn without a take are in mirror-screens.fixture.tsx.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
-import { classifyError } from '@/lib/mic-errors'
+import { classifyError, heldElsewhere } from '@/lib/mic-errors'
 import { saveAttempt } from '@/lib/mirror/attempts'
 import { glide, hold, matchTake, seeded } from '@/lib/mirror/demo-frames'
 import type { F0Frame } from '@/lib/mirror/metrics'
@@ -181,6 +181,10 @@ export const RUN = {
   },
   'the microphone, refused': () => {
     mic.open = refuses(DENIED)
+    return askedFor(100)
+  },
+  'the microphone, held by another tab': () => {
+    mic.open = refuses(heldElsewhere())
     return askedFor(100)
   },
   'the microphone, failed without a word': () => {

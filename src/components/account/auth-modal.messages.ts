@@ -82,6 +82,9 @@ const EN = {
   creating: 'Creating account…',
   signingIn: 'Signing in…',
   checking: 'Checking…',
+  // In the corner of the page, once the new account is there and the window is
+  // gone.
+  created: 'Account created. Your progress is now synced.',
   // Under the button, the way to the other form.
   newHere: 'New to MercuryPitch? {create}',
   createOne: 'Create an account',

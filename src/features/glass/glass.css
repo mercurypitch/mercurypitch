@@ -158,6 +158,10 @@ body {
 .glass-panel.glass-panel-clear h2 {
   text-shadow: 0 1px 18px rgba(9, 7, 20, 0.9);
 }
+/* A title that takes the whole line ends before the round "i" in the corner. */
+.glass-panel-clear > .glass-info + h2 {
+  padding-inline: 16px;
+}
 
 /* Floating HUD chips (artifact style) under the stage. */
 .glass-chips {

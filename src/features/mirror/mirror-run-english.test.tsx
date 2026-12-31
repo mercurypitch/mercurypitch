@@ -96,6 +96,11 @@ const SAID: Record<RunScreen, readonly string[]> = {
     'Microphone access was denied. Allow microphone access in your browser to continue.',
     ...REFUSED,
   ],
+  'the microphone, held by another tab': [
+    ...ASKED,
+    'Another Mercury Pitch tab is using your microphone. Close that tab, then try again.',
+    ...REFUSED,
+  ],
   'the microphone, failed without a word': [
     ...ASKED,
     'Microphone access was denied. Allow mic access to continue.',

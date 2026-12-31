@@ -138,8 +138,10 @@ interface MicTrouble {
 /** What the panel says of it: the error's own words, or the room's where it
  *  has none. */
 function micTroubleLine({ error, at }: MicTrouble): string {
-  const message = (error as MicError | null)?.message
-  if (message !== undefined && message !== '') return message
+  const own = error as MicError | null
+  // The app has a button that brings it over. This page has none.
+  if (own?.kind === 'held-elsewhere') return MIC_PANEL.otherTab
+  if (own?.message !== undefined && own.message !== '') return own.message
   return at === 'start' ? MIC_PANEL.denied : MIC_PANEL.notOpened
 }
 

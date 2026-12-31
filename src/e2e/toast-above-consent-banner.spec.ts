@@ -26,7 +26,7 @@ const BANNER_SPACE = 176
 
 test.use({ viewport: { width: 390, height: 844 } })
 
-async function raiseGoogleFailureToast(page: Page): Promise<void> {
+async function raiseCanceledSignInToast(page: Page): Promise<void> {
   await page.addInitScript(() => {
     ;(window as unknown as Record<string, unknown>).E2E_TEST_MODE = true
     // The return counts only for the browser that started it
@@ -55,9 +55,9 @@ async function standInForBanner(page: Page, space: number): Promise<void> {
 test('a toast raised while the consent banner is open stands clear of it @smoke', async ({
   page,
 }) => {
-  await raiseGoogleFailureToast(page)
+  await raiseCanceledSignInToast(page)
   const toast = page.getByRole('alert').filter({
-    hasText: 'Google sign-in failed',
+    hasText: 'Google sign-in was canceled',
   })
   await expect(toast).toBeVisible()
 
@@ -74,9 +74,9 @@ test('a toast raised while the consent banner is open stands clear of it @smoke'
 test('with no banner, toasts keep their place just above the tab bar', async ({
   page,
 }) => {
-  await raiseGoogleFailureToast(page)
+  await raiseCanceledSignInToast(page)
   const toast = page.getByRole('alert').filter({
-    hasText: 'Google sign-in failed',
+    hasText: 'Google sign-in was canceled',
   })
   await expect(toast).toBeVisible()
 

@@ -113,19 +113,27 @@ describe('a Google return landing here', () => {
   })
 
   it('says why a Google sign-in failed', () => {
-    harness.result = { ok: false, error: 'that sign-in link expired.' }
+    harness.result = {
+      ok: false,
+      code: 'expired_state',
+      error: 'that sign-in link expired. Please try signing in again.',
+    }
     takeGoogleLanding()
     render(() => <MirrorAccountHost />)
 
     expect(showNotification).toHaveBeenCalledWith(
-      'Google sign-in failed: that sign-in link expired.',
+      'Google sign-in failed: that sign-in link expired. Please try signing in again.',
       'error',
     )
     expect(syncPromoClaims).not.toHaveBeenCalled()
   })
 
   it('says a sign-in canceled at Google in plain words, not its code', () => {
-    harness.result = { ok: false, error: 'access_denied' }
+    harness.result = {
+      ok: false,
+      code: 'access_denied',
+      error: 'access_denied',
+    }
     takeGoogleLanding()
     render(() => <MirrorAccountHost />)
 

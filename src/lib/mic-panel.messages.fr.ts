@@ -34,6 +34,8 @@ export const MESSAGES = registerCatalog('i18n:mic-panel.fr', {
   denied:
     'L’accès au micro a été refusé. Autorise-\u2060le pour\u00a0continuer.',
   notOpened: 'Ce micro n’a pas pu s’ouvrir.',
+  otherTab:
+    'Un autre onglet de Mercury Pitch utilise ton micro. Ferme cet onglet, puis\u00a0réessaie.',
   tryAgain: 'Réessayer',
   backToStart: 'Retour au début',
 } satisfies Translation<MicPanelMessages>)
