@@ -11430,3 +11430,14 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1887 MERGED: main = e7ba2cc5d34c6f6b3745bc611f694da3ea2d9a0a (tree 12298b142bd2e1e2bf73956270c4f34fcb6e95fb, as computed). Worktree web-38, its branch and its builds (2.8 GB) removed; shots and tools of web-38 kept (the translators use tools/walk.mjs).
 - #1888 = Voice Mirror's English in messages, 09cc63ceb21141be423da3b0f17b15ca69578153 on e7ba2cc5d, subscribed. After the merge: worktree web-33 and its branch, web-33/shots.
 - Main's PR Gate: 52982788948 on 2aaa4805f still runs (expected red: the old intro test), 52987609903 on 4241e4f37 was cancelled by the newer one, 52989233834 on 4a1e1a04a waits: the first that can be green.
+
+## Thu 31 Dec, 15:40 UTC: the shared microphone module gets a pull request of its own
+- The writer in glass-five has handed over step 0: cb75654a6868c8a51113776d7cc51fdf0448baed (base 46c97dc71): src/lib/mic-panel.messages.ts (MIC_PANEL, 13 messages), reviewed line by line: no fault.
+- Worktree /home/user/wt/mic-panel, branch feat/web-i18n-mic-panel at that commit; gates run (lane a: b7kvip00a; b and c: bufda5i6e; results web-gates/mic-panel/). Text: mic-panel/PR-BODY.md (@@CHECKS@@ open), merge-message.txt. First paint measured by me: glass +211 bytes (28,851 left), the Mirror's four +322 (21,638 left), no other page.
+- After #1888's merge: main's tree must equal 46c97dc71^{tree}; then commit-tree cb75654a6^{tree} -p <main>, push, pull request, merge. Then tell the writer in glass-five to rebase (their first commit falls away) and start Voice Mirror's five languages from main.
+
+## Thu 31 Dec, 15:58 UTC: #1888 merged (Voice Mirror), the shared microphone module is #1889
+- #1888 MERGED: main = 33f1e91fe376e6b8df507813bb5a59b758a76f9d (tree cbaf746551701fbc067bbf2695b9875f3b42b5e1 = the tree of refs/keep/first-doors-stack). Worktree web-33 and its branch removed; web-33/{shots,tools} kept for the translator (tools/shots.mjs).
+- #1889 = the shared microphone module, 0b60d3d863bca6f6d40a5062fba1fbc86eee090a on 33f1e91fe, subscribed, waiter ba69nyn8a. Gates on cb75654a6 (same change): validate, i18n 282, tsc, related 384 in 20 files, app check, store build, appcat 77, lint 10 files, app's suite 4,338 of 4,341 (the known three), browser specs 40 of 40; first paint glass 278,349, Mirror 331,642. Merge text mic-panel/merge-message.txt.
+- Both writers it concerns have been told (glass-five: rebase --onto main without the first commit; web-language: main holds the three doors).
+- After #1889: start Voice Mirror's five languages from main as soon as a writer's place is free, then signing in, then part 1.
