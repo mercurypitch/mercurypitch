@@ -8,19 +8,12 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
-import type { FxSettings } from './fx-rack'
+import { VOICE_FX } from '@/lib/voice-fx.messages'
+import type { FxPresetName, FxSettings } from './fx-rack'
 import { FX_PRESETS, presetNameFor } from './fx-rack'
+import { GLASS_EFFECTS } from './glass-effects.messages'
 
-interface SliderSpec {
-  key: keyof FxSettings
-  label: string
-}
-
-const SLIDERS: readonly SliderSpec[] = [
-  { key: 'echo', label: 'Echo' },
-  { key: 'reverb', label: 'Reverb' },
-  { key: 'hall', label: 'Hall' },
-]
+const SLIDERS: readonly (keyof FxSettings)[] = ['echo', 'reverb', 'hall']
 
 export const FxRackPanel: Component<{
   settings: FxSettings
@@ -31,44 +24,49 @@ export const FxRackPanel: Component<{
   showMonitor: boolean
   monitorOn: boolean
   monitorConfirming: boolean
-  monitorNotice: string | null
+  /** The room put the monitor off by itself, because it fed back. */
+  monitorFedBack: boolean
   onMonitorToggle: () => void
   onMonitorConfirm: () => void
   onMonitorCancel: () => void
 }> = (props) => {
-  const activePreset = (): string | null => presetNameFor(props.settings)
+  const activePreset = (): FxPresetName | null => presetNameFor(props.settings)
 
   const setValue = (key: keyof FxSettings, value: number): void => {
     props.onChange({ ...props.settings, [key]: value })
   }
 
   return (
-    <aside class="glass-fx" aria-label="Voice effects">
-      <p class="glass-fx-title">Your room</p>
+    <aside class="glass-fx" aria-label={GLASS_EFFECTS.panel}>
+      <p class="glass-fx-title">{GLASS_EFFECTS.title}</p>
       <For each={SLIDERS}>
         {(slider) => (
           <label class="glass-fx-row">
-            <span class="glass-fx-label">{slider.label}</span>
+            <span class="glass-fx-label">{VOICE_FX.slider(slider)}</span>
             <input
               class="glass-slider"
               type="range"
               min="0"
               max="100"
               step="1"
-              value={props.settings[slider.key]}
+              value={props.settings[slider]}
               style={{
-                '--fill': `${props.settings[slider.key]}%`,
+                '--fill': `${props.settings[slider]}%`,
               }}
               onInput={(event) =>
-                setValue(slider.key, Number(event.currentTarget.value))
+                setValue(slider, Number(event.currentTarget.value))
               }
               onChange={() => props.onCommit(props.settings)}
             />
-            <span class="glass-fx-value">{props.settings[slider.key]}</span>
+            <span class="glass-fx-value">{props.settings[slider]}</span>
           </label>
         )}
       </For>
-      <div class="glass-fx-presets" role="group" aria-label="Effect presets">
+      <div
+        class="glass-fx-presets"
+        role="group"
+        aria-label={GLASS_EFFECTS.presets}
+      >
         <For each={FX_PRESETS}>
           {(preset) => (
             <button
@@ -81,7 +79,7 @@ export const FxRackPanel: Component<{
                 props.onCommit(preset.settings)
               }}
             >
-              {preset.name}
+              {VOICE_FX.preset(preset.name)}
             </button>
           )}
         </For>
@@ -99,32 +97,30 @@ export const FxRackPanel: Component<{
                 aria-pressed={props.monitorOn}
                 onClick={() => props.onMonitorToggle()}
               >
-                Hear yourself live {props.monitorOn ? 'on' : 'off'}
+                {GLASS_EFFECTS.live(props.monitorOn ? 'on' : 'off')}
               </button>
             }
           >
-            <p class="glass-fx-confirm">
-              Speakers would feed back. Headphones only.
-            </p>
+            <p class="glass-fx-confirm">{GLASS_EFFECTS.speakers}</p>
             <div class="glass-fx-confirm-actions">
               <button
                 type="button"
                 class="glass-fx-pill on"
                 onClick={() => props.onMonitorConfirm()}
               >
-                I'm wearing headphones
+                {GLASS_EFFECTS.headphones}
               </button>
               <button
                 type="button"
                 class="glass-fx-pill"
                 onClick={() => props.onMonitorCancel()}
               >
-                Cancel
+                {GLASS_EFFECTS.cancel}
               </button>
             </div>
           </Show>
-          <Show when={props.monitorNotice}>
-            <p class="glass-fx-notice">{props.monitorNotice}</p>
+          <Show when={props.monitorFedBack}>
+            <p class="glass-fx-notice">{GLASS_EFFECTS.fedBack}</p>
           </Show>
         </div>
       </Show>

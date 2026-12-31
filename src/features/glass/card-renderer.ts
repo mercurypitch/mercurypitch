@@ -11,6 +11,8 @@
 
 import type { CardFormat } from '@/features/mirror/card-renderer'
 import { generateFracture, mulberry32, polyCentroid, } from '@/lib/glass/fracture'
+import { centSign, formatFixed, formatHundredths } from '@/lib/i18n/format'
+import { GLASS_CARD } from './glass-card.messages'
 
 // Two surfaces, two strings — the same split the mirror card makes, for the
 // same reasons. Drawn on the card the URL is read and then typed, so it stays
@@ -31,9 +33,9 @@ const SHARE_URL =
 /** Share text for a shatter card, which reads differently depending on
  *  whether the glass actually broke. */
 export function glassShareText(shattered: boolean): string {
-  return shattered
-    ? `I shattered it: ${SHARE_URL}`
-    : `The glass is still standing… for now. ${SHARE_URL}`
+  return GLASS_CARD.shareText(shattered ? 'broke' : 'held', {
+    link: SHARE_URL,
+  })
 }
 
 export interface ShatterCardInput {
@@ -48,6 +50,32 @@ export interface ShatterCardInput {
   sinceLine: string | null
   /** The run's burst seed — the card shows THIS break. */
   seed: number
+}
+
+/** The card's largest line: on which rep the glass broke, or that it held. */
+function headline(shatterRep: number | null): string {
+  if (shatterRep === null) return GLASS_CARD.held
+  return shatterRep === 1
+    ? GLASS_CARD.firstTry
+    : GLASS_CARD.onRep({ rep: shatterRep })
+}
+
+/** The session's figures, those that were measured. */
+function figures(input: ShatterCardInput): string[] {
+  const shown = [GLASS_CARD.reps(input.reps)]
+  if (input.bestLockSec >= 0.05) {
+    shown.push(GLASS_CARD.lock({ seconds: formatFixed(input.bestLockSec, 1) }))
+  }
+  if (input.precisionCents !== null) {
+    shown.push(`±${input.precisionCents}${centSign()}`)
+  }
+  const resonance = Math.max(0, Math.min(1, input.peakResonance))
+  shown.push(
+    GLASS_CARD.resonance({
+      percent: formatHundredths(Math.round(resonance * 100)),
+    }),
+  )
+  return shown
 }
 
 const GOLD = '#ffe9a8'
@@ -93,7 +121,8 @@ export function renderShatterCard(
   const wMercury = ctx.measureText('Mercury').width
   const wPitch = ctx.measureText('Pitch').width
   ctx.font = '600 26px system-ui, sans-serif'
-  const wTail = ctx.measureText('  GLASS').width
+  const tail = `  ${GLASS_CARD.name}`
+  const wTail = ctx.measureText(tail).width
   const total = wMercury + wPitch + wTail
   let penX = cx - total / 2
   ctx.textAlign = 'left'
@@ -110,7 +139,7 @@ export function renderShatterCard(
   penX += wPitch
   ctx.font = '600 26px system-ui, sans-serif'
   ctx.fillStyle = CHROME
-  ctx.fillText('  GLASS', penX, wordmarkY)
+  ctx.fillText(tail, penX, wordmarkY)
   ctx.textAlign = 'center'
 
   // The pane, frozen mid-burst (or intact when it held).
@@ -142,30 +171,14 @@ export function renderShatterCard(
   const textTop = paneY + paneH + (format === 'story' ? 110 : 84)
   ctx.font = '700 72px system-ui, sans-serif'
   ctx.fillStyle = STARLIGHT
-  ctx.fillText(
-    shattered
-      ? input.shatterRep === 1
-        ? 'SHATTERED, FIRST TRY'
-        : `SHATTERED ON REP ${input.shatterRep}`
-      : 'THE GLASS HELD, THIS TIME',
-    cx,
-    textTop,
-  )
+  ctx.fillText(headline(input.shatterRep), cx, textTop)
   ctx.font = '600 40px system-ui, sans-serif'
   ctx.fillStyle = GOLD
-  ctx.fillText(`at ${input.targetLabel}`, cx, textTop + 58)
+  ctx.fillText(GLASS_CARD.at({ note: input.targetLabel }), cx, textTop + 58)
 
-  const stats: string[] = []
-  stats.push(`${input.reps} rep${input.reps === 1 ? '' : 's'}`)
-  if (input.bestLockSec >= 0.05)
-    stats.push(`lock ${input.bestLockSec.toFixed(1)}s`)
-  if (input.precisionCents !== null) stats.push(`±${input.precisionCents}¢`)
-  stats.push(
-    `resonance ${Math.round(Math.max(0, Math.min(1, input.peakResonance)) * 100)}%`,
-  )
   ctx.font = '500 38px system-ui, sans-serif'
   ctx.fillStyle = 'rgba(244, 248, 253, 0.82)'
-  ctx.fillText(stats.join('  ·  '), cx, textTop + 128)
+  ctx.fillText(figures(input).join('  ·  '), cx, textTop + 128)
 
   if (input.sinceLine !== null) {
     ctx.font = '500 32px system-ui, sans-serif'

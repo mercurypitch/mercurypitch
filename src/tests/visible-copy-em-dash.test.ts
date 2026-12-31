@@ -1,6 +1,6 @@
 // ============================================================
-// No em dash in the copy of the Ear Lab, the Ear Quiz, Home, Voice Mirror, the
-// karaoke playlist overlay, the plan and the feedback survey
+// No em dash in the copy of the Ear Lab, the Ear Quiz, Home, Voice Mirror, Break
+// a glass, the karaoke playlist overlay, the plan and the feedback survey
 // ============================================================
 //
 // The owner's product voice keeps the em dash out of visible English: a full
@@ -16,7 +16,9 @@
 // there, so each one is swept as it lands. The Ear Quiz was written without a
 // dash, and its folder is read in full. The feedback survey's modal
 // joined when it was cut down to one question: its Skip button's tooltip kept
-// its words and gave up the dash.
+// its words and gave up the dash. The glass room had given up its dashes
+// before (GlassApp.copy.test.tsx) and joined as its words moved into messages
+// modules, which say what only a singer who got that far would read.
 //
 // It reads the source rather than a rendered screen, because most of these
 // lines appear only after a sung take or a finished session. The TypeScript
@@ -43,6 +45,9 @@ const SWEPT: readonly (readonly [string, string])[] = [
   ['Voice Mirror', 'src/features/mirror'],
   ['Voice Mirror', 'src/lib/mirror/cosmic-melodies.ts'],
   ['Voice Mirror', 'src/features/community/ProfileView.tsx'],
+  ['Break a glass', 'src/features/glass'],
+  ['Break a glass', 'src/lib/glass'],
+  ['Break a glass', 'src/lib/voice-fx.messages.ts'],
   ['the karaoke playlist overlay', 'src/components/KaraokePlaylistOverlay.tsx'],
   ['the plan', 'src/features/plan'],
   ['the feedback survey', 'src/components/UserSurveyModal.tsx'],
