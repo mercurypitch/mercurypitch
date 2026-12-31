@@ -120,7 +120,13 @@ function refusesTap(): boolean {
 }
 
 function send(msg: GamesClientMessage): void {
-  if (!refusesTap()) connection?.send(msg)
+  if (!refusesTap()) {
+    connection?.send(msg)
+    return
+  }
+  // Nothing went out, so the lobby must not wait for the room to answer it.
+  dropPendingSelection()
+  endPendingAdd()
 }
 
 /** The room while this phone sets it up, otherwise null. */
