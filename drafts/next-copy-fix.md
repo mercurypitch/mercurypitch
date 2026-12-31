@@ -148,3 +148,21 @@ Each of these is English on main; the translations already say it right.
 - `RevealCard.tsx` keeps two English lines in the code for `?mode=lenticular`.
 - A take kept from before keeps its change line as a finished sentence, in the language of its day (it is stored so).
 
+
+## 11b. Break a glass's English, seen by its translator (31 December), not touched
+
+- `glass-room.heardHow` "Getting used to your voice IS the exercise. Shape the room with the sliders." has one row and is cut on every phone; `gapHow` and `rest` are cut at 360 and 320 px. Shorter English would cure all three.
+- `glass-room.rest` "Rest your voice a moment" stands on the screen from round 7 on WHILE one sings, so nobody can follow it there. The languages say "take care of your voice". If a real break is meant, it belongs in the pause.
+- `glass-landing.lead` "This mirror rings …" and `hearHow` "dances in the mirror": the room has a glass, the mirror is the next page.
+- `glass-results.precision` "Precision" over `±10 ¢`: more precision is better, more cents are worse. "Average offset" would be true.
+- `glass-since` writes a loss as `-1.2 s` with a hyphen, beside `−69 ¢` with a minus sign. "Since Tue" names a weekday though the last visit may be weeks ago.
+- `glass-takes.notKept` "before leaving Glass": a name nobody has read yet. `glass-takes.play` "Pause take": the second tap stops the take and sets it back to its start (`stopTakePlayback`).
+- `mic-errors.switched` "The input changed before it opened.": "input" is a word of the settings.
+- The badge on a take's small card runs under the card's cross on a wide screen ("Shattered" by 29 px). `slowSave` beside the card runs over the edge at 320 px. Both need a style.
+- The store buttons are pictures with English words (`public/stores`): each language needs its own when the shops open.
+
+## 15. Signing in's English, seen by its translator (31 December), not touched
+
+- `EMAIL_CONFIRMATION.sent` ends with a period and `VERIFY_EMAIL.sent` does not. "That was cancelled." (`WEBAUTHN.cancelled`) is British beside "Google sign-in was canceled.".
+- At 320 px the notice "Can't reach Mercury Pitch's servers from this network" covers the sign-in window's own error.
+- **"Google sign-in failed: access_denied"** still stands in the Night rooms after a Cancel on Google's page (`DrumNightAccount.tsx:54`, `GuitarNightAccount.tsx:51`, `KaraokeAccount.tsx:34`). The app's page and the small pages say "Google sign-in was canceled." with my change of the five small gaps: `googleReturnLine` of `src/lib/google-return-line.ts` can take these three places too.
