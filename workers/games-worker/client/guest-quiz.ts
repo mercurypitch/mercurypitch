@@ -2,6 +2,7 @@
 // Phone Quiz controller — Flavor picker, Host setup, 5 formats, Shop & Krađa
 // ============================================================
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import { localizedTeamName, quizTopicsForPack, } from '../games/quiz/content-packs'
@@ -265,10 +266,10 @@ function renderQuizHostSetup(room: PublicRoomState): string {
       <details class="fold" data-fold="quiz-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(copy.quiz.customQuestionTitle)} (${cfg.customQuestions.length})</summary>
         <div style="margin-top:0.6rem">
-          <input id="quiz-custom-prompt" type="text" maxlength="200" placeholder="${escapeHtml(copy.quiz.customPromptPlaceholder)}" />
-          <input id="quiz-custom-answer" type="text" maxlength="80" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customAnswerPlaceholder)}" />
-          <input id="quiz-custom-wrong" type="text" maxlength="200" style="margin-top:0.45rem" placeholder="${escapeHtml(c.wrongPh)}" />
-          <input id="quiz-custom-hint" type="text" maxlength="140" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customHintPlaceholder)}" />
+          <input id="quiz-custom-prompt" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizPrompt}" placeholder="${escapeHtml(copy.quiz.customPromptPlaceholder)}" />
+          <input id="quiz-custom-answer" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizAnswerText}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customAnswerPlaceholder)}" />
+          <input id="quiz-custom-wrong" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizOption * 3}" style="margin-top:0.45rem" placeholder="${escapeHtml(c.wrongPh)}" />
+          <input id="quiz-custom-hint" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizHint}" style="margin-top:0.45rem" placeholder="${escapeHtml(copy.quiz.customHintPlaceholder)}" />
           <button type="button" class="secondary" data-act="add-quiz-custom">${escapeHtml(copy.quiz.addCustomQuestion)}</button>
           ${customItems !== '' ? `<ul class="custom-list">${customItems}</ul>` : ''}
         </div>
@@ -389,7 +390,7 @@ function renderAnswerInputs(
   return `
     <div class="quiz-type-wrap">
       ${mine.letterMask !== null ? `<div class="letter-mask-box">${escapeHtml(mine.letterMask)}</div>` : ''}
-      <input id="quiz-type-input" type="text" maxlength="80" autocomplete="off" placeholder="${escapeHtml(copy.quiz.typePlaceholder)}" />
+      <input id="quiz-type-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizTypedAnswer}" autocomplete="off" placeholder="${escapeHtml(copy.quiz.typePlaceholder)}" />
       <button type="button" class="primary" data-quiz-submit="type">${escapeHtml(copy.quiz.submitAnswer)}</button>
     </div>`
 }

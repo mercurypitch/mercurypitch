@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeEstimateBounds, normalizePackSlug, parsePartyPackImportJson, parsePartyPackWrite, parseSchemaVersionParam, PARTY_GAME_PACKS_SCHEMA_VERSION, sanitizePartyPackItems, serializePartyPackExport, } from '@/lib/party-game-packs'
+import { computeEstimateBounds, normalizePackSlug, parsePartyPackImportJson, parsePartyPackWrite, parseSchemaVersionParam, PARTY_GAME_PACKS_SCHEMA_VERSION, PARTY_PACK_TEXT_LIMITS, sanitizePartyPackItems, serializePartyPackExport, } from '@/lib/party-game-packs'
 
 describe('party-game-packs codec', () => {
   it('normalizes Croatian diacritics and punctuation into clean URL slugs', () => {
@@ -228,5 +228,83 @@ describe('party-game-packs codec', () => {
       expect(parsed.draft.slug).toBe('ljetna-debata')
       expect(parsed.draft.items).toHaveLength(1)
     }
+  })
+
+  it('preserves generous lifted text limits for quiz and debate items and clamps only above them', () => {
+    const longPrompt = 'P'.repeat(PARTY_PACK_TEXT_LIMITS.quizPrompt)
+    const longHint = 'H'.repeat(PARTY_PACK_TEXT_LIMITS.quizHint)
+    const longExpl = 'E'.repeat(PARTY_PACK_TEXT_LIMITS.quizExplanation)
+    const longAnswer = 'A'.repeat(PARTY_PACK_TEXT_LIMITS.quizAnswerText)
+    const longOption = 'O'.repeat(PARTY_PACK_TEXT_LIMITS.quizOption)
+    const longUnit = 'U'.repeat(PARTY_PACK_TEXT_LIMITS.quizUnit)
+    const longTitle = 'T'.repeat(PARTY_PACK_TEXT_LIMITS.title)
+    const longDesc = 'D'.repeat(PARTY_PACK_TEXT_LIMITS.description)
+
+    const write = parsePartyPackWrite({
+      gameId: 'quiz',
+      locale: 'hr',
+      title: `${longTitle}EXTRA`,
+      description: `${longDesc}EXTRA`,
+      items: [
+        {
+          id: 'q-type',
+          kind: 'type',
+          prompt: `${longPrompt}EXTRA`,
+          answerText: `${longAnswer}EXTRA`,
+          hint: `${longHint}EXTRA`,
+          explanation: `${longExpl}EXTRA`,
+        },
+        {
+          id: 'q-choice',
+          kind: 'choice',
+          prompt: longPrompt,
+          options: [`${longOption}EXTRA`, 'B'],
+          correctIndex: 0,
+        },
+        {
+          id: 'q-est',
+          kind: 'estimate',
+          prompt: longPrompt,
+          answer: 1991,
+          unit: `${longUnit}EXTRA`,
+        },
+      ],
+    })
+    expect(write.ok).toBe(true)
+    if (write.ok) {
+      expect(write.value.title).toHaveLength(PARTY_PACK_TEXT_LIMITS.title)
+      expect(write.value.description).toHaveLength(
+        PARTY_PACK_TEXT_LIMITS.description,
+      )
+      const [qType, qChoice, qEst] = write.value.items
+      expect(qType).toMatchObject({
+        prompt: longPrompt,
+        answerText: longAnswer,
+        hint: longHint,
+        explanation: longExpl,
+      })
+      expect(qChoice).toMatchObject({ options: [longOption, 'B'] })
+      expect(qEst).toMatchObject({ unit: longUnit })
+    }
+
+    const longStmt = 'S'.repeat(PARTY_PACK_TEXT_LIMITS.debateStatement)
+    const longStance = 'X'.repeat(PARTY_PACK_TEXT_LIMITS.debateStance)
+    const longDebateHint = 'N'.repeat(PARTY_PACK_TEXT_LIMITS.debateHint)
+    const debateItems = sanitizePartyPackItems('debate', [
+      {
+        id: 'd-long',
+        statement: `${longStmt}EXTRA`,
+        stanceA: `${longStance}EXTRA`,
+        stanceB: `${longStance}EXTRA`,
+        hintsA: [`${longDebateHint}EXTRA`],
+      },
+    ])
+    expect(debateItems).toHaveLength(1)
+    expect(debateItems[0]).toMatchObject({
+      statement: longStmt,
+      stanceA: longStance,
+      stanceB: longStance,
+      hintsA: [longDebateHint],
+    })
   })
 })

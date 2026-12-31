@@ -11,6 +11,23 @@ export const MAX_PARTY_PACK_SCHEMA_VERSION = 99
 export const MAX_PARTY_PACK_ITEMS = 100
 export const MAX_PARTY_COLLECTION_ITEMS = 50
 
+export const PARTY_PACK_TEXT_LIMITS = {
+  title: 120,
+  description: 600,
+  slug: 64,
+  id: 64,
+  quizPrompt: 500,
+  quizOption: 300,
+  quizAnswerText: 240,
+  quizTypedAnswer: 160,
+  quizUnit: 48,
+  quizHint: 400,
+  quizExplanation: 720,
+  debateStatement: 450,
+  debateStance: 150,
+  debateHint: 400,
+} as const
+
 export const PUBLIC_GAME_PACKS_PATH = '/api/games/packs'
 export const ADMIN_GAME_PACKS_PATH = '/api/admin/game-packs'
 
@@ -152,7 +169,7 @@ export function normalizePackSlug(raw: unknown, fallback = 'pack'): string {
   const cleaned = ascii
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 64)
+    .slice(0, PARTY_PACK_TEXT_LIMITS.slug)
     .replace(/-+$/g, '')
   return cleaned !== '' ? cleaned : 'pack'
 }
@@ -213,7 +230,7 @@ function sanitizeEstimateQuizItem(
     ...base,
     kind: 'estimate',
     answer,
-    unit: cleanStr(r.unit, 24),
+    unit: cleanStr(r.unit, PARTY_PACK_TEXT_LIMITS.quizUnit),
     min,
     max,
   }
@@ -235,7 +252,7 @@ function sanitizeChoiceQuizItem(
   const opts: string[] = []
   let mappedCorrect = -1
   for (let i = 0; i < r.options.length && opts.length < need; i += 1) {
-    const val = cleanStr(r.options[i], 120)
+    const val = cleanStr(r.options[i], PARTY_PACK_TEXT_LIMITS.quizOption)
     if (val === '') continue
     if (i === rawCi) mappedCorrect = opts.length
     opts.push(val)
@@ -249,7 +266,7 @@ export function sanitizePartyQuizItem(
   fallbackId: string,
 ): PartyPackQuizItem | null {
   if (!isRecord(raw)) return null
-  const prompt = cleanStr(raw.prompt, 200)
+  const prompt = cleanStr(raw.prompt, PARTY_PACK_TEXT_LIMITS.quizPrompt)
   if (prompt.length < 4) return null
   const kindRaw = raw.kind
   const kind: PartyPackQuizKind =
@@ -257,13 +274,19 @@ export function sanitizePartyQuizItem(
       ? kindRaw
       : 'choice'
   const base = {
-    id: cleanStr(raw.id, 64) || fallbackId,
+    id: cleanStr(raw.id, PARTY_PACK_TEXT_LIMITS.id) || fallbackId,
     prompt,
-    hint: cleanStr(raw.hint, 140),
-    explanation: cleanStr(raw.explanation, 240),
+    hint: cleanStr(raw.hint, PARTY_PACK_TEXT_LIMITS.quizHint),
+    explanation: cleanStr(
+      raw.explanation,
+      PARTY_PACK_TEXT_LIMITS.quizExplanation,
+    ),
   }
   if (kind === 'type') {
-    const answerText = cleanStr(raw.answerText, 80)
+    const answerText = cleanStr(
+      raw.answerText,
+      PARTY_PACK_TEXT_LIMITS.quizAnswerText,
+    )
     return answerText === '' ? null : { ...base, kind, answerText }
   }
   if (kind === 'estimate') return sanitizeEstimateQuizItem(raw, base)
@@ -273,7 +296,7 @@ export function sanitizePartyQuizItem(
 function cleanDebateHints(val: unknown): string[] | undefined {
   if (!Array.isArray(val)) return undefined
   const out = val
-    .map((h) => cleanStr(h, 140))
+    .map((h) => cleanStr(h, PARTY_PACK_TEXT_LIMITS.debateHint))
     .filter((h) => h !== '')
     .slice(0, 3)
   return out.length > 0 ? out : undefined
@@ -284,11 +307,16 @@ export function sanitizePartyDebateItem(
   fallbackId: string,
 ): PartyPackDebateItem | null {
   if (!isRecord(raw)) return null
-  const statement = cleanStr(raw.statement, 180)
+  const statement = cleanStr(
+    raw.statement,
+    PARTY_PACK_TEXT_LIMITS.debateStatement,
+  )
   if (statement.length < 6) return null
-  const id = cleanStr(raw.id, 64) || fallbackId
-  const stanceA = cleanStr(raw.stanceA, 60) || 'FOR'
-  const stanceB = cleanStr(raw.stanceB, 60) || 'AGAINST'
+  const id = cleanStr(raw.id, PARTY_PACK_TEXT_LIMITS.id) || fallbackId
+  const stanceA =
+    cleanStr(raw.stanceA, PARTY_PACK_TEXT_LIMITS.debateStance) || 'FOR'
+  const stanceB =
+    cleanStr(raw.stanceB, PARTY_PACK_TEXT_LIMITS.debateStance) || 'AGAINST'
   const hintsA = cleanDebateHints(raw.hintsA)
   const hintsB = cleanDebateHints(raw.hintsB)
   return {
@@ -366,11 +394,14 @@ export function parsePartyPackWrite(
   if (locale === null) {
     return { ok: false, error: 'locale must be "hr" or "en"' }
   }
-  const title = cleanStr(raw.title, 80)
+  const title = cleanStr(raw.title, PARTY_PACK_TEXT_LIMITS.title)
   if (title.length < 2) {
     return { ok: false, error: 'title must be at least 2 characters' }
   }
-  const description = cleanStr(raw.description, 240)
+  const description = cleanStr(
+    raw.description,
+    PARTY_PACK_TEXT_LIMITS.description,
+  )
   const schemaVersion = parseWriteSchemaVersion(raw.schemaVersion)
   if (schemaVersion === null) {
     return {
@@ -448,9 +479,12 @@ export function parsePartyPackImportJson(
     return { ok: false, error: 'Missing gameId ("quiz" or "debate")' }
   }
   const title =
-    cleanStr(parsed.title, 80) ||
+    cleanStr(parsed.title, PARTY_PACK_TEXT_LIMITS.title) ||
     (parsed.gameId === 'quiz' ? 'Imported Quiz Pack' : 'Imported Debate Pack')
-  const description = cleanStr(parsed.description, 240)
+  const description = cleanStr(
+    parsed.description,
+    PARTY_PACK_TEXT_LIMITS.description,
+  )
   const locale: PartyPackLocale = isPartyPackLocale(parsed.locale)
     ? parsed.locale
     : 'hr'

@@ -2,6 +2,7 @@
 // Games platform protocol — WebSocket frames between GameRoom, TV, and phones
 // ============================================================
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import type { PartyThemeId } from '../../party-shared/src/themes'
 import type { DebateConfig, DebatePersonaId, DebateSide, PublicDebateView, ReactionKind, } from '../games/debate/types'
 import type { CustomQuizQuestionKind, PublicQuizView, QuizConfig, QuizFlavorId, QuizPhase, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
@@ -12,8 +13,8 @@ export const GAMES_LIMITS = {
   maxGuests: 20,
   maxNameLength: 24,
   maxCustomPrompts: 50,
-  maxPromptLength: 180,
-  maxStanceLength: 60,
+  maxPromptLength: PARTY_PACK_TEXT_LIMITS.debateStatement,
+  maxStanceLength: PARTY_PACK_TEXT_LIMITS.debateStance,
 } as const
 
 export type GamesErrorCode =

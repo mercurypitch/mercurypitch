@@ -31,7 +31,7 @@ export interface PartyGamePacksContext {
 const ADMIN_ITEM_PREFIX = `${ADMIN_GAME_PACKS_PATH}/`
 const PUBLIC_CACHE = 'public, max-age=60, stale-while-revalidate=300'
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
-const MAX_PACK_BODY_BYTES = 256 * 1024
+const MAX_PACK_BODY_BYTES = 512 * 1024
 
 const COLUMNS =
   'id, slug, game_id, locale, title, description, schema_version, status, revision, items_json, published_at, created_at, updated_at, updated_by'

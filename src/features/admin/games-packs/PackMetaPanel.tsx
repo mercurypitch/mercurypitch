@@ -5,7 +5,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, on, Show } from 'solid-js'
 import type { PartyPackGameId, PartyPackLocale, PartyPackStatus, } from '@/lib/party-game-packs'
-import { normalizePackSlug, PARTY_GAME_PACKS_SCHEMA_VERSION, } from '@/lib/party-game-packs'
+import { normalizePackSlug, PARTY_GAME_PACKS_SCHEMA_VERSION, PARTY_PACK_TEXT_LIMITS, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 import { ErrorGlyph, focusFieldById, handleRadioKeyDown } from './LineFormLine'
 import lf from './LineFormLine.module.css'
@@ -94,7 +94,7 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
           id="admin-pack-title"
           class={styles.titleEdit}
           type="text"
-          maxlength={80}
+          maxlength={PARTY_PACK_TEXT_LIMITS.title}
           value={props.meta.title}
           placeholder="Pack title (e.g. Friday Pub Quiz #1)"
           aria-label="Pack title"
@@ -159,7 +159,7 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
             id="admin-pack-slug"
             class={styles.metaTechInput}
             type="text"
-            maxlength={64}
+            maxlength={PARTY_PACK_TEXT_LIMITS.slug}
             value={props.meta.slug}
             placeholder="pack-slug"
             aria-label="Unique slug"
@@ -216,7 +216,7 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
               id="admin-pack-desc"
               class={`${lf.lfInput} ${styles.descInput}`}
               type="text"
-              maxlength={240}
+              maxlength={PARTY_PACK_TEXT_LIMITS.description}
               value={props.meta.description}
               placeholder="Short notes or description (optional)"
               aria-label="Description"

@@ -8,6 +8,7 @@
 //   - Optional fields (hint, explanation, debate hints) tucked behind dashed chips
 //   - Field-scoped inline validation errors returned with field + focus target
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { escapeHtml } from '../../party-shared/client/dom'
 import type { CustomDebatePrompt } from '../games/debate/types'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, } from '../games/quiz/types'
@@ -215,7 +216,7 @@ function renderEstimateLinesHtml(
         <span class="lf-tag">${escapeHtml(c.estAns)}</span>
       </div>
       <div class="lf-slot is-side">
-        <input id="ci-est-unit" class="lf-input" type="text" maxlength="24" value="${escapeHtml(unit)}" placeholder="${escapeHtml(c.estUnitPh)}" aria-label="${escapeHtml(c.estUnit)}" />
+        <input id="ci-est-unit" class="lf-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizUnit}" value="${escapeHtml(unit)}" placeholder="${escapeHtml(c.estUnitPh)}" aria-label="${escapeHtml(c.estUnit)}" />
         <span class="lf-tag">${escapeHtml(c.estUnit)}</span>
       </div>
     </div>`
@@ -254,7 +255,7 @@ function renderChoiceLinesHtml(
     return `
       <div class="lf-opt-row ${isCorrect ? 'is-correct' : ''}" data-opt-slot="${i}">
         <button type="button" class="lf-opt-pick" data-pick-correct="${i}" aria-pressed="${String(isCorrect)}" aria-label="${escapeHtml(`${c.correctWord}: ${letter}`)}">${letter}</button>
-        <input id="ci-opt-${i}" class="lf-input lf-opt-input" type="text" maxlength="120" value="${escapeHtml(opts[i] ?? '')}" placeholder="${escapeHtml(`${word} ${letter}`)}" />
+        <input id="ci-opt-${i}" class="lf-input lf-opt-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizOption}" value="${escapeHtml(opts[i] ?? '')}" placeholder="${escapeHtml(`${word} ${letter}`)}" />
         <span class="lf-opt-badge">${escapeHtml(c.correctWord)}</span>
       </div>`
   }).join('')
@@ -280,8 +281,8 @@ function renderQuizOptionalLines(
       'optional',
       'hint',
       hintVal !== '',
-      `<div class="lf-row">
-        <input id="ci-hint" class="lf-input" type="text" maxlength="140" value="${escapeHtml(hintVal)}" placeholder="${escapeHtml(c.hintPh)}" aria-label="${escapeHtml(c.hintLabel)}" />
+      `<div class="lf-row lf-title-row">
+        <textarea id="ci-hint" class="lf-textarea" rows="1" maxlength="${PARTY_PACK_TEXT_LIMITS.quizHint}" placeholder="${escapeHtml(c.hintPh)}" aria-label="${escapeHtml(c.hintLabel)}">${escapeHtml(hintVal)}</textarea>
         <span class="lf-tag">${escapeHtml(c.hintLabel)}</span>
       </div>`,
       'lf-reveal',
@@ -292,8 +293,8 @@ function renderQuizOptionalLines(
       'optional',
       'note',
       explVal !== '',
-      `<div class="lf-row">
-        <input id="ci-expl" class="lf-input" type="text" maxlength="240" value="${escapeHtml(explVal)}" placeholder="${escapeHtml(c.explPh)}" aria-label="${escapeHtml(c.explLabel)}" />
+      `<div class="lf-row lf-title-row">
+        <textarea id="ci-expl" class="lf-textarea" rows="1" maxlength="${PARTY_PACK_TEXT_LIMITS.quizExplanation}" placeholder="${escapeHtml(c.explPh)}" aria-label="${escapeHtml(c.explLabel)}">${escapeHtml(explVal)}</textarea>
         <span class="lf-tag">${escapeHtml(c.explLabel)}</span>
       </div>`,
       'lf-reveal',
@@ -327,7 +328,7 @@ function renderQuizAnswerLines(
       'answer',
       ansText !== '',
       `<div class="lf-row">
-        <input id="ci-answer" class="lf-input" type="text" maxlength="80" value="${escapeHtml(ansText)}" placeholder="${escapeHtml(c.ansPh)}" aria-label="${escapeHtml(c.ansLabel)}" />
+        <input id="ci-answer" class="lf-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.quizAnswerText}" value="${escapeHtml(ansText)}" placeholder="${escapeHtml(c.ansPh)}" aria-label="${escapeHtml(c.ansLabel)}" />
         <span class="lf-tag">${escapeHtml(c.ansLabel)}</span>
       </div>`,
     )
@@ -363,7 +364,7 @@ export function renderQuizItemComposer(
     'question',
     promptVal.length >= 4,
     `<div class="lf-row lf-title-row">
-      <textarea id="ci-prompt" class="lf-textarea lf-title-input" rows="1" maxlength="200" placeholder="${escapeHtml(c.promptPh)}" aria-label="${escapeHtml(c.promptLabel)}">${escapeHtml(promptVal)}</textarea>
+      <textarea id="ci-prompt" class="lf-textarea lf-title-input" rows="1" maxlength="${PARTY_PACK_TEXT_LIMITS.quizPrompt}" placeholder="${escapeHtml(c.promptPh)}" aria-label="${escapeHtml(c.promptLabel)}">${escapeHtml(promptVal)}</textarea>
       <span class="lf-tag">${escapeHtml(c.promptLabel)}</span>
     </div>`,
   )
@@ -431,7 +432,7 @@ export function renderDebateItemComposer(
     'question',
     stmtVal.length >= 6,
     `<div class="lf-row lf-title-row">
-      <textarea id="ci-statement" class="lf-textarea lf-title-input" rows="1" maxlength="180" placeholder="${escapeHtml(c.stmtPh)}" aria-label="${escapeHtml(c.stmtLabel)}">${escapeHtml(stmtVal)}</textarea>
+      <textarea id="ci-statement" class="lf-textarea lf-title-input" rows="1" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStatement}" placeholder="${escapeHtml(c.stmtPh)}" aria-label="${escapeHtml(c.stmtLabel)}">${escapeHtml(stmtVal)}</textarea>
       <span class="lf-tag">${escapeHtml(c.stmtLabel)}</span>
     </div>`,
   )
@@ -442,11 +443,11 @@ export function renderDebateItemComposer(
     Boolean(stanceA || stanceB),
     `<div class="lf-twin">
       <div class="lf-slot">
-        <input id="ci-stance-a" class="lf-input" type="text" maxlength="60" value="${escapeHtml(stanceA)}" placeholder="${escapeHtml(c.stanceAPh)}" aria-label="${escapeHtml(c.stanceALabel)}" />
+        <input id="ci-stance-a" class="lf-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" value="${escapeHtml(stanceA)}" placeholder="${escapeHtml(c.stanceAPh)}" aria-label="${escapeHtml(c.stanceALabel)}" />
         <span class="lf-tag">${escapeHtml(c.stanceALabel)}</span>
       </div>
       <div class="lf-slot">
-        <input id="ci-stance-b" class="lf-input" type="text" maxlength="60" value="${escapeHtml(stanceB)}" placeholder="${escapeHtml(c.stanceBPh)}" aria-label="${escapeHtml(c.stanceBLabel)}" />
+        <input id="ci-stance-b" class="lf-input" type="text" maxlength="${PARTY_PACK_TEXT_LIMITS.debateStance}" value="${escapeHtml(stanceB)}" placeholder="${escapeHtml(c.stanceBPh)}" aria-label="${escapeHtml(c.stanceBLabel)}" />
         <span class="lf-tag">${escapeHtml(c.stanceBLabel)}</span>
       </div>
     </div>`,
@@ -487,7 +488,7 @@ function readEstimateQuizFromForm(
       ...base,
       kind: 'estimate',
       answer,
-      unit: valOf('ci-est-unit'),
+      unit: valOf('ci-est-unit').slice(0, PARTY_PACK_TEXT_LIMITS.quizUnit),
       min: safeMin,
       max: safeMax,
     },
@@ -508,7 +509,7 @@ function readChoiceQuizFromForm(
   let firstEmptyIdx = 0
   let foundEmpty = false
   for (let i = 0; i < count; i += 1) {
-    const v = valOf(`ci-opt-${i}`)
+    const v = valOf(`ci-opt-${i}`).slice(0, PARTY_PACK_TEXT_LIMITS.quizOption)
     if (v !== '') {
       if (i === wantedSlot) correctIndex = options.length
       options.push(v)
@@ -542,7 +543,7 @@ export function readQuizItemFromForm(
   en: boolean,
 ): QuizFormResult {
   const c = FORM_COPY[en ? 'en' : 'hr']
-  const prompt = valOf('ci-prompt')
+  const prompt = valOf('ci-prompt').slice(0, PARTY_PACK_TEXT_LIMITS.quizPrompt)
   if (prompt.length < 4) {
     return {
       ok: false,
@@ -554,11 +555,17 @@ export function readQuizItemFromForm(
   const base = {
     id: existingId ?? `q-${Date.now().toString(36)}`,
     prompt,
-    hint: valOf('ci-hint'),
-    explanation: valOf('ci-expl'),
+    hint: valOf('ci-hint').slice(0, PARTY_PACK_TEXT_LIMITS.quizHint),
+    explanation: valOf('ci-expl').slice(
+      0,
+      PARTY_PACK_TEXT_LIMITS.quizExplanation,
+    ),
   }
   if (kind === 'type') {
-    const answerText = valOf('ci-answer')
+    const answerText = valOf('ci-answer').slice(
+      0,
+      PARTY_PACK_TEXT_LIMITS.quizAnswerText,
+    )
     return answerText === ''
       ? {
           ok: false,
@@ -577,7 +584,10 @@ export function readDebateItemFromForm(
   en: boolean,
 ): DebateFormResult {
   const c = FORM_COPY[en ? 'en' : 'hr']
-  const statement = valOf('ci-statement')
+  const statement = valOf('ci-statement').slice(
+    0,
+    PARTY_PACK_TEXT_LIMITS.debateStatement,
+  )
   if (statement.length < 6) {
     return {
       ok: false,
@@ -586,12 +596,16 @@ export function readDebateItemFromForm(
       error: c.errStatement,
     }
   }
-  const stanceA = valOf('ci-stance-a') || (en ? 'FOR' : 'ZA')
-  const stanceB = valOf('ci-stance-b') || (en ? 'AGAINST' : 'PROTIV')
+  const stanceA =
+    valOf('ci-stance-a').slice(0, PARTY_PACK_TEXT_LIMITS.debateStance) ||
+    (en ? 'FOR' : 'ZA')
+  const stanceB =
+    valOf('ci-stance-b').slice(0, PARTY_PACK_TEXT_LIMITS.debateStance) ||
+    (en ? 'AGAINST' : 'PROTIV')
   const splitHints = (id: string): string[] =>
     valOf(id)
       .split('\n')
-      .map((s) => s.trim().slice(0, 140))
+      .map((s) => s.trim().slice(0, PARTY_PACK_TEXT_LIMITS.debateHint))
       .filter((s) => s !== '')
       .slice(0, 3)
   const hintsA = splitHints('ci-hints-a')

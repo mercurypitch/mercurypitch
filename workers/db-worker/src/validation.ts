@@ -3,6 +3,7 @@
 // so the main project's tests can import them without pulling the whole
 // worker — and its Cloudflare ambient types — into their compilation.
 
+import { PARTY_PACK_TEXT_LIMITS } from '../../../src/lib/party-game-packs'
 import { validatePromoWrite } from './promo-rules'
 import { publicTextError } from './public-text'
 
@@ -120,7 +121,7 @@ export function validateWrite(entity: string, body: Row): string | null {
 export const MAX_STREAK_DAYS = 36_500
 
 const MAX_PARTY_COLLECTION_ITEMS = 100
-const MAX_PARTY_COLLECTION_BYTES = 131_072
+const MAX_PARTY_COLLECTION_BYTES = 240 * 1024
 
 function validatePartyCollectionWrite(body: Row): string | null {
   if (
@@ -141,15 +142,16 @@ function validatePartyCollectionWrite(body: Row): string | null {
     body.title !== undefined &&
     (typeof body.title !== 'string' ||
       body.title.trim().length === 0 ||
-      body.title.length > 80)
+      body.title.length > PARTY_PACK_TEXT_LIMITS.title)
   ) {
-    return 'title must be a non-empty string of at most 80 characters'
+    return `title must be a non-empty string of at most ${PARTY_PACK_TEXT_LIMITS.title} characters`
   }
   if (
     body.description !== undefined &&
-    (typeof body.description !== 'string' || body.description.length > 240)
+    (typeof body.description !== 'string' ||
+      body.description.length > PARTY_PACK_TEXT_LIMITS.description)
   ) {
-    return 'description must be a string of at most 240 characters'
+    return `description must be a string of at most ${PARTY_PACK_TEXT_LIMITS.description} characters`
   }
   if (body.items !== undefined) {
     if (
@@ -159,7 +161,7 @@ function validatePartyCollectionWrite(body: Row): string | null {
       return `items must be an array of at most ${MAX_PARTY_COLLECTION_ITEMS} entries`
     }
     if (JSON.stringify(body.items).length > MAX_PARTY_COLLECTION_BYTES) {
-      return 'items payload exceeds 128 KB limit'
+      return 'items payload exceeds 240 KB limit'
     }
   }
   return null

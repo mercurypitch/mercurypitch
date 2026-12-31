@@ -1099,7 +1099,7 @@ export function applyQuizAction(
       } else {
         const typed = (action.typedText ?? '')
           .trim()
-          .slice(0, QUIZ_LIMITS.maxAnswerLength)
+          .slice(0, QUIZ_LIMITS.maxTypedAnswerLength)
         if (typed === '') return fail('bad_message')
         sub.typedText = typed
       }

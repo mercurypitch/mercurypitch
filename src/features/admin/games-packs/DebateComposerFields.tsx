@@ -4,6 +4,7 @@
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
+import { PARTY_PACK_TEXT_LIMITS } from '@/lib/party-game-packs'
 import { autoSizeTextarea, focusFieldById, OrbitalLine } from './LineFormLine'
 import lf from './LineFormLine.module.css'
 
@@ -40,7 +41,7 @@ export function DebateComposerFields(
               id="admin-pack-statement"
               class={`${lf.lfTextarea} ${lf.lfTitleInput}`}
               rows={1}
-              maxlength={180}
+              maxlength={PARTY_PACK_TEXT_LIMITS.debateStatement}
               value={props.statement}
               placeholder="e.g. Pineapple belongs on pizza."
               aria-label="Debate statement"
@@ -71,7 +72,7 @@ export function DebateComposerFields(
                 id="admin-pack-stance-a"
                 class={lf.lfInput}
                 type="text"
-                maxlength={60}
+                maxlength={PARTY_PACK_TEXT_LIMITS.debateStance}
                 value={props.stanceA}
                 placeholder="Defend it"
                 aria-label="Stance A (FOR)"
@@ -84,7 +85,7 @@ export function DebateComposerFields(
                 id="admin-pack-stance-b"
                 class={lf.lfInput}
                 type="text"
-                maxlength={60}
+                maxlength={PARTY_PACK_TEXT_LIMITS.debateStance}
                 value={props.stanceB}
                 placeholder="Attack it"
                 aria-label="Stance B (AGAINST)"
