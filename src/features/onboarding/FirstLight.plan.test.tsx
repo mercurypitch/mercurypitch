@@ -160,17 +160,31 @@ afterEach(() => {
 })
 
 describe('Skip the intro', () => {
-  it('marks Skip the intro so the app never takes over later', async () => {
+  it('marks Skip the intro so the app never takes over later when opted out permanently', async () => {
     // Arrange
     await at('sky')
 
-    // Act: the close asks first (FirstLight.skip.test.tsx), and Yes, skip leaves.
+    // Act: check the remember toggle before confirming permanent skip.
     fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: "Don't show the intro again" }),
+    )
     skipAnyway()
 
     // Assert: the plan was met here, as a skip, and nothing asks again.
     expect(planRecord()?.status).toBe('shown')
     expect(planRecord()?.via).toBe('welcome-skip')
+    expect(tracked()).toContain('onboarding_skipped')
+    expect(flowOpen()).toBe(false)
+  })
+
+  it('keeps the plan due when Skip the intro is confirmed without opting out permanently', async () => {
+    await at('sky')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
+    skipAnyway()
+
+    expect(planRecord()).toBeNull()
     expect(tracked()).toContain('onboarding_skipped')
     expect(flowOpen()).toBe(false)
   })

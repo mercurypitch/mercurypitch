@@ -1587,6 +1587,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                   mode="glide"
                   targetMidi={null}
                   resetKey={taskKey()}
+                  counting={() =>
+                    subPhase() === 'prepare' || countBeat() !== null
+                  }
                 />
                 <Show when={countBeat() !== null}>
                   <CountIn line={countInLine()} beat={countBeat() as number} />
@@ -1818,6 +1821,9 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
                       : null
                   }
                   resetKey={taskKey()}
+                  counting={() =>
+                    subPhase() === 'prepare' || countBeat() !== null
+                  }
                 />
                 <Show when={countBeat() !== null}>
                   <CountIn line={countInLine()} beat={countBeat() as number} />

@@ -258,6 +258,19 @@ describe('the gate itself', () => {
     expect(next.onboarding.flowOpen()).toBe(false)
   })
 
+  it('stays shut for the current visit on deferOnboarding, then opens again on the next load', async () => {
+    const first = await load('/')
+    first.onboarding.deferOnboarding()
+    const reopenedAtOnce = first.onboarding.flowOpen()
+
+    const next = await load('/')
+
+    expect(reopenedAtOnce).toBe(false)
+    expect(first.ui.showWelcome()).toBe(false)
+    expect(next.onboarding.flowOpen()).toBe(true)
+    expect(next.onboarding.currentBeat()).toBe('sky')
+  })
+
   it.each(['voice', 'now', 'true'])(
     'jumps straight to first-light vocal onboarding for ?onboarding=%s ad links',
     async (mode) => {

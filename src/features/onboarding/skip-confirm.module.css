@@ -1,0 +1,39 @@
+/* Remember-skip checkbox inside the Beat 1 "Skip the intro?" ConfirmDialog. */
+
+.rememberRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-tertiary) 65%, transparent);
+  color: var(--fg-primary);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.rememberRow:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: var(--bg-tertiary);
+}
+
+.rememberRow:has(.rememberBox:focus-visible) {
+  outline: 2px solid var(--accent, #58a6ff);
+  outline-offset: 2px;
+}
+
+.rememberBox {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent, #58a6ff);
+  cursor: pointer;
+}

@@ -7,7 +7,7 @@
 // new launch or scoring infra.
 
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, For, onMount, Show, } from 'solid-js'
+import { createMemo, createResource, createSignal, ErrorBoundary, For, lazy, onMount, Show, Suspense, } from 'solid-js'
 import { ReturningSignIn } from '@/components/account/ReturningSignIn'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { IconCheck, IconFire, IconTarget, IconTrophy, } from '@/components/exercise-icons'
@@ -37,6 +37,14 @@ import { openAuthModal } from '@/stores/ui-store'
 import { HomeCheckupCardMount } from './HomeCheckupCardMount'
 import styles from './HomePage.module.css'
 import { HomePlanCardMount, startPlannedSession } from './HomePlanCardMount'
+
+const HomeMuseumCard: Component = IS_NATIVE_BUILD
+  ? () => null
+  : lazy(async () =>
+      import('@/features/onboarding/museum/HomeMuseumCard').then((m) => ({
+        default: m.HomeMuseumCard,
+      })),
+    )
 
 function IconSnowflake(props: { size?: number }): JSX.Element {
   const s = () => props.size ?? 14
@@ -715,6 +723,18 @@ const HomePage: Component = () => {
         }}
         onCancel={() => setConfirmSeg(null)}
       />
+
+      <Show when={!IS_NATIVE_BUILD}>
+        <ErrorBoundary fallback={() => null}>
+          <Suspense
+            fallback={
+              <div class={styles.museumPlaceholder} aria-hidden="true" />
+            }
+          >
+            <HomeMuseumCard />
+          </Suspense>
+        </ErrorBoundary>
+      </Show>
 
       <DestinationGallery />
     </div>

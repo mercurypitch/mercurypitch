@@ -704,6 +704,21 @@
   border-color: var(--text-muted);
 }
 
+.museumPlaceholder {
+  width: 100%;
+  height: 380px;
+  margin-top: 22px;
+  border-radius: 22px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .museumPlaceholder {
+    height: 348px;
+  }
+}
+
 /* Read, not drawn. Under the native shell the head band is gone and the h1
    inside it with it, so the page keeps one here. */
 .srOnly {

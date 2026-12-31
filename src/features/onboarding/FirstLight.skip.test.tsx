@@ -57,8 +57,8 @@ import { PLAN_OPENED_KEY, PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
 import { planRecord, savePlanAnswers } from '@/features/plan/plan-store'
 import { GUIDE_FUNNEL_STORAGE_KEY } from '@/lib/guide-funnel'
 import { applyPersistedValue } from '@/lib/storage'
-import { currentBeat, finishOnboarding, flowOpen, markMicDenied, openBeat, openMuseumHall, recordVoiceprint, resetOnboarding, savedVoiceprints, startOnboarding, track, } from '@/stores/onboarding-store'
-import { setActiveTab } from '@/stores/ui-store'
+import { currentBeat, finishOnboarding, flowOpen, isFirstRun, markMicDenied, openBeat, openMuseumHall, recordVoiceprint, resetOnboarding, savedVoiceprints, startOnboarding, track, } from '@/stores/onboarding-store'
+import { activeTab, setActiveTab, setShowWelcome, setWelcomeSeen, showWelcome, welcomeSeen, } from '@/stores/ui-store'
 import { overheard, press, stopOverhearing } from '@/tests/utils/trap-keys'
 import { FirstLight } from './FirstLight'
 import { mocks, SAVED_PRINT, skipAnyway, VOICEPRINT, } from './FirstLight.fixture'
@@ -150,6 +150,7 @@ beforeEach(() => {
   mocks.setOffer(null)
   localStorage.clear()
   forgetThePlan()
+  setWelcomeSeen('')
   setActiveTab('home')
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   resetOnboarding()
@@ -166,6 +167,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   forgetThePlan()
+  setWelcomeSeen('')
   resetOnboarding()
   stopOverhearing()
 })
@@ -200,18 +202,103 @@ describe("the welcome's close", () => {
     expect(planRecord()).toBeNull()
   })
 
-  it('leaves on Yes, skip, and the plan is never offered again', async () => {
+  it('defers the intro for this visit when Yes, skip is clicked with the remember toggle unchecked', async () => {
+    setShowWelcome(true)
     await at('sky')
     fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
+
+    const rememberBox = within(confirm() as HTMLElement).getByRole('checkbox', {
+      name: SKIP_COPY.rememberSkip,
+    })
+    expect(rememberBox).not.toBeChecked()
 
     skipAnyway()
 
     expect(confirm()).toBeNull()
     expect(flowOpen()).toBe(false)
-    expect(planRecord()?.via).toBe('welcome-skip')
+    expect(showWelcome()).toBe(false)
+    expect(isFirstRun()).toBe(true)
+    expect(welcomeSeen()).toBe('')
+    expect(planRecord()).toBeNull()
     expect(count('onboarding_skipped')).toBe(1)
     expect(tracked()).not.toContain('onboarding_skip_kept_intro')
     expect(ONBOARDING_FUNNEL_EVENTS).toEqual(expect.arrayContaining(tracked()))
+  })
+
+  it('permanently finishes onboarding and skips the plan when remember toggle is checked', async () => {
+    setShowWelcome(true)
+    await at('sky')
+    fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
+
+    const rememberBox = within(confirm() as HTMLElement).getByRole('checkbox', {
+      name: SKIP_COPY.rememberSkip,
+    })
+    fireEvent.click(rememberBox)
+    expect(rememberBox).toBeChecked()
+    skipAnyway()
+
+    expect(confirm()).toBeNull()
+    expect(flowOpen()).toBe(false)
+    expect(isFirstRun()).toBe(false)
+    expect(planRecord()?.via).toBe('welcome-skip')
+    expect(count('onboarding_skipped')).toBe(1)
+    expect(ONBOARDING_FUNNEL_EVENTS).toEqual(expect.arrayContaining(tracked()))
+  })
+
+  it('resets the remember toggle to unchecked when the confirm is reopened', async () => {
+    await at('sky')
+    const skipBtn = screen.getByRole('button', { name: 'Skip the intro' })
+    fireEvent.click(skipBtn)
+    fireEvent.click(
+      within(confirm() as HTMLElement).getByRole('checkbox', {
+        name: SKIP_COPY.rememberSkip,
+      }),
+    )
+    fireEvent.click(keepGoing())
+
+    fireEvent.click(skipBtn)
+    expect(
+      within(confirm() as HTMLElement).getByRole('checkbox', {
+        name: SKIP_COPY.rememberSkip,
+      }),
+    ).not.toBeChecked()
+  })
+
+  it('does not count entering a room from Beat 1 museum as completing the intro', async () => {
+    setShowWelcome(true)
+    await at('sky')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ear Lab, Chronometer Workshop' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Open Ear Lab' }))
+
+    await waitFor(() => expect(flowOpen()).toBe(false))
+    expect(activeTab()).toBe('ear-lab')
+    expect(showWelcome()).toBe(false)
+    expect(isFirstRun()).toBe(true)
+    expect(welcomeSeen()).toBe('')
+    expect(planRecord()).toBeNull()
+  })
+
+  it('keeps intro unspent when leaving Beat 1 museum for a standalone room page', async () => {
+    setShowWelcome(true)
+    const location = {
+      href: '',
+      assign: (to: string) => void (location.href = to),
+    }
+    vi.stubGlobal('location', location)
+    await at('sky')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Guitar, Rehearsal Hall' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Guitar Night' }))
+
+    await waitFor(() => expect(location.href).toBe('/guitar-night'))
+    expect(isFirstRun()).toBe(true)
+    expect(welcomeSeen()).toBe('')
+    expect(planRecord()).toBeNull()
   })
 
   it('leaves at once on a replay without corrupting plan state or skip metrics', async () => {
