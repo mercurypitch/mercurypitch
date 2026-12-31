@@ -40,8 +40,8 @@ Everything here can wait until you have time for it. Each decision comes with wh
    and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
    them from here.
 5. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
-6. Six decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
-   The first four stand in the Spanish checklist too, as "Four small questions"; the last two are of 27 December.
+6. Seven decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
+   The first four stand in the Spanish checklist too, as "Four small questions"; two are of 27 December, and the last, about cancelled subscriptions, is of 31 December.
 7. Before any store version from today's main, since French and Italian are in it: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
    deleting an account has to say the same in each language:
 
@@ -182,6 +182,13 @@ The same: the three lines about money, RevenueCat's Customer Center in Italian, 
    Mirror print to reveal your first personal twin", but Voice Mirror is a page of the website, and the phone shows no button there. Found on 27 December, read in the
    code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then only its lines change, so that they are true on a
    phone (#1833, on main).
+
+7. **A cancelled subscription still says that it renews** (31 December; read in the code, not tried). When a singer cancels in the App Store or
+   Google Play, the paid month runs on to its end. Until then Settings and the Karaoke options say "Subscribed, renews on January 3", and with
+   no songs left "20 more on January 3". Neither is true any more, and it is about money. The server gets the store's word of the cancellation
+   and does not keep it (`workers/db-worker/src/revenuecat.ts:533`). I recommend that the server keeps it and the app then says "Subscribed
+   until January 3", before the first store version. It takes a change to the worker, which goes out with your next website tag, and one line in
+   each language. Say yes and I write it.
 
 ## Answered on 24 December
 

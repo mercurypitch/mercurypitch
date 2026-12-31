@@ -49,3 +49,9 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - "… When it feels easy, try the next level." is also said after a full run at Professional, the last level: `leap-merc.allLanded` (`leap-run.ts:179`), `home-note-merc.allHome` (`home-note-run.ts:128`), `harmony-merc.allHarmony` (`harmony-run.ts:173`). Each needs a second line for the last level.
 - `first-note-merc.introEntry` "The line shows once you do." At Professional it shows when the tone is landed (`first-note-rules.ts:103`). It is a line with a recording: its English words stay; another line for Professional.
 - `leap-merc.someLanded` "Hear each leap's song in your head before you leap.": at Professional no song is named (`leap-rules.ts:97`).
+
+## 6. Found while Croatian's Ear Lab was written (31 December), for a small fix after Croatian's parts are on main
+- `ear-station-sheet.task.desk-colour` "The mixing desk, on your songs": in a phone's build without Cloud, and for a singer without songs of their own, the Desk plays an example song, and the line on top of the same sheet says so. Croatian has "a song". English and the four sisters: "The mixing desk, on a song".
+- `ear-station-sheet.line.time` "The Grid is pure listening. Pulse and The Chart want your taps.": Drift and Subdivide are pure listening too. Croatian covers all five. English: "Pulse and The Chart want your taps. The others are pure listening."
+- `ear-merc-lines.slipped` puts the pad's label at the head of a sentence ("Minor 3rd slipped to ..."): in Italian and French it begins with a small letter or a figure (“3ª min.”). Harmless in quotes; Croatian says the count first.
+- `legends` "Amazing Grace: Pure Control" says "any key that suits your voice"; a Legend is scored as written. Croatian leaves it out.
