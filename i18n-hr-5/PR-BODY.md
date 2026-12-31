@@ -15,7 +15,7 @@ In the English files the Croatian loader is new. No length limit had to grow.
 
 ## How it was checked
 
-@@WALK@@
+- **These screens walked in a build with this part**, on a phone 360 px wide and on one of 320 px: Progress for a new singer, a guest, one who comes back and one with a full history, with every week, sheet and shelf of badges; the constellation with its portraits; the Leagues on every rung and without an account; the Legend from its page to each of its results; the notices of a new badge; and the share window with every moment it can show. Every different picture is looked at, and so are all 156 cards as they are drawn, in their three shapes. Nothing is cut, except two long words in a tile at 320 px (see below).
 - Every text read by a Croatian spell checker: no misspelling. The 23 words it does not know, of 1,141, are such as `playlista`, `polutonova`, `miksetom` and the names in the constellation.
 - The catalog tests (no missing key, no banned word, no length over its limit, the spaces before units).
 - Both type checks, lint and format, and the 1,248 test files that reach the changed files (16,013 tests). The app's whole suite: 4,314 of 4,317; the other three are `store-upload-workflow.test.ts`, which needs a `HOME` the machine here does not set.
