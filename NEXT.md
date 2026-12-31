@@ -11398,3 +11398,13 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - #1885 = the intro test (ac438af39), checks running (waiter bq5s0k2t9). Main's run 52976819910 on 32348d2c3 is complete: 1/4, 2/4, 4/4 green, 3/4 fails on onboarding.spec.ts:156 alone. Main is green again only on a commit with #1885.
 - #1886 = the Ear Quiz in five languages (c353ce8901ec9d569c3795d1e140dbc9ab0d2e64), subscribed. Gates: validate, i18n 282, related 336 files 4,207 tests, tsc, app check, store build (222 surfaces), lint 33 files, app's suite: only the known three (two others ran out of their 5 s under load and pass alone in 0.7 s), browser specs 21 of 21, first paint 246 of 255 KB. After the merge: remove web-quiz and app-last (reader B is done), tell the page-language agent (builder).
 - Break a glass's gates run: lane a b2r6dbe6q, b and c b8b8ljqp7, results in web-gates/glass.
+
+## Thu 31 Dec, 15:03 UTC: hourly look
+- 0 answers on the French, Italian, German and Croatian pages; #1827 and #1871: 0 threads. Limit "allowed" (five hours, new window 16:00 UTC). Disk 12 GB free.
+- Ready to start when a writer ends: briefs/i18n-web-glass.md with briefs/prompts/sent-web-glass.txt (Break a glass and the shared modules in five languages; needs #38's pull request merged; fill @@BASE@@, make the worktree glass-five) and briefs/prompts/sent-web-1.txt (part 1, menus and side panels; fill @@BASE@@, worktree web-1).
+- Break a glass's text for the pull request: web-38/PR-BODY-final.md (holes @@RELATED@@ 226 in 14 files, @@I18N@@ 282, @@APP@@, @@SPECS@@).
+
+## Thu 31 Dec, 15:08 UTC: #1885 merged, Break a glass is #1887
+- #1885 MERGED: main = 4241e4f375fadb6b2c2c186fd44e6657e8910378 (tree 7cb0ea5e2947928b65592207f3aa70d34e55cde9 as computed). Worktrees intro-skip and app-last removed with their branches. PR Gate on main: 52982788948 on 2aaa4805f runs (will show the old test's failure in one job), 52987609903 on 4241e4f37 waits behind it: that one must be green.
+- #1887 = Break a glass's English in messages, fa1f7494124e08973f904076050af6c12699af09 on 4241e4f37, subscribed, waiter started. Gates on c7159c977 (the same tree but for two e2e files): validate, i18n 282, related 226 in 14 files, tsc, app check, store build (222 surfaces), lint 30 files, app's suite 4,338 of 4,341 (the known three), browser specs 24 of 24, first paint glass 274 of 300 KB, Ear Quiz 245, Voice Mirror 314.
+- After #1887: make the worktree glass-five and start the translator (briefs/prompts/sent-web-glass.txt), if a writer's place is free.
