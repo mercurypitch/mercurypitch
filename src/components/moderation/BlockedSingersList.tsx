@@ -21,7 +21,9 @@ import { For, Match, Show, Switch } from 'solid-js'
 import type { BlockedSinger } from '@/db/services/moderation-service'
 import { focusLost } from '@/lib/focus-lost'
 import { openAuthModal } from '@/stores/ui-store'
-import { BLOCKED_ABOUT, BLOCKED_EMPTY, BLOCKED_LOADING, blockedWhen, listFailedWords, suspendedContactUrl, unblockFailedWords, } from './blocked-list-copy'
+import { ACCOUNT_SECTION } from '../account/account-section.messages'
+import { BLOCKED_LIST } from './blocked-list.messages'
+import { blockedWhen, listFailedWords, suspendedContactUrl, unblockFailedWords, } from './blocked-list-copy'
 import { createBlockedList } from './blocked-list-flow'
 import styles from './BlockedSingersList.module.css'
 
@@ -64,8 +66,8 @@ export function BlockedSingersList(): JSX.Element {
 
   return (
     <div class={styles.block} data-testid="blocked-singers" ref={root}>
-      <span class={styles.label}>Blocked singers</span>
-      <p class={styles.hint}>{BLOCKED_ABOUT}</p>
+      <span class={styles.label}>{ACCOUNT_SECTION.blockedSingers}</span>
+      <p class={styles.hint}>{BLOCKED_LIST.about}</p>
 
       <Show when={list.stop()}>
         {(stop) => (
@@ -82,7 +84,7 @@ export function BlockedSingersList(): JSX.Element {
                   aria-disabled={list.reading() ? 'true' : undefined}
                   onClick={retry}
                 >
-                  Try again
+                  {BLOCKED_LIST.tryAgain}
                 </button>
               </Match>
               <Match when={listFailedWords(stop()).next === 'sign-in'}>
@@ -92,7 +94,7 @@ export function BlockedSingersList(): JSX.Element {
                   data-testid="blocked-sign-in"
                   onClick={() => openAuthModal('login')}
                 >
-                  Sign in
+                  {BLOCKED_LIST.signIn}
                 </button>
               </Match>
               <Match when={listFailedWords(stop()).next === 'contact'}>
@@ -103,7 +105,7 @@ export function BlockedSingersList(): JSX.Element {
                   rel="noopener noreferrer"
                   data-testid="blocked-contact"
                 >
-                  Contact us
+                  {BLOCKED_LIST.contactUs}
                 </a>
               </Match>
             </Switch>
@@ -113,7 +115,7 @@ export function BlockedSingersList(): JSX.Element {
 
       <Show when={list.singers() === null && list.reading() && !list.stop()}>
         <p class={styles.hint} data-testid="blocked-loading">
-          {BLOCKED_LOADING}
+          {BLOCKED_LIST.loading}
         </p>
       </Show>
 
@@ -128,7 +130,7 @@ export function BlockedSingersList(): JSX.Element {
                 data-blocked-empty=""
                 tabindex="-1"
               >
-                {BLOCKED_EMPTY}
+                {BLOCKED_LIST.empty}
               </p>
             }
           >
@@ -146,15 +148,17 @@ export function BlockedSingersList(): JSX.Element {
                       type="button"
                       class={styles.action}
                       data-unblock={singer.userId}
-                      aria-label={`Unblock ${singer.displayName}`}
+                      aria-label={BLOCKED_LIST.unblockName({
+                        name: singer.displayName,
+                      })}
                       aria-disabled={
                         list.unblocking() !== null ? 'true' : undefined
                       }
                       onClick={() => unblock(singer, index())}
                     >
                       {list.unblocking() === singer.userId
-                        ? 'Unblocking…'
-                        : 'Unblock'}
+                        ? BLOCKED_LIST.unblocking
+                        : BLOCKED_LIST.unblock}
                     </button>
                   </li>
                 )}

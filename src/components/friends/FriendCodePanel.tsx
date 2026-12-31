@@ -15,11 +15,15 @@
 import type { Component } from 'solid-js'
 import { createSignal, onMount, Show } from 'solid-js'
 import { Copy, UserPlus } from '@/components/icons'
+import type { RedeemResult } from '@/db/services/follow-service'
 import { formatFriendCode, friendInviteUrl, getMyFriendCode, redeemFriendCode, } from '@/db/services/follow-service'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { failureLine } from '@/lib/no-answer-copy'
 import { takePendingFriendCode } from '@/lib/pending-friend-code'
 import { showNotification } from '@/stores/notifications-store'
 import { openAuthModal } from '@/stores/ui-store'
 import styles from './FriendCodePanel.module.css'
+import { FRIENDS } from './friends.messages'
 
 interface FriendCodePanelProps {
   /** Called after a successful redeem so the caller can refresh its list. */
@@ -37,11 +41,22 @@ function codeFromHash(): string {
   return new URLSearchParams(hash.slice(q + 1)).get('add') ?? ''
 }
 
-export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
+/** Why the friend was not added, in the language of the moment. */
+function lineOf({ error, why }: RedeemResult): string {
+  return typeof why === 'string'
+    ? FRIENDS.stopped(why)
+    : failureLine(why ?? new Error(error), FRIENDS.notAdded)
+}
+
+const WebFriendCodePanel: Component<FriendCodePanelProps> = (props) => {
   const [myCode, setMyCode] = createSignal<string | null>(null)
   const [entry, setEntry] = createSignal('')
   const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal('')
+  const [refused, setRefused] = createSignal<RedeemResult | null>(null)
+  const error = (): string => {
+    const result = refused()
+    return result === null ? '' : lineOf(result)
+  }
 
   onMount(() => {
     void (async () => {
@@ -58,15 +73,18 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
     })()
   })
 
-  async function copy(text: string, what: string): Promise<void> {
+  async function copy(text: string, what: 'code' | 'link'): Promise<void> {
     try {
       await navigator.clipboard.writeText(text)
-      showNotification(`${what} copied`, 'info')
+      showNotification(FRIENDS.copied(what), 'info')
     } catch {
       // Clipboard is permission-gated and blocked outright in some contexts;
-      // the code is selectable, so say so instead of failing silently.
+      // the code is selectable, so say so instead of failing silently. In
+      // English: no message may hold a dash (lib/i18n/catalog-rules.ts).
       showNotification(
-        `Couldn't copy — select the ${what.toLowerCase()}`,
+        what === 'code'
+          ? "Couldn't copy — select the code"
+          : "Couldn't copy — select the invite link",
         'warning',
       )
     }
@@ -76,18 +94,18 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
     const code = entry().trim()
     if (code === '' || busy()) return
     setBusy(true)
-    setError('')
+    setRefused(null)
     try {
       const result = await redeemFriendCode(code)
       if (!result.ok) {
-        setError(result.error ?? 'Could not add friend')
+        setRefused(result)
         return
       }
       setEntry('')
       showNotification(
         result.displayName != null && result.displayName !== ''
-          ? `${result.displayName} added`
-          : 'Friend added',
+          ? FRIENDS.added({ name: result.displayName })
+          : FRIENDS.addedNoName,
         'success',
       )
       props.onFriendAdded?.()
@@ -107,24 +125,21 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
              the point. */
           <div class={styles.signin} data-testid="friend-code-signin">
             <div class={styles.signinCopy}>
-              <span class={styles.signinTitle}>Friends need an account</span>
-              <span class={styles.signinWhy}>
-                An anonymous profile goes when the browser is cleared, and
-                cannot be signed into from a second device to answer you.
-              </span>
+              <span class={styles.signinTitle}>{FRIENDS.accountTitle}</span>
+              <span class={styles.signinWhy}>{FRIENDS.accountWhy}</span>
             </div>
             <button
               class={styles.primary}
               onClick={() => openAuthModal('register')}
               data-testid="friend-code-signin-cta"
             >
-              <UserPlus /> Create an account
+              <UserPlus /> {FRIENDS.createAccount}
             </button>
           </div>
         }
       >
         <div class={styles.row}>
-          <span class={styles.label}>Your friend code</span>
+          <span class={styles.label}>{FRIENDS.yourCode}</span>
           <div class={styles.controls}>
             <span class={styles.code} data-testid="my-friend-code">
               {formatFriendCode(myCode() ?? '')}
@@ -132,32 +147,30 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
             <button
               class={styles.button}
               onClick={() =>
-                void copy(formatFriendCode(myCode() ?? ''), 'Code')
+                void copy(formatFriendCode(myCode() ?? ''), 'code')
               }
               data-testid="copy-code"
             >
-              <Copy /> Copy code
+              <Copy /> {FRIENDS.copyCode}
             </button>
             <button
               class={styles.button}
-              onClick={() =>
-                void copy(friendInviteUrl(myCode() ?? ''), 'Invite link')
-              }
+              onClick={() => void copy(friendInviteUrl(myCode() ?? ''), 'link')}
               data-testid="copy-invite"
             >
-              <Copy /> Copy invite link
+              <Copy /> {FRIENDS.copyLink}
             </button>
           </div>
         </div>
 
         <div class={styles.row}>
-          <span class={styles.label}>Add a friend</span>
+          <span class={styles.label}>{FRIENDS.addTitle}</span>
           <div class={styles.controls}>
             <input
               class={styles.input}
               type="text"
               placeholder="XXXX-XXXX"
-              aria-label="Friend code"
+              aria-label={FRIENDS.codeField}
               autocomplete="off"
               autocapitalize="characters"
               spellcheck={false}
@@ -176,7 +189,7 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
               disabled={busy() || entry().trim() === ''}
               data-testid="add-friend"
             >
-              <UserPlus /> Add
+              <UserPlus /> {FRIENDS.add}
             </button>
           </div>
           <Show when={error() !== ''}>
@@ -189,3 +202,13 @@ export const FriendCodePanel: Component<FriendCodePanelProps> = (props) => {
     </div>
   )
 }
+
+/**
+ * The website's leaderboard has it. A native build never opens that page (it
+ * has a Leagues screen of its own), but App.tsx compiles it in, so there the
+ * constant leaves nothing of the panel, nor of its words
+ * (src/lib/native-build.ts).
+ */
+export const FriendCodePanel: Component<FriendCodePanelProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebFriendCodePanel

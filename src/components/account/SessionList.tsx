@@ -15,35 +15,58 @@ import { createSignal, For, onMount, Show } from 'solid-js'
 import { DeviceSync, Smartphone } from '@/components/icons'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
 import { fetchSessions, revokeSession, } from '@/db/services/auth-sessions-service'
+import { ACCOUNT_ERRORS } from '@/lib/account-errors.messages'
 import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
+import { HEADER_ACCOUNT } from './header-account.messages'
+import { SESSION_LIST } from './session-list.messages'
 import styles from './SessionList.module.css'
 
-/** "today", "yesterday", "3 days ago" — precision nobody needs is noise. */
-function lastSeen(iso: string): string {
+/** "Last used today", "Last used 3 days ago": precision nobody needs is noise. */
+function lastUsed(iso: string): string {
   const seen = Date.parse(`${iso.replace(' ', 'T')}Z`)
-  if (Number.isNaN(seen)) return 'recently'
+  if (Number.isNaN(seen)) return SESSION_LIST.recently
   const days = Math.floor((Date.now() - seen) / 86_400_000)
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days} days ago`
+  if (days <= 0) return SESSION_LIST.today
+  if (days === 1) return SESSION_LIST.yesterday
+  if (days < 30) return SESSION_LIST.daysAgo(days)
   const months = Math.round(days / 30)
-  return months === 1 ? 'a month ago' : `${months} months ago`
+  return months === 1 ? SESSION_LIST.aMonthAgo : SESSION_LIST.monthsAgo(months)
+}
+
+/** What did not go through, kept as it was thrown. */
+interface Failure {
+  readonly what: 'load' | 'end'
+  readonly error: unknown
+}
+
+/** Its line, in the language of the moment. */
+function lineOf({ what, error }: Failure): string {
+  return failureLine(
+    error,
+    what === 'load'
+      ? SESSION_LIST.notLoaded
+      : ACCOUNT_ERRORS.deviceNotSignedOut,
+  )
 }
 
 export const SessionList: Component = () => {
   const [sessions, setSessions] = createSignal<AuthSession[]>([])
   const [busy, setBusy] = createSignal('')
-  const [error, setError] = createSignal('')
+  const [failure, setFailure] = createSignal<Failure | null>(null)
+  const error = (): string => {
+    const failed = failure()
+    return failed === null ? '' : lineOf(failed)
+  }
 
   async function load(): Promise<void> {
     try {
       setSessions(await fetchSessions())
-      setError('')
+      setFailure(null)
     } catch (err) {
       // A failure here must not look like "you are signed in nowhere", which
       // is the one reading that would make someone panic.
-      setError(failureLine(err, 'Could not load devices'))
+      setFailure({ what: 'load', error: err })
     }
   }
 
@@ -55,10 +78,13 @@ export const SessionList: Component = () => {
     setBusy(session.id)
     try {
       await revokeSession(session.id)
-      showNotification(`Signed out ${session.label}.`, 'success')
+      showNotification(
+        SESSION_LIST.signedOut({ device: session.label }),
+        'success',
+      )
       await load()
     } catch (err) {
-      setError(failureLine(err, 'Could not sign that out'))
+      setFailure({ what: 'end', error: err })
     } finally {
       setBusy('')
     }
@@ -67,7 +93,7 @@ export const SessionList: Component = () => {
   return (
     <div class={styles.block} data-testid="session-list">
       <div class={styles.headerRow}>
-        <span class={styles.label}>Signed in on</span>
+        <span class={styles.label}>{SESSION_LIST.title}</span>
       </div>
 
       <Show when={error() !== ''}>
@@ -93,11 +119,13 @@ export const SessionList: Component = () => {
                   <span class={styles.rowTitle}>
                     <span class={styles.deviceName}>{session.label}</span>
                     <Show when={session.current}>
-                      <span class={styles.currentPill}>This device</span>
+                      <span class={styles.currentPill}>
+                        {SESSION_LIST.thisDevice}
+                      </span>
                     </Show>
                   </span>
                   <span class={styles.rowMeta}>
-                    Last used {lastSeen(session.lastSeenAt)}
+                    {lastUsed(session.lastSeenAt)}
                   </span>
                 </span>
                 {/* The current device signs out with the ordinary Sign out
@@ -110,7 +138,9 @@ export const SessionList: Component = () => {
                     disabled={busy() !== ''}
                     onClick={() => void endOne(session)}
                   >
-                    {busy() === session.id ? 'Signing out…' : 'Sign out'}
+                    {busy() === session.id
+                      ? SESSION_LIST.signingOut
+                      : HEADER_ACCOUNT.signOut}
                   </button>
                 </Show>
               </li>
@@ -119,10 +149,7 @@ export const SessionList: Component = () => {
         </ul>
       </Show>
 
-      <p class={styles.hint}>
-        Signing out here ends that device only. Anything you don't recognize
-        should be signed out, and your password changed.
-      </p>
+      <p class={styles.hint}>{SESSION_LIST.hint}</p>
     </div>
   )
 }

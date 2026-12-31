@@ -35,10 +35,42 @@ import { fetchWithDeadline } from '@/db/api-fetch'
 import type { Follow } from '@/db/entities'
 import { hasUpgradedAccount } from '@/db/services/auth-service'
 import { getAuthHeaders, getUserId } from '@/db/services/user-service'
+import type { AccountError } from '@/lib/account-error'
+import { accountError } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 
 /** Word for word what the worker answers with, so the two cannot drift. */
 export const FRIENDS_NEED_ACCOUNT = 'Create an account to add friends'
+
+/** A friend action that ended here, and not with an answer of the server's. */
+export type FriendStop =
+  | 'needs-account'
+  | 'no-connection'
+  | 'no-answer'
+  | 'yourself'
+
+/**
+ * What each says in English. A screen that is drawn in more languages words
+ * them itself (`stopped`, src/components/friends/friends.messages.ts).
+ */
+const STOPPED: Readonly<Record<FriendStop, string>> = {
+  'needs-account': FRIENDS_NEED_ACCOUNT,
+  'no-connection': 'Friends need a connection',
+  'no-answer': 'Could not reach the server',
+  yourself: 'You can’t friend yourself',
+}
+
+/** Why a friend action did nothing. */
+interface FriendRefusal {
+  /** In English: the server's sentence, or a line of this service's. */
+  error?: string
+  /** What a screen words it from: a stop, or what the server answered. */
+  why?: FriendStop | AccountError
+}
+
+function stopped(why: FriendStop): FriendActionResult {
+  return { ok: false, error: STOPPED[why], why }
+}
 
 // ── Friend codes ────────────────────────────────────────────────────
 //
@@ -79,32 +111,28 @@ export async function getMyFriendCode(): Promise<string | null> {
   }
 }
 
-export interface RedeemResult {
+export interface RedeemResult extends FriendRefusal {
   ok: boolean
   displayName?: string
-  error?: string
 }
 
 /** Redeem someone's code. Links both ways — sharing the code is the consent. */
 export async function redeemFriendCode(code: string): Promise<RedeemResult> {
-  if (!hasUpgradedAccount()) {
-    return { ok: false, error: FRIENDS_NEED_ACCOUNT }
-  }
+  if (!hasUpgradedAccount()) return stopped('needs-account')
   const res = await friendAction('redeem', { code }, 'Could not add friend')
   return res.ok
     ? { ok: true, displayName: res.displayName }
-    : { ok: false, error: res.error }
+    : { ok: false, error: res.error, why: res.why }
 }
 
 // ── Requests ────────────────────────────────────────────────────────
 
 /** What a friend action did, or why it could not. */
-export interface FriendActionResult {
+export interface FriendActionResult extends FriendRefusal {
   ok: boolean
   /** Where the pair ended up. 'accepted' when the other side had also asked. */
   status?: 'pending' | 'accepted'
   displayName?: string
-  error?: string
 }
 
 /** Someone waiting on an answer, in either direction. */
@@ -115,15 +143,13 @@ export interface FriendRequest {
   createdAt: string
 }
 
-const OFFLINE = 'Friends need a connection'
-
 async function friendAction(
   route: 'request' | 'accept' | 'remove' | 'redeem',
   body: Record<string, string>,
   fallbackError: string,
 ): Promise<FriendActionResult> {
   if (API_BASE_URL == null || API_BASE_URL === '') {
-    return { ok: false, error: OFFLINE }
+    return stopped('no-connection')
   }
   try {
     // Every friend action is a person's press: sent even while the API is
@@ -137,11 +163,14 @@ async function friendAction(
       },
       { userAction: true },
     )
+    if (!res.ok) {
+      const why = await accountError(res, fallbackError)
+      return { ok: false, error: why.message, why }
+    }
     const data = (await res.json().catch(() => ({}))) as FriendActionResult
-    if (!res.ok) return { ok: false, error: data.error ?? fallbackError }
     return { ok: true, status: data.status, displayName: data.displayName }
   } catch {
-    return { ok: false, error: 'Could not reach the server' }
+    return stopped('no-answer')
   }
 }
 
@@ -154,12 +183,8 @@ async function friendAction(
 export async function requestFriend(
   userId: string,
 ): Promise<FriendActionResult> {
-  if (userId === '' || userId === getUserId()) {
-    return { ok: false, error: 'You can’t friend yourself' }
-  }
-  if (!hasUpgradedAccount()) {
-    return { ok: false, error: FRIENDS_NEED_ACCOUNT }
-  }
+  if (userId === '' || userId === getUserId()) return stopped('yourself')
+  if (!hasUpgradedAccount()) return stopped('needs-account')
   return friendAction('request', { userId }, 'Could not send the request')
 }
 
@@ -167,9 +192,7 @@ export async function requestFriend(
 export async function acceptFriend(
   userId: string,
 ): Promise<FriendActionResult> {
-  if (!hasUpgradedAccount()) {
-    return { ok: false, error: FRIENDS_NEED_ACCOUNT }
-  }
+  if (!hasUpgradedAccount()) return stopped('needs-account')
   return friendAction('accept', { userId }, 'Could not accept the request')
 }
 

@@ -317,7 +317,7 @@ describe('ProfileView badges', () => {
     expect(screen.getByTitle('First Light · gold')).toBeInTheDocument()
   })
 
-  it('names a badge in the language the app shows', async () => {
+  it('names a badge and its tier in the language the app shows', async () => {
     await loadMarkWords()
     render(() => (
       <ProfileView
@@ -334,7 +334,11 @@ describe('ProfileView badges', () => {
     setAppLocale('en-XA')
 
     const name = PSEUDO_LANGUAGE.localize('First Victory')
-    expect([medal.textContent, medal.title]).toEqual([name, `${name} · gold`])
+    const tier = PSEUDO_LANGUAGE.localize('gold')
+    expect([medal.textContent, medal.title]).toEqual([
+      name,
+      `${name} · ${tier}`,
+    ])
   })
 
   it('hides the section entirely when no badges are earned', () => {

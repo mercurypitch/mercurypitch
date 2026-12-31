@@ -55,6 +55,7 @@ vi.mock('@/db', () => ({
   },
 }))
 
+import { FRIENDS } from '@/components/friends/friends.messages'
 import { acceptFriend, getFollowing, getMyFriendCode, listFriendRequests, loadFollowState, redeemFriendCode, removeFriend, requestFriend, } from '@/db/services/follow-service'
 
 interface Call {
@@ -77,11 +78,7 @@ function stubFetch(status: number, payload: unknown): void {
         body: init?.body == null ? null : JSON.parse(String(init.body)),
         headers: (init?.headers ?? {}) as Record<string, string>,
       })
-      return Promise.resolve({
-        ok: status >= 200 && status < 300,
-        status,
-        json: async () => payload,
-      } as Response)
+      return Promise.resolve(new Response(JSON.stringify(payload), { status }))
     }),
   )
 }
@@ -140,7 +137,7 @@ describe('asking', () => {
 
   it('surfaces the server’s own refusal rather than a generic one', async () => {
     stubFetch(404, { error: 'No such singer' })
-    await expect(requestFriend('ghost')).resolves.toEqual({
+    await expect(requestFriend('ghost')).resolves.toMatchObject({
       ok: false,
       error: 'No such singer',
     })
@@ -148,9 +145,25 @@ describe('asking', () => {
 
   it('falls back to its own wording when the server sends none', async () => {
     stubFetch(500, {})
-    await expect(requestFriend('other')).resolves.toEqual({
+    await expect(requestFriend('other')).resolves.toMatchObject({
       ok: false,
       error: 'Could not send the request',
+    })
+  })
+
+  it('keeps the reason the server gave, for a screen in another language', async () => {
+    stubFetch(429, {
+      error: 'Too many requests. Retry after 30 seconds.',
+      code: 'too_many_requests',
+      retryAfter: 30,
+    })
+
+    const { why } = await requestFriend('other')
+
+    expect(why).toMatchObject({
+      status: 429,
+      code: 'too_many_requests',
+      retryAfter: 30,
     })
   })
 
@@ -162,6 +175,7 @@ describe('asking', () => {
     await expect(requestFriend('other')).resolves.toEqual({
       ok: false,
       error: 'Could not reach the server',
+      why: 'no-answer',
     })
   })
 })
@@ -197,7 +211,7 @@ describe('answering', () => {
 
   it('reports a failed accept instead of showing a friendship', async () => {
     stubFetch(404, { error: 'No request from that singer' })
-    await expect(acceptFriend('nobody')).resolves.toEqual({
+    await expect(acceptFriend('nobody')).resolves.toMatchObject({
       ok: false,
       error: 'No request from that singer',
     })
@@ -205,7 +219,7 @@ describe('answering', () => {
 
   it('reports a failed remove with the server’s reason', async () => {
     stubFetch(401, {})
-    await expect(removeFriend('friend')).resolves.toEqual({
+    await expect(removeFriend('friend')).resolves.toMatchObject({
       ok: false,
       error: 'Could not remove that friend',
     })
@@ -355,15 +369,13 @@ describe('a reply that is not JSON', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() =>
-        Promise.resolve({
-          ok: false,
-          status: 502,
-          json: () => Promise.reject(new SyntaxError('Unexpected token <')),
-        } as unknown as Response),
+        Promise.resolve(
+          new Response('<h1>502 Bad Gateway</h1>', { status: 502 }),
+        ),
       ),
     )
 
-    await expect(requestFriend('other')).resolves.toEqual({
+    await expect(requestFriend('other')).resolves.toMatchObject({
       ok: false,
       error: 'Could not send the request',
     })
@@ -391,6 +403,7 @@ describe('still anonymous', () => {
       await expect(action).resolves.toEqual({
         ok: false,
         error: 'Create an account to add friends',
+        why: 'needs-account',
       })
     }
     expect(calls).toEqual([])
@@ -423,9 +436,46 @@ describe('still anonymous', () => {
     await expect(requestFriend('me')).resolves.toEqual({
       ok: false,
       error: 'You can’t friend yourself',
+      why: 'yourself',
     })
     expect(calls).toEqual([])
   })
+})
+
+describe('an action that ends here, with no answer from the server', () => {
+  const STOPS = {
+    'needs-account': () => {
+      account.registered = false
+      return requestFriend('other')
+    },
+    'no-connection': () => {
+      config.base = undefined
+      return requestFriend('other')
+    },
+    'no-answer': () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(new Error('offline'))),
+      )
+      return requestFriend('other')
+    },
+    yourself: () => requestFriend('me'),
+  } as const
+
+  // The service carries its English, for it is on the first paint and imports
+  // no messages. The panel words the same stops itself, so the two must agree.
+  it.each(Object.entries(STOPS))(
+    'says what the panel’s message says: %s',
+    async (stop, act) => {
+      const why = stop as keyof typeof STOPS
+
+      await expect(act()).resolves.toEqual({
+        ok: false,
+        error: FRIENDS.stopped(why),
+        why,
+      })
+    },
+  )
 })
 
 describe('friend codes', () => {
@@ -445,9 +495,10 @@ describe('friend codes', () => {
 
   it('passes the server’s refusal through to the panel', async () => {
     stubFetch(404, { error: 'No one found for that code' })
-    await expect(redeemFriendCode('ZZZZZZZZ')).resolves.toEqual({
+    await expect(redeemFriendCode('ZZZZZZZZ')).resolves.toMatchObject({
       ok: false,
       error: 'No one found for that code',
+      why: { status: 404 },
     })
   })
 })

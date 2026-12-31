@@ -17,6 +17,8 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { VOICE_SECTION } from '@/components/account/voice-section.messages'
+import type { BadgeTier } from '@/db/entities'
 import type { ProfileSession } from '@/features/community/profile-model'
 import { accuracySeries, profileStats, scoreSeries, sparklinePoints, trend, } from '@/features/community/profile-model'
 import { legendTierSrc } from '@/features/mirror/LegendCaricature'
@@ -24,7 +26,10 @@ import type { ProgressRun } from '@/features/progress/run-kinds'
 import { bestScore, recentAverageScore } from '@/features/progress/run-kinds'
 import { RunKindPills } from '@/features/progress/RunKindPills'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { formatDate, formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { markName } from '@/lib/mark-words'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { PROFILE_VIEW } from './profile-view.messages'
 import styles from './ProfileView.module.css'
 
 export interface ProfileViewProps {
@@ -68,7 +73,7 @@ export interface ProfileBadge {
   /** Seed icon NAME — the medallion art is keyed by it. */
   iconName: string
   name: string
-  tier: string
+  tier: BadgeTier
 }
 
 const CHART_W = 520
@@ -82,7 +87,7 @@ const Figure: Component<{ value: string; label: string }> = (props) => (
   </div>
 )
 
-export const ProfileView: Component<ProfileViewProps> = (props) => {
+const WebProfileView: Component<ProfileViewProps> = (props) => {
   const stats = () => profileStats(props.sessions)
   const hasRuns = () => props.runs.length > 0
   const scores = () => scoreSeries(props.sessions)
@@ -125,12 +130,6 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
     return src === undefined || src === '' ? undefined : { src, twin }
   }
 
-  const monthAndYear = (at: number): string =>
-    new Date(at).toLocaleDateString(undefined, {
-      month: 'long',
-      year: 'numeric',
-    })
-
   return (
     <div class={styles.profile}>
       <div class={styles.identity}>
@@ -163,7 +162,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
               src={art().src}
               width="90"
               height="112"
-              alt={`${art().twin} (your voice twin)`}
+              alt={PROFILE_VIEW.twinPicture({ singer: art().twin })}
               decoding="async"
             />
           )}
@@ -173,14 +172,16 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
           <Show when={props.twinName}>
             {(twin) => (
               <div class={styles.twinRow}>
-                <p class={styles.twin}>Voice twin: {twin()}</p>
+                <p class={styles.twin}>
+                  {PROFILE_VIEW.twin({ singer: twin() })}
+                </p>
                 <Show when={props.onExploreVoiceConstellation !== undefined}>
                   <button
                     type="button"
                     class={styles.exploreConstellation}
                     onClick={() => props.onExploreVoiceConstellation?.()}
                   >
-                    Explore constellation
+                    {VOICE_SECTION.explore}
                   </button>
                 </Show>
               </div>
@@ -195,13 +196,13 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
           collectable thing the singer has. */}
       <Show when={(props.badges?.length ?? 0) > 0}>
         <section class={styles.badgeSection}>
-          <h3 class={styles.sectionTitle}>Badges</h3>
+          <h3 class={styles.sectionTitle}>{PROFILE_VIEW.badges}</h3>
           <ul class={styles.badgeRow}>
             <For each={props.badges}>
               {(badge) => (
                 <li
                   class={styles.badge}
-                  title={`${markName(badge.name)} · ${badge.tier}`}
+                  title={`${markName(badge.name)} · ${PROFILE_VIEW.tier(badge.tier)}`}
                 >
                   {/* The medal, then its name under it — the Progress tab's
                       shape, not a chip with a picture stuck on the left. */}
@@ -239,12 +240,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
 
       <Show
         when={hasRuns()}
-        fallback={
-          <p class={styles.nothingYet}>
-            Nothing to show yet. Finish a practice session and your range, your
-            best runs and how they move over time all start filling in here.
-          </p>
-        }
+        fallback={<p class={styles.nothingYet}>{PROFILE_VIEW.nothing}</p>}
       >
         <>
           {/* Said once, as a line. Four equal cards gave a best-ever the
@@ -252,18 +248,21 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
                 reads their own progress. */}
           <div class={styles.figures}>
             <Figure
-              value={String(props.runs.length)}
-              label={props.runs.length === 1 ? 'run' : 'runs'}
+              value={formatPlain(props.runs.length)}
+              label={PROFILE_VIEW.runs(props.runs.length)}
             />
-            <Figure value={`${bestScore(props.runs)}%`} label="best" />
             <Figure
-              value={`${recentAverageScore(props.runs)}%`}
-              label="recent average"
+              value={formatHundredths(bestScore(props.runs))}
+              label={PROFILE_VIEW.best}
+            />
+            <Figure
+              value={formatHundredths(recentAverageScore(props.runs))}
+              label={PROFILE_VIEW.average}
             />
             <Show when={props.streak > 0}>
               <Figure
-                value={String(props.streak)}
-                label={props.streak === 1 ? 'day streak' : 'days running'}
+                value={formatPlain(props.streak)}
+                label={PROFILE_VIEW.streak(props.streak)}
               />
             </Show>
           </div>
@@ -282,7 +281,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
           <Show when={scores().length >= 2}>
             <section class={styles.trendSection}>
               <div class={styles.trendHead}>
-                <h3 class={styles.sectionTitle}>How it has been going</h3>
+                <h3 class={styles.sectionTitle}>{PROFILE_VIEW.going}</h3>
                 <Show when={movement() !== null}>
                   {(_) => {
                     const delta = movement()!
@@ -294,8 +293,9 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
                           [styles.movementDown]: delta < 0,
                         }}
                       >
-                        {delta > 0 ? '+' : ''}
-                        {delta} points
+                        {PROFILE_VIEW.points(Math.abs(delta), {
+                          n: `${delta > 0 ? '+' : ''}${formatPlain(delta)}`,
+                        })}
                       </span>
                     )
                   }}
@@ -309,7 +309,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
                 viewBox={`0 0 ${CHART_W} ${CHART_H}`}
                 preserveAspectRatio="none"
                 role="img"
-                aria-label={`Scores across your last ${scores().length} sessions`}
+                aria-label={PROFILE_VIEW.chart(scores().length)}
               >
                 <polyline
                   class={styles.chartAccuracy}
@@ -323,8 +323,12 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
               <Show when={stats()}>
                 {(s) => (
                   <p class={styles.chartLegend}>
-                    Score, with pitch accuracy behind it. Since{' '}
-                    {monthAndYear(s().firstAt)}.
+                    {PROFILE_VIEW.legend({
+                      month: formatDate(s().firstAt, {
+                        month: 'long',
+                        year: 'numeric',
+                      }),
+                    })}
                   </p>
                 )}
               </Show>
@@ -339,18 +343,18 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
           run count that said something else. */}
       <Show when={props.sharedMelodies + props.sharedResults > 0}>
         <section class={styles.sharedSection}>
-          <h3 class={styles.sectionTitle}>Published</h3>
+          <h3 class={styles.sectionTitle}>{PROFILE_VIEW.published}</h3>
           <ul class={styles.sharedList}>
             <For
               each={[
-                { n: props.sharedMelodies, one: 'melody', many: 'melodies' },
-                { n: props.sharedResults, one: 'result', many: 'results' },
+                { n: props.sharedMelodies, what: 'melodies' } as const,
+                { n: props.sharedResults, what: 'results' } as const,
               ].filter((row) => row.n > 0)}
             >
               {(row) => (
                 <li class={styles.sharedRow}>
-                  <span class={styles.sharedCount}>{row.n}</span>
-                  <span>{row.n === 1 ? row.one : row.many}</span>
+                  <span class={styles.sharedCount}>{formatPlain(row.n)}</span>
+                  <span>{PROFILE_VIEW[row.what](row.n)}</span>
                 </li>
               )}
             </For>
@@ -360,3 +364,13 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
     </div>
   )
 }
+
+/**
+ * The website's Community page has it. A native build never opens that page
+ * (it has a Community screen of its own), but App.tsx compiles it in, so there
+ * the constant leaves nothing of the card, nor of its words
+ * (src/lib/native-build.ts).
+ */
+export const ProfileView: Component<ProfileViewProps> = IS_NATIVE_BUILD
+  ? () => null
+  : WebProfileView

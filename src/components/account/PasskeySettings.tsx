@@ -20,26 +20,55 @@ import { addPasskey, fetchPasskeys, PasskeyReauthRequired, passkeysAvailable, re
 import { failureLine } from '@/lib/no-answer-copy'
 import { describeWebAuthnError, platformAuthenticatorAvailable, } from '@/lib/webauthn'
 import { showNotification } from '@/stores/notifications-store'
+import { CONFIRM_DIALOG } from '../confirm-dialog.messages'
+import { PASSKEYS } from './passkeys.messages'
 import styles from './PasskeySettings.module.css'
+import { TWO_FACTOR } from './two-factor.messages'
 
-/** "today", "3 days ago" — same scale as the device list beside it. */
+/** "used today", "used 3 days ago": the scale of the device list beside it. */
 function when(iso: string | null): string {
-  if (iso === null) return 'never used'
+  if (iso === null) return PASSKEYS.never
   const seen = Date.parse(`${iso.replace(' ', 'T')}Z`)
-  if (Number.isNaN(seen)) return 'used recently'
+  if (Number.isNaN(seen)) return PASSKEYS.recently
   const days = Math.floor((Date.now() - seen) / 86_400_000)
-  if (days <= 0) return 'used today'
-  if (days === 1) return 'used yesterday'
-  if (days < 30) return `used ${days} days ago`
+  if (days <= 0) return PASSKEYS.today
+  if (days === 1) return PASSKEYS.yesterday
+  if (days < 30) return PASSKEYS.daysAgo(days)
   const months = Math.round(days / 30)
-  return months === 1 ? 'used a month ago' : `used ${months} months ago`
+  return months === 1 ? PASSKEYS.aMonthAgo : PASSKEYS.monthsAgo(months)
+}
+
+/** What did not go through, kept as it was thrown. */
+interface Failure {
+  readonly what: 'load' | 'add' | 'remove'
+  readonly error: unknown
+}
+
+/** Its line, in the language of the moment. */
+function lineOf({ what, error }: Failure): string {
+  if (what === 'load') return failureLine(error, PASSKEYS.notLoaded)
+  if (error instanceof PasskeyReauthRequired) {
+    return failureLine(
+      error,
+      error.accepts.length === 0
+        ? PASSKEYS.signInAgain(what)
+        : PASSKEYS.confirm(what),
+    )
+  }
+  return what === 'add'
+    ? describeWebAuthnError(error)
+    : failureLine(error, PASSKEYS.notRemoved)
 }
 
 export const PasskeySettings: Component = () => {
   const [usable, setUsable] = createSignal(false)
   const [passkeys, setPasskeys] = createSignal<Passkey[]>([])
   const [busy, setBusy] = createSignal('')
-  const [error, setError] = createSignal('')
+  const [failure, setFailure] = createSignal<Failure | null>(null)
+  const error = (): string => {
+    const failed = failure()
+    return failed === null ? '' : lineOf(failed)
+  }
   // What the server will accept as a fresh proof, once it has asked for one.
   // Empty array = it asked and this account has nothing to give (a Google
   // identity with no second factor), which is a different screen entirely.
@@ -67,28 +96,26 @@ export const PasskeySettings: Component = () => {
       try {
         setPasskeys(await fetchPasskeys())
       } catch (err) {
-        setError(failureLine(err, 'Could not load passkeys'))
+        setFailure({ what: 'load', error: err })
       }
     })()
   })
 
   async function add(): Promise<void> {
     setBusy('add')
-    setError('')
+    setFailure(null)
     try {
       setPasskeys(await addPasskey(proof().trim()))
       setPendingDelete(null)
       setNeedsProof(null)
       setProof('')
-      showNotification('Passkey added.', 'success')
+      showNotification(PASSKEYS.added, 'success')
     } catch (err) {
       if (err instanceof PasskeyReauthRequired) {
         setPendingDelete(null)
         setNeedsProof(err.accepts)
-        setError(err.message)
-      } else {
-        setError(describeWebAuthnError(err))
       }
+      setFailure({ what: 'add', error: err })
     } finally {
       setBusy('')
     }
@@ -96,7 +123,7 @@ export const PasskeySettings: Component = () => {
 
   async function remove(passkey: Passkey): Promise<void> {
     setBusy(passkey.id)
-    setError('')
+    setFailure(null)
     try {
       const trimmedProof = proof().trim()
       setPasskeys(
@@ -107,15 +134,13 @@ export const PasskeySettings: Component = () => {
       setPendingDelete(null)
       setNeedsProof(null)
       setProof('')
-      showNotification(`Removed ${passkey.name}.`, 'success')
+      showNotification(PASSKEYS.removed({ name: passkey.name }), 'success')
     } catch (err) {
       if (err instanceof PasskeyReauthRequired) {
         setPendingDelete(passkey)
         setNeedsProof(err.accepts)
-        setError(err.message)
-      } else {
-        setError(failureLine(err, 'Could not remove it'))
       }
+      setFailure({ what: 'remove', error: err })
     } finally {
       setBusy('')
     }
@@ -125,14 +150,14 @@ export const PasskeySettings: Component = () => {
     setPendingDelete(null)
     setNeedsProof(null)
     setProof('')
-    setError('')
+    setFailure(null)
   }
 
   return (
     <Show when={usable()}>
       <div class={styles.block} data-testid="passkey-settings">
         <div class={styles.headerRow}>
-          <span class={styles.label}>Passkeys</span>
+          <span class={styles.label}>{PASSKEYS.title}</span>
         </div>
 
         <Show when={error() !== ''}>
@@ -156,13 +181,13 @@ export const PasskeySettings: Component = () => {
                       {/* Worth saying plainly: a device-bound key is gone with
                           the device, and somebody choosing their only way in
                           should know which kind they have. */}
-                      {passkey.backedUp ? ' · synced' : ' · this device only'}
+                      {` · ${passkey.backedUp ? PASSKEYS.synced : PASSKEYS.thisDeviceOnly}`}
                     </span>
                   </span>
                   <button
                     type="button"
                     class={styles.rowAction}
-                    aria-label={`Remove ${passkey.name}`}
+                    aria-label={PASSKEYS.remove({ name: passkey.name })}
                     disabled={busy() !== ''}
                     onClick={() => void remove(passkey)}
                     data-testid={`passkey-remove-${passkey.id}`}
@@ -184,12 +209,10 @@ export const PasskeySettings: Component = () => {
               proofKind() === 'password' ? 'current-password' : 'one-time-code'
             }
             placeholder={
-              proofKind() === 'password' ? 'Your password' : '123456'
+              proofKind() === 'password' ? TWO_FACTOR.password : '123456'
             }
             aria-label={
-              proofKind() === 'password'
-                ? 'Your password'
-                : 'Code from your authenticator app'
+              proofKind() === 'password' ? TWO_FACTOR.password : PASSKEYS.code
             }
             value={proof()}
             disabled={busy() !== ''}
@@ -203,9 +226,7 @@ export const PasskeySettings: Component = () => {
             offering a box nobody can fill. */}
         <Show when={needsProof()?.length === 0}>
           <p class={styles.hint} data-testid="passkey-reauth-only">
-            {pendingDelete() !== null
-              ? 'Sign out and back in, then remove this passkey within ten minutes.'
-              : 'Sign out and back in, then add a passkey within ten minutes.'}
+            {PASSKEYS.signOutAndIn(pendingDelete() !== null ? 'remove' : 'add')}
           </p>
         </Show>
 
@@ -224,7 +245,7 @@ export const PasskeySettings: Component = () => {
               data-testid="passkey-add"
             >
               <Key />
-              {busy() === 'add' ? 'Waiting for your device…' : 'Add a passkey'}
+              {busy() === 'add' ? PASSKEYS.waiting : PASSKEYS.add}
             </button>
           }
         >
@@ -246,8 +267,8 @@ export const PasskeySettings: Component = () => {
               >
                 <Trash2 />
                 {busy() === target().id
-                  ? 'Removing…'
-                  : `Confirm remove ${target().name}`}
+                  ? PASSKEYS.removing
+                  : PASSKEYS.confirmRemove({ name: target().name })}
               </button>
               <button
                 type="button"
@@ -256,16 +277,17 @@ export const PasskeySettings: Component = () => {
                 onClick={cancelPendingDelete}
                 data-testid="passkey-cancel-remove"
               >
-                Cancel
+                {CONFIRM_DIALOG.cancel}
               </button>
             </div>
           )}
         </Show>
 
         <p class={styles.hint}>
+          {/* In English: no message may hold a dash
+              (lib/i18n/catalog-rules.ts). */}
           Sign in with your fingerprint, face or device PIN — no password and no
-          code. A passkey never leaves your device, so it cannot be phished or
-          read from a breach.
+          code. {PASSKEYS.safe}
         </p>
       </div>
     </Show>

@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAuthToken } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
+import type * as VoiceprintShare from '@/features/mirror/voiceprint-share'
 
 const mocks = vi.hoisted(() => ({
   copyVoiceprintRecordLink: vi.fn(),
@@ -31,7 +32,9 @@ vi.mock('@/features/mirror/LegendCaricature', () => ({
   LegendCaricature: () => null,
 }))
 
-vi.mock('@/features/mirror/voiceprint-share', () => ({
+// The word for a copied link is the real one.
+vi.mock('@/features/mirror/voiceprint-share', async (importOriginal) => ({
+  ...(await importOriginal<typeof VoiceprintShare>()),
   copyVoiceprintRecordLink: mocks.copyVoiceprintRecordLink,
   renderVoiceprintCard: mocks.renderVoiceprintCard,
   shareVoiceprintRecord: mocks.shareVoiceprintRecord,

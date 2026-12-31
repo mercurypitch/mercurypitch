@@ -145,7 +145,7 @@ export function resetCloudReadWarningsForTests(): void {
  * simply has no rows. Reads resolve empty and stay silent — only writes
  * provision (see ServerAdapterConfig.beforeWrite).
  */
-class NoIdentityError extends Error {
+export class NoIdentityError extends Error {
   constructor() {
     super('ServerAdapter: no cloud identity yet')
     this.name = 'NoIdentityError'
