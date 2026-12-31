@@ -754,6 +754,11 @@ describe('tab hash navigation guard', () => {
     // take the rewritten hash it lands on for a navigation.
     accept = false
     history.back()
+    // The hash to land on stands there before the way back has begun, so
+    // the guard's question comes first: only then is the hash an answer.
+    await waitFor(() =>
+      expect(router.requestActiveTabChange).toHaveBeenCalledTimes(1),
+    )
     await waitFor(() => expect(window.location.hash).toBe('#/jam:room-1'))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(router.requestActiveTabChange).toHaveBeenCalledTimes(1)
