@@ -11607,3 +11607,17 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **"Website in five languages"**: https://claude.ai/artifact/WiMMnfEZaSsdEtk9KGbiWG (slug `f09f0fe0-86c7-4300-9526-900d6890ee65`, version `1798754181-6fb6`, contract 0.2.114, db declared, private, 4 files). Collection `answers`: `news`, `yes` ({choice, note}; choice 0 = my recommendation), `read-es|de|fr|it|hr` ({done, note}), `done`. **Look at it every hour together with the four others.** The switch itself (#1902) needs their word in the chat.
 - Its links open the preview of d47523dad: https://d0cc2f99-mercurypitch-preview.komediruzecki-2015.workers.dev (/mirror, /glass, /ear-quiz). Opened as visitors in es, de, fr, it, hr, en and pt at 390 px: 21 of 21 as they should, 0 page errors. When #1902 gets a new head, the old link stays good; change the page only if what it shows changed.
 - The message goes into the chat tonight without a phone notification; one notification on 1 January in the morning (about 08:00 UTC), if nothing else is more important.
+
+## Thu 31 Dec 2026, 22:20 UTC: main's full run was red on #1898's commit: the tour's offer over a jam room's buttons
+
+- **PR Gate of 86da584f0 (run 53036911757) failed**: `jam-stage-layout.spec.ts:543` 3 of 3, "Leave room" under the tour's offer. Read out of the run's recording: a third singer connected while the test dragged the seam, the offer looked for room at the narrowest moment, a notice lay over the bar, so it took its last resort (the column's top right end) and nothing told it to look again. Not #1898's fault: the timing of that run.
+- Measured: a real defect twice. After a seam moves the offer lies over the lyrics' size buttons; **on a 360 px phone it lies over the jam room's microphone, menu and Leave in every visit's first minutes**.
+- Fix in **/home/user/wt/offer**, branch `feat/web-tour-offer-looks-again` on 753f6cf6f (nothing committed yet): `src/components/coach/{chip-place,chip-room,chip-float,TourChip}`: over a stage before over a button (new step 5), and a look after each press (pointerup, keyup). Two unit cases, three rule cases, two browser cases in `jam-stage-layout.spec.ts` (both fail on the old build). Papers `$S/jam-chip/`. Running: build and five specs (`$S/jam-chip/after`).
+- **#1902 (draft) is green**: 14 success, 7 skipped, clean, 0 threads. The page about it is with the owner (message in the chat at 21:57).
+
+## Thu 31 Dec 2026, 22:47 UTC: the tour's offer keeps off a room's buttons: #1905 is up
+
+- **#1905** (https://github.com/mercurypitch/mercurypitch/pull/1905), head **0a45f059dfd863f9488f85c92a0792b0f2d48d2c** on main **0dcbb5067** (#1903, the owner's own party games work, only `workers/`), worktree /home/user/wt/offer, branch feat/web-tour-offer-looks-again; subscribed; wait-checks runs. Checks here: tsc, app check, related 571 of 571 in 37 files, lint 7 files bad=0, 79 of 80 browser cases in five specs (the last 4 of 4 alone), 12 pages with the offer over something before and 0 after (of 132). Merge message `$S/jam-chip/merge-message.txt`.
+- **Main's own full run on 753f6cf6f: success** (22:42). The red one of 86da584f0 is explained by #1905's text.
+- web-6 stands on 753f6cf6f (main without the games change), message `sent-web-6.txt` is written for that commit: it can start as it is as soon as a place is free.
+- Part 1's code is read in full (all found right); what is open there are its writer's last numbers.
