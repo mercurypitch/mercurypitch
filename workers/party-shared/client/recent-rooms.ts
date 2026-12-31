@@ -158,6 +158,9 @@ async function probeOneRecent(
   if (body === null || body.code !== entry.code) {
     return { live: null, expired: false }
   }
+  if (body.phase === 'ended' || body.status === 'ended') {
+    return { live: null, expired: true }
+  }
   if (entry.kind === 'games') {
     const gameId = parseGameId(body.gameId) ?? entry.gameId
     return {
@@ -194,20 +197,24 @@ export async function probeLiveRecentRooms(
     saved.map((entry) => probeOneRecent(entry, fetcher)),
   )
   const live: LiveRecentRoom[] = []
-  let pruned = false
-  const kept: RecentRoomEntry[] = []
+  const expiredKeys = new Set<string>()
   for (let i = 0; i < saved.length; i += 1) {
     const res = results[i]
     const entry = saved[i]
     if (res === undefined || entry === undefined) continue
     if (res.expired) {
-      pruned = true
+      expiredKeys.add(`${entry.kind}:${entry.code}`)
       continue
     }
-    kept.push(entry)
     if (res.live !== null) live.push(res.live)
   }
-  if (pruned) writeRecentRooms(kept)
+  if (expiredKeys.size > 0) {
+    // Re-read current storage before pruning so rooms added in another tab survive.
+    const latest = readRecentRooms(now).filter(
+      (item) => !expiredKeys.has(`${item.kind}:${item.code}`),
+    )
+    writeRecentRooms(latest)
+  }
   return live
 }
 
@@ -217,17 +224,25 @@ export async function probeSavedTvRooms(
 ): Promise<LiveTvRooms> {
   const gamesSaved = createSavedSession('mp-games-tv').read()
   const partySaved = createSavedSession('mp-party-tv').read()
+  const gamesCode = gamesSaved !== null ? validCode(gamesSaved.code) : null
+  const partyCode = partySaved !== null ? validCode(partySaved.code) : null
 
   const gamesTask =
-    gamesSaved === null
+    gamesCode === null
       ? Promise.resolve(null)
-      : fetchJsonRecord(`/api/games/${gamesSaved.code}`, fetcher).then(
+      : fetchJsonRecord(`/api/games/${gamesCode}`, fetcher).then(
           ({ body }): LiveGamesTvRoom | null => {
-            if (body === null || body.code !== gamesSaved.code) return null
+            if (
+              body === null ||
+              body.code !== gamesCode ||
+              body.phase === 'ended'
+            ) {
+              return null
+            }
             const gameId = parseGameId(body.gameId)
             if (gameId === undefined) return null
             return {
-              code: gamesSaved.code,
+              code: gamesCode,
               gameId,
               phase: typeof body.phase === 'string' ? body.phase : 'lobby',
               playerCount: safeNonNegInt(body.playerCount) ?? 0,
@@ -236,13 +251,19 @@ export async function probeSavedTvRooms(
         )
 
   const partyTask =
-    partySaved === null
+    partyCode === null
       ? Promise.resolve(null)
-      : fetchJsonRecord(`/api/party/${partySaved.code}`, fetcher).then(
+      : fetchJsonRecord(`/api/party/${partyCode}`, fetcher).then(
           ({ body }): LivePartyTvRoom | null => {
-            if (body === null || body.code !== partySaved.code) return null
+            if (
+              body === null ||
+              body.code !== partyCode ||
+              body.status === 'ended'
+            ) {
+              return null
+            }
             return {
-              code: partySaved.code,
+              code: partyCode,
               guestCount: safeNonNegInt(body.guestCount),
               queueCount: safeNonNegInt(body.queueCount),
             }

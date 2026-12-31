@@ -2,6 +2,7 @@
 // Custom Collection Maker — LineForm DOM helpers (inline errors, focus, wire state)
 // ============================================================
 
+import type { MobileMenuOptions } from './mobile-menu'
 import { escapeHtml } from '../../party-shared/client/dom'
 import type { GamesLocale } from '../src/i18n'
 import type { ComposerFieldKey } from './collections-form'
@@ -153,10 +154,7 @@ export function renderMetaHeaderHtml(
 ): string {
   const saveLabel = state.dirty ? c.saveDirty : c.saveClean
   const delLabel = state.deleteArmed ? c.delConfirm : c.delBtn
-  const delBtn =
-    current.id !== ''
-      ? `<button type="button" class="col-btn is-danger" data-col-delete="1">${escapeHtml(delLabel)}</button>`
-      : ''
+  const delBtn = `<button type="button" class="col-btn is-danger" data-col-delete="1" ${current.id !== '' ? '' : 'hidden'}>${escapeHtml(delLabel)}</button>`
   const hasNotes = state.showNotesField || current.description.trim() !== ''
   const notesHtml = hasNotes
     ? `<div class="col-meta-notes lf-reveal">
@@ -221,6 +219,45 @@ export function renderCollectionCardsHtml(
         </button>`
     })
     .join('')
+}
+
+export function buildCollectionsMobileMenu(
+  locale: GamesLocale,
+  onOpenGuide: () => void,
+): MobileMenuOptions {
+  const en = locale === 'en'
+  return {
+    sectionTitle: en ? 'My Collections' : 'Moje kolekcije',
+    locale,
+    items: [
+      {
+        id: 'games',
+        icon: 'games',
+        label: en ? 'All games' : 'Sve igre',
+        sub: en ? 'Back to Party Games hub' : 'Povratak na izbor igara',
+        href: '/games',
+      },
+      {
+        id: 'join',
+        icon: 'phone',
+        label: en ? 'Join from phone' : 'Pridruži se s mobitela',
+        sub: en
+          ? 'Enter a TV room code or scan QR'
+          : 'Upiši kod s TV-a ili skeniraj QR',
+        href: '/games/join',
+        emphasis: true,
+      },
+      {
+        id: 'guide',
+        icon: 'guide',
+        label: en ? 'Guide & settings' : 'Pravila i postavke',
+        sub: en
+          ? 'Rules, language & content packs'
+          : 'Pravila, jezik i paketi pitanja',
+        onSelect: onOpenGuide,
+      },
+    ],
+  }
 }
 
 export function bindEditorFocusHighlight(editor: HTMLElement): void {

@@ -6,8 +6,9 @@
 // teardown on stop, and a session played-clip set so no question or reveal can
 // ever replay twice, leak across "Next question", or fire after answering.
 
+import { KEY } from '../../party-shared/client/tv-device'
 import { hasQuizVoice, quizVoiceUrl } from '../games/quiz/voice-demo'
-import type { PublicRoomState } from '../src/protocol'
+import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 
 export interface QuizVoiceOptions {
   readonly isMuted: () => boolean
@@ -26,11 +27,46 @@ export interface QuizVoiceSyncOptions {
 export interface QuizVoicePlayer {
   sync(room: PublicRoomState | null, syncOpts?: QuizVoiceSyncOptions): void
   unlock(room: PublicRoomState | null): void
+  /** Synchronously creates & primes the shared <audio> inside a user gesture (Chrome 53 / Safari 12). */
+  prime(): void
   stop(): void
   isSpeaking(): boolean
+  /** True only while a voice clip is playing, queued, or due to play for this room state. */
+  needsAudioFocus(room: PublicRoomState | null): boolean
 }
 
 const REVEAL_LEAD_MS = 350
+
+/** True when a TV button action advances the quiz (so tapping it must NOT retry blocked reading). */
+export function shouldUnlockQuizVoiceForAction(action: string | null): boolean {
+  return action !== 'ok' && action !== 'next'
+}
+
+/** True when a TV remote key should retry an autoplay-blocked reading clip. */
+export function shouldUnlockQuizVoiceForKey(key: number): boolean {
+  return (
+    key !== KEY.ok &&
+    key !== KEY.right &&
+    key !== KEY.colorGreen &&
+    key !== KEY.colorYellow &&
+    key !== KEY.digit1 &&
+    key !== KEY.digit2
+  )
+}
+
+/** True when sending this TV action must immediately tear down any active voiceover. */
+export function shouldStopVoiceBeforeQuizAction(
+  msg: GamesClientMessage | null,
+): boolean {
+  if (msg === null || msg.t !== 'quiz') return false
+  const k = msg.action.kind
+  return (
+    k === 'start_answering' ||
+    k === 'close_question' ||
+    k === 'next_question' ||
+    k === 'finish_game'
+  )
+}
 
 function isAutoplayError(err: unknown): boolean {
   if (err === null || typeof err !== 'object') return false
@@ -72,6 +108,18 @@ function isOutsideQuizSession(room: PublicRoomState | null): boolean {
   )
 }
 
+function clipKeysFor(room: PublicRoomState): {
+  qId: string
+  qClipKey: string
+  rClipKey: string
+} | null {
+  const quiz = room.quiz
+  if (quiz === null) return null
+  const qId = quiz.question.id
+  const qBase = `${room.code}:${quiz.questionIndex}:${qId}`
+  return { qId, qClipKey: `${qBase}:q`, rClipKey: `${qBase}:r` }
+}
+
 function setVoicePillUi(speaking: boolean): void {
   if (typeof document === 'undefined') return
   const pill = document.getElementById('tv-voice-pill')
@@ -88,6 +136,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     opts.clearTimer ?? ((id: number) => window.clearTimeout(id))
 
   let audio: HTMLAudioElement | null = null
+  let hasAudioSrc = false
   let speaking = false
   let pendingTimer = 0
   let activeRunId = 0
@@ -96,6 +145,12 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   let currentPhase: string | null = null
   let blockedRetryKey = ''
   const playedClips = new Set<string>()
+
+  function clearAudioSrc(el: HTMLAudioElement): void {
+    if (!hasAudioSrc) return
+    hasAudioSrc = false
+    hardStopAudio(el)
+  }
 
   function setSpeaking(next: boolean): void {
     if (speaking === next) return
@@ -110,7 +165,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     el.preload = 'auto'
     el.addEventListener('playing', () => {
       if (playingRunId !== activeRunId || opts.isMuted()) {
-        hardStopAudio(el)
+        clearAudioSrc(el)
         setSpeaking(false)
       }
     })
@@ -120,7 +175,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       const finishedPhase = currentPhase
       currentPart = null
       currentPhase = null
-      hardStopAudio(el)
+      clearAudioSrc(el)
       setSpeaking(false)
       if (finishedPart === 'q' && finishedPhase === 'reading') {
         opts.onQuestionReadEnded()
@@ -128,12 +183,29 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     })
     el.addEventListener('error', () => {
       if (playingRunId !== activeRunId) return
+      activeRunId += 1
+      const failedPart = currentPart
+      const failedPhase = currentPhase
       currentPart = null
       currentPhase = null
+      clearAudioSrc(el)
       setSpeaking(false)
+      if (failedPart === 'q' && failedPhase === 'reading') {
+        opts.onQuestionReadEnded()
+      }
     })
     audio = el
     return el
+  }
+
+  function prime(): void {
+    if (hasAudioSrc) return
+    const el = ensureAudio()
+    try {
+      el.load()
+    } catch {
+      // Ignore if test double or unattached element throws.
+    }
   }
 
   function stop(): void {
@@ -145,7 +217,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     }
     currentPart = null
     currentPhase = null
-    if (audio !== null) hardStopAudio(audio)
+    if (audio !== null) clearAudioSrc(audio)
     setSpeaking(false)
   }
 
@@ -159,11 +231,14 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     if (runId !== activeRunId) return
     currentPart = null
     currentPhase = null
-    hardStopAudio(el)
+    clearAudioSrc(el)
     setSpeaking(false)
-    if (isAutoplayError(err) && phase === 'reading') {
+    if (phase !== 'reading') return
+    if (isAutoplayError(err)) {
       blockedRetryKey = clipKey
       playedClips.delete(clipKey)
+    } else {
+      opts.onQuestionReadEnded()
     }
   }
 
@@ -185,14 +260,15 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       currentPart = part
       currentPhase = phase
       setSpeaking(true)
+      hasAudioSrc = true
       el.src = quizVoiceUrl(questionId, part)
       el.load()
       const p = el.play()
       if (p !== undefined && typeof p.then === 'function') {
         p.then(
           () => {
-            if (runId !== activeRunId || opts.isMuted()) {
-              hardStopAudio(el)
+            if (playingRunId !== activeRunId || opts.isMuted()) {
+              clearAudioSrc(el)
               setSpeaking(false)
             }
           },
@@ -209,11 +285,9 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
 
   function syncActivePhase(room: PublicRoomState, initial: boolean): void {
     const quiz = room.quiz
-    if (quiz === null) return
-    const qId = quiz.question.id
-    const qBase = `${room.code}:${quiz.questionIndex}:${qId}`
-    const qClipKey = `${qBase}:q`
-    const rClipKey = `${qBase}:r`
+    const keys = clipKeysFor(room)
+    if (quiz === null || keys === null) return
+    const { qId, qClipKey, rClipKey } = keys
 
     if (quiz.phase === 'topic_spin' || !hasQuizVoice(qId)) {
       stop()
@@ -227,7 +301,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     }
 
     if (quiz.phase === 'reading') {
-      if (!playedClips.has(qClipKey)) {
+      if (!playedClips.has(qClipKey) && blockedRetryKey !== qClipKey) {
         startClip(qClipKey, qId, 'q', 'reading', 0)
       }
       return
@@ -256,12 +330,36 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     }
   }
 
+  function handleInactiveReadingInterruption(room: PublicRoomState): void {
+    const quiz = room.quiz
+    const keys = clipKeysFor(room)
+    if (quiz === null || keys === null || quiz.phase !== 'reading') return
+    if (room.scoreboardOpen) {
+      // Allow reading to resume cleanly once the host closes the scoreboard.
+      playedClips.delete(keys.qClipKey)
+      return
+    }
+    if (opts.isMuted()) {
+      opts.onQuestionReadEnded()
+    }
+  }
+
   function sync(
     room: PublicRoomState | null,
     syncOpts?: QuizVoiceSyncOptions,
   ): void {
     if (isVoiceInactive(room, opts.isMuted())) {
+      const wasReading =
+        currentPart === 'q' &&
+        currentPhase === 'reading' &&
+        room !== null &&
+        room.gameId === 'quiz' &&
+        room.phase === 'playing' &&
+        room.quiz?.phase === 'reading'
       stop()
+      if (wasReading && room !== null) {
+        handleInactiveReadingInterruption(room)
+      }
       if (isOutsideQuizSession(room)) playedClips.clear()
       return
     }
@@ -280,8 +378,8 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
       blockedRetryKey = ''
       return
     }
-    const expected = `${room.code}:${room.quiz.questionIndex}:${room.quiz.question.id}:q`
-    if (blockedRetryKey !== expected) {
+    const keys = clipKeysFor(room)
+    if (keys === null || blockedRetryKey !== keys.qClipKey) {
       blockedRetryKey = ''
       return
     }
@@ -289,10 +387,36 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     sync(room)
   }
 
+  function needsAudioFocus(room: PublicRoomState | null): boolean {
+    if (speaking || pendingTimer !== 0) return true
+    if (isVoiceInactive(room, opts.isMuted()) || room === null) return false
+    const quiz = room.quiz
+    const keys = clipKeysFor(room)
+    if (quiz === null || keys === null || !hasQuizVoice(keys.qId)) return false
+    if (quiz.phase === 'reading') {
+      return (
+        !playedClips.has(keys.qClipKey) && blockedRetryKey !== keys.qClipKey
+      )
+    }
+    if (quiz.phase === 'answering') {
+      return (
+        !room.quizConfig.waitForRead &&
+        quiz.answeredCount === 0 &&
+        !playedClips.has(keys.qClipKey)
+      )
+    }
+    if (quiz.phase === 'reveal') {
+      return !playedClips.has(keys.rClipKey)
+    }
+    return false
+  }
+
   return {
     sync,
     unlock,
+    prime,
     stop,
     isSpeaking: () => speaking,
+    needsAudioFocus,
   }
 }

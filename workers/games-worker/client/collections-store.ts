@@ -124,8 +124,10 @@ export function readLocalCollections(): PartyCollection[] {
   }
 }
 
-export function writeLocalCollections(list: readonly PartyCollection[]): void {
-  store.set(
+export function writeLocalCollections(
+  list: readonly PartyCollection[],
+): boolean {
+  return store.set(
     LOCAL_KEY,
     JSON.stringify(
       list.map((c) => ({
@@ -139,6 +141,47 @@ export function writeLocalCollections(list: readonly PartyCollection[]): void {
       })),
     ),
   )
+}
+
+export function createLocalCollectionId(): string {
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+/** Synchronous localStorage save (safe for pagehide / visibilitychange on iOS Safari). */
+export function saveLocalCollectionSync(
+  col: Omit<PartyCollection, 'id' | 'updatedAt' | 'source'> & {
+    id?: string
+    source?: 'account' | 'local'
+  },
+  fallbackTitle?: string,
+): { ok: true; collection: PartyCollection } | { ok: false; error: string } {
+  const cleanItems = sanitizeCollectionItems(col.gameId, col.items)
+  const title = (col.title.trim() || fallbackTitle?.trim() || '').slice(0, 80)
+  if (title === '') return { ok: false, error: 'Title is required' }
+  const existing = readLocalCollections()
+  const id =
+    col.id !== undefined && col.id !== '' ? col.id : createLocalCollectionId()
+  const saved: PartyCollection = {
+    id,
+    gameId: col.gameId,
+    title,
+    description: col.description.trim().slice(0, 240),
+    locale: col.locale,
+    items: cleanItems,
+    updatedAt: new Date().toISOString(),
+    source: 'local',
+  }
+  const idx = existing.findIndex((c) => c.id === id)
+  if (idx === -1) existing.unshift(saved)
+  else existing[idx] = saved
+  if (!writeLocalCollections(existing)) {
+    return {
+      ok: false,
+      error:
+        'Browser storage is full or blocked. Export JSON to keep your work.',
+    }
+  }
+  return { ok: true, collection: saved }
 }
 
 export async function listPartyCollections(
@@ -177,7 +220,7 @@ export async function listPartyCollections(
 
 export async function savePartyCollection(
   account: AccountIdentity,
-  col: Omit<PartyCollection, 'updatedAt' | 'source'> & {
+  col: Omit<PartyCollection, 'id' | 'updatedAt' | 'source'> & {
     id?: string
     source?: 'account' | 'local'
   },
@@ -196,22 +239,7 @@ export async function savePartyCollection(
   if (payload.title === '') return { ok: false, error: 'Title is required' }
 
   if (!account.signedIn || api === '' || account.token === '') {
-    const existing = readLocalCollections()
-    const id =
-      col.id !== undefined && col.id !== ''
-        ? col.id
-        : `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-    const saved: PartyCollection = {
-      id,
-      ...payload,
-      updatedAt: new Date().toISOString(),
-      source: 'local',
-    }
-    const idx = existing.findIndex((c) => c.id === id)
-    if (idx === -1) existing.unshift(saved)
-    else existing[idx] = saved
-    writeLocalCollections(existing)
-    return { ok: true, collection: saved }
+    return saveLocalCollectionSync(col)
   }
 
   try {
@@ -248,8 +276,7 @@ export async function deletePartyCollection(
   const { api } = readGamesRuntime()
   if (col.source === 'local' || !account.signedIn || api === '') {
     const next = readLocalCollections().filter((c) => c.id !== col.id)
-    writeLocalCollections(next)
-    return true
+    return writeLocalCollections(next)
   }
   try {
     const res = await fetch(

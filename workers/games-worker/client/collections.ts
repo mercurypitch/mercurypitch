@@ -14,12 +14,11 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesLocale } from '../src/i18n'
 import type { OptionalDrawerState } from './collections-form'
 import { readDebateItemFromForm, readQuizItemFromForm, renderCollectionItemsList, renderDebateItemComposer, renderQuizItemComposer, } from './collections-form'
-import { autoSizeTextarea, bindEditorFocusHighlight, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, renderMetaHeaderHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
+import { autoSizeTextarea, bindEditorFocusHighlight, buildCollectionsMobileMenu, captureComposerInputs, clearFieldError, COL_UI, downloadCollectionJson, pickCorrectOption, renderAccountBarHtml, renderCollectionCardsHtml, renderMetaHeaderHtml, restoreComposerInputs, showFieldError, syncAllTextareas, syncDraftLocalePills, syncLineAnswered, } from './collections-dom'
 import type { AccountIdentity, CollectionItem, PartyCollection, } from './collections-store'
-import { deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, savePartyCollection, writeLocalCollections, } from './collections-store'
+import { createLocalCollectionId, deletePartyCollection, fetchAccountIdentity, listPartyCollections, parseCollectionImport, readLocalCollections, saveLocalCollectionSync, savePartyCollection, writeLocalCollections, } from './collections-store'
 import { readGamesPrefs, readGamesRuntime } from './games-runtime'
 import { mountGamesGuideAndSettings } from './games-settings'
-import type { MobileMenuOptions } from './mobile-menu'
 import { mountMobileMenu } from './mobile-menu'
 
 let locale: GamesLocale = readGamesPrefs().locale
@@ -32,6 +31,7 @@ let editingItemIdx: number | null = null
 let quizKind: CustomQuizQuestionKind = 'choice'
 let dirty = false
 let toastTimer = 0
+let metaAutoSaveTimer = 0
 let deleteArmedUntil = 0
 let deleteArmTimer = 0
 let showNotesField = false
@@ -292,20 +292,53 @@ async function removeDraft(): Promise<void> {
   showToast(en() ? 'Collection deleted' : 'Kolekcija obrisana')
 }
 
-async function autoSaveLocalDraft(): Promise<void> {
-  if (account.signedIn || draft === null || draft.title.trim() === '') return
-  const res = await savePartyCollection(account, draft)
+function fallbackDraftTitle(gameId: PlayableGameId): string {
+  if (gameId === 'quiz') return en() ? 'My Pub Quiz' : 'Moj pub kviz'
+  return en() ? 'My Debate Pack' : 'Moja debata'
+}
+
+function autoSaveLocalDraft(): void {
+  if (account.signedIn || draft === null) return
+  syncMetaInputsToDraft()
+  const hasContent =
+    draft.title.trim() !== '' ||
+    draft.description.trim() !== '' ||
+    draft.items.length > 0
+  if (!hasContent) return
+  // Assign a stable ID before saving so retries when storage is full don't duplicate.
+  if (draft.id === '') draft.id = createLocalCollectionId()
+  const res = saveLocalCollectionSync(draft, fallbackDraftTitle(draft.gameId))
   if (!res.ok) return
   const saved = res.collection
   const idx = collections.findIndex((c) => c.id === saved.id)
   if (idx === -1) collections.unshift(saved)
   else collections[idx] = saved
   selectedId = saved.id
-  draft = { ...saved, items: saved.items.map((i) => ({ ...i })) }
+  draft.updatedAt = saved.updatedAt
+  draft.source = saved.source
   dirty = false
   renderList()
   const saveBtn = document.querySelector('[data-col-save]')
   if (saveBtn !== null) saveBtn.textContent = COL_UI[locale].saveClean
+  const delBtn = document.querySelector<HTMLElement>('[data-col-delete]')
+  if (delBtn !== null) delBtn.hidden = false
+}
+
+function scheduleMetaAutoSave(): void {
+  if (account.signedIn) return
+  window.clearTimeout(metaAutoSaveTimer)
+  metaAutoSaveTimer = window.setTimeout(() => {
+    metaAutoSaveTimer = 0
+    if (dirty) autoSaveLocalDraft()
+  }, 450)
+}
+
+function flushLocalDraftIfDirty(): void {
+  window.clearTimeout(metaAutoSaveTimer)
+  metaAutoSaveTimer = 0
+  if (!account.signedIn && dirty && draft !== null) {
+    autoSaveLocalDraft()
+  }
 }
 
 function commitItem(): void {
@@ -339,7 +372,7 @@ function commitItem(): void {
   resetDrawers()
   dirty = true
   renderEditor()
-  void autoSaveLocalDraft()
+  autoSaveLocalDraft()
   const nextId = draft.gameId === 'quiz' ? 'ci-prompt' : 'ci-statement'
   document.getElementById(nextId)?.focus()
 }
@@ -394,7 +427,7 @@ function moveDraftItem(idx: number, delta: -1 | 1): void {
   else if (editingItemIdx === nextIdx) editingItemIdx = idx
   dirty = true
   renderEditor()
-  void autoSaveLocalDraft()
+  autoSaveLocalDraft()
 }
 
 function editDraftItem(idx: number): void {
@@ -420,7 +453,7 @@ function deleteDraftItem(idx: number): void {
   else if (editingItemIdx !== null && editingItemIdx > idx) editingItemIdx -= 1
   dirty = true
   renderEditor()
-  void autoSaveLocalDraft()
+  autoSaveLocalDraft()
 }
 
 function readDataIndex(el: Element, attr: string): number | null {
@@ -520,7 +553,7 @@ function handleComposerMetaClick(target: Element): boolean {
       draft.locale = val
       dirty = true
       syncDraftLocalePills(val, COL_UI[locale].saveDirty)
-      void autoSaveLocalDraft()
+      autoSaveLocalDraft()
     }
     return true
   }
@@ -675,6 +708,7 @@ function bindEvents(): void {
       if (target.id === 'col-title') clearFieldError('title')
       const saveBtn = document.querySelector('[data-col-save]')
       if (saveBtn !== null) saveBtn.textContent = COL_UI[locale].saveDirty
+      scheduleMetaAutoSave()
       return
     }
     syncLineAnswered(target)
@@ -683,9 +717,15 @@ function bindEvents(): void {
   bindEditorFocusHighlight(editor)
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
+    if (document.visibilityState === 'hidden') {
+      flushLocalDraftIfDirty()
+    } else if (document.visibilityState === 'visible') {
       void refreshAccountAndCollections(true)
     }
+  })
+
+  window.addEventListener('pagehide', () => {
+    flushLocalDraftIfDirty()
   })
 
   window.addEventListener('storage', (event) => {
@@ -695,47 +735,11 @@ function bindEvents(): void {
   })
 
   window.addEventListener('beforeunload', (event) => {
+    flushLocalDraftIfDirty()
     if (!dirty) return
     event.preventDefault()
     event.returnValue = ''
   })
-}
-
-function buildCollectionsMobileMenu(
-  onOpenGuide: () => void,
-): MobileMenuOptions {
-  return {
-    sectionTitle: en() ? 'My Collections' : 'Moje kolekcije',
-    locale,
-    items: [
-      {
-        id: 'games',
-        icon: 'games',
-        label: en() ? 'All games' : 'Sve igre',
-        sub: en() ? 'Back to Party Games hub' : 'Povratak na izbor igara',
-        href: '/games',
-      },
-      {
-        id: 'join',
-        icon: 'phone',
-        label: en() ? 'Join from phone' : 'Pridruži se s mobitela',
-        sub: en()
-          ? 'Enter a TV room code or scan QR'
-          : 'Upiši kod s TV-a ili skeniraj QR',
-        href: '/games/join',
-        emphasis: true,
-      },
-      {
-        id: 'guide',
-        icon: 'guide',
-        label: en() ? 'Guide & settings' : 'Pravila i postavke',
-        sub: en()
-          ? 'Rules, language & content packs'
-          : 'Pravila, jezik i paketi pitanja',
-        onSelect: onOpenGuide,
-      },
-    ],
-  }
 }
 
 async function boot(): Promise<void> {
@@ -751,12 +755,14 @@ async function boot(): Promise<void> {
       renderAccountBar()
       renderList()
       renderEditor()
-      mobMenu?.update(buildCollectionsMobileMenu(() => guideHandle.toggle()))
+      mobMenu?.update(
+        buildCollectionsMobileMenu(locale, () => guideHandle.toggle()),
+      )
     },
   })
   mobMenu = mountMobileMenu(
     byId('btn-mob-menu'),
-    buildCollectionsMobileMenu(() => guideHandle.toggle()),
+    buildCollectionsMobileMenu(locale, () => guideHandle.toggle()),
   )
 
   const paramGame = new URLSearchParams(window.location.search).get('game')

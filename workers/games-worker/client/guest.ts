@@ -276,7 +276,15 @@ function enterRoom(): void {
       onMessage: (msg) => {
         if (msg.t === 'welcome') {
           myGuestId = msg.guestId
-          if (code !== null) rememberRecentRoom({ kind: 'games', code })
+          if (code !== null) {
+            rememberRecentRoom({
+              kind: 'games',
+              code,
+              ...(lastRememberedGameId !== null
+                ? { gameId: lastRememberedGameId }
+                : {}),
+            })
+          }
         } else if (msg.t === 'state') {
           room = msg.s
           if (room.phase === 'ended') {
@@ -322,6 +330,7 @@ function enterRoom(): void {
 
 function onError(error: GamesErrorCode): void {
   const msg = errorTextForLocale(activeLocale(), error)
+  if (error === 'ended' && code !== null) forgetRecentRoom(code)
   if (error === 'room_full' || error === 'ended' || error === 'bad_token') {
     showScreen('gone')
     setText('gone-text', msg)

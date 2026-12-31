@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import { KEY } from '../../party-shared/client/tv-device'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import type { PublicRoomState } from '../src/protocol'
-import { createQuizVoicePlayer } from './tv-quiz-voice'
+import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 
 interface FakeAudio {
   src: string
@@ -196,7 +197,7 @@ describe('createQuizVoicePlayer', () => {
   it('hard-stops pending reveal and in-flight play() when host presses Next question', async () => {
     const audio = makeFakeAudio()
     const clock = makeFakeClock()
-    let resolvePlay: (() => void) | null = null
+    let resolvePlay: () => void = () => {}
     audio.nextPlayPromise = () =>
       new Promise<void>((resolve) => {
         resolvePlay = resolve
@@ -228,11 +229,238 @@ describe('createQuizVoicePlayer', () => {
     expect(audio.removeSrcCalls).toBeGreaterThan(0)
     const pausesBefore = audio.pauseCalls
 
-    // Stale play() promise resolves late -> must immediately re-stop, never stay playing.
-    resolvePlay!()
+    // Stale play() promise resolves late -> must stay stopped, never resume speaking,
+    // and an unexpected late 'playing' event must also stay stopped.
+    resolvePlay()
     await Promise.resolve()
-    expect(audio.pauseCalls).toBeGreaterThan(pausesBefore)
+    expect(audio.src).toBe('')
     expect(player.isSpeaking()).toBe(false)
+    audio.emit('playing')
+    expect(audio.src).toBe('')
+    expect(player.isSpeaking()).toBe(false)
+    expect(audio.pauseCalls).toBe(pausesBefore)
+  })
+
+  it('does NOT kill a newly started clip B when an older stale play() from clip A resolves late', async () => {
+    const audio = makeFakeAudio()
+    const clock = makeFakeClock()
+    let resolveClipA: () => void = () => {}
+    audio.nextPlayPromise = () =>
+      new Promise<void>((resolve) => {
+        resolveClipA = resolve
+      })
+
+    const player = createQuizVoicePlayer({
+      isMuted: () => false,
+      onKeepAwakePause: vi.fn(),
+      onQuestionReadEnded: vi.fn(),
+      createAudio: () => audio as unknown as HTMLAudioElement,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    })
+
+    // Clip A starts on question 0 reading; its play() stays pending.
+    player.sync(
+      makeQuizRoom({
+        questionIndex: 0,
+        questionId: 'q-aps-1',
+        quizPhase: 'reading',
+      }),
+    )
+    expect(audio.playCalls).toEqual(['/games/audio/quiz/q-aps-1-q.mp3'])
+
+    // Clip B starts on question 1 reading immediately before A's promise settles.
+    player.sync(
+      makeQuizRoom({
+        questionIndex: 1,
+        questionId: 'q-hra-1',
+        quizPhase: 'reading',
+      }),
+    )
+    expect(audio.playCalls).toEqual([
+      '/games/audio/quiz/q-aps-1-q.mp3',
+      '/games/audio/quiz/q-hra-1-q.mp3',
+    ])
+    const srcDuringB = audio.src
+    const pausesBeforeLateA = audio.pauseCalls
+
+    // Stale clip A promise now resolves -> must NOT stop clip B!
+    resolveClipA()
+    await Promise.resolve()
+    expect(audio.src).toBe(srcDuringB)
+    expect(audio.pauseCalls).toBe(pausesBeforeLateA)
+    expect(player.isSpeaking()).toBe(true)
+  })
+
+  it('advances out of reading on load error, non-autoplay rejection, or mute, and resumes after scoreboard peek', async () => {
+    const audio = makeFakeAudio()
+    const clock = makeFakeClock()
+    let muted = false
+    const onEnded = vi.fn()
+    const player = createQuizVoicePlayer({
+      isMuted: () => muted,
+      onKeepAwakePause: vi.fn(),
+      onQuestionReadEnded: onEnded,
+      createAudio: () => audio as unknown as HTMLAudioElement,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    })
+
+    // 1. Audio element error during reading advances ONCE even if play() also rejects
+    let rejectErrPlay: (err: Error) => void = () => {}
+    audio.nextPlayPromise = () =>
+      new Promise<void>((_res, rej) => {
+        rejectErrPlay = rej
+      })
+    const q0 = makeQuizRoom({
+      questionIndex: 0,
+      questionId: 'q-aps-1',
+      quizPhase: 'reading',
+    })
+    player.sync(q0)
+    audio.emit('error')
+    rejectErrPlay(
+      Object.assign(new Error('load failed'), { name: 'AbortError' }),
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(onEnded).toHaveBeenCalledTimes(1)
+
+    // 2. Non-autoplay play() rejection (e.g. NotSupportedError) advances cleanly
+    audio.nextPlayPromise = () =>
+      Promise.reject(
+        Object.assign(new Error('decode failed'), {
+          name: 'NotSupportedError',
+        }),
+      )
+    const q1 = makeQuizRoom({
+      questionIndex: 1,
+      questionId: 'q-hra-1',
+      quizPhase: 'reading',
+    })
+    player.sync(q1)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(onEnded).toHaveBeenCalledTimes(2)
+
+    // 3. Scoreboard peek during reading stops clip, then closing scoreboard resumes reading
+    const q2 = makeQuizRoom({
+      questionIndex: 2,
+      questionId: 'q-jad-2',
+      quizPhase: 'reading',
+    })
+    player.sync(q2)
+    const countBeforePeek = audio.playCalls.length
+    player.sync(
+      makeQuizRoom({
+        questionIndex: 2,
+        questionId: 'q-jad-2',
+        quizPhase: 'reading',
+        scoreboardOpen: true,
+      }),
+    )
+    expect(onEnded).toHaveBeenCalledTimes(2)
+    player.sync(q2)
+    expect(audio.playCalls.length).toBe(countBeforePeek + 1)
+
+    // 4. Muting mid-read advances cleanly to answering so waitForRead never stalls
+    muted = true
+    player.sync(q2)
+    expect(onEnded).toHaveBeenCalledTimes(3)
+  })
+
+  it('tracks needsAudioFocus accurately for keep-awake video, avoids idle reloads, and filters unlock gestures', async () => {
+    const audio = makeFakeAudio()
+    const clock = makeFakeClock()
+    let muted = false
+    const notAllowed = Object.assign(new Error('Autoplay blocked'), {
+      name: 'NotAllowedError',
+    })
+    const player = createQuizVoicePlayer({
+      isMuted: () => muted,
+      onKeepAwakePause: vi.fn(),
+      onQuestionReadEnded: vi.fn(),
+      createAudio: () => audio as unknown as HTMLAudioElement,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    })
+
+    // Muted or EN quiz never suppresses keep-awake video
+    expect(
+      player.needsAudioFocus(
+        makeQuizRoom({ contentPack: 'en', quizPhase: 'reading' }),
+      ),
+    ).toBe(false)
+    muted = true
+    expect(player.needsAudioFocus(makeQuizRoom({ quizPhase: 'reading' }))).toBe(
+      false,
+    )
+    muted = false
+
+    // Voiced HR quiz suppresses keep-awake ONLY when speaking or clip is due
+    const reading = makeQuizRoom({ quizPhase: 'reading' })
+    expect(player.needsAudioFocus(reading)).toBe(true)
+    audio.nextPlayPromise = () => Promise.reject(notAllowed)
+    player.sync(reading)
+    await Promise.resolve()
+    await Promise.resolve()
+    // Repeated reading state frames while autoplay-blocked must NOT spam play()
+    player.sync(reading)
+    player.sync(reading)
+    expect(audio.playCalls).toHaveLength(1)
+    expect(player.needsAudioFocus(reading)).toBe(false)
+
+    // Idle stop() calls must not reload <audio> when no src is loaded
+    const loadsBefore = audio.loadCalls
+    player.stop()
+    player.stop()
+    expect(audio.loadCalls).toBe(loadsBefore)
+
+    // Calling prime() AFTER an autoplay-blocked clip still calls load() inside a user gesture
+    // so Safari 12 / Chrome 53 unlock the already-created <audio> element!
+    player.prime()
+    expect(audio.loadCalls).toBe(loadsBefore + 1)
+
+    // After reading finishes and answering starts with waitForRead=true, keep-awake resumes
+    player.unlock(reading)
+    expect(player.needsAudioFocus(reading)).toBe(true)
+    audio.emit('ended')
+    const answering = makeQuizRoom({
+      quizPhase: 'answering',
+      waitForRead: true,
+    })
+    player.sync(answering)
+    expect(player.needsAudioFocus(answering)).toBe(false)
+
+    // Scoreboard / lobby / ended restore keep-awake immediately
+    expect(player.needsAudioFocus(makeQuizRoom({ phase: 'scoreboard' }))).toBe(
+      false,
+    )
+    expect(player.needsAudioFocus(makeQuizRoom({ phase: 'ended' }))).toBe(false)
+
+    // Gesture & action filters
+    expect(shouldUnlockQuizVoiceForAction('ok')).toBe(false)
+    expect(shouldUnlockQuizVoiceForAction('next')).toBe(false)
+    expect(shouldUnlockQuizVoiceForAction('mute')).toBe(true)
+    expect(shouldUnlockQuizVoiceForAction(null)).toBe(true)
+    expect(shouldUnlockQuizVoiceForKey(KEY.ok)).toBe(false)
+    expect(shouldUnlockQuizVoiceForKey(KEY.right)).toBe(false)
+    expect(shouldUnlockQuizVoiceForKey(KEY.digit1)).toBe(false)
+    expect(shouldUnlockQuizVoiceForKey(KEY.digit2)).toBe(false)
+    expect(shouldUnlockQuizVoiceForKey(KEY.digit3)).toBe(true)
+    expect(
+      shouldStopVoiceBeforeQuizAction({
+        t: 'quiz',
+        action: { kind: 'next_question' },
+      }),
+    ).toBe(true)
+    expect(
+      shouldStopVoiceBeforeQuizAction({
+        t: 'quiz',
+        action: { kind: 'hold_reveal' },
+      }),
+    ).toBe(false)
+    expect(shouldStopVoiceBeforeQuizAction(null)).toBe(false)
   })
 
   it('does not replay reveal or answering clips on unlock(), and only retries genuine NotAllowedError during reading', async () => {

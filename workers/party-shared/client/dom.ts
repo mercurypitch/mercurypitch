@@ -78,12 +78,14 @@ export const store = {
     }
     return value ?? refused[key] ?? null
   },
-  set(key: string, value: string): void {
+  set(key: string, value: string): boolean {
     delete refused[key]
     try {
       window.localStorage.setItem(key, value)
+      return true
     } catch {
       refused[key] = value
+      return false
     }
   },
   remove(key: string): void {

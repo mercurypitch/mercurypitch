@@ -23,7 +23,7 @@ import { spawnReactionBurst } from './reactions'
 import { applyTvStaticLocale } from './static-i18n'
 import { debatePhaseDurationMs, debateRingOffset, debateScoreboardSkyImages, formatRemaining, renderDebateLobbyPills, renderDebateLobbyPreview, renderDebateLobbyRoster, renderDebateStage, renderScoreboard, tvControlsFor, } from './tv-debate'
 import { quizAutoRingOffset, quizScoreboardSkyImages, renderQuizLobbyPills, renderQuizLobbyPreview, renderQuizLobbyRoster, renderQuizScoreboard, renderQuizStage, tvQuizControlsFor, } from './tv-quiz'
-import { createQuizVoicePlayer } from './tv-quiz-voice'
+import { createQuizVoicePlayer, shouldStopVoiceBeforeQuizAction, shouldUnlockQuizVoiceForAction, shouldUnlockQuizVoiceForKey, } from './tv-quiz-voice'
 import { renderScoreboardSky } from './tv-scoreboard'
 import { createSwitchPrompt } from './tv-switch'
 
@@ -57,24 +57,21 @@ function activeLocale(): GamesLocale {
 }
 
 function shouldKeepAwakeVideo(): boolean {
-  if (!keepAwakeWanted) return false
-  if (
-    room !== null &&
-    room.gameId === 'quiz' &&
-    room.phase === 'playing' &&
-    room.quizConfig.voiceHost
-  ) {
-    return false
+  return keepAwakeWanted && !quizVoice.needsAudioFocus(room)
+}
+
+function syncKeepAwakeVideo(): void {
+  if (shouldKeepAwakeVideo()) {
+    setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  } else {
+    setKeepAwakeVideo(false)
   }
-  return !quizVoice.isSpeaking()
 }
 
 const quizVoice = createQuizVoicePlayer({
   isMuted: () => cues.isMuted(),
-  onKeepAwakePause: (paused) => {
-    if (paused) setKeepAwakeVideo(false)
-    else if (shouldKeepAwakeVideo())
-      setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
+  onKeepAwakePause: () => {
+    syncKeepAwakeVideo()
   },
   onQuestionReadEnded: () => {
     if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
@@ -344,21 +341,25 @@ function render(initial = false): void {
 
   if (failedToStart) {
     quizVoice.stop()
+    syncKeepAwakeVideo()
     showView('error')
     return
   }
   if (hasMoved) {
     quizVoice.stop()
+    syncKeepAwakeVideo()
     showView('moved')
     return
   }
   if (gone || room?.phase === 'ended') {
     quizVoice.stop()
+    syncKeepAwakeVideo()
     showView('ended')
     return
   }
   if (room === null) {
     quizVoice.stop()
+    syncKeepAwakeVideo()
     showView('loading')
     return
   }
@@ -423,14 +424,9 @@ function render(initial = false): void {
     )
   }
   renderControls()
-  if (
-    room.gameId === 'quiz' &&
-    room.phase === 'playing' &&
-    room.quizConfig.voiceHost
-  ) {
-    setKeepAwakeVideo(false)
-  }
+  if (quizVoice.needsAudioFocus(room)) setKeepAwakeVideo(false)
   quizVoice.sync(room, { initial })
+  syncKeepAwakeVideo()
 }
 
 function tickClock(): void {
@@ -481,25 +477,17 @@ function tickClock(): void {
 }
 
 function stopVoiceBeforeQuizAction(msg: GamesClientMessage | null): void {
-  if (msg === null || msg.t !== 'quiz') return
-  const k = msg.action.kind
-  if (
-    k === 'start_answering' ||
-    k === 'close_question' ||
-    k === 'next_question' ||
-    k === 'finish_game'
-  ) {
+  if (shouldStopVoiceBeforeQuizAction(msg)) {
     quizVoice.stop()
   }
 }
 
 function triggerPrimary(): void {
   cues.unlock()
+  quizVoice.prime()
   holdScreen()
   keepAwakeWanted = true
-  if (shouldKeepAwakeVideo()) {
-    setKeepAwakeVideo(true, '/games/build/keepawake.mp4')
-  }
+  syncKeepAwakeVideo()
   if (hasMoved && session !== null) {
     hasMoved = false
     connectTo(session)
@@ -512,6 +500,7 @@ function triggerPrimary(): void {
 
 function triggerSecondary(): void {
   cues.unlock()
+  quizVoice.prime()
   const spec = activeControlsFor(room)
   stopVoiceBeforeQuizAction(spec.secondaryMessage)
   if (spec.secondaryMessage !== null) send(spec.secondaryMessage)
@@ -555,13 +544,15 @@ function handleActionClick(action: string | null): void {
   } else if (action === 'mute') {
     if (cues.isMuted() || !cues.isLocked()) cues.setMuted(!cues.isMuted())
     if (cues.isMuted()) {
-      quizVoice.stop()
+      quizVoice.sync(room)
     } else {
       cues.unlock()
+      quizVoice.prime()
       quizVoice.unlock(room)
+      quizVoice.sync(room)
     }
     renderControls()
-    quizVoice.sync(room)
+    syncKeepAwakeVideo()
   } else if (action === 'scoreboard') {
     send({ t: 'toggleScoreboard' })
   } else if (action === 'host') {
@@ -624,27 +615,29 @@ function bindEvents(): void {
     if (btn !== null) handleActionClick(btn.getAttribute('data-action'))
   })
 
-  // Unlock Web Audio on the very first interaction; only retry autoplay-blocked
+  // Unlock Web Audio on the very first interaction (Chrome 53 / Safari 12 safe:
+  // mousedown + touchstart alongside pointerdown); only retry autoplay-blocked
   // reading voiceover on non-advancing taps/keys so Next Question never replays.
   const onPointerUnlock = (event: Event): void => {
-    cues.unlock()
     const target = event.target instanceof Element ? event.target : null
-    const act = target?.closest('[data-action]')?.getAttribute('data-action')
-    if (act !== 'ok' && act !== 'next') quizVoice.unlock(room)
+    const act =
+      target?.closest('[data-action]')?.getAttribute('data-action') ?? null
+    // Let the mute button's click handler observe cues.isLocked() on first click
+    // so tapping the sound icon unlocks instead of muting on Chrome 53 / Safari 12.
+    if (act === 'mute') return
+    cues.unlock()
+    quizVoice.prime()
+    if (shouldUnlockQuizVoiceForAction(act)) quizVoice.unlock(room)
   }
   const onKeyUnlock = (event: KeyboardEvent): void => {
     cues.unlock()
+    quizVoice.prime()
     const key = event.keyCode || event.which
-    const advances =
-      key === KEY.ok ||
-      key === KEY.right ||
-      key === KEY.colorGreen ||
-      key === KEY.colorYellow ||
-      key === KEY.digit1 ||
-      key === KEY.digit2
-    if (!advances) quizVoice.unlock(room)
+    if (shouldUnlockQuizVoiceForKey(key)) quizVoice.unlock(room)
   }
   document.addEventListener('pointerdown', onPointerUnlock, true)
+  document.addEventListener('mousedown', onPointerUnlock, true)
+  document.addEventListener('touchstart', onPointerUnlock, true)
   document.addEventListener('keydown', onKeyUnlock, true)
   window.addEventListener('pagehide', () => quizVoice.stop())
 
