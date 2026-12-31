@@ -2,12 +2,14 @@
 // Kviz na Eks custom question & custom collection builders
 // ============================================================
 
+import { computeEstimateBounds } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode } from '../../src/protocol'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuestion, } from './types'
 
 export const QUIZ_LIMITS = {
   maxCustomQuestions: 50,
+  maxCollectionQuestions: 100,
   maxPromptLength: 200,
   maxOptionLength: 120,
   maxAnswerLength: 80,
@@ -48,15 +50,7 @@ function estimateBounds(
   rawMin: number | undefined,
   rawMax: number | undefined,
 ): { min: number; max: number } {
-  const min =
-    typeof rawMin === 'number' && Number.isFinite(rawMin)
-      ? rawMin
-      : Math.floor(answer * 0.25)
-  const max =
-    typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax > min
-      ? rawMax
-      : Math.ceil(Math.max(answer * 2, min + 10))
-  return { min, max }
+  return computeEstimateBounds(answer, rawMin, rawMax)
 }
 
 function customTypeToQuestion(
@@ -249,11 +243,12 @@ export function loadCustomQuizCollection(
   questions: readonly CustomQuizQuestionInput[],
   customOnly: boolean,
   locale: GamesLocale = 'hr',
+  officialPack?: { id: string; slug: string },
 ): QuizCustomOutcome {
   const cleaned: CustomQuizQuestion[] = []
   for (
     let i = 0;
-    i < questions.length && cleaned.length < QUIZ_LIMITS.maxCustomQuestions;
+    i < questions.length && cleaned.length < QUIZ_LIMITS.maxCollectionQuestions;
     i += 1
   ) {
     const q = questions[i]
@@ -266,11 +261,13 @@ export function loadCustomQuizCollection(
   config.customOnly = customOnly
   const fallbackTitle = locale === 'en' ? 'Custom quiz' : 'Vlastiti kviz'
   config.collectionTitle = title.trim().slice(0, 80) || fallbackTitle
+  config.officialPackId = officialPack?.id
+  config.officialPackSlug = officialPack?.slug
   if (customOnly) {
     config.questionCount = clamp(
       cleaned.length,
       1,
-      QUIZ_LIMITS.maxCustomQuestions,
+      QUIZ_LIMITS.maxCollectionQuestions,
     )
   }
   return OK
@@ -282,6 +279,8 @@ export function clearCustomQuizCollection(
   config.customQuestions = []
   config.customOnly = false
   config.collectionTitle = ''
+  config.officialPackId = undefined
+  config.officialPackSlug = undefined
   if (config.questionCount < 5 || config.questionCount > 25) {
     config.questionCount = 10
   }
@@ -298,6 +297,8 @@ export function removeCustomQuizQuestion(
   if (config.customQuestions.length === 0) {
     config.customOnly = false
     config.collectionTitle = ''
+    config.officialPackId = undefined
+    config.officialPackSlug = undefined
     if (config.questionCount < 5 || config.questionCount > 25) {
       config.questionCount = 10
     }

@@ -6,6 +6,7 @@
 // points-out shop action, and secret-persona redaction invariant tests cleanly
 // in Node Vitest.
 
+import { MAX_PARTY_PACK_ITEMS } from '../../../../src/lib/party-game-packs'
 import type { GamesLocale } from '../../src/i18n'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
@@ -219,12 +220,13 @@ export function loadCustomDebateCollection(
   prompts: readonly CustomDebatePromptInput[],
   customOnly: boolean,
   locale: GamesLocale = 'hr',
+  officialPack?: { id: string; slug: string },
 ): DebateOutcome {
   const cleanTitle = title.trim().slice(0, 80)
   const cleaned: CustomDebatePrompt[] = []
   for (
     let i = 0;
-    i < prompts.length && cleaned.length < GAMES_LIMITS.maxCustomPrompts;
+    i < prompts.length && cleaned.length < MAX_PARTY_PACK_ITEMS;
     i += 1
   ) {
     const item = prompts[i]
@@ -237,6 +239,8 @@ export function loadCustomDebateCollection(
   config.customOnly = customOnly
   config.collectionTitle =
     cleanTitle || (locale === 'en' ? 'Custom collection' : 'Vlastita kolekcija')
+  config.officialPackId = officialPack?.id
+  config.officialPackSlug = officialPack?.slug
   return OK
 }
 
@@ -246,6 +250,8 @@ export function clearCustomDebateCollection(
   config.customPrompts = []
   config.customOnly = false
   config.collectionTitle = ''
+  config.officialPackId = undefined
+  config.officialPackSlug = undefined
   return OK
 }
 
@@ -257,6 +263,8 @@ export function removeCustomDebatePrompt(
   if (config.customPrompts.length === 0) {
     config.customOnly = false
     config.collectionTitle = ''
+    config.officialPackId = undefined
+    config.officialPackSlug = undefined
   }
   return OK
 }
@@ -325,6 +333,44 @@ function buildPromptPool(
   }))
 }
 
+const MAX_LIVE_DEBATE_SESSION_ITEMS = 120
+
+function normStatementKey(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+function canUseLiveDebatePrompts(config: DebateConfig): boolean {
+  return config.customOnly !== true && config.selectedTopicIds.length === 0
+}
+
+function mergeLiveDebatePool(
+  basePool: { prompt: DebatePrompt; topicName: string }[],
+  config: DebateConfig,
+  livePrompts?: { prompt: DebatePrompt; topicName: string }[],
+): { prompt: DebatePrompt; topicName: string }[] {
+  if (
+    !livePrompts ||
+    livePrompts.length === 0 ||
+    !canUseLiveDebatePrompts(config)
+  ) {
+    return basePool
+  }
+  const loadedTopicId = config.officialPackSlug
+    ? `live:${config.officialPackSlug}`
+    : ''
+  const seenIds = new Set(basePool.map((e) => e.prompt.id))
+  const seenStatements = new Set(
+    basePool.map((e) => normStatementKey(e.prompt.statement)),
+  )
+  const extra = livePrompts.filter(
+    (e) =>
+      e.prompt.topicId !== loadedTopicId &&
+      !seenIds.has(e.prompt.id) &&
+      !seenStatements.has(normStatementKey(e.prompt.statement)),
+  )
+  return extra.length > 0 ? [...basePool, ...extra] : basePool
+}
+
 function drawPrompt(
   session: DebateSessionState,
   config: DebateConfig,
@@ -333,7 +379,8 @@ function drawPrompt(
   contentPack: GamesLocale = 'hr',
   locale: GamesLocale = 'hr',
 ): { prompt: DebatePrompt; topicName: string } {
-  const pool = buildPromptPool(config, contentPack, locale)
+  const basePool = buildPromptPool(config, contentPack, locale)
+  const pool = mergeLiveDebatePool(basePool, config, session.livePrompts)
   let unused = pool.filter(
     (entry) => !session.usedPromptIds.includes(entry.prompt.id),
   )
@@ -516,6 +563,7 @@ export function startDebateSession(
   room: DebateRoomHost,
   onlineIds: ReadonlySet<string>,
   rng: () => number = Math.random,
+  livePrompts?: { prompt: DebatePrompt; topicName: string }[],
 ): DebateOutcome {
   if (room.players.length < 2) return fail('need_players')
   for (const player of room.players) {
@@ -525,6 +573,10 @@ export function startDebateSession(
     player.guessesCorrect = 0
     player.lastPersonaId = null
   }
+  const useLive =
+    livePrompts !== undefined &&
+    livePrompts.length > 0 &&
+    canUseLiveDebatePrompts(room.debateConfig)
   room.debate = {
     matchesPlayed: 0,
     usedPromptIds: [],
@@ -532,6 +584,9 @@ export function startDebateSession(
     usedWordIndices: [],
     debatedCounts: {},
     lastMatchWinnerId: null,
+    ...(useLive
+      ? { livePrompts: livePrompts.slice(0, MAX_LIVE_DEBATE_SESSION_ITEMS) }
+      : {}),
     match: null,
   }
   const match = createMatch(room, onlineIds, rng)

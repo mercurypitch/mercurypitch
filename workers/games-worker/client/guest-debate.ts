@@ -10,6 +10,7 @@ import { DEBATE_SHOP_COSTS } from '../games/debate/types'
 import { copyForLocale } from '../src/i18n'
 import type { PublicRoomState } from '../src/protocol'
 import { renderHostCollectionsFold } from './guest-collections'
+import { renderOfficialPacksFold } from './guest-live-packs'
 import { formatRemaining } from './tv-debate'
 
 function playerName(room: PublicRoomState, guestId: string): string {
@@ -224,7 +225,9 @@ export function renderHostSetup(room: PublicRoomState): string {
         </div>
       </details>
 
-      ${renderHostCollectionsFold('debate', room.locale, cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true)}
+      ${renderOfficialPacksFold('debate', room.locale, room.contentPack, cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true, cfg.officialPackId)}
+
+      ${renderHostCollectionsFold('debate', room.locale, cfg.officialPackId ? undefined : cfg.collectionTitle, cfg.customPrompts.length, cfg.customOnly === true)}
 
       <details class="fold" data-fold="debate-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(copy.debate.customPromptTitle)} (${cfg.customPrompts.length})</summary>

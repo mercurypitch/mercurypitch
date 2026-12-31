@@ -15,6 +15,7 @@ import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import { renderHostCollectionsFold } from './guest-collections'
+import { renderOfficialPacksFold } from './guest-live-packs'
 import { formatRemaining } from './tv-debate'
 import { quizKindLabel } from './tv-quiz'
 
@@ -286,7 +287,9 @@ function renderQuizHostSetup(room: PublicRoomState): string {
         </div>
       </details>
 
-      ${renderHostCollectionsFold('quiz', room.locale, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
+      ${renderOfficialPacksFold('quiz', room.locale, room.contentPack, cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true, cfg.officialPackId)}
+
+      ${renderHostCollectionsFold('quiz', room.locale, cfg.officialPackId ? undefined : cfg.collectionTitle, cfg.customQuestions.length, cfg.customOnly === true)}
 
       <details class="fold" data-fold="quiz-custom" style="margin-top:0.75rem">
         <summary>${escapeHtml(copy.quiz.customQuestionTitle)} (${cfg.customQuestions.length})</summary>

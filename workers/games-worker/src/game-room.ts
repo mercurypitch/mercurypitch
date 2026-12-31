@@ -7,6 +7,7 @@
 // state so secret debate personas never cross the wire to anyone else.
 
 import { DurableObject } from 'cloudflare:workers'
+import type { PartyPackQuizItem } from '../../../src/lib/party-game-packs'
 import { WindowLimit } from '../../party-shared/src/limits'
 import { sameToken } from '../../party-shared/src/room-codes'
 import { DEFAULT_PARTY_THEME, isPartyThemeId, type PartyThemeId, } from '../../party-shared/src/themes'
@@ -16,6 +17,8 @@ import type { PlayableGameId } from '../games/registry'
 import type { GamesEnv } from './env'
 import type { GamesLocale } from './i18n'
 import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
+import { fetchLiveGamePacks } from './live-packs'
+import { executeLoadOfficialPack, executeStartGame } from './live-packs-room'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
 import { addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
@@ -189,12 +192,19 @@ export class GameRoom extends DurableObject<GamesEnv> {
       this.relayReaction(room, actor, msg.kind)
       return
     }
-    const outcome = this.apply(room, actor, msg)
+    const outcome =
+      msg.t === 'loadOfficialPack'
+        ? await this.handleLoadOfficialPack(actor, msg)
+        : msg.t === 'startGame'
+          ? await this.handleStartGame(actor)
+          : this.apply(room, actor, msg)
     if (!outcome.ok) {
       this.sendError(ws, outcome.error)
       return
     }
-    touchRoom(room, Date.now())
+    const latestRoom = this.room
+    if (latestRoom === null) return
+    touchRoom(latestRoom, Date.now())
     await this.commit(outcome.nextAlarmAt)
   }
 
@@ -367,6 +377,34 @@ export class GameRoom extends DurableObject<GamesEnv> {
     return this.env.GAMES_DEV_FEATURES === '1'
       ? fn()
       : { ok: false, error: 'not_allowed' }
+  }
+
+  private async handleLoadOfficialPack(
+    actor: RoomActor,
+    msg: Extract<GamesClientMessage, { t: 'loadOfficialPack' }>,
+  ): Promise<RoomOutcome> {
+    const api = this.env.APP_API ?? ''
+    return executeLoadOfficialPack({
+      getRoom: () => this.room,
+      actor,
+      packId: text(msg.packId, 80),
+      customOnly: msg.customOnly === true,
+      hasApi: api !== '',
+      fetchPacks: (forceRefresh) => fetchLiveGamePacks(api, { forceRefresh }),
+      parseQuizItem: (raw: PartyPackQuizItem) => this.parseCustomQuizInput(raw),
+    })
+  }
+
+  private async handleStartGame(actor: RoomActor): Promise<RoomOutcome> {
+    const api = this.env.APP_API ?? ''
+    return executeStartGame({
+      getRoom: () => this.room,
+      actor,
+      hasApi: api !== '',
+      fetchPacks: () => fetchLiveGamePacks(api),
+      getOnline: () => this.presence().online,
+      now: () => Date.now(),
+    })
   }
 
   private apply(

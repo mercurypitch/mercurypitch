@@ -114,8 +114,12 @@ export interface DebateConfig {
   customPrompts: CustomDebatePrompt[]
   /** When true (and customPrompts is non-empty), draw only from custom prompts. */
   customOnly?: boolean
-  /** Name of the currently loaded custom collection, if any. */
+  /** Name of the currently loaded custom collection or official pack, if any. */
   collectionTitle?: string
+  /** Set when the loaded collection came from an official published DB pack. */
+  officialPackId?: string
+  /** Slug of the loaded official DB pack (used to avoid duplicates in Mix mode). */
+  officialPackSlug?: string
 }
 
 export const DEFAULT_DEBATE_CONFIG: DebateConfig = {
@@ -235,6 +239,8 @@ export interface DebateSessionState {
   /** How many matches each guestId has debated, for fair fresh pairing. */
   debatedCounts: Record<string, number>
   lastMatchWinnerId: string | null
+  /** Published DB pack prompts auto-merged for this session (server-side only). */
+  livePrompts?: { prompt: DebatePrompt; topicName: string }[]
   match: DebateMatchState | null
 }
 

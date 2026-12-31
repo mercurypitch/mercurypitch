@@ -11,6 +11,7 @@ const ADMIN_SECTION_PATHS: Readonly<
   'premium-perks': '/admin/premium-perks',
   lessons: '/admin/lessons',
   features: '/admin/features',
+  games: '/admin/games',
 }
 
 const ADMIN_PATHS: Readonly<Record<string, AdminSection>> = {

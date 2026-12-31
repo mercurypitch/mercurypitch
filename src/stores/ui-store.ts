@@ -491,6 +491,7 @@ export type AdminSection =
   | 'premium-perks'
   | 'lessons'
   | 'features'
+  | 'games'
 export type AdminContentLeaveIntent =
   | { type: 'section'; section: AdminSection }
   | { type: 'close' }
