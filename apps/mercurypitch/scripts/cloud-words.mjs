@@ -174,7 +174,39 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
     /\bda “File”/u,
     /\bnostr[oi] server\b/iu,
   ],
-  hr: [/\bpretplat/iu, /\buvez(?:i|ite)? pjesm/iu],
+  // JavaScript's \b knows no č, ć, đ, š or ž, so an end beside one of them is
+  // written (?!\p{L}).
+  hr: [
+    /\bpretplat/iu,
+    /\bobnovi(?:ti)? kupnj/iu,
+    // Importing a song. The songs a phone already holds, `uvezene pjesme`, are
+    // Storage's and the song sheet's, and those are in every build.
+    /\buv(?:ezi|ezite|esti|ozi|oziti) (?:(?:ponovo|jednu|svoj[ue]|tvoj[ue]|tu|ovu) )*pjesm/iu,
+    /\bpjesm[aue] koj[ue] uvezeš(?!\p{L})/iu,
+    // Songs a month, how many are left, and what an import takes. What still
+    // waits to be sent to another device is not Cloud's.
+    /\bpjes(?:mu|me|ama) mjesečno\b/iu,
+    /\bpjes(?:mu|me|ama) za ovaj mjesec\b/iu,
+    /\bjoš (?:\{n\}|\d+)(?: od (?:\{total\}|\d+))? pjes(?:mu|ma|me|ama)\b(?! ček)/iu,
+    /\bostal[aeo] (?:je|su) (?:\{n\}|\d+) pjes/iu,
+    /\bovaj mjesec (?:nije ostalo dovoljno|nema više) pjesama\b/iu,
+    /\biskoristit ćeš(?!\p{L})/iu,
+    /\bnijedna pjesma nije iskorištena\b/iu,
+    // The free song, the free warm-up and free runs, and the launch gift.
+    /\bbesplatn(?:a|u|e|ih) (?:karaoke )?pjes/iu,
+    /\bbesplat(?:an|ni|na|nih|nog) krug|\bbesplatno upjevavanje\b/iu,
+    /\bpoklon dobrodošlice\b/iu,
+    // A song the singer separates, or has, and songs of their own. A number of
+    // songs is not here: two badges are earned by separating 5 and 25.
+    /\brazdvoji(?:ti)? (?:prvo )?(?:(?:jednu|ovu|tu|svoj[ue]|tvoj[ue]|\{n\}) )?pjes(?:mu|me|ama)\b/iu,
+    /\brazdvoji ponovo\b|\bponovo razdvoji/iu,
+    /\bpjesm[aue] koj[ue] razdvojiš(?!\p{L})/iu,
+    /\bsvoje pjesme\b|\bsvojih pjesama\b|\bpjesmu iz vlastite datoteke\b/iu,
+    // The onboarding's song door, where Cloud is in the build.
+    /\bbez izvornog vokala\b/iu,
+    /\bpjesm\p{L}* iz datoteka\b/iu,
+    /\bnaš(?:i|eg|em|ih|im)? poslužitelj/iu,
+  ],
 }
 
 /** Every word the scan looks for: CLOUD_WORDS, then each language's. */

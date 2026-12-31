@@ -284,6 +284,7 @@ export const CLOUD_OFFER = /* @__PURE__ */ defineCopy(
     de: () => import('./cloud-offer.cloud.messages.de'),
     fr: () => import('./cloud-offer.cloud.messages.fr'),
     it: () => import('./cloud-offer.cloud.messages.it'),
+    hr: () => import('./cloud-offer.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

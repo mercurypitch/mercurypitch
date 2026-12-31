@@ -101,6 +101,7 @@ export const MIDI_PICKER_STATUS = /* @__PURE__ */ defineCopy(
     de: () => import('./midi-picker-status.messages.de'),
     fr: () => import('./midi-picker-status.messages.fr'),
     it: () => import('./midi-picker-status.messages.it'),
+    hr: () => import('./midi-picker-status.messages.hr'),
   },
   { budgets: BUDGETS },
 )

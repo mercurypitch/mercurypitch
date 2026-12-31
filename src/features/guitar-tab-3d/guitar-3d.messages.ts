@@ -193,8 +193,9 @@ export type Guitar3DMessages = typeof EN
  *                 (6.03), facts 400 at 10.5 (5.16), 43 drawn, and the two
  *                 buttons 600 at 10.5 (5.31), 184 px for both
  *   the monitor   174 px. `monitor` and `inputMode` share its first line,
- *                 Inter 700 at 9 px in capitals (6.14). A label, the same at
- *                 6.05, and its value, Inter 600 at 11 px (5.53), share a line
+ *                 Inter 700 at 9 px in capitals (6.14). Croatian's 13 and 10
+ *                 for them are 140.5 px. A label, the same at 6.05, and its
+ *                 value, Inter 600 at 11 px (5.53), share a line
  *   beside a note
  *                 the system's sans serif, bold 9 px, where nothing wraps:
  *                 the English "hold 1.5 st", 44 px, reaches the next fret's
@@ -231,7 +232,7 @@ const BUDGETS = {
   playAgain: 21,
   dismiss: 13,
   monitor: 18,
-  inputMode: 9,
+  inputMode: 10,
   target: 15,
   match: 15,
   matches: 10,
@@ -249,6 +250,7 @@ export const GUITAR_3D = /* @__PURE__ */ defineCopy(
     de: () => import('./guitar-3d.messages.de'),
     fr: () => import('./guitar-3d.messages.fr'),
     it: () => import('./guitar-3d.messages.it'),
+    hr: () => import('./guitar-3d.messages.hr'),
   },
   { budgets: BUDGETS },
 )

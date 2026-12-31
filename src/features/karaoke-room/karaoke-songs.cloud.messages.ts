@@ -184,6 +184,7 @@ export const KARAOKE_SONGS = /* @__PURE__ */ defineCopy(
     de: () => import('./karaoke-songs.cloud.messages.de'),
     fr: () => import('./karaoke-songs.cloud.messages.fr'),
     it: () => import('./karaoke-songs.cloud.messages.it'),
+    hr: () => import('./karaoke-songs.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

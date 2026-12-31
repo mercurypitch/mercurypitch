@@ -142,6 +142,7 @@ export const KARAOKE_SING = /* @__PURE__ */ defineCopy(
     de: () => import('./karaoke-sing.messages.de'),
     fr: () => import('./karaoke-sing.messages.fr'),
     it: () => import('./karaoke-sing.messages.it'),
+    hr: () => import('./karaoke-sing.messages.hr'),
   },
   { budgets: BUDGETS },
 )
