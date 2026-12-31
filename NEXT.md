@@ -11377,6 +11377,6 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - Reader A (es, fr, it) handed back 24 findings, 29 texts, all accepted and applied in /home/user/wt/quiz-fix (detached on 449694ae4, not committed yet), with the glossary rows (es 3 new and 4 changed, fr 1 new and 4 changed, it 8 changed).
 - "The half": `pianoStepOf` says 'half' for 2; `apart`, `higherBy`, `pitchWideYou`, `pitchWideThey` have a case for it; the English on the screen is the same to the letter. es medio semitono, fr la moitié d'un demi-ton (on the drawing 1/2 de demi-ton: the words take 188 px of 160), it mezzo semitono, de ein halber Halbton, hr pola polutona. The share text can never hold a half (above 23 cents it always tells the cat joke), so it has none. Looked at in Chromium at 320 px in five languages.
 - Reader B (de, hr) = (builder) is at work since about 14:11.
-- The two unsteady browser specs: pull request #1884 (a90f05e6d on 32348d2c3), checks running (waiter bjdjt988q); 54 of 54 and 56 of 56 here, tsc and validate exit 0.
+- The two unsteady browser specs: pull request #1884 (a90f05e6d on 32348d2c3), checks running (waiter bjdjt988q); 54 of 54 and 56 of 56 here, tsc exit 0; validate had been cut off by its time limit and was run again only after the push.
 - web-language and web-guitar moved to main 32348d2c3, their start messages name it.
 - Main's PR Gate 52976819910 on 32348d2c3 (the first with #1883) is running.
