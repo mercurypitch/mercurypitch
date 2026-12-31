@@ -235,7 +235,8 @@ describe("a premium room's name in its bar", () => {
   const BAR = '.mp-pushed--bleed .mp-pushed__bar'
   const END = '.mp-pushed--bleed .mp-pushed__end'
   const TITLE = '.mp-pushed--bleed .mp-pushed__title'
-  const NARROW = 'max-width: 359px'
+  const NARROW = 'max-width: 374px'
+  const NARROWEST = 'max-width: 359px'
   const TWO = '.control:has(+ .control) .pill, .control + .control .pill'
   const ARROWS =
     '.control:has(+ .control) .pill svg, .control + .control .pill svg'
@@ -262,33 +263,37 @@ describe("a premium room's name in its bar", () => {
     ).toBe('5px')
   })
 
-  // At 320 px "Primera nota" beside "Profesional" lacked 5 px, which the
-  // bar's own gap gives it.
-  it('does so in every room on the narrowest phones', () => {
+  // At 320 px "Primera nota" beside "Profesional" lacked 5 px, and at 360 px
+  // Croatian's "Vibracija usana" beside "Osnovno" 4, which the bar's own gaps
+  // give them.
+  it('does so in every room on a phone narrower than 375 px', () => {
     const narrow = media(NARROW)
     expect(declaration(TITLE, 'margin-left', narrow)).toBe('-12px')
     expect(declaration(`${BAR}, ${END}`, 'gap', narrow)).toBe('5px')
   })
 
+  // "Vibracija usana" again, which lacked 6 px at 320 px.
+  it('has the ends of the bar as well on the narrowest phones', () => {
+    const narrowest = media(NARROWEST)
+    expect(declaration(BAR, 'padding-left', narrowest)).toBe(
+      'max(8px, var(--safe-left))',
+    )
+    expect(declaration(BAR, 'padding-right', narrowest)).toBe(
+      'max(8px, var(--safe-right))',
+    )
+  })
+
   // Harmony at 320 px: "Ar..." beside "Turnos" and "Cantante". The bar, the
   // pills and the name each give way there.
   it('takes smaller type beside three controls on the narrowest phones', () => {
-    const narrow = media('max-width: 359px')
+    const narrowest = media(NARROWEST)
     const three =
       '.mp-pushed--bleed .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3))'
     expect(
-      declaration(`${three} > .mp-pushed__title`, 'font-size', narrow),
+      declaration(`${three} > .mp-pushed__title`, 'font-size', narrowest),
     ).toBe('14px')
-    expect(declaration(three, 'gap', narrow)).toBe('4px')
-    expect(declaration(three, 'padding-left', narrow)).toBe(
-      'max(8px, var(--safe-left))',
-    )
-    expect(declaration(three, 'padding-right', narrow)).toBe(
-      'max(8px, var(--safe-right))',
-    )
-    expect(declaration(TWO, 'padding', media('max-width: 359px', PILLS))).toBe(
-      '0 5px',
-    )
+    expect(declaration(three, 'gap', narrowest)).toBe('4px')
+    expect(declaration(TWO, 'padding', media(NARROWEST, PILLS))).toBe('0 5px')
   })
 
   // The website draws the same rooms under a bar of its own, where "Harmony"
@@ -311,11 +316,11 @@ describe("a premium room's name in its bar", () => {
       [`${BAR}${three} > .mp-pushed__title`, 'margin-left', ANY],
       [`${BAR}, ${END}`, 'gap', NARROW],
       [TITLE, 'margin-left', NARROW],
-      [`${BAR}${three}`, 'gap', NARROW],
-      [`${BAR}${three}`, 'padding-left', NARROW],
-      [`${BAR}${three}`, 'padding-right', NARROW],
-      [controls, 'gap', NARROW],
-      [`${BAR}${three} > .mp-pushed__title`, 'font-size', NARROW],
+      [BAR, 'padding-left', NARROWEST],
+      [BAR, 'padding-right', NARROWEST],
+      [`${BAR}${three}`, 'gap', NARROWEST],
+      [controls, 'gap', NARROWEST],
+      [`${BAR}${three} > .mp-pushed__title`, 'font-size', NARROWEST],
     ])('gives way as in the app: %s, %s (%s)', (selector, property, query) => {
       const app = declaration(selector, property, at(query, CSS))
       expect(app).not.toBeNull()
@@ -333,9 +338,9 @@ describe("a premium room's name in its bar", () => {
     expect(
       declaration(ARROWS, 'display', media('max-width: 389px', PILLS)),
     ).toBe('none')
-    expect(
-      declaration('.pill svg', 'display', media('max-width: 359px', PILLS)),
-    ).toBe('none')
+    expect(declaration('.pill svg', 'display', media(NARROWEST, PILLS))).toBe(
+      'none',
+    )
     expect(declaration(TWO, 'padding', PILLS)).toBe('0 7px 0 9px')
   })
 })
