@@ -2,7 +2,13 @@
 // TV stage post-render fit — steps compact tiers until max-length text fits
 // ============================================================
 
-const STAGE_FIT_CLASSES = ['is-fit-1', 'is-fit-2', 'is-fit-3', 'is-fit-4']
+const STAGE_FIT_CLASSES = [
+  'is-fit-1',
+  'is-fit-2',
+  'is-fit-3',
+  'is-fit-4',
+  'is-fit-5',
+]
 
 function flexBoxOverflows(box: HTMLElement | null): boolean {
   if (box === null) return false

@@ -2659,26 +2659,30 @@ p {
 .game-view.is-fit-1 .quiz-body-wrap,
 .game-view.is-fit-2 .quiz-body-wrap,
 .game-view.is-fit-3 .quiz-body-wrap,
-.game-view.is-fit-4 .quiz-body-wrap {
+.game-view.is-fit-4 .quiz-body-wrap,
+.game-view.is-fit-5 .quiz-body-wrap {
   justify-content: flex-start;
 }
 .game-view.is-fit-1 .quiz-body-wrap > *,
 .game-view.is-fit-2 .quiz-body-wrap > *,
 .game-view.is-fit-3 .quiz-body-wrap > *,
-.game-view.is-fit-4 .quiz-body-wrap > * {
+.game-view.is-fit-4 .quiz-body-wrap > *,
+.game-view.is-fit-5 .quiz-body-wrap > * {
   margin-top: auto;
   margin-bottom: auto;
 }
 .game-view.is-fit-1 .quiz-prompt-row,
 .game-view.is-fit-2 .quiz-prompt-row,
 .game-view.is-fit-3 .quiz-prompt-row,
-.game-view.is-fit-4 .quiz-prompt-row {
+.game-view.is-fit-4 .quiz-prompt-row,
+.game-view.is-fit-5 .quiz-prompt-row {
   margin: 0.35vh 0 0.8vh;
 }
 .game-view.is-fit-1 .q-kind-kicker,
 .game-view.is-fit-2 .q-kind-kicker,
 .game-view.is-fit-3 .q-kind-kicker,
-.game-view.is-fit-4 .q-kind-kicker {
+.game-view.is-fit-4 .q-kind-kicker,
+.game-view.is-fit-5 .q-kind-kicker {
   margin-bottom: 0.25vw;
   font-size: 0.92vw;
 }
@@ -2794,7 +2798,8 @@ p {
 }
 
 .game-view.is-fit-3 .quiz-prompt-row,
-.game-view.is-fit-4 .quiz-prompt-row {
+.game-view.is-fit-4 .quiz-prompt-row,
+.game-view.is-fit-5 .quiz-prompt-row {
   margin: 0.15vh 0 0.45vh;
 }
 .game-view.is-fit-3 .quiz-prompt-text {
@@ -2865,76 +2870,125 @@ p {
   font-size: 1.04vw;
 }
 
-.game-view.is-fit-4 .quiz-prompt-text {
+.game-view.is-fit-4 .quiz-prompt-text,
+.game-view.is-fit-5 .quiz-prompt-text {
   font-size: 1.02vw;
   line-height: 1.12;
 }
-.game-view.is-fit-4 .quiz-prompt-text.is-compact {
+.game-view.is-fit-4 .quiz-prompt-text.is-compact,
+.game-view.is-fit-5 .quiz-prompt-text.is-compact {
   font-size: 0.9vw;
 }
-.game-view.is-fit-4 .quiz-opt {
+.game-view.is-fit-4 .quiz-opt,
+.game-view.is-fit-5 .quiz-opt {
   padding: 0.28vw 0.7vw;
   margin: 0.18vw;
   width: calc(50% - 0.36vw);
 }
-.game-view.is-fit-4 .quiz-opt.is-wide {
+.game-view.is-fit-4 .quiz-opt.is-wide,
+.game-view.is-fit-5 .quiz-opt.is-wide {
   width: calc(100% - 0.36vw);
   padding: 0.26vw 0.7vw;
 }
-.game-view.is-fit-4 .quiz-opt-letter {
+.game-view.is-fit-4 .quiz-opt-letter,
+.game-view.is-fit-5 .quiz-opt-letter {
   width: 1.8vw;
   height: 1.8vw;
   font-size: 0.9vw;
   margin-right: 0.65vw;
 }
-.game-view.is-fit-4 .quiz-opt-label {
+.game-view.is-fit-4 .quiz-opt-label,
+.game-view.is-fit-5 .quiz-opt-label {
   font-size: 0.82vw;
   line-height: 1.12;
 }
-.game-view.is-fit-4 .quiz-reveal-strip {
+.game-view.is-fit-4 .quiz-reveal-strip,
+.game-view.is-fit-5 .quiz-reveal-strip {
   padding: 0.28vw 0.8vw;
   margin-bottom: 0.35vh;
   font-size: 0.76vw;
   line-height: 1.15;
 }
-.game-view.is-fit-4 .quiz-reveal-hero {
+.game-view.is-fit-4 .quiz-reveal-hero,
+.game-view.is-fit-5 .quiz-reveal-hero {
   padding: 0.32vw 0.85vw;
   margin-bottom: 0.35vh;
 }
-.game-view.is-fit-4 .quiz-reveal-kicker {
+.game-view.is-fit-4 .quiz-reveal-kicker,
+.game-view.is-fit-5 .quiz-reveal-kicker {
   font-size: 0.78vw;
 }
-.game-view.is-fit-4 .quiz-reveal-answer {
+.game-view.is-fit-4 .quiz-reveal-answer,
+.game-view.is-fit-5 .quiz-reveal-answer {
   font-size: 1.1vw;
 }
-.game-view.is-fit-4 .quiz-reveal-answer.is-long {
+.game-view.is-fit-4 .quiz-reveal-answer.is-long,
+.game-view.is-fit-5 .quiz-reveal-answer.is-long {
   font-size: 0.9vw;
 }
-.game-view.is-fit-4 .quiz-reveal-exp {
+.game-view.is-fit-4 .quiz-reveal-exp,
+.game-view.is-fit-5 .quiz-reveal-exp {
   font-size: 0.75vw;
   line-height: 1.14;
 }
-.game-view.is-fit-4 .quiz-ans-chip {
+.game-view.is-fit-4 .quiz-ans-chip,
+.game-view.is-fit-5 .quiz-ans-chip {
   padding: 0.24vw 0.58vw;
   margin: 0.18vw;
   width: calc(50% - 0.36vw);
 }
-.game-view.is-fit-4 .quiz-ans-avatar {
+.game-view.is-fit-4 .quiz-ans-avatar,
+.game-view.is-fit-5 .quiz-ans-avatar {
   width: 1.5vw;
   height: 1.5vw;
 }
-.game-view.is-fit-4 .quiz-ans-name {
+.game-view.is-fit-4 .quiz-ans-name,
+.game-view.is-fit-5 .quiz-ans-name {
   font-size: 0.86vw;
 }
-.game-view.is-fit-4 .quiz-ans-val {
+.game-view.is-fit-4 .quiz-ans-val,
+.game-view.is-fit-5 .quiz-ans-val {
   font-size: 0.95vw;
 }
-.game-view.is-fit-4 .quiz-ans-delta {
+.game-view.is-fit-4 .quiz-ans-delta,
+.game-view.is-fit-5 .quiz-ans-delta {
   font-size: 0.95vw;
+}
+.game-view.is-fit-5 .quiz-prompt-row {
+  margin: 0.1vh 0 0.25vh;
+}
+.game-view.is-fit-5 .quiz-prompt-text {
+  font-size: 0.92vw;
+  line-height: 1.1;
+}
+.game-view.is-fit-5 .quiz-prompt-text.is-compact {
+  font-size: 0.82vw;
+}
+.game-view.is-fit-5 .quiz-opt {
+  padding: 0.2vw 0.6vw;
+  margin: 0.12vw;
+  width: calc(50% - 0.24vw);
+}
+.game-view.is-fit-5 .quiz-opt.is-wide {
+  width: calc(100% - 0.24vw);
+  padding: 0.18vw 0.6vw;
+}
+.game-view.is-fit-5 .quiz-opt-label {
+  font-size: 0.76vw;
+  line-height: 1.1;
+}
+.game-view.is-fit-5 .quiz-reveal-strip {
+  padding: 0.2vw 0.7vw;
+  margin-bottom: 0.22vh;
+  font-size: 0.72vw;
+  line-height: 1.12;
 }
 .game-view.is-fit-4 .quiz-mini-board,
 .game-view.is-fit-3 .quiz-mini-board {
   margin-top: 0.4vh;
+}
+.game-view.is-fit-5 .quiz-mini-board {
+  display: none;
 }
 .game-view.is-fit-4 .mini-stand-chip,
 .game-view.is-fit-3 .mini-stand-chip {
@@ -3699,4 +3753,37 @@ p {
   padding: 0.16vw 0.58vw;
   margin: 0.1vw;
   font-size: 0.8vw;
+}
+
+.game-view.is-fit-5 .qt-reveal-headline {
+  margin: 0.12vh auto 0.04vh;
+  padding: 0.16vw 0.75vw;
+  font-size: 0.86vw;
+}
+.game-view.is-fit-5 .qt-headline-avatar {
+  width: 1.25vw;
+  height: 1.25vw;
+}
+.game-view.is-fit-5 .qt-final-grid {
+  margin: 0.2vh -0.14vw 0;
+}
+.game-view.is-fit-5 .qt-final-chip {
+  width: calc(20% - 0.28vw);
+  min-width: 0;
+  margin: 0.1vw 0.14vw;
+  padding: 0.15vw 0.4vw;
+}
+.game-view.is-fit-5 .qt-final-scoreline {
+  font-size: 0.72vw;
+}
+.game-view.is-fit-5 .qt-race-track {
+  display: none;
+}
+.game-view.is-fit-5 .quiz-steal-row {
+  margin-top: 0.15vh;
+}
+.game-view.is-fit-5 .steal-pill {
+  padding: 0.14vw 0.52vw;
+  margin: 0.08vw;
+  font-size: 0.76vw;
 }
