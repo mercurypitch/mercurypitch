@@ -84,7 +84,7 @@ function props(
     onSeek: vi.fn(),
     view: viewState('auto-1col').controls,
     micActive: () => false,
-    micError: () => '',
+    micFault: () => null,
     onToggleMic: vi.fn(),
     micMonitorEnabled: () => false,
     onToggleMicMonitor: vi.fn(),

@@ -15,8 +15,8 @@ import { clickNavigatesThisPage, createPendingAction } from './pending-action'
 import { Spinner } from './Spinner'
 
 export interface BusyLinkProps extends JSX.AnchorHTMLAttributes<HTMLAnchorElement> {
-  /** Announced while the next page loads. Defaults to "Opening…". */
-  busyLabel?: string
+  /** Announced while the next page loads: where it goes, "Opening Glass…". */
+  busyLabel: string
   /** Diameter of the spinner; matches the surrounding text by default. */
   spinnerSize?: number | string
 }
@@ -52,7 +52,7 @@ export function BusyLink(props: BusyLinkProps): JSX.Element {
       <Show when={navigation.pending()}>
         <Spinner
           size={local.spinnerSize}
-          label={local.busyLabel ?? 'Opening…'}
+          label={local.busyLabel}
           class={styles.spinner}
         />
       </Show>

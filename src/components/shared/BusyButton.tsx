@@ -23,8 +23,8 @@ export interface BusyButtonProps extends Omit<
    * `unknown` rather than a promise union.
    */
   onClick?: (event: MouseEvent) => unknown
-  /** Announced while the work runs. Defaults to "Working…". */
-  busyLabel?: string
+  /** Announced while the work runs: what it is, "Loading the intro…". */
+  busyLabel: string
   spinnerSize?: number | string
   /**
    * Force the busy state from outside, for work this button starts but does
@@ -74,7 +74,7 @@ export function BusyButton(props: BusyButtonProps): JSX.Element {
       <Show when={busy()}>
         <Spinner
           size={local.spinnerSize}
-          label={local.busyLabel ?? 'Working…'}
+          label={local.busyLabel}
           class={styles.spinner}
         />
       </Show>

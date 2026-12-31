@@ -336,45 +336,40 @@ function loadTag(): void {
 
 // ── Cookie settings ───────────────────────────────────────────
 //
-// The same behaviour and words as the landing's banner (disjoint-colliders
-// #100, ConsentAnalytics.astro), so both hosts agree: reopened from Cookie
-// settings, the banner states the current choice and its date, can close
-// unchanged, and confirms a Decline instead of vanishing.
+// The same behavior as the landing's banner (disjoint-colliders #100,
+// ConsentAnalytics.astro), so both hosts agree: reopened from Cookie settings,
+// the banner states the current choice and its date, can close unchanged, and
+// confirms a Decline instead of vanishing. The words are the banner's
+// (ConsentBanner.tsx), and the same as the landing's too.
+
+/** What Cookie settings has to say over its buttons (copy C3). */
+export type ConsentChoice =
+  /** Nothing is stored for this site. */
+  | { kind: 'unchosen' }
+  /** What the visitor chose, and when: null where the day is not known. */
+  | { kind: 'accepted' | 'declined'; on: Date | null }
+  /** Decline was pressed a moment ago, in Cookie settings. */
+  | { kind: 'off' }
 
 // True while the banner is open as Cookie settings rather than as the first ask.
 const [settingsOpen, setSettingsOpen] = createSignal(false)
-const [settingsLine, setSettingsLine] = createSignal('')
+const [choice, setChoice] = createSignal<ConsentChoice | null>(null)
 
-/** The status line above the buttons: empty except in Cookie settings. */
-export const consentSettingsLine = settingsLine
+/** What Cookie settings says over its buttons: null in the first ask. */
+export const consentChoice = choice
 
 /** True while the banner is open as Cookie settings. */
 export const isConsentSettingsOpen = settingsOpen
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
-/** Copy C3: what this site has stored as the visitor's choice. */
-function choiceLine(choice: StoredConsent | null): string {
-  if (choice === null || choice.implicit) {
-    return 'You haven\u2019t made a choice for this site yet.'
+/** What this site has stored as the visitor's choice. */
+function storedChoice(stored: StoredConsent | null): ConsentChoice {
+  if (stored === null || stored.implicit) return { kind: 'unchosen' }
+  const day = new Date(stored.at)
+  return {
+    kind: stored.status === 'granted' ? 'accepted' : 'declined',
+    // A time no calendar has (a hand-edited record) is a day not known.
+    on: stored.at > 0 && !Number.isNaN(day.getTime()) ? day : null,
   }
-  const verb = choice.status === 'granted' ? 'accepted' : 'declined'
-  if (choice.at <= 0) return `You ${verb} cookies on this site.`
-  const d = new Date(choice.at)
-  return `You ${verb} cookies on ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`
 }
 
 /**
@@ -419,7 +414,7 @@ function clearGoogleCookies(): void {
 function closeBanner(): void {
   setBannerOpen(false)
   setSettingsOpen(false)
-  setSettingsLine('')
+  setChoice(null)
 }
 
 export function acceptConsent(): void {
@@ -436,7 +431,7 @@ export function declineConsent(): void {
   applyConsent('denied')
   clearGoogleCookies()
   // Cookie settings stays open to confirm it; the first ask just closes.
-  if (settingsOpen()) setSettingsLine('Google cookies are off for this site.')
+  if (settingsOpen()) setChoice({ kind: 'off' })
   else closeBanner()
   console.info('[consent] denied')
 }
@@ -444,7 +439,7 @@ export function declineConsent(): void {
 /** Re-open the banner as Cookie settings, stating the current choice. */
 export function openConsentSettings(): void {
   setSettingsOpen(true)
-  setSettingsLine(choiceLine(readStored()))
+  setChoice(storedChoice(readStored()))
   setBannerOpen(true)
 }
 

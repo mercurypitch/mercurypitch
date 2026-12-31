@@ -8,6 +8,8 @@ import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import type { OverflowMenuItem } from '@/components/OverflowMenu'
+import type { MicError } from '@/lib/mic-errors'
+import { classifyError } from '@/lib/mic-errors'
 import { LOOP_NEEDS_B, LOOP_NEEDS_MARKS, MIC_BLOCKED, MixerCapsule, MONITOR_NEEDS_MIC, } from './MixerCapsule'
 import { REASON_PRESS_MS } from './ReasonHold'
 
@@ -15,6 +17,11 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
 })
+
+const IN_USE: MicError = {
+  kind: 'device-busy',
+  message: 'The microphone is in use by another app.',
+}
 
 const keyBinding = (): KeyShiftBinding => ({
   value: () => 0,
@@ -40,7 +47,7 @@ function mount(extra: Extra = {}) {
   const [loopEnd, setLoopEnd] = createSignal<number | null>(null)
   const [loopEnabled, setLoopEnabled] = createSignal(false)
   const [micActive, setMicActive] = createSignal(false)
-  const [micError, setMicError] = createSignal('')
+  const [micFault, setMicFault] = createSignal<MicError | null>(null)
   const [monitor, setMonitor] = createSignal(false)
   const [speed, setSpeed] = createSignal(extra.speed ?? 1)
   const [speedFolded, setSpeedFolded] = createSignal(extra.speedFolded ?? false)
@@ -91,7 +98,7 @@ function mount(extra: Extra = {}) {
       restartFolded={restartFolded()}
       keyControl={{ ...keyBinding(), value: key, onChange: calls.key }}
       micActive={micActive()}
-      micError={micError()}
+      micFault={micFault()}
       onToggleMic={calls.toggleMic}
       micMonitorEnabled={monitor()}
       onToggleMicMonitor={calls.toggleMonitor}
@@ -103,7 +110,7 @@ function mount(extra: Extra = {}) {
     setLoopStart,
     setLoopEnd,
     setLoopEnabled,
-    setMicError,
+    setMicFault,
     setMicActive,
     setSpeed,
     setSpeedFolded,
@@ -265,7 +272,7 @@ describe('MixerCapsule', () => {
   })
 
   it('keeps one mic button whatever its state: off, on, failed', () => {
-    const { setMicActive, setMicError } = mount()
+    const { setMicActive, setMicFault } = mount()
     expect(mic()).toHaveAttribute('aria-pressed', 'false')
     expect(mic()).toHaveAttribute('data-state', 'off')
 
@@ -273,7 +280,7 @@ describe('MixerCapsule', () => {
     expect(mic()).toHaveAttribute('data-state', 'on')
 
     setMicActive(false)
-    setMicError('The microphone is in use by another app.')
+    setMicFault(IN_USE)
     expect(mic()).toHaveAttribute('data-state', 'error')
     expect(screen.getAllByRole('button', { name: 'Microphone' })).toHaveLength(
       1,
@@ -281,8 +288,8 @@ describe('MixerCapsule', () => {
   })
 
   it('says how to unblock a refused mic, and still takes the press that retries', () => {
-    const { calls, setMicError } = mount()
-    setMicError('Microphone access was denied.')
+    const { calls, setMicFault } = mount()
+    setMicFault(classifyError({ name: 'NotAllowedError' }))
 
     expect(mic()).toHaveAccessibleDescription(MIC_BLOCKED)
     expect(mic()).not.toHaveAttribute('aria-disabled')
@@ -292,11 +299,25 @@ describe('MixerCapsule', () => {
   })
 
   it('says any other mic failure in its own words, with the retry', () => {
-    const { setMicError } = mount()
-    setMicError('The microphone is in use by another app.')
+    const { setMicFault } = mount()
+    setMicFault(IN_USE)
 
     expect(mic()).toHaveAccessibleDescription(
       'The microphone is in use by another app. Press to try again.',
+    )
+  })
+
+  it('knows a refusal by its kind, whatever language its sentence is in', () => {
+    const { setMicFault } = mount()
+    setMicFault({
+      kind: 'permission-denied',
+      message: 'Se denegó el acceso al micrófono.',
+    })
+    expect(mic()).toHaveAccessibleDescription(MIC_BLOCKED)
+
+    setMicFault({ kind: 'unknown', message: 'Blocked by a driver.' })
+    expect(mic()).toHaveAccessibleDescription(
+      'Blocked by a driver. Press to try again.',
     )
   })
 

@@ -47,6 +47,20 @@ describe('LegalLinks', () => {
     ])
   })
 
+  it('has the documents of the pages’ own HTML, by the same names', async () => {
+    // The HTML is written at build time, in plain English.
+    const { LEGAL_DOCUMENT_LINKS } = await import('@/lib/legal-links')
+    const { LegalLinks } = await import('./LegalLinks')
+
+    render(() => <LegalLinks />)
+
+    expect(
+      screen
+        .getAllByRole('link')
+        .map((a) => ({ href: a.getAttribute('href'), label: a.textContent })),
+    ).toEqual(LEGAL_DOCUMENT_LINKS)
+  })
+
   it('leaves Cookie settings out on a page that mounted no banner to reopen', async () => {
     const { LegalLinks } = await import('./LegalLinks')
 

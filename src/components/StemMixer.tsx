@@ -3250,7 +3250,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             onSeek={(seconds) => audio.seekTo(seconds)}
             view={layout.viewControls}
             micActive={mic.micActive}
-            micError={mic.micError}
+            micFault={mic.micFault}
             onToggleMic={() => void pressMic()}
             micMonitorEnabled={mic.micMonitorEnabled}
             onToggleMicMonitor={() =>

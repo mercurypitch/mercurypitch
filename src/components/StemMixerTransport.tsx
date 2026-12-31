@@ -29,6 +29,7 @@ import { MixerCapsule } from '@/components/stem-mixer/rail/MixerCapsule'
 import { MixerRail } from '@/components/stem-mixer/rail/MixerRail'
 import { MixerTimeline } from '@/components/stem-mixer/rail/MixerTimeline'
 import { keyFolds, restartFolds, speedFolds, } from '@/components/stem-mixer/rail/rail-fold'
+import type { MicError } from '@/lib/mic-errors'
 import { isCoarsePointer } from '@/lib/use-viewport'
 import { CheckSmall, GripVertical, Minimize2 } from './icons'
 import styles from './StemMixerTransport.module.css'
@@ -66,7 +67,7 @@ export interface StemMixerTransportProps {
 
   // Mic
   micActive: Accessor<boolean>
-  micError: Accessor<string>
+  micFault: Accessor<MicError | null>
   onToggleMic: () => void
   micMonitorEnabled: Accessor<boolean>
   onToggleMicMonitor: () => void
@@ -268,7 +269,7 @@ export const StemMixerTransport: Component<StemMixerTransportProps> = (
               restartFolded={restartFolded()}
               keyControl={props.keyControl}
               micActive={props.micActive()}
-              micError={props.micError()}
+              micFault={props.micFault()}
               onToggleMic={() => props.onToggleMic()}
               micMonitorEnabled={props.micMonitorEnabled()}
               onToggleMicMonitor={() => props.onToggleMicMonitor()}

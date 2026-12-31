@@ -55,9 +55,11 @@ export const DELETE_ACCOUNT_URL = 'https://mercurypitch.com/delete-account'
 export const IMPRINT_URL = `${LANDING_ORIGIN}/imprint/`
 
 /**
- * The legal documents every legal row links, in the order it shows them. The
- * in-app row (LegalLinks) and the entry documents' raw-HTML nav both read
- * this, so a new document is added here once.
+ * The legal documents every legal row links, in the order it shows them: what
+ * the pages' own HTML writes, in plain English, when it is built. The in-app
+ * row (LegalLinks.tsx) reads its names from messages, and
+ * LegalLinks.test.tsx holds the two rows together: a new document goes into
+ * both.
  */
 export const LEGAL_DOCUMENT_LINKS: readonly { href: string; label: string }[] =
   [

@@ -19,6 +19,7 @@ import type { Component } from 'solid-js'
 import { Match, Switch } from 'solid-js'
 import { useDatabaseLifecycle } from '@/lib/use-database-lifecycle'
 import styles from '@/styles/DatabaseLifecycleNotice.module.css'
+import { DATABASE_LIFECYCLE } from './database-lifecycle.messages'
 import { AlertTriangle, RotateCcw } from './icons'
 
 export const DatabaseLifecycleNotice: Component = () => {
@@ -34,9 +35,8 @@ export const DatabaseLifecycleNotice: Component = () => {
             <AlertTriangle />
           </span>
           <p class={styles.text}>
-            <strong>This tab is out of date.</strong> Another tab updated
-            Mercury Pitch while you were here. Reload to carry on. Nothing has
-            been lost.
+            <strong>{DATABASE_LIFECYCLE.outOfDate}</strong>{' '}
+            {DATABASE_LIFECYCLE.outOfDateText}
           </p>
           <button
             type="button"
@@ -44,7 +44,7 @@ export const DatabaseLifecycleNotice: Component = () => {
             onClick={() => window.location.reload()}
           >
             <RotateCcw size={16} />
-            Reload
+            {DATABASE_LIFECYCLE.reload}
           </button>
         </section>
       </Match>
@@ -58,10 +58,8 @@ export const DatabaseLifecycleNotice: Component = () => {
             <AlertTriangle />
           </span>
           <p class={styles.text}>
-            <strong>Waiting on another tab.</strong> Mercury Pitch is open
-            somewhere else on an older version, and it is holding your library
-            while this one updates. Close the other tabs and this will carry on.
-            Nothing has been lost.
+            <strong>{DATABASE_LIFECYCLE.waiting}</strong>{' '}
+            {DATABASE_LIFECYCLE.waitingText}
           </p>
         </section>
       </Match>

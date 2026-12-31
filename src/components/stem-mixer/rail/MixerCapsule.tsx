@@ -40,6 +40,8 @@ import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import type { OverflowMenuItem } from '@/components/OverflowMenu'
 import { OverflowMenu } from '@/components/OverflowMenu'
 import { hasPlayableLoop } from '@/lib/loop-gap'
+import type { MicError } from '@/lib/mic-errors'
+import { isMicDenied } from '@/lib/mic-errors'
 import { formatPlaybackSpeed, STEM_MIXER_PLAYBACK_SPEEDS, } from '@/lib/playback-speed-options'
 import { KeyChip, keyFace, KeyPanel } from './KeyChip'
 import styles from './MixerCapsule.module.css'
@@ -55,13 +57,6 @@ export const MONITOR_NEEDS_MIC = 'Turn the mic on to hear yourself'
 /** A mic the browser refused, and how to get it back. */
 export const MIC_BLOCKED =
   'Mic blocked. Allow it in the address bar, then press to try again.'
-
-// The mic manager's words for a refusal (mic-errors.ts classifyError). It
-// reads English to know the kind, which holds on the website alone and while
-// those sentences stay English there: the app draws no capsule and gives the
-// mic's error in words of its own. Before the sentences become messages, hand
-// this the error's kind instead.
-const MIC_DENIED = /denied|not allowed|blocked/i
 
 export interface MixerCapsuleProps {
   playing: boolean
@@ -91,8 +86,8 @@ export interface MixerCapsuleProps {
   keyControl?: KeyShiftBinding
 
   micActive: boolean
-  /** Why the mic did not start; empty when it did. */
-  micError: string
+  /** Why the mic did not start; null when it did. */
+  micFault: MicError | null
   onToggleMic: () => void
   micMonitorEnabled: boolean
   onToggleMicMonitor: () => void
@@ -131,13 +126,15 @@ export const MixerCapsule: Component<MixerCapsuleProps> = (props) => {
   }
 
   const micState = (): MicState => {
-    if (props.micError !== '') return 'error'
+    if (props.micFault !== null) return 'error'
     return props.micActive ? 'on' : 'off'
   }
   const micReason = (): string | null => {
-    const error = props.micError
-    if (error === '') return null
-    return MIC_DENIED.test(error) ? MIC_BLOCKED : `${error} Press to try again.`
+    const fault = props.micFault
+    if (fault === null) return null
+    return isMicDenied(fault)
+      ? MIC_BLOCKED
+      : `${fault.message} Press to try again.`
   }
   const micTitle = (): string =>
     props.micActive

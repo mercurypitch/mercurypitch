@@ -9,6 +9,7 @@ import { createSignal, Show } from 'solid-js'
 import { ChangelogModalSlot, HAS_CHANGELOG, } from '@/components/ChangelogModalSlot'
 import { APP_VERSION, COMMIT_SHA } from '@/lib/defaults'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
+import { APP_HEADER } from './app-header.messages'
 import styles from './SupportBadge.module.css'
 
 /** Where the heart goes. Settings → Credits is where every support option now
@@ -42,8 +43,8 @@ export const SupportBadge: Component = () => {
           <button
             type="button"
             class={styles.version}
-            title={`MercuryPitch v${APP_VERSION} (${COMMIT_SHA}) — what's new`}
-            aria-label="Show the changelog"
+            title={`MercuryPitch v${APP_VERSION} (${COMMIT_SHA}) — ${APP_HEADER.whatsNew}`}
+            aria-label={APP_HEADER.changelog}
             onClick={() => setShowChangelog(true)}
           >
             v{APP_VERSION}
@@ -62,8 +63,8 @@ export const SupportBadge: Component = () => {
           <a
             class={styles.support}
             href={SUPPORT_HASH}
-            title="Support MercuryPitch"
-            aria-label="Support MercuryPitch"
+            title={APP_HEADER.support}
+            aria-label={APP_HEADER.support}
             data-testid="support-heart"
           >
             <svg

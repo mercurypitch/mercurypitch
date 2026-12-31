@@ -8,7 +8,10 @@
 // the outcome contract the call sites now gate on.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardToUnfurlBlob, copyOutcomeStatus, shareCard, shareOutcomeMessage, shareOutcomeStatus, } from './card-share'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
+import type { CopyOutcome, ShareOutcome } from './card-share'
+import { cardToUnfurlBlob, copyOutcomeMessage, copyOutcomeStatus, shareCard, shareOutcomeMessage, shareOutcomeStatus, } from './card-share'
+import { withLocale } from './i18n/testing'
 
 const blob = new Blob(['x'], { type: 'image/png' })
 
@@ -291,5 +294,33 @@ describe('a status line knows how it should look', () => {
       text: 'Saved, and the link is copied. Paste it beside the picture.',
       tone: 'ok',
     })
+  })
+
+  it('says a copy that did not happen, and what to use for it', () => {
+    expect(copyOutcomeMessage('unsupported')).toBe(
+      'Copy not supported here. Use Share.',
+    )
+    expect(copyOutcomeMessage('failed')).toBe('Copy failed. Use Share instead.')
+  })
+
+  // It stays under the buttons, and the language can change over it.
+  it('is in the language of the page at any moment, not of the tap', () => {
+    const shares: ShareOutcome[] = [
+      'shared',
+      'downloaded',
+      'downloaded-link-copied',
+    ]
+    const copies: CopyOutcome[] = ['copied', 'unsupported', 'failed']
+    const kept = [
+      ...shares.map((outcome) => shareOutcomeStatus(outcome)),
+      shareOutcomeStatus('downloaded', true),
+      ...copies.map((outcome) => copyOutcomeStatus(outcome)),
+    ]
+    const lines = (): string[] => kept.map((status) => status?.text ?? '')
+    const english = lines()
+    const pseudo = withLocale('en-XA', lines)
+    expect(new Set(pseudo).size).toBe(7)
+    expect(pseudo.filter((line) => holdsPlain(line))).toEqual([])
+    expect(lines()).toEqual(english)
   })
 })

@@ -14,7 +14,7 @@ import type { PitchAlgorithm } from './pitch-detector'
 import { PitchDetector } from './pitch-detector'
 import type { ScoreMode } from './score-window'
 import { scoreWindow } from './score-window'
-import { knowTheMic, pressStart, SOUND_STANDS, soundMayStand, soundRuns, soundStands, } from './sound-start'
+import { knowTheMic, pressStart, soundMayStand, soundRuns, soundStands, soundStandsNotice, } from './sound-start'
 
 knowTheMic(micManager)
 
@@ -332,7 +332,9 @@ export class PracticeEngine {
    */
   async soundReady(): Promise<boolean> {
     const runs = await soundRuns(this.audioEngine.getAudioContext())
-    if (!runs) showNotification(SOUND_STANDS, 'error', { channel: 'sound' })
+    if (!runs) {
+      showNotification(soundStandsNotice(), 'error', { channel: 'sound' })
+    }
     return runs
   }
 

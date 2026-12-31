@@ -57,6 +57,37 @@ describe('ConsentBanner', () => {
     )
   })
 
+  it('writes the day of the choice in full, whatever the month', async () => {
+    const consent = await openBanner()
+    const days = Array.from({ length: 12 }, (_, month) => {
+      localStorage.setItem(
+        'mp.consent.v1',
+        JSON.stringify({
+          status: 'denied',
+          at: new Date(2026, month, 9, 21, 30).getTime(),
+          implicit: false,
+        }),
+      )
+      consent.openConsentSettings()
+      return screen.getByTestId('consent-status').textContent
+    })
+
+    expect(days).toEqual([
+      'You declined cookies on 9 January 2026.',
+      'You declined cookies on 9 February 2026.',
+      'You declined cookies on 9 March 2026.',
+      'You declined cookies on 9 April 2026.',
+      'You declined cookies on 9 May 2026.',
+      'You declined cookies on 9 June 2026.',
+      'You declined cookies on 9 July 2026.',
+      'You declined cookies on 9 August 2026.',
+      'You declined cookies on 9 September 2026.',
+      'You declined cookies on 9 October 2026.',
+      'You declined cookies on 9 November 2026.',
+      'You declined cookies on 9 December 2026.',
+    ])
+  })
+
   it('closes Cookie settings from its close button without changing the choice', async () => {
     const consent = await openBanner()
     consent.declineConsent()

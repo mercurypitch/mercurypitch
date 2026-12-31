@@ -20,9 +20,11 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { isLeaving, LEAVING_MS, onShownAgain } from '@/lib/page-leave'
 import { reloadToLatest, requestUpdateCheck } from '@/lib/pwa-service-worker'
 import { Spinner } from './shared/Spinner'
+import { STALE_BUILD, STALE_BUILD_ENGLISH } from './stale-build.messages'
 import styles from './StaleBuildRecovery.module.css'
 
 /** Session-scoped stamp of the last automatic recovery attempt. */
@@ -34,7 +36,9 @@ export const STALE_RELOAD_STAMP_KEY = 'mp-stale-reload-at'
  */
 const AUTO_RELOAD_COOLDOWN_MS = 60_000
 
-const NEW_VERSION = 'A new version of Mercury Pitch is ready'
+/** The words, or the phone app's, which are in English still. */
+const words = (): typeof STALE_BUILD_ENGLISH =>
+  IS_NATIVE_BUILD ? STALE_BUILD_ENGLISH : STALE_BUILD
 
 export interface StaleBuildRecoveryProps {
   /** Test seam: defaults to `reloadToLatest`. */
@@ -121,25 +125,21 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
         </Show>
         <Switch>
           <Match when={state() === 'updating'}>
-            <h2 class={styles.title}>{NEW_VERSION}</h2>
-            <p class={styles.detail}>Updating to the latest version…</p>
+            <h2 class={styles.title}>{words().ready}</h2>
+            <p class={styles.detail}>{words().updating}</p>
           </Match>
           <Match when={state() === 'ask'}>
-            <h2 class={styles.title}>{NEW_VERSION}</h2>
-            <p class={styles.detail}>
-              This page is running a build the server has already replaced, and
-              the automatic update did not stick. Reload to fetch the latest
-              version.
-            </p>
+            <h2 class={styles.title}>{words().ready}</h2>
+            <p class={styles.detail}>{words().notStuck}</p>
             <button class={styles.reloadBtn} onClick={reload}>
-              Reload now
+              {words().reload}
             </button>
           </Match>
           <Match when={state() === 'stayed'}>
-            <h2 class={styles.title}>Part of this page didn't load</h2>
-            <p class={styles.detail}>Reload to get the rest.</p>
+            <h2 class={styles.title}>{words().partMissing}</h2>
+            <p class={styles.detail}>{words().reloadForRest}</p>
             <button class={styles.reloadBtn} onClick={reload}>
-              Reload now
+              {words().reload}
             </button>
           </Match>
         </Switch>

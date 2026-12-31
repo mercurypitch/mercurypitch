@@ -8,13 +8,15 @@
 // from the Home header, so "where was that thing about Piano Night" has an
 // answer after the announcement is gone.
 //
-// The content is data (whats-new-content.tsx). This file is the renderer;
-// adding a release should never mean editing it.
+// The content is data (whats-new-content.tsx), and in English. This file is
+// the renderer, with the frame's own words in whats-new-page.messages.ts;
+// adding a release should never mean editing either.
 
 import type { Component } from 'solid-js'
 import { For, onCleanup, onMount, Show } from 'solid-js'
 import { Sparkles, X } from '@/components/icons'
 import type { Release } from './whats-new-content'
+import { WHATS_NEW_PAGE } from './whats-new-page.messages'
 import styles from './WhatsNewPage.module.css'
 
 export interface WhatsNewPageProps {
@@ -49,10 +51,10 @@ export const WhatsNewPage: Component<WhatsNewPageProps> = (props) => {
           <div>
             <p class={styles.eyebrow}>
               <Sparkles />
-              New in {props.release.version}
+              {WHATS_NEW_PAGE.newIn({ version: props.release.version })}
             </p>
             <h1 class={styles.title} id="whats-new-title">
-              What's new
+              {WHATS_NEW_PAGE.title}
             </h1>
           </div>
           <button
@@ -60,7 +62,7 @@ export const WhatsNewPage: Component<WhatsNewPageProps> = (props) => {
             type="button"
             class={styles.closeBtn}
             onClick={() => props.onClose()}
-            aria-label="Close what's new"
+            aria-label={WHATS_NEW_PAGE.close}
             data-testid="whats-new-close"
           >
             <X />
@@ -92,7 +94,9 @@ export const WhatsNewPage: Component<WhatsNewPageProps> = (props) => {
                     panel to dismiss later. */}
                 <p class={styles.tryIt}>
                   <span>
-                    <span class={styles.tryItLabel}>Try it: </span>
+                    <span class={styles.tryItLabel}>
+                      {WHATS_NEW_PAGE.tryIt}{' '}
+                    </span>
                     {item.tryIt}
                   </span>
                   <Show when={item.go}>
@@ -118,7 +122,7 @@ export const WhatsNewPage: Component<WhatsNewPageProps> = (props) => {
         </div>
 
         <section class={styles.alsoCard}>
-          <h2 class={styles.alsoTitle}>Also in this release</h2>
+          <h2 class={styles.alsoTitle}>{WHATS_NEW_PAGE.also}</h2>
           <ul class={styles.alsoList}>
             <For each={props.release.alsoIn}>{(line) => <li>{line}</li>}</For>
           </ul>
@@ -131,11 +135,10 @@ export const WhatsNewPage: Component<WhatsNewPageProps> = (props) => {
             onClick={() => props.onClose()}
             data-testid="whats-new-done"
           >
-            Start singing
+            {WHATS_NEW_PAGE.start}
           </button>
           <p class={styles.footNote}>
-            {props.release.date} · this page is in the Home header whenever you
-            want it again.
+            {WHATS_NEW_PAGE.footnote({ date: props.release.date })}
           </p>
         </div>
       </div>

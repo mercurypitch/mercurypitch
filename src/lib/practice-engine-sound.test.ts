@@ -17,7 +17,7 @@ import type { FakeClock, FakePhone } from './ios-sound.fixture'
 import { PHONE_TIMERS, usePhone } from './ios-sound.fixture'
 import { micManager } from './mic-manager'
 import { PracticeEngine } from './practice-engine'
-import { SOUND_STANDS } from './sound-start'
+import { soundStandsNotice } from './sound-start'
 
 let phone: FakePhone
 let restoreNavigator: () => void
@@ -154,7 +154,7 @@ describe("the practice mic on an iPhone's browser", () => {
     await frames(engine, 3000)
 
     expect([start.answer, alsoAsked.answer]).toEqual([true, false])
-    expect(said()).toEqual([`error: ${SOUND_STANDS}`])
+    expect(said()).toEqual([`error: ${soundStandsNotice()}`])
   })
 
   it('lets a sound that is started over rest, whatever its frames do', async () => {

@@ -13,6 +13,7 @@ import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { InstallApp, IosShare } from '@/components/icons'
 import { canInstall, needsIosInstallHint, promptInstall, } from '@/lib/pwa-install'
+import { INSTALL_APP } from './install-app.messages'
 import styles from './InstallAppButton.module.css'
 
 export interface InstallAppButtonProps {
@@ -49,13 +50,13 @@ export const InstallAppButton: Component<InstallAppButtonProps> = (props) => {
           type="button"
           class={[styles.installBtn, variantClass()].join(' ')}
           data-testid="install-app-button"
-          title="Install MercuryPitch as an app"
-          aria-label="Install MercuryPitch as an app"
+          title={INSTALL_APP.name}
+          aria-label={INSTALL_APP.name}
           disabled={busy()}
           onClick={handleClick}
         >
           <InstallApp size={props.variant === 'panel' ? 17 : 15} />
-          <span class={styles.label}>Install app</span>
+          <span class={styles.label}>{INSTALL_APP.install}</span>
         </button>
       </Show>
 
@@ -68,10 +69,7 @@ export const InstallAppButton: Component<InstallAppButtonProps> = (props) => {
       >
         <p class={styles.iosHint} data-testid="install-app-ios-hint">
           <IosShare size={16} />
-          <span>
-            On iPhone and iPad, open the Share menu in Safari and choose Add to
-            Home Screen.
-          </span>
+          <span>{INSTALL_APP.iosHint}</span>
         </p>
       </Show>
     </>

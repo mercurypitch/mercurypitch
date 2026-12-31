@@ -27,8 +27,8 @@ export interface QrCodeProps {
   value: string
   /** Rendered size in CSS pixels. The SVG scales; this is the box. */
   size?: number
-  /** Accessible description; the value itself is rarely meaningful aloud. */
-  label?: string
+  /** What it is for, said aloud; the value itself is rarely meaningful so. */
+  label: string
 }
 
 /**
@@ -67,7 +67,7 @@ export const QrCode: Component<QrCodeProps> = (props) => {
       width={props.size ?? 200}
       height={props.size ?? 200}
       role="img"
-      aria-label={props.label ?? 'QR code'}
+      aria-label={props.label}
       // shape-rendering keeps module edges hard at any scale; without it
       // a browser antialiases the grid and a marginal camera loses it.
       shape-rendering="crispEdges"

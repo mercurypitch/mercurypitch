@@ -325,9 +325,7 @@ describe('Cookie settings', () => {
 
     mod.openConsentSettings()
 
-    expect(mod.consentSettingsLine()).toBe(
-      'You haven’t made a choice for this site yet.',
-    )
+    expect(mod.consentChoice()).toEqual({ kind: 'unchosen' })
   })
 
   it('states the current choice and its date when reopened', async () => {
@@ -339,9 +337,25 @@ describe('Cookie settings', () => {
     mod.openConsentSettings()
 
     expect(mod.isConsentBannerOpen()).toBe(true)
-    expect(mod.consentSettingsLine()).toBe(
-      'You declined cookies on 9 October 2026.',
+    expect(mod.consentChoice()).toEqual({
+      kind: 'declined',
+      on: new Date(2026, 9, 9, 21, 30),
+    })
+  })
+
+  it.each([
+    ['none was written down', 0],
+    ['no calendar has it', 1e300],
+  ])('states a choice without its day where %s', async (_why, at) => {
+    localStorage.setItem(
+      'mp.consent.v1',
+      JSON.stringify({ status: 'granted', at, implicit: false }),
     )
+    const mod = await boot('Europe/Zagreb')
+
+    mod.openConsentSettings()
+
+    expect(mod.consentChoice()).toEqual({ kind: 'accepted', on: null })
   })
 
   it('stays open after Decline in Cookie settings, to confirm the cookies are off', async () => {
@@ -352,19 +366,17 @@ describe('Cookie settings', () => {
     mod.declineConsent()
 
     expect(mod.isConsentBannerOpen()).toBe(true)
-    expect(mod.consentSettingsLine()).toBe(
-      'Google cookies are off for this site.',
-    )
+    expect(mod.consentChoice()).toEqual({ kind: 'off' })
   })
 
-  it('closes on the first ask, and the status line stays empty there', async () => {
+  it('closes on the first ask, which states no choice', async () => {
     const mod = await boot('Europe/Zagreb')
-    expect(mod.consentSettingsLine()).toBe('')
+    expect(mod.consentChoice()).toBeNull()
 
     mod.declineConsent()
 
     expect(mod.isConsentBannerOpen()).toBe(false)
-    expect(mod.consentSettingsLine()).toBe('')
+    expect(mod.consentChoice()).toBeNull()
   })
 
   it('closes Cookie settings unchanged', async () => {
@@ -376,6 +388,6 @@ describe('Cookie settings', () => {
 
     expect(mod.isConsentBannerOpen()).toBe(false)
     expect(mod.consentStatus()).toBe('granted')
-    expect(mod.consentSettingsLine()).toBe('')
+    expect(mod.consentChoice()).toBeNull()
   })
 })

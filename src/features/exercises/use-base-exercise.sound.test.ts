@@ -16,7 +16,7 @@ import type { FakePhone } from '@/lib/ios-sound.fixture'
 import { PHONE_TIMERS, usePhone } from '@/lib/ios-sound.fixture'
 import { micManager } from '@/lib/mic-manager'
 import { PracticeEngine } from '@/lib/practice-engine'
-import { SOUND_STANDS } from '@/lib/sound-start'
+import { soundStandsNotice } from '@/lib/sound-start'
 import { notifications, removeNotification } from '@/stores/notifications-store'
 import { actAsIphone, useIphoneMic } from '@/tests/helpers/iphone-navigator'
 import { EXERCISE_INTERVAL_TRAINER } from './types'
@@ -178,7 +178,7 @@ describe("a drill's start on an iPhone's browser", () => {
 
     expect(await began).toBe(false)
     expect([page.status(), engine.isMicActive()]).toEqual(['idle', micWasOn])
-    expect(said()).toEqual([SOUND_STANDS])
+    expect(said()).toEqual([soundStandsNotice()])
   })
 })
 

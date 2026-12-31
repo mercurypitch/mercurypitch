@@ -35,6 +35,7 @@ import { initGlobalErrorHandlers } from '@/lib/global-error-handler'
 import { installPwaInstallListeners } from '@/lib/pwa-install'
 import { registerServiceWorker } from '@/lib/pwa-service-worker'
 import { knowEveryClock } from '@/lib/sound-start'
+import { WEB_SHELL } from '@/lib/web-shell.messages'
 import { showActionNotification } from '@/stores/notifications-store'
 import { experimentalFeatureOn, experimentalFeaturesPending, loadExperimentalFeatures, } from '@/stores/experimental-features-store'
 import { stepAsideForLesson } from '@/stores/onboarding-store'
@@ -97,9 +98,9 @@ installPwaInstallListeners()
 registerServiceWorker({
   onUpdateReady: (applyUpdate) => {
     showActionNotification(
-      'A new version of MercuryPitch is ready.',
+      WEB_SHELL.updateReady,
       'info',
-      { label: 'Reload', onClick: applyUpdate },
+      { label: WEB_SHELL.updateReload, onClick: applyUpdate },
       // Longer than a normal toast because it asks for a decision, but not
       // sticky: ignoring it is a valid answer. The waiting worker takes over
       // on the next navigation either way.
@@ -107,7 +108,11 @@ registerServiceWorker({
       // "Update" is this toast's word. It used to be the fallback title on
       // every `info` message in the app, which left the one notification that
       // really is an app update indistinguishable from a saved display name.
-      { channel: 'pwa-update', durationMs: 60_000, title: 'Update' },
+      {
+        channel: 'pwa-update',
+        durationMs: 60_000,
+        title: WEB_SHELL.updateTitle,
+      },
     )
   },
 })

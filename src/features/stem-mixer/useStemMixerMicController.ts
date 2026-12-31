@@ -54,6 +54,9 @@ export interface StemMixerMicController {
   setMicPitch: Setter<DetectedPitch | null>
   /** Live input level 0–1 (for the volume "fill" meter). */
   micLevel: Accessor<number>
+  /** Why the mic is not on; null while it is, or was turned off. */
+  micFault: Accessor<MicError | null>
+  /** The fault's message, or nothing. */
   micError: Accessor<string>
   /** Mic monitoring — routes the mic to the speakers so the singer hears
    *  themselves over the backing track (true karaoke). Off by default to avoid
@@ -129,7 +132,8 @@ export const useStemMixerMicController = (
   const [micActive, setMicActive] = createSignal(false)
   const [micPitch, setMicPitch] = createSignal<DetectedPitch | null>(null)
   const [micLevel, setMicLevel] = createSignal(0)
-  const [micError, setMicError] = createSignal('')
+  const [micFault, setMicFault] = createSignal<MicError | null>(null)
+  const micError = (): string => micFault()?.message ?? ''
   const [comparisonData, setComparisonData] = createSignal<ComparisonPoint[]>(
     [],
   )
@@ -439,7 +443,7 @@ export const useStemMixerMicController = (
       setMicActive(false)
       setMicEnabled(false)
       setMicPitch(null)
-      setMicError('')
+      setMicFault(null)
     } else {
       try {
         const ctx = deps.getAudioCtx() ?? deps.ensureAudioCtx()
@@ -455,16 +459,20 @@ export const useStemMixerMicController = (
         setMicActive(true)
         setMicEnabled(true)
         setMicPitch(null)
-        setMicError('')
+        setMicFault(null)
       } catch (err: unknown) {
         // MicManager rejects with a classified { kind, message }. The
         // message is the website's; a phone has a line by the kind.
         const fault = err as Partial<MicError> | null | undefined
-        setMicError(
-          IS_NATIVE_BUILD
-            ? micStartWords(fault?.kind ?? 'unknown')
-            : (fault?.message ?? KARAOKE_STAGE.micUnavailable),
-        )
+        const kind = fault?.kind ?? 'unknown'
+        setMicFault({
+          kind,
+          get message() {
+            return IS_NATIVE_BUILD
+              ? micStartWords(kind)
+              : (fault?.message ?? KARAOKE_STAGE.micUnavailable)
+          },
+        })
         setMicEnabled(false)
       }
     }
@@ -495,21 +503,30 @@ export const useStemMixerMicController = (
       setMicActive(false)
       setMicEnabled(false)
       setMicPitch(null)
-      setMicError(intentionallyReleased ? '' : KARAOKE_STAGE.micLost)
+      setMicFault(
+        intentionallyReleased
+          ? null
+          : {
+              kind: 'unknown',
+              get message() {
+                return KARAOKE_STAGE.micLost
+              },
+            },
+      )
       return
     }
 
-    // A refused cross-tab acquire copies MicManager's message into this
+    // A refused cross-tab acquire copies MicManager's error into this
     // controller. The root handoff prompt later clears the manager error when
     // it wins the lock, but this controller used to keep the stale copy and
     // leave the mixer mic button red/disabled until a reload.
     if (
       !micActive() &&
-      micError() !== '' &&
+      micFault() !== null &&
       state.error === null &&
       state.blockedBy === null
     ) {
-      setMicError('')
+      setMicFault(null)
     }
   })
 
@@ -561,6 +578,7 @@ export const useStemMixerMicController = (
     micPitch,
     setMicPitch,
     micLevel,
+    micFault,
     micError,
     micMonitorEnabled,
     setMicMonitor,

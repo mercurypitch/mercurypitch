@@ -6,6 +6,8 @@
 // Voice Mirror, Glass, the progress cards, First Light and the Ear Quiz. Who
 // draws the card says its title and text; nothing here knows what is on it.
 
+import { CARD_SHARE } from './card-share.messages'
+
 export function cardToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -175,8 +177,8 @@ export async function copyText(text: string): Promise<boolean> {
  * too but in the other colour.
  */
 export interface ShareStatus {
-  text: string
-  tone: 'ok' | 'bad'
+  readonly text: string
+  readonly tone: 'ok' | 'bad'
 }
 
 /** Said well, in green. */
@@ -189,19 +191,37 @@ export function statusBad(text: string): ShareStatus {
   return { text, tone: 'bad' }
 }
 
+/** A status that is worded as it is read: it stays under the buttons, and
+ *  the language may change over it. */
+function statusSaying(
+  tone: ShareStatus['tone'],
+  words: () => string,
+): ShareStatus {
+  return {
+    get text() {
+      return words()
+    },
+    tone,
+  }
+}
+
 /** What to show after a share, or null when the sheet was simply closed. */
 export function shareOutcomeStatus(
   outcome: ShareOutcome,
   carriedLink = false,
 ): ShareStatus | null {
-  const message = shareOutcomeMessage(outcome, carriedLink)
-  return message === null ? null : statusOk(message)
+  if (outcome === 'dismissed') return null
+  return statusSaying(
+    'ok',
+    () => shareOutcomeMessage(outcome, carriedLink) ?? '',
+  )
 }
 
 /** What to show after a copy — only one of the three went well. */
 export function copyOutcomeStatus(outcome: CopyOutcome): ShareStatus {
-  const message = copyOutcomeMessage(outcome)
-  return outcome === 'copied' ? statusOk(message) : statusBad(message)
+  return statusSaying(outcome === 'copied' ? 'ok' : 'bad', () =>
+    copyOutcomeMessage(outcome),
+  )
 }
 
 /**
@@ -218,18 +238,10 @@ export function shareOutcomeMessage(
   outcome: ShareOutcome,
   carriedLink = false,
 ): string | null {
-  switch (outcome) {
-    case 'shared':
-      return 'Shared!'
-    case 'downloaded-link-copied':
-      return 'Saved, and the link is copied. Paste it beside the picture.'
-    case 'downloaded':
-      return carriedLink
-        ? 'Saved. The link did not copy here. Use Copy link for that.'
-        : 'Saved. Post it anywhere.'
-    case 'dismissed':
-      return null
-  }
+  if (outcome === 'dismissed') return null
+  return carriedLink && outcome === 'downloaded'
+    ? CARD_SHARE.linkNotCopied
+    : CARD_SHARE[outcome]
 }
 
 export type CopyOutcome = 'copied' | 'unsupported' | 'failed'
@@ -264,12 +276,5 @@ export async function copyCardToClipboard(
 
 /** User-facing status line for a copy attempt — shared across surfaces. */
 export function copyOutcomeMessage(outcome: CopyOutcome): string {
-  switch (outcome) {
-    case 'copied':
-      return 'Copied to clipboard!'
-    case 'unsupported':
-      return 'Copy not supported here. Use Share.'
-    default:
-      return 'Copy failed. Use Share instead.'
-  }
+  return CARD_SHARE[outcome]
 }

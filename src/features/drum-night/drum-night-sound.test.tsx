@@ -11,6 +11,7 @@ import type { FakePhone } from '@/lib/ios-sound.fixture'
 import { PHONE_TIMERS, usePhone } from '@/lib/ios-sound.fixture'
 import { actAsIphone } from '@/tests/helpers/iphone-navigator'
 import type { DrumNightRuntimeController } from './runtime/useDrumNightRuntime'
+import { soundTrouble } from './runtime/useDrumNightRuntime'
 
 let phone: FakePhone
 let restoreNavigator: () => void
@@ -31,10 +32,9 @@ const away = async (): Promise<void> => {
 async function openRoom(): Promise<{
   room: DrumNightRuntimeController
   hits: boolean[]
-  SOUND_STANDS: string
 }> {
   vi.resetModules()
-  const { knowEveryClock, SOUND_STANDS } = await import('@/lib/sound-start')
+  const { knowEveryClock } = await import('@/lib/sound-start')
   const { createDrumNightAudioSession } =
     await import('./drum-night-audio-session')
   const { createDrumKitPlayer } = await import('./audio/drum-kit-player')
@@ -64,7 +64,7 @@ async function openRoom(): Promise<{
     return null
   })
   room.setCountInBeats(0)
-  return { room, hits, SOUND_STANDS }
+  return { room, hits }
 }
 
 /** What Play comes to, given long enough for two tries. */
@@ -151,7 +151,9 @@ describe('Drum Night in an iPhone’s browser', () => {
       .mockReturnValue(new Promise<void>(() => undefined))
     expect(await pressPlay(room)).toBe(false)
     expect(room.transportState().phase).not.toBe('playing')
-    expect(room.runtimeError()).toBe('Drum audio could not be started.')
+    expect(room.runtimeFault()?.message).toBe(
+      'Drum audio could not be started.',
+    )
     held.mockRestore()
     room.strikePad('snare')
     await pass(2000)
@@ -159,9 +161,42 @@ describe('Drum Night in an iPhone’s browser', () => {
   })
 
   it('asks for a reload when the sound is past help', async () => {
-    const { room, SOUND_STANDS } = await openRoom()
+    const { room } = await openRoom()
     phone.wreck()
     expect(await pressPlay(room)).toBe(false)
-    expect(room.runtimeError()).toBe(SOUND_STANDS)
+    expect(room.runtimeFault()?.kind).toBe('no-sound')
+    expect(room.runtimeFault()?.message).toBe(
+      'The sound did not start. Reload the page to try again.',
+    )
+  })
+})
+
+describe('what Drum Night says of its sound', () => {
+  const kit = (
+    fallbackReady: boolean,
+    error: string | null = null,
+  ): { fallbackReady: boolean; error: string | null } => ({
+    fallbackReady,
+    error,
+  })
+  const silent = { kind: 'no-sound', message: 'Reload the page.' } as const
+  const failed = { kind: 'failed', message: 'It did not start.' } as const
+
+  it('says that the whole page is silent, whatever kit is ready', () => {
+    expect(soundTrouble(silent, kit(true))).toBe('Reload the page.')
+    expect(soundTrouble(silent, kit(false, 'No context.'))).toBe(
+      'Reload the page.',
+    )
+  })
+
+  it('says nothing of another failure while Mercury Synth stands in', () => {
+    expect(soundTrouble(failed, kit(true))).toBeNull()
+    expect(soundTrouble(null, kit(true, 'No samples.'))).toBeNull()
+  })
+
+  it('gives the kit’s reason before its own', () => {
+    expect(soundTrouble(failed, kit(false, 'No context.'))).toBe('No context.')
+    expect(soundTrouble(failed, kit(false))).toBe('It did not start.')
+    expect(soundTrouble(null, kit(false))).toBeNull()
   })
 })
