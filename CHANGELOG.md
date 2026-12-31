@@ -5,6 +5,40 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.42] - 2026-12-31
+
+The welcome screen is a marble hall with a room behind each arch, Home has the
+same hall to drag through, and the microphone hint fits on a phone.
+
+### Added
+
+- **A hall of rooms on the welcome screen.** Pick Ear Lab, Piano, Drums,
+  Karaoke, Sing, or Guitar from its six arches, or press Start singing to
+  begin with your voice.
+- **Day and night over the hall.** The sky follows your theme and the time of
+  day, and you can switch it yourself.
+- **The hall on Home.** Drag it sideways and tap an arch to walk in. Rooms, at
+  the top of Home, opens it full screen.
+
+### Changed
+
+- **The intro comes back until you put it away.** Skip it or walk into a room,
+  and it greets you again next visit. Tick "Don't show the intro again" when
+  you skip to stop that.
+- **Voice Mirror's count-in is clear.** The circle and the line you sing to
+  wait until the 4, 3, 2, 1 is over.
+
+### Fixed
+
+- **The microphone hint fits on a phone.** Its words ran off the screen in
+  Singing, Piano, and Guitar, and "Don't show again" went with them.
+- **Compose shows the whole Session Editor tab.** The microphone button
+  covered the end of it in some laptop-size windows.
+- **Smaller things.** Icons keep their size beside long labels on narrow
+  phones. On an upright tablet, the tour offer in Exercises no longer covers a
+  button. Break a glass names the day of your last visit in the page's
+  language.
+
 ## [0.9.41] - 2026-12-31
 
 Karaoke Party syncs playlists through Google Drive, Kviz na Eks adds Tactical

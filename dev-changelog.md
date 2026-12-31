@@ -9,6 +9,136 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.42] - 2026-12-31
+
+15 commits on `main` since `v0.9.41` (`e81015240`), up to `b5774e908` plus this
+release commit. The marble room hall becomes the first screen of the intro and
+a card on Home, the microphone hint and Compose's toolbar fit their windows,
+and the frame around the website's pages, Break a glass and Voice Mirror read
+their English from message modules. No migration, no new secret, and no change
+in `workers/`, `.github/` or `pnpm-lock.yaml`. The website still ships English
+alone (`WEB_LOCALES = ['en']`).
+
+### At the tag
+
+- **No step by hand.** The tag backs up the database, checks the schema, finds
+  no migration to apply (production has all 80, up to
+  `0078_admin_request_log.sql`), and deploys Jam, the DB worker, the website,
+  then the party and games workers. The last two restart their live rooms; the
+  TV and the phones connect again by themselves.
+- **Party Games packs need nothing from this release.** The table (`0077`),
+  the feed, the admin CMS and the games worker's `live-packs.ts` are in
+  production since `v0.9.41`. Only the CMS changes here, by #1877. English
+  packs and `/games/collections` stay off (`GAMES_DEV_FEATURES = "0"`).
+- **Production secrets.** `assert-prod-trader-details.mjs` passes;
+  `check-prod-secrets.mjs` still reports only `REVENUECAT_SECRET_KEY` and
+  `REVENUECAT_PROJECT_ID`, as at `v0.9.40`.
+- **No landing release first.** Nothing new links to `about.mercurypitch.com`.
+- **Social cards.** `pnpm run og:versions` changes nothing.
+
+### The room hall (#1853, #1879, #1885)
+
+- **Beat 1 of First Light is `BeatMuseum` (#1853).** Marble plates cut out at
+  1920 and 3840 px over a sky drawn on a canvas (`MuseumSkyCanvas.tsx`), six
+  arches set to the picture's perspective (`museum-data.ts`), and a live Merc
+  on the floor. Jam Rooms, Studio and Free Lessons stand in the row below.
+  `resolveAtmosphere` takes the visitor's choice first, then the theme (Light
+  is day, any other than Dark picked by hand is night), then the clock (07:00
+  to 19:00 is day).
+- **Sing leads into the intro, the other rooms open at once.** A first visit
+  gets one button, Start singing, which goes to the voice check. After that
+  Sing offers Open Singing and New voiceprint.
+- **Two addresses for ads and tests.** `?onboarding=voice` (also `now` and
+  `true`) starts at the voice check, `?onboarding=museum` opens the hall. The
+  parameter leaves the address once it is read, so a reload or a sign-in
+  doesn't start the intro again.
+- **The hall on Home (#1879).** `HomeMuseumCard` loads lazily above the
+  destinations, on the website alone. A mouse drags it 1:1 with a glide, a
+  finger scrolls it, a press that moves less than 6 px is a tap, and Ctrl or
+  Meta with the wheel still zooms the page. It shows the rooms the practice
+  scope allows, stops drawing off screen, and mounts one plate at first.
+- **A skip holds for one visit (#1879).** `deferOnboarding()` closes the intro
+  and leaves `welcomeSeen`, `onboardingDone` and the plan unspent, so the next
+  load of `/` offers it again. Entering a room from the hall does the same.
+  "Don't show the intro again", a box that starts empty, finishes it for good.
+  Whoever had dismissed the intro before sees no change.
+- **The skip test ticks the box (#1885).** It had held the old rule and failed
+  the full browser suite on `main` at `2aaa4805f`; pull requests run the smoke
+  tier, which does not include it.
+- **The count-in stands alone (#1879).** `LiveViz` draws nothing behind the
+  4-3-2-1 in Voice Mirror and in the intro's voiceprint, and starts with the
+  recording.
+
+### Layout
+
+- **The microphone hint wraps (#1890).** At 390 px its words ended 180 px
+  outside the screen on Singing, Piano and Guitar. One rule, `overTheNotes` in
+  `MicInsightHint.tsx`, places it on those three pages and in the mixer. Words
+  or box ran out in 46 of 63 measured cases, now in none
+  (`mic-hint-fits.spec.ts`).
+- **Compose's toolbar breaks at 1386 px of its own width, not 1240 (#1880).**
+  One line needs that much: twice the tabs, the transport and the gaps. The
+  overlap showed in windows of 1541 to 1685 px with the sidebar open, and 1241
+  to 1385 px with it closed.
+- **Shared icons keep their width in a flex row (#1878).** `icon-size.css`
+  holds it with `:where(...)`, so a component's own size still wins, and a
+  contract test follows which pages load it. "Practice this phrase" in Piano
+  Night drew its arrows 11 px wide instead of 17.
+- **The tour's offer finds room on Exercises (#1883).** The page's header
+  wraps up to 856 px of window width with the sidebar open, so the offer no
+  longer lands on "Guided pitch loops".
+
+### English from messages (#1881, #1886, #1887, #1888, #1889)
+
+- **Around the pages (#1881).** 147 messages in 22 modules: header, Compose's
+  toolbar, the cards after a run, shared links, the way back from a checkout
+  or from Google, the cookie banner, notices and prompts. `App.tsx` is 697
+  lines shorter; the parts moved into files of their own as they were.
+- **Break a glass (#1887).** 115 messages in nine modules, `GlassApp.tsx` 543
+  lines shorter. The line about the last visit leaves the `pitch-core` chunk
+  (`vite.config.ts`), which makes 17 pages 1 KB lighter before their first
+  paint. It writes the day in the page's language, not the browser's, and
+  leaves out a stored day that no calendar has.
+- **Voice Mirror (#1888).** 189 messages in nine modules, `MirrorApp.tsx` 475
+  lines shorter, `MirrorResults.tsx` new. The page loads 10 KB more before its
+  first paint and stays 21 KB under its ceiling; five other pages load 1.5 KB
+  less.
+- **One set of words for the microphone panel (#1889).** Both pages read
+  `src/lib/mic-panel.messages.ts`.
+- **The Ear Quiz in Spanish, German, French, Italian and Croatian (#1886).**
+  114 messages. No build of the website carries them while it offers English
+  alone.
+
+### Phone app (carried on `main`, not web-facing)
+
+- **The last three English places (#1882).** The calibration notice and the
+  card of a part that did not load read messages. The question about a
+  microphone open in another tab is the website's alone: the app no longer
+  takes a record it left behind for another tab (`mic-lock.ts`).
+
+### Admin and tests
+
+- **LineForm for the Party Games packs (#1874).** It reached `main` after the
+  notes of `0.9.41` were written and shipped with `v0.9.41`: `/admin/games`
+  has the line editor of `/games/collections` for quiz and debate packs.
+- **Its follow-ups (#1877).** Alt, Ctrl and Meta with an arrow key stay the
+  browser's, scrolling honours reduced motion, the HR and EN pills are 44 px
+  wide on touch, and the entry badge meets AA contrast in every theme.
+- **Two browser specs wait for a still page (#1884):**
+  `tour-chip-floats.spec.ts` and `ear-quiz.spec.ts`.
+
+### Known, not changed here
+
+- **The cookie banner covers the hall's main button** until it is answered, on
+  a phone held upright and on a 768x1024 tablet (820x1180 is clear).
+  `.bottomStack` in `BeatMuseum.module.css` doesn't read
+  `--consent-banner-space`, as the rest of the app does. At 390x844 the button
+  runs from 729 to 763 px and the banner from 616 to 774. Skip to Home stays
+  in reach, and answering the banner uncovers the button.
+- **The hall loads both plates.** `BeatMuseum` mounts day and night together
+  for the crossfade, so a first visit at 390x844 fetches 3.7 MB of pictures,
+  up from 1.2 MB in `0.9.41`. The Home card already mounts one at a time.
+
 ## [0.9.41] - 2026-12-31
 
 22 commits on `main` since `v0.9.40` (`90a76d0a6`), up to `72de15cba` plus this
