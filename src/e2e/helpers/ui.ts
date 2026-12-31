@@ -345,15 +345,23 @@ export async function expectVisible(page: Page, selector: string) {
 
 /**
  * Skip First Light from its welcome. The close asks "Skip the intro?" first
- * (src/features/onboarding/skip-confirm.tsx), and Yes, skip is the skip.
+ * (src/features/onboarding/skip-confirm.tsx), and Yes, skip is the skip. It
+ * holds for this visit, and the next load of the page offers the intro again.
+ * `forGood` ticks "Don't show the intro again" first, and then it stays away.
  */
-export async function skipTheIntro(page: Page): Promise<void> {
+export async function skipTheIntro(
+  page: Page,
+  { forGood = false }: { forGood?: boolean } = {},
+): Promise<void> {
   await page
     .getByRole('dialog', { name: 'Welcome to MercuryPitch', exact: true })
     .getByRole('button', { name: 'Skip the intro', exact: true })
     .click()
-  await page
-    .getByRole('alertdialog', { name: 'Skip the intro?' })
-    .getByRole('button', { name: 'Yes, skip' })
-    .click()
+  const ask = page.getByRole('alertdialog', { name: 'Skip the intro?' })
+  if (forGood) {
+    await ask
+      .getByRole('checkbox', { name: "Don't show the intro again" })
+      .check()
+  }
+  await ask.getByRole('button', { name: 'Yes, skip' }).click()
 }
