@@ -26,6 +26,22 @@ Count them yourself; the code is the truth. Each language is one file beside the
 module on main (`docs/agent/CONVENTIONS.md` section 9). `features/ear-quiz/ear-quiz.messages.<lang>.ts` is the newest model, for files, head
 comments and tone. Never add a module to a phone build: the store build's asserts say "each of its 222 surfaces" before and after.
 
+## Step 0, before you translate: one set of words for the microphone panel
+
+Break a glass (`glass-mic.messages.ts`, 15 messages) and Voice Mirror (`src/features/mirror/mirror-run.messages.ts`, "The microphone") ask for the
+microphone with the same panel. 13 messages say the same: title, waiting, checking, listening to, hears little, picked, Microphone, Test again,
+Continue anyway, denied, not opened, Try again, Back to start. Make one module of them that both pages read, `src/lib/mic-ask.messages.ts` or a better
+name, English to the letter as today, in a commit of its own:
+
+- `picked` stays two whole sentences (`named`, `unnamed`), as Break a glass has it: a language must be able to bend "a default input". Voice Mirror's
+  bold name stays bold. One placeholder name for the microphone in all.
+- The length limits: for each message the smaller one of the two pages.
+- What only one page says stays there: `here` and `quietWays` in Break a glass, `quietAdvice` in Voice Mirror ("in your phone's browser settings").
+- The tests that hold each page's English (`glass-room-english`, `mirror-run-english`, both `*-pseudo`) must pass; change only where they read a
+  module by name. Weigh the first paint of both pages, the Ear Quiz and Karaoke Night on a build (`node scripts/assert-first-paint-budgets.mjs <dist>
+  --report`): the module must not ride along on pages that never show it (`vite.config.ts` files `src/lib/mirror` and `src/lib/glass` into `pitch-core`).
+- When that commit stands and its tests pass, send me its hash in one line (SendMessage to "main") and go on: the writer of Voice Mirror's languages starts from it.
+
 ## Read first
 
 1. `docs/agent/CONVENTIONS.md` section 9 and the five glossaries `docs/i18n/glossary-{es,de,fr,it,hr}.md` in full (section 4.7 is the quiz's).
@@ -49,9 +65,8 @@ comments and tone. Never add a module to a phone build: the store build's assert
 6. **A rep, a take, a lock, resonance, integrity**: the glossaries have a rep and a take. The other three are the page's own readouts: physics that a child
    understands.
 7. **The four ready-made rooms**: Dry, Starlight, Nebula, Supernova. "Dry" is the word of a recording studio; the notes say what each does to a voice.
-8. **`mic-errors` and `glass-mic`**: the phone app says the same things in five languages (`features/mic-feedback/*.messages.<lang>.ts`, the rooms' `micFailed`, Voice
-   Mirror's panel in the welcome). The same thing gets the same words. 13 of `glass-mic`'s 15 messages stand word for word in Voice Mirror's
-   `mirror-run.messages.ts` too: write them so that they serve both pages.
+8. **`mic-errors` and the microphone panel**: the phone app says the same things in five languages (`features/mic-feedback/*.messages.<lang>.ts`, the rooms' `micFailed`).
+   The same thing gets the same words. The panel's words serve two pages, a glass and a mirror: nothing in them may name one of them.
 9. **`card-share`** names the copy button of the page it stands on. The quiz's buttons say `Copiar enlace`, `Link kopieren`, `Copier le lien`, `Copia il link`, `Kopiraj`: the notices
    must be true under both pages' buttons.
 10. **The cookie banner and the legal row are legal lines.** Say what the English says, nothing more and nothing less, in plain words, with the glossary's
@@ -81,6 +96,6 @@ prettier on `docs/agent/INDEX.md`.
 
 ## Hand back
 
-One commit, and in your scratch folder `HANDBACK.md` (per language: the choices that were not obvious, every line you were unsure of with your two best
+Two commits (step 0; the languages), and in your scratch folder `HANDBACK.md` (per language: the choices that were not obvious, every line you were unsure of with your two best
 wordings, the legal lines side by side, what the second readers should look at first), `COMMIT.txt`, `merge-message.txt`, `PR-BODY.md` (Why / What changes / How it was
 checked / Left for later; no dashes as punctuation, no scratch paths, no names of tools or assistants, no dates). End with a message of at most 35 lines.

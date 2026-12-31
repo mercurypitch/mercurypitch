@@ -117,3 +117,9 @@ browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and 
 - The painted card prints cents above 999 as they are, the results stop at 999. The last visit writes a fall with a hyphen ("lock -1.2s"), the readout with a real minus.
 - The three notices after Keep are never drawn on this page (`<Notifications />` is not mounted there); the card's button says the same.
 - One small pull request for the first two and the fourth would be visible in English today.
+
+## 12. Found while Voice Mirror's English was moved (part 33, 31 Dec), not touched
+
+- "1 phrases: median 3.2 s, ..." (Free Sing with one phrase) and "RANGE · 1 SEMITONES" on a card: a plural with one form (`mirror-results.messages.ts`, `voiceprint.messages.ts` `spans`). The right form is one word each; it changes English, so it goes into a copy fix.
+- The options sheet, the reveal card and the twin's screen say "tap" on a desk as well.
+- `THEN_AND_NOW.aboutTheSame`: no screen asks for it; it can go with its branch in `changeWords`.
