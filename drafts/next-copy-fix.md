@@ -123,3 +123,10 @@ browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and 
 - "1 phrases: median 3.2 s, ..." (Free Sing with one phrase) and "RANGE · 1 SEMITONES" on a card: a plural with one form (`mirror-results.messages.ts`, `voiceprint.messages.ts` `spans`). The right form is one word each; it changes English, so it goes into a copy fix.
 - The options sheet, the reveal card and the twin's screen say "tap" on a desk as well.
 - `THEN_AND_NOW.aboutTheSame`: no screen asks for it; it can go with its branch in `changeWords`.
+
+## 13. Found while the Guitar tab was translated (31 Dec), English not touched
+
+- "Try again" in the ear training (`guitar-modes.messages.ts` `tryAgain`, drawn by `src/features/guitar-practice/EarTrainingPanel.tsx`): a new note comes 1.2 s later, so there is no trying the same one again. A verdict is true: "Not quite". es (`Prueba otra`), fr, it, hr are true already; the German `Noch mal` has the same fault (mended with the Guitar tab's pull request).
+- English in the code still, part 39's: "Options", "Guitar Night", "Open" with their tips and busy words (`src/pages/GuitarPage.tsx`), "Piano Night" (`src/pages/PianoPage.tsx`), `'Input'` for an unknown source (`src/components/guitar/GuitarSignalFlow.tsx`), "Don't show again" (`src/components/MicInsightHint.tsx`, part 14's); `src/lib/web-shell.messages.ts` ("Vocal guide") has no translation yet.
+- `clickToSeek` in `sheet-music.messages.ts` is cut at 800 px in French and Italian.
+- At 320 px the Croatian Adaptive Jam with A#maj7 passes its box by 10 px.

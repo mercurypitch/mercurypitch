@@ -11448,3 +11448,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - New start messages: prompts/sent-web-3.txt (Home, ports 5595 to 5599, worktree web-3, branch feat/web-i18n-home) and prompts/sent-web-5.txt (the account in Settings, ports 5600 to 5604, worktree web-5, branch feat/web-i18n-account); both @@BASE@@ open, both free since #1853 and #1855 are on main. Order: mirror-five, sign-in-five, web-1, web-3, web-5, then 6.
 - Main's PR Gate: on 2aaa4805f one failure, the old intro test alone (mended by #1885); on e7ba2cc5d (52992143099) it runs; the first that can be green.
 - Hourly look 16:03: 0 answers on the four pages, 0 threads, limit allowed (resets 21:00 UTC), 15 GB free.
+
+## Thu 31 Dec, 16:49 UTC: the Guitar tab came back; Voice Mirror's translator started; the microphone hint
+- GUITAR TAB in fr, it, hr handed back: 2f3dfc956 on 57b3a4ac9 (branch feat/web-i18n-guitar-tab, worktree web-guitar, one commit, 149 messages, 238 texts a language, 19 files). Papers web-guitar/{HANDBACK.md,COMMIT.txt,merge-message.txt,PR-BODY.md}; texts web-guitar/read/side.txt. Its writer (ad620d110) is done. NEXT for it: a second reader for the three languages when a place is free; I add the shorter Spanish and German lines for the bar (HANDBACK section 1, number 2) and the German verdict for tryAgain; then gates and the pull request.
+- VOICE MIRROR IN FIVE LANGUAGES started 16:17: agent (builder) (max), /home/user/wt/mirror-five, branch feat/web-i18n-mirror-languages, base 57b3a4ac9, ports 5585 to 5589.
+- Running: page language a1fe2d108, Break a glass's languages ad02798fd, Voice Mirror's languages adcba0c55 (the three places).
+- MINE, a visible fault of today: the microphone hint ran off a phone's screen on Singing, Piano, Guitar ("Don't show again" with it): branch feat/mic-hint-two-lines, /home/user/wt/mic-hint; one rule overTheNotes in MicInsightHint.tsx, spec mic-hint-fits.spec.ts; scratch mic-hint/ (look.mjs measures 63 cases: 46 out before, 0 after). Text mic-hint/COMMIT.txt. Servers: 5605 (main's build), 5606 (its build).
+- next-copy-fix.md section 13: the Guitar tab's finds.
