@@ -115,14 +115,15 @@ export type HomeNoteMessages = typeof EN
  *                 drawn. German's 29 are 252.9 px
  *   foundAt       the level's note under that: 256.7 px of Inter 600 at
  *                 14 px (7.03), 36 drawn. German's longest level is
- *                 "Einstieg": with it the line is 252 px
+ *                 "Einstieg": with it the line is 252 px. Croatian's is
+ *                 "Osnovno": 243.7 px
  *
  * A run has six keys, so `{index}`, `{found}` and `{n}` are 1 character as
  * drawn; `{note}` is 3 ("C#4"), `{seconds}` 4 ("10.0") and `{level}` 12
  * ("Professional"). Each budget gets back what its placeholders count over
  * that as written, or gives up what they draw over it: keyOf 39, home and
- * homeWas 34, foundOf 17, detail 33, foundAt 31; and for German detail 34
- * and foundAt 35.
+ * homeWas 34, foundOf 17, detail 33, foundAt 31; for German detail 34 and
+ * foundAt 35; and for Croatian foundAt 36.
  */
 const BUDGETS = {
   keyOf: 39,
@@ -131,7 +132,7 @@ const BUDGETS = {
   hearAgain: 38,
   foundOf: 17,
   detail: 34,
-  foundAt: 35,
+  foundAt: 36,
 } as const
 
 export const HOME_NOTE = /* @__PURE__ */ defineCopy(
@@ -142,6 +143,7 @@ export const HOME_NOTE = /* @__PURE__ */ defineCopy(
     de: () => import('./home-note.messages.de'),
     fr: () => import('./home-note.messages.fr'),
     it: () => import('./home-note.messages.it'),
+    hr: () => import('./home-note.messages.hr'),
   },
   { budgets: BUDGETS },
 )

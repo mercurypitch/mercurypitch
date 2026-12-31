@@ -121,6 +121,7 @@ export const ROOM_PICTURES = /* @__PURE__ */ defineCopy(
     de: () => import('./room-pictures.messages.de'),
     fr: () => import('./room-pictures.messages.fr'),
     it: () => import('./room-pictures.messages.it'),
+    hr: () => import('./room-pictures.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -149,5 +149,6 @@ export const FIRST_NOTE_SONGS_COPY = /* @__PURE__ */ defineCopy(
     de: () => import('./first-note-songs.messages.de'),
     fr: () => import('./first-note-songs.messages.fr'),
     it: () => import('./first-note-songs.messages.it'),
+    hr: () => import('./first-note-songs.messages.hr'),
   },
 )

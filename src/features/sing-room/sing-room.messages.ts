@@ -225,6 +225,7 @@ export const SING_ROOM = /* @__PURE__ */ defineCopy(
     de: () => import('./sing-room.messages.de'),
     fr: () => import('./sing-room.messages.fr'),
     it: () => import('./sing-room.messages.it'),
+    hr: () => import('./sing-room.messages.hr'),
   },
   { budgets: BUDGETS },
 )

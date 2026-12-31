@@ -129,6 +129,7 @@ export const SING_TAKE = /* @__PURE__ */ defineCopy(
     de: () => import('./sing-take.messages.de'),
     fr: () => import('./sing-take.messages.fr'),
     it: () => import('./sing-take.messages.it'),
+    hr: () => import('./sing-take.messages.hr'),
   },
   { budgets: BUDGETS },
 )

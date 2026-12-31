@@ -39,6 +39,7 @@ export const EAR_ROOMS_CLOUD = /* @__PURE__ */ defineCopy(
     de: () => import('./ear-rooms.cloud.messages.de'),
     fr: () => import('./ear-rooms.cloud.messages.fr'),
     it: () => import('./ear-rooms.cloud.messages.it'),
+    hr: () => import('./ear-rooms.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

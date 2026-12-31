@@ -51,6 +51,7 @@ export const EXERCISE_LEVEL = /* @__PURE__ */ defineCopy(
     de: () => import('./exercise-level.messages.de'),
     fr: () => import('./exercise-level.messages.fr'),
     it: () => import('./exercise-level.messages.it'),
+    hr: () => import('./exercise-level.messages.hr'),
   },
   { budgets: BUDGETS },
 )

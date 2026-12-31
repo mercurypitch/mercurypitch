@@ -108,6 +108,7 @@ export const LIP_ROLL = /* @__PURE__ */ defineCopy(
     de: () => import('./lip-roll.messages.de'),
     fr: () => import('./lip-roll.messages.fr'),
     it: () => import('./lip-roll.messages.it'),
+    hr: () => import('./lip-roll.messages.hr'),
   },
   { budgets: BUDGETS },
 )
