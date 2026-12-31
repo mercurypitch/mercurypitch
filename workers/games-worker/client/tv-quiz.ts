@@ -454,10 +454,12 @@ function renderQuizRevealHero(
       ? `<div class="quiz-reveal-strip${expLong}">${escapeHtml(exp)}</div>`
       : ''
   }
+  const ansDisplay = q.correctAnswerDisplay ?? ''
+  const ansLong = ansDisplay.length > 60 ? ' is-long' : ''
   return `
     <div class="quiz-reveal-hero">
       <div class="quiz-reveal-kicker">${escapeHtml(revealCorrectLabel)}</div>
-      <div class="quiz-reveal-answer">${escapeHtml(q.correctAnswerDisplay ?? '')}</div>
+      <div class="quiz-reveal-answer${ansLong}">${escapeHtml(ansDisplay)}</div>
       ${exp !== '' ? `<div class="quiz-reveal-exp${expLong}">${escapeHtml(exp)}</div>` : ''}
     </div>`
 }

@@ -2640,6 +2640,11 @@ p {
   color: var(--ink);
 }
 
+.quiz-reveal-answer.is-long {
+  font-size: 1.48vw;
+  line-height: 1.18;
+}
+
 .quiz-reveal-exp {
   margin-top: 0.35vw;
   font-size: 1.22vw;
@@ -2648,6 +2653,293 @@ p {
 
 .quiz-reveal-exp.is-long {
   font-size: 1.05vw;
+}
+
+/* Progressive post-render TV fit tiers when combined prompt + options + explanation + players exceed viewport */
+.game-view.is-fit-1 .quiz-body-wrap,
+.game-view.is-fit-2 .quiz-body-wrap,
+.game-view.is-fit-3 .quiz-body-wrap,
+.game-view.is-fit-4 .quiz-body-wrap {
+  justify-content: flex-start;
+}
+.game-view.is-fit-1 .quiz-body-wrap > *,
+.game-view.is-fit-2 .quiz-body-wrap > *,
+.game-view.is-fit-3 .quiz-body-wrap > *,
+.game-view.is-fit-4 .quiz-body-wrap > * {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+.game-view.is-fit-1 .quiz-prompt-row,
+.game-view.is-fit-2 .quiz-prompt-row,
+.game-view.is-fit-3 .quiz-prompt-row,
+.game-view.is-fit-4 .quiz-prompt-row {
+  margin: 0.35vh 0 0.8vh;
+}
+.game-view.is-fit-1 .q-kind-kicker,
+.game-view.is-fit-2 .q-kind-kicker,
+.game-view.is-fit-3 .q-kind-kicker,
+.game-view.is-fit-4 .q-kind-kicker {
+  margin-bottom: 0.25vw;
+  font-size: 0.92vw;
+}
+.game-view.is-fit-1 .quiz-prompt-text {
+  font-size: 1.65vw;
+}
+.game-view.is-fit-1 .quiz-prompt-text.is-compact {
+  font-size: 1.42vw;
+}
+.game-view.is-fit-1 .quiz-opt {
+  padding: 0.72vw 1.15vw;
+  margin: 0.36vw;
+  width: calc(50% - 0.72vw);
+}
+.game-view.is-fit-1 .quiz-opt.is-wide {
+  width: calc(100% - 0.72vw);
+  padding: 0.65vw 1.15vw;
+}
+.game-view.is-fit-1 .quiz-opt-label {
+  font-size: 1.2vw;
+  line-height: 1.2;
+}
+.game-view.is-fit-1 .quiz-reveal-strip {
+  padding: 0.55vw 1.2vw;
+  margin-bottom: 0.7vh;
+  font-size: 1.02vw;
+}
+.game-view.is-fit-1 .quiz-reveal-hero {
+  padding: 0.7vw 1.3vw;
+  margin-bottom: 0.75vh;
+}
+.game-view.is-fit-1 .quiz-reveal-answer {
+  font-size: 1.75vw;
+}
+.game-view.is-fit-1 .quiz-reveal-answer.is-long {
+  font-size: 1.32vw;
+}
+.game-view.is-fit-1 .quiz-reveal-exp {
+  font-size: 1vw;
+}
+.game-view.is-fit-1 .quiz-ans-chip {
+  padding: 0.52vw 0.9vw;
+  margin: 0.34vw;
+  width: calc(50% - 0.68vw);
+}
+.game-view.is-fit-1 .quiz-ans-avatar {
+  width: 2.3vw;
+  height: 2.3vw;
+}
+
+.game-view.is-fit-2 .quiz-prompt-text {
+  font-size: 1.38vw;
+  line-height: 1.15;
+}
+.game-view.is-fit-2 .quiz-prompt-text.is-compact {
+  font-size: 1.2vw;
+}
+.game-view.is-fit-2 .quiz-opt {
+  padding: 0.52vw 0.95vw;
+  margin: 0.3vw;
+  width: calc(50% - 0.6vw);
+}
+.game-view.is-fit-2 .quiz-opt.is-wide {
+  width: calc(100% - 0.6vw);
+  padding: 0.48vw 0.95vw;
+}
+.game-view.is-fit-2 .quiz-opt-letter {
+  width: 2.4vw;
+  height: 2.4vw;
+  font-size: 1.15vw;
+}
+.game-view.is-fit-2 .quiz-opt-label {
+  font-size: 1.04vw;
+  line-height: 1.18;
+}
+.game-view.is-fit-2 .quiz-reveal-strip {
+  padding: 0.44vw 1.05vw;
+  margin-bottom: 0.55vh;
+  font-size: 0.92vw;
+  line-height: 1.22;
+}
+.game-view.is-fit-2 .quiz-reveal-hero {
+  padding: 0.52vw 1.1vw;
+  margin-bottom: 0.55vh;
+}
+.game-view.is-fit-2 .quiz-reveal-answer {
+  font-size: 1.45vw;
+}
+.game-view.is-fit-2 .quiz-reveal-answer.is-long {
+  font-size: 1.14vw;
+}
+.game-view.is-fit-2 .quiz-reveal-exp {
+  font-size: 0.9vw;
+  line-height: 1.22;
+}
+.game-view.is-fit-2 .quiz-ans-chip {
+  padding: 0.4vw 0.78vw;
+  margin: 0.28vw;
+  width: calc(50% - 0.56vw);
+}
+.game-view.is-fit-2 .quiz-ans-avatar {
+  width: 2vw;
+  height: 2vw;
+}
+.game-view.is-fit-2 .quiz-ans-name {
+  font-size: 1.02vw;
+}
+.game-view.is-fit-2 .quiz-ans-val {
+  font-size: 1.18vw;
+}
+.game-view.is-fit-2 .quiz-ans-delta {
+  font-size: 1.15vw;
+}
+
+.game-view.is-fit-3 .quiz-prompt-row,
+.game-view.is-fit-4 .quiz-prompt-row {
+  margin: 0.15vh 0 0.45vh;
+}
+.game-view.is-fit-3 .quiz-prompt-text {
+  font-size: 1.18vw;
+  line-height: 1.14;
+}
+.game-view.is-fit-3 .quiz-prompt-text.is-compact {
+  font-size: 1.02vw;
+}
+.game-view.is-fit-3 .quiz-opt {
+  padding: 0.38vw 0.8vw;
+  margin: 0.24vw;
+  width: calc(50% - 0.48vw);
+}
+.game-view.is-fit-3 .quiz-opt.is-wide {
+  width: calc(100% - 0.48vw);
+  padding: 0.36vw 0.8vw;
+}
+.game-view.is-fit-3 .quiz-opt-letter {
+  width: 2vw;
+  height: 2vw;
+  font-size: 1vw;
+  margin-right: 0.75vw;
+}
+.game-view.is-fit-3 .quiz-opt-label {
+  font-size: 0.92vw;
+  line-height: 1.15;
+}
+.game-view.is-fit-3 .quiz-reveal-strip {
+  padding: 0.36vw 0.9vw;
+  margin-bottom: 0.45vh;
+  font-size: 0.84vw;
+  line-height: 1.18;
+}
+.game-view.is-fit-3 .quiz-reveal-hero {
+  padding: 0.42vw 0.95vw;
+  margin-bottom: 0.45vh;
+}
+.game-view.is-fit-3 .quiz-reveal-kicker {
+  font-size: 0.85vw;
+}
+.game-view.is-fit-3 .quiz-reveal-answer {
+  font-size: 1.24vw;
+}
+.game-view.is-fit-3 .quiz-reveal-answer.is-long {
+  font-size: 1vw;
+}
+.game-view.is-fit-3 .quiz-reveal-exp {
+  font-size: 0.82vw;
+  line-height: 1.18;
+}
+.game-view.is-fit-3 .quiz-ans-chip {
+  padding: 0.32vw 0.68vw;
+  margin: 0.22vw;
+  width: calc(50% - 0.44vw);
+}
+.game-view.is-fit-3 .quiz-ans-avatar {
+  width: 1.75vw;
+  height: 1.75vw;
+}
+.game-view.is-fit-3 .quiz-ans-name {
+  font-size: 0.95vw;
+}
+.game-view.is-fit-3 .quiz-ans-val {
+  font-size: 1.04vw;
+}
+.game-view.is-fit-3 .quiz-ans-delta {
+  font-size: 1.04vw;
+}
+
+.game-view.is-fit-4 .quiz-prompt-text {
+  font-size: 1.02vw;
+  line-height: 1.12;
+}
+.game-view.is-fit-4 .quiz-prompt-text.is-compact {
+  font-size: 0.9vw;
+}
+.game-view.is-fit-4 .quiz-opt {
+  padding: 0.28vw 0.7vw;
+  margin: 0.18vw;
+  width: calc(50% - 0.36vw);
+}
+.game-view.is-fit-4 .quiz-opt.is-wide {
+  width: calc(100% - 0.36vw);
+  padding: 0.26vw 0.7vw;
+}
+.game-view.is-fit-4 .quiz-opt-letter {
+  width: 1.8vw;
+  height: 1.8vw;
+  font-size: 0.9vw;
+  margin-right: 0.65vw;
+}
+.game-view.is-fit-4 .quiz-opt-label {
+  font-size: 0.82vw;
+  line-height: 1.12;
+}
+.game-view.is-fit-4 .quiz-reveal-strip {
+  padding: 0.28vw 0.8vw;
+  margin-bottom: 0.35vh;
+  font-size: 0.76vw;
+  line-height: 1.15;
+}
+.game-view.is-fit-4 .quiz-reveal-hero {
+  padding: 0.32vw 0.85vw;
+  margin-bottom: 0.35vh;
+}
+.game-view.is-fit-4 .quiz-reveal-kicker {
+  font-size: 0.78vw;
+}
+.game-view.is-fit-4 .quiz-reveal-answer {
+  font-size: 1.1vw;
+}
+.game-view.is-fit-4 .quiz-reveal-answer.is-long {
+  font-size: 0.9vw;
+}
+.game-view.is-fit-4 .quiz-reveal-exp {
+  font-size: 0.75vw;
+  line-height: 1.14;
+}
+.game-view.is-fit-4 .quiz-ans-chip {
+  padding: 0.24vw 0.58vw;
+  margin: 0.18vw;
+  width: calc(50% - 0.36vw);
+}
+.game-view.is-fit-4 .quiz-ans-avatar {
+  width: 1.5vw;
+  height: 1.5vw;
+}
+.game-view.is-fit-4 .quiz-ans-name {
+  font-size: 0.86vw;
+}
+.game-view.is-fit-4 .quiz-ans-val {
+  font-size: 0.95vw;
+}
+.game-view.is-fit-4 .quiz-ans-delta {
+  font-size: 0.95vw;
+}
+.game-view.is-fit-4 .quiz-mini-board,
+.game-view.is-fit-3 .quiz-mini-board {
+  margin-top: 0.4vh;
+}
+.game-view.is-fit-4 .mini-stand-chip,
+.game-view.is-fit-3 .mini-stand-chip {
+  padding: 0.22vw 0.65vw;
+  font-size: 0.95vw;
 }
 
 .quiz-ans-grid {
