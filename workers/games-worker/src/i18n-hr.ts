@@ -31,6 +31,7 @@ export interface GamesCopy {
   switchGame: string
   muteAudio: string
   unmuteAudio: string
+  pressForSound: string
   hostCode: string
   partyOver: string
   movedTab: string
@@ -243,6 +244,7 @@ export const COPY_HR: GamesCopy = {
   switchGame: 'Druga igra',
   muteAudio: 'Zvuk isklj.',
   unmuteAudio: 'Zvuk uklj.',
+  pressForSound: 'Pritisni OK za zvuk',
   hostCode: 'Kod domaćina',
   partyOver: 'Igra je završena',
   movedTab: 'Soba se prebacila u drugu karticu',

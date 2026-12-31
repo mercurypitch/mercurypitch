@@ -39,6 +39,7 @@ export const COPY_EN: GamesCopy = {
   switchGame: 'Switch game',
   muteAudio: 'Sound off',
   unmuteAudio: 'Sound on',
+  pressForSound: 'Press OK for sound',
   hostCode: 'Host code',
   partyOver: 'Game ended',
   movedTab: 'Room moved to another tab',

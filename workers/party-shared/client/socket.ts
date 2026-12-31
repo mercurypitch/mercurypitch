@@ -5,6 +5,8 @@
 // Works with any Cloudflare Durable Object room using WebSocket Hibernation
 // auto-response ('ping' -> 'pong'). Reused by karaoke party and party games.
 
+import { watchReturns } from './page-return'
+
 export interface RoomHandlers<TServer> {
   onOpen(): void
   onMessage(message: TServer): void
@@ -66,9 +68,7 @@ export function connectRoom<TClient, TServer>(
     window.clearInterval(pingTimer)
     window.clearTimeout(dueTimer)
     window.clearTimeout(doubtTimer)
-    document.removeEventListener('visibilitychange', wake)
-    window.removeEventListener('pageshow', onPageShow)
-    window.removeEventListener('focus', wake)
+    stopWatching()
     window.removeEventListener('online', wake)
   }
 
@@ -208,14 +208,7 @@ export function connectRoom<TClient, TServer>(
     drop(ws)
   }
 
-  /** The first one is the page's own start, not a return to it. */
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) wake()
-  }
-
-  document.addEventListener('visibilitychange', wake)
-  window.addEventListener('pageshow', onPageShow)
-  window.addEventListener('focus', wake)
+  const stopWatching = watchReturns(wake)
   window.addEventListener('online', wake)
 
   open()
