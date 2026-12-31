@@ -726,7 +726,11 @@ const HomePage: Component = () => {
 
       <Show when={!IS_NATIVE_BUILD}>
         <ErrorBoundary fallback={() => null}>
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <div class={styles.museumPlaceholder} aria-hidden="true" />
+            }
+          >
             <HomeMuseumCard />
           </Suspense>
         </ErrorBoundary>

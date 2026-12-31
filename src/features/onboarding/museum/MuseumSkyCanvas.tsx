@@ -9,7 +9,7 @@
 // soft atmospheric skylight, and spring-damped pointer parallax.
 
 import type { JSX } from 'solid-js'
-import { onCleanup, onMount } from 'solid-js'
+import { createEffect, on, onCleanup, onMount } from 'solid-js'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import type { ResolvedAtmosphere } from './museum-data'
 
@@ -135,6 +135,26 @@ function makeCrescentSprite(radiusPx: number): HTMLCanvasElement {
 
 export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
   let canvas: HTMLCanvasElement | undefined
+  let paused = false
+  let controller: {
+    readonly redrawIfReduced: () => void
+    readonly syncPaused: (nextPaused: boolean) => void
+  } | null = null
+
+  createEffect(
+    on(
+      () => props.atmosphere(),
+      () => {
+        controller?.redrawIfReduced()
+      },
+      { defer: true },
+    ),
+  )
+
+  createEffect(() => {
+    paused = props.paused?.() === true
+    controller?.syncPaused(paused)
+  })
 
   onMount(() => {
     const el = canvas
@@ -630,8 +650,12 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
     let cachedVisible = true
 
     const loop = (now: number): void => {
+      if (paused) {
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(loop)
-      if (document.hidden || props.paused?.() === true) {
+      if (document.hidden) {
         lastNow = now
         return
       }
@@ -658,20 +682,49 @@ export function MuseumSkyCanvas(props: MuseumSkyCanvasProps): JSX.Element {
       drawFrame(dt)
     }
 
+    const startLoop = (): void => {
+      if (reduced || raf !== 0 || paused) return
+      lastNow = performance.now()
+      raf = requestAnimationFrame(loop)
+    }
+
+    const stopLoop = (): void => {
+      if (raf !== 0) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    controller = {
+      redrawIfReduced() {
+        if (reduced) drawFrame(0)
+      },
+      syncPaused(nextPaused: boolean) {
+        if (nextPaused) {
+          stopLoop()
+        } else if (reduced) {
+          drawFrame(0)
+        } else {
+          startLoop()
+        }
+      },
+    }
+
     const onVisibilityChange = (): void => {
       cachedVisible = isCanvasVisible()
       lastNow = performance.now()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
 
-    if (!reduced) {
-      raf = requestAnimationFrame(loop)
+    if (!reduced && !paused) {
+      startLoop()
     }
 
     onCleanup(() => {
+      controller = null
       window.removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      if (raf !== 0) cancelAnimationFrame(raf)
+      stopLoop()
     })
   })
 

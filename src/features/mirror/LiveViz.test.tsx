@@ -5,6 +5,7 @@ import { LiveViz } from './LiveViz'
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 

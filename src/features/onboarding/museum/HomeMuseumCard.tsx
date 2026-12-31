@@ -8,10 +8,11 @@
 // and direct tap-to-enter for every studio room.
 
 import type { JSX } from 'solid-js'
-import { createMemo, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
+import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { leaveFor } from '@/lib/page-leave'
-import { openMuseumHall } from '@/stores/onboarding-store'
+import { flowOpen, openMuseumHall } from '@/stores/onboarding-store'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import { theme, themeSource } from '@/stores/theme-store'
 import { setActiveTab } from '@/stores/ui-store'
@@ -135,12 +136,44 @@ export function HomeMuseumCard(): JSX.Element {
     resolveAtmosphere(atmoChoice(), theme(), themeSource(), hour()),
   )
 
+  // Mount only the initial plate at first paint so Home does not download both
+  // marble textures up front; once the opposite sky is requested, keep both
+  // mounted for smooth opacity cross-fades.
+  const [nightMounted, setNightMounted] = createSignal(
+    untrack(atmosphere) === 'night',
+  )
+  const [dayMounted, setDayMounted] = createSignal(
+    untrack(atmosphere) === 'day',
+  )
+  createEffect(() => {
+    if (atmosphere() === 'night') setNightMounted(true)
+    else setDayMounted(true)
+  })
+
   const skyParallax = createMemo(() => ({
     x: (scrollRatio() - 0.5) * -1.45,
     y: 0,
   }))
 
-  const activeBay = createMemo<MuseumBay>(() => hoveredBay() ?? centeredBay())
+  const visibleBays = createMemo<readonly MuseumBay[]>(() =>
+    MUSEUM_BAYS.filter((bay) => {
+      if (bay.target.kind === 'tab') {
+        return isMuseumTabVisible(bay.target.tab, practiceScope(), uiMode())
+      }
+      return true
+    }),
+  )
+
+  const activeBay = createMemo<MuseumBay>(() => {
+    const bays = visibleBays()
+    const hovered = hoveredBay()
+    if (hovered !== null && bays.some((b) => b.key === hovered.key)) {
+      return hovered
+    }
+    const centered = centeredBay()
+    if (bays.some((b) => b.key === centered.key)) return centered
+    return bays[0] ?? MUSEUM_BAYS[0]
+  })
 
   const visibleDockRooms = createMemo<readonly MuseumDockRoom[]>(() =>
     MUSEUM_DOCK_ROOMS.filter((room) => {
@@ -162,13 +195,20 @@ export function HomeMuseumCard(): JSX.Element {
     setCanScrollLeft(el.scrollLeft > 4)
     setCanScrollRight(el.scrollLeft < maxScroll - 4)
 
-    // Track which architectural arch sits nearest the horizontal center of the card.
-    const centerPx = el.scrollLeft + el.clientWidth * 0.56
+    // Map scroll ratio smoothly across the span of visible arches so every
+    // bay from Ear Lab through Sing and Guitar becomes reachable on desktop,
+    // tablet and phone alike.
+    const bays = visibleBays()
+    if (bays.length === 0) return
     const trackW = el.scrollWidth || 1
-    let closest = MUSEUM_BAYS[4]
+    const mid = (b: MuseumBay): number => (b.left + b.width / 2) / 100
+    const from = mid(bays[0])
+    const to = mid(bays[bays.length - 1])
+    const centerPx = (from + (to - from) * ratio) * trackW
+    let closest = bays[0]
     let minDist = Infinity
-    for (const bay of MUSEUM_BAYS) {
-      const bayCenterPx = ((bay.left + bay.width / 2) / 100) * trackW
+    for (const bay of bays) {
+      const bayCenterPx = mid(bay) * trackW
       const dist = Math.abs(bayCenterPx - centerPx)
       if (dist < minDist) {
         minDist = dist
@@ -177,6 +217,11 @@ export function HomeMuseumCard(): JSX.Element {
     }
     setCenteredBay(closest)
   }
+
+  createEffect(() => {
+    void visibleBays()
+    syncScrollState()
+  })
 
   const stopInertia = (): void => {
     if (inertiaRaf !== 0) {
@@ -201,8 +246,13 @@ export function HomeMuseumCard(): JSX.Element {
   const nudgeScroll = (deltaPx: number): void => {
     const el = scrollerRef
     if (el === undefined) return
+    if (deltaPx < 0 && !canScrollLeft()) return
+    if (deltaPx > 0 && !canScrollRight()) return
     stopInertia()
-    el.scrollBy({ left: deltaPx, behavior: 'smooth' })
+    el.scrollBy({
+      left: deltaPx,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
   }
 
   const handleToggleAtmosphere = (): void => {
@@ -227,7 +277,7 @@ export function HomeMuseumCard(): JSX.Element {
     if (cardRef !== undefined && typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         (entries) => {
-          const entry = entries[0]
+          const entry = entries[entries.length - 1]
           if (entry !== undefined) setInView(entry.isIntersecting)
         },
         { rootMargin: '120px' },
@@ -246,6 +296,7 @@ export function HomeMuseumCard(): JSX.Element {
     let lastTime = 0
     let velocity = 0
     let moved = false
+    let stoppedGlide = false
 
     const handlePointerDown = (e: PointerEvent): void => {
       if (e.pointerType !== 'mouse' || e.button !== 0 || el === undefined)
@@ -256,6 +307,7 @@ export function HomeMuseumCard(): JSX.Element {
       ) {
         return
       }
+      stoppedGlide = inertiaRaf !== 0
       stopInertia()
       activePointerId = e.pointerId
       startX = e.clientX
@@ -266,32 +318,25 @@ export function HomeMuseumCard(): JSX.Element {
       moved = false
     }
 
-    const handlePointerMove = (e: PointerEvent): void => {
-      if (activePointerId !== e.pointerId || el === undefined) return
-      const dx = e.clientX - startX
-      if (!moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return
-      if (!moved) {
-        moved = true
-        setDragging(true)
-      }
-      e.preventDefault()
-      el.scrollLeft = startScrollLeft - dx
-      const now = performance.now()
-      const dt = Math.max(1, now - lastTime)
-      const instV = (lastX - e.clientX) / dt // px per ms
-      velocity = velocity * 0.45 + instV * 0.55
-      lastX = e.clientX
-      lastTime = now
-      syncScrollState()
-    }
-
     const finishDrag = (e: PointerEvent): void => {
       if (activePointerId !== e.pointerId) return
       activePointerId = null
-      if (!moved) return
+      const wasGlideStop = stoppedGlide
+      stoppedGlide = false
+      if (!moved) {
+        if (wasGlideStop) suppressClickUntil = performance.now() + 90
+        return
+      }
       setDragging(false)
       suppressClickUntil = performance.now() + 90
-      if (el === undefined || Math.abs(velocity) < 0.08) return
+      if (performance.now() - lastTime > 80) velocity = 0
+      if (
+        el === undefined ||
+        prefersReducedMotion() ||
+        Math.abs(velocity) < 0.08
+      ) {
+        return
+      }
 
       let v = velocity * 16 // px per 16ms frame
       let prev = performance.now()
@@ -312,10 +357,33 @@ export function HomeMuseumCard(): JSX.Element {
       inertiaRaf = requestAnimationFrame(glide)
     }
 
+    const handlePointerMove = (e: PointerEvent): void => {
+      if (activePointerId !== e.pointerId || el === undefined) return
+      if (e.buttons === 0) {
+        finishDrag(e)
+        return
+      }
+      const dx = e.clientX - startX
+      if (!moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return
+      if (!moved) {
+        moved = true
+        setDragging(true)
+      }
+      e.preventDefault()
+      el.scrollLeft = startScrollLeft - dx
+      const now = performance.now()
+      const dt = Math.max(1, now - lastTime)
+      const instV = (lastX - e.clientX) / dt // px per ms
+      velocity = velocity * 0.45 + instV * 0.55
+      lastX = e.clientX
+      lastTime = now
+      syncScrollState()
+    }
+
     // Bounded horizontal wheel glide: pans the cloister horizontally while
     // travel remains in that direction, then releases cleanly back to page scroll.
     const handleWheel = (e: WheelEvent): void => {
-      if (el === undefined) return
+      if (el === undefined || e.ctrlKey || e.metaKey || !e.cancelable) return
       const maxScroll = el.scrollWidth - el.clientWidth
       if (maxScroll <= 1) return
       // Let native trackpad horizontal swipes pass through directly.
@@ -364,7 +432,7 @@ export function HomeMuseumCard(): JSX.Element {
         <MuseumSkyCanvas
           atmosphere={atmosphere}
           parallax={skyParallax}
-          paused={() => !inView()}
+          paused={() => !inView() || flowOpen()}
           class={styles.skyCanvas}
         />
 
@@ -377,24 +445,30 @@ export function HomeMuseumCard(): JSX.Element {
           onScroll={syncScrollState}
         >
           <div class={styles.panorama}>
-            <img
-              class={`${styles.cloisterPlate} ${styles.plateNight}`}
-              src="/onboarding/museum/cloister-night.webp"
-              srcset="/onboarding/museum/cloister-night.webp 1920w, /onboarding/museum/cloister-night-4k.webp 3840w"
-              sizes="(max-width: 640px) 1040px, 1480px"
-              alt=""
-              decoding="async"
-              draggable={false}
-            />
-            <img
-              class={`${styles.cloisterPlate} ${styles.plateDay}`}
-              src="/onboarding/museum/cloister-day.webp"
-              srcset="/onboarding/museum/cloister-day.webp 1920w, /onboarding/museum/cloister-day-4k.webp 3840w"
-              sizes="(max-width: 640px) 1040px, 1480px"
-              alt=""
-              decoding="async"
-              draggable={false}
-            />
+            <Show when={nightMounted()}>
+              <img
+                class={`${styles.cloisterPlate} ${styles.plateNight}`}
+                src="/onboarding/museum/cloister-night.webp"
+                srcset="/onboarding/museum/cloister-night.webp 1920w, /onboarding/museum/cloister-night-4k.webp 3840w"
+                sizes="(max-width: 640px) 928px, 1184px"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+              />
+            </Show>
+            <Show when={dayMounted()}>
+              <img
+                class={`${styles.cloisterPlate} ${styles.plateDay}`}
+                src="/onboarding/museum/cloister-day.webp"
+                srcset="/onboarding/museum/cloister-day.webp 1920w, /onboarding/museum/cloister-day-4k.webp 3840w"
+                sizes="(max-width: 640px) 928px, 1184px"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+              />
+            </Show>
 
             {/* Balustrade ambient crystal sparkles */}
             <For each={CRYSTAL_ANCHORS}>
@@ -413,13 +487,13 @@ export function HomeMuseumCard(): JSX.Element {
               )}
             </For>
 
-            {/* Six direct-entry perspective-locked arched portals */}
+            {/* Direct-entry perspective-locked arched portals */}
             <div
               class={styles.baysLayer}
               role="group"
               aria-label="Practice rooms"
             >
-              <For each={MUSEUM_BAYS}>
+              <For each={visibleBays()}>
                 {(bay) => {
                   const isFocused = (): boolean => activeBay().key === bay.key
                   return (
@@ -531,29 +605,27 @@ export function HomeMuseumCard(): JSX.Element {
           </button>
         </div>
 
-        {/* Desktop edge nudge buttons */}
-        <Show when={canScrollLeft()}>
-          <button
-            type="button"
-            class={`${styles.nudgeBtn} ${styles.nudgeLeft}`}
-            data-no-drag
-            aria-label="Pan hall left"
-            onClick={() => nudgeScroll(-240)}
-          >
-            <ChevronGlyph dir="left" />
-          </button>
-        </Show>
-        <Show when={canScrollRight()}>
-          <button
-            type="button"
-            class={`${styles.nudgeBtn} ${styles.nudgeRight}`}
-            data-no-drag
-            aria-label="Pan hall right"
-            onClick={() => nudgeScroll(240)}
-          >
-            <ChevronGlyph dir="right" />
-          </button>
-        </Show>
+        {/* Desktop edge nudge buttons — stay mounted with aria-disabled so keyboard focus never drops at ends */}
+        <button
+          type="button"
+          class={`${styles.nudgeBtn} ${styles.nudgeLeft}`}
+          data-no-drag
+          aria-label="Pan hall left"
+          aria-disabled={canScrollLeft() ? 'false' : 'true'}
+          onClick={() => nudgeScroll(-240)}
+        >
+          <ChevronGlyph dir="left" />
+        </button>
+        <button
+          type="button"
+          class={`${styles.nudgeBtn} ${styles.nudgeRight}`}
+          data-no-drag
+          aria-label="Pan hall right"
+          aria-disabled={canScrollRight() ? 'false' : 'true'}
+          onClick={() => nudgeScroll(240)}
+        >
+          <ChevronGlyph dir="right" />
+        </button>
       </div>
 
       {/* Slim integrated footer bar: active room readout + extra surfaces */}

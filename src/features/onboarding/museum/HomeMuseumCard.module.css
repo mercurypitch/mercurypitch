@@ -35,7 +35,7 @@
 /* ── Panoramic Stage Viewport ───────────────────────────────── */
 .viewportWrap {
   position: relative;
-  height: 312px;
+  height: 326px;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -57,8 +57,9 @@
   z-index: 1;
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
-  touch-action: pan-x pan-y;
+  touch-action: manipulation;
   -webkit-overflow-scrolling: touch;
   cursor: grab;
 }
@@ -313,7 +314,6 @@
   border-radius: 999px;
   background: rgba(14, 21, 34, 0.86);
   border: 1px solid rgba(216, 196, 138, 0.32);
-  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #e6edf3;
   font: 600 11px/1 var(--font-display);
@@ -337,6 +337,24 @@
 
 .bay:active .bayTag {
   transform: translateX(-50%) translateY(-1px) scale(0.96);
+}
+
+/* Unmistakable two-tone focus indicator on the arch label so focusing an
+   already-active bay still produces a clear WCAG 2.4.7 focus ring. */
+.bay:focus-visible .bayTag {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px #58a6ff,
+    0 6px 16px rgba(0, 0, 0, 0.48);
+}
+
+.card[data-atmosphere='day'] .bay:focus-visible .bayTag {
+  outline: 2px solid #fffbef;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px #16302c,
+    0 5px 14px rgba(24, 52, 48, 0.28);
 }
 
 .card[data-atmosphere='day'] .bayTag {
@@ -402,7 +420,6 @@
   border-radius: 999px;
   background: rgba(13, 19, 30, 0.76);
   border: 1px solid rgba(216, 196, 138, 0.3);
-  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: #eef4fa;
   font: 600 11px/1 var(--font-display);
@@ -451,7 +468,6 @@
   border-radius: 999px;
   border: 1px solid rgba(216, 196, 138, 0.28);
   background: rgba(13, 19, 30, 0.76);
-  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: #e6edf3;
   font: 600 11.5px/1 var(--font-display);
@@ -507,7 +523,6 @@
   border-radius: 50%;
   border: 1px solid rgba(216, 196, 138, 0.34);
   background: rgba(13, 19, 30, 0.8);
-  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: #f0f6fc;
   display: inline-flex;
@@ -536,6 +551,16 @@
 
 .nudgeBtn:active {
   transform: translateY(-50%) scale(0.94);
+}
+
+.nudgeBtn[aria-disabled='true'] {
+  opacity: 0;
+  pointer-events: none;
+  cursor: default;
+}
+
+.nudgeBtn[aria-disabled='true']:focus-visible {
+  opacity: 0.65;
 }
 
 .card[data-atmosphere='day'] .nudgeBtn {
@@ -688,6 +713,14 @@
 .dockPill:focus-visible {
   outline: 2px solid #58a6ff;
   outline-offset: 2px;
+}
+
+.card[data-atmosphere='day'] .iconBtn:focus-visible,
+.card[data-atmosphere='day'] .expandBtn:focus-visible,
+.card[data-atmosphere='day'] .nudgeBtn:focus-visible,
+.card[data-atmosphere='day'] .activeReadout:focus-visible,
+.card[data-atmosphere='day'] .dockPill:focus-visible {
+  outline-color: #16302c;
 }
 
 /* ── Responsive Phone Layout (<= 640px) ─────────────────────── */

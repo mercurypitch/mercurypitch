@@ -27,7 +27,7 @@ import { giftOfferLine } from '@/lib/launch-gift-copy'
 import type { F0Frame, MirrorResult } from '@/lib/mirror/metrics'
 import { summarize } from '@/lib/mirror/metrics'
 import { cleanRange, singerForRange } from '@/lib/mirror/singer-match'
-import { leaveFor } from '@/lib/page-leave'
+import { leaveFor, onShownAgain } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
@@ -482,6 +482,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     }
     if (finish) return leaveForPage(target.href)
     if (isReplay()) leaveOnboardingByLink(true)
+    else onShownAgain(deferOnboarding)
     leaveFor(target.href)
   }
 
