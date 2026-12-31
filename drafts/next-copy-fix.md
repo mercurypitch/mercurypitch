@@ -55,3 +55,9 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - `ear-station-sheet.line.time` "The Grid is pure listening. Pulse and The Chart want your taps.": Drift and Subdivide are pure listening too. Croatian covers all five. English: "Pulse and The Chart want your taps. The others are pure listening."
 - `ear-merc-lines.slipped` puts the pad's label at the head of a sentence ("Minor 3rd slipped to ..."): in Italian and French it begins with a small letter or a figure (“3ª min.”). Harmless in quotes; Croatian says the count first.
 - `legends` "Amazing Grace: Pure Control" says "any key that suits your voice"; a Legend is scored as written. Croatian leaves it out.
+- **Bends** (`src/features/guitar-tab-3d/renderer/canvas2d/technique-facts.ts:9-15`): `¼`, `½` and `full` count whole tones, and a bend of three semitones is then drawn as `3.0`, which a guitarist reads as three whole tones. Tablature writes `1½`, `2`. For every language, before the Croatian Piano and Guitar rooms ship.
+- `guitar-3d.toPlayhead`: one name for the buttons A and B.
+- `karaoke-songs-cloud`: counts whose noun follows `{total}` are right only while a month has 20 songs.
+- `karaoke-import-cloud.leftOut` names a title twice.
+- `instrument-rooms.whatItIs`, `too-big`: "larger than any song this room knows"; the limit is 16 MB (`src/features/instrument-rooms/reading/song-file.ts:46-47`).
+- `karaoke-room-cloud.separating` also counts the songs that wait or are still being sent.
