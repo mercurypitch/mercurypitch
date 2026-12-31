@@ -11380,3 +11380,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - The two unsteady browser specs: pull request #1884 (a90f05e6d on 32348d2c3), checks running (waiter bjdjt988q); 54 of 54 and 56 of 56 here, tsc exit 0; validate had been cut off by its time limit and was run again only after the push.
 - web-language and web-guitar moved to main 32348d2c3, their start messages name it.
 - Main's PR Gate 52976819910 on 32348d2c3 (the first with #1883) is running.
+
+## Thu 31 Dec, 14:38 UTC: #1884 merged, the Ear Quiz is one commit with both second readings
+- #1884 merged as 2aaa4805fd766f3324fdb6982e89cbfdcf1bf240 (14 success, 7 skipped, 0 threads; tree as computed); worktree steady, its branch, its build and its server are gone.
+- Reader B (de, hr) handed back 10 findings: 9 taken; the tenth ("Hoch soll er leben" for "Hänsel und Gretel") not, no score to check its notes. Glossary rows of de and hr changed (6 each). The half in the verdict line: fr "De la moitié d'un demi-ton." and de "Etwa ein halber Halbton." (one row at 360 px, else the bubble pushes the drawing on a first miss).
+- feat/web-i18n-ear-quiz = c353ce8901ec9d569c3795d1e140dbc9ab0d2e64 on 2aaa4805f in /home/user/wt/web-quiz (39 files); gates run: lane a = bbb377mlz, b and c = b5mzvgr2g, results in web-gates/quiz. Old first commit: refs/keep/web-quiz-first. quiz-fix worktree removed; the walk's pictures in quiz-fix/walk (30 folders, 42 screens each).
+- Part A (the page's language) = (builder), started about 14:26, worktree web-language on 32348d2c3.
+- The Croatian checklist page is built for the six-language APK and tried at four widths; only the link is missing (node build.mjs <artifact URL>).
