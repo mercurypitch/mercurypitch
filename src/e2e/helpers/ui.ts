@@ -33,7 +33,11 @@ export async function dismissOverlays(page: Page) {
     return { unmountedByBridge: false, needsUiSkip: alreadyOpen || freshRoot }
   })
 
-  if (!preState.unmountedByBridge && preState.needsUiSkip) {
+  if (
+    !preState.unmountedByBridge &&
+    preState.needsUiSkip &&
+    typeof page.locator === 'function'
+  ) {
     const flow = page.locator('[data-onboarding-flow]')
     const appeared = await flow
       .waitFor({ state: 'visible', timeout: 3000 })
