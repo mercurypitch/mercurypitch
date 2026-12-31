@@ -59,12 +59,22 @@ export const SIDEBAR_PANELS: Record<SidebarPanelId, Component> = {
   display: DisplayPanel,
   // Tab-specific panels load with their tab's interaction, not in the
   // shell chunk (plan rule 4): lazy() keeps the karaoke stack off every
-  // other tab's first paint.
-  'karaoke-queue': lazy(() => import('./panels/KaraokeQueuePanel')),
-  'karaoke-groups': lazy(() => import('./panels/KaraokeGroupsPanel')),
-  'karaoke-setlists': lazy(() => import('./panels/KaraokeSetlistsPanel')),
-  'jam-room': lazy(() => import('./panels/JamRoomPanel')),
-  'studio-songs': lazy(() => import('./panels/StudioSongsPanel')),
+  // other tab's first paint. The phone app has no sidebar, and each call is
+  // marked pure so that its build leaves the panels out: an unmarked one
+  // keeps its chunk, words and all.
+  'karaoke-queue': /* @__PURE__ */ lazy(
+    () => import('./panels/KaraokeQueuePanel'),
+  ),
+  'karaoke-groups': /* @__PURE__ */ lazy(
+    () => import('./panels/KaraokeGroupsPanel'),
+  ),
+  'karaoke-setlists': /* @__PURE__ */ lazy(
+    () => import('./panels/KaraokeSetlistsPanel'),
+  ),
+  'jam-room': /* @__PURE__ */ lazy(() => import('./panels/JamRoomPanel')),
+  'studio-songs': /* @__PURE__ */ lazy(
+    () => import('./panels/StudioSongsPanel'),
+  ),
 }
 
 /**

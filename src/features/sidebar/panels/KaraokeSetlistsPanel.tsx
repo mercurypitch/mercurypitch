@@ -11,12 +11,13 @@ import { For, Show } from 'solid-js'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { Play } from '@/components/icons'
 import { getPlaylistsReactive, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { KARAOKE_RAIL } from './karaoke-rail.messages'
 import styles from './KaraokeRail.module.css'
 
 const KaraokeSetlistsPanel: Component = () => (
   <Show when={getPlaylistsReactive().length > 0}>
     <CollapsibleSection
-      title="Setlists"
+      title={KARAOKE_RAIL.setlists}
       storageKey="sidebar-karaoke-setlists-open"
     >
       <div class={styles.setlistList} data-tour="karaoke.rail-setlists">
@@ -27,12 +28,12 @@ const KaraokeSetlistsPanel: Component = () => (
                 {pl.name}
               </span>
               <span class={styles.setlistCount}>
-                {pl.items.length} {pl.items.length === 1 ? 'item' : 'items'}
+                {KARAOKE_RAIL.items(pl.items.length)}
               </span>
               <button
                 class={styles.setlistPlay}
-                title={`Start "${pl.name}" in the studio`}
-                aria-label={`Start playlist ${pl.name}`}
+                title={KARAOKE_RAIL.startTip({ setlist: pl.name })}
+                aria-label={KARAOKE_RAIL.start({ setlist: pl.name })}
                 disabled={pl.items.length === 0}
                 onClick={() => startPlaylist(pl.id)}
               >

@@ -21,16 +21,21 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { APP_NAV } from '@/components/app-nav.messages'
 import type { TabMeta } from '@/components/AppNavTabs'
+import { tabFullName } from '@/lib/tab-names'
 import type { ActiveTab } from '@/types'
 import styles from './AppNavOverflowMenu.module.css'
 
 export interface AppNavOverflowMenuProps {
-  /** The group this menu belongs to — labels the trigger for screen readers. */
+  /** The trigger's test id, which is the same in every language. */
+  testId: string
+  /** The group this menu belongs to: its name heads the menu, and labels the
+   *  trigger for screen readers. */
   groupLabel: string
   /** Tabs folded into the menu, in canonical order. */
   tabs: readonly ActiveTab[]
-  /** Presentation for each tab (id, aria-label, icon). */
+  /** Presentation for each tab (id, icon). */
   meta: (tab: ActiveTab) => TabMeta | undefined
   tabLabel: (tab: ActiveTab) => string
   activeTab: () => ActiveTab
@@ -158,8 +163,8 @@ export const AppNavOverflowMenu: Component<AppNavOverflowMenuProps> = (
         ref={trigger}
         type="button"
         class="app-tab tab-overflow-trigger"
-        data-testid={`tab-overflow-${props.groupLabel.toLowerCase()}`}
-        aria-label={`More ${props.groupLabel} tabs`}
+        data-testid={props.testId}
+        aria-label={APP_NAV.moreOf({ group: props.groupLabel })}
         aria-haspopup="menu"
         aria-expanded={open()}
         onClick={() => setOpen((v) => !v)}
@@ -190,7 +195,7 @@ export const AppNavOverflowMenu: Component<AppNavOverflowMenuProps> = (
             ref={panel}
             class={styles.panel}
             role="menu"
-            aria-label={`More ${props.groupLabel} tabs`}
+            aria-label={APP_NAV.moreOf({ group: props.groupLabel })}
             style={{ left: `${pos().x}px`, top: `${pos().y}px` }}
           >
             {/* Visual only. A `role="menu"` should contain menu items, not
@@ -218,7 +223,7 @@ export const AppNavOverflowMenu: Component<AppNavOverflowMenuProps> = (
                     aria-current={
                       props.activeTab() === tab ? 'page' : undefined
                     }
-                    aria-label={meta?.ariaLabel}
+                    aria-label={tabFullName(tab)}
                     onClick={() => pick(tab)}
                   >
                     <span class={styles.rowIcon}>{meta?.icon()}</span>

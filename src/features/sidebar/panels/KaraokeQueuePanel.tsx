@@ -7,13 +7,21 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { shownSongName } from '@/lib/saved-names'
 import { activePlaylistId, currentIndex, currentSong, getPlaylist, isPlaylistActive, nextSong, queue, } from '@/stores/karaoke-playlist-store'
+import { KARAOKE_RAIL } from './karaoke-rail.messages'
 import styles from './KaraokeRail.module.css'
 
 const KaraokeQueuePanel: Component = () => {
   const playlistName = (): string => {
     const id = activePlaylistId()
-    return (id === null ? undefined : getPlaylist(id)?.name) ?? 'Setlist'
+    return (
+      (id === null ? undefined : getPlaylist(id)?.name) ?? KARAOKE_RAIL.setlist
+    )
+  }
+  const nowSung = (): string => {
+    const song = currentSong()
+    return song === null ? '—' : shownSongName(song.songTitle)
   }
 
   return (
@@ -21,14 +29,16 @@ const KaraokeQueuePanel: Component = () => {
       <div class={styles.queueCard} data-tour="karaoke.rail-queue">
         <span class={styles.queueTitle}>{playlistName()}</span>
         <span class={styles.queueNow}>
-          {currentSong()?.songTitle ?? '—'}{' '}
+          {nowSung()}{' '}
           <span class={styles.queuePosition}>
             {currentIndex() + 1} / {queue().length}
           </span>
         </span>
         <Show when={nextSong()}>
           {(next) => (
-            <span class={styles.queueNext}>Next · {next().songTitle}</span>
+            <span class={styles.queueNext}>
+              {KARAOKE_RAIL.next({ song: shownSongName(next().songTitle) })}
+            </span>
           )}
         </Show>
       </div>

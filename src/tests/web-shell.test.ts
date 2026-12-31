@@ -112,3 +112,25 @@ describe('what index.tsx says', () => {
     ]).toEqual(['Update', 'A new version of MercuryPitch is ready.', 'Reload'])
   })
 })
+
+describe('the menus App.tsx mounts', () => {
+  it('get each page’s name in the language of the page', () => {
+    expect(app.match(/tabLabel=\{\w+\}/gu)).toEqual([
+      'tabLabel={tabName}',
+      'tabLabel={tabName}',
+    ])
+  })
+
+  it('leave a crash report its English name', () => {
+    expect(new Set(app.match(/ tabName=\{\w+\(/gu))).toEqual(
+      new Set([' tabName={tabLabel(']),
+    )
+  })
+
+  it('are left out of the phone app, and the panel at the side with them', () => {
+    const folded =
+      '{IS_NATIVE_BUILD ? null : ( <Show when={labTab() === null}> '
+    expect(app).toContain(`${folded}<AppHeader `)
+    expect(app).toContain(`${folded}<AppSidebar `)
+  })
+})

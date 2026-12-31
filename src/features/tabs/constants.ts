@@ -72,7 +72,9 @@ export const DEFAULT_TAB = TAB_HOME
 // one without it; tabGroups() and tabOrder() hand out the one this page has.
 
 export interface TabGroupDef {
-  readonly id: string
+  readonly id: 'you' | 'practice' | 'play' | 'studio'
+  /** In English, whatever the page's language: the row at the top draws
+   *  `tabGroupName` (src/lib/tab-names.ts). */
   readonly label: string
   readonly tabs: readonly ActiveTab[]
   /**
@@ -474,7 +476,13 @@ export function tabButtonId(tab: ActiveTab): string {
   return `tab-${TAB_TO_ELEMENT_ID[tab]}`
 }
 
-/** Human-readable label for each tab (shown in UI). */
+/**
+ * Each tab's name in English, whatever the page's language: for the voice
+ * commands, which hear and answer English, and for a crash report. What draws
+ * a name reads `tabName` (src/lib/tab-names.ts). This file holds no messages:
+ * every room loads it before its first paint, and the browser specs in plain
+ * Node.
+ */
 export function tabLabel(tab: ActiveTab): string {
   const labels: Record<ActiveTab, string> = {
     [TAB_HOME]: 'Home',

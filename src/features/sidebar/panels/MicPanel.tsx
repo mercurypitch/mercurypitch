@@ -4,6 +4,7 @@
 // registry appends this panel when a tab's layout forgets to list it.
 
 import type { Component } from 'solid-js'
+import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { MicSensitivityControls } from '@/components/MicSensitivityControls'
 import { useSidebarHost } from '@/features/sidebar/sidebar-host'
@@ -11,7 +12,7 @@ import { useSidebarHost } from '@/features/sidebar/sidebar-host'
 export const MicPanel: Component = () => {
   const host = useSidebarHost()
   return (
-    <CollapsibleSection title="Mic & Sensitivity" storageKey="sidebar-mic-open">
+    <CollapsibleSection title={APP_SIDEBAR.mic} storageKey="sidebar-mic-open">
       <div data-tour="singing.mic-sensitivity">
         <MicSensitivityControls onAutoCalibrate={host.onAutoCalibrate} />
       </div>

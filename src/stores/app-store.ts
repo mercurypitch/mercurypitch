@@ -21,7 +21,7 @@
 import { createSignal, untrack } from 'solid-js'
 import type { FeatureFlag } from '@/db'
 import { getDb } from '@/db'
-import { isTabAvailable, TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_PROGRESS, TAB_SETTINGS, TAB_SINGING, TAB_STUDIO_NIGHT, tabLabel, } from '@/features/tabs/constants'
+import { isTabAvailable, TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_PROGRESS, TAB_SETTINGS, TAB_SINGING, TAB_STUDIO_NIGHT, } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { AudioEngine } from '@/lib/audio-engine'
 import { IS_DEV } from '@/lib/defaults'
@@ -32,6 +32,7 @@ import { jamRoomIsOpen } from '@/lib/jam/jam-room-presence'
 import { keyNameFor } from '@/lib/key-names'
 import { CAN_TAKE_PAYMENT, IS_NATIVE_BUILD } from '@/lib/native-build'
 import { STUDIO_LIBRARY_TOUR_STEPS, studioTourSteps } from '@/lib/studio-tour'
+import { tabName } from '@/lib/tab-names'
 import type { TourKey } from '@/lib/tour-ids'
 import type { TourSettingName } from '@/lib/tour-screen'
 import { startWhenClear } from '@/lib/tour-screen'
@@ -2341,15 +2342,14 @@ const TOUR_NAMES: Partial<Record<TourKey, string>> = {
 }
 
 /** The tour, as the question before it names it: "the Exercises tour". */
-function tourName(key: TourKey, steps: readonly WalkthroughStep[]): string {
-  const first = steps[0]
+function tourName(key: TourKey, [first]: readonly WalkthroughStep[]): string {
   const named =
     TOUR_NAMES[key] ??
     (key === 'guide'
       ? GUIDE_SECTIONS.find((section) => section.id === first?.section)?.title
       : first?.requiredTab === undefined
         ? undefined
-        : tabLabel(first.requiredTab))
+        : tabName(first.requiredTab))
   return named === undefined ? 'the tour' : `the ${named} tour`
 }
 

@@ -4,6 +4,7 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { APP_SIDEBAR } from '@/components/app-sidebar.messages'
 import styles from '@/components/AppSidebar.module.css'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { StreakCalendar } from '@/components/StreakCalendar'
@@ -12,7 +13,10 @@ import { uiMode } from '@/stores/settings-store'
 
 export const ActivityPanel: Component = () => (
   <Show when={uiMode() === 'advanced'}>
-    <CollapsibleSection title="Activity" storageKey="sidebar-activity-open">
+    <CollapsibleSection
+      title={APP_SIDEBAR.activity}
+      storageKey="sidebar-activity-open"
+    >
       <div data-tour="singing.activity">
         <StreakCalendar />
         <div class={styles.heatmapWrapper}>

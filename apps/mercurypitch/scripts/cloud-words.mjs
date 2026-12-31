@@ -307,10 +307,6 @@ export const CLOUD_WORDS_ALLOWED = [
   ],
   [/^Upload a song$/u, "a step's button in " + WALKTHROUGH],
   [
-    'No songs yet. Upload one to get started',
-    "the web sidebar's song groups (KaraokeGroupsPanel.tsx): the sidebar unmounts under IS_NATIVE_BUILD (App.tsx)",
-  ],
-  [
     '<input hidden type=file aria-label="Upload audio">',
     "the web's Studio tab (StudioWorkspace.tsx), which the native rail, alley and More sheet never open",
   ],

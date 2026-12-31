@@ -14,13 +14,14 @@
 // bargain, one bar per viewport.
 //
 // Renders ONLY on isNarrow() viewports; AppNavTabs (the desktop top bar)
-// unmounts there, and this bar reuses its TAB_META ids/labels/icons —
+// unmounts there, and this bar reuses its TAB_META ids and icons: the
 // same `#tab-*` DOM ids on both viewports, one bar mounted at a time, so
 // walkthrough selectors resolve everywhere without per-viewport steps.
 // Navigation only — never actions (HIG: actions belong to toolbars).
 
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, Show } from 'solid-js'
+import { APP_NAV } from '@/components/app-nav.messages'
 import type { TabMeta } from '@/components/AppNavTabs'
 import { TAB_META } from '@/components/AppNavTabs'
 import { Drum } from '@/components/icons'
@@ -35,6 +36,7 @@ import { mobileBarTabs, TAB_EXERCISES, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, tabGr
 import { publishFootSpace } from '@/lib/foot-space'
 import { haptics } from '@/lib/haptics'
 import { leaveFor } from '@/lib/page-leave'
+import { tabFullName } from '@/lib/tab-names'
 import { isNarrow } from '@/lib/use-viewport'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import type { ActiveTab } from '@/types'
@@ -89,16 +91,16 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
         href={DRUM_NIGHT_PATH}
         class={styles.moreRoomLink}
         data-testid="nav-drum-night"
-        aria-label="Drum Night — open standalone room"
-        busyLabel="Opening Drum Night…"
+        aria-label={`${APP_NAV.room('drum')} — ${APP_NAV.openRoomName}`}
+        busyLabel={APP_NAV.opening('drum')}
         onClick={() => setMoreOpen(false)}
       >
         <span class={styles.moreIcon} aria-hidden="true">
           <Drum />
         </span>
         <span class={styles.moreRoomCopy}>
-          <strong>Drum Night</strong>
-          <small>Open the standalone room</small>
+          <strong>{APP_NAV.room('drum')}</strong>
+          <small>{APP_NAV.openRoom}</small>
         </span>
       </BusyLink>
     </li>
@@ -110,24 +112,26 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
    * every other row but navigates away is the thing worth signalling.
    */
   const instrumentDoor = (tab: ActiveTab) => {
-    const piano = tab === TAB_PIANO
+    const room = tab === TAB_PIANO ? 'piano' : 'guitar'
     return (
       <li>
         <BusyLink
           id={TAB_META[tab]?.id}
-          href={piano ? PIANO_NIGHT_PATH : GUITAR_NIGHT_PATH}
+          href={room === 'piano' ? PIANO_NIGHT_PATH : GUITAR_NIGHT_PATH}
           class={styles.moreRoomLink}
-          data-testid={piano ? 'nav-piano-night' : 'nav-guitar-night'}
-          aria-label={`${piano ? 'Piano' : 'Guitar'} Night — open standalone room`}
-          busyLabel={`Opening ${piano ? 'Piano' : 'Guitar'} Night…`}
+          data-testid={
+            room === 'piano' ? 'nav-piano-night' : 'nav-guitar-night'
+          }
+          aria-label={`${APP_NAV.room(room)} — ${APP_NAV.openRoomName}`}
+          busyLabel={APP_NAV.opening(room)}
           onClick={() => setMoreOpen(false)}
         >
           <span class={styles.moreIcon} aria-hidden="true">
             {renderIcon(TAB_META[tab])}
           </span>
           <span class={styles.moreRoomCopy}>
-            <strong>{piano ? 'Piano Night' : 'Guitar Night'}</strong>
-            <small>Open the standalone room</small>
+            <strong>{APP_NAV.room(room)}</strong>
+            <small>{APP_NAV.openRoom}</small>
           </span>
         </BusyLink>
       </li>
@@ -170,7 +174,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
         ref={(el) => publishFootSpace(el, TABBAR_SPACE_VAR)}
         class={styles.bar}
         data-tour="mobile-tabbar"
-        aria-label="Primary navigation"
+        aria-label={APP_NAV.bar}
       >
         <For each={barTabs()}>
           {(tab) => (
@@ -182,7 +186,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
               }}
               onClick={() => pick(tab)}
               aria-current={props.activeTab() === tab ? 'page' : undefined}
-              aria-label={TAB_META[tab]?.ariaLabel ?? props.tabLabel(tab)}
+              aria-label={tabFullName(tab)}
             >
               <span class={styles.icon}>{renderIcon(TAB_META[tab])}</span>
               <span class={styles.label}>{props.tabLabel(tab)}</span>
@@ -195,21 +199,22 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
             [styles.active]: moreIsActive(),
           }}
           onClick={() => setMoreOpen(true)}
-          aria-label="More tabs"
+          aria-label={APP_NAV.moreTabs}
           aria-haspopup="dialog"
           data-tour="mobile-tabbar-more"
         >
           <span class={styles.icon}>
             <EllipsisIcon size={20} />
           </span>
-          <span class={styles.label}>More</span>
+          <span class={styles.label}>{APP_NAV.more}</span>
         </button>
       </nav>
 
       <Sheet
         isOpen={moreOpen()}
         close={() => setMoreOpen(false)}
-        ariaLabel="More tabs"
+        ariaLabel={APP_NAV.moreTabs}
+        name="more-tabs"
       >
         <ul class={styles.moreList}>
           <For each={moreTabs()}>
@@ -239,9 +244,7 @@ export const BottomTabBar: Component<BottomTabBarProps> = (props) => {
                       aria-current={
                         props.activeTab() === tab ? 'page' : undefined
                       }
-                      aria-label={
-                        TAB_META[tab]?.ariaLabel ?? props.tabLabel(tab)
-                      }
+                      aria-label={tabFullName(tab)}
                     >
                       <span class={styles.moreIcon}>
                         {renderIcon(TAB_META[tab])}

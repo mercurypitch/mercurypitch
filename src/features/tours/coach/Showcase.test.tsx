@@ -72,8 +72,7 @@ function rail(): { more: HTMLButtonElement; opened: () => HTMLElement | null } {
   place(more, { top: RAIL_TOP, left: 308, width: 70, height: 56 })
   more.addEventListener('click', () => {
     const sheet = document.createElement('div')
-    sheet.dataset.testid = 'sheet-panel'
-    sheet.setAttribute('aria-label', 'More tabs')
+    sheet.dataset.sheet = 'more-tabs'
     sheet.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') sheet.remove()
     })
@@ -84,7 +83,7 @@ function rail(): { more: HTMLButtonElement; opened: () => HTMLElement | null } {
   nav.append(more)
   document.body.append(nav)
   const opened = (): HTMLElement | null =>
-    document.querySelector<HTMLElement>('[data-testid="sheet-panel"]')
+    document.querySelector<HTMLElement>('[data-sheet="more-tabs"]')
   return { more, opened }
 }
 

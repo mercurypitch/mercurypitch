@@ -17,23 +17,42 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
+import { APP_HEADER } from '@/components/app-header.messages'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { Play } from '@/components/icons'
 import { SessionGroupTabs } from '@/components/SessionGroupTabs'
 import { groupLibrarySongs } from '@/features/karaoke-night/library-grouping'
 import { navigateTo } from '@/lib/hash-router'
 import { extractTitle } from '@/lib/lyrics-service'
+import { shownGroupName, shownSongName } from '@/lib/saved-names'
 import { setSidebarOpen } from '@/stores/ui-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive, getGroupsReactive, karaokeActiveGroupId, setKaraokeActiveGroupId, } from '@/stores/uvr-store'
+import { KARAOKE_RAIL } from './karaoke-rail.messages'
 import styles from './KaraokeRail.module.css'
 
 /** Only a finished separation has stems to sing over. */
 const isPlayable = (session: UvrSession): boolean =>
   session.status === 'completed'
 
-const songTitle = (session: UvrSession): string =>
-  extractTitle(session.originalFile?.name ?? 'Untitled')
+const songTitle = (session: UvrSession): string => {
+  const file = session.originalFile?.name
+  return file === undefined
+    ? APP_HEADER.untitled
+    : shownSongName(extractTitle(file))
+}
+
+/** How far a song is on its way to that, in a word; null once it is there. */
+const stateOf = (session: UvrSession): string | null =>
+  session.status === 'completed' ? null : KARAOKE_RAIL.state(session.status)
+
+const songTip = (session: UvrSession): string => {
+  const song = songTitle(session)
+  const state = stateOf(session)
+  return state === null
+    ? KARAOKE_RAIL.openTip({ song })
+    : KARAOKE_RAIL.waitingTip({ song, state })
+}
 
 const KaraokeGroupsPanel: Component = () => {
   /** Newest first, the order the panel's own session list uses. */
@@ -74,7 +93,7 @@ const KaraokeGroupsPanel: Component = () => {
     // page is a real ambiguity for anyone navigating by name, not just a
     // strict-mode complaint from the e2e specs that caught it.
     <CollapsibleSection
-      title="Song library"
+      title={KARAOKE_RAIL.songs}
       storageKey="sidebar-karaoke-groups-open"
     >
       <div class={styles.groupsWrap} data-tour="karaoke.rail-groups">
@@ -88,11 +107,10 @@ const KaraokeGroupsPanel: Component = () => {
         when={songs().length > 0}
         fallback={
           <p class={styles.songsEmpty}>
-            <Show
-              when={groupName()}
-              fallback="No songs yet. Upload one to get started."
-            >
-              {(name) => <>Nothing in {name()} yet.</>}
+            <Show when={groupName()} fallback={KARAOKE_RAIL.noSongs}>
+              {(name) => (
+                <>{KARAOKE_RAIL.noSongsIn({ group: shownGroupName(name()) })}</>
+              )}
             </Show>
           </p>
         }
@@ -104,17 +122,13 @@ const KaraokeGroupsPanel: Component = () => {
                 type="button"
                 class={styles.songRow}
                 disabled={!isPlayable(session)}
-                title={
-                  isPlayable(session)
-                    ? `Open "${songTitle(session)}" on the stage`
-                    : `${songTitle(session)}: ${session.status}, not ready to sing yet`
-                }
+                title={songTip(session)}
                 onClick={() => openSong(session.sessionId)}
               >
                 <Show
                   when={isPlayable(session)}
                   fallback={
-                    <span class={styles.songState}>{session.status}</span>
+                    <span class={styles.songState}>{stateOf(session)}</span>
                   }
                 >
                   {/* Always drawn, not hover-only: a phone has no hover and

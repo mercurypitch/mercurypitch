@@ -15,11 +15,13 @@ import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { Plus } from '@/components/icons'
+import { appLocale } from '@/lib/i18n/locale'
 import type { StudioProjectSummary } from '@/lib/studio/model/types'
 import { isPhoneStage } from '@/lib/use-viewport'
 import type { StudioSongsLoan } from '@/stores/studio-songs-store'
 import { studioSongs } from '@/stores/studio-songs-store'
 import { setSidebarOpen, sidebarOpen } from '@/stores/ui-store'
+import { STUDIO_RAIL } from './studio-rail.messages'
 import { songDuration, songEdited, songLanes } from './studio-song-meta'
 import styles from './StudioRail.module.css'
 
@@ -34,6 +36,11 @@ const SongGlyph: Component = () => (
   </svg>
 )
 
+/** The day of the last edit as it stands amid the row's name. English writes
+ *  the whole of it small there; a translation is written for the place. */
+const amidLine = (edited: string | undefined): string | undefined =>
+  appLocale() === 'en' ? edited?.toLowerCase() : edited
+
 const SongRow: Component<{
   song: StudioProjectSummary
   loan: StudioSongsLoan
@@ -47,13 +54,15 @@ const SongRow: Component<{
     !isOpen() && (props.loan.hold() !== null || props.loan.opening())
   const edited = () => songEdited(props.song.updatedAt)
   const length = () =>
-    props.song.clipCount > 0 ? songDuration(props.song.durationFrames) : 'Empty'
+    props.song.clipCount > 0
+      ? songDuration(props.song.durationFrames)
+      : STUDIO_RAIL.empty
   const label = () =>
     [
       props.song.title,
-      props.song.clipCount > 0 ? length() : 'empty',
+      props.song.clipCount > 0 ? length() : STUDIO_RAIL.emptyName,
       songLanes(props.song.trackCount),
-      edited()?.long.toLowerCase(),
+      amidLine(edited()?.long),
     ]
       .filter(Boolean)
       .join(', ')
@@ -84,7 +93,9 @@ const SongRow: Component<{
             <span class={`${styles.pill} ${styles.pillTime}`}>{length()}</span>
             <span class={styles.pill}>{songLanes(props.song.trackCount)}</span>
             <Show when={isOpen()}>
-              <span class={`${styles.pill} ${styles.pillOpen}`}>Open</span>
+              <span class={`${styles.pill} ${styles.pillOpen}`}>
+                {STUDIO_RAIL.open}
+              </span>
             </Show>
           </span>
         </span>
@@ -114,7 +125,7 @@ const NewSongButton: Component<{
       <span class={styles.createGlyph}>
         <Plus size={16} />
       </span>
-      New song
+      {STUDIO_RAIL.newSong}
     </button>
   )
 }
@@ -165,7 +176,7 @@ const StudioSongsPanel: Component = () => {
                 reveal opens it. */}
             <div data-tour="studio.rail-songs">
               <CollapsibleSection
-                title="Your songs"
+                title={STUDIO_RAIL.songs}
                 storageKey="sidebar-studio-songs-open"
               >
                 <div class={styles.panel}>
@@ -183,7 +194,7 @@ const StudioSongsPanel: Component = () => {
                     {loan().opening() ? '' : (loan().hold() ?? '')}
                   </p>
                   <Show when={listOnScreen()}>
-                    <nav aria-label="Studio songs">
+                    <nav aria-label={STUDIO_RAIL.list}>
                       <ul class={styles.list}>
                         <For each={ids()}>
                           {(id) => (

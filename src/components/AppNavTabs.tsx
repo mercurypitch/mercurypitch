@@ -1,5 +1,6 @@
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
+import { APP_NAV } from '@/components/app-nav.messages'
 import { AppNavOverflowMenu } from '@/components/AppNavOverflowMenu'
 import { Drum, WaveformBars } from '@/components/icons'
 import { BusyLink } from '@/components/shared/BusyLink'
@@ -8,9 +9,12 @@ import { dragGesture } from '@/components/shared/drag-gesture'
 import { DRUM_NIGHT_PATH } from '@/features/drum-night/route'
 import { isTabVisible, MAX_INLINE_GROUP_TABS, splitGroupTabs, TAB_ANALYSIS, TAB_CHALLENGES, TAB_COMMUNITY, TAB_COMPOSE, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_KARAOKE, TAB_LEADERBOARD, TAB_PATH, TAB_PIANO, TAB_PROGRESS, TAB_SETTINGS, TAB_SINGING, TAB_STUDIO_NIGHT, TAB_VOICE_HISTORY, tabGroups, } from '@/features/tabs/constants'
 import { createPersistedSignal } from '@/lib/storage'
+import { tabFullName, tabGroupName } from '@/lib/tab-names'
 import { practiceScope, uiMode } from '@/stores/settings-store'
 import type { ActiveTab } from '@/types'
 import styles from './AppNavTabs.module.css'
+
+type TabGroup = ReturnType<typeof tabGroups>[number]
 
 export interface AppNavTabsProps {
   activeTab: () => ActiveTab
@@ -20,16 +24,16 @@ export interface AppNavTabsProps {
 
 // ── Per-tab presentation ────────────────────────────────────────────
 // Order and grouping live in tabGroups() (the single source of truth shared
-// with the swipe navigation). This map only carries the bits that are unique
-// to each button: its DOM id, accessible label, optional test id, and icon.
+// with the swipe navigation), and the names, shown and spoken, in
+// lib/tab-names.ts. This map only carries the bits that are unique to each
+// button: its DOM id, optional test id, and icon.
 // Exported: BottomTabBar (mobile) and AppNavOverflowMenu render the same
-// ids/labels/icons — only one of the two bars is mounted at a time (isNarrow
+// ids and icons: only one of the two bars is mounted at a time (isNarrow
 // swaps them) and a tab is either inline or in its group's overflow menu,
 // never both, so the shared DOM ids never collide and tour selectors resolve
 // on both viewports and on either side of the overflow split.
 export interface TabMeta {
   id: string
-  ariaLabel: string
   testId?: string
   icon: () => JSX.Element
 }
@@ -37,7 +41,6 @@ export interface TabMeta {
 export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   [TAB_HOME]: {
     id: 'tab-home',
-    ariaLabel: 'Home',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -58,7 +61,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_PATH]: {
     id: 'tab-path',
-    ariaLabel: 'The Ascent guided path',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -81,7 +83,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_PROGRESS]: {
     id: 'tab-progress',
-    ariaLabel: 'Practice progress',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -100,7 +101,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_SINGING]: {
     id: 'tab-singing',
-    ariaLabel: 'Singing practice',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -141,7 +141,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   [TAB_PIANO]: {
     // Historic id — kept stable for existing selectors/tours/tests.
     id: 'tab-falling-notes',
-    ariaLabel: 'Falling notes piano',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -183,7 +182,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_GUITAR]: {
     id: 'tab-guitar',
-    ariaLabel: 'Guitar practice',
     icon: () => (
       <svg class={styles.tabIcon} viewBox="0 0 24 24" width="16" height="16">
         {/* Diagonal acoustic guitar: headstock up-right, body down-left */}
@@ -200,7 +198,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_EXERCISES]: {
     id: 'tab-exercises',
-    ariaLabel: 'Singing Exercises',
     // Dumbbell — the universal "training/drills" glyph (the old mic-in-arc
     // mark read as nothing in particular at 16px).
     icon: () => (
@@ -221,7 +218,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_EAR_LAB]: {
     id: 'tab-ear-lab',
-    ariaLabel: 'Ear Lab',
     // The Regulator's pendulum jar — a mercury bob on its rod: the
     // Mercury Column in miniature, a calibrated instrument, not a game.
     icon: () => (
@@ -253,7 +249,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_KARAOKE]: {
     id: 'tab-karaoke',
-    ariaLabel: 'Karaoke',
     icon: () => (
       <svg
         viewBox="0 0 24 24"
@@ -275,7 +270,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_VOICE_HISTORY]: {
     id: 'tab-voice-history',
-    ariaLabel: 'Hear Yourself take history',
     icon: () => (
       <svg
         viewBox="0 0 24 24"
@@ -294,7 +288,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_COMMUNITY]: {
     id: 'tab-community',
-    ariaLabel: 'Community',
     icon: () => (
       <svg viewBox="0 0 24 24" width="16" height="16" class={styles.tabIcon}>
         <path
@@ -306,7 +299,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_LEADERBOARD]: {
     id: 'tab-leaderboard',
-    ariaLabel: 'Leaderboard',
     icon: () => (
       <svg viewBox="0 0 24 24" width="16" height="16" class={styles.tabIcon}>
         <path
@@ -318,7 +310,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_CHALLENGES]: {
     id: 'tab-challenges',
-    ariaLabel: 'Challenges',
     icon: () => (
       <svg viewBox="0 0 24 24" width="16" height="16" class={styles.tabIcon}>
         <path
@@ -330,7 +321,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_JAM]: {
     id: 'tab-jam',
-    ariaLabel: 'Jam session',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -351,12 +341,10 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_STUDIO_NIGHT]: {
     id: 'tab-studio-night',
-    ariaLabel: 'Studio audio projects',
     icon: () => <WaveformBars size={16} />,
   },
   [TAB_COMPOSE]: {
     id: 'tab-compose',
-    ariaLabel: 'Compose melodies',
     icon: () => (
       <svg
         class={styles.tabIcon}
@@ -376,7 +364,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_ANALYSIS]: {
     id: 'tab-analysis',
-    ariaLabel: 'Vocal analysis',
     testId: 'tab-analysis',
     icon: () => (
       <svg viewBox="0 0 24 24" width="16" height="16" class={styles.tabIcon}>
@@ -389,7 +376,6 @@ export const TAB_META: Partial<Record<ActiveTab, TabMeta>> = {
   },
   [TAB_SETTINGS]: {
     id: 'tab-settings',
-    ariaLabel: 'Settings',
     testId: 'tab-settings',
     icon: () => (
       <svg
@@ -443,7 +429,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
         class={`app-tab ${props.activeTab() === tab ? 'active' : ''}`}
         onClick={() => void props.handleTabChange(tab)}
         aria-current={ariaCurrent(tab)}
-        aria-label={meta.ariaLabel}
+        aria-label={tabFullName(tab)}
         // Only while the name is hidden. A native tooltip repeating a label
         // that is already on screen is noise on every hover.
         title={iconOnly() ? props.tabLabel(tab) : undefined}
@@ -630,6 +616,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
     practiceScope() // re-measure when scope/UI mode change the visible tabs
     uiMode() // (content shrinks without a resize, so the RO won't fire)
     props.activeTab() // ...and when a promoted tab changes a group's width
+    props.tabLabel(TAB_HOME) // ...and when another language renames them all
     scheduleFit()
   })
 
@@ -682,7 +669,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
   })
 
   // Scope + UI mode filter the visible tabs; groups with nothing left vanish.
-  const groupTabs = (group: ReturnType<typeof tabGroups>[number]) =>
+  const groupTabs = (group: TabGroup) =>
     group.tabs.filter((t) => isTabVisible(t, practiceScope(), uiMode()))
 
   // Up to three inline tabs per group, the rest behind the group's "..." —
@@ -690,7 +677,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
   // menu row rather than bar width. Filtering happens BEFORE the split, so a
   // single-instrument scope spends its slots on tabs that actually exist, and
   // the measured cap can never exceed a group's own declared ceiling.
-  const split = (group: ReturnType<typeof tabGroups>[number]) =>
+  const split = (group: TabGroup) =>
     splitGroupTabs(
       groupTabs(group),
       props.activeTab(),
@@ -716,16 +703,20 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
    */
   const collapsible = (): boolean => uiMode() === 'advanced' && showLabels()
 
-  const groupLabel = (id: string, label: string) => (
+  const groupLabel = (group: TabGroup) => (
     <button
       type="button"
       class="tab-group-label"
-      classList={{ collapsed: isCollapsed(id) }}
-      onClick={() => toggleGroup(id)}
-      aria-expanded={!isCollapsed(id)}
-      title={isCollapsed(id) ? `Expand ${label}` : `Collapse ${label}`}
+      classList={{ collapsed: isCollapsed(group.id) }}
+      onClick={() => toggleGroup(group.id)}
+      aria-expanded={!isCollapsed(group.id)}
+      title={
+        isCollapsed(group.id)
+          ? APP_NAV.expand({ group: tabGroupName(group) })
+          : APP_NAV.collapse({ group: tabGroupName(group) })
+      }
     >
-      {label}
+      {tabGroupName(group)}
       <svg
         class="tab-group-caret"
         viewBox="0 0 24 24"
@@ -751,14 +742,14 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
       href={DRUM_NIGHT_PATH}
       class={`app-tab ${styles.roomLink}`}
       data-testid="nav-drum-night"
-      aria-label="Drums — open Drum Night room"
-      busyLabel="Opening Drum Night…"
-      title={iconOnly() ? 'Drum Night room' : undefined}
+      aria-label={`${APP_NAV.drums} — ${APP_NAV.openDrumRoom}`}
+      busyLabel={APP_NAV.opening('drum')}
+      title={iconOnly() ? APP_NAV.drumRoom : undefined}
     >
       <span class={styles.tabIcon} aria-hidden="true">
         <Drum />
       </span>
-      <span class="tab-text">Drums</span>
+      <span class="tab-text">{APP_NAV.drums}</span>
     </BusyLink>
   )
 
@@ -790,9 +781,7 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
                   windows get the group names; squeezed ones spend the pixels
                   on tabs instead (see fitToWidth). The name doubles as the
                   collapse toggle. */}
-              <Show when={collapsible()}>
-                {groupLabel(group.id, group.label)}
-              </Show>
+              <Show when={collapsible()}>{groupLabel(group)}</Show>
               {/* The Drum Night door sits with the instruments: after Guitar,
                   before the Exercises drills wherever they land. */}
               <For each={split(group).inline}>
@@ -817,7 +806,8 @@ export const AppNavTabs: Component<AppNavTabsProps> = (props) => {
               </Show>
               <Show when={split(group).overflow.length > 0}>
                 <AppNavOverflowMenu
-                  groupLabel={group.label}
+                  testId={`tab-overflow-${group.label.toLowerCase()}`}
+                  groupLabel={tabGroupName(group)}
                   tabs={split(group).overflow}
                   meta={(tab) => TAB_META[tab]}
                   tabLabel={props.tabLabel}

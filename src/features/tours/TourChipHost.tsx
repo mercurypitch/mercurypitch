@@ -59,9 +59,9 @@
 import type { Component, JSX } from 'solid-js'
 import { createComponent, createEffect, createMemo, createSignal, on, Show, } from 'solid-js'
 import type { TourChipProps } from '@/components/coach/TourChip'
-import { tabLabel } from '@/features/tabs/constants'
 import { coachActive, coachBusy } from '@/lib/coach-state'
 import { trackTour } from '@/lib/guide-funnel'
+import { tabName } from '@/lib/tab-names'
 import type { TourKey } from '@/lib/tour-ids'
 import { tourDetours } from '@/lib/tour-screen'
 import { hasPageTour, pageTourKey, tourOfferRetired, walkthroughActive, } from '@/stores'
@@ -233,7 +233,7 @@ export function TourChipHost(props: TourChipHostProps): JSX.Element {
     }
     const line = entry
       ? undefined
-      : `New to ${tabLabel(tab)}? Take a quick tour.`
+      : `New to ${tabName(tab)}? Take a quick tour.`
     const short = entry ? undefined : QUICK_TOUR_SHORT
     const start = (): void => startTour(tab)
     if (handedBack.has(key)) {

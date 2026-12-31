@@ -17,6 +17,8 @@ import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import { setCoachActive, setShowcaseOn } from '@/lib/coach-state'
 import type { CoachTour } from '@/lib/coach-types'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { tabName } from '@/lib/tab-names'
 import type { ActiveTab } from '@/types'
 
 const store = vi.hoisted(() => ({
@@ -118,6 +120,16 @@ describe('TourChipHost: what the toast was held to', () => {
 
     expect(chip()).toHaveTextContent('New to Home? Take a quick tour.')
     expect(localStorage.getItem(KEY('home'))).toBe('true')
+  })
+
+  it('calls the tab by the name it has in the menus, in the language of the page', () => {
+    setAppLocale('en-XA')
+    mount('piano')
+    expect(tabName('piano')).not.toBe('Piano')
+    // The words around the name are still in English.
+    expect(chip()).toHaveTextContent(
+      `New to ${tabName('piano')}? Take a quick tour.`,
+    )
   })
 
   it('reports an offer once, when the chip shows', () => {
