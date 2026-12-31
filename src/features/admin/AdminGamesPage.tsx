@@ -7,13 +7,15 @@
 // auto-fetch published packs via GET /api/games/packs?schemaVersion=N.
 
 import type { JSX } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, onMount, Show, } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, For, onMount, Show, } from 'solid-js'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import type { PartyGamePack, PartyPackGameId, PartyPackItem, PartyPackLocale, PartyPackStatus, PartyPackWriteInput, } from '@/lib/party-game-packs'
+import type { PartyGamePack, PartyPackGameId, PartyPackItem, } from '@/lib/party-game-packs'
 import { MAX_PARTY_PACK_ITEMS, normalizePackSlug, parsePartyPackImportJson, PARTY_GAME_PACKS_SCHEMA_VERSION, serializePartyPackExport, } from '@/lib/party-game-packs'
 import { useConfirm } from '@/lib/use-confirm'
 import styles from './AdminGamesPage.module.css'
 import { createAdminGamePack, deleteAdminGamePack, fetchAdminGamePacks, gamePacksEnvironment, publishAdminGamePack, updateAdminGamePack, } from './games-packs/games-packs-client'
+import type { PackDraft } from './games-packs/pack-draft'
+import { blankDraft, draftToWriteInput, packToDraft, triggerJsonDownload, } from './games-packs/pack-draft'
 import { PackItemComposer } from './games-packs/PackItemComposer'
 import { PackItemsList } from './games-packs/PackItemsList'
 import { PackMetaPanel } from './games-packs/PackMetaPanel'
@@ -22,78 +24,6 @@ export interface AdminGamesPageProps {
   adminKey: string
   onDirtyChange?: (dirty: boolean) => void
   onChangeKey?: () => void
-}
-
-interface PackDraft {
-  id: string | null
-  gameId: PartyPackGameId
-  locale: PartyPackLocale
-  title: string
-  slug: string
-  slugManuallyEdited: boolean
-  description: string
-  schemaVersion: number
-  status: PartyPackStatus
-  revision: number
-  items: PartyPackItem[]
-}
-
-function packToDraft(pack: PartyGamePack): PackDraft {
-  return {
-    id: pack.id,
-    gameId: pack.gameId,
-    locale: pack.locale,
-    title: pack.title,
-    slug: pack.slug,
-    slugManuallyEdited: true,
-    description: pack.description,
-    schemaVersion: pack.schemaVersion,
-    status: pack.status,
-    revision: pack.revision,
-    items: pack.items.map((item) => ({ ...item })),
-  }
-}
-
-function blankDraft(gameId: PartyPackGameId): PackDraft {
-  const title = gameId === 'quiz' ? 'New Quiz Pack' : 'New Debate Pack'
-  return {
-    id: null,
-    gameId,
-    locale: 'hr',
-    title,
-    slug: normalizePackSlug(title),
-    slugManuallyEdited: false,
-    description: '',
-    schemaVersion: PARTY_GAME_PACKS_SCHEMA_VERSION,
-    status: 'draft',
-    revision: 0,
-    items: [],
-  }
-}
-
-function draftToWriteInput(d: PackDraft): PartyPackWriteInput {
-  return {
-    slug: normalizePackSlug(d.slug, d.title),
-    gameId: d.gameId,
-    locale: d.locale,
-    title: d.title.trim(),
-    description: d.description.trim(),
-    schemaVersion: d.schemaVersion,
-    items: d.items,
-    ...(d.revision > 0 ? { expectedRevision: d.revision } : {}),
-  }
-}
-
-function triggerJsonDownload(filename: string, jsonText: string): void {
-  const blob = new Blob([jsonText], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
@@ -192,8 +122,6 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       message: 'This pack has unsaved edits. Discard them and continue?',
       confirmLabel: 'Discard changes',
       onConfirm: () => {
-        setDirty(false)
-        setComposerDirty(false)
         nextAction()
       },
     })
@@ -344,8 +272,14 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
       })
       return
     }
-    // Unpublishing never saves unsaved local edits live, so preserve them locally.
-    syncDraftAfterMutation(res.value, reqDraftKey, reqEpoch, !publish)
+    // Unpublishing never saves unsaved local edits live; if the user kept
+    // typing during a save-before-publish, keep those newer edits intact too.
+    syncDraftAfterMutation(
+      res.value,
+      reqDraftKey,
+      reqEpoch,
+      !publish || dirty(),
+    )
     setBanner({
       tone: 'ok',
       text: publish
@@ -382,6 +316,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     idToDelete: string,
     title: string,
   ): Promise<void> => {
+    const reqDraftKey = draftKey()
     setSaving(true)
     const res = await deleteAdminGamePack(props.adminKey, idToDelete)
     setSaving(false)
@@ -391,10 +326,12 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     }
     const remaining = packs().filter((p) => p.id !== idToDelete)
     setPacks(remaining)
-    switchDraftTo(
-      remaining.length > 0 ? packToDraft(remaining[0]!) : null,
-      false,
-    )
+    if (draftKey() === reqDraftKey) {
+      switchDraftTo(
+        remaining.length > 0 ? packToDraft(remaining[0]!) : null,
+        false,
+      )
+    }
     setBanner({ tone: 'ok', text: `Deleted "${title}".` })
   }
 
@@ -479,26 +416,35 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     const target = index + delta
     const current = draft()
     if (current === null || target < 0 || target >= current.items.length) return
-    patchDraft((prev) => {
-      const nextItems = [...prev.items]
-      const moved = nextItems[index]!
-      nextItems[index] = nextItems[target]!
-      nextItems[target] = moved
-      return { ...prev, items: nextItems }
+    batch(() => {
+      patchDraft((prev) => {
+        const nextItems = [...prev.items]
+        const moved = nextItems[index]!
+        nextItems[index] = nextItems[target]!
+        nextItems[target] = moved
+        return { ...prev, items: nextItems }
+      })
+      const curEdit = editingIndex()
+      if (curEdit === index) setEditingIndex(target)
+      else if (curEdit === target) setEditingIndex(index)
     })
-    const curEdit = editingIndex()
-    if (curEdit === index) setEditingIndex(target)
-    else if (curEdit === target) setEditingIndex(index)
   }
 
   const handleRemoveItem = (index: number): void => {
-    patchDraft((prev) => ({
-      ...prev,
-      items: prev.items.filter((_, i) => i !== index),
-    }))
-    const curEdit = editingIndex()
-    if (curEdit === index) setEditingIndex(null)
-    else if (curEdit !== null && curEdit > index) setEditingIndex(curEdit - 1)
+    batch(() => {
+      patchDraft((prev) => ({
+        ...prev,
+        items: prev.items.filter((_, i) => i !== index),
+      }))
+      const curEdit = editingIndex()
+      if (curEdit === index) setEditingIndex(null)
+      else if (curEdit !== null && curEdit > index) setEditingIndex(curEdit - 1)
+    })
+  }
+
+  const requestRefresh = (): void => {
+    const keepId = draft()?.id
+    guardSwitch(() => void loadPacks(keepId))
   }
 
   const exportCurrentPack = (): void => {
@@ -542,10 +488,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
             type="button"
             class={styles.subtleButton}
             disabled={loading()}
-            onClick={() => {
-              const keepId = draft()?.id
-              guardSwitch(() => void loadPacks(keepId))
-            }}
+            onClick={requestRefresh}
           >
             {loading() ? 'Refreshing...' : 'Refresh packs'}
           </button>
@@ -750,6 +693,9 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   onCommit={handleCommitItem}
                   onCancelEdit={() => setEditingIndex(null)}
                   onComposerDirtyChange={setComposerDirty}
+                  onComposerEdit={() => {
+                    editEpoch += 1
+                  }}
                 />
 
                 <div class={styles.panel}>

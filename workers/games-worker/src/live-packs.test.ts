@@ -277,4 +277,120 @@ describe('live-packs fetcher and pool converters', () => {
     expect(debatePool[0]?.topicName).toBe('Ljetne rasprave')
     expect(debatePool[0]?.prompt.hintsA.length).toBeGreaterThan(0)
   })
+
+  it('prevents an older failing fetch from blanking a newer cached success and round-robins across packs above 120 items', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let rejectSlow: (err: Error) => void = () => {}
+    const slowPromise = new Promise<Response>((_res, rej) => {
+      rejectSlow = rej
+    })
+    const goodPayload = {
+      schemaVersion: 1,
+      updatedAt: '2026-12-30T10:00:00.000Z',
+      packs: [
+        {
+          id: 'p1',
+          slug: 'good-pack',
+          gameId: 'quiz',
+          locale: 'hr',
+          title: 'Good Pack',
+          description: '',
+          schemaVersion: 1,
+          revision: 1,
+          items: [
+            {
+              id: 'q1',
+              kind: 'type',
+              prompt: 'Glavni grad?',
+              answerText: 'Zagreb',
+              hint: '',
+            },
+          ],
+          publishedAt: '2026-12-30T10:00:00.000Z',
+          updatedAt: '2026-12-30T10:00:00.000Z',
+        },
+      ],
+    }
+
+    // Request A starts at t=1000 and hangs; Request B starts at t=1500 and succeeds
+    const reqA = fetchLiveGamePacksResult('https://api-race.test', {
+      fetcher: (() => slowPromise) as unknown as typeof fetch,
+      nowMs: 1_000,
+    })
+    const reqB = await fetchLiveGamePacksResult('https://api-race.test', {
+      fetcher: (async () =>
+        new Response(JSON.stringify(goodPayload), {
+          status: 200,
+        })) as unknown as typeof fetch,
+      nowMs: 1_500,
+    })
+    expect(reqB.ok).toBe(true)
+    expect(reqB.packs).toHaveLength(1)
+
+    // Now Request A finally times out -> MUST NOT blank Request B's cached packs!
+    rejectSlow(new Error('timeout'))
+    const resA = await reqA
+    expect(resA.ok).toBe(true)
+    expect(resA.packs).toHaveLength(1)
+
+    const after = await fetchLiveGamePacksResult('https://api-race.test', {
+      nowMs: 2_000,
+    })
+    expect(after.ok).toBe(true)
+    expect(after.packs).toHaveLength(1)
+
+    // Round-robin sampling ensures Pack B isn't shut out when Pack A has 100 items
+    const packAItems = Array.from({ length: 100 }, (_, i) => ({
+      id: `a-${i}`,
+      kind: 'type' as const,
+      prompt: `Pack A question ${i}?`,
+      answerText: 'A',
+      hint: '',
+    }))
+    const packBItems = Array.from({ length: 50 }, (_, i) => ({
+      id: `b-${i}`,
+      kind: 'type' as const,
+      prompt: `Pack B question ${i}?`,
+      answerText: 'B',
+      hint: '',
+    }))
+    const sampled = livePacksToQuizPool(
+      [
+        {
+          id: 'pa',
+          slug: 'pack-a',
+          gameId: 'quiz',
+          locale: 'hr',
+          title: 'Pack A',
+          description: '',
+          schemaVersion: 1,
+          revision: 1,
+          items: packAItems,
+          publishedAt: null,
+          updatedAt: '',
+        },
+        {
+          id: 'pb',
+          slug: 'pack-b',
+          gameId: 'quiz',
+          locale: 'hr',
+          title: 'Pack B',
+          description: '',
+          schemaVersion: 1,
+          revision: 1,
+          items: packBItems,
+          publishedAt: null,
+          updatedAt: '',
+        },
+      ],
+      'hr',
+      'hr',
+    )
+    expect(sampled.questions).toHaveLength(120)
+    const fromA = sampled.questions.filter((q) => q.topicId === 'live:pack-a')
+    const fromB = sampled.questions.filter((q) => q.topicId === 'live:pack-b')
+    expect(fromB.length).toBe(50)
+    expect(fromA.length).toBe(70)
+    warnSpy.mockRestore()
+  })
 })

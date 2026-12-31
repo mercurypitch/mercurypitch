@@ -37,10 +37,12 @@ export interface LivePacksFetchResult {
 // in a Cloudflare Workers isolate, because cancelling the originating request
 // aborts its I/O and would hang any other request awaiting that promise.
 const cacheByApi = new Map<string, CacheEntry>()
+const lastRefreshAttemptByApi = new Map<string, number>()
 
 /** Clears the isolate cache (intended for tests). */
 export function resetLivePacksCache(): void {
   cacheByApi.clear()
+  lastRefreshAttemptByApi.clear()
 }
 
 function normalizeApiBase(apiBase: string): string {
@@ -104,10 +106,16 @@ function recordFailure(
   reason: string,
 ): LivePacksFetchResult {
   console.warn(`[games-worker] live-packs upstream failed (${reason})`)
-  const fallback = prev?.packs ?? []
+  // Re-read cache after async wait so an older timeout never blanks a newer success.
+  const latest = cacheByApi.get(base)
+  if (latest !== undefined && latest.ok && latest.fetchedAt >= nowMs) {
+    return { ok: true, packs: latest.packs }
+  }
+  const source = latest ?? prev
+  const fallback = source?.packs ?? []
   cacheByApi.set(base, {
     packs: fallback,
-    etag: prev?.etag ?? null,
+    etag: source?.etag ?? null,
     fetchedAt: nowMs,
     expiresAt: nowMs + FAILURE_CACHE_TTL_MS,
     ok: false,
@@ -134,6 +142,14 @@ async function fetchFromDbWorker(
       signal: controller.signal,
     })
     if (res.status === 304 && prev !== undefined) {
+      const latest = cacheByApi.get(base)
+      if (
+        latest !== undefined &&
+        latest.ok &&
+        latest.fetchedAt > prev.fetchedAt
+      ) {
+        return { ok: true, packs: latest.packs }
+      }
       cacheByApi.set(base, {
         ...prev,
         fetchedAt: nowMs,
@@ -146,6 +162,10 @@ async function fetchFromDbWorker(
     const parsed = parseRemotePacks(await res.json())
     if (parsed === null) {
       return recordFailure(base, prev, nowMs, 'invalid payload')
+    }
+    const latest = cacheByApi.get(base)
+    if (latest !== undefined && latest.ok && latest.fetchedAt > nowMs) {
+      return { ok: true, packs: latest.packs }
     }
     cacheByApi.set(base, {
       packs: parsed,
@@ -184,6 +204,18 @@ export async function fetchLiveGamePacksResult(
     if (withinNormalTtl || withinRefreshCooldown) {
       return { ok: cached.ok, packs: cached.packs }
     }
+  }
+  if (options.forceRefresh === true) {
+    const lastAttempt = lastRefreshAttemptByApi.get(base)
+    if (
+      lastAttempt !== undefined &&
+      nowMs - lastAttempt < FORCE_REFRESH_MIN_AGE_MS
+    ) {
+      return cached !== undefined
+        ? { ok: cached.ok, packs: cached.packs }
+        : { ok: false, packs: [] }
+    }
+    lastRefreshAttemptByApi.set(base, nowMs)
   }
   const fetcher = options.fetcher ?? fetch
   return fetchFromDbWorker(base, cached, fetcher, nowMs)
@@ -231,6 +263,31 @@ export function filterLivePacks(
   )
 }
 
+/** Samples items round-robin across packs so later packs are never shut out by the session cap. */
+function roundRobinPackItems<T>(
+  packs: readonly PublicPartyGamePack[],
+  limit: number,
+  build: (
+    pack: PublicPartyGamePack,
+    raw: unknown,
+  ) => { id: string; item: T } | null,
+): T[] {
+  const out: T[] = []
+  const seen = new Set<string>()
+  const maxLen = packs.reduce((m, p) => Math.max(m, p.items.length), 0)
+  for (let idx = 0; idx < maxLen && out.length < limit; idx += 1) {
+    for (const pack of packs) {
+      if (out.length >= limit) break
+      if (idx >= pack.items.length) continue
+      const built = build(pack, pack.items[idx])
+      if (built === null || seen.has(built.id)) continue
+      seen.add(built.id)
+      out.push(built.item)
+    }
+  }
+  return out
+}
+
 export function livePacksToQuizPool(
   packs: readonly PublicPartyGamePack[],
   contentPack: GamesLocale,
@@ -240,23 +297,18 @@ export function livePacksToQuizPool(
     gameId: 'quiz',
     locale: contentPack,
   })
-  const questions: QuizQuestion[] = []
   const topicNames: Record<string, string> = {}
-  const seen = new Set<string>()
-  for (const pack of matching) {
-    if (questions.length >= MAX_LIVE_SESSION_ITEMS) break
-    const topicId = `live:${pack.slug}`
-    topicNames[topicId] = pack.title
-    for (const raw of pack.items) {
-      if (questions.length >= MAX_LIVE_SESSION_ITEMS) break
-      const qItem = raw as PartyPackQuizItem
-      const q = customToQuestion(qItem as CustomQuizQuestion, locale)
+  const questions = roundRobinPackItems(
+    matching,
+    MAX_LIVE_SESSION_ITEMS,
+    (pack, raw) => {
+      const topicId = `live:${pack.slug}`
+      topicNames[topicId] = pack.title
+      const q = customToQuestion(raw as CustomQuizQuestion, locale)
       const uniqueId = `live:${pack.slug}:${q.id}`
-      if (seen.has(uniqueId)) continue
-      seen.add(uniqueId)
-      questions.push({ ...q, id: uniqueId, topicId })
-    }
-  }
+      return { id: uniqueId, item: { ...q, id: uniqueId, topicId } }
+    },
+  )
   return { questions, topicNames }
 }
 
@@ -298,22 +350,17 @@ export function livePacksToDebatePool(
     locale: contentPack,
   })
   const defaults = defaultDebateHintsFor(locale)
-  const out: { prompt: DebatePrompt; topicName: string }[] = []
-  const seen = new Set<string>()
-  for (const pack of matching) {
-    if (out.length >= MAX_LIVE_SESSION_ITEMS) break
+  return roundRobinPackItems(matching, MAX_LIVE_SESSION_ITEMS, (pack, raw) => {
     const topicId = `live:${pack.slug}`
-    for (const raw of pack.items) {
-      if (out.length >= MAX_LIVE_SESSION_ITEMS) break
-      const item = raw as PartyPackDebateItem
-      const uniqueId = `live:${pack.slug}:${item.id}`
-      if (seen.has(uniqueId)) continue
-      seen.add(uniqueId)
-      const hintsA =
-        item.hintsA && item.hintsA.length > 0 ? item.hintsA : defaults.hintsA
-      const hintsB =
-        item.hintsB && item.hintsB.length > 0 ? item.hintsB : defaults.hintsB
-      out.push({
+    const item = raw as PartyPackDebateItem
+    const uniqueId = `live:${pack.slug}:${item.id}`
+    const hintsA =
+      item.hintsA && item.hintsA.length > 0 ? item.hintsA : defaults.hintsA
+    const hintsB =
+      item.hintsB && item.hintsB.length > 0 ? item.hintsB : defaults.hintsB
+    return {
+      id: uniqueId,
+      item: {
         prompt: {
           id: uniqueId,
           topicId,
@@ -324,10 +371,9 @@ export function livePacksToDebatePool(
           hintsB,
         },
         topicName: pack.title,
-      })
+      },
     }
-  }
-  return out
+  })
 }
 
 export function roomNeedsLivePacks(room: {

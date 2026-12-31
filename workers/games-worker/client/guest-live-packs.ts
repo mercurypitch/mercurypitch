@@ -23,7 +23,7 @@ export function setOfficialPacksUpdateHandler(fn: () => void): void {
 
 export function refreshOfficialPacks(force = false): void {
   if (loadState === 'loading') return
-  if (loadState === 'ready' && !force) return
+  if ((loadState === 'ready' || loadState === 'error') && !force) return
   loadState = 'loading'
   const url = force
     ? '/api/games/live-packs?refresh=1'

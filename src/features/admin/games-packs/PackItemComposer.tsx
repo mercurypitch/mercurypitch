@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { createEffect, createSignal, For, on, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, PartyPackQuizKind, } from '@/lib/party-game-packs'
 import { computeEstimateBounds } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
@@ -26,6 +26,8 @@ export interface PackItemComposerProps {
   onCommit: (item: PartyPackItem) => boolean
   onCancelEdit: () => void
   onComposerDirtyChange?: (dirty: boolean) => void
+  /** Fired whenever the user edits any composer input (guards in-flight refreshes). */
+  onComposerEdit?: () => void
 }
 
 let localItemSeq = 0
@@ -95,52 +97,56 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     setFieldError(null)
   }
 
+  // Memoize primitive key so Solid compares by `===`: recreating props.editingItem
+  // with the same id (on Save, Publish, Move, or Remove of another entry) will NOT
+  // rerun this effect and wipe unsaved text being typed.
+  const editingKey = createMemo(
+    () => `${props.draftKey}:${props.gameId}:${props.editingItem?.id ?? ''}`,
+  )
+
   createEffect(
-    on(
-      () =>
-        [props.draftKey, props.gameId, props.editingItem?.id ?? null] as const,
-      ([_draftKey, gameId]) => {
-        const item = props.editingItem
-        if (item === null) {
-          resetFields()
-          return
-        }
-        setFieldError(null)
-        if (gameId === 'quiz') {
-          const q = item as PartyPackQuizItem
-          setQuizKind(q.kind)
-          setPrompt(q.prompt)
-          const padded = [
-            q.options?.[0] ?? '',
-            q.options?.[1] ?? '',
-            q.options?.[2] ?? '',
-            q.options?.[3] ?? '',
-          ]
-          setOptions(padded)
-          setCorrectIndex(q.correctIndex ?? 0)
-          setAnswerText(q.answerText ?? '')
-          setEstAnswer(q.answer !== undefined ? String(q.answer) : '')
-          setEstUnit(q.unit ?? '')
-          setEstMin(q.min !== undefined ? String(q.min) : '')
-          setEstMax(q.max !== undefined ? String(q.max) : '')
-          setHint(q.hint ?? '')
-          setExplanation(q.explanation ?? '')
-          setShowQuizExtras(
-            (q.hint ?? '').trim() !== '' || (q.explanation ?? '').trim() !== '',
-          )
-        } else {
-          const d = item as PartyPackDebateItem
-          setStatement(d.statement)
-          setStanceA(d.stanceA)
-          setStanceB(d.stanceB)
-          setHintsA((d.hintsA ?? []).join('\n'))
-          setHintsB((d.hintsB ?? []).join('\n'))
-          setShowDebateHints(
-            (d.hintsA?.length ?? 0) > 0 || (d.hintsB?.length ?? 0) > 0,
-          )
-        }
-      },
-    ),
+    on(editingKey, () => {
+      const item = props.editingItem
+      const gameId = props.gameId
+      if (item === null) {
+        resetFields()
+        return
+      }
+      setFieldError(null)
+      if (gameId === 'quiz') {
+        const q = item as PartyPackQuizItem
+        setQuizKind(q.kind)
+        setPrompt(q.prompt)
+        const padded = [
+          q.options?.[0] ?? '',
+          q.options?.[1] ?? '',
+          q.options?.[2] ?? '',
+          q.options?.[3] ?? '',
+        ]
+        setOptions(padded)
+        setCorrectIndex(q.correctIndex ?? 0)
+        setAnswerText(q.answerText ?? '')
+        setEstAnswer(q.answer !== undefined ? String(q.answer) : '')
+        setEstUnit(q.unit ?? '')
+        setEstMin(q.min !== undefined ? String(q.min) : '')
+        setEstMax(q.max !== undefined ? String(q.max) : '')
+        setHint(q.hint ?? '')
+        setExplanation(q.explanation ?? '')
+        setShowQuizExtras(
+          (q.hint ?? '').trim() !== '' || (q.explanation ?? '').trim() !== '',
+        )
+      } else {
+        const d = item as PartyPackDebateItem
+        setStatement(d.statement)
+        setStanceA(d.stanceA)
+        setStanceB(d.stanceB)
+        setHintsA((d.hintsA ?? []).join('\n'))
+        setHintsB((d.hintsB ?? []).join('\n'))
+        setShowDebateHints(
+          (d.hintsA?.length ?? 0) > 0 || (d.hintsB?.length ?? 0) > 0,
+        )
+      }
+    }),
   )
 
   createEffect(() => {
@@ -342,7 +348,12 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     quizKind() === 'two_lies' ? [0, 1, 2] : [0, 1, 2, 3]
 
   return (
-    <form class={styles.composer} onSubmit={submit} novalidate>
+    <form
+      class={styles.composer}
+      onSubmit={submit}
+      onInput={() => props.onComposerEdit?.()}
+      novalidate
+    >
       <div class={styles.composerHead}>
         <h4>
           {props.editingIndex !== null
