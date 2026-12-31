@@ -627,12 +627,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 20px 24px calc(16px + var(--pushed-bottom, 0px));
-  background: linear-gradient(
-    180deg,
-    rgb(5 8 26 / 0%),
-    rgb(5 8 26 / 92%) 22%,
-    #05081a
-  );
+  /* Solid behind the buttons: the outlined one shows its ground, and the
+     names in the list under it would shine through anything less. */
+  background: linear-gradient(180deg, rgb(5 8 26 / 0%), #05081a 22%);
 }
 
 /* A note over the buttons (the board's yes, the last take being saved)

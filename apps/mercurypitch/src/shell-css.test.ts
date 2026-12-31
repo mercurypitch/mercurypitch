@@ -484,9 +484,11 @@ describe("the Legend's room on a small phone", () => {
         LEGEND,
       ) ?? '',
     )
-    const stop = /92%\) (\d+)%/u.exec(
+    // The last stop has no alpha, so nothing under the dock shows from there.
+    const stop = /, #05081a (\d+)%\)$/u.exec(
       declaration(dock, 'background', LEGEND) ?? '',
     )
+    expect(stop).not.toBeNull()
     // Under the note's top: its line, the buttons, the line under them, the
     // gaps between and the dock's foot, as on a phone.
     const below = 17 + 12 + 52 + 12 + 36 + 16
