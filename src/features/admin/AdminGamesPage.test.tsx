@@ -308,4 +308,238 @@ describe('AdminGamesPage', () => {
     expect(dirtyStates[dirtyStates.length - 1]).toBe(true)
     expect(questionBox.value).toBe('Edited second question in progress')
   })
+
+  it('does not mark pack dirty when re-clicking active locale and supports radiogroup arrow keys', async () => {
+    const store: PartyGamePack[] = [structuredClone(INITIAL_PACK)]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        return new Response(JSON.stringify({ packs: store }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }),
+    )
+
+    const dirtyStates: boolean[] = []
+    render(() => (
+      <AdminGamesPage
+        adminKey="test-admin-key"
+        onDirtyChange={(d) => dirtyStates.push(d)}
+      />
+    ))
+    await screen.findByDisplayValue('Zagreb Trivia')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
+
+    // Re-clicking active HR locale must NOT dirty the pack
+    const hrRadio = screen.getByRole('radio', { name: 'HR' })
+    await fireEvent.click(hrRadio)
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
+    expect(dirtyStates[dirtyStates.length - 1]).toBe(false)
+
+    // ArrowRight switches locale to EN, moves focus, and marks dirty
+    hrRadio.focus()
+    await fireEvent.keyDown(hrRadio, { key: 'ArrowRight' })
+    const enRadio = screen.getByRole('radio', { name: 'EN' })
+    expect(enRadio).toHaveAttribute('aria-checked', 'true')
+    expect(document.activeElement).toBe(enRadio)
+    expect(
+      screen.getByRole('button', { name: 'Save changes' }),
+    ).toBeInTheDocument()
+
+    // ArrowRight on Question format moves from Multiple choice to Type answer
+    const choiceRadio = screen.getByRole('radio', { name: 'Multiple choice' })
+    choiceRadio.focus()
+    await fireEvent.keyDown(choiceRadio, { key: 'ArrowRight' })
+    const typeRadio = screen.getByRole('radio', { name: 'Type answer' })
+    expect(typeRadio).toHaveAttribute('aria-checked', 'true')
+    expect(document.activeElement).toBe(typeRadio)
+  })
+
+  it('clears stale Saved banner on invalid pack title, binds aria-invalid/describedby, and focuses failing field', async () => {
+    const store: PartyGamePack[] = [structuredClone(INITIAL_PACK)]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input.toString()
+        const method = init?.method ?? 'GET'
+        if (url.endsWith('/api/admin/game-packs') && method === 'GET') {
+          return new Response(JSON.stringify({ packs: store }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        if (url.endsWith('/api/admin/game-packs/pack-1') && method === 'PUT') {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<
+            string,
+            unknown
+          >
+          store[0] = {
+            ...store[0]!,
+            title: String(body.title),
+            revision: store[0]!.revision + 1,
+          }
+          return new Response(JSON.stringify({ pack: store[0] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        return new Response(JSON.stringify({ error: 'Not found' }), {
+          status: 404,
+        })
+      }),
+    )
+
+    render(() => <AdminGamesPage adminKey="test-admin-key" />)
+    const titleInput = (await screen.findByDisplayValue(
+      'Zagreb Trivia',
+    )) as HTMLInputElement
+
+    // Save once to display the green "Saved" banner
+    await fireEvent.input(titleInput, { target: { value: 'Zagreb Trivia 2' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await screen.findByText(/Saved "Zagreb Trivia 2"/)
+
+    // Short title clears the stale green banner, sets aria attributes, and focuses title
+    await fireEvent.input(titleInput, { target: { value: 'A' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(
+      screen.queryByText(/Saved "Zagreb Trivia 2"/),
+    ).not.toBeInTheDocument()
+    const errEl = screen.getByText('Pack title must be at least 2 characters.')
+    expect(errEl).toBeInTheDocument()
+    expect(titleInput).toHaveAttribute('aria-invalid', 'true')
+    expect(titleInput).toHaveAttribute(
+      'aria-describedby',
+      'admin-pack-title-err',
+    )
+    await Promise.resolve()
+    expect(document.activeElement).toBe(titleInput)
+  })
+
+  it('supports optional LineForm drawers and estimate range validation with field error binding', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        return new Response(JSON.stringify({ packs: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }),
+    )
+
+    render(() => <AdminGamesPage adminKey="test-admin-key" />)
+    await screen.findByText(/No packs yet/)
+    await fireEvent.click(screen.getByRole('button', { name: '+ Quiz' }))
+
+    // Collapsible notes chip and separate hint/explanation drawers
+    await fireEvent.click(screen.getByRole('button', { name: '+ Add notes' }))
+    expect(screen.getByLabelText('Description')).toBeInTheDocument()
+    await fireEvent.click(screen.getByRole('button', { name: '+ Add hint' }))
+    expect(screen.getByLabelText('Hint')).toBeInTheDocument()
+    await fireEvent.click(
+      screen.getByRole('button', { name: '+ Add explanation' }),
+    )
+    expect(screen.getByLabelText('Explanation')).toBeInTheDocument()
+
+    // Estimate range validation binds aria-invalid/describedby and focuses Max
+    await fireEvent.click(screen.getByRole('radio', { name: 'Estimate' }))
+    await fireEvent.input(screen.getByLabelText('Question'), {
+      target: { value: 'Year Croatia joined the EU?' },
+    })
+    await fireEvent.input(screen.getByLabelText('Target number'), {
+      target: { value: '2013' },
+    })
+    const maxInput = screen.getByLabelText('Max') as HTMLInputElement
+    await fireEvent.input(maxInput, { target: { value: '2000' } })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(
+      screen.getByText('Max cannot be lower than the target number.'),
+    ).toBeInTheDocument()
+    expect(maxInput).toHaveAttribute('aria-invalid', 'true')
+    expect(maxInput).toHaveAttribute(
+      'aria-describedby',
+      'admin-pack-estimate-range-err',
+    )
+    await Promise.resolve()
+    expect(document.activeElement).toBe(maxInput)
+
+    // Fix Max and commit Estimate entry
+    await fireEvent.input(maxInput, { target: { value: '2025' } })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(screen.getByText('Entries (1 / 100)')).toBeInTheDocument()
+  })
+
+  it('creates and edits debate entries with multi-line hints', async () => {
+    const debatePack: PartyGamePack = {
+      ...structuredClone(INITIAL_PACK),
+      id: 'pack-debate-1',
+      slug: 'debate-night',
+      gameId: 'debate',
+      title: 'Debate Night',
+      description: '',
+      items: [
+        {
+          id: 'd1',
+          statement: 'Pineapple belongs on pizza.',
+          stanceA: 'Pro pineapple',
+          stanceB: 'Ban it',
+          hintsA: ['Sweet and savory', 'Classic Hawaiian', 'Chef approved'],
+          hintsB: ['Ruins the crust', 'Traditionalists agree', 'Soggy slices'],
+        },
+      ],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        return new Response(JSON.stringify({ packs: [debatePack] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }),
+    )
+
+    render(() => <AdminGamesPage adminKey="test-admin-key" />)
+    await screen.findByDisplayValue('Debate Night')
+
+    // Edit existing debate entry: hints drawer opens automatically with all 3 lines
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const stmtInput = screen.getByLabelText(
+      'Debate statement',
+    ) as HTMLTextAreaElement
+    const hintsAInput = screen.getByLabelText(
+      'Hints A (one per line)',
+    ) as HTMLTextAreaElement
+    expect(stmtInput.value).toBe('Pineapple belongs on pizza.')
+    expect(hintsAInput.value).toBe(
+      'Sweet and savory\nClassic Hawaiian\nChef approved',
+    )
+
+    await fireEvent.input(stmtInput, {
+      target: { value: 'Pineapple definitely belongs on pizza.' },
+    })
+    await fireEvent.click(screen.getByRole('button', { name: 'Update entry' }))
+    expect(
+      screen.getByText('Pineapple definitely belongs on pizza.'),
+    ).toBeInTheDocument()
+
+    // Add a second debate entry via + Add debate hints chip
+    await fireEvent.input(screen.getByLabelText('Debate statement'), {
+      target: { value: 'Cats make better coworkers than dogs.' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: '+ Add debate hints' }),
+    )
+    await fireEvent.input(screen.getByLabelText('Hints A (one per line)'), {
+      target: { value: 'Quiet during calls' },
+    })
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Add entry to pack' }),
+    )
+    expect(screen.getByText('Entries (2 / 100)')).toBeInTheDocument()
+  })
 })

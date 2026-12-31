@@ -1,0 +1,467 @@
+/* TokenCircles LineForm primitives — orbital vertical wire, circle icon nodes,
+   borderless underline inputs, circular A-D pickers, and dashed optional chips. */
+
+.lfTrack {
+  display: flex;
+  margin-bottom: 16px;
+  padding: 3px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--bg-primary, #0c1017) 70%,
+    var(--bg-card, #131a26)
+  );
+}
+
+.lfSeg {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, #b9c4d4);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.lfSeg:hover:not(.lfSegActive) {
+  color: var(--text-primary, #f4f7fb);
+}
+
+.lfSegActive {
+  background: var(--accent, #f0a848);
+  color: var(--on-accent, #11151d);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.lfPath {
+  position: relative;
+}
+
+.lfLine {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding-bottom: 14px;
+}
+
+.lfLine:last-child {
+  padding-bottom: 4px;
+}
+
+.lfWire {
+  position: absolute;
+  top: 38px;
+  bottom: -4px;
+  left: 16px;
+  width: 2px;
+  background: var(--border, rgba(255, 255, 255, 0.12));
+  pointer-events: none;
+}
+
+.lfWire i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent, #f0a848);
+  transform: scaleY(0);
+  transform-origin: 0 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lfLineAnswered > .lfWire i {
+  transform: scaleY(1);
+}
+
+.lfLine:last-child > .lfWire {
+  display: none;
+}
+
+.lfMark {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 3px;
+  margin-right: 14px;
+  border: 1.5px solid var(--border, rgba(255, 255, 255, 0.22));
+  border-radius: 50%;
+  background: var(--bg-primary, #0c1017);
+  color: var(--text-secondary, #b9c4d4);
+  transition:
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.lfLineAnswered > .lfMark {
+  border-color: var(--accent, #f0a848);
+  color: var(--text-primary, #f4f7fb);
+}
+
+.lfLine:focus-within > .lfMark {
+  border-color: var(--accent, #f0a848);
+  color: var(--accent, #f0a848);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--accent, #f0a848) 18%, transparent);
+}
+
+.lfLine.lfLineWrong > .lfMark,
+.lfLine.lfLineWrong:focus-within > .lfMark {
+  border-color: var(--status-danger-fg, #f85149);
+  color: var(--status-danger-fg, #f85149);
+  box-shadow: 0 0 0 3px rgba(248, 81, 73, 0.22);
+}
+
+.lfContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.lfRow {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  transition: border-color 160ms ease;
+}
+
+.lfTitleRow {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+.lfTitleRow .lfTag {
+  padding-top: 10px;
+}
+
+.lfLine:focus-within .lfRow,
+.lfSlot:focus-within {
+  border-bottom-color: var(--accent, #f0a848);
+}
+
+.lfLine.lfLineWrong .lfRow,
+.lfLine.lfLineWrong:focus-within .lfRow,
+.lfLine.lfLineWrong .lfSlotMain,
+.lfLine.lfLineWrong .lfSlot:focus-within,
+.lfLine.lfLineWrong .lfOptRow:focus-within {
+  border-bottom-color: var(--status-danger-fg, #f85149);
+}
+
+.lfInput,
+.lfTextarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary, #f4f7fb);
+  font: inherit;
+  font-size: 0.96rem;
+  line-height: 1.4;
+  outline: 0;
+}
+
+.lfInput::placeholder,
+.lfTextarea::placeholder {
+  color: var(--text-muted, #7d8a9c);
+}
+
+.lfTextarea {
+  resize: none;
+  overflow: hidden;
+  min-height: 36px;
+}
+
+.lfTitleInput {
+  font-size: 1.14rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.lfNum {
+  font-variant-numeric: tabular-nums;
+}
+
+.lfTag {
+  flex: none;
+  margin-left: 10px;
+  color: var(--text-muted, #7d8a9c);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(4px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+  pointer-events: none;
+}
+
+.lfLineAnswered .lfTag,
+.lfLine:focus-within .lfTag {
+  opacity: 1;
+  transform: none;
+}
+
+.lfTwin {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.lfSlot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  transition: border-color 160ms ease;
+}
+
+.lfSlotMain {
+  flex: 1;
+}
+
+.lfSlotSide {
+  flex: 0.65;
+}
+
+.lfOptsHead {
+  padding-top: 8px;
+  margin-bottom: 5px;
+  color: var(--text-secondary, #b9c4d4);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.lfOpts {
+  display: flex;
+  flex-direction: column;
+}
+
+.lfOptRow {
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  transition: border-color 150ms ease;
+}
+
+.lfOptRow:focus-within {
+  border-bottom-color: var(--accent, #f0a848);
+}
+
+.lfOptPick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  border: 1.5px solid var(--border, rgba(255, 255, 255, 0.24));
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary, #b9c4d4);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+.lfOptPick:hover {
+  border-color: var(--accent, #f0a848);
+  color: var(--text-primary, #f4f7fb);
+}
+
+.lfOptPick:active {
+  transform: scale(0.94);
+}
+
+.lfOptRowCorrect .lfOptPick {
+  border-color: var(--accent, #f0a848);
+  background: var(--accent, #f0a848);
+  color: var(--on-accent, #11151d);
+}
+
+.lfOptBadge {
+  flex: none;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #f0a848) 16%, transparent);
+  color: var(--accent-text, var(--accent, #f0a848));
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+  pointer-events: none;
+}
+
+.lfOptRowCorrect .lfOptBadge {
+  opacity: 1;
+  transform: none;
+}
+
+.lfError {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--status-danger-fg, #f85149);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.38;
+  animation: lf-open 160ms ease;
+}
+
+.lfErrIc {
+  flex: none;
+  margin-top: 2px;
+}
+
+.lfMore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 4px 48px;
+}
+
+.lfChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px dashed var(--border, rgba(255, 255, 255, 0.24));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, #b9c4d4);
+  font: inherit;
+  font-size: 0.81rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.lfChip:hover {
+  border-color: var(--accent, #f0a848);
+  background: color-mix(in srgb, var(--accent, #f0a848) 12%, transparent);
+  color: var(--text-primary, #f4f7fb);
+}
+
+.lfChipCompact {
+  min-height: 28px;
+  padding: 0 11px;
+  font-size: 0.76rem;
+}
+
+.lfReveal {
+  animation: lf-open 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes lf-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lfWordBtn {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary, #b9c4d4);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.lfWordBtn:hover {
+  color: var(--text-primary, #f4f7fb);
+}
+
+@container (max-width: 640px) {
+  .lfTrack {
+    flex-wrap: wrap;
+    border-radius: 18px;
+  }
+
+  .lfSeg {
+    flex: 1 0 48%;
+    font-size: 0.78rem;
+  }
+
+  .lfTwin {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lfMore {
+    padding-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .lfSeg,
+  .lfChip,
+  .lfChipCompact,
+  .lfWordBtn {
+    min-height: 44px;
+  }
+
+  .lfOptPick {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lfError,
+  .lfReveal {
+    animation: none;
+  }
+
+  .lfWire i,
+  .lfMark,
+  .lfTag,
+  .lfOptBadge,
+  .lfSeg {
+    transition: none;
+  }
+}

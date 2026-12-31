@@ -1,9 +1,10 @@
 // ============================================================
-// PackItemsList — reorderable entries table for Quiz & Debate packs
+// PackItemsList — reorderable entries list matching LineForm aesthetic
 // ============================================================
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { ChevronDown, ChevronUp } from '@/components/icons'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 
@@ -19,10 +20,10 @@ export interface PackItemsListProps {
 }
 
 function kindBadge(item: PartyPackQuizItem): string {
-  if (item.kind === 'type') return 'Type'
-  if (item.kind === 'two_lies') return '2 Lies'
+  if (item.kind === 'type') return 'Type answer'
+  if (item.kind === 'two_lies') return '2 Lies & 1 Truth'
   if (item.kind === 'estimate') return 'Estimate'
-  return 'Choice'
+  return 'Multiple choice'
 }
 
 function summarizeItem(
@@ -33,13 +34,13 @@ function summarizeItem(
   if (gameId === 'debate') {
     const d = item as PartyPackDebateItem
     return {
-      badge: `#${index + 1} · Debate`,
+      badge: `${index + 1}. Debate`,
       title: d.statement,
       detail: `${d.stanceA} / ${d.stanceB}`,
     }
   }
   const q = item as PartyPackQuizItem
-  const badge = `#${index + 1} · ${kindBadge(q)}`
+  const badge = `${index + 1}. ${kindBadge(q)}`
   if (q.kind === 'type') {
     return { badge, title: q.prompt, detail: `Answer: ${q.answerText ?? ''}` }
   }
@@ -66,7 +67,7 @@ export function PackItemsList(props: PackItemsListProps): JSX.Element {
       when={props.items.length > 0}
       fallback={
         <p class={styles.emptyItems}>
-          No entries yet. Add your first question or debate prompt above, or
+          No entries yet. Write your first question or debate prompt above, or
           import a JSON pack.
         </p>
       }
@@ -90,21 +91,21 @@ export function PackItemsList(props: PackItemsListProps): JSX.Element {
                 <div class={styles.itemActions}>
                   <button
                     type="button"
-                    class={styles.miniButton}
+                    class={`${styles.miniButton} ${styles.miniIconButton}`}
                     disabled={index() === 0}
                     aria-label="Move entry up"
                     onClick={() => props.onMove(index(), -1)}
                   >
-                    Up
+                    <ChevronUp />
                   </button>
                   <button
                     type="button"
-                    class={styles.miniButton}
+                    class={`${styles.miniButton} ${styles.miniIconButton}`}
                     disabled={index() === props.items.length - 1}
                     aria-label="Move entry down"
                     onClick={() => props.onMove(index(), 1)}
                   >
-                    Down
+                    <ChevronDown size={14} />
                   </button>
                   <button
                     type="button"

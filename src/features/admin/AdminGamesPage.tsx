@@ -14,6 +14,7 @@ import { MAX_PARTY_PACK_ITEMS, normalizePackSlug, parsePartyPackImportJson, PART
 import { useConfirm } from '@/lib/use-confirm'
 import styles from './AdminGamesPage.module.css'
 import { createAdminGamePack, deleteAdminGamePack, fetchAdminGamePacks, gamePacksEnvironment, publishAdminGamePack, updateAdminGamePack, } from './games-packs/games-packs-client'
+import { focusFieldById } from './games-packs/LineFormLine'
 import type { PackDraft } from './games-packs/pack-draft'
 import { blankDraft, draftToWriteInput, packToDraft, triggerJsonDownload, } from './games-packs/pack-draft'
 import { PackItemComposer } from './games-packs/PackItemComposer'
@@ -41,6 +42,9 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
   const [editingIndex, setEditingIndex] = createSignal<number | null>(null)
   const [dirty, setDirty] = createSignal(false)
   const [composerDirty, setComposerDirty] = createSignal(false)
+  const [titleError, setTitleError] = createSignal<string | undefined>(
+    undefined,
+  )
   const [banner, setBanner] = createSignal<{
     tone: 'ok' | 'error'
     text: string
@@ -74,6 +78,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     setDraft(next)
     setEditingIndex(null)
     setComposerDirty(false)
+    setTitleError(undefined)
     setDirty(nextDirty)
     setDraftKey((k) => k + 1)
   }
@@ -186,17 +191,16 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
   const savePack = async (): Promise<PartyGamePack | null> => {
     const current = draft()
     if (current === null) return null
+    setBanner(null)
     if (current.title.trim().length < 2) {
-      setBanner({
-        tone: 'error',
-        text: 'Pack title must be at least 2 characters.',
-      })
+      setTitleError('Pack title must be at least 2 characters.')
+      queueMicrotask(() => focusFieldById('admin-pack-title'))
       return null
     }
+    setTitleError(undefined)
     const reqDraftKey = draftKey()
     const reqEpoch = editEpoch
     setSaving(true)
-    setBanner(null)
     const input = draftToWriteInput(current)
     const res =
       current.id === null
@@ -467,32 +471,24 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
 
   return (
     <div class={styles.page} data-testid="admin-games-packs">
-      <div class={styles.intro}>
-        <p>
-          Author or import Kviz na Eks and Bez Filtera packs here, keep them in
-          draft while editing, and publish live when ready. Any game worker
-          supporting the pack schema version fetches published packs
-          automatically with no app deploy.
-        </p>
-        <div class={styles.statusRow}>
-          <span
-            class={styles.environment}
-            data-tone={environment().kind === 'production' ? 'prod' : 'other'}
-          >
-            {environment().label}
-          </span>
-          <span class={styles.schemaBadge}>
-            Current client schema: v{PARTY_GAME_PACKS_SCHEMA_VERSION}
-          </span>
-          <button
-            type="button"
-            class={styles.subtleButton}
-            disabled={loading()}
-            onClick={requestRefresh}
-          >
-            {loading() ? 'Refreshing...' : 'Refresh packs'}
-          </button>
-        </div>
+      <div class={styles.statusRow}>
+        <span
+          class={styles.environment}
+          data-tone={environment().kind === 'production' ? 'prod' : 'other'}
+        >
+          {environment().label}
+        </span>
+        <span class={styles.schemaBadge}>
+          Current client schema: v{PARTY_GAME_PACKS_SCHEMA_VERSION}
+        </span>
+        <button
+          type="button"
+          class={styles.subtleButton}
+          disabled={loading()}
+          onClick={requestRefresh}
+        >
+          {loading() ? 'Refreshing...' : 'Refresh packs'}
+        </button>
       </div>
 
       <Show when={banner()}>
@@ -516,39 +512,28 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
 
       <div class={styles.layout}>
         <aside class={styles.rail} aria-label="Party game packs">
-          <div class={styles.railActions}>
-            <button
-              type="button"
-              class={styles.primaryButton}
-              onClick={() => createNew('quiz')}
-            >
-              + Quiz pack
-            </button>
-            <button
-              type="button"
-              class={styles.secondaryButton}
-              onClick={() => createNew('debate')}
-            >
-              + Debate pack
-            </button>
+          <div class={styles.railHead}>
+            <h3>Packs</h3>
+            <div class={styles.railActions}>
+              <button
+                type="button"
+                class={styles.secondaryButton}
+                onClick={() => createNew('quiz')}
+              >
+                + Quiz
+              </button>
+              <button
+                type="button"
+                class={styles.secondaryButton}
+                onClick={() => createNew('debate')}
+              >
+                + Debate
+              </button>
+            </div>
           </div>
 
-          <label class={styles.importLabel}>
-            Import JSON pack
-            <input
-              type="file"
-              accept=".json,application/json"
-              class={styles.hiddenInput}
-              onChange={(e) => {
-                const file = e.currentTarget.files?.[0]
-                e.currentTarget.value = ''
-                if (file) void handleImportFile(file)
-              }}
-            />
-          </label>
-
           <div
-            class={styles.filterRow}
+            class={styles.filterTrack}
             role="group"
             aria-label="Filter packs by game"
           >
@@ -564,9 +549,10 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
               {(tab) => (
                 <button
                   type="button"
-                  class={styles.filterButton}
+                  aria-pressed={filterGame() === tab.id}
+                  class={styles.filterSeg}
                   classList={{
-                    [styles.filterButtonActive]: filterGame() === tab.id,
+                    [styles.filterSegActive]: filterGame() === tab.id,
                   }}
                   onClick={() => setFilterGame(tab.id)}
                 >
@@ -624,13 +610,29 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
               </ul>
             </Show>
           </Show>
+
+          <div class={styles.importBox}>
+            <label class={styles.importLabel}>
+              Import JSON pack
+              <input
+                type="file"
+                accept=".json,application/json"
+                class={styles.hiddenInput}
+                onChange={(e) => {
+                  const file = e.currentTarget.files?.[0]
+                  e.currentTarget.value = ''
+                  if (file) void handleImportFile(file)
+                }}
+              />
+            </label>
+          </div>
         </aside>
 
-        <section class={styles.workspace} aria-label="Pack editor">
+        <section class={styles.editorSurface} aria-label="Pack editor">
           <Show
             when={draft()}
             fallback={
-              <div class={styles.panel}>
+              <div class={styles.emptyWorkspaceWrap}>
                 <p class={styles.emptyWorkspace}>
                   Select a pack on the left, create a new Quiz or Debate pack,
                   or import a JSON collection file.
@@ -641,6 +643,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
             {(current) => (
               <>
                 <PackMetaPanel
+                  draftKey={draftKey()}
                   meta={{
                     id: current().id,
                     gameId: current().gameId,
@@ -656,13 +659,15 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   }}
                   dirty={dirty()}
                   saving={saving()}
-                  onTitleChange={(title, autoSlug) =>
+                  titleError={titleError()}
+                  onTitleChange={(title, autoSlug) => {
+                    setTitleError(undefined)
                     patchDraft((prev) => ({
                       ...prev,
                       title,
                       slug: prev.slugManuallyEdited ? prev.slug : autoSlug,
                     }))
-                  }
+                  }}
                   onSlugChange={(slug) =>
                     patchDraft((prev) => ({
                       ...prev,
@@ -673,9 +678,11 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   onDescriptionChange={(description) =>
                     patchDraft((prev) => ({ ...prev, description }))
                   }
-                  onLocaleChange={(locale) =>
-                    patchDraft((prev) => ({ ...prev, locale }))
-                  }
+                  onLocaleChange={(locale) => {
+                    if (locale !== current().locale) {
+                      patchDraft((prev) => ({ ...prev, locale }))
+                    }
+                  }}
                   onSchemaVersionChange={(schemaVersion) =>
                     patchDraft((prev) => ({ ...prev, schemaVersion }))
                   }
@@ -698,14 +705,12 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   }}
                 />
 
-                <div class={styles.panel}>
-                  <div class={styles.panelHead}>
-                    <div class={styles.panelTitleRow}>
-                      <h3>
-                        Entries ({current().items.length} /{' '}
-                        {MAX_PARTY_PACK_ITEMS})
-                      </h3>
-                    </div>
+                <div class={styles.itemsSection}>
+                  <div class={styles.itemsHead}>
+                    <h3>
+                      Entries ({current().items.length} / {MAX_PARTY_PACK_ITEMS}
+                      )
+                    </h3>
                   </div>
                   <PackItemsList
                     gameId={current().gameId}
