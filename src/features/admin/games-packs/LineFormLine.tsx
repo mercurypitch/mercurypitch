@@ -5,7 +5,7 @@
 // SolidJS counterpart to /games/collections' TokenCircles LineForm primitives:
 //   - 34px circular icon nodes linked by an animated vertical wire
 //   - :focus-within lighting up the active node and underline
-//   - Field-scoped inline errors with crisp icon glyph
+//   - Field-scoped inline errors with crisp icon glyph and aria-describedby id
 
 import type { JSX } from 'solid-js'
 import { Match, Show, Switch } from 'solid-js'
@@ -25,13 +25,52 @@ export function autoSizeTextarea(el: HTMLTextAreaElement): void {
   el.style.height = `${Math.max(36, el.scrollHeight)}px`
 }
 
+export function syncAllTextareas(root: ParentNode | undefined): void {
+  if (root === undefined) return
+  const areas = root.querySelectorAll<HTMLTextAreaElement>('textarea')
+  for (let i = 0; i < areas.length; i += 1) {
+    const area = areas[i]
+    if (area !== undefined) autoSizeTextarea(area)
+  }
+}
+
 export function focusFieldById(id: string): void {
   const el = document.getElementById(id)
   if (el === null) return
-  el.focus()
   if (typeof el.scrollIntoView === 'function') {
+    el.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    return
   }
+  el.focus()
+}
+
+export function handleRadioKeyDown<T extends string>(
+  event: KeyboardEvent,
+  values: readonly T[],
+  current: T,
+  onSelect: (next: T) => void,
+): void {
+  const idx = values.indexOf(current)
+  if (idx === -1) return
+  let nextIdx = -1
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    nextIdx = (idx + 1) % values.length
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    nextIdx = (idx - 1 + values.length) % values.length
+  } else if (event.key === 'Home') {
+    nextIdx = 0
+  } else if (event.key === 'End') {
+    nextIdx = values.length - 1
+  }
+  if (nextIdx === -1) return
+  event.preventDefault()
+  const nextVal = values[nextIdx]
+  if (nextVal !== undefined && nextVal !== current) onSelect(nextVal)
+  const target = event.currentTarget as HTMLElement | null
+  const group = target?.closest('[role="radiogroup"]')
+  const radios = group?.querySelectorAll<HTMLElement>('[role="radio"]')
+  radios?.[nextIdx]?.focus()
 }
 
 export function ErrorGlyph(): JSX.Element {
@@ -153,19 +192,22 @@ function NodeIcon(props: { name: LineNodeIcon }): JSX.Element {
 export interface OrbitalLineProps {
   icon: LineNodeIcon
   answered: boolean
-  wrong?: boolean
   error?: string
+  errorId?: string
   reveal?: boolean
   children: JSX.Element
 }
 
 export function OrbitalLine(props: OrbitalLineProps): JSX.Element {
+  const hasError = (): boolean =>
+    props.error !== undefined && props.error !== ''
+
   return (
     <div
       class={styles.lfLine}
       classList={{
         [styles.lfLineAnswered]: props.answered,
-        [styles.lfLineWrong]: props.wrong === true,
+        [styles.lfLineWrong]: hasError(),
         [styles.lfReveal]: props.reveal === true,
       }}
     >
@@ -177,8 +219,8 @@ export function OrbitalLine(props: OrbitalLineProps): JSX.Element {
       </span>
       <div class={styles.lfContent}>
         {props.children}
-        <Show when={props.error !== undefined && props.error !== ''}>
-          <p class={styles.lfError} role="alert">
+        <Show when={hasError()}>
+          <p id={props.errorId} class={styles.lfError} role="alert">
             <ErrorGlyph />
             <span>{props.error}</span>
           </p>

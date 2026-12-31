@@ -15,7 +15,6 @@ export interface DebateComposerFieldsProps {
   hintsB: string
   showHints: boolean
   statementError?: string
-  onStatementRef: (el: HTMLTextAreaElement) => void
   onStatementChange: (val: string) => void
   onStanceAChange: (val: string) => void
   onStanceBChange: (val: string) => void
@@ -33,12 +32,11 @@ export function DebateComposerFields(
         <OrbitalLine
           icon="question"
           answered={props.statement.trim().length >= 6}
-          wrong={props.statementError !== undefined}
           error={props.statementError}
+          errorId="admin-pack-statement-err"
         >
           <div class={`${lf.lfRow} ${lf.lfTitleRow}`}>
             <textarea
-              ref={(el) => props.onStatementRef(el)}
               id="admin-pack-statement"
               class={`${lf.lfTextarea} ${lf.lfTitleInput}`}
               rows={1}
@@ -46,6 +44,14 @@ export function DebateComposerFields(
               value={props.statement}
               placeholder="e.g. Pineapple belongs on pizza."
               aria-label="Debate statement"
+              aria-invalid={
+                props.statementError !== undefined ? 'true' : undefined
+              }
+              aria-describedby={
+                props.statementError !== undefined
+                  ? 'admin-pack-statement-err'
+                  : undefined
+              }
               onInput={(e) => {
                 props.onStatementChange(e.currentTarget.value)
                 autoSizeTextarea(e.currentTarget)
@@ -71,7 +77,7 @@ export function DebateComposerFields(
                 aria-label="Stance A (FOR)"
                 onInput={(e) => props.onStanceAChange(e.currentTarget.value)}
               />
-              <span class={lf.lfTag}>Stance A (FOR)</span>
+              <span class={lf.lfTag}>For</span>
             </div>
             <div class={lf.lfSlot}>
               <input
@@ -84,7 +90,7 @@ export function DebateComposerFields(
                 aria-label="Stance B (AGAINST)"
                 onInput={(e) => props.onStanceBChange(e.currentTarget.value)}
               />
-              <span class={lf.lfTag}>Stance B (AGAINST)</span>
+              <span class={lf.lfTag}>Against</span>
             </div>
           </div>
         </OrbitalLine>

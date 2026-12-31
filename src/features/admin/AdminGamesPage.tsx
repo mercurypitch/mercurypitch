@@ -191,6 +191,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
   const savePack = async (): Promise<PartyGamePack | null> => {
     const current = draft()
     if (current === null) return null
+    setBanner(null)
     if (current.title.trim().length < 2) {
       setTitleError('Pack title must be at least 2 characters.')
       queueMicrotask(() => focusFieldById('admin-pack-title'))
@@ -200,7 +201,6 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
     const reqDraftKey = draftKey()
     const reqEpoch = editEpoch
     setSaving(true)
-    setBanner(null)
     const input = draftToWriteInput(current)
     const res =
       current.id === null
@@ -517,14 +517,14 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
             <div class={styles.railActions}>
               <button
                 type="button"
-                class={`${styles.secondaryButton} ${styles.railActionBtn}`}
+                class={styles.secondaryButton}
                 onClick={() => createNew('quiz')}
               >
                 + Quiz
               </button>
               <button
                 type="button"
-                class={`${styles.secondaryButton} ${styles.railActionBtn}`}
+                class={styles.secondaryButton}
                 onClick={() => createNew('debate')}
               >
                 + Debate
@@ -549,6 +549,7 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
               {(tab) => (
                 <button
                   type="button"
+                  aria-pressed={filterGame() === tab.id}
                   class={styles.filterSeg}
                   classList={{
                     [styles.filterSegActive]: filterGame() === tab.id,
@@ -677,9 +678,11 @@ export function AdminGamesPage(props: AdminGamesPageProps): JSX.Element {
                   onDescriptionChange={(description) =>
                     patchDraft((prev) => ({ ...prev, description }))
                   }
-                  onLocaleChange={(locale) =>
-                    patchDraft((prev) => ({ ...prev, locale }))
-                  }
+                  onLocaleChange={(locale) => {
+                    if (locale !== current().locale) {
+                      patchDraft((prev) => ({ ...prev, locale }))
+                    }
+                  }}
                   onSchemaVersionChange={(schemaVersion) =>
                     patchDraft((prev) => ({ ...prev, schemaVersion }))
                   }

@@ -158,7 +158,8 @@
 .lfLine.lfLineWrong .lfRow,
 .lfLine.lfLineWrong:focus-within .lfRow,
 .lfLine.lfLineWrong .lfSlotMain,
-.lfLine.lfLineWrong .lfSlot:focus-within {
+.lfLine.lfLineWrong .lfSlot:focus-within,
+.lfLine.lfLineWrong .lfOptRow:focus-within {
   border-bottom-color: var(--status-danger-fg, #f85149);
 }
 
@@ -433,6 +434,20 @@
 
   .lfMore {
     padding-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .lfSeg,
+  .lfChip,
+  .lfChipCompact,
+  .lfWordBtn {
+    min-height: 44px;
+  }
+
+  .lfOptPick {
+    width: 44px;
+    height: 44px;
   }
 }
 

@@ -7,8 +7,10 @@ import { createEffect, createSignal, on, Show } from 'solid-js'
 import type { PartyPackGameId, PartyPackLocale, PartyPackStatus, } from '@/lib/party-game-packs'
 import { normalizePackSlug, PARTY_GAME_PACKS_SCHEMA_VERSION, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
-import { ErrorGlyph, focusFieldById } from './LineFormLine'
+import { ErrorGlyph, focusFieldById, handleRadioKeyDown } from './LineFormLine'
 import lf from './LineFormLine.module.css'
+
+const LOCALES: readonly PartyPackLocale[] = ['hr', 'en']
 
 export interface PackMetaValue {
   id: string | null
@@ -61,18 +63,24 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
   const showNotes = (): boolean =>
     notesOpen() || props.meta.description.trim() !== ''
 
+  const hasTitleError = (): boolean =>
+    props.titleError !== undefined && props.titleError !== ''
+
+  const pickLocale = (next: PartyPackLocale): void => {
+    if (props.meta.locale !== next) props.onLocaleChange(next)
+  }
+
   return (
     <div
       class={styles.metaHeader}
       classList={{
-        [styles.metaHeaderWrong]:
-          props.titleError !== undefined && props.titleError !== '',
+        [styles.metaHeaderWrong]: hasTitleError(),
       }}
     >
       <div class={styles.metaEyebrow}>
-        <span class={styles.metaGameTag}>
+        <h3 class={styles.metaGameTag}>
           {props.meta.gameId === 'quiz' ? 'Kviz na Eks' : 'Bez Filtera'}
-        </span>
+        </h3>
         <span class={styles.statusPill} data-status={props.meta.status}>
           {props.meta.id === null ? 'unsaved draft' : props.meta.status}
         </span>
@@ -90,6 +98,10 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
           value={props.meta.title}
           placeholder="Pack title (e.g. Friday Pub Quiz #1)"
           aria-label="Pack title"
+          aria-invalid={hasTitleError() ? 'true' : undefined}
+          aria-describedby={
+            hasTitleError() ? 'admin-pack-title-err' : undefined
+          }
           onInput={(e) => {
             const nextTitle = e.currentTarget.value
             props.onTitleChange(nextTitle, normalizePackSlug(nextTitle))
@@ -100,9 +112,13 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
             type="button"
             role="radio"
             aria-checked={props.meta.locale === 'hr'}
+            tabIndex={props.meta.locale === 'hr' ? 0 : -1}
             class={styles.langSeg}
             classList={{ [styles.langSegActive]: props.meta.locale === 'hr' }}
-            onClick={() => props.onLocaleChange('hr')}
+            onClick={() => pickLocale('hr')}
+            onKeyDown={(e) =>
+              handleRadioKeyDown(e, LOCALES, props.meta.locale, pickLocale)
+            }
           >
             HR
           </button>
@@ -110,17 +126,25 @@ export function PackMetaPanel(props: PackMetaPanelProps): JSX.Element {
             type="button"
             role="radio"
             aria-checked={props.meta.locale === 'en'}
+            tabIndex={props.meta.locale === 'en' ? 0 : -1}
             class={styles.langSeg}
             classList={{ [styles.langSegActive]: props.meta.locale === 'en' }}
-            onClick={() => props.onLocaleChange('en')}
+            onClick={() => pickLocale('en')}
+            onKeyDown={(e) =>
+              handleRadioKeyDown(e, LOCALES, props.meta.locale, pickLocale)
+            }
           >
             EN
           </button>
         </div>
       </div>
 
-      <Show when={props.titleError !== undefined && props.titleError !== ''}>
-        <p class={`${lf.lfError} ${styles.titleErr}`} role="alert">
+      <Show when={hasTitleError()}>
+        <p
+          id="admin-pack-title-err"
+          class={`${lf.lfError} ${styles.titleErr}`}
+          role="alert"
+        >
           <ErrorGlyph />
           <span>{props.titleError}</span>
         </p>

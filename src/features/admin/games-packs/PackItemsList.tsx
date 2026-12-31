@@ -4,6 +4,7 @@
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { ChevronDown, ChevronUp } from '@/components/icons'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 
@@ -90,21 +91,21 @@ export function PackItemsList(props: PackItemsListProps): JSX.Element {
                 <div class={styles.itemActions}>
                   <button
                     type="button"
-                    class={styles.miniButton}
+                    class={`${styles.miniButton} ${styles.miniIconButton}`}
                     disabled={index() === 0}
                     aria-label="Move entry up"
                     onClick={() => props.onMove(index(), -1)}
                   >
-                    &#8593;
+                    <ChevronUp />
                   </button>
                   <button
                     type="button"
-                    class={styles.miniButton}
+                    class={`${styles.miniButton} ${styles.miniIconButton}`}
                     disabled={index() === props.items.length - 1}
                     aria-label="Move entry down"
                     onClick={() => props.onMove(index(), 1)}
                   >
-                    &#8595;
+                    <ChevronDown size={14} />
                   </button>
                   <button
                     type="button"

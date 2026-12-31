@@ -3,21 +3,14 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, } from 'solid-js'
 import type { PartyPackDebateItem, PartyPackGameId, PartyPackItem, PartyPackQuizItem, PartyPackQuizKind, } from '@/lib/party-game-packs'
 import { computeEstimateBounds } from '@/lib/party-game-packs'
 import styles from '../AdminGamesPage.module.css'
 import { DebateComposerFields } from './DebateComposerFields'
-import { autoSizeTextarea, focusFieldById, OrbitalLine } from './LineFormLine'
+import { focusFieldById, syncAllTextareas } from './LineFormLine'
 import lf from './LineFormLine.module.css'
-
-const LETTERS = ['A', 'B', 'C', 'D'] as const
-const QUIZ_KINDS: readonly { id: PartyPackQuizKind; label: string }[] = [
-  { id: 'choice', label: 'Multiple choice' },
-  { id: 'type', label: 'Type answer' },
-  { id: 'two_lies', label: '2 Lies & 1 Truth' },
-  { id: 'estimate', label: 'Estimate' },
-]
+import { QuizComposerFields } from './QuizComposerFields'
 
 type ComposerErrorField =
   | 'prompt'
@@ -90,8 +83,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
 
   const [fieldError, setFieldError] = createSignal<ComposerError | null>(null)
 
-  let promptRef: HTMLTextAreaElement | undefined
-  let statementRef: HTMLTextAreaElement | undefined
+  let formRef: HTMLFormElement | undefined
 
   const fail = (err: ComposerError): null => {
     setFieldError(err)
@@ -99,12 +91,23 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     return null
   }
 
-  const syncTitleHeights = (): void => {
-    queueMicrotask(() => {
-      if (promptRef !== undefined) autoSizeTextarea(promptRef)
-      if (statementRef !== undefined) autoSizeTextarea(statementRef)
-    })
+  const syncFormTextareas = (): void => {
+    queueMicrotask(() => syncAllTextareas(formRef))
   }
+
+  onMount(() => {
+    if (formRef === undefined || typeof ResizeObserver === 'undefined') return
+    let lastWidth = formRef.clientWidth
+    const observer = new ResizeObserver((entries) => {
+      const nextWidth = entries[0]?.contentRect.width ?? formRef?.clientWidth
+      if (nextWidth !== undefined && Math.abs(nextWidth - lastWidth) >= 1) {
+        lastWidth = nextWidth
+        syncAllTextareas(formRef)
+      }
+    })
+    observer.observe(formRef)
+    onCleanup(() => observer.disconnect())
+  })
 
   const resetFields = (): void => {
     setQuizKind('choice')
@@ -127,7 +130,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     setHintsB('')
     setShowDebateHints(false)
     setFieldError(null)
-    syncTitleHeights()
+    syncFormTextareas()
   }
 
   // Memoize primitive key so Solid compares by `===`: recreating props.editingItem
@@ -177,7 +180,7 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
           (d.hintsA?.length ?? 0) > 0 || (d.hintsB?.length ?? 0) > 0,
         )
       }
-      syncTitleHeights()
+      syncFormTextareas()
     }),
   )
 
@@ -388,14 +391,9 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
     if (props.onCommit(built)) resetFields()
   }
 
-  const slotIndexes = (): number[] =>
-    quizKind() === 'two_lies' ? [0, 1, 2] : [0, 1, 2, 3]
-
-  const filledOptionCount = (): number =>
-    slotIndexes().filter((idx) => (options()[idx] ?? '').trim() !== '').length
-
   return (
     <form
+      ref={formRef}
       class={styles.composer}
       onSubmit={submit}
       onInput={() => props.onComposerEdit?.()}
@@ -422,9 +420,6 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
             hintsB={hintsB()}
             showHints={showDebateHints()}
             statementError={errorFor('statement')}
-            onStatementRef={(el) => {
-              statementRef = el
-            }}
             onStatementChange={(val) => {
               setStatement(val)
               clearErrorIf('statement')
@@ -433,297 +428,70 @@ export function PackItemComposer(props: PackItemComposerProps): JSX.Element {
             onStanceBChange={setStanceB}
             onHintsAChange={setHintsA}
             onHintsBChange={setHintsB}
-            onOpenHints={() => setShowDebateHints(true)}
+            onOpenHints={() => {
+              setShowDebateHints(true)
+              syncFormTextareas()
+            }}
           />
         }
       >
-        <div class={lf.lfTrack} role="radiogroup" aria-label="Question format">
-          <For each={QUIZ_KINDS}>
-            {(k) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={quizKind() === k.id}
-                class={lf.lfSeg}
-                classList={{ [lf.lfSegActive]: quizKind() === k.id }}
-                onClick={() => {
-                  setQuizKind(k.id)
-                  if (k.id === 'two_lies' && correctIndex() > 2) {
-                    setCorrectIndex(0)
-                  }
-                  setFieldError(null)
-                }}
-              >
-                {k.label}
-              </button>
-            )}
-          </For>
-        </div>
-
-        <div class={lf.lfPath}>
-          <OrbitalLine
-            icon="question"
-            answered={prompt().trim().length >= 4}
-            wrong={errorFor('prompt') !== undefined}
-            error={errorFor('prompt')}
-          >
-            <div class={`${lf.lfRow} ${lf.lfTitleRow}`}>
-              <textarea
-                ref={promptRef}
-                id="admin-pack-prompt"
-                class={`${lf.lfTextarea} ${lf.lfTitleInput}`}
-                rows={1}
-                maxlength={200}
-                value={prompt()}
-                placeholder="Write your question..."
-                aria-label="Question"
-                onInput={(e) => {
-                  setPrompt(e.currentTarget.value)
-                  autoSizeTextarea(e.currentTarget)
-                  clearErrorIf('prompt')
-                }}
-              />
-              <span class={lf.lfTag}>Question</span>
-            </div>
-          </OrbitalLine>
-
-          <Show when={quizKind() === 'choice' || quizKind() === 'two_lies'}>
-            <OrbitalLine
-              icon="options"
-              answered={
-                filledOptionCount() >= (quizKind() === 'two_lies' ? 3 : 2)
-              }
-              wrong={errorFor('options') !== undefined}
-              error={errorFor('options')}
-            >
-              <div class={lf.lfOptsHead}>
-                {quizKind() === 'two_lies'
-                  ? 'Tap a letter to mark the ONE true statement'
-                  : 'Tap a letter to mark the correct answer'}
-              </div>
-              <div class={lf.lfOpts}>
-                <For each={slotIndexes()}>
-                  {(slotIdx) => (
-                    <div
-                      class={lf.lfOptRow}
-                      classList={{
-                        [lf.lfOptRowCorrect]: correctIndex() === slotIdx,
-                      }}
-                    >
-                      <button
-                        type="button"
-                        class={lf.lfOptPick}
-                        aria-pressed={correctIndex() === slotIdx}
-                        aria-label={`Mark ${LETTERS[slotIdx]} correct`}
-                        onClick={() => {
-                          setCorrectIndex(slotIdx)
-                          clearErrorIf('options')
-                        }}
-                      >
-                        {LETTERS[slotIdx]}
-                      </button>
-                      <input
-                        id={`admin-pack-opt-${slotIdx}`}
-                        class={lf.lfInput}
-                        type="text"
-                        maxlength={120}
-                        value={options()[slotIdx] ?? ''}
-                        placeholder={
-                          quizKind() === 'two_lies'
-                            ? `Statement ${LETTERS[slotIdx]}`
-                            : `Option ${LETTERS[slotIdx]}`
-                        }
-                        onInput={(e) =>
-                          setOptionAt(slotIdx, e.currentTarget.value)
-                        }
-                      />
-                      <span class={lf.lfOptBadge}>Correct</span>
-                    </div>
-                  )}
-                </For>
-              </div>
-            </OrbitalLine>
-          </Show>
-
-          <Show when={quizKind() === 'type'}>
-            <OrbitalLine
-              icon="answer"
-              answered={answerText().trim() !== ''}
-              wrong={errorFor('answer') !== undefined}
-              error={errorFor('answer')}
-            >
-              <div class={lf.lfRow}>
-                <input
-                  id="admin-pack-answer"
-                  class={lf.lfInput}
-                  type="text"
-                  maxlength={80}
-                  value={answerText()}
-                  placeholder="Accepted answers, comma-separated (e.g. Zagreb, Grad Zagreb)"
-                  aria-label="Accepted answers (comma-separated)"
-                  onInput={(e) => {
-                    setAnswerText(e.currentTarget.value)
-                    clearErrorIf('answer')
-                  }}
-                />
-                <span class={lf.lfTag}>Answer</span>
-              </div>
-            </OrbitalLine>
-          </Show>
-
-          <Show when={quizKind() === 'estimate'}>
-            <OrbitalLine
-              icon="answer"
-              answered={estAnswer().trim() !== ''}
-              wrong={errorFor('estimate') !== undefined}
-              error={errorFor('estimate')}
-            >
-              <div class={lf.lfTwin}>
-                <div class={`${lf.lfSlot} ${lf.lfSlotMain}`}>
-                  <input
-                    id="admin-pack-est-ans"
-                    class={`${lf.lfInput} ${lf.lfNum}`}
-                    type="number"
-                    step="any"
-                    value={estAnswer()}
-                    placeholder="Target number (e.g. 1991)"
-                    aria-label="Target number"
-                    onInput={(e) => {
-                      setEstAnswer(e.currentTarget.value)
-                      clearErrorIf('estimate')
-                      clearErrorIf('estimate-range')
-                    }}
-                  />
-                  <span class={lf.lfTag}>Exact number</span>
-                </div>
-                <div class={`${lf.lfSlot} ${lf.lfSlotSide}`}>
-                  <input
-                    id="admin-pack-est-unit"
-                    class={lf.lfInput}
-                    type="text"
-                    maxlength={24}
-                    value={estUnit()}
-                    placeholder="km, years, %"
-                    aria-label="Unit"
-                    onInput={(e) => setEstUnit(e.currentTarget.value)}
-                  />
-                  <span class={lf.lfTag}>Unit</span>
-                </div>
-              </div>
-            </OrbitalLine>
-
-            <OrbitalLine
-              icon="number"
-              answered={estMin().trim() !== '' || estMax().trim() !== ''}
-              wrong={errorFor('estimate-range') !== undefined}
-              error={errorFor('estimate-range')}
-            >
-              <div class={lf.lfTwin}>
-                <div class={lf.lfSlot}>
-                  <input
-                    id="admin-pack-est-min"
-                    class={`${lf.lfInput} ${lf.lfNum}`}
-                    type="number"
-                    step="any"
-                    value={estMin()}
-                    placeholder="Min (auto)"
-                    aria-label="Min"
-                    onInput={(e) => {
-                      setEstMin(e.currentTarget.value)
-                      clearErrorIf('estimate-range')
-                    }}
-                  />
-                  <span class={lf.lfTag}>Min</span>
-                </div>
-                <div class={lf.lfSlot}>
-                  <input
-                    id="admin-pack-est-max"
-                    class={`${lf.lfInput} ${lf.lfNum}`}
-                    type="number"
-                    step="any"
-                    value={estMax()}
-                    placeholder="Max (auto)"
-                    aria-label="Max"
-                    onInput={(e) => {
-                      setEstMax(e.currentTarget.value)
-                      clearErrorIf('estimate-range')
-                    }}
-                  />
-                  <span class={lf.lfTag}>Max</span>
-                </div>
-              </div>
-            </OrbitalLine>
-          </Show>
-
-          <Show when={showHint()}>
-            <OrbitalLine icon="hint" answered={hint().trim() !== ''} reveal>
-              <div class={lf.lfRow}>
-                <input
-                  id="admin-pack-hint"
-                  class={lf.lfInput}
-                  type="text"
-                  maxlength={140}
-                  value={hint()}
-                  placeholder="Optional clue for players..."
-                  aria-label="Hint"
-                  onInput={(e) => setHint(e.currentTarget.value)}
-                />
-                <span class={lf.lfTag}>Hint</span>
-              </div>
-            </OrbitalLine>
-          </Show>
-
-          <Show when={showExplanation()}>
-            <OrbitalLine
-              icon="note"
-              answered={explanation().trim() !== ''}
-              reveal
-            >
-              <div class={lf.lfRow}>
-                <input
-                  id="admin-pack-expl"
-                  class={lf.lfInput}
-                  type="text"
-                  maxlength={240}
-                  value={explanation()}
-                  placeholder="Short note shown on reveal..."
-                  aria-label="Explanation"
-                  onInput={(e) => setExplanation(e.currentTarget.value)}
-                />
-                <span class={lf.lfTag}>Explanation</span>
-              </div>
-            </OrbitalLine>
-          </Show>
-        </div>
-
-        <Show when={!showHint() || !showExplanation()}>
-          <div class={lf.lfMore}>
-            <Show when={!showHint()}>
-              <button
-                type="button"
-                class={lf.lfChip}
-                onClick={() => {
-                  setShowHint(true)
-                  queueMicrotask(() => focusFieldById('admin-pack-hint'))
-                }}
-              >
-                + Add hint
-              </button>
-            </Show>
-            <Show when={!showExplanation()}>
-              <button
-                type="button"
-                class={lf.lfChip}
-                onClick={() => {
-                  setShowExplanation(true)
-                  queueMicrotask(() => focusFieldById('admin-pack-expl'))
-                }}
-              >
-                + Add explanation
-              </button>
-            </Show>
-          </div>
-        </Show>
+        <QuizComposerFields
+          quizKind={quizKind()}
+          prompt={prompt()}
+          options={options()}
+          correctIndex={correctIndex()}
+          answerText={answerText()}
+          estAnswer={estAnswer()}
+          estUnit={estUnit()}
+          estMin={estMin()}
+          estMax={estMax()}
+          hint={hint()}
+          explanation={explanation()}
+          showHint={showHint()}
+          showExplanation={showExplanation()}
+          promptError={errorFor('prompt')}
+          optionsError={errorFor('options')}
+          answerError={errorFor('answer')}
+          estimateError={errorFor('estimate')}
+          estimateRangeError={errorFor('estimate-range')}
+          onKindChange={(next) => {
+            setQuizKind(next)
+            if (next === 'two_lies' && correctIndex() > 2) setCorrectIndex(0)
+            setFieldError(null)
+            syncFormTextareas()
+          }}
+          onPromptChange={(val) => {
+            setPrompt(val)
+            clearErrorIf('prompt')
+          }}
+          onOptionChange={setOptionAt}
+          onCorrectIndexChange={(idx) => {
+            setCorrectIndex(idx)
+            clearErrorIf('options')
+          }}
+          onAnswerTextChange={(val) => {
+            setAnswerText(val)
+            clearErrorIf('answer')
+          }}
+          onEstAnswerChange={(val) => {
+            setEstAnswer(val)
+            clearErrorIf('estimate')
+            clearErrorIf('estimate-range')
+          }}
+          onEstUnitChange={setEstUnit}
+          onEstMinChange={(val) => {
+            setEstMin(val)
+            clearErrorIf('estimate-range')
+          }}
+          onEstMaxChange={(val) => {
+            setEstMax(val)
+            clearErrorIf('estimate-range')
+          }}
+          onHintChange={setHint}
+          onExplanationChange={setExplanation}
+          onOpenHint={() => setShowHint(true)}
+          onOpenExplanation={() => setShowExplanation(true)}
+        />
       </Show>
 
       <div class={styles.composerFoot}>
