@@ -41,6 +41,12 @@ const BUDGETS = {
 export const EMAIL_CONFIRMATION = /* @__PURE__ */ defineCopy(
   'i18n:email-confirmation',
   EN,
-  {},
+  {
+    es: () => import('./email-confirmation.messages.es'),
+    de: () => import('./email-confirmation.messages.de'),
+    fr: () => import('./email-confirmation.messages.fr'),
+    it: () => import('./email-confirmation.messages.it'),
+    hr: () => import('./email-confirmation.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

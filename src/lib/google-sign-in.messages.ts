@@ -17,4 +17,11 @@ export type GoogleSignInMessages = typeof EN
 export const GOOGLE_SIGN_IN = /* @__PURE__ */ defineCopy(
   'i18n:google-sign-in',
   EN,
+  {
+    es: () => import('./google-sign-in.messages.es'),
+    de: () => import('./google-sign-in.messages.de'),
+    fr: () => import('./google-sign-in.messages.fr'),
+    it: () => import('./google-sign-in.messages.it'),
+    hr: () => import('./google-sign-in.messages.hr'),
+  },
 )

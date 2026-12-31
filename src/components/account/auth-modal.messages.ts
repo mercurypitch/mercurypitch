@@ -180,6 +180,12 @@ const BUDGETS = {
 export const AUTH_MODAL = /* @__PURE__ */ defineCopy(
   'i18n:auth-modal',
   EN,
-  {},
+  {
+    es: () => import('./auth-modal.messages.es'),
+    de: () => import('./auth-modal.messages.de'),
+    fr: () => import('./auth-modal.messages.fr'),
+    it: () => import('./auth-modal.messages.it'),
+    hr: () => import('./auth-modal.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

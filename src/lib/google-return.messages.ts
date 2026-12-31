@@ -20,4 +20,11 @@ export type GoogleReturnMessages = typeof EN
 export const GOOGLE_RETURN = /* @__PURE__ */ defineCopy(
   'i18n:google-return',
   EN,
+  {
+    es: () => import('./google-return.messages.es'),
+    de: () => import('./google-return.messages.de'),
+    fr: () => import('./google-return.messages.fr'),
+    it: () => import('./google-return.messages.it'),
+    hr: () => import('./google-return.messages.hr'),
+  },
 )
