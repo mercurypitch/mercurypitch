@@ -18,13 +18,23 @@
 // Every path degrades to local-only: no API configured, signed out, or
 // a failed request all still keep the voiceprint on the device.
 
-import { getDb } from '@/db'
 import type { Voiceprint, VoiceprintSource } from '@/db/entities'
 import { hasUpgradedAccount, hasValidToken, takeGoogleAccountCreated, } from '@/db/services/auth-service'
 import type { VoiceprintHint } from '@/db/services/signup-context'
 import { getDeviceId, getUserId } from '@/db/services/user-service'
+import type { DatabaseAdapter } from '@/db/types'
 import { API_BASE_URL } from '@/lib/defaults'
 import type { MirrorSummary } from '@/lib/mirror/metrics'
+
+/**
+ * The database comes with the first call that needs it. Only an account's copy
+ * of a voiceprint lives there, while Voice Mirror imports this file: a static
+ * import put Dexie and the adapters, 30% of the page, in front of visitors who
+ * have no account. Every caller is inside a `try`, so a fetch that fails is
+ * one more failed upload or read, and the device keeps the voiceprint.
+ */
+const getDb = async (): Promise<DatabaseAdapter> =>
+  (await import('@/db')).getDb()
 
 const STORAGE_KEY = 'mercurypitch.voiceprints.v1'
 

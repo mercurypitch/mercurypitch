@@ -68,33 +68,19 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // weighed here.
   'cast-receiver.html': 50,
 
-  // The Voice Mirror and the three pages that open it. Measured 344 -- and
-  // 3149 before the broad manualChunks rules were deleted, which is the
-  // regression this table exists to catch. Grown with the rooms since, to
-  // 440,444 B on 2026-11-07, when the voice-type and singer-match doors and
-  // the questions kept in the room (#1379) took it 124 B past 430: real
-  // pages, so 440, still far under any swallowed feature.
-  // Raised to 444 on 2026-12-22: the famous singers' epithets are messages
-  // now (src/features/mirror/legend-epithets.messages.ts), so these pages
-  // carry the language layer, which they did not before (the i18n chunk,
-  // 2,155 bytes), and 1,908 bytes more beside the portraits: 452,794 B
-  // against 450,560, from 448,731 on main before the move. The ceiling moves
-  // by that cost, which leaves the pages the room they had.
-  // Raised to 445 on 2026-12-23: the Ear Quiz shares the card helpers and the
-  // guide tone with these pages, which puts both in chunks of their own. That
-  // is some 330 bytes of import lines and no new code: 454,784 B against
-  // 454,656.
-  // Raised to 447 on 2026-12-26: every take is counted in on its own canvas
-  // now (src/lib/count-in.ts), and the count is there from the first take on:
-  // 457,344 B against 455,680.
-  // Raised to 448 on 2026-12-29: the #/login[?return=...] route parser in
-  // src/lib/hash-router.ts adds ~240 B to the shared hash-routing chunk (the
-  // handler itself is dynamically imported on demand): 457,902 B against
-  // 457,728.
-  'mirror.html': 448,
-  'vocal-range-test.html': 448,
-  'voice-type-test.html': 448,
-  'which-singer-has-my-vocal-range.html': 448,
+  // The Voice Mirror and the three pages that open it. Measured 315 on
+  // 2026-12-31, and 3149 before the broad manualChunks rules were deleted,
+  // which is the regression this table exists to catch. It was 448 until the
+  // database left: Dexie, the adapters and the seed weigh 133 KB, and only an
+  // account's voiceprints live there, so they come with the first call that
+  // needs them (src/db/services/voiceprint-service.ts). A static import that
+  // brings them back is over this ceiling. The 30 KB of room are for the
+  // pages' own words, which move into messages and cost some 35 to 60 bytes
+  // each.
+  'mirror.html': 345,
+  'vocal-range-test.html': 345,
+  'voice-type-test.html': 345,
+  'which-singer-has-my-vocal-range.html': 345,
 
   // The Ear Quiz, opened from friends' links on phones. Measured 243 on
   // 2026-12-24. The Ear Lab's instruments and the share card come after the
@@ -102,8 +88,9 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // instruments weigh 27, so a static import of them is over this.
   'ear-quiz.html': 255,
 
-  // Measured 331 (was 3050).
-  'glass.html': 420,
+  // Measured 267 on 2026-12-31 (was 3050, and 407 with the database in it,
+  // which now comes with the first take that is kept: GlassApp.tsx).
+  'glass.html': 300,
 
   // The 3D museum campaign is a separate entry from the legacy glass page.
   // Measured 1159 KB including Three.js; unrelated rooms must not inherit it.
