@@ -58,6 +58,7 @@ function makeDebateRoom(
       personaMode: 'secret',
       personasRevealed: false,
       topicName: 'Svakodnevica',
+      promptId: 'pr-sva-1',
       statement: 'Kava bez mlijeka je jedina prava kava.',
       sideA: {
         guestId: 'g1',
@@ -103,6 +104,7 @@ function makeDebateRoom(
     quizConfig: { ...DEFAULT_QUIZ_CONFIG },
     quiz: null,
     notice: null,
+    seenBySource: null,
   }
 }
 

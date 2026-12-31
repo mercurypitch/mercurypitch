@@ -15,6 +15,10 @@ import { addCustomDebatePrompt, applyDebateAction, clearCustomDebateCollection, 
 import type { DebatePoolEntry } from '../games/debate/prompt-pool'
 import type { DebateConfig, DebatePersonaId, DebateSessionState, } from '../games/debate/types'
 import { DEFAULT_DEBATE_CONFIG } from '../games/debate/types'
+import type { RoomFreshness } from '../games/freshness'
+import { emptyFreshness } from '../games/freshness'
+import type { NoticeHost } from '../games/notice'
+import { setNotice } from '../games/notice'
 import type { CustomQuizQuestionInput } from '../games/quiz/quiz-core'
 import { addCustomQuizQuestion, applyQuizAction, clearCustomQuizCollection, defaultFlavorForIndex, dropCustomQuizCollection, initLateJoinerTacticalCharges, loadCustomQuizCollection, nextQuizAlarmAt, onQuizPresenceChange, putCustomQuizCollection, removeCustomQuizQuestion, sanitizeQuizConfig, setPlayerFlavor, setPlayerTeam, startQuizSession, tickQuizTimer, toPublicQuizView, } from '../games/quiz/quiz-core'
 import type { QuizConfig, QuizFlavorId, QuizQuestion, QuizSessionState, QuizTeamId, } from '../games/quiz/types'
@@ -25,6 +29,7 @@ import { DEFAULT_GAMES_LOCALE, isGamesLocale } from './i18n'
 import { noteWhoIsAway } from './presence'
 import type { DebateAction, GamesErrorCode, PublicPlayer, PublicRoomState, QuizAction, RoomPhase, } from './protocol'
 import { GAMES_LIMITS } from './protocol'
+import { forgetContentLanguage, forgetHistory, seenBySource, } from './room-freshness'
 
 export interface RoomPlayer extends DebateRoomPlayer {
   secret: string
@@ -33,7 +38,7 @@ export interface RoomPlayer extends DebateRoomPlayer {
   lastPersonaId: DebatePersonaId | null
 }
 
-export interface GameRoomState {
+export interface GameRoomState extends RoomFreshness, NoticeHost {
   version: 1
   code: string
   createdAt: number
@@ -51,7 +56,6 @@ export interface GameRoomState {
   debate: DebateSessionState | null
   quizConfig: QuizConfig
   quiz: QuizSessionState | null
-  notice: { id: number; text: string } | null
 }
 
 export interface RoomPresence {
@@ -110,6 +114,7 @@ export function createGameRoomState(
     },
     quiz: null,
     notice: null,
+    ...emptyFreshness(),
   }
 }
 
@@ -213,13 +218,12 @@ export function makePlayerHost(
   for (const p of state.players) {
     p.isHost = p.id === target.id
   }
-  state.notice = {
-    id: (state.notice?.id ?? 0) + 1,
-    text:
-      state.locale === 'en'
-        ? `New host: ${target.name}`
-        : `Novi domaćin: ${target.name}`,
-  }
+  setNotice(
+    state,
+    state.locale === 'en'
+      ? `New host: ${target.name}`
+      : `Novi domaćin: ${target.name}`,
+  )
   return OK
 }
 
@@ -251,6 +255,7 @@ export function setRoomLocale(
   state.contentPack = nextPack
   if (packChanged) {
     const { debateConfig, quizConfig } = state
+    forgetContentLanguage(state)
     state.debateConfig = sanitizeDebateConfig(
       debateConfig,
       selectionForNewLanguage(debateConfig, debateConfig.customPrompts),
@@ -281,6 +286,19 @@ export function selectGame(
   state.debate = null
   state.quiz = null
   state.notice = null
+  return OK
+}
+
+/** Lets a new group start fresh in the room of the previous one. */
+export function resetSeenHistory(
+  state: GameRoomState,
+  actor: RoomActor,
+): RoomOutcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  if (state.phase !== 'lobby' && state.phase !== 'scoreboard') {
+    return fail('invalid_action')
+  }
+  forgetHistory(state)
   return OK
 }
 
@@ -520,6 +538,7 @@ export function handleDebateAction(
     outcome.ok &&
     (action.kind === 'next_step' ||
       action.kind === 'start_round' ||
+      action.kind === 'skip_prompt' ||
       action.kind === 'continue_match' ||
       action.kind === 'finish_game')
   ) {
@@ -541,6 +560,7 @@ export function handleQuizAction(
     outcome.ok &&
     (action.kind === 'next_question' ||
       action.kind === 'start_answering' ||
+      action.kind === 'skip_question' ||
       action.kind === 'continue_quiz' ||
       action.kind === 'finish_game')
   ) {
@@ -698,5 +718,6 @@ export function toRecipientState(
         ? toPublicQuizView(state, recipientGuestId, presence.online, now)
         : null,
     notice: state.notice,
+    seenBySource: isLobbyHost ? seenBySource(state) : null,
   }
 }

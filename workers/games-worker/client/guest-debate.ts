@@ -9,6 +9,7 @@ import type { DebatePersonaId, PublicDebateView } from '../games/debate/types'
 import { DEBATE_SHOP_COSTS } from '../games/debate/types'
 import { copyForLocale } from '../src/i18n'
 import type { PublicRoomState } from '../src/protocol'
+import { renderNewTopicBtn } from './guest-freshness'
 import { formatRemaining } from './tv-debate'
 
 function playerName(room: PublicRoomState, guestId: string): string {
@@ -356,6 +357,7 @@ function renderHostControls(
         <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(copy.showScoreboard)}</span></button>
       </div>
       ${renderHostButtonsHtml(room, debate)}
+      ${renderNewTopicBtn(room, debate)}
     </section>`
 }
 

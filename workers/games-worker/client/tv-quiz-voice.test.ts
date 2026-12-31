@@ -74,6 +74,7 @@ function makeQuizRoom(
     waitForRead?: boolean
     questionIndex?: number
     questionId?: string
+    skipCount?: number
     quizPhase?:
       | 'topic_spin'
       | 'stake_select'
@@ -104,6 +105,7 @@ function makeQuizRoom(
     },
     quiz: {
       questionIndex: overrides.questionIndex ?? 0,
+      roundKey: `${overrides.questionIndex ?? 0}.${overrides.skipCount ?? 0}`,
       totalQuestions: 12,
       topicName: 'Hrvatska',
       phase: overrides.quizPhase ?? 'reading',
@@ -137,6 +139,7 @@ function makeQuizRoom(
       myQuiz: null,
     },
     notice: null,
+    seenBySource: null,
   }
 }
 
@@ -694,5 +697,73 @@ describe('a voice that another app cut off', () => {
     player.unlock(reading)
     expect(player.isBlocked()).toBe(false)
     expect(audio.playCalls).toEqual([READ, READ, READ])
+  })
+})
+
+describe('The host skips a question', () => {
+  const APS_Q = '/games/audio/quiz/q-aps-1-q.mp3'
+  const HRA_Q = '/games/audio/quiz/q-hra-1-q.mp3'
+
+  function makePlayer() {
+    const audio = makeFakeAudio()
+    const clock = makeFakeClock()
+    const onEnded = vi.fn()
+    const player = createQuizVoicePlayer({
+      isMuted: () => false,
+      onKeepAwakePause: vi.fn(),
+      onQuestionReadEnded: onEnded,
+      createAudio: () => audio as unknown as HTMLAudioElement,
+      setTimer: clock.setTimer,
+      clearTimer: clock.clearTimer,
+    })
+    return { audio, onEnded, player }
+  }
+
+  it.each(['reading', 'answering'] as const)(
+    'stops the voice at once and reads each new question a single time (%s)',
+    (quizPhase) => {
+      const { audio, onEnded, player } = makePlayer()
+      const waitForRead = quizPhase === 'reading'
+      const show = (skipCount: number, questionId: string) => {
+        const spin = {
+          questionId: 'hidden-0',
+          quizPhase: 'topic_spin',
+        } as const
+        player.sync(makeQuizRoom({ skipCount, waitForRead, ...spin }))
+        expect(audio.src).toBe('')
+        expect(player.isSpeaking()).toBe(false)
+        const open = { skipCount, waitForRead, questionId, quizPhase }
+        player.sync(makeQuizRoom(open))
+        player.sync(makeQuizRoom(open))
+        expect(player.isSpeaking()).toBe(true)
+      }
+      show(0, 'q-aps-1')
+      show(1, 'q-hra-1')
+      expect(audio.playCalls).toEqual([APS_Q, HRA_Q])
+      // Two skips in a small pack bring the first question back: read it again.
+      show(2, 'q-aps-1')
+      expect(audio.playCalls).toEqual([APS_Q, HRA_Q, APS_Q])
+      // Cutting a clip off is not the end of the reading.
+      expect(onEnded).not.toHaveBeenCalled()
+    },
+  )
+
+  it('falls silent when the topic spin was missed and the new question stays unread', () => {
+    const { audio, player } = makePlayer()
+    const base = { waitForRead: false, quizPhase: 'answering' } as const
+    player.sync(makeQuizRoom({ ...base, questionId: 'q-aps-1' }))
+    expect(player.isSpeaking()).toBe(true)
+    // The TV was offline for a moment; somebody has already answered.
+    player.sync(
+      makeQuizRoom({
+        ...base,
+        skipCount: 1,
+        questionId: 'q-hra-1',
+        answeredCount: 1,
+      }),
+    )
+    expect(audio.src).toBe('')
+    expect(player.isSpeaking()).toBe(false)
+    expect(audio.playCalls).toEqual([APS_Q])
   })
 })

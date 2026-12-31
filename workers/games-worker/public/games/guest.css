@@ -628,6 +628,21 @@ button,
   font-variant-numeric: tabular-nums;
 }
 
+.fresh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.75rem 0 0.35rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fresh-row strong {
+  color: var(--ink);
+}
+
 .pick-quick {
   display: flex;
   flex-wrap: wrap;
@@ -1271,6 +1286,26 @@ button,
   height: 1rem;
   margin-right: 0.35rem;
   color: var(--accent);
+}
+
+/* Host Skip Buttons */
+.compact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.3rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.skip-row {
+  margin-top: 0.75rem;
+  text-align: center;
 }
 
 /* Audience Live Reactions */

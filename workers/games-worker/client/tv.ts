@@ -175,7 +175,7 @@ function handleAudioCues(state: PublicRoomState): void {
     state.phase === 'playing' && state.debate !== null
       ? `debate:${state.debate.matchNumber}:${state.debate.round}:${state.debate.phase}`
       : state.phase === 'playing' && state.quiz !== null
-        ? `quiz:${state.quiz.questionIndex}:${state.quiz.phase}`
+        ? `quiz:${state.quiz.roundKey}:${state.quiz.phase}`
         : state.phase
   if (phaseKey === lastPhaseKey) return
   lastPhaseKey = phaseKey

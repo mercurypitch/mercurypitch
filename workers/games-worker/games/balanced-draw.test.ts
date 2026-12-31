@@ -165,6 +165,42 @@ describe('drawBalanced', () => {
     }
   })
 
+  it('opens the next game with buckets the last one did not end with', () => {
+    const topics = Array.from({ length: 11 }, (_, i) => bucket(`t${i}`, 20))
+    for (const seed of SEEDS) {
+      const rng = seededRng(seed)
+      const drawn: Item[] = []
+      for (let game = 0; game < 6; game += 1) {
+        const state: BalancedDrawState = {}
+        for (let i = 0; i < 5; i += 1) {
+          const left = topics.flat().filter((item) => !drawn.includes(item))
+          const recent = drawn.slice(-3).map((d) => d.topicId)
+          drawn.push(drawBalanced(left, (d) => d.topicId, state, rng, recent)!)
+        }
+      }
+      for (let i = 3; i < drawn.length; i += 1) {
+        const four = drawn.slice(i - 3, i + 1).map((d) => d.topicId)
+        expect(new Set(four).size).toBe(4)
+      }
+    }
+  })
+
+  it('opens the next game with the other pack, or with a topic after the only one', () => {
+    const recent = ['live:opce', 'glazba', 'live:filmski']
+    const topicOf = (item: Item): string => item.topicId
+    const packs = [...bucket('live:filmski', 9), ...bucket('live:opce', 9)]
+    const mix = [...bucket('live:filmski', 9), ...bucket('glazba', 9)]
+    for (const seed of SEEDS) {
+      const rng = seededRng(seed)
+      const open = (pool: Item[]) =>
+        drawBalanced(pool, topicOf, {}, rng, recent)
+      expect(open(packs)!.topicId).toBe('live:opce')
+      expect(open([...packs, ...mix])!.topicId).toBe('live:opce')
+      expect(open(mix)!.topicId).toBe('glazba')
+      expect(open(bucket('live:filmski', 2))!.topicId).toBe('live:filmski')
+    }
+  })
+
   it('returns null for an empty pool and draws the last bucket when it is alone', () => {
     const state: BalancedDrawState = { lastTopicId: 'live:filmski' }
     expect(
