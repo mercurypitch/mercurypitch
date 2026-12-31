@@ -508,7 +508,7 @@ function renderQuizHostControls(
     quiz.phase === 'final_wager' ||
     quiz.phase === 'reading'
   ) {
-    content = `<button type="button" class="primary" data-quiz="start_answering">${escapeHtml(quizAdvancePrimaryLabel(room, quiz))}</button>`
+    content = `<button type="button" class="primary" data-quiz="start_answering" data-quiz-phase="${escapeHtml(quiz.phase)}">${escapeHtml(quizAdvancePrimaryLabel(room, quiz))}</button>`
   } else if (quiz.phase === 'answering') {
     content = `<button type="button" class="secondary" data-quiz="close_question">${escapeHtml(copy.quiz.closeQuestion)} (${quiz.answeredCount}/${quiz.totalPlayersCount})</button>`
   } else {
@@ -600,7 +600,7 @@ function renderQuizAnsweringPhone(
     mine.stealTargetId !== null
       ? `<div class="steal-armed-box" style="margin:0.55rem 0">${escapeHtml(copy.quiz.stealArmed(playerName(room, mine.stealTargetId)))}</div>`
       : ''
-  const bluffCard = renderBluffCallCard(room, quiz, mine)
+  const bluffCard = renderBluffCallCard(room, mine)
   if (mine.isSleeping) {
     return `
       ${bluffCard}

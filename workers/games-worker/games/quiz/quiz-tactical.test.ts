@@ -81,7 +81,7 @@ function stepToAnswering(
       t,
       rng,
     )
-    t += 100
+    t += 2000
   }
 }
 
@@ -225,7 +225,7 @@ describe('Kviz na Eks Tactical Mode onboarding, redaction & universal fixes', ()
       { kind: 'tv' },
       { kind: 'start_answering' },
       online,
-      21000,
+      22000,
       rng,
     )
     handleQuizAction(
@@ -233,7 +233,7 @@ describe('Kviz na Eks Tactical Mode onboarding, redaction & universal fixes', ()
       { kind: 'tv' },
       { kind: 'close_question' },
       online,
-      22000,
+      22500,
       rng,
     )
     handleQuizAction(
@@ -405,7 +405,7 @@ describe('Kviz na Eks Tactical Mode onboarding, redaction & universal fixes', ()
       { kind: 'tv' },
       { kind: 'start_answering' },
       group.online,
-      47_000,
+      48_000,
       rng,
     )
     group.room.quiz!.round!.question = CHOICE_Q
@@ -593,7 +593,7 @@ describe('All 12 Kviz na Eks Character Abilities', () => {
       { kind: 'tv' },
       { kind: 'start_answering' },
       online,
-      22_000,
+      23_000,
       rng,
     )
     room.quiz!.round!.question = CHOICE_Q

@@ -129,8 +129,8 @@ function considerWagerOrDuploHeadline(
           ? `DUPLO POGOĐENO! ${playerName} nosi +${sub.pointsDelta}`
           : `DUPLO PALO! ${playerName} gubi -${stake}`,
         textEn: sub.correct
-          ? `DUPLO HIT! ${playerName} scores +${sub.pointsDelta}`
-          : `DUPLO BUST! ${playerName} loses -${stake}`,
+          ? `DOUBLE HIT! ${playerName} scores +${sub.pointsDelta}`
+          : `DOUBLE BUST! ${playerName} loses -${stake}`,
       },
       stake + 15,
     )

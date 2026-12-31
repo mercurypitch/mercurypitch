@@ -55,21 +55,22 @@ function stepToAnswering(
   online: ReadonlySet<string>,
   now: number,
   rng: () => number,
-): void {
+): number {
   let t = now
   for (let i = 0; i < 4; i += 1) {
     const ph = room.quiz?.round?.phase
-    if (ph === 'answering' || ph === 'reveal' || ph === undefined) return
+    if (ph === 'answering' || ph === 'reveal' || ph === undefined) return t
     handleQuizAction(
       room,
       { kind: 'tv' },
-      { kind: 'start_answering' },
+      { kind: 'start_answering', fromPhase: ph },
       online,
       t,
       rng,
     )
-    t += 100
+    t += 2000
   }
+  return t
 }
 
 function advanceRounds(
@@ -81,7 +82,7 @@ function advanceRounds(
 ): number {
   let t = startNow
   for (let i = 0; i < count; i += 1) {
-    stepToAnswering(room, online, t, rng)
+    t = stepToAnswering(room, online, t, rng)
     t += 1000
     handleQuizAction(
       room,
@@ -179,6 +180,29 @@ describe('Phase gating, opaque ids & rival redaction', () => {
         .quiz!.question.id,
     ).toBe('hidden-1')
 
+    // Stale double-tap with fromPhase='topic_spin' OR rapid tap within 1.5s stake guard is rejected!
+    expect(
+      handleQuizAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'start_answering', fromPhase: 'topic_spin' },
+        online,
+        8500,
+        rng,
+      ).ok,
+    ).toBe(false)
+    expect(
+      handleQuizAction(
+        room,
+        { kind: 'tv' },
+        { kind: 'start_answering', fromPhase: 'stake_select' },
+        online,
+        6500,
+        rng,
+      ).ok,
+    ).toBe(false)
+    expect(room.quiz!.round!.phase).toBe('stake_select')
+
     // Stake timeout enters reading (waitForRead = true)
     const expAt = room.quiz!.round!.phaseEndsAt!
     const tStake = tickRoomTimer(room, online, expAt, rng)
@@ -257,13 +281,13 @@ describe('Phase gating, opaque ids & rival redaction', () => {
     expect(JSON.stringify(bornaMidView)).not.toContain('"copyTargetId":"g2"')
 
     // Jump to Q5 (final, index 4): start_answering from topic_spin MUST enter final_wager
-    advanceRounds(room, online, 2, expAt + 5000, rng)
+    const q5Start = advanceRounds(room, online, 2, expAt + 5000, rng)
     handleQuizAction(
       room,
       { kind: 'tv' },
-      { kind: 'start_answering' },
+      { kind: 'start_answering', fromPhase: 'topic_spin' },
       online,
-      expAt + 12_000,
+      q5Start,
       rng,
     )
     expect(room.quiz!.round!.phase).toBe('final_wager')
@@ -278,14 +302,14 @@ describe('Phase gating, opaque ids & rival redaction', () => {
       { kind: 'guest', guestId: 'g1' },
       { kind: 'commit_wager', tier: 'all' },
       online,
-      expAt + 12_500,
+      q5Start + 500,
       rng,
     )
     const bornaView = toRecipientState(
       room,
       { tvOnline: true, tvReady: true, online },
       'g2',
-      expAt + 12_600,
+      q5Start + 600,
     )
     expect(bornaView.quiz!.answerRows).toEqual([])
     expect(bornaView.quiz!.myQuiz!.wagerTier).toBeNull()
@@ -293,6 +317,31 @@ describe('Phase gating, opaque ids & rival redaction', () => {
     expect(bornaView.quiz!.stakeNotices).toEqual([
       { guestId: 'g1', commit: 'wager' },
     ])
+
+    // Disconnecting Borna caps final_wager to 5s reconnect grace instead of ending immediately!
+    const wagerOrigEnd = room.quiz!.round!.phaseEndsAt!
+    expect(wagerOrigEnd).toBe(q5Start + TACTICAL_CONSTANTS.finalWagerMs)
+    const dropRes = handleRoomPresenceChange(
+      room,
+      new Set(['g1']),
+      q5Start + 1000,
+    )
+    expect(dropRes.changed).toBe(true)
+    expect(room.quiz!.round!.phase).toBe('final_wager')
+    expect(room.quiz!.round!.phaseEndsAt).toBe(
+      q5Start + 1000 + TACTICAL_CONSTANTS.disconnectGraceMs,
+    )
+
+    // Final wager timeout transitions cleanly into reading (waitForRead = true)
+    const finalTick = tickRoomTimer(
+      room,
+      new Set(['g1']),
+      room.quiz!.round!.phaseEndsAt!,
+      rng,
+    )
+    expect(finalTick.changed).toBe(true)
+    expect(room.quiz!.round!.phase).toBe('reading')
+    expect(finalTick.nextAlarmAt).toBeNull()
   })
 })
 
@@ -307,6 +356,8 @@ describe('Host approve_answer full re-settlement', () => {
         { name: 'Hype', flavor: 'pjenusavi-hype' },
         { name: 'Thief1', flavor: 'papreni-osvetnik' },
         { name: 'Thief2', flavor: 'papreni-osvetnik' },
+        { name: 'Skep', flavor: 'trpki-skeptik' },
+        { name: 'Miss', flavor: 'ljuti-feferon' },
       ],
       { questionCount: 5, answerSec: 30, tacticalMode: true },
     )
@@ -315,8 +366,8 @@ describe('Host approve_answer full re-settlement', () => {
     tickRoomTimer(room, online, t0 + 4000, rng) // -> stake_select
     expect(room.quiz!.round!.phase).toBe('stake_select')
 
-    // Blefer, Caller (Kaos), Hype all arm MOĆ; others normal
-    for (const id of ['g1', 'g2', 'g4']) {
+    // Blefer, Caller (Kaos), Hype, Skeptik arm MOĆ; others normal
+    for (const id of ['g1', 'g2', 'g4', 'g7']) {
       handleQuizAction(
         room,
         { kind: 'guest', guestId: id },
@@ -326,7 +377,7 @@ describe('Host approve_answer full re-settlement', () => {
         rng,
       )
     }
-    for (const id of ['g3', 'g5', 'g6']) {
+    for (const id of ['g3', 'g5', 'g6', 'g8']) {
       handleQuizAction(
         room,
         { kind: 'guest', guestId: id },
@@ -377,7 +428,7 @@ describe('Host approve_answer full re-settlement', () => {
       rng,
     )
 
-    // Caller (Kaos) & Hype & Thief1 right; Gorki & Thief2 type synonyms (initially wrong)
+    // Caller (Kaos), Hype, Thief1 & Skeptik right; Gorki, Thief2 & Miss wrong (4/7 rivals wrong -> Skeptik +150!)
     handleQuizAction(
       room,
       { kind: 'guest', guestId: 'g2' },
@@ -418,19 +469,37 @@ describe('Host approve_answer full re-settlement', () => {
       t0 + 9000,
       rng,
     )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g7' },
+      { kind: 'submit_answer', typedText: TYPE_Q.displayAnswer },
+      online,
+      t0 + 9200,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g8' },
+      { kind: 'submit_answer', typedText: 'potpuno-krivo' },
+      online,
+      t0 + 9400,
+      rng,
+    )
 
     // Finalize after bluff hold ends with deterministic x3 roll for Kaos
     tickRoomTimer(room, online, t0 + 11_000, () => 0.99)
     expect(room.quiz!.round!.phase).toBe('reveal')
 
-    // Initially: Blefer got +100 bluff (300), Caller got +20 bluff call + x3 Kaos, Thief1 stole 100 from Gorki
+    // Initially: Blefer +100 bluff (300), Kaos x3, Hype 3/7 (<50% -> 0), Skeptik 4/7 wrong (>50% -> +150)!
     expect(room.quiz!.round!.bluffOutcomes![0]!.blufferDelta).toBe(100)
     expect(room.quiz!.round!.bluffOutcomes![0]!.blufferCorrect).toBe(false)
     expect(room.players[0]!.points).toBe(300)
     expect(room.quiz!.round!.chaosRolls![0]!.multiplier).toBe(3)
-    expect(room.quiz!.round!.submissions['g4']!.abilityTag).toBeUndefined() // 2/5 rivals right < 50%
+    expect(room.quiz!.round!.submissions['g4']!.abilityTag).toBeUndefined()
+    expect(room.quiz!.round!.submissions['g7']!.abilityTag).toBe('SKEPTIK')
+    expect(room.quiz!.round!.submissions['g7']!.abilityBonus).toBe(150)
 
-    // 1) Approve Thief2 -> pool splits 50 + 50 across Thief1 & Thief2; Kaos x3 is NOT rerolled even if rng=0!
+    // 1) Approve Thief2 -> pool splits 50 + 50; Kaos x3 NOT rerolled; Skeptik revoked (3/7 wrong) & Hype activates (4/7 right)!
     handleQuizAction(
       room,
       { kind: 'tv' },
@@ -440,6 +509,10 @@ describe('Host approve_answer full re-settlement', () => {
       () => 0.0,
     )
     expect(room.quiz!.round!.chaosRolls![0]!.multiplier).toBe(3)
+    expect(room.quiz!.round!.submissions['g7']!.abilityTag).toBeUndefined()
+    expect(room.quiz!.round!.submissions['g7']!.abilityBonus).toBe(0)
+    expect(room.quiz!.round!.submissions['g4']!.abilityTag).toBe('HYPE')
+    expect(room.quiz!.round!.submissions['g4']!.abilityBonus).toBe(80)
     const stealsAfterThief2 = room.quiz!.round!.stealOutcomes.filter(
       (s) => s.succeeded,
     )
@@ -448,7 +521,6 @@ describe('Host approve_answer full re-settlement', () => {
     expect(stealsAfterThief2[1]!.amount).toBe(50)
 
     // 2) Approve Blefer -> reverses +100 bluff, flips Caller from +20 to -20, Blefer gets +100 base + +20 trap = 320!
-    // Also Hype now has 3/5 rivals right (>= 50%) -> Hype gets +80!
     const callerBefore = room.players[1]!.points
     handleQuizAction(
       room,
@@ -461,8 +533,6 @@ describe('Host approve_answer full re-settlement', () => {
     expect(room.players[0]!.points).toBe(320) // 200 + 100 base + 20 trap (NOT 400!)
     expect(room.players[1]!.points).toBe(callerBefore - 40) // +20 reversed to -20
     expect(room.quiz!.round!.bluffOutcomes![0]!.blufferCorrect).toBe(true)
-    expect(room.quiz!.round!.submissions['g4']!.abilityTag).toBe('HYPE')
-    expect(room.quiz!.round!.submissions['g4']!.abilityBonus).toBe(80)
 
     // 3) Approve Gorki -> streak restores from 1 -> 2 (+40 bonus) & cancels both steals!
     handleQuizAction(
@@ -541,7 +611,7 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
     )
     expect(activeRoomAlarmAt(room, ansStart + 2500)).toBe(ansStart + 7000)
 
-    // Host taps close_question while Spavalica sleeps -> wakes Spavalica instead of finalizing!
+    // Host taps close_question while Spavalica sleeps -> wakes Spavalica with full 5s alarm (ansStart + 8000)!
     handleQuizAction(
       room,
       { kind: 'tv' },
@@ -552,8 +622,9 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
     )
     expect(room.quiz!.round!.phase).toBe('answering')
     expect(room.quiz!.round!.submissions['g1']!.sleeping).toBe(false)
+    expect(room.quiz!.round!.spavalicaAlarmEndsAt).toBe(ansStart + 8000)
 
-    // Host taps close_question again while bluff hold is still active -> holds until bluff.endsAt (ansStart + 7000)!
+    // Host taps close_question again -> MUST hold until LATER of alarm end (+8000) and bluff end (+7000)!
     handleQuizAction(
       room,
       { kind: 'tv' },
@@ -563,10 +634,12 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
       rng,
     )
     expect(room.quiz!.round!.phase).toBe('answering')
-    expect(room.quiz!.round!.phaseEndsAt).toBe(ansStart + 7000)
+    expect(room.quiz!.round!.phaseEndsAt).toBe(ansStart + 8000)
 
-    // Tick at bluff expiry -> round finalizes because phaseEndsAt === ansStart + 7000
+    // Tick at ansStart + 7000 expires bluff cleanly while Spavalica still has 1s left; +8000 finalizes!
     tickRoomTimer(room, online, ansStart + 7000, rng)
+    expect(room.quiz!.round!.phase).toBe('answering')
+    tickRoomTimer(room, online, ansStart + 8000, rng)
     expect(room.quiz!.round!.phase).toBe('reveal')
 
     // 3) Q4: test late wake alarm (> phaseEndsAt) + mid-round bluff expiry broadcast + disconnect wake
@@ -725,7 +798,6 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
       room,
       reducedOnline,
       roundEnd - 1000,
-      rng,
     )
     expect(presRes.changed).toBe(true)
     expect(room.quiz!.round!.submissions['g1']!.sleeping).toBe(false)
@@ -749,6 +821,96 @@ describe('Spavalica timers, close_question guards, bluff expiry & disconnects', 
     // Active rivals of Blef (g4) are Spav, Skep, Hype (3) -> 2/3 called (>=50%) -> Blefer CAUGHT (0 bonus)!
     expect(room.quiz!.round!.bluffOutcomes![0]!.succeeded).toBe(false)
     expect(room.quiz!.round!.bluffOutcomes![0]!.blufferDelta).toBe(0)
+  })
+
+  it('gives 5s reconnect grace on disconnect during answering and counts dropped bluff callers in denominator', () => {
+    const rng = seededRng(66)
+    const { room, online } = makeRoom(
+      [
+        { name: 'Blef', flavor: 'dimljeni-blefer' },
+        { name: 'Caller', flavor: 'hladni-spricer' },
+        { name: 'Rival2', flavor: 'ljuti-feferon' },
+        { name: 'Rival3', flavor: 'gorki-genijalac' },
+      ],
+      { questionCount: 5, answerSec: 30, tacticalMode: true },
+    )
+    startRoomGame(room, { kind: 'tv' }, online, rng, 1000)
+    const t0 = advanceRounds(room, online, 2, 2000, rng) // Q3 full
+    tickRoomTimer(room, online, t0 + 4000, rng)
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'commit_stake', choice: 'moc' },
+      online,
+      t0 + 4500,
+      rng,
+    )
+    for (const id of ['g2', 'g3', 'g4']) {
+      handleQuizAction(
+        room,
+        { kind: 'guest', guestId: id },
+        { kind: 'commit_stake', choice: 'normal' },
+        online,
+        t0 + 4600,
+        rng,
+      )
+    }
+    const ansStart = room.quiz!.round!.phaseStartedAt
+    room.quiz!.round!.question = CHOICE_Q
+    const wrongIdx = (CHOICE_Q.correctIndex + 1) % CHOICE_Q.options.length
+
+    // Blefer locks wrong; Caller calls LAŽE! and then drops WITHOUT answering!
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'submit_answer', choiceIndex: wrongIdx },
+      online,
+      ansStart + 1000,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g2' },
+      { kind: 'call_bluff', blufferId: 'g1' },
+      online,
+      ansStart + 1500,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g3' },
+      { kind: 'submit_answer', choiceIndex: CHOICE_Q.correctIndex },
+      online,
+      ansStart + 2000,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g4' },
+      { kind: 'submit_answer', choiceIndex: CHOICE_Q.correctIndex },
+      online,
+      ansStart + 2500,
+      rng,
+    )
+
+    // Caller (g2) disconnects -> round must NOT finalize immediately; caps to 5s reconnect grace!
+    const afterDropOnline = new Set(['g1', 'g3', 'g4'])
+    const dropRes = handleRoomPresenceChange(
+      room,
+      afterDropOnline,
+      ansStart + 3000,
+    )
+    expect(dropRes.changed).toBe(true)
+    expect(room.quiz!.round!.phase).toBe('answering')
+    expect(room.quiz!.round!.phaseEndsAt).toBe(
+      ansStart + 3000 + TACTICAL_CONSTANTS.disconnectGraceMs,
+    )
+
+    // After grace expires -> finalize: Caller stays in denominator (1/3 < 50% -> Blefer fools room for +100!)
+    tickRoomTimer(room, afterDropOnline, room.quiz!.round!.phaseEndsAt!, rng)
+    expect(room.quiz!.round!.phase).toBe('reveal')
+    expect(room.quiz!.round!.bluffOutcomes![0]!.succeeded).toBe(true)
+    expect(room.quiz!.round!.bluffOutcomes![0]!.blufferDelta).toBe(100)
   })
 })
 
@@ -865,7 +1027,9 @@ describe('Classic isolation, late joiner, flavor lock & NIT fixes', () => {
     expect(est.room.quiz!.round!.submissions['g1']!.correct).toBe(false)
     expect(est.room.quiz!.round!.submissions['g2']!.correct).toBe(false)
     expect(est.room.quiz!.round!.revealHeadline?.textHr).toContain('DUPLO PALO')
-    expect(est.room.quiz!.round!.revealHeadline?.textEn).toContain('DUPLO BUST')
+    expect(est.room.quiz!.round!.revealHeadline?.textEn).toContain(
+      'DOUBLE BUST',
+    )
 
     // 4) Classic skip_shield triggers anti-stall clamp at 75% (3/4 locked on 180s timer)
     const skipRoom = makeRoom(

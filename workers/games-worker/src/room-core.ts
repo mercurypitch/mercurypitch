@@ -519,10 +519,9 @@ export function handleRoomPresenceChange(
   state: GameRoomState,
   onlineIds: ReadonlySet<string>,
   now: number,
-  rng: () => number = Math.random,
 ): { changed: boolean; nextAlarmAt: number | null } {
   if (state.gameId === 'quiz') {
-    return onQuizPresenceChange(state, onlineIds, now, rng)
+    return onQuizPresenceChange(state, onlineIds, now)
   }
   return { changed: false, nextAlarmAt: null }
 }

@@ -25,7 +25,7 @@ function initPlayerTacticalCharges(
   const solo = rivalsOf(room, player.id).length === 0
   if (solo && player.flavorId === 'papreni-osvetnik') {
     moc[player.id] = 0
-    freeHints[player.id] = Math.min(2, base)
+    freeHints[player.id] = 2
   } else if (solo && isSocialMocFlavor(player.flavorId)) {
     moc[player.id] = 0
     freeHints[player.id] = base

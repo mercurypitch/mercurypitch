@@ -464,7 +464,7 @@ describe('Kviz na Eks state machine', () => {
       { kind: 'guest', guestId: 'g1' },
       { kind: 'start_answering' },
       online,
-      6000,
+      7500,
       rng,
     )
     const anaNextView = toRecipientState(
@@ -620,7 +620,7 @@ describe('Kviz na Eks state machine', () => {
       { kind: 'tv' },
       { kind: 'start_answering' },
       online,
-      revealTime + expectedMs + 4500,
+      revealTime + expectedMs + 6000,
       rng,
     ) // stake_select -> reading
     handleQuizAction(
@@ -628,7 +628,7 @@ describe('Kviz na Eks state machine', () => {
       { kind: 'tv' },
       { kind: 'start_answering' },
       online,
-      revealTime + expectedMs + 5000,
+      revealTime + expectedMs + 7000,
       rng,
     ) // reading -> answering
     handleQuizAction(

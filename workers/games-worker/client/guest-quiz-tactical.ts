@@ -273,7 +273,6 @@ export function renderStakePhone(
 
 export function renderBluffCallCard(
   room: PublicRoomState,
-  quiz: PublicQuizView,
   mine: PrivateQuizPlayerView,
 ): string {
   if (mine.canCallBluffIds.length === 0 && mine.calledBluffIds.length === 0) {
@@ -281,15 +280,11 @@ export function renderBluffCallCard(
   }
   const copy = copyForLocale(room.locale)
   const en = room.locale === 'en'
-  const endsByBluffer = new Map(
-    quiz.activeBluffs.map((b) => [b.blufferId, b.endsAt]),
-  )
   const buttons = mine.canCallBluffIds
     .map((id) => {
       const name = playerName(room, id)
-      const endsAt = endsByBluffer.get(id) ?? 0
       return `
-        <button type="button" class="qt-bluff-btn" data-quiz-call-bluff="${escapeHtml(id)}" data-bluff-ends="${endsAt}">
+        <button type="button" class="qt-bluff-btn" data-quiz-call-bluff="${escapeHtml(id)}">
           <strong>${escapeHtml(copy.quiz.bluffCallBtn)} (${escapeHtml(name)})</strong>
           <span>${escapeHtml(en ? 'Win +20 if wrong · Lose -20 if right' : '+20 ako fula · -20 ako pogodi')}</span>
         </button>`

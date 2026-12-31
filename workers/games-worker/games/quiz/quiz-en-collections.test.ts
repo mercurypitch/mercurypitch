@@ -196,7 +196,7 @@ describe('Party Pub Quiz EN pack & presets', () => {
       { kind: 'guest', guestId: 'g1' },
       { kind: 'start_answering' },
       online,
-      2500,
+      4000,
       fixedRng(),
     )
     const activeQ = room.quiz!.round!.question

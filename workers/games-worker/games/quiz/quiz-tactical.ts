@@ -10,6 +10,8 @@ export const TACTICAL_CONSTANTS = {
   stakeSelectMs: 6_000,
   stakeSelectLongMs: 15_000,
   finalWagerMs: 12_000,
+  stakeAdvanceGuardMs: 1_500,
+  disconnectGraceMs: 5_000,
   speedCapSec: 30,
   speedCapReadSec: 10,
   antiStallThreshold: 0.75,
@@ -81,13 +83,15 @@ export function activeRivalsOf(
   round: QuizRoundState,
   guestId: string,
   onlineIds: ReadonlySet<string>,
+  extraActiveIds?: ReadonlySet<string>,
 ): QuizRoomPlayer[] {
   const all = rivalsOf(room, guestId)
   if (onlineIds.size === 0) return all
   return all.filter(
     (other) =>
       onlineIds.has(other.id) ||
-      (round.submissions[other.id]?.submittedAt ?? 0) > 0,
+      (round.submissions[other.id]?.submittedAt ?? 0) > 0 ||
+      extraActiveIds?.has(other.id) === true,
   )
 }
 
@@ -187,6 +191,26 @@ export function hasSleepingPlayers(
   round: QuizRoundState,
 ): boolean {
   return room.players.some((p) => round.submissions[p.id]?.sleeping === true)
+}
+
+export function activeSpavalicaAlarmEndsAt(
+  room: QuizRoomHost,
+  round: QuizRoundState,
+  now: number,
+): number | null {
+  const endsAt = round.spavalicaAlarmEndsAt
+  if (endsAt == null || now >= endsAt) return null
+  const pendingAwake = room.players.some((p) => {
+    if (p.flavorId !== 'kremasti-spavalica') return false
+    const sub = round.submissions[p.id]
+    return (
+      sub !== undefined &&
+      sub.commit === 'moc' &&
+      sub.sleeping !== true &&
+      sub.submittedAt <= 0
+    )
+  })
+  return pendingAwake ? endsAt : null
 }
 
 export function wakeSpavalicaSleepers(
@@ -573,7 +597,13 @@ function settleBluffMiss(
     caller.points += TACTICAL_CONSTANTS.bluffCallStake
     ensureSub(round, caller.id).pointsDelta += TACTICAL_CONSTANTS.bluffCallStake
   }
-  const rivals = activeRivalsOf(room, round, bluffer.id, onlineIds)
+  const rivals = activeRivalsOf(
+    room,
+    round,
+    bluffer.id,
+    onlineIds,
+    new Set(bluff.callerIds),
+  )
   const fooled =
     rivals.length > 0 && bluff.callerIds.length / rivals.length < 0.5
   const gain = fooled ? TACTICAL_CONSTANTS.bluffSuccessBonus : 0

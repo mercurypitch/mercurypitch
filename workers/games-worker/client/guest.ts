@@ -264,30 +264,14 @@ function renderRoom(): void {
 
 function tickGuestTimer(): void {
   if (room?.phase !== 'playing') return
-  const now = Date.now()
   const endsAt =
     room.gameId === 'quiz'
       ? (room.quiz?.phaseEndsAt ?? null)
       : (room.debate?.phaseEndsAt ?? null)
-  if (endsAt !== null) {
-    const el = document.getElementById('guest-timer')
-    if (el !== null) el.textContent = formatRemaining(endsAt, now)
-  }
-  const bluffBtns = document.querySelectorAll('[data-bluff-ends]')
-  for (let i = 0; i < bluffBtns.length; i += 1) {
-    const btn = bluffBtns[i] as HTMLElement
-    const bEnd = Number(btn.getAttribute('data-bluff-ends') ?? '0')
-    if (bEnd > 0 && now >= bEnd) {
-      btn.hidden = true
-      const card = btn.closest('.qt-bluff-card') as HTMLElement | null
-      if (
-        card !== null &&
-        card.querySelector('[data-bluff-ends]:not([hidden])') === null &&
-        card.querySelector('.qt-bluff-done') === null
-      ) {
-        card.hidden = true
-      }
-    }
+  if (endsAt === null) return
+  const el = document.getElementById('guest-timer')
+  if (el !== null) {
+    el.textContent = formatRemaining(endsAt, Date.now())
   }
 }
 

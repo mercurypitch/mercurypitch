@@ -42,11 +42,11 @@ export function quizAdvancePrimaryLabel(
     }
     return copy.quiz.startTimer
   }
-  if (
-    (quiz.phase === 'stake_select' || quiz.phase === 'final_wager') &&
-    room.quizConfig.waitForRead
-  ) {
-    return en ? 'Show question' : 'Prikaži pitanje'
+  if (quiz.phase === 'stake_select') {
+    return en ? 'End staking' : 'Završi ulog'
+  }
+  if (quiz.phase === 'final_wager') {
+    return en ? 'End wagering' : 'Završi ulaganje'
   }
   return copy.quiz.startTimer
 }

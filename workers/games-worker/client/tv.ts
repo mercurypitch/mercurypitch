@@ -76,7 +76,10 @@ const quizVoice = createQuizVoicePlayer({
   },
   onQuestionReadEnded: () => {
     if (room?.phase === 'playing' && room.quiz?.phase === 'reading') {
-      send({ t: 'quiz', action: { kind: 'start_answering' } })
+      send({
+        t: 'quiz',
+        action: { kind: 'start_answering', fromPhase: 'reading' },
+      })
     }
   },
 })

@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
-import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPresetId, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
+import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPhase, QuizPresetId, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
 import type { GamesLocale } from '../src/i18n'
 import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 
@@ -306,7 +306,19 @@ export function handleQuizPlayClick(
       | 'next_question'
       | 'continue_quiz'
       | 'finish_game'
-    send({ t: 'quiz', action: { kind } })
+    if (kind === 'start_answering') {
+      const rawPhase = quizBtn.getAttribute('data-quiz-phase')
+      const fromPhase =
+        rawPhase === 'topic_spin' ||
+        rawPhase === 'stake_select' ||
+        rawPhase === 'final_wager' ||
+        rawPhase === 'reading'
+          ? (rawPhase as QuizPhase)
+          : undefined
+      send({ t: 'quiz', action: { kind: 'start_answering', fromPhase } })
+    } else {
+      send({ t: 'quiz', action: { kind } })
+    }
     return true
   }
   return false

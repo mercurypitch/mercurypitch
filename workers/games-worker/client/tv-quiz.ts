@@ -742,7 +742,10 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
   ) {
     return {
       primaryLabel: quizAdvancePrimaryLabel(room, quiz),
-      primaryMessage: { t: 'quiz', action: { kind: 'start_answering' } },
+      primaryMessage: {
+        t: 'quiz',
+        action: { kind: 'start_answering', fromPhase: quiz.phase },
+      },
       secondaryLabel: null,
       secondaryMessage: null,
     }
