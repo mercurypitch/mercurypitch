@@ -16,6 +16,8 @@ import '@fontsource-variable/outfit'
 import './ear-quiz.css'
 import { setupConsent } from '@/components/ConsentBanner'
 import { armDeveloperConsole } from '@/components/developer-console-arming'
+import { inPageLanguage } from '@/lib/i18n/page-language'
+import { EAR_QUIZ } from './ear-quiz.messages'
 import { EarQuizApp } from './EarQuizApp'
 
 // The dev build's on-page console, for a bug only a phone has
@@ -34,4 +36,12 @@ armDeveloperConsole()
 setupConsent()
 
 const root = document.getElementById('root')
-if (root) render(() => <EarQuizApp />, root)
+if (root) {
+  inPageLanguage(
+    'ear-quiz',
+    () => {
+      render(() => <EarQuizApp />, root)
+    },
+    () => `${EAR_QUIZ.title} | ${EAR_QUIZ.cardBrand}`,
+  )
+}

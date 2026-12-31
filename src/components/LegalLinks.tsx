@@ -12,13 +12,18 @@
 //
 // What a new account accepts (SignUpLegalLine.tsx) is a file of its own: the
 // pages that open with this row do not load it before somebody signs in.
+//
+// Under the links stand the languages of a page that offers more than English
+// (PageLanguages.tsx). The app has them in Settings.
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { canReopenConsent, openConsentSettings } from '@/lib/consent'
+import { PAGES_IN_LANGUAGES } from '@/lib/i18n/page-language'
 import { IMPRINT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import { LEGAL_LINKS } from './legal-links.messages'
 import styles from './LegalLinks.module.css'
+import { PageLanguages } from './PageLanguages'
 
 // The sign-in windows know the line from here.
 export { SignUpLegalLine } from './SignUpLegalLine'
@@ -65,6 +70,7 @@ export function LegalLinks(props: LegalLinksProps): JSX.Element {
           {LEGAL_LINKS.cookies}
         </button>
       </Show>
+      {PAGES_IN_LANGUAGES && <PageLanguages />}
     </nav>
   )
 }

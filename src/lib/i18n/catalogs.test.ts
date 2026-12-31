@@ -4,18 +4,17 @@
 //
 // Imports every `*.messages.ts` under src/ (an eager glob), so that every
 // surface's `defineCopy` registers, then runs `checkCatalogs()` over them:
-// each loader awaited, each translation held to its English and the copy
-// rules (catalog-rules.ts), and every surface complete in each language the
-// web build ships. apps/mercurypitch/src/i18n-catalogs.test.ts does the same
-// for the native app's own surfaces.
+// each loader awaited, and each translation held to its English and the copy
+// rules (catalog-rules.ts). Which surfaces need a translation is not asked
+// here: a page of the website offers a language once every surface it can
+// draw has one, and tools/page-words.test.ts holds the table of the pages to
+// that. apps/mercurypitch/src/i18n-catalogs.test.ts does the same for the
+// native app's own surfaces.
 
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { WEB_LOCALES } from '../../../scripts/vite-i18n-languages.mjs'
-import type { TranslationLocale } from './locale'
-import { PLANNED_LOCALES } from './locale'
 import { checkCatalogs } from './testing'
 
 const MODULES = import.meta.glob('/src/**/*.messages.ts', { eager: true })
@@ -34,13 +33,6 @@ function onDisk(dir: string): string[] {
   })
 }
 
-/** The languages the web ships that are translations. */
-const COMPLETE = WEB_LOCALES.filter(
-  (language): language is TranslationLocale =>
-    language !== 'en' &&
-    (PLANNED_LOCALES as readonly string[]).includes(language),
-)
-
 describe('the web source surfaces', () => {
   it('are every messages module under src/', () => {
     expect(Object.keys(MODULES).sort()).toEqual(onDisk(SRC).sort())
@@ -53,7 +45,7 @@ describe('the web source surfaces', () => {
     'break none of the catalog rules, in any language',
     { timeout: 15_000 },
     async () => {
-      const report = await checkCatalogs({ complete: COMPLETE })
+      const report = await checkCatalogs()
 
       expect(report.problems).toEqual([])
       expect(report.staleMessages).toEqual([])
@@ -63,7 +55,7 @@ describe('the web source surfaces', () => {
   // Each function message needs a reviewer and a test of its own: one added
   // here is added on purpose, with both.
   it('hold no function message but the ones reviewed', async () => {
-    const report = await checkCatalogs({ complete: COMPLETE })
+    const report = await checkCatalogs()
 
     expect(report.functionMessages).toEqual([])
   })

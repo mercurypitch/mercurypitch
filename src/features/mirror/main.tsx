@@ -17,6 +17,7 @@ import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { consumeGoogleRedirect } from '@/db/services/auth-service'
 import { adoptAfterGoogleSignup } from '@/db/services/voiceprint-service'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { leaveMirrorSubdomain } from '@/lib/mirror-subdomain'
 import { takeGoogleLanding } from './account-ask'
 import { mirrorEntryIntent } from './entry-intent'
@@ -81,14 +82,16 @@ function boot(): void {
   const root = document.getElementById('root')
   if (root) {
     const entryIntent = mirrorEntryIntent(window.location.pathname)
-    render(
-      () => (
-        <>
-          <MirrorApp entryIntent={entryIntent} />
-          <MirrorAccountHostSlot />
-        </>
-      ),
-      root,
-    )
+    inPageLanguage('mirror', () => {
+      render(
+        () => (
+          <>
+            <MirrorApp entryIntent={entryIntent} />
+            <MirrorAccountHostSlot />
+          </>
+        ),
+        root,
+      )
+    })
   }
 }

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { build } from 'vite'
-import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, withoutLimits, withoutLoaders, } from './vite-i18n-languages.mjs'
+import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, withoutLimits, withoutLoaders, } from './vite-i18n-languages.mjs'
 
 test('reads the language of a catalog from its module id', () => {
   assert.deepEqual(
@@ -45,22 +45,17 @@ test('files every catalog of a language in that language’s chunk', () => {
   )
 })
 
-test('knows every planned language but English, and the web ships English alone', () => {
+test('knows every planned language but English', () => {
   assert.deepEqual(CATALOG_LANGUAGES, ['es', 'de', 'fr', 'it', 'hr'])
-  assert.deepEqual(WEB_LOCALES, ['en'])
 })
 
 test('offers a choice of language only with more than one besides the pseudo-language', () => {
   assert.equal(PSEUDO_TAG, 'en-XA')
   assert.deepEqual(
-    [
-      ['en'],
-      ['en', 'en-XA'],
-      ['en', 'es'],
-      ['en', 'es', 'en-XA'],
-      WEB_LOCALES,
-    ].map(offersLanguageChoice),
-    [false, false, true, true, false],
+    [['en'], ['en', 'en-XA'], ['en', 'es'], ['en', 'es', 'en-XA']].map(
+      offersLanguageChoice,
+    ),
+    [false, false, true, true],
   )
 })
 
@@ -346,6 +341,24 @@ test('keeps every loader for the dev server and the tests', () => {
     ),
     null,
   )
+})
+
+test('takes every loader out of a build that loads its catalogs by page', () => {
+  const plugin = i18nLanguages({ ownLoaders: false })
+  plugin.configResolved({
+    command: 'build',
+    define: { __SHIPPED_LOCALES__: '["en","es","de"]' },
+  })
+
+  const { code } = plugin.transform(
+    surface('{}', ON_ONE_LINE),
+    '/repo/src/league.messages.ts',
+  )
+
+  assert.match(code, /EN, \{\s+\}, \{\}\)/u)
+  // The catalogs themselves are the build's: the page loads them.
+  assert.equal(plugin.load('/repo/src/league.messages.es.ts'), null)
+  assert.equal(plugin.load('/repo/src/league.messages.it.ts'), EMPTY_CATALOG)
 })
 
 /** The files a real build makes of one surface with `options`, its catalogs beside it. */

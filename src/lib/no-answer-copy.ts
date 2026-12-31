@@ -14,8 +14,9 @@
 // this module imports nothing, so it adds no other module to a page.
 //
 // In another language than English a failure needs words this module does not
-// have. The native shell hands them in (`sayFailures`), so the website, which
-// is in English, loads none of them.
+// have. The native shell hands them in (`sayFailures`), and so does a page of
+// the website in another language (service-words.ts). One in English loads
+// none of them.
 
 /** What a person reads when one of our servers did not answer. */
 export const NO_ANSWER_TEXT =

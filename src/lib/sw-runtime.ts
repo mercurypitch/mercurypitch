@@ -12,7 +12,9 @@
 //   install   fetch index.html, refuse it unless every script it references is
 //             in *this* build's manifest, then store it alongside the assets it
 //             needs to boot. A previous build's cache is copied forward first,
-//             so an unchanged chunk costs nothing.
+//             so an unchanged chunk costs nothing. The words of a language the
+//             visitor used come along as well, changed or not: the app opens
+//             offline in the language it was used in.
 //   fetch     navigations answer from that cached shell without touching the
 //             network; assets answer cache-first from this build's cache only.
 //   activate  drop the other builds' caches.
@@ -41,6 +43,8 @@
 // Deliberately never cached: public/models/** (ONNX/WASM), anything from R2,
 // audio and video. They are large, already CDN-cached, and would exhaust the
 // storage quota. Cross-origin requests are not touched at all.
+
+import { languageFilesInUse } from './language-files'
 
 /** Injected by vite-plugin-pwa's `injectManifest` into `self.__WB_MANIFEST`. */
 export interface SwPrecacheEntry {
@@ -563,17 +567,21 @@ export function createServiceWorkerRuntime(
    * the same file — copying it makes a per-build cache cost one HTTP request per
    * *changed* chunk instead of a fresh download of the whole first-paint set.
    * The shell is excluded: it is the one file whose URL does not change.
+   *
+   * Answers with every path those builds held.
    */
-  const adoptPreviousCaches = async (cache: Cache): Promise<void> => {
+  const adoptPreviousCaches = async (cache: Cache): Promise<string[]> => {
     const names = (await env.caches.keys()).filter(
       (name) => name.startsWith(CACHE_PREFIX) && name !== cacheName,
     )
+    const held: string[] = []
     for (const name of names) {
       const previous = await env.caches.open(name)
       const requests = await previous.keys()
       await Promise.all(
         requests.map(async (request) => {
           const { pathname } = new URL(request.url)
+          held.push(pathname)
           if (pathname === SHELL_KEY) return
           if (!allowedPaths.has(pathname)) return
           if ((await cache.match(pathname)) !== undefined) return
@@ -589,11 +597,12 @@ export function createServiceWorkerRuntime(
         }),
       )
     }
+    return held
   }
 
   const install = async (): Promise<void> => {
     const cache = await env.caches.open(cacheName)
-    await adoptPreviousCaches(cache)
+    const held = await adoptPreviousCaches(cache)
 
     const shell = await env.fetch(SHELL_KEY, { cache: 'no-cache' })
     if (!isHtmlDocument(shell)) {
@@ -616,9 +625,11 @@ export function createServiceWorkerRuntime(
       // a build they can never leave.
     }
     await Promise.all(
-      [...firstPaintAssets(html, allowedPaths), ...STABLE_SHELL_ASSETS].map(
-        (path) => warm(cache, path),
-      ),
+      [
+        ...firstPaintAssets(html, allowedPaths),
+        ...STABLE_SHELL_ASSETS,
+        ...languageFilesInUse(held, allowedPaths),
+      ].map((path) => warm(cache, path)),
     )
   }
 

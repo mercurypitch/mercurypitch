@@ -6,8 +6,9 @@
 // that ships a Google tag (as production does) and imports everything fresh
 // per test. IS_TEST stays true, so no real gtag.js is ever requested.
 
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { WebPage } from '@/lib/i18n/page-languages'
 
 vi.mock('@/lib/defaults', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -92,6 +93,63 @@ describe('LegalLinks', () => {
     expect(banner).toBeInTheDocument()
     expect(screen.getByTestId('consent-accept')).toBeInTheDocument()
     expect(screen.getByTestId('consent-decline')).toBeInTheDocument()
+  })
+})
+
+// The table of the pages' languages is a build constant, so each of these
+// opens a page of a build of its own (src/lib/i18n/page-language.ts).
+describe('the languages under LegalLinks', () => {
+  afterEach(() => {
+    vi.doUnmock('./LanguageRow')
+    vi.unstubAllGlobals()
+  })
+
+  async function legalRowOf(page: WebPage): Promise<HTMLElement> {
+    vi.stubGlobal('__PAGE_LANGUAGES__', { app: ['es'], 'ear-quiz': ['es'] })
+    const { inPageLanguage } = await import('@/lib/i18n/page-language')
+    const { LegalLinks } = await import('./LegalLinks')
+    inPageLanguage(page, () => {
+      render(() => <LegalLinks />)
+    })
+    return screen.getByRole('navigation', { name: 'Legal' })
+  }
+
+  it('come after the links, into a line that has their height already', async () => {
+    const nav = await legalRowOf('ear-quiz')
+    const line = nav.lastElementChild
+    const height = line instanceof HTMLElement ? line.style.minHeight : null
+
+    const row = await within(nav).findByRole('group', { name: 'Language' })
+
+    expect(height).toBe('44px')
+    expect(line).toContainElement(row)
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Match this browser (English)', 'English', 'Español'])
+  })
+
+  it.each(['mirror', 'app'] as const)(
+    'are not there on the page "%s": it is English alone, or has them in Settings',
+    async (page) => {
+      const nav = await legalRowOf(page)
+
+      expect(nav.children).toHaveLength(3)
+    },
+  )
+
+  it('leave the links alone where their file does not arrive', async () => {
+    const asked = vi.fn(() => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+    vi.doMock('./LanguageRow', asked)
+
+    const nav = await legalRowOf('ear-quiz')
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled())
+
+    expect(within(nav).getAllByRole('link')).toHaveLength(3)
+    expect(within(nav).queryByRole('group')).toBeNull()
   })
 })
 

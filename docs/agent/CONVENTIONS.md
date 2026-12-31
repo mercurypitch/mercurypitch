@@ -325,6 +325,7 @@ requests: the English move, then the translation.
 | LANGUAGES         | A bundle carries the languages its build offers: a catalog for every surface in a language the store ships, no other | `node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist` after a native build  |
 | Cloud             | Cloud's messages filed under its switch, and none of Cloud's words, in any language, in a build without Cloud        | The same, on a build with `MERCURYPITCH_OFF=KARAOKE_IMPORT`                                     |
 | First paint       | No catalog loads before a page's first frame                                                                         | `pnpm run build:e2e`                                                                            |
+| Pages             | A page of the website offers a language once it is whole in it, and no build the site deploys offers more            | `npx vitest run tools/page-words.test.ts`; `node scripts/assert-page-languages.mjs dist`        |
 
 The languages a build carries are the LOCALES row of
 `apps/mercurypitch/store-contents.mjs`; the pseudo-language comes with the
@@ -412,10 +413,12 @@ ratchets ([METRICS.md](METRICS.md)).
   out (`withoutLimits` in `scripts/vite-i18n-languages.mjs`). It knows
   `{ budgets: BUDGETS }` and a table written in its place, and fails the
   build on any other form.
-- A translation costs a page in English alone nothing either: a build leaves
-  out the loaders of the languages it does not offer (`withoutLoaders`, in the
-  same file). Write one as `{ es: () => import('./x.messages.es') }`, in the
-  call to `defineCopy`. The build fails on any other form.
+- A translation costs a page in English alone nothing either: the app's build
+  leaves out the loaders of the languages it does not offer, and the
+  website's all of them, as its pages load their words by the page
+  (`withoutLoaders`, in the same file). Write one as
+  `{ es: () => import('./x.messages.es') }`, in the call to `defineCopy`. The
+  build fails on any other form.
 
 **Words another part still reads, a lazy component's words, and slots no local
 build opens.**
@@ -494,6 +497,46 @@ build opens.**
   `assert-bundle.mjs` looks for the website's pages in the app's bundle by
   strings of theirs (`SONG_PAGES`: "Processing Audio" and "Back to Upload" in
   this file), and a messages module the app carries would bring those in.
+
+**A page of the website in another language.**
+
+- The website is translated page by page. `src/lib/i18n/page-languages.ts`
+  names each page's first file and what it offers besides English, which is
+  nothing today. To switch a page on, write the languages into its line,
+  `languages: ['es', 'de']`: the browser's language, the row "Language" and
+  the files of words all follow from that table.
+- A page is whole in a language or does not offer it. It is asked for every
+  surface that its first file imports, now or later (`tools/page-reach.ts`),
+  and a build stops at the first page that has no catalog for one, naming the
+  surface. So once a page offers Spanish, a messages module that it comes to
+  import brings its Spanish along, in the same pull request. English that
+  still stands in a page's code is not seen there: it moves into messages
+  first.
+- A page's first file draws inside `inPageLanguage(page, draw, title)`
+  (`src/lib/i18n/page-language.ts`). English is drawn at once and loads
+  nothing. Any other language waits for its words, 1.5 seconds at most; after
+  that the page is drawn in English and changes where it stands. What a page
+  paints once, as it opens, keeps the language it was painted in. What stands
+  outside the page's own tree asks `pageWordsPending()` first, as the cookie
+  banner does (`ConsentBanner.tsx`).
+- The words come in `i18n-<lang>-base`, for what small pages share, and
+  `i18n-<lang>-<page>` (`tools/page-words.ts`). A page loads its files whole
+  before its first frame, so a part that comes in a late chunk finds its words
+  there and never shows in English first. A catalog imports the layer and
+  nothing else, or the build stops.
+- To read a page in the languages there are before its line says so, build it
+  with `VITE_PAGE_LANGUAGES=mirror` (names with commas between them, or
+  `all`). What has no catalog yet stays in English there, and the build lists
+  it. `build:e2e` sets the switch for the pages whose specs read Spanish, and
+  no build the site deploys may (`scripts/assert-page-languages.mjs`). The dev
+  server cuts the words as it starts, so start it again after a page gets a
+  new messages module.
+- A choice in the row (`LanguageRow.tsx`, in the foot of a small page and in
+  the app's Settings) is kept on the device and loads the page again, since
+  much of what is drawn read its words once.
+- The browser specs read the site in US English (`locale` in the three
+  Playwright configs), whatever the machine speaks. A spec of another language
+  says so: `test.use({ locale: 'es-ES' })`, as in `page-language.spec.ts`.
 
 **Names another package owns, and a kit the rooms read.**
 
@@ -815,7 +858,8 @@ another surface's word in a placeholder.**
   call reached nobody: what `fetch()` throws without a network is the
   browser's own line ("Load failed" on an iPhone), which no screen draws. In
   another language it is the words the native shell hands in
-  (`installServerWords` in `apps/mercurypitch/src/shell/server-words.ts`):
+  (`installServerWords` in `apps/mercurypitch/src/shell/server-words.ts`), or
+  a page of the website with its own words (`src/lib/service-words.ts`):
   the server's reason, else the call's line, else the screen's `fallback`,
   and never the server's English. What decides by an error's text reads its
   `message`, which stays English (`RESET_LINK_DEAD` in
@@ -839,12 +883,13 @@ and a lazy room both say.**
   text back. The table of the 78 for the other languages is a chunk of its
   own, and a read never asks for it: whoever loads a language awaits
   `loadMarkWords()` first (`loadLanguage` in
-  `apps/mercurypitch/src/shell/app-language.ts`), and so does a test that
-  reads a mark in one. A message stands in only for the English it was
-  translated from, so a line reworded on the server alone is drawn as it
-  was sent. Reword the seed and the message together: `mark-table.test.ts`
-  holds one to the other, and is the pin of the strings the English diff
-  lists for these two modules, since the script reads no JSON.
+  `apps/mercurypitch/src/shell/app-language.ts`, `sayServiceWords` on the
+  website), and so does a test that reads a mark in one. A message stands in
+  only for the English it was translated from, so a line reworded on the
+  server alone is drawn as it was sent. Reword the seed and the message
+  together: `mark-table.test.ts` holds one to the other, and is the pin of
+  the strings the English diff lists for these two modules, since the script
+  reads no JSON.
 - A Legend comes the same way: its title and its line are drawn through
   `legendTitle` and `legendDescription` beside those three, from
   `src/lib/legends.messages.ts`, by the English title it is sent with. The

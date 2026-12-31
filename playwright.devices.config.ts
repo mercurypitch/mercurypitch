@@ -33,6 +33,8 @@ export default defineConfig({
   use: {
     baseURL: appUrl,
     trace: 'retain-on-failure',
+    // The specs find things by their English words (playwright.config.ts).
+    locale: 'en-US',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })

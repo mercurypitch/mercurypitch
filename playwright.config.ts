@@ -87,6 +87,11 @@ export default defineConfig({
     // No spec asserts the banner today; one that wants it should ask for an
     // EEA clock itself with `test.use({ timezoneId: 'Europe/Zagreb' })`.
     timezoneId: 'UTC',
+    // Pinned as the clock is: a page shows the browser's language where it
+    // offers it (src/lib/i18n/page-languages.ts), and the specs find things
+    // by their English words. A spec that wants another language asks for it
+    // itself with `test.use({ locale: 'es-ES' })`.
+    locale: 'en-US',
   },
   projects: [
     {

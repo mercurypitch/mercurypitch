@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN_ENTRY_PATHS } from '@/lib/admin-entry-route'
 import { allEntryPaths } from '@/seo/entry-pages'
+import { languageFileName } from './language-files'
 import type { SwStaleBuildNotice } from './sw-runtime'
 import { BUILD_ID_MESSAGE, CACHE_PREFIX, createServiceWorkerRuntime, extensionOf, firstPaintAssets, htmlBelongsToBuild, isVersionedAssetPath, manifestRevision, SHELL_KEY, SKIP_WAITING_MESSAGE, STALE_BUILD_MESSAGE, STANDALONE_DOCUMENT_PATHS, } from './sw-runtime'
 
@@ -468,6 +469,51 @@ describe('install', () => {
     expect(await (await cache.match(ENTRY_JS))?.text()).toBe('cached copy')
     // The shell that came back from the network, not the one carried forward.
     expect(await (await cache.match(SHELL_KEY))?.text()).toContain(ENTRY_JS)
+  })
+
+  it('takes the words of the language in use along, changed by the new build or not', async () => {
+    // Arrange: a build with the app's words in two languages, on a device
+    // that has read the app in Spanish under the build before.
+    const words = (...files: string[]): { url: string; revision: null }[] =>
+      files.map((file) => ({ url: `/assets/${file}.js`, revision: null }))
+    const app = harness({
+      manifest: [
+        ...MANIFEST,
+        ...words(
+          'i18n-es-app-NEWNEWNE',
+          'i18n-es-glass-NEWNEWNE',
+          'i18n-de-app-NEWNEWNE',
+          'page-words-NEWNEWNE',
+          'mark-table-SAMESAME',
+        ),
+      ],
+      routes: healthyRoutes(),
+    })
+    app.respond('/assets/i18n-es-app-NEWNEWNE.js', () => javascript())
+    app.respond('/assets/page-words-NEWNEWNE.js', () => javascript())
+    const previous = await app.caches.open(`${CACHE_PREFIX}00000001`)
+    for (const file of [
+      'i18n-es-app-OLDOLDOL',
+      'page-words-OLDOLDOL',
+      'mark-table-SAMESAME',
+    ])
+      await previous.put(`/assets/${file}.js`, javascript())
+
+    // Act
+    await app.runtime.install()
+
+    // Assert: the app opens in Spanish offline, and nobody fetched German.
+    const isWords = (path: string): boolean =>
+      languageFileName(path) !== undefined
+    expect((await app.cacheEntries()).filter(isWords)).toEqual([
+      '/assets/i18n-es-app-NEWNEWNE.js',
+      '/assets/mark-table-SAMESAME.js',
+      '/assets/page-words-NEWNEWNE.js',
+    ])
+    expect(app.fetched.filter(isWords).sort()).toEqual([
+      '/assets/i18n-es-app-NEWNEWNE.js',
+      '/assets/page-words-NEWNEWNE.js',
+    ])
   })
 
   it('copies a URL once when two previous builds both hold it', async () => {

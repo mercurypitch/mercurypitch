@@ -23,10 +23,11 @@
 // announce a badge from their first paint. So the table is a chunk of its
 // own, and whoever loads another language loads it first (`loadMarkWords`),
 // as the phone's app does before its first frame
-// (apps/mercurypitch/src/shell/app-language.ts). A read never asks for it:
-// a build with English alone, as the website's, then has neither the table
-// nor the code that fetches one. Without it a mark reads as the server sent
-// it; once it is in, every read made in a memo or in JSX runs again.
+// (apps/mercurypitch/src/shell/app-language.ts) and a page of the website
+// does with its words (page-words.ts). A read never asks for it: a build with
+// English alone then has neither the table nor the code that fetches one.
+// Without it a mark reads as the server sent it; once it is in, every read
+// made in a memo or in JSX runs again.
 
 import { createSignal } from 'solid-js'
 import { appLocale } from '@/lib/i18n/locale'

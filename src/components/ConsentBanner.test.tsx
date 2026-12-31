@@ -23,7 +23,12 @@ beforeEach(() => {
   delete w.__mpConsentBooted
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.doUnmock('@/lib/page-words')
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 async function openBanner() {
   const consent = await import('@/lib/consent')
@@ -99,6 +104,26 @@ describe('ConsentBanner', () => {
 
     expect(consent.isConsentBannerOpen()).toBe(false)
     expect(consent.consentStatus()).toBe('denied')
+  })
+
+  it('waits with a page for its words in another language', async () => {
+    // Arrange: a page that opens in Spanish, its words still on their way.
+    const words = Promise.withResolvers<undefined>()
+    vi.doMock('@/lib/page-words', () => ({ showPageIn: () => words.promise }))
+    vi.stubGlobal('__PAGE_LANGUAGES__', { mirror: ['es'] })
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES'])
+    const { inPageLanguage } = await import('@/lib/i18n/page-language')
+    const consent = await openBanner()
+    consent.openConsentSettings()
+
+    // Act
+    inPageLanguage('mirror', () => {})
+    const whileItWaits = screen.queryByRole('dialog')
+    words.resolve(undefined)
+
+    // Assert
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(whileItWaits).toBeNull()
   })
 
   it('publishes the room it takes at the foot of the window while open', async () => {

@@ -21,6 +21,7 @@ import { consumeEmailVerifyRedirect, consumeGoogleRedirect, restoreAuth, } from 
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { installAudioUnlock } from '@/lib/audio-unlock'
 import { initDeviceTier } from '@/lib/device-tier'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { hearLinks } from '@/lib/page-leave'
 import { trackKaraoke } from './funnel'
 import { KaraokeNightApp } from './KaraokeNightApp'
@@ -90,5 +91,7 @@ hearLinks()
 
 const root = document.getElementById('root')
 if (root) {
-  render(() => <KaraokeNightApp />, root)
+  inPageLanguage('karaoke-night', () => {
+    render(() => <KaraokeNightApp />, root)
+  })
 }

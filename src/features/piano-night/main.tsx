@@ -12,6 +12,7 @@ import '@/styles/performance-mode.css'
 import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initDeviceTier } from '@/lib/device-tier'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { PianoNightApp } from './PianoNightApp'
 
 // Publish the device tier on <html> before the first paint: a television
@@ -51,5 +52,7 @@ armDeveloperConsole()
 
 const root = document.getElementById('root')
 if (root) {
-  render(() => <PianoNightApp />, root)
+  inPageLanguage('piano-night', () => {
+    render(() => <PianoNightApp />, root)
+  })
 }

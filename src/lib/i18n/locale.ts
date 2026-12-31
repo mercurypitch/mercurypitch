@@ -46,8 +46,10 @@ declare const __SHIPPED_LOCALES__: readonly Locale[] | undefined
  * apps/mercurypitch/store-contents.mjs (English and each language whose
  * translation is complete and reviewed in the store column; the languages
  * being translated and the pseudo-language besides in a test build), the
- * web's from scripts/vite-i18n-languages.mjs. English alone under a unit
- * test, where no build constant is defined, so every suite sees English.
+ * web's every language that one of its pages offers (page-languages.ts; what
+ * the page at hand offers is `pageLocales` in page-language.ts). English
+ * alone under a unit test, where no build constant is defined, so every
+ * suite sees English.
  */
 export const SHIPPED_LOCALES: readonly Locale[] =
   typeof __SHIPPED_LOCALES__ === 'undefined' ? ['en'] : __SHIPPED_LOCALES__
@@ -75,8 +77,8 @@ declare const __LANGUAGE_CHOICE__: boolean | undefined
  * (scripts/vite-i18n-languages.mjs `offersLanguageChoice`). A build
  * constant, so it folds: the Language screen, its Settings row and its push
  * are reached only behind it, and a build that offers English alone carries
- * none of them, as the website does until its own phase. False under a unit
- * test; a suite that needs the screen mocks this module.
+ * none of them, as the website does while every page of it is English alone.
+ * False under a unit test; a suite that needs the screen mocks this module.
  */
 export const LANGUAGE_CHOICE: boolean =
   typeof __LANGUAGE_CHOICE__ !== 'undefined' && __LANGUAGE_CHOICE__

@@ -17,9 +17,14 @@
 // or a song takes the page) the section goes back where it came from, and the
 // next mount borrows it again. A document without kept questions draws
 // nothing here.
+//
+// The questions are the document's, so they are English. A page that shows
+// another language (src/lib/i18n/page-language.ts) leaves them out.
 
 import type { JSX } from 'solid-js'
-import { onCleanup } from 'solid-js'
+import { onCleanup, Show } from 'solid-js'
+import { appLocale } from '@/lib/i18n/locale'
+import { PAGES_IN_LANGUAGES } from '@/lib/i18n/page-language'
 
 /** The questions a document keeps under its room. */
 const KEPT_FAQ = '.entry-prelude[data-keeps="faq"] > .entry-prelude__faq'
@@ -34,5 +39,7 @@ export function EntryFaq(): JSX.Element {
     if (next !== null && next.parentNode === home) home.insertBefore(faq, next)
     else home.append(faq)
   })
-  return <div class="entry-faq" ref={(slot) => slot.append(faq)} />
+  const borrowed = <div class="entry-faq" ref={(slot) => slot.append(faq)} />
+  if (!PAGES_IN_LANGUAGES) return borrowed
+  return <Show when={appLocale() === 'en'}>{borrowed}</Show>
 }

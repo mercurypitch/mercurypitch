@@ -115,7 +115,12 @@ const VIEWPORT =
 // The bottom tab bar is narrow screens' alone (BottomTabBar.tsx): a phone on
 // its side wider than 768 px keeps the top bar, as a desk does.
 const NARROW = VIEWPORT.width <= 768
-const ctx = await browser.newContext({ viewport: VIEWPORT, hasTouch: MOBILE })
+// In English whatever the machine speaks: the steps are found by their words.
+const ctx = await browser.newContext({
+  viewport: VIEWPORT,
+  hasTouch: MOBILE,
+  locale: 'en-US',
+})
 const page = await ctx.newPage()
 await page.addInitScript((v) => {
   globalThis.window.E2E_TEST_MODE = true

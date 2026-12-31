@@ -20,7 +20,7 @@ import { deviceNoun } from '@/lib/device-noun'
 import type { Locale } from '@/lib/i18n/locale'
 import { COMPLETE_LOCALES, LANGUAGE_NAMES, PSEUDO_LOCALE, SHIPPED_LOCALES, } from '@/lib/i18n/locale'
 import type { LanguageChoice } from '@/stores/locale-store'
-import { LANGUAGE } from './language.messages'
+import { LANGUAGE } from './language-words'
 import { PSEUDO_ROW } from './pseudo-row.messages'
 
 /** One row: the choice it makes, and its words. */

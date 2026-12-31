@@ -570,7 +570,7 @@ test('fails a page that downloads a translation catalog before first paint, what
   )
 
   assert.deepEqual(problems, [
-    "index.html downloads a translation catalog before first paint: ../../src/features/league/league.messages.es.ts rides assets/i18n-es-abc.js. A catalog loads only through the loaders of its surface's defineCopy: find the static import of the <surface>.messages.<lang>.ts module and take it out.",
+    'index.html downloads a translation catalog before first paint: ../../src/features/league/league.messages.es.ts rides assets/i18n-es-abc.js. A catalog loads only with the words of a page (src/lib/page-words.ts): find the static import of the <surface>.messages.<lang>.ts module and take it out.',
   ])
 })
 

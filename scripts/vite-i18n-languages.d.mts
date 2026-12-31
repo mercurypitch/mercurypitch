@@ -2,12 +2,10 @@
 // language layer's tests import.
 
 import type { Plugin } from 'vite'
-
-/** The web build's languages: English alone until the web is translated. */
-export declare const WEB_LOCALES: readonly string[]
+import type { TranslationLocale } from '../src/lib/i18n/locale'
 
 /** Every language a catalog is written in: the planned languages but English. */
-export declare const CATALOG_LANGUAGES: readonly string[]
+export declare const CATALOG_LANGUAGES: readonly TranslationLocale[]
 
 /** What a catalog in a language the build does not offer loads as. */
 export declare const EMPTY_CATALOG: string
@@ -32,4 +30,7 @@ export declare function definedLocales(
 ): string[]
 
 /** Leave out of the build every catalog in a language it does not offer. */
-export declare function i18nLanguages(): Plugin
+export declare function i18nLanguages(options?: {
+  /** False for a build that loads its catalogs by page (tools/page-words.ts). */
+  ownLoaders?: boolean
+}): Plugin

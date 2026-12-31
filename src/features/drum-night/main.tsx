@@ -12,6 +12,7 @@ import '@/styles/performance-mode.css'
 import { armDeveloperConsole } from '@/components/developer-console-arming'
 import { announceVoiceDiagnostics, initVoiceDiagnostics, } from '@/features/voice-control/voice-diagnostics'
 import { initDeviceTier } from '@/lib/device-tier'
+import { inPageLanguage } from '@/lib/i18n/page-language'
 import { landRoomGoogleReturn } from '@/lib/room-google-return'
 import { knowEveryClock } from '@/lib/sound-start'
 import { DrumNightApp } from './DrumNightApp'
@@ -60,6 +61,8 @@ armDeveloperConsole()
 const root = document.getElementById('root')
 if (root) {
   void landRoomGoogleReturn().then(() => {
-    render(() => <DrumNightApp />, root)
+    inPageLanguage('drum-night', () => {
+      render(() => <DrumNightApp />, root)
+    })
   })
 }

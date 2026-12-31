@@ -238,7 +238,7 @@ export const LANGUAGE_SCREEN_ID = 'language-screen'
 
 /** Where each surface keeps its English, from the repository's root. */
 export const LANGUAGE_SCREEN_SOURCES = Object.freeze({
-  language: 'apps/mercurypitch/src/shell/settings/language.messages.ts',
+  language: 'src/components/language.messages.ts',
   pseudoRow: 'apps/mercurypitch/src/shell/settings/pseudo-row.messages.ts',
 })
 

@@ -9,7 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
-import { i18nChunk, i18nLanguages, offersLanguageChoice, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
+import { i18nChunk, i18nLanguages, offersLanguageChoice, } from './scripts/vite-i18n-languages.mjs'
 import { VOICE_CARE } from './src/features/lessons/kit/voice-care'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
@@ -24,6 +24,7 @@ import { GLASSWORKS_LISTED_ENV, glassworksListingPlugin, isGlassworksListed, unl
 import { HUB_DOCUMENT, learnHubPlugin } from './tools/learn-hub'
 import { lessonWaysPlugin } from './tools/lesson-ways'
 import { olderBrowsersPlugin } from './tools/older-browsers'
+import { localesOf, offersInForce, PAGE_LANGUAGES_ENV, pageWords, } from './tools/page-words'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -326,6 +327,16 @@ export default defineConfig(({ command, mode }) => {
     process.env[EXPERIMENTAL_FEATURES_ENV] ??
       modeEnv[EXPERIMENTAL_FEATURES_ENV],
   )
+  // What each page offers besides English: the table's languages
+  // (src/lib/i18n/page-languages.ts), nothing while the website is English,
+  // and all there are for the pages a test build's switch names, as
+  // `build:e2e`'s does. See tools/page-words.ts.
+  const offers = offersInForce(
+    process.env[PAGE_LANGUAGES_ENV] ?? modeEnv[PAGE_LANGUAGES_ENV],
+  )
+  const locales = localesOf(offers)
+  const words = pageWords(__dirname, offers)
+
   const unlisted = [
     ...unlistedEntrySlugs(glassworksListed),
     ...unlistedExperimentSlugs(experimentsOn),
@@ -347,9 +358,11 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
-      // A translation in a language the web does not ship is left out, its
-      // words and the way to them (scripts/vite-i18n-languages.mjs).
-      i18nLanguages(),
+      // A translation in a language no page offers is left out, its words and
+      // the way to them (scripts/vite-i18n-languages.mjs). The others are cut
+      // by page, and a page loads its own (tools/page-words.ts).
+      i18nLanguages({ ownLoaders: false }),
+      words.plugin,
       // Ahead of Vite's CSS pipeline: emits legacy fallbacks for color-mix()
       // so TV browsers (Chrome 79-83) render accents instead of dropping the
       // declaration and showing grey. See tools/css-legacy-fallbacks.ts.
@@ -594,11 +607,11 @@ export default defineConfig(({ command, mode }) => {
             // has no back-edge for anything to close a cycle through.
             if (id.startsWith('\0vite/') || id.includes('vite/preload-helper'))
               return 'vite-helpers'
-            // Every translation catalog of one language in one chunk,
-            // `i18n-<lang>`, ahead of the rules below, which would otherwise
-            // file a catalog with its room: a language then loads once and
-            // registers every catalog it has (scripts/vite-i18n-languages.mjs).
-            const language = i18nChunk(id)
+            // Every translation catalog with the page that draws it,
+            // `i18n-<lang>-<page>`, or with the ones the small pages share,
+            // `i18n-<lang>-base` (tools/page-words.ts), ahead of the rules
+            // below, which would otherwise file a catalog with its room.
+            const language = words.chunk(id) ?? i18nChunk(id)
             if (language !== undefined) return language
             // The language layer itself, which every catalog imports. It
             // reaches nothing of the app's (Solid alone), so it is a leaf.
@@ -1013,16 +1026,18 @@ export default defineConfig(({ command, mode }) => {
       // own upload, and separates on its own origin: `/api/uvr` as it was.
       __KARAOKE_IMPORT__: JSON.stringify(false),
       __UVR_ORIGIN__: JSON.stringify(''),
-      // The languages the web offers (src/lib/i18n/locale.ts): English
-      // alone until the web is translated (scripts/vite-i18n-languages.mjs).
-      __SHIPPED_LOCALES__: JSON.stringify(WEB_LOCALES),
-      // Those of them a device may follow the web into: every one, while it
-      // offers English alone. A language it offers before its translation
-      // is complete stays out of this list.
-      __COMPLETE_LOCALES__: JSON.stringify(WEB_LOCALES),
-      // Whether there is a language to choose: the native Language screen
-      // folds on it, and the web, with English alone, has none.
-      __LANGUAGE_CHOICE__: JSON.stringify(offersLanguageChoice(WEB_LOCALES)),
+      // The languages some page of the web offers (src/lib/i18n/locale.ts).
+      // Each page has a list of its own, below.
+      __SHIPPED_LOCALES__: JSON.stringify(locales),
+      // Those of them a device may follow the web into: every one, since a
+      // page offers a language once it is whole in it.
+      __COMPLETE_LOCALES__: JSON.stringify(locales),
+      // Whether there is a language to choose on any page.
+      __LANGUAGE_CHOICE__: JSON.stringify(offersLanguageChoice(locales)),
+      // What each page offers besides English, or null: no page does, and
+      // the way to another language folds out of every one
+      // (src/lib/i18n/page-language.ts).
+      __PAGE_LANGUAGES__: JSON.stringify(offers),
       // Normalized to exactly "1" or "0" so the client's comparison folds
       // and agrees with the build-side decision above, whatever spelling the
       // env file used (src/lib/glassworks-listing.ts).

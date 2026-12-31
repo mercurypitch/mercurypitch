@@ -8,6 +8,7 @@
 
 import { render } from 'solid-js/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MESSAGES as LANGUAGE_IN_SPANISH } from '@/components/language.messages.es'
 import { registerCatalog } from '@/lib/i18n/copy'
 import { appLocale } from '@/lib/i18n/locale'
 import { expectFullyTranslated, withLocale } from '@/lib/i18n/testing'
@@ -18,7 +19,6 @@ import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { pushed, pushedStack, pushSettingsScreen, resetRunShell, } from '../run-shell-store'
 import { ShellScreens } from '../ShellScreens'
-import { MESSAGES as LANGUAGE_IN_SPANISH } from './language.messages.es'
 import { LanguageScreen } from './LanguageScreen'
 
 const build = vi.hoisted(() => ({
