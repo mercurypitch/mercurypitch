@@ -15,6 +15,7 @@
 // tick stays and asks first, and only for segments that would otherwise
 // have recorded themselves.
 
+import { exerciseLabel } from './segment-labels'
 import type { RoutineSegment } from './types'
 
 /**
@@ -35,7 +36,9 @@ export function manualCompletePrompt(seg: RoutineSegment | undefined): {
   title: string
   message: string
 } {
-  const name = seg?.config?.exercise ?? 'this drill'
+  const exercise = seg?.config?.exercise
+  // Its name as the segment's row draws it, and not its id.
+  const name = exercise === undefined ? 'this drill' : exerciseLabel(exercise)
   return {
     title: 'Mark it done without singing?',
     message:

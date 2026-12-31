@@ -29,7 +29,10 @@ const EN = {
   }),
   // {n} counts the notes sung, and {cents} is how far off they were on
   // average, "8.4¢".
-  notes: plural({ other: '{n} notes · {cents} avg' }),
+  notes: plural({
+    one: '{n} note · {cents} avg',
+    other: '{n} notes · {cents} avg',
+  }),
   // Under the number of notes that got each rating.
   rating: select({
     perfect: 'Perfect',
@@ -60,7 +63,10 @@ const EN = {
   // ── The session ──
   sessionComplete: 'Session Complete!',
   // The melodies and rests it was made of.
-  items: plural({ other: '{n} items completed' }),
+  items: plural({
+    one: '{n} item completed',
+    other: '{n} items completed',
+  }),
   newSession: 'New Session',
 } as const
 

@@ -216,7 +216,7 @@ const SAID: Record<Held, readonly string[]> = {
     'C3 – D5 · in use',
     'You live around C4 · comfortable middle A3–E4',
     'Breath',
-    '1 phrases: median 5.9 s, longest 5.9 s. Breath support to build on.',
+    '1 phrase: median 5.9 s, longest 5.9 s. Breath support to build on.',
     'Style',
     "You're a sustainer: you live in held notes.",
     ...FREE_UNDER,

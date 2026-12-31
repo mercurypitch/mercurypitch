@@ -38,7 +38,10 @@ const EN = {
 
   // ── Painted on the picture ──
   // Under the two notes, in capitals.
-  spans: plural({ other: 'Range · {n} semitones' }),
+  spans: plural({
+    one: 'Range · {n} semitone',
+    other: 'Range · {n} semitones',
+  }),
   // Side by side under that, in capitals, each with its number.
   scoreIs: select({
     accuracy: 'Accuracy {score}',

@@ -3,6 +3,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { GoogleRedirectResult } from '@/db/services/auth-service'
 import { GuitarNightAccount, guitarNightGiftLine } from './GuitarNightAccount'
 
 const accountState = vi.hoisted(() => ({
@@ -13,7 +14,7 @@ const accountState = vi.hoisted(() => ({
   ready: true,
   credits: 12 as number | null,
   held: true,
-  googleResult: null as { ok: true } | { ok: false; error: string } | null,
+  googleResult: null as GoogleRedirectResult | null,
 }))
 
 const notifications = vi.hoisted(() => ({ show: vi.fn() }))
@@ -114,13 +115,17 @@ describe('GuitarNightAccount', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('surfaces a failed Google return in the standalone room', () => {
-    accountState.googleResult = { ok: false, error: 'access_denied' }
+  it('says that a Google sign-in was canceled, in the standalone room', () => {
+    accountState.googleResult = {
+      ok: false,
+      code: 'access_denied',
+      error: 'access_denied',
+    }
 
     render(() => <GuitarNightAccount onSignIn={vi.fn()} />)
 
     expect(notifications.show).toHaveBeenCalledWith(
-      'Google sign-in failed: access_denied',
+      'Google sign-in was canceled.',
       'error',
     )
   })
