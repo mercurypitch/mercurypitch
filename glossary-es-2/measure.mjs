@@ -20,7 +20,7 @@ await page.setContent(`<style>
 </style><body style="font-family:'Inter Variable'">x`)
 await page.evaluate(() => document.fonts.ready)
 const rows = await page.evaluate(async (slots) => {
-  for (const s of slots) await document.fonts.load(`${s.font} 'Inter Variable'`, 'áéñ…')
+  for (const s of slots) await document.fonts.load(`${s.font} 'Inter Variable'`, 'áéñ…čćđšžČĆĐŠŽ')
   const probe = document.createElement('span')
   probe.style.cssText = 'position:absolute;white-space:pre'
   document.body.appendChild(probe)

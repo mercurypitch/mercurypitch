@@ -11133,3 +11133,16 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **#1863** merged as 64384609f4611f7c592263fcb0c61e6d30a5d2f9 (tree 2924708a30d9 = the tested trial); 14 success, 7 skipped, 0 threads. Unsubscribed, worktree and branch removed.
 - **main = 64384609f** (0eb807adf, #1862, #1863). Parts 1 and 2 stand on 23aa424ce / 8c07fca18 (main 0eb807adf plus the glossary as one commit): after the hand-back `rebase-onto.sh <worktree> 64384609f4611f7c592263fcb0c61e6d30a5d2f9 <that commit>`.
 - Worktrees of parts 3 and 4 made on it (`/home/user/wt/i18n-hr-{3,4}`), start messages `briefs/prompts/sent-hr-{3,4,5}.txt`. Part 3's writer starts as soon as one of the two is done (two writers at most, plus one second reader).
+
+## Thu 31 Dec 03:11 UTC: Croatian parts 2 and 1 written, part 3 started
+- **Part 2** done by its writer (032636960; 47 files, 1,085 texts; budgets `notesAbove`/`notesAway` 37, `foundAt` 36). Rebased onto main 64384609f = 15edd64aa. My nine settled lines (`i18n-hr/lead-2.json`: onEar "ti se vokal pridružuje", four leftStopped "… staje kad izađeš iz aplikacije", Warm-up's end `Na pjesmu` / `Još jednom`, "Listening. Tap to stop" = `Mikrofon uključen. Dodirni za kraj`) applied with apply-texts, NOT committed yet; glossary rows 465, 1053, 1101, 1147, 1441, 1454, 1459 to change with them.
+- **Part 1** done by its writer (4cb209d81; 58 files, 1,288 texts; budgets screen title `harmony` 9, `crash.time` 7). Not rebased yet (its drafts stand on 23aa424ce). Hand-back: 23 rows for the glossary; `src/tests/reset-question.test.tsx` wants the Croatian words (section 9); the glossary's widths are 1 to 2 px small for words with č ć đ š ž: measure with `i18n-hr-1/tools/hr.py`.
+- **Part 3's writer** started 03:12 (agent (builder), worktree i18n-hr-3).
+- NEXT: start part 4's writer; lead's edits and glossary rows of 2 and 1; second readers one at a time.
+
+## Thu 31 Dec 03:14 UTC: part 4 started, part 2 with its second reader, part 1 ready for its own
+- **Part 4's writer** started 03:13 (agent (builder), worktree i18n-hr-4). **Part 2's second reader** started 03:16 (agent (builder), `i18n-hr-reader-2/`). Three agents now: the limit.
+- **Part 2** head 601c5870d (rebased, nine settled lines, glossary rows by `i18n-hr/rows-2.py`: once only). **Part 1** head after the rebase and my 15 lines of the first start (`i18n-hr/lead-1.json`: "Ciljaj više / malo više / niže / malo niže" instead of `podigni ih`, `spusti ih`; once only) plus Croatian in `src/tests/reset-question.test.tsx` (14 of 14).
+- Part 1's reader: list and start message ready (`i18n-hr-reader-1/list.md`, `briefs/prompts/sent-hr-reader-1.txt`); start it when an agent ends (effort xhigh), and give it `i18n-hr/RELEASE-TEXTS.md` points 1 and 2 and the subscription's column too. Part 5's writer starts when a writer ends (worktree: `make-worktree.sh hr 5 <main>`, start message ready).
+- Ruler mended: `glossary-es-2/measure.mjs` loads the letters č ć đ š ž now.
+- After both readers: the glossary's new rows of parts 1 and 2 (hand-backs, section 5), "Listening" in one row.
