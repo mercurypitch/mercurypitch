@@ -153,7 +153,9 @@ test.describe('First Light onboarding', () => {
     }
   })
 
-  test('skipping at beat 1 sticks across a reload', async ({ page }) => {
+  test('skipping at beat 1 for good sticks across a reload', async ({
+    page,
+  }) => {
     await page.setViewportSize(DESKTOP)
     await page.goto('/')
 
@@ -169,7 +171,8 @@ test.describe('First Light onboarding', () => {
     await expect(ask).toHaveCount(0)
     await expect(beat(page, 'sky')).toBeVisible()
 
-    await skipTheIntro(page)
+    // A plain skip is for this visit alone (home-museum-card-drag.spec.ts).
+    await skipTheIntro(page, { forGood: true })
     await expect(page.locator('#app-tabs')).toBeVisible()
 
     await page.reload()
