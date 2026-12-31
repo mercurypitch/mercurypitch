@@ -107,6 +107,7 @@ export const ECHO = /* @__PURE__ */ defineCopy(
     de: () => import('./echo.messages.de'),
     fr: () => import('./echo.messages.fr'),
     it: () => import('./echo.messages.it'),
+    hr: () => import('./echo.messages.hr'),
   },
   { budgets: BUDGETS },
 )

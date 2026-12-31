@@ -153,7 +153,7 @@ export type HarmonyMessages = typeof EN
  *                 -1.12 px between letters (27.57), 9 drawn
  *   notesAbove, notesAway
  *                 the line under it: 260.4 px of Inter 600 at 18 px
- *                 (9.04), 28 drawn
+ *                 (9.04), 28 drawn. Croatian's 30 are 243.7 px
  *   linesAt       the level's note under that: 256.7 px of Inter 600 at
  *                 14 px (7.03), 36 drawn. German's longest level is
  *                 "Einstieg": with it the line is 245.6 px
@@ -174,7 +174,8 @@ export type HarmonyMessages = typeof EN
  * budget gets back what its placeholders count over that as written, or
  * gives up what they draw over it: the chip's lineOf 39 as written, itWas
  * 34; inHarmonyOf 21; notesAbove and notesAway 35; linesAt 31; lineName
- * 29; rowCount 15; and for German linesAt 34 and rowCount 16.
+ * 29; rowCount 15; for German linesAt 34 and rowCount 16; and for Croatian
+ * notesAbove and notesAway 37.
  */
 const BUDGETS = {
   lineOf: 39,
@@ -189,8 +190,8 @@ const BUDGETS = {
   turnsName: 38,
   togetherName: 38,
   inHarmonyOf: 21,
-  notesAbove: 35,
-  notesAway: 35,
+  notesAbove: 37,
+  notesAway: 37,
   linesAt: 34,
   byLine: 10,
   tapForBoth: 31,
@@ -206,6 +207,7 @@ export const HARMONY = /* @__PURE__ */ defineCopy(
     de: () => import('./harmony.messages.de'),
     fr: () => import('./harmony.messages.fr'),
     it: () => import('./harmony.messages.it'),
+    hr: () => import('./harmony.messages.hr'),
   },
   { budgets: BUDGETS },
 )

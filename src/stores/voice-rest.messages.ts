@@ -85,6 +85,7 @@ export const VOICE_REST = /* @__PURE__ */ defineCopy(
     de: () => import('./voice-rest.messages.de'),
     fr: () => import('./voice-rest.messages.fr'),
     it: () => import('./voice-rest.messages.it'),
+    hr: () => import('./voice-rest.messages.hr'),
   },
   { budgets: BUDGETS },
 )

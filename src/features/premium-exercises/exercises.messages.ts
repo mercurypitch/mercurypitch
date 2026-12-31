@@ -124,6 +124,7 @@ export const EXERCISES = /* @__PURE__ */ defineCopy(
     de: () => import('./exercises.messages.de'),
     fr: () => import('./exercises.messages.fr'),
     it: () => import('./exercises.messages.it'),
+    hr: () => import('./exercises.messages.hr'),
   },
   { budgets: BUDGETS },
 )

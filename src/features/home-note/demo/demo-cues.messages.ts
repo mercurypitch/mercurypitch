@@ -34,5 +34,6 @@ export const HOME_NOTE_DEMO = /* @__PURE__ */ defineCopy(
     de: () => import('./demo-cues.messages.de'),
     fr: () => import('./demo-cues.messages.fr'),
     it: () => import('./demo-cues.messages.it'),
+    hr: () => import('./demo-cues.messages.hr'),
   },
 )

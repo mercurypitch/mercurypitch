@@ -168,6 +168,7 @@ export const SING_OPTIONS = /* @__PURE__ */ defineCopy(
     de: () => import('./sing-options.messages.de'),
     fr: () => import('./sing-options.messages.fr'),
     it: () => import('./sing-options.messages.it'),
+    hr: () => import('./sing-options.messages.hr'),
   },
   { budgets: BUDGETS },
 )

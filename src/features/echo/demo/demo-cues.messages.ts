@@ -38,4 +38,5 @@ export const ECHO_DEMO = /* @__PURE__ */ defineCopy('i18n:echo-demo', EN, {
   de: () => import('./demo-cues.messages.de'),
   fr: () => import('./demo-cues.messages.fr'),
   it: () => import('./demo-cues.messages.it'),
+  hr: () => import('./demo-cues.messages.hr'),
 })

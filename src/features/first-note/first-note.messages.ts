@@ -112,4 +112,5 @@ export const FIRST_NOTE = /* @__PURE__ */ defineCopy('i18n:first-note', EN, {
   de: () => import('./first-note.messages.de'),
   fr: () => import('./first-note.messages.fr'),
   it: () => import('./first-note.messages.it'),
+  hr: () => import('./first-note.messages.hr'),
 })

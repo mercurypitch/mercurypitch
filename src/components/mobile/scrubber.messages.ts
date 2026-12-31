@@ -20,4 +20,5 @@ export const SCRUBBER = /* @__PURE__ */ defineCopy('i18n:scrubber', EN, {
   de: () => import('./scrubber.messages.de'),
   fr: () => import('./scrubber.messages.fr'),
   it: () => import('./scrubber.messages.it'),
+  hr: () => import('./scrubber.messages.hr'),
 })

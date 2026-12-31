@@ -53,5 +53,6 @@ export const FIRST_NOTE_HELP = /* @__PURE__ */ defineCopy(
     de: () => import('./first-note-help.messages.de'),
     fr: () => import('./first-note-help.messages.fr'),
     it: () => import('./first-note-help.messages.it'),
+    hr: () => import('./first-note-help.messages.hr'),
   },
 )

@@ -48,6 +48,7 @@ export const WARM_UP_CLOUD = /* @__PURE__ */ defineCopy(
     de: () => import('./warm-up.cloud.messages.de'),
     fr: () => import('./warm-up.cloud.messages.fr'),
     it: () => import('./warm-up.cloud.messages.it'),
+    hr: () => import('./warm-up.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

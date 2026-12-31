@@ -65,6 +65,7 @@ export const FREE_TASTE = /* @__PURE__ */ defineCopy(
     de: () => import('./free-taste.cloud.messages.de'),
     fr: () => import('./free-taste.cloud.messages.fr'),
     it: () => import('./free-taste.cloud.messages.it'),
+    hr: () => import('./free-taste.cloud.messages.hr'),
   },
   { budgets: BUDGETS },
 )

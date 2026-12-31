@@ -72,5 +72,6 @@ export const FIRST_NOTE_MERC = /* @__PURE__ */ defineCopy(
     de: () => import('./merc-lines.messages.de'),
     fr: () => import('./merc-lines.messages.fr'),
     it: () => import('./merc-lines.messages.it'),
+    hr: () => import('./merc-lines.messages.hr'),
   },
 )
