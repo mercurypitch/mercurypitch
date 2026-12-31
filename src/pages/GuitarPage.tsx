@@ -14,7 +14,7 @@ import { GuitarTuner } from '@/components/guitar/GuitarTuner'
 import { InteractiveGuitarFretboardCanvas } from '@/components/guitar/InteractiveGuitarFretboardCanvas'
 import { KeyScaleSelector } from '@/components/guitar/KeyScaleSelector'
 import { ChevronDown, Guitar } from '@/components/icons'
-import { MicInsightHint } from '@/components/MicInsightHint'
+import { MicInsightHint, overTheNotes } from '@/components/MicInsightHint'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { BusyLink } from '@/components/shared'
 import { ControlOverlay } from '@/components/shared/control-bar/ControlOverlay'
@@ -1165,19 +1165,14 @@ export function GuitarPage(props: GuitarPageProps) {
         <MicInsightHint
           message={micInsights.message}
           insight={micInsights.insight}
-          style={{
-            position: 'absolute',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            'z-index': '6',
-            'white-space': 'nowrap',
+          style={overTheNotes(
             // Clear the top chrome: the floating control bar (fretboard/hero
             // sit at top:68px below it), or — in 3D with the HUD docked top —
             // drop to the bottom, which is free and immune to HUD wrap.
-            ...(guitarView() === '3d' && hud3dDock() === 'top'
+            guitarView() === '3d' && hud3dDock() === 'top'
               ? { bottom: '14px' }
-              : { top: '68px' }),
-          }}
+              : { top: '68px' },
+          )}
         />
         <Show
           when={guitarView() === 'interactive'}

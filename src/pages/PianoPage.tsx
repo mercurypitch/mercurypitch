@@ -2,7 +2,7 @@ import type { Accessor } from 'solid-js'
 import { createEffect, createMemo, lazy, on, Show, Suspense } from 'solid-js'
 import { FallingNotesCanvas } from '@/components/FallingNotesCanvas'
 import { PianoKeys } from '@/components/icons'
-import { MicInsightHint } from '@/components/MicInsightHint'
+import { MicInsightHint, overTheNotes } from '@/components/MicInsightHint'
 import { PianoMobileStage } from '@/components/mobile/PianoMobileStage'
 import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import { PianoControlBar } from '@/components/piano/PianoControlBar'
@@ -198,14 +198,7 @@ export function PianoPage(props: PianoPageProps) {
     <MicInsightHint
       message={micInsights.message}
       insight={micInsights.insight}
-      style={{
-        position: 'absolute',
-        top,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        'z-index': '6',
-        'white-space': 'nowrap',
-      }}
+      style={overTheNotes({ top })}
     />
   )
 
