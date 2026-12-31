@@ -195,9 +195,13 @@ export function trackPlace(round: RoundId, value: number): number {
 // ── What a reading is like ─────────────────────────────────────
 
 /** A gap against a piano's step, the 100 cents from one key to the next: how
- *  many of it make a step, or a word for one no smaller than that. */
-export function pianoStepOf(cents: number): 'wider' | 'whole' | number {
+ *  many of it make a step, or a word for half of one and for one no smaller
+ *  than that. */
+export function pianoStepOf(
+  cents: number,
+): 'wider' | 'whole' | 'half' | number {
   if (cents > 140) return 'wider'
   const parts = Math.round(100 / cents)
-  return parts <= 1 ? 'whole' : parts
+  if (parts <= 1) return 'whole'
+  return parts === 2 ? 'half' : parts
 }

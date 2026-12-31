@@ -31,4 +31,10 @@ const EN = {
 
 export type LitPairMessages = typeof EN
 
-export const LIT_PAIR = /* @__PURE__ */ defineCopy('i18n:ear-lit-pair', EN)
+export const LIT_PAIR = /* @__PURE__ */ defineCopy('i18n:ear-lit-pair', EN, {
+  es: () => import('./lit-pair.messages.es'),
+  de: () => import('./lit-pair.messages.de'),
+  fr: () => import('./lit-pair.messages.fr'),
+  it: () => import('./lit-pair.messages.it'),
+  hr: () => import('./lit-pair.messages.hr'),
+})

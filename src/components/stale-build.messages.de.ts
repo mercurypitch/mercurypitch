@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:stale-build.de', {
   ready: 'Eine neue Version von Mercury Pitch ist da',
   updating: 'Die neueste Version wird geladen\u00a0…',
   notStuck:
-    'Diese Seite läuft mit einer Version, die auf dem Server schon ersetzt ist, und die automatische Aktualisierung hat nicht geklappt. Lade sie neu, dann bekommst du die neueste Version.',
+    'Diese Seite läuft mit einer Version, die auf dem Server schon ersetzt ist, und die automatische Aktualisierung hat nicht geklappt. Lade die Seite neu, dann bekommst du die neueste Version.',
 
   // ── A part did not load ──
   reload: 'Neu laden',

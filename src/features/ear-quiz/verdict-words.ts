@@ -17,6 +17,7 @@ export interface Verdict {
 function higherBy(cents: number, tell: boolean): string {
   const step = pianoStepOf(cents)
   if (typeof step === 'number') return EAR_QUIZ.higherByPart(step)
+  if (step === 'half') return EAR_QUIZ.higherBy('half')
   if (tell && cents === 100) return EAR_QUIZ.higherBy('exact')
   return EAR_QUIZ.higherBy(step === 'wider' ? 'two' : 'one')
 }

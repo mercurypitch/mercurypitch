@@ -59,7 +59,8 @@ function ClosingLens(): JSX.Element {
   const gap = (): number => (still ? STILL_GAP : CLOSING[step()])
   const apart = (): string => {
     const step = pianoStepOf(gap())
-    return typeof step === 'number' ? EAR_QUIZ.apartBy(step) : EAR_QUIZ.apart
+    if (typeof step === 'number') return EAR_QUIZ.apartBy(step)
+    return EAR_QUIZ.apart(step === 'half' ? 'half' : 'whole')
   }
 
   onMount(() => {
