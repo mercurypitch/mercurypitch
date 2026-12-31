@@ -43,8 +43,9 @@ const EN = {
     // The Desk is a mixing desk, and works on a song.
     colour:
       'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.',
-    // Drift and Subdivide are answered on pads, by listening, as well.
-    time: 'The Grid is pure listening. Pulse and The Chart want your taps.',
+    // The others are The Grid, Drift and Subdivide: a tap there is only the
+    // answer to what was heard.
+    time: 'Pulse and The Chart want your taps. The others are pure listening.',
     wild: 'The example songs, read for the notes your voice lands on.',
   }),
 
@@ -90,7 +91,7 @@ const EN = {
     span: 'How many notes hold',
     // Major, minor and so on.
     stack: "Name the chord's quality",
-    'desk-colour': 'The mixing desk, on your songs',
+    'desk-colour': 'The mixing desk, on a song',
   }),
   // The same where the drill will be sung and tapping is in its words.
   sungTask: select({

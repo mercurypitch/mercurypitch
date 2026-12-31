@@ -49,7 +49,8 @@ export const MESSAGES = registerCatalog(
 
     // ── The singer's name ──
     handle: 'Ajouter mon pseudo',
-    handleOff: 'Désactivé par défaut. Ton nom reste\u00a0privé.',
+    handleOff:
+      'Il n’apparaît sur la carte que si tu l’actives. Ton nom reste\u00a0privé.',
     handleField: 'Pseudo affiché sur la carte',
     handleExample: '@tonpseudo',
 
@@ -122,8 +123,16 @@ export const MESSAGES = registerCatalog(
       many: 'de séances sur les 7\u00a0derniers jours',
       other: 'séances sur les 7\u00a0derniers jours',
     }),
-    longestStreak: 'plus longue série comptée',
-    longestLoaded: 'plus longue série récente',
+    longestStreak: plural({
+      one: 'jour dans la plus longue série',
+      many: 'de jours dans la plus longue série',
+      other: 'jours dans la plus longue série',
+    }),
+    longestLoaded: plural({
+      one: 'jour, plus longue série récente',
+      many: 'de jours, plus longue série récente',
+      other: 'jours, plus longue série récente',
+    }),
     daysAway: plural({
       one: 'jour entre deux séances',
       many: 'de jours entre deux séances',

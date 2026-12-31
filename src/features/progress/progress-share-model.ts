@@ -7,6 +7,7 @@ import { formatDate, formatSigned, localizeFigures, percentSign, } from '@/lib/i
 import { appLocale, intlTag } from '@/lib/i18n/locale'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, ProgressVoiceprintGrowth, } from './model'
+import { toTenth } from './model'
 import { PROGRESS_RECORD } from './progress-record.messages'
 import { PROGRESS_SHARE } from './progress-share.messages'
 import { RUN_KIND_WORDS } from './run-kinds.messages'
@@ -27,11 +28,6 @@ function number(value: number): string {
       ? String(value)
       : value.toFixed(1).replace(/\.0$/, ''),
   )
-}
-
-/** The same for a change: "+3.5", "−4". */
-function signed(value: number): string {
-  return formatSigned(Number(value.toFixed(1)))
 }
 
 function percentage(value: number | null | undefined): string | null {
@@ -153,13 +149,14 @@ function leagueFacts(
 ): ProgressShareFact[] {
   const league = moment.league ?? model.league
   if (league === null || league === undefined || !league.eligible) return []
+  const points = finite(league.points) ? toTenth(league.points) : null
   return keepFacts([
     fact(league.league?.name, PROGRESS_SHARE.league),
     finite(league.rank) && league.rank > 0
       ? fact(`#${number(league.rank)}`, PROGRESS_SHARE.leagueRank)
       : null,
-    finite(league.points) && league.points >= 0
-      ? fact(number(league.points), PROGRESS_SHARE.leaguePoints(league.points))
+    points !== null && points >= 0
+      ? fact(number(points), PROGRESS_SHARE.leaguePoints(points))
       : null,
   ])
 }
@@ -169,15 +166,11 @@ function personalBestFacts(
   model: ProgressModel,
 ): ProgressShareFact[] {
   const point = personalBestPoint(moment, model)
+  const by = finite(point?.improvement) ? toTenth(point.improvement) : 0
   return keepFacts([
     fact(percentage(moment.score), PROGRESS_SHARE.best),
     fact(percentage(point?.previousBestScore), PROGRESS_SHARE.previousBest),
-    finite(point?.improvement) && point.improvement > 0
-      ? fact(
-          `+${number(point.improvement)}`,
-          PROGRESS_SHARE.pointsOver(point.improvement),
-        )
-      : null,
+    by > 0 ? fact(`+${number(by)}`, PROGRESS_SHARE.pointsOver(by)) : null,
   ])
 }
 
@@ -194,7 +187,9 @@ function voiceprintFacts(
     unit: 'semitones' | 'points',
   ): void => {
     if (finite(value) && value !== 0) {
-      facts.push(fact(PROGRESS_SHARE[unit](value, { n: signed(value) }), label))
+      const change = toTenth(value)
+      const words = PROGRESS_SHARE[unit](change, { n: formatSigned(change) })
+      facts.push(fact(words, label))
     }
   }
 
@@ -251,8 +246,8 @@ function consistencyFacts(model: ProgressModel): ProgressShareFact[] {
       ? fact(
           number(longest),
           model.streak.longestIsWindowed
-            ? PROGRESS_SHARE.longestLoaded
-            : PROGRESS_SHARE.longestStreak,
+            ? PROGRESS_SHARE.longestLoaded(longest)
+            : PROGRESS_SHARE.longestStreak(longest),
         )
       : null,
   ])

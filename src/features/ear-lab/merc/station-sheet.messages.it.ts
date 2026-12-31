@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.it', {
     // The drill's name is a plural, and what one hears is one of them.
     colour:
       'In “Accordi” ne senti uno alla volta, in “Cadenza” alcuni di\u00a0seguito. Il mixer usa una delle canzoni di\u00a0esempio.',
-    time: '“Griglia” è solo ascolto. In\u00a0“Pulsazione” e “A prima vista” batti\u00a0tu.',
+    time: 'In\u00a0“Pulsazione” e “A prima vista” batti tu. Le altre sono solo\u00a0ascolto.',
     wild: 'Le canzoni di esempio, analizzate per trovare le note su cui si posa la tua\u00a0voce.',
   }),
 
@@ -69,7 +69,7 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.it', {
     echo: 'Ripetere la frase',
     span: 'Ricordare quante più note\u00a0puoi',
     stack: 'Riconoscere il tipo di accordo',
-    'desk-colour': 'Ascoltare il mix delle tue\u00a0canzoni',
+    'desk-colour': 'Ascoltare il mix di una\u00a0canzone',
   }),
   sungTask: select({
     echo: 'Ripetere la frase cantando',

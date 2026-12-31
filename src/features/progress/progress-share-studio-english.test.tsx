@@ -114,7 +114,9 @@ const EVIDENCE = [
   'Best saved pitch contour for this challenge',
 ]
 
-const IDENTITY = ['Add my handle', 'Off by default. Your name stays private.']
+const HANDLE_OFF =
+  'It is not on the card until you turn this on. Your name stays private.'
+const IDENTITY = ['Add my handle', HANDLE_OFF]
 
 const FOOT = [
   'Opens your share sheet when available; otherwise saves a PNG.',
@@ -209,7 +211,7 @@ describe('the export, from the tap to its end', () => {
   /** The lines under the sheet: what is said, and the two buttons. */
   const foot = () => {
     const lines = words()
-    const at = lines.findIndex((line) => line.startsWith('Off by default'))
+    const at = lines.indexOf(HANDLE_OFF)
     return lines.slice(at + 1)
   }
 

@@ -57,7 +57,8 @@ export const MESSAGES = registerCatalog('i18n:leagues.fr', {
     other:
       'Avec au moins un point, les {n}\u00a0premières places font monter en\u00a0{rung}.',
   }),
-  highest: 'C’est l’échelon le plus haut\u00a0: garde-\u2060le.',
+  highest:
+    'C’est l’échelon le plus haut que tu puisses atteindre\u00a0: garde-\u2060le.',
   bottomDrop: plural({
     one: '{n}\u00a0place fait descendre d’un échelon\u00a0: la\u00a0dernière.',
     many: 'Les {n} de dernières places font descendre d’un\u00a0échelon.',

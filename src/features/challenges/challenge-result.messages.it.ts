@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:legend-result.it', {
   line: select({
     // Others may stand higher still, so nobody is said to be first.
     'beat-founder':
-      '{score}% su “{title}”. La vetta non è più di\u00a0Founder.',
+      '{score}% su “{title}”. Ora Founder ha qualcuno da\u00a0inseguire.',
     completed:
       '{score}% su “{title}” (punteggio richiesto: {target}%). Questo tentativo è in\u00a0classifica.',
     attempted:

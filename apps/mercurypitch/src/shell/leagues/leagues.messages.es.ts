@@ -54,7 +54,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.es', {
     many: 'Suben a {rung} los {n} de primeros puestos con puntos.',
     other: 'Suben a {rung} los {n} primeros puestos con puntos.',
   }),
-  highest: 'Es el peldaño más alto que hay: consérvalo.',
+  highest: 'Es el peldaño más alto al que puedes llegar: consérvalo.',
   bottomDrop: plural({
     one: '{n} puesto baja un peldaño: el último.',
     many: 'Bajan un peldaño los {n} de últimos puestos.',

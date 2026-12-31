@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:legend-result.es', {
   }),
   line: select({
     'beat-founder':
-      '{score}\u00a0% en «{title}». La cima acaba de cambiar de manos.',
+      '{score}\u00a0% en «{title}». Ahora Founder tiene a quien alcanzar.',
     completed:
       '{score}\u00a0% en «{title}» (Legend te pedía un {target}\u00a0%). Ese intento ya está en la clasificación.',
     attempted:

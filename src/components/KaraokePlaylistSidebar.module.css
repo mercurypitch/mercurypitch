@@ -292,6 +292,10 @@
   padding: 0.6rem;
   font-size: 0.92rem;
 }
+/* The play sign keeps its size beside a label in two rows. */
+.startBtn svg {
+  flex-shrink: 0;
+}
 
 .iconBtn {
   display: inline-flex;

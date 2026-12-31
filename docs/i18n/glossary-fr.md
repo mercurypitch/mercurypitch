@@ -271,7 +271,7 @@ Each name says what the drill asks.
 | Span        | Mémoire         | How many notes hold              | feminine: how much one keeps in mind at once. `Empan` is the psychologist's exact word, and nobody else's                      |
 | Stack       | Accords         | Name the chord's quality         | masculine plural; `Pile` is a battery, or a heap                                                                               |
 | Color       | Couleur         | (Color station's own drill)      |                                                                                                                                |
-| The desk    | Mixage          | The mixing desk, on your songs   | masculine. The desk itself is `la table de mixage` in a sentence; as a name that is 118.2 of 111.8 px on Today                 |
+| The desk    | Mixage          | The mixing desk, on a song       | masculine. The desk itself is `la table de mixage` in a sentence; as a name that is 118.2 of 111.8 px on Today                 |
 | Weight      | Graves          | The desk's second drill          | masculine plural: `les graves`, the word beside the bass knob. `Poids` is a scale's                                            |
 | Critique    | Écoute critique | The desk's third drill           | feminine: what sound engineers call listening for faults. `Critique` alone is criticism, or a critical state                   |
 | Calibration | Calibration     | Three pooled tracks, sealed      | feminine                                                                                                                       |

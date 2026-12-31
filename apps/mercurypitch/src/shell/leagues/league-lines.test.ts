@@ -73,7 +73,7 @@ describe("the rung's rules", () => {
       'Nobody drops from this rung.',
     ])
     expect(rulesLines(rung(6, { promoteCount: 0 }), NONE)).toEqual([
-      'The highest rung there is: hold it.',
+      'The highest rung you can reach: hold it.',
       'The bottom 10 drop a rung.',
     ])
   })

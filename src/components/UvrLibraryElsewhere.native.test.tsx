@@ -4,6 +4,7 @@
 // where they play instead.
 
 import { cleanup, render, waitFor } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const build = vi.hoisted(() => ({ native: false, title: 'Harbour Lights' }))
@@ -82,4 +83,16 @@ it('heads the list with no header element', async () => {
   )
 
   expect(container.querySelector('header')).toBeNull()
+})
+
+it('keeps the cloud whole beside a title in two rows', async () => {
+  const { container } = render(() => <UvrLibraryElsewhere />)
+  await waitFor(() =>
+    expect(container.querySelector('.uvr-elsewhere-title')).not.toBeNull(),
+  )
+
+  expect(container.querySelector('.uvr-elsewhere-head > svg')).not.toBeNull()
+  expect(readFileSync('src/styles/uvr.css', 'utf8')).toMatch(
+    /\.uvr-elsewhere-head svg \{\s*flex-shrink: 0;/u,
+  )
 })
