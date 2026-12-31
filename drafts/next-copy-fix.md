@@ -107,3 +107,13 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 `src/pages/HomePage.tsx`, the streak card: the row "2 freezes banked" (`streakMeta`, 25 px) comes only when the streak has been read from the
 browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and pushes "Today's session" and everything under it down. For part 3
 (Home): keep the row's room while the streak loads, or give it a text at none.
+
+## 11. Found while Break a glass's English was moved (part 38, 31 Dec), not touched
+
+- `.glass-take-notice` has no rule in any stylesheet: on a phone "Still saving: ..." stands in a column of 100 px beside the take's card, in ten rows, and stretches the card to 260 px.
+- `font: 600 10px/1.2 inherit` in `.glass-take-keep` is not valid CSS, so the Keep button is drawn in the browser's Arial, 13.3 px; `.glass-textbtn` ("How it works", "End session") names no family and is Arial too. `standalone-control-fonts.spec.ts` holds four rooms to their own font, Glass is not among them.
+- "SHATTERED" on a take's card runs under its cross in a window of 880 px and more. "Hear yourself live off" and "I'm wearing headphones" take two lines beside the glass.
+- `heardHow` is cut on a phone in English: 76 characters where about 50 stand.
+- The painted card prints cents above 999 as they are, the results stop at 999. The last visit writes a fall with a hyphen ("lock -1.2s"), the readout with a real minus.
+- The three notices after Keep are never drawn on this page (`<Notifications />` is not mounted there); the card's button says the same.
+- One small pull request for the first two and the fourth would be visible in English today.
