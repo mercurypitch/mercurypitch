@@ -1,0 +1,8 @@
+/* An icon keeps its size when the words beside it wrap. In a flex row an svg
+   gives up width like everything else, so beside a label of two rows it was
+   drawn small, or not at all. `:where` gives the rule no weight: whatever a
+   component says of its own icon still wins. Imported by mobile-kit.css and
+   by the pages that load no kit (icon-size.contract.test.ts). */
+:where(svg[viewBox='0 0 24 24']) {
+  flex-shrink: 0;
+}

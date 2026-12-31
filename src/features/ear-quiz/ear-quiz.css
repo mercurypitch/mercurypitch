@@ -1,5 +1,8 @@
-/* The Ear Quiz's document: its ground, and nothing else. This page does not
-   load the app's stylesheets; its own are in ear-quiz.module.css. */
+/* The Ear Quiz's document: its ground, and the one rule its icons share with
+   every page. It does not load the app's stylesheets; its own are in
+   ear-quiz.module.css. */
+
+@import '../../styles/icon-size.css';
 
 :root {
   /* Always dark, and so is what the browser paints itself. */

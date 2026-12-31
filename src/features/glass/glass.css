@@ -7,6 +7,8 @@
    mirror cosmos and BRAND.md tokens.
    ============================================================ */
 
+@import '../../styles/icon-size.css';
+
 :root {
   --glass-void-0: #090714;
   --glass-void-1: #0b1026;
