@@ -48,11 +48,11 @@ carries its reason, so someone who does not speak Croatian can check it.
     `s pretplatom Cloud`, `u trgovini App Store`;
   - **alone or behind a colon**, on a label: `Mercury Index: 640`.
 - Merc needs no noun, because he has pronouns and clauses. What is his is `koji vodi Merc` or
-  `koju pjeva Merc`: `sobe koje vodi Merc`, `fraza koju pjeva Merc`. After a preposition he is `njega`,
-  `njemu` or `njim`: `iznad njega`, `s njim`.
+  `koju pjeva Merc`: `sobe koje vodi Merc`, `fraza koju pjeva Merc`. After a preposition he is
+  `njega`, `njemu` or `njim`: `iznad njega`, `s njim`.
 - Names keep their English spelling and capitals: `Mercury Pitch` (two words),
-  `Mercury Pitch Cloud`, `Mercury Sing`. `Karaoke` with its capital is the room; the Croatian noun is
-  spelled the same, stays in lowercase and never changes its form.
+  `Mercury Pitch Cloud`, `Mercury Sing`. `Karaoke` with its capital is the room; the Croatian noun
+  is spelled the same, stays in lowercase and never changes its form.
 
 | Name                                                                                                                                                                                                                        | What it is                                                     | In a Croatian sentence                                                                                                                                                                                                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,34 +76,34 @@ Examples:
 - `Nakon kalibracije tvoj sluh dobiva broj od 0 do 1000: tvoj Mercury Index.`
 - `Ovaj tjedan pjevaš u ligi Skyvox. Dobar plasman vodi te u ligu Highnova.`
 
-**A translated name inside a sentence** stands in quotation marks, in the nominative, behind the noun
-that takes the case: `vježba „Dugi ton”`, `u sobi „Prvi ton”`, `nakon vježbe „Za dlaku”`. As the
-subject of a sentence it needs no noun: `„Prvi ton” pušta pjesmu dok ne dođe red na tebe.` This is the
-one way for the exercises, the stations and the drills. Without its noun a name would have to change
-(`u Dugom tonu`), and nobody would know it again. A tab, a level, a league and a rung go without the
-marks, because their noun is always there: `u sobi Pjevanje`, `na stranici Napredak`, `na razini Pro`,
-`u ligi Skyvox`. A word used as an ordinary noun is no name: it is written in lowercase and declined
-like any other, as in `tijekom upjevavanja` and `za jedan skok`.
+**A translated name inside a sentence** stands in quotation marks, in the nominative, behind the
+noun that takes the case: `vježba „Dugi ton”`, `u sobi „Prvi ton”`, `nakon vježbe „Za dlaku”`. As
+the subject of a sentence it needs no noun: `„Prvi ton” pušta pjesmu dok ne dođe red na tebe.` This
+is the one way for the exercises, the stations and the drills. Without its noun a name would have to
+change (`u Dugom tonu`), and nobody would know it again. A tab, a level, a league and a rung go
+without the marks, because their noun is always there: `u sobi Pjevanje`, `na stranici Napredak`,
+`na razini Pro`, `u ligi Skyvox`. A word used as an ordinary noun is no name: it is written in
+lowercase and declined like any other, as in `tijekom upjevavanja` and `za jedan skok`.
 
-**A value that the code fills in** arrives in the nominative and cannot change either. So the line is
-built round it, in one of these ways:
+**A value that the code fills in** arrives in the nominative and cannot change either. So the line
+is built round it, in one of these ways:
 
 - **After a colon**: `Tvoj odgovor: {interval}`, `Odabrana pjesma: {song}`, `Uređaj: {device}`.
 - **In quotation marks**: `Izbrisati „{title}”?` A title in its marks may stand where Croatian wants
   an object, because a reader takes it as a quotation.
 - **Behind a noun that takes the case**: `pjesma „{song}”`, `u ligi {rung}`, `u vježbi „{drill}”`,
   `na razini {level}`, `na uređaju {device}`.
-- **As the subject of a verb in the present**: `{name} je ispred tebe, s bodom više.` In the past the
-  verb would show whether `{name}` is a man or a woman, and the code does not know.
+- **As the subject of a verb in the present**: `{name} je ispred tebe, s bodom više.` In the past
+  the verb would show whether `{name}` is a man or a woman, and the code does not know.
 - **After a preposition, if the value has no case at all**: a note, a figure and a kept name do not
   change, so `od {low} do {high}`, `iznad {note}`, `prije {n} dana` are right as they stand.
 
 Two prepositions never stand straight before a value: `s` (with, from) and `k` (toward). They become
-`sa` and `ka` by the sound that follows (`s tonom`, `sa skokom`; `k tebi`, `ka kući`), which the code
-does not know. Write the noun between them (`s vježbom „{drill}”`), or another word: `uz` for "with" and
-`prema` for "toward". A date is easier in Croatian than in English: `{date}` comes as `1. siječnja`,
-which is already the form for "on", "from" and "until", so it needs no preposition for "on"
-(`Izmjereno {date}`) and is right after `od`, `do` and `nakon`.
+`sa` and `ka` by the sound that follows (`s tonom`, `sa skokom`; `k tebi`, `ka kući`), which the
+code does not know. Write the noun between them (`s vježbom „{drill}”`), or another word: `uz` for
+"with" and `prema` for "toward". A date is easier in Croatian than in English: `{date}` comes as
+`1. siječnja`, which is already the form for "on", "from" and "until", so it needs no preposition
+for "on" (`Izmjereno {date}`) and is right after `od`, `do` and `nakon`.
 
 A number is no such word: it stands anywhere, and the noun behind it changes. Section 6 has the
 forms, also behind a preposition.
@@ -129,15 +129,15 @@ checked on a phone before release.
 | Screen title (`.mp-pushed__title`, Settings and its screens)                                         | Inter 600, 17 px                            | 314 px                                                                                                                             | 390 − 2 × 12 padding − 44 back − 8 gap                                                                                                                                                                              | 38 characters                                               |
 | Key button caption, on the website's phone stage (`KaraokeMobileStage.module.css`, `.keyBtnCaption`) | Inter 600, 12 px, capitals, 0.08 em spacing | under 44 px in the circle                                                                                                          | the caption sits inside the 44 px circle of the button, over the key value; it is to move out, into a pill beside the value                                                                                         | 4 characters in the circle; any language's word in the pill |
 
-On the Warm-up path the side margin leaves 105.5, 104.8, 101.8, 110.3, 105.5 and 104.8 px for the six
-stops, and a name stays inside it. One Croatian name would run past the edge of the screen,
-`Vibracija usana`, and it has a short form for the path (section 3.3). A new name has to fit, or have a
-short form too.
+On the Warm-up path the side margin leaves 105.5, 104.8, 101.8, 110.3, 105.5 and 104.8 px for the
+six stops, and a name stays inside it. One Croatian name would run past the edge of the screen,
+`Vibracija usana`, and it has a short form for the path (section 3.3). A new name has to fit, or
+have a short form too.
 
 A Croatian line runs a little longer than the English one, and its trouble is the single long word:
-`upjevavanje`, `najčešće`, `preklapanje`. There are no articles, so two short words often fit where one
-long one does not, and a name is judged by its whole width where its slot has one line, and by its
-longest word where the slot wraps.
+`upjevavanje`, `najčešće`, `preklapanje`. There are no articles, so two short words often fit where
+one long one does not, and a name is judged by its whole width where its slot has one line, and by
+its longest word where the slot wraps.
 
 ### 3.2 Tab bar and More sheet
 
@@ -160,23 +160,24 @@ Progress, then the More circle, which carries no word on screen.
 | Account                    | Račun     | 5          | 48.6 of 240 px                | your sign-in and what it keeps; masculine, `na računu`; the word of both phones, `Apple račun` and `Google račun`                                                     | `Korisnički račun` (126.0 px; a bank's or an office's), `Profil` (what others see)                                             |
 | Settings                   | Postavke  | 8          | 74.4 of 240 px                | microphone, storage, appearance; feminine plural, `u postavkama`; the word of both phones                                                                             | `Podešavanja` (what one does to a machine), `Opcije`                                                                           |
 
-`Pjevanje`, `Klavir` and `Gitara` are three nouns, as a music school lists its classes. `Pjevanje` can
-also name singing in general, so in a sentence the room always has its noun: `soba Pjevanje`.
+`Pjevanje`, `Klavir` and `Gitara` are three nouns, as a music school lists its classes. `Pjevanje`
+can also name singing in general, so in a sentence the room always has its noun: `soba Pjevanje`.
 
-`Račun` is also a bill. Where money stands near, the account takes its owner with it: `tvoj račun` for
-the app's, `tvoj Apple račun` for the store's. What one pays is `naplata`, never a second `račun`.
+`Račun` is also a bill. Where money stands near, the account takes its owner with it: `tvoj račun`
+for the app's, `tvoj Apple račun` for the store's. What one pays is `naplata`, never a second
+`račun`.
 
-`Karaoke` and `Ear Lab` are spelled as in English, so both belong on the catalogs' list of texts that
-are meant to equal the English (`sameAsEnglish`). The Developer row stays English: only test builds
-show it.
+`Karaoke` and `Ear Lab` are spelled as in English, so both belong on the catalogs' list of texts
+that are meant to equal the English (`sameAsEnglish`). The Developer row stays English: only test
+builds show it.
 
 ### 3.3 Merc's nine exercises
 
-The room bar budget is 152.7 px beside the widest level pill (`Osnovno`), 160.8 px beside `Srednje` and
-187.8 px beside `Pro`. On a phone 360 px wide it is 137.7 px beside `Osnovno`, and at 320 it is 128.7. Harmony's bar holds a
-second pill (`Redom`, `Zajedno`). Beside the widest two its name keeps 84.7 px, and 68.7 at 320, where
-the name is drawn smaller (66.7 px for `Dvoglasje`). Five of the rooms are also stops on the Warm-up
-path; each stop's budget is in 3.1.
+The room bar budget is 152.7 px beside the widest level pill (`Osnovno`), 160.8 px beside `Srednje`
+and 187.8 px beside `Pro`. On a phone 360 px wide it is 137.7 px beside `Osnovno`, and at 320 it is
+128.7. Harmony's bar holds a second pill (`Redom`, `Zajedno`). Beside the widest two its name keeps
+84.7 px, and 68.7 at 320, where the name is drawn smaller (66.7 px for `Dvoglasje`). Five of the
+rooms are also stops on the Warm-up path; each stop's budget is in 3.1.
 
 | English    | Croatian        | Characters | Room bar (152.7 px) | Warm-up path             | What it asks (the app's own line)                             | Rejected, and why                                                                                                                                                                                                                                                                                                    |
 | ---------- | --------------- | ---------- | ------------------- | ------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -190,28 +191,28 @@ path; each stop's budget is in 3.1.
 | Leap       | Skok            | 4          | 40.4 px             | not a stop               | Merc sings a note and names a leap. Sing his note, then leap. | `Interval` (names the theory, and the Ear Lab drill asks for it by that word)                                                                                                                                                                                                                                        |
 | Harmony    | Dvoglasje       | 9          | 81.0 px             | not a stop               | Merc sings a short line. Sing it a third above him.           | `Harmonija` (84.1 px; the theory of chords, and peace in a family; section 11 asks), `Drugi glas` (what a choir calls the part, but `glas` is the singer's own here), `Terca` (names the one interval; it stays in the lines)                                                                                        |
 
-All three come from the curriculum of Croatia's music schools: `dugi tonovi` is what its wind players
-start with, `upjevavanje` what comes before the singing, and `dvoglasje` two parts sung at once
-(`pjevati … homofono i polifono dvoglasje`), which is what Harmony asks.
+All three come from the curriculum of Croatia's music schools: `dugi tonovi` is what its wind
+players start with, `upjevavanje` what comes before the singing, and `dvoglasje` two parts sung at
+once (`pjevati … homofono i polifono dvoglasje`), which is what Harmony asks.
 
 `Vibracija usana` is what the curriculum of the music schools calls the lip exercises of the trumpet
-(`vježbe za vibraciju usana`), and the room asks the same of a singer's lips. Its instruction keeps the
-root: `Neka ti usne vibriraju.` Of lips, `titrati` is what they do from nerves or as a smile begins, so
-`Titranje usana` would not say what one does. Section 11 asks about the name. It is the longest of the
-nine and stands whole beside every level on a phone 320 px wide, where it has 2.4 px to spare beside
-`Osnovno`.
+(`vježbe za vibraciju usana`), and the room asks the same of a singer's lips. Its instruction keeps
+the root: `Neka ti usne vibriraju.` Of lips, `titrati` is what they do from nerves or as a smile
+begins, so `Titranje usana` would not say what one does. Section 11 asks about the name. It is the
+longest of the nine and stands whole beside every level on a phone 320 px wide, where it has 2.4 px
+to spare beside `Osnovno`.
 
 `Domaći ton` is built as `domaći teren`, the field a team knows best. It keeps the store listing's
 feeling (`ton koji zvuči kao dom`) and gives Merc's lines their word, `dom`.
 
-On the path `Vibracija usana` is 131.8 px wide, over the edge of the screen. There, and on the button
-that leads on to it, it is `Usne`, a short form with a message of its own (`lipRoll`, in the Warm-up's
-messages). `Prvi ton` needs none, so its message there (`firstNote`) says the whole name. A screen
-reader says the whole names.
+On the path `Vibracija usana` is 131.8 px wide, over the edge of the screen. There, and on the
+button that leads on to it, it is `Usne`, a short form with a message of its own (`lipRoll`, in the
+Warm-up's messages). `Prvi ton` needs none, so its message there (`firstNote`) says the whole name.
+A screen reader says the whole names.
 
-Their genders, for a sentence that needs one: `dugi ton` (m), `jeka` (f, `u jeci`), `upjevavanje` (n),
-`vibracija usana` (f), `sirene ng` (f plural), `domaći ton` (m), `prvi ton` (m), `skok` (m, plural
-`skokovi`), `dvoglasje` (n). Section 2 says how a name stands in a sentence.
+Their genders, for a sentence that needs one: `dugi ton` (m), `jeka` (f, `u jeci`), `upjevavanje`
+(n), `vibracija usana` (f), `sirene ng` (f plural), `domaći ton` (m), `prvi ton` (m), `skok` (m,
+plural `skokovi`), `dvoglasje` (n). Section 2 says how a name stands in a sentence.
 
 ### 3.4 The six Ear Lab stations
 
@@ -299,19 +300,20 @@ Each name says what the drill asks.
 | Calibration | Kalibracija    | Three pooled tracks, sealed      | feminine; the button is `Kalibriraj`                                                                                                                                                                                                                                                        |
 
 A drill that can be sung shows two ratings beside its name (`1480 · glas 1360`), and the row has 220
-px for all of it. The pair takes 125.3 px there, 132.6 with `2000` twice, which leaves the name 87.4:
-`Gravitacija` (82.5) and `Linija basa` (81.9) fit. After Pulse's and the Chart's rating stands the note
-value, `četvrtinke`, `osminke`, `triole` or `šesnaestinke`. The widest pair, `2000 · šesnaestinke`,
-takes 154.3 px and leaves 65.7: `Iz nota` (52.0) and `Puls` (33.1) fit, `Čitanje s lista` does not.
+px for all of it. The pair takes 125.3 px there, 132.6 with `2000` twice, which leaves the name
+87.4: `Gravitacija` (82.5) and `Linija basa` (81.9) fit. After Pulse's and the Chart's rating stands
+the note value, `četvrtinke`, `osminke`, `triole` or `šesnaestinke`. The widest pair,
+`2000 · šesnaestinke`, takes 154.3 px and leaves 65.7: `Iz nota` (52.0) and `Puls` (33.1) fit,
+`Čitanje s lista` does not.
 
 The line under a station's name counts the drills behind the first one without a space before the
 number: `Skok +3`. `Linija basa +2` is 85.5 px wide in 98.
 
 ## 4. Key terms
 
-Each row: the English, the Croatian, a reason where the choice is not obvious, and the words to avoid.
-A noun is given with its gender, (m), (f) or (n), and with the genitive plural after `5`, because a
-count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is counted.
+Each row: the English, the Croatian, a reason where the choice is not obvious, and the words to
+avoid. A noun is given with its gender, (m), (f) or (n), and with the genitive plural after `5`,
+because a count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is counted.
 
 ### 4.1 Core terms
 
@@ -990,37 +992,38 @@ count needs both: `5 izvedbi`. Section 6 has the forms of every noun that is co
 
 ### 4.5 Buttons and actions
 
-A button is an order in the `ti` form (`Spremi`), as on both phones: the iPhone's buttons say `Uredi`,
-`Podijeli`, `Otkaži pretplatu`, and Android's `Izbriši`, `Dopusti`, `Odustani`, though both say `Vi` in
-their sentences. So is everything that is pressed: a switch that names what it does
+A button is an order in the `ti` form (`Spremi`), as on both phones: the iPhone's buttons say
+`Uredi`, `Podijeli`, `Otkaži pretplatu`, and Android's `Izbriši`, `Dopusti`, `Odustani`, though both
+say `Vi` in their sentences. So is everything that is pressed: a switch that names what it does
 (`Podsjeti me sutra u 8:30`), a prompt that opens a list (`Odaberi pjesmu…`), a button as long as a
 sentence (`Izradi račun i potvrdi adresu e-pošte za…`). A noun stands where it is shorter (`Pauza`,
-`Kontakt`). The same form is the instruction in a sentence, so the table gives, beside the button, how
-the order goes on when it says to what.
+`Kontakt`). The same form is the instruction in a sentence, so the table gives, beside the button,
+how the order goes on when it says to what.
 
-- **One act, one verb.** A button asks for one thing done to its end, so its verb is the perfective one of
-  the pair: `Otpjevaj`, `Poslušaj`, `Izbriši`. Section 8 has the pairs, and the lines that take the
-  other one.
-- **The infinitive** (`izbrisati`) has two places: the title of a question, `Izbrisati „{title}”?` over
-  the button `Izbriši`, and a drill's task on its row (section 4.2). In some verbs the two forms look so
-  different that they get mixed up: `poslati` and `Pošalji`, `upisati` and `Upiši`, `uvesti` and
-  `Uvezi`, `preuzeti` and `Preuzmi`, `prijeći` and `Prijeđi`, `ući` and `Uđi`, `prekinuti` and `Prekini`,
-  `pomaknuti` and `Pomakni`, `povući` and `Povuci`.
+- **One act, one verb.** A button asks for one thing done to its end, so its verb is the perfective
+  one of the pair: `Otpjevaj`, `Poslušaj`, `Izbriši`. Section 8 has the pairs, and the lines that
+  take the other one.
+- **The infinitive** (`izbrisati`) has two places: the title of a question, `Izbrisati „{title}”?`
+  over the button `Izbriši`, and a drill's task on its row (section 4.2). In some verbs the two
+  forms look so different that they get mixed up: `poslati` and `Pošalji`, `upisati` and `Upiši`,
+  `uvesti` and `Uvezi`, `preuzeti` and `Preuzmi`, `prijeći` and `Prijeđi`, `ući` and `Uđi`,
+  `prekinuti` and `Prekini`, `pomaknuti` and `Pomakni`, `povući` and `Povuci`.
 - **What the app does on its own** has a subject (`Aplikacija sluša jednu sekundu`,
-  `Naš poslužitelj razdvaja pjesmu`) or is a noun (`Učitavanje…`, `Slanje…`). With neither it is often an
-  order, letter for letter: `Drži ton` is "hold the note" and "it holds the note", and so with every verb
-  whose present ends in `i`.
+  `Naš poslužitelj razdvaja pjesmu`) or is a noun (`Učitavanje…`, `Slanje…`). With neither it is
+  often an order, letter for letter: `Drži ton` is "hold the note" and "it holds the note", and so
+  with every verb whose present ends in `i`.
 - **An order not to do something** is `nemoj` with the infinitive: `Nemoj stati`, as Android's
   `Nemoj dopustiti`. `Ne` with a perfective order (`Ne stani`) is a mistake.
-- **A pronoun follows its verb**, on its own: `Spremi je`, `Ponovi je`, `Podsjeti me`. It never opens a
-  line (section 8).
-- **A button that speaks for the singer** says `moj`, `moja`, `moje`, `moju`: `Pronađi moj tonalitet`,
-  `Prikaži moje ime na tablicama`, as Apple's own `Dijeli moju lokaciju`. A sentence of the app's says
-  `tvoj` or `svoj` (section 8).
+- **A pronoun follows its verb**, on its own: `Spremi je`, `Ponovi je`, `Podsjeti me`. It never
+  opens a line (section 8).
+- **A button that speaks for the singer** says `moj`, `moja`, `moje`, `moju`:
+  `Pronađi moj tonalitet`, `Prikaži moje ime na tablicama`, as Apple's own `Dijeli moju lokaciju`. A
+  sentence of the app's says `tvoj` or `svoj` (section 8).
 - **The thing it acts on** stands in the accusative, so a feminine noun changes: `Odaberi pjesmu`,
   `Izbriši snimku`, `Preuzmi datoteku`. Croatian has no article to add.
-- **A button named in a sentence** is quoted whole, as it stands on the screen: `Dodirni „Uvezi pjesmu”.`
-  A place in the settings goes the same way: `u postavkama, pod „Blokirane osobe”`.
+- **A button named in a sentence** is quoted whole, as it stands on the screen:
+  `Dodirni „Uvezi pjesmu”.` A place in the settings goes the same way:
+  `u postavkama, pod „Blokirane osobe”`.
 
 | English                                                        | On the button                                                                                                                                                                         | Said to the singer                                                                                                                          | Avoid                                                                                   |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -1271,9 +1274,10 @@ spremna.`, not `Tvoja prva izvedba`, but `{n} pjesma je spremna.` Where the Engl
 | What is missing | `Nedostaje {n} udarac.`                               | `Nedostaju {n} udarca.`                               | `Nedostaje {n} udaraca.`                               |
 | Two sentences   | `{n} pjesma nije uklonjena. Još je na ovom telefonu.` | `{n} pjesme nisu uklonjene. Još su na ovom telefonu.` | `{n} pjesama nije uklonjeno. Još su na ovom telefonu.` |
 
-- So the verb is singular in `one`, plural in `few`, and in `other` a neuter singular: `je spremljeno`,
-  `je ostalo`. In `few` a masculine and a neuter noun make the adjective and the participle end in `-a`
-  (`2 besplatna kruga su dovršena`), and a feminine one in `-e` (`2 besplatne vježbe su dovršene`).
+- So the verb is singular in `one`, plural in `few`, and in `other` a neuter singular:
+  `je spremljeno`, `je ostalo`. In `few` a masculine and a neuter noun make the adjective and the
+  participle end in `-a` (`2 besplatna kruga su dovršena`), and a feminine one in `-e`
+  (`2 besplatne vježbe su dovršene`).
 - **The nouns of this app's counts**, by the way they change:
 
 |                                        | `one`, `few`, `other`                   | So also                                                                                                                                                                                                     |
@@ -1291,39 +1295,40 @@ spremna.`, not `Tvoja prva izvedba`, but `{n} pjesma je spremna.` Where the Engl
 | Neuter                                 | `pitanje`, `pitanja`, `pitanja`         | `mjesta`, `vježbanja`, `postignuća`, `priznanja`, `očitanja`, `polja`; with a moving `a`, `svjetlo`, `svjetla`, `svjetala`                                                                                  |
 
 - **Behind a preposition** only `one` takes the preposition's case: `od 21 note`, `za 21 minutu`,
-  `u 21 pjesmi`. `few` and `other` stay as they are after any preposition: `od 22 note`, `od 25 nota`;
-  `za 22 minute`, `za 25 minuta`; `u 22 pjesme`, `u 25 pjesama`. A masculine noun after `za` looks the
-  same in all three (`za 21 dan`), so `za 3 dana` never needs a thought, and a line about minutes and
-  seconds does.
-- **Zero** takes `other`: `0 pjesama`. Where the English says No, Croatian has `nema` with the genitive or
-  `nijedan`, `nijedna`, `nijedno` with the singular: `Nema pjesama`, `Još nijedna značka`,
-  `Nijedna pjesma nije iskorištena`.
+  `u 21 pjesmi`. `few` and `other` stay as they are after any preposition: `od 22 note`,
+  `od 25 nota`; `za 22 minute`, `za 25 minuta`; `u 22 pjesme`, `u 25 pjesama`. A masculine noun
+  after `za` looks the same in all three (`za 21 dan`), so `za 3 dana` never needs a thought, and a
+  line about minutes and seconds does.
+- **Zero** takes `other`: `0 pjesama`. Where the English says No, Croatian has `nema` with the
+  genitive or `nijedan`, `nijedna`, `nijedno` with the singular: `Nema pjesama`,
+  `Još nijedna značka`, `Nijedna pjesma nije iskorištena`.
 - **A count has its noun.** `3 pjesme`, `12 dana`: a figure alone, or with only an ending beside it
   (`12 pronađeno`), leaves the reader to guess what was counted.
-- **Of two numbers in a line, the total picks the form.** In a message like `{landed} of {n}` the code
-  hands over the total, so the Croatian form knows nothing of the first number, and no word may agree
-  with it. `8 čistih od 9` would come out as `1 čistih od 9`. The noun goes in front, in the plural, with
-  a colon: `Čisti tonovi: 8 od 9`, `Uspjeli skokovi: 5 od 6`, `Pronađeno: 5 od 6`. A phrase with no
-  ending is safe anywhere: `U ritmu: 25 od 25`. The noun may also follow the total, whose form is known,
-  and then it stands behind `od`: `{lit} od {n} tona` for `one` and `few`, `{lit} od {n} tonova` for
-  `other`. Where the English has the counted number as `{n}` (`{n} of {total} songs left`), the form
-  follows it: `Ostala ti je {n} od {total} pjesama`, `Ostale su ti {n}`, `Ostalo ti je {n}`.
-- **Two counts on one chip** stand side by side with a comma: `2 nove značke, 1 postignuće`. Each comes
-  from a message of its own, so that each has its forms.
-- **What is left** is `Ostala je {n} pjesma`, `Ostale su {n} pjesme`, `Ostalo je {n} pjesama`. `Još` is
-  shorter, and before a bare count it may also mean one more, so it stands where the total is near
-  (`Još 12 od 20 pjesama`) or where nothing could be added (`još oko 24`). The chip of the free runs,
-  which has no room for the verb, counts down with the noun alone: `3 besplatna kruga`.
-- **A number in words** agrees with its noun as well: `dva kruga`, `dva pitanja`, `dvije pjesme`; `oba tona`,
-  `obje ruke`; `tri` and `četiri` have one form. People are never counted by the words that say who
-  they are (`dvojica` are men, `dvoje` a man and a woman): it is `dvije osobe`.
+- **Of two numbers in a line, the total picks the form.** In a message like `{landed} of {n}` the
+  code hands over the total, so the Croatian form knows nothing of the first number, and no word may
+  agree with it. `8 čistih od 9` would come out as `1 čistih od 9`. The noun goes in front, in the
+  plural, with a colon: `Čisti tonovi: 8 od 9`, `Uspjeli skokovi: 5 od 6`, `Pronađeno: 5 od 6`. A
+  phrase with no ending is safe anywhere: `U ritmu: 25 od 25`. The noun may also follow the total,
+  whose form is known, and then it stands behind `od`: `{lit} od {n} tona` for `one` and `few`,
+  `{lit} od {n} tonova` for `other`. Where the English has the counted number as `{n}`
+  (`{n} of {total} songs left`), the form follows it: `Ostala ti je {n} od {total} pjesama`,
+  `Ostale su ti {n}`, `Ostalo ti je {n}`.
+- **Two counts on one chip** stand side by side with a comma: `2 nove značke, 1 postignuće`. Each
+  comes from a message of its own, so that each has its forms.
+- **What is left** is `Ostala je {n} pjesma`, `Ostale su {n} pjesme`, `Ostalo je {n} pjesama`. `Još`
+  is shorter, and before a bare count it may also mean one more, so it stands where the total is
+  near (`Još 12 od 20 pjesama`) or where nothing could be added (`još oko 24`). The chip of the free
+  runs, which has no room for the verb, counts down with the noun alone: `3 besplatna kruga`.
+- **A number in words** agrees with its noun as well: `dva kruga`, `dva pitanja`, `dvije pjesme`;
+  `oba tona`, `obje ruke`; `tri` and `četiri` have one form. People are never counted by the words
+  that say who they are (`dvojica` are men, `dvoje` a man and a woman): it is `dvije osobe`.
 - A decimal has a form too, and no singer would agree with a grammar on it (`1,2 sekunde`,
   `1,5 sekundi`). So a decimal always stands before a unit's sign: `1,5 s`.
 - An ordinal message has one form, since the full stop is the same for every number and gender:
   `{n}. mjesto`, `{n}. tjedan`.
 - A kept name never takes a plural: `dvije melodije Legend`, never `dva Legenda`.
-- No ending is ever added in code. `Pjesma` alone has three stems (`pjesm-`, `pjesam-`), and nothing in the
-  word says that `nota` stays and `izvedba` turns into `izvedbi`.
+- No ending is ever added in code. `Pjesma` alone has three stems (`pjesm-`, `pjesam-`), and nothing
+  in the word says that `nota` stays and `izvedba` turns into `izvedbi`.
 
 ## 7. Typography and punctuation
 
@@ -1360,63 +1365,66 @@ spremna.`, not `Tvoja prva izvedba`, but `{n} pjesma je spremna.` Where the Engl
 
 **Why these quotation marks.** The orthography of the Institute for the Croatian language gives two
 pairs, `„ ”` and `» «`, and its own examples use the first. The second points the other way than a
-French reader's, so on a phone the marks look like arrows. The first opens low and closes high, and its
-closing mark is the one that English has. Many Croatian texts close with the German one (`“`, U+201C)
-instead. The two look almost the same, and only one of them is right here.
+French reader's, so on a phone the marks look like arrows. The first opens low and closes high, and
+its closing mark is the one that English has. Many Croatian texts close with the German one (`“`,
+U+201C) instead. The two look almost the same, and only one of them is right here.
 
 **What the checks hold.** `checkCatalogs` refuses an em or en dash, U+202F and U+2011 in every
-language. In Croatian it refuses a `%` or a `¢` without the no-break space too, a plain space between a
-figure and its unit, and every quotation mark but `„` and `”` (`CROATIAN_SPACING` and `QUOTES` in
-`src/lib/i18n/catalog-rules.ts`). A single `s` counts as a unit only where the phrase ends behind it, for
-it is also the Croatian word for "with". The typewriter's `'` is left for the writer to watch.
+language. In Croatian it refuses a `%` or a `¢` without the no-break space too, a plain space
+between a figure and its unit, and every quotation mark but `„` and `”` (`CROATIAN_SPACING` and
+`QUOTES` in `src/lib/i18n/catalog-rules.ts`). A single `s` counts as a unit only where the phrase
+ends behind it, for it is also the Croatian word for "with". The typewriter's `'` is left for the
+writer to watch.
 
 The quotation marks take two characters, as in English. In a slot with a budget, a name that stands
 after a colon can go without them: `Sljedeća: Treperenje?`
 
 ## 8. Voice and tone
 
-- **Short, warm, direct.** The present tense, `ti`, the verb first: `Drži ton.` Croatian runs a little
-  longer than English, so it says less: `Dodirni mikrofon`, with no `molimo`, no `jednostavno` and no
-  `slobodno`.
+- **Short, warm, direct.** The present tense, `ti`, the verb first: `Drži ton.` Croatian runs a
+  little longer than English, so it says less: `Dodirni mikrofon`, with no `molimo`, no
+  `jednostavno` and no `slobodno`.
 - **Everyday verbs.** `Otvori`, `pogledaj`, `odaberi`, `vježbaj`. A Croatian office writes
   `izvršiti`, `vršiti`, `ukoliko` and `moguće je`, and much software has learned it there.
   `Možeš odabrati drugu pjesmu`, never `Moguće je izvršiti odabir druge pjesme`.
 - **Merc is a guide who sings beside you, not a teacher grading.** He says what happened and what to
   try next, in a line or two. He never says wrong, bad or failed (`krivo`, `pogrešno`, `loše`,
-  `neuspješno`), and he does not pile on praise. His `Not quite` is `Ne baš`. The one word he may not
-  even think is `falš`: `Pjevam falš` is what somebody in Croatia says who does not dare to sing. He
-  says which way instead: `Malo prenisko. Ciljaj malo više.`
-- **No invented endings.** Never `spreman/na`, `otpjevao/la`, `prijavljen(a)` or an asterisk. None of
-  them can be read aloud, and a screen reader reads everything aloud. There is always a plain sentence
-  that needs none, and the tables below have it.
+  `neuspješno`), and he does not pile on praise. His `Not quite` is `Ne baš`. The one word he may
+  not even think is `falš`: `Pjevam falš` is what somebody in Croatia says who does not dare to
+  sing. He says which way instead: `Malo prenisko. Ciljaj malo više.`
+- **No invented endings.** Never `spreman/na`, `otpjevao/la`, `prijavljen(a)` or an asterisk. None
+  of them can be read aloud, and a screen reader reads everything aloud. There is always a plain
+  sentence that needs none, and the tables below have it.
 - **Who `mi`, `vi` and `se` are.** `Mi`, mostly in the verb alone, is Merc and the singer together:
   `Krećemo?` `Nam` and `naš` are the people of Mercury Pitch: `Piši nam`, `naš poslužitelj`. `Vi` is
-  nobody, not even the singer and somebody else. `Se` with a verb is anybody: `Kad se pjeva visoko, …`.
+  nobody, not even the singer and somebody else. `Se` with a verb is anybody:
+  `Kad se pjeva visoko, …`.
 - **Say where the voice stays**, never what does not happen to it:
   `Tvoj glas ostaje na ovom telefonu.`
 - **Say who acts.** What the server does and what the phone does are two things to a singer:
   `Naš poslužitelj razdvaja pjesmu`, `Aplikacija sluša jednu sekundu`, `Tvoj telefon čuva pjesmu`. A
   verb with nobody in front of it is an order (section 4.5).
-- **What did not work** is said of the thing, in the past, which agrees with it, and then what to do:
-  `Pjesma se nije učitala. Pokušaj ponovo.`, `Kod nije poslan.` Where the only thing is a person whose
-  name the code writes, the noun does it: `Blokiranje nije uspjelo: {name}`. No
-  `Došlo je do pogreške` (an error code follows it), no `Ups` and no `nažalost`. `Nije moguće učitati`
-  is how Android puts it, and it says of a thing one can try again that it never works.
+- **What did not work** is said of the thing, in the past, which agrees with it, and then what to
+  do: `Pjesma se nije učitala. Pokušaj ponovo.`, `Kod nije poslan.` Where the only thing is a person
+  whose name the code writes, the noun does it: `Blokiranje nije uspjelo: {name}`. No
+  `Došlo je do pogreške` (an error code follows it), no `Ups` and no `nažalost`.
+  `Nije moguće učitati` is how Android puts it, and it says of a thing one can try again that it
+  never works.
 - **Money and deletion say each thing by its name.**
-  `Ako izbrišeš račun, pretplata se i dalje naplaćuje.` Never `Brisanje je ne otkazuje`: a reader has to look
-  for what `je` is. A line about money says all that the English says: `najviše 50`,
+  `Ako izbrišeš račun, pretplata se i dalje naplaćuje.` Never `Brisanje je ne otkazuje`: a reader
+  has to look for what `je` is. A line about money says all that the English says: `najviše 50`,
   `dok je ne otkažeš` and `besplatno` are never what gives way.
 - **Ready.** `Spreman` is said of a thing, and agrees with it: `Pjesma je spremna`,
   `Mikrofon je spreman`, `3 pjesme su spremne`. The singer is asked `Krećemo?`
 
 ### The singer has no gender
 
-Croatian shows whether a man or a woman is meant in more places than any other language of the app: in
-the past (`otpjevao si`, `otpjevala si`), the conditional (`htio bi`, `htjela bi`), every state
+Croatian shows whether a man or a woman is meant in more places than any other language of the app:
+in the past (`otpjevao si`, `otpjevala si`), the conditional (`htio bi`, `htjela bi`), every state
 (`prijavljen`, `prijavljena`), any adjective said of a person (`spremna`, `sama`), the nouns
 (`pjevač`, `pjevačica`) and the greeting (`Dobro došao`, `Dobro došla`). Nothing shows it in the
-present, the future (`pjevat ćeš`), an order, the infinitive, and `ti`, `te`, `tebi`, `tvoj`. Merc is a
-he, so his own past is free: `Nisam te čuo.`
+present, the future (`pjevat ćeš`), an order, the infinitive, and `ti`, `te`, `tebi`, `tvoj`. Merc
+is a he, so his own past is free: `Nisam te čuo.`
 
 Which way round serves which line:
 
@@ -1490,16 +1498,16 @@ What a line does that names other singers:
 
 ### One act, or what goes on
 
-Croatian has two verbs where English has one. `Otpjevati` is one act with an end, and `pjevati` is what
-goes on: the dictionary marks the first `svrš.` and the second `nesvrš.` Merc gives orders all the
-time, so each room has both, and they are not free to swap.
+Croatian has two verbs where English has one. `Otpjevati` is one act with an end, and `pjevati` is
+what goes on: the dictionary marks the first `svrš.` and the second `nesvrš.` Merc gives orders all
+the time, so each room has both, and they are not free to swap.
 
 - **One thing, from its start to its end**: the first. `Otpjevaj frazu.`, `Poslušaj ton.`,
   `Dodirni mikrofon.` So is every button.
 - **As long as something lasts, or as a habit**: the second. `Drži ton.`, `Pjevaj uz bend.`,
   `Vježbaj svaki dan.`
-- **`Dok`** ("while") takes the second: `Dok pjevaš, fenjer se puni.` **`Dok ne`** ("until") takes the
-  first behind it: `Drži ton dok se fenjer ne napuni.`
+- **`Dok`** ("while") takes the second: `Dok pjevaš, fenjer se puni.` **`Dok ne`** ("until") takes
+  the first behind it: `Drži ton dok se fenjer ne napuni.`
 - **`Nemoj`** takes the first for a thing that should not happen (`Nemoj stati`), and the second for
   one that should not go on (`Nemoj žuriti`).
 
@@ -1522,42 +1530,44 @@ time, so each room has both, and they are not free to swap.
 
 ### Small words
 
-- **The short words `se`, `je`, `su`, `ti`, `te`, `ga`, `ju`, `mu`, `mi`, `li`, `ćeš`, `će`** lean on
-  the word before them. So they never open a sentence, and they stand second in it: `Učitava se.`,
-  `Pjesma se učitava.`, `Ne čuje se glas.` Behind a noun with its adjective they stand after both:
-  `Tvoj glas je bariton.` A careful book splits the two (`Tvoj je glas bariton.`), and nobody talks so.
-  Several of them keep one order: `li`, `su` or `ćeš`, `ti`, `ga`, `se`, and `je` last,
-  which drops out behind `se` (`Pjesma se učitala.`): `Glas ti je upjevan.`, `Čini li ti se viši?`, `Čut ćeš ga opet.`
-- **`Je` and `ju`** are both "her" and "it" for a feminine noun: `Spremi je`, and `ju` only beside the
-  verb `je`: `Otpjevala ju je 21 osoba.`
-- **`Svoj`** is for what belongs to the subject of the verb, also in an order: `Pjevaj svoje pjesme`,
-  `Izbriši svoj račun`. With any other subject the singer's thing is `tvoj`: `Tvoje pjesme ostaju ovdje.`
-  `Pjevaj tvoje pjesme` is the slip of a translated text.
+- **The short words `se`, `je`, `su`, `ti`, `te`, `ga`, `ju`, `mu`, `mi`, `li`, `ćeš`, `će`** lean
+  on the word before them. So they never open a sentence, and they stand second in it:
+  `Učitava se.`, `Pjesma se učitava.`, `Ne čuje se glas.` Behind a noun with its adjective they
+  stand after both: `Tvoj glas je bariton.` A careful book splits the two (`Tvoj je glas bariton.`),
+  and nobody talks so. Several of them keep one order: `li`, `su` or `ćeš`, `ti`, `ga`, `se`, and
+  `je` last, which drops out behind `se` (`Pjesma se učitala.`): `Glas ti je upjevan.`,
+  `Čini li ti se viši?`, `Čut ćeš ga opet.`
+- **`Je` and `ju`** are both "her" and "it" for a feminine noun: `Spremi je`, and `ju` only beside
+  the verb `je`: `Otpjevala ju je 21 osoba.`
+- **`Svoj`** is for what belongs to the subject of the verb, also in an order:
+  `Pjevaj svoje pjesme`, `Izbriši svoj račun`. With any other subject the singer's thing is `tvoj`:
+  `Tvoje pjesme ostaju ovdje.` `Pjevaj tvoje pjesme` is the slip of a translated text.
 - **`S` and `k`** become `sa` before `s`, `š`, `z`, `ž` and `ps`, and in `sa mnom`; and `ka` before
   `k`, `g`, `h`: `s tonom`, `sa skokom`; `k tonu`, `ka kući`.
 - **The short endings**: `tvog`, `ovog`, `svakom`, `kojem`. `Tvojega` and `svakome` are a learned
   book's.
 - **Where two spellings are right**, the app writes the phones': `podaci`, `trenuci`, `počeci`,
-  `reci`, `ponovo`. The orthography of the Institute has `podatci`, `trenutci`, `početci`, `redci`, and
-  the school dictionary `ponovno`, which here is the adjective (`ponovno slušanje`).
+  `reci`, `ponovo`. The orthography of the Institute has `podatci`, `trenutci`, `početci`, `redci`,
+  and the school dictionary `ponovno`, which here is the adjective (`ponovno slušanje`).
 
 **Words that read two ways.** Read each line once as somebody who does not know the English.
 
-- **`više`** is "higher" and "more", and after `ne` or `nema` "no longer". `Pjevaj više` asks for more
-  singing, and `Nema više pjesama` says that they are gone. A tone goes up with `Ciljaj malo više`, or with
-  its pronoun: `Otpjevaj ga malo više.` (`Podigao je ton` is said of a person who shouts.) So **`niže`** has its tone too.
-- **`gore`** is "up", and also "worse". Beside `dolje`, or behind a noun (`Kvinta gore`), nobody errs. In
-  a sentence it takes `prema`: `Glas ide prema gore.`, never `Ide gore.`
-- **`još`** is "still", "yet", "more" and "another". One more time is `još jednom`. What has not come is
-  `još nije` or `još nijedna`. What goes on is `i dalje`: `Mikrofon je i dalje uključen.` What is left is
-  `Ostale su ti još 3 pjesme` (section 6).
+- **`više`** is "higher" and "more", and after `ne` or `nema` "no longer". `Pjevaj više` asks for
+  more singing, and `Nema više pjesama` says that they are gone. A tone goes up with
+  `Ciljaj malo više`, or with its pronoun: `Otpjevaj ga malo više.` (`Podigao je ton` is said of a
+  person who shouts.) So **`niže`** has its tone too.
+- **`gore`** is "up", and also "worse". Beside `dolje`, or behind a noun (`Kvinta gore`), nobody
+  errs. In a sentence it takes `prema`: `Glas ide prema gore.`, never `Ide gore.`
+- **`još`** is "still", "yet", "more" and "another". One more time is `još jednom`. What has not
+  come is `još nije` or `još nijedna`. What goes on is `i dalje`: `Mikrofon je i dalje uključen.`
+  What is left is `Ostale su ti još 3 pjesme` (section 6).
 - **`uvijek`** is "always" and never "still": `Mikrofon je uvijek uključen` would frighten anybody.
-- **`samo`** is "only", and before an order "just go on": `Samo dalje.` In `Samo pjevaj` one cannot tell,
-  so "only sing" is `Dovoljno je pjevati`.
+- **`samo`** is "only", and before an order "just go on": `Samo dalje.` In `Samo pjevaj` one cannot
+  tell, so "only sing" is `Dovoljno je pjevati`.
 - **`glas`** is a voice and a vote. A count of people is never a count of `glasovi`.
 - **`ton`** is a tone, any note one sings, and the sound of a TV. What one switches off is `zvuk`.
-- **`čist`** is in tune, and also clean and pure. It stands beside a tone, a voice or a string; a run with
-  no miss is `bez promašaja`, and an interval has no `čista` in front.
+- **`čist`** is in tune, and also clean and pure. It stands beside a tone, a voice or a string; a
+  run with no miss is `bez promašaja`, and an interval has no `čista` in front.
 - **`gotov`** is finished, and of a person "done for". `Gotovo` alone is the button.
 - **`pun`** is full, and **`puno`** "a lot": `Pun do ruba.` is the lantern's.
 - **`niz`** is a row, a streak, and "down along": `niz ljestvicu`. In music the way is said, and the
@@ -1581,18 +1591,18 @@ time, so each room has both, and they are not free to swap.
 
 **What a line has to be, as a whole:**
 
-- **A question and its button say the same verb**, and so do a row, the sheet it opens and the notice
-  behind it: `Izbrisati playlistu?`, `Izbriši`, `Playlista je izbrisana.`
+- **A question and its button say the same verb**, and so do a row, the sheet it opens and the
+  notice behind it: `Izbrisati playlistu?`, `Izbriši`, `Playlista je izbrisana.`
 - **One order at a time** while the microphone is on. `Drži ton i prati val` is two.
 - **What has not happened yet is in the future.** A sheet that asks says `Izbrisat će se`, and the
   present says that it has begun.
 - **An English picture that says nothing in Croatian** gets a saying of its own, or the plain fact:
   "Ratings breathe." is `Malo gore, malo dolje.` (section 4.2).
-- **An English line that is not true on its screen is not translated.** The Croatian says what is true,
-  and the English is handed back to be mended.
+- **An English line that is not true on its screen is not translated.** The Croatian says what is
+  true, and the English is handed back to be mended.
 - **A name that ends in a full stop** (`Ana P.`) closes a sentence well, since the code drops the
-  sentence's own stop. In the middle of one it looks like an end, so such a line has the name last, behind
-  a colon, or in quotation marks.
+  sentence's own stop. In the middle of one it looks like an end, so such a line has the name last,
+  behind a colon, or in quotation marks.
 
 | Not this                                    | This                                                  | Why                                     |
 | ------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
@@ -1708,13 +1718,13 @@ tone), `ključ` (at the start of a staff, wrong for a key), `krug` (a run, wrong
 `pokušaj` (a Legend's, wrong for a take), `nastup` (in front of a crowd, the same), `stanica` (the
 Warm-up's) and `postaja` (the Ear Lab's), `dvorana` (in a picture, wrong for a room of the app),
 `traka` (a song's track, wrong for a mixer strip), `pad` (a fall, wrong for what one taps), `tipka`
-(a piano's or a pad, wrong for a button on the screen), `sačuvati` (a streak or one's voice, wrong on a button),
-`ukloniti` and `izbrisati` (each wrong where the other is right), `greška` (of a mix, never of a
-voice), `točan` and `netočan` (an answer, wrong for a sung tone), `pogođen` (a key that is played,
-the same), `savršen` (a grade in the Piano and the Guitar), `spreman` (of a device or a song, wrong
-of a person), `slobodan` (free to use, wrong for free of charge), `gore`, `više`, `još`, `uvijek`
-and `samo` (section 8), and a past behind `je` (`je otpjevao`), which is right of Merc and of a
-thing, and wrong of another singer.
+(a piano's or a pad, wrong for a button on the screen), `sačuvati` (a streak or one's voice, wrong
+on a button), `ukloniti` and `izbrisati` (each wrong where the other is right), `greška` (of a mix,
+never of a voice), `točan` and `netočan` (an answer, wrong for a sung tone), `pogođen` (a key that
+is played, the same), `savršen` (a grade in the Piano and the Guitar), `spreman` (of a device or a
+song, wrong of a person), `slobodan` (free to use, wrong for free of charge), `gore`, `više`, `još`,
+`uvijek` and `samo` (section 8), and a past behind `je` (`je otpjevao`), which is right of Merc and
+of a thing, and wrong of another singer.
 
 ## 10. When Croatian ships
 
@@ -1797,8 +1807,8 @@ the one recommended. Beside each option stands how it sounds to a Croatian ear.
      people (`živjeti u harmoniji`), and in music the study of chords.
 4. **What is Home note called?**
    - **`Domaći ton` (recommended).** "The home tone", built like `domaći teren`, the ground a team
-     knows best: a little new, and clear with the line under it. Alone, `domaći` is first "homemade", as on a
-     jar of jam, which adds a smile.
+     knows best: a little new, and clear with the line under it. Alone, `domaći` is first
+     "homemade", as on a jar of jam, which adds a smile.
    - **`Ton doma`.** "The tone of home", closest to the store listing's `ton koji zvuči kao dom`,
      and warm, but `doma` is also "at home" in everyday speech, so on a door it reads as a sound in
      the house.
@@ -1856,5 +1866,5 @@ is a `snimka`. The Karaoke key button's caption moves out of its circle into a p
 needs as well: `TONALITET` is 76.5 px wide and the circle 44. Do Re Mi stays under the numbers in
 the Ear Lab: a Croatian singer calls the notes by letters, and the syllables move with the key.
 
-`Zagrijavanje`, `Titranje usana`, `Kotrljanje usana` and `Lip trill` stand among the rejected words of section 9. If
-one of them is chosen, its entry leaves the table and the list in the same change.
+`Zagrijavanje`, `Titranje usana`, `Kotrljanje usana` and `Lip trill` stand among the rejected words
+of section 9. If one of them is chosen, its entry leaves the table and the list in the same change.
