@@ -11477,3 +11477,18 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - SIGNING IN started 18:16: agent (builder) (max), /home/user/wt/sign-in-five, branch feat/web-i18n-sign-in-languages, base b5774e908, ports 5590 to 5594.
 - Running: Break a glass's languages ad02798fd, Voice Mirror's languages adcba0c55, signing in ad91f1a3e (the three places). Next in the queue: part 1, part 3, part 5, then readers as hand-backs come.
 - New tools: i18n-next/tools/start-web-reader.py <page> (PAGES dict), web-lists.py <page> <tree> <langs> <surfaces>; bin/unwrap.py for pull request texts.
+
+## Thu 31 Dec, 18:48 UTC: #1891 merged; the Guitar tab is #1893; ANOTHER SESSION PREPARES THE WEBSITE'S RELEASE 0.9.42 (#1892)
+- MERGED #1891 (page's language) = 2ffdcac9d5f50e24de76a4e3102f84d04d1fab27, tree d4293569 as tested. Worktree, branch, builds removed. Both drafts (#1827, #1871) still merge cleanly with it (merge-tree).
+- GUITAR TAB = #1893, head 6742a6f6001f404ed3877d1bb993a542e7d1c48c on 2ffdcac9d, subscribed, wait-checks runs; gates a, b green (i18n 294, related 272 in 27, app suite 4,338 of 4,341); lane c (browser specs, first paint) runs: web-gates/guitar-c.log. Merge with web-guitar/merge-message.txt.
+- RELEASE: #1892 "chore(release): 0.9.42" by Komediruzecki, head f723e8987, base b5774e908, opened 18:41, four minutes BEFORE I merged #1891. Its plan: merge, then PR Gate and Release Tours on the merge commit itself, then the tag. My rule: NO FURTHER MERGE TO MAIN from now until v0.9.42 is tagged (or #1892 is closed), so that their checks stay valid; open pull requests wait green. Look at each hourly check: gh api repos/mercurypitch/mercurypitch/pulls/1892, git ls-remote --tags origin v0.9.42.
+- I run the exact production build of main's tree in /home/user/wt/prod-check (results prod-check/exits.txt).
+
+## Thu 31 Dec, 18:54 UTC: Voice Mirror's five languages handed back; its first reader at work
+- VOICE MIRROR IN FIVE LANGUAGES: writer (builder) DONE. One commit 5044e5ca5 on 57b3a4ac9, /home/user/wt/mirror-five, 175 messages in nine modules, 45 new files, section 4.9 in five glossaries, five raised limits. Papers mirror-five/{HANDBACK,COMMIT.txt,merge-message.txt,PR-BODY.md}; merged/glossary-<lang>.md has 4.8 (Break a glass) and 4.9 together (tools/merged.py makes them again). Its gates: i18n 282, related 671 in 59, tsc, validate, lint 54 exit 0. NOT gated by me yet.
+- READERS: mirror-a (es, fr, it) (builder) started 18:53 (xhigh); mirror-b (de, hr): sent-reader-mirror-b.txt ready, lists made, waits for a free place (three at once: Break a glass ad02798fd, signing in ad91f1a3e, mirror-a).
+- TO APPLY by me on Break a glass's branch: hr card-share linkNotCopied "Slika je spremljena. Poveznicu kopiraj zasebno." (names no button: on Voice Mirror "Kopiraj" copies the picture).
+- THE SWITCH-ON DRAFT (after glass, mirror, signing in are on main; only as a draft for the owner): page-languages.ts lines for ear-quiz, glass, mirror; titles for inPageLanguage's third argument out of standing messages: glass GLASS_LANDING.title, mirror MIRROR_START.headline({..., lit}) without its full stop, both + " | MercuryPitch"; browser specs with VITE_PAGE_LANGUAGES. No new texts needed.
+- #1893 (Guitar tab): my gates complete: a, b green; c 62 of 63, the last (guitar-live-chords, ran out of time under load) 4 of 4 alone; first paint as main. GitHub's checks run slowly (queue). MERGE ONLY AFTER v0.9.42 IS TAGGED.
+- Production build of main 2ffdcac9d tried here: pages built, the six release checks exit 0 (page languages: "every page is English alone; 0 files of words"); its only error is the Git LFS model this container lacks.
+- next-copy-fix.md: section 14 = Voice Mirror's English.

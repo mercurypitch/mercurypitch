@@ -132,3 +132,19 @@ browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and 
 - At 320 px the Croatian Adaptive Jam with A#maj7 passes its box by 10 px.
 - "Echo Done" and "Improv Done" (`guitar-modes.messages.ts`) are buttons that read like states, in English too (`Écho fini` beside `Écho : 0/4`). Plainer: "Done", `Terminé`, `Fine`, `Gotovo`.
 - The first time, a notice at the foot of Singing, Piano and Guitar says the same as the hint over the notes ("Enable mic"); on a small phone both stand on the screen.
+
+## 14. Voice Mirror's English, seen by its translator (31 December)
+
+Each of these is English on main; the translations already say it right.
+
+- `saved` (`mirror-account.messages.ts`): "Come back any time to see your delta." A visitor has no delta. Say "to see what has changed".
+- `weKeep` (`mirror-run`): "We keep what we've heard." stands beside "Only you can hear you." and can read as a stored sound. Say "What you've sung counts."
+- `quietAdvice`: "your phone's browser settings" is read on a computer too; "tap to meet your voice twin" as well.
+- `says['glide-up']` (`take-cues`): "comfy" and "comfortable" in one sentence.
+- `firstStep`: "like the one above" also stands where nobody is above (a sent voiceprint without a twin).
+- `lede['voice-mirror']`: "a couple of short tasks" are three; "Three little tasks" stands over four cards, and a screen reader hears "Showing step 2 of 4".
+- The Perseus melody's text says B flat and its page shows A#3.
+- `yourRange`: plain spaces round the dash between two notes: the second note can stand alone on a second line.
+- `RevealCard.tsx` keeps two English lines in the code for `?mode=lenticular`.
+- A take kept from before keeps its change line as a finished sentence, in the language of its day (it is stored so).
+
