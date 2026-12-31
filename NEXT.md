@@ -11461,3 +11461,10 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - main's PR Gate: SUCCESS on e7ba2cc5d (run 52992143099, 17:0x): the first with #1885.
 - GUITAR TAB: head is now 71731d005 (my amend: es and de lines of the bar shorter, German tryAgain "Nicht ganz"). Its reader's papers are ready: briefs/prompts/sent-reader-guitar.txt (made by i18n-next/tools/start-web-reader.py guitar), lists web-reader-guitar/list-{fr,it,hr}.md (web-lists.py). Start it (general-purpose, xhigh) when one of the three agents ends.
 - Hourly look 17:03: 0 answers on fr, it, de, hr; drafts 0 threads; limit allowed.
+
+## Thu 31 Dec, 17:38 UTC: #1890 merged (the microphone hint)
+- MAIN = b5774e9082427fb4d026c27523773be235d5859e (my #1890, tree c7a06f31a32b as tested). Worktree, branch, servers 5605/5606 gone. Kept: mic-hint/{look.mjs,mixer/,PR-BODY.md}.
+- One rule for the hint over the notes: overTheNotes in src/components/MicInsightHint.tsx; held by src/e2e/mic-hint-fits.spec.ts (7 cases, the mixer's 128 px lane too). Noticed, not changed: the first time a notice at the foot says the same ("Enable mic").
+- Not told to the owner in a real message yet: this fault and its mend (a short chat note only).
+- Agents at 17:38: page language 9e7bdc604 (its gates), Break a glass's languages b8d75e425 (polish), Voice Mirror's languages 7d89ef2ee (es and de done).
+- NEXT: when one ends: the Guitar tab's second reader (sent-reader-guitar.txt, xhigh).
