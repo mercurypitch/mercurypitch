@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { connectRoom } from '../../party-shared/client/socket'
 import { connectParty, store } from './common'
 
 /** A socket the test opens, answers and closes by hand. */
@@ -41,16 +42,33 @@ let page: EventTarget & { visibilityState: string }
 let exists: number
 
 function join() {
-  const seen = { online: [] as boolean[], gone: [] as number[], opened: 0 }
+  const seen = {
+    online: [] as boolean[],
+    doubts: [] as boolean[],
+    gone: [] as number[],
+    opened: 0,
+  }
   const connection = connectParty('ABCD2345', {
     onOpen: () => {
       seen.opened += 1
     },
     onMessage: () => undefined,
     onStatus: (isOnline) => seen.online.push(isOnline),
+    onDoubt: (isInDoubt) => seen.doubts.push(isInDoubt),
     onGone: (code) => seen.gone.push(code),
   })
   return { connection, seen }
+}
+
+/** What a browser may say when the page is in front again. */
+const RETURNS: Record<string, () => void> = {
+  visibilitychange: () => page.dispatchEvent(new Event('visibilitychange')),
+  pageshow: () =>
+    window.dispatchEvent(
+      Object.assign(new Event('pageshow'), { persisted: true }),
+    ),
+  focus: () => window.dispatchEvent(new Event('focus')),
+  online: () => window.dispatchEvent(new Event('online')),
 }
 
 beforeEach(() => {
@@ -160,6 +178,164 @@ describe('the connection to the party', () => {
       await vi.advanceTimersByTimeAsync(10_000)
     }
     expect(seen.gone).toEqual([4404])
+  })
+})
+
+const tellEverything = (): void =>
+  Object.keys(RETURNS).forEach((event) => RETURNS[event]!())
+
+describe('coming back to the page', () => {
+  it.each(Object.keys(RETURNS))(
+    'replaces a dead connection that says it is open (%s)',
+    async (event) => {
+      const { seen } = join()
+      const dead = FakeSocket.last
+      dead.open()
+      RETURNS[event]!()
+      expect(dead.sent).toEqual(['ping'])
+      await vi.advanceTimersByTimeAsync(1_400)
+      expect(FakeSocket.all).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(dead.closed).toBe(true)
+      // The next one is under way already: nobody waits for a retry timer.
+      expect(FakeSocket.all).toHaveLength(2)
+      FakeSocket.last.open()
+      expect(seen.opened).toBe(2)
+      expect(seen.online).toEqual([true, false, true])
+    },
+  )
+
+  it.each(Object.keys(RETURNS))(
+    'ends the wait for the next try (%s)',
+    async (event) => {
+      join()
+      for (let n = 0; n < 4; n += 1) {
+        FakeSocket.last.drop()
+        await vi.advanceTimersByTimeAsync(10_000)
+      }
+      const tries = FakeSocket.all.length
+      FakeSocket.last.drop()
+      RETURNS[event]!()
+      expect(FakeSocket.all).toHaveLength(tries + 1)
+    },
+  )
+
+  it('leaves no trace when the room answers at once', async () => {
+    const { seen } = join()
+    FakeSocket.last.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(100)
+    FakeSocket.last.answer()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(FakeSocket.all).toHaveLength(1)
+    expect(seen).toMatchObject({ online: [true], doubts: [], opened: 1 })
+  })
+
+  it('says that the screen may be old while the answer takes a moment', async () => {
+    const { seen } = join()
+    FakeSocket.last.open()
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(300)
+    expect(seen.doubts).toEqual([true])
+    // Any word will do.
+    FakeSocket.last.answer('{"t":"state"}')
+    expect(seen.doubts).toEqual([true, false])
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(FakeSocket.all).toHaveLength(1)
+    expect(seen.online).toEqual([true])
+  })
+
+  it('asks once, however many events tell of one return', async () => {
+    const { seen } = join()
+    FakeSocket.last.open()
+    tellEverything()
+    expect(FakeSocket.last.sent).toEqual(['ping'])
+    await vi.advanceTimersByTimeAsync(1_600)
+    tellEverything()
+    expect(FakeSocket.all).toHaveLength(2)
+    expect(seen.online).toEqual([true, false])
+  })
+
+  it('doesn’t go by the patience of a ping from before the phone slept', async () => {
+    const { connection, seen } = join()
+    FakeSocket.last.open()
+    connection.send({ t: 'pause' })
+    await vi.advanceTimersByTimeAsync(1_000)
+    RETURNS.visibilitychange!()
+    await vi.advanceTimersByTimeAsync(1_600)
+    expect(seen.online).toEqual([true, false])
+  })
+
+  it('makes a connection that closes on the way back anew at once, and only once', async () => {
+    const { seen } = join()
+    FakeSocket.last.open()
+    RETURNS.visibilitychange!()
+    FakeSocket.last.drop()
+    expect(FakeSocket.all).toHaveLength(2)
+    // The network isn’t back yet: from here the tries keep their distance.
+    FakeSocket.last.drop()
+    expect(FakeSocket.all).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1_100)
+    expect(FakeSocket.all).toHaveLength(3)
+    expect(seen.gone).toEqual([])
+  })
+
+  it('notices a connection that closed without a word', () => {
+    const { seen } = join()
+    FakeSocket.last.open()
+    FakeSocket.last.readyState = 3
+    RETURNS.visibilitychange!()
+    expect(FakeSocket.all).toHaveLength(2)
+    expect(seen.online).toEqual([true, false])
+  })
+
+  it('starts over a try that hung while the phone slept, and leaves a new one alone', async () => {
+    join()
+    await vi.advanceTimersByTimeAsync(4_000)
+    const hung = FakeSocket.last
+    RETURNS.visibilitychange!()
+    expect(hung.closed).toBe(true)
+    expect(FakeSocket.all).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(500)
+    RETURNS.online!()
+    expect(FakeSocket.all).toHaveLength(2)
+    expect(FakeSocket.last.closed).toBe(false)
+  })
+
+  it('isn’t what the page’s own start is taken for', async () => {
+    join()
+    await vi.advanceTimersByTimeAsync(4_000)
+    window.dispatchEvent(
+      Object.assign(new Event('pageshow'), { persisted: false }),
+    )
+    expect(FakeSocket.all).toHaveLength(1)
+  })
+
+  it('does nothing while the page is still behind another one', async () => {
+    join()
+    FakeSocket.last.open()
+    page.visibilityState = 'hidden'
+    tellEverything()
+    expect(FakeSocket.last.sent).toEqual([])
+  })
+
+  it('brings nothing back that the page has closed', async () => {
+    const online: boolean[] = []
+    const connection = connectRoom('/ws', '/info', {
+      onOpen: () => undefined,
+      onMessage: () => undefined,
+      onStatus: (isOnline) => online.push(isOnline),
+      onDoubt: () => online.push(false),
+      onGone: () => undefined,
+    })
+    FakeSocket.last.open()
+    RETURNS.visibilitychange!()
+    connection.close()
+    tellEverything()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(FakeSocket.all).toHaveLength(1)
+    expect(online).toEqual([true])
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 

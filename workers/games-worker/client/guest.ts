@@ -35,6 +35,7 @@ type Screen = 'join' | 'name' | 'room' | 'gone'
 const SECRET_KEY = 'mp-games-secret'
 const NAME_KEY = 'mp-games-name'
 const CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/
+const PAGE_ID = randomHex(8)
 
 let code: string | null = null
 let hostToken = ''
@@ -42,7 +43,10 @@ let connection: RoomConnection<GamesClientMessage> | null = null
 let myGuestId: string | null = null
 let room: PublicRoomState | null = null
 let online = false
-let wasOnline = false
+/** Nothing has come from the room since this connection opened. */
+let awaitsState = true
+/** The page is back, and its old connection hasn't answered yet. */
+let isInDoubt = false
 let toastTimer = 0
 let lastBodyHtml = ''
 let lastPhaseKey = ''
@@ -103,8 +107,20 @@ function me(): PublicPlayer | undefined {
   return room.players.find((p) => p.id === myGuestId)
 }
 
+/** The screen may show a round that is over by now. */
+function isStale(): boolean {
+  return !online || awaitsState || isInDoubt
+}
+
+/** A tap on an old screen would be lost, or land in the wrong round. */
+function refusesTap(): boolean {
+  if (!isStale()) return false
+  showToast(errorTextForLocale(activeLocale(), 'not_joined'))
+  return true
+}
+
 function send(msg: GamesClientMessage): void {
-  connection?.send(msg)
+  if (!refusesTap()) connection?.send(msg)
 }
 
 /** The room while this phone sets it up, otherwise null. */
@@ -138,17 +154,18 @@ function showToast(text: string, isOk = false): void {
 
 function renderHeader(): void {
   const copy = copyForLocale(activeLocale())
-  if (online) wasOnline = true
+  const stale = isStale()
   let cls = 'is-online'
   let label = copy.connected
-  if (!online) {
+  if (stale) {
     cls = 'is-waiting'
-    label = wasOnline ? copy.reconnecting : copy.connecting
+    label = room !== null ? copy.reconnecting : copy.connecting
   } else if (room !== null && !room.tvOnline) {
     cls = 'is-off'
     label = copy.tvOffline
   }
   byId('top').className = `top ${cls}`
+  byId('room-body').classList.toggle('is-stale', stale)
   setText('conn-text', label)
   if (room !== null) {
     setText(
@@ -297,12 +314,13 @@ function enterRoom(): void {
     `/api/games/${code}`,
     {
       onOpen: () => {
-        send({
+        connection?.send({
           t: 'hello',
           role: 'guest',
           secret: mySecret(),
           name: myName(),
           hostToken: hostToken !== '' ? hostToken : undefined,
+          page: PAGE_ID,
         })
       },
       onMessage: (msg) => {
@@ -318,6 +336,7 @@ function enterRoom(): void {
             })
           }
         } else if (msg.t === 'state') {
+          awaitsState = false
           room = msg.s
           if (room.phase === 'ended') {
             if (code !== null) forgetRecentRoom(code)
@@ -343,6 +362,11 @@ function enterRoom(): void {
       },
       onStatus: (isOnline) => {
         online = isOnline
+        awaitsState = true
+        renderHeader()
+      },
+      onDoubt: (inDoubt) => {
+        isInDoubt = inDoubt
         renderHeader()
       },
       onGone: (closeCode) => {
@@ -403,7 +427,8 @@ function saveNameAndJoin(): void {
   }
   store.set(NAME_KEY, trimmed)
   if (connection !== null) {
-    send({ t: 'rename', name: trimmed })
+    // Offline, the next hello brings the name.
+    connection.send({ t: 'rename', name: trimmed })
     showScreen('room')
     renderRoom()
     return
@@ -423,6 +448,7 @@ function handleActAction(act: string | null): void {
 function handleBodyClick(event: MouseEvent): void {
   const target = event.target
   if (!(target instanceof Element)) return
+  if (target.closest('button') !== null && refusesTap()) return
 
   if (handlePackPickerClick(target, { room, send, rerender: redrawBody })) {
     return

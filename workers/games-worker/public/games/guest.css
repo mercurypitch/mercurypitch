@@ -159,6 +159,15 @@ h1 {
   color: var(--ink);
 }
 
+/* The phone was away and the room hasn't answered yet: this may be an old round. */
+#room-body {
+  transition: opacity 0.2s ease;
+}
+
+#room-body.is-stale {
+  opacity: 0.45;
+}
+
 .screen {
   padding-top: 8vh;
   text-align: center;
