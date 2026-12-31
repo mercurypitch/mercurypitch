@@ -11574,3 +11574,36 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - **The chain on 55d0fe01d stands in /home/user/wt/stack** (branch feat/web-i18n-test-pages-on, not pushed): 7995eee89 = small gaps (refs/keep/chain-gaps), 20a3422be = gift (refs/keep/chain-gift), 853ca49b4 = the switch-on (older one: refs/keep/switch-on-older). Same patch-ids as the tested commits. Its tests: task b24dchzus, log `$S/switch-on/gates/vitest.log`.
 - **Part 6** is ready to start: /home/user/wt/web-6 (feat/web-i18n-prices on 20a3422be, packages in), `$S/briefs/prompts/sent-web-6.txt` (now says that the gift's words are messages already). Starts when a writer's place is free.
 - **For the owner**: `$S/drafts/website-legal-lines.md` made again with plain headings (41 lines, now with Voice Mirror's own promises and the gift's); the draft's PR text and the message no longer name the gift as English.
+
+## Thu 31 Dec 2026, 21:15 UTC: signing in is on main (#1899), the small gaps are #1900
+
+- **Main = 9b229f4c83e3657b1b6374fa939b3234c93e71fe** (#1899, tree 3b1b61868 as expected). Worktree sign-in-five and its branch removed.
+- **#1900** (https://github.com/mercurypitch/mercurypitch/pull/1900): the five small gaps, head **299030d61b2213f6b5d639c9af3914de9e889644** on 9b229f4c8; subscribed; wait-checks in task bl3vkn1qz. Lane a had found one failure of 12,656 (`src/tests/web-shell.test.ts` reads App.tsx as text): mended in the commit, 17 of 17 with the new helper's tests. Merge: title "fix(web): Five small gaps of the test pages in another language (#1900)", `$S/small-finds/merge-message.txt`.
+- **The gift's words** (e1b9c9f3f in gift-words): lane b done (validate, i18n, build, appcat exit 0, lint "all 27 files in 4 parts, bad=0", suite 2,476 of 2,476 and 1,862 of 1,865); lane c in task bug783b6y; lane a in task b4s7peoot. The table's day in its PR text is a neutral 20 March.
+- **The switch-on** (853ca49b4 in stack): 3,001 of 3,001 unit tests; its browser tests and types wait behind the gift's lane c in task bhznowfoq (results `$S/web-gates/draft/`).
+
+## Thu 31 Dec 2026, 21:20 UTC: a page for the owner about the three pages is ready but for its link
+
+- **`$S/web-page/`**: "Website in five languages", a private page like the Croatian questions: links to the preview, two questions (the consent box in the first person; keep the language of the yes), the 39 legal lines by language with a tick and a note per language, and the date of the launch gift. Build: `node data.mjs` (from drafts/website-legal-lines.md, made by legal-lines.py), then `node build.mjs https://<preview host>`, then `node try.mjs` (4 widths, 0 errors). Files to send: index.html, mirror-de.webp, glass-hr.webp, quiz-fr.webp (pictures of the draft's own build, `node shots.mjs <url>`). Publish with publish_files (title "Website in five languages", icon "languages"), then declare db {}, then list the collection `answers` once. Documents: `news`, `yes` ({choice, note}), `read-es|de|fr|it|hr` ({done, note}), `done`. The switch itself needs their word in the chat.
+- It replaces SendUserFile of the legal lines; the message `$S/drafts/website-preview-message.md` is to be shortened to the link and the question.
+- The pages have no button called "Language": a row of the languages' names stands at the foot. Texts corrected.
+
+## Thu 31 Dec 2026, 21:34 UTC: the small gaps are on main (#1900), the launch gift's words are #1901
+
+- **Main = 0ff720fa259b27206a51c14db44e08771b7d0947** (#1900, tree a6ed1338b as expected). Worktree small-gaps and its branch removed.
+- **#1901** (https://github.com/mercurypitch/mercurypitch/pull/1901): the launch gift's words, head **be63b9a30233f304e75ecc0596f009eb541f484a** on 0ff720fa2; same change as tested (patch-id 388e7214cee7); subscribed; wait-checks in task b8w3wrdzk. Merge: title "feat(i18n): The launch gift's words in five languages (#1901)", `$S/gift-words/merge-message.txt`. Its gates: all exit 0, lint 27 files, suite 2,476 and 1,862 of 1,865, 37 of 37 browser tests, 1,898 related (one Guitar Night test ran past its 5 s at a load of 20 and passes alone, 5 of 5).
+- **The switch-on** (853ca49b4 in stack): 60 browser tests (one quiz case late at a load of 20, then 9 of 9), 3,001 unit tests, first paint within limits; its type check was killed for memory (137), it runs again in task bqjuoyx2l. Its PR text is filled. After #1901: `rebase-onto.sh /home/user/wt/stack <new main> <its HEAD~1>`, push, open with `-F draft=true`, subscribe, take the preview link out of the bot's comment, build and publish the page in `$S/web-page`, then the message.
+- web-1 has written its HANDBACK.md; its message is to come.
+
+## Thu 31 Dec 2026, 21:51 UTC: the launch gift's words are on main (#1901), the switch-on is the draft #1902
+
+- **Main = 753f6cf6f0558eb1190b367a76a4f137bacd86cb** (#1901, tree 50e48eeeb as expected). Worktree gift-words and its branch removed.
+- **#1902** (https://github.com/mercurypitch/mercurypitch/pull/1902), a **DRAFT**: Voice Mirror, Break a glass and the Ear Quiz open in the visitor's language. Head **d47523dadc8eefde38c8b045bc3a0e859ff7e180** on 753f6cf6f, worktree /home/user/wt/stack, branch feat/web-i18n-test-pages-on; same change as tested (patch-id 3193cdba6ec7); subscribed; wait-checks in task brbekp1de. **Never merged without the owner's word in the chat.** Its text: `$S/switch-on/PR-BODY-post.md` (live). When they choose the first person for the news box: change `updates` in the five `src/components/account/auth-modal.messages.*.ts` and the five rows in docs/plans/newsletter-registered-users.md section 11 (texts in `$S/web-page/index.src.html`, NEWS[0]).
+- Next: the preview's address from the bot's comment on #1902, then `node $S/web-page/build.mjs <address>`, publish the page, declare db, message to the owner (`$S/drafts/website-preview-message.md`).
+- web-1 and web-3 stand at one commit each (last numbers of their papers open), web-5 at five.
+
+## Thu 31 Dec 2026, 21:56 UTC: the page about the three test pages stands
+
+- **"Website in five languages"**: https://claude.ai/artifact/WiMMnfEZaSsdEtk9KGbiWG (slug `f09f0fe0-86c7-4300-9526-900d6890ee65`, version `1798754181-6fb6`, contract 0.2.114, db declared, private, 4 files). Collection `answers`: `news`, `yes` ({choice, note}; choice 0 = my recommendation), `read-es|de|fr|it|hr` ({done, note}), `done`. **Look at it every hour together with the four others.** The switch itself (#1902) needs their word in the chat.
+- Its links open the preview of d47523dad: https://d0cc2f99-mercurypitch-preview.komediruzecki-2015.workers.dev (/mirror, /glass, /ear-quiz). Opened as visitors in es, de, fr, it, hr, en and pt at 390 px: 21 of 21 as they should, 0 page errors. When #1902 gets a new head, the old link stays good; change the page only if what it shows changed.
+- The message goes into the chat tonight without a phone notification; one notification on 1 January in the morning (about 08:00 UTC), if nothing else is more important.
