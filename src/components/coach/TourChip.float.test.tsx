@@ -282,4 +282,46 @@ describe('TourChip, floating', () => {
     await vi.advanceTimersByTimeAsync(200)
     expect(chip.style.top).toBe(`${100 + 4 - 50}px`)
   })
+
+  it.each(['pointerup', 'keyup'])(
+    'looks again on %s: a press can move the page with nothing coming or going',
+    async (type) => {
+      vi.useFakeTimers()
+      const { column } = mount([box(16, 64, 50, 30), box(12, 300, 366, 40)])
+      const chip = chipEl()
+      await vi.advanceTimersByTimeAsync(2500)
+      expect(chip.style.top).toBe('8px')
+
+      // a seam dragged: the row below is under the chip now, and the room
+      // keeps the press to itself
+      const row = column.lastElementChild as HTMLElement
+      boxes.set(row, box(200, 60, 170, 40))
+      row.addEventListener(type, (event) => event.stopPropagation())
+      row.dispatchEvent(new Event(type, { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(200)
+      expect(chip.style.top).toBe(`${100 + 4 - 50}px`)
+    },
+  )
+
+  it("stands on a stage, clear of the stage's own buttons, where the rest is controls", async () => {
+    vi.useFakeTimers()
+    const { column } = mount([box(12, 50, 366, 794)], { bar: null })
+    const chip = chipEl()
+    expect(chip.dataset.covers).toBe('something')
+
+    // the lower half of the controls gives way to the lanes
+    boxes.set(column.lastElementChild as Element, box(12, 50, 366, 408))
+    const stage = laidOut(document.createElement('div'), box(12, 458, 366, 316))
+    stage.dataset.stageCanvas = ''
+    control(stage, box(258, 464, 114, 34), 'Zoom in')
+    column.append(stage)
+    await vi.advanceTimersByTimeAsync(200)
+
+    expect(chip.dataset).toMatchObject({
+      place: 'column',
+      form: 'short',
+      covers: 'stage',
+    })
+    expect(chipBox(chip)).toMatchObject({ left: 94, top: 462 })
+  })
 })
