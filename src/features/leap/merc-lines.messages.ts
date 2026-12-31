@@ -74,6 +74,9 @@ const EN = {
 
   // ── At the result (said aloud) ──
   allLanded: 'Every leap landed. When it feels easy, try the next level.',
+  // The same at the last level, which has no next one: his first sentence
+  // alone, cut from the same take.
+  allLandedLast: 'Every leap landed.',
   mostLanded: 'A good run. Tap a leap below to hear it again.',
   someLanded: "Hear each leap's song in your head before you leap.",
   noneLearning:

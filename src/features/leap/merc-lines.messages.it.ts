@@ -54,6 +54,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.it', {
   // ── At the result (said aloud) ──
   allLanded:
     'Tutti i salti riusciti. Quando ti viene facile, prova il livello successivo.',
+  allLandedLast: 'Tutti i salti riusciti.',
   mostLanded: 'Una buona sessione. Tocca un salto qui sotto per riascoltarlo.',
   someLanded: 'Senti nella testa la canzone di ogni salto prima di saltare.',
   noneLearning:

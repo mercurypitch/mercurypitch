@@ -33,6 +33,7 @@ export type HomeMoment =
   | 'missed'
   | 'missedSilent'
   | 'resultAll'
+  | 'resultAllLast'
   | 'resultMost'
   | 'resultSome'
   | 'resultNone'
@@ -86,6 +87,8 @@ export const HOME_LINES: LineTable<HomeMoment> = {
   ],
   missedSilent: [line('silent-sing', () => HOME_NOTE_MERC.silentSing(NOTE))],
   resultAll: [line('all-home', () => HOME_NOTE_MERC.allHome)],
+  // At the last level there is no next one to try.
+  resultAllLast: [line('all-home-last', () => HOME_NOTE_MERC.allHomeLast)],
   resultMost: [line('most-home', () => HOME_NOTE_MERC.mostHome)],
   resultSome: [line('some-home', () => HOME_NOTE_MERC.someHome)],
   resultNone: [line('none-learning', () => HOME_NOTE_MERC.noneLearning)],

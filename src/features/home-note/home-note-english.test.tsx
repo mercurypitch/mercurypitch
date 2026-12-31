@@ -288,6 +288,7 @@ describe("Home note's English", () => {
       'missed',
       'missedSilent',
       'resultAll',
+      'resultAllLast',
       'resultMost',
       'resultSome',
       'resultNone',
@@ -413,6 +414,10 @@ const LINES = [
   {
     id: 'all-home',
     text: 'Every key, home. When it feels easy, try the next level.',
+  },
+  {
+    id: 'all-home-last',
+    text: 'Every key, home.',
   },
   {
     id: 'most-home',

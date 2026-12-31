@@ -19,6 +19,7 @@
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import allHarmony from './voice/merc-says-all-harmony.mp3'
+import allHarmonyLast from './voice/merc-says-all-harmony-last.mp3'
 import bestNew from './voice/merc-says-best-new.mp3'
 import bothFirst from './voice/merc-says-both-first.mp3'
 import bothTogetherFirst from './voice/merc-says-both-together-first.mp3'
@@ -38,6 +39,7 @@ export const HARMONY_SPOKEN: SpokenLines = {
   'together-first': togetherFirst,
   'both-together-first': bothTogetherFirst,
   'all-harmony': allHarmony,
+  'all-harmony-last': allHarmonyLast,
   'most-harmony': mostHarmony,
   'some-harmony': someHarmony,
   'none-learning': noneLearning,

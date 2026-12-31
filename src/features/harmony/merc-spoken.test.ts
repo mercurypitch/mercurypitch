@@ -9,6 +9,7 @@ const AT_REST = [
   'introTogether',
   'introBothTogether',
   'resultAll',
+  'resultAllLast',
   'resultMost',
   'resultSome',
   'resultNone',

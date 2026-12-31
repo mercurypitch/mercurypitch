@@ -37,6 +37,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.fr', {
   // ── At the result (said aloud) ──
   allHome:
     'Tu as trouvé la note maison à chaque fois. Quand ça te paraît facile, essaie le niveau\u00a0suivant.',
+  allHomeLast: 'Tu as trouvé la note maison à chaque fois.',
   mostHome:
     'Une bonne séance. La prochaine fois, fredonne avec les accords\u00a0: ils tendent vers la\u00a0maison.',
   someHome:

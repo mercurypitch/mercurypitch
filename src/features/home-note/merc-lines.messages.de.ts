@@ -37,6 +37,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.de', {
   // ── At the result (said aloud) ──
   allHome:
     'In jeder Tonart nach Hause gefunden. Wenn es dir leichtfällt, probier das nächste Level.',
+  allHomeLast: 'In jeder Tonart nach Hause gefunden.',
   mostHome:
     'Eine gute Runde. Summ nächstes Mal mit: Das Zuhause ist der Ton, zu dem die Akkorde streben.',
   someHome: 'Das Zuhause findest du leichter, je mehr Tonarten du hörst.',

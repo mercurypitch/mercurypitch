@@ -59,6 +59,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.de', {
   // ── At the result (said aloud) ──
   allHarmony:
     'Jede Phrase zweistimmig. Wenn es dir leichtfällt, probier das nächste Level.',
+  allHarmonyLast: 'Jede Phrase zweistimmig.',
   mostHarmony:
     'Eine gute Runde. Tippe auf eine Phrase, um sie zweistimmig zu hören.',
   someHarmony: 'Hör meinen Ton, dann finde die Terz dazu, bevor du singst.',

@@ -287,6 +287,7 @@ describe("Leap's English", () => {
       'missedOver',
       'missedSilent',
       'resultAll',
+      'resultAllLast',
       'resultMost',
       'resultSome',
       'resultNone',
@@ -471,6 +472,10 @@ const UP_LINES = [
   {
     id: 'all-landed',
     text: 'Every leap landed. When it feels easy, try the next level.',
+  },
+  {
+    id: 'all-landed-last',
+    text: 'Every leap landed.',
   },
   {
     id: 'most-landed',

@@ -115,9 +115,9 @@ describe('a Harmony run', () => {
       improved: false,
     })
     expect(recorded.calls).toEqual([])
-    expect(resultMoment(silent, { kept: false, improved: false })).toBe(
-      'silentRun',
-    )
+    expect(
+      resultMoment(silent, { kept: false, improved: false }, 'singer'),
+    ).toBe('silentRun')
   })
 
   it("picks Merc's lines for the call, the line and the result", () => {
@@ -142,10 +142,14 @@ describe('a Harmony run', () => {
     )
     const summary = summarizeRun(RUN)
     const kept = { kept: true, improved: false }
-    expect(resultMoment(summary, kept)).toBe('resultMost')
-    expect(resultMoment(summary, { kept: true, improved: true })).toBe(
-      'newBest',
-    )
+    expect(resultMoment(summary, kept, 'singer')).toBe('resultMost')
+    const all = { ...summary, inHarmony: summary.lines }
+    expect(resultMoment(all, kept, 'singer')).toBe('resultAll')
+    // The last level has no next one to try.
+    expect(resultMoment(all, kept, 'professional')).toBe('resultAllLast')
+    expect(
+      resultMoment(summary, { kept: true, improved: true }, 'singer'),
+    ).toBe('newBest')
   })
 
   it('names the missed pair: his note, then the third from it', () => {

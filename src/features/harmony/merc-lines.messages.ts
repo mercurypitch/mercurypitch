@@ -71,6 +71,9 @@ const EN = {
 
   // ── At the result (said aloud) ──
   allHarmony: 'Every line in harmony. When it feels easy, try the next level.',
+  // The same at the last level, which has no next one: his first sentence
+  // alone, cut from the same take.
+  allHarmonyLast: 'Every line in harmony.',
   mostHarmony: 'A good run. Tap a line to hear it in two voices.',
   someHarmony: 'Hear my note, then find the third from it before you sing.',
   noneLearning:

@@ -537,6 +537,12 @@ describe('First note', () => {
     expect(songs.disposed).toBeGreaterThan(0)
   })
 
+  it('opens the last level without the line that shows on coming in', () => {
+    setExerciseLevel('professional')
+    render(() => <FirstNoteRoom onDone={() => undefined} />)
+    expect(spoken.said).toEqual(['routine-stop'])
+  })
+
   it('has Merc say his opening line aloud, quiet through a run and again after a stop', async () => {
     render(() => <FirstNoteRoom onDone={() => undefined} />)
     expect(spoken.said).toHaveLength(1)

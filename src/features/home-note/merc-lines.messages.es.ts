@@ -35,6 +35,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.es', {
   // ── At the result (said aloud) ──
   allHome:
     'Todas las tonalidades, en casa. Cuando te resulte fácil, prueba el siguiente nivel.',
+  allHomeLast: 'Todas las tonalidades, en casa.',
   mostHome:
     'Una buena ronda. La próxima vez, tararea con los acordes: la nota casa es aquella en la que se apoyan.',
   someHome:

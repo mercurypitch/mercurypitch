@@ -16,6 +16,7 @@
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import allLanded from './voice/merc-says-all-landed.mp3'
+import allLandedLast from './voice/merc-says-all-landed-last.mp3'
 import bestNew from './voice/merc-says-best-new.mp3'
 import introLantern from './voice/merc-says-intro-lantern.mp3'
 import introLedges from './voice/merc-says-intro-ledges.mp3'
@@ -31,6 +32,7 @@ export const LEAP_SPOKEN: SpokenLines = {
   'intro-lantern': introLantern,
   'match-both': matchBoth,
   'all-landed': allLanded,
+  'all-landed-last': allLandedLast,
   'most-landed': mostLanded,
   'some-landed': someLanded,
   'none-learning': noneLearning,

@@ -43,6 +43,7 @@ export type LeapMoment =
   | 'missedOver'
   | 'missedSilent'
   | 'resultAll'
+  | 'resultAllLast'
   | 'resultMost'
   | 'resultSome'
   | 'resultNone'
@@ -115,6 +116,8 @@ function leapLines(fields: () => LeapLineFields): LineTable<LeapMoment> {
       line('silent-leap', () => LEAP_MERC.silentLeap(way(), PAIR)),
     ],
     resultAll: [line('all-landed', () => LEAP_MERC.allLanded)],
+    // At the last level there is no next one to try.
+    resultAllLast: [line('all-landed-last', () => LEAP_MERC.allLandedLast)],
     resultMost: [line('most-landed', () => LEAP_MERC.mostLanded)],
     resultSome: [line('some-landed', () => LEAP_MERC.someLanded)],
     resultNone: [line('none-learning', () => LEAP_MERC.noneLearning)],

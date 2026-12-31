@@ -16,6 +16,7 @@ import { EXERCISE_HOME_NOTE_LIGHTHOUSE } from '@/lib/domain/exercise-contracts'
 import { formatFixed } from '@/lib/i18n/format'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { isLastLevel } from '@/stores/exercise-level'
 import { recordHomeNoteBest } from '@/stores/home-note-store'
 import { HOME_NOTE } from './home-note.messages'
 import type { RoundOutcome } from './home-note-machine'
@@ -122,10 +123,13 @@ export function keepHomeNoteRun(
 export function resultMoment(
   summary: HomeNoteSummary,
   kept: KeptRun,
+  level: ExerciseLevel,
 ): HomeMoment {
   if (!kept.kept) return 'silentRun'
   if (kept.improved) return 'newBest'
-  if (summary.found === summary.rounds) return 'resultAll'
+  if (summary.found === summary.rounds) {
+    return isLastLevel(level) ? 'resultAllLast' : 'resultAll'
+  }
   if (summary.found === 0) return 'resultNone'
   return summary.found * 2 >= summary.rounds ? 'resultMost' : 'resultSome'
 }

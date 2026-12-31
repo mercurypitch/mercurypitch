@@ -136,12 +136,14 @@ export function useFirstNoteController(
   const say = speakingLines(lines, speech, setLine)
   /**
    * His opening line, aloud unless the singer has just left the app: the
-   * Warm-up's cue in a stop of it.
+   * Warm-up's cue in a stop of it, and where the note's line waits for the
+   * landing, since the other one says that it shows on coming in.
    */
   const sayIntro = (aloud = true): void => {
     let moment: 'routine' | 'introLine' | 'intro' = 'intro'
-    if (options.routine === true) moment = 'routine'
-    else if (untrack(level.preset).line === 'always') moment = 'introLine'
+    const shows = untrack(level.preset).line
+    if (options.routine === true || shows === 'onLanding') moment = 'routine'
+    else if (shows === 'always') moment = 'introLine'
     say(moment, undefined, aloud)
   }
 

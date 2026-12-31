@@ -153,7 +153,15 @@ describe('A Leap run', () => {
       score: 67,
       metrics: { leapsLanded: 2, leaps: 3 },
     })
-    expect(resultMoment(summary, kept)).toBe('resultMost')
+    expect(resultMoment(summary, kept, 'singer')).toBe('resultMost')
+  })
+
+  it('sends nobody on to a next level from the last one', () => {
+    const all = { landed: 6, rounds: 6, seconds: 1, cents: 8, voiced: true }
+    const kept = { kept: true, improved: false }
+    expect(resultMoment(all, kept, 'learning')).toBe('resultAll')
+    expect(resultMoment(all, kept, 'singer')).toBe('resultAll')
+    expect(resultMoment(all, kept, 'professional')).toBe('resultAllLast')
   })
 
   it('keeps nothing of a run with no voice', () => {
@@ -164,6 +172,6 @@ describe('A Leap run', () => {
     const kept = keepLeapRun('learning', summary)
     expect(kept).toEqual({ kept: false, improved: false })
     expect(recorded.calls).toEqual([])
-    expect(resultMoment(summary, kept)).toBe('silentRun')
+    expect(resultMoment(summary, kept, 'singer')).toBe('silentRun')
   })
 })

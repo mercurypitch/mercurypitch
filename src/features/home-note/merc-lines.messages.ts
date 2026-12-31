@@ -48,6 +48,9 @@ const EN = {
 
   // ── At the result (said aloud) ──
   allHome: 'Every key, home. When it feels easy, try the next level.',
+  // The same at the last level, which has no next one: his first sentence
+  // alone, cut from the same take.
+  allHomeLast: 'Every key, home.',
   mostHome:
     'A good run. Next time, hum along with the chords: home is the note they lean on.',
   someHome: 'Home gets easier the more keys you hear it in.',

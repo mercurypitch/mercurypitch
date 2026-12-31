@@ -31,6 +31,11 @@ export const EXERCISE_LEVELS: readonly ExerciseLevel[] = [
   'professional',
 ]
 
+/** Whether no harder level follows this one: nothing may send a singer on. */
+export function isLastLevel(level: ExerciseLevel): boolean {
+  return level === EXERCISE_LEVELS[EXERCISE_LEVELS.length - 1]
+}
+
 /**
  * The tier's own default (settings-store.ts), for a stored tier this build
  * does not know: the tier's signal takes any string it finds.

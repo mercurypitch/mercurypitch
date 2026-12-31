@@ -277,6 +277,7 @@ describe("Harmony's English", () => {
       'missedOver',
       'missedSilent',
       'resultAll',
+      'resultAllLast',
       'resultMost',
       'resultSome',
       'resultNone',
@@ -473,6 +474,10 @@ const ABOVE_LINES = [
   {
     id: 'all-harmony',
     text: 'Every line in harmony. When it feels easy, try the next level.',
+  },
+  {
+    id: 'all-harmony-last',
+    text: 'Every line in harmony.',
   },
   {
     id: 'most-harmony',
