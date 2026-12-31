@@ -13,7 +13,9 @@
 //   it stands in the window, as the bar does.
 // - It is placed again when the window or the column changes size, and
 //   checked when the page under it changes (a list arriving, a card loading,
-//   the fonts) or settles. In its first two seconds, as the page settles
+//   the fonts), when a press ends, which can move the page with nothing
+//   coming or going (the seam between a jam room's words and its lanes), or
+//   when it settles. In its first two seconds, as the page settles
 //   (a list's skeleton giving way to the list), it takes the rule's best
 //   spot each time; after that a spot that is still clear is kept, so the
 //   chip does not chase a better one while it is read.
@@ -239,6 +241,10 @@ export function floatChip(chip: HTMLElement, opts: FloatOptions): () => void {
     resized?.observe(el)
   }
   window.addEventListener('resize', again)
+  // Heard on the way down, so a room that keeps a press to itself is heard too.
+  const heard = { capture: true, passive: true }
+  window.addEventListener('pointerup', soon, heard)
+  window.addEventListener('keyup', soon, heard)
   // A page scrolls in its column or, as Karaoke Night does, in the window.
   column?.addEventListener('scroll', scrolled, { passive: true })
   window.addEventListener('scroll', scrolled, { passive: true })
@@ -252,6 +258,8 @@ export function floatChip(chip: HTMLElement, opts: FloatOptions): () => void {
     changed?.disconnect()
     resized?.disconnect()
     window.removeEventListener('resize', again)
+    window.removeEventListener('pointerup', soon, heard)
+    window.removeEventListener('keyup', soon, heard)
     column?.removeEventListener('scroll', scrolled)
     window.removeEventListener('scroll', scrolled)
   }

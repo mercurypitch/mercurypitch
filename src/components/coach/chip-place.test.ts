@@ -164,6 +164,39 @@ describe('placeChip', () => {
     ).toMatchObject({ form: 'short', left: 218, top: 58, covers: 'art' })
   })
 
+  it('is Merc alone further down before it is over a stage', () => {
+    const rows = box(12, 58, 366, 200)
+    const beside = box(12, 258, 260, 60)
+    const stage = { ...box(12, 318, 366, 456), stage: true }
+
+    expect(
+      placeChip({ column: room([rows, beside, stage]), sizes: SIZES }),
+    ).toMatchObject({ form: 'mini', left: 288, top: 262, covers: 'nothing' })
+  })
+
+  it('stands on a stage before it stands on a button, clear of what the stage holds', () => {
+    // a jam room on a phone: controls from edge to edge, then the lanes, with
+    // their zoom in the corner
+    const rows = box(12, 58, 366, 400)
+    const lanes = { ...box(12, 458, 366, 316), stage: true }
+    const zoom = box(258, 464, 114, 34)
+
+    expect(
+      placeChip({ column: room([rows, lanes, zoom]), sizes: SIZES }),
+    ).toEqual({
+      form: 'short',
+      left: 94,
+      top: 462,
+      where: 'column',
+      covers: 'stage',
+    })
+    // and is Merc alone there where the line does not fit beside them
+    const wide = box(150, 464, 222, 300)
+    expect(
+      placeChip({ column: room([rows, lanes, wide]), sizes: SIZES }),
+    ).toMatchObject({ form: 'mini', left: 56, top: 462, covers: 'stage' })
+  })
+
   it('says so when nowhere is free', () => {
     const stage = box(12, 58, 366, 716)
 
@@ -196,7 +229,8 @@ describe('stillClear', () => {
     expect(stillClear(room([box(300, 90, 40, 20)]), at, 'art')).toBe(false)
   })
 
-  it('never holds a spot that covered something', () => {
+  it('never holds a spot that covered a stage, or something', () => {
+    expect(stillClear(room([]), at, 'stage')).toBe(false)
     expect(stillClear(room([]), at, 'something')).toBe(false)
   })
 })

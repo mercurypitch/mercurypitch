@@ -8,7 +8,8 @@
 //
 // - Hard: every line of text (its own line boxes, so a title's empty end is
 //   free room), every control as far as it takes a press, and canvases,
-//   video and stages.
+//   video and stages, which are marked: they give way before a word or a
+//   control does. The words and controls on a stage are read too.
 // - Art: pictures and drawings (img, svg), and cards: a box that shows a
 //   background, a border or a shadow, inside the page's edges. A band from
 //   edge to edge of it (a toolbar's ground, a panel's) is the page itself.
@@ -21,10 +22,10 @@
 //   On a wide screen the toasts stand in the window's top corner, over the
 //   header and not the column.
 
-import type { Box, ChipRoom } from './chip-place'
+import type { Box, ChipRoom, HardBox } from './chip-place'
 
-/** What the chip must never cover. */
-const HARD = [
+/** What takes a press. */
+const CONTROLS = [
   'button',
   'a[href]',
   'input',
@@ -32,9 +33,6 @@ const HARD = [
   'textarea',
   'summary',
   'label',
-  'canvas',
-  'video',
-  'iframe',
   '[role="button"]',
   '[role="link"]',
   '[role="tab"]',
@@ -44,11 +42,14 @@ const HARD = [
   '[role="radio"]',
   '[role="combobox"]',
   '[contenteditable="true"]',
-  '[data-stage-canvas]',
-  '#canvas-container',
 ].join(', ')
 
+/** What is watched: the drawing itself, and what a room stands one in. */
+const STAGES = 'canvas, video, iframe, [data-stage-canvas], #canvas-container'
+
 const ART = 'img, svg, picture'
+/** Nothing in them is read: they draw what is inside them, or show none of it. */
+const CLOSED = 'img, picture, canvas, video, iframe'
 
 /** The room a page's own edges keep around the chip. */
 export interface Inset {
@@ -214,7 +215,7 @@ interface Walk {
   /** The page's own box: a band from edge to edge of it is the page. */
   edge: Box
   skip: Element | null
-  hard: Box[]
+  hard: HardBox[]
   art: Box[]
 }
 
@@ -236,14 +237,17 @@ function readText(node: Node, clip: Box, walk: Walk): void {
 const isCard = (b: Box, edge: Box): boolean =>
   b.left > edge.left + 2 || b.right < edge.right - 2
 
-/** What `el` is to the chip, by itself: hard, art, or nothing (look inside). */
+type Kind = 'control' | 'stage' | 'art'
+
+/** What `el` is to the chip, by itself, or nothing (look inside). */
 function kindOf(
   el: Element,
   style: CSSStyleDeclaration,
   seen: Box,
   edge: Box,
-): 'hard' | 'art' | null {
-  if (el.matches(HARD)) return 'hard'
+): Kind | null {
+  if (el.matches(CONTROLS)) return 'control'
+  if (el.matches(STAGES)) return 'stage'
   if (el.matches(ART)) return 'art'
   return showsBox(style) && isCard(seen, edge) ? 'art' : null
 }
@@ -257,10 +261,13 @@ function readElement(el: Element, clip: Box, walk: Walk): void {
   const shows = style.display !== 'contents' && !isEmpty(seen)
   const kind = shows ? kindOf(el, style, seen, walk.edge) : null
   // A control counts as far as it takes a press, and that as far as it shows.
-  const taken = kind === 'hard' ? meet(pressOf(el, style, at), clip) : seen
-  if (kind !== null && touches(taken, walk.area)) walk[kind].push(taken)
-  // A control holds its own words, and a picture has none.
-  if (kind === 'hard' || el.matches('img, picture')) return
+  const taken = kind === 'control' ? meet(pressOf(el, style, at), clip) : seen
+  if (kind !== null && touches(taken, walk.area)) {
+    if (kind === 'art') walk.art.push(taken)
+    else walk.hard.push({ ...taken, stage: kind === 'stage' })
+  }
+  // A control holds its own words.
+  if (kind === 'control' || el.matches(CLOSED)) return
   if (el.tagName.toLowerCase() === 'svg') {
     readDrawing(el, seen, walk)
     return
@@ -352,7 +359,7 @@ export function layersOver(
     const seen = boxOf(at)
     const kind = kindOf(el, style, seen, edge)
     if (kind !== null)
-      over.push(kind === 'hard' ? pressOf(el, style, at) : seen)
+      over.push(kind === 'control' ? pressOf(el, style, at) : seen)
   }
   return over
 }

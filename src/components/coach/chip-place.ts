@@ -8,7 +8,7 @@
 // reads that from the page): boxes in window coordinates, the chip's three
 // forms' sizes, and where it may go.
 //
-// What it may never stand on (`hard`): text, controls, canvases and stages.
+// What it stands clear of (`hard`): text, controls, canvases and stages.
 // What it stands on only when nothing else is free (`art`): pictures,
 // drawings and cards. In order, the chip takes:
 //
@@ -22,8 +22,14 @@
 //    the column (a phone's top bar, between its title and its buttons): a
 //    phone's Sing and Piano tabs are a stage from their top row of buttons
 //    to their transport, with no room for a line anywhere.
-// 4. The same over art: the top of the column, then the nearest spot.
-// 5. Nowhere free at all: short, at the end of the column's top, said so
+// 4. The same over art: the top of the column, then the nearest spot, whole
+//    or short, then Merc alone.
+// 5. Over a stage, clear of the words and buttons on it and around it: short,
+//    then Merc alone, nearest the top. A singer can spare a strip of the
+//    stage until they answer the offer, but not the button under it: a jam
+//    room 360 px wide is controls from edge to edge, and the chip stood on
+//    its microphone and its way out.
+// 6. Nowhere free at all: short, at the end of the column's top, said so
 //    (`covers: 'something'`).
 //
 // The area each place gives is already clear of the window's foot stack
@@ -38,6 +44,12 @@ export interface Box {
   bottom: number
 }
 
+/** What the chip stands clear of, and whether that is a stage. */
+export interface HardBox extends Box {
+  /** A canvas, a video: under the chip before a word or a button is. */
+  stage?: boolean
+}
+
 export type ChipForm = 'full' | 'short' | 'mini'
 
 export interface ChipSize {
@@ -49,8 +61,8 @@ export interface ChipSize {
 export interface ChipRoom {
   /** Where the chip's box may go. */
   area: Box
-  /** Never under the chip: text, controls, canvases, stages. */
-  hard: readonly Box[]
+  /** Not under the chip while anything else is free: text, controls, stages. */
+  hard: readonly HardBox[]
   /** Under it only when no free spot is left: pictures, drawings, cards. */
   art: readonly Box[]
 }
@@ -63,14 +75,17 @@ export interface ChipPlaceInput {
   sizes: Readonly<Record<ChipForm, ChipSize>>
 }
 
+/** What the chip may stand over: nothing, then art, then a stage. */
+export type ChipOver = 'nothing' | 'art' | 'stage'
+
 export interface ChipPlacement {
   form: ChipForm
   /** Where the chip's box goes, in window coordinates. */
   left: number
   top: number
   where: 'column' | 'bar'
-  /** What is under it: art only where nothing was free, more only where no art was. */
-  covers: 'nothing' | 'art' | 'something'
+  /** What is under it: each only where nothing before it was free. */
+  covers: ChipOver | 'something'
 }
 
 /** The top of the column: the chip's top within this many px of the area's. */
@@ -137,13 +152,19 @@ export function freeSpot(
   return null
 }
 
+/** What is in the chip's way where it may stand over `over`. */
+function inTheWay(room: ChipRoom, over: ChipOver): readonly Box[] {
+  if (over === 'nothing') return [...room.hard, ...room.art]
+  if (over === 'art') return room.hard
+  return room.hard.filter((b) => b.stage !== true)
+}
+
 type Try = () => ChipPlacement | null
 
 interface Ask {
   room: ChipRoom | null | undefined
   where: ChipPlacement['where']
-  /** Over art too, or clear of it. */
-  overArt: boolean
+  over: ChipOver
   form: ChipForm
   lowest?: number
 }
@@ -152,13 +173,12 @@ function inRoom(
   ask: Ask,
   sizes: ChipPlaceInput['sizes'],
 ): ChipPlacement | null {
-  const room = ask.room
+  const { room, over } = ask
   if (room === null || room === undefined) return null
-  const blocks = ask.overArt ? room.hard : [...room.hard, ...room.art]
+  const blocks = inTheWay(room, over)
   const spot = freeSpot(room.area, blocks, sizes[ask.form], ask.lowest)
   if (spot === null) return null
-  const covers = ask.overArt ? 'art' : 'nothing'
-  return { form: ask.form, ...spot, where: ask.where, covers }
+  return { form: ask.form, ...spot, where: ask.where, covers: over }
 }
 
 /** Whole or short, whichever is nearer the top; whole when they tie. */
@@ -175,20 +195,23 @@ function nearer(
 export function placeChip(input: ChipPlaceInput): ChipPlacement {
   const { column, bar, sizes } = input
   const band = column.area.top + BAND
-  const col = (form: ChipForm, overArt: boolean, lowest?: number) =>
-    inRoom({ room: column, where: 'column', overArt, form, lowest }, sizes)
+  const col = (form: ChipForm, over: ChipOver, lowest?: number) =>
+    inRoom({ room: column, where: 'column', over, form, lowest }, sizes)
   const inBar = (form: ChipForm) =>
-    inRoom({ room: bar, where: 'bar', overArt: false, form }, sizes)
+    inRoom({ room: bar, where: 'bar', over: 'nothing', form }, sizes)
   // Whole at the top first; then whole or short, nearest the top, which
   // takes the short form by the title where the whole does not fit there.
   const tries: Try[] = [
-    () => col('full', false, band),
-    () => nearer(col('full', false), col('short', false)),
-    () => col('mini', false, band),
+    () => col('full', 'nothing', band),
+    () => nearer(col('full', 'nothing'), col('short', 'nothing')),
+    () => col('mini', 'nothing', band),
     () => inBar('short'),
     () => inBar('mini'),
-    () => col('full', true, band),
-    () => nearer(col('full', true), col('short', true)),
+    () => col('full', 'art', band),
+    () => nearer(col('full', 'art'), col('short', 'art')),
+    () => col('mini', 'nothing') ?? col('mini', 'art'),
+    () => col('short', 'stage'),
+    () => col('mini', 'stage'),
   ]
   for (const attempt of tries) {
     const placed = attempt()
@@ -206,15 +229,16 @@ export function placeChip(input: ChipPlaceInput): ChipPlacement {
 /**
  * True while the chip's box `at` still covers no more than it did when it
  * was placed: nothing hard, and no art if it was placed clear of art. With
- * half the gap, so a spot rounded to whole pixels still holds.
+ * half the gap, so a spot rounded to whole pixels still holds. A spot over a
+ * stage, or over anything at all, is never held: a better one may have opened.
  */
 export function stillClear(
   room: ChipRoom,
   at: Box,
   covers: ChipPlacement['covers'],
 ): boolean {
-  if (covers === 'something') return false
-  const blocks = covers === 'art' ? room.hard : [...room.hard, ...room.art]
+  if (covers === 'something' || covers === 'stage') return false
+  const blocks = inTheWay(room, covers)
   const near = GAP / 2
   return !blocks.some(
     (b) =>

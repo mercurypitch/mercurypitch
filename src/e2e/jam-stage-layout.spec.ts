@@ -467,6 +467,24 @@ const offCentre = async (page: Page, line: number) =>
 
 // ── Desktop ──────────────────────────────────────────────────────────
 
+/** What a press on the tour's offer (TourChip) would have reached, by name. */
+function underTheOffer(page: Page): Promise<string[]> {
+  return page.getByTestId('tour-chip').evaluate((offer) => {
+    const at = offer.getBoundingClientRect()
+    const names = new Set<string>()
+    for (let x = at.left + 2; x < at.right; x += 6) {
+      for (let y = at.top + 2; y < at.bottom; y += 6) {
+        for (const el of document.elementsFromPoint(x, y)) {
+          const control = el.closest('button, a[href], input, select')
+          if (control === null || offer.contains(control)) continue
+          names.add(control.getAttribute('title') ?? control.outerHTML)
+        }
+      }
+    }
+    return [...names]
+  })
+}
+
 test.describe('the song stage on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -620,6 +638,22 @@ test.describe('the song stage on a desktop', () => {
       'aria-valuenow',
       '46',
     )
+  })
+
+  // The offer finds free room as the room opens. A seam moved after that slides
+  // buttons under it with nothing coming or going on the page.
+  test("the tour's offer leaves the room's buttons free wherever the seam stands", async ({
+    page,
+  }) => {
+    const { handle } = await openSongRoom(page)
+    await expect(page.getByTestId('tour-chip')).toBeVisible()
+    await expect.poll(() => underTheOffer(page)).toEqual([])
+
+    await handle.focus()
+    for (const end of ['Home', 'End']) {
+      await page.keyboard.press(end)
+      await expect.poll(() => underTheOffer(page), end).toEqual([])
+    }
   })
 
   test('puts the words where the singer asked for them @smoke', async ({
@@ -1138,6 +1172,17 @@ test.describe('the lyric header on a 360px phone', () => {
           document.documentElement.clientWidth,
       ),
     ).toBeLessThanOrEqual(0)
+  })
+
+  // Controls from edge to edge, and no free row for the offer: it takes a
+  // strip of the lanes, and neither the microphone nor the way out.
+  test("the tour's offer leaves the room's buttons free", async ({ page }) => {
+    await openSongRoom(page)
+    await expect(page.getByTestId('tour-chip')).toBeVisible()
+    await expect.poll(() => underTheOffer(page)).toEqual([])
+    await page
+      .locator('button[title="Leave room"]:visible')
+      .click({ trial: true })
   })
 })
 

@@ -11,6 +11,7 @@
 // Given a room (its page's column, and a bar over it), it floats: it stands
 // where nothing is, so it covers no text, control or stage, and showing it
 // or taking it down moves nothing (chip-float.ts, by chip-place.ts's rule).
+// On a page with nowhere free it takes a strip of a stage before a button.
 // Where its line does not fit it shrinks to Merc and a short line, and where
 // that does not either, to Merc alone. Its start button keeps the whole line
 // as its name in every form, so a screen reader hears what it always has and
