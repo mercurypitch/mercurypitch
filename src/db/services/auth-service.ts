@@ -835,7 +835,11 @@ export async function refreshSession(): Promise<RefreshedSession | null> {
 // back on `returnTo` with our JWT in the fragment (#gauth=… on success,
 // #gauth_error=… on failure).
 
-export type GoogleRedirectResult = { ok: true } | { ok: false; error: string }
+/** How a Google sign-in came back. `error` is the English for `code`, or the
+ *  code itself where there is none (google-return-line.ts words it). */
+export type GoogleRedirectResult =
+  | { ok: true }
+  | { ok: false; code: string; error: string }
 
 let googleRedirectResult: GoogleRedirectResult | null = null
 /** Set when the redirect came back asking for a second factor (see below). */
@@ -963,6 +967,7 @@ export function consumeGoogleRedirect(): void {
     }
     googleRedirectResult = {
       ok: false,
+      code: landed.error,
       error: googleErrorMessage(landed.error),
     }
   }

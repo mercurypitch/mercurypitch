@@ -26,9 +26,6 @@ const EN = {
   // ends after it where there is one: "Launch gift · until 1 January".
   gift: 'Launch gift',
   until: 'until {date}',
-  // The visitor went to sign in with Google, changed their mind there and is
-  // back. In the corner of the page, for a few seconds.
-  canceled: 'Google sign-in was canceled.',
 } as const
 
 export type MirrorAccountMessages = typeof EN

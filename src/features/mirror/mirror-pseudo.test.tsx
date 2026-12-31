@@ -405,8 +405,6 @@ describe('the messages', () => {
       'i18n:voiceprint',
     ].flatMap((id) => neverAsked(id).map((key) => `${id} ${key}`))
     expect(left).toEqual([
-      // A notice in the corner: MirrorAccountHost.test.tsx.
-      'i18n:mirror-account canceled',
       // What `changeWords` calls a change too small to name. The panel gives
       // both readings instead: then-and-now.test.ts.
       'i18n:then-and-now aboutTheSame',

@@ -34,6 +34,8 @@ export const MESSAGES = registerCatalog('i18n:mic-panel.hr', {
   // ── It did not open ──
   denied: 'Pristup mikrofonu nije dopušten. Dopusti ga za\u00a0nastavak.',
   notOpened: 'Taj mikrofon se nije\u00a0uključio.',
+  otherTab:
+    'Tvoj mikrofon koristi druga kartica sa stranicom Mercury\u00a0Pitch. Zatvori je i\u00a0pokušaj\u00a0ponovo.',
   tryAgain: 'Pokušaj ponovo',
   backToStart: 'Natrag na početak',
 } satisfies Translation<MicPanelMessages>)

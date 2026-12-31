@@ -10,5 +10,9 @@ import type { GoogleReturnMessages } from './google-return.messages'
 
 export const MESSAGES = registerCatalog('i18n:google-return.it', {
   signedIn: 'Accesso con Google riuscito',
+  canceled: 'Accesso con Google annullato.',
+  expired: 'L’accesso con Google non è riuscito: il link è scaduto. Riprova.',
+  elsewhere:
+    'L’accesso con Google non è riuscito: la richiesta non viene da questo browser, quindi non è stata accettata. Accedi di nuovo da\u00a0qui.',
   failed: 'L’accesso con Google non è riuscito: {reason}',
 } satisfies Translation<GoogleReturnMessages>)

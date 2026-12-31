@@ -32,6 +32,8 @@ export const MESSAGES = registerCatalog('i18n:mic-panel.es', {
   // ── It did not open ──
   denied: 'Se ha denegado el acceso al micrófono. Permítelo para continuar.',
   notOpened: 'No se ha podido abrir ese micrófono.',
+  otherTab:
+    'Otra pestaña de Mercury Pitch está usando tu micrófono. Ciérrala y vuelve a\u00a0intentarlo.',
   tryAgain: 'Reintentar',
   backToStart: 'Volver al principio',
 } satisfies Translation<MicPanelMessages>)

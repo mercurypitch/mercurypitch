@@ -19,5 +19,4 @@ export const MESSAGES = registerCatalog('i18n:mirror-account.hr', {
     'Obrazac za izradu računa nije se učitao. Provjeri vezu i\u00a0ponovo učitaj stranicu. Tvoj otisak glasa ostaje spremljen\u00a0ovdje.',
   gift: 'Poklon dobrodošlice',
   until: 'do\u00a0{date}',
-  canceled: 'Prijava s\u00a0Googleom je\u00a0otkazana.',
 } satisfies Translation<MirrorAccountMessages>)

@@ -42,6 +42,7 @@ export const MESSAGES = registerCatalog('i18n:auth-modal.hr', {
   creating: 'Izrada računa…',
   signingIn: 'Prijava u\u00a0tijeku…',
   checking: 'Provjera…',
+  created: 'Račun je izrađen. Tvoj napredak se sad\u00a0sinkronizira.',
   newHere: 'Prvi put ovdje? {create}',
   createOne: 'Izradi račun',
   haveOne: 'Imaš li već račun? {signIn}',

@@ -17,5 +17,4 @@ export const MESSAGES = registerCatalog('i18n:mirror-account.es', {
     'No se ha podido cargar el formulario de registro. Comprueba la conexión y recarga la página: tu huella vocal sigue guardada aquí.',
   gift: 'Regalo de lanzamiento',
   until: 'hasta el {date}',
-  canceled: 'Se ha cancelado el inicio de sesión con Google.',
 } satisfies Translation<MirrorAccountMessages>)

@@ -126,8 +126,11 @@ const TASKS: readonly DemoKind[] = ['glide-up', 'glide-down', 'hold', 'match']
 type MicFault = Readonly<Pick<MicError, 'message'>>
 const micFault = (err: unknown, ours: 'denied' | 'notOpened'): MicFault => ({
   get message() {
-    const own = (err as MicError | null)?.message ?? ''
-    return own !== '' ? own : MIC_PANEL[ours]
+    const own = err as MicError | null
+    // The app has a button that brings it over. This page has none.
+    if (own?.kind === 'held-elsewhere') return MIC_PANEL.otherTab
+    const said = own?.message ?? ''
+    return said !== '' ? said : MIC_PANEL[ours]
   },
 })
 

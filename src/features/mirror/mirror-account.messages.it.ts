@@ -19,5 +19,4 @@ export const MESSAGES = registerCatalog('i18n:mirror-account.it', {
     'Il modulo non si è caricato. Controlla la connessione e ricarica la pagina: la tua impronta vocale resta conservata\u00a0qui.',
   gift: 'Regalo di lancio',
   until: 'scade: {date}',
-  canceled: 'Accesso con Google annullato.',
 } satisfies Translation<MirrorAccountMessages>)

@@ -10,8 +10,17 @@ import { defineCopy } from '@/lib/i18n/copy'
 
 const EN = {
   signedIn: 'Signed in with Google',
-  // {reason} is the rest of the line, and starts with a small letter: "that
-  // sign-in link expired. Please try signing in again."
+  // They changed their mind on Google's page. It was a choice and no fault.
+  canceled: 'Google sign-in was canceled.',
+  // They took too long there, or came back by an old page.
+  expired:
+    'Google sign-in failed: that sign-in link expired. Please try signing in again.',
+  // Somebody else's way back was opened here: a link from a message, or
+  // another browser's address.
+  elsewhere:
+    "Google sign-in failed: that sign-in didn't start in this browser, so it wasn't used. Sign in again from here.",
+  // {reason} is a sentence of its own ("This account is suspended. ..."), or
+  // a code of Google's that nobody can say better, such as "server_error".
   failed: 'Google sign-in failed: {reason}',
 } as const
 

@@ -17,5 +17,4 @@ export const MESSAGES = registerCatalog('i18n:mirror-account.de', {
     'Das Formular für dein Konto konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu. Dein Stimmabdruck bleibt hier\u00a0gespeichert.',
   gift: 'Geschenk zum Start',
   until: 'bis zum {date}',
-  canceled: 'Die Anmeldung mit Google wurde abgebrochen.',
 } satisfies Translation<MirrorAccountMessages>)

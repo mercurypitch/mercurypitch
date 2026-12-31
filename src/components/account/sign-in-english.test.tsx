@@ -244,7 +244,7 @@ describe('the sign-in window', () => {
 
   it.each([
     ['sign in', 'Signed in'],
-    ['sign up', 'Account created — progress is now synced'],
+    ['sign up', 'Account created. Your progress is now synced.'],
   ] as const)('closes with a word on a %s', async (how, line) => {
     render(() => <AuthModal />)
 
