@@ -11128,3 +11128,8 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 - `it-all` is now `/home/user/wt/hr-all` (trial tree for Croatian); `$S/i18n-hr/trial/go.sh <base> "<parts>" <name>` builds it. `$S/i18n-hr/RELEASE-TEXTS.md` written (iPhone's question in two wordings for the second reader of part 1, pseudo row, frames' refused words, listing, subscription's Croatian column in `drafts/store-subscription.md`). `open-points.md` has the page's link and item 3 "The nine Croatian questions".
 - Removed (mine, merged work): fr-signs/walk, mic-look/walk, spanish-release/apk-2124, gates-33 and gates-merge bundles, walk-finds-3/gates-stopped bundles, lang-walk/walk/it-320-p3a, trial-10/bundles/all-3.
 - NEXT: #1863's checks (waiter b32jpqs0t), then merge it; writers parts 1 and 2 at work. Owner's message with ONE notification at about 07:00 to 08:00 UTC.
+
+## Thu 31 Dec 02:28 UTC: #1863 merged, the Croatian glossary is on main
+- **#1863** merged as 64384609f4611f7c592263fcb0c61e6d30a5d2f9 (tree 2924708a30d9 = the tested trial); 14 success, 7 skipped, 0 threads. Unsubscribed, worktree and branch removed.
+- **main = 64384609f** (0eb807adf, #1862, #1863). Parts 1 and 2 stand on 23aa424ce / 8c07fca18 (main 0eb807adf plus the glossary as one commit): after the hand-back `rebase-onto.sh <worktree> 64384609f4611f7c592263fcb0c61e6d30a5d2f9 <that commit>`.
+- Worktrees of parts 3 and 4 made on it (`/home/user/wt/i18n-hr-{3,4}`), start messages `briefs/prompts/sent-hr-{3,4,5}.txt`. Part 3's writer starts as soon as one of the two is done (two writers at most, plus one second reader).
