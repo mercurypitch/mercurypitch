@@ -17,14 +17,14 @@ In the English files the Croatian loader is new, and two length limits grow, eac
 
 ## How it was checked
 
-@@WALK@@
-- Every text read by a Croatian spell checker: @@SPELL@@
+- **These screens walked in a build with this part**, on a phone 360 px wide and on one of 320 px: the Karaoke room with its lists, options and key picker, the stage while it plays and when a song is missing or too big, the studio with its groups and playlists, the offer in both stores with and without an account, every state of a purchase, the import from the first question to the finished song, and the Piano and Guitar rooms, those sideways too. 520 pictures, each one looked at. On the 320 px phone Karaoke's offer shows the price, Subscribe and the terms without a scroll. One word did not fit: in Karaoke's options `dodirom` broke before its last letter at 320 px, because a space there was not allowed to break. It may now.
+- Every text read by a Croatian spell checker: no misspelling. The 25 words it does not know, of 1,255, are such as `tabulatura`, `kapodaster`, `lokrijski` and `playlista`.
 - The catalog tests (no missing key, no banned word, no length over its limit, the spaces before units).
-- @@RELATED@@
-- @@BUNDLE@@
-- @@ENGLISH@@
+- Both type checks, lint and format, and the 541 test files that reach the changed files (7,861 tests). The app's whole suite: 4,314 of 4,317; the other three are `store-upload-workflow.test.ts`, which needs a `HOME` the machine here does not set.
+- A store build of this branch, unpacked, holds none of the 771 Croatian texts looked for.
+- `node scripts/i18n-english-diff.mjs origin/main`: the static English held, 822 strings on both sides.
 
 ## Left for later
 
 - The one finding that is not in: beside a bent string the 3D guitar draws a bend of three semitones as `3.0`, in every language, where tablature writes `1½`. That is a change of code, and a small one of its own.
-- The last part: Progress with the Leagues, being written. A change of its own then puts Croatian into the builds.
+- The last part, Progress with the Leagues and the Legend, is written and being read a second time. A change of its own then puts Croatian into the builds.

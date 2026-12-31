@@ -61,3 +61,8 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - `karaoke-import-cloud.leftOut` names a title twice.
 - `instrument-rooms.whatItIs`, `too-big`: "larger than any song this room knows"; the limit is 16 MB (`src/features/instrument-rooms/reading/song-file.ts:46-47`).
 - `karaoke-room-cloud.separating` also counts the songs that wait or are still being sent.
+- **Points with a tenth on Progress**: the page rounds two scores and not their difference (88.7 and 84.3 read 89 %, 84 % and "4.4 points"). Round in `tenths` (`progress-view-model.ts:115`), `toTenth` (`model.ts:782`) and for `pointsOver` (`progress-share-model.ts:174`); Croatian has no ending for a tenth that everybody accepts.
+- `progress-share.longestStreak`, `longestLoaded` (`progress-share-model.ts:250-257`): hand over the number, so the label can agree with it.
+- `leagues.highest` "The highest rung there is: hold it." is said on the sixth rung, and the ladder on the same screen draws a seventh above it, the mystery league (`league-lines.ts:67`).
+- `legend-result.line.beat-founder` "The top of the mountain just changed hands." is said to everybody who beats the Founder's score, also to somebody who is fifth (`weekly-attempt.ts:100-114`).
+- **Two icons squeezed beside a label of two rows** (found in Croatian at 320 px, `list.py … icons` "proportions"): the cloud beside "3 songs on your other devices" (`.uvr-elsewhere-head` in `src/styles/uvr.css:5603`) and the play sign of the playlist editor's start button (`.startBtn`). `flex-shrink: 0` on both icons, as #1807 did elsewhere.
