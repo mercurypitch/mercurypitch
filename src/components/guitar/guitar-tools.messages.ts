@@ -205,7 +205,8 @@ export type GuitarToolsMessages = typeof EN
  *                 `ofTwo` 600 at 13.6 px (6.83) with 20 px round it, the
  *                 pitch, `tuned` 600 at 12.8 (6.43) after a sign, and `locked`
  *                 700 at 11.2 (5.67) with 18 px round it. Past that it goes on
- *                 two, as it does in English when an E string is locked
+ *                 two, as it does in English when an E string is locked.
+ *                 French's "Trop haute" beside the low E takes 352 px
  *   Devices       348 px. `input`, `output` and `signal`, Inter 700 at 11 px
  *                 in capitals, 0.55 px between letters (7.29), stand before a
  *                 list of 240 px at most, or a meter of 120. A device in the
@@ -226,7 +227,7 @@ const BUDGETS = {
   riffPhase: 20,
   record: 47,
   stopRecording: 39,
-  recordAgain: 15,
+  recordAgain: 17,
   scoreRiff: 9,
   clear: 10,
   targetHint: 29,
@@ -242,7 +243,7 @@ const BUDGETS = {
   drumName: 7,
   standardTuning: 24,
   halfStepDown: 24,
-  tuned: 7,
+  tuned: 10,
   locked: 11,
   ofTwo: 16,
   input: 13,
@@ -255,7 +256,7 @@ const BUDGETS = {
   source: 9,
   detected: 9,
   scoring: 9,
-  sourceName: 8,
+  sourceName: 10,
   combo: 13,
   ready: 8,
 } as const
@@ -266,6 +267,9 @@ export const GUITAR_TOOLS = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./guitar-tools.messages.es'),
     de: () => import('./guitar-tools.messages.de'),
+    fr: () => import('./guitar-tools.messages.fr'),
+    it: () => import('./guitar-tools.messages.it'),
+    hr: () => import('./guitar-tools.messages.hr'),
   },
   { budgets: BUDGETS },
 )

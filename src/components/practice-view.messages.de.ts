@@ -10,7 +10,7 @@ import type { PracticeViewMessages } from './practice-view.messages'
 
 export const MESSAGES = registerCatalog('i18n:practice-view.de', {
   // ── What the view in use shows, under the room's name ──
-  lanes: 'Tonhöhenspuren live, mit Rückmeldung zum Timing',
+  lanes: 'Tonhöhen live, mit Rückmeldung zum Timing',
   score: 'Gut lesbare Noten, synchron zur Wiedergabe',
 
   // ── The pair of buttons: its name, then each button's word and tip ──

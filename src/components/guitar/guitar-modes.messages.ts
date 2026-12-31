@@ -244,14 +244,18 @@ export type GuitarModesMessages = typeof EN
  *   CAGED         shape 700 at 13.6 px in capitals (8.87), shapeChord 500 at
  *                 12.48 (6.21), and two buttons
  *   Progressions  three buttons beside the longest progression, "I-iii-vi-IV"
- *                 at G#m, 112.7 px
+ *                 at G#m, 112.7 px: `prev`, `start` or `stop`, and `next`
+ *                 have 145 px between them, 24 characters. Past that they go
+ *                 on a second line, and if only `start` or only `stop` does
+ *                 that, the row jumps under the finger that taps it
  *   Sing          singPhase 700 at 13.6 px (6.88), streak, and totalFound 400
  *                 at 11.52 (5.69)
  *   Transcribe    before a recording is chosen: loadToStart 400 at 11.52 px
  *                 (5.66), notes 600 at 12.48 (6.3) and loadAudio 500 at 11.52
  *                 (5.74) with 26 px round it. Under the row, speed 600 at
  *                 11.52 px (5.82) and clearNotes on a button, round a slider
- *                 left with 129 px here, and with less on a narrower phone
+ *                 left with 111 px here, and with less on a narrower phone:
+ *                 French's "Effacer les notes" leaves it 67 px of 320
  *
  * Two rows take a second line there (`.gp-transcription-hud` and `.gp-tt-hud`
  * in guitar-practice.css). What the mode says has the first to itself, on
@@ -266,7 +270,7 @@ export type GuitarModesMessages = typeof EN
  *   Transcribe    with a recording loaded: transcribe over time or pressPlay,
  *                 400 at 11.52 px (5.66). Under them notes and four buttons,
  *                 playAudio, pauseAudio, stopAudio and loop or noLoop, 400 at
- *                 12 (5.93): 173 px for the four
+ *                 12 (5.93): 169 px for the four, 28 characters between them
  *
  * `density` has the English's length, no more, beside the chords the jam has
  * played.
@@ -289,9 +293,9 @@ const BUDGETS = {
   hudOther: 47,
   score: 14,
   streak: 12,
-  notes: 10,
-  skip: 6,
-  prev: 8,
+  notes: 11,
+  skip: 8,
+  prev: 9,
   next: 9,
   findAll: 30,
   timeLeft: 11,
@@ -313,7 +317,7 @@ const BUDGETS = {
   shape: 18,
   shapeChord: 16,
   start: 7,
-  stop: 7,
+  stop: 8,
   singPhase: 22,
   totalFound: 17,
   transcribe: 24,
@@ -321,13 +325,13 @@ const BUDGETS = {
   pressPlay: 49,
   time: 49,
   loadAudio: 16,
-  playAudio: 8,
+  playAudio: 9,
   pauseAudio: 7,
   stopAudio: 6,
-  loop: 8,
-  noLoop: 8,
+  loop: 9,
+  noLoop: 9,
   speed: 18,
-  clearNotes: 14,
+  clearNotes: 17,
   density: 13,
 } as const
 
@@ -337,6 +341,9 @@ export const GUITAR_MODES = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./guitar-modes.messages.es'),
     de: () => import('./guitar-modes.messages.de'),
+    fr: () => import('./guitar-modes.messages.fr'),
+    it: () => import('./guitar-modes.messages.it'),
+    hr: () => import('./guitar-modes.messages.hr'),
   },
   { budgets: BUDGETS },
 )

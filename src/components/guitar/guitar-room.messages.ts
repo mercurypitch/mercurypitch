@@ -194,6 +194,9 @@ export const GUITAR_ROOM = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./guitar-room.messages.es'),
     de: () => import('./guitar-room.messages.de'),
+    fr: () => import('./guitar-room.messages.fr'),
+    it: () => import('./guitar-room.messages.it'),
+    hr: () => import('./guitar-room.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -41,7 +41,10 @@ export type PracticeViewMessages = typeof EN
  *                      character)
  *   lanes, score       the 384 px that leaves, one line of Inter 400 at
  *                      11.04 px (5.45). The room's name stands over it
- *                      (`guide` in piano-room.messages.ts)
+ *                      (`guide` in piano-room.messages.ts). On the website
+ *                      the sidebar stands beside the bar: on a tablet held
+ *                      upright, 800 px wide, the line has 236 px, 43
+ *                      characters, and what is longer ends in dots
  */
 const BUDGETS = {
   lanes: 70,
@@ -56,6 +59,9 @@ export const PRACTICE_VIEW = /* @__PURE__ */ defineCopy(
   {
     es: () => import('./practice-view.messages.es'),
     de: () => import('./practice-view.messages.de'),
+    fr: () => import('./practice-view.messages.fr'),
+    it: () => import('./practice-view.messages.it'),
+    hr: () => import('./practice-view.messages.hr'),
   },
   { budgets: BUDGETS },
 )
