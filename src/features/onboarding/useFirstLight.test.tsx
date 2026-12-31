@@ -276,6 +276,32 @@ describe('the gate itself', () => {
 
     expect(next.onboarding.flowOpen()).toBe(true)
     expect(next.onboarding.currentBeat()).toBe('sky')
+    expect(next.gate.replay()).toBe(true)
+  })
+
+  it('preserves an armed OAuth resume beat even when the URL carries ?onboarding=voice', async () => {
+    localStorage.setItem(RESUME_KEY, 'map')
+
+    const { onboarding } = await load('/?onboarding=voice')
+
+    expect(onboarding.flowOpen()).toBe(true)
+    expect(onboarding.currentBeat()).toBe('map')
+  })
+
+  it('strips ?onboarding=voice from the URL so reloading after finishing stays shut', async () => {
+    const first = await load('/?onboarding=voice&utm_source=ads#/home')
+
+    expect(first.onboarding.flowOpen()).toBe(true)
+    expect(first.onboarding.currentBeat()).toBe('first-light')
+    expect(window.location.search).toBe('?utm_source=ads')
+    expect(window.location.hash).toBe('#/home')
+
+    first.onboarding.finishOnboarding()
+    const reloaded = await load(
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    )
+
+    expect(reloaded.onboarding.flowOpen()).toBe(false)
   })
 })
 

@@ -1159,6 +1159,10 @@
   outline-color: #b28b43;
 }
 
+.bottomStack {
+  display: contents;
+}
+
 .mobileRoomBar {
   display: none;
 }
@@ -1272,12 +1276,25 @@
     gap: 6px;
   }
 
-  .mobileRoomBar {
+  .bottomStack {
     position: absolute;
     z-index: 14;
     left: 12px;
     right: 12px;
-    bottom: 242px;
+    bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .bottomStack > * {
+    position: static;
+    pointer-events: auto;
+  }
+
+  .mobileRoomBar {
+    order: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1333,19 +1350,36 @@
   }
 
   .roomCard {
-    left: 14px;
-    right: 14px;
+    order: 2;
+    left: auto;
+    right: auto;
     top: auto;
-    bottom: 74px;
+    bottom: auto;
     width: auto;
-    padding: 15px 16px;
+    padding: 14px 16px;
   }
 
   .dock {
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
+    order: 3;
+    left: auto;
+    right: auto;
+    bottom: auto;
     padding: 8px 12px;
+  }
+
+  .dockGroup {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dockGroup::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dockBtn {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .dockLabel,
@@ -1355,6 +1389,83 @@
 
   .mercAnchor {
     width: 11.5%;
+  }
+}
+
+/* ── Compact Narrow Phone (<= 380px, e.g. iPhone SE 320px) ───── */
+@media (max-width: 380px) {
+  .header {
+    top: 12px;
+    left: 12px;
+    max-width: 155px;
+  }
+
+  .lockup {
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .lockupIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .lockupName {
+    font-size: 13px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .topControls {
+    top: 10px;
+    right: 10px;
+    gap: 4px;
+  }
+
+  .atmoSwitch {
+    padding: 2px;
+  }
+
+  .atmoBtn {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+
+  .skipBtn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .bottomStack {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+  }
+
+  .roomCard {
+    padding: 12px 13px;
+  }
+
+  .cardTitle {
+    font-size: 16px;
+  }
+
+  .cardLine {
+    font-size: 12px;
+    margin: 4px 0 10px;
+  }
+
+  .dock {
+    padding: 6px 10px;
+  }
+
+  .dockBtn {
+    padding: 6px 10px;
+    font-size: 11.5px;
   }
 }
 
@@ -1378,12 +1489,16 @@
     gap: 10px;
   }
 
-  .mobileRoomBar {
+  .bottomStack {
     left: 0;
     right: 0;
+    bottom: 20px;
     margin-inline: auto;
-    bottom: 268px;
     width: min(560px, calc(100% - 48px));
+    gap: 10px;
+  }
+
+  .mobileRoomBar {
     justify-content: center;
     gap: 8px;
   }
@@ -1394,25 +1509,147 @@
   }
 
   .roomCard {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    bottom: 84px;
-    width: min(560px, calc(100% - 48px));
     padding: 18px 20px;
   }
 
   .dock {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    bottom: 20px;
-    width: min(560px, calc(100% - 48px));
     padding: 10px 16px;
   }
 
   .dockLabel,
   .dockRight {
     display: flex;
+  }
+}
+
+/* ── Short Landscape Phone (<= 520px tall, e.g. 667x375 or 844x390) ── */
+@media (max-height: 520px) {
+  .header {
+    top: 10px;
+    left: 14px;
+    max-width: 240px;
+  }
+
+  .lockup {
+    margin-bottom: 2px;
+  }
+
+  .lockupIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .lockupName {
+    font-size: 13px;
+  }
+
+  .title {
+    font-size: 20px;
+    line-height: 1.05;
+  }
+
+  .topControls {
+    top: 10px;
+    right: 14px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .atmoBtn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .skipBtn {
+    padding: 6px 11px;
+    font-size: 11.5px;
+  }
+
+  .bottomStack {
+    position: absolute;
+    z-index: 14;
+    left: 10px;
+    right: auto;
+    bottom: 10px;
+    width: min(276px, 34.5vw);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-inline: 0;
+    pointer-events: none;
+  }
+
+  .bottomStack > * {
+    position: static;
+    pointer-events: auto;
+  }
+
+  .mobileRoomBar {
+    display: none;
+  }
+
+  .bayTag {
+    display: inline-flex;
+    bottom: -20px;
+    padding: 3.5px 7.5px;
+    font-size: 9.5px;
+  }
+
+  .roomCard {
+    order: 1;
+    width: auto;
+    padding: 9px 11px;
+    border-radius: 13px;
+  }
+
+  .cardKicker {
+    font-size: 9.5px;
+    margin-bottom: 3px;
+  }
+
+  .cardTitle {
+    font-size: 14px;
+  }
+
+  .cardLine {
+    font-size: 11px;
+    line-height: 1.3;
+    margin: 3px 0 8px;
+  }
+
+  .enterBtn {
+    padding: 6.5px 13px;
+    font-size: 11.5px;
+  }
+
+  .dock {
+    order: 2;
+    width: auto;
+    padding: 5px 8px;
+    border-radius: 11px;
+  }
+
+  .dockGroup {
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dockGroup::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dockLabel,
+  .dockRight {
+    display: none;
+  }
+
+  .dockBtn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 4.5px 8px;
+    font-size: 10.5px;
   }
 }

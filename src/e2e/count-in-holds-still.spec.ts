@@ -123,7 +123,7 @@ test('the first voiceprint counts 4, 3, 2, 1 and the take begins where it stands
   test.setTimeout(90000)
   await page.addInitScript(FRESH_VISITOR_INIT)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sing one note' }).click()
+  await page.getByRole('button', { name: 'Start singing' }).click()
   await page
     .getByRole('button', { name: /Allow microphone|Start listening/ })
     .click()

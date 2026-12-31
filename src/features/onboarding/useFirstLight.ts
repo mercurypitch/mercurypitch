@@ -18,7 +18,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal } from 'solid-js'
-import { flowOpen, openBeat, startOnboarding, startOrResumeOnboarding, } from '@/stores/onboarding-store'
+import { currentBeat, flowOpen, openBeat, startOrResumeOnboarding, } from '@/stores/onboarding-store'
 import { noteFirstLightDeferred, showWelcome } from '@/stores/ui-store'
 
 export interface FirstLightGate {
@@ -30,12 +30,24 @@ export interface FirstLightGate {
 
 type OnboardingQueryMode = 'museum' | 'voice' | null
 
-function onboardingQueryMode(): OnboardingQueryMode {
+function consumeOnboardingQueryMode(): OnboardingQueryMode {
   if (typeof window === 'undefined') return null
-  const param = new URLSearchParams(window.location.search).get('onboarding')
-  if (param === 'museum') return 'museum'
-  if (param === 'voice' || param === 'now' || param === 'true') return 'voice'
-  return null
+  const url = new URL(window.location.href)
+  const param = url.searchParams.get('onboarding')
+  const mode: OnboardingQueryMode =
+    param === 'museum'
+      ? 'museum'
+      : param === 'voice' || param === 'now' || param === 'true'
+        ? 'voice'
+        : null
+  if (mode !== null) {
+    // Strip the one-shot launch param so reloads and OAuth returns never loop
+    // back into the intro after the visitor has finished or moved onward.
+    url.searchParams.delete('onboarding')
+    const clean = `${url.pathname}${url.search}${url.hash}`
+    window.history.replaceState(window.history.state, '', clean)
+  }
+  return mode
 }
 
 /**
@@ -49,18 +61,18 @@ export function useFirstLight(held: Accessor<boolean>): FirstLightGate {
   const [replay, setReplay] = createSignal(false)
   noteFirstLightDeferred()
 
-  const queryMode = onboardingQueryMode()
+  const queryMode = consumeOnboardingQueryMode()
   let queryConsumed = false
 
   createEffect(() => {
     if (queryMode !== null && !queryConsumed && !flowOpen() && !held()) {
       queryConsumed = true
       if (queryMode === 'voice') {
-        // Ad / direct vocal-onboarding link: bypass Beat 1's museum selector
-        // and open Beat 2 (first-light voice check) directly.
+        // Ad / direct vocal-onboarding link: honor any pending OAuth resume
+        // beat first; otherwise bypass Beat 1's museum selector and open Beat 2.
         setReplay(!showWelcome())
-        startOnboarding()
-        openBeat('first-light')
+        startOrResumeOnboarding()
+        if (currentBeat() === 'sky') openBeat('first-light')
         return
       }
       setReplay(!showWelcome())

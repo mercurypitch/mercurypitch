@@ -31,7 +31,7 @@ import { leaveFor } from '@/lib/page-leave'
 import { startTabTour } from '@/lib/room-tour-door'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
-import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, isFirstRun, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
+import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, leaveOnboardingByLink, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, replayMode, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
@@ -405,6 +405,10 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   }
 
   const handleSkip = () => {
+    if (isReplay()) {
+      closeOnboarding()
+      return
+    }
     trackOnboarding('onboarding_skipped')
     // The intro was met and skipped, and that is the visitor's answer: the
     // app never takes the plan over later.
@@ -498,9 +502,8 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
     goTo(target)
   }
 
-  /** True once this visitor has already walked onboarding or finished a voiceprint. */
-  const voiceIntroDone = (): boolean =>
-    isReplay() || !isFirstRun() || voiceprint() !== null
+  /** True when browsing the hall as a returning visitor (Rooms chip / replay) or after capturing a voiceprint. */
+  const voiceIntroDone = (): boolean => isReplay() || voiceprint() !== null
 
   // aria-modal is a claim; holding focus is what makes it true. Without
   // the trap the overlay never took focus, so the first Tab landed in the

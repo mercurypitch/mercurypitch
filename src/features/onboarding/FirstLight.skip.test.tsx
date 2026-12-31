@@ -57,7 +57,7 @@ import { PLAN_OPENED_KEY, PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
 import { planRecord, savePlanAnswers } from '@/features/plan/plan-store'
 import { GUIDE_FUNNEL_STORAGE_KEY } from '@/lib/guide-funnel'
 import { applyPersistedValue } from '@/lib/storage'
-import { currentBeat, flowOpen, markMicDenied, openBeat, recordVoiceprint, resetOnboarding, savedVoiceprints, track, } from '@/stores/onboarding-store'
+import { currentBeat, finishOnboarding, flowOpen, markMicDenied, openBeat, openMuseumHall, recordVoiceprint, resetOnboarding, savedVoiceprints, startOnboarding, track, } from '@/stores/onboarding-store'
 import { setActiveTab } from '@/stores/ui-store'
 import { overheard, press, stopOverhearing } from '@/tests/utils/trap-keys'
 import { FirstLight } from './FirstLight'
@@ -214,7 +214,7 @@ describe("the welcome's close", () => {
     expect(ONBOARDING_FUNNEL_EVENTS).toEqual(expect.arrayContaining(tracked()))
   })
 
-  it('leaves at once on a replay', async () => {
+  it('leaves at once on a replay without corrupting plan state or skip metrics', async () => {
     await at('sky', true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
@@ -222,6 +222,34 @@ describe("the welcome's close", () => {
     expect(confirm()).toBeNull()
     expect(flowOpen()).toBe(false)
     expect(tracked()).not.toContain('onboarding_skip_asked_intro')
+    expect(tracked()).not.toContain('onboarding_skipped')
+    expect(planRecord()).toBeNull()
+  })
+
+  it('closes cleanly from Home Rooms chip (openMuseumHall) without marking welcome-skip', async () => {
+    finishOnboarding()
+    render(() => <FirstLight />)
+    openMuseumHall()
+    await waitFor(() => expect(beat('sky')).not.toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip the intro' }))
+
+    expect(confirm()).toBeNull()
+    expect(flowOpen()).toBe(false)
+    expect(tracked()).not.toContain('onboarding_skipped')
+    expect(planRecord()).toBeNull()
+  })
+
+  it('lets Settings Replay enter the guided vocal walk from Beat 1 after prior completion', async () => {
+    finishOnboarding()
+    render(() => <FirstLight replay={false} />)
+    startOnboarding()
+    await waitFor(() => expect(beat('sky')).not.toBeNull())
+
+    const startSinging = screen.getByRole('button', { name: 'Start singing' })
+    fireEvent.click(startSinging)
+
+    await waitFor(() => expect(currentBeat()).toBe('first-light'))
   })
 
   it('lists the plan only while it is due', async () => {

@@ -119,4 +119,86 @@ describe('BeatMuseum', () => {
       ).toHaveTextContent('Start singing')
     })
   })
+
+  it('cancels the delayed enter navigation timer on unmount', () => {
+    vi.useFakeTimers()
+    const onContinue = vi.fn()
+    const onEnterRoom = vi.fn()
+
+    const { unmount } = render(() => (
+      <BeatMuseum
+        voiceIntroDone={() => false}
+        onContinue={onContinue}
+        onEnterRoom={onEnterRoom}
+        onSkip={vi.fn()}
+      />
+    ))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start singing' }))
+    unmount()
+    vi.advanceTimersByTime(300)
+
+    expect(onContinue).not.toHaveBeenCalled()
+    expect(onEnterRoom).not.toHaveBeenCalled()
+  })
+
+  it('handles arrows from an enclosing onboarding dialog and keeps CTA focus across bay swaps', async () => {
+    const { container } = render(() => (
+      <div data-onboarding-flow tabIndex={-1}>
+        <BeatMuseum
+          voiceIntroDone={() => false}
+          onContinue={vi.fn()}
+          onEnterRoom={vi.fn()}
+          onSkip={vi.fn()}
+        />
+      </div>
+    ))
+
+    const flow = container.querySelector(
+      '[data-onboarding-flow]',
+    ) as HTMLElement
+    flow.focus()
+    fireEvent.keyDown(flow, { key: 'ArrowRight' })
+
+    const cta = await screen.findByRole('button', {
+      name: 'Enter Guitar Night',
+    })
+    cta.focus()
+    expect(cta).toHaveFocus()
+
+    fireEvent.keyDown(cta, { key: 'ArrowRight' })
+    await waitFor(() => expect(cta).toHaveTextContent('Open Ear Lab'))
+    expect(cta).toHaveFocus()
+
+    fireEvent.keyDown(cta, { key: 'ArrowRight' })
+    await waitFor(() => expect(cta).toHaveTextContent('Enter Piano Night'))
+    expect(cta).toHaveFocus()
+  })
+
+  it('ignores modified arrow keys such as Alt+ArrowLeft', () => {
+    const { container } = render(() => (
+      <BeatMuseum
+        voiceIntroDone={() => false}
+        onContinue={vi.fn()}
+        onEnterRoom={vi.fn()}
+        onSkip={vi.fn()}
+      />
+    ))
+
+    const root = container.querySelector(
+      '[data-museum-onboarding]',
+    ) as HTMLElement
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    root.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(
+      screen.getByRole('button', { name: 'Start singing' }),
+    ).toBeInTheDocument()
+  })
 })

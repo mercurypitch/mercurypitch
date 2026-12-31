@@ -122,7 +122,8 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
   // On narrow/portrait viewports, lift the stage slightly so the active doorway
   // sill sits cleanly above the room selector bar without overlapping it.
   const stageLiftY = createMemo(() => {
-    const { w } = viewport()
+    const { w, h } = viewport()
+    if (h <= 520) return 0
     if (w <= 540) return -32
     if (w <= 820) return -40
     return 0
@@ -192,7 +193,13 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
     setMercPulse((n) => n + 1)
   }
 
+  let rootRef: HTMLDivElement | undefined
+  let enterTimer: number | undefined
+
   const introDone = (): boolean => props.voiceIntroDone?.() ?? false
+  const isReturningSing = (): boolean => selected() === 'sing' && introDone()
+  const primaryLabel = (): string =>
+    isReturningSing() ? 'Open Singing' : activeDetail().cta
 
   const handleEnterSelected = (
     onContinue: () => void,
@@ -208,12 +215,20 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
     setMercState('celebrate')
     setMercPulse((n) => n + 1)
     // Short celebratory beat so Merc's sparkle burst lands before navigating.
-    window.setTimeout(() => {
+    enterTimer = window.setTimeout(() => {
+      enterTimer = undefined
       if (launchVoiceIntro) onContinue()
       else onEnterRoom(target)
       setEntering(false)
     }, 240)
   }
+
+  onCleanup(() => {
+    if (enterTimer !== undefined) {
+      window.clearTimeout(enterTimer)
+      enterTimer = undefined
+    }
+  })
 
   const handleAnotherVoiceprint = (): void => {
     if (props.onAnotherVoiceprint !== undefined) props.onAnotherVoiceprint()
@@ -233,10 +248,19 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
     setParallax({ x: 0, y: 0 })
   }
 
-  // Native keydown handler (required inside FirstLight's keyboard-isolated trap)
-  // for crisp Left/Right arrow browsing across the six museum arches.
+  // Native keydown handler attached to the enclosing onboarding dialog (required
+  // inside FirstLight's keyboard-isolated trap, and reachable when initial focus
+  // sits on FirstLight's frame above BeatMuseum) for Left/Right arrow browsing.
   const handleStageKeyDown = (e: KeyboardEvent): void => {
+    if (e.defaultPrevented) return
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    if (
+      e.target instanceof Element &&
+      e.target.closest('[role="alertdialog"], input, textarea, select') !== null
+    ) {
+      return
+    }
     const idx = MUSEUM_BAYS.findIndex((b) => b.key === selected())
     const currentIdx = idx === -1 ? 0 : idx
     const delta = e.key === 'ArrowRight' ? 1 : -1
@@ -246,6 +270,15 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
     selectBay(MUSEUM_BAYS[nextIdx])
   }
 
+  onMount(() => {
+    const keyHost = rootRef?.closest('[data-onboarding-flow]') ?? rootRef
+    if (keyHost === undefined || keyHost === null) return
+    const listener = (ev: Event): void =>
+      handleStageKeyDown(ev as KeyboardEvent)
+    keyHost.addEventListener('keydown', listener)
+    onCleanup(() => keyHost.removeEventListener('keydown', listener))
+  })
+
   // Sync a subtle accent glow tint on body/stage if needed (no side effects outside DOM).
   createEffect(() => {
     void atmosphere()
@@ -253,13 +286,13 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
 
   return (
     <div
+      ref={rootRef}
       class={styles.root}
       data-beat="sky"
       data-museum-onboarding
       data-atmosphere={atmosphere()}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      on:keydown={handleStageKeyDown}
     >
       {/* Layer 0: Live animated starry night / sunlit Glassworks daylight sky */}
       <MuseumSkyCanvas
@@ -291,59 +324,112 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
         </h1>
       </div>
 
-      {/* Floating Glassworks Room Card (first focusable CTA in DOM order) */}
-      <div
-        class={styles.roomCard}
-        style={{ '--card-accent': activeDetail().accent }}
-      >
-        <Show when={selected()} keyed>
-          {(key) => {
-            const detail = selectionDetail(key)
-            const isReturningSing = (): boolean => key === 'sing' && introDone()
-            const primaryLabel = (): string =>
-              isReturningSing() ? 'Open Singing' : detail.cta
-            return (
-              <div class={styles.cardBody}>
-                <div class={styles.cardKicker}>
-                  <span class={styles.cardDot} aria-hidden="true" />
-                  {detail.kicker}
-                </div>
-                <h2 class={styles.cardTitle}>
-                  {detail.label} · {detail.venue}
-                </h2>
-                <p class={styles.cardLine}>{detail.line}</p>
-                <div class={styles.cardActions}>
-                  <button
-                    type="button"
-                    class={styles.enterBtn}
-                    onPointerEnter={() => {
-                      if (key === 'sing' && !introDone()) setMercState('listen')
-                    }}
-                    onPointerLeave={() => {
-                      if (key === 'sing' && !introDone()) setMercState('idle')
-                    }}
-                    onClick={() =>
-                      handleEnterSelected(props.onContinue, props.onEnterRoom)
-                    }
-                  >
-                    {primaryLabel()}
-                  </button>
-                  <Show when={isReturningSing()}>
-                    <button
-                      type="button"
-                      class={styles.voiceCheckBtn}
-                      onPointerEnter={() => setMercState('listen')}
-                      onPointerLeave={() => setMercState('idle')}
-                      onClick={handleAnotherVoiceprint}
-                    >
-                      New voiceprint
-                    </button>
-                  </Show>
-                </div>
-              </div>
-            )
-          }}
-        </Show>
+      {/* Bottom UI Stack: display:contents on desktop, non-overlapping flex column on mobile */}
+      <div class={styles.bottomStack}>
+        {/* Floating Glassworks Room Card (first focusable CTA in DOM order) */}
+        <div
+          class={styles.roomCard}
+          style={{ '--card-accent': activeDetail().accent }}
+        >
+          <div class={styles.cardBody}>
+            <div class={styles.cardKicker}>
+              <span class={styles.cardDot} aria-hidden="true" />
+              {activeDetail().kicker}
+            </div>
+            <h2 class={styles.cardTitle}>
+              {activeDetail().label} · {activeDetail().venue}
+            </h2>
+            <p class={styles.cardLine}>{activeDetail().line}</p>
+            <div class={styles.cardActions}>
+              <button
+                type="button"
+                class={styles.enterBtn}
+                onPointerEnter={() => {
+                  if (selected() === 'sing' && !introDone())
+                    setMercState('listen')
+                }}
+                onPointerLeave={() => {
+                  if (selected() === 'sing' && !introDone())
+                    setMercState('idle')
+                }}
+                onClick={() =>
+                  handleEnterSelected(props.onContinue, props.onEnterRoom)
+                }
+              >
+                {primaryLabel()}
+              </button>
+              <Show when={isReturningSing()}>
+                <button
+                  type="button"
+                  class={styles.voiceCheckBtn}
+                  onPointerEnter={() => setMercState('listen')}
+                  onPointerLeave={() => setMercState('idle')}
+                  onClick={handleAnotherVoiceprint}
+                >
+                  New voiceprint
+                </button>
+              </Show>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile quick-pan pill bar so all 6 rooms are 1 tap away on phones */}
+        <div
+          class={styles.mobileRoomBar}
+          role="group"
+          aria-label="Jump to room"
+        >
+          <For each={MUSEUM_BAYS}>
+            {(bay) => (
+              <button
+                type="button"
+                class={styles.mobileRoomChip}
+                aria-pressed={selected() === bay.key}
+                onClick={() => selectBay(bay)}
+              >
+                {bay.label}
+              </button>
+            )}
+          </For>
+        </div>
+
+        {/* Bottom "Also open" Dock + Legal Links */}
+        <div class={styles.dock}>
+          <div class={styles.dockGroup} role="group" aria-label="More surfaces">
+            <span class={styles.dockLabel}>Also open</span>
+            <For each={visibleDockRooms()}>
+              {(room) => (
+                <button
+                  type="button"
+                  class={styles.dockBtn}
+                  aria-pressed={selected() === room.key}
+                  onClick={() => selectDock(room)}
+                >
+                  {room.label}
+                </button>
+              )}
+            </For>
+          </div>
+
+          <div class={styles.dockRight}>
+            <a
+              class={styles.legalLink}
+              href={TERMS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Terms
+            </a>
+            <a
+              class={styles.legalLink}
+              href={PRIVACY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Privacy
+            </a>
+          </div>
+        </div>
       </div>
 
       {/* Layer 1: Cover-fitted, pixel-locked white-marble architecture stage */}
@@ -468,60 +554,6 @@ export function BeatMuseum(props: BeatMuseumProps): JSX.Element {
             atmosphere={atmosphere}
             gazeBias={() => activeBay()?.gazeBias ?? 0.45}
           />
-        </div>
-      </div>
-
-      {/* Mobile quick-pan pill bar so all 6 rooms are 1 tap away on phones */}
-      <div class={styles.mobileRoomBar} role="group" aria-label="Jump to room">
-        <For each={MUSEUM_BAYS}>
-          {(bay) => (
-            <button
-              type="button"
-              class={styles.mobileRoomChip}
-              aria-pressed={selected() === bay.key}
-              onClick={() => selectBay(bay)}
-            >
-              {bay.label}
-            </button>
-          )}
-        </For>
-      </div>
-
-      {/* Bottom "Also open" Dock + Legal Links */}
-      <div class={styles.dock}>
-        <div class={styles.dockGroup} role="group" aria-label="More surfaces">
-          <span class={styles.dockLabel}>Also open</span>
-          <For each={visibleDockRooms()}>
-            {(room) => (
-              <button
-                type="button"
-                class={styles.dockBtn}
-                aria-pressed={selected() === room.key}
-                onClick={() => selectDock(room)}
-              >
-                {room.label}
-              </button>
-            )}
-          </For>
-        </div>
-
-        <div class={styles.dockRight}>
-          <a
-            class={styles.legalLink}
-            href={TERMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Terms
-          </a>
-          <a
-            class={styles.legalLink}
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Privacy
-          </a>
         </div>
       </div>
 
