@@ -709,7 +709,8 @@
   display: inline-block;
   padding: 2px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent, #f0a848) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #f0a848) 38%, transparent);
+  background: var(--bg-primary, #0c1017);
   color: var(--accent-text, var(--accent, #f0a848));
   font-size: 0.71rem;
   font-weight: 700;
@@ -840,6 +841,7 @@
     min-height: 44px;
   }
 
+  .langSeg,
   .miniIconButton {
     min-width: 44px;
   }
