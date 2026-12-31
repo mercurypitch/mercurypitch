@@ -716,6 +716,25 @@ function bindEvents(): void {
 
   bindEditorFocusHighlight(editor)
 
+  let lastEditorWidth = editor.clientWidth
+  const handleWidthResize = (nextWidth: number): void => {
+    if (Math.abs(nextWidth - lastEditorWidth) >= 1) {
+      lastEditorWidth = nextWidth
+      syncAllTextareas()
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver((entries) => {
+      const nextWidth = entries[0]?.contentRect.width ?? editor.clientWidth
+      handleWidthResize(nextWidth)
+    })
+    observer.observe(editor)
+  } else {
+    window.addEventListener('resize', () => {
+      handleWidthResize(editor.clientWidth)
+    })
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       flushLocalDraftIfDirty()

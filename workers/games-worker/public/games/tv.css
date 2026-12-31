@@ -884,6 +884,10 @@ p {
   margin: 0 auto;
 }
 
+.d1-quote.is-long {
+  font-size: 1.75vw;
+}
+
 .d1-rule {
   width: 34vw;
   max-width: 58%;
@@ -1170,6 +1174,10 @@ p {
   font-weight: 500;
   color: var(--ink);
   line-height: 1.28;
+}
+
+.d1-stance.is-long {
+  font-size: 1.2vw;
 }
 
 .d1-fighter.is-right .d1-stance {
@@ -2413,6 +2421,14 @@ p {
   font-size: 2.05vw;
 }
 
+.quiz-prompt-text.is-long {
+  font-size: 1.75vw;
+}
+
+.quiz-prompt-text.is-compact.is-long {
+  font-size: 1.55vw;
+}
+
 .quiz-visual-box {
   flex: none;
   width: 34vw;
@@ -2452,6 +2468,10 @@ p {
   font-size: 1.25vw;
   font-weight: 600;
   text-align: center;
+}
+
+.quiz-reveal-strip.is-long {
+  font-size: 1.05vw;
 }
 
 .quiz-options {
@@ -2533,6 +2553,10 @@ p {
   font-weight: 600;
   line-height: 1.24;
   color: var(--ink);
+}
+
+.quiz-options.is-long .quiz-opt-label {
+  font-size: 1.25vw;
 }
 
 .quiz-opt-votes {
@@ -2620,6 +2644,10 @@ p {
   margin-top: 0.35vw;
   font-size: 1.22vw;
   color: var(--ink-2);
+}
+
+.quiz-reveal-exp.is-long {
+  font-size: 1.05vw;
 }
 
 .quiz-ans-grid {

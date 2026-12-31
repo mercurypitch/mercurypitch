@@ -293,7 +293,8 @@ function renderOptionsGrid(
     })
     .join('')
 
-  return `<div class="quiz-options ${isThree ? 'is-three' : ''}">${cards}</div>`
+  const isLongOpts = q.options.some((opt) => opt.label.length > 120)
+  return `<div class="quiz-options ${isThree ? 'is-three' : ''} ${isLongOpts ? 'is-long' : ''}">${cards}</div>`
 }
 
 function renderEstimateOrTypeStage(
@@ -447,16 +448,17 @@ function renderQuizRevealHero(
   revealCorrectLabel: string,
 ): string {
   const exp = q.explanation?.trim() ?? ''
+  const expLong = exp.length > 240 ? ' is-long' : ''
   if (isOptionKind) {
     return exp !== ''
-      ? `<div class="quiz-reveal-strip">${escapeHtml(exp)}</div>`
+      ? `<div class="quiz-reveal-strip${expLong}">${escapeHtml(exp)}</div>`
       : ''
   }
   return `
     <div class="quiz-reveal-hero">
       <div class="quiz-reveal-kicker">${escapeHtml(revealCorrectLabel)}</div>
       <div class="quiz-reveal-answer">${escapeHtml(q.correctAnswerDisplay ?? '')}</div>
-      ${exp !== '' ? `<div class="quiz-reveal-exp">${escapeHtml(exp)}</div>` : ''}
+      ${exp !== '' ? `<div class="quiz-reveal-exp${expLong}">${escapeHtml(exp)}</div>` : ''}
     </div>`
 }
 
@@ -588,7 +590,7 @@ export function renderQuizStage(
       <div class="quiz-prompt-row ${hasVisual ? 'has-visual' : ''}">
         <div class="quiz-prompt-open ${hasVisual ? 'is-left' : ''}">
           <div class="q-kind-kicker">${escapeHtml(quizKindLabel(q.kind, room.locale))}</div>
-          <h1 class="quiz-prompt-text grad-ink ${isReveal ? 'is-compact' : ''}">${escapeHtml(q.prompt)}</h1>
+          <h1 class="quiz-prompt-text grad-ink ${isReveal ? 'is-compact' : ''} ${q.prompt.length > 200 ? 'is-long' : ''}">${escapeHtml(q.prompt)}</h1>
         </div>
         ${visualHtml}
       </div>
