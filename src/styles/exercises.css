@@ -89,12 +89,16 @@
 
 /* Title on the left, whatever the page wants to offer on the right. The
    subtitle sits under the title rather than opposite it, so the right side
-   is free for an action that used to be a banner above all of this. */
+   is free for an action that used to be a banner above all of this.
+   A column too narrow for both and a tour's offer between them (Merc alone
+   takes 98 px of the row, TourChip) sets the action under the title, as a
+   phone does: on a tablet held upright the offer stood on the action. */
 .exercises-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   max-width: 1120px;
   margin: 0 auto 18px;
 }
@@ -103,7 +107,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  /* Its words take 193 px; the rest is the offer's room. */
+  min-width: min(300px, 100%);
 }
 
 .exercises-header-title span {
