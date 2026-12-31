@@ -14,6 +14,7 @@ import type { ContentSelection } from '../games/content-sources'
 import { officialPackIdsInPlay, officialTopicId, usesOfficialPacks, } from '../games/content-sources'
 import type { DebatePoolEntry } from '../games/debate/prompt-pool'
 import { hintsOrDefault } from '../games/debate/prompt-pool'
+import { officialItemId } from '../games/item-id'
 import { customToQuestion } from '../games/quiz/quiz-custom'
 import type { CustomQuizQuestion, QuizQuestion } from '../games/quiz/types'
 import type { GamesLocale } from './i18n'
@@ -273,38 +274,51 @@ export interface LivePoolOptions {
   packIds?: readonly string[] | null
   /** Shuffles each pack before sampling; without it items keep their order. */
   rng?: () => number
+  /** Items the room has played, oldest first. They only fill what is left of the cap. */
+  seenIds?: readonly string[]
 }
 
-/** Samples items round-robin across packs so later packs are never shut out by the session cap. */
+/** One item per queue and turn, so later packs are never shut out by the session cap. */
+function takeTurns<T>(queues: readonly (readonly T[])[]): T[] {
+  const longest = queues.reduce((max, q) => Math.max(max, q.length), 0)
+  return Array.from({ length: longest }, (_, turn) =>
+    queues.flatMap((q) => q.slice(turn, turn + 1)),
+  ).flat()
+}
+
+/** Samples items across packs: everything the room has not played, then the oldest. */
 function samplePackItems<T>(
   packs: readonly PublicPartyGamePack[],
   options: LivePoolOptions,
-  build: (pack: PublicPartyGamePack, raw: unknown) => { id: string; item: T },
+  build: (pack: PublicPartyGamePack, raw: unknown, id: string) => T,
 ): T[] {
-  const { packIds = null, rng } = options
+  const { packIds = null, rng, seenIds = [] } = options
+  const seenAt = new Map(seenIds.map((id, at) => [id, at]))
   const queues = packs
     .filter((pack) => packIds === null || packIds.indexOf(pack.id) !== -1)
-    .map((pack) => ({
-      pack,
-      items:
+    .map((pack) => {
+      const items =
         rng === undefined
-          ? [...pack.items]
-          : shuffled<unknown>(pack.items, rng),
-    }))
-  const out: T[] = []
-  const seen = new Set<string>()
-  const longest = queues.reduce((max, q) => Math.max(max, q.items.length), 0)
-  for (let idx = 0; idx < longest; idx += 1) {
-    for (const { pack, items } of queues) {
-      if (out.length >= MAX_LIVE_SESSION_ITEMS) return out
-      if (idx >= items.length) continue
-      const built = build(pack, items[idx])
-      if (seen.has(built.id)) continue
-      seen.add(built.id)
-      out.push(built.item)
-    }
+          ? pack.items
+          : shuffled<{ id: string }>(pack.items, rng)
+      return items.map((raw) => {
+        const id = officialItemId(pack.slug, raw.id)
+        return { pack, raw, id, at: seenAt.get(id) ?? -1 }
+      })
+    })
+  const inOrder = [
+    ...takeTurns(queues.map((q) => q.filter((item) => item.at === -1))),
+    ...queues
+      .flat()
+      .filter((item) => item.at !== -1)
+      .sort((a, b) => a.at - b.at),
+  ]
+  const sampled = new Map<string, T>()
+  for (const { pack, raw, id } of inOrder) {
+    if (sampled.size >= MAX_LIVE_SESSION_ITEMS) break
+    if (!sampled.has(id)) sampled.set(id, build(pack, raw, id))
   }
-  return out
+  return [...sampled.values()]
 }
 
 export function livePacksToQuizPool(
@@ -318,12 +332,14 @@ export function livePacksToQuizPool(
     locale: contentPack,
   })
   const topicNames: Record<string, string> = {}
-  const questions = samplePackItems(matching, options, (pack, raw) => {
+  const questions = samplePackItems(matching, options, (pack, raw, id) => {
     const topicId = officialTopicId(pack.slug)
     topicNames[topicId] = pack.title
-    const q = customToQuestion(raw as CustomQuizQuestion, locale)
-    const id = `${topicId}:${q.id}`
-    return { id, item: { ...q, id, topicId } }
+    return {
+      ...customToQuestion(raw as CustomQuizQuestion, locale),
+      id,
+      topicId,
+    }
   })
   return { questions, topicNames }
 }
@@ -338,24 +354,19 @@ export function livePacksToDebatePool(
     gameId: 'debate',
     locale: contentPack,
   })
-  return samplePackItems(matching, options, (pack, raw) => {
-    const topicId = officialTopicId(pack.slug)
+  return samplePackItems(matching, options, (pack, raw, id) => {
     const item = raw as PartyPackDebateItem
-    const id = `${topicId}:${item.id}`
     return {
-      id,
-      item: {
-        prompt: {
-          id,
-          topicId,
-          statement: item.statement,
-          stanceA: item.stanceA,
-          stanceB: item.stanceB,
-          hintsA: hintsOrDefault(item.hintsA, 'hintsA', locale),
-          hintsB: hintsOrDefault(item.hintsB, 'hintsB', locale),
-        },
-        topicName: pack.title,
+      prompt: {
+        id,
+        topicId: officialTopicId(pack.slug),
+        statement: item.statement,
+        stanceA: item.stanceA,
+        stanceB: item.stanceB,
+        hintsA: hintsOrDefault(item.hintsA, 'hintsA', locale),
+        hintsB: hintsOrDefault(item.hintsB, 'hintsB', locale),
       },
+      topicName: pack.title,
     }
   })
 }

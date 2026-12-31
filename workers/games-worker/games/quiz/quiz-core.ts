@@ -9,15 +9,21 @@
 import type { GamesLocale } from '../../src/i18n'
 import type { PresentPlayer } from '../../src/presence'
 import type { GamesErrorCode, QuizAction } from '../../src/protocol'
-import { drawBalanced } from '../balanced-draw'
 import { sanitizeSelection } from '../content-sources'
+import type { RoomFreshness } from '../freshness'
+import type { NoticeHost } from '../notice'
+import { noticeDraw, setNotice } from '../notice'
 import { quizDeckForPack } from './content-packs'
 import { ALL_FLAVOR_IDS, isQuizFlavorId } from './flavors'
 import { matchesTypedAnswer } from './fuzzy-match'
-import { buildQuestionPool, quizTopicName, resolvePresetForPack, } from './question-pool'
+import { buildQuestionPool, resolvePresetForPack } from './question-pool'
 import type { CustomQuizQuestionInput } from './quiz-custom'
 import { addCustomQuizQuestion, clearCustomQuizCollection, dropCustomQuizCollection, loadCustomQuizCollection, putCustomQuizCollection, QUIZ_LIMITS, removeCustomQuizQuestion, } from './quiz-custom'
-import { activeSpavalicaAlarmEndsAt, applyPlayerStreak, applyTacticalRoundEffects, computeSpeedBonus, computeTacticalStage, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, nextAnsweringAlarmAt, resolveMuljatorCopies, resolveStealsCapped, settleBluffs, spavalicaAlarmDurationMs, speedWindowMsFor, stakeWindowMs, TACTICAL_CONSTANTS, wakeSpavalicaSleepers, } from './quiz-tactical'
+import type { QuestionDraw } from './quiz-draw'
+import { drawNextQuestion, poolOf } from './quiz-draw'
+import { createRound } from './quiz-round'
+import { skipQuestion } from './quiz-skip'
+import { activeSpavalicaAlarmEndsAt, applyPlayerStreak, applyTacticalRoundEffects, computeSpeedBonus, hasActiveBluffHold, hasSleepingPlayers, latestBluffEndsAt, nextAnsweringAlarmAt, resolveMuljatorCopies, resolveStealsCapped, settleBluffs, spavalicaAlarmDurationMs, speedWindowMsFor, stakeWindowMs, TACTICAL_CONSTANTS, wakeSpavalicaSleepers, } from './quiz-tactical'
 import { grantOvertimeCharges, handleCallBluffAction, handleCommitStakeAction, handleCommitWagerAction, handleCopyRivalAction, handlePostAnswerLock, handleToggleLateDuploAction, initLateJoinerTacticalCharges, initSessionTacticalCharges, } from './quiz-tactical-actions'
 import { buildFinalRevealOrder, floorScoresAndPickHeadline, } from './quiz-tactical-view'
 import { computeTeamStandings, toPublicQuizView } from './quiz-view'
@@ -52,13 +58,17 @@ export interface QuizRoomPlayer extends PresentPlayer {
   teamId: QuizTeamId | null
 }
 
-export interface QuizRoomHost {
+export interface QuizRoomHost
+  extends
+    NoticeHost,
+    Pick<
+      RoomFreshness,
+      'seenQuizQuestionIds' | 'recentQuizTopicIds' | 'quizPass'
+    > {
   players: QuizRoomPlayer[]
   quizConfig: QuizConfig
   quiz: QuizSessionState | null
   phase: 'lobby' | 'playing' | 'scoreboard' | 'ended'
-  notice: { id: number; text: string } | null
-  locale?: GamesLocale
   contentPack?: GamesLocale
 }
 
@@ -68,7 +78,6 @@ export type QuizOutcome =
   | { ok: true; nextAlarmAt?: number | null }
   | { ok: false; error: GamesErrorCode }
 
-const TOPIC_SPIN_MS = 3_500
 const REVEAL_VOICE_PAD_MS = 2_500
 
 function isAutoAdvanceSec(raw: unknown): raw is QuizAutoAdvanceSec {
@@ -93,10 +102,6 @@ function isHostLike(room: QuizRoomHost, actor: QuizActor): boolean {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(n)))
-}
-
-function setNotice(room: QuizRoomHost, text: string): void {
-  room.notice = { id: (room.notice?.id ?? 0) + 1, text }
 }
 
 function pickBool(next: unknown, fallback: boolean): boolean {
@@ -197,92 +202,6 @@ function assignBalancedTeams(players: QuizRoomPlayer[]): void {
 
 const MAX_LIVE_QUIZ_SESSION_ITEMS = 120
 
-function poolOf(room: QuizRoomHost, session: QuizSessionState): QuizQuestion[] {
-  return buildQuestionPool(
-    room.quizConfig,
-    room.contentPack,
-    room.locale,
-    session,
-  )
-}
-
-function drawNextQuestion(
-  room: QuizRoomHost,
-  session: QuizSessionState,
-  rng: () => number,
-): QuizQuestion | null {
-  const used = new Set(session.usedQuestionIds)
-  const picked = drawBalanced(
-    poolOf(room, session).filter((q) => !used.has(q.id)),
-    (q) => q.topicId,
-    session,
-    rng,
-  )
-  if (picked !== null) session.usedQuestionIds.push(picked.id)
-  return picked
-}
-
-/** Opens the whole pool again, holding back the question just asked. */
-function reopenPool(room: QuizRoomHost, session: QuizSessionState): void {
-  const lastId = session.round?.question.id
-  const hasOthers = poolOf(room, session).some((q) => q.id !== lastId)
-  session.usedQuestionIds = lastId !== undefined && hasOthers ? [lastId] : []
-  session.drawnByTopic = {}
-}
-
-function createRound(
-  room: QuizRoomHost,
-  question: QuizQuestion,
-  questionIndex: number,
-  totalQuestions: number,
-  now: number,
-): QuizRoundState {
-  const tacticalStage = computeTacticalStage(
-    room.quizConfig,
-    questionIndex,
-    totalQuestions,
-  )
-  const isFinalQuestion = tacticalStage === 'final'
-  if (isFinalQuestion && room.quiz !== null) {
-    const pre: Record<string, number> = {}
-    for (const p of room.players) pre[p.id] = p.points
-    room.quiz.preFinalPoints = pre
-  }
-  return {
-    questionIndex,
-    totalQuestions,
-    topicId: question.topicId,
-    topicName: quizTopicName(
-      question.topicId,
-      room.quizConfig,
-      room.quiz ?? {},
-      room.contentPack,
-      room.locale,
-    ),
-    question,
-    phase: 'topic_spin',
-    phaseStartedAt: now,
-    phaseEndsAt: now + TOPIC_SPIN_MS,
-    tacticalStage,
-    isFinalQuestion,
-    duploOpen: tacticalStage === 'duplo_only' || tacticalStage === 'full',
-    mocOpen: tacticalStage === 'full',
-    readAloud: false,
-    answeringStartedAt: 0,
-    antiStallClamped: false,
-    spavalicaAlarmAt: null,
-    spavalicaAlarmEndsAt: null,
-    bluffs: [],
-    bluffOutcomes: [],
-    chaosRolls: [],
-    revealHeadline: null,
-    finalRevealOrder: [],
-    submissions: {},
-    stealOutcomes: [],
-    closestEstimateGuestIds: [],
-  }
-}
-
 function ensureSubmission(
   round: QuizRoundState,
   guestId: string,
@@ -380,6 +299,27 @@ function enterPostTopicSpin(
   return enterQuestionFromStake(room, round, onlineIds, now)
 }
 
+/** Opens a drawn question as the next round of the show. */
+function openQuestion(
+  room: QuizRoomHost,
+  session: QuizSessionState,
+  draw: QuestionDraw,
+  questionIndex: number,
+  totalQuestions: number,
+  now: number,
+): QuizRoundState {
+  const round = createRound(
+    room,
+    draw.question,
+    questionIndex,
+    totalQuestions,
+    now,
+  )
+  session.round = round
+  noticeDraw(room, draw.hasWrapped)
+  return round
+}
+
 /** Starts a new Kviz na Eks session from lobby or scoreboard. */
 export function startQuizSession(
   room: QuizRoomHost,
@@ -430,16 +370,14 @@ export function startQuizSession(
   )
   initSessionTacticalCharges(room, session, totalQuestions)
   room.quiz = session
-  const firstQ = drawNextQuestion(room, session, rng)
-  if (firstQ === null) {
+  const draw = drawNextQuestion(room, session, rng)
+  if (draw === null) {
     room.quiz = null
-    return fail('invalid_action')
+    return fail('no_content')
   }
-
-  session.round = createRound(room, firstQ, 0, totalQuestions, now)
+  const first = openQuestion(room, session, draw, 0, totalQuestions, now)
   room.phase = 'playing'
-  room.notice = null
-  return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
+  return { ok: true, nextAlarmAt: first.phaseEndsAt }
 }
 
 function evaluateRoundAnswers(
@@ -665,20 +603,14 @@ function advanceFromReveal(
   if (session === null || round === null) return null
   round.preSettleSnapshot = undefined
   const nextIndex = round.questionIndex + 1
-  if (nextIndex >= round.totalQuestions) {
+  const total = round.totalQuestions
+  const draw = nextIndex < total ? drawNextQuestion(room, session, rng) : null
+  if (draw === null) {
     room.phase = 'scoreboard'
     room.notice = null
     return null
   }
-  const nextQ = drawNextQuestion(room, session, rng)
-  if (nextQ === null) {
-    room.phase = 'scoreboard'
-    room.notice = null
-    return null
-  }
-  session.round = createRound(room, nextQ, nextIndex, round.totalQuestions, now)
-  room.notice = null
-  return session.round.phaseEndsAt
+  return openQuestion(room, session, draw, nextIndex, total, now).phaseEndsAt
 }
 
 function handleHostApproveAnswer(
@@ -813,19 +745,14 @@ export function applyQuizAction(
       return fail('invalid_action')
     }
     const extra = clamp(action.extraQuestions ?? 5, 1, 10)
-    let nextQ = drawNextQuestion(room, session, rng)
-    if (nextQ === null) {
-      reopenPool(room, session)
-      nextQ = drawNextQuestion(room, session, rng)
-    }
-    if (nextQ === null) return fail('invalid_action')
+    const draw = drawNextQuestion(room, session, rng)
+    if (draw === null) return fail('no_content')
     const prevDone = (session.round?.questionIndex ?? -1) + 1
     const nextTotal = prevDone + extra
     grantOvertimeCharges(room, session, extra)
-    session.round = createRound(room, nextQ, prevDone, nextTotal, now)
+    const next = openQuestion(room, session, draw, prevDone, nextTotal, now)
     room.phase = 'playing'
-    room.notice = null
-    return { ok: true, nextAlarmAt: session.round.phaseEndsAt }
+    return { ok: true, nextAlarmAt: next.phaseEndsAt }
   }
   const round = session?.round ?? null
   if (room.phase !== 'playing' || session === null || round === null) {
@@ -1122,6 +1049,11 @@ export function applyQuizAction(
       if (round.phase !== 'reveal') return fail('invalid_action')
       round.phaseEndsAt = null
       return { ok: true, nextAlarmAt: null }
+    }
+
+    case 'skip_question': {
+      if (!isHostLike(room, actor)) return fail('not_allowed')
+      return skipQuestion(room, session, round, action.roundKey, now, rng)
     }
 
     case 'next_question': {

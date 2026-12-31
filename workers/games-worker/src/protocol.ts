@@ -67,6 +67,11 @@ export interface PublicRoomState {
   quizConfig: QuizConfig
   quiz: PublicQuizView | null
   notice: { id: number; text: string } | null
+  /**
+   * How many items of each topic, pack and collection the room has played, by
+   * topic id. Only for the host's phone, and only in the lobby.
+   */
+  seenBySource: Record<string, number> | null
 }
 
 export type QuizAction =
@@ -95,6 +100,7 @@ export type QuizAction =
   | { kind: 'close_question' }
   | { kind: 'approve_answer'; guestId: string }
   | { kind: 'hold_reveal' }
+  | { kind: 'skip_question'; roundKey?: string }
   | { kind: 'next_question' }
   | { kind: 'continue_quiz'; extraQuestions?: number }
   | { kind: 'finish_game' }
@@ -102,6 +108,7 @@ export type QuizAction =
 export type DebateAction =
   | { kind: 'start_round' }
   | { kind: 'skip_prep' }
+  | { kind: 'skip_prompt'; promptId?: string }
   | { kind: 'finish_turn' }
   | { kind: 'buy_hint' }
   | { kind: 'force_word' }
@@ -208,6 +215,7 @@ export type GamesClientMessage =
   | { t: 'quiz'; action: QuizAction }
   | { t: 'toggleScoreboard'; open?: boolean }
   | { t: 'react'; kind: ReactionKind }
+  | { t: 'reset_seen_history' }
   | { t: 'playAgain' }
   | { t: 'end' }
 

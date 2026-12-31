@@ -10,11 +10,11 @@ import { buildQuestionPool } from '../games/quiz/question-pool'
 import { DEFAULT_QUIZ_CONFIG } from '../games/quiz/types'
 import { questionCountChoices } from './guest-quiz-setup'
 import type { LobbyRoom, SelectionPatch } from './pack-selection'
-import { chooseQuestionFilter, countSelected, isEverythingOn, isPacksOnly, itemsText, lobbyContentOf, quickSelect, selectionOf, toggleRow, topicsText, } from './pack-selection'
+import { chooseQuestionFilter, countPlayed, countSelected, isEverythingOn, isPacksOnly, itemsText, lobbyContentOf, quickSelect, selectionOf, toggleRow, topicsText, } from './pack-selection'
 
 const PUBLISHED = [
-  { id: 'p-film', title: 'Filmski', itemCount: 20 },
-  { id: 'p-znanje', title: 'Kviz općeg znanja', itemCount: 20 },
+  { id: 'p-film', slug: 'film', title: 'Filmski', itemCount: 20 },
+  { id: 'p-znanje', slug: 'opce', title: 'Kviz općeg znanja', itemCount: 20 },
 ]
 
 function roomOf(
@@ -183,6 +183,35 @@ describe('shortcuts', () => {
     expect(isEverythingOn(lobbyContentOf(quick(none, 'all'), PUBLISHED))).toBe(
       true,
     )
+  })
+})
+
+describe('what the room has already played', () => {
+  const room = roomOf('quiz', {
+    customCollections: [{ id: 'c1', title: 'Obitelj', itemCount: 8 }],
+    customQuestions: [{ id: 'q1', kind: 'type', prompt: 'Tko?', hint: '' }],
+  })
+  const PLAYED = {
+    jadran: 5,
+    'live:film': 4,
+    'live:opce': 3,
+    'custom:c1': 2,
+    custom: 1,
+  }
+  const played = (of: LobbyRoom, seen: Record<string, number> = PLAYED) =>
+    countPlayed(lobbyContentOf(of, PUBLISHED), seen)
+
+  it('counts packs, collections, own questions and topics that are on', () => {
+    expect(played(room)).toBe(15)
+    expect(played(tap(room, 'pack:p-film'))).toBe(11)
+    expect(played(tap(room, 'topic:jadran', 'own:c1'))).toBe(8)
+    expect(played(quick(room, 'packs'))).toBe(10)
+    expect(played(quick(room, 'none'))).toBe(0)
+  })
+
+  it('never counts more of a source than it holds now', () => {
+    expect(played(room, { 'live:film': 25 })).toBe(20)
+    expect(played(room, { 'live:unpublished': 9 })).toBe(0)
   })
 })
 

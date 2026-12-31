@@ -9,6 +9,9 @@
 // topics together get as many turns as there are packs, and the order inside a
 // round is random after a pack has opened the game. Without rounds, 11 topics
 // would leave a single pack one question in twelve.
+//
+// The state starts empty with every game. A caller that knows what earlier games
+// in the room drew passes those buckets on, so a new game opens with others.
 
 import { isPackTopic } from './content-sources'
 
@@ -65,20 +68,35 @@ function pickSide(
   return wanted.length > 0 ? wanted : fresh
 }
 
+/** Leaves out the latest buckets, but never more than half of what is on offer. */
+function withoutRecent(
+  ids: readonly string[],
+  recentTopicIds: readonly string[],
+): readonly string[] {
+  const recent = recentTopicIds.filter((id) => ids.indexOf(id) !== -1)
+  const resting = Math.min(recent.length, Math.floor(ids.length / 2))
+  const latest = recent.slice(recent.length - resting)
+  return ids.filter((id) => latest.indexOf(id) === -1)
+}
+
 function pickBucket(
   open: readonly string[],
   state: BalancedDrawState,
   rng: () => number,
+  recentTopicIds: readonly string[],
 ): string {
-  const other = open.filter((id) => id !== state.lastTopicId)
+  const lastTopicId =
+    state.lastTopicId ?? recentTopicIds[recentTopicIds.length - 1]
+  const other = open.filter((id) => id !== lastTopicId)
   const side = pickSide(open, other.length > 0 ? other : open, state, rng)
   const drawn = state.drawnByTopic ?? {}
   const least = side.reduce(
     (min, id) => Math.min(min, drawn[id] ?? 0),
     Number.POSITIVE_INFINITY,
   )
+  const inTurn = side.filter((id) => (drawn[id] ?? 0) === least)
   return pickRandom(
-    side.filter((id) => (drawn[id] ?? 0) === least),
+    least === 0 ? withoutRecent(inTurn, recentTopicIds) : inTurn,
     rng,
   )
 }
@@ -91,16 +109,20 @@ export function recordDraw(state: BalancedDrawState, topicId: string): void {
   state.lastTopicId = topicId
 }
 
-/** Draws one item from the unused ones, or null when none are left. */
+/**
+ * Draws one item from the unused ones, or null when none are left. Buckets this
+ * game has not opened yet wait if they are in `recentTopicIds`, newest last.
+ */
 export function drawBalanced<T>(
   unused: readonly T[],
   topicOf: (item: T) => string,
   state: BalancedDrawState,
   rng: () => number,
+  recentTopicIds: readonly string[] = [],
 ): T | null {
   if (unused.length === 0) return null
   const open = [...new Set(unused.map(topicOf))]
-  const topicId = pickBucket(open, state, rng)
+  const topicId = pickBucket(open, state, rng, recentTopicIds)
   recordDraw(state, topicId)
   return pickRandom(
     unused.filter((item) => topicOf(item) === topicId),

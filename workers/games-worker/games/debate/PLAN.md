@@ -10,10 +10,10 @@ A fast, loud, comedic party debate game for 3 to 16 players on one TV + personal
    - **Rounds per match (`roundsPerMatch`):** 1, 3 (default), or 5
    - **Total matches (`matchesCount`):** 1 to 10 (default 3; host can also add another match or finish early)
    - **Persona visibility (`personaMode`):** `secret` (only each debater sees their own persona on their phone) or `public` (shown on TV from the start)
-   - **Seat rotation (`rotationMode`):** `fresh` (2 fresh random players, prioritizing those who have debated least) or `winner_stays` (match winner stays in the hot seat against a fresh challenger)
+   - **Seat rotation (`rotationMode`):** `fresh` (2 fresh random players, prioritizing those who have debated least, then the pair that met longest ago in this room) or `winner_stays` (match winner stays in the hot seat against a fresh challenger)
    - **Round 3 Twist (`twistRound`):** on/off (default on) — drops a surprise `Preokret` constraint on the final round
    - **Secret Persona Guess Bonus (`guessBonus`):** on/off (default on when `personaMode === 'secret'`) — audience guesses both debaters' personas after the match before the portrait reveal
-   - **Topics:** Host selects/deselects topic categories from the 30-topic Croatian bank (default: all)
+   - **Topics:** Host selects/deselects topic categories from the 30-topic Croatian bank (default: all). Prompts, twists and forced words do not repeat across games while the room has unseen ones, and nobody gets the persona of their last debate; **Nova tema** swaps a prompt before the speeches start.
 2. **Match Intro (`match_intro`):** TV pairs 2 debaters (Side A vs Side B), deals each a unique comedic Persona (out of 10 illustrated portraits), reveals the Topic + Round 1 Prompt/Thesis (and assigns who defends vs attacks). In `secret` mode, the TV shows mystery silhouettes while each debater's phone privately reveals their portrait, persona name, speech style tip, and stance.
 3. **Pre-Speech Prep & Points Shop (`prep`, 12s or host/speaker "Kreni"):**
    - Each debater gets **1 free talking-point hint** per round on their phone.

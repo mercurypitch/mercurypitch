@@ -265,6 +265,15 @@ export interface QuizPreSettleSnapshot {
   lastStealAtIndex: Record<string, number>
 }
 
+/** Points and charges as a question opened, to undo what it cost. */
+export interface QuizRoundEntry {
+  points: Record<string, number>
+  lastStealAtIndex: Record<string, number>
+  duploCharges: Record<string, number>
+  mocCharges: Record<string, number>
+  freeHintCharges: Record<string, number>
+}
+
 export interface QuizBluffOutcome {
   blufferId: string
   blufferCorrect: boolean
@@ -353,6 +362,10 @@ export interface StealOutcome {
 export interface QuizRoundState {
   questionIndex: number
   totalQuestions: number
+  /** Questions the host skipped at this place in the show. */
+  skipCount?: number
+  /** Server-only: what a skip gives back. */
+  entry?: QuizRoundEntry
   topicId: string
   topicName: string
   question: QuizQuestion
@@ -491,6 +504,8 @@ export interface TeamStanding {
 export interface PublicQuizView {
   questionIndex: number
   totalQuestions: number
+  /** Changes with every opened question, also when the host skips one. */
+  roundKey: string
   topicName: string
   phase: QuizPhase
   phaseEndsAt: number | null

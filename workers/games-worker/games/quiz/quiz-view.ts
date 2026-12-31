@@ -4,6 +4,7 @@
 
 import { localizedTeamName } from './content-packs'
 import type { QuizRoomHost } from './quiz-core'
+import { roundKeyOf } from './quiz-round'
 import { buildPrivateQuizView } from './quiz-tactical-actions'
 import { buildActiveTvBanner, buildStakeNotices } from './quiz-tactical-view'
 import { roundRosterSize } from './quiz-waiting'
@@ -246,6 +247,7 @@ export function toPublicQuizView(
   return {
     questionIndex: round.questionIndex,
     totalQuestions: round.totalQuestions,
+    roundKey: roundKeyOf(round),
     topicName: round.topicName,
     phase: round.phase,
     phaseEndsAt: round.phaseEndsAt,

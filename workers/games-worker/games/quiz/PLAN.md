@@ -16,10 +16,12 @@ Players pick their flavor + enter their name on join (duplicates allowed so larg
 ## Host Setup Options
 
 - **Answer timer:** 15s to 600s (10 min max; default 30s), starts after the question is revealed/read (optional "Read first, then start timer" host gate).
-- **Topic selection:** Checkbox picker over Croatian party topics; game draws topics at random and selects a fresh question per round.
+- **Topic selection:** Checkbox picker over Croatian party topics; packs and topics take turns, and every question is one the room has not seen yet, also across games. Once a selection is played out, its oldest questions come back first. The lobby shows the host what is left and offers a reset.
 - **Deck selector:** Built-in Croatian starter deck now; custom host-authored deck JSON / pre-show entry builder supported by the same `QuizDeck` schema.
 - **Play mode:** Solo (each phone is one player) or Teams (players join a named team or share one phone).
 - **Steal toggle (`stealEnabled`):** Enables the `Krađa` wager mechanic.
+
+During the show the host can skip a question until its answer is out (**Preskoči pitanje**): same place in the show, and points and charges spent on it come back.
 
 ## Party-Style Question Formats
 

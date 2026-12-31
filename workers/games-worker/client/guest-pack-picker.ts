@@ -14,6 +14,7 @@ import type { QuizConfig, QuizPresetId } from '../games/quiz/types'
 import type { PlayableGameId } from '../games/registry'
 import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 import { readGamesRuntime } from './games-runtime'
+import { renderFreshnessRow } from './guest-freshness'
 import { openPackSheet } from './guest-pack-sheet'
 import { livePacksFor, livePacksStatus, refreshLivePacks, } from './live-packs-store'
 import type { ContentRow, LobbyContent, QuickSet } from './pack-selection'
@@ -256,6 +257,7 @@ export function renderPackPicker(
         <h2 id="pick-title" class="card-title">${escapeHtml(c.title)}</h2>
         <p class="pick-sum">${escapeHtml(summaryText(room, content, c))}</p>
       </div>
+      ${renderFreshnessRow(room, content)}
       <div class="pick-quick" role="group" aria-label="${escapeHtml(c.quick)}">${renderQuickPills(content, c)}</div>
       <div class="pick-sec">
         <h3 class="kicker">${escapeHtml(c.packs)}</h3>

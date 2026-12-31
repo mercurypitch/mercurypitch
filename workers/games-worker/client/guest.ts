@@ -231,7 +231,7 @@ function buildPhaseKey(state: PublicRoomState): string {
     const q = state.quiz
     const m = q?.myQuiz
     const hasEnd = q?.phaseEndsAt !== null ? 1 : 0
-    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${m?.locked === true ? 1 : 0}:${m?.hintsBought ?? 0}:${m?.stakeCommitted === true ? 1 : 0}:${m?.commit ?? ''}:${m?.isSleeping === true ? 1 : 0}:${m?.alarmActive === true ? 1 : 0}:${m?.canCallBluffIds.length ?? 0}:${m?.calledBluffIds.length ?? 0}`
+    return `quiz:${state.phase}:${sb}:${q?.roundKey ?? ''}:${q?.phase ?? ''}:${hasEnd}:${m?.locked === true ? 1 : 0}:${m?.hintsBought ?? 0}:${m?.stakeCommitted === true ? 1 : 0}:${m?.commit ?? ''}:${m?.isSleeping === true ? 1 : 0}:${m?.alarmActive === true ? 1 : 0}:${m?.canCallBluffIds.length ?? 0}:${m?.calledBluffIds.length ?? 0}`
   }
   const d = state.debate
   return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`
@@ -241,7 +241,7 @@ function buildPromptKey(state: PublicRoomState): string {
   if (state.gameId !== 'quiz' || state.phase !== 'playing') return ''
   const q = state.quiz
   if (q === null || q.phase !== 'answering') return ''
-  return `${q.questionIndex}:answering`
+  return `${q.roundKey}:answering`
 }
 
 function renderRoom(): void {
@@ -453,6 +453,7 @@ function saveNameAndJoin(): void {
 function handleActAction(act: string | null): void {
   if (act === 'start-game') send({ t: 'startGame' })
   else if (act === 'play-again') send({ t: 'playAgain' })
+  else if (act === 'reset-seen') send({ t: 'reset_seen_history' })
   else if (act === 'toggle-scoreboard') send({ t: 'toggleScoreboard' })
   else if (act === 'close-scoreboard')
     send({ t: 'toggleScoreboard', open: false })

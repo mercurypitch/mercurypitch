@@ -14,6 +14,7 @@ import { hasQuizVoice } from '../games/quiz/voice-demo'
 import type { GamesLocale } from '../src/i18n'
 import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
+import { renderSkipQuestionBtn } from './guest-freshness'
 import { hostContentOf, renderPackPicker } from './guest-pack-picker'
 import { renderQuizRules, renderQuizStartBar } from './guest-quiz-setup'
 import { renderActiveCommitStrip, renderBluffCallCard, renderFlavorPicker, renderMuljatorCopyPicker, renderStakePhone, renderTacticalRevealNotes, renderTacticalShopCard, } from './guest-quiz-tactical'
@@ -346,6 +347,7 @@ function renderQuizHostControls(
         <button type="button" class="mini-link-btn" data-act="toggle-scoreboard">${partyIconSvg('podium', 'mp-ic')}<span>${escapeHtml(copy.showScoreboard)}</span></button>
       </div>
       ${content}
+      ${renderSkipQuestionBtn(room, quiz)}
     </section>`
 }
 

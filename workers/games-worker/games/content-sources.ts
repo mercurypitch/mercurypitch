@@ -211,7 +211,9 @@ export function switchOn(selection: ContentSelection, sourceId: string): void {
 
 /**
  * Puts a collection next to whatever is loaded, replacing an older copy of it, and
- * switches it on. Returns the room's new item list, or null when it doesn't fit.
+ * switches it on. Items that did not change keep their ids, so the room knows which
+ * of them it has played. Returns the room's new item list, or null when it doesn't
+ * fit.
  */
 export function putCollection<T extends OwnedItem>(
   selection: ContentSelection,
@@ -226,9 +228,9 @@ export function putCollection<T extends OwnedItem>(
   }
   const next = [
     ...items.filter((item) => item.collectionId !== collection.id),
-    ...loaded.map((item, i) => ({
+    ...loaded.map((item) => ({
       ...item,
-      id: `${customTopicId(collection.id)}:${i + 1}`,
+      id: `${customTopicId(collection.id)}:${item.id}`,
       collectionId: collection.id,
     })),
   ]

@@ -12,14 +12,19 @@ import type { PresentPlayer } from '../../src/presence'
 import { AWAY_GRACE_MS, whoIsHere } from '../../src/presence'
 import type { DebateAction, GamesErrorCode } from '../../src/protocol'
 import { GAMES_LIMITS } from '../../src/protocol'
-import { drawBalanced, pickRandom, recordDraw, shuffled, } from '../balanced-draw'
+import { pickRandom, shuffled } from '../balanced-draw'
 import { dropAllCollections, dropCollection, endCustomOnlyWithoutItems, isCollectionId, OWN_ITEMS_ID, putCollection, removeOwnItem, sanitizeSelection, switchOn, } from '../content-sources'
+import type { RoomFreshness } from '../freshness'
+import { officialItemId, ownItemId } from '../item-id'
+import type { NoticeHost } from '../notice'
+import { noticeDraw, setNotice } from '../notice'
 import { debateContentForPack } from './content-packs'
+import { dealPersonas, drawForcedWord, drawPrompt, drawTwist, lastMaskOf, pickPair, poolOf, showPrompt, } from './debate-draw'
+import { skipPrompt } from './debate-skip'
 import { ALL_PERSONA_IDS } from './personas'
 import type { DebatePoolEntry } from './prompt-pool'
-import { buildPromptPool, hasPackPrompts } from './prompt-pool'
-import type { CustomDebatePrompt, DebateConfig, DebateMatchState, DebatePersonaId, DebatePlayerState, DebateSessionState, DebateSide, DebateTwist, GuessSummary, PrivateDebaterView, PublicDebateView, RoundOutcome, } from './types'
-import { DEBATE_SCORING, DEBATE_SHOP_COSTS, DEFAULT_DEBATE_CONFIG, } from './types'
+import type { CustomDebatePrompt, DebateConfig, DebateMatchState, DebatePersonaId, DebatePlayerState, DebateSessionState, DebateSide, GuessSummary, PrivateDebaterView, PublicDebateView, RoundOutcome, } from './types'
+import { DEBATE_PREP_MS, DEBATE_SCORING, DEBATE_SHOP_COSTS, DEFAULT_DEBATE_CONFIG, } from './types'
 
 export interface DebateRoomPlayer extends PresentPlayer {
   name: string
@@ -29,15 +34,25 @@ export interface DebateRoomPlayer extends PresentPlayer {
   roundsWon: number
   guessesCorrect: number
   lastPersonaId?: DebatePersonaId | null
+  /** Persona of an earlier game in this room; never sent to a screen. */
+  previousPersonaId?: DebatePersonaId | null
 }
 
-export interface DebateRoomHost {
+export interface DebateRoomHost
+  extends
+    NoticeHost,
+    Pick<
+      RoomFreshness,
+      | 'seenDebatePromptIds'
+      | 'seenDebateTwistIds'
+      | 'seenDebateWordIndices'
+      | 'recentDebatePairKeys'
+      | 'debatePass'
+    > {
   players: DebateRoomPlayer[]
   debateConfig: DebateConfig
   debate: DebateSessionState | null
   phase: 'lobby' | 'playing' | 'scoreboard' | 'ended'
-  notice: { id: number; text: string } | null
-  locale?: GamesLocale
   contentPack?: GamesLocale
 }
 
@@ -47,7 +62,6 @@ export type DebateOutcome =
   | { ok: true; nextAlarmAt?: number | null }
   | { ok: false; error: GamesErrorCode }
 
-const PREP_MS = 15_000
 const TWIST_REVEAL_MS = 7_000
 const VOTE_MS = 22_000
 const GUESS_MS = 25_000
@@ -62,10 +76,6 @@ function isHostLike(room: DebateRoomHost, actor: DebateActor): boolean {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(n)))
-}
-
-function setNotice(room: DebateRoomHost, text: string): void {
-  room.notice = { id: (room.notice?.id ?? 0) + 1, text }
 }
 
 /** Validates and merges a host config patch. */
@@ -132,6 +142,8 @@ export function sanitizeDebateConfig(
 }
 
 export interface CustomDebatePromptInput {
+  /** Id inside its published pack; only read together with that pack. */
+  id?: string
   statement: string
   stanceA: string
   stanceB: string
@@ -141,8 +153,9 @@ export interface CustomDebatePromptInput {
 
 function cleanCustomPrompt(
   input: CustomDebatePromptInput,
-  index: number,
+  others: readonly CustomDebatePrompt[],
   locale: GamesLocale = 'hr',
+  packSlug?: string,
 ): CustomDebatePrompt | null {
   const cleanStatement = input.statement
     .trim()
@@ -169,7 +182,10 @@ function cleanCustomPrompt(
   const hintsA = cleanHints(input.hintsA)
   const hintsB = cleanHints(input.hintsB)
   return {
-    id: `custom-${Date.now()}-${index + 1}`,
+    id:
+      packSlug !== undefined && input.id !== undefined
+        ? officialItemId(packSlug, input.id)
+        : ownItemId('custom', [cleanStatement], others),
     statement: cleanStatement,
     stanceA: cleanA,
     stanceB: cleanB,
@@ -181,11 +197,12 @@ function cleanCustomPrompt(
 function cleanCustomPrompts(
   prompts: readonly CustomDebatePromptInput[],
   locale: GamesLocale,
+  packSlug?: string,
 ): CustomDebatePrompt[] {
   const cleaned: CustomDebatePrompt[] = []
   for (const input of prompts) {
     if (cleaned.length >= MAX_PARTY_PACK_ITEMS) break
-    const entry = cleanCustomPrompt(input, cleaned.length, locale)
+    const entry = cleanCustomPrompt(input, cleaned, locale, packSlug)
     if (entry !== null) cleaned.push(entry)
   }
   return cleaned
@@ -211,7 +228,7 @@ export function addCustomDebatePrompt(
   }
   const entry = cleanCustomPrompt(
     { statement, stanceA, stanceB, hintsA, hintsB },
-    typed.length,
+    config.customPrompts,
     locale,
   )
   if (entry === null) return fail('bad_message')
@@ -267,7 +284,7 @@ export function loadCustomDebateCollection(
   locale: GamesLocale = 'hr',
   officialPack?: { id: string; slug: string },
 ): DebateOutcome {
-  const cleaned = cleanCustomPrompts(prompts, locale)
+  const cleaned = cleanCustomPrompts(prompts, locale, officialPack?.slug)
   if (cleaned.length === 0) return fail('bad_message')
   dropAllCollections(config)
   config.customPrompts = cleaned
@@ -299,128 +316,6 @@ export function removeCustomDebatePrompt(
 
 const MAX_LIVE_DEBATE_SESSION_ITEMS = 120
 
-function poolOf(
-  room: DebateRoomHost,
-  session: DebateSessionState,
-): DebatePoolEntry[] {
-  return buildPromptPool(
-    room.debateConfig,
-    room.contentPack,
-    room.locale,
-    session.livePrompts,
-  )
-}
-
-function unusedOf(
-  pool: readonly DebatePoolEntry[],
-  session: DebateSessionState,
-): DebatePoolEntry[] {
-  return pool.filter((e) => session.usedPromptIds.indexOf(e.prompt.id) === -1)
-}
-
-/**
- * Draws the next prompt. With only built-in topics in play a match keeps one
- * theme for all its rounds (`matchTopicId`); once a pack or an own prompt is on,
- * every round takes turns between the sources.
- */
-function drawPrompt(
-  room: DebateRoomHost,
-  session: DebateSessionState,
-  matchTopicId: string | null,
-  rng: () => number,
-): DebatePoolEntry | null {
-  const pool = poolOf(room, session)
-  let unused = unusedOf(pool, session)
-  if (unused.length === 0) {
-    const last = session.usedPromptIds[session.usedPromptIds.length - 1]
-    session.usedPromptIds = last !== undefined && pool.length > 1 ? [last] : []
-    session.drawnByTopic = {}
-    unused = unusedOf(pool, session)
-  }
-  const sameTheme = hasPackPrompts(pool)
-    ? []
-    : unused.filter((e) => e.prompt.topicId === matchTopicId)
-  let picked: DebatePoolEntry | null
-  if (sameTheme.length > 0) {
-    picked = pickRandom(sameTheme, rng)
-    recordDraw(session, picked.prompt.topicId)
-  } else {
-    picked = drawBalanced(unused, (e) => e.prompt.topicId, session, rng)
-  }
-  if (picked !== null) session.usedPromptIds.push(picked.prompt.id)
-  return picked
-}
-
-function drawTwist(
-  session: DebateSessionState,
-  rng: () => number,
-  contentPack: GamesLocale = 'hr',
-): DebateTwist {
-  const twists = debateContentForPack(contentPack).twists
-  let unused = twists.filter((t) => !session.usedTwistIds.includes(t.id))
-  if (unused.length === 0) {
-    session.usedTwistIds = []
-    unused = [...twists]
-  }
-  const picked = pickRandom(unused, rng)
-  session.usedTwistIds.push(picked.id)
-  return picked
-}
-
-function drawForcedWord(
-  session: DebateSessionState,
-  rng: () => number,
-  contentPack: GamesLocale = 'hr',
-): string {
-  const words = debateContentForPack(contentPack).forcedWords
-  let unusedIndices = words
-    .map((_, i) => i)
-    .filter((i) => !session.usedWordIndices.includes(i))
-  if (unusedIndices.length === 0) {
-    session.usedWordIndices = []
-    unusedIndices = words.map((_, i) => i)
-  }
-  const index = pickRandom(unusedIndices, rng)
-  session.usedWordIndices.push(index)
-  return words[index] ?? (contentPack === 'en' ? 'flamingo' : 'burek')
-}
-
-function pickPair(
-  players: readonly DebateRoomPlayer[],
-  onlineIds: ReadonlySet<string>,
-  session: DebateSessionState,
-  rotationMode: DebateConfig['rotationMode'],
-  rng: () => number,
-): [string, string] | null {
-  const onlinePlayers = players.filter((p) => onlineIds.has(p.id))
-  const pool = onlinePlayers.length >= 2 ? onlinePlayers : players
-  if (pool.length < 2) return null
-
-  const byLeastPlayed = (
-    list: readonly DebateRoomPlayer[],
-  ): DebateRoomPlayer[] => {
-    const jitter = new Map(list.map((p) => [p.id, rng()]))
-    return [...list].sort(
-      (a, b) =>
-        (session.debatedCounts[a.id] ?? 0) -
-          (session.debatedCounts[b.id] ?? 0) ||
-        (jitter.get(a.id) ?? 0) - (jitter.get(b.id) ?? 0),
-    )
-  }
-
-  if (rotationMode === 'winner_stays' && session.lastMatchWinnerId !== null) {
-    const champ = pool.find((p) => p.id === session.lastMatchWinnerId)
-    if (champ !== undefined) {
-      const challengers = byLeastPlayed(pool.filter((p) => p.id !== champ.id))
-      const challenger = challengers[0]
-      if (challenger !== undefined) return [champ.id, challenger.id]
-    }
-  }
-
-  const ordered = byLeastPlayed(pool)
-  return [ordered[0]!.id, ordered[1]!.id]
-}
-
 function createDebaterState(
   guestId: string,
   personaId: DebatePersonaId,
@@ -444,30 +339,23 @@ function createMatch(
 ): DebateMatchState | null {
   const session = room.debate
   if (session === null) return null
-  const pair = pickPair(
-    room.players,
-    onlineIds,
-    session,
-    room.debateConfig.rotationMode,
-    rng,
-  )
+  const pair = pickPair(room, session, onlineIds, rng)
   if (pair === null) return null
 
   const [guestA, guestB] = pair
   session.debatedCounts[guestA] = (session.debatedCounts[guestA] ?? 0) + 1
   session.debatedCounts[guestB] = (session.debatedCounts[guestB] ?? 0) + 1
 
-  const personas = shuffled(ALL_PERSONA_IDS, rng)
-  const personaA = personas[0] ?? 'tajkun'
-  const personaB = personas[1] ?? 'svorc'
+  const pA = room.players.find((p) => p.id === guestA)
+  const pB = room.players.find((p) => p.id === guestB)
+  const [personaA, personaB] = dealPersonas(pA, pB, rng)
   if (room.debateConfig.personaMode === 'public') {
-    const pA = room.players.find((p) => p.id === guestA)
-    const pB = room.players.find((p) => p.id === guestB)
     if (pA !== undefined) pA.lastPersonaId = personaA
     if (pB !== undefined) pB.lastPersonaId = personaB
   }
   const drawn = drawPrompt(room, session, null, rng)
   if (drawn === null) return null
+  noticeDraw(room, drawn.hasWrapped)
 
   return {
     matchNumber: session.matchesPlayed + 1,
@@ -525,6 +413,7 @@ export function startDebateSession(
     player.matchesWon = 0
     player.roundsWon = 0
     player.guessesCorrect = 0
+    player.previousPersonaId = lastMaskOf(player)
     player.lastPersonaId = null
   }
   room.debate = session
@@ -549,7 +438,7 @@ function eligibleVoters(
     (p) => p.id !== match.sideA.guestId && p.id !== match.sideB.guestId,
   )
   const { speechSec, rebuttalSec } = room.debateConfig
-  const speechesMs = PREP_MS + (speechSec + rebuttalSec) * 1000
+  const speechesMs = DEBATE_PREP_MS + (speechSec + rebuttalSec) * 1000
   return whoIsHere(spectators, onlineIds, now, AWAY_GRACE_MS + speechesMs)
 }
 
@@ -590,13 +479,15 @@ function enterPrepOrTwist(
     match.round === match.totalRounds &&
     match.twist === null
   if (isFinalTwist && room.debate !== null) {
-    match.twist = drawTwist(room.debate, rng, room.contentPack ?? 'hr')
+    match.twist = drawTwist(room, room.debate, rng)
+  }
+  if (isFinalTwist && match.twist !== null) {
     match.phase = 'twist_reveal'
     match.phaseEndsAt = now + TWIST_REVEAL_MS
     return { ok: true, nextAlarmAt: match.phaseEndsAt }
   }
   match.phase = 'prep'
-  match.phaseEndsAt = now + PREP_MS
+  match.phaseEndsAt = now + DEBATE_PREP_MS
   return { ok: true, nextAlarmAt: match.phaseEndsAt }
 }
 
@@ -655,13 +546,14 @@ function finalizeRoundVote(
   return { ok: true, nextAlarmAt: null }
 }
 
+/** `ruledOut` are masks the audience knows this debater cannot be wearing. */
 function buildGuessChoices(
   realId: DebatePersonaId,
-  otherId: DebatePersonaId,
+  ruledOut: readonly (DebatePersonaId | null)[],
   rng: () => number,
 ): DebatePersonaId[] {
   const decoys = shuffled(
-    ALL_PERSONA_IDS.filter((id) => id !== realId && id !== otherId),
+    ALL_PERSONA_IDS.filter((id) => id !== realId && !ruledOut.includes(id)),
     rng,
   ).slice(0, 3)
   return shuffled([realId, ...decoys], rng)
@@ -773,16 +665,8 @@ function advanceAfterRoundResult(
     } else {
       match.leadSide = match.leadSide === 'a' ? 'b' : 'a'
     }
-    match.topicId = drawn.prompt.topicId
-    match.topicName = drawn.topicName
-    match.promptId = drawn.prompt.id
-    match.statement = drawn.prompt.statement
-    match.hintsA = [...drawn.prompt.hintsA]
-    match.hintsB = [...drawn.prompt.hintsB]
-    match.sideA.stance = drawn.prompt.stanceA
-    match.sideB.stance = drawn.prompt.stanceB
-    match.sideA.hintsUnlocked = 1
-    match.sideB.hintsUnlocked = 1
+    showPrompt(match, drawn)
+    noticeDraw(room, drawn.hasWrapped)
     match.sideA.forcedWord = null
     match.sideB.forcedWord = null
     match.sideA.sentForcedWord = false
@@ -799,14 +683,16 @@ function advanceAfterRoundResult(
     room.debateConfig.guessBonus &&
     voters.length > 0
   ) {
+    const previousOf = (guestId: string) =>
+      lastMaskOf(room.players.find((p) => p.id === guestId))
     match.guessChoicesA = buildGuessChoices(
       match.sideA.personaId,
-      match.sideB.personaId,
+      [match.sideB.personaId, previousOf(match.sideA.guestId)],
       rng,
     )
     match.guessChoicesB = buildGuessChoices(
       match.sideB.personaId,
-      match.sideA.personaId,
+      [match.sideA.personaId, previousOf(match.sideB.guestId)],
       rng,
     )
     match.guesses = {}
@@ -839,7 +725,6 @@ export function applyDebateAction(
     )
     room.debate.match = nextMatch
     room.phase = 'playing'
-    room.notice = null
     return { ok: true, nextAlarmAt: null }
   }
   if (
@@ -861,13 +746,18 @@ export function applyDebateAction(
       if (!host) return fail('not_allowed')
       if (match.phase === 'twist_reveal') {
         match.phase = 'prep'
-        match.phaseEndsAt = now + PREP_MS
+        match.phaseEndsAt = now + DEBATE_PREP_MS
         return { ok: true, nextAlarmAt: match.phaseEndsAt }
       }
       if (match.phase === 'prep') {
         return enterArguing(room, match, now)
       }
       return fail('invalid_action')
+    }
+
+    case 'skip_prompt': {
+      if (!host) return fail('not_allowed')
+      return skipPrompt(room, room.debate, match, action.promptId, now, rng)
     }
 
     case 'finish_turn': {
@@ -934,11 +824,7 @@ export function applyDebateAction(
       }
       player.points -= DEBATE_SHOP_COSTS.forceWord
       self.sentForcedWord = true
-      opponent.forcedWord = drawForcedWord(
-        room.debate,
-        rng,
-        room.contentPack ?? 'hr',
-      )
+      opponent.forcedWord = drawForcedWord(room, room.debate, rng)
       const isEn = room.locale === 'en'
       const oppName =
         room.players.find((p) => p.id === opponent.guestId)?.name ??
@@ -970,7 +856,10 @@ export function applyDebateAction(
         return fail('insufficient_points')
       }
       const candidates = ALL_PERSONA_IDS.filter(
-        (id) => id !== self.personaId && id !== opponent.personaId,
+        (id) =>
+          id !== self.personaId &&
+          id !== opponent.personaId &&
+          id !== lastMaskOf(player),
       )
       if (candidates.length === 0) return fail('invalid_action')
       player.points -= DEBATE_SHOP_COSTS.swapPersona
@@ -1113,7 +1002,7 @@ export function tickDebateTimer(
   switch (match.phase) {
     case 'twist_reveal': {
       match.phase = 'prep'
-      match.phaseEndsAt = now + PREP_MS
+      match.phaseEndsAt = now + DEBATE_PREP_MS
       return { changed: true, nextAlarmAt: match.phaseEndsAt }
     }
     case 'prep': {
@@ -1229,6 +1118,7 @@ export function toPublicDebateView(
     personaMode: room.debateConfig.personaMode,
     personasRevealed,
     topicName: match.topicName,
+    promptId: match.promptId,
     statement: match.statement,
     sideA: {
       guestId: match.sideA.guestId,

@@ -6,6 +6,7 @@ import { computeEstimateBounds, PARTY_PACK_TEXT_LIMITS, } from '../../../../src/
 import type { GamesLocale } from '../../src/i18n'
 import type { GamesErrorCode } from '../../src/protocol'
 import { dropAllCollections, dropCollection, endCustomOnlyWithoutItems, isCollectionId, OWN_ITEMS_ID, putCollection, removeOwnItem, switchOn, } from '../content-sources'
+import { officialItemId, ownItemId } from '../item-id'
 import type { CustomQuizQuestion, CustomQuizQuestionKind, QuizConfig, QuizQuestion, } from './types'
 import { DEFAULT_QUIZ_CONFIG } from './types'
 
@@ -23,6 +24,8 @@ export const QUIZ_LIMITS = {
 } as const
 
 export interface CustomQuizQuestionInput {
+  /** Id inside its published pack; only read together with that pack. */
+  id?: string
   kind: CustomQuizQuestionKind
   prompt: string
   options?: readonly string[]
@@ -204,7 +207,8 @@ function buildChoiceCustomItem(
 
 function buildCustomQuizItem(
   input: CustomQuizQuestionInput,
-  index: number,
+  others: readonly CustomQuizQuestion[],
+  packSlug?: string,
 ): CustomQuizQuestion | null {
   const prompt = input.prompt.trim().slice(0, QUIZ_LIMITS.maxPromptLength)
   if (prompt.length < 4) return null
@@ -212,7 +216,10 @@ function buildCustomQuizItem(
   const explanation = (input.explanation ?? '')
     .trim()
     .slice(0, QUIZ_LIMITS.maxExplanationLength)
-  const id = `cq-${Date.now().toString(36)}-${index + 1}`
+  const id =
+    packSlug !== undefined && input.id !== undefined
+      ? officialItemId(packSlug, input.id)
+      : ownItemId('cq', [prompt, ...(input.options ?? [])], others)
 
   if (input.kind === 'type') {
     const answerText = (input.answerText ?? '')
@@ -230,11 +237,12 @@ function buildCustomQuizItem(
 
 function buildCustomQuizItems(
   questions: readonly CustomQuizQuestionInput[],
+  packSlug?: string,
 ): CustomQuizQuestion[] {
   const built: CustomQuizQuestion[] = []
   for (const input of questions) {
     if (built.length >= QUIZ_LIMITS.maxCollectionQuestions) break
-    const item = buildCustomQuizItem(input, built.length)
+    const item = buildCustomQuizItem(input, built, packSlug)
     if (item !== null) built.push(item)
   }
   return built
@@ -256,7 +264,7 @@ export function addCustomQuizQuestion(
     return fail('content_full')
   }
   if (input.prompt.trim().length < 6) return fail('bad_message')
-  const built = buildCustomQuizItem(input, typed.length)
+  const built = buildCustomQuizItem(input, config.customQuestions)
   if (built === null) return fail('bad_message')
   config.customQuestions = [...config.customQuestions, built]
   switchOn(config, OWN_ITEMS_ID)
@@ -307,7 +315,7 @@ export function loadCustomQuizCollection(
   locale: GamesLocale = 'hr',
   officialPack?: { id: string; slug: string },
 ): QuizCustomOutcome {
-  const built = buildCustomQuizItems(questions)
+  const built = buildCustomQuizItems(questions, officialPack?.slug)
   if (built.length === 0) return fail('bad_message')
   dropAllCollections(config)
   config.customQuestions = built

@@ -125,7 +125,7 @@ function clipKeysFor(room: PublicRoomState): {
   const quiz = room.quiz
   if (quiz === null) return null
   const qId = quiz.question.id
-  const qBase = `${room.code}:${quiz.questionIndex}:${qId}`
+  const qBase = `${room.code}:${quiz.roundKey}:${qId}`
   return { qId, qClipKey: `${qBase}:q`, rClipKey: `${qBase}:r` }
 }
 
@@ -158,6 +158,8 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   let cutOffTimer = 0
   let lastRoom: PublicRoomState | null = null
   let blockedRetryKey = ''
+  /** Clip that is playing or about to play. */
+  let activeClipKey = ''
   const playedClips = new Set<string>()
 
   function clearAudioSrc(el: HTMLAudioElement): void {
@@ -228,6 +230,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
   function stop(): void {
     activeRunId += 1
     blockedRetryKey = ''
+    activeClipKey = ''
     if (pendingTimer !== 0) {
       clearTimer(pendingTimer)
       pendingTimer = 0
@@ -296,6 +299,7 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     delayMs: number,
   ): void {
     stop()
+    activeClipKey = clipKey
     playedClips.add(clipKey)
     const runId = activeRunId
     const launch = (): void => {
@@ -336,6 +340,10 @@ export function createQuizVoicePlayer(opts: QuizVoiceOptions): QuizVoicePlayer {
     const keys = clipKeysFor(room)
     if (quiz === null || keys === null) return
     const { qId, qClipKey, rClipKey } = keys
+
+    // Never talk over another question, also when its topic spin was missed.
+    const isOwnClip = activeClipKey === qClipKey || activeClipKey === rClipKey
+    if (activeClipKey !== '' && !isOwnClip) stop()
 
     if (
       quiz.phase === 'topic_spin' ||

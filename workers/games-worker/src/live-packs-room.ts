@@ -62,7 +62,7 @@ export async function executeLoadOfficialPack(args: {
       latest,
       args.actor,
       found.title,
-      items.map((q) => args.parseQuizItem(q)),
+      items.map((q) => ({ ...args.parseQuizItem(q), id: q.id })),
       args.customOnly,
       officialRef,
     )
@@ -73,6 +73,7 @@ export async function executeLoadOfficialPack(args: {
     args.actor,
     found.title,
     items.map((d) => ({
+      id: d.id,
       statement: d.statement,
       stanceA: d.stanceA,
       stanceB: d.stanceB,
@@ -110,7 +111,14 @@ function livePoolsFor(
   rng: () => number,
 ): LiveRoomPackExtra | undefined {
   if (packs.length === 0 || !roomNeedsLivePacks(room)) return undefined
-  const options = { packIds: roomOfficialPackIds(room), rng }
+  const options = {
+    packIds: roomOfficialPackIds(room),
+    rng,
+    seenIds:
+      room.gameId === 'quiz'
+        ? room.seenQuizQuestionIds
+        : room.seenDebatePromptIds,
+  }
   return room.gameId === 'quiz'
     ? {
         quiz: livePacksToQuizPool(

@@ -235,6 +235,7 @@ export function handleQuizPlayClick(
       | 'buy_hint2'
       | 'skip_shield'
       | 'close_question'
+      | 'skip_question'
       | 'hold_reveal'
       | 'next_question'
       | 'continue_quiz'
@@ -249,6 +250,9 @@ export function handleQuizPlayClick(
           ? (rawPhase as QuizPhase)
           : undefined
       send({ t: 'quiz', action: { kind: 'start_answering', fromPhase } })
+    } else if (kind === 'skip_question') {
+      const roundKey = quizBtn.getAttribute('data-round-key') ?? undefined
+      send({ t: 'quiz', action: { kind, roundKey } })
     } else {
       send({ t: 'quiz', action: { kind } })
     }
@@ -267,6 +271,7 @@ export function handleDebatePlayClick(
     const kind = debateBtn.getAttribute('data-debate') as
       | 'start_round'
       | 'skip_prep'
+      | 'skip_prompt'
       | 'finish_turn'
       | 'buy_hint'
       | 'force_word'
@@ -276,7 +281,12 @@ export function handleDebatePlayClick(
       | 'next_step'
       | 'continue_match'
       | 'finish_game'
-    send({ t: 'debate', action: { kind } })
+    if (kind === 'skip_prompt') {
+      const promptId = debateBtn.getAttribute('data-prompt-id') ?? undefined
+      send({ t: 'debate', action: { kind, promptId } })
+    } else {
+      send({ t: 'debate', action: { kind } })
+    }
     return true
   }
   const overrideBtn = target.closest('[data-override]')

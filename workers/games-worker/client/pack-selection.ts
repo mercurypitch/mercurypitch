@@ -8,7 +8,7 @@
 
 import type { PublicPartyGamePackSummary } from '../../../src/lib/party-game-packs'
 import type { ContentSelection } from '../games/content-sources'
-import { isCollectionOn, officialPackIdsInPlay, OWN_ITEMS_ID, } from '../games/content-sources'
+import { customTopicId, isCollectionOn, officialPackIdsInPlay, officialTopicId, OWN_ITEMS_ID, } from '../games/content-sources'
 import { debateContentForPack } from '../games/debate/content-packs'
 import { builtInPromptCounts, builtInPrompts, } from '../games/debate/prompt-pool'
 import { quizTopicsForPack } from '../games/quiz/content-packs'
@@ -26,7 +26,7 @@ export type LobbyRoom = Pick<
 
 export type PublishedPack = Pick<
   PublicPartyGamePackSummary,
-  'id' | 'title' | 'itemCount'
+  'id' | 'slug' | 'title' | 'itemCount'
 >
 
 /** One thing the host can switch on or off. */
@@ -35,6 +35,8 @@ export interface ContentRow {
   key: string
   kind: 'topic' | 'official' | 'collection' | 'own'
   id: string
+  /** Topic id its items are drawn and remembered under. */
+  topicId: string
   title: string
   count: number
   on: boolean
@@ -94,6 +96,7 @@ function topicRowsOf(room: LobbyRoom): ContentRow[] {
       key: `topic:${t.id}`,
       kind: 'topic',
       id: t.id,
+      topicId: t.id,
       title: t.title,
       count: counts[t.id] ?? 0,
       on:
@@ -114,6 +117,7 @@ function ownRowsOf(room: LobbyRoom): ContentRow[] {
       key: `own:${c.id}`,
       kind: 'collection',
       id: c.id,
+      topicId: customTopicId(c.id),
       title: c.title,
       count: c.itemCount,
       on: isCollectionOn(selection, c.id),
@@ -127,6 +131,7 @@ function ownRowsOf(room: LobbyRoom): ContentRow[] {
       key: `own:${OWN_ITEMS_ID}`,
       kind: 'own',
       id: OWN_ITEMS_ID,
+      topicId: customTopicId(),
       title: olderPack || ownItemsTitle(room.gameId, room.locale),
       count: typedCount,
       on: isCollectionOn(selection, OWN_ITEMS_ID),
@@ -152,6 +157,7 @@ export function lobbyContentOf(
         key: `pack:${p.id}`,
         kind: 'official',
         id: p.id,
+        topicId: officialTopicId(p.slug),
         title: p.title,
         count: p.itemCount,
         on: inPlay === null || inPlay.indexOf(p.id) !== -1,
@@ -177,6 +183,19 @@ function rowsOf(content: LobbyContent): ContentRow[] {
 
 export function countSelected(content: LobbyContent): number {
   return rowsOf(content).filter((r) => r.on).length + content.unseenPacks
+}
+
+/** Items in play that the room has already played, from its count per topic id. */
+export function countPlayed(
+  content: LobbyContent,
+  seenBySource: Record<string, number>,
+): number {
+  return rowsOf(content)
+    .filter((r) => r.on)
+    .reduce(
+      (sum, r) => sum + Math.min(seenBySource[r.topicId] ?? 0, r.count),
+      0,
+    )
 }
 
 export function isEverythingOn(content: LobbyContent): boolean {

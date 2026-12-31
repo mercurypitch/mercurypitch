@@ -24,7 +24,9 @@ import { fetchLiveGamePacks, fetchLiveGamePacksResult } from './live-packs'
 import { executeLoadOfficialPack, executeStartGame } from './live-packs-room'
 import type { GamesClientMessage, GamesErrorCode, GamesServerMessage, } from './protocol'
 import type { GameRoomState, RoomActor, RoomOutcome, RoomPresence, } from './room-core'
-import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, putRoomCustomDebateCollection, putRoomCustomQuizCollection, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import { activeRoomAlarmAt, addRoomCustomPrompt, addRoomCustomQuizQuestion, clearRoomCustomDebateCollection, clearRoomCustomQuizCollection, createGameRoomState, endRoom, handleDebateAction, handleQuizAction, handleRoomPresenceChange, isPlayableGame, joinPlayer, loadRoomCustomDebateCollection, loadRoomCustomQuizCollection, makePlayerHost, playAgainRoom, putRoomCustomDebateCollection, putRoomCustomQuizCollection, removeRoomCustomPrompt, removeRoomCustomQuizQuestion, renamePlayer, resetSeenHistory, selectGame, setRoomLocale, setRoomPlayerFlavor, setRoomPlayerTeam, setRoomTheme, startRoomGame, tickRoomTimer, toggleRoomScoreboard, toRecipientState, touchRoom, updateDebateConfig, updateQuizConfig, } from './room-core'
+import type { StoredRoom } from './room-freshness'
+import { reviveRoom } from './room-freshness'
 
 const STATE_KEY = 'game_room'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
@@ -35,6 +37,8 @@ const MAX_MESSAGES = 45
 const MESSAGE_WINDOW_MS = 10_000
 const MAX_REACTIONS = 12
 const REACTION_WINDOW_MS = 5_000
+/** Fits `live:<slug>:<item id>`, the longest id an item can have. */
+const MAX_ITEM_ID_LENGTH = 160
 
 type Attachment =
   | { role: 'pending' }
@@ -85,7 +89,8 @@ export class GameRoom extends DurableObject<GamesEnv> {
       new WebSocketRequestResponsePair('ping', 'pong'),
     )
     void this.ctx.blockConcurrencyWhile(async () => {
-      this.room = (await this.ctx.storage.get<GameRoomState>(STATE_KEY)) ?? null
+      const stored = await this.ctx.storage.get<StoredRoom>(STATE_KEY)
+      this.room = stored === undefined ? null : reviveRoom(stored)
     })
   }
 
@@ -536,7 +541,11 @@ export class GameRoom extends DurableObject<GamesEnv> {
           msg.collectionId === undefined ? undefined : collectionIdOf(msg),
         )
       case 'removeCustomPrompt':
-        return removeRoomCustomPrompt(room, actor, text(msg.promptId, 64))
+        return removeRoomCustomPrompt(
+          room,
+          actor,
+          text(msg.promptId, MAX_ITEM_ID_LENGTH),
+        )
       case 'configQuiz':
         return updateQuizConfig(room, actor, msg.patch ?? {})
       case 'addCustomQuizQuestion':
@@ -576,7 +585,7 @@ export class GameRoom extends DurableObject<GamesEnv> {
         return removeRoomCustomQuizQuestion(
           room,
           actor,
-          text(msg.questionId, 64),
+          text(msg.questionId, MAX_ITEM_ID_LENGTH),
         )
       case 'startGame':
         return startRoomGame(room, actor, online, Math.random, now)
@@ -590,6 +599,8 @@ export class GameRoom extends DurableObject<GamesEnv> {
           actor,
           typeof msg.open === 'boolean' ? msg.open : undefined,
         )
+      case 'reset_seen_history':
+        return resetSeenHistory(room, actor)
       case 'playAgain':
         return playAgainRoom(room, actor)
       case 'end':

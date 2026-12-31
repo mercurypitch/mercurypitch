@@ -132,6 +132,9 @@ export const DEFAULT_DEBATE_CONFIG: DebateConfig = {
   collectionTitle: '',
 }
 
+/** Thinking time before the first speech of a round. */
+export const DEBATE_PREP_MS = 15_000
+
 export const DEBATE_SHOP_COSTS = {
   extraHint: 1,
   forceWord: 2,
@@ -272,6 +275,7 @@ export interface PublicDebateView {
   personaMode: PersonaMode
   personasRevealed: boolean
   topicName: string
+  promptId: string
   statement: string
   sideA: PublicDebater
   sideB: PublicDebater
