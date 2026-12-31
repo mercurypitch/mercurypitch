@@ -337,6 +337,19 @@ describe('AdminGamesPage', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
     expect(dirtyStates[dirtyStates.length - 1]).toBe(false)
 
+    // Modified arrow keys (e.g. Alt+Left browser Back) must pass through untouched
+    hrRadio.focus()
+    const altLeft = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    hrRadio.dispatchEvent(altLeft)
+    expect(altLeft.defaultPrevented).toBe(false)
+    expect(hrRadio).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
+
     // ArrowRight switches locale to EN, moves focus, and marks dirty
     hrRadio.focus()
     await fireEvent.keyDown(hrRadio, { key: 'ArrowRight' })
@@ -400,7 +413,15 @@ describe('AdminGamesPage', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await screen.findByText(/Saved "Zagreb Trivia 2"/)
 
-    // Short title clears the stale green banner, sets aria attributes, and focuses title
+    // Short title clears the stale green banner, sets aria attributes, focuses title,
+    // and respects prefers-reduced-motion when scrolling into view
+    const scrollIntoViewMock = vi.fn()
+    titleInput.scrollIntoView = scrollIntoViewMock
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true }) as unknown as MediaQueryList),
+    )
+
     await fireEvent.input(titleInput, { target: { value: 'A' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(
@@ -415,6 +436,10 @@ describe('AdminGamesPage', () => {
     )
     await Promise.resolve()
     expect(document.activeElement).toBe(titleInput)
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({
+      block: 'nearest',
+      behavior: 'auto',
+    })
   })
 
   it('supports optional LineForm drawers and estimate range validation with field error binding', async () => {

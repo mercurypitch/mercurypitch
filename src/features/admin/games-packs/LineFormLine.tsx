@@ -34,12 +34,23 @@ export function syncAllTextareas(root: ParentNode | undefined): void {
   }
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 export function focusFieldById(id: string): void {
   const el = document.getElementById(id)
   if (el === null) return
   if (typeof el.scrollIntoView === 'function') {
     el.focus({ preventScroll: true })
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    el.scrollIntoView({
+      block: 'nearest',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
     return
   }
   el.focus()
@@ -51,6 +62,7 @@ export function handleRadioKeyDown<T extends string>(
   current: T,
   onSelect: (next: T) => void,
 ): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
   const idx = values.indexOf(current)
   if (idx === -1) return
   let nextIdx = -1
