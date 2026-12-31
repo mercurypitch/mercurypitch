@@ -80,7 +80,8 @@ export const IT: BannedList = [
   'giocator*',
   'giocatric*',
   'musicist*',
-  'batterist*',
+  // Behind `da` no article stands: `un orecchio da batterista` is anybody's.
+  { entry: 'batterist*', unless: ['da batterista'] },
   'principiant*',
   'professionist*',
   'espert*',
@@ -408,7 +409,8 @@ export const IT: BannedList = [
   '1°',
   '2°',
   '3°',
-  'fra',
+  // `Fra` is a friar's title too, and the name of a song.
+  { entry: 'fra', unless: ['Fra Martino'] },
   'od',
   'ecc',
 ]

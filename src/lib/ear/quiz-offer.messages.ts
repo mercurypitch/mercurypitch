@@ -24,4 +24,16 @@ const EN = {
   close: 'Close the Ear Quiz offer',
 } as const
 
-export const QUIZ_OFFER = /* @__PURE__ */ defineCopy('i18n:ear-quiz-offer', EN)
+export type QuizOfferMessages = typeof EN
+
+export const QUIZ_OFFER = /* @__PURE__ */ defineCopy(
+  'i18n:ear-quiz-offer',
+  EN,
+  {
+    es: () => import('./quiz-offer.messages.es'),
+    de: () => import('./quiz-offer.messages.de'),
+    fr: () => import('./quiz-offer.messages.fr'),
+    it: () => import('./quiz-offer.messages.it'),
+    hr: () => import('./quiz-offer.messages.hr'),
+  },
+)

@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog('i18n:mic-feedback.hr', {
   openMicSettings: 'Postavke mikrofona',
 
   // ── The check, from a Run button ──
-  calibrateNeedsMic: 'Uključi mikrofon, pa podesi\u00a0osjetljivost.',
+  calibrateNeedsMic: 'Uključi mikrofon pa podesi\u00a0osjetljivost.',
   calibrating: 'Mikrofon mjeri buku. Trenutak\u00a0tišine…',
   calibrated: select({
     quiet: 'Osjetljivost mikrofona: „Tiho” (pozadinska\u00a0buka).',

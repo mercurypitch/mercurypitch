@@ -42,8 +42,9 @@ const EN = {
   soundless: "This browser cannot make the quiz's sounds. Try another one.",
   getsHarder: 'It gets harder until you miss. Everybody does.',
   // In the drawing on the first screen, whose two tones close in on each
-  // other.
-  apart: 'One piano step',
+  // other. Here and below a half is a text of its own: people say it in words
+  // (`medio semitono`), and the other parts as a fraction.
+  apart: select({ whole: 'One piano step', half: '1/2 of a piano step' }),
   apartBy: plural({ other: '1/{n} of a piano step' }),
   roundsTitle: 'Three rounds',
   // The rounds' names, and what each asks.
@@ -113,6 +114,7 @@ const EN = {
     exact: 'By one piano step: one key to the next.',
     one: 'By about one piano step.',
     two: 'By about two piano steps.',
+    half: 'By about 1/2 of a piano step.',
   }),
   higherByPart: plural({ other: 'By about 1/{n} of a piano step.' }),
   clickCame: select({
@@ -160,10 +162,12 @@ const EN = {
   pitchYou: plural({ other: 'You hear gaps down to 1/{n} of a piano step' }),
   pitchThey: plural({ other: 'Hears gaps down to 1/{n} of a piano step' }),
   pitchWideYou: select({
+    half: 'You hear gaps down to 1/2 of a piano step',
     whole: 'You hear gaps of about one piano step',
     wider: 'You hear gaps wider than a piano step',
   }),
   pitchWideThey: select({
+    half: 'Hears gaps down to 1/2 of a piano step',
     whole: 'Hears gaps of about one piano step',
     wider: 'Hears gaps wider than a piano step',
   }),
@@ -311,4 +315,12 @@ const EN = {
   cardAsk: 'How sharp is yours?',
 } as const
 
-export const EAR_QUIZ = /* @__PURE__ */ defineCopy('i18n:ear-quiz', EN)
+export type EarQuizMessages = typeof EN
+
+export const EAR_QUIZ = /* @__PURE__ */ defineCopy('i18n:ear-quiz', EN, {
+  es: () => import('./ear-quiz.messages.es'),
+  de: () => import('./ear-quiz.messages.de'),
+  fr: () => import('./ear-quiz.messages.fr'),
+  it: () => import('./ear-quiz.messages.it'),
+  hr: () => import('./ear-quiz.messages.hr'),
+})

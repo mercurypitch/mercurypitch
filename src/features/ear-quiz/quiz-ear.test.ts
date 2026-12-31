@@ -150,7 +150,7 @@ describe('what a reading is like', () => {
       'wider',
       'whole',
       'whole',
-      2,
+      'half',
       3,
       8,
       17,

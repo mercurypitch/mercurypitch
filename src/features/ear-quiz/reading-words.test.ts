@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { RoundId } from '@/lib/ear/quiz-rounds'
+import { MESSAGES as DE } from './ear-quiz.messages.de'
+import { MESSAGES as ES } from './ear-quiz.messages.es'
+import { MESSAGES as FR } from './ear-quiz.messages.fr'
+import { MESSAGES as HR } from './ear-quiz.messages.hr'
+import { MESSAGES as IT } from './ear-quiz.messages.it'
 import { bandWords, likeWords, readingWords, shareWords, valueWords, } from './reading-words'
 
 const EAR = { cents: 12, ms: 18, notes: 6 }
@@ -97,6 +104,56 @@ describe('the words of a reading', () => {
       'You have yet to catch a three-note tune',
     )
   })
+})
+
+describe('the songs of a translation', () => {
+  /** A glossary's table of them: the notes, the title, each note as sung. */
+  const written = (language: string): string[][] =>
+    readFileSync(
+      resolve(__dirname, `../../../docs/i18n/glossary-${language}.md`),
+      'utf8',
+    )
+      .split('\n### 4.7 The Ear Quiz\n')[1]
+      .split('\n')
+      .flatMap((line) => {
+        const row = /^\| (\d) +\| `([^`]+)`[^|]*\| ([^|]+) \|$/u.exec(line)
+        return row === null ? [] : [row.slice(1).map((cell) => cell.trim())]
+      })
+  const title = (song: string): string =>
+    song
+      .replace(/[«»„“”]/gu, '')
+      .replace(/\u00a0/gu, ' ')
+      .trim()
+
+  it.each(Object.entries({ es: ES, de: DE, fr: FR, it: IT, hr: HR }))(
+    'have as many notes as they stand for, in %s',
+    (language, { song }) => {
+      const rows = written(language)
+      expect(rows.map(([notes, name]) => [notes, title(name)])).toEqual(
+        Object.entries(song.cases).map(([notes, name]) => [notes, title(name)]),
+      )
+      for (const [notes, name, sung] of rows) {
+        expect(sung.split(' '), name).toHaveLength(Number(notes))
+      }
+    },
+  )
+})
+
+describe('half of a piano step, in a translation', () => {
+  // `medio semitono` and `ein halber Halbton`, not "1/2 de semitono", in every
+  // sentence that says how far apart two tones are.
+  it.each(Object.entries({ es: ES, de: DE, fr: FR, it: IT, hr: HR }))(
+    'is said in words, in %s',
+    (_, words) => {
+      const half = [
+        words.higherBy.cases.half,
+        words.pitchWideYou.cases.half,
+        words.pitchWideThey.cases.half,
+      ]
+      for (const text of half) expect(text).not.toMatch(/\d/u)
+      expect(new Set(half).size).toBe(half.length)
+    },
+  )
 })
 
 describe('the words that go with the card', () => {

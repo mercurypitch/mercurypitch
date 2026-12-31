@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:stale-build.hr', {
   ready: 'Dostupna je nova verzija aplikacije Mercury\u00a0Pitch',
   updating: 'Ažuriranje na najnoviju\u00a0verziju…',
   notStuck:
-    'Ova stranica radi na verziji koju je poslužitelj već zamijenio, a automatsko ažuriranje nije uspjelo. Učitaj je ponovo da dobiješ najnoviju\u00a0verziju.',
+    'Ova stranica radi na verziji koju je poslužitelj već zamijenio, a automatsko ažuriranje nije uspjelo. Učitaj stranicu ponovo da dobiješ najnoviju\u00a0verziju.',
 
   // ── A part did not load ──
   reload: 'Učitaj ponovo',

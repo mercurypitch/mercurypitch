@@ -39,4 +39,10 @@ const EN = {
 
 export type LitTuneMessages = typeof EN
 
-export const LIT_TUNE = /* @__PURE__ */ defineCopy('i18n:ear-lit-tune', EN)
+export const LIT_TUNE = /* @__PURE__ */ defineCopy('i18n:ear-lit-tune', EN, {
+  es: () => import('./lit-tune.messages.es'),
+  de: () => import('./lit-tune.messages.de'),
+  fr: () => import('./lit-tune.messages.fr'),
+  it: () => import('./lit-tune.messages.it'),
+  hr: () => import('./lit-tune.messages.hr'),
+})
