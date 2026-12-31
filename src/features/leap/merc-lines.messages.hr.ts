@@ -46,6 +46,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.hr', {
 
   // ── At the result (said aloud) ──
   allLanded: 'Svaki skok je uspio. Kad ti ide lako, probaj sljedeću razinu.',
+  allLandedLast: 'Svaki skok je uspio.',
   mostLanded: 'Dobar krug. Dodirni skok na popisu da ga opet čuješ.',
   someLanded: 'Prije svakog skoka pusti si njegovu pjesmu u glavi.',
   noneLearning:

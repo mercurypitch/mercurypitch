@@ -501,7 +501,7 @@ export function useHomeNoteController(
       setResultLevel(levelName)
       setChip(null)
       // The run is over and the mic closed: Merc says the result aloud.
-      say(resultMoment(shown, kept), undefined, true)
+      say(resultMoment(shown, kept, runLevel), undefined, true)
     })
     if (kept.kept && shown.found * 2 >= shown.rounds) {
       haptics.success()

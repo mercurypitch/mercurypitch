@@ -49,6 +49,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.hr', {
   // ── At the result (said aloud) ──
   allHarmony:
     'Svaka fraza je skladna. Kad ti ide lako, probaj sljedeću razinu.',
+  allHarmonyLast: 'Svaka fraza je skladna.',
   mostHarmony: 'Dobar krug. Dodirni frazu da je čuješ dvoglasno.',
   someHarmony: 'Poslušaj moj ton, nađi tercu od njega, pa tek onda pjevaj.',
   noneLearning:

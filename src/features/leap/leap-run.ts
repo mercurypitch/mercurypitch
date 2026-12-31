@@ -16,6 +16,7 @@ import { EXERCISE_LEAP_CLIFFS } from '@/lib/domain/exercise-contracts'
 import { formatFixed } from '@/lib/i18n/format'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { isLastLevel } from '@/stores/exercise-level'
 import { recordLeapBest } from '@/stores/leap-store'
 import { LEAP } from './leap.messages'
 import type { RoundOutcome } from './leap-machine'
@@ -173,10 +174,16 @@ export function keepLeapRun(
 }
 
 /** What Merc says over the result. */
-export function resultMoment(summary: LeapSummary, kept: KeptRun): LeapMoment {
+export function resultMoment(
+  summary: LeapSummary,
+  kept: KeptRun,
+  level: ExerciseLevel,
+): LeapMoment {
   if (!kept.kept) return 'silentRun'
   if (kept.improved) return 'newBest'
-  if (summary.landed === summary.rounds) return 'resultAll'
+  if (summary.landed === summary.rounds) {
+    return isLastLevel(level) ? 'resultAllLast' : 'resultAll'
+  }
   if (summary.landed === 0) return 'resultNone'
   return summary.landed * 2 >= summary.rounds ? 'resultMost' : 'resultSome'
 }

@@ -515,7 +515,7 @@ export function useHarmonyController(
       setTask(null)
       setAnswering(null)
       // The run is over and the mic closed: Merc says the result aloud.
-      say(resultMoment(shown, kept), undefined, true)
+      say(resultMoment(shown, kept, runLevel), undefined, true)
     })
     if (kept.kept && shown.inHarmony * 2 >= shown.lines) {
       haptics.success()

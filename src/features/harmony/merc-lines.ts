@@ -45,6 +45,7 @@ export type HarmonyMoment =
   | 'missedOver'
   | 'missedSilent'
   | 'resultAll'
+  | 'resultAllLast'
   | 'resultMost'
   | 'resultSome'
   | 'resultNone'
@@ -119,6 +120,10 @@ function harmonyLines(
       line('silent-line', () => HARMONY_MERC.silentLine(way(), PAIR)),
     ],
     resultAll: [line('all-harmony', () => HARMONY_MERC.allHarmony)],
+    // At the last level there is no next one to try.
+    resultAllLast: [
+      line('all-harmony-last', () => HARMONY_MERC.allHarmonyLast),
+    ],
     resultMost: [line('most-harmony', () => HARMONY_MERC.mostHarmony)],
     resultSome: [line('some-harmony', () => HARMONY_MERC.someHarmony)],
     resultNone: [line('none-learning', () => HARMONY_MERC.noneLearning)],

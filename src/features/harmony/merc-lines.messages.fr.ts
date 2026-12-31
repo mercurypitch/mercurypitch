@@ -62,6 +62,7 @@ export const MESSAGES = registerCatalog('i18n:harmony-merc.fr', {
   // ── At the result (said aloud) ──
   allHarmony:
     'Chaque phrase en harmonie. Quand ça te paraît facile, essaie le niveau\u00a0suivant.',
+  allHarmonyLast: 'Chaque phrase en harmonie.',
   mostHarmony:
     'Une bonne séance. Appuie sur une phrase pour l’entendre à deux\u00a0voix.',
   someHarmony: 'Écoute ma note, puis trouve sa tierce avant de\u00a0chanter.',

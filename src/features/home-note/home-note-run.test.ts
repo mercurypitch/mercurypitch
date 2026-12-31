@@ -108,9 +108,9 @@ describe('a finished Home note run', () => {
       improved: false,
     })
     expect(recorded.calls).toEqual([])
-    expect(resultMoment(summary, { kept: false, improved: false })).toBe(
-      'silentRun',
-    )
+    expect(
+      resultMoment(summary, { kept: false, improved: false }, 'learning'),
+    ).toBe('silentRun')
   })
 
   it('says a new best only when it beats one the level had', () => {
@@ -119,7 +119,7 @@ describe('a finished Home note run', () => {
     const better = summarizeRun([found(60, 2, 0), found(62, 1, 0)])
     const kept = keepHomeNoteRun('learning', better)
     expect(kept.improved).toBe(true)
-    expect(resultMoment(better, kept)).toBe('newBest')
+    expect(resultMoment(better, kept, 'learning')).toBe('newBest')
     // Another level's best is its own.
     expect(homeNoteBest('professional')).toBeNull()
   })
@@ -127,13 +127,15 @@ describe('a finished Home note run', () => {
   it("picks Merc's result line from how many keys were found", () => {
     const kept = { kept: true, improved: false }
     const all = summarizeRun([found(60, 1, 0), found(62, 1, 0)])
-    expect(resultMoment(all, kept)).toBe('resultAll')
+    expect(resultMoment(all, kept, 'singer')).toBe('resultAll')
+    // The last level has no next one to try.
+    expect(resultMoment(all, kept, 'professional')).toBe('resultAllLast')
     const most = summarizeRun([found(60, 1, 0), missed(62)])
-    expect(resultMoment(most, kept)).toBe('resultMost')
+    expect(resultMoment(most, kept, 'singer')).toBe('resultMost')
     const some = summarizeRun([found(60, 1, 0), missed(62), missed(64)])
-    expect(resultMoment(some, kept)).toBe('resultSome')
+    expect(resultMoment(some, kept, 'singer')).toBe('resultSome')
     const none = summarizeRun([missed(60), missed(62)])
-    expect(resultMoment(none, kept)).toBe('resultNone')
+    expect(resultMoment(none, kept, 'singer')).toBe('resultNone')
   })
 
   it('calls a landing quick only on the first hearing, inside 1.2 s', () => {

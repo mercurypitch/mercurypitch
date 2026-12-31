@@ -193,10 +193,10 @@ describe('the premium assets there are to fold', () => {
     // Each Ear room's opening and result lines, and the opening lines of
     // Echo, Long note, Lip roll and Ng slides.
     const spoken = {
-      'home-note': 9,
+      'home-note': 10,
       'first-note': 9,
-      leap: 9,
-      harmony: 11,
+      leap: 10,
+      harmony: 12,
       echo: 4,
       'long-note': 5,
       'lip-roll': 4,

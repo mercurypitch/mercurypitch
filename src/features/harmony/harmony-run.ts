@@ -16,6 +16,7 @@ import { EXERCISE_HARMONY_LAKE } from '@/lib/domain/exercise-contracts'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { isLastLevel } from '@/stores/exercise-level'
 import { recordHarmonyBest } from '@/stores/harmony-store'
 import { HARMONY } from './harmony.messages'
 import type { HarmonyLine } from './harmony-line'
@@ -167,10 +168,13 @@ export function keepHarmonyRun(
 export function resultMoment(
   summary: HarmonySummary,
   kept: KeptRun,
+  level: ExerciseLevel,
 ): HarmonyMoment {
   if (!kept.kept) return 'silentRun'
   if (kept.improved) return 'newBest'
-  if (summary.inHarmony === summary.lines) return 'resultAll'
+  if (summary.inHarmony === summary.lines) {
+    return isLastLevel(level) ? 'resultAllLast' : 'resultAll'
+  }
   if (summary.notesLanded === 0) return 'resultNone'
   return summary.inHarmony * 2 >= summary.lines ? 'resultMost' : 'resultSome'
 }

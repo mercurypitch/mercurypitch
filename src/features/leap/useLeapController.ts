@@ -497,7 +497,7 @@ export function useLeapController(
       setLamp(null)
       setAnswering(false)
       // The run is over and the mic closed: Merc says the result aloud.
-      say(resultMoment(shown, kept), undefined, true)
+      say(resultMoment(shown, kept, runLevel), undefined, true)
     })
     if (kept.kept && shown.landed * 2 >= shown.rounds) {
       haptics.success()

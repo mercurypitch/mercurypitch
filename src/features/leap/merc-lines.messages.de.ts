@@ -53,6 +53,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.de', {
   // ── At the result (said aloud) ──
   allLanded:
     'Jeder Sprung getroffen. Wenn es dir leichtfällt, probier das nächste Level.',
+  allLandedLast: 'Jeder Sprung getroffen.',
   mostLanded:
     'Eine gute Runde. Tippe unten auf einen Sprung, um ihn noch mal zu hören.',
   someLanded: 'Hör bei jedem Sprung den Song dazu im Kopf, bevor du springst.',

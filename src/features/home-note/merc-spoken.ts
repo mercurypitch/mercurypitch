@@ -16,6 +16,7 @@
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import allHome from './voice/merc-says-all-home.mp3'
+import allHomeLast from './voice/merc-says-all-home-last.mp3'
 import bestNew from './voice/merc-says-best-new.mp3'
 import introFeels from './voice/merc-says-intro-feels.mp3'
 import introKaraoke from './voice/merc-says-intro-karaoke.mp3'
@@ -31,6 +32,7 @@ export const HOME_SPOKEN: SpokenLines = {
   'intro-karaoke': introKaraoke,
   'match-after': matchAfter,
   'all-home': allHome,
+  'all-home-last': allHomeLast,
   'most-home': mostHome,
   'some-home': someHome,
   'none-learning': noneLearning,

@@ -29,6 +29,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.hr', {
   // ── At the result (said aloud) ──
   allHome:
     'Dom je pronađen u svakom tonalitetu. Kad ti ide lako, probaj sljedeću razinu.',
+  allHomeLast: 'Dom je pronađen u svakom tonalitetu.',
   mostHome:
     'Dobar krug. Sljedeći put pjevuši uz akorde: dom je ton na koji se oslanjaju.',
   someHome: 'Što više tonaliteta čuješ, to je lakše naći domaći ton.',
