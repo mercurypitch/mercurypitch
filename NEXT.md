@@ -11274,3 +11274,15 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
 ## 31 Dec 06:36 UTC: proofs of the Croatian release change
 - Builds of 427ca2a13 in `croatian-release/g2/out/bundles/{all,nocloud}`: every check passed; no Cloud word in the one without Cloud; the eight mistakes caught, 0 missed. First start at 390, 360, 320 px and choosing Hrvatski: looked at, whole. The app's text holes left: @@LOOK@@ (bench, drill, report, Echo's demo still running), @@SHOTS@@ (store pictures running: `store-shots/out/hr-release`), @@SIDE@@ (walk running).
 - **One tree with all six languages**: `/home/user/wt/six`, detached, **943e421fda106be79fc9e18ec5315031e8f8a8b1** (`refs/keep/six-languages`) = the Croatian release change + German's (conflicts settled with `release-stack/settle-six.py <tree>`); 149 of 149 language tests. For ONE test APK with everything, on the owner's word only: re-parent on main, push as `feat/native-v1-six-languages`, dispatch with contents=store, api-target=dev.
+
+## 31 Dec 06:43 UTC: store pictures and last look of the Croatian are done
+- The 46 store pictures (`store-shots/out/hr-release`) looked at: whole. The last look (bench, drill, report, Echo's demo at 390 and 320 px) looked at: whole. In `croatian-release/PR-BODY.md` only @@SIDE@@ is left.
+- **Sideways walk** (tags `-side`, `-side2`): part1, part3, ear2 looked at (one picture of every screen that differs, picked with `bin/distinct.py <list> 6 <folder>`, sheets with `bin/sheet-of.py <out> 6 404 200 $(cat <list>)`, at most 46 a sheet) and read by the probe: whole. The rest is still running. Leave out share's drawn cards (the same as upright).
+- A store build of the six-language tree runs into `croatian-release/six/`.
+
+## 31 Dec 06:47 UTC: #1870 is merged, the Croatian release change is #1871, a draft
+- **#1870 merged** as `6a6f89c03b7d38b099696e1a3760fd96952d7eca` (14 success, 7 skipped, 0 threads; same tree as tested). Worktree, branch and builds removed (`refs/keep/small-finds-4-merged`).
+- **Croatian release change = #1871** (https://github.com/mercurypitch/mercurypitch/pull/1871), a DRAFT, head **e01bac2209985a9d05bee5638c5f11c769a1871d** on that main, subscribed, `wait-checks` runs. Its live text is `croatian-release/PR-BODY-open.md`; `PR-BODY.md` has one hole, @@SIDE@@ (the sideways walk, still running). It waits for the owner's reading and the nine words.
+- **Six languages in one tree**: `/home/user/wt/six`, `refs/keep/six-languages` = e68965b4d on #1871's head; its store build passed every check (es, de, fr, it, hr: 222 surfaces each). On the owner's yes: push it as `feat/native-v1-six-languages` and dispatch (contents=store, api-target=dev).
+- The Croatian checklist page's 14 pictures are made and looked at (`checklist-hr/page/pictures`); missing: the APK link and the sentence @@HOLDS@@.
+- Seen in passing, every language, by design so far: under the Legend's foot the list shines through faintly behind the outlined second button.
