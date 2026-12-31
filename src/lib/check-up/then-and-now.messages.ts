@@ -145,6 +145,12 @@ const BUDGETS = {
 export const THEN_AND_NOW = /* @__PURE__ */ defineCopy(
   'i18n:then-and-now',
   EN,
-  {},
+  {
+    es: () => import('./then-and-now.messages.es'),
+    de: () => import('./then-and-now.messages.de'),
+    fr: () => import('./then-and-now.messages.fr'),
+    it: () => import('./then-and-now.messages.it'),
+    hr: () => import('./then-and-now.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

@@ -59,6 +59,12 @@ const BUDGETS = {
 export const MIRROR_ACCOUNT = /* @__PURE__ */ defineCopy(
   'i18n:mirror-account',
   EN,
-  {},
+  {
+    es: () => import('./mirror-account.messages.es'),
+    de: () => import('./mirror-account.messages.de'),
+    fr: () => import('./mirror-account.messages.fr'),
+    it: () => import('./mirror-account.messages.it'),
+    hr: () => import('./mirror-account.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

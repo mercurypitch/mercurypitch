@@ -118,8 +118,10 @@ export type MirrorStartMessages = typeof EN
  * in the device's own font: here Inter.
  *
  *   headline, lit   a title on two lines, 600 at 32 px (14.7 px a character).
- *                   The two together, `{lit}` counted as written. A third
- *                   line pushes the button under it down by 33 px
+ *                   The two together, `{lit}` counted as written: Italian's
+ *                   "ha la tua estensione?" is 21 and what stands before it
+ *                   24, Croatian's are 18 and 27. A third line pushes the
+ *                   button under it down by 33 px
  *   start,          a button on one line, 600 at 17 px (8.3 px)
  *   meetYours
  *   howItWorks      small over the overview's title, 400 at 13.6 px in
@@ -134,8 +136,8 @@ export type MirrorStartMessages = typeof EN
  * wraps.
  */
 const BUDGETS = {
-  headline: 26,
-  lit: 19,
+  headline: 27,
+  lit: 21,
   start: 30,
   meetYours: 30,
   howItWorks: 34,
@@ -148,6 +150,12 @@ const BUDGETS = {
 export const MIRROR_START = /* @__PURE__ */ defineCopy(
   'i18n:mirror-start',
   EN,
-  {},
+  {
+    es: () => import('./mirror-start.messages.es'),
+    de: () => import('./mirror-start.messages.de'),
+    fr: () => import('./mirror-start.messages.fr'),
+    it: () => import('./mirror-start.messages.it'),
+    hr: () => import('./mirror-start.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

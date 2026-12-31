@@ -29,6 +29,12 @@ const BUDGETS = { weekly: 35 } as const
 export const CHECK_UP_NAME = /* @__PURE__ */ defineCopy(
   'i18n:check-up-name',
   EN,
-  {},
+  {
+    es: () => import('./check-up-name.messages.es'),
+    de: () => import('./check-up-name.messages.de'),
+    fr: () => import('./check-up-name.messages.fr'),
+    it: () => import('./check-up-name.messages.it'),
+    hr: () => import('./check-up-name.messages.hr'),
+  },
   { budgets: BUDGETS },
 )

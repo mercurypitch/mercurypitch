@@ -161,6 +161,12 @@ const BUDGETS = {
 export const MIRROR_RUN = /* @__PURE__ */ defineCopy(
   'i18n:mirror-run',
   EN,
-  {},
+  {
+    es: () => import('./mirror-run.messages.es'),
+    de: () => import('./mirror-run.messages.de'),
+    fr: () => import('./mirror-run.messages.fr'),
+    it: () => import('./mirror-run.messages.it'),
+    hr: () => import('./mirror-run.messages.hr'),
+  },
   { budgets: BUDGETS },
 )
