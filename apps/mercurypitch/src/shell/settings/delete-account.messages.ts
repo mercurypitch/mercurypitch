@@ -118,6 +118,7 @@ export const DELETE_ACCOUNT_COPY = /* @__PURE__ */ defineCopy(
     de: () => import('./delete-account.messages.de'),
     fr: () => import('./delete-account.messages.fr'),
     it: () => import('./delete-account.messages.it'),
+    hr: () => import('./delete-account.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -35,4 +35,5 @@ export const LANGUAGE = /* @__PURE__ */ defineCopy('i18n:language', EN, {
   de: () => import('./language.messages.de'),
   fr: () => import('./language.messages.fr'),
   it: () => import('./language.messages.it'),
+  hr: () => import('./language.messages.hr'),
 })

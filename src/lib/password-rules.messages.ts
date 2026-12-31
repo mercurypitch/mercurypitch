@@ -41,6 +41,7 @@ export const PASSWORD_RULES = /* @__PURE__ */ defineCopy(
     de: () => import('./password-rules.messages.de'),
     fr: () => import('./password-rules.messages.fr'),
     it: () => import('./password-rules.messages.it'),
+    hr: () => import('./password-rules.messages.hr'),
   },
   { budgets: BUDGETS },
 )

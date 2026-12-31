@@ -20,4 +20,5 @@ export const SINGER_MORE = /* @__PURE__ */ defineCopy('i18n:singer-more', EN, {
   de: () => import('./singer-more.messages.de'),
   fr: () => import('./singer-more.messages.fr'),
   it: () => import('./singer-more.messages.it'),
+  hr: () => import('./singer-more.messages.hr'),
 })

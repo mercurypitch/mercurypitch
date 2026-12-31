@@ -39,4 +39,5 @@ export const KEEP_CLOUD = /* @__PURE__ */ defineCopy('i18n:keep-cloud', EN, {
   de: () => import('./keep.cloud.messages.de'),
   fr: () => import('./keep.cloud.messages.fr'),
   it: () => import('./keep.cloud.messages.it'),
+  hr: () => import('./keep.cloud.messages.hr'),
 })

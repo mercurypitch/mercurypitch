@@ -83,6 +83,7 @@ export const KEEP_COPY = /* @__PURE__ */ defineCopy(
     de: () => import('./keep.messages.de'),
     fr: () => import('./keep.messages.fr'),
     it: () => import('./keep.messages.it'),
+    hr: () => import('./keep.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -164,6 +164,7 @@ export const MICROPHONE = /* @__PURE__ */ defineCopy(
     de: () => import('./microphone.messages.de'),
     fr: () => import('./microphone.messages.fr'),
     it: () => import('./microphone.messages.it'),
+    hr: () => import('./microphone.messages.hr'),
   },
   { budgets: BUDGETS },
 )

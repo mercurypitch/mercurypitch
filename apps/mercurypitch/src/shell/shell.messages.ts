@@ -125,6 +125,7 @@ export const SHELL = /* @__PURE__ */ defineCopy(
     de: () => import('./shell.messages.de'),
     fr: () => import('./shell.messages.fr'),
     it: () => import('./shell.messages.it'),
+    hr: () => import('./shell.messages.hr'),
   },
   { budgets: BUDGETS },
 )

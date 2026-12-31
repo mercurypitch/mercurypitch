@@ -78,6 +78,7 @@ export const LOCAL_PROGRESS = /* @__PURE__ */ defineCopy(
     de: () => import('./local-progress.messages.de'),
     fr: () => import('./local-progress.messages.fr'),
     it: () => import('./local-progress.messages.it'),
+    hr: () => import('./local-progress.messages.hr'),
   },
   { budgets: BUDGETS },
 )

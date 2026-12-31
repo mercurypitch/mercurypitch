@@ -38,6 +38,7 @@ export const NOTE_B = /* @__PURE__ */ defineCopy(
     de: () => import('./note-b.messages.de'),
     fr: () => import('./note-b.messages.fr'),
     it: () => import('./note-b.messages.it'),
+    hr: () => import('./note-b.messages.hr'),
   },
   { budgets: BUDGETS },
 )

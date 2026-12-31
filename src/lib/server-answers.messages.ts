@@ -127,6 +127,7 @@ export const SERVER_ANSWERS = /* @__PURE__ */ defineCopy(
     de: () => import('./server-answers.messages.de'),
     fr: () => import('./server-answers.messages.fr'),
     it: () => import('./server-answers.messages.it'),
+    hr: () => import('./server-answers.messages.hr'),
   },
   { budgets: BUDGETS },
 )

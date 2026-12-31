@@ -73,6 +73,7 @@ export const DEVICE_LINK = /* @__PURE__ */ defineCopy(
     de: () => import('./device-link.messages.de'),
     fr: () => import('./device-link.messages.fr'),
     it: () => import('./device-link.messages.it'),
+    hr: () => import('./device-link.messages.hr'),
   },
   { budgets: BUDGETS },
 )

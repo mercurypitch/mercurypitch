@@ -118,6 +118,7 @@ export const THIS_PHONE = /* @__PURE__ */ defineCopy(
     de: () => import('./this-phone.messages.de'),
     fr: () => import('./this-phone.messages.fr'),
     it: () => import('./this-phone.messages.it'),
+    hr: () => import('./this-phone.messages.hr'),
   },
   { budgets: BUDGETS },
 )

@@ -30,5 +30,6 @@ export const ONBOARDING_CLOUD = /* @__PURE__ */ defineCopy(
     de: () => import('./onboarding.cloud.messages.de'),
     fr: () => import('./onboarding.cloud.messages.fr'),
     it: () => import('./onboarding.cloud.messages.it'),
+    hr: () => import('./onboarding.cloud.messages.hr'),
   },
 )

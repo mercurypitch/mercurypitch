@@ -99,6 +99,7 @@ export const RESET_PASSWORD = /* @__PURE__ */ defineCopy(
     de: () => import('./reset-password.messages.de'),
     fr: () => import('./reset-password.messages.fr'),
     it: () => import('./reset-password.messages.it'),
+    hr: () => import('./reset-password.messages.hr'),
   },
   { budgets: BUDGETS },
 )

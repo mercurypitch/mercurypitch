@@ -53,6 +53,7 @@ export const MORE_COMMUNITY = /* @__PURE__ */ defineCopy(
     de: () => import('./more-community.messages.de'),
     fr: () => import('./more-community.messages.fr'),
     it: () => import('./more-community.messages.it'),
+    hr: () => import('./more-community.messages.hr'),
   },
   { budgets: BUDGETS },
 )

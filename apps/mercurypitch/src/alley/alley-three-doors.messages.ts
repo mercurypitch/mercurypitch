@@ -30,5 +30,6 @@ export const ALLEY_THREE_DOORS = /* @__PURE__ */ defineCopy(
     de: () => import('./alley-three-doors.messages.de'),
     fr: () => import('./alley-three-doors.messages.fr'),
     it: () => import('./alley-three-doors.messages.it'),
+    hr: () => import('./alley-three-doors.messages.hr'),
   },
 )

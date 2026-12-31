@@ -115,8 +115,10 @@ const BUDGETS = {
   'first-note': ROOM_BAR,
   leap: ROOM_BAR,
   // Beside Turns, the level pill and "?": 73 px at the Singer level, and 36
-  // at Professional, where the English is cut short already.
-  harmony: 8,
+  // at Professional, where the English is cut short already. Croatian's
+  // "Dvoglasje" is 81.0 px, of 84.7 beside its two pills, and 66.7 of 68.7 on
+  // a phone 320 px wide.
+  harmony: 9,
   leagues: SCREEN_BAR,
   // Over its stage with nothing beside it: 288 px.
   legend: 33,
@@ -133,6 +135,7 @@ export const SCREEN_TITLES = /* @__PURE__ */ defineCopy(
     de: () => import('./screen-titles.messages.de'),
     fr: () => import('./screen-titles.messages.fr'),
     it: () => import('./screen-titles.messages.it'),
+    hr: () => import('./screen-titles.messages.hr'),
   },
   { budgets: BUDGETS },
 )

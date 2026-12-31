@@ -22,4 +22,5 @@ export const SYNC_CHIP = /* @__PURE__ */ defineCopy('i18n:sync-chip', EN, {
   de: () => import('./sync-chip.messages.de'),
   fr: () => import('./sync-chip.messages.fr'),
   it: () => import('./sync-chip.messages.it'),
+  hr: () => import('./sync-chip.messages.hr'),
 })
