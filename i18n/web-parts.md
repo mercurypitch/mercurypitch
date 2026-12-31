@@ -1036,6 +1036,7 @@ Only if the owner wants them (decision 4). Counted by file, without what they sh
 
 | What | Where it goes |
 | --- | --- |
+| since 31 Dec on main, not in the counts: the Room Hall card on Home (`src/features/onboarding/museum/HomeMuseumCard.tsx`, #1879, about a dozen texts and the names of the rooms) and the museum intro (`src/features/onboarding/museum/`, #1853), `skip-confirm.tsx` | 3 (Home) for the card; the intro and the skip question with First Light's part. Count both again before those parts start |
 | the mixer and its panels (about 800) | 25, 26, 27 (the analysis, the lyrics) |
 | the key pill beside its button | 25 (`KeyChip.tsx`) |
 | `UvrPanel.tsx` | 22; `UvrGuide.tsx` 27 |

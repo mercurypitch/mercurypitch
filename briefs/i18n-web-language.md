@@ -70,3 +70,10 @@ What search engines and link previews read is not yours (parts 44 and 45), nor a
 - `document.title` and the page's own HTML are English at build time: after the start the title follows the language where its
   message exists.
 - A shared link opened in another language: the page's language is the visitor's, never the sender's.
+
+## Found by the Ear Quiz's translator (31 Dec): a page that loads more later
+
+`loadLocale(x)` loads the catalogs of the modules that are there when it is called. The quiz's page brings the Ear Lab's drawings in a chunk of their
+own (`src/features/ear-quiz/quiz-stage.ts`), and with one call at the start its three drawings said "higher", "the last four: one is off", "120 ms late"
+and "moved up" in English on a French page. So the way you build must also cover a chunk that arrives later: either it asks for the page's language again
+by itself when a new module registers, or every place that brings such a chunk does. Hold it with a test that walks the quiz in a language to its third round.

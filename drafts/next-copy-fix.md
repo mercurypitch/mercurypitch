@@ -101,3 +101,9 @@ Italian says `Resti sul tuo gradino` (as `leagues.holding`), true on every rung:
 - The play button of a playlist in the karaoke sidebar draws a 24 px icon in a circle of 24.
 - "Practice this phrase" (Piano Night) and Studio's "Saved in this browser" have no room at 320 px for a label twice as long.
 - `ear-quiz.spec.ts`, "a small phone keeps its pads still": fails 1 of 12 on main, 2 of 12 there: it can read the first pad's size while the last tap still holds it pressed. A test to mend at its cause.
+
+### Found on 31 December: Home moves by one row after it is drawn (website)
+
+`src/pages/HomePage.tsx`, the streak card: the row "2 freezes banked" (`streakMeta`, 25 px) comes only when the streak has been read from the
+browser's database, 1.6 to 5.7 s after the first drawing on a busy machine, and pushes "Today's session" and everything under it down. For part 3
+(Home): keep the row's room while the streak loads, or give it a text at none.
