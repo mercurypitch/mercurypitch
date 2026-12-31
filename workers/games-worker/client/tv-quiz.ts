@@ -19,6 +19,7 @@ import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import type { TvControlSpec } from './tv-debate'
 import { formatRemaining } from './tv-debate'
+import { formatAbilityTag, quizAdvancePrimaryLabel, renderFinalWagerReveal, renderQuizRaceTrack, renderQuizRevealHeadline, renderQuizStakeStage, renderQuizTacticalBanner, renderQuizTacticalRevealPills, } from './tv-quiz-tactical'
 import type { ScoreboardEntry } from './tv-scoreboard'
 import { medalSvg, renderStageScoreboard } from './tv-scoreboard'
 
@@ -74,16 +75,20 @@ export function quizKindLabel(
   }
 }
 
-export function renderQuizLobbyPreview(locale: GamesLocale): string {
+export function renderQuizLobbyPreview(
+  locale: GamesLocale,
+  tacticalMode = true,
+): string {
   const cards = QUIZ_FLAVORS.map((f) => {
-    const name = flavorCopy(f, locale).name
+    const fCopy = flavorCopy(f, locale)
     return `
           <div class="poster-card" style="border-color:${f.accent}">
             <div class="poster-art">
-              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(name)}" />
+              <img src="${escapeHtml(f.image)}" alt="${escapeHtml(fCopy.name)}" />
             </div>
             <div class="poster-foot">
-              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(name)}</div>
+              <div class="poster-flavor" style="color:${f.accent}">${escapeHtml(fCopy.name)}</div>
+              ${tacticalMode ? `<div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>` : ''}
             </div>
           </div>`
   }).join('')
@@ -113,37 +118,47 @@ const QUIZ_PILL_COPY = {
   },
 } as const
 
+function quizTopicPillText(room: PublicRoomState): string {
+  const cfg = room.quizConfig
+  if (cfg.customOnly === true && cfg.customQuestions.length > 0) return ''
+  if (cfg.selectedTopicIds.length > 0) {
+    return QUIZ_PILL_COPY[room.locale].topicsSelected(
+      cfg.selectedTopicIds.length,
+    )
+  }
+  return cfg.preset !== 'all' ? '' : copyForLocale(room.locale).quiz.allTopics
+}
+
+function quizCustomPillText(room: PublicRoomState): string {
+  const cfg = room.quizConfig
+  if (cfg.collectionTitle !== undefined && cfg.collectionTitle !== '') {
+    return `${cfg.collectionTitle} (${cfg.customQuestions.length})`
+  }
+  if (cfg.customQuestions.length > 0) {
+    return `${QUIZ_PILL_COPY[room.locale].custom}: ${cfg.customQuestions.length}`
+  }
+  return ''
+}
+
 export function renderQuizLobbyPills(room: PublicRoomState): string {
   const cfg = room.quizConfig
   const copy = copyForLocale(room.locale)
   const c = QUIZ_PILL_COPY[room.locale]
-  const customOnlyActive =
-    cfg.customOnly === true && cfg.customQuestions.length > 0
-  const hasPreset = !customOnlyActive && cfg.preset !== 'all'
-  const topicText = customOnlyActive
-    ? ''
-    : cfg.selectedTopicIds.length > 0
-      ? c.topicsSelected(cfg.selectedTopicIds.length)
-      : hasPreset
-        ? ''
-        : copy.quiz.allTopics
-  const hasCol = cfg.collectionTitle !== undefined && cfg.collectionTitle !== ''
-  const customPill = hasCol
-    ? `${cfg.collectionTitle} (${cfg.customQuestions.length})`
-    : cfg.customQuestions.length > 0
-      ? `${c.custom}: ${cfg.customQuestions.length}`
-      : ''
+  const customOnly = cfg.customOnly === true && cfg.customQuestions.length > 0
   const parts = [
-    hasPreset ? presetNameOf(cfg.preset, room.locale) : '',
+    cfg.tacticalMode === true ? copy.quiz.tacticalPill : copy.quiz.classicPill,
+    !customOnly && cfg.preset !== 'all'
+      ? presetNameOf(cfg.preset, room.locale)
+      : '',
     `${c.clock} ${formatTimerConfig(cfg.answerSec)}`,
     cfg.voiceHost && room.contentPack !== 'en' ? c.voice : '',
     cfg.waitForRead ? c.waitRead : '',
     cfg.autoAdvanceSec > 0 ? `Auto ${cfg.autoAdvanceSec}s` : '',
     c.questions(cfg.questionCount),
-    topicText,
+    quizTopicPillText(room),
     cfg.teamMode ? copy.quiz.teamMode : copy.quiz.soloMode,
     cfg.stealEnabled ? c.stealOn : '',
-    customPill,
+    quizCustomPillText(room),
   ].filter(Boolean)
   return parts
     .map((p) => `<span>${escapeHtml(p)}</span>`)
@@ -176,7 +191,8 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
                 ${team !== null ? `<span class="team-tag" style="border-color:${team.color};color:${team.color}">${escapeHtml(localizedTeamName(team.id, room.locale))}</span>` : ''}
               </div>
               <div class="medallion-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
-              <div class="medallion-tag">${escapeHtml(fCopy.tagline)}</div>
+              ${room.quizConfig.tacticalMode === true ? `<div class="medallion-ab-row"><span class="medallion-ab-pill">${escapeHtml(fCopy.abilityBadge)}</span></div>` : ''}
+              <div class="medallion-tag">${escapeHtml(room.quizConfig.tacticalMode === true ? fCopy.abilityRule : fCopy.tagline)}</div>
             </div>
           </div>`
       })
@@ -208,6 +224,7 @@ export function renderQuizLobbyRoster(room: PublicRoomState): string {
           <div class="poster-foot">
             <div class="poster-name">${escapeHtml(p.name)}</div>
             <div class="poster-flavor" style="color:${flavor.accent}">${escapeHtml(fCopy.name)}</div>
+            ${room.quizConfig.tacticalMode === true ? `<div class="poster-ability">${escapeHtml(fCopy.abilityBadge)}</div>` : ''}
           </div>
         </div>`
     })
@@ -333,6 +350,7 @@ function renderEstimateOrTypeStage(
           <div class="quiz-ans-meta">
             <div class="quiz-ans-name">
               <span>${escapeHtml(name)}</span>
+              ${row.abilityTag ? `<span class="mini-gold-tag">${escapeHtml(formatAbilityTag(row.abilityTag, room.locale))}</span>` : ''}
               ${isClosest ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.closestBadge)}</span>` : ''}
               ${row.hostApproved ? `<span class="mini-gold-tag">${escapeHtml(copy.quiz.approvedBadge)}</span>` : ''}
             </div>
@@ -358,45 +376,12 @@ function renderStealStrip(room: PublicRoomState, quiz: PublicQuizView): string {
     if (s.succeeded) {
       return `<span class="steal-pill is-hit">${escapeHtml(copy.quiz.stealBanner)}: ${escapeHtml(stealer)} ${en ? `takes ${s.amount} pts from` : `uzima ${s.amount} bod. od`} ${escapeHtml(target)}</span>`
     }
+    if (s.refunded) {
+      return `<span class="steal-pill is-miss">${en ? 'Steal refunded (Duplo shield):' : 'Krađa vraćena (Duplo štit):'} ${escapeHtml(stealer)}</span>`
+    }
     return `<span class="steal-pill is-miss">${en ? 'Steal missed:' : 'Krađa propala:'} ${escapeHtml(stealer)} ${en ? 'vs' : 'na'} ${escapeHtml(target)}</span>`
   })
   return `<div class="quiz-steal-row">${lines.join('')}</div>`
-}
-
-function renderMiniStandings(
-  room: PublicRoomState,
-  quiz: PublicQuizView,
-): string {
-  if (room.quizConfig.teamMode && quiz.teamStandings.length > 0) {
-    const items = quiz.teamStandings
-      .map(
-        (t, i) => `
-        <div class="mini-stand-chip">
-          <span class="mini-rank">#${i + 1}</span>
-          <span style="color:${t.color};font-weight:700">${escapeHtml(t.name)}</span>
-          <span class="mini-pts">${t.points}</span>
-        </div>`,
-      )
-      .join('')
-    return `<div class="quiz-mini-board">${items}</div>`
-  }
-
-  const top = [...room.players]
-    .sort((a, b) => b.points - a.points || b.roundsWon - a.roundsWon)
-    .slice(0, 5)
-  const items = top
-    .map((p, i) => {
-      const flavor = FLAVOR_BY_ID[p.flavorId]
-      return `
-        <div class="mini-stand-chip">
-          <span class="mini-rank">#${i + 1}</span>
-          <img class="mini-avatar" src="${escapeHtml(flavor.image)}" alt="" />
-          <span class="mini-name">${escapeHtml(p.name)}</span>
-          <span class="mini-pts">${p.points}</span>
-        </div>`
-    })
-    .join('')
-  return `<div class="quiz-mini-board">${items}</div>`
 }
 
 function renderQuizVoiceBadge(
@@ -504,9 +489,26 @@ function renderQuizStageFooter(
     return `<div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%"></div></div>`
   }
   if (quiz.phase === 'reveal') {
-    return `${renderStealStrip(room, quiz)}${renderMiniStandings(room, quiz)}`
+    return `${renderStealStrip(room, quiz)}${renderQuizTacticalRevealPills(room, quiz)}${renderQuizRaceTrack(room, quiz)}`
   }
   return ''
+}
+
+function renderQuizStageBody(
+  room: PublicRoomState,
+  quiz: PublicQuizView,
+  isOptionKind: boolean,
+  isReveal: boolean,
+): string {
+  if (isReveal && quiz.isFinalQuestion) {
+    const opts = isOptionKind
+      ? renderOptionsGrid(quiz.question, quiz, true)
+      : ''
+    return `${opts}${renderFinalWagerReveal(room, quiz)}`
+  }
+  return isOptionKind
+    ? renderOptionsGrid(quiz.question, quiz, isReveal)
+    : renderEstimateOrTypeStage(room, quiz, isReveal)
 }
 
 export function renderQuizStage(
@@ -556,21 +558,32 @@ export function renderQuizStage(
         <p class="twist-rule">${escapeHtml(QUIZ_PILL_COPY[room.locale].comingUp)}</p>
       </div>`
   }
+  if (quiz.phase === 'stake_select' || quiz.phase === 'final_wager') {
+    return renderQuizStakeStage(
+      room,
+      quiz,
+      topHtml,
+      quizKindLabel(q.kind, room.locale),
+      nowMs,
+    )
+  }
 
   const isReveal = quiz.phase === 'reveal'
   const isOptionKind =
     q.kind === 'choice' || q.kind === 'two_lies' || q.kind === 'image'
   const visualHtml = renderVisualBox(q)
   const hasVisual = visualHtml !== ''
+  const bannerHtml = isReveal
+    ? renderQuizRevealHeadline(room, quiz)
+    : renderQuizTacticalBanner(room, quiz, nowMs)
   const revealHero = isReveal
     ? renderQuizRevealHero(q, isOptionKind, copy.quiz.revealCorrectLabel)
     : ''
-  const bodyHtml = isOptionKind
-    ? renderOptionsGrid(q, quiz, isReveal)
-    : renderEstimateOrTypeStage(room, quiz, isReveal)
+  const bodyHtml = renderQuizStageBody(room, quiz, isOptionKind, isReveal)
 
   return `
     ${topHtml}
+    ${bannerHtml}
     <div class="quiz-stage-main ${hasVisual ? 'has-visual' : ''}">
       <div class="quiz-prompt-row ${hasVisual ? 'has-visual' : ''}">
         <div class="quiz-prompt-open ${hasVisual ? 'is-left' : ''}">
@@ -593,9 +606,11 @@ function correctCountLabel(n: number, locale: GamesLocale): string {
 }
 
 function rankedQuizPlayers(room: PublicRoomState): PublicPlayer[] {
+  const pre = room.quiz?.preFinalPoints ?? {}
   return [...room.players].sort(
     (a, b) =>
       b.points - a.points ||
+      (pre[b.id] ?? 0) - (pre[a.id] ?? 0) ||
       b.roundsWon - a.roundsWon ||
       b.guessesCorrect - a.guessesCorrect,
   )
@@ -719,10 +734,18 @@ export function tvQuizControlsFor(room: PublicRoomState): TvControlSpec {
       secondaryMessage: null,
     }
   }
-  if (quiz.phase === 'topic_spin' || quiz.phase === 'reading') {
+  if (
+    quiz.phase === 'topic_spin' ||
+    quiz.phase === 'stake_select' ||
+    quiz.phase === 'final_wager' ||
+    quiz.phase === 'reading'
+  ) {
     return {
-      primaryLabel: copy.quiz.startTimer,
-      primaryMessage: { t: 'quiz', action: { kind: 'start_answering' } },
+      primaryLabel: quizAdvancePrimaryLabel(room, quiz),
+      primaryMessage: {
+        t: 'quiz',
+        action: { kind: 'start_answering', fromPhase: quiz.phase },
+      },
       secondaryLabel: null,
       secondaryMessage: null,
     }

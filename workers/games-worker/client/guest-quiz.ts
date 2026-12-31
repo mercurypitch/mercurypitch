@@ -5,7 +5,7 @@
 import { escapeHtml } from '../../party-shared/client/dom'
 import { partyIconSvg } from '../../party-shared/client/icons'
 import { localizedTeamName, quizTopicsForPack, } from '../games/quiz/content-packs'
-import { FLAVOR_BY_ID, flavorCopy, QUIZ_FLAVORS } from '../games/quiz/flavors'
+import { FLAVOR_BY_ID } from '../games/quiz/flavors'
 import { presetsForPack } from '../games/quiz/topics'
 import type { PrivateQuizPlayerView, PublicQuizQuestion, PublicQuizView, QuizConfig, } from '../games/quiz/types'
 import { QUIZ_SHOP_COSTS, QUIZ_TEAMS } from '../games/quiz/types'
@@ -16,8 +16,10 @@ import { copyForLocale } from '../src/i18n'
 import type { PublicPlayer, PublicRoomState } from '../src/protocol'
 import { renderHostCollectionsFold } from './guest-collections'
 import { renderOfficialPacksFold } from './guest-live-packs'
+import { renderActiveCommitStrip, renderBluffCallCard, renderFlavorPicker, renderMuljatorCopyPicker, renderStakePhone, renderTacticalRevealNotes, renderTacticalShopCard, } from './guest-quiz-tactical'
 import { formatRemaining } from './tv-debate'
 import { quizKindLabel } from './tv-quiz'
+import { quizAdvancePrimaryLabel } from './tv-quiz-tactical'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 
@@ -45,41 +47,6 @@ function quizSegButtons(
       </button>`,
     )
     .join('')}</div>`
-}
-
-function renderFlavorPicker(
-  self: PublicPlayer | undefined,
-  locale: GamesLocale,
-): string {
-  const copy = copyForLocale(locale)
-  const activeId = self?.flavorId ?? 'ljuti-feferon'
-  const active = FLAVOR_BY_ID[activeId]
-  const activeCopy = flavorCopy(active, locale)
-  const cards = QUIZ_FLAVORS.map((f) => {
-    const picked = f.id === activeId
-    const fCopy = flavorCopy(f, locale)
-    return `
-      <button type="button"
-              class="flavor-pick-card ${picked ? 'is-picked' : ''}"
-              style="${picked ? `border-color:${f.accent}` : ''}"
-              data-pick-flavor="${escapeHtml(f.id)}">
-        <img src="${escapeHtml(f.image)}" alt="${escapeHtml(fCopy.name)}" />
-        <span class="flavor-pick-name" style="color:${f.accent}">${escapeHtml(fCopy.name)}</span>
-      </button>`
-  }).join('')
-
-  return `
-    <section class="card">
-      <h2 class="card-title">${escapeHtml(copy.quiz.chooseFlavor)}</h2>
-      <div class="flavor-selected-bar" style="border-color:${active.accent}">
-        <img src="${escapeHtml(active.image)}" alt="${escapeHtml(activeCopy.name)}" />
-        <div class="flavor-selected-meta">
-          <strong style="color:${active.accent}">${escapeHtml(activeCopy.name)}</strong>
-          <span>${escapeHtml(activeCopy.tagline)}</span>
-        </div>
-      </div>
-      <div class="flavor-picker-grid">${cards}</div>
-    </section>`
 }
 
 function renderTeamPicker(
@@ -273,6 +240,10 @@ function renderQuizHostSetup(room: PublicRoomState): string {
             <button type="button" class="toggle-pill ${cfg.waitForRead ? 'is-on' : ''}" data-qtoggle="waitForRead">${cfg.waitForRead ? c.on : c.off}</button>
           </div>
           <div class="toggle-row">
+            <span>${escapeHtml(copy.quiz.tacticalToggle)}</span>
+            <button type="button" class="toggle-pill ${cfg.tacticalMode === true ? 'is-on' : ''}" data-qtoggle="tacticalMode">${cfg.tacticalMode === true ? c.on : c.off}</button>
+          </div>
+          <div class="toggle-row">
             <span>${escapeHtml(copy.quiz.stealToggle)}</span>
             <button type="button" class="toggle-pill ${cfg.stealEnabled ? 'is-on' : ''}" data-qtoggle="stealEnabled">${cfg.stealEnabled ? c.on : c.off}</button>
           </div>
@@ -311,7 +282,11 @@ export function renderQuizLobbyPhone(
   isHost: boolean,
 ): string {
   const copy = copyForLocale(room.locale)
-  const picker = renderFlavorPicker(self, room.locale)
+  const picker = renderFlavorPicker(
+    self,
+    room.locale,
+    room.quizConfig.tacticalMode === true,
+  )
   const teams = renderTeamPicker(room, self)
   const lower = isHost
     ? renderQuizHostSetup(room)
@@ -434,7 +409,12 @@ function renderStealShopBlock(
     return `<div class="shop-muted">${escapeHtml(copy.quiz.stealCooldown(mine.stealCooldownLeft))}</div>`
   }
   if (!mine.canSteal) {
-    return `<div class="shop-muted">${escapeHtml(c.needSteal(QUIZ_SHOP_COSTS.stealFee))}</div>`
+    if (room.quiz?.isFinalQuestion && self.flavorId !== 'papreni-osvetnik') {
+      return ''
+    }
+    return mine.stealFee > 0
+      ? `<div class="shop-muted">${escapeHtml(c.needSteal(mine.stealFee))}</div>`
+      : ''
   }
   const targets = room.players.filter(
     (p) =>
@@ -449,9 +429,11 @@ function renderStealShopBlock(
         `<button type="button" class="steal-target-btn" data-quiz-steal="${escapeHtml(t.id)}"><span class="player-row-name">${escapeHtml(t.name)}</span><strong class="player-row-pts">${escapeHtml(copy.pointsShort(t.points))}</strong></button>`,
     )
     .join('')
+  const costText =
+    mine.stealFee === 0 ? copy.quiz.pomocFree : `-${mine.stealFee}`
   return `
     <details class="fold steal-fold" data-fold="quiz-steal">
-      <summary><span class="steal-sum-label">${partyIconSvg('stealHeist', 'mp-ic')}<span>${escapeHtml(copy.quiz.stealBanner)}</span></span><span class="shop-cost">-${QUIZ_SHOP_COSTS.stealFee}</span></summary>
+      <summary><span class="steal-sum-label">${partyIconSvg('stealHeist', 'mp-ic')}<span>${escapeHtml(copy.quiz.stealBanner)}</span></span><span class="shop-cost">${escapeHtml(costText)}</span></summary>
       <p style="font-size:0.84rem;color:var(--ink-2);margin:0.45rem 0">${escapeHtml(copy.quiz.stealPickTarget)}</p>
       <div class="steal-targets">${targetButtons}</div>
     </details>`
@@ -462,6 +444,10 @@ function renderQuizShop(
   self: PublicPlayer | undefined,
   mine: PrivateQuizPlayerView,
 ): string {
+  const stealBlockHtml = renderStealShopBlock(room, self, mine)
+  if (mine.tacticalMode) {
+    return renderTacticalShopCard(room, self, mine, stealBlockHtml)
+  }
   const copy = copyForLocale(room.locale)
   const c = GUEST_QUIZ_COPY[room.locale]
   const hintsHtml =
@@ -485,7 +471,7 @@ function renderQuizShop(
         <span class="shop-btn-left">${partyIconSvg('skipShield', 'mp-ic')}<span>${escapeHtml(c.skipShield)}</span></span>
         <span class="shop-cost">-${QUIZ_SHOP_COSTS.skipShield}</span>
       </button>
-      ${renderStealShopBlock(room, self, mine)}
+      ${stealBlockHtml}
     </section>`
 }
 
@@ -516,8 +502,13 @@ function renderQuizHostControls(
 ): string {
   const copy = copyForLocale(room.locale)
   let content = ''
-  if (quiz.phase === 'topic_spin' || quiz.phase === 'reading') {
-    content = `<button type="button" class="primary" data-quiz="start_answering">${escapeHtml(copy.quiz.startTimer)}</button>`
+  if (
+    quiz.phase === 'topic_spin' ||
+    quiz.phase === 'stake_select' ||
+    quiz.phase === 'final_wager' ||
+    quiz.phase === 'reading'
+  ) {
+    content = `<button type="button" class="primary" data-quiz="start_answering" data-quiz-phase="${escapeHtml(quiz.phase)}">${escapeHtml(quizAdvancePrimaryLabel(room, quiz))}</button>`
   } else if (quiz.phase === 'answering') {
     content = `<button type="button" class="secondary" data-quiz="close_question">${escapeHtml(copy.quiz.closeQuestion)} (${quiz.answeredCount}/${quiz.totalPlayersCount})</button>`
   } else {
@@ -583,6 +574,7 @@ function renderQuizRevealPhone(
       </div>
       ${exp !== '' ? `<p style="color:var(--ink-2);margin-top:0.65rem;font-size:0.92rem">${escapeHtml(exp)}</p>` : ''}
       ${stealNotes}
+      ${renderTacticalRevealNotes(room, quiz)}
       ${renderReactionsBar(room.locale)}
     </section>`
 }
@@ -608,22 +600,42 @@ function renderQuizAnsweringPhone(
     mine.stealTargetId !== null
       ? `<div class="steal-armed-box" style="margin:0.55rem 0">${escapeHtml(copy.quiz.stealArmed(playerName(room, mine.stealTargetId)))}</div>`
       : ''
-  if (mine.locked) {
+  const bluffCard = renderBluffCallCard(room, mine)
+  if (mine.isSleeping) {
     return `
+      ${bluffCard}
+      <section class="card qt-sleep-card">
+        <div class="phase-head"><span class="kicker">${escapeHtml(qLabel)}</span>${timerHtml}</div>
+        <h2 class="card-title">${escapeHtml(copy.quiz.sleepingTitle)}</h2>
+        <p style="color:var(--ink-2)">${escapeHtml(copy.quiz.sleepingSub)}</p>
+        <p class="qt-sleep-count">${escapeHtml(copy.quiz.answeringSub(quiz.answeredCount, quiz.totalPlayersCount))}</p>
+      </section>`
+  }
+  if (mine.locked) {
+    const lockedHeading = mine.skipped
+      ? copy.quiz.skippedTitle
+      : mine.copyTargetId !== null
+        ? `${copy.quiz.copyLockedTitle}: ${playerName(room, mine.copyTargetId)}`
+        : copy.quiz.lockedTitle
+    return `
+      ${bluffCard}
       <section class="card">
         <div class="phase-head"><span class="kicker">${escapeHtml(qLabel)}</span>${timerHtml}</div>
-        <h2 class="card-title" style="color:var(--ok)">${escapeHtml(mine.skipped ? copy.quiz.skippedTitle : copy.quiz.lockedTitle)}</h2>
+        <h2 class="card-title" style="color:var(--ok)">${escapeHtml(lockedHeading)}</h2>
         <p style="color:var(--ink-2)">${escapeHtml(copy.quiz.lockedSub)} (${quiz.answeredCount}/${quiz.totalPlayersCount})</p>
         ${stealBox}
         ${renderReactionsBar(room.locale)}
       </section>`
   }
   return `
+    ${bluffCard}
     <section class="card">
       <div class="phase-head"><span class="kicker">${escapeHtml(qLabel)} · ${escapeHtml(quizKindLabel(q.kind, room.locale))}</span>${timerHtml}</div>
+      ${renderActiveCommitStrip(room, self, mine)}
       <h2 class="card-title">${escapeHtml(q.prompt)}</h2>
       ${renderPhoneVisual(q)}
       ${stealBox}
+      ${renderMuljatorCopyPicker(room, self, mine)}
       ${renderAnswerInputs(q, mine, room.locale)}
     </section>
     ${renderQuizShop(room, self, mine)}`
@@ -652,6 +664,14 @@ export function renderQuizPhone(
         <p style="color:var(--ink-2)">${escapeHtml(c.comingUp)}</p>
       </section>
       ${hostCard}`
+  }
+
+  if (
+    (quiz.phase === 'stake_select' || quiz.phase === 'final_wager') &&
+    mine !== null
+  ) {
+    const timer = formatRemaining(quiz.phaseEndsAt, nowMs)
+    return `${renderStakePhone(room, quiz, self, mine, timer)}${hostCard}`
   }
 
   if (quiz.phase === 'reading') {
@@ -715,8 +735,12 @@ export function renderQuizScoreboardPhone(
       </section>`
   }
 
+  const pre = room.quiz?.preFinalPoints ?? {}
   const ranked = [...room.players].sort(
-    (a, b) => b.points - a.points || b.roundsWon - a.roundsWon,
+    (a, b) =>
+      b.points - a.points ||
+      (pre[b.id] ?? 0) - (pre[a.id] ?? 0) ||
+      b.roundsWon - a.roundsWon,
   )
   const rows = ranked
     .map((p, i) => {

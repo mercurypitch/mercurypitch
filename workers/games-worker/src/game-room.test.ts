@@ -328,26 +328,35 @@ describe('Games room-core shared platform', () => {
     const seenPrompts = new Set<string>([room.quiz!.round!.question.prompt])
     expect(seenPrompts.has('Which sea borders Croatia?')).toBe(true)
     for (let step = 0; step < 5; step += 1) {
-      handleQuizAction(
-        room,
-        { kind: 'tv' },
-        { kind: 'start_answering' },
-        online,
-        2000 + step * 1000,
-      )
+      let t = 2000 + step * 10_000
+      while (
+        room.quiz?.round !== null &&
+        room.quiz?.round !== undefined &&
+        room.quiz.round.phase !== 'answering' &&
+        room.quiz.round.phase !== 'reveal'
+      ) {
+        handleQuizAction(
+          room,
+          { kind: 'tv' },
+          { kind: 'start_answering' },
+          online,
+          t,
+        )
+        t += 2000
+      }
       handleQuizAction(
         room,
         { kind: 'tv' },
         { kind: 'close_question' },
         online,
-        2500 + step * 1000,
+        t + 500,
       )
       handleQuizAction(
         room,
         { kind: 'tv' },
         { kind: 'next_question' },
         online,
-        2600 + step * 1000,
+        t + 600,
         () => 0.999,
       )
       const q = room.quiz?.round?.question

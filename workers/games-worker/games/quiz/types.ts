@@ -52,6 +52,16 @@ export const QUIZ_TEAMS: readonly QuizTeamInfo[] = [
   { id: 't4', name: 'Tim Zlatni', enName: 'Team Gold', color: '#ffd9a0' },
 ]
 
+export type QuizAbilityKind = 'passive' | 'moc'
+
+export interface QuizFlavorAbility {
+  kind: QuizAbilityKind
+  hrBadge: string
+  enBadge: string
+  hrRule: string
+  enRule: string
+}
+
 export interface QuizFlavor {
   id: QuizFlavorId
   name: string
@@ -60,6 +70,7 @@ export interface QuizFlavor {
   enTagline: string
   accent: string
   image: string
+  ability: QuizFlavorAbility
 }
 
 export type QuizQuestionKind =
@@ -171,6 +182,8 @@ export interface QuizConfig {
   teamMode: boolean
   /** Enables the Krađa wager steal mechanic. */
   stealEnabled: boolean
+  /** Tactical Mode with pre-question stakes, 12 character abilities, and Final Wager. */
+  tacticalMode: boolean
   /** Host-authored custom questions mixed into the show. */
   customQuestions: CustomQuizQuestion[]
   /** When true (and customQuestions is non-empty), draw only from custom questions. */
@@ -194,6 +207,7 @@ export const DEFAULT_QUIZ_CONFIG: QuizConfig = {
   deckId: 'hr-starter',
   teamMode: false,
   stealEnabled: true,
+  tacticalMode: true,
   customQuestions: [],
   customOnly: false,
   collectionTitle: '',
@@ -218,7 +232,88 @@ export const QUIZ_SCORING = {
   stealCooldownRounds: 2,
 } as const
 
-export type QuizPhase = 'topic_spin' | 'reading' | 'answering' | 'reveal'
+export type QuizPhase =
+  | 'topic_spin'
+  | 'stake_select'
+  | 'final_wager'
+  | 'reading'
+  | 'answering'
+  | 'reveal'
+
+export type QuizTacticalStage = 'plain' | 'duplo_only' | 'full' | 'final'
+
+export type QuizCommitKind = 'normal' | 'duplo' | 'moc' | 'shop' | 'wager'
+
+export type QuizWagerTier = 'zero' | 'half' | 'all'
+
+export type QuizChaosMultiplier = 0 | 1 | 2 | 3
+
+export interface QuizBluffState {
+  blufferId: string
+  claimedAt: number
+  endsAt: number
+  callerIds: string[]
+  expiredBroadcasted?: boolean
+}
+
+export interface QuizPlayerPreSettle {
+  points: number
+  roundsWon: number
+  guessesCorrect: number
+}
+
+export interface QuizPreSettleSnapshot {
+  answeringStartedAt: number
+  onlineIds: string[]
+  players: Record<string, QuizPlayerPreSettle>
+  streaks: Record<string, number>
+  lastStealAtIndex: Record<string, number>
+}
+
+export interface QuizBluffOutcome {
+  blufferId: string
+  blufferCorrect: boolean
+  callerIds: string[]
+  blufferDelta: number
+  callerDelta: number
+  succeeded: boolean
+}
+
+export interface QuizChaosRoll {
+  guestId: string
+  multiplier: QuizChaosMultiplier
+  basePoints: number
+}
+
+export interface QuizRevealHeadline {
+  kind:
+    | 'wager'
+    | 'duplo'
+    | 'bluff'
+    | 'steal'
+    | 'chaos'
+    | 'skeptik'
+    | 'hype'
+    | 'spavalica'
+    | 'muljator'
+    | 'generic'
+  guestId: string
+  delta: number
+  textHr: string
+  textEn: string
+}
+
+export interface PublicCommitNotice {
+  guestId: string
+  commit: 'duplo' | 'moc' | 'wager'
+}
+
+export interface PublicQuizBanner {
+  kind: 'bluff' | 'alarm' | 'copy' | 'penultimate' | 'final'
+  textHr: string
+  textEn: string
+  endsAt: number | null
+}
 
 export interface QuizSubmission {
   guestId: string
@@ -230,12 +325,26 @@ export interface QuizSubmission {
   hintsBought: 0 | 1 | 2
   eliminatedIndices: number[]
   stealTargetId: string | null
+  /** Fee actually paid when arming Krađa (0 for Osvetnik, 30 otherwise). */
+  stealFeePaid?: number
+  /** Single commitment slot per round in Tactical Mode. */
+  commit?: QuizCommitKind
+  stakeCommitted?: boolean
+  duploStake?: number
+  wagerTier?: QuizWagerTier
+  wagerAmount?: number
+  copyTargetId?: string | null
+  sleeping?: boolean
+  wokeInAlarm?: boolean
+  bluffClaimed?: boolean
   /** Populated on reveal (or updated live by Host override on type questions). */
   correct: boolean
   hostApproved?: boolean
   pointsDelta: number
   speedBonus: number
   streakBonus: number
+  abilityBonus?: number
+  abilityTag?: string
 }
 
 export interface StealOutcome {
@@ -243,6 +352,7 @@ export interface StealOutcome {
   targetId: string
   succeeded: boolean
   amount: number
+  refunded?: boolean
 }
 
 export interface QuizRoundState {
@@ -254,9 +364,25 @@ export interface QuizRoundState {
   phase: QuizPhase
   phaseStartedAt: number
   phaseEndsAt: number | null
+  tacticalStage?: QuizTacticalStage
+  isFinalQuestion?: boolean
+  duploOpen?: boolean
+  mocOpen?: boolean
+  readAloud?: boolean
+  answeringStartedAt?: number
+  antiStallClamped?: boolean
+  spavalicaAlarmAt?: number | null
+  spavalicaAlarmEndsAt?: number | null
+  bluffs?: QuizBluffState[]
+  bluffOutcomes?: QuizBluffOutcome[]
+  chaosRolls?: QuizChaosRoll[]
+  revealHeadline?: QuizRevealHeadline | null
+  finalRevealOrder?: string[]
   submissions: Record<string, QuizSubmission>
   stealOutcomes: StealOutcome[]
   closestEstimateGuestIds: string[]
+  /** Server-only snapshot before settlement so host approve_answer can cleanly re-settle. */
+  preSettleSnapshot?: QuizPreSettleSnapshot
 }
 
 export interface QuizSessionState {
@@ -265,6 +391,14 @@ export interface QuizSessionState {
   lastStealAtIndex: Record<string, number>
   /** Consecutive correct answers per guest. */
   streaks: Record<string, number>
+  /** Remaining DUPLO charges per guest in Tactical Mode. */
+  duploCharges?: Record<string, number>
+  /** Remaining active MOĆ charges per guest in Tactical Mode. */
+  mocCharges?: Record<string, number>
+  /** Free Pomoć charges for Solo-mode social characters and Solo Osvetnik. */
+  freeHintCharges?: Record<string, number>
+  /** Snapshot of player scores entering the Final Question (tie-break + reveal order). */
+  preFinalPoints?: Record<string, number>
   /** Published DB pack questions auto-merged for this session (server-side only). */
   liveQuestions?: QuizQuestion[]
   /** Pack titles keyed by live topicId (server-side only). */
@@ -297,6 +431,12 @@ export interface PublicQuizAnswerRow {
   skipped: boolean
   hostApproved: boolean
   pointsDelta: number
+  commit?: QuizCommitKind
+  abilityTag?: string
+  duploStake?: number
+  wagerAmount?: number
+  wagerTier?: QuizWagerTier
+  chaosMultiplier?: QuizChaosMultiplier
 }
 
 /** Private slice sent ONLY to the matching player's phone socket. */
@@ -319,6 +459,30 @@ export interface PrivateQuizPlayerView {
   myStreak: number
   myCorrect: boolean | null
   myPointsDelta: number | null
+  tacticalMode: boolean
+  tacticalStage: QuizTacticalStage
+  abilityKind: QuizAbilityKind
+  duploChargesLeft: number
+  mocChargesLeft: number
+  freeHintChargesLeft: number
+  commit: QuizCommitKind
+  stakeCommitted: boolean
+  duploStakeAmount: number
+  wagerTier: QuizWagerTier | null
+  wagerAmounts: { zero: number; half: number; all: number }
+  canCommitDuplo: boolean
+  canCommitMoc: boolean
+  canLateDuplo: boolean
+  canUsePomoc: boolean
+  pomocNextCost: number
+  stealFee: number
+  isSleeping: boolean
+  alarmActive: boolean
+  copyTargetId: string | null
+  canCopyRival: boolean
+  canCallBluffIds: string[]
+  calledBluffIds: string[]
+  myBluffActive: boolean
 }
 
 export interface TeamStanding {
@@ -346,5 +510,21 @@ export interface PublicQuizView {
   stealOutcomes: StealOutcome[]
   closestEstimateGuestIds: string[]
   teamStandings: TeamStanding[]
+  tacticalMode: boolean
+  tacticalStage: QuizTacticalStage
+  isFinalQuestion: boolean
+  isPenultimateWarning: boolean
+  stakeNotices: PublicCommitNotice[]
+  activeBanner: PublicQuizBanner | null
+  activeBluffs: Array<{
+    blufferId: string
+    endsAt: number
+    callerCount: number
+  }>
+  bluffOutcomes: QuizBluffOutcome[]
+  chaosRolls: QuizChaosRoll[]
+  revealHeadline: QuizRevealHeadline | null
+  preFinalPoints: Record<string, number>
+  finalRevealOrder: string[]
   myQuiz: PrivateQuizPlayerView | null
 }

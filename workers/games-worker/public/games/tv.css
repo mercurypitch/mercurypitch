@@ -2966,3 +2966,269 @@ p {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Kviz na Eks Tactical Mode (TV Stage, Chrome 53 / Safari 12 safe) ── */
+
+.medallion-ab-row {
+  margin-top: 0.28vw;
+}
+
+.medallion-ab-pill {
+  display: inline-block;
+  padding: 0.14vw 0.52vw;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-size: 0.84vw;
+  font-weight: 600;
+}
+
+.poster-ability {
+  margin-top: 0.16vw;
+  font-size: 0.72vw;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qt-tv-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.7vh auto 0.2vh;
+  padding: 0.55vw 1.5vw;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 1.32vw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.qt-tv-banner.is-bluff {
+  border-color: var(--error);
+  background: rgba(255, 92, 102, 0.16);
+  color: #ffe2e4;
+}
+
+.qt-tv-banner.is-alarm {
+  border-color: #d4b4ff;
+  background: rgba(157, 134, 255, 0.18);
+  color: #f4edff;
+}
+
+.qt-tv-banner.is-copy {
+  border-color: #ff6bb0;
+  background: rgba(255, 107, 176, 0.14);
+  color: #ffe6f2;
+}
+
+.qt-tv-banner.is-penultimate,
+.qt-tv-banner.is-final {
+  border-color: var(--twist);
+  background: rgba(255, 184, 77, 0.15);
+  color: #fff3da;
+}
+
+.qt-banner-meta,
+.qt-banner-timer {
+  margin-left: 0.85vw;
+  padding: 0.16vw 0.65vw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.34);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-stake-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1vh 3vw;
+}
+
+.qt-stake-topic {
+  font-family: var(--font-display);
+  font-size: 4.4vw;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: var(--track-display);
+  margin: 0.4vh 0 0.8vh;
+}
+
+.qt-stake-sub {
+  font-size: 1.55vw;
+  color: var(--ink-2);
+  margin: 0 0 2.6vh;
+}
+
+.qt-commit-feed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 78vw;
+  min-height: 5.5vh;
+}
+
+.qt-commit-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55vw 1.25vw 0.55vw 0.65vw;
+  margin: 0.4vw;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 1.38vw;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: var(--card-shadow);
+}
+
+.qt-commit-chip.is-duplo {
+  border-color: var(--twist);
+  background: rgba(255, 184, 77, 0.16);
+}
+
+.qt-commit-chip.is-wager {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.qt-commit-avatar {
+  width: 2.4vw;
+  height: 2.4vw;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  margin-right: 0.65vw;
+  flex: none;
+}
+
+.qt-commit-wait {
+  font-size: 1.38vw;
+  color: var(--ink-3);
+}
+
+.qt-reveal-headline {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.7vh auto 0.2vh;
+  padding: 0.5vw 1.4vw;
+  border-radius: 999px;
+  border: 1.5px solid var(--twist);
+  background: rgba(255, 184, 77, 0.16);
+  color: #fff3da;
+  font-family: var(--font-display);
+  font-size: 1.38vw;
+  font-weight: 700;
+}
+
+.qt-headline-avatar {
+  width: 2.2vw;
+  height: 2.2vw;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 2px solid var(--accent);
+  margin-right: 0.65vw;
+  flex: none;
+}
+
+.steal-pill.is-bust {
+  border: 1.5px solid rgba(255, 92, 102, 0.55);
+  background: rgba(255, 92, 102, 0.14);
+  color: #ffe2e4;
+}
+
+.qt-final-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0.9vh -0.45vw 0;
+}
+
+.qt-final-chip {
+  width: calc(33.333% - 0.9vw);
+  min-width: 22vw;
+  margin: 0.4vw 0.45vw;
+  padding: 0.7vw 1.05vw;
+  border-radius: 1.05vw;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+}
+
+.qt-final-chip.is-right {
+  border-color: var(--ok);
+  background: rgba(63, 212, 106, 0.12);
+}
+
+.qt-final-chip.is-wrong {
+  border-color: rgba(255, 142, 142, 0.42);
+}
+
+.qt-final-scoreline {
+  font-size: 1.25vw;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-final-scoreline strong {
+  color: var(--ink);
+}
+
+.qt-race-track {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 0.9vh;
+}
+
+.qt-race-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.38vw 0.9vw;
+  margin: 0.22vw 0.38vw;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 1.1vw;
+  min-width: 15vw;
+}
+
+.qt-race-name {
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 8vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qt-race-bar {
+  flex: 1;
+  min-width: 3.8vw;
+  height: 0.38vw;
+  margin: 0 0.55vw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.qt-race-fill {
+  height: 100%;
+  border-radius: 999px;
+}

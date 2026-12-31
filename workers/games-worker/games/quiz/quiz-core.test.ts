@@ -278,7 +278,12 @@ describe('Kviz na Eks state machine', () => {
     updateQuizConfig(
       room,
       { kind: 'guest', guestId: 'g1' },
-      { waitForRead: true, answerSec: 45, questionCount: 5 },
+      {
+        waitForRead: true,
+        answerSec: 45,
+        questionCount: 5,
+        tacticalMode: false,
+      },
     )
     startRoomGame(room, { kind: 'guest', guestId: 'g1' }, online, rng, 1000)
     // Topic spin -> reading (not answering!)
@@ -437,7 +442,7 @@ describe('Kviz na Eks state machine', () => {
     expect(room.players[0]!.points).toBe(anaBeforeOverride - 100)
     expect(room.players[1]!.points).toBe(200)
 
-    // Advance to next question -> Ana's Krađa is on cooldown (2 rounds left)
+    // Advance to next question -> Q2 topic_spin -> stake_select -> answering
     handleQuizAction(
       room,
       { kind: 'guest', guestId: 'g1' },
@@ -451,7 +456,15 @@ describe('Kviz na Eks state machine', () => {
       { kind: 'guest', guestId: 'g1' },
       { kind: 'start_answering' },
       online,
-      6000,
+      5500,
+      rng,
+    )
+    handleQuizAction(
+      room,
+      { kind: 'guest', guestId: 'g1' },
+      { kind: 'start_answering' },
+      online,
+      7500,
       rng,
     )
     const anaNextView = toRecipientState(
@@ -601,15 +614,23 @@ describe('Kviz na Eks state machine', () => {
     expect(room.quiz!.round!.phase).toBe('topic_spin')
 
     // Second question: hold_reveal clears phaseEndsAt so it stays on reveal
-    tickRoomTimer(room, online, revealTime + expectedMs + 4000, rng)
+    tickRoomTimer(room, online, revealTime + expectedMs + 4000, rng) // topic_spin -> stake_select
     handleQuizAction(
       room,
       { kind: 'tv' },
       { kind: 'start_answering' },
       online,
-      revealTime + expectedMs + 5000,
+      revealTime + expectedMs + 6000,
       rng,
-    )
+    ) // stake_select -> reading
+    handleQuizAction(
+      room,
+      { kind: 'tv' },
+      { kind: 'start_answering' },
+      online,
+      revealTime + expectedMs + 7000,
+      rng,
+    ) // reading -> answering
     handleQuizAction(
       room,
       { kind: 'tv' },

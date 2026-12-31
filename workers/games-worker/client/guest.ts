@@ -42,6 +42,7 @@ let wasOnline = false
 let toastTimer = 0
 let lastBodyHtml = ''
 let lastPhaseKey = ''
+let lastPromptKey = ''
 let lastRoomTheme: PartyThemeId | null = null
 let lastAppliedLocale: GamesLocale | null = null
 let lastAppliedPack: GamesLocale | null = null
@@ -181,11 +182,19 @@ function buildPhaseKey(state: PublicRoomState): string {
   const sb = state.scoreboardOpen ? 1 : 0
   if (state.gameId === 'quiz') {
     const q = state.quiz
+    const m = q?.myQuiz
     const hasEnd = q?.phaseEndsAt !== null ? 1 : 0
-    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${q?.myQuiz?.locked === true ? 1 : 0}:${q?.myQuiz?.hintsBought ?? 0}`
+    return `quiz:${state.phase}:${sb}:${q?.questionIndex ?? -1}:${q?.phase ?? ''}:${hasEnd}:${m?.locked === true ? 1 : 0}:${m?.hintsBought ?? 0}:${m?.stakeCommitted === true ? 1 : 0}:${m?.commit ?? ''}:${m?.isSleeping === true ? 1 : 0}:${m?.alarmActive === true ? 1 : 0}:${m?.canCallBluffIds.length ?? 0}:${m?.calledBluffIds.length ?? 0}`
   }
   const d = state.debate
   return `debate:${state.phase}:${sb}:${d?.matchNumber ?? -1}:${d?.round ?? -1}:${d?.phase ?? ''}`
+}
+
+function buildPromptKey(state: PublicRoomState): string {
+  if (state.gameId !== 'quiz' || state.phase !== 'playing') return ''
+  const q = state.quiz
+  if (q === null || q.phase !== 'answering') return ''
+  return `${q.questionIndex}:answering`
 }
 
 function renderRoom(): void {
@@ -230,16 +239,24 @@ function renderRoom(): void {
 
   const bodyHtml = buildRoomBodyHtml(room, self, isHost)
   const phaseKey = buildPhaseKey(room)
+  const promptKey = buildPromptKey(room)
   const activeEl = document.activeElement
   const activeId = activeEl?.id ?? ''
   const isTyping =
     activeEl?.tagName === 'INPUT' &&
     (activeId.indexOf('custom-') === 0 || activeId.indexOf('quiz-') === 0)
   const phaseChanged = phaseKey !== lastPhaseKey
+  const preserveDraft = promptKey !== '' && promptKey === lastPromptKey
   if ((phaseChanged || !isTyping) && bodyHtml !== lastBodyHtml) {
     lastPhaseKey = phaseKey
+    lastPromptKey = promptKey
     lastBodyHtml = bodyHtml
-    renderRoomBodyWithFolds(byId('room-body'), bodyHtml, phaseChanged)
+    renderRoomBodyWithFolds(
+      byId('room-body'),
+      bodyHtml,
+      phaseChanged,
+      preserveDraft,
+    )
   }
   byId('players-fold').hidden = false
   renderPlayersFold(room, isHost)

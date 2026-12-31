@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { DebatePersonaId, ReactionKind } from '../games/debate/types'
-import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPresetId, QuizTeamId, } from '../games/quiz/types'
+import type { QuizAutoAdvanceSec, QuizFlavorId, QuizPhase, QuizPresetId, QuizTeamId, QuizWagerTier, } from '../games/quiz/types'
 import type { GamesLocale } from '../src/i18n'
 import type { GamesClientMessage, PublicRoomState } from '../src/protocol'
 
@@ -145,7 +145,12 @@ export function handleQuizConfigClick(
       | 'waitForRead'
       | 'voiceHost'
       | 'stealEnabled'
-    send({ t: 'configQuiz', patch: { [field]: !room.quizConfig[field] } })
+      | 'tacticalMode'
+    const currentVal =
+      field === 'tacticalMode'
+        ? room.quizConfig.tacticalMode === true
+        : room.quizConfig[field]
+    send({ t: 'configQuiz', patch: { [field]: !currentVal } })
     return true
   }
   const qtopicBtn = target.closest('[data-qtopic]')
@@ -212,6 +217,47 @@ export function handleQuizPlayClick(
   ctx: GuestClickCtx,
 ): boolean {
   const { send } = ctx
+  const stakeBtn = target.closest('[data-quiz-stake]')
+  if (stakeBtn !== null) {
+    const choice = stakeBtn.getAttribute('data-quiz-stake')
+    if (choice === 'normal' || choice === 'duplo' || choice === 'moc') {
+      send({ t: 'quiz', action: { kind: 'commit_stake', choice } })
+    }
+    return true
+  }
+  const wagerBtn = target.closest('[data-quiz-wager]')
+  if (wagerBtn !== null) {
+    const tier = wagerBtn.getAttribute('data-quiz-wager')
+    if (tier === 'zero' || tier === 'half' || tier === 'all') {
+      send({
+        t: 'quiz',
+        action: { kind: 'commit_wager', tier: tier as QuizWagerTier },
+      })
+    }
+    return true
+  }
+  const copyBtn = target.closest('[data-quiz-copy]')
+  if (copyBtn !== null) {
+    send({
+      t: 'quiz',
+      action: {
+        kind: 'copy_rival',
+        targetId: copyBtn.getAttribute('data-quiz-copy') ?? '',
+      },
+    })
+    return true
+  }
+  const bluffBtn = target.closest('[data-quiz-call-bluff]')
+  if (bluffBtn !== null) {
+    send({
+      t: 'quiz',
+      action: {
+        kind: 'call_bluff',
+        blufferId: bluffBtn.getAttribute('data-quiz-call-bluff') ?? '',
+      },
+    })
+    return true
+  }
   const quizChoiceBtn = target.closest('[data-quiz-choice]')
   if (quizChoiceBtn !== null) {
     const idx = Number(quizChoiceBtn.getAttribute('data-quiz-choice'))
@@ -251,6 +297,7 @@ export function handleQuizPlayClick(
   if (quizBtn !== null) {
     const kind = quizBtn.getAttribute('data-quiz') as
       | 'start_answering'
+      | 'toggle_late_duplo'
       | 'buy_hint1'
       | 'buy_hint2'
       | 'skip_shield'
@@ -259,7 +306,19 @@ export function handleQuizPlayClick(
       | 'next_question'
       | 'continue_quiz'
       | 'finish_game'
-    send({ t: 'quiz', action: { kind } })
+    if (kind === 'start_answering') {
+      const rawPhase = quizBtn.getAttribute('data-quiz-phase')
+      const fromPhase =
+        rawPhase === 'topic_spin' ||
+        rawPhase === 'stake_select' ||
+        rawPhase === 'final_wager' ||
+        rawPhase === 'reading'
+          ? (rawPhase as QuizPhase)
+          : undefined
+      send({ t: 'quiz', action: { kind: 'start_answering', fromPhase } })
+    } else {
+      send({ t: 'quiz', action: { kind } })
+    }
     return true
   }
   return false

@@ -85,10 +85,70 @@ export function renderGameSwitchBarHtml(state: PublicRoomState): string {
   )
 }
 
+const DRAFT_INPUT_IDS = [
+  'quiz-type-input',
+  'quiz-estimate-input',
+  'quiz-estimate-range',
+] as const
+
+interface SavedInputDraft {
+  values: Record<string, string>
+  focusedId: string | null
+  selStart: number | null
+  selEnd: number | null
+}
+
+function captureDraftInputs(container: HTMLElement): SavedInputDraft {
+  const values: Record<string, string> = {}
+  const active = document.activeElement
+  let focusedId: string | null = null
+  let selStart: number | null = null
+  let selEnd: number | null = null
+  for (const id of DRAFT_INPUT_IDS) {
+    const el = container.querySelector(`#${id}`)
+    if (!(el instanceof HTMLInputElement)) continue
+    values[id] = el.value
+    if (active === el) {
+      focusedId = id
+      try {
+        selStart = el.selectionStart
+        selEnd = el.selectionEnd
+      } catch {
+        // Range / number inputs may not support selectionStart.
+      }
+    }
+  }
+  return { values, focusedId, selStart, selEnd }
+}
+
+function restoreDraftInputs(
+  container: HTMLElement,
+  draft: SavedInputDraft,
+): void {
+  for (const id of DRAFT_INPUT_IDS) {
+    const val = draft.values[id]
+    if (val === undefined) continue
+    const el = container.querySelector(`#${id}`)
+    if (!(el instanceof HTMLInputElement)) continue
+    el.value = val
+    if (draft.focusedId === id) {
+      el.focus()
+      if (draft.selStart !== null && draft.selEnd !== null) {
+        try {
+          el.setSelectionRange(draft.selStart, draft.selEnd)
+        } catch {
+          // Ignore on non-text input types.
+        }
+      }
+    }
+  }
+}
+
 export function renderRoomBodyWithFolds(
   container: HTMLElement,
   bodyHtml: string,
   phaseChanged: boolean,
+  preserveDraft = false,
 ): void {
   const openFolds: string[] = []
   const existingFolds = container.querySelectorAll('details[data-fold]')
@@ -99,7 +159,9 @@ export function renderRoomBodyWithFolds(
       if (key !== null) openFolds.push(key)
     }
   }
+  const draft = preserveDraft ? captureDraftInputs(container) : null
   container.innerHTML = bodyHtml
+  if (draft !== null) restoreDraftInputs(container, draft)
   if (!phaseChanged && openFolds.length > 0) {
     const nextFolds = container.querySelectorAll('details[data-fold]')
     for (let i = 0; i < nextFolds.length; i += 1) {
