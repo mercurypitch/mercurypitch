@@ -14,13 +14,14 @@ import type { MeResponse } from '@/db/services/auth-service'
 import { fetchMe, isRegisteredProvider, logout, restoreAuth, } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import { API_BASE_URL } from '@/lib/defaults'
-import { giftCount } from '@/lib/launch-gift-copy'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { giftClaimed, syncPromoClaims } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
 import { openAuthModal } from '@/stores/ui-store'
+import { HEADER_ACCOUNT } from './header-account.messages'
 import styles from './HeaderAccount.module.css'
+import { RESET_PASSWORD } from './reset-password.messages'
 
 function SignOutIcon() {
   return (
@@ -44,16 +45,7 @@ function UserIcon() {
   )
 }
 
-// The launch gift is the web's. A native build never mounts this header, but
-// App.tsx still compiles it in, so the constant swaps in stubs here and the
-// gift's store stays out of the native bundle (src/lib/native-build.ts;
-// apps/mercurypitch/scripts/assert-bundle.mjs, OFFER).
-const hasGift: () => boolean = IS_NATIVE_BUILD ? () => false : giftClaimed
-const syncGift: typeof syncPromoClaims = IS_NATIVE_BUILD
-  ? async () => {}
-  : syncPromoClaims
-
-export const HeaderAccount: Component = () => {
+const WebHeaderAccount: Component = () => {
   const cloudConfigured = API_BASE_URL != null && API_BASE_URL !== ''
   const [me, setMe] = createSignal<MeResponse | null>(null)
   // Until the first restore+fetch lands, "Sign in" would be a guess — on a
@@ -79,7 +71,7 @@ export const HeaderAccount: Component = () => {
         setMe(account)
         // What this account has claimed, for the pill below, and the toast
         // when the launch gift has just landed (launch-gift-store).
-        void syncGift(
+        void syncPromoClaims(
           account === null
             ? null
             : {
@@ -103,7 +95,7 @@ export const HeaderAccount: Component = () => {
     isRegisteredProvider(me()?.user.authProvider)
   const name = (): string => {
     const n = String(me()?.profile?.displayName ?? '').trim()
-    return n !== '' ? n : 'Account'
+    return n !== '' ? n : HEADER_ACCOUNT.account
   }
 
   function openAccount(): void {
@@ -121,7 +113,7 @@ export const HeaderAccount: Component = () => {
     setConfirming(false)
     logout()
     setMe(null)
-    showNotification('Signed out', 'info')
+    showNotification(HEADER_ACCOUNT.signedOut, 'info')
   }
 
   return (
@@ -132,7 +124,7 @@ export const HeaderAccount: Component = () => {
           <div
             class={styles.probePill}
             role="status"
-            aria-label="Checking sign-in status"
+            aria-label={HEADER_ACCOUNT.checking}
             data-testid="header-auth-probe"
           >
             <span class={styles.probeSpinner} aria-hidden="true" />
@@ -144,16 +136,16 @@ export const HeaderAccount: Component = () => {
               a pill with nothing behind it. Its title names the gift as
               onboarding and Karaoke Night do, by what it buys, for
               everyone: "Claim up to 5 free song separations". */}
-          <Show when={!hasGift() && offeredPromo()}>
+          <Show when={!giftClaimed() && offeredPromo()}>
             {(promo) => (
               <a
                 href="#/settings/credits"
                 class={styles.promoPill}
-                title={`Claim ${giftCount(promo().credits)}`}
+                title={HEADER_ACCOUNT.claim(promo().credits)}
                 data-testid="header-promo-pill"
               >
                 <GiftIcon size={13} />
-                <span>Promo</span>
+                <span>{HEADER_ACCOUNT.promo}</span>
               </a>
             )}
           </Show>
@@ -164,7 +156,7 @@ export const HeaderAccount: Component = () => {
               <button
                 class={styles.signInPill}
                 onClick={openSignIn}
-                title="Sign in"
+                title={RESET_PASSWORD.signIn}
                 data-testid="header-signin"
               >
                 <UserIcon />
@@ -174,7 +166,7 @@ export const HeaderAccount: Component = () => {
                     having been detected, which no browser will tell us. The
                     Home strip carries the returning-visitor message, where
                     there is room to name the method it is actually offering. */}
-                <span>Sign in</span>
+                <span>{RESET_PASSWORD.signIn}</span>
               </button>
             }
           >
@@ -182,7 +174,7 @@ export const HeaderAccount: Component = () => {
               <button
                 class={styles.nameBtn}
                 onClick={openAccount}
-                title="Account settings"
+                title={HEADER_ACCOUNT.settings}
               >
                 <UserIcon />
                 <span class={styles.name}>{name()}</span>
@@ -190,8 +182,8 @@ export const HeaderAccount: Component = () => {
               <button
                 class={styles.logoutBtn}
                 onClick={() => setConfirming(true)}
-                title="Sign out"
-                aria-label="Sign out"
+                title={HEADER_ACCOUNT.signOut}
+                aria-label={HEADER_ACCOUNT.signOut}
                 data-testid="header-logout"
               >
                 <SignOutIcon />
@@ -203,9 +195,9 @@ export const HeaderAccount: Component = () => {
 
       <ConfirmDialog
         open={confirming()}
-        title="Sign out?"
-        message="Your practice stays on this device. While signed out you keep practicing with the device's own history; sign in again any time to see your account's history and sync."
-        confirmLabel="Sign out"
+        title={HEADER_ACCOUNT.question}
+        message={HEADER_ACCOUNT.questionText}
+        confirmLabel={HEADER_ACCOUNT.signOut}
         confirmIcon={<SignOutIcon />}
         onConfirm={handleLogout}
         onCancel={() => setConfirming(false)}
@@ -213,3 +205,14 @@ export const HeaderAccount: Component = () => {
     </Show>
   )
 }
+
+/**
+ * The website's header has it. A native build never mounts it, but App.tsx
+ * compiles it in, so there the constant leaves nothing of it: not its words,
+ * and not the launch gift's store, which is the website's alone
+ * (src/lib/native-build.ts; apps/mercurypitch/scripts/assert-bundle.mjs,
+ * OFFER).
+ */
+export const HeaderAccount: Component = IS_NATIVE_BUILD
+  ? () => null
+  : WebHeaderAccount

@@ -6,7 +6,8 @@
 // rather than to something the UI will try to render.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetSignInMethod, lastSignInMethod, rememberSignInMethod, signInMethodLabel, } from '@/lib/last-sign-in'
+import { signInMethodLabel } from '@/components/account/sign-in-method-label'
+import { forgetSignInMethod, lastSignInMethod, rememberSignInMethod, } from '@/lib/last-sign-in'
 
 const KEY = 'pitchperfect_last_sign_in'
 

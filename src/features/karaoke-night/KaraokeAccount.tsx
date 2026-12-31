@@ -10,7 +10,7 @@ import { SignUpLegalLine } from '@/components/LegalLinks'
 import Turnstile, { resetTurnstile, turnstileEnabled, turnstileUnavailable, } from '@/components/shared/Turnstile'
 import { loginWithPassword, registerWithPassword, takeGoogleRedirectResult, } from '@/db/services/auth-service'
 import type { SignupContext } from '@/db/services/signup-context'
-import { googleSignInPending, startGoogleSignIn } from '@/lib/google-sign-in'
+import { googleSignInLine, googleSignInPending, startGoogleSignIn, } from '@/lib/google-sign-in'
 import { failureLine } from '@/lib/no-answer-copy'
 import { isPasswordValid } from '@/lib/password-policy'
 import { account, credits, refreshAccount, signedIn, signOutStandalone, } from '@/lib/standalone-account'
@@ -75,7 +75,7 @@ export function KaraokeAccount() {
    *  redirect is shared — see lib/google-sign-in. */
   async function onGoogleSignIn(): Promise<void> {
     const failure = await startGoogleSignIn({ signup: KARAOKE_SIGNUP })
-    if (failure !== null) setError(failure)
+    if (failure !== null) setError(googleSignInLine(failure))
   }
 
   // Full email for the title/menu; a compact local-part for the chip so a

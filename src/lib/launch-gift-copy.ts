@@ -10,10 +10,11 @@
 //   - Karaoke Night's signed-out gift line (KaraokeGiftLine);
 //   - the promo card in Settings > Credits, for a reader who is signed out
 //     (PromoCodeCard; signed in, it counts credits instead);
-//   - the header's Promo pill title (HeaderAccount);
 //   - the password sign-up toast (launch-gift-store's signUpGiftMessage).
 // The offer line under the gift (giftOfferLine) is read by the same
-// surfaces, except the header pill, whose title has no room for it.
+// surfaces. The header's Promo pill, whose title has no room for it, has
+// giftCount's words in a message of its own (header-account.messages.ts in
+// src/components/account), which HeaderAccount.test.tsx holds to these.
 // The owner rejected "free Karaoke Night credits": the gift is named by what
 // it buys, a song split into voice and band. The count is always the
 // server's (promo-store), never a number written into the copy.
@@ -46,8 +47,8 @@ export const GIFT_BODY =
 /** Under the sign-up button while the gift is on offer: when it lands. */
 export const GIFT_ARRIVES = 'Your gift arrives when your email is confirmed.'
 
-// Made on first use, not at import: the native build carries this module
-// for giftCount alone, and drops whatever nothing there calls.
+// Made on first use, not at import: nothing in the native build reads this
+// module, and one made at import would keep it there.
 let day: Intl.DateTimeFormat | undefined
 
 /** "23 October": the launch offer's last day, in UTC like its window. The

@@ -9,7 +9,7 @@
 // successful sign-in closes the dialog and account-aware UI refreshes
 // itself through the authVersion/authStamp signals.
 
-import type { Component } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, createUniqueId, Match, onCleanup, onMount, Show, Switch, untrack, } from 'solid-js'
 import { CheckCircle, Eye, EyeOff, Smartphone, X } from '@/components/icons'
 import { SignUpLegalLine } from '@/components/LegalLinks'
@@ -25,7 +25,8 @@ import { adoptDeviceVoiceprints, buildVoiceprintHint, } from '@/db/services/voic
 import { NativeSignInError, signInWithApple, signInWithGoogle, } from '@/features/account/native-sign-in'
 import { appleSignInOffered, nativeGoogleSignInOffered, webGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { isTvDevice } from '@/lib/device-tier'
-import { googleSignInPending, googleSignInUnavailableReason, startGoogleSignIn, } from '@/lib/google-sign-in'
+import { googleSignInLine, googleSignInPending, googleSignInUnavailableReason, startGoogleSignIn, } from '@/lib/google-sign-in'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { failureLine } from '@/lib/no-answer-copy'
 import { isPasswordValid } from '@/lib/password-policy'
 import { useFocusTrap } from '@/lib/use-focus-trap'
@@ -35,10 +36,12 @@ import { showNotification } from '@/stores/notifications-store'
 import { armOnboardingResume } from '@/stores/onboarding-store'
 import { authModalMode, authModalSignupSource, closeAuthModal, } from '@/stores/ui-store'
 import { AppleMark } from './AppleMark'
+import { AUTH_MODAL } from './auth-modal.messages'
 import styles from './AuthModal.module.css'
 import { GoogleMark } from './GoogleMark'
 import { PasswordRequirements } from './PasswordRequirements'
 import { PhoneSignIn } from './PhoneSignIn'
+import { RESET_PASSWORD } from './reset-password.messages'
 
 type Pane =
   | 'login'
@@ -50,15 +53,12 @@ type Pane =
   | 'email-code'
   | 'email-code-sent'
 
-const TITLES: Record<Pane, string> = {
-  login: 'Sign in',
-  register: 'Create your account',
-  forgot: 'Reset your password',
-  'forgot-sent': 'Check your inbox',
-  phone: 'Sign in with your phone',
-  twofa: 'Enter your code',
-  'email-code': 'Sign in with a code',
-  'email-code-sent': 'Check your inbox',
+function titleOf(pane: Pane): string {
+  if (pane === 'forgot') return RESET_PASSWORD.titleReset
+  if (pane === 'forgot-sent' || pane === 'email-code-sent') {
+    return RESET_PASSWORD.titleInbox
+  }
+  return AUTH_MODAL.title(pane)
 }
 
 type FieldEvent = Event & { currentTarget: HTMLInputElement }
@@ -122,7 +122,11 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   // Unticked, always. A pre-ticked box is not consent under the GDPR, so a
   // list built from one is a list that cannot be mailed.
   const [wantsUpdates, setWantsUpdates] = createSignal(false)
-  const [error, setError] = createSignal('')
+  // What stopped the last try. Its line is written where it is drawn.
+  const [failure, setFailure] = createSignal<{ line: () => string } | null>(
+    null,
+  )
+  const error = (): string => failure()?.line() ?? ''
   const [busy, setBusy] = createSignal(false)
   const [turnstileToken, setTurnstileToken] = createSignal('')
   // A tap that came before the hidden check's token. The check takes ~1.6s
@@ -185,7 +189,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     setPassword('')
     setWantsUpdates(false)
     setShowPassword(false)
-    setError('')
+    setFailure(null)
     setBusy(false)
     setTurnstileToken('')
     setAwaitingCheck(false)
@@ -218,7 +222,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     setBusy(false)
     setPassword('')
     setShowPassword(false)
-    setError('')
+    setFailure(null)
     setTurnstileToken('')
     setAwaitingCheck(false)
     resetTurnstile()
@@ -226,7 +230,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
   /** A sign-in or sign-up that landed: said, handed on, and the dialog
    *  closed. Whoever signs in next, their first code is a first ask again. */
-  function signedIn(message = 'Signed in'): void {
+  function signedIn(message = AUTH_MODAL.signedIn): void {
     codeAskedFor.clear()
     showNotification(message, 'info')
     props.onAuthenticated?.()
@@ -248,7 +252,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
   function switchPane(next: Pane): void {
     setPane(next)
-    setError('')
+    setFailure(null)
     // A held tap belonged to the pane it was made on.
     setAwaitingCheck(false)
     setShowPassword(false)
@@ -336,8 +340,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
         // An abort is this effect tidying up; anything else is worth a line,
         // but only if the form is still the thing being looked at.
         if (controller.signal.aborted) return
-        const message = describeWebAuthnError(err)
-        if (message !== '') setError(message)
+        const line = () => describeWebAuthnError(err)
+        if (line() !== '') setFailure({ line })
       }
     })()
   })
@@ -353,7 +357,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   async function onPasskeySignIn(): Promise<void> {
     if (busy()) return
     const request = ++requestGeneration
-    setError('')
+    setFailure(null)
     setBusy(true)
     // The autofill request holds the authenticator; see conditionalRequest.
     conditionalRequest?.abort()
@@ -364,7 +368,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
       signedIn()
     } catch (err) {
       if (request !== requestGeneration) return
-      setError(describeWebAuthnError(err))
+      setFailure({ line: () => describeWebAuthnError(err) })
     } finally {
       if (request === requestGeneration) {
         setBusy(false)
@@ -396,7 +400,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     // onboarding flow, remember where it stood (a no-op on every other
     // surface, where the auth return-hash restores the route instead).
     armOnboardingResume()
-    const failure = await startGoogleSignIn({
+    const failed = await startGoogleSignIn({
       prepareRedirect: props.prepareGoogleRedirect,
       // Only a host that adopts the takes after the redirect may let the
       // welcome name the newest twin. One that adopts nothing leaves the
@@ -408,7 +412,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
             ? undefined
             : signupSource(),
     })
-    if (failure !== null) setError(failure)
+    if (failed !== null) setFailure({ line: () => googleSignInLine(failed) })
   }
 
   /**
@@ -439,7 +443,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
   async function onNativeSignIn(provider: 'apple' | 'google'): Promise<void> {
     if (busy()) return
     const request = ++requestGeneration
-    setError('')
+    setFailure(null)
     setBusy(true)
     try {
       // Adopted below when the sheet creates the account, so the first mail
@@ -455,10 +459,10 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
       if (request !== requestGeneration) return
       if (err instanceof NativeSignInError) {
         if (err.kind === 'cancelled') return
-        setError(err.message)
+        setFailure({ line: () => err.message })
         return
       }
-      setError(failureLine(err))
+      setFailure({ line: () => failureLine(err) })
     } finally {
       if (request === requestGeneration) setBusy(false)
     }
@@ -479,6 +483,10 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     appleSignInOffered() ||
     nativeGoogleSignInOffered() ||
     (webGoogleSignInOffered() && googleSignInUnavailableReason === null)
+
+  /** The name of the button that shows the password, or hides it. */
+  const reveal = (): string =>
+    showPassword() ? RESET_PASSWORD.hide : RESET_PASSWORD.show
 
   // Live password validity (register only) — red border + checklist so
   // nobody discovers the rules one server rejection at a time.
@@ -510,16 +518,30 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
   /** The submit button's words: what it is waiting on, or what it does. */
   function submitLabel(): string {
-    if (awaitingCheck()) return 'Checking…'
+    if (awaitingCheck()) return AUTH_MODAL.checking
     if (busy()) {
-      if (pane() === 'register') return 'Creating account…'
-      return emailOnlyPane() ? 'Sending…' : 'Signing in…'
+      if (pane() === 'register') return AUTH_MODAL.creating
+      return emailOnlyPane() ? RESET_PASSWORD.sending : AUTH_MODAL.signingIn
     }
-    if (pane() === 'register') return 'Create account'
-    if (pane() === 'forgot') return 'Send reset link'
-    if (pane() === 'email-code') return 'Email me a code'
-    return 'Sign in'
+    if (pane() === 'register') return AUTH_MODAL.create
+    if (pane() === 'forgot') return RESET_PASSWORD.sendLink
+    if (pane() === 'email-code') return AUTH_MODAL.emailCode
+    return RESET_PASSWORD.signIn
   }
+
+  /** The way to another pane, as a link. */
+  const link = (next: Pane, words: string, testId: string): JSX.Element => (
+    <button
+      type="button"
+      class={styles.linkButton}
+      onClick={() => switchPane(next)}
+      data-testid={testId}
+    >
+      {words}
+    </button>
+  )
+  const back = (): JSX.Element =>
+    link('login', AUTH_MODAL.backToSignIn, 'auth-switch-login')
 
   function handleSubmit(e: Event): void {
     e.preventDefault()
@@ -541,13 +563,13 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
     const request = ++requestGeneration
 
     const run = async (): Promise<void> => {
-      setError('')
+      setFailure(null)
       setBusy(true)
       const token = turnstileToken()
       try {
         if (current === 'register') {
           if (!isPasswordValid(credentials.password)) {
-            setError("Password doesn't meet the requirements yet.")
+            setFailure({ line: () => RESET_PASSWORD.notValid })
             return
           }
           await registerWithPassword(
@@ -570,7 +592,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
           // account stays prompt-gated (spec REQ-VPR-014).
           void adoptDeviceVoiceprints()
           // With the launch gift on offer, the toast says what the confirm
-          // link will bring (launch-gift-store).
+          // link will bring (launch-gift-store). The other line stays in
+          // English: no message may hold a dash (lib/i18n/catalog-rules.ts).
           signedIn(
             signUpGiftMessage() ?? 'Account created — progress is now synced',
           )
@@ -623,7 +646,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
         }
       } catch (err) {
         if (request !== requestGeneration) return
-        setError(failureLine(err))
+        setFailure({ line: () => failureLine(err) })
         setTurnstileToken('')
         resetTurnstile()
         // A rejected sign-in clears the password and re-arms the field for
@@ -663,13 +686,13 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
         >
           <div class={styles.head}>
             <h2 ref={titleRef} id={titleId} class={styles.title} tabindex="-1">
-              {TITLES[pane()]}
+              {titleOf(pane())}
             </h2>
             <button
               type="button"
               class={styles.close}
               onClick={close}
-              aria-label="Close"
+              aria-label={AUTH_MODAL.close}
               data-testid="auth-modal-close"
             >
               <X />
@@ -687,14 +710,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                 }}
               />
               <p class={styles.switchRow}>
-                <button
-                  type="button"
-                  class={styles.linkButton}
-                  onClick={() => switchPane('login')}
-                  data-testid="auth-switch-email"
-                >
-                  Use email and password instead
-                </button>
+                {link('login', AUTH_MODAL.useEmail, 'auth-switch-email')}
               </p>
             </Match>
 
@@ -705,15 +721,16 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                   <CheckCircle />
                 </span>
                 <p class={styles.sub}>
-                  If an account exists for <strong>{sentTo()}</strong>, a reset
-                  link is on its way. The link expires in 2 hours.
+                  {withSlots(RESET_PASSWORD.sentText(slots('email')), {
+                    email: () => <strong>{sentTo()}</strong>,
+                  })}
                 </p>
                 <button
                   type="button"
                   class={styles.submit}
                   onClick={() => switchPane('login')}
                 >
-                  Back to sign in
+                  {AUTH_MODAL.backToSignIn}
                 </button>
               </div>
             </Match>
@@ -723,8 +740,9 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                 which, because the endpoint behind it deliberately does not. */}
             <Match when={pane() === 'email-code-sent'}>
               <p class={styles.sub}>
-                If an account exists for <strong>{sentTo()}</strong>, a
-                six-digit code is on its way. It expires in 10 minutes.
+                {withSlots(AUTH_MODAL.codeSent(slots('email')), {
+                  email: () => <strong>{sentTo()}</strong>,
+                })}
               </p>
               <form
                 class={styles.form}
@@ -754,7 +772,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     data-testid="auth-email-code-input"
                     placeholder="123456"
                   />
-                  <span class={styles.floatLabel}>Code</span>
+                  <span class={styles.floatLabel}>{AUTH_MODAL.code}</span>
                 </label>
                 <button
                   type="submit"
@@ -762,24 +780,14 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                   disabled={busy() || mailedCode().trim() === ''}
                   data-testid="auth-email-code-submit"
                 >
-                  {busy() ? 'Checking\u2026' : 'Sign in'}
+                  {busy() ? AUTH_MODAL.checking : RESET_PASSWORD.signIn}
                 </button>
               </form>
               <Show when={codeAskedAgain()}>
-                <p class={styles.codeHint}>
-                  Still nothing? Check the address and your spam folder, or try
-                  again in an hour.
-                </p>
+                <p class={styles.codeHint}>{AUTH_MODAL.stillNothing}</p>
               </Show>
               <p class={styles.switchRow}>
-                <button
-                  type="button"
-                  class={styles.linkButton}
-                  onClick={() => switchPane('login')}
-                  data-testid="auth-email-code-back"
-                >
-                  Back to sign in
-                </button>
+                {link('login', AUTH_MODAL.backToSignIn, 'auth-email-code-back')}
               </p>
             </Match>
 
@@ -787,10 +795,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                 mailed code, and from the Google redirect — the pane does not
                 care which, because the ceremony token carries that. */}
             <Match when={pane() === 'twofa'}>
-              <p class={styles.sub}>
-                Open your authenticator app and enter the six-digit code. No app
-                to hand? One of your recovery codes works here too.
-              </p>
+              <p class={styles.sub}>{AUTH_MODAL.twofaLead}</p>
               <form
                 class={styles.form}
                 onSubmit={handleSubmit}
@@ -822,7 +827,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     data-testid="auth-twofa-code"
                     placeholder="123456"
                   />
-                  <span class={styles.floatLabel}>Code</span>
+                  <span class={styles.floatLabel}>{AUTH_MODAL.code}</span>
                 </label>
                 <button
                   type="submit"
@@ -830,18 +835,11 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                   disabled={busy() || twofaCode().trim() === ''}
                   data-testid="auth-twofa-submit"
                 >
-                  {busy() ? 'Checking…' : 'Sign in'}
+                  {busy() ? AUTH_MODAL.checking : RESET_PASSWORD.signIn}
                 </button>
               </form>
               <p class={styles.switchRow}>
-                <button
-                  type="button"
-                  class={styles.linkButton}
-                  onClick={() => switchPane('login')}
-                  data-testid="auth-twofa-back"
-                >
-                  Start over
-                </button>
+                {link('login', AUTH_MODAL.startOver, 'auth-twofa-back')}
               </p>
             </Match>
 
@@ -849,10 +847,10 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
             <Match when={true}>
               <p class={styles.sub}>
                 {pane() === 'forgot'
-                  ? "Enter your account email and we'll send you a link to choose a new password."
+                  ? RESET_PASSWORD.requestText
                   : pane() === 'email-code'
-                    ? "Enter your account email and we'll send you a six-digit code. No password needed."
-                    : 'Keep your progress and credits on every device.'}
+                    ? AUTH_MODAL.codeLead
+                    : AUTH_MODAL.lead}
               </p>
 
               <Show when={!emailOnlyPane()}>
@@ -888,7 +886,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                       data-testid="auth-google-native"
                     >
                       <GoogleMark />
-                      Continue with Google
+                      {AUTH_MODAL.google}
                     </button>
                   </Show>
                   <Show when={webGoogleSignInOffered()}>
@@ -912,8 +910,8 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                       >
                         <GoogleMark />
                         {googleSignInPending()
-                          ? 'Opening Google\u2026'
-                          : 'Continue with Google'}
+                          ? AUTH_MODAL.openingGoogle
+                          : AUTH_MODAL.google}
                       </button>
                     </Show>
                   </Show>
@@ -922,12 +920,12 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                       type="button"
                       class={`${styles.providerButton} ${styles.phoneButton}`}
                       onClick={() => switchPane('phone')}
-                      aria-label="Sign in with your phone"
-                      title="Sign in with your phone"
+                      aria-label={AUTH_MODAL.phoneName}
+                      title={AUTH_MODAL.phoneName}
                       data-testid="auth-phone"
                     >
                       <Smartphone />
-                      Phone
+                      {AUTH_MODAL.phone}
                     </button>
                   </Show>
                 </div>
@@ -938,7 +936,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                   <SignUpLegalLine variant="continue" class={styles.legal} />
                 </Show>
                 <div class={styles.divider} role="presentation">
-                  <span>or use email</span>
+                  <span>{AUTH_MODAL.orEmail}</span>
                 </div>
               </Show>
 
@@ -956,7 +954,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     <input
                       class={styles.input}
                       type="text"
-                      placeholder="How you appear on leaderboards"
+                      placeholder={AUTH_MODAL.nameHint}
                       autocomplete="nickname"
                       maxLength={40}
                       value={displayName()}
@@ -964,8 +962,13 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                       data-testid="auth-display-name"
                     />
                     <span class={styles.floatLabel}>
-                      Display name{' '}
-                      <span class={styles.fieldOptional}>(optional)</span>
+                      {withSlots(AUTH_MODAL.displayName(slots('optional')), {
+                        optional: () => (
+                          <span class={styles.fieldOptional}>
+                            {AUTH_MODAL.optional}
+                          </span>
+                        ),
+                      })}
                     </span>
                   </label>
                 </Show>
@@ -975,7 +978,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     class={styles.input}
                     type="email"
                     name="email"
-                    placeholder="you@example.com"
+                    placeholder={RESET_PASSWORD.emailHint}
                     // The `webauthn` token is what lets the browser put a
                     // passkey in this field's autofill dropdown, alongside
                     // saved addresses. Without it the conditional request
@@ -988,7 +991,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                     aria-describedby={error() !== '' ? 'auth-error' : undefined}
                     data-testid="auth-email"
                   />
-                  <span class={styles.floatLabel}>Email</span>
+                  <span class={styles.floatLabel}>{RESET_PASSWORD.email}</span>
                 </label>
 
                 <Show when={!emailOnlyPane()}>
@@ -1006,7 +1009,9 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                         type={showPassword() ? 'text' : 'password'}
                         name="password"
                         placeholder={
-                          pane() === 'register' ? 'At least 8 characters' : ' '
+                          pane() === 'register'
+                            ? RESET_PASSWORD.passwordHint
+                            : ' '
                         }
                         autocomplete={
                           pane() === 'register'
@@ -1024,17 +1029,17 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                         }
                         data-testid="auth-password"
                       />
-                      <span class={styles.floatLabel}>Password</span>
+                      <span class={styles.floatLabel}>
+                        {AUTH_MODAL.password}
+                      </span>
                     </label>
                     <button
                       class={styles.revealButton}
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={
-                        showPassword() ? 'Hide password' : 'Show password'
-                      }
+                      aria-label={reveal()}
                       aria-pressed={showPassword()}
-                      title={showPassword() ? 'Hide password' : 'Show password'}
+                      title={reveal()}
                       data-testid="auth-password-toggle"
                     >
                       <Show when={showPassword()} fallback={<Eye />}>
@@ -1046,14 +1051,11 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
 
                 <Show when={pane() === 'login'}>
                   <div class={styles.forgotRow}>
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('email-code')}
-                      data-testid="auth-email-code-link"
-                    >
-                      Email me a code
-                    </button>
+                    {link(
+                      'email-code',
+                      AUTH_MODAL.emailCode,
+                      'auth-email-code-link',
+                    )}
                     <Show when={passkeyReady()}>
                       <button
                         type="button"
@@ -1062,17 +1064,10 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                         disabled={busy()}
                         data-testid="auth-passkey"
                       >
-                        Use a passkey
+                        {AUTH_MODAL.passkey}
                       </button>
                     </Show>
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('forgot')}
-                      data-testid="auth-forgot-link"
-                    >
-                      Forgot password?
-                    </button>
+                    {link('forgot', AUTH_MODAL.forgot, 'auth-forgot-link')}
                   </div>
                 </Show>
 
@@ -1094,7 +1089,7 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
                       align="start"
                       testId="register-newsletter-optin"
                     >
-                      Email me product updates. Unsubscribe anytime.
+                      {AUTH_MODAL.updates}
                     </MercuryCheckbox>
                   </div>
                 </Show>
@@ -1140,48 +1135,32 @@ export const AuthModal: Component<AuthModalProps> = (props) => {
               <p class={styles.switchRow}>
                 <Switch>
                   <Match when={pane() === 'login'}>
-                    New to MercuryPitch?{' '}
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('register')}
-                      data-testid="auth-switch-register"
-                    >
-                      Create an account
-                    </button>
+                    {withSlots(AUTH_MODAL.newHere(slots('create')), {
+                      create: () =>
+                        link(
+                          'register',
+                          AUTH_MODAL.createOne,
+                          'auth-switch-register',
+                        ),
+                    })}
                   </Match>
                   <Match when={pane() === 'register'}>
-                    Already have an account?{' '}
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('login')}
-                      data-testid="auth-switch-login"
-                    >
-                      Sign in
-                    </button>
+                    {withSlots(AUTH_MODAL.haveOne(slots('signIn')), {
+                      signIn: () =>
+                        link(
+                          'login',
+                          RESET_PASSWORD.signIn,
+                          'auth-switch-login',
+                        ),
+                    })}
                   </Match>
                   <Match when={pane() === 'forgot'}>
-                    Remembered it?{' '}
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('login')}
-                      data-testid="auth-switch-login"
-                    >
-                      Back to sign in
-                    </button>
+                    {withSlots(AUTH_MODAL.remembered(slots('back')), { back })}
                   </Match>
                   <Match when={pane() === 'email-code'}>
-                    Rather use your password?{' '}
-                    <button
-                      type="button"
-                      class={styles.linkButton}
-                      onClick={() => switchPane('login')}
-                      data-testid="auth-switch-login"
-                    >
-                      Back to sign in
-                    </button>
+                    {withSlots(AUTH_MODAL.ratherPassword(slots('back')), {
+                      back,
+                    })}
                   </Match>
                 </Switch>
               </p>

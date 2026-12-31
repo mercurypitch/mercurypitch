@@ -14,6 +14,10 @@
 //
 // `{email}` in `line` is the singer's address, in bold.
 //
+// A row in Settings sends the same email (email-confirmation.messages.ts) and
+// reads `sending` here. The strip over Home for somebody who was here before
+// (returning-sign-in.messages.ts) has a round button too, and reads `dismiss`.
+//
 // The button and what takes its place have room for so much (the budgets
 // below); the line wraps.
 
@@ -41,7 +45,8 @@ export type VerifyEmailMessages = typeof EN
 /**
  * The longest text each slot holds at 390 px, measured in the web build at
  * 390 by 844: on a phone the strip's button is a line of its own, 318 px of
- * Inter 600 at 12.8 px (6.43 px a character).
+ * Inter 600 at 12.8 px (6.43 px a character). The button in Settings, for
+ * `sending`, holds as many: 320 px of Inter 400 at 13 px (6.42).
  */
 const BUDGETS = {
   resend: 49,

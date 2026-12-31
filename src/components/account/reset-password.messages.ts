@@ -17,6 +17,13 @@
 // The page's name over it is the app's, as written, and its requirements
 // for a password are another part's (PasswordRequirements.tsx).
 //
+// The sign-in window (auth-modal.messages.ts) asks for the same link, and
+// reads its words for it here: `titleReset`, `titleInbox`, `requestText`,
+// `sentText`, `sending` and `sendLink`. Its fields read `email`, `emailHint`,
+// `passwordHint`, `hide`, `show` and `notValid`. Its button reads `signIn`,
+// which is also the way in at the top of the website's pages and, on Home, on
+// the strip for somebody who was here before.
+//
 // The titles, the field labels and the buttons have room for so much (the
 // budgets below); the rest wraps.
 
@@ -72,6 +79,12 @@ export type ResetPasswordMessages = typeof EN
  * (7.09). What the empty password field says has 255 px of Inter 400 at
  * 14 px (6.82), beside the button that shows the password. It cannot wrap,
  * so its budget is a phone's of 320 px, where it has 185.
+ *
+ * Two have less room elsewhere, and that is their budget. `email` is a label
+ * in the sign-in window, which cannot wrap either: 275 px of Inter 400 at
+ * 15 px (7.41) on a phone of 320 px. `signIn` stands in the website's header
+ * with the room an account's name has there: 120 px of Inter 600 at 11.52 px
+ * (5.78).
  */
 const BUDGETS = {
   backToApp: 39,
@@ -85,8 +98,8 @@ const BUDGETS = {
   confirmLabel: 43,
   saving: 39,
   setPassword: 39,
-  signIn: 39,
-  email: 43,
+  signIn: 20,
+  email: 37,
   sending: 39,
   sendLink: 39,
 } as const

@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthService from '@/db/services/auth-service'
+import { giftCount } from '@/lib/launch-gift-copy'
 
 vi.mock('@/lib/defaults', () => ({ API_BASE_URL: 'http://api.test' }))
 
@@ -226,6 +227,9 @@ describe('HeaderAccount', () => {
 
         const pill = await screen.findByTestId('header-promo-pill')
         expect(pill.getAttribute('title')).toBe(title)
+        // The pill's words are a message of its own, so it is held here to
+        // the ones every other surface has.
+        expect(title).toBe(`Claim ${giftCount(credits)}`)
       })
     }
   }

@@ -10,8 +10,10 @@
 // already carrying the part that genuinely should not be hand-rolled (CBOR,
 // COSE, attestation).
 
+import { appLocale } from '@/lib/i18n/locale'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { isNoAnswer, NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
+import { failureLine, isNoAnswer, NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
+import { WEBAUTHN } from './webauthn.messages'
 
 export function base64UrlToBytes(value: string): Uint8Array {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/')
@@ -140,6 +142,17 @@ function toRequestOptions(
   } as unknown as PublicKeyCredentialRequestOptions
 }
 
+/** The browser came back with no passkey: it made none, or none was picked. */
+class NoPasskeyError extends Error {
+  readonly step: 'created' | 'offered'
+
+  constructor(step: 'created' | 'offered') {
+    super(`no passkey ${step}`)
+    this.name = 'NoPasskeyError'
+    this.step = step
+  }
+}
+
 /** Run the create ceremony and shape the result the way the server reads it. */
 export async function createCredential(
   options: Record<string, unknown>,
@@ -147,7 +160,7 @@ export async function createCredential(
   const credential = (await navigator.credentials.create({
     publicKey: toCreationOptions(options),
   })) as PublicKeyCredential | null
-  if (credential === null) throw new Error('No passkey was created')
+  if (credential === null) throw new NoPasskeyError('created')
   const response = credential.response as AuthenticatorAttestationResponse
   return {
     id: credential.id,
@@ -180,7 +193,7 @@ export async function getCredential(
     ...(opts.conditional === true ? { mediation: 'conditional' as const } : {}),
     ...(opts.signal === undefined ? {} : { signal: opts.signal }),
   })) as PublicKeyCredential | null
-  if (credential === null) throw new Error('No passkey was offered')
+  if (credential === null) throw new NoPasskeyError('offered')
   const response = credential.response as AuthenticatorAssertionResponse
   return {
     id: credential.id,
@@ -205,20 +218,23 @@ export async function getCredential(
  * The DOM names are precise and useless to a reader: NotAllowedError is what
  * both "you cancelled" and "it timed out" raise, and showing it verbatim is
  * how a cancelled dialog ends up looking like a failure of the site.
+ *
+ * Read it where the line is drawn, from the error the screen kept, so the
+ * line follows a change of language.
  */
 export function describeWebAuthnError(err: unknown): string {
   if (err instanceof DOMException) {
     // An aborted conditional request is the page tidying up after itself, not
     // anything the reader did. It must never reach the screen.
     if (err.name === 'AbortError') return ''
-    if (err.name === 'NotAllowedError') return 'That was cancelled.'
-    if (err.name === 'InvalidStateError') {
-      return 'This device already has a passkey for your account.'
-    }
-    if (err.name === 'SecurityError') {
-      return 'Passkeys are not available on this address.'
-    }
+    if (err.name === 'NotAllowedError') return WEBAUTHN.cancelled
+    if (err.name === 'InvalidStateError') return WEBAUTHN.already
+    if (err.name === 'SecurityError') return WEBAUTHN.address
   }
+  if (err instanceof NoPasskeyError) return WEBAUTHN.none(err.step)
+  // What our own servers said, or did not. In English it is drawn as it came,
+  // and in another language never.
+  if (appLocale() !== 'en') return failureLine(err, WEBAUTHN.failed)
   if (isNoAnswer(err)) return NO_ANSWER_TEXT
-  return err instanceof Error ? err.message : 'That did not work.'
+  return err instanceof Error ? err.message : WEBAUTHN.failed
 }
