@@ -1,4 +1,4 @@
-# Open points, 27 December
+# Open points, 31 December
 
 Everything here can wait until you have time for it. Each decision comes with what I recommend.
 
@@ -8,21 +8,22 @@ Everything here can wait until you have time for it. Each decision comes with wh
   TestFlight the same evening. You tried it on the tablet: all 17 points of the checklist's Android part are good, and your one note is mended (#1762, #1763).
 - **German** is with you to try: the APK and its checklist page, both under "Reading the German". The change that turns it on is a draft pull
   request, #1827. Its tests, a look through the store build, 46 store pictures and the store listing are done. It is merged when you say
-  that the German is fine.
+  that the German is fine. Until then main, the dev server and TestFlight have no German.
 - **French** is written: about 6,050 texts, all on main since 26 December, in five parts (#1787, #1791, #1798, #1805, #1808). Each part was read by
   a second reader (another agent of mine) and corrected, and every screen was walked on phones 320 and 360 px wide, upright and sideways, and on tablets. The change that turns it on, its tests, a look through
-  the store build, 46 store pictures and the store listing are done too, on the branch `feat/french-release`. On your word of 27 December it is
-  merged right after the German one. Your ten answers are in (https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD): every recommended word
+  the store build, 46 store pictures and the store listing are done too. On your word of 27 December it went to main that evening (#1834). Your ten answers are in (https://claude.ai/artifact/Pj47pDM2QeWmW3oXfMvocD): every recommended word
   stays, so the texts and the store pictures stay as they are. No French speaker has read it yet.
 - **Italian** is written: about 6,050 texts, all on main since 27 December, in five parts (#1816, #1818, #1821, #1831, #1832), after its glossary (#1813) and what
   it asks of the code (#1812: `1º gennaio`, numbers of four digits together on every phone). Second readers, other agents of mine, read the glossary and
   every part, and I walked every screen on phones 320 and 360 px wide. Your eight answers are in (https://claude.ai/artifact/A6yFcHX4QZPdUuXJ67cCxG): every
-  recommended word stays. The change that turns it on has passed its tests on my machine, on top of the German and the French one. It is merged after the
-  French, on the same word of yours. No Italian singer has read it yet.
-- **Croatian** follows, the same way. Its glossary is being written now; a page with a few questions for you comes with it. The one change it asks of
-  the code, how it groups thousands (`1240`, `12 400`), is on main (#1820).
+  recommended word stays. The change that turns it on is on main since 31 December (#1835), on the same word of yours. The 46 store pictures and
+  the store listing are done too. No Italian singer has read it yet.
+- **Croatian** is being written, with the words I recommend, in five parts. Nothing waits for you: what you choose differently I change. **The page with nine
+  questions**: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R . The glossary is done and a second reader has gone over it (#1863). What it asks of the code is
+  small: how thousands are grouped (`1240`, `12 400`, #1820, on main), spaces and quotation marks (#1860, on main), and a little more room for a long name in
+  the bar of a narrow phone (#1862).
 - **The one line that says what the note letters mean** (C = do, D = re ...) is in Spanish and Italian too now, as you chose on the French page (#1829, on main).
-  Your TestFlight build 0.8.67 is older and does not have it; the next tag does.
+  Your TestFlight build 0.8.67 is older and does not have it; the next tag does, with French and Italian.
 - **Your new Piano and Guitar rooms** (#1732) are in the "all" builds only, not in the store build. I walked them in Spanish and German on
   small phones, upright and sideways. Nine of their eleven pictures were missing from every phone build, so the list showed broken images
   and the room stood in front of nothing. #1773 (merged) packs them and mends what was cut. Nobody but me has read their Spanish and German yet.
@@ -30,15 +31,18 @@ Everything here can wait until you have time for it. Each decision comes with wh
 
 ## What waits for you
 
-1. **The German, in the test build** (links under "Reading the German"). Tell me when it is fine: then I merge it, and the French and the Italian right behind it.
-2. The Spanish on an iPhone: build 0.8.67 is in TestFlight (uploaded on 27 December, 18:43 UTC). The Android part of **its checklist** is done.
+1. **The German, in its test build** (links under "Reading the German"). Tell me when it is fine: then I merge it.
+2. **The French and the Italian, in one test build** (links under "Reading the French and the Italian"). They are on main already, so your notes become
+   corrections. Read the German first: that APK is older, and Android does not go back to an older build.
+3. **The nine Croatian questions**, two or three minutes: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R .
+4. The Spanish on an iPhone: build 0.8.67 is in TestFlight (uploaded on 27 December, 18:43 UTC). The Android part of **its checklist** is done.
    The iPhone part starts with two new points, the iPhone's own language setting and the microphone question in Spanish. The 268 lines to read
    and four questions are still there too: https://claude.ai/artifact/An6ufYugfQ9f7jqj9ru3iR . Both pages keep your marks and notes, and I read
    them from here.
-3. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
-4. Six decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
+5. The store entries for Spanish, the look at RevenueCat and two checks on real phones. The section after it. (The worker is out, with 0.9.39.)
+6. Six decisions, under "Decisions still open". They are about no language, so I did not read your "use recommended" of 24 December as an answer to them.
    The first four stand in the Spanish checklist too, as "Four small questions"; the last two are of 27 December.
-5. Before a store version with French, and later with Italian: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
+7. Before any store version from today's main, since French and Italian are in it: three lines on the page where a singer deletes the account. They are about money, so please read them. The second readers, two other agents of mine, call them exact, and the website's own page about
    deleting an account has to say the same in each language:
 
    | English | French | Italian |
@@ -81,6 +85,14 @@ groups. For 178 of them a second reader's verdict stands in
   over the Spanish test APK. A phone set to German starts in German; on any other, choose Deutsch under Settings, Language.
 - **The checklist**: https://claude.ai/artifact/CQ6pcTRQmsLvkjKhU3C8h8 , 18 points to try on the phone and 268 lines beside their English, the ones
   about money, the server and deleting things first.
+
+## Reading the French and the Italian
+
+- **One APK for both**, of 31 December, kept until 30 January: https://github.com/mercurypitch/mercurypitch/actions/runs/52878697541/artifacts/18293244713 . It is main's own build. It holds
+  English, Spanish, French and Italian, on the dev server. It has no German.
+- **The checklists**, 18 points to try on the phone and 268 lines beside their English each, the three lines about money first:
+  French https://claude.ai/artifact/NK3bq66juZnbsHtY6cHgVS , Italian https://claude.ai/artifact/2S4xddLDNnvfAWUhBsWcYc .
+- **On an iPhone** both come with your next tag from main. The next free name is `mp-v0.8.68`.
 
 ## What main builds since 25 December
 
@@ -125,12 +137,20 @@ einen Ton von dir".
 
 ## Before French can go to the stores
 
-The three lines about money (above), a French build you have tried, and then the same steps as for Spanish and German:
+The three lines about money (above), the French as you tried it, and then the same steps as for Spanish and German:
 RevenueCat's Customer Center in French, the subscription's French in both stores
 (`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
 (`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-fr-release.md`) and the 46 screenshots, taken on 26 December:
 `/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-phones.zip` and
 `/tmp/claude-0/s/005646870485/scratchpad/french-release/pack/french-tablets.zip`. They show the names as you chose them.
+
+## Before Italian can go to the stores
+
+The same: the three lines about money, RevenueCat's Customer Center in Italian, the subscription's Italian in both stores
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`), the listing
+(`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-it-release.md`) and the 46 screenshots:
+`/tmp/claude-0/s/005646870485/scratchpad/italian-release/pack/italian-phones.zip` and
+`/tmp/claude-0/s/005646870485/scratchpad/italian-release/pack/italian-tablets.zip`.
 
 ## Decisions still open
 
@@ -161,7 +181,7 @@ RevenueCat's Customer Center in French, the subscription's French in both stores
 6. **A singer who skips the measuring in the welcome cannot measure their voice later on the phone.** The voice constellation then says "Make a Voice
    Mirror print to reveal your first personal twin", but Voice Mirror is a page of the website, and the phone shows no button there. Found on 27 December, read in the
    code and not tried. I recommend a button on that page that opens the measuring of the welcome again. Until then only its lines change, so that they are true on a
-   phone (#1833, open since 27 December).
+   phone (#1833, on main).
 
 ## Answered on 24 December
 

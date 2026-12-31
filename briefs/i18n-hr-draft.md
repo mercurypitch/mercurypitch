@@ -40,7 +40,8 @@ phones. **Translate the English, never a sister language.** A calque of any of t
 - every placeholder of the English form stands in the Croatian form. A placeholder may move in the sentence;
 - a text that is the same as the English goes on the third argument's list, `{ sameAsEnglish: ['key'] }`, and nothing else does;
 - a no-break space is written `\u00a0`, a word joiner `\u2060`, a soft hyphen `\u00ad`. Croatian has no space before `:` `;` `!` `?`; it has one, a no-break one, before `%` and `¢` and between a number and its
-  unit or its short word (`12\u00a0s`, `3\u00a0min`, `50\u00a0%`). Never U+202F: no font of the app has it;
+  unit or its short word (`12\u00a0s`, `3\u00a0min`, `50\u00a0%`). Never U+202F: no font of the app has it. The catalogs' test
+  refuses a plain space in any of these places, and every quotation mark but `„ ”`;
 - where a message has a text of its own for one language alone, the note over the key says so (`WARM_UP.lipRoll`, `WARM_UP.firstNote`, `NOTE_B.line`): the
   glossary says what Croatian does there.
 

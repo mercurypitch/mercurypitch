@@ -11083,3 +11083,42 @@ All English pictures of #1780 are looked at (whole); its server on 4653 is stopp
   (`$S/hr-signs/gates-2/`). Left: look at the Sing take card (`part3` of the walk: sing-take.png) at 320 and 360 px from its store build, fill `@@CHECKED@@` in `$S/hr-signs/PR-BODY.md`, push, pull request.
 - **Croatian glossary, second reader** `(builder)`: resumed 01:10 with SendMessage.
 - German's own lines for after the Italian merge: `$S/german-release/german-alone.patch` (11 files); old head kept as refs/keep/german-23a93c4f6.
+
+## 31 Dec, 01:27 UTC: ITALIAN IS ON MAIN (#1835)
+
+- **#1835 merged** at 01:27:19 as 03b89833d5cdcbdeb04e9e2cb7f6572a105b2842 (tree 6b6c61543, equal to the tested 3bafc43e2). Unsubscribed; worktree and branch gone. Store builds left: `$S/italian-release/gates-now/out/bundles/store-3bafc43e2`
+  (= main today, es, fr, it), `gates-alone/out/bundles/store-60ffd23c5` (to remove).
+- main's own runs: Mercury Pitch Mobile 52878697541 (run number 2226): its APK holds en, es, fr, it. `wait-apk` runs (`b54q5dahn`). Then both checklist pages (`node build.mjs <artifact address>`, `node try.mjs`, publish, declare db) and the
+  message to the owner.
+- **German on it**: `feat/german-release` = e235a4184b32ce96915a590effc8b54f346fbd04 (local, not pushed; the draft on GitHub is still 23a93c4f6). Passed: validate, i18n (250 in 9 files), store build (es, de, fr, it for each of 222 surfaces), appcat, suite
+  4,315 of 4,318 in 381 files; first file +8,676 bytes (1,446 gzipped). Lane a runs (`$S/german-release/gates-now/`), then the eight mistakes (`slips.py`), push with the lease on 23a93c4f6, PATCH `PR-BODY-4.md`.
+- **hr-signs 07bf8661a**: lane b passed (271 i18n tests, suite 4,309 of 4,312); the take card looked at in en, es, fr at 320 and 360 px: "14 sec" whole on its line. `related` still runs. Then rebase onto the new main, push, pull request.
+
+## 31 Dec, 01:41 UTC: BOTH CHECKLIST PAGES EXIST, German's draft is current, #1860 open, the Croatian reader is done
+
+- **The APK for French and Italian**: main's own run 52878697541 (run number 2226, commit 03b89833d): https://github.com/mercurypitch/mercurypitch/actions/runs/52878697541/artifacts/18293244713 (130,442,305 bytes, kept until 30 Jan 2027).
+  Checked: whole, the shared debug key, opens as fr-FR, fr-CA, it-IT, it-CH, es-ES, es-MX, en-US in its language, de-DE in English, no page error; its web part equals `store-3bafc43e2` but for the commit's name, the RevenueCat keys and the iPhone half
+  (token by token). Files: `$S/italian-release/apk/run-2226`.
+- **French checklist** https://claude.ai/artifact/NK3bq66juZnbsHtY6cHgVS (slug ac94e6ff-7ca4-4a92-9eca-e2ce693c2bfd, version 1798681250-1d8b, contract 0.2.114, db declared, private, 15 files).
+  **Italian checklist** https://claude.ai/artifact/2S4xddLDNnvfAWUhBsWcYc (slug 0b992c3e-ab49-484d-9697-fe67128e9b7d, version 1798681251-a69c, same). 18 Android points and 268 lines in 11 groups each, the money lines first. Tried at 1240, 740, 390, 360 px: 0 errors.
+- **German #1827**: pushed 234953dd425a1ba8810824db881c9842c14c9cd7 on main 5b8a65006 (old head kept as refs/keep/german-23a93c4f6), text refreshed (4,318 tests in 381 files, 70 mistake tests, all eight mistakes caught), still a draft.
+- **#1860** (hr-signs, d21de1c11): opened 01:31:46, subscribed, `wait-checks` runs (bff4kvmge).
+- **Croatian glossary, second reader (builder): DONE** (never resume): `$S/glossary-hr-reader/{FINDINGS.md,findings.json}`, 26 findings (1 must, 16 should, 9 could), 70 edits. To judge now.
+- `open-points.md` is up to date (31 December).
+
+## Thu 31 Dec, 02:02 UTC: #1860 on main; the Lip roll is `Vibracija usana`; the bar's own small pull request
+
+- **#1860 MERGED** at 01:52:45 as `b6bc8e54be9250f70ee9179e1f4643d65d9d979b` (tree equals the tested f64529604). Worktree and branch removed, builds removed. Main then went to 0eb807adf (another session: admin, games packs).
+- **Croatian glossary** (`/home/user/wt/glossary-hr`, `feat/native-v1-glossary-hr`): the second reader's edits committed, rebased onto 0eb807adf, wrapped at 100 columns (same words, checked), Ear Quiz row added (`Kviz za sluh`).
+- **My decision, changed: Lip roll is `Vibracija usana` (recommended), `Titranje usana` second, then `Kotrljanje usana`, `Lip trill`.** Why: the reader's evidence (corpus: of lips `titrati` is nerves or the start of a smile, 76 hits; the music schools' curriculum NN 102/2006 says `Vježbe za vibraciju usana`), and its only fault (cut beside `Osnovno` at 360 and 320 px) goes away with the bar's change below. The instruction is `Neka ti usne vibriraju.` The old words are in the refused list (`titra* usn*`, `usne titra*`, `titranj* usan*`).
+- **The bar on narrow phones**: worktree `/home/user/wt/narrow-bar`, branch `feat/native-v1-narrow-bar`, commit 432357871 on b6bc8e54b: `shell.css` and `WebRoomHost.module.css` take the 5 px gaps from below 375 px (was 360) and the bar's ends of 8 px below 360 px for every room; `shell-css.test.ts` follows. Rooms for the name beside `Osnovno`: 128.7 px at 320 (was 120.7), 137.7 at 360 (was 122.7) and 375, 152.7 at 390. App: 108 bars of Croatian names at four widths, 0 cut (`$S/hr-bar/out-hr`). Gates `$S/hr-bar/gates`: all exit 0, suite 4,313 of 4,316 (the three known). The website's bar is measured by `$S/hr-bar/zz-bar-names-hr.spec.ts`. Body `$S/hr-bar/PR-BODY.md`, merge message `merge-message.txt`.
+- **Writers' papers are on the final words**: `$S/i18n-hr/TRIED.md` (the tried texts, made by `trial-new.py` from the writer's own file; six new badge names in it), `HARD.md`, `facts.py`, the brief. **The page `$S/gloss-page-hr/` is ready**, tried at four widths, 0 errors; only `@@LINK@@` is left (the glossary's pull request).
+- Never run again: `$S/hr-bar/edit.py`, `$S/glossary-hr-lead/{lips,wrap}.py`, `$S/gloss-page-hr/edit-2.py`, `$S/i18n-hr/papers-2.py`.
+
+## Thu 31 Dec 02:13 UTC: #1862 and #1863 open, the Croatian page created
+- **#1862** (the bar on narrow phones, dec07b16a) opened 02:05, subscribed, waiter besd7ggfl. After the merge: its worktree `/home/user/wt/narrow-bar`, branch, `hr-bar/gates/out/bundles`.
+- **#1863** (the Croatian glossary, a1839d656 on 0eb807adf) opened 02:12, subscribed, waiter b32jpqs0t. The catalogs' test that borrowed a Spanish sentence for its Croatian catalog has a Croatian one (282 of 282); related 2,054 tests, tsc, validate, lint 0. Body and merge message in `glossary-hr-lead/pr/`. Old base for a rebase: 0eb807adf.
+- **The questions page is created**: https://claude.ai/artifact/TjxH7Q7UtRyrL8fTGsLX8R (slug d88ce8dd-a88e-4705-b7bc-1c7f29faf8de, version 1798683163-5776, contract 0.2.114, db declared, private, 2 files; `answers` empty). Its link needs a whole `<a href>` in place of @@LINK@@ (the Italian page has a bare address there; harmless, already answered).
+- **The two writers** (parts 1 and 2) started 02:03, still reading at 02:12 (no commit yet).
+- **Italian sideways**: every sheet of cloud, color, account, sync, bench, notices, failed, left, wild and the import trio looked at; nothing cut but the melody's name in the Sing room's chip (`.chipSong`: "the only thing in row 1 that may give width up", by design). #1835's body says so now.
+- German's head 234953dd4: 6 success, 9 skipped. Main 0eb807adf: Mobile, Beside Cue Mobile, Build & Deploy, the workers' deploys green; its PR Gate waits behind b6bc8e54b's.
