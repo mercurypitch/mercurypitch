@@ -20,7 +20,6 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { LegalLinks } from '@/components/LegalLinks'
 import { BusyLink } from '@/components/shared/BusyLink'
-import { saveVoiceTake } from '@/db/services/voice-take-service'
 import type { CardFormat } from '@/features/mirror/card-renderer'
 import { trackEvent } from '@/lib/analytics'
 import { cardToPngBlob, copyCardToClipboard, copyOutcomeMessage, datedFilename, shareCard, supportsImageClipboard, } from '@/lib/card-share'
@@ -466,6 +465,9 @@ export const GlassApp: Component = () => {
 
     void (async () => {
       try {
+        // Loaded by the first Keep: it brings the whole database with it.
+        const { saveVoiceTake } =
+          await import('@/db/services/voice-take-service')
         const result = await saveVoiceTake({
           source: 'glass',
           comparisonKey: `glass:target-midi:${targetMidi}:v1`,
